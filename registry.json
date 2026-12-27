@@ -128235,7 +128235,7 @@
       ],
       "quickStart": "// 1. App startup — register the merger so cn() resolves Tailwind conflicts:\nimport { registerTailwindClassMerger } from '@molecule/app-styling-tailwind'\nregisterTailwindClassMerger()\n\n// 2. tailwind.config.ts — derive the theme scale from the molecule theme:\nimport { themeToTailwind } from '@molecule/app-styling-tailwind'\nimport { lightTheme } from '@molecule/app-theme'\nconst tailwindConfig = { theme: { extend: themeToTailwind(lightTheme) } }\n// …then `export default tailwindConfig` from tailwind.config.ts",
       "npmOverrides": {
-        "postcss-selector-parser": "7.1.6"
+        "postcss-selector-parser": "7.2.1"
       }
     },
     "@molecule/app-subscription-plan-card-angular": {

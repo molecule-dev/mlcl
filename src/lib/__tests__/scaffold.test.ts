@@ -419,15 +419,13 @@ describe('scaffold', () => {
   })
 
   // Regression: @tailwindcss/typography 0.5.20 pins postcss-selector-parser 6.0.10
-  // EXACTLY, inside GHSA-rj75-hqrm-r3gf (quadratic selector parsing, fixed in 7.1.6).
-  // Only an install-root override reaches it, so every app that installs typography
-  // carries one: custom scaffolds through the styling bond's npmOverrides, flagship
-  // templates in their own root package.json.
+  // EXACTLY (GHSA-rj75-hqrm-r3gf), and versions < 7.1.8 carry GHSA-67xj-gfww-g738
+  // (quadratic selector parsing). Pin 7.2.1 at the install root via npmOverrides.
   describe('postcss-selector-parser override for @tailwindcss/typography', () => {
     it('the styling bond that adds typography to custom scaffolds carries the override', () => {
       const all = loadRegistry()
       expect(collectNpmOverrides(['@molecule/app-styling-tailwind'], all)).toEqual({
-        'postcss-selector-parser': '7.1.6',
+        'postcss-selector-parser': '7.2.1',
       })
     })
 
@@ -447,7 +445,7 @@ describe('scaffold', () => {
         expect(
           root.overrides?.['postcss-selector-parser'],
           `${app.name} root package.json missing the postcss-selector-parser override`,
-        ).toBe('7.1.6')
+        ).toBe('7.2.1')
       }
       expect(checked).toBeGreaterThan(0)
     })
