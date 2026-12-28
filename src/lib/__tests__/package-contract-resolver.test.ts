@@ -549,39 +549,115 @@ describe('package contract resolver & renderer', () => {
 
   it('resolves real installed @molecule packages (Form, Pagination, useListRoute, defineRoute, useTranslation) in one single-pass batch', () => {
     const workspaceRoot = join(import.meta.dirname, '..', '..', '..', '..')
-    const c1 = resolvePackageContract(
-      { name: '@molecule/app-ui-react', symbols: ['Form', 'Pagination'] },
-      { fromDir: workspaceRoot },
-    )
-    const c2 = resolvePackageContract(
-      { name: '@molecule/app-routing-react-router', symbols: ['useListRoute', 'defineRoute'] },
-      { fromDir: workspaceRoot },
-    )
-    const c3 = resolvePackageContract(
-      {
-        name: '@molecule/app-react',
-        symbols: ['useTranslation'],
-        members: ['locale', 'formatDate'],
-      },
-      { fromDir: workspaceRoot },
-    )
-
-    const rendered = renderPackageContractsBatch([c1, c2, c3], {
-      maxChars: CONTRACT_BATCH_MAX_CHARS,
+    const hasMonorepoPackages =
+      fs.existsSync(join(workspaceRoot, 'node_modules/@molecule/app-ui-react/package.json')) &&
+      fs.existsSync(
+        join(workspaceRoot, 'node_modules/@molecule/app-routing-react-router/package.json'),
+      ) &&
+      fs.existsSync(join(workspaceRoot, 'node_modules/@molecule/app-react/package.json'))
+    const fixtureDir = makeWorkspace()
+    installFixturePkg(fixtureDir, '@molecule/app-ui', {
+      'package.json': JSON.stringify({
+        name: '@molecule/app-ui',
+        version: '1.26.0',
+        types: './dist/index.d.ts',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        'export interface FormProps { noValidate?: boolean; submitError?: unknown; onFormSubmit?: (data: Record<string, unknown>) => void; }',
+        'export interface PaginationProps { page: number; totalPages: number; onChange: (page: number) => void; }',
+      ].join('\n'),
     })
-    expect(rendered.length).toBeLessThanOrEqual(CONTRACT_BATCH_MAX_CHARS)
-    expect(rendered).not.toContain('\u2014')
-    // Resolved Form props (no `initial` prop!) + Pagination props resolved through `#kit`.
-    expect(rendered).toContain('submitError?: unknown;')
-    expect(rendered).toContain('noValidate?: boolean;')
-    expect(rendered).toContain('page: number;')
-    expect(rendered).toContain('totalPages: number;')
-    expect(rendered).toContain('onChange: (page: number) => void;')
-    // Resolved useListRoute & ListRouteResult.
-    expect(rendered).toContain('interface ListRouteResult')
-    expect(rendered).toContain('setPage:')
-    // Resolved useTranslation.formatDate -> DateFormatOptions across @molecule/app-i18n!
-    expect(rendered).toContain('interface DateFormatOptions')
-    expect(rendered).toContain("dateStyle?: 'full' | 'long' | 'medium' | 'short';")
+    installFixturePkg(fixtureDir, '@molecule/app-ui-react', {
+      'package.json': JSON.stringify({
+        name: '@molecule/app-ui-react',
+        version: '4.20.0',
+        types: './dist/index.d.ts',
+        imports: { '#kit': './dist/kit.d.ts' },
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/kit.d.ts':
+        "import type { PaginationProps } from '@molecule/app-ui';\nexport declare function Pagination(props: PaginationProps): unknown;\n",
+      'dist/index.d.ts': [
+        "import type { FormProps as CoreFormProps } from '@molecule/app-ui';",
+        'export type WithNodes<T, K extends string> = T & Record<K, unknown>;',
+        "export declare function Form(props: WithNodes<CoreFormProps, 'children'>): unknown;",
+        "export { Pagination } from '#kit';",
+      ].join('\n'),
+    })
+    installFixturePkg(fixtureDir, '@molecule/app-routing-react-router', {
+      'package.json': JSON.stringify({
+        name: '@molecule/app-routing-react-router',
+        version: '2.0.0',
+        types: './dist/index.d.ts',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        'export interface ListRouteResult { page: number; setPage: (next: number) => void; }',
+        'export declare function useListRoute(opts?: { pageSize?: number; pageParam?: string }): ListRouteResult;',
+        'export declare function defineRoute<T extends string>(path: T): { path: T };',
+      ].join('\n'),
+    })
+    installFixturePkg(fixtureDir, '@molecule/app-i18n', {
+      'package.json': JSON.stringify({
+        name: '@molecule/app-i18n',
+        version: '1.10.0',
+        types: './dist/index.d.ts',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        "export interface DateFormatOptions { dateStyle?: 'full' | 'long' | 'medium' | 'short'; }",
+        'export interface I18nProvider { formatDate(value: Date | string, options?: DateFormatOptions): string; }',
+      ].join('\n'),
+    })
+    installFixturePkg(fixtureDir, '@molecule/app-react', {
+      'package.json': JSON.stringify({
+        name: '@molecule/app-react',
+        version: '2.5.0',
+        types: './dist/index.d.ts',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        "import type { I18nProvider } from '@molecule/app-i18n';",
+        "export interface UseTranslationResult { locale: string; formatDate: I18nProvider['formatDate']; }",
+        'export declare function useTranslation(): UseTranslationResult;',
+      ].join('\n'),
+    })
+    for (const fromDir of hasMonorepoPackages ? [fixtureDir, workspaceRoot] : [fixtureDir]) {
+      const c1 = resolvePackageContract(
+        { name: '@molecule/app-ui-react', symbols: ['Form', 'Pagination'] },
+        { fromDir },
+      )
+      const c2 = resolvePackageContract(
+        { name: '@molecule/app-routing-react-router', symbols: ['useListRoute', 'defineRoute'] },
+        { fromDir },
+      )
+      const c3 = resolvePackageContract(
+        {
+          name: '@molecule/app-react',
+          symbols: ['useTranslation'],
+          members: ['locale', 'formatDate'],
+        },
+        { fromDir },
+      )
+
+      const rendered = renderPackageContractsBatch([c1, c2, c3], {
+        maxChars: CONTRACT_BATCH_MAX_CHARS,
+      })
+      expect(rendered.length).toBeLessThanOrEqual(CONTRACT_BATCH_MAX_CHARS)
+      expect(rendered).not.toContain('\u2014')
+      // Resolved Form props (no `initial` prop!) + Pagination props resolved through `#kit`.
+      expect(rendered).toContain('submitError?: unknown;')
+      expect(rendered).toContain('noValidate?: boolean;')
+      expect(rendered).toContain('page: number;')
+      expect(rendered).toContain('totalPages: number;')
+      expect(rendered).toContain('onChange: (page: number) => void;')
+      // Resolved useListRoute & ListRouteResult.
+      expect(rendered).toContain('interface ListRouteResult')
+      expect(rendered).toContain('setPage:')
+      // Resolved useTranslation.formatDate -> DateFormatOptions across @molecule/app-i18n!
+      expect(rendered).toContain('interface DateFormatOptions')
+      expect(rendered).toContain("dateStyle?: 'full' | 'long' | 'medium' | 'short';")
+    }
   })
 })

@@ -1549,7 +1549,7 @@ server.registerTool(
     _meta: LOAD_UP_FRONT,
     title: 'Read package contract or README',
     description:
-      'Read @molecule/* contracts or READMEs (never node_modules). Batch <=8 `packages` with `view: "contract"` + `symbols`/`members`, or `section`/`sections`/`search`.',
+      'Read @molecule/* options, behavior, defaults, styling tokens, examples, or signatures via `view: "contract"` + `symbols`/`members` (or `section`/`search`) instead of reading node_modules/@molecule/*.',
     inputSchema: {
       name: z.string().max(200).optional().describe('Package name'),
       subpath: docSubpathSchema.optional(),
@@ -2310,18 +2310,14 @@ server.registerTool(
       packages: z
         .string()
         .optional()
-        .describe(
-          'Comma-separated @molecule/* packages (@molecule/api-resource-user already scaffolds Login/Signup pages; add @molecule/app-auth-ui-* only for OAuth buttons or custom auth forms)',
-        ),
-      api_contract: z.string().optional().describe('OpenAPI 3.1 JSON path for app auth config'),
-      skip_install: z.boolean().optional().describe('Skip npm install and wiring'),
+        .describe('Comma-separated @molecule/* packages (api-resource-user includes Login/Signup)'),
+      api_contract: z.string().optional().describe('OpenAPI 3.1 JSON path'),
+      skip_install: z.boolean().optional().describe('Skip npm install'),
       e2e: z
         .boolean()
         .optional()
-        .describe(
-          'Set true ONLY when browser Playwright E2E tests were explicitly requested (default false; unit tests use Vitest + jsdom)',
-        ),
-      directory: z.string().optional().describe('Parent directory (default cwd)'),
+        .describe('Enable Playwright E2E only when requested (default false)'),
+      directory: z.string().optional().describe('Parent directory'),
     },
   },
   tracked('scaffold_project', async (options) => {
