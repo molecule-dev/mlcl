@@ -40,7 +40,7 @@
       "@molecule/api-rate-limit-memory": "1.2.0",
       "@molecule/api-resource": "1.7.2",
       "@molecule/api-resource-device": "1.7.0",
-      "@molecule/api-resource-user": "1.15.2",
+      "@molecule/api-resource-user": "1.15.3",
       "@molecule/api-secrets": "1.0.2",
       "@molecule/api-secrets-env": "1.0.4",
       "@molecule/api-testing": "1.1.0",
@@ -50,8 +50,8 @@
       "@molecule/app-bond": "1.1.0",
       "@molecule/app-device": "1.1.1",
       "@molecule/app-e2e": "1.3.3",
-      "@molecule/app-e2e-fixtures-default": "1.2.9",
-      "@molecule/app-e2e-playwright": "1.1.2",
+      "@molecule/app-e2e-fixtures-default": "1.2.10",
+      "@molecule/app-e2e-playwright": "1.2.0",
       "@molecule/app-e2e-preview": "1.1.1",
       "@molecule/app-filesystem": "1.1.2",
       "@molecule/app-fonts": "1.4.1",
@@ -85,7 +85,7 @@
       "@molecule/app-query-vue": "1.6.0",
       "@molecule/app-routing": "1.5.3",
       "@molecule/app-routing-vue-router": "1.5.0",
-      "@molecule/app-shell-layout-vue": "1.1.1",
+      "@molecule/app-shell-layout-vue": "1.2.0",
       "@molecule/app-state": "1.3.0",
       "@molecule/app-storage": "1.1.1",
       "@molecule/app-storage-localstorage": "1.1.2",
@@ -93,9 +93,9 @@
       "@molecule/app-styling-tailwind": "1.1.1",
       "@molecule/app-theme": "1.0.4",
       "@molecule/app-theme-css-variables": "1.0.9",
-      "@molecule/app-ui": "1.25.0",
-      "@molecule/app-ui-tailwind": "1.9.0",
-      "@molecule/app-ui-vue": "1.15.3",
+      "@molecule/app-ui": "1.26.0",
+      "@molecule/app-ui-tailwind": "1.9.1",
+      "@molecule/app-ui-vue": "1.16.0",
       "@molecule/app-version": "1.2.0",
       "@molecule/app-vite-config-default": "1.14.3",
       "@molecule/app-vue": "4.0.5",
@@ -1562,9 +1562,9 @@
       }
     },
     "node_modules/@molecule/api-resource-user": {
-      "version": "1.15.2",
-      "resolved": "https://registry.npmjs.org/@molecule/api-resource-user/-/api-resource-user-1.15.2.tgz",
-      "integrity": "sha512-0JvLcRhnXmH3by5sPbVxuGhzOPEuHYFwVs2VcYlnfRwLZTTBw3AvEZquGCU47w7aaEIoT4c1lvwQ7F7mS9YsBQ==",
+      "version": "1.15.3",
+      "resolved": "https://registry.npmjs.org/@molecule/api-resource-user/-/api-resource-user-1.15.3.tgz",
+      "integrity": "sha512-vsqRWQEX7yrRBiEtmucQCCbXNGsuUAWJQgtJAQtbcnlyISaHbBHVBjwHmRPA7cVj3HSSQyZ5roxODylpAujI+w==",
       "license": "Apache-2.0",
       "dependencies": {
         "@molecule/api-uptime": "1.1.1",
@@ -1739,14 +1739,14 @@
       }
     },
     "node_modules/@molecule/app-e2e-fixtures-default": {
-      "version": "1.2.9",
-      "resolved": "https://registry.npmjs.org/@molecule/app-e2e-fixtures-default/-/app-e2e-fixtures-default-1.2.9.tgz",
-      "integrity": "sha512-8Zq4ldgQNvupnGeP0wZUsQi9mwiYVE8tEarrIJgZ0uXLVaEXGv7fzRoYGB78S3m+zkn9CVz6i9OYyuqOnynjeA==",
+      "version": "1.2.10",
+      "resolved": "https://registry.npmjs.org/@molecule/app-e2e-fixtures-default/-/app-e2e-fixtures-default-1.2.10.tgz",
+      "integrity": "sha512-kOLgsebpbTsXLBwhoOIX/uQJ/xaUQH2uhV+dofWSkKrWYfa0f3PmDsqjoCp1Uz0kLW4UFPj/6jm5ksf9aAPCAw==",
       "dev": true,
       "license": "Apache-2.0",
       "peerDependencies": {
         "@molecule/app-e2e": "^1.0.0",
-        "@molecule/app-e2e-playwright": "^1.1.0",
+        "@molecule/app-e2e-playwright": "^1.2.0",
         "@playwright/test": "^1.50.0"
       },
       "peerDependenciesMeta": {
@@ -1756,9 +1756,9 @@
       }
     },
     "node_modules/@molecule/app-e2e-playwright": {
-      "version": "1.1.2",
-      "resolved": "https://registry.npmjs.org/@molecule/app-e2e-playwright/-/app-e2e-playwright-1.1.2.tgz",
-      "integrity": "sha512-7ApBiiil58FJIigTLej+NYOhqzz0krhBZM14+gWcs5W/2Qig0JcYkvpwQe/3HNInvsvqMQrUqFHGWPEK7ZpeqQ==",
+      "version": "1.2.0",
+      "resolved": "https://registry.npmjs.org/@molecule/app-e2e-playwright/-/app-e2e-playwright-1.2.0.tgz",
+      "integrity": "sha512-RnBsrR29UtXgarIUxM3lKSI1lCuSDoHl7AAytzGWOGGndqBbATkZ5xJdSdZsyqjUxCs07Hlyx0DER38TBsZKSA==",
       "dev": true,
       "license": "Apache-2.0",
       "peerDependencies": {
@@ -2124,9 +2124,9 @@
       }
     },
     "node_modules/@molecule/app-shell-layout-vue": {
-      "version": "1.1.1",
-      "resolved": "https://registry.npmjs.org/@molecule/app-shell-layout-vue/-/app-shell-layout-vue-1.1.1.tgz",
-      "integrity": "sha512-0WJ2F3c4XYRdkA/C5L2RIdfq5Y2bWWKG8k66h1XVac/S8l853OyxP7Oy8oMQIvsmcSH239cueX35089Yo5j+Aw==",
+      "version": "1.2.0",
+      "resolved": "https://registry.npmjs.org/@molecule/app-shell-layout-vue/-/app-shell-layout-vue-1.2.0.tgz",
+      "integrity": "sha512-5+J95xETKhlWjdLFO5GTTeuBtMADKKZq/xrk2UWpomOAmoF9WGfdvFs235Z9FPnmF/aW6CNSZGV5yyndzRnusw==",
       "license": "Apache-2.0",
       "engines": {
         "node": ">=20"
@@ -2211,9 +2211,9 @@
       }
     },
     "node_modules/@molecule/app-ui": {
-      "version": "1.25.0",
-      "resolved": "https://registry.npmjs.org/@molecule/app-ui/-/app-ui-1.25.0.tgz",
-      "integrity": "sha512-HDLk2Tfj64K4dcUV219Xf6D6RTX0mAxVhEXeB0zSrWLRcgd/pl25+iSdk+xox0snU4+fa4T+OxpI87Zb/OzZZA==",
+      "version": "1.26.0",
+      "resolved": "https://registry.npmjs.org/@molecule/app-ui/-/app-ui-1.26.0.tgz",
+      "integrity": "sha512-p+KBOK6o0Gs7jOkeLs6GUax0xSJQb82BMDFc2xjBiJXqg0e/CYKQVLGsnCBA7VNQIFROb0VUil+uv0Fua0Un/g==",
       "license": "Apache-2.0",
       "peerDependencies": {
         "@molecule/app-bond": "^1.0.1",
@@ -2221,9 +2221,9 @@
       }
     },
     "node_modules/@molecule/app-ui-tailwind": {
-      "version": "1.9.0",
-      "resolved": "https://registry.npmjs.org/@molecule/app-ui-tailwind/-/app-ui-tailwind-1.9.0.tgz",
-      "integrity": "sha512-H+UDpu7m4SE9YbDW+GOp958HJV1Lqp65eOLcnnvlIkLmbYEcdRNsV5d+iW1gPrjkIVK+e0f214DzWtFpuXuedw==",
+      "version": "1.9.1",
+      "resolved": "https://registry.npmjs.org/@molecule/app-ui-tailwind/-/app-ui-tailwind-1.9.1.tgz",
+      "integrity": "sha512-ueC0Hxtc0yxCVj7P5+xo4iK3Csktg2VAWQSDxOihVsNN76YhAk5LtVHh14D/OuRSfCbjTnWIVNfQADFaVkHBvQ==",
       "license": "Apache-2.0",
       "peerDependencies": {
         "@molecule/app-styling": "^1.1.0",
@@ -2231,9 +2231,9 @@
       }
     },
     "node_modules/@molecule/app-ui-vue": {
-      "version": "1.15.3",
-      "resolved": "https://registry.npmjs.org/@molecule/app-ui-vue/-/app-ui-vue-1.15.3.tgz",
-      "integrity": "sha512-i/s2ZiYgzPlwTAC1Kf/pmXP8cotTEj3vlxkugtaJfkarrwrRioZ0knk/hPCFNDsbZm91XLRJK3UAx+a/5NdmOg==",
+      "version": "1.16.0",
+      "resolved": "https://registry.npmjs.org/@molecule/app-ui-vue/-/app-ui-vue-1.16.0.tgz",
+      "integrity": "sha512-UT2TyN3ZtuHJwBRCgOLLHXsPBEZBGBWIl7ABRAkfyj5BasIGh0ARIpvLvWmTQG5NEK15SCfJ/2op/axijTcsWA==",
       "license": "Apache-2.0",
       "dependencies": {
         "@molecule/app-inline-style-dom": "1.2.0",
@@ -2247,7 +2247,7 @@
         "@molecule/app-filesystem": "^1.1.0",
         "@molecule/app-i18n": "^1.0.1",
         "@molecule/app-icons": "^1.0.1",
-        "@molecule/app-ui": "^1.25.0",
+        "@molecule/app-ui": "^1.26.0",
         "@molecule/app-vue": "^3.13.0 || ^4.0.0",
         "vue": "^3.5.0"
       }
