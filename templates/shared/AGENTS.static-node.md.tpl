@@ -7,7 +7,7 @@ This static site generator was scaffolded with [mlcl](https://molecule.dev) (`--
 ## The Molecule way
 
 - **Snap-together packages**: every `@molecule/*` bond follows one pattern (`setProvider(provider)` or `createProvider(config)` -> call the core interface). Content parsing uses `@molecule/api-content` + `@molecule/api-content-markdown`, Markdown rendering uses `@molecule/app-markdown` + `@molecule/app-markdown-marked`, and feeds/sitemap use `@molecule/api-sitemap` + `@molecule/api-sitemap-xml`.
-- **Adding capabilities**: batch up to 6 capability queries in ONE `search_packages({ queries: [...] })` call, then batch all needed packages in ONE `add_package({ names })` (or `{{CLI_COMMAND}} add ... --inject`) call. `add_package` auto-declares each provider's core interface + peers and prints Quick Starts and TypeScript declarations; call `read_package_doc` (`packages`/`search`/`sections`) whenever a specific signature is missing instead of reading `node_modules/` directly.
+- **Adding capabilities**: batch up to 6 capability queries in ONE `search_packages({ queries: [...] })` call, then batch all needed packages in ONE `add_package({ names })` (or `{{CLI_COMMAND}} add ... --inject`) call. `add_package` auto-declares each provider's core interface + peers and prints Quick Starts and TypeScript declarations; batch targeted `read_package_doc` (`packages`/`sections`/`search`) or `{{CLI_COMMAND}} docs @molecule/<name>` lookups for missing options, behavior, defaults, styling tokens, examples, or signatures instead of inspecting `node_modules/@molecule/*`.
 
 ## Project layout
 

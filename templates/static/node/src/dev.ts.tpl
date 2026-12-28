@@ -1,10 +1,11 @@
 import { existsSync, type FSWatcher, watch } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
-import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { extname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import { buildSite } from './build.js'
-import { resolveMountedDir, resolveSiteConfig } from './site.js'
+import { resolveMountedDir, resolveSiteConfig, type SiteConfig } from './site.js'
 import { siteHooks } from './site-hooks.js'
 
 const MIME_TYPES: Record<string, string> = {
@@ -24,24 +25,92 @@ const MIME_TYPES: Record<string, string> = {
   '.woff2': 'font/woff2',
 }
 
-async function resolveAssetPath(outDir: string, relPath: string): Promise<string | null> {
+interface ResolvedAsset {
+  filePath: string
+  needsTrailingSlashRedirect: boolean
+}
+
+async function resolveAssetPath(outDir: string, relPath: string): Promise<ResolvedAsset | null> {
   const decoded = decodeURIComponent(relPath).replace(/^\/+/, '')
   const candidate = resolve(outDir, decoded)
   const root = resolve(outDir)
   if (candidate !== root && !candidate.startsWith(`${root}/`)) return null
+  const missingSlash = decoded.length > 0 && !relPath.endsWith('/')
   try {
     const info = await stat(candidate)
-    if (info.isFile()) return candidate
+    if (info.isFile()) return { filePath: candidate, needsTrailingSlashRedirect: false }
     if (info.isDirectory()) {
       const indexFile = join(candidate, 'index.html')
-      if (existsSync(indexFile)) return indexFile
+      if (existsSync(indexFile)) {
+        return { filePath: indexFile, needsTrailingSlashRedirect: missingSlash }
+      }
     }
   } catch (_error) {
     // Missing direct path: try clean-URL index.html fallback below.
   }
   const cleanIndex = resolve(outDir, decoded, 'index.html')
-  if (cleanIndex.startsWith(`${root}/`) && existsSync(cleanIndex)) return cleanIndex
+  if (cleanIndex.startsWith(`${root}/`) && existsSync(cleanIndex)) {
+    return { filePath: cleanIndex, needsTrailingSlashRedirect: missingSlash }
+  }
   return null
+}
+
+/** Create the local static preview HTTP server with canonical trailing-slash redirects. */
+export function createStaticPreviewServer(site: SiteConfig): Server {
+  const baseNoTrail = site.basePath === '/' ? '' : site.basePath.replace(/\/$/, '')
+  const serveRoot = resolveMountedDir(site.outDir, site.basePath, site.mountBasePath)
+
+  return createServer((req: IncomingMessage, res: ServerResponse) => {
+    const rawUrl = req.url ?? '/'
+    const queryIdx = rawUrl.indexOf('?')
+    const querySuffix = queryIdx === -1 ? '' : rawUrl.slice(queryIdx)
+    let urlPath = queryIdx === -1 ? rawUrl : rawUrl.slice(0, queryIdx)
+    try {
+      urlPath = new URL(rawUrl, 'http://127.0.0.1').pathname
+    } catch (_error) {
+      // Keep raw pathname fallback when req.url is not parseable as a URL path.
+    }
+    if (baseNoTrail && urlPath === baseNoTrail) {
+      res.writeHead(301, { Location: `${site.basePath}${querySuffix}` })
+      res.end()
+      return
+    }
+    if (baseNoTrail && !urlPath.startsWith(site.basePath)) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })
+      res.end('Not Found')
+      return
+    }
+    const relPath = baseNoTrail ? urlPath.slice(site.basePath.length) : urlPath
+    resolveAssetPath(serveRoot, relPath)
+      .then(async (resolved) => {
+        if (resolved) {
+          if (resolved.needsTrailingSlashRedirect) {
+            res.writeHead(301, { Location: `${urlPath}/${querySuffix}` })
+            res.end()
+            return
+          }
+          const body = await readFile(resolved.filePath)
+          const mime =
+            MIME_TYPES[extname(resolved.filePath).toLowerCase()] ?? 'application/octet-stream'
+          res.writeHead(200, { 'Content-Type': mime })
+          res.end(body)
+          return
+        }
+        const notFoundPath = join(serveRoot, '404.html')
+        if (existsSync(notFoundPath)) {
+          const body = await readFile(notFoundPath)
+          res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' })
+          res.end(body)
+          return
+        }
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })
+        res.end('Not Found')
+      })
+      .catch((error: unknown) => {
+        res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' })
+        res.end(error instanceof Error ? error.message : 'Internal Server Error')
+      })
+  })
 }
 
 async function main(): Promise<void> {
@@ -110,46 +179,7 @@ async function main(): Promise<void> {
 
   const port = Number(process.env.PORT ?? 4173) || 4173
   const host = process.env.HOST ?? '127.0.0.1'
-  const baseNoTrail = site.basePath === '/' ? '' : site.basePath.replace(/\/$/, '')
-  const serveRoot = resolveMountedDir(site.outDir, site.basePath, site.mountBasePath)
-
-  const server = createServer((req: IncomingMessage, res: ServerResponse) => {
-    const urlPath = (req.url ?? '/').split('?')[0] ?? '/'
-    if (baseNoTrail && urlPath === baseNoTrail) {
-      res.writeHead(301, { Location: site.basePath })
-      res.end()
-      return
-    }
-    if (baseNoTrail && !urlPath.startsWith(site.basePath)) {
-      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })
-      res.end('Not Found')
-      return
-    }
-    const relPath = baseNoTrail ? urlPath.slice(site.basePath.length) : urlPath
-    resolveAssetPath(serveRoot, relPath)
-      .then(async (assetPath) => {
-        if (assetPath) {
-          const body = await readFile(assetPath)
-          const mime = MIME_TYPES[extname(assetPath).toLowerCase()] ?? 'application/octet-stream'
-          res.writeHead(200, { 'Content-Type': mime })
-          res.end(body)
-          return
-        }
-        const notFoundPath = join(serveRoot, '404.html')
-        if (existsSync(notFoundPath)) {
-          const body = await readFile(notFoundPath)
-          res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' })
-          res.end(body)
-          return
-        }
-        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })
-        res.end('Not Found')
-      })
-      .catch((error: unknown) => {
-        res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' })
-        res.end(error instanceof Error ? error.message : 'Internal Server Error')
-      })
-  })
+  const server = createStaticPreviewServer(site)
 
   server.listen(port, host, () => {
     console.log(`Serving ${site.outDir} at http://${host}:${port}${site.basePath}`)
@@ -166,7 +196,9 @@ async function main(): Promise<void> {
   process.once('SIGINT', shutdown)
 }
 
-main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : String(error))
-  process.exitCode = 1
-})
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : String(error))
+    process.exitCode = 1
+  })
+}

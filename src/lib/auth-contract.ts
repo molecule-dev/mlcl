@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
+import { ts } from 'ts-morph'
 import { z } from 'zod'
 
 import { AuthContractMetadata, type InferredPackage, InferredRoute } from './schema.js'
@@ -122,11 +123,23 @@ function requireMethod(route: Route, role: AuthRole, expected: readonly string[]
   }
 }
 
+/**
+ * Normalize a contract route path relative to the `/api` mount (`app.use('/api', router)` and
+ * `API_BASE_URL = '/api'`) so `/api/accounts` becomes `/accounts` (serving and requesting
+ * `/api/accounts`, never `/api/api/accounts`), while preserving `/api-keys` and `/accounts`.
+ */
+export function normalizeApiMountedRoutePath(rawPath: string): string {
+  const normalized = rawPath.replace(/\/{2,}/g, '/')
+  if (normalized === '/api') return '/'
+  if (normalized.startsWith('/api/')) return normalized.slice(4)
+  return normalized
+}
+
 function endpoint(route: Route, role: AuthRole): string {
   if (!route.path.startsWith('/') || route.path.includes(':')) {
     throw new Error(`The ${role} auth route must be an absolute path without route parameters`)
   }
-  return quote(route.path)
+  return quote(normalizeApiMountedRoutePath(route.path))
 }
 
 /** A route only needs an adapter when it differs from the legacy scaffold value. */
@@ -141,7 +154,10 @@ function isLegacyRoute(role: AuthRole, route: Route): boolean {
     resetPassword: { method: 'post', path: '/users/reset-password' },
     changePassword: { method: 'patch', path: '/users/:id/password' },
   }
-  return route.method.toLowerCase() === expected[role].method && route.path === expected[role].path
+  return (
+    route.method.toLowerCase() === expected[role].method &&
+    normalizeApiMountedRoutePath(route.path) === expected[role].path
+  )
 }
 
 /**
@@ -157,7 +173,8 @@ function userIdEndpoint(route: Route, role: AuthRole): string {
     /:[A-Za-z_]\w*/.test(route.path.replace(':id', ''))
   )
     throw new Error(`The ${role} auth route must name exactly one :id`)
-  const pieces = route.path.split(':id').map((part) => quote(part))
+  const normalizedPath = normalizeApiMountedRoutePath(route.path)
+  const pieces = normalizedPath.split(':id').map((part) => quote(part))
   return `(user: { id: string }) => ${pieces.join(' + encodeURIComponent(user.id) + ')}`
 }
 
@@ -205,7 +222,7 @@ function profileConfig(contract: AuthContract): string {
   if (!route.path.startsWith('/') || route.path.includes(':')) {
     throw new Error('The profile auth route must be absolute and may only bind one :id')
   }
-  return `  profileEndpoint: ${quote(route.path)},\n  profileUpdateMethod: '${route.method.toUpperCase()}' as const,`
+  return `  profileEndpoint: ${quote(normalizeApiMountedRoutePath(route.path))},\n  profileUpdateMethod: '${route.method.toUpperCase()}' as const,`
 }
 
 function responseAdapterFields(adapter: AuthResponseAdapter): string {
@@ -511,6 +528,298 @@ export const requestHandlerMap = {
 ${requests?.login ? '  rateLimitAuth: normalizeAuthRateLimit,\n' : ''}${overrides}
 }
 `
+}
+
+/**
+ * Rewrite a flagship template's Express `api/src/App/router.ts` to mount the declared
+ * `AuthContract` routes and auth scheme instead of stock `/users` and `/users/log-in` routes.
+ * Handles both `mountDefaultUser*Routes(...)` helper calls and direct `router.<verb>(..., User.<handler>)`
+ * mounts while leaving template content handlers, device routes, billing, and payment routes intact.
+ */
+export function applyAuthContractToExpressRouter(
+  routerSource: string,
+  contract: AuthContract,
+): string {
+  const sf = ts.createSourceFile('router.ts', routerSource, ts.ScriptTarget.Latest, true)
+  const routeByHandler = new Map<
+    string,
+    { method: string; path: string; middlewares: readonly string[] }
+  >()
+  for (const r of contract.routes) {
+    const path = normalizeApiMountedRoutePath(r.path.startsWith('/') ? r.path : `/${r.path}`)
+    const method = r.method.toLowerCase()
+    const middlewares =
+      r.handler === 'create'
+        ? []
+        : r.handler === 'logIn' || r.handler === 'forgotPassword' || r.handler === 'resetPassword'
+          ? ['rateLimitAuth']
+          : r.handler === 'logout' || r.handler === 'readSelf'
+            ? ['auth']
+            : r.handler === 'update' || r.handler === 'updatePassword'
+              ? [path.includes(':id') ? 'authSelf' : 'auth']
+              : []
+    routeByHandler.set(r.handler, { method, path, middlewares })
+  }
+  const emitRoute = (
+    routerIdent: string,
+    userIdent: string,
+    handler: string,
+    fallback: { method: string; path: string; middlewares: readonly string[] },
+  ): string => {
+    const spec = routeByHandler.get(handler) ?? fallback
+    const args = [
+      quote(spec.path),
+      ...spec.middlewares.map((mw) => `${userIdent}.${mw}`),
+      `${userIdent}.${handler}`,
+    ]
+    return `${routerIdent}.${spec.method}(${args.join(', ')})`
+  }
+
+  const edits: Array<{ start: number; end: number; text: string }> = []
+  const replacedHelpers = new Set<string>()
+  const handledDirectHandlers = new Set<string>()
+  let directRouterIdent = 'router'
+  let directUserIdent = 'User'
+  let firstUserReadRouteStart: number | null = null
+
+  // 1. Update `userAuthorization.verifyMiddleware(...)` when the contract uses a non-Bearer scheme.
+  if (contract.scheme && contract.scheme !== 'Bearer') {
+    const visitAuthGate = (node: ts.Node): void => {
+      if (
+        ts.isCallExpression(node) &&
+        ts.isPropertyAccessExpression(node.expression) &&
+        node.expression.name.text === 'verifyMiddleware'
+      ) {
+        const schemeLit = JSON.stringify(contract.scheme)
+        if (node.arguments.length === 0) {
+          const closeParen = node.getEnd() - 1
+          edits.push({ start: closeParen, end: closeParen, text: `{ scheme: ${schemeLit} }` })
+        } else if (ts.isObjectLiteralExpression(node.arguments[0]!)) {
+          const obj = node.arguments[0]!
+          const existingScheme = obj.properties.find(
+            (p): p is ts.PropertyAssignment =>
+              ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) && p.name.text === 'scheme',
+          )
+          if (existingScheme) {
+            edits.push({
+              start: existingScheme.initializer.getStart(sf),
+              end: existingScheme.initializer.getEnd(),
+              text: schemeLit,
+            })
+          } else {
+            const closeBrace = obj.getEnd() - 1
+            const prefix = obj.properties.length > 0 ? ', ' : ' '
+            edits.push({
+              start: closeBrace,
+              end: closeBrace,
+              text: `${prefix}scheme: ${schemeLit} `,
+            })
+          }
+        }
+        return
+      }
+      ts.forEachChild(node, visitAuthGate)
+    }
+    visitAuthGate(sf)
+  }
+
+  // 2. Replace `mountDefaultUserAuthRoutes`, `mountDefaultUserResetPasswordRoute`,
+  //    `mountDefaultUserCrudRoutes`, and `mountDefaultUserSecurityRoutes` statements.
+  let hasMountHelper = false
+  let crudBindingIndex = 0
+  for (const stmt of sf.statements) {
+    if (!ts.isExpressionStatement(stmt) || !ts.isCallExpression(stmt.expression)) continue
+    const call = stmt.expression
+    if (ts.isIdentifier(call.expression) && call.arguments.length >= 2) {
+      const helperName = call.expression.text
+      const routerArg = call.arguments[0]!.getText(sf)
+      const userArgNode = call.arguments[1]!
+      const userArgText = userArgNode.getText(sf)
+      if (helperName === 'mountDefaultUserAuthRoutes') {
+        hasMountHelper = true
+        replacedHelpers.add(helperName)
+        const lines = [
+          emitRoute(routerArg, userArgText, 'create', {
+            method: 'post',
+            path: '/users',
+            middlewares: [],
+          }),
+          emitRoute(routerArg, userArgText, 'logIn', {
+            method: 'post',
+            path: '/users/log-in',
+            middlewares: ['rateLimitAuth'],
+          }),
+          emitRoute(routerArg, userArgText, 'logout', {
+            method: 'post',
+            path: '/users/logout',
+            middlewares: ['auth'],
+          }),
+          emitRoute(routerArg, userArgText, 'forgotPassword', {
+            method: 'post',
+            path: '/users/forgot-password',
+            middlewares: ['rateLimitAuth'],
+          }),
+        ]
+        edits.push({ start: stmt.getStart(sf), end: stmt.getEnd(), text: lines.join('\n') })
+      } else if (helperName === 'mountDefaultUserResetPasswordRoute') {
+        hasMountHelper = true
+        replacedHelpers.add(helperName)
+        const line = emitRoute(routerArg, userArgText, 'resetPassword', {
+          method: 'post',
+          path: '/users/reset-password',
+          middlewares: ['rateLimitAuth'],
+        })
+        edits.push({ start: stmt.getStart(sf), end: stmt.getEnd(), text: line })
+      } else if (helperName === 'mountDefaultUserCrudRoutes') {
+        hasMountHelper = true
+        replacedHelpers.add(helperName)
+        const isIdent = ts.isIdentifier(userArgNode)
+        const uIdent = isIdent
+          ? userArgText
+          : crudBindingIndex++ === 0
+            ? 'contractUserHandlers'
+            : `contractUserHandlers${crudBindingIndex}`
+        const lines = [
+          ...(!isIdent ? [`const ${uIdent} = ${userArgText}`] : []),
+          emitRoute(routerArg, uIdent, 'readSelf', {
+            method: 'get',
+            path: '/users/me',
+            middlewares: ['auth'],
+          }),
+          `${routerArg}.get('/users/:id', ${uIdent}.authSelf, ${uIdent}.read)`,
+          emitRoute(routerArg, uIdent, 'update', {
+            method: 'patch',
+            path: '/users/:id',
+            middlewares: ['authSelf'],
+          }),
+          `${routerArg}.delete('/users/:id', ${uIdent}.authSelf, ${uIdent}.del)`,
+        ]
+        edits.push({ start: stmt.getStart(sf), end: stmt.getEnd(), text: lines.join('\n') })
+      } else if (helperName === 'mountDefaultUserSecurityRoutes') {
+        hasMountHelper = true
+        replacedHelpers.add(helperName)
+        const lines = [
+          emitRoute(routerArg, userArgText, 'updatePassword', {
+            method: 'patch',
+            path: '/users/:id/password',
+            middlewares: ['authSelf'],
+          }),
+          `${routerArg}.post('/users/:id/verify-two-factor', ${userArgText}.authSelf, ${userArgText}.rateLimitTwoFactor, ${userArgText}.verifyTwoFactor)`,
+        ]
+        edits.push({ start: stmt.getStart(sf), end: stmt.getEnd(), text: lines.join('\n') })
+      }
+    }
+  }
+
+  // 3. Remove now-unused replaced `mountDefaultUser*` imports from `@molecule/api-bonds-default-express`.
+  if (replacedHelpers.size > 0) {
+    for (const stmt of sf.statements) {
+      if (
+        !ts.isImportDeclaration(stmt) ||
+        !ts.isStringLiteral(stmt.moduleSpecifier) ||
+        stmt.moduleSpecifier.text !== '@molecule/api-bonds-default-express' ||
+        !stmt.importClause?.namedBindings ||
+        !ts.isNamedImports(stmt.importClause.namedBindings)
+      ) {
+        continue
+      }
+      const remaining = stmt.importClause.namedBindings.elements.filter(
+        (el) => !replacedHelpers.has(el.name.text),
+      )
+      if (remaining.length === stmt.importClause.namedBindings.elements.length) continue
+      if (remaining.length === 0) {
+        edits.push({ start: stmt.getStart(sf), end: stmt.getEnd(), text: '' })
+      } else {
+        const specText = remaining.map((el) => el.getText(sf)).join(', ')
+        edits.push({
+          start: stmt.importClause.namedBindings.getStart(sf),
+          end: stmt.importClause.namedBindings.getEnd(),
+          text: `{ ${specText} }`,
+        })
+      }
+    }
+  }
+
+  // 4. Fallback for templates with direct `router.<verb>(..., User.<handler>)` mounts (e.g. auction-platform).
+  if (!hasMountHelper) {
+    for (const stmt of sf.statements) {
+      if (!ts.isExpressionStatement(stmt) || !ts.isCallExpression(stmt.expression)) continue
+      const call = stmt.expression
+      if (
+        !ts.isPropertyAccessExpression(call.expression) ||
+        !ts.isIdentifier(call.expression.expression) ||
+        call.arguments.length < 2
+      ) {
+        continue
+      }
+      const method = call.expression.name.text
+      if (!['get', 'post', 'put', 'patch', 'delete'].includes(method)) continue
+      const lastArg = call.arguments.at(-1)!
+      if (
+        !ts.isPropertyAccessExpression(lastArg) ||
+        !ts.isIdentifier(lastArg.expression) ||
+        !/^User$/i.test(lastArg.expression.text)
+      ) {
+        continue
+      }
+      directRouterIdent = call.expression.expression.text
+      directUserIdent = lastArg.expression.text
+      const handler = lastArg.name.text
+      if (handler === 'read' && firstUserReadRouteStart === null) {
+        firstUserReadRouteStart = stmt.getStart(sf)
+      }
+      const replacement = routeByHandler.get(handler)
+      if (!replacement) continue
+      handledDirectHandlers.add(handler)
+      const middleArgs = call.arguments.slice(1, -1).map((arg) => {
+        const text = arg.getText(sf)
+        if (!replacement.path.includes(':id') && text === `${directUserIdent}.authSelf`) {
+          return `${directUserIdent}.auth`
+        }
+        return text
+      })
+      const renderedArgs = [quote(replacement.path), ...middleArgs, lastArg.getText(sf)]
+      edits.push({
+        start: stmt.getStart(sf),
+        end: stmt.getEnd(),
+        text: `${directRouterIdent}.${replacement.method}(${renderedArgs.join(', ')})`,
+      })
+    }
+    const missingDirect = [...routeByHandler.keys()].filter((h) => !handledDirectHandlers.has(h))
+    const missingReadSelf = missingDirect.filter((h) => h === 'readSelf')
+    const missingOther = missingDirect.filter((h) => h !== 'readSelf')
+    if (missingReadSelf.length > 0 && firstUserReadRouteStart !== null) {
+      const line = emitRoute(directRouterIdent, directUserIdent, 'readSelf', {
+        method: 'get',
+        path: '/users/me',
+        middlewares: ['auth'],
+      })
+      edits.push({
+        start: firstUserReadRouteStart,
+        end: firstUserReadRouteStart,
+        text: `${line}\n\n`,
+      })
+    }
+    const appendHandlers =
+      firstUserReadRouteStart === null ? [...missingReadSelf, ...missingOther] : missingOther
+    if (appendHandlers.length > 0) {
+      const lines = appendHandlers.map((h) =>
+        emitRoute(directRouterIdent, directUserIdent, h, routeByHandler.get(h)!),
+      )
+      edits.push({
+        start: routerSource.length,
+        end: routerSource.length,
+        text: `\n${lines.join('\n')}\n`,
+      })
+    }
+  }
+
+  if (edits.length === 0) return routerSource
+  let out = routerSource
+  for (const edit of edits.sort((a, b) => b.start - a.start)) {
+    out = out.slice(0, edit.start) + edit.text + out.slice(edit.end)
+  }
+  return out
 }
 
 // ---------------------------------------------------------------------------

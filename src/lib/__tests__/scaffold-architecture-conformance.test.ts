@@ -218,11 +218,20 @@ describe('scaffold architecture conformance gate', () => {
       join(root, 'app', 'src', 'resources', 'articles.ts'),
       'utf8',
     )
-    expect(articlesClient).toContain(
-      "import type { Article, PaginatedResponse } from '../types/api.js'",
+    expect(articlesClient).toMatch(
+      /import type \{[\s\S]*\bArticle\b[\s\S]*\bCreateArticleInput\b[\s\S]*\bPaginatedResponse\b[\s\S]*\bUpdateArticleInput\b[\s\S]*\} from '\.\.\/types\/api\.js'/,
     )
     expect(articlesClient).toContain('export type { Article }')
+    expect(articlesClient).toContain(
+      "export type CreateArticleInput = Omit<SharedCreateArticleInput, 'metadata'>",
+    )
+    expect(articlesClient).toContain(
+      "export type UpdateArticleInput = Omit<SharedUpdateArticleInput, 'metadata'>",
+    )
     expect(articlesClient).not.toContain('export interface Article {')
+    expect(articlesClient).not.toContain('export interface CreateArticleInput {')
+    expect(articlesClient).not.toContain('export interface UpdateArticleInput {')
+    expect(articlesClient).not.toContain('Parameters<ReturnType<')
 
     // Verify @molecule/app-markdown-react-markdown bond setup + app/src/bonds/index.ts re-export MarkdownContent.
     const mdReg = registry.find((p) => p.name === '@molecule/app-markdown-react-markdown')!

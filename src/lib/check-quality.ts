@@ -21,6 +21,7 @@ import { builtinModules } from 'node:module'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 
 import { CLI_COMMAND } from '#cli-command'
+import { ts } from 'ts-morph'
 
 import { findUnbondedCores } from './capability-map.js'
 import { getRawRegistry } from './registry.js'
@@ -185,6 +186,2525 @@ function walkFiles(dir: string, predicate: (rel: string, name: string) => boolea
   }
   visit(dir)
   return out.sort()
+}
+
+const LABELABLE_INTRINSIC_TAGS = new Set([
+  'button',
+  'input',
+  'meter',
+  'output',
+  'progress',
+  'select',
+  'textarea',
+])
+
+function parseTsxSourceFile(file: string, source: string): ts.SourceFile {
+  const kind = /\.jsx$/i.test(file) ? ts.ScriptKind.JSX : ts.ScriptKind.TSX
+  return ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, kind)
+}
+
+function jsxTagNameText(tagName: ts.JsxTagNameExpression): string | null {
+  if (ts.isIdentifier(tagName)) return tagName.text
+  if (ts.isPropertyAccessExpression(tagName)) {
+    const left = jsxTagNameText(tagName.expression)
+    return left ? `${left}.${tagName.name.text}` : null
+  }
+  return null
+}
+
+function findJsxAttribute(attrs: ts.JsxAttributes, attrName: string): ts.JsxAttribute | undefined {
+  for (const prop of attrs.properties) {
+    if (ts.isJsxAttribute(prop) && ts.isIdentifier(prop.name) && prop.name.text === attrName) {
+      return prop
+    }
+  }
+  return undefined
+}
+
+function unwrapParens(expr: ts.Expression): ts.Expression {
+  let current = expr
+  for (;;) {
+    if (ts.isParenthesizedExpression(current)) current = current.expression
+    else if (ts.isAsExpression(current)) current = current.expression
+    else if (ts.isSatisfiesExpression(current)) current = current.expression
+    else if (ts.isTypeAssertionExpression(current)) current = current.expression
+    else if (ts.isNonNullExpression(current)) current = current.expression
+    else return current
+  }
+}
+
+function isNonEmptyJsxPropValue(attr: ts.JsxAttribute | undefined): boolean {
+  if (!attr || !attr.initializer) return false
+  if (ts.isStringLiteral(attr.initializer)) {
+    return attr.initializer.text.trim().length > 0
+  }
+  if (ts.isJsxExpression(attr.initializer)) {
+    if (!attr.initializer.expression) return false
+    const expr = unwrapParens(attr.initializer.expression)
+    if (ts.isStringLiteral(expr) || ts.isNoSubstitutionTemplateLiteral(expr)) {
+      return expr.text.trim().length > 0
+    }
+    if (
+      expr.kind === ts.SyntaxKind.UndefinedKeyword ||
+      expr.kind === ts.SyntaxKind.NullKeyword ||
+      expr.kind === ts.SyntaxKind.FalseKeyword ||
+      expr.kind === ts.SyntaxKind.TrueKeyword
+    ) {
+      return false
+    }
+    if (ts.isIdentifier(expr) && expr.text === 'undefined') return false
+    if (ts.isNumericLiteral(expr) && Number(expr.text) === 0) return false
+    if (ts.isJsxElement(expr) || ts.isJsxSelfClosingElement(expr) || ts.isJsxFragment(expr)) {
+      return jsxNodeProvidesAccessibleText(expr)
+    }
+    return true
+  }
+  return false
+}
+
+function meaningfulJsxChildren(children: ts.NodeArray<ts.JsxChild>): ts.JsxChild[] {
+  return children.filter((child) => {
+    if (ts.isJsxText(child)) {
+      return !child.containsOnlyTriviaWhiteSpaces && child.text.trim().length > 0
+    }
+    if (ts.isJsxExpression(child) && !child.expression) {
+      return false
+    }
+    return true
+  })
+}
+
+/**
+ * Match `Form.tsx` `connectField` single-child association: `<TagInput>` receives the
+ * `<FormField>` label's `htmlFor` ID only when it is the sole meaningful JSX child
+ * (directly or through a single-child Fragment or non-labelable intrinsic wrapper) of a
+ * `<FormField>` whose own `label` prop is present and non-empty. A bare `<label>` wrapper
+ * is rejected because `<TagInput>` renders chip remove `<button>` elements before its `<input>`.
+ */
+function isConnectedToLabeledFormField(
+  tagNode: ts.JsxOpeningElement | ts.JsxSelfClosingElement,
+): boolean {
+  let current: ts.Node = ts.isJsxOpeningElement(tagNode) ? tagNode.parent : tagNode
+  while (current.parent) {
+    const parent = current.parent
+    if (ts.isParenthesizedExpression(parent)) {
+      current = parent
+      continue
+    }
+    if (ts.isJsxExpression(parent) && parent.expression === current) {
+      current = parent
+      continue
+    }
+    if (ts.isBinaryExpression(parent)) {
+      const op = parent.operatorToken.kind
+      if (
+        (op === ts.SyntaxKind.AmpersandAmpersandToken && parent.right === current) ||
+        ((op === ts.SyntaxKind.BarBarToken || op === ts.SyntaxKind.QuestionQuestionToken) &&
+          (parent.left === current || parent.right === current))
+      ) {
+        current = parent
+        continue
+      }
+      return false
+    }
+    if (
+      ts.isConditionalExpression(parent) &&
+      (parent.whenTrue === current || parent.whenFalse === current)
+    ) {
+      current = parent
+      continue
+    }
+    if (ts.isJsxElement(parent)) {
+      const meaningful = meaningfulJsxChildren(parent.children)
+      if (meaningful.length !== 1 || meaningful[0] !== current) return false
+      const parentTag = jsxTagNameText(parent.openingElement.tagName)
+      if (parentTag === 'FormField' || Boolean(parentTag?.endsWith('.FormField'))) {
+        const labelAttr = findJsxAttribute(parent.openingElement.attributes, 'label')
+        return isNonEmptyJsxPropValue(labelAttr)
+      }
+      const isFragment = parentTag === 'Fragment' || parentTag === 'React.Fragment'
+      const isNonLabelableIntrinsic =
+        parentTag !== null &&
+        /^[a-z]/.test(parentTag) &&
+        parentTag !== 'label' &&
+        !LABELABLE_INTRINSIC_TAGS.has(parentTag)
+      if (isFragment || isNonLabelableIntrinsic) {
+        current = parent
+        continue
+      }
+      return false
+    }
+    if (ts.isJsxFragment(parent)) {
+      const meaningful = meaningfulJsxChildren(parent.children)
+      if (meaningful.length !== 1 || meaningful[0] !== current) return false
+      current = parent
+      continue
+    }
+    return false
+  }
+  return false
+}
+
+function bindingNamesInPattern(pattern: ts.BindingName): Array<{ name: string; pos: number }> {
+  if (ts.isIdentifier(pattern)) return [{ name: pattern.text, pos: pattern.pos }]
+  const out: Array<{ name: string; pos: number }> = []
+  for (const el of pattern.elements) {
+    if (ts.isOmittedExpression(el)) continue
+    out.push(...bindingNamesInPattern(el.name))
+  }
+  return out
+}
+
+/**
+ * Resolve the lexical binding declaration position for an identifier at `refNode`, so two
+ * separate components or shadowed scopes declaring their own `const id = useId()` never match.
+ */
+function resolveLexicalBindingPos(refNode: ts.Node, identName: string): number | null {
+  let current: ts.Node | undefined = refNode
+  while (current) {
+    if (ts.isBlock(current) || ts.isSourceFile(current)) {
+      for (const stmt of current.statements) {
+        if (ts.isVariableStatement(stmt)) {
+          for (const decl of stmt.declarationList.declarations) {
+            for (const bound of bindingNamesInPattern(decl.name)) {
+              if (bound.name === identName) return bound.pos
+            }
+          }
+        } else if (ts.isFunctionDeclaration(stmt) && stmt.name?.text === identName) {
+          return stmt.name.pos
+        } else if (ts.isImportDeclaration(stmt) && stmt.importClause) {
+          if (stmt.importClause.name?.text === identName) return stmt.importClause.name.pos
+          const nb = stmt.importClause.namedBindings
+          if (nb && ts.isNamespaceImport(nb) && nb.name.text === identName) return nb.name.pos
+          if (nb && ts.isNamedImports(nb)) {
+            for (const spec of nb.elements) {
+              if (spec.name.text === identName) return spec.name.pos
+            }
+          }
+        }
+      }
+    } else if (
+      ts.isFunctionDeclaration(current) ||
+      ts.isFunctionExpression(current) ||
+      ts.isArrowFunction(current) ||
+      ts.isMethodDeclaration(current)
+    ) {
+      for (const param of current.parameters) {
+        for (const bound of bindingNamesInPattern(param.name)) {
+          if (bound.name === identName) return bound.pos
+        }
+      }
+    }
+    current = current.parent
+  }
+  return null
+}
+
+function isReactComponentWrapperCall(node: ts.Node): node is ts.CallExpression {
+  if (!ts.isCallExpression(node)) return false
+  const callee = node.expression
+  if (ts.isIdentifier(callee)) {
+    return callee.text === 'memo' || callee.text === 'forwardRef'
+  }
+  if (
+    ts.isPropertyAccessExpression(callee) &&
+    ts.isIdentifier(callee.expression) &&
+    callee.expression.text === 'React'
+  ) {
+    return callee.name.text === 'memo' || callee.name.text === 'forwardRef'
+  }
+  return false
+}
+
+function resolveLexicalBindingDecl(
+  fromNode: ts.Node,
+  identName: string,
+): ts.FunctionDeclaration | ts.VariableDeclaration | null {
+  let current: ts.Node | undefined = fromNode.parent
+  while (current) {
+    if (ts.isBlock(current) || ts.isSourceFile(current) || ts.isModuleBlock(current)) {
+      for (const stmt of current.statements) {
+        if (ts.isFunctionDeclaration(stmt) && stmt.name?.text === identName) {
+          return stmt
+        }
+        if (ts.isVariableStatement(stmt)) {
+          for (const decl of stmt.declarationList.declarations) {
+            if (ts.isIdentifier(decl.name) && decl.name.text === identName) {
+              return decl
+            }
+          }
+        }
+      }
+    }
+    current = current.parent
+  }
+  return null
+}
+
+const memoizedComponentPositionsCache = new WeakMap<ts.SourceFile, Set<number>>()
+
+/**
+ * Collect AST start positions of functions/variables passed as the first argument to
+ * `memo(...)` / `React.memo(...)` / `forwardRef(...)` / `React.forwardRef(...)` (including
+ * lowercase callbacks like `memo(renderLabel as FC)` and nested `memo(forwardRef(...))`)
+ * so they always form isolated component scope boundaries.
+ */
+function getMemoizedComponentPositions(sf: ts.SourceFile): Set<number> {
+  const cached = memoizedComponentPositionsCache.get(sf)
+  if (cached) return cached
+  const positions = new Set<number>()
+  const markArg = (arg: ts.Expression, depth = 0): void => {
+    if (depth > 6) return
+    const expr = unwrapParens(arg)
+    if (ts.isArrowFunction(expr) || ts.isFunctionExpression(expr)) {
+      positions.add(expr.pos)
+      return
+    }
+    if (isReactComponentWrapperCall(expr) && expr.arguments.length > 0) {
+      markArg(expr.arguments[0]!, depth + 1)
+      return
+    }
+    if (ts.isIdentifier(expr)) {
+      const decl = resolveLexicalBindingDecl(expr, expr.text)
+      if (!decl) return
+      positions.add(decl.pos)
+      if (ts.isVariableDeclaration(decl) && decl.initializer) {
+        const init = unwrapParens(decl.initializer)
+        if (ts.isArrowFunction(init) || ts.isFunctionExpression(init)) {
+          positions.add(init.pos)
+        } else if (ts.isIdentifier(init) || isReactComponentWrapperCall(init)) {
+          markArg(init, depth + 1)
+        }
+      }
+    }
+  }
+  const visit = (node: ts.Node): void => {
+    if (isReactComponentWrapperCall(node) && node.arguments.length > 0) {
+      markArg(node.arguments[0]!)
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  memoizedComponentPositionsCache.set(sf, positions)
+  return positions
+}
+
+/**
+ * Identify the enclosing React component scope (outermost function inside module scope, a
+ * capitalized nested component function, or any component wrapped in `memo(...)` /
+ * `forwardRef(...)` - inline or passed by reference, uppercase or lowercase) so label `htmlFor`
+ * targets do not bleed across independent components in the same file.
+ */
+function enclosingComponentScopePos(node: ts.Node, sf: ts.SourceFile): number {
+  const memoizedPositions = getMemoizedComponentPositions(sf)
+  let current: ts.Node | undefined = node.parent
+  let outermostFnPos: number | null = null
+  while (current) {
+    if (ts.isFunctionDeclaration(current) || ts.isMethodDeclaration(current)) {
+      if (
+        memoizedPositions.has(current.pos) ||
+        (current.name && ts.isIdentifier(current.name) && /^[A-Z]/.test(current.name.text))
+      ) {
+        return current.pos
+      }
+      outermostFnPos = current.pos
+    } else if (ts.isArrowFunction(current) || ts.isFunctionExpression(current)) {
+      if (memoizedPositions.has(current.pos)) return current.pos
+      let container: ts.Node = current
+      let wrappedInComponentHoc = false
+      while (container.parent) {
+        if (
+          ts.isParenthesizedExpression(container.parent) ||
+          ts.isAsExpression(container.parent) ||
+          ts.isSatisfiesExpression(container.parent) ||
+          ts.isTypeAssertionExpression(container.parent) ||
+          ts.isNonNullExpression(container.parent)
+        ) {
+          container = container.parent
+          continue
+        }
+        if (isReactComponentWrapperCall(container.parent)) {
+          wrappedInComponentHoc = true
+          container = container.parent
+          continue
+        }
+        break
+      }
+      if (wrappedInComponentHoc) return current.pos
+      const parent = container.parent
+      if (
+        ts.isVariableDeclaration(parent) &&
+        (memoizedPositions.has(parent.pos) ||
+          (ts.isIdentifier(parent.name) && /^[A-Z]/.test(parent.name.text)))
+      ) {
+        return current.pos
+      }
+      outermostFnPos = current.pos
+    }
+    current = current.parent
+  }
+  return outermostFnPos ?? 0
+}
+
+function extractScopedJsxIdKey(
+  attr: ts.JsxAttribute | undefined,
+  ownerNode: ts.Node,
+  sf: ts.SourceFile,
+): string | null {
+  if (!attr || !attr.initializer) return null
+  const scopePos = enclosingComponentScopePos(ownerNode, sf)
+  if (ts.isStringLiteral(attr.initializer)) {
+    const val = attr.initializer.text.trim()
+    return val ? `scope:${scopePos}:lit:${val}` : null
+  }
+  if (ts.isJsxExpression(attr.initializer) && attr.initializer.expression) {
+    const expr = unwrapParens(attr.initializer.expression)
+    if (ts.isStringLiteral(expr) || ts.isNoSubstitutionTemplateLiteral(expr)) {
+      const val = expr.text.trim()
+      return val ? `scope:${scopePos}:lit:${val}` : null
+    }
+    if (ts.isIdentifier(expr)) {
+      if (expr.text === 'undefined') return null
+      const declPos = resolveLexicalBindingPos(expr, expr.text)
+      return declPos !== null
+        ? `scope:${scopePos}:decl:${declPos}:id:${expr.text}`
+        : `scope:${scopePos}:id:${expr.text}`
+    }
+    if (ts.isPropertyAccessExpression(expr) || ts.isElementAccessExpression(expr)) {
+      let root: ts.Expression = expr
+      while (ts.isPropertyAccessExpression(root) || ts.isElementAccessExpression(root)) {
+        root = unwrapParens(root.expression)
+      }
+      const rootDecl = ts.isIdentifier(root)
+        ? (resolveLexicalBindingPos(root, root.text) ?? scopePos)
+        : scopePos
+      return `scope:${scopePos}:decl:${rootDecl}:expr:${expr.getText(sf).replace(/\s+/g, '')}`
+    }
+    if (
+      ts.isTemplateExpression(expr) ||
+      (ts.isBinaryExpression(expr) && expr.operatorToken.kind === ts.SyntaxKind.PlusToken)
+    ) {
+      const refs: string[] = []
+      const seenRefs = new Set<string>()
+      const collectRefs = (node: ts.Node): void => {
+        if (ts.isIdentifier(node)) {
+          const parent = node.parent
+          if (
+            parent &&
+            ((ts.isPropertyAccessExpression(parent) && parent.name === node) ||
+              (ts.isPropertyAssignment(parent) && parent.name === node))
+          ) {
+            return
+          }
+          const declPos = resolveLexicalBindingPos(node, node.text) ?? scopePos
+          const refKey = `${node.text}@${declPos}`
+          if (!seenRefs.has(refKey)) {
+            seenRefs.add(refKey)
+            refs.push(refKey)
+          }
+          return
+        }
+        ts.forEachChild(node, collectRefs)
+      }
+      collectRefs(expr)
+      refs.sort()
+      return `scope:${scopePos}:dyn:${expr.getText(sf).replace(/\s+/g, '')}:refs:${refs.join(',')}`
+    }
+  }
+  return null
+}
+
+/** Whether a JSX attribute container explicitly hides the element from assistive technologies. */
+function isAriaHiddenJsx(attrs: ts.JsxAttributes): boolean {
+  const attr = findJsxAttribute(attrs, 'aria-hidden')
+  if (!attr) return false
+  if (!attr.initializer) return true
+  if (ts.isStringLiteral(attr.initializer)) {
+    return attr.initializer.text.trim().toLowerCase() === 'true'
+  }
+  if (ts.isJsxExpression(attr.initializer) && attr.initializer.expression) {
+    const expr = unwrapParens(attr.initializer.expression)
+    if (expr.kind === ts.SyntaxKind.TrueKeyword) return true
+    if (ts.isStringLiteral(expr) || ts.isNoSubstitutionTemplateLiteral(expr)) {
+      return expr.text.trim().toLowerCase() === 'true'
+    }
+  }
+  return false
+}
+
+/** Whether a JSX `children` prop supplies non-empty accessible text (rejecting empty/aria-hidden elements). */
+function hasAccessibleChildrenProp(attrs: ts.JsxAttributes): boolean {
+  const attr = findJsxAttribute(attrs, 'children')
+  if (!attr || !attr.initializer) return false
+  if (ts.isStringLiteral(attr.initializer)) return attr.initializer.text.trim().length > 0
+  if (ts.isJsxExpression(attr.initializer)) {
+    return attr.initializer.expression
+      ? jsxExprProvidesAccessibleText(attr.initializer.expression)
+      : false
+  }
+  return false
+}
+
+/** Whether a JSX attribute container provides an explicit non-empty accessible text attribute. */
+function hasExplicitAccessibleTextProp(attrs: ts.JsxAttributes): boolean {
+  return (
+    isNonEmptyJsxPropValue(findJsxAttribute(attrs, 'aria-label')) ||
+    isNonEmptyJsxPropValue(findJsxAttribute(attrs, 'aria-labelledby')) ||
+    isNonEmptyJsxPropValue(findJsxAttribute(attrs, 'alt')) ||
+    isNonEmptyJsxPropValue(findJsxAttribute(attrs, 'title')) ||
+    hasAccessibleChildrenProp(attrs)
+  )
+}
+
+function staticJsxBoolTruth(expr: ts.Expression): 'true' | 'false' | 'unknown' {
+  const node = unwrapParens(expr)
+  if (
+    node.kind === ts.SyntaxKind.FalseKeyword ||
+    node.kind === ts.SyntaxKind.NullKeyword ||
+    node.kind === ts.SyntaxKind.UndefinedKeyword ||
+    ts.isVoidExpression(node) ||
+    (ts.isIdentifier(node) && node.text === 'undefined')
+  ) {
+    return 'false'
+  }
+  if (node.kind === ts.SyntaxKind.TrueKeyword) return 'true'
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+    return node.text.length > 0 ? 'true' : 'false'
+  }
+  if (ts.isNumericLiteral(node)) {
+    return Number(node.text) !== 0 ? 'true' : 'false'
+  }
+  if (ts.isPrefixUnaryExpression(node) && node.operator === ts.SyntaxKind.ExclamationToken) {
+    const inner = staticJsxBoolTruth(node.operand)
+    return inner === 'true' ? 'false' : inner === 'false' ? 'true' : 'unknown'
+  }
+  return 'unknown'
+}
+
+/** Whether a JSX expression evaluates to something that can render visible/accessible text. */
+function jsxExprProvidesAccessibleText(expr: ts.Expression): boolean {
+  const node = unwrapParens(expr)
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+    return node.text.trim().length > 0
+  }
+  if (
+    node.kind === ts.SyntaxKind.UndefinedKeyword ||
+    node.kind === ts.SyntaxKind.NullKeyword ||
+    node.kind === ts.SyntaxKind.FalseKeyword ||
+    node.kind === ts.SyntaxKind.TrueKeyword ||
+    ts.isVoidExpression(node) ||
+    (ts.isIdentifier(node) && node.text === 'undefined')
+  ) {
+    return false
+  }
+  if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node) || ts.isJsxFragment(node)) {
+    return jsxNodeProvidesAccessibleText(node)
+  }
+  if (ts.isBinaryExpression(node)) {
+    const op = node.operatorToken.kind
+    if (op === ts.SyntaxKind.AmpersandAmpersandToken) {
+      if (staticJsxBoolTruth(node.left) === 'false') return false
+      return jsxExprProvidesAccessibleText(node.right)
+    }
+    if (op === ts.SyntaxKind.BarBarToken) {
+      const leftTruth = staticJsxBoolTruth(node.left)
+      if (leftTruth === 'true') return jsxExprProvidesAccessibleText(node.left)
+      if (leftTruth === 'false') return jsxExprProvidesAccessibleText(node.right)
+      return jsxExprProvidesAccessibleText(node.left) || jsxExprProvidesAccessibleText(node.right)
+    }
+    if (op === ts.SyntaxKind.QuestionQuestionToken) {
+      const left = unwrapParens(node.left)
+      const isNullish =
+        left.kind === ts.SyntaxKind.NullKeyword ||
+        left.kind === ts.SyntaxKind.UndefinedKeyword ||
+        ts.isVoidExpression(left) ||
+        (ts.isIdentifier(left) && left.text === 'undefined')
+      if (isNullish) return jsxExprProvidesAccessibleText(node.right)
+      const isNonNullish =
+        left.kind === ts.SyntaxKind.FalseKeyword ||
+        left.kind === ts.SyntaxKind.TrueKeyword ||
+        ts.isStringLiteral(left) ||
+        ts.isNoSubstitutionTemplateLiteral(left) ||
+        ts.isNumericLiteral(left) ||
+        ts.isJsxElement(left) ||
+        ts.isJsxSelfClosingElement(left) ||
+        ts.isJsxFragment(left)
+      if (isNonNullish) return jsxExprProvidesAccessibleText(node.left)
+      return jsxExprProvidesAccessibleText(node.left) || jsxExprProvidesAccessibleText(node.right)
+    }
+  }
+  if (ts.isConditionalExpression(node)) {
+    const cond = staticJsxBoolTruth(node.condition)
+    if (cond === 'true') return jsxExprProvidesAccessibleText(node.whenTrue)
+    if (cond === 'false') return jsxExprProvidesAccessibleText(node.whenFalse)
+    return (
+      jsxExprProvidesAccessibleText(node.whenTrue) || jsxExprProvidesAccessibleText(node.whenFalse)
+    )
+  }
+  return true
+}
+
+/** Whether a JSX child node supplies non-empty accessible text (rejecting empty or aria-hidden elements). */
+function jsxNodeProvidesAccessibleText(node: ts.Node): boolean {
+  if (ts.isJsxText(node)) return node.text.trim().length > 0
+  if (ts.isJsxExpression(node)) {
+    return node.expression ? jsxExprProvidesAccessibleText(node.expression) : false
+  }
+  if (ts.isJsxSelfClosingElement(node)) {
+    if (isAriaHiddenJsx(node.attributes)) return false
+    return hasExplicitAccessibleTextProp(node.attributes)
+  }
+  if (ts.isJsxElement(node)) {
+    if (isAriaHiddenJsx(node.openingElement.attributes)) return false
+    if (hasExplicitAccessibleTextProp(node.openingElement.attributes)) return true
+    return meaningfulJsxChildren(node.children).some(jsxNodeProvidesAccessibleText)
+  }
+  if (ts.isJsxFragment(node)) {
+    return meaningfulJsxChildren(node.children).some(jsxNodeProvidesAccessibleText)
+  }
+  return false
+}
+
+/** Whether a `<label>` or `<Label>` element supplies a non-empty accessible name. */
+function hasNonEmptyLabelContent(node: ts.JsxOpeningElement | ts.JsxSelfClosingElement): boolean {
+  if (isAriaHiddenJsx(node.attributes)) return false
+  if (
+    isNonEmptyJsxPropValue(findJsxAttribute(node.attributes, 'aria-label')) ||
+    isNonEmptyJsxPropValue(findJsxAttribute(node.attributes, 'aria-labelledby')) ||
+    hasAccessibleChildrenProp(node.attributes)
+  ) {
+    return true
+  }
+  if (!ts.isJsxOpeningElement(node) || !ts.isJsxElement(node.parent)) return false
+  return meaningfulJsxChildren(node.parent.children).some(jsxNodeProvidesAccessibleText)
+}
+
+/** Return 1-based line numbers of every `<TagInput>` in `sf` that lacks an accessible label. */
+function findUnlabeledTagInputLines(sf: ts.SourceFile): number[] {
+  const htmlForKeys = new Set<string>()
+  const tagInputs: Array<ts.JsxOpeningElement | ts.JsxSelfClosingElement> = []
+
+  const visit = (node: ts.Node): void => {
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      const name = jsxTagNameText(node.tagName)
+      if (name === 'label' || name === 'Label' || Boolean(name?.endsWith('.Label'))) {
+        if (hasNonEmptyLabelContent(node)) {
+          const key = extractScopedJsxIdKey(findJsxAttribute(node.attributes, 'htmlFor'), node, sf)
+          if (key) htmlForKeys.add(key)
+        }
+      } else if (name === 'TagInput' || Boolean(name?.endsWith('.TagInput'))) {
+        tagInputs.push(node)
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+
+  const lines: number[] = []
+  for (const tagInput of tagInputs) {
+    const hasAriaLabel =
+      isNonEmptyJsxPropValue(findJsxAttribute(tagInput.attributes, 'aria-label')) ||
+      isNonEmptyJsxPropValue(findJsxAttribute(tagInput.attributes, 'aria-labelledby'))
+    if (hasAriaLabel) continue
+    const idKey = extractScopedJsxIdKey(findJsxAttribute(tagInput.attributes, 'id'), tagInput, sf)
+    if (idKey && htmlForKeys.has(idKey)) continue
+    if (isConnectedToLabeledFormField(tagInput)) continue
+    lines.push(sf.getLineAndCharacterOfPosition(tagInput.getStart(sf)).line + 1)
+  }
+  return lines
+}
+
+function isLengthAccessExpr(expr: ts.Expression): boolean {
+  const node = unwrapParens(expr)
+  if (ts.isPropertyAccessExpression(node) && node.name.text === 'length') return true
+  if (
+    ts.isElementAccessExpression(node) &&
+    (ts.isStringLiteral(node.argumentExpression) ||
+      ts.isNoSubstitutionTemplateLiteral(node.argumentExpression)) &&
+    node.argumentExpression.text === 'length'
+  ) {
+    return true
+  }
+  return false
+}
+
+function isNumericValue(expr: ts.Expression, expected: number): boolean {
+  const node = unwrapParens(expr)
+  return ts.isNumericLiteral(node) && Number(node.text) === expected
+}
+
+type KleeneTruth = 'true' | 'false' | 'unknown'
+
+function isOffsetExpr(expr: ts.Expression): boolean {
+  const node = unwrapParens(expr)
+  if (ts.isIdentifier(node)) {
+    const lower = node.text.toLowerCase()
+    return lower === 'offset' || lower === 'currentoffset'
+  }
+  if (ts.isPropertyAccessExpression(node)) {
+    const lower = node.name.text.toLowerCase()
+    return lower === 'offset' || lower === 'currentoffset'
+  }
+  return false
+}
+
+function isHasPrevFlagExpr(expr: ts.Expression): boolean {
+  const node = unwrapParens(expr)
+  const name = ts.isIdentifier(node)
+    ? node.text
+    : ts.isPropertyAccessExpression(node)
+      ? node.name.text
+      : null
+  return name !== null && /^(?:hasPrev|hasPrevious|hasPreviousPage|canPrev|canGoPrev)$/i.test(name)
+}
+
+function containsLengthCheck(expr: ts.Expression): boolean {
+  let found = false
+  const scan = (node: ts.Node): void => {
+    if (found) return
+    if (ts.isExpression(node) && isLengthAccessExpr(node)) {
+      found = true
+      return
+    }
+    ts.forEachChild(node, scan)
+  }
+  scan(expr)
+  return found
+}
+
+/**
+ * Evaluate `expr` in Kleene 3-valued logic (`'true' | 'false' | 'unknown'`) under the empty
+ * Page 2+ state (`collection.length === 0`, `page > 1`, `offset > 0`, `hasPrev === true`, while
+ * unrelated state such as `loading` or `ready` remains `'unknown'`).
+ *
+ * Examples:
+ * - `xs.length > 0 && ready` -> `'false'` (traps empty Page 2+)
+ * - `xs.length > 0 || page > 1` -> `'true'` (rescues empty Page 2+)
+ * - `xs.length === 0 && page === 1` -> `'false'` (only shows `<Empty />` on page 1, safe)
+ * - `xs.length === 0 && page > 1` -> `'true'` (shows `<Empty />` on page 2+, traps Pagination!)
+ * - `loading || xs.length === 0` -> `'true'` (shows `<Empty />` on empty Page 2+, traps Pagination!)
+ */
+function evalConditionOnEmptyPage2(expr: ts.Expression): KleeneTruth {
+  const node = unwrapParens(expr)
+  if (isLengthAccessExpr(node)) return 'false'
+  if (isHasPrevFlagExpr(node)) return 'true'
+  if (
+    ts.isCallExpression(node) &&
+    ts.isIdentifier(node.expression) &&
+    node.expression.text === 'Boolean' &&
+    node.arguments.length === 1
+  ) {
+    return evalConditionOnEmptyPage2(node.arguments[0]!)
+  }
+  if (ts.isPrefixUnaryExpression(node) && node.operator === ts.SyntaxKind.ExclamationToken) {
+    const inner = evalConditionOnEmptyPage2(node.operand)
+    return inner === 'true' ? 'false' : inner === 'false' ? 'true' : 'unknown'
+  }
+  if (!ts.isBinaryExpression(node)) return 'unknown'
+  const op = node.operatorToken.kind
+  if (op === ts.SyntaxKind.AmpersandAmpersandToken) {
+    const l = evalConditionOnEmptyPage2(node.left)
+    const r = evalConditionOnEmptyPage2(node.right)
+    if (l === 'false' || r === 'false') return 'false'
+    if (l === 'true' && r === 'true') return 'true'
+    return 'unknown'
+  }
+  if (op === ts.SyntaxKind.BarBarToken) {
+    const l = evalConditionOnEmptyPage2(node.left)
+    const r = evalConditionOnEmptyPage2(node.right)
+    if (l === 'true' || r === 'true') return 'true'
+    if (l === 'false' && r === 'false') return 'false'
+    return 'unknown'
+  }
+
+  // Length comparisons against 0 / 1 (where length === 0).
+  if (
+    (op === ts.SyntaxKind.EqualsEqualsEqualsToken || op === ts.SyntaxKind.EqualsEqualsToken) &&
+    ((isLengthAccessExpr(node.left) && isNumericValue(node.right, 0)) ||
+      (isNumericValue(node.left, 0) && isLengthAccessExpr(node.right)))
+  ) {
+    return 'true'
+  }
+  if (
+    (op === ts.SyntaxKind.LessThanEqualsToken &&
+      isLengthAccessExpr(node.left) &&
+      isNumericValue(node.right, 0)) ||
+    (op === ts.SyntaxKind.GreaterThanEqualsToken &&
+      isNumericValue(node.left, 0) &&
+      isLengthAccessExpr(node.right)) ||
+    (op === ts.SyntaxKind.LessThanToken &&
+      isLengthAccessExpr(node.left) &&
+      isNumericValue(node.right, 1)) ||
+    (op === ts.SyntaxKind.GreaterThanToken &&
+      isNumericValue(node.left, 1) &&
+      isLengthAccessExpr(node.right))
+  ) {
+    return 'true'
+  }
+  if (
+    (op === ts.SyntaxKind.GreaterThanToken &&
+      isLengthAccessExpr(node.left) &&
+      isNumericValue(node.right, 0)) ||
+    (op === ts.SyntaxKind.LessThanToken &&
+      isNumericValue(node.left, 0) &&
+      isLengthAccessExpr(node.right)) ||
+    (op === ts.SyntaxKind.GreaterThanEqualsToken &&
+      isLengthAccessExpr(node.left) &&
+      isNumericValue(node.right, 1)) ||
+    (op === ts.SyntaxKind.LessThanEqualsToken &&
+      isNumericValue(node.left, 1) &&
+      isLengthAccessExpr(node.right)) ||
+    ((op === ts.SyntaxKind.ExclamationEqualsEqualsToken ||
+      op === ts.SyntaxKind.ExclamationEqualsToken) &&
+      ((isLengthAccessExpr(node.left) && isNumericValue(node.right, 0)) ||
+        (isNumericValue(node.left, 0) && isLengthAccessExpr(node.right))))
+  ) {
+    return 'false'
+  }
+
+  // Page comparisons (where page >= 2) and offset comparisons (where offset > 0).
+  if (isPageGt1Comparison(node)) return 'true'
+  if (
+    (op === ts.SyntaxKind.ExclamationEqualsEqualsToken ||
+      op === ts.SyntaxKind.ExclamationEqualsToken) &&
+    ((isPageNumberExpr(node.left) && isNumericValue(node.right, 1)) ||
+      (isNumericValue(node.left, 1) && isPageNumberExpr(node.right)))
+  ) {
+    return 'true'
+  }
+  if (
+    ((op === ts.SyntaxKind.EqualsEqualsEqualsToken || op === ts.SyntaxKind.EqualsEqualsToken) &&
+      ((isPageNumberExpr(node.left) && isNumericValue(node.right, 1)) ||
+        (isNumericValue(node.left, 1) && isPageNumberExpr(node.right)))) ||
+    (op === ts.SyntaxKind.LessThanEqualsToken &&
+      isPageNumberExpr(node.left) &&
+      isNumericValue(node.right, 1)) ||
+    (op === ts.SyntaxKind.GreaterThanEqualsToken &&
+      isNumericValue(node.left, 1) &&
+      isPageNumberExpr(node.right)) ||
+    (op === ts.SyntaxKind.LessThanToken &&
+      isPageNumberExpr(node.left) &&
+      isNumericValue(node.right, 2)) ||
+    (op === ts.SyntaxKind.GreaterThanToken &&
+      isNumericValue(node.left, 2) &&
+      isPageNumberExpr(node.right))
+  ) {
+    return 'false'
+  }
+  if (
+    (op === ts.SyntaxKind.GreaterThanToken &&
+      isOffsetExpr(node.left) &&
+      isNumericValue(node.right, 0)) ||
+    (op === ts.SyntaxKind.LessThanToken &&
+      isNumericValue(node.left, 0) &&
+      isOffsetExpr(node.right)) ||
+    (op === ts.SyntaxKind.GreaterThanEqualsToken &&
+      isOffsetExpr(node.left) &&
+      isNumericValue(node.right, 1)) ||
+    ((op === ts.SyntaxKind.ExclamationEqualsEqualsToken ||
+      op === ts.SyntaxKind.ExclamationEqualsToken) &&
+      ((isOffsetExpr(node.left) && isNumericValue(node.right, 0)) ||
+        (isNumericValue(node.left, 0) && isOffsetExpr(node.right))))
+  ) {
+    return 'true'
+  }
+  if (
+    ((op === ts.SyntaxKind.EqualsEqualsEqualsToken || op === ts.SyntaxKind.EqualsEqualsToken) &&
+      ((isOffsetExpr(node.left) && isNumericValue(node.right, 0)) ||
+        (isNumericValue(node.left, 0) && isOffsetExpr(node.right)))) ||
+    (op === ts.SyntaxKind.LessThanEqualsToken &&
+      isOffsetExpr(node.left) &&
+      isNumericValue(node.right, 0)) ||
+    (op === ts.SyntaxKind.LessThanToken && isOffsetExpr(node.left) && isNumericValue(node.right, 1))
+  ) {
+    return 'false'
+  }
+
+  return 'unknown'
+}
+
+function isLengthTrappedWhenTrue(expr: ts.Expression): boolean {
+  return containsLengthCheck(expr) && evalConditionOnEmptyPage2(expr) === 'false'
+}
+
+function isLengthTrappedWhenFalse(expr: ts.Expression): boolean {
+  return containsLengthCheck(expr) && evalConditionOnEmptyPage2(expr) === 'true'
+}
+
+const INTERACTIVE_PAGINATION_TAGS = new Set([
+  'a',
+  'button',
+  'nav',
+  'Link',
+  'SafeLink',
+  'Button',
+  'Pagination',
+])
+
+const DIRECT_PREVIOUS_CONTROL_TAGS = new Set(['a', 'button', 'Link', 'SafeLink', 'Button'])
+const NON_PAGINATION_PREV_RE =
+  /\b(?:slides?|carousel|wizard|steps?|photos?|images?|tracks?|songs?|chapters?|tabs?|banners?)\b/i
+const PAGINATION_SIGNAL_RE =
+  /\b(?:page|pages|offset|cursor|setPage|setCurrentPage|setOffset|prevPage|previousPage|goToPage|hasPrev|totalPages|pageCount|pagination|useListRoute)\b/i
+
+const PAGINATION_VISIBLE_LABEL_RE =
+  /^(?:[←→‹›«»<>\s]*(?:prev(?:ious)?|next|back|first|last|older|newer)(?:\s+page)?[←→‹›«»<>\s]*|[←→‹›«»]|&larr;|&rarr;|&lsaquo;|&rsaquo;|go\s+to\s+(?:prev(?:ious)?|next|first|last)\s+page|page\s*\d+|(?:[\w-]+\.)*(?:pagination|pager|nav|common|list)\.(?:prev(?:ious)?|next|back|first|older|newer))$/i
+
+const PREVIOUS_STANDALONE_LABEL_RE =
+  /^(?:[←‹«<\s]*(?:prev(?:ious)?|back|older)(?:\s+page)?[←‹«<\s]*|[←‹«]|&larr;|&lsaquo;|go\s+to\s+prev(?:ious)?\s+page|(?:[\w-]+\.)*(?:pagination|pager|nav|common|list)\.(?:prev(?:ious)?|back|older))$/i
+
+function normalizeLabelAttrText(attr: ts.JsxAttribute): string {
+  if (!attr.initializer) return ''
+  if (ts.isStringLiteral(attr.initializer)) return attr.initializer.text.trim()
+  if (ts.isJsxExpression(attr.initializer) && attr.initializer.expression) {
+    const expr = unwrapParens(attr.initializer.expression)
+    if (ts.isStringLiteral(expr) || ts.isNoSubstitutionTemplateLiteral(expr)) {
+      return expr.text.trim()
+    }
+    return expr.getText().trim()
+  }
+  return ''
+}
+
+function elementHasMatchingVisibleLabel(root: ts.Node, pattern: RegExp): boolean {
+  const ownAttrLabels: string[] = []
+  const textParts: string[] = []
+  const scan = (node: ts.Node): void => {
+    if (ts.isJsxSelfClosingElement(node)) {
+      if (isAriaHiddenJsx(node.attributes)) return
+      for (const name of ['aria-label', 'title'] as const) {
+        const attr = findJsxAttribute(node.attributes, name)
+        if (attr) {
+          const val = normalizeLabelAttrText(attr)
+          if (val) ownAttrLabels.push(val)
+        }
+      }
+      return
+    }
+    if (ts.isJsxElement(node)) {
+      if (isAriaHiddenJsx(node.openingElement.attributes)) return
+      for (const name of ['aria-label', 'title'] as const) {
+        const attr = findJsxAttribute(node.openingElement.attributes, name)
+        if (attr) {
+          const val = normalizeLabelAttrText(attr)
+          if (val) ownAttrLabels.push(val)
+        }
+      }
+      for (const child of node.children) scan(child)
+      return
+    }
+    if (ts.isJsxText(node)) {
+      const trimmed = node.text.trim()
+      if (trimmed) textParts.push(trimmed)
+      return
+    }
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+      const trimmed = node.text.trim()
+      if (trimmed) textParts.push(trimmed)
+      return
+    }
+    ts.forEachChild(node, scan)
+  }
+  scan(root)
+  if (ownAttrLabels.some((label) => pattern.test(label))) return true
+  const joined = textParts.join(' ').replace(/\s+/g, ' ').trim()
+  return joined.length > 0 && pattern.test(joined)
+}
+
+const PAGINATION_MUTATOR_IDENT_RE =
+  /^(?:setPage|setCurrentPage|setOffset|setCursor|onPageChange|handlePageChange|goToPage|gotoPage|changePage|prevPage|previousPage|nextPage|goPrev|goBack|handlePrev|handlePrevious|onPrev|onPrevious|paginate)$/i
+
+const PAGINATION_URL_QUERY_RE = /(?:[?&]|['"`])(?:page|offset|cursor)(?:=|['"`])/i
+
+const BACKWARD_HANDLER_IDENT_RE =
+  /^(?:prevPage|previousPage|goPrev|goBack|handlePrev|handlePrevious|onPrev|onPrevious)$/i
+
+const ROUTER_OR_HISTORY_RECEIVER_RE = /\b(?:router|history|nav|navigation|location)\b/i
+
+const HISTORY_BACK_CALL_RE = /^(?:back|goBack)$/i
+
+const TELEMETRY_CALLEE_RE =
+  /^(?:log|info|warn|error|debug|trace|track|report|record|measure|metric|metrics|analytics|beacon|telemetry|ping|noop|noOp)$/i
+
+function calleeIdentName(expr: ts.Expression): string | null {
+  const u = unwrapParens(expr)
+  if (ts.isIdentifier(u)) return u.text
+  if (ts.isPropertyAccessExpression(u)) return u.name.text
+  return null
+}
+
+/**
+ * Whether a call targets a genuine router/history/location/search-params navigation API
+ * (`navigate(...)`, `setSearchParams(...)`, `router.push(...)`, `history.replace(...)`,
+ * `window.location.assign(...)`), NEVER unrelated methods like `dataLayer.push(...)`,
+ * `Object.assign(...)`, or `str.replace(...)`.
+ */
+function isRouterNavCall(call: ts.CallExpression, sf: ts.SourceFile): boolean {
+  const callee = unwrapParens(call.expression)
+  if (ts.isIdentifier(callee)) {
+    return /^(?:navigate|setSearchParams|setParams|setQuery|updateQuery)$/i.test(callee.text)
+  }
+  if (ts.isPropertyAccessExpression(callee)) {
+    const method = callee.name.text
+    const recvText = callee.expression.getText(sf)
+    if (/^(?:navigate|setSearchParams|setParams|setQuery|updateQuery)$/i.test(method)) {
+      return true
+    }
+    if (/^(?:push|replace)$/i.test(method)) {
+      return ROUTER_OR_HISTORY_RECEIVER_RE.test(recvText)
+    }
+    if (/^assign$/i.test(method)) {
+      return /\blocation\b/i.test(recvText)
+    }
+  }
+  return false
+}
+
+/**
+ * Whether a click expression invokes a route/history navigation call (such as `navigate('/posts')`,
+ * `router.push('/posts')`, `router.back()`, `history.back()`, or `history.go(-1)`) as opposed to
+ * a telemetry/logging call such as `dataLayer.push({ prevPage: page })`.
+ */
+function exprPerformsRouteNavigation(expr: ts.Expression, sf: ts.SourceFile): boolean {
+  let found = false
+  const scan = (node: ts.Node): void => {
+    if (found) return
+    if (ts.isCallExpression(node)) {
+      if (isRouterNavCall(node, sf) && node.arguments.length >= 1) {
+        found = true
+        return
+      }
+      const callee = unwrapParens(node.expression)
+      if (ts.isIdentifier(callee) && callee.text === 'goBack') {
+        found = true
+        return
+      }
+      if (ts.isPropertyAccessExpression(callee)) {
+        const method = callee.name.text
+        const recvText = callee.expression.getText(sf)
+        if (HISTORY_BACK_CALL_RE.test(method) && ROUTER_OR_HISTORY_RECEIVER_RE.test(recvText)) {
+          found = true
+          return
+        }
+        if (
+          method === 'go' &&
+          ROUTER_OR_HISTORY_RECEIVER_RE.test(recvText) &&
+          node.arguments.length >= 1 &&
+          ts.isPrefixUnaryExpression(unwrapParens(node.arguments[0]!)) &&
+          (unwrapParens(node.arguments[0]!) as ts.PrefixUnaryExpression).operator ===
+            ts.SyntaxKind.MinusToken
+        ) {
+          found = true
+          return
+        }
+      }
+    }
+    ts.forEachChild(node, scan)
+  }
+  scan(expr)
+  return found
+}
+
+const SEARCH_PARAMS_RECEIVER_RE = /^(?:searchParams|urlSearchParams|queryParams|qs)$/i
+
+const NON_NAV_COLLECTION_CTORS = new Set(['Map', 'WeakMap', 'Headers', 'FormData'])
+
+function receiverInitKind(
+  identName: string,
+  sf: ts.SourceFile,
+): 'non-nav' | 'url-search-params' | 'unknown' {
+  let result: 'non-nav' | 'url-search-params' | 'unknown' = 'unknown'
+  const scan = (n: ts.Node): void => {
+    if (result === 'non-nav') return
+    if (
+      ts.isVariableDeclaration(n) &&
+      ts.isIdentifier(n.name) &&
+      n.name.text === identName &&
+      n.initializer
+    ) {
+      const init = unwrapParens(n.initializer)
+      if (ts.isNewExpression(init) && ts.isIdentifier(init.expression)) {
+        if (NON_NAV_COLLECTION_CTORS.has(init.expression.text)) {
+          result = 'non-nav'
+          return
+        }
+        if (init.expression.text === 'URLSearchParams') {
+          result = 'url-search-params'
+        }
+      }
+    }
+    ts.forEachChild(n, scan)
+  }
+  scan(sf)
+  return result
+}
+
+function exprCommitsNavigation(expr: ts.Expression, sf: ts.SourceFile): boolean {
+  let commits = false
+  const scan = (node: ts.Node): void => {
+    if (commits) return
+    if (ts.isCallExpression(node)) {
+      if (isRouterNavCall(node, sf)) {
+        commits = true
+        return
+      }
+      const callee = unwrapParens(node.expression)
+      if (
+        ts.isPropertyAccessExpression(callee) &&
+        /^(?:pushState|replaceState)$/i.test(callee.name.text) &&
+        /\bhistory\b/i.test(callee.expression.getText(sf))
+      ) {
+        commits = true
+        return
+      }
+    } else if (
+      ts.isBinaryExpression(node) &&
+      node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+      ts.isPropertyAccessExpression(node.left) &&
+      /^(?:href|search)$/i.test(node.left.name.text) &&
+      /\blocation\b/i.test(node.left.expression.getText(sf))
+    ) {
+      commits = true
+      return
+    }
+    ts.forEachChild(node, scan)
+  }
+  scan(expr)
+  return commits
+}
+
+/**
+ * Whether a `.set('page' | 'offset' | 'cursor', ...)` call targets a live search-params / query
+ * object rather than an unrelated `Map`/`Headers`/`FormData` (`const meta = new Map()`) or a dead
+ * local `new URLSearchParams()` that is never committed to router/history/location.
+ */
+function isLiveSearchParamsSetCall(
+  call: ts.CallExpression,
+  clickRoot: ts.Expression,
+  sf: ts.SourceFile,
+): boolean {
+  if (
+    !ts.isPropertyAccessExpression(call.expression) ||
+    call.expression.name.text !== 'set' ||
+    call.arguments.length < 1
+  ) {
+    return false
+  }
+  const firstArg = unwrapParens(call.arguments[0]!)
+  if (!ts.isStringLiteral(firstArg) || !/^(?:page|offset|cursor)$/i.test(firstArg.text)) {
+    return false
+  }
+  const recv = unwrapParens(call.expression.expression)
+  if (ts.isIdentifier(recv)) {
+    const kind = receiverInitKind(recv.text, sf)
+    if (kind === 'non-nav') return false
+    if (kind === 'url-search-params') return exprCommitsNavigation(clickRoot, sf)
+    return SEARCH_PARAMS_RECEIVER_RE.test(recv.text)
+  }
+  if (ts.isPropertyAccessExpression(recv)) {
+    return SEARCH_PARAMS_RECEIVER_RE.test(recv.name.text) && exprCommitsNavigation(clickRoot, sf)
+  }
+  return false
+}
+
+/**
+ * Classify a Molecule `useListRoute`-style href builder call (`list.href({ page: 1 })`,
+ * `list.href({ page: page - 1 })`, `list.href({ offset: 0 })`, or non-backward `list.href({ page: 2 })`).
+ */
+function analyzeHrefObjectPagination(
+  expr: ts.Expression,
+): 'backward' | 'forward' | 'noop' | 'none' {
+  const u = unwrapParens(expr)
+  if (!ts.isCallExpression(u) || u.arguments.length < 1) return 'none'
+  const calleeName = calleeIdentName(u.expression)
+  if (!calleeName || !/^(?:href|pageHref|buildHref|buildUrl)$/i.test(calleeName)) return 'none'
+  const firstArg = unwrapParens(u.arguments[0]!)
+  if (!ts.isObjectLiteralExpression(firstArg)) return 'none'
+  for (const prop of firstArg.properties) {
+    if (!ts.isPropertyAssignment(prop)) continue
+    const key = ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name) ? prop.name.text : null
+    if (!key || !/^(?:page|currentPage|offset)$/i.test(key)) continue
+    const isOff = /^offset$/i.test(key)
+    const val = unwrapParens(prop.initializer)
+    if (ts.isNumericLiteral(val)) {
+      const num = Number(val.text)
+      if (isOff) return num <= 0 ? 'backward' : 'forward'
+      return num <= 1 ? 'backward' : 'forward'
+    }
+    if (isPageNumberExpr(val) || isOffsetExpr(val)) return 'noop'
+    if (ts.isBinaryExpression(val)) {
+      const op = val.operatorToken.kind
+      if (
+        op === ts.SyntaxKind.MinusToken &&
+        (isPageNumberExpr(val.left) || isOffsetExpr(val.left))
+      ) {
+        const r = unwrapParens(val.right)
+        if (ts.isNumericLiteral(r)) return Number(r.text) > 0 ? 'backward' : 'noop'
+        return 'backward'
+      }
+      if (op === ts.SyntaxKind.PlusToken) {
+        const l = unwrapParens(val.left)
+        const r = unwrapParens(val.right)
+        if (isPageNumberExpr(l) || isOffsetExpr(l)) {
+          if (ts.isNumericLiteral(r)) return Number(r.text) > 0 ? 'forward' : 'noop'
+        }
+        if (isPageNumberExpr(r) || isOffsetExpr(r)) {
+          if (ts.isNumericLiteral(l)) return Number(l.text) > 0 ? 'forward' : 'noop'
+        }
+      }
+    }
+    if (ts.isCallExpression(val)) {
+      const valText = val.getText()
+      if (BACKWARD_PAGINATION_EXPR_RE.test(valText)) return 'backward'
+      if (FORWARD_ONLY_PAGINATION_EXPR_RE.test(valText)) return 'forward'
+    }
+  }
+  return 'none'
+}
+
+/**
+ * Whether an event handler or navigation expression actually mutates or navigates pagination
+ * state (e.g. `onClick={prevPage}`, `setPage(page - 1)`, `onPageChange(...)`, `prevPage()`,
+ * `searchParams.set('page', ...)`), NEVER merely referencing a property key or argument payload
+ * like `track({ previousPage: page })`, `dataLayer.push({ prevPage: page })`, or `downloadCsv(page)`.
+ */
+function exprPerformsPaginationNavigation(expr: ts.Expression, sf: ts.SourceFile): boolean {
+  const top = unwrapParens(expr)
+  // Direct handler reference: `onClick={prevPage}` / `onClick={pager.goBack}` / `onClick={goPrev.bind(null)}`.
+  const topName = calleeIdentName(top)
+  if (topName && PAGINATION_MUTATOR_IDENT_RE.test(topName)) return true
+  if (
+    ts.isCallExpression(top) &&
+    ts.isPropertyAccessExpression(top.expression) &&
+    top.expression.name.text === 'bind'
+  ) {
+    const boundName = calleeIdentName(top.expression.expression)
+    if (boundName && PAGINATION_MUTATOR_IDENT_RE.test(boundName)) return true
+  }
+  let found = false
+  const scan = (node: ts.Node): void => {
+    if (found) return
+    if (ts.isBinaryExpression(node)) {
+      const op = node.operatorToken.kind
+      if (
+        (op === ts.SyntaxKind.EqualsToken ||
+          op === ts.SyntaxKind.MinusEqualsToken ||
+          op === ts.SyntaxKind.PlusEqualsToken) &&
+        (isPageNumberExpr(node.left) || isOffsetExpr(node.left))
+      ) {
+        found = true
+        return
+      }
+      if (
+        op === ts.SyntaxKind.EqualsToken &&
+        ts.isPropertyAccessExpression(node.left) &&
+        /^(?:href|search)$/i.test(node.left.name.text) &&
+        /location/i.test(node.left.expression.getText(sf)) &&
+        PAGINATION_SIGNAL_RE.test(node.right.getText(sf))
+      ) {
+        found = true
+        return
+      }
+    }
+    if (
+      (ts.isPrefixUnaryExpression(node) || ts.isPostfixUnaryExpression(node)) &&
+      (node.operator === ts.SyntaxKind.PlusPlusToken ||
+        node.operator === ts.SyntaxKind.MinusMinusToken) &&
+      (isPageNumberExpr(node.operand) || isOffsetExpr(node.operand))
+    ) {
+      found = true
+      return
+    }
+    if (ts.isCallExpression(node)) {
+      if (isLiveSearchParamsSetCall(node, expr, sf)) {
+        found = true
+        return
+      }
+      const calleeName = calleeIdentName(node.expression)
+      if (calleeName && PAGINATION_MUTATOR_IDENT_RE.test(calleeName)) {
+        found = true
+        return
+      }
+      if (isRouterNavCall(node, sf) && PAGINATION_SIGNAL_RE.test(node.getText(sf))) {
+        found = true
+        return
+      }
+    }
+    ts.forEachChild(node, scan)
+  }
+  scan(expr)
+  return found
+}
+
+/**
+ * Whether a click expression invokes an actual backward pagination handler or setter (evaluating
+ * `BACKWARD_PAGINATION_EXPR_RE` ONLY inside genuine pagination calls/assignments or direct
+ * handler refs, never on unrelated payloads like `track({ previousPage: page })` or
+ * `dataLayer.push({ prevPage: page })`).
+ */
+function exprHasBackwardPaginationCall(expr: ts.Expression, sf: ts.SourceFile): boolean {
+  const top = unwrapParens(expr)
+  const topName = calleeIdentName(top)
+  if (topName && BACKWARD_HANDLER_IDENT_RE.test(topName)) return true
+  if (
+    ts.isCallExpression(top) &&
+    ts.isPropertyAccessExpression(top.expression) &&
+    top.expression.name.text === 'bind'
+  ) {
+    const boundName = calleeIdentName(top.expression.expression)
+    if (boundName && BACKWARD_HANDLER_IDENT_RE.test(boundName)) return true
+  }
+  let found = false
+  const scan = (node: ts.Node): void => {
+    if (found) return
+    if (ts.isCallExpression(node)) {
+      const calleeName = calleeIdentName(node.expression)
+      if (calleeName && BACKWARD_HANDLER_IDENT_RE.test(calleeName)) {
+        found = true
+        return
+      }
+      if (
+        ((calleeName && PAGINATION_MUTATOR_IDENT_RE.test(calleeName)) ||
+          isRouterNavCall(node, sf)) &&
+        BACKWARD_PAGINATION_EXPR_RE.test(node.getText(sf))
+      ) {
+        found = true
+        return
+      }
+      if (
+        isLiveSearchParamsSetCall(node, expr, sf) &&
+        node.arguments.length >= 2 &&
+        BACKWARD_PAGINATION_EXPR_RE.test(node.getText(sf))
+      ) {
+        found = true
+        return
+      }
+    } else if (ts.isBinaryExpression(node)) {
+      const op = node.operatorToken.kind
+      if (
+        (op === ts.SyntaxKind.EqualsToken || op === ts.SyntaxKind.MinusEqualsToken) &&
+        (isPageNumberExpr(node.left) || isOffsetExpr(node.left)) &&
+        BACKWARD_PAGINATION_EXPR_RE.test(node.getText(sf))
+      ) {
+        found = true
+        return
+      }
+      if (
+        op === ts.SyntaxKind.EqualsToken &&
+        ts.isPropertyAccessExpression(node.left) &&
+        /^(?:href|search)$/i.test(node.left.name.text) &&
+        /location/i.test(node.left.expression.getText(sf)) &&
+        BACKWARD_PAGINATION_EXPR_RE.test(node.right.getText(sf))
+      ) {
+        found = true
+        return
+      }
+    } else if (
+      ts.isPrefixUnaryExpression(node) &&
+      node.operator === ts.SyntaxKind.MinusMinusToken &&
+      (isPageNumberExpr(node.operand) || isOffsetExpr(node.operand))
+    ) {
+      found = true
+      return
+    }
+    ts.forEachChild(node, scan)
+  }
+  scan(expr)
+  return found
+}
+
+/**
+ * Whether a JSX/expression branch actually renders an interactive pagination or previous-page
+ * navigation control (rejecting unrelated actions such as `<button onClick={() => downloadCsv(page)}>Download</button>`).
+ */
+function containsInteractivePaginationControl(branch: ts.Node, sf: ts.SourceFile): boolean {
+  let found = false
+  const scan = (node: ts.Node): void => {
+    if (found) return
+    if (ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) {
+      const tag = jsxTagNameText(node.tagName)
+      const elementNode =
+        ts.isJsxOpeningElement(node) && ts.isJsxElement(node.parent) ? node.parent : node
+      if (tag === 'Pagination' || Boolean(tag?.endsWith('.Pagination'))) {
+        found = true
+        return
+      }
+      if (tag === 'nav') {
+        const navText = node.getText(sf)
+        if (!NON_PAGINATION_PREV_RE.test(navText) || PAGINATION_SIGNAL_RE.test(navText)) {
+          found = true
+          return
+        }
+      }
+      const hrefAttr =
+        findJsxAttribute(node.attributes, 'href') ?? findJsxAttribute(node.attributes, 'to')
+      const clickAttr =
+        findJsxAttribute(node.attributes, 'onClick') ?? findJsxAttribute(node.attributes, 'onPress')
+      const isInteractive =
+        (tag !== null && INTERACTIVE_PAGINATION_TAGS.has(tag)) || Boolean(hrefAttr || clickAttr)
+      if (isInteractive) {
+        const text = elementNode.getText(sf)
+        const hasPaginationLabel = elementHasMatchingVisibleLabel(
+          elementNode,
+          PAGINATION_VISIBLE_LABEL_RE,
+        )
+        const hasPaginationClick = Boolean(
+          clickAttr?.initializer &&
+          ts.isJsxExpression(clickAttr.initializer) &&
+          clickAttr.initializer.expression &&
+          exprPerformsPaginationNavigation(clickAttr.initializer.expression, sf),
+        )
+        const hasPaginationHref = Boolean(
+          hrefAttr?.initializer &&
+          (PAGINATION_URL_QUERY_RE.test(hrefAttr.initializer.getText(sf)) ||
+            (ts.isJsxExpression(hrefAttr.initializer) &&
+              hrefAttr.initializer.expression &&
+              exprPerformsPaginationNavigation(hrefAttr.initializer.expression, sf))),
+        )
+        const looksLikeNonPagination =
+          NON_PAGINATION_PREV_RE.test(text) && !hasPaginationClick && !hasPaginationHref
+        if (
+          !looksLikeNonPagination &&
+          (hasPaginationLabel || hasPaginationClick || hasPaginationHref)
+        ) {
+          found = true
+          return
+        }
+      }
+    }
+    ts.forEachChild(node, scan)
+  }
+  scan(branch)
+  return found
+}
+
+function isPageNumberExpr(expr: ts.Expression): boolean {
+  const node = unwrapParens(expr)
+  if (ts.isIdentifier(node)) {
+    const lower = node.text.toLowerCase()
+    return lower === 'page' || lower === 'currentpage'
+  }
+  if (ts.isPropertyAccessExpression(node)) {
+    const lower = node.name.text.toLowerCase()
+    return lower === 'page' || lower === 'currentpage'
+  }
+  return false
+}
+
+function isPageGt1Comparison(node: ts.BinaryExpression): boolean {
+  const op = node.operatorToken.kind
+  return (
+    (op === ts.SyntaxKind.GreaterThanToken &&
+      isPageNumberExpr(node.left) &&
+      isNumericValue(node.right, 1)) ||
+    (op === ts.SyntaxKind.LessThanToken &&
+      isNumericValue(node.left, 1) &&
+      isPageNumberExpr(node.right)) ||
+    (op === ts.SyntaxKind.GreaterThanEqualsToken &&
+      isPageNumberExpr(node.left) &&
+      isNumericValue(node.right, 2)) ||
+    (op === ts.SyntaxKind.LessThanEqualsToken &&
+      isNumericValue(node.left, 2) &&
+      isPageNumberExpr(node.right))
+  )
+}
+
+function containsJsxNode(branch: ts.Node): boolean {
+  let found = false
+  const scan = (node: ts.Node): void => {
+    if (found) return
+    if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node) || ts.isJsxFragment(node)) {
+      found = true
+      return
+    }
+    ts.forEachChild(node, scan)
+  }
+  scan(branch)
+  return found
+}
+
+/**
+ * Whether a `page > 1` / `*.page > 1` expression gates an actual interactive Previous-page
+ * navigation control (including unparenthesized left-associative chains such as
+ * `items.length > 0 && list.page > 1 && <button>Previous</button>`), while ignoring unrelated
+ * non-interactive display captions such as `<span>Page {list.page}</span>`.
+ */
+function isPreviousPageControlCondition(node: ts.BinaryExpression, sf: ts.SourceFile): boolean {
+  let cur: ts.Node = node
+  while (cur.parent) {
+    if (ts.isParenthesizedExpression(cur.parent)) {
+      cur = cur.parent
+      continue
+    }
+    if (ts.isConditionalExpression(cur.parent) && cur.parent.condition === cur) {
+      return containsInteractivePaginationControl(cur.parent.whenTrue, sf)
+    }
+    if (
+      ts.isBinaryExpression(cur.parent) &&
+      cur.parent.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken
+    ) {
+      if (cur.parent.left === cur) {
+        if (containsInteractivePaginationControl(cur.parent.right, sf)) return true
+        if (containsJsxNode(cur.parent.right)) return false
+        cur = cur.parent
+        continue
+      }
+      if (cur.parent.right === cur) {
+        cur = cur.parent
+        continue
+      }
+    }
+    break
+  }
+  return false
+}
+
+/**
+ * Whether a JSX interactive control (`<button>`, `<Button>`, `<a>`, `<Link>`) is a
+ * pagination-related Previous-page control (supporting nested wrappers such as
+ * `<button onClick={prevPage}><span>Previous</span></button>` while avoiding false alarms on
+ * unrelated carousel/slide Previous buttons or action buttons like `Download previous CSV`).
+ */
+function isDirectPreviousPageControl(
+  node: ts.JsxOpeningElement | ts.JsxSelfClosingElement,
+  sf: ts.SourceFile,
+): boolean {
+  const tag = jsxTagNameText(node.tagName)
+  if (!tag || !DIRECT_PREVIOUS_CONTROL_TAGS.has(tag)) return false
+  const controlNode =
+    ts.isJsxOpeningElement(node) && ts.isJsxElement(node.parent) ? node.parent : node
+  const hasPrevLabel = elementHasMatchingVisibleLabel(controlNode, PREVIOUS_STANDALONE_LABEL_RE)
+  if (!hasPrevLabel) return false
+
+  const controlText = controlNode.getText(sf)
+  const hasExplicitPaginationSignal = PAGINATION_SIGNAL_RE.test(controlText)
+  // Ignore unrelated carousel/slider/wizard Previous buttons unless they explicitly reference pagination.
+  if (NON_PAGINATION_PREV_RE.test(controlText) && !hasExplicitPaginationSignal) {
+    return false
+  }
+  if (hasExplicitPaginationSignal) return true
+
+  // Also treat as pagination control when nested inside a pagination `<nav>` / container, a
+  // condition mentioning pagination state, or a paginated component, unless the gating condition
+  // or surrounding container is for a non-pagination widget (carousel/slides/steps/photos).
+  let hasPaginationContext = false
+  let cur: ts.Node | undefined = controlNode.parent
+  while (cur) {
+    if (
+      ts.isFunctionDeclaration(cur) ||
+      ts.isArrowFunction(cur) ||
+      ts.isFunctionExpression(cur) ||
+      ts.isMethodDeclaration(cur)
+    ) {
+      if (PAGINATION_SIGNAL_RE.test(cur.getText(sf))) hasPaginationContext = true
+      break
+    }
+    if (ts.isJsxElement(cur)) {
+      const openingText = cur.openingElement.getText(sf)
+      if (NON_PAGINATION_PREV_RE.test(openingText) && !PAGINATION_SIGNAL_RE.test(openingText)) {
+        return false
+      }
+      const parentTag = jsxTagNameText(cur.openingElement.tagName)
+      if (parentTag === 'nav' || PAGINATION_SIGNAL_RE.test(openingText)) {
+        hasPaginationContext = true
+      }
+    } else if (ts.isBinaryExpression(cur)) {
+      const leftText = cur.left.getText(sf)
+      if (NON_PAGINATION_PREV_RE.test(leftText) && !PAGINATION_SIGNAL_RE.test(leftText)) {
+        return false
+      }
+      if (PAGINATION_SIGNAL_RE.test(leftText)) hasPaginationContext = true
+    } else if (ts.isConditionalExpression(cur)) {
+      const condText = cur.condition.getText(sf)
+      if (NON_PAGINATION_PREV_RE.test(condText) && !PAGINATION_SIGNAL_RE.test(condText)) {
+        return false
+      }
+      if (PAGINATION_SIGNAL_RE.test(condText)) hasPaginationContext = true
+    }
+    cur = cur.parent
+  }
+  return hasPaginationContext
+}
+
+function isElementStaticallyDisabledOnEmptyPage2(attributes: ts.JsxAttributes): boolean {
+  const disabledAttr = findJsxAttribute(attributes, 'disabled')
+  if (disabledAttr) {
+    if (!disabledAttr.initializer) return true
+    if (ts.isJsxExpression(disabledAttr.initializer) && disabledAttr.initializer.expression) {
+      const expr = unwrapParens(disabledAttr.initializer.expression)
+      if (expr.kind === ts.SyntaxKind.TrueKeyword) return true
+      if (
+        ts.isPrefixUnaryExpression(expr) &&
+        expr.operator === ts.SyntaxKind.ExclamationToken &&
+        unwrapParens(expr.operand).kind === ts.SyntaxKind.FalseKeyword
+      ) {
+        return true
+      }
+      if (evalConditionOnEmptyPage2(expr) === 'true') return true
+    }
+  }
+  const ariaDisabledAttr = findJsxAttribute(attributes, 'aria-disabled')
+  if (ariaDisabledAttr?.initializer) {
+    if (ts.isStringLiteral(ariaDisabledAttr.initializer)) {
+      if (ariaDisabledAttr.initializer.text.trim().toLowerCase() === 'true') return true
+    } else if (
+      ts.isJsxExpression(ariaDisabledAttr.initializer) &&
+      ariaDisabledAttr.initializer.expression
+    ) {
+      const expr = unwrapParens(ariaDisabledAttr.initializer.expression)
+      if (
+        expr.kind === ts.SyntaxKind.TrueKeyword ||
+        (ts.isStringLiteral(expr) && expr.text.trim().toLowerCase() === 'true')
+      ) {
+        return true
+      }
+    }
+  }
+  return false
+}
+
+function isElementHiddenOnEmptyPage2(attributes: ts.JsxAttributes): boolean {
+  if (isAriaHiddenJsx(attributes)) return true
+  const hiddenAttr = findJsxAttribute(attributes, 'hidden')
+  if (hiddenAttr) {
+    if (!hiddenAttr.initializer) return true
+    if (ts.isStringLiteral(hiddenAttr.initializer)) {
+      const lower = hiddenAttr.initializer.text.trim().toLowerCase()
+      if (lower === '' || lower === 'hidden' || lower === 'true' || lower === 'until-found') {
+        return true
+      }
+    } else if (ts.isJsxExpression(hiddenAttr.initializer) && hiddenAttr.initializer.expression) {
+      const expr = unwrapParens(hiddenAttr.initializer.expression)
+      if (expr.kind === ts.SyntaxKind.TrueKeyword) return true
+      if (
+        ts.isPrefixUnaryExpression(expr) &&
+        expr.operator === ts.SyntaxKind.ExclamationToken &&
+        unwrapParens(expr.operand).kind === ts.SyntaxKind.FalseKeyword
+      ) {
+        return true
+      }
+      if (evalConditionOnEmptyPage2(expr) === 'true') return true
+    }
+  }
+  const styleAttr = findJsxAttribute(attributes, 'style')
+  if (
+    styleAttr?.initializer &&
+    ts.isJsxExpression(styleAttr.initializer) &&
+    styleAttr.initializer.expression
+  ) {
+    const styleExpr = unwrapParens(styleAttr.initializer.expression)
+    if (ts.isObjectLiteralExpression(styleExpr)) {
+      for (const prop of styleExpr.properties) {
+        if (!ts.isPropertyAssignment(prop)) continue
+        const key =
+          ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name) ? prop.name.text : null
+        if (!key) continue
+        const val = unwrapParens(prop.initializer)
+        const strVal =
+          ts.isStringLiteral(val) || ts.isNoSubstitutionTemplateLiteral(val)
+            ? val.text.trim().toLowerCase()
+            : null
+        if (key === 'display' && strVal === 'none') return true
+        if (key === 'visibility' && (strVal === 'hidden' || strVal === 'collapse')) return true
+        if (key === 'pointerEvents' && strVal === 'none') return true
+        if (
+          key === 'opacity' &&
+          (strVal === '0' || (ts.isNumericLiteral(val) && Number(val.text) === 0))
+        ) {
+          return true
+        }
+      }
+    }
+  }
+  const classAttr =
+    findJsxAttribute(attributes, 'className') ?? findJsxAttribute(attributes, 'class')
+  if (classAttr?.initializer && ts.isStringLiteral(classAttr.initializer)) {
+    const tokens = classAttr.initializer.text.trim().split(/\s+/)
+    const hasUnconditionalHide = tokens.includes('hidden') || tokens.includes('invisible')
+    const hasResponsiveShow = tokens.some((tok) =>
+      /^(?:sm|md|lg|xl|2xl):(?:block|inline|inline-block|flex|inline-flex|grid|visible)$/.test(tok),
+    )
+    if (hasUnconditionalHide && !hasResponsiveShow) return true
+  }
+  return false
+}
+
+function isInertVoidExpr(expr: ts.VoidExpression): boolean {
+  const inner = unwrapParens(expr.expression)
+  return (
+    inner.kind === ts.SyntaxKind.NullKeyword ||
+    inner.kind === ts.SyntaxKind.FalseKeyword ||
+    inner.kind === ts.SyntaxKind.TrueKeyword ||
+    (ts.isIdentifier(inner) && inner.text === 'undefined') ||
+    ts.isNumericLiteral(inner) ||
+    ts.isStringLiteral(inner) ||
+    ts.isNoSubstitutionTemplateLiteral(inner)
+  )
+}
+
+function isInertClickHandler(attr: ts.JsxAttribute | undefined): boolean {
+  if (!attr?.initializer) return true
+  if (ts.isStringLiteral(attr.initializer)) return true
+  if (!ts.isJsxExpression(attr.initializer) || !attr.initializer.expression) return true
+  const expr = unwrapParens(attr.initializer.expression)
+  if (
+    expr.kind === ts.SyntaxKind.NullKeyword ||
+    expr.kind === ts.SyntaxKind.FalseKeyword ||
+    expr.kind === ts.SyntaxKind.TrueKeyword ||
+    (ts.isIdentifier(expr) && expr.text === 'undefined') ||
+    ts.isVoidExpression(expr) ||
+    ts.isStringLiteral(expr) ||
+    ts.isNoSubstitutionTemplateLiteral(expr) ||
+    ts.isNumericLiteral(expr)
+  ) {
+    return true
+  }
+  if (ts.isArrowFunction(expr) || ts.isFunctionExpression(expr)) {
+    if (ts.isBlock(expr.body)) {
+      if (expr.body.statements.length === 0) return true
+      if (expr.body.statements.length === 1) {
+        const only = expr.body.statements[0]!
+        if (ts.isReturnStatement(only)) {
+          if (!only.expression) return true
+          const ret = unwrapParens(only.expression)
+          if (
+            ret.kind === ts.SyntaxKind.NullKeyword ||
+            ret.kind === ts.SyntaxKind.FalseKeyword ||
+            (ts.isIdentifier(ret) && ret.text === 'undefined') ||
+            (ts.isVoidExpression(ret) && isInertVoidExpr(ret))
+          ) {
+            return true
+          }
+        }
+      }
+    } else {
+      const body = unwrapParens(expr.body)
+      if (
+        body.kind === ts.SyntaxKind.NullKeyword ||
+        body.kind === ts.SyntaxKind.FalseKeyword ||
+        (ts.isIdentifier(body) && body.text === 'undefined') ||
+        (ts.isVoidExpression(body) && isInertVoidExpr(body))
+      ) {
+        return true
+      }
+    }
+  }
+  return false
+}
+
+function isInertHrefAttr(attr: ts.JsxAttribute | undefined): boolean {
+  if (!attr?.initializer) return true
+  if (ts.isStringLiteral(attr.initializer)) {
+    const trimmed = attr.initializer.text.trim()
+    return trimmed === '' || trimmed === '#'
+  }
+  if (!ts.isJsxExpression(attr.initializer) || !attr.initializer.expression) return true
+  const expr = unwrapParens(attr.initializer.expression)
+  if (
+    expr.kind === ts.SyntaxKind.NullKeyword ||
+    expr.kind === ts.SyntaxKind.FalseKeyword ||
+    (ts.isIdentifier(expr) && expr.text === 'undefined')
+  ) {
+    return true
+  }
+  if (ts.isStringLiteral(expr) || ts.isNoSubstitutionTemplateLiteral(expr)) {
+    const trimmed = expr.text.trim()
+    return trimmed === '' || trimmed === '#'
+  }
+  return false
+}
+
+const FORWARD_ONLY_PAGINATION_LABEL_RE =
+  /^(?:[→›»>\s]*(?:next|forward|newer|last)(?:\s+page)?[→›»>\s]*|[→›»]|&rarr;|&rsaquo;|go\s+to\s+(?:next|last)\s+page)$/i
+
+const BACKWARD_PAGINATION_EXPR_RE =
+  /\b(?:prevPage|previousPage|goPrev|goBack|handlePrev|handlePrevious|onPrev|onPrevious)\b|--\s*(?:page|currentPage|offset|p|pg)\b|\b(?:page|currentPage|offset|p|pg)\s*(?:-(?!-)|-=)(?!\s*(?:(?:0(?:\.0+)?|0x0+)\b|\(\s*(?:0(?:\.0+)?|0x0+)\s*\)(?!\s*[+\-*/])))|\b(?:setPage|setCurrentPage|goToPage|gotoPage)\s*\(\s*1\s*\)|\bsetOffset\s*\(\s*0\s*\)|[?&](?:page=1|offset=0)\b/i
+
+const FORWARD_ONLY_PAGINATION_EXPR_RE =
+  /\b(?:nextPage|goNext|handleNext|onNext)\b|\+\+\s*(?:page|currentPage|offset|p|pg)\b|\b(?:page|currentPage|offset|p|pg)\s*(?:\+(?!\+)|\+=)(?!\s*(?:(?:0(?:\.0+)?|0x0+)\b|\(\s*(?:0(?:\.0+)?|0x0+)\s*\)(?!\s*[+\-*/])))|\b[1-9]\d*\s*\+\s*(?:page|currentPage|offset|p|pg)\b/i
+
+/**
+ * Inspect a pagination setter's functional updater arrow/function (e.g. `setPage(prev => prev + 1)`
+ * or `setPage((n) => Math.max(1, n - 1))`) or direct argument using the TypeScript AST so ANY
+ * updater parameter name (`prev`, `curr`, `n`, `p`) is classified accurately as forward, backward,
+ * or a no-op (`prev => prev--`, `prev => prev + 0`, `prev => prev - 0`, `prev => prev`,
+ * `setPage(page--)`, `setPage(1 + page)`).
+ */
+function analyzePaginationUpdaterDirection(expr: ts.Expression): {
+  backward: boolean
+  forward: boolean
+  noOp: boolean
+} {
+  let backward = false
+  let forward = false
+  let noOp = false
+  const isPositiveLiteral = (node: ts.Expression): boolean => {
+    const unwrapped = unwrapParens(node)
+    return ts.isNumericLiteral(unwrapped) && Number(unwrapped.text) > 0
+  }
+  const isZeroLiteral = (node: ts.Expression): boolean => {
+    const unwrapped = unwrapParens(node)
+    return ts.isNumericLiteral(unwrapped) && Number(unwrapped.text) === 0
+  }
+  const isStandaloneSideEffect = (n: ts.Node): boolean => {
+    let cur: ts.Node = n
+    while (cur.parent && ts.isParenthesizedExpression(cur.parent)) cur = cur.parent
+    const p = cur.parent
+    if (!p) return false
+    if (ts.isExpressionStatement(p) && p.expression === cur) return true
+    if (
+      ts.isBinaryExpression(p) &&
+      p.operatorToken.kind === ts.SyntaxKind.CommaToken &&
+      p.left === cur
+    ) {
+      return true
+    }
+    return false
+  }
+  const isIdentityExpr = (e: ts.Expression, isTarget: (x: ts.Expression) => boolean): boolean => {
+    const u = unwrapParens(e)
+    if (isTarget(u)) return true
+    if (ts.isBinaryExpression(u)) {
+      const op = u.operatorToken.kind
+      if (op === ts.SyntaxKind.PlusToken) {
+        return (
+          (isTarget(u.left) && isZeroLiteral(u.right)) ||
+          (isZeroLiteral(u.left) && isTarget(u.right))
+        )
+      }
+      if (op === ts.SyntaxKind.MinusToken) {
+        return isTarget(u.left) && isZeroLiteral(u.right)
+      }
+    }
+    return false
+  }
+  const isMathMaxIdentityOn = (
+    e: ts.Expression,
+    isTarget: (x: ts.Expression) => boolean,
+  ): boolean => {
+    const u = unwrapParens(e)
+    if (!ts.isCallExpression(u)) return false
+    if (
+      !ts.isPropertyAccessExpression(u.expression) ||
+      !ts.isIdentifier(u.expression.expression) ||
+      u.expression.expression.text !== 'Math' ||
+      u.expression.name.text !== 'max'
+    ) {
+      return false
+    }
+    if (u.arguments.length < 1) return false
+    let sawTarget = false
+    for (const arg of u.arguments) {
+      const a = unwrapParens(arg)
+      if (isIdentityExpr(a, isTarget)) {
+        sawTarget = true
+        continue
+      }
+      if (ts.isNumericLiteral(a) && Number(a.text) <= 1) continue
+      if (
+        ts.isPrefixUnaryExpression(a) &&
+        a.operator === ts.SyntaxKind.MinusToken &&
+        ts.isNumericLiteral(unwrapParens(a.operand))
+      ) {
+        continue
+      }
+      return false
+    }
+    return sawTarget
+  }
+  const scanUpdaterBody = (body: ts.Node, paramName: string): void => {
+    const isParam = (e: ts.Expression): boolean => {
+      const u = unwrapParens(e)
+      return ts.isIdentifier(u) && u.text === paramName
+    }
+    if (!ts.isBlock(body) && ts.isExpression(body)) {
+      const u = unwrapParens(body)
+      if ((ts.isIdentifier(u) && u.text === paramName) || isMathMaxIdentityOn(u, isParam)) {
+        noOp = true
+        return
+      }
+      if (
+        ts.isPostfixUnaryExpression(u) &&
+        isParam(u.operand) &&
+        (u.operator === ts.SyntaxKind.MinusMinusToken || u.operator === ts.SyntaxKind.PlusPlusToken)
+      ) {
+        noOp = true
+        return
+      }
+    }
+    let mutatedBeforeReturn = false
+    const visitBody = (n: ts.Node): void => {
+      if (ts.isBinaryExpression(n)) {
+        const op = n.operatorToken.kind
+        if (op === ts.SyntaxKind.PlusToken) {
+          if (
+            (isParam(n.left) && isPositiveLiteral(n.right)) ||
+            (isPositiveLiteral(n.left) && isParam(n.right))
+          ) {
+            forward = true
+          } else if (
+            (isParam(n.left) && isZeroLiteral(n.right)) ||
+            (isZeroLiteral(n.left) && isParam(n.right))
+          ) {
+            if (!mutatedBeforeReturn) noOp = true
+          }
+        } else if (op === ts.SyntaxKind.MinusToken) {
+          if (isParam(n.left) && isPositiveLiteral(n.right)) {
+            backward = true
+          } else if (isParam(n.left) && isZeroLiteral(n.right)) {
+            if (!mutatedBeforeReturn) noOp = true
+          }
+        } else if (op === ts.SyntaxKind.PlusEqualsToken && isParam(n.left)) {
+          if (isZeroLiteral(n.right)) {
+            if (!mutatedBeforeReturn) noOp = true
+          } else {
+            forward = true
+            mutatedBeforeReturn = true
+          }
+        } else if (op === ts.SyntaxKind.MinusEqualsToken && isParam(n.left)) {
+          if (isZeroLiteral(n.right)) {
+            if (!mutatedBeforeReturn) noOp = true
+          } else {
+            backward = true
+            mutatedBeforeReturn = true
+          }
+        }
+      } else if (ts.isPrefixUnaryExpression(n) && isParam(n.operand)) {
+        if (n.operator === ts.SyntaxKind.PlusPlusToken) {
+          forward = true
+          mutatedBeforeReturn = true
+        } else if (n.operator === ts.SyntaxKind.MinusMinusToken) {
+          backward = true
+          mutatedBeforeReturn = true
+        }
+      } else if (ts.isPostfixUnaryExpression(n) && isParam(n.operand)) {
+        if (
+          n.operator === ts.SyntaxKind.PlusPlusToken ||
+          n.operator === ts.SyntaxKind.MinusMinusToken
+        ) {
+          // A postfix `prev--` / `prev++` only produces a changed page when executed as a
+          // standalone side-effect statement (or LHS of a comma expression) before reading `prev`.
+          // Inside any value position (`prev => prev--`, `Math.max(1, prev--)`, `return prev--`),
+          // JavaScript evaluates it to the UNCHANGED original value `prev`!
+          if (isStandaloneSideEffect(n)) {
+            if (n.operator === ts.SyntaxKind.PlusPlusToken) forward = true
+            else backward = true
+            mutatedBeforeReturn = true
+          } else if (!mutatedBeforeReturn) {
+            noOp = true
+          }
+        }
+      } else if (ts.isReturnStatement(n) && n.expression) {
+        const ret = unwrapParens(n.expression)
+        if (
+          !mutatedBeforeReturn &&
+          ((ts.isIdentifier(ret) && ret.text === paramName) || isMathMaxIdentityOn(ret, isParam))
+        ) {
+          noOp = true
+        }
+      }
+      ts.forEachChild(n, visitBody)
+    }
+    visitBody(body)
+  }
+  const exprContainsConsumedPostfixOnPage = (arg: ts.Expression): boolean => {
+    let found = false
+    const scan = (n: ts.Node): void => {
+      if (found) return
+      if (
+        ts.isPostfixUnaryExpression(n) &&
+        (n.operator === ts.SyntaxKind.MinusMinusToken ||
+          n.operator === ts.SyntaxKind.PlusPlusToken) &&
+        (isPageNumberExpr(n.operand) || isOffsetExpr(n.operand)) &&
+        !isStandaloneSideEffect(n)
+      ) {
+        found = true
+        return
+      }
+      ts.forEachChild(n, scan)
+    }
+    scan(arg)
+    return found
+  }
+  const visit = (node: ts.Node): void => {
+    if (ts.isCallExpression(node) && node.arguments.length >= 1) {
+      const calleeName = ts.isIdentifier(node.expression)
+        ? node.expression.text
+        : ts.isPropertyAccessExpression(node.expression)
+          ? node.expression.name.text
+          : null
+      if (calleeName && PAGINATION_MUTATOR_IDENT_RE.test(calleeName)) {
+        const firstArg = unwrapParens(node.arguments[0]!)
+        if (
+          (ts.isArrowFunction(firstArg) || ts.isFunctionExpression(firstArg)) &&
+          firstArg.parameters.length >= 1 &&
+          ts.isIdentifier(firstArg.parameters[0]!.name)
+        ) {
+          scanUpdaterBody(firstArg.body, firstArg.parameters[0]!.name.text)
+        } else if (
+          ts.isBinaryExpression(firstArg) &&
+          firstArg.operatorToken.kind === ts.SyntaxKind.PlusToken &&
+          (((isPageNumberExpr(firstArg.left) || isOffsetExpr(firstArg.left)) &&
+            isPositiveLiteral(firstArg.right)) ||
+            (isPositiveLiteral(firstArg.left) &&
+              (isPageNumberExpr(firstArg.right) || isOffsetExpr(firstArg.right))))
+        ) {
+          forward = true
+        } else if (
+          ts.isBinaryExpression(firstArg) &&
+          ((firstArg.operatorToken.kind === ts.SyntaxKind.PlusToken &&
+            (((isPageNumberExpr(firstArg.left) || isOffsetExpr(firstArg.left)) &&
+              isZeroLiteral(firstArg.right)) ||
+              (isZeroLiteral(firstArg.left) &&
+                (isPageNumberExpr(firstArg.right) || isOffsetExpr(firstArg.right))))) ||
+            (firstArg.operatorToken.kind === ts.SyntaxKind.MinusToken &&
+              (isPageNumberExpr(firstArg.left) || isOffsetExpr(firstArg.left)) &&
+              isZeroLiteral(firstArg.right)))
+        ) {
+          noOp = true
+        } else if (
+          isPageNumberExpr(firstArg) ||
+          isOffsetExpr(firstArg) ||
+          isMathMaxIdentityOn(firstArg, (x) => isPageNumberExpr(x) || isOffsetExpr(x)) ||
+          exprContainsConsumedPostfixOnPage(firstArg) ||
+          (ts.isNumericLiteral(firstArg) &&
+            ((/offset/i.test(calleeName) && Number(firstArg.text) > 0) ||
+              (!/offset/i.test(calleeName) && Number(firstArg.text) > 1)))
+        ) {
+          noOp = true
+        }
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(expr)
+  return { backward, forward, noOp }
+}
+
+function isNonBackwardStaticPaginationHref(attr: ts.JsxAttribute | undefined): boolean {
+  if (!attr?.initializer) return false
+  let staticVal: string | null = null
+  if (ts.isStringLiteral(attr.initializer)) {
+    staticVal = attr.initializer.text
+  } else if (ts.isJsxExpression(attr.initializer) && attr.initializer.expression) {
+    const u = unwrapParens(attr.initializer.expression)
+    if (ts.isStringLiteral(u) || ts.isNoSubstitutionTemplateLiteral(u)) {
+      staticVal = u.text
+    }
+  }
+  if (staticVal === null) return false
+  const pageQueryMatch = /[?&]page=(\d+)\b/i.exec(staticVal)
+  if (pageQueryMatch && Number(pageQueryMatch[1]) > 1) return true
+  const pagePathMatch = /\/page\/(\d+)\b/i.exec(staticVal)
+  if (pagePathMatch && Number(pagePathMatch[1]) > 1) return true
+  const offsetQueryMatch = /[?&]offset=(\d+)\b/i.exec(staticVal)
+  if (offsetQueryMatch && Number(offsetQueryMatch[1]) > 0) return true
+  return false
+}
+
+const FIELDSET_DISABLED_TAGS = new Set([
+  'button',
+  'input',
+  'select',
+  'textarea',
+  'Button',
+  'Pagination',
+])
+
+function isDisabledByAncestorFieldset(elementNode: ts.Node, tag: string | null): boolean {
+  if (
+    !tag ||
+    (!FIELDSET_DISABLED_TAGS.has(tag) && !tag.endsWith('.Button') && !tag.endsWith('.Pagination'))
+  ) {
+    return false
+  }
+  let child: ts.Node = elementNode
+  let cur: ts.Node | undefined = elementNode.parent
+  while (cur) {
+    if (ts.isJsxElement(cur)) {
+      const pTag = jsxTagNameText(cur.openingElement.tagName)
+      if (
+        pTag === 'fieldset' &&
+        isElementStaticallyDisabledOnEmptyPage2(cur.openingElement.attributes)
+      ) {
+        // Per HTML spec, descendants of the fieldset's first `<legend>` child remain enabled.
+        const firstLegend = cur.children.find(
+          (ch) => ts.isJsxElement(ch) && jsxTagNameText(ch.openingElement.tagName) === 'legend',
+        )
+        if (!firstLegend || firstLegend !== child) return true
+      }
+    }
+    child = cur
+    cur = cur.parent
+  }
+  return false
+}
+
+function isEnabledPaginationRecoveryElement(
+  opening: ts.JsxOpeningElement | ts.JsxSelfClosingElement,
+  elementNode: ts.Node,
+  sf: ts.SourceFile,
+): boolean {
+  const tag = jsxTagNameText(opening.tagName)
+  if (
+    isElementStaticallyDisabledOnEmptyPage2(opening.attributes) ||
+    isElementHiddenOnEmptyPage2(opening.attributes) ||
+    isDisabledByAncestorFieldset(elementNode, tag)
+  ) {
+    return false
+  }
+  if (tag === 'Pagination' || Boolean(tag?.endsWith('.Pagination'))) return true
+  const hrefAttr =
+    findJsxAttribute(opening.attributes, 'href') ?? findJsxAttribute(opening.attributes, 'to')
+  const clickAttr =
+    findJsxAttribute(opening.attributes, 'onClick') ??
+    findJsxAttribute(opening.attributes, 'onPress')
+  const hasUsableHref = Boolean(hrefAttr && !isInertHrefAttr(hrefAttr))
+  const hasUsableClick = Boolean(clickAttr && !isInertClickHandler(clickAttr))
+  if (!hasUsableHref && !hasUsableClick) return false
+  const hrefExpr =
+    hasUsableHref && hrefAttr?.initializer && ts.isJsxExpression(hrefAttr.initializer)
+      ? hrefAttr.initializer.expression
+      : undefined
+  const hrefObjectDir = hrefExpr ? analyzeHrefObjectPagination(hrefExpr) : 'none'
+  const hasNonBackwardStaticHref =
+    hasUsableHref &&
+    (isNonBackwardStaticPaginationHref(hrefAttr) ||
+      hrefObjectDir === 'forward' ||
+      hrefObjectDir === 'noop')
+  const downloadAttr = findJsxAttribute(opening.attributes, 'download')
+  const hasDownloadAttr = Boolean(
+    downloadAttr &&
+    (!downloadAttr.initializer ||
+      !(
+        ts.isJsxExpression(downloadAttr.initializer) &&
+        downloadAttr.initializer.expression &&
+        (() => {
+          const u = unwrapParens(downloadAttr.initializer.expression)
+          return (
+            u.kind === ts.SyntaxKind.FalseKeyword ||
+            u.kind === ts.SyntaxKind.NullKeyword ||
+            (ts.isIdentifier(u) && u.text === 'undefined')
+          )
+        })()
+      )),
+  )
+  if ((hasNonBackwardStaticHref || hasDownloadAttr) && !hasUsableClick) {
+    return false
+  }
+  const text = elementNode.getText(sf)
+  const clickExpr =
+    hasUsableClick && clickAttr?.initializer && ts.isJsxExpression(clickAttr.initializer)
+      ? clickAttr.initializer.expression
+      : undefined
+  const hrefText = hasUsableHref && hrefAttr?.initializer ? hrefAttr.initializer.getText(sf) : ''
+  const hasPaginationClick = Boolean(clickExpr && exprPerformsPaginationNavigation(clickExpr, sf))
+  const hasPaginationHref = Boolean(
+    hasUsableHref &&
+    hrefAttr?.initializer &&
+    (PAGINATION_URL_QUERY_RE.test(hrefText) ||
+      hrefObjectDir !== 'none' ||
+      (hrefExpr && exprPerformsPaginationNavigation(hrefExpr, sf))),
+  )
+  const looksLikeNonPagination =
+    NON_PAGINATION_PREV_RE.test(text) && !hasPaginationClick && !hasPaginationHref
+  if (looksLikeNonPagination) return false
+  const isForwardOnlyLabel = elementHasMatchingVisibleLabel(
+    elementNode,
+    FORWARD_ONLY_PAGINATION_LABEL_RE,
+  )
+  const hasBackwardLabel = elementHasMatchingVisibleLabel(elementNode, PREVIOUS_STANDALONE_LABEL_RE)
+  const clickText = clickExpr ? clickExpr.getText(sf) : ''
+  const updaterDir = clickExpr
+    ? analyzePaginationUpdaterDirection(clickExpr)
+    : { backward: false, forward: false, noOp: false }
+  const hasBackwardClickAction = Boolean(
+    clickExpr &&
+    hasPaginationClick &&
+    (updaterDir.backward ||
+      (!updaterDir.forward && !updaterDir.noOp && exprHasBackwardPaginationCall(clickExpr, sf))),
+  )
+  // A static non-backward `href` (such as `href="?page=2"` or `href="/posts?page=2"`) or a
+  // `<a download ...>` file-download link can ONLY be rescued by an `onClick` handler that
+  // genuinely navigates backward in pagination state (never by `onClick={() => track()}`).
+  if ((hasNonBackwardStaticHref || hasDownloadAttr) && !hasBackwardClickAction) {
+    return false
+  }
+  const hasBackwardAction = Boolean(
+    hasBackwardClickAction ||
+    hrefObjectDir === 'backward' ||
+    (hrefText && BACKWARD_PAGINATION_EXPR_RE.test(hrefText)),
+  )
+  const hasForwardAction = Boolean(
+    updaterDir.forward ||
+    (clickText && FORWARD_ONLY_PAGINATION_EXPR_RE.test(clickText)) ||
+    (hrefText && FORWARD_ONLY_PAGINATION_EXPR_RE.test(hrefText)),
+  )
+  // Reject buttons whose action moves FORWARD (`setPage(page + 1)`, `setPage(prev => prev + 1)`,
+  // `nextPage`) or is a no-op (`setPage(prev => prev--)`, `setPage(page--)`) even when labeled
+  // "Previous", as well as Next-labeled buttons without a backward navigation action.
+  if (updaterDir.noOp && !hasBackwardAction) return false
+  if (hasForwardAction && !hasBackwardAction) return false
+  if (isForwardOnlyLabel && !hasBackwardAction) return false
+  if (hasBackwardLabel) {
+    if (hasUsableHref && !hasNonBackwardStaticHref && !hasDownloadAttr) return true
+    if (clickExpr) {
+      const unwrappedClick = unwrapParens(clickExpr)
+      if (ts.isArrowFunction(unwrappedClick) || ts.isFunctionExpression(unwrappedClick)) {
+        // Inline click bodies are fully visible: require an actual pagination state update or
+        // route/history navigation call, never an analytics/logging payload like
+        // `onClick={() => log({ prevPage: page - 1 })}` or `onClick={() => track({ previousPage: page })}`.
+        return hasPaginationClick || exprPerformsRouteNavigation(unwrappedClick, sf)
+      }
+      const refName = calleeIdentName(unwrappedClick)
+      if (refName && TELEMETRY_CALLEE_RE.test(refName)) return false
+      return true
+    }
+    return false
+  }
+  return (hasPaginationClick || hasPaginationHref) && hasBackwardAction
+}
+
+/**
+ * Whether an alternate ternary branch (`whenFalse` or `whenTrue`) actually renders an enabled
+ * interactive pagination / previous-page recovery control on an empty Page 2+ (`length === 0`,
+ * `page >= 2`, `hasPrev === true`, `offset > 0`).
+ *
+ * Examples:
+ * - `page > 1 && <button onClick={() => setPage(page - 1)}>Previous</button>` -> `true`
+ * - `page > 1 && <button disabled onClick={() => setPage(page - 1)}>Previous</button>` -> `false`
+ * - `page === 1 && <button onClick={() => setPage(page - 1)}>Previous</button>` -> `false`
+ * - `totalPages > 1 && <button onClick={() => setPage(page - 1)}>Previous</button>` -> `false`
+ */
+function branchRendersEnabledPaginationRecovery(branch: ts.Node, sf: ts.SourceFile): boolean {
+  const node = ts.isExpression(branch) ? unwrapParens(branch) : branch
+  if (ts.isJsxSelfClosingElement(node)) {
+    return isEnabledPaginationRecoveryElement(node, node, sf)
+  }
+  if (ts.isJsxElement(node)) {
+    if (isElementHiddenOnEmptyPage2(node.openingElement.attributes)) return false
+    if (isEnabledPaginationRecoveryElement(node.openingElement, node, sf)) return true
+    return node.children.some((child) => {
+      if (ts.isJsxExpression(child)) {
+        return child.expression
+          ? branchRendersEnabledPaginationRecovery(child.expression, sf)
+          : false
+      }
+      if (ts.isJsxElement(child) || ts.isJsxSelfClosingElement(child) || ts.isJsxFragment(child)) {
+        return branchRendersEnabledPaginationRecovery(child, sf)
+      }
+      return false
+    })
+  }
+  if (ts.isJsxFragment(node)) {
+    return node.children.some((child) => {
+      if (ts.isJsxExpression(child)) {
+        return child.expression
+          ? branchRendersEnabledPaginationRecovery(child.expression, sf)
+          : false
+      }
+      if (ts.isJsxElement(child) || ts.isJsxSelfClosingElement(child) || ts.isJsxFragment(child)) {
+        return branchRendersEnabledPaginationRecovery(child, sf)
+      }
+      return false
+    })
+  }
+  if (ts.isBinaryExpression(node)) {
+    const op = node.operatorToken.kind
+    if (op === ts.SyntaxKind.AmpersandAmpersandToken) {
+      return (
+        evalConditionOnEmptyPage2(node.left) === 'true' &&
+        branchRendersEnabledPaginationRecovery(node.right, sf)
+      )
+    }
+    if (op === ts.SyntaxKind.BarBarToken) {
+      const leftTruth = evalConditionOnEmptyPage2(node.left)
+      if (leftTruth === 'false') return branchRendersEnabledPaginationRecovery(node.right, sf)
+      if (leftTruth === 'true') return branchRendersEnabledPaginationRecovery(node.left, sf)
+      return (
+        branchRendersEnabledPaginationRecovery(node.left, sf) &&
+        branchRendersEnabledPaginationRecovery(node.right, sf)
+      )
+    }
+    if (op === ts.SyntaxKind.QuestionQuestionToken) {
+      // `??` ONLY evaluates its RHS when the LHS is `null` or `undefined`. On empty Page 2+
+      // (`xs = []`), `xs?.length` is `0` (not nullish), so `xs?.length ?? <a href="?page=1">`
+      // renders `0` and NEVER falls through to the fallback control!
+      const left = unwrapParens(node.left)
+      const isStaticallyNullish =
+        left.kind === ts.SyntaxKind.NullKeyword ||
+        (ts.isIdentifier(left) && left.text === 'undefined') ||
+        ts.isVoidExpression(left)
+      if (isStaticallyNullish) return branchRendersEnabledPaginationRecovery(node.right, sf)
+      return (
+        branchRendersEnabledPaginationRecovery(node.left, sf) &&
+        branchRendersEnabledPaginationRecovery(node.right, sf)
+      )
+    }
+  }
+  if (ts.isConditionalExpression(node)) {
+    const truth = evalConditionOnEmptyPage2(node.condition)
+    if (truth === 'true') return branchRendersEnabledPaginationRecovery(node.whenTrue, sf)
+    if (truth === 'false') return branchRendersEnabledPaginationRecovery(node.whenFalse, sf)
+    return (
+      branchRendersEnabledPaginationRecovery(node.whenTrue, sf) &&
+      branchRendersEnabledPaginationRecovery(node.whenFalse, sf)
+    )
+  }
+  return false
+}
+
+function statementReturnsEnabledPaginationRecovery(stmt: ts.Statement, sf: ts.SourceFile): boolean {
+  if (ts.isReturnStatement(stmt)) {
+    return Boolean(stmt.expression && branchRendersEnabledPaginationRecovery(stmt.expression, sf))
+  }
+  if (ts.isBlock(stmt)) {
+    for (const inner of stmt.statements) {
+      if (ts.isReturnStatement(inner)) {
+        return Boolean(
+          inner.expression && branchRendersEnabledPaginationRecovery(inner.expression, sf),
+        )
+      }
+    }
+  }
+  return false
+}
+
+/**
+ * Whether an enclosing JSX container or earlier empty-Page-2+ return in the SAME component
+ * renders an enabled, visible, backward-navigating recovery control outside `gateNode` on an
+ * empty Page 2+ (for example `{items.length > 0 && <Pagination ... />}` alongside a sibling
+ * `{items.length === 0 && page > 1 && <button onClick={() => setPage(page - 1)}>Previous</button>}`).
+ */
+function enclosingRenderHasEmptyPage2Recovery(gateNode: ts.Node, sf: ts.SourceFile): boolean {
+  let prev: ts.Node = gateNode
+  let cur: ts.Node | undefined = gateNode.parent
+  while (cur) {
+    if (ts.isJsxElement(cur)) {
+      if (isElementHiddenOnEmptyPage2(cur.openingElement.attributes)) return false
+      if (cur.children.includes(prev as ts.JsxChild)) {
+        for (const sib of cur.children) {
+          if (sib === prev) continue
+          if (ts.isJsxExpression(sib)) {
+            if (sib.expression && branchRendersEnabledPaginationRecovery(sib.expression, sf)) {
+              return true
+            }
+          } else if (
+            ts.isJsxElement(sib) ||
+            ts.isJsxSelfClosingElement(sib) ||
+            ts.isJsxFragment(sib)
+          ) {
+            if (branchRendersEnabledPaginationRecovery(sib, sf)) return true
+          }
+        }
+      }
+    } else if (ts.isJsxFragment(cur)) {
+      if (cur.children.includes(prev as ts.JsxChild)) {
+        for (const sib of cur.children) {
+          if (sib === prev) continue
+          if (ts.isJsxExpression(sib)) {
+            if (sib.expression && branchRendersEnabledPaginationRecovery(sib.expression, sf)) {
+              return true
+            }
+          } else if (
+            ts.isJsxElement(sib) ||
+            ts.isJsxSelfClosingElement(sib) ||
+            ts.isJsxFragment(sib)
+          ) {
+            if (branchRendersEnabledPaginationRecovery(sib, sf)) return true
+          }
+        }
+      }
+    } else if (ts.isBinaryExpression(cur)) {
+      const op = cur.operatorToken.kind
+      if (
+        op === ts.SyntaxKind.AmpersandAmpersandToken &&
+        cur.right === prev &&
+        evalConditionOnEmptyPage2(cur.left) === 'false'
+      ) {
+        return false
+      }
+      if (
+        op === ts.SyntaxKind.BarBarToken &&
+        cur.left === prev &&
+        ((unwrapParens(cur.left) === gateNode &&
+          ts.isBinaryExpression(gateNode) &&
+          gateNode.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) ||
+          evalConditionOnEmptyPage2(cur.left) === 'false') &&
+        branchRendersEnabledPaginationRecovery(cur.right, sf)
+      ) {
+        return true
+      }
+      if (
+        op === ts.SyntaxKind.BarBarToken &&
+        cur.right === prev &&
+        evalConditionOnEmptyPage2(cur.left) === 'true'
+      ) {
+        return false
+      }
+    } else if (ts.isConditionalExpression(cur)) {
+      if (cur.whenTrue === prev && evalConditionOnEmptyPage2(cur.condition) === 'false') {
+        return branchRendersEnabledPaginationRecovery(cur.whenFalse, sf)
+      }
+      if (cur.whenFalse === prev && evalConditionOnEmptyPage2(cur.condition) === 'true') {
+        return branchRendersEnabledPaginationRecovery(cur.whenTrue, sf)
+      }
+    } else if (ts.isFunctionLike(cur)) {
+      if ('body' in cur && cur.body && ts.isBlock(cur.body)) {
+        const gatePos = gateNode.getStart(sf)
+        for (const stmt of cur.body.statements) {
+          if (stmt.getStart(sf) >= gatePos) break
+          if (
+            ts.isIfStatement(stmt) &&
+            evalConditionOnEmptyPage2(stmt.expression) === 'true' &&
+            statementReturnsEnabledPaginationRecovery(stmt.thenStatement, sf)
+          ) {
+            return true
+          }
+        }
+      }
+      break
+    }
+    prev = cur
+    cur = cur.parent
+  }
+  return false
+}
+
+/**
+ * Walk the TypeScript JSX AST for every `<Pagination>` element, `page > 1` / `*.page > 1`
+ * previous-page navigation control, and pagination-related Previous-page button/link, reporting
+ * the 1-based line number of the gating condition when it is unreachable on an empty Page 2+.
+ */
+function findLengthGatedPaginationLine(sf: ts.SourceFile): number | null {
+  const targets: ts.Node[] = []
+  const visit = (node: ts.Node): void => {
+    if (ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) {
+      const tag = jsxTagNameText(node.tagName)
+      if (
+        tag === 'Pagination' ||
+        Boolean(tag?.endsWith('.Pagination')) ||
+        isDirectPreviousPageControl(node, sf)
+      ) {
+        targets.push(ts.isJsxOpeningElement(node) ? node.parent : node)
+      }
+    } else if (
+      ts.isBinaryExpression(node) &&
+      isPageGt1Comparison(node) &&
+      isPreviousPageControlCondition(node, sf)
+    ) {
+      targets.push(node)
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+
+  for (const target of targets) {
+    let child: ts.Node = target
+    let parent = child.parent
+    let trappedGate: { gateNode: ts.Node; lineNode: ts.Node } | null = null
+    while (parent) {
+      if (ts.isFunctionDeclaration(parent)) break
+      if (ts.isBinaryExpression(parent) && parent.right === child) {
+        const op = parent.operatorToken.kind
+        if (op === ts.SyntaxKind.AmpersandAmpersandToken && isLengthTrappedWhenTrue(parent.left)) {
+          trappedGate = { gateNode: parent, lineNode: parent.left }
+        } else if (op === ts.SyntaxKind.BarBarToken && isLengthTrappedWhenFalse(parent.left)) {
+          trappedGate = { gateNode: parent, lineNode: parent.left }
+        }
+      }
+      if (ts.isConditionalExpression(parent)) {
+        if (
+          parent.whenTrue === child &&
+          isLengthTrappedWhenTrue(parent.condition) &&
+          !branchRendersEnabledPaginationRecovery(parent.whenFalse, sf)
+        ) {
+          trappedGate = { gateNode: parent, lineNode: parent.condition }
+        } else if (
+          parent.whenFalse === child &&
+          isLengthTrappedWhenFalse(parent.condition) &&
+          !branchRendersEnabledPaginationRecovery(parent.whenTrue, sf)
+        ) {
+          trappedGate = { gateNode: parent, lineNode: parent.condition }
+        }
+      }
+      child = parent
+      parent = parent.parent
+    }
+    if (trappedGate && !enclosingRenderHasEmptyPage2Recovery(trappedGate.gateNode, sf)) {
+      return sf.getLineAndCharacterOfPosition(trappedGate.lineNode.getStart(sf)).line + 1
+    }
+  }
+  return null
+}
+
+/**
+ * Walk the TypeScript JSX AST for every `<Pagination>` element gated inside `page > 1` (or
+ * `page >= 2`) WITHOUT a `totalPages > 1` / `pageCount > 1` / `pages > 1` / `total > ...`
+ * disjunction escape. Using the real AST prevents false positives when a sibling `<Pagination>`
+ * merely follows an unrelated `page > 1 && <button>Download</button>` block.
+ */
+function findPageGt1GatedPaginationLine(sf: ts.SourceFile): number | null {
+  const TOTAL_ESCAPE_RE = /\b(?:totalPages|pageCount|pages|total)\s*>\s*\d+\b/
+  const paginations: ts.Node[] = []
+  const visit = (node: ts.Node): void => {
+    if (ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) {
+      const tag = jsxTagNameText(node.tagName)
+      if (tag === 'Pagination' || Boolean(tag?.endsWith('.Pagination'))) {
+        paginations.push(ts.isJsxOpeningElement(node) ? node.parent : node)
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+
+  const conditionRequiresPageGt1WithoutTotalEscape = (expr: ts.Expression): boolean => {
+    const node = unwrapParens(expr)
+    if (ts.isBinaryExpression(node)) {
+      const op = node.operatorToken.kind
+      if (op === ts.SyntaxKind.AmpersandAmpersandToken) {
+        return (
+          conditionRequiresPageGt1WithoutTotalEscape(node.left) ||
+          conditionRequiresPageGt1WithoutTotalEscape(node.right)
+        )
+      }
+      if (op === ts.SyntaxKind.BarBarToken) {
+        if (TOTAL_ESCAPE_RE.test(node.getText(sf))) return false
+        return (
+          conditionRequiresPageGt1WithoutTotalEscape(node.left) &&
+          conditionRequiresPageGt1WithoutTotalEscape(node.right)
+        )
+      }
+      return isPageGt1Comparison(node)
+    }
+    return false
+  }
+
+  for (const pag of paginations) {
+    let child: ts.Node = pag
+    let parent = child.parent
+    while (parent) {
+      if (ts.isFunctionDeclaration(parent)) break
+      if (
+        ts.isBinaryExpression(parent) &&
+        parent.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken &&
+        parent.right === child &&
+        conditionRequiresPageGt1WithoutTotalEscape(parent.left)
+      ) {
+        return sf.getLineAndCharacterOfPosition(parent.left.getStart(sf)).line + 1
+      }
+      if (
+        ts.isConditionalExpression(parent) &&
+        parent.whenTrue === child &&
+        conditionRequiresPageGt1WithoutTotalEscape(parent.condition)
+      ) {
+        return sf.getLineAndCharacterOfPosition(parent.condition.getStart(sf)).line + 1
+      }
+      child = parent
+      parent = parent.parent
+    }
+  }
+  return null
 }
 
 /** Return 1-based line number of character offset `index` inside `source`. */
@@ -1725,7 +4245,9 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           'AppLayout.tsx',
         ].includes(basename(file))
       ) {
-        const nestedPagNav = /<nav\b[^>]*>[\s\S]{0,160}<Pagination\b/.exec(stripped)
+        const nestedPagNav = /<nav\b[^>]*>[\s\S]{0,160}<(?:[A-Za-z_$][\w$.]*\.)?Pagination\b/.exec(
+          stripped,
+        )
         if (nestedPagNav) {
           reportError(
             file,
@@ -1783,21 +4305,13 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             scm = selfClosingConfirmRe.exec(afterMap)
           }
         }
-        for (const tagInputMatch of stripped.matchAll(
-          /<TagInput\b((?:[^>{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\/?>/g,
-        )) {
-          const tiProps = tagInputMatch[1] ?? ''
-          const literalId = /\bid\s*=\s*['"]([a-zA-Z0-9_-]+)['"]/.exec(tiProps)?.[1]
-          const exprId = /\bid\s*=\s*\{\s*([a-zA-Z_$][a-zA-Z0-9_$]*)\s*\}/.exec(tiProps)?.[1]
-          const hasLabelFor = Boolean(
-            (literalId && new RegExp(`\\bhtmlFor\\s*=\\s*['"]${literalId}['"]`).test(stripped)) ||
-            (exprId && new RegExp(`\\bhtmlFor\\s*=\\s*\\{\\s*${exprId}\\s*\\}`).test(stripped)),
-          )
-          if (!/\baria-label(?:ledby)?\s*=/.test(tiProps) && !hasLabelFor) {
+        if (/<(?:[A-Za-z_$][\w$.]*\.)?TagInput\b/.test(stripped)) {
+          const sf = parseTsxSourceFile(file, raw)
+          for (const tagInputLine of findUnlabeledTagInputLines(sf)) {
             reportError(
               file,
-              lineAt(stripped, tagInputMatch.index ?? 0),
-              '<TagInput> omits an accessible label — pass aria-label={...} (or associate id with a <Label htmlFor>) so assistive technology identifies the tag input.',
+              tagInputLine,
+              '<TagInput> omits an accessible label: wrap as the sole child of <FormField label={...}>, pass aria-label={...} / aria-labelledby={...}, or associate id with a <Label htmlFor={...}> (do not wrap <TagInput> in a bare <label>, which associates with the first tag chip remove button).',
             )
           }
         }
@@ -1859,7 +4373,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         }
         const limitMatch = PAGE_FIXED_LIMIT_RE.exec(stripped)
         const hasPaginationControl =
-          /<Pagination\b|\.href\s*\(\s*\{\s*page\b|\bsetPage\b|\bsetOffset\b|\bloadMore\b|\bhasMore\b|\bpage\s*[-+]\s*1\b/.test(
+          /<(?:[A-Za-z_$][\w$.]*\.)?Pagination\b|\.href\s*\(\s*\{\s*page\b|\bsetPage\b|\bsetOffset\b|\bloadMore\b|\bhasMore\b|\bpage\s*[-+]\s*1\b/.test(
             stripped,
           )
         if (limitMatch && !hasPaginationControl) {
@@ -1875,37 +4389,34 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             'Page calls useListRoute(...) without rendering Pagination or Previous/Next controls — records past page 1 are unreachable in the UI.',
           )
         }
-        const gatedPagination =
-          /\.length\s*>\s*0\s*(?:\?|&&)\s*\(?[\s\S]{0,240}?(?:<Pagination\b|list\.page\s*>\s*1\b)/.exec(
-            stripped,
-          )
-        if (gatedPagination) {
+        const hasPaginationTag = /<(?:[A-Za-z_$][\w$.]*\.)?Pagination\b/.test(stripped)
+        const gatedPaginationLine =
+          stripped.includes('length') &&
+          (hasPaginationTag ||
+            /\b(?:current)?page\b/i.test(stripped) ||
+            /\bprev(?:ious)?\b/i.test(stripped))
+            ? findLengthGatedPaginationLine(parseTsxSourceFile(file, raw))
+            : null
+        if (gatedPaginationLine !== null) {
           reportError(
             file,
-            lineAt(stripped, gatedPagination.index),
-            'Pagination / Previous-page controls are gated inside items.length > 0 — users on an empty Page 2+ (or after deleting the last item on Page 2) get trapped with no Previous link. Render Previous whenever page > 1.',
+            gatedPaginationLine,
+            'Pagination / Previous-page controls are gated inside items.length > 0: users on an empty Page 2+ (or after deleting the last item on Page 2) get trapped with no Previous link. Render Previous whenever page > 1.',
           )
         }
-        const pageGt1Pagination =
-          /(?:\b(?:current[Pp]age|page)\b|\.\s*page\b)\s*>\s*1\s*(?:&&|\?)\s*(?:\([^)]{0,120}\)\s*)?[\s\S]{0,120}<Pagination\b/.exec(
-            stripped,
+        const pageGt1PaginationLine = hasPaginationTag
+          ? findPageGt1GatedPaginationLine(parseTsxSourceFile(file, raw))
+          : null
+        if (pageGt1PaginationLine !== null) {
+          reportError(
+            file,
+            pageGt1PaginationLine,
+            '<Pagination> is gated on page > 1 without totalPages > 1: on page 1, users can never navigate to page 2+. Gate on (totalPages > 1 || page > 1).',
           )
-        if (pageGt1Pagination) {
-          const pre = stripped.slice(
-            Math.max(0, pageGt1Pagination.index - 80),
-            pageGt1Pagination.index,
-          )
-          if (!/(?:totalPages|pageCount|pages|total)\s*>\s*\d+\s*\|\|/.test(pre)) {
-            reportError(
-              file,
-              lineAt(stripped, pageGt1Pagination.index),
-              '<Pagination> is gated on page > 1 without totalPages > 1 — on page 1, users can never navigate to page 2+. Gate on (totalPages > 1 || page > 1).',
-            )
-          }
         }
         if (
           deps.has('@molecule/app-ui-react') &&
-          !/<Pagination\b/.test(stripped) &&
+          !hasPaginationTag &&
           /\b\w*[Pp]age\w*\s*-\s*1\b/.test(stripped) &&
           /\b\w*[Pp]age\w*\s*\+\s*1\b/.test(stripped)
         ) {
@@ -1931,7 +4442,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         }
         if (
           deps.has('@molecule/app-routing-react-router') &&
-          /<Pagination\b/.test(stripped) &&
+          hasPaginationTag &&
           /\bconst\s*\[\s*\w*[Pp]age\w*\s*,\s*set\w*[Pp]age\w*\s*\]\s*=\s*useState\s*(?:<[^>]*>)?\s*\(\s*1\s*\)/.test(
             stripped,
           ) &&

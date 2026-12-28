@@ -6,12 +6,14 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs'
 import { builtinModules, createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { dirname, join, relative } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import ts from 'typescript'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -51,7 +53,8 @@ function toPackageName(specifier: string): string | null {
     !specifier ||
     specifier.startsWith('.') ||
     specifier.startsWith('/') ||
-    specifier.startsWith('node:')
+    specifier.startsWith('node:') ||
+    specifier.startsWith('#')
   ) {
     return null
   }
@@ -103,6 +106,102 @@ function barePackageImportsAst(filePath: string, source: string): string[] {
   }
   visit(sf, false)
   return [...specs]
+}
+
+/** Recursively list all non-test `.ts` source files under `dir`. */
+function collectRuntimeTsFiles(dir: string): string[] {
+  if (!existsSync(dir)) return []
+  const out: string[] = []
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === '__tests__' || entry.name === 'node_modules' || entry.name === 'dist') {
+      continue
+    }
+    const full = join(dir, entry.name)
+    if (entry.isDirectory()) out.push(...collectRuntimeTsFiles(full))
+    else if (
+      entry.name.endsWith('.ts') &&
+      !entry.name.endsWith('.test.ts') &&
+      !entry.name.endsWith('.d.ts')
+    ) {
+      out.push(full)
+    }
+  }
+  return out
+}
+
+/**
+ * Extract runtime bare package imports from a TypeScript source file (skipping type-only
+ * `import type` / `export type` declarations and guarded `try { import(...) } catch` blocks).
+ */
+function runtimePackageImportsTsAst(filePath: string, source: string): string[] {
+  const sf = ts.createSourceFile(filePath, source, ts.ScriptTarget.ES2022, true, ts.ScriptKind.TS)
+  const specs = new Set<string>()
+  const add = (spec: string): void => {
+    const pkg = toPackageName(spec)
+    if (pkg) specs.add(pkg)
+  }
+  const visit = (node: ts.Node, inTryCatch: boolean): void => {
+    if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
+      const clause = node.importClause
+      const isTypeOnly = Boolean(clause?.isTypeOnly)
+      const hasRuntimeBinding =
+        !clause ||
+        Boolean(clause.name) ||
+        Boolean(
+          clause.namedBindings &&
+          (ts.isNamespaceImport(clause.namedBindings) ||
+            clause.namedBindings.elements.some((el) => !el.isTypeOnly)),
+        )
+      if (!isTypeOnly && hasRuntimeBinding) add(node.moduleSpecifier.text)
+    } else if (
+      ts.isExportDeclaration(node) &&
+      !node.isTypeOnly &&
+      node.moduleSpecifier &&
+      ts.isStringLiteral(node.moduleSpecifier)
+    ) {
+      const hasRuntimeExport =
+        !node.exportClause ||
+        ts.isNamespaceExport(node.exportClause) ||
+        node.exportClause.elements.some((el) => !el.isTypeOnly)
+      if (hasRuntimeExport) add(node.moduleSpecifier.text)
+    } else if (ts.isCallExpression(node) && node.arguments.length >= 1) {
+      const firstArg = node.arguments[0]!
+      if (ts.isStringLiteralLike(firstArg)) {
+        const isDynamicImport = node.expression.kind === ts.SyntaxKind.ImportKeyword
+        const isRequire = ts.isIdentifier(node.expression) && node.expression.text === 'require'
+        if ((isDynamicImport && !inTryCatch) || (isRequire && !inTryCatch)) {
+          add(firstArg.text)
+        }
+      }
+    }
+    if (ts.isTryStatement(node)) {
+      visit(node.tryBlock, Boolean(node.catchClause))
+      if (node.catchClause) visit(node.catchClause, inTryCatch)
+      if (node.finallyBlock) visit(node.finallyBlock, inTryCatch)
+      return
+    }
+    ts.forEachChild(node, (child) => visit(child, inTryCatch))
+  }
+  visit(sf, false)
+  return [...specs]
+}
+
+/** Verify every non-test runtime source file under `pkgDir/src` only imports declared `dependencies`. */
+function findDevOnlySourceImports(pkgDir: string): Array<{ file: string; pkg: string }> {
+  const manifest = JSON.parse(readFileSync(join(pkgDir, 'package.json'), 'utf8')) as {
+    dependencies?: Record<string, string>
+  }
+  const runtimeDeps = new Set(Object.keys(manifest.dependencies ?? {}))
+  const violations: Array<{ file: string; pkg: string }> = []
+  for (const file of collectRuntimeTsFiles(join(pkgDir, 'src'))) {
+    const src = readFileSync(file, 'utf8')
+    for (const pkg of runtimePackageImportsTsAst(file, src)) {
+      if (!runtimeDeps.has(pkg)) {
+        violations.push({ file: relative(pkgDir, file), pkg })
+      }
+    }
+  }
+  return violations
 }
 
 /**
@@ -311,5 +410,72 @@ describe('Tier 1 production artifact --omit=dev dist-import gate', () => {
         }),
       ]),
     )
+  })
+})
+
+/**
+ * Return true when any non-test `.ts` source under `srcDir` is missing its corresponding
+ * emitted `.js` file under `distDir` or is newer than that emitted `.js` file.
+ */
+function isPackageDistStale(srcDir: string, distDir: string): boolean {
+  const tsFiles = collectRuntimeTsFiles(srcDir)
+  if (tsFiles.length === 0) return false
+  for (const tsFile of tsFiles) {
+    const jsPath = join(distDir, relative(srcDir, tsFile).replace(/\.ts$/, '.js'))
+    if (!existsSync(jsPath)) return true
+    if (statSync(jsPath).mtimeMs < statSync(tsFile).mtimeMs) return true
+  }
+  return false
+}
+
+describe('mlcl and molecule-mcp published artifact --omit=dev import gates', () => {
+  const mlclRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
+  const mcpRoot = join(mlclRoot, 'mcp')
+
+  it('declares every runtime source import of mlcl and mlcl/mcp in each package own dependencies', () => {
+    expect(findDevOnlySourceImports(mlclRoot)).toEqual([])
+    expect(findDevOnlySourceImports(mcpRoot)).toEqual([])
+  })
+
+  it('detects partial or missing dist artifacts across every runtime source module', () => {
+    const dir = makeTempDir('mlcl-dist-freshness-')
+    const srcDir = join(dir, 'src')
+    const distDir = join(dir, 'dist')
+    mkdirSync(srcDir, { recursive: true })
+    mkdirSync(distDir, { recursive: true })
+    writeFileSync(join(srcDir, 'server.ts'), 'export const a = 1\n')
+    writeFileSync(join(srcDir, 'scaffold-args.ts'), 'export const b = 2\n')
+    writeFileSync(join(distDir, 'server.js'), 'export const a = 1\n')
+    // Missing `dist/scaffold-args.js` while `dist/server.js` is fresh MUST trigger rebuild!
+    expect(isPackageDistStale(srcDir, distDir)).toBe(true)
+    writeFileSync(join(distDir, 'scaffold-args.js'), 'export const b = 2\n')
+    expect(isPackageDistStale(srcDir, distDir)).toBe(false)
+  })
+
+  it('emits zero dev-only imports across mlcl/dist and mlcl/mcp/dist and loads compiled search and add-guidance modules', async () => {
+    // Clean CI shards build `mlcl/dist` up front but may not pre-build `mlcl/mcp/dist` before
+    // this shard runs (matching `mcp-rate-limit-remote.test.ts`): build `mcp` on demand when
+    // any emitted `.js` file is missing or older than its `.ts` source.
+    if (isPackageDistStale(join(mcpRoot, 'src'), join(mcpRoot, 'dist'))) {
+      const build = spawnSync('npm', ['run', 'build'], { cwd: mcpRoot, encoding: 'utf8' })
+      expect(build.status, `mcp build failed:\n${build.stdout}\n${build.stderr}`).toBe(0)
+    }
+
+    expect(collectJsFiles(join(mlclRoot, 'dist')).length).toBeGreaterThan(0)
+    expect(collectJsFiles(join(mcpRoot, 'dist')).length).toBeGreaterThan(0)
+    expect(findDevOnlyDistImports(mlclRoot)).toEqual([])
+    expect(findDevOnlyDistImports(mcpRoot)).toEqual([])
+
+    const searchMod = (await import(
+      pathToFileURL(join(mlclRoot, 'dist', 'commands', 'search.js')).href
+    )) as { default?: unknown; toSearchEntry?: unknown }
+    expect(typeof searchMod.default).toBe('function')
+    expect(typeof searchMod.toSearchEntry).toBe('function')
+
+    const addGuidanceMod = (await import(
+      pathToFileURL(join(mlclRoot, 'dist', 'lib', 'add-guidance.js')).href
+    )) as { afterAddGuidance?: unknown; batchAfterAddGuidance?: unknown }
+    expect(typeof addGuidanceMod.afterAddGuidance).toBe('function')
+    expect(typeof addGuidanceMod.batchAfterAddGuidance).toBe('function')
   })
 })

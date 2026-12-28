@@ -29,16 +29,21 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   renameSync,
   rmSync,
   statSync,
   writeFileSync,
 } from 'node:fs'
+import { createRequire } from 'node:module'
 import { createServer } from 'node:net'
+import { homedir } from 'node:os'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
 
 import { CLI_COMMAND } from '#cli-command'
+import { ts } from 'ts-morph'
 
 import { acquireCheckLock } from './check-lock.js'
 import { spawnCheckCommand } from './check-process.js'
@@ -773,13 +778,7 @@ function readPackage(root: string, dir: string, rel: string): CheckPackage | nul
   } catch (_error) {
     // no tsconfig — hasTsconfig stays false
   }
-  const pw = [
-    'playwright.config.ts',
-    'playwright.config.js',
-    'playwright.config.mjs',
-    'playwright.config.cjs',
-    'playwright.config.mts',
-  ].find((f) => existsSync(join(dir, f)))
+  const pw = PLAYWRIGHT_CONFIG_FILENAMES.find((f) => existsSync(join(dir, f)))
   return {
     dir,
     rel,
@@ -1355,20 +1354,1841 @@ function browserSetupFailure(log: string): string | undefined {
  */
 export function missingPlaywrightSystemLibs(log: string): string | null {
   const clean = stripVTControlCharacters(log)
-  const missingLibs = [
-    ...new Set(
-      [...clean.matchAll(/error while loading shared libraries:\s*([^\s:]+)/gi)].map((m) => m[1]),
-    ),
-  ]
+  const libs: string[] = []
+  const add = (lib: string): void => {
+    const trimmed = lib.trim()
+    if (trimmed && !libs.includes(trimmed)) libs.push(trimmed)
+  }
+  for (const m of clean.matchAll(/error while loading shared libraries:\s*([^\s:]+)/gi)) {
+    add(m[1])
+  }
+  for (const m of clean.matchAll(
+    /\b([A-Za-z0-9._+-]+\.so(?:\.[0-9A-Za-z._-]+)?):\s*cannot open shared object file/gi,
+  )) {
+    add(m[1])
+  }
+  let inMissingBlock = false
+  for (const rawLine of clean.split(/\r?\n/)) {
+    const line = rawLine.replace(/[║│]/g, ' ')
+    if (/Missing libraries:/i.test(line)) {
+      inMissingBlock = true
+      continue
+    }
+    if (inMissingBlock) {
+      const m = /^\s*([A-Za-z0-9._+-]+\.so(?:\.[0-9A-Za-z._-]+)?)\s*$/.exec(line)
+      if (m) add(m[1])
+      else if (line.trim()) inMissingBlock = false
+    }
+  }
   const hostDepsMsg = /Host system is missing dependencies to run browsers/i.test(clean)
-  if (missingLibs.length === 0 && !hostDepsMsg) return null
+  if (libs.length === 0 && !hostDepsMsg) return null
   const browser = /\bwebkit\b/i.test(clean)
     ? 'webkit'
     : /\bfirefox\b/i.test(clean)
       ? 'firefox'
       : 'chromium'
-  const detail = missingLibs.length > 0 ? ` (${missingLibs.slice(0, 4).join(', ')})` : ''
+  const detail = libs.length > 0 ? ` (${libs.slice(0, 4).join(', ')})` : ''
   return `Playwright browser launch failed due to missing Linux shared libraries${detail}. Run \`npx playwright install-deps ${browser}\` and re-run e2e.`
+}
+
+/** Structured readiness result returned by `@molecule/app-e2e-playwright`. */
+export interface PlaywrightReadinessProbeResult {
+  ready: boolean
+  browser: string
+  executablePath?: string
+  missingLibs?: string[]
+  fixCommand?: string
+  error?: string
+  summary: string
+  installed?: boolean
+}
+
+interface PlaywrightReadinessModule {
+  checkBrowserReady?: (options?: {
+    browser?: string
+    cwd?: string
+  }) => Promise<PlaywrightReadinessProbeResult>
+  ensureBrowserReady?: (options?: {
+    browser?: string
+    cwd?: string
+    installDeps?: boolean
+  }) => Promise<PlaywrightReadinessProbeResult>
+}
+
+/**
+ * Format a concise 1-line actionable diagnostic from a failed Playwright readiness probe.
+ *
+ * @param probe - Failed readiness result from `@molecule/app-e2e-playwright`.
+ * @returns One-line actionable diagnostic without verbose stack or download logs.
+ */
+export function formatPlaywrightReadinessDiagnostic(probe: PlaywrightReadinessProbeResult): string {
+  const browser = probe.browser || 'chromium'
+  const missingLibs = probe.missingLibs?.filter(Boolean) ?? []
+  if (missingLibs.length > 0 || probe.fixCommand?.includes('install-deps')) {
+    const detail = missingLibs.length > 0 ? ` (${missingLibs.slice(0, 4).join(', ')})` : ''
+    const fix = probe.fixCommand ?? `npx playwright install-deps ${browser}`
+    return `Playwright ${browser} cannot launch due to missing Linux shared libraries${detail}. Run \`${fix}\` and re-run e2e.`
+  }
+  if (
+    probe.fixCommand?.includes('playwright install') ||
+    /Executable doesn't exist/i.test(probe.error ?? '')
+  ) {
+    const fix = probe.fixCommand ?? `npx playwright install ${browser}`
+    return `Playwright ${browser} executable is not installed. Run \`${fix}\` and re-run e2e.`
+  }
+  const fromError = probe.error ? missingPlaywrightSystemLibs(probe.error) : null
+  if (fromError) return fromError
+  const base = probe.summary?.trim() || `Playwright ${browser} failed headless launch check.`
+  const fix = probe.fixCommand ? ` Run \`${probe.fixCommand}\` and re-run e2e.` : ''
+  const errDetail =
+    !fix && probe.error && !base.includes(probe.error) ? ` ${probe.error.trim()}` : ''
+  return `${base}${fix}${errDetail}`.replace(/\s+/g, ' ').trim()
+}
+
+function declaresPlaywrightBond(dir: string): boolean {
+  const pkgPath = join(dir, 'package.json')
+  if (!existsSync(pkgPath)) return false
+  try {
+    const pkg = JSON.parse(readFileSync(pkgPath, 'utf8')) as {
+      dependencies?: Record<string, string>
+      devDependencies?: Record<string, string>
+      optionalDependencies?: Record<string, string>
+    }
+    return Boolean(
+      pkg.dependencies?.['@molecule/app-e2e-playwright'] ||
+      pkg.devDependencies?.['@molecule/app-e2e-playwright'] ||
+      pkg.optionalDependencies?.['@molecule/app-e2e-playwright'],
+    )
+  } catch (_error) {
+    return false
+  }
+}
+
+function resolveEsmExportTarget(target: unknown): string | null {
+  if (typeof target === 'string') return target
+  if (Array.isArray(target)) {
+    for (const item of target) {
+      const resolved = resolveEsmExportTarget(item)
+      if (resolved) return resolved
+    }
+    return null
+  }
+  if (target && typeof target === 'object') {
+    const map = target as Record<string, unknown>
+    for (const condition of ['node', 'import', 'default']) {
+      if (Object.hasOwn(map, condition)) {
+        const resolved = resolveEsmExportTarget(map[condition])
+        if (resolved) return resolved
+      }
+    }
+  }
+  return null
+}
+
+function resolvePackageEsmEntry(pkgDir: string): string | null {
+  const pkgJsonPath = join(pkgDir, 'package.json')
+  if (!existsSync(pkgJsonPath)) return null
+  try {
+    const pkg = JSON.parse(readFileSync(pkgJsonPath, 'utf8')) as {
+      exports?: unknown
+      module?: unknown
+      main?: unknown
+    }
+    let relEntry: string | null = null
+    if (pkg.exports !== undefined) {
+      if (typeof pkg.exports === 'string') {
+        relEntry = pkg.exports
+      } else if (pkg.exports && typeof pkg.exports === 'object' && !Array.isArray(pkg.exports)) {
+        const expObj = pkg.exports as Record<string, unknown>
+        if (Object.hasOwn(expObj, '.')) {
+          relEntry = resolveEsmExportTarget(expObj['.'])
+        } else if (!Object.keys(expObj).some((key) => key.startsWith('.'))) {
+          relEntry = resolveEsmExportTarget(expObj)
+        }
+      }
+    } else if (typeof pkg.module === 'string' && pkg.module) {
+      relEntry = pkg.module
+    } else if (typeof pkg.main === 'string' && pkg.main) {
+      relEntry = pkg.main
+    } else {
+      relEntry = './index.js'
+    }
+    if (!relEntry) return null
+    const canonicalPkgDir = realpathSync(pkgDir)
+    const candidate = resolve(canonicalPkgDir, relEntry)
+    if (!existsSync(candidate)) return null
+    const canonicalEntry = realpathSync(candidate)
+    const rel = relative(canonicalPkgDir, canonicalEntry)
+    if (rel.startsWith('..') || isAbsolute(rel)) return null
+    return canonicalEntry
+  } catch (_error) {
+    return null
+  }
+}
+
+function findInstalledPlaywrightBondDir(startDirs: readonly string[]): string | null {
+  const visited = new Set<string>()
+  for (const start of startDirs) {
+    let cur = resolve(start)
+    for (;;) {
+      if (visited.has(cur)) break
+      visited.add(cur)
+      const pkgDir = join(cur, 'node_modules', '@molecule', 'app-e2e-playwright')
+      if (existsSync(join(pkgDir, 'package.json'))) return pkgDir
+      const parent = dirname(cur)
+      if (parent === cur) break
+      cur = parent
+    }
+  }
+  return null
+}
+
+function resolvePlaywrightBondEntry(root: string, stepDir: string): string | null {
+  const candidateDirs = [...new Set([resolve(stepDir), resolve(root)])]
+  const optedIn = candidateDirs.some(
+    (dir) =>
+      declaresPlaywrightBond(dir) ||
+      existsSync(join(dir, 'node_modules', '@molecule', 'app-e2e-playwright')),
+  )
+  if (!optedIn) return null
+  // Resolve ESM-only packages (`exports["."].import`) directly from `node_modules` because
+  // `createRequire().resolve()` checks the `"require"` condition and throws
+  // `ERR_PACKAGE_PATH_NOT_EXPORTED` on ESM-only `@molecule/app-e2e-playwright`.
+  const installedDir = findInstalledPlaywrightBondDir(candidateDirs)
+  if (installedDir) {
+    const esmEntry = resolvePackageEsmEntry(installedDir)
+    if (esmEntry) return esmEntry
+  }
+  for (const dir of candidateDirs) {
+    const pkgJson = join(dir, 'package.json')
+    if (!existsSync(pkgJson)) continue
+    try {
+      const req = createRequire(pkgJson)
+      return req.resolve('@molecule/app-e2e-playwright')
+    } catch (_error) {
+      // Try next workspace root.
+    }
+  }
+  return null
+}
+
+const DEFAULT_SANDBOX_MARKER_PATH = '/etc/mol/app-root'
+// Exact Playwright 1.64.1 config search precedence (`packages/playwright/src/common/configLoader.ts`).
+const PLAYWRIGHT_CONFIG_FILENAMES = [
+  'playwright.config.ts',
+  'playwright.config.js',
+  'playwright.config.mts',
+  'playwright.config.mjs',
+  'playwright.config.cts',
+  'playwright.config.cjs',
+] as const
+
+export type PlaywrightBrowserName = 'chromium' | 'firefox' | 'webkit'
+
+/**
+ * Resolve which e2e provider will actually run for `env`, matching `@molecule/app-e2e`'s
+ * `resolveE2EProviderName()` (`MOL_E2E_PROVIDER` when set; otherwise inside a Molecule sandbox,
+ * `'playwright'` when Chromium is baked under `PLAYWRIGHT_BROWSERS_PATH` / `~/.cache/ms-playwright`
+ * and `'preview'` when none is; `'playwright'` everywhere else).
+ */
+export function resolveEffectiveE2EProvider(
+  env: NodeJS.ProcessEnv = process.env,
+  sandboxMarkerPath = DEFAULT_SANDBOX_MARKER_PATH,
+): string {
+  const explicit = env.MOL_E2E_PROVIDER?.trim()
+  if (explicit) return explicit
+  let inSandbox: boolean
+  try {
+    inSandbox = existsSync(sandboxMarkerPath)
+  } catch (_error) {
+    inSandbox = false
+  }
+  if (!inSandbox) return 'playwright'
+  const fromEnv = env.PLAYWRIGHT_BROWSERS_PATH?.trim()
+  const browsersPath =
+    fromEnv && fromEnv !== '0'
+      ? fromEnv
+      : join(env.HOME?.trim() || homedir(), '.cache', 'ms-playwright')
+  try {
+    const hasChromium = readdirSync(browsersPath).some((entry) => /^chromium/u.test(entry))
+    return hasChromium ? 'playwright' : 'preview'
+  } catch (_error) {
+    return 'preview'
+  }
+}
+
+const BUILTIN_WEBKIT_DEVICE_PREFIXES = [
+  'blackberry playbook',
+  'blackberry z30',
+  'galaxy note 3',
+  'galaxy note ii',
+  'galaxy s iii',
+  'kindle fire hdx',
+  'nokia n9',
+]
+
+const cachedPlaywrightDeviceMaps = new Map<string, Map<string, PlaywrightBrowserName>>()
+
+/**
+ * Load the real Playwright `devices` descriptor map (`deviceName -> defaultBrowserType`) from
+ * installed `playwright-core` / `@playwright/test` / `playwright` when available near `searchDirs`,
+ * so every official Playwright device descriptor resolves to its exact browser engine.
+ */
+function loadInstalledPlaywrightDeviceMap(
+  searchDirs: readonly string[],
+): Map<string, PlaywrightBrowserName> {
+  const cacheKey = searchDirs.join('|')
+  const cached = cachedPlaywrightDeviceMaps.get(cacheKey)
+  if (cached) return cached
+
+  const map = new Map<string, PlaywrightBrowserName>()
+  const bases = [...searchDirs.map((dir) => join(resolve(dir), 'package.json')), import.meta.url]
+  for (const base of bases) {
+    let req: ReturnType<typeof createRequire>
+    try {
+      req = createRequire(base)
+    } catch (_error) {
+      continue
+    }
+    for (const pkgName of ['playwright-core', '@playwright/test', 'playwright']) {
+      try {
+        const mod = req(pkgName) as {
+          devices?: Record<string, { defaultBrowserType?: string }>
+        }
+        if (mod?.devices && typeof mod.devices === 'object') {
+          for (const [name, desc] of Object.entries(mod.devices)) {
+            const bt = desc?.defaultBrowserType
+            if (bt === 'chromium' || bt === 'firefox' || bt === 'webkit') {
+              map.set(name.toLowerCase(), bt)
+            }
+          }
+          if (map.size > 0) {
+            cachedPlaywrightDeviceMaps.set(cacheKey, map)
+            return map
+          }
+        }
+      } catch (_error) {
+        // Try next package / search directory.
+      }
+    }
+  }
+  cachedPlaywrightDeviceMaps.set(cacheKey, map)
+  return map
+}
+
+function classifyPlaywrightBrowserString(
+  value: string,
+  deviceMap?: ReadonlyMap<string, PlaywrightBrowserName>,
+): PlaywrightBrowserName | null {
+  const lower = value.trim().toLowerCase()
+  const exact = deviceMap?.get(lower)
+  if (exact) return exact
+  if (lower.includes('firefox')) return 'firefox'
+  if (
+    lower.includes('webkit') ||
+    lower.includes('safari') ||
+    lower.includes('iphone') ||
+    lower.includes('ipad') ||
+    BUILTIN_WEBKIT_DEVICE_PREFIXES.some((prefix) => lower.startsWith(prefix))
+  ) {
+    return 'webkit'
+  }
+  if (
+    lower.includes('chromium') ||
+    lower.includes('chrome') ||
+    lower.includes('msedge') ||
+    lower.includes('edge') ||
+    lower.includes('pixel') ||
+    lower.includes('galaxy') ||
+    lower.includes('android') ||
+    lower.includes('nexus') ||
+    lower.includes('moto') ||
+    lower.includes('nokia lumia') ||
+    lower.includes('jio')
+  ) {
+    return 'chromium'
+  }
+  return null
+}
+
+function unwrapConfigExpr(expr: ts.Expression): ts.Expression {
+  let cur = expr
+  for (;;) {
+    if (ts.isParenthesizedExpression(cur)) cur = cur.expression
+    else if (ts.isAsExpression(cur)) cur = cur.expression
+    else if (ts.isSatisfiesExpression(cur)) cur = cur.expression
+    else if (ts.isNonNullExpression(cur)) cur = cur.expression
+    else return cur
+  }
+}
+
+function propAssignmentKey(prop: ts.ObjectLiteralElementLike): string | null {
+  if (!ts.isPropertyAssignment(prop) && !ts.isShorthandPropertyAssignment(prop)) return null
+  if (ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name)) return prop.name.text
+  return null
+}
+
+interface TopLevelConfigContext {
+  bindings: Map<string, ts.Expression>
+  bindingDefaults: Map<string, ts.Expression>
+  deviceMapAliases: Set<string>
+  deviceBindings: Map<string, PlaywrightBrowserName>
+  deviceMap: ReadonlyMap<string, PlaywrightBrowserName>
+}
+
+function collectTopLevelConfigContext(
+  sf: ts.SourceFile,
+  deviceMap: ReadonlyMap<string, PlaywrightBrowserName>,
+): TopLevelConfigContext {
+  const bindings = new Map<string, ts.Expression>()
+  const bindingDefaults = new Map<string, ts.Expression>()
+  const deviceMapAliases = new Set<string>(['devices'])
+  const deviceBindings = new Map<string, PlaywrightBrowserName>()
+
+  const recordBindingPattern = (
+    pattern: ts.ObjectBindingPattern,
+    sourceExpr: ts.Expression,
+    fromDevices: boolean,
+  ): void => {
+    for (const el of pattern.elements) {
+      if (el.dotDotDotToken) continue
+      const propName = el.propertyName
+        ? ts.isIdentifier(el.propertyName) ||
+          ts.isStringLiteral(el.propertyName) ||
+          ts.isNoSubstitutionTemplateLiteral(el.propertyName)
+          ? el.propertyName.text
+          : ts.isComputedPropertyName(el.propertyName) &&
+              (ts.isStringLiteral(el.propertyName.expression) ||
+                ts.isNoSubstitutionTemplateLiteral(el.propertyName.expression))
+            ? el.propertyName.expression.text
+            : null
+        : ts.isIdentifier(el.name)
+          ? el.name.text
+          : null
+      if (!propName) continue
+      const accessExpr = /^[A-Za-z_$][\w$]*$/.test(propName)
+        ? ts.factory.createPropertyAccessExpression(sourceExpr, propName)
+        : ts.factory.createElementAccessExpression(
+            sourceExpr,
+            ts.factory.createStringLiteral(propName),
+          )
+      if (ts.isIdentifier(el.name)) {
+        if (propName === 'devices' && !fromDevices) {
+          deviceMapAliases.add(el.name.text)
+        } else if (fromDevices) {
+          const classified = classifyPlaywrightBrowserString(propName, deviceMap)
+          if (classified) deviceBindings.set(el.name.text, classified)
+        } else {
+          bindings.set(el.name.text, accessExpr)
+          if (el.initializer) bindingDefaults.set(el.name.text, el.initializer)
+        }
+      } else if (ts.isObjectBindingPattern(el.name)) {
+        recordBindingPattern(el.name, accessExpr, propName === 'devices' && !fromDevices)
+      }
+    }
+  }
+
+  for (const stmt of sf.statements) {
+    if (ts.isImportDeclaration(stmt) && stmt.importClause?.namedBindings) {
+      const nb = stmt.importClause.namedBindings
+      if (ts.isNamedImports(nb)) {
+        for (const el of nb.elements) {
+          if ((el.propertyName ?? el.name).text === 'devices') {
+            deviceMapAliases.add(el.name.text)
+          }
+        }
+      }
+    }
+    if (ts.isVariableStatement(stmt)) {
+      for (const decl of stmt.declarationList.declarations) {
+        if (!decl.initializer) continue
+        const init = unwrapConfigExpr(decl.initializer)
+        if (ts.isIdentifier(decl.name)) {
+          bindings.set(decl.name.text, decl.initializer)
+          if (
+            (ts.isIdentifier(init) && deviceMapAliases.has(init.text)) ||
+            (ts.isPropertyAccessExpression(init) && init.name.text === 'devices')
+          ) {
+            deviceMapAliases.add(decl.name.text)
+          }
+        } else if (ts.isObjectBindingPattern(decl.name)) {
+          const fromDevices =
+            (ts.isIdentifier(init) && deviceMapAliases.has(init.text)) ||
+            (ts.isPropertyAccessExpression(init) && init.name.text === 'devices')
+          recordBindingPattern(decl.name, decl.initializer, fromDevices)
+        }
+      }
+    }
+  }
+  return { bindings, bindingDefaults, deviceMapAliases, deviceBindings, deviceMap }
+}
+
+interface ObjectLiteralPropertyLookup {
+  value: ts.Expression | undefined
+  /** True when a nested or direct opaque spread (e.g. `...defineConfig(...)`) appeared after any matched key. */
+  opaqueAfter: boolean
+}
+
+function lookupPropertyInObjectLiteral(
+  obj: ts.ObjectLiteralExpression,
+  key: string,
+  bindings: ReadonlyMap<string, ts.Expression>,
+  seen: ReadonlySet<string>,
+): ObjectLiteralPropertyLookup {
+  const guard = `${obj.pos}.${key}`
+  if (seen.has(guard)) return { value: undefined, opaqueAfter: false }
+  const nextSeen = new Set(seen).add(guard)
+  let matched: ts.Expression | undefined
+  let opaqueAfter = false
+  for (const prop of obj.properties) {
+    if (ts.isPropertyAssignment(prop) && propAssignmentKey(prop) === key) {
+      matched = prop.initializer
+      opaqueAfter = false
+    } else if (ts.isShorthandPropertyAssignment(prop) && prop.name.text === key) {
+      matched = prop.name
+      opaqueAfter = false
+    } else if (ts.isSpreadAssignment(prop)) {
+      const spreadVal = resolveConfigExpr(prop.expression, bindings, nextSeen)
+      if (ts.isObjectLiteralExpression(spreadVal)) {
+        const fromSpread = lookupPropertyInObjectLiteral(spreadVal, key, bindings, nextSeen)
+        if (fromSpread.opaqueAfter) {
+          matched = undefined
+          opaqueAfter = true
+        } else if (fromSpread.value !== undefined) {
+          matched = fromSpread.value
+          opaqueAfter = false
+        }
+      } else {
+        // An opaque spread (such as `...defineConfig(...)`) can overwrite `key`, and that
+        // uncertainty must propagate out through enclosing object spreads (`...patch`).
+        matched = undefined
+        opaqueAfter = true
+      }
+    }
+  }
+  return { value: matched, opaqueAfter }
+}
+
+function findPropertyInObjectLiteral(
+  obj: ts.ObjectLiteralExpression,
+  key: string,
+  bindings: ReadonlyMap<string, ts.Expression>,
+  seen: ReadonlySet<string>,
+): ts.Expression | undefined {
+  const res = lookupPropertyInObjectLiteral(obj, key, bindings, seen)
+  return res.opaqueAfter ? undefined : res.value
+}
+
+function resolveConfigExpr(
+  expr: ts.Expression,
+  bindings: ReadonlyMap<string, ts.Expression>,
+  seen: ReadonlySet<string> = new Set<string>(),
+): ts.Expression {
+  let cur = unwrapConfigExpr(expr)
+  for (;;) {
+    if (ts.isIdentifier(cur) && !seen.has(cur.text)) {
+      const bound = bindings.get(cur.text)
+      if (!bound) break
+      seen = new Set(seen).add(cur.text)
+      cur = unwrapConfigExpr(bound)
+      continue
+    }
+    if (ts.isPropertyAccessExpression(cur)) {
+      const base = resolveConfigExpr(cur.expression, bindings, seen)
+      if (ts.isObjectLiteralExpression(base)) {
+        const key = cur.name.text
+        const matched = findPropertyInObjectLiteral(base, key, bindings, seen)
+        if (matched && !seen.has(`${base.pos}.${key}`)) {
+          seen = new Set(seen).add(`${base.pos}.${key}`)
+          cur = unwrapConfigExpr(matched)
+          continue
+        }
+      }
+    }
+    if (ts.isElementAccessExpression(cur) && cur.argumentExpression) {
+      const base = resolveConfigExpr(cur.expression, bindings, seen)
+      if (ts.isObjectLiteralExpression(base)) {
+        const keyNode = resolveConfigExpr(cur.argumentExpression, bindings, seen)
+        if (ts.isStringLiteral(keyNode) || ts.isNoSubstitutionTemplateLiteral(keyNode)) {
+          const key = keyNode.text
+          const matched = findPropertyInObjectLiteral(base, key, bindings, seen)
+          if (matched && !seen.has(`${base.pos}.${key}`)) {
+            seen = new Set(seen).add(`${base.pos}.${key}`)
+            cur = unwrapConfigExpr(matched)
+            continue
+          }
+        }
+      }
+    }
+    break
+  }
+  return cur
+}
+
+function stringLiteralText(
+  expr: ts.Expression,
+  bindings?: ReadonlyMap<string, ts.Expression>,
+): string | null {
+  const node = bindings ? resolveConfigExpr(expr, bindings) : unwrapConfigExpr(expr)
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return node.text
+  return null
+}
+
+function extractDeviceDescriptorBrowser(
+  expr: ts.Expression,
+  ctx: TopLevelConfigContext,
+): PlaywrightBrowserName | null {
+  const raw = unwrapConfigExpr(expr)
+  if (ts.isIdentifier(raw) && ctx.deviceBindings.has(raw.text)) {
+    return ctx.deviceBindings.get(raw.text)!
+  }
+  const node = resolveConfigExpr(expr, ctx.bindings)
+  if (ts.isIdentifier(node) && ctx.deviceBindings.has(node.text)) {
+    return ctx.deviceBindings.get(node.text)!
+  }
+  if (!ts.isElementAccessExpression(node) || !node.argumentExpression) return null
+  const target = unwrapConfigExpr(node.expression)
+  const isDevicesRef =
+    (ts.isIdentifier(target) && ctx.deviceMapAliases.has(target.text)) ||
+    (ts.isPropertyAccessExpression(target) && target.name.text === 'devices')
+  if (!isDevicesRef) return null
+  const deviceName = stringLiteralText(node.argumentExpression, ctx.bindings)
+  return deviceName ? classifyPlaywrightBrowserString(deviceName, ctx.deviceMap) : null
+}
+
+interface PlaywrightUseBrowserSpec {
+  hasBrowserName: boolean
+  browserName: PlaywrightBrowserName | undefined
+  hasDefaultBrowserType: boolean
+  defaultBrowserType: PlaywrightBrowserName | undefined
+}
+
+function emptyUseBrowserSpec(): PlaywrightUseBrowserSpec {
+  return {
+    hasBrowserName: false,
+    browserName: undefined,
+    hasDefaultBrowserType: false,
+    defaultBrowserType: undefined,
+  }
+}
+
+/** JS object spread (`{ ...base, ...override }`): explicit `undefined` overwrites `base`. */
+function spreadUseBrowserSpecs(
+  base: PlaywrightUseBrowserSpec,
+  override: PlaywrightUseBrowserSpec,
+): PlaywrightUseBrowserSpec {
+  return {
+    hasBrowserName: base.hasBrowserName || override.hasBrowserName,
+    browserName: override.hasBrowserName ? override.browserName : base.browserName,
+    hasDefaultBrowserType: base.hasDefaultBrowserType || override.hasDefaultBrowserType,
+    defaultBrowserType: override.hasDefaultBrowserType
+      ? override.defaultBrowserType
+      : base.defaultBrowserType,
+  }
+}
+
+/**
+ * Playwright `FullProjectInternal`'s `mergeObjects(topUse, projUse)`: skips keys whose value is
+ * `undefined`, so `{ browserName: undefined }` on a project preserves an inherited top-level
+ * `browserName` (verified against Playwright 1.64.1).
+ */
+function mergeObjectsUseBrowserSpecs(
+  base: PlaywrightUseBrowserSpec,
+  override: PlaywrightUseBrowserSpec,
+): PlaywrightUseBrowserSpec {
+  const browserName = override.browserName ?? base.browserName
+  const defaultBrowserType = override.defaultBrowserType ?? base.defaultBrowserType
+  return {
+    hasBrowserName: browserName !== undefined,
+    browserName,
+    hasDefaultBrowserType: defaultBrowserType !== undefined,
+    defaultBrowserType,
+  }
+}
+
+function isUndefinedExpr(
+  expr: ts.Expression,
+  bindings: ReadonlyMap<string, ts.Expression>,
+): boolean {
+  const node = resolveConfigExpr(expr, bindings)
+  if (ts.isIdentifier(node) && node.text === 'undefined') return true
+  if (ts.isVoidExpression(node)) return true
+  return false
+}
+
+/**
+ * Resolve both `browserName` and `defaultBrowserType` (supplied by `devices[...]`) from a
+ * Playwright `use` expression in JS source order, matching Playwright's actual runtime precedence
+ * where explicit `browserName` always overrides `defaultBrowserType` regardless of spread order
+ * and explicit `browserName: undefined` clears an inherited `browserName` under object spread.
+ */
+function followIdentifierBindingsWithDefault(
+  expr: ts.Expression,
+  bindings: ReadonlyMap<string, ts.Expression>,
+  bindingDefaults: ReadonlyMap<string, ts.Expression>,
+): { target: ts.Expression; defaultExpr: ts.Expression | undefined } {
+  let cur = unwrapConfigExpr(expr)
+  let defaultExpr: ts.Expression | undefined
+  const visited = new Set<string>()
+  while (ts.isIdentifier(cur) && !visited.has(cur.text)) {
+    const bound = bindings.get(cur.text)
+    if (!bound) break
+    visited.add(cur.text)
+    if (defaultExpr === undefined && bindingDefaults.has(cur.text)) {
+      defaultExpr = bindingDefaults.get(cur.text)
+    }
+    cur = unwrapConfigExpr(bound)
+  }
+  return { target: cur, defaultExpr }
+}
+
+function memberAccessKey(
+  node: ts.Expression,
+  bindings: ReadonlyMap<string, ts.Expression>,
+): { object: ts.Expression; key: string } | null {
+  if (ts.isPropertyAccessExpression(node)) {
+    return { object: node.expression, key: node.name.text }
+  }
+  if (ts.isElementAccessExpression(node) && node.argumentExpression) {
+    const key = stringLiteralText(node.argumentExpression, bindings)
+    if (key !== null) return { object: node.expression, key }
+  }
+  return null
+}
+
+function extractBrowserSpecFromUseExpr(
+  expr: ts.Expression,
+  ctx: TopLevelConfigContext,
+  seen = new Set<ts.Node>(),
+  evalUseFromConfig?: (
+    configExpr: ts.Expression,
+    seen: Set<ts.Node>,
+  ) => { spec: PlaywrightUseBrowserSpec; isUndefined: boolean } | null,
+): PlaywrightUseBrowserSpec {
+  // Evaluate `cfg.use` / `cfg['use']` (including destructured aliases like `const { use: options = ... } = cfg`)
+  // through `evalUseFromConfig` BEFORE `extractDeviceDescriptorBrowser` / `resolveConfigExpr` so
+  // nested opaque spreads (`patch = { ...defineConfig(...) }`) and destructuring defaults resolve
+  // in exact left-to-right JS + Playwright 1.64.1 order.
+  if (evalUseFromConfig) {
+    const { target: boundRaw, defaultExpr } = followIdentifierBindingsWithDefault(
+      expr,
+      ctx.bindings,
+      ctx.bindingDefaults,
+    )
+    const member = memberAccessKey(boundRaw, ctx.bindings)
+    if (member?.key === 'use' && !seen.has(boundRaw)) {
+      const nextSeen = new Set(seen).add(boundRaw)
+      const fromConfig = evalUseFromConfig(member.object, nextSeen)
+      if (fromConfig) {
+        if (fromConfig.isUndefined && defaultExpr) {
+          return extractBrowserSpecFromUseExpr(defaultExpr, ctx, nextSeen, evalUseFromConfig)
+        }
+        return fromConfig.spec
+      }
+    }
+  }
+
+  const directDevice = extractDeviceDescriptorBrowser(expr, ctx)
+  if (directDevice) {
+    return {
+      hasBrowserName: false,
+      browserName: undefined,
+      hasDefaultBrowserType: true,
+      defaultBrowserType: directDevice,
+    }
+  }
+
+  const resolved = resolveConfigExpr(expr, ctx.bindings)
+  if (seen.has(resolved)) return emptyUseBrowserSpec()
+  const nextSeen = new Set(seen).add(resolved)
+
+  const resolvedDevice = extractDeviceDescriptorBrowser(resolved, ctx)
+  if (resolvedDevice) {
+    return {
+      hasBrowserName: false,
+      browserName: undefined,
+      hasDefaultBrowserType: true,
+      defaultBrowserType: resolvedDevice,
+    }
+  }
+
+  if (evalUseFromConfig) {
+    const resolvedMember = memberAccessKey(resolved, ctx.bindings)
+    if (resolvedMember?.key === 'use') {
+      const fromConfig = evalUseFromConfig(resolvedMember.object, nextSeen)
+      if (fromConfig) return fromConfig.spec
+    }
+  }
+
+  if (!ts.isObjectLiteralExpression(resolved)) {
+    return emptyUseBrowserSpec()
+  }
+  let spec = emptyUseBrowserSpec()
+  for (const prop of resolved.properties) {
+    if (ts.isPropertyAssignment(prop) || ts.isShorthandPropertyAssignment(prop)) {
+      const key = propAssignmentKey(prop)
+      const valueExpr = ts.isPropertyAssignment(prop) ? prop.initializer : prop.name
+      if (key === 'browserName') {
+        if (isUndefinedExpr(valueExpr, ctx.bindings)) {
+          spec = { ...spec, hasBrowserName: true, browserName: undefined }
+        } else {
+          const val = stringLiteralText(valueExpr, ctx.bindings)
+          if (val === 'chromium' || val === 'firefox' || val === 'webkit') {
+            spec = { ...spec, hasBrowserName: true, browserName: val }
+          }
+        }
+      } else if (key === 'defaultBrowserType') {
+        if (isUndefinedExpr(valueExpr, ctx.bindings)) {
+          spec = { ...spec, hasDefaultBrowserType: true, defaultBrowserType: undefined }
+        } else {
+          const val = stringLiteralText(valueExpr, ctx.bindings)
+          if (val === 'chromium' || val === 'firefox' || val === 'webkit') {
+            spec = { ...spec, hasDefaultBrowserType: true, defaultBrowserType: val }
+          }
+        }
+      } else if (key === 'channel') {
+        const val = stringLiteralText(valueExpr, ctx.bindings)
+        const fromChannel = val ? classifyPlaywrightBrowserString(val, ctx.deviceMap) : null
+        if (fromChannel) {
+          spec = { ...spec, hasDefaultBrowserType: true, defaultBrowserType: fromChannel }
+        }
+      }
+    } else if (ts.isSpreadAssignment(prop)) {
+      const fromDevice = extractDeviceDescriptorBrowser(prop.expression, ctx)
+      if (fromDevice) {
+        spec = { ...spec, hasDefaultBrowserType: true, defaultBrowserType: fromDevice }
+      } else {
+        const fromSpread = extractBrowserSpecFromUseExpr(
+          prop.expression,
+          ctx,
+          nextSeen,
+          evalUseFromConfig,
+        )
+        spec = spreadUseBrowserSpecs(spec, fromSpread)
+      }
+    }
+  }
+  return spec
+}
+
+/** Locate the exported Playwright config expression (`export default ...` or `module.exports = ...`). */
+function findConfigRootExpr(sf: ts.SourceFile): ts.Expression | null {
+  for (const stmt of sf.statements) {
+    if (ts.isExportAssignment(stmt)) return stmt.expression
+    if (
+      ts.isExpressionStatement(stmt) &&
+      ts.isBinaryExpression(stmt.expression) &&
+      stmt.expression.operatorToken.kind === ts.SyntaxKind.EqualsToken
+    ) {
+      const lhs = stmt.expression.left
+      if (
+        ts.isPropertyAccessExpression(lhs) &&
+        ts.isIdentifier(lhs.expression) &&
+        lhs.expression.text === 'module' &&
+        lhs.name.text === 'exports'
+      ) {
+        return stmt.expression.right
+      }
+    }
+  }
+  return null
+}
+
+function splitShellTokens(command: string): string[] {
+  const tokens: string[] = []
+  let current = ''
+  let inToken = false
+  let quote: "'" | '"' | null = null
+  for (let i = 0; i < command.length; i++) {
+    const ch = command[i]!
+    if (quote === "'") {
+      if (ch === "'") quote = null
+      else current += ch
+      continue
+    }
+    if (quote === '"') {
+      if (ch === '\\' && i + 1 < command.length) {
+        current += command[++i]!
+      } else if (ch === '"') {
+        quote = null
+      } else {
+        current += ch
+      }
+      continue
+    }
+    if (ch === "'" || ch === '"') {
+      quote = ch
+      inToken = true
+      continue
+    }
+    if (ch === '\\' && i + 1 < command.length) {
+      current += command[++i]!
+      inToken = true
+      continue
+    }
+    if (/\s/.test(ch)) {
+      if (inToken) {
+        tokens.push(current)
+        current = ''
+        inToken = false
+      }
+      continue
+    }
+    current += ch
+    inToken = true
+  }
+  if (inToken) tokens.push(current)
+  return tokens
+}
+
+interface PlaywrightCliOptions {
+  projects: string[]
+  noDeps: boolean
+  configFile?: string
+  browser?: string
+}
+
+function extractPlaywrightCliOptions(
+  command: string | undefined,
+  stepDir: string,
+): PlaywrightCliOptions {
+  if (!command) return { projects: [], noDeps: false }
+  const rawTokens = splitShellTokens(command)
+  let tokenGroups: string[][] = [rawTokens]
+  // If `command` invokes `npm run [--silent] <script> [-- <extra...>]` (or `npm test [-- <extra...>]`),
+  // parse the underlying package.json script and the forwarded `-- <extra...>` separately so a
+  // trailing `--` in a wrapper script never suppresses forwarded Playwright CLI flags.
+  const runIdx = rawTokens.findIndex(
+    (t, idx) => t === 'run' && idx > 0 && rawTokens[idx - 1] === 'npm',
+  )
+  const testIdx =
+    runIdx < 0
+      ? rawTokens.findIndex((t, idx) => t === 'test' && idx > 0 && rawTokens[idx - 1] === 'npm')
+      : -1
+  let scriptName: string | undefined
+  let afterScriptIdx = -1
+  if (runIdx >= 0) {
+    let cursor = runIdx + 1
+    while (cursor < rawTokens.length && rawTokens[cursor]!.startsWith('-')) cursor++
+    scriptName = rawTokens[cursor]
+    afterScriptIdx = cursor + 1
+  } else if (testIdx >= 0) {
+    scriptName = 'test'
+    afterScriptIdx = testIdx + 1
+  }
+  if (scriptName) {
+    try {
+      const pkg = JSON.parse(readFileSync(join(stepDir, 'package.json'), 'utf8')) as {
+        scripts?: Record<string, string>
+      }
+      const scriptBody = pkg.scripts?.[scriptName]
+      if (typeof scriptBody === 'string') {
+        const dashDashIdx = rawTokens.indexOf('--', afterScriptIdx)
+        const extraTokens = dashDashIdx >= 0 ? rawTokens.slice(dashDashIdx + 1) : []
+        tokenGroups = [splitShellTokens(scriptBody), extraTokens]
+      }
+    } catch (_error) {
+      // Ignore unreadable package.json; fall back to direct command tokens.
+    }
+  }
+  const projects: string[] = []
+  let noDeps = false
+  let configFile: string | undefined
+  let browser: string | undefined
+  for (const tokens of tokenGroups) {
+    for (let i = 0; i < tokens.length; i++) {
+      const tok = tokens[i]!
+      if (tok === '--') break
+      if (tok === '--no-deps') {
+        noDeps = true
+      } else if (tok.startsWith('--project=')) {
+        const value = tok.slice('--project='.length)
+        if (value) projects.push(value)
+      } else if (tok === '--project') {
+        // Playwright defines `--project <project-name...>` as variadic: consume all subsequent
+        // non-flag tokens until the next option flag or `--`.
+        while (i + 1 < tokens.length && !tokens[i + 1]!.startsWith('-')) {
+          const value = tokens[++i]!
+          if (value) projects.push(value)
+        }
+      } else if (tok === '-c' || tok === '--config') {
+        if (i + 1 < tokens.length) {
+          const value = tokens[++i]!
+          if (value) configFile = value
+        }
+      } else if (tok.startsWith('--config=')) {
+        const value = tok.slice('--config='.length)
+        if (value) configFile = value
+      } else if (tok.startsWith('-c=')) {
+        const value = tok.slice('-c='.length)
+        if (value) configFile = value
+      } else if (tok === '--browser') {
+        if (i + 1 < tokens.length) {
+          const value = tokens[++i]!
+          if (value) browser = value
+        }
+      } else if (tok.startsWith('--browser=')) {
+        const value = tok.slice('--browser='.length)
+        if (value) browser = value
+      }
+    }
+  }
+  return {
+    projects,
+    noDeps,
+    ...(configFile ? { configFile } : {}),
+    ...(browser ? { browser } : {}),
+  }
+}
+
+function wildcardProjectNameMatches(projectName: string, filterPattern: string): boolean {
+  const lowerProj = projectName.toLocaleLowerCase()
+  const lowerFilter = filterPattern.toLocaleLowerCase()
+  if (!lowerFilter.includes('*')) return lowerProj === lowerFilter
+  const escaped = lowerFilter.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replaceAll('*', '.*')
+  return new RegExp(`^${escaped}$`).test(lowerProj)
+}
+
+/**
+ * Inspect `playwright.config.{ts,js,mts,mjs,cts,cjs}` (or an explicit `-c` / `--config` file or
+ * directory) in `stepDir` (or `root`) to determine which Playwright browser engine(s) the suite
+ * actually targets (`chromium`, `firefox`, `webkit`).
+ * Supports Playwright 1.64.1 CLI & project selection rules:
+ * - variadic `--project <project-name...>` (case-insensitive + `*` wildcards)
+ * - project `default: false` exclusion unless explicitly selected or pulled via dependency/teardown
+ * - `--no-deps` disabling transitive `dependencies` and `teardown` expansion
+ * - explicit `-c` / `--config <file-or-dir>`
+ * Returns an empty array when no config file exists or no explicit browser engine is configured.
+ */
+export function detectConfiguredPlaywrightBrowsers(
+  stepDir: string,
+  root: string,
+  options?: {
+    projects?: readonly string[]
+    noDeps?: boolean
+    configFile?: string
+    browser?: string
+  },
+): PlaywrightBrowserName[] {
+  const cliBrowserNames: PlaywrightBrowserName[] | null = (() => {
+    const raw = options?.browser?.trim().toLowerCase()
+    if (!raw) return null
+    if (raw === 'all') return ['chromium', 'firefox', 'webkit']
+    if (raw === 'chromium' || raw === 'firefox' || raw === 'webkit') return [raw]
+    return null
+  })()
+  const filterCliBrowsers = (names: readonly PlaywrightBrowserName[]): PlaywrightBrowserName[] => {
+    if (!options?.projects?.length) return [...names]
+    const matched = names.filter((name) =>
+      options.projects!.some((filter) => wildcardProjectNameMatches(name, filter)),
+    )
+    return matched.length > 0 ? matched : [...names]
+  }
+
+  let configPath: string | null = null
+  if (options?.configFile) {
+    for (const baseDir of [...new Set([resolve(stepDir), resolve(root)])]) {
+      const candidate = resolve(baseDir, options.configFile)
+      if (!existsSync(candidate)) continue
+      try {
+        if (statSync(candidate).isDirectory()) {
+          for (const filename of PLAYWRIGHT_CONFIG_FILENAMES) {
+            const nested = join(candidate, filename)
+            if (existsSync(nested)) {
+              configPath = nested
+              break
+            }
+          }
+        } else {
+          configPath = candidate
+        }
+      } catch (_error) {
+        continue
+      }
+      if (configPath) break
+    }
+  } else {
+    for (const dir of [...new Set([resolve(stepDir), resolve(root)])]) {
+      for (const filename of PLAYWRIGHT_CONFIG_FILENAMES) {
+        const candidate = join(dir, filename)
+        if (existsSync(candidate)) {
+          configPath = candidate
+          break
+        }
+      }
+      if (configPath) break
+    }
+  }
+  if (!configPath) return cliBrowserNames ? filterCliBrowsers(cliBrowserNames) : []
+
+  let source: string
+  try {
+    source = readFileSync(configPath, 'utf8')
+  } catch (_error) {
+    return cliBrowserNames ? filterCliBrowsers(cliBrowserNames) : []
+  }
+
+  const sf = ts.createSourceFile(configPath, source, ts.ScriptTarget.Latest, true)
+  const deviceMap = loadInstalledPlaywrightDeviceMap([stepDir, root])
+  const ctx = collectTopLevelConfigContext(sf, deviceMap)
+  const { bindings } = ctx
+  const rootExpr = findConfigRootExpr(sf)
+  if (!rootExpr) return cliBrowserNames ? filterCliBrowsers(cliBrowserNames) : []
+
+  const evalProjectNameExpr = (
+    expr: ts.Expression,
+    seen = new Set<ts.Node>(),
+  ): string | undefined => {
+    const { target: boundRaw, defaultExpr } = followIdentifierBindingsWithDefault(
+      expr,
+      bindings,
+      ctx.bindingDefaults,
+    )
+    const rawMember = memberAccessKey(boundRaw, bindings)
+    if (rawMember?.key === 'name' && !seen.has(boundRaw)) {
+      const nextSeen = new Set(seen).add(boundRaw)
+      const owner = evalConfigExpr(rawMember.object, nextSeen)
+      if (owner) {
+        if ((!owner.hasName || owner.name === undefined) && defaultExpr) {
+          return evalProjectNameExpr(defaultExpr, nextSeen)
+        }
+        return owner.name
+      }
+    }
+    if (isUndefinedExpr(expr, bindings)) return undefined
+    const resolved = resolveConfigExpr(expr, bindings)
+    if (!seen.has(resolved)) {
+      const resolvedMember = memberAccessKey(resolved, bindings)
+      if (resolvedMember?.key === 'name') {
+        const owner = evalConfigExpr(resolvedMember.object, new Set(seen).add(resolved))
+        if (owner) return owner.name
+      }
+    }
+    return stringLiteralText(expr, bindings) ?? undefined
+  }
+
+  const evalStringArray = (expr: ts.Expression): string[] => {
+    const resolved = resolveConfigExpr(expr, bindings)
+    if (!ts.isArrayLiteralExpression(resolved)) return []
+    const items: string[] = []
+    for (const el of resolved.elements) {
+      if (ts.isSpreadElement(el)) {
+        items.push(...evalStringArray(el.expression))
+        continue
+      }
+      const text = evalProjectNameExpr(el)
+      if (text !== undefined) items.push(text)
+    }
+    return items
+  }
+
+  const evalBooleanExpr = (expr: ts.Expression, seen = new Set<ts.Node>()): boolean | undefined => {
+    const resolved = resolveConfigExpr(expr, bindings)
+    if (seen.has(resolved)) return undefined
+    const nextSeen = new Set(seen).add(resolved)
+    if (resolved.kind === ts.SyntaxKind.TrueKeyword) return true
+    if (resolved.kind === ts.SyntaxKind.FalseKeyword) return false
+    if (
+      ts.isPrefixUnaryExpression(resolved) &&
+      resolved.operator === ts.SyntaxKind.ExclamationToken
+    ) {
+      const inner = evalBooleanExpr(resolved.operand, nextSeen)
+      return inner === undefined ? undefined : !inner
+    }
+    if (isUndefinedExpr(resolved, bindings)) return undefined
+    return undefined
+  }
+
+  const extractProjectMetadata = (
+    projObj: ts.ObjectLiteralExpression,
+    seen = new Set<ts.Node>(),
+  ): {
+    hasName: boolean
+    projName: string | undefined
+    projUseSpec: PlaywrightUseBrowserSpec
+    hasUse: boolean
+    hasDependencies: boolean
+    dependencies: string[]
+    hasTeardown: boolean
+    teardown: string | undefined
+    hasDefault: boolean
+    isDefault: boolean | undefined
+  } => {
+    let hasName = false
+    let projName: string | undefined
+    let projUseSpec = emptyUseBrowserSpec()
+    let hasUse = false
+    let hasDependencies = false
+    let dependencies: string[] = []
+    let hasTeardown = false
+    let teardown: string | undefined
+    let hasDefault = false
+    let isDefault: boolean | undefined
+    if (seen.has(projObj)) {
+      return {
+        hasName,
+        projName,
+        projUseSpec,
+        hasUse,
+        hasDependencies,
+        dependencies,
+        hasTeardown,
+        teardown,
+        hasDefault,
+        isDefault,
+      }
+    }
+    const nextSeen = new Set(seen).add(projObj)
+    for (const prop of projObj.properties) {
+      if (ts.isSpreadAssignment(prop)) {
+        const spreadObj = resolveConfigExpr(prop.expression, bindings)
+        if (ts.isObjectLiteralExpression(spreadObj)) {
+          const nested = extractProjectMetadata(spreadObj, nextSeen)
+          if (nested.hasName) {
+            hasName = true
+            projName = nested.projName
+          }
+          if (nested.hasUse) {
+            projUseSpec = { ...nested.projUseSpec }
+            hasUse = true
+          }
+          if (nested.hasDependencies) {
+            hasDependencies = true
+            dependencies = [...nested.dependencies]
+          }
+          if (nested.hasTeardown) {
+            hasTeardown = true
+            teardown = nested.teardown
+          }
+          if (nested.hasDefault) {
+            hasDefault = true
+            isDefault = nested.isDefault
+          }
+        } else {
+          // Spreading a `defineConfig(...)` call (e.g. `projects: [{ ...ff }]` or
+          // `projects: [{ use: { browserName: 'webkit' }, ...cfg }]`) can supply or overwrite
+          // `name`, `use`, `dependencies`, `teardown`, and `default` in left-to-right spread order!
+          const spreadCfg = evalConfigExpr(prop.expression, nextSeen)
+          if (spreadCfg?.hasName) {
+            hasName = true
+            projName = spreadCfg.name
+          }
+          if (spreadCfg?.hasUse) {
+            projUseSpec = { ...spreadCfg.useSpec }
+            hasUse = true
+          }
+          if (spreadCfg?.hasDependencies) {
+            hasDependencies = true
+            dependencies = [...spreadCfg.dependencies]
+          }
+          if (spreadCfg?.hasTeardown) {
+            hasTeardown = true
+            teardown = spreadCfg.teardown
+          }
+          if (spreadCfg?.hasDefault) {
+            hasDefault = true
+            isDefault = spreadCfg.isDefault
+          }
+        }
+        continue
+      }
+      if (!ts.isPropertyAssignment(prop) && !ts.isShorthandPropertyAssignment(prop)) continue
+      const key = propAssignmentKey(prop)
+      const valueExpr = ts.isPropertyAssignment(prop) ? prop.initializer : prop.name
+      if (key === 'name') {
+        hasName = true
+        projName = evalProjectNameExpr(valueExpr, nextSeen)
+      } else if (key === 'use') {
+        projUseSpec = evalUseExpr(valueExpr, nextSeen)
+        hasUse = true
+      } else if (key === 'dependencies') {
+        hasDependencies = true
+        dependencies = isUndefinedExpr(valueExpr, bindings) ? [] : evalStringArray(valueExpr)
+      } else if (key === 'teardown') {
+        hasTeardown = true
+        teardown = evalProjectNameExpr(valueExpr, nextSeen)
+      } else if (key === 'default') {
+        hasDefault = true
+        isDefault = evalBooleanExpr(valueExpr, nextSeen)
+      }
+    }
+    return {
+      hasName,
+      projName,
+      projUseSpec,
+      hasUse,
+      hasDependencies,
+      dependencies,
+      hasTeardown,
+      teardown,
+      hasDefault,
+      isDefault,
+    }
+  }
+
+  interface EvaluatedPlaywrightProject {
+    projName: string | undefined
+    projUseSpec: PlaywrightUseBrowserSpec
+    dependencies?: string[]
+    teardown?: string
+    isDefault?: boolean
+  }
+
+  interface EvaluatedPlaywrightConfig {
+    hasName: boolean
+    name: string | undefined
+    hasDefault: boolean
+    isDefault: boolean | undefined
+    hasDependencies: boolean
+    dependencies: string[]
+    hasTeardown: boolean
+    teardown: string | undefined
+    hasUse: boolean
+    useIsUndefined: boolean
+    useSpec: PlaywrightUseBrowserSpec
+    hasProjects: boolean
+    projects: EvaluatedPlaywrightProject[] | null
+  }
+
+  // Recursively evaluate `defineConfig(...)` calls and object literals (including nested
+  // `...defineConfig(...)` spreads, `{ projects: undefined }`, destructuring defaults, direct
+  // `defineConfig(...)` project entries, and `cfg.use` property accesses) in exact parity with
+  // Playwright 1.64.1's `defineConfig`:
+  // - 1-arg `defineConfig(a)` returns `a` unchanged; multi-arg `defineConfig` spreads each config,
+  //   always materializes `use: { ...prev.use, ...cfg.use }` (`hasUse: true, useIsUndefined: false`),
+  //   clears `projects` when `{ projects: undefined }` leaves `!result.projects && !config.projects`,
+  //   and merges `projects` via `projectOverrides = new Map()` keyed by `project.name` (including `undefined`).
+  const evalUseExpr = (expr: ts.Expression, seen = new Set<ts.Node>()): PlaywrightUseBrowserSpec =>
+    extractBrowserSpecFromUseExpr(expr, ctx, seen, (configExpr, nextSeen) => {
+      const owner = evalConfigExpr(configExpr, nextSeen)
+      return owner ? { spec: owner.useSpec, isUndefined: owner.useIsUndefined } : null
+    })
+
+  const evalProjectsArray = (
+    expr: ts.Expression,
+    seen: Set<ts.Node>,
+  ): EvaluatedPlaywrightConfig['projects'] => {
+    const { target: boundRaw, defaultExpr } = followIdentifierBindingsWithDefault(
+      expr,
+      bindings,
+      ctx.bindingDefaults,
+    )
+    const rawMember = memberAccessKey(boundRaw, bindings)
+    if (rawMember?.key === 'projects' && !seen.has(boundRaw)) {
+      const nextSeen = new Set(seen).add(boundRaw)
+      const owner = evalConfigExpr(rawMember.object, nextSeen)
+      if (owner) {
+        if ((!owner.hasProjects || owner.projects === null) && defaultExpr) {
+          return evalProjectsArray(defaultExpr, nextSeen)
+        }
+        return owner.projects ? [...owner.projects] : null
+      }
+    }
+    const resolved = resolveConfigExpr(expr, bindings)
+    if (seen.has(resolved)) return null
+    const nextSeen = new Set(seen).add(resolved)
+    const resolvedMember = memberAccessKey(resolved, bindings)
+    if (resolvedMember?.key === 'projects') {
+      const owner = evalConfigExpr(resolvedMember.object, nextSeen)
+      return owner?.projects ? [...owner.projects] : null
+    }
+    if (!ts.isArrayLiteralExpression(resolved)) return null
+    const out: NonNullable<EvaluatedPlaywrightConfig['projects']> = []
+    for (const el of resolved.elements) {
+      if (ts.isSpreadElement(el)) {
+        const nested = evalProjectsArray(el.expression, nextSeen)
+        if (nested) out.push(...nested)
+        continue
+      }
+      const projObj = resolveConfigExpr(el, bindings)
+      if (ts.isObjectLiteralExpression(projObj)) {
+        const {
+          projName,
+          projUseSpec,
+          hasDependencies,
+          dependencies,
+          hasTeardown,
+          teardown,
+          hasDefault,
+          isDefault,
+        } = extractProjectMetadata(projObj)
+        out.push({
+          projName,
+          projUseSpec,
+          ...(hasDependencies ? { dependencies } : {}),
+          ...(hasTeardown ? { teardown } : {}),
+          ...(hasDefault ? { isDefault } : {}),
+        })
+      } else {
+        const projCfg = evalConfigExpr(el, nextSeen)
+        if (projCfg) {
+          out.push({
+            projName: projCfg.name,
+            projUseSpec: projCfg.useSpec,
+            ...(projCfg.hasDependencies ? { dependencies: projCfg.dependencies } : {}),
+            ...(projCfg.hasTeardown ? { teardown: projCfg.teardown } : {}),
+            ...(projCfg.hasDefault ? { isDefault: projCfg.isDefault } : {}),
+          })
+        }
+      }
+    }
+    return out
+  }
+
+  const evalConfigExpr = (
+    expr: ts.Expression,
+    seen = new Set<ts.Node>(),
+  ): EvaluatedPlaywrightConfig | null => {
+    const node = resolveConfigExpr(expr, bindings)
+    if (seen.has(node)) return null
+    const nextSeen = new Set(seen).add(node)
+    if (ts.isObjectLiteralExpression(node)) {
+      let hasName = false
+      let name: string | undefined
+      let hasDefault = false
+      let isDefault: boolean | undefined
+      let hasDependencies = false
+      let dependencies: string[] = []
+      let hasTeardown = false
+      let teardown: string | undefined
+      let hasUse = false
+      let useIsUndefined = true
+      let useSpec = emptyUseBrowserSpec()
+      let hasProjects = false
+      let projects: EvaluatedPlaywrightConfig['projects'] = null
+      for (const prop of node.properties) {
+        if (ts.isSpreadAssignment(prop)) {
+          const spreadCfg = evalConfigExpr(prop.expression, nextSeen)
+          if (!spreadCfg) continue
+          if (spreadCfg.hasName) {
+            hasName = true
+            name = spreadCfg.name
+          }
+          if (spreadCfg.hasDefault) {
+            hasDefault = true
+            isDefault = spreadCfg.isDefault
+          }
+          if (spreadCfg.hasDependencies) {
+            hasDependencies = true
+            dependencies = [...spreadCfg.dependencies]
+          }
+          if (spreadCfg.hasTeardown) {
+            hasTeardown = true
+            teardown = spreadCfg.teardown
+          }
+          if (spreadCfg.hasUse) {
+            hasUse = true
+            useIsUndefined = spreadCfg.useIsUndefined
+            useSpec = { ...spreadCfg.useSpec }
+          }
+          if (spreadCfg.hasProjects) {
+            hasProjects = true
+            projects = spreadCfg.projects ? [...spreadCfg.projects] : null
+          }
+          continue
+        }
+        if (!ts.isPropertyAssignment(prop) && !ts.isShorthandPropertyAssignment(prop)) continue
+        const key = propAssignmentKey(prop)
+        const valueExpr = ts.isPropertyAssignment(prop) ? prop.initializer : prop.name
+        if (key === 'name') {
+          hasName = true
+          name = evalProjectNameExpr(valueExpr, nextSeen)
+        } else if (key === 'default') {
+          hasDefault = true
+          isDefault = evalBooleanExpr(valueExpr, nextSeen)
+        } else if (key === 'dependencies') {
+          hasDependencies = true
+          dependencies = isUndefinedExpr(valueExpr, bindings) ? [] : evalStringArray(valueExpr)
+        } else if (key === 'teardown') {
+          hasTeardown = true
+          teardown = evalProjectNameExpr(valueExpr, nextSeen)
+        } else if (key === 'use') {
+          hasUse = true
+          if (isUndefinedExpr(valueExpr, bindings)) {
+            useIsUndefined = true
+            useSpec = emptyUseBrowserSpec()
+          } else {
+            useIsUndefined = false
+            useSpec = evalUseExpr(valueExpr, nextSeen)
+          }
+        } else if (key === 'projects') {
+          hasProjects = true
+          projects = isUndefinedExpr(valueExpr, bindings)
+            ? null
+            : evalProjectsArray(valueExpr, nextSeen)
+        }
+      }
+      return {
+        hasName,
+        name,
+        hasDefault,
+        isDefault,
+        hasDependencies,
+        dependencies,
+        hasTeardown,
+        teardown,
+        hasUse,
+        useIsUndefined,
+        useSpec,
+        hasProjects,
+        projects,
+      }
+    }
+    if (ts.isCallExpression(node) && node.arguments.length > 0) {
+      const evaluatedArgs: EvaluatedPlaywrightConfig[] = []
+      for (const arg of node.arguments) {
+        if (ts.isSpreadElement(arg)) {
+          const spreadVal = resolveConfigExpr(arg.expression, bindings)
+          if (ts.isArrayLiteralExpression(spreadVal)) {
+            for (const el of spreadVal.elements) {
+              const ev = evalConfigExpr(el, nextSeen)
+              if (ev) evaluatedArgs.push(ev)
+            }
+          }
+          continue
+        }
+        const ev = evalConfigExpr(arg, nextSeen)
+        if (ev) evaluatedArgs.push(ev)
+      }
+      if (evaluatedArgs.length === 0) return null
+      let acc: EvaluatedPlaywrightConfig = {
+        hasName: evaluatedArgs[0]!.hasName,
+        name: evaluatedArgs[0]!.name,
+        hasDefault: evaluatedArgs[0]!.hasDefault,
+        isDefault: evaluatedArgs[0]!.isDefault,
+        hasDependencies: evaluatedArgs[0]!.hasDependencies,
+        dependencies: [...evaluatedArgs[0]!.dependencies],
+        hasTeardown: evaluatedArgs[0]!.hasTeardown,
+        teardown: evaluatedArgs[0]!.teardown,
+        hasUse: evaluatedArgs[0]!.hasUse,
+        useIsUndefined: evaluatedArgs[0]!.useIsUndefined,
+        useSpec: { ...evaluatedArgs[0]!.useSpec },
+        hasProjects: evaluatedArgs[0]!.hasProjects,
+        projects: evaluatedArgs[0]!.projects ? [...evaluatedArgs[0]!.projects] : null,
+      }
+      for (let i = 1; i < evaluatedArgs.length; i++) {
+        const cfg = evaluatedArgs[i]!
+        const prevProjects = acc.projects
+        const spreadProjects = cfg.hasProjects ? cfg.projects : acc.projects
+        const nextHasName = acc.hasName || cfg.hasName
+        const nextName = cfg.hasName ? cfg.name : acc.name
+        const nextHasDefault = acc.hasDefault || cfg.hasDefault
+        const nextIsDefault = cfg.hasDefault ? cfg.isDefault : acc.isDefault
+        const nextHasDependencies = acc.hasDependencies || cfg.hasDependencies
+        const nextDependencies = cfg.hasDependencies ? [...cfg.dependencies] : acc.dependencies
+        const nextHasTeardown = acc.hasTeardown || cfg.hasTeardown
+        const nextTeardown = cfg.hasTeardown ? cfg.teardown : acc.teardown
+        const nextUse = spreadUseBrowserSpecs(acc.useSpec, cfg.useSpec)
+        if (!spreadProjects && !cfg.projects) {
+          acc = {
+            hasName: nextHasName,
+            name: nextName,
+            hasDefault: nextHasDefault,
+            isDefault: nextIsDefault,
+            hasDependencies: nextHasDependencies,
+            dependencies: nextDependencies,
+            hasTeardown: nextHasTeardown,
+            teardown: nextTeardown,
+            hasUse: true,
+            useIsUndefined: false,
+            useSpec: nextUse,
+            hasProjects: acc.hasProjects || cfg.hasProjects,
+            projects: spreadProjects,
+          }
+          continue
+        }
+        const overrides = new Map<string | undefined, EvaluatedPlaywrightProject>()
+        for (const proj of cfg.projects ?? []) overrides.set(proj.projName, proj)
+        const nextProjects: EvaluatedPlaywrightProject[] = []
+        for (const prev of prevProjects ?? []) {
+          const override = overrides.get(prev.projName)
+          if (override) {
+            nextProjects.push({
+              ...prev,
+              ...override,
+              projName: override.projName,
+              projUseSpec: spreadUseBrowserSpecs(prev.projUseSpec, override.projUseSpec),
+            })
+            overrides.delete(prev.projName)
+          } else {
+            nextProjects.push(prev)
+          }
+        }
+        nextProjects.push(...overrides.values())
+        acc = {
+          hasName: nextHasName,
+          name: nextName,
+          hasDefault: nextHasDefault,
+          isDefault: nextIsDefault,
+          hasDependencies: nextHasDependencies,
+          dependencies: nextDependencies,
+          hasTeardown: nextHasTeardown,
+          teardown: nextTeardown,
+          hasUse: true,
+          useIsUndefined: false,
+          useSpec: nextUse,
+          hasProjects: true,
+          projects: nextProjects,
+        }
+      }
+      return acc
+    }
+    return null
+  }
+
+  const finalConfig = evalConfigExpr(rootExpr)
+  if (!finalConfig) return cliBrowserNames ? filterCliBrowsers(cliBrowserNames) : []
+
+  const topBrowser: PlaywrightBrowserName | null =
+    finalConfig.useSpec.browserName ?? finalConfig.useSpec.defaultBrowserType ?? null
+
+  const effectiveProjects: EvaluatedPlaywrightProject[] | null =
+    finalConfig.projects ??
+    (cliBrowserNames
+      ? cliBrowserNames.map((browserName) => ({
+          projName: browserName,
+          projUseSpec: {
+            hasBrowserName: true,
+            browserName,
+            hasDefaultBrowserType: false,
+            defaultBrowserType: undefined,
+          },
+        }))
+      : null)
+
+  const found = new Set<PlaywrightBrowserName>()
+  if (effectiveProjects !== null) {
+    const selected = new Set<EvaluatedPlaywrightProject>()
+    const queue: EvaluatedPlaywrightProject[] = []
+    if (options?.projects && options.projects.length > 0) {
+      for (const proj of effectiveProjects) {
+        const name = proj.projName ?? ''
+        if (options.projects.some((filter) => wildcardProjectNameMatches(name, filter))) {
+          selected.add(proj)
+          queue.push(proj)
+        }
+      }
+    } else {
+      for (const proj of effectiveProjects) {
+        if (proj.isDefault !== false) {
+          selected.add(proj)
+          queue.push(proj)
+        }
+      }
+    }
+    // Transitively include any `dependencies` or `teardown` projects Playwright will also run
+    // unless `--no-deps` was supplied.
+    if (!options?.noDeps) {
+      while (queue.length > 0) {
+        const cur = queue.shift()!
+        const related = [...(cur.dependencies ?? []), ...(cur.teardown ? [cur.teardown] : [])]
+        for (const depName of related) {
+          for (const candidate of effectiveProjects) {
+            if (
+              !selected.has(candidate) &&
+              candidate.projName !== undefined &&
+              candidate.projName === depName
+            ) {
+              selected.add(candidate)
+              queue.push(candidate)
+            }
+          }
+        }
+      }
+    }
+    const activeProjects =
+      selected.size > 0 || !options?.projects?.length
+        ? effectiveProjects.filter((p) => selected.has(p))
+        : effectiveProjects
+    for (const { projUseSpec } of activeProjects) {
+      // Playwright `FullProjectInternal` merges top-level `use` with `project.use` via
+      // `mergeObjects` (skipping `undefined` values!) before resolving
+      // `browserName ?? defaultBrowserType ?? 'chromium'`.
+      const mergedUse = mergeObjectsUseBrowserSpecs(finalConfig.useSpec, projUseSpec)
+      found.add(mergedUse.browserName ?? mergedUse.defaultBrowserType ?? 'chromium')
+    }
+  } else if (topBrowser) {
+    found.add(topBrowser)
+  }
+
+  return [...found]
+}
+
+function abortReasonMessage(signal: AbortSignal): string {
+  return signal.reason instanceof Error
+    ? signal.reason.message
+    : typeof signal.reason === 'string' && signal.reason
+      ? signal.reason
+      : 'The check was cancelled.'
+}
+
+function raceWithAbort<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+  if (signal.aborted) return Promise.reject(new Error(abortReasonMessage(signal)))
+  return new Promise<T>((resolvePromise, rejectPromise) => {
+    const onAbort = (): void => {
+      rejectPromise(new Error(abortReasonMessage(signal)))
+    }
+    signal.addEventListener('abort', onAbort, { once: true })
+    promise.then(
+      (value) => {
+        signal.removeEventListener('abort', onAbort)
+        resolvePromise(value)
+      },
+      (error) => {
+        signal.removeEventListener('abort', onAbort)
+        rejectPromise(error)
+      },
+    )
+  })
+}
+
+/**
+ * Fast pre-launch Playwright readiness probe for e2e steps when `@molecule/app-e2e-playwright`
+ * is installed in the project. Verifies the browser binary and host OS shared libraries before
+ * spawning Playwright: skips automatically when the preview provider is selected (including
+ * sandbox auto-selection), probes only the browser(s) configured in `playwright.config.*` or
+ * `MOL_E2E_BROWSER`, installs a missing browser quietly when permitted, and fails immediately
+ * with a concise 1-line actionable diagnostic when the browser or Linux shared libraries are
+ * unavailable (never running `sudo` or `install-deps` automatically).
+ */
+export async function preflightPlaywrightReadiness(
+  root: string,
+  step: Pick<ScriptCheckStep, 'dir' | 'extraEnv'> & Partial<Pick<ScriptCheckStep, 'command'>>,
+  signal: AbortSignal,
+  note: (text: string) => void = () => {},
+  options?: { sandboxMarkerPath?: string },
+): Promise<
+  | null
+  | { ok: true; installed: boolean; browser: string }
+  | { ok: false; aborted?: boolean; diagnostic: string; detail: string }
+> {
+  const abortedResult = (): { ok: false; aborted: true; diagnostic: string; detail: string } => {
+    const msg = abortReasonMessage(signal)
+    return { ok: false, aborted: true, diagnostic: msg, detail: msg }
+  }
+  if (signal.aborted) return abortedResult()
+  const env = { ...process.env, ...step.extraEnv }
+  if (
+    env.MOL_E2E_SKIP_BROWSER_PREFLIGHT === '1' ||
+    env.PW_TEST_CONNECT_WS_ENDPOINT ||
+    env.SELENIUM_REMOTE_URL ||
+    resolveEffectiveE2EProvider(env, options?.sandboxMarkerPath) !== 'playwright'
+  ) {
+    return null
+  }
+  const entry = resolvePlaywrightBondEntry(root, step.dir)
+  if (!entry) return null
+
+  let mod: PlaywrightReadinessModule
+  try {
+    mod = (await import(pathToFileURL(entry).href)) as PlaywrightReadinessModule
+  } catch (_error) {
+    return null
+  }
+  if (signal.aborted) return abortedResult()
+  if (typeof mod.checkBrowserReady !== 'function') return null
+
+  const explicitBrowser = env.MOL_E2E_BROWSER?.trim()
+  const cliOptions = extractPlaywrightCliOptions(step.command, step.dir)
+  const detectOptions =
+    cliOptions.projects.length > 0 ||
+    cliOptions.noDeps ||
+    cliOptions.configFile ||
+    cliOptions.browser
+      ? {
+          ...(cliOptions.projects.length > 0 ? { projects: cliOptions.projects } : {}),
+          ...(cliOptions.noDeps ? { noDeps: true } : {}),
+          ...(cliOptions.configFile ? { configFile: cliOptions.configFile } : {}),
+          ...(cliOptions.browser ? { browser: cliOptions.browser } : {}),
+        }
+      : undefined
+  const configuredBrowsers = explicitBrowser
+    ? [explicitBrowser]
+    : detectConfiguredPlaywrightBrowsers(step.dir, root, detectOptions)
+  const targets: Array<string | undefined> =
+    configuredBrowsers.length > 0 ? configuredBrowsers : [undefined]
+
+  const readyBrowsers: string[] = []
+  const installedBrowsers: string[] = []
+  for (const browser of targets) {
+    if (signal.aborted) return abortedResult()
+    const probeOptions = { cwd: step.dir, ...(browser ? { browser } : {}) }
+    let initial: PlaywrightReadinessProbeResult
+    try {
+      initial = await raceWithAbort(mod.checkBrowserReady(probeOptions), signal)
+    } catch (error) {
+      if (signal.aborted) return abortedResult()
+      const msg = error instanceof Error ? error.message : String(error)
+      const targetName = browser ?? 'chromium'
+      const diagnostic = `Playwright ${targetName} readiness probe failed: ${msg}`
+      const detail =
+        error instanceof Error && error.stack ? `${diagnostic}\n${error.stack}` : diagnostic
+      return { ok: false, diagnostic, detail }
+    }
+    if (signal.aborted) return abortedResult()
+    if (initial.ready) {
+      readyBrowsers.push(initial.browser)
+      continue
+    }
+
+    const isMissingDeps =
+      Boolean(initial.missingLibs?.length) ||
+      Boolean(initial.fixCommand?.includes('install-deps')) ||
+      Boolean(initial.error && missingPlaywrightSystemLibs(initial.error))
+    const isMissingBinary =
+      !isMissingDeps &&
+      (Boolean(initial.fixCommand?.includes('playwright install')) ||
+        /Executable doesn't exist/i.test(initial.error ?? ''))
+
+    if (
+      isMissingBinary &&
+      typeof mod.ensureBrowserReady === 'function' &&
+      env.MOL_E2E_SKIP_BROWSER_INSTALL !== '1'
+    ) {
+      if (signal.aborted) return abortedResult()
+      note(`Playwright ${initial.browser} is not installed: installing before running e2e`)
+      if (signal.aborted) return abortedResult()
+      let ensured: PlaywrightReadinessProbeResult
+      try {
+        ensured = await raceWithAbort(
+          mod.ensureBrowserReady({ ...probeOptions, installDeps: false }),
+          signal,
+        )
+      } catch (error) {
+        if (signal.aborted) return abortedResult()
+        const msg = error instanceof Error ? error.message : String(error)
+        const diagnostic = `Playwright ${initial.browser} install failed: ${msg}`
+        const detail =
+          error instanceof Error && error.stack ? `${diagnostic}\n${error.stack}` : diagnostic
+        return { ok: false, diagnostic, detail }
+      }
+      if (signal.aborted) return abortedResult()
+      if (ensured.ready) {
+        readyBrowsers.push(ensured.browser)
+        if (ensured.installed) installedBrowsers.push(ensured.browser)
+        continue
+      }
+      const diagnostic = formatPlaywrightReadinessDiagnostic(ensured)
+      return {
+        ok: false,
+        diagnostic,
+        detail: ensured.error ? `${diagnostic}\n${ensured.error}` : diagnostic,
+      }
+    }
+
+    const diagnostic = formatPlaywrightReadinessDiagnostic(initial)
+    return {
+      ok: false,
+      diagnostic,
+      detail: initial.error ? `${diagnostic}\n${initial.error}` : diagnostic,
+    }
+  }
+
+  return {
+    ok: true,
+    installed: installedBrowsers.length > 0,
+    browser: (installedBrowsers.length > 0 ? installedBrowsers : readyBrowsers).join(', '),
+  }
 }
 
 /**
@@ -1862,11 +3682,27 @@ async function runStep(
   step: PlannedCheckStep,
   signal: AbortSignal,
   note: (text: string) => void = () => {},
+  sandboxMarkerPath?: string,
 ): Promise<CheckStepResult> {
   if (step.kind === 'serve') return runServeStep(root, step, signal)
   if (step.kind !== 'e2e') return runStepOnce(root, step, signal)
   const started = Date.now()
   const remaining = (): number => Math.max(1_000, step.timeoutMs - (Date.now() - started))
+  const preflight = await preflightPlaywrightReadiness(root, step, signal, note, {
+    sandboxMarkerPath,
+  })
+  if (preflight && !preflight.ok) {
+    writeLogs(step, `${preflight.detail}\n`)
+    return {
+      kind: step.kind,
+      name: step.name,
+      status: preflight.aborted || signal.aborted ? 'timeout' : 'failed',
+      durationMs: Date.now() - started,
+      errors: [clip(preflight.diagnostic)],
+      errorTotal: 1,
+      logPath: step.logPath,
+    }
+  }
   // The first run's output is published only once it is known not to be a missing browser the
   // check is about to install: an agent reading the log, or Playwright's own words in it, beside
   // a pending check installed the browser itself and probed for it (harness eval `check`,
@@ -1878,16 +3714,47 @@ async function runStep(
     appendLog(step, `${text}\n`)
     note(text)
   })
+  const stepEnv = { ...process.env, ...step.extraEnv }
+  const allowPlaywrightInstall =
+    !signal.aborted &&
+    stepEnv.MOL_E2E_SKIP_BROWSER_INSTALL !== '1' &&
+    resolveEffectiveE2EProvider(stepEnv, sandboxMarkerPath) === 'playwright'
   const install =
-    first.result.status === 'failed' ? await confirmedBrowserInstall(step, first.log, signal) : null
+    first.result.status === 'failed' && allowPlaywrightInstall
+      ? await confirmedBrowserInstall(step, first.log, signal)
+      : null
   if (!install) {
     writeLogs(step, first.log)
+    if (preflight?.ok && preflight.installed) {
+      const installedNote = `installed the Playwright browser first (${preflight.browser})`
+      return {
+        ...first.result,
+        durationMs: Date.now() - started,
+        summary: first.result.summary ? `${installedNote}, ${first.result.summary}` : installedNote,
+      }
+    }
     return first.result
   }
   const browsers = install.filter((a) => !a.startsWith('-')).join(', ')
-  note(`has no Playwright browser: installing ${browsers}, then running it again`)
-  const progress = playwrightInstallProgress()
   const command = `npx --no-install ${NPM_DIAGNOSTICS} playwright install ${install.join(' ')}`
+  note(`has no Playwright browser: installing ${browsers}, then running it again`)
+  if (signal.aborted) {
+    const stopReason = abortReasonMessage(signal)
+    const dir = relative(root, step.dir)
+    const from = dir ? `from \`${dir}\`` : 'from the check root'
+    writeLogs(step, first.log)
+    return {
+      ...first.result,
+      status: 'timeout',
+      durationMs: Date.now() - started,
+      errors: [
+        clip(`Playwright browser install stopped. Run \`${command}\` ${from}. ${stopReason}`),
+        ...first.result.errors,
+      ].slice(0, MAX_REPORTED_ERRORS),
+      errorTotal: first.result.errorTotal + 1,
+    }
+  }
+  const progress = playwrightInstallProgress()
   // Until the next run replaces it, the log says only what the check is doing, then how far the
   // download got.
   writeLogs(
@@ -2385,6 +4252,7 @@ export async function runCheckLocal(
     signal?: AbortSignal
     onProgress?: (event: CheckProgress) => void
     onWait?: (holder: number) => void
+    sandboxMarkerPath?: string
   } = {},
 ): Promise<{ ok: boolean; report: string; results: CheckStepResult[] } | { error: string }> {
   const budgetMs = options.budgetMs ?? 15 * 60_000
@@ -2488,7 +4356,11 @@ async function executePlannedCheck(
     serve: Exclude<ReturnType<typeof serveOptions>, { error: string }> | undefined
     budgetMs: number
   },
-  options: { signal?: AbortSignal; onProgress?: (event: CheckProgress) => void },
+  options: {
+    signal?: AbortSignal
+    onProgress?: (event: CheckProgress) => void
+    sandboxMarkerPath?: string
+  },
 ): Promise<{ ok: boolean; report: string; results: CheckStepResult[] }> {
   const started = Date.now()
   const { steps, e2e, fix, serve, budgetMs } = selection
@@ -2514,9 +4386,28 @@ async function executePlannedCheck(
   const results = new Map<PlannedCheckStep, CheckStepResult>()
   const run = async (step: PlannedCheckStep): Promise<void> => {
     options.onProgress?.({ type: 'start', step })
-    const result = await runStep(root, step, controller.signal, (text) =>
-      options.onProgress?.({ type: 'note', step, text }),
-    )
+    const stepStarted = Date.now()
+    let result: CheckStepResult
+    try {
+      result = await runStep(
+        root,
+        step,
+        controller.signal,
+        (text) => options.onProgress?.({ type: 'note', step, text }),
+        options.sandboxMarkerPath,
+      )
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error)
+      result = {
+        kind: step.kind,
+        name: step.name,
+        status: 'error',
+        durationMs: Date.now() - stepStarted,
+        errors: [clip(msg)],
+        errorTotal: 1,
+        logPath: step.logPath,
+      }
+    }
     results.set(step, result)
     options.onProgress?.({ type: 'finish', step, result })
   }

@@ -102,6 +102,7 @@ import {
 } from './app-locales.js'
 import {
   type AuthContract,
+  normalizeApiMountedRoutePath,
   readProjectAuthContract,
   renderApiAuthContractWrapper,
 } from './auth-contract.js'
@@ -115,7 +116,14 @@ import {
 import { defaultProviderEntries, defaultProviderFor } from './default-provider.js'
 import { isExactVersion } from './exact-version.js'
 import { extendApiRouter, scaffoldRouteList } from './extend-api-wiring.js'
-import { routerWithAddedFeatures, routerWithFeatures } from './feature-routers.js'
+import {
+  exportedRouterValueNames,
+  extractPackageSubpathImports,
+  packageExportsSubpath,
+  resolveExportedFeatureRouterName,
+  routerWithAddedFeatures,
+  routerWithFeatures,
+} from './feature-routers.js'
 import { formatGeneratedSource, sortImportStatements } from './format.js'
 import { t } from './i18n.js'
 import { generateLocaleArrayCode, SUPPORTED_LOCALES } from './locales.js'
@@ -3889,11 +3897,13 @@ export async function synthesizeProjectFiles(
     }
 
     const source = pkg.molecule?.expressRouter
+    const sourceCompatible =
+      !source || isExpressRouterCompatibleWithProject(projectPath, pkg, source)
     const factory = requestHandlerMapFactory(pkg, pkg.exports.length ? pkg.exports : undefined)
     const wrapperExists = lstatSync(wrapperPath, { throwIfNoEntry: false })
     const useEditableSource =
       source && fw === 'express' && authContract?.resourcePackage !== pkg.name
-    if ((factory || useEditableSource) && wrapperExists) continue
+    if ((factory || (useEditableSource && sourceCompatible)) && wrapperExists) continue
     if (useEditableSource) {
       const resource = resourceRouterFile(
         projectPath,
@@ -3904,33 +3914,64 @@ export async function synthesizeProjectFiles(
         optionalFeatures,
       )
       if (resource) {
-        resourceRouters.set(plan.molecule, resource)
         const targetPath = join(projectPath, 'src', 'handlers', `${resource.file}.ts`)
-        // A feature router's code is written only with its feature (`feature-routers.ts`); a
-        // later inject that brings one adds its block to the project's own file.
-        const features = [
-          ...new Set(pkg.routes.flatMap((route) => (route.optional ? [route.optional] : []))),
-        ]
-        if (!lstatSync(targetPath, { throwIfNoEntry: false })) {
-          files.push({
-            action: 'create',
-            createOnly: true,
-            targetPath,
-            description: `Create editable ${pkg.name} Express router`,
-            content: routerWithFeatures(source, features, optionalFeatures),
-          })
-        } else {
-          const existing = await readFile(targetPath, 'utf8')
-          const added = routerWithAddedFeatures(existing, source, features, optionalFeatures)
-          if (added)
-            files.push({
-              action: 'modify',
-              targetPath,
-              description: `Add the feature routes of ${pkg.name} the stack now has`,
-              content: added,
+        const targetExists = Boolean(lstatSync(targetPath, { throwIfNoEntry: false }))
+        if (!sourceCompatible) {
+          // Existing pinned app already owns its editable handler file: keep mounting only the
+          // routers it actually exports without injecting an unavailable subpath import (such as
+          // `/express`). When no handler file exists yet, fall through to the root-import wrapper.
+          if (targetExists) {
+            const existing = await readFile(targetPath, 'utf8')
+            const exportedNames = exportedRouterValueNames(existing)
+            const presentFeatures = resource.features.flatMap((feature) => {
+              const actualExport = resolveExportedFeatureRouterName(exportedNames, feature.exported)
+              return actualExport ? [{ ...feature, exported: actualExport }] : []
             })
+            resourceRouters.set(plan.molecule, { ...resource, features: presentFeatures })
+            continue
+          }
+        } else {
+          // A feature router's code is written only with its feature (`feature-routers.ts`); a
+          // later inject that brings one adds its block to the project's own file.
+          const features = [
+            ...new Set(pkg.routes.flatMap((route) => (route.optional ? [route.optional] : []))),
+          ]
+          let finalHandlerContent: string
+          if (!targetExists) {
+            finalHandlerContent = routerWithFeatures(source, features, optionalFeatures)
+            files.push({
+              action: 'create',
+              createOnly: true,
+              targetPath,
+              description: `Create editable ${pkg.name} Express router`,
+              content: finalHandlerContent,
+            })
+          } else {
+            const existing = await readFile(targetPath, 'utf8')
+            const routerDeclarations = readInstalledRouterDeclarations(projectPath, pkg)
+            const added = routerWithAddedFeatures(existing, source, features, optionalFeatures, {
+              ...(routerDeclarations ? { routerDeclarations } : {}),
+            })
+            finalHandlerContent = added ?? existing
+            if (added)
+              files.push({
+                action: 'modify',
+                targetPath,
+                description: `Add the feature routes of ${pkg.name} the stack now has`,
+                content: added,
+              })
+          }
+          // Only import/mount feature routers that actually exist in the resulting handler file
+          // (including non-colliding fallback names emitted when the canonical export collided
+          // with a type-only import or local binding).
+          const exportedNames = exportedRouterValueNames(finalHandlerContent)
+          const presentFeatures = resource.features.flatMap((feature) => {
+            const actualExport = resolveExportedFeatureRouterName(exportedNames, feature.exported)
+            return actualExport ? [{ ...feature, exported: actualExport }] : []
+          })
+          resourceRouters.set(plan.molecule, { ...resource, features: presentFeatures })
+          continue
         }
-        continue
       }
     }
 
@@ -5214,6 +5255,108 @@ interface ResourceRouter {
 }
 
 /** Use the existing mount on reinjection, or pick a free path beside the app's handlers. */
+function semverRangeFloorLessThan(declared: string, target: string): boolean {
+  const cleaned = declared.trim().replace(/^[~^=v]+/, '')
+  const match = /^(\d+\.\d+\.\d+)/.exec(cleaned)
+  if (!match) return false
+  const ta = parseSemverTuple(match[1]!)
+  const tb = parseSemverTuple(target)
+  if (!ta || !tb) return false
+  return compareSemverTuple(ta, tb) < 0
+}
+
+/**
+ * Verify that every package subpath imported by `source` (for example
+ * `@molecule/api-resource-article/express`) is actually exported by the version of `pkg`
+ * installed or pinned in `projectPath`, so older pinned apps never receive an unavailable
+ * `/express` subpath import.
+ */
+function isExpressRouterCompatibleWithProject(
+  projectPath: string,
+  pkg: InferredPackage,
+  source: string,
+): boolean {
+  const subpaths = extractPackageSubpathImports(pkg.name, source)
+  if (subpaths.length === 0) return true
+
+  const pkgSegments = pkg.name.split('/')
+  const projectPkgPath =
+    pkg.path && (isInside(projectPath, pkg.path) || isInside(dirname(projectPath), pkg.path))
+      ? [pkg.path]
+      : []
+  const candidateDirs = [
+    join(projectPath, 'node_modules', ...pkgSegments),
+    join(dirname(projectPath), 'node_modules', ...pkgSegments),
+    ...projectPkgPath,
+  ]
+  for (const dir of candidateDirs) {
+    const pkgJsonPath = join(dir, 'package.json')
+    if (!existsSync(pkgJsonPath)) continue
+    try {
+      const installed = JSON.parse(readFileSync(pkgJsonPath, 'utf8')) as {
+        exports?: unknown
+      }
+      // Under NodeNext ESM, extensionless subpath imports (`@molecule/pkg/express`) require an
+      // explicit matching entry in `package.json`'s `"exports"` map (root `express.js`,
+      // `express/index.js`, or `dist/express.js` alone are not resolvable without `"exports"`).
+      return (
+        installed.exports !== undefined &&
+        subpaths.every((sub) => packageExportsSubpath(installed.exports, sub))
+      )
+    } catch (_error) {
+      // Try next candidate directory.
+    }
+  }
+
+  // No installed node_modules package found on disk: check if the project's package.json pins an
+  // older version of `pkg.name` than the current registry version carrying this subpath router.
+  const registryVersion = getMoleculeVersion(pkg.name)
+  for (const manifestDir of [projectPath, dirname(projectPath)]) {
+    const manifestPath = join(manifestDir, 'package.json')
+    if (!existsSync(manifestPath)) continue
+    try {
+      const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
+        dependencies?: Record<string, string>
+        devDependencies?: Record<string, string>
+      }
+      const declared = manifest.dependencies?.[pkg.name] ?? manifest.devDependencies?.[pkg.name]
+      if (declared && semverRangeFloorLessThan(declared, registryVersion)) {
+        return false
+      }
+    } catch (_error) {
+      // Ignore invalid or unreadable package.json.
+    }
+  }
+  return true
+}
+
+/**
+ * Read installed `dist/router.d.ts` (when present in project `node_modules`) so generic
+ * cross-format router feature reinjection can inspect documented option JSDoc metadata.
+ */
+function readInstalledRouterDeclarations(
+  projectPath: string,
+  pkg: InferredPackage,
+): string | undefined {
+  const pkgSegments = pkg.name.split('/')
+  const candidateDirs = [
+    join(projectPath, 'node_modules', ...pkgSegments),
+    join(dirname(projectPath), 'node_modules', ...pkgSegments),
+    ...(pkg.path ? [pkg.path] : []),
+  ]
+  for (const dir of candidateDirs) {
+    const routerDts = join(dir, 'dist', 'router.d.ts')
+    if (!existsSync(routerDts)) continue
+    try {
+      const content = readFileSync(routerDts, 'utf8')
+      if (content.trim()) return content
+    } catch (_error) {
+      // Try next candidate directory.
+    }
+  }
+  return undefined
+}
+
 function resourceRouterFile(
   projectPath: string,
   pkg: InferredPackage,
@@ -5512,6 +5655,15 @@ function splitTopLevelParams(signature: string): string[] {
  * deterministic and correct. AI generation is skipped because it
  * hallucinates wrong authorization imports and route patterns.
  */
+/**
+ * Normalize a route path mounted onto Express's `/api` router (`app.use('/api', router)`) so
+ * contracts providing `/api/accounts` mount at `/accounts` (live URL `/api/accounts`, never
+ * `/api/api/accounts`), while preserving unrelated paths like `/api-keys` or `/accounts`.
+ */
+function stripLeadingApiMountPrefix(rawPath: string): string {
+  return normalizeApiMountedRoutePath(rawPath.startsWith('/') ? rawPath : `/${rawPath}`)
+}
+
 function generateRouterContent(
   resourcePlans: InjectionPlan[],
   optionalFeatures: ReadonlySet<string>,
@@ -5519,6 +5671,7 @@ function generateRouterContent(
   authContract?: AuthContract,
   resourceRouters = new Map<string, ResourceRouter>(),
 ): string {
+  const normalizedRoutes = new WeakSet<object>()
   if (authContract?.resourcePackage) {
     const replacements = new Map(authContract.routes.map((route) => [route.handler, route]))
     resourcePlans = resourcePlans.map((plan) => {
@@ -5529,18 +5682,20 @@ function generateRouterContent(
           ...plan.moleculePackage,
           routes: plan.moleculePackage.routes.map((route) => {
             const replacement = replacements.get(route.handler)
-            return replacement
-              ? {
-                  ...route,
-                  method: replacement.method,
-                  path: replacement.path,
-                  middlewares: replacement.path.includes(':id')
-                    ? route.middlewares
-                    : route.middlewares.map((middleware) =>
-                        middleware === 'authSelf' ? 'auth' : middleware,
-                      ),
-                }
-              : route
+            if (!replacement) return route
+            const mountedPath = stripLeadingApiMountPrefix(replacement.path)
+            const nextRoute = {
+              ...route,
+              method: replacement.method,
+              path: mountedPath,
+              middlewares: mountedPath.includes(':id')
+                ? route.middlewares
+                : route.middlewares.map((middleware) =>
+                    middleware === 'authSelf' ? 'auth' : middleware,
+                  ),
+            }
+            normalizedRoutes.add(nextRoute)
+            return nextRoute
           }),
         },
       }
@@ -5646,8 +5801,13 @@ function generateRouterContent(
       // when it fits the print width, otherwise every argument on its own line
       // with a trailing comma. A route mount prettier would rewrite is dirt on
       // the project's first format run.
+      // Normalize route paths AT MOST ONCE so repeated prefixes like `/api/api/sessions` strip
+      // only the single `/api` mount prefix identically to `auth-contract.ts`.
+      const mountedRoutePath = normalizedRoutes.has(route)
+        ? route.path
+        : stripLeadingApiMountPrefix(route.path)
       const args = [
-        `\`${route.path}\``,
+        `\`${mountedRoutePath}\``,
         ...route.middlewares.map((mw) => `${importName}.${mw}`),
         `${importName}.${route.handler}`,
       ]

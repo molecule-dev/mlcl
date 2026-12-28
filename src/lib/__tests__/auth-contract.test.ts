@@ -6,6 +6,7 @@ import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
 import {
+  applyAuthContractToExpressRouter,
   authContractFromOpenApi,
   authContractFromRegistry,
   configField,
@@ -14,7 +15,7 @@ import {
 } from '../auth-contract.js'
 import { formatGeneratedSource } from '../format.js'
 import { loadRegistry } from '../registry.js'
-import { copyTemplateFiles } from '../scaffold.js'
+import { copyTemplateFiles, copyTemplateInstance } from '../scaffold.js'
 
 const json = (schema: unknown): Record<string, unknown> => ({
   content: { 'application/json': { schema } },
@@ -298,6 +299,155 @@ describe('API-derived app-auth configuration', () => {
     delete (document.paths as Record<string, unknown>)['/sessions/current']
     expect(() => authContractFromOpenApi(document)).toThrow(
       'missing the currentUser auth operation',
+    )
+  })
+
+  it('strips a leading /api prefix in app auth config so API_BASE_URL (/api) never doubles to /api/api/*', async () => {
+    const base = contractDocument()
+    const prefixedPaths = Object.fromEntries(
+      Object.entries(base.paths as Record<string, unknown>).map(([path, item]) => [
+        `/api${path}`,
+        item,
+      ]),
+    )
+    const contract = authContractFromOpenApi({ ...base, paths: prefixedPaths })
+    const root = await mkdtemp(join(tmpdir(), 'mlcl-openapi-api-prefix-'))
+    try {
+      await copyTemplateFiles(root, 'react', 'api-prefix-contract', {
+        AUTH_CONTRACT_JSON: JSON.stringify(contract),
+      })
+      const source = await readFile(join(root, 'src/config.ts'), 'utf8')
+      const config = evaluateConfig(source)
+      expect(config).toMatchObject({
+        loginEndpoint: '/sessions',
+        registerEndpoint: '/accounts',
+        currentUserEndpoint: '/sessions/current',
+        forgotPasswordEndpoint: '/password/forgot',
+        resetPasswordEndpoint: '/password/reset',
+        changePasswordEndpoint: '/password/change',
+      })
+      expect(config.profileEndpoint({ id: 'u1' })).toBe('/accounts/u1')
+      // Combined with `API_BASE_URL = '/api'`, the client hits `/api/accounts` and `/api/sessions`.
+      expect(`/api${config.registerEndpoint}`).toBe('/api/accounts')
+      expect(`/api${config.loginEndpoint}`).toBe('/api/sessions')
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
+
+    // Sibling path prefixes like `/api-keys/...` MUST stay intact!
+    const apiKeysPaths = Object.fromEntries(
+      Object.entries(base.paths as Record<string, unknown>).map(([path, item]) => [
+        `/api-keys${path}`,
+        item,
+      ]),
+    )
+    const renderedApiKeys = renderAuthContract(
+      authContractFromOpenApi({ ...base, paths: apiKeysPaths }),
+    )
+    expect(renderedApiKeys.routeFields).toContain("loginEndpoint: '/api-keys/sessions'")
+    expect(renderedApiKeys.routeFields).toContain("registerEndpoint: '/api-keys/accounts'")
+  })
+
+  it('rewires both app auth config and template API router + User wrapper when copyTemplateInstance receives an auth contract', async () => {
+    const base = contractDocument()
+    const prefixedPaths = Object.fromEntries(
+      Object.entries(base.paths as Record<string, unknown>).map(([path, item]) => [
+        `/api${path}`,
+        item,
+      ]),
+    )
+    const contract = {
+      ...authContractFromOpenApi({ ...base, paths: prefixedPaths }),
+      resourcePackage: '@molecule/api-resource-user',
+    }
+    const blogTemplateDir = new URL('../../../templates/apps/blog', import.meta.url).pathname
+    const blogApiManifest = JSON.parse(
+      await readFile(join(blogTemplateDir, 'api/package.json'), 'utf8'),
+    ) as { dependencies?: Record<string, string> }
+    const dest = await mkdtemp(join(tmpdir(), 'mlcl-template-blog-auth-'))
+    try {
+      await copyTemplateInstance(
+        blogTemplateDir,
+        dest,
+        'contract-blog',
+        blogApiManifest.dependencies ?? {},
+        contract,
+      )
+      const appConfig = evaluateConfig(await readFile(join(dest, 'app/src/config.ts'), 'utf8'))
+      expect(appConfig).toMatchObject({
+        authScheme: 'Session',
+        registerEndpoint: '/accounts',
+        loginEndpoint: '/sessions',
+        currentUserEndpoint: '/sessions/current',
+        profileUpdateMethod: 'PUT',
+        forgotPasswordEndpoint: '/password/forgot',
+        resetPasswordEndpoint: '/password/reset',
+        changePasswordEndpoint: '/password/change',
+      })
+      expect(appConfig.profileEndpoint({ id: 'u1' })).toBe('/accounts/u1')
+
+      const apiRouter = await readFile(join(dest, 'api/src/App/router.ts'), 'utf8')
+      expect(apiRouter).toContain("verifyMiddleware({ scheme: 'Session' })")
+      expect(apiRouter).toContain("router.post('/accounts', User.create)")
+      expect(apiRouter).toContain("router.post('/sessions', User.rateLimitAuth, User.logIn)")
+      expect(apiRouter).toContain("router.get('/sessions/current', User.auth, User.readSelf)")
+      expect(apiRouter).toContain("router.put('/accounts/:id', User.authSelf, User.update)")
+      expect(apiRouter).toContain(
+        "router.post('/password/forgot', User.rateLimitAuth, User.forgotPassword)",
+      )
+      expect(apiRouter).toContain(
+        "router.post('/password/reset', User.rateLimitAuth, User.resetPassword)",
+      )
+      expect(apiRouter).toContain("router.post('/password/change', User.auth, User.updatePassword)")
+      // Stock auth routes and replaced helper imports must be completely gone.
+      expect(apiRouter).not.toContain('mountDefaultUserAuthRoutes')
+      expect(apiRouter).not.toContain('mountDefaultUserCrudRoutes')
+      expect(apiRouter).not.toContain('mountDefaultUserResetPasswordRoute')
+      expect(apiRouter).not.toContain('mountDefaultUserSecurityRoutes')
+      expect(apiRouter).not.toContain("'/users/log-in'")
+      expect(apiRouter).not.toContain("router.post('/users',")
+      // Template handlers and unrelated resource helpers must remain intact.
+      expect(apiRouter).toContain('router.use(templateHandlers)')
+      expect(apiRouter).toContain('mountDefaultDeviceRoutes(router, Device)')
+      expect(apiRouter).toContain('mountDefaultUserBillingRoutes(router, User)')
+
+      const userWrapper = await readFile(join(dest, 'api/src/App/Resource/User/index.ts'), 'utf8')
+      expect(userWrapper).toContain('adaptAuthHandler')
+      expect(userWrapper).toContain('adaptAuthResponse')
+      expect(userWrapper).toContain('export { authorization }')
+    } finally {
+      await rm(dest, { recursive: true, force: true })
+    }
+
+    // Also verify direct-mount template routers (such as auction-platform) rewrite cleanly.
+    const directRouter = [
+      "import { Router } from 'express'",
+      "import { authorization as userAuthorization, requestHandlerMap as User } from './Resource/User/index.js'",
+      'export const router = Router()',
+      'router.use(userAuthorization.verifyMiddleware())',
+      'router.post(`/users`, constantTimeLoginResponse, User.create)',
+      'router.post(`/users/log-in`, constantTimeLoginResponse, User.logIn)',
+      'router.post(`/users/forgot-password`, User.forgotPassword)',
+      'router.get(`/users/:id`, User.authSelf, User.read)',
+      'router.patch(`/users/:id`, User.authSelf, User.update)',
+      'router.patch(`/users/:id/password`, User.authSelf, User.updatePassword)',
+      '',
+    ].join('\n')
+    const rewrittenDirect = applyAuthContractToExpressRouter(directRouter, contract)
+    expect(rewrittenDirect).toContain('verifyMiddleware({ scheme: "Session" })')
+    expect(rewrittenDirect).toContain(
+      "router.post('/accounts', constantTimeLoginResponse, User.create)",
+    )
+    expect(rewrittenDirect).toContain(
+      "router.post('/sessions', constantTimeLoginResponse, User.logIn)",
+    )
+    expect(rewrittenDirect).toContain("router.get('/sessions/current', User.auth, User.readSelf)")
+    expect(rewrittenDirect).toContain("router.put('/accounts/:id', User.authSelf, User.update)")
+    expect(rewrittenDirect).toContain(
+      "router.post('/password/change', User.auth, User.updatePassword)",
+    )
+    expect(rewrittenDirect.indexOf("'/sessions/current'")).toBeLessThan(
+      rewrittenDirect.indexOf('`/users/:id`'),
     )
   })
 })

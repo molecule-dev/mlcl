@@ -175,7 +175,13 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     expect(pwConfig).toContain('npm run build && npx tsx src/dev.ts --no-watch')
     expect(pwConfig).toContain("import { resolveSiteConfig } from './src/site.js'")
     expect(pwConfig).toContain('url: serverUrl')
-    expect(pwConfig).toContain('resolveBaseURL')
+    expect(pwConfig).toContain(
+      'baseURL: resolveBaseURL(process.env.APP_BASE, serverUrl, site.basePath)',
+    )
+    const smokeSpec = readFileSync(join(dir, 'e2e', 'smoke.spec.ts'), 'utf8')
+    expect(smokeSpec).toContain("const response = await page.goto('./')")
+    expect(smokeSpec).toContain('expect(response?.status() ?? 200).toBeLessThan(400)')
+    expect(smokeSpec).not.toContain("await page.goto('/')")
   })
 
   it('derives Playwright baseURL and webServer.url from resolveSiteConfig (BASE_PATH, PORT, APP_BASE)', async () => {
@@ -241,11 +247,121 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     expect(originAppBase.use?.baseURL).toBe('http://127.0.0.1:5000/blog/')
     expect(originAppBase.webServer).toBeUndefined()
 
+    const originSlashAppBase = await loadConfig({
+      BASE_PATH: '/blog/',
+      APP_BASE: 'http://127.0.0.1:5000/',
+    })
+    expect(originSlashAppBase.use?.baseURL).toBe('http://127.0.0.1:5000/blog/')
+    expect(originSlashAppBase.webServer).toBeUndefined()
+
+    const rootAppBase = await loadConfig({
+      BASE_PATH: '/',
+      APP_BASE: 'http://127.0.0.1:5000',
+    })
+    expect(rootAppBase.use?.baseURL).toBe('http://127.0.0.1:5000')
+
+    // Round-23 MEDIUM 10: subpath APP_BASE with default `BASE_PATH=/` still appends trailing `/`
+    // so `page.goto('./')` resolves to `/team/` rather than `/` (404).
+    const subpathWithRootBase = await loadConfig({
+      BASE_PATH: '/',
+      APP_BASE: 'https://example.com/team',
+    })
+    expect(subpathWithRootBase.use?.baseURL).toBe('https://example.com/team/')
+
+    // Round-24 MEDIUM 9: dotted deployment directories (`/v1.2`) append `/` for both
+    // `BASE_PATH=/v1.2/` and `BASE_PATH=/`, while genuine file URLs (`index.html`) stay unchanged.
+    const dottedWithBase = await loadConfig({
+      BASE_PATH: '/v1.2/',
+      APP_BASE: 'https://example.com/v1.2',
+    })
+    expect(dottedWithBase.use?.baseURL).toBe('https://example.com/v1.2/')
+
+    const dottedWithRootBase = await loadConfig({
+      BASE_PATH: '/',
+      APP_BASE: 'https://example.com/v1.2',
+    })
+    expect(dottedWithRootBase.use?.baseURL).toBe('https://example.com/v1.2/')
+
+    // Round-25 LOW 1: versioned deployment paths (`/app.v2`, `/release.rc1`) append `/` even with
+    // `BASE_PATH=/`, while genuine document/asset extensions (`index.html`) stay unchanged.
+    const versionedAppDir = await loadConfig({
+      BASE_PATH: '/',
+      APP_BASE: 'https://example.com/app.v2',
+    })
+    expect(versionedAppDir.use?.baseURL).toBe('https://example.com/app.v2/')
+
+    const fileUrlAppBase = await loadConfig({
+      BASE_PATH: '/',
+      APP_BASE: 'https://example.com/team/index.html',
+    })
+    expect(fileUrlAppBase.use?.baseURL).toBe('https://example.com/team/index.html')
+
+    // Round-22 HIGH 5: subpath APP_BASE without trailing slash appends `/` so `page.goto('./')`
+    // resolves to `/blog/` rather than falling back to `/` (404).
     const explicitAppBase = await loadConfig({
       BASE_PATH: '/blog/',
       APP_BASE: 'http://127.0.0.1:5000/blog',
     })
-    expect(explicitAppBase.use?.baseURL).toBe('http://127.0.0.1:5000/blog')
+    expect(explicitAppBase.use?.baseURL).toBe('http://127.0.0.1:5000/blog/')
+
+    const nonUrlAppBase = await loadConfig({
+      BASE_PATH: '/blog/',
+      APP_BASE: 'custom-preview-host',
+    })
+    expect(nonUrlAppBase.use?.baseURL).toBe('custom-preview-host')
+
+    // Round-18/21: standard `new URL()` handles uppercase scheme, IPv6, IPv4-mapped IPv6, and
+    // leaves malformed hosts (`https://bad host`, `https://[dead]/`) unchanged.
+    const upperOriginAppBase = await loadConfig({
+      BASE_PATH: '/docs/',
+      APP_BASE: 'HTTPS://e.test/',
+    })
+    expect(upperOriginAppBase.use?.baseURL).toBe('https://e.test/docs/')
+
+    const badHostAppBase = await loadConfig({
+      BASE_PATH: '/docs/',
+      APP_BASE: 'https://bad host',
+    })
+    expect(badHostAppBase.use?.baseURL).toBe('https://bad host')
+
+    const ipv6AppBase = await loadConfig({
+      BASE_PATH: '/docs/',
+      APP_BASE: 'http://[::1]:5000/',
+    })
+    expect(ipv6AppBase.use?.baseURL).toBe('http://[::1]:5000/docs/')
+
+    const ipv4MappedIpv6 = await loadConfig({
+      BASE_PATH: '/docs/',
+      APP_BASE: 'https://[::ffff:192.0.2.1]/',
+    })
+    expect(ipv4MappedIpv6.use?.baseURL).toBe('https://[::ffff:c000:201]/docs/')
+
+    const invalidIpv6 = await loadConfig({
+      BASE_PATH: '/docs/',
+      APP_BASE: 'https://[dead]/',
+    })
+    expect(invalidIpv6.use?.baseURL).toBe('https://[dead]/')
+
+    // Round-21 MEDIUM 11 & Round-22 MEDIUM 10: unencoded `BASE_PATH='/my docs/'` canonicalizes to
+    // `/my%20docs/`, while path-safe `/@alice/` and `/C++/` stay unencoded (matching browsers).
+    const spacedBase = await loadConfig({
+      BASE_PATH: '/my docs/',
+      PORT: '4173',
+    })
+    expect(spacedBase.use?.baseURL).toBe('http://127.0.0.1:4173/my%20docs/')
+    expect(spacedBase.webServer?.url).toBe('http://127.0.0.1:4173/my%20docs/')
+
+    const aliceBase = await loadConfig({
+      BASE_PATH: '/@alice/',
+      PORT: '4173',
+    })
+    expect(aliceBase.use?.baseURL).toBe('http://127.0.0.1:4173/@alice/')
+
+    const cppBase = await loadConfig({
+      BASE_PATH: '/C++/',
+      PORT: '4173',
+    })
+    expect(cppBase.use?.baseURL).toBe('http://127.0.0.1:4173/C++/')
   })
 
   it('applies siteHooks by default in programmatic buildSite() and merges partial hook overrides without dropping defaults', async () => {
@@ -434,5 +550,1580 @@ export const provider = {
     expect(typeof (merged.routes as { postPath?: unknown }).postPath).toBe('function')
     expect(typeof (merged.routes as { tagPath?: unknown }).tagPath).toBe('function')
     expect(typeof merged.extraFiles).toBe('function')
+
+    // 4. verifyStagedOutput rejects broken local <img src>, broken internal <a href>, and leaked
+    //    configured env secrets (naming only the env var name, never the value), while accepting
+    //    valid BASE_PATH=/blog/ output.
+    hooksMod.siteHooks.routes = undefined
+    hooksMod.siteHooks.enrichPosts = undefined
+    hooksMod.siteHooks.renderPost = undefined
+    hooksMod.siteHooks.extraFiles = undefined
+    hooksMod.siteHooks.validateDist = undefined
+
+    const outValid = join(dir, 'dist-basepath-valid')
+    await buildMod.buildSite({
+      rootDir: dir,
+      postsDir,
+      publicDir,
+      outDir: outValid,
+      basePath: '/blog/',
+    })
+    expect(existsSync(join(outValid, 'posts', 'alpha', 'index.html'))).toBe(true)
+
+    const outBrokenImg = join(dir, 'dist-broken-img')
+    await expect(
+      buildMod.buildSite(
+        { rootDir: dir, postsDir, publicDir, outDir: outBrokenImg, basePath: '/blog/' },
+        {
+          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+            defaultRender().replace('</body>', '<img src="/blog/missing-pic.png" /></body>'),
+        },
+      ),
+    ).rejects.toThrow(/Broken local image.*posts\/alpha\/index\.html.*\/blog\/missing-pic\.png/)
+
+    const outBrokenLink = join(dir, 'dist-broken-link')
+    await expect(
+      buildMod.buildSite(
+        { rootDir: dir, postsDir, publicDir, outDir: outBrokenLink, basePath: '/blog/' },
+        {
+          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+            defaultRender().replace('</body>', '<a href="/blog/no-such-page/">Broken</a></body>'),
+        },
+      ),
+    ).rejects.toThrow(
+      /Broken local internal link.*posts\/alpha\/index\.html.*\/blog\/no-such-page\//,
+    )
+
+    const prevDeepSeek = process.env.DEEPSEEK_API_KEY
+    const mockSecret = 'dsk-mock-secret-never-print-123456'
+    process.env.DEEPSEEK_API_KEY = mockSecret
+    try {
+      const outLeak = join(dir, 'dist-secret-leak')
+      let leakErr: Error | undefined
+      try {
+        await buildMod.buildSite(
+          { rootDir: dir, postsDir, publicDir, outDir: outLeak, basePath: '/blog/' },
+          {
+            extraFiles: () => ({ 'leaked.json': JSON.stringify({ key: mockSecret }) }),
+          },
+        )
+      } catch (err) {
+        leakErr = err as Error
+      }
+      expect(leakErr).toBeDefined()
+      expect(leakErr!.message).toContain('DEEPSEEK_API_KEY')
+      expect(leakErr!.message).toContain('leaked.json')
+      expect(leakErr!.message).not.toContain(mockSecret)
+    } finally {
+      if (prevDeepSeek === undefined) delete process.env.DEEPSEEK_API_KEY
+      else process.env.DEEPSEEK_API_KEY = prevDeepSeek
+    }
+
+    // 5. H6 + H7 + M12 regression probes: secret-first ordering, error redaction, explicit public
+    //    env allowlist, short (>=8) secrets, encoded/escaped secrets, all text extensions,
+    //    symlink rejection, post-validateDist verification, and HTML parser / srcset / basePath /
+    //    navigation-vs-asset / fragment / uppercase .HTML / same-origin checks.
+    const eslintCfg = readFileSync(join(dir, 'eslint.config.js'), 'utf8')
+    expect(eslintCfg).toContain('.mol-scratch/**')
+
+    const baseOpts = (name: string): Record<string, unknown> => ({
+      rootDir: dir,
+      postsDir,
+      publicDir,
+      outDir: join(dir, name),
+      siteUrl: 'https://notes.example.com',
+      basePath: '/blog/',
+    })
+
+    // H6: secret in missing-image query string fails on secret scan FIRST and never prints value or query/fragment.
+    const prevSiteSecret = process.env.SITE_SECRET
+    const shortSecret = 's3cr3t!9' // 8 chars; also verifies SITE_SECRET is NOT exempted by SITE_*
+    process.env.SITE_SECRET = shortSecret
+    try {
+      let err: Error | undefined
+      try {
+        await buildMod.buildSite(baseOpts('dist-h6-query-secret'), {
+          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+            defaultRender().replace(
+              '</body>',
+              `<img src="/blog/missing.png?api_key=${shortSecret}#frag-leak" /></body>`,
+            ),
+        })
+      } catch (e) {
+        err = e as Error
+      }
+      expect(err).toBeDefined()
+      expect(err!.message).toContain('SITE_SECRET')
+      expect(err!.message).not.toContain(shortSecret)
+      expect(err!.message).not.toContain('frag-leak')
+    } finally {
+      if (prevSiteSecret === undefined) delete process.env.SITE_SECRET
+      else process.env.SITE_SECRET = prevSiteSecret
+    }
+
+    // H6: non-env query string, fragment, and sensitive path segments are redacted in missing-asset errors.
+    let redactedErr: Error | undefined
+    try {
+      await buildMod.buildSite(baseOpts('dist-h6-redact'), {
+        renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+          defaultRender().replace(
+            '</body>',
+            '<img src="/blog/token=abc999888/missing.png?secret=hidden-q#hidden-f" /></body>',
+          ),
+      })
+    } catch (e) {
+      redactedErr = e as Error
+    }
+    expect(redactedErr).toBeDefined()
+    expect(redactedErr!.message).toContain('[REDACTED]')
+    expect(redactedErr!.message).not.toContain('abc999888')
+    expect(redactedErr!.message).not.toContain('hidden-q')
+    expect(redactedErr!.message).not.toContain('hidden-f')
+
+    // H7: DATABASE_URL, AWS_SECRET_ACCESS_KEY, .map/.yml/.csv/.toml/.webmanifest/.env, and
+    // URL-encoded, HTML-entity-escaped, and JSON-escaped variants are all detected, including
+    // files written by a custom validateDist hook.
+    const prevDbUrl = process.env.DATABASE_URL
+    const prevAws = process.env.AWS_SECRET_ACCESS_KEY
+    const pgProto = 'postgres://'
+    process.env.DATABASE_URL = `${pgProto}u:p&q"x@db/app`
+    process.env.AWS_SECRET_ACCESS_KEY = 'aws-key-99'
+    try {
+      await expect(
+        buildMod.buildSite(baseOpts('dist-h7-map'), {
+          extraFiles: () => ({ 'bundle.js.map': `{"src":"${encodeURIComponent('aws-key-99')}"}` }),
+        }),
+      ).rejects.toThrow(/AWS_SECRET_ACCESS_KEY.*bundle\.js\.map/)
+
+      await expect(
+        buildMod.buildSite(baseOpts('dist-h7-html-ent'), {
+          extraFiles: () => ({
+            'config.yaml': `db: "${pgProto}u:p&amp;q&quot;x@db/app"\n`,
+          }),
+        }),
+      ).rejects.toThrow(/DATABASE_URL.*config\.yaml/)
+
+      await expect(
+        buildMod.buildSite(baseOpts('dist-h7-json-esc'), {
+          extraFiles: () => ({
+            'site.webmanifest': `{"d":"${pgProto}u:p\\u0026q\\"x@db/app"}`,
+          }),
+        }),
+      ).rejects.toThrow(/DATABASE_URL.*site\.webmanifest/)
+
+      await expect(
+        buildMod.buildSite(baseOpts('dist-h7-validate-dist'), {
+          validateDist: (stagingDir: string) => {
+            writeFileSync(join(stagingDir, 'post-hook.toml'), 'key = "aws-key-99"\n')
+          },
+        }),
+      ).rejects.toThrow(/AWS_SECRET_ACCESS_KEY.*post-hook\.toml/)
+    } finally {
+      if (prevDbUrl === undefined) delete process.env.DATABASE_URL
+      else process.env.DATABASE_URL = prevDbUrl
+      if (prevAws === undefined) delete process.env.AWS_SECRET_ACCESS_KEY
+      else process.env.AWS_SECRET_ACCESS_KEY = prevAws
+    }
+
+    // H7: symlinks in public/ are rejected before reading/writing.
+    const outsideFile = join(dir, 'outside-secret.txt')
+    writeFileSync(outsideFile, 'outside-file-content\n')
+    const symlinkPublicDir = join(dir, 'public-with-symlink')
+    mkdirSync(symlinkPublicDir, { recursive: true })
+    writeFileSync(join(symlinkPublicDir, 'site.css'), 'body{}\n')
+    symlinkSync(outsideFile, join(symlinkPublicDir, 'escape.txt'))
+    await expect(
+      buildMod.buildSite({
+        ...baseOpts('dist-h7-symlink'),
+        publicDir: symlinkPublicDir,
+      }),
+    ).rejects.toThrow(/symlink/i)
+
+    // M12: every valid probe accepted (basePath + query + fragment, query-only, data URI, sms:,
+    // missing data-src with valid src, script rawtext containing fake img tag).
+    const okPublicDir = join(dir, 'public-m12')
+    mkdirSync(okPublicDir, { recursive: true })
+    writeFileSync(join(okPublicDir, 'site.css'), 'body{}\n')
+    writeFileSync(join(okPublicDir, 'ok.png'), 'png')
+    writeFileSync(join(okPublicDir, 'ok-2x.png'), 'png2')
+    await buildMod.buildSite(
+      { ...baseOpts('dist-m12-valid'), publicDir: okPublicDir },
+      {
+        renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+          defaultRender().replace(
+            '</body>',
+            [
+              '<h2 id="intro">Intro</h2>',
+              '<a href="/blog/posts/alpha/?utm=1#intro">Valid basePath+query+fragment</a>',
+              '<a href="?page=2">Query only</a>',
+              '<a href="sms:+15551234567">SMS</a>',
+              '<img src="data:image/png;base64,AAAA" />',
+              '<img src="/blog/ok.png" data-src="/blog/missing-lazy.png" srcset="/blog/ok.png 1x, /blog/ok-2x.png 2x" />',
+              '<script>const x = "<img src=\\"/blog/not-a-tag.png\\">";</script>',
+              '</body>',
+            ].join('\n'),
+          ),
+      },
+    )
+
+    // M12 invalid probes:
+    // 1. Missing image after alt="2 > 1"
+    await expect(
+      buildMod.buildSite(
+        { ...baseOpts('dist-m12-gt-in-attr'), publicDir: okPublicDir },
+        {
+          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+            defaultRender().replace(
+              '</body>',
+              '<img alt="2 > 1" src="/blog/missing-after-gt.png" /></body>',
+            ),
+        },
+      ),
+    ).rejects.toThrow(/missing-after-gt\.png/)
+
+    // 2. Missing srcset candidate on <img> and <source>
+    await expect(
+      buildMod.buildSite(
+        { ...baseOpts('dist-m12-srcset-img'), publicDir: okPublicDir },
+        {
+          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+            defaultRender().replace(
+              '</body>',
+              '<img src="/blog/ok.png" srcset="/blog/ok.png 1x, /blog/missing-2x.png 2x" /></body>',
+            ),
+        },
+      ),
+    ).rejects.toThrow(/missing-2x\.png/)
+
+    await expect(
+      buildMod.buildSite(
+        { ...baseOpts('dist-m12-srcset-source'), publicDir: okPublicDir },
+        {
+          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+            defaultRender().replace(
+              '</body>',
+              '<picture><source srcset="/blog/missing.webp 800w" /><img src="/blog/ok.png" /></picture></body>',
+            ),
+        },
+      ),
+    ).rejects.toThrow(/missing\.webp/)
+
+    // 3. Image URL targeting a directory containing index.html
+    await expect(
+      buildMod.buildSite(
+        { ...baseOpts('dist-m12-img-dir'), publicDir: okPublicDir },
+        {
+          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+            defaultRender().replace('</body>', '<img src="/blog/posts/alpha" /></body>'),
+        },
+      ),
+    ).rejects.toThrow(/Broken local image/)
+
+    // 4. Image URL with trailing slash after filename
+    await expect(
+      buildMod.buildSite(
+        { ...baseOpts('dist-m12-img-slash'), publicDir: okPublicDir },
+        {
+          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+            defaultRender().replace('</body>', '<img src="/blog/ok.png/" /></body>'),
+        },
+      ),
+    ).rejects.toThrow(/must reference a file/)
+
+    // 5. Root-relative asset outside configured non-root basePath
+    await expect(
+      buildMod.buildSite(
+        { ...baseOpts('dist-m12-outside-base'), publicDir: okPublicDir },
+        {
+          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+            defaultRender().replace('</body>', '<img src="/ok.png" /></body>'),
+        },
+      ),
+    ).rejects.toThrow(/outside configured basePath/)
+
+    // 6. Missing fragment target (same-page and cross-page)
+    await expect(
+      buildMod.buildSite(
+        { ...baseOpts('dist-m12-missing-frag'), publicDir: okPublicDir },
+        {
+          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+            defaultRender().replace('</body>', '<a href="#no-such-anchor">Jump</a></body>'),
+        },
+      ),
+    ).rejects.toThrow(/target anchor not found/)
+
+    await expect(
+      buildMod.buildSite(
+        { ...baseOpts('dist-m12-missing-cross-frag'), publicDir: okPublicDir },
+        {
+          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+            defaultRender().replace(
+              '</body>',
+              '<a href="/blog/about/#missing-about-anchor">About</a></body>',
+            ),
+        },
+      ),
+    ).rejects.toThrow(/target anchor not found.*about\/index\.html/)
+
+    // 7. Uppercase .HTML extension is checked
+    await expect(
+      buildMod.buildSite(
+        { ...baseOpts('dist-m12-upper-html'), publicDir: okPublicDir },
+        {
+          extraFiles: () => ({
+            'EXTRA.HTML': '<!doctype html><html><body><img src="/blog/nope.png" /></body></html>',
+          }),
+        },
+      ),
+    ).rejects.toThrow(/EXTRA\.HTML.*nope\.png/)
+
+    // 8. Same-origin absolute URL matching site.siteUrl is verified
+    await expect(
+      buildMod.buildSite(
+        { ...baseOpts('dist-m12-same-origin'), publicDir: okPublicDir },
+        {
+          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+            defaultRender().replace(
+              '</body>',
+              '<a href="https://notes.example.com/blog/missing-abs/">Abs</a></body>',
+            ),
+        },
+      ),
+    ).rejects.toThrow(/missing-abs/)
+
+    // 9. Round-2 H6: secret-bearing output filenames and protocol-relative embedded credentials are redacted.
+    const prevFileSec = process.env.BUILD_SECRET_TOKEN
+    const fileSecret = 'tok-filename-secret-9988'
+    process.env.BUILD_SECRET_TOKEN = fileSecret
+    try {
+      let fnErr: Error | undefined
+      try {
+        await buildMod.buildSite(
+          { ...baseOpts('dist-r2-h6-filename'), publicDir: okPublicDir },
+          {
+            extraFiles: () => ({
+              [`assets/${fileSecret}/leak.txt`]: `content ${fileSecret}`,
+            }),
+          },
+        )
+      } catch (e) {
+        fnErr = e as Error
+      }
+      expect(fnErr).toBeDefined()
+      expect(fnErr!.message).toContain('BUILD_SECRET_TOKEN')
+      expect(fnErr!.message).toContain('[REDACTED]')
+      expect(fnErr!.message).not.toContain(fileSecret)
+    } finally {
+      if (prevFileSec === undefined) delete process.env.BUILD_SECRET_TOKEN
+      else process.env.BUILD_SECRET_TOKEN = prevFileSec
+    }
+
+    let protoRelErr: Error | undefined
+    try {
+      await buildMod.buildSite(
+        { ...baseOpts('dist-r2-h6-protorel'), publicDir: okPublicDir },
+        {
+          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+            defaultRender().replace(
+              '</body>',
+              '<img src="//alice:superpass123@notes.example.com/blog/missing-cred.png" /></body>',
+            ),
+        },
+      )
+    } catch (e) {
+      protoRelErr = e as Error
+    }
+    expect(protoRelErr).toBeDefined()
+    expect(protoRelErr!.message).toContain('[REDACTED]@notes.example.com')
+    expect(protoRelErr!.message).not.toContain('superpass123')
+    expect(protoRelErr!.message).not.toContain('alice:superpass123')
+
+    // 10. Round-2 H7: extensionless files (CNAME/_redirects), .log files, JS hex (\xNN) and
+    //     Unicode (\u{N}) escapes, VITE_PRIVATE_KEY / PUBLIC_DATABASE_URL (while ignoring
+    //     VITE_SITE_URL), and symlinked staging root are all enforced.
+    const prevVitePriv = process.env.VITE_PRIVATE_KEY
+    const prevPubDb = process.env.PUBLIC_DATABASE_URL
+    const prevViteSite = process.env.VITE_SITE_URL
+    process.env.VITE_PRIVATE_KEY = 'vite-priv-998877'
+    process.env.PUBLIC_DATABASE_URL = `${pgProto}pub:secret@db/x`
+    process.env.VITE_SITE_URL = 'https://notes.example.com'
+    try {
+      await expect(
+        buildMod.buildSite(
+          { ...baseOpts('dist-r2-h7-cname'), publicDir: okPublicDir },
+          { extraFiles: () => ({ CNAME: 'vite-priv-998877\n' }) },
+        ),
+      ).rejects.toThrow(/VITE_PRIVATE_KEY.*CNAME/)
+
+      await expect(
+        buildMod.buildSite(
+          { ...baseOpts('dist-r2-h7-log'), publicDir: okPublicDir },
+          { extraFiles: () => ({ 'build.log': `url=${pgProto}pub:secret@db/x\n` }) },
+        ),
+      ).rejects.toThrow(/PUBLIC_DATABASE_URL.*build\.log/)
+
+      // JS hex (\xNN) and braced Unicode (\u{N}) escapes for `vite-priv-998877`
+      const hexEscaped = '\\x76\\x69\\x74\\x65-\\u{70}riv-998877'
+      await expect(
+        buildMod.buildSite(
+          { ...baseOpts('dist-r2-h7-js-hex'), publicDir: okPublicDir },
+          { extraFiles: () => ({ 'app.js': `const k = "${hexEscaped}";\n` }) },
+        ),
+      ).rejects.toThrow(/VITE_PRIVATE_KEY.*app\.js/)
+    } finally {
+      if (prevVitePriv === undefined) delete process.env.VITE_PRIVATE_KEY
+      else process.env.VITE_PRIVATE_KEY = prevVitePriv
+      if (prevPubDb === undefined) delete process.env.PUBLIC_DATABASE_URL
+      else process.env.PUBLIC_DATABASE_URL = prevPubDb
+      if (prevViteSite === undefined) delete process.env.VITE_SITE_URL
+      else process.env.VITE_SITE_URL = prevViteSite
+    }
+
+    // Symlinked staging root passed directly to verifyStagedOutput must be rejected before traversal.
+    const verifyMod = buildMod as unknown as {
+      verifyStagedOutput: (dir: string, opts?: Record<string, unknown>) => Promise<number>
+    }
+    const realStage = join(dir, 'real-stage')
+    mkdirSync(realStage, { recursive: true })
+    writeFileSync(join(realStage, 'index.html'), '<!doctype html><html><body>ok</body></html>')
+    const symlinkStage = join(dir, 'symlink-stage')
+    symlinkSync(realStage, symlinkStage)
+    await expect(verifyMod.verifyStagedOutput(symlinkStage)).rejects.toThrow(/symlink/i)
+
+    // 11. Round-2/Round-3 M12: <base href> governs relative, root-relative, and fragment resolution
+    //     per WHATWG URL spec, and #top / #TOP pass without id="top".
+    const baseHrefPublic = join(dir, 'public-basehref')
+    mkdirSync(join(baseHrefPublic, 'assets'), { recursive: true })
+    writeFileSync(join(baseHrefPublic, 'site.css'), 'body{}\n')
+    writeFileSync(join(baseHrefPublic, 'assets', 'hero.png'), 'png')
+    // Valid: #top / #TOP pass without id="top" on a document whose base resolves to an existing HTML page.
+    await buildMod.buildSite(
+      { ...baseOpts('dist-r2-m12-top-ok'), publicDir: baseHrefPublic },
+      {
+        renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+          defaultRender().replace(
+            '</body>',
+            '<a href="#top">Top</a><a href="#TOP">TOP</a><a href="/blog/about/#top">About top</a></body>',
+          ),
+      },
+    )
+    // Valid: <base href="/blog/assets/"> resolves `hero.png` to `/blog/assets/hero.png`.
+    await buildMod.buildSite(
+      { ...baseOpts('dist-r2-m12-base-ok'), publicDir: baseHrefPublic },
+      {
+        renderPost: () =>
+          '<!doctype html><html><head><base href="/blog/assets/" /></head><body><img src="hero.png" /></body></html>',
+      },
+    )
+    // Invalid: file exists next to post (`posts/alpha/local.png`), NOT under `<base href="/blog/assets/">`, so it MUST fail.
+    await expect(
+      buildMod.buildSite(
+        { ...baseOpts('dist-r2-m12-base-fail'), publicDir: baseHrefPublic },
+        {
+          extraFiles: () => ({ 'posts/alpha/local.png': 'png' }),
+          renderPost: () =>
+            '<!doctype html><html><head><base href="/blog/assets/" /></head><body><img src="local.png" /></body></html>',
+        },
+      ),
+    ).rejects.toThrow(/local\.png/)
+
+    // 12. Round-3 H6/H7 regression probes:
+    //     (a) Output filename alone containing a configured secret (with clean file body) is rejected.
+    //     (b) Binary-extension files (.png, .wasm, with or without PNG NUL magic header) are scanned for plaintext secrets.
+    //     (c) Embedded URL credentials with extra `@` (`user:p@ssword@host`) never leak into diagnostics.
+    //     (d) Trailing slash on a symlinked staging root never defeats the symlink check.
+    const prevR3Sec = process.env.R3_BUILD_SECRET
+    const r3Secret = 'r3-top-secret-445566'
+    process.env.R3_BUILD_SECRET = r3Secret
+    try {
+      // (a) Filename-only secret leak (file body is completely benign).
+      let fnameOnlyErr: Error | undefined
+      try {
+        await buildMod.buildSite(
+          { ...baseOpts('dist-r3-h7-fname-only'), publicDir: okPublicDir },
+          { extraFiles: () => ({ [`assets/${r3Secret}.txt`]: 'completely benign text\n' }) },
+        )
+      } catch (e) {
+        fnameOnlyErr = e as Error
+      }
+      expect(fnameOnlyErr).toBeDefined()
+      expect(fnameOnlyErr!.message).toContain('R3_BUILD_SECRET')
+      expect(fnameOnlyErr!.message).toContain('[REDACTED]')
+      expect(fnameOnlyErr!.message).not.toContain(r3Secret)
+
+      // (b) Binary extension (.png) with PNG magic header + NUL bytes + plaintext secret.
+      const binStage = join(dir, 'stage-r3-bin-secret')
+      mkdirSync(binStage, { recursive: true })
+      writeFileSync(join(binStage, 'index.html'), '<!doctype html><html><body>ok</body></html>')
+      const pngWithSecret = Buffer.concat([
+        Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d]),
+        Buffer.from(`tEXtComment\0${r3Secret}`, 'latin1'),
+      ])
+      writeFileSync(join(binStage, 'pixel.png'), pngWithSecret)
+      let binErr: Error | undefined
+      try {
+        await verifyMod.verifyStagedOutput(binStage)
+      } catch (e) {
+        binErr = e as Error
+      }
+      expect(binErr).toBeDefined()
+      expect(binErr!.message).toContain('R3_BUILD_SECRET')
+      expect(binErr!.message).not.toContain(r3Secret)
+
+      // Also .wasm binary extension containing plaintext secret without NUL header.
+      const wasmStage = join(dir, 'stage-r3-wasm-secret')
+      mkdirSync(wasmStage, { recursive: true })
+      writeFileSync(join(wasmStage, 'index.html'), '<!doctype html><html><body>ok</body></html>')
+      writeFileSync(join(wasmStage, 'module.wasm'), `raw ${r3Secret}`)
+      await expect(verifyMod.verifyStagedOutput(wasmStage)).rejects.toThrow(/R3_BUILD_SECRET/)
+    } finally {
+      if (prevR3Sec === undefined) delete process.env.R3_BUILD_SECRET
+      else process.env.R3_BUILD_SECRET = prevR3Sec
+    }
+
+    // (c) Embedded URL credentials containing extra `@` characters must never leak.
+    const httpsProto = 'https://'
+    let multiAtErr: Error | undefined
+    try {
+      await buildMod.buildSite(
+        { ...baseOpts('dist-r3-h6-multi-at'), publicDir: okPublicDir },
+        {
+          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+            defaultRender().replace(
+              '</body>',
+              `<img src="${httpsProto}user:p@ssword@notes.example.com/blog/missing-at.png" /></body>`,
+            ),
+        },
+      )
+    } catch (e) {
+      multiAtErr = e as Error
+    }
+    expect(multiAtErr).toBeDefined()
+    expect(multiAtErr!.message).toContain('https://[REDACTED]@notes.example.com')
+    expect(multiAtErr!.message).not.toContain('p@ssword')
+    expect(multiAtErr!.message).not.toContain('ssword')
+
+    // (d) Trailing slash on a symlinked staging root still rejects the symlink.
+    await expect(verifyMod.verifyStagedOutput(`${symlinkStage}/`)).rejects.toThrow(/symlink/i)
+    await expect(verifyMod.verifyStagedOutput(`${symlinkStage}///`)).rejects.toThrow(/symlink/i)
+
+    // 13. Round-3 M12 WHATWG URL `<base href>` cases:
+    //     (a) `<base href=".">` on `/blog/posts/alpha/index.html` resolves local `style.css` and `./img.png` and PASSES.
+    await buildMod.buildSite(
+      { ...baseOpts('dist-r3-m12-base-dot'), publicDir: okPublicDir },
+      {
+        extraFiles: () => ({
+          'posts/alpha/style.css': 'body { color: black; }\n',
+          'posts/alpha/img.png': 'png',
+        }),
+        renderPost: ({
+          post,
+          defaultRender,
+        }: {
+          post: { slug: string }
+          defaultRender: () => string
+        }) =>
+          post.slug === 'alpha'
+            ? defaultRender()
+                .replace('<head>', '<head><base href="." />')
+                .replace(
+                  '</body>',
+                  '<link rel="stylesheet" href="style.css" /><img src="./img.png" /><a href="#top">Top</a></body>',
+                )
+            : defaultRender(),
+      },
+    )
+
+    //     (b) External `<base href="https://cdn.example.com/app/">` resolves root-relative `/assets/app.js`
+    //         and fragment `#ext-section` to external origin (NOT checked as local files) and PASSES.
+    await buildMod.buildSite(
+      { ...baseOpts('dist-r3-m12-base-external'), publicDir: okPublicDir },
+      {
+        renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+          defaultRender()
+            .replace('<head>', '<head><base href="https://cdn.example.com/app/" />')
+            .replace(
+              '</body>',
+              '<script src="/assets/app.js"></script><a href="#ext-section">External frag</a></body>',
+            ),
+      },
+    )
+
+    //     (c) Fragment-only link `href="#section"` follows local `<base href="/blog/about/">`:
+    //         fails when `about/index.html` lacks `#local-only` even though the current post has `id="local-only"`,
+    //         and passes when `about/index.html` defines the target anchor.
+    await expect(
+      buildMod.buildSite(
+        { ...baseOpts('dist-r3-m12-base-frag-fail'), publicDir: okPublicDir },
+        {
+          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+            defaultRender()
+              .replace('<head>', '<head><base href="/blog/about/" />')
+              .replace(
+                '</body>',
+                '<h2 id="local-only">Local</h2><a href="#local-only">Follows base</a></body>',
+              ),
+        },
+      ),
+    ).rejects.toThrow(/target anchor not found.*about\/index\.html/)
+
+    const baseFragStage = join(dir, 'stage-r3-base-frag-ok')
+    mkdirSync(join(baseFragStage, 'about'), { recursive: true })
+    mkdirSync(join(baseFragStage, 'post'), { recursive: true })
+    writeFileSync(
+      join(baseFragStage, 'about', 'index.html'),
+      '<!doctype html><html><body><h2 id="about-target">About</h2></body></html>',
+    )
+    writeFileSync(
+      join(baseFragStage, 'post', 'index.html'),
+      '<!doctype html><html><head><base href="/about/" /></head><body><a href="#about-target">Jump</a></body></html>',
+    )
+    await expect(verifyMod.verifyStagedOutput(baseFragStage)).resolves.toBe(2)
+
+    // 14. Round-4 regressions:
+    //     (a) HIGH 4: URL credentials containing whitespace (`user:p@ss word@host`) are fully redacted.
+    let wsCredErr: Error | undefined
+    try {
+      await buildMod.buildSite(
+        { ...baseOpts('dist-r4-ws-cred'), publicDir: okPublicDir },
+        {
+          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+            defaultRender().replace(
+              '</body>',
+              `<img src="${httpsProto}user:p@ss word@notes.example.com/blog/missing-ws.png" /></body>`,
+            ),
+        },
+      )
+    } catch (e) {
+      wsCredErr = e as Error
+    }
+    expect(wsCredErr).toBeDefined()
+    expect(wsCredErr!.message).toContain('https://[REDACTED]@notes.example.com/blog/missing-ws.png')
+    expect(wsCredErr!.message).not.toContain('ss word')
+    expect(wsCredErr!.message).not.toContain('p@ss')
+
+    //     (b) HIGH 5: mounted builds (`mountBasePath: true`) scan the ENTIRE stagingDir (including
+    //         sibling files outside emitRoot) for secrets and symlinks before publishing.
+    const prevMountSec = process.env.R4_MOUNT_SECRET
+    const mountSecret = 'r4-mounted-sibling-secret-77'
+    process.env.R4_MOUNT_SECRET = mountSecret
+    try {
+      let siblingErr: Error | undefined
+      try {
+        await buildMod.buildSite(
+          {
+            ...baseOpts('dist-r4-mounted-sibling-secret'),
+            publicDir: okPublicDir,
+            mountBasePath: true,
+          },
+          {
+            validateDist: (emitRootDir: string) => {
+              // Write a sibling file outside `emitRoot` (`stagingDir/blog`), directly inside `stagingDir`!
+              writeFileSync(join(emitRootDir, '..', 'leak.txt'), `secret=${mountSecret}\n`)
+            },
+          },
+        )
+      } catch (e) {
+        siblingErr = e as Error
+      }
+      expect(siblingErr).toBeDefined()
+      expect(siblingErr!.message).toContain('R4_MOUNT_SECRET')
+      expect(siblingErr!.message).toContain('leak.txt')
+      expect(siblingErr!.message).not.toContain(mountSecret)
+    } finally {
+      if (prevMountSec === undefined) delete process.env.R4_MOUNT_SECRET
+      else process.env.R4_MOUNT_SECRET = prevMountSec
+    }
+
+    //     (c) LOW: cross-page missing fragment diagnostics preserve safe fragment names (`/about/#missing-about-anchor`)
+    //         while still redacting sensitive fragments (`#token=...`).
+    let crossFragErr: Error | undefined
+    try {
+      await buildMod.buildSite(
+        { ...baseOpts('dist-r4-cross-frag-safe'), publicDir: okPublicDir },
+        {
+          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+            defaultRender().replace(
+              '</body>',
+              '<a href="/blog/about/#missing-about-anchor">About</a></body>',
+            ),
+        },
+      )
+    } catch (e) {
+      crossFragErr = e as Error
+    }
+    expect(crossFragErr).toBeDefined()
+    expect(crossFragErr!.message).toContain('/blog/about/#missing-about-anchor')
+    expect(crossFragErr!.message).toContain('about/index.html')
+
+    let crossFragRedactedErr: Error | undefined
+    try {
+      await buildMod.buildSite(
+        { ...baseOpts('dist-r4-cross-frag-redacted'), publicDir: okPublicDir },
+        {
+          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+            defaultRender().replace(
+              '</body>',
+              '<a href="/blog/about/#token=topsecret999">About</a></body>',
+            ),
+        },
+      )
+    } catch (e) {
+      crossFragRedactedErr = e as Error
+    }
+    expect(crossFragRedactedErr).toBeDefined()
+    expect(crossFragRedactedErr!.message).toContain('/blog/about/#[REDACTED]')
+    expect(crossFragRedactedErr!.message).not.toContain('topsecret999')
+
+    // 15. Round-5 HIGH regressions:
+    //     (a) Same-origin URLs with 3+ leading slashes (`https:///user:secretpass@host/...` and
+    //         `///user:secretpass@host/...`) mask complete credentials in diagnostics.
+    for (const tripleUrl of [
+      'https:///user:secretpass@notes.example.com/blog/missing-triple.png',
+      '///user:secretpass@notes.example.com/blog/missing-triple2.png',
+    ]) {
+      let tripleErr: Error | undefined
+      try {
+        await buildMod.buildSite(
+          { ...baseOpts('dist-r5-triple-slash'), publicDir: okPublicDir },
+          {
+            renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+              defaultRender().replace('</body>', `<img src="${tripleUrl}" /></body>`),
+          },
+        )
+      } catch (e) {
+        tripleErr = e as Error
+      }
+      expect(tripleErr).toBeDefined()
+      expect(tripleErr!.message).toContain('[REDACTED]@notes.example.com')
+      expect(tripleErr!.message).not.toContain('secretpass')
+      expect(tripleErr!.message).not.toContain('user:')
+    }
+
+    //     (b) Sensitive fragments containing `/` (`#token=supersecret/tail`, `#api_key=abc/xyz`)
+    //         redact the ENTIRE fragment (never exposing `/tail` or `/xyz`).
+    for (const fragHref of ['/blog/about/#token=supersecret/tail', '#api_key=abc/xyz/suffix']) {
+      let slashFragErr: Error | undefined
+      try {
+        await buildMod.buildSite(
+          { ...baseOpts('dist-r5-slash-frag'), publicDir: okPublicDir },
+          {
+            renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+              defaultRender().replace('</body>', `<a href="${fragHref}">Leak</a></body>`),
+          },
+        )
+      } catch (e) {
+        slashFragErr = e as Error
+      }
+      expect(slashFragErr).toBeDefined()
+      expect(slashFragErr!.message).toContain('#[REDACTED]')
+      expect(slashFragErr!.message).not.toContain('supersecret')
+      expect(slashFragErr!.message).not.toContain('/tail')
+      expect(slashFragErr!.message).not.toContain('/xyz')
+      expect(slashFragErr!.message).not.toContain('/suffix')
+    }
+
+    // 16. Round-6 HIGH regressions:
+    //     (a) camelCase sensitive fragments (`#accessToken=secret/tail`, `#apiKey=abc123/extra`)
+    //         redact the ENTIRE fragment to `#[REDACTED]`.
+    //     (b) Percent-encoded sensitive fragments with trailing malformed percent sequences
+    //         (`#token%3Dsecret/tail%FF`, `#accessToken%3Dsecret/tail%FF`) decode valid `%3D`
+    //         without throwing on `%FF` and redact the ENTIRE fragment to `#[REDACTED]`.
+    for (const fragHref of [
+      '/blog/about/#accessToken=supersecret/tail',
+      '#apiKey=abc12345/extra',
+      '/blog/about/#token%3Dsupersecret/tail%FF',
+      '#accessToken%3Dsupersecret/tail%FF',
+    ]) {
+      let r6FragErr: Error | undefined
+      try {
+        await buildMod.buildSite(
+          { ...baseOpts('dist-r6-frag'), publicDir: okPublicDir },
+          {
+            renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+              defaultRender().replace('</body>', `<a href="${fragHref}">Leak</a></body>`),
+          },
+        )
+      } catch (e) {
+        r6FragErr = e as Error
+      }
+      expect(r6FragErr).toBeDefined()
+      expect(r6FragErr!.message).toContain('#[REDACTED]')
+      expect(r6FragErr!.message).not.toContain('supersecret')
+      expect(r6FragErr!.message).not.toContain('accessToken')
+      expect(r6FragErr!.message).not.toContain('apiKey')
+      expect(r6FragErr!.message).not.toContain('abc12345')
+      expect(r6FragErr!.message).not.toContain('/tail')
+      expect(r6FragErr!.message).not.toContain('/extra')
+      expect(r6FragErr!.message).not.toContain('%FF')
+    }
+
+    // 17. Round-7 HIGH regressions:
+    //     (a) Prefixed DSN keys (`#userDsn=abc/tail`, `#user_dsn=abc/tail`) and HTML-encoded
+    //         control/tab characters splitting a sensitive key (`#access&#9;Token=secret/tail`)
+    //         redact the ENTIRE fragment to `#[REDACTED]`.
+    for (const fragHref of [
+      '/blog/about/#userDsn=abcsecret/tail',
+      '#user_dsn=abcsecret/tail',
+      '/blog/about/#access&#9;Token=tabsecret/tail',
+      '#access%09Token=tabsecret/tail',
+    ]) {
+      let r7FragErr: Error | undefined
+      try {
+        await buildMod.buildSite(
+          { ...baseOpts('dist-r7-frag'), publicDir: okPublicDir },
+          {
+            renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+              defaultRender().replace('</body>', `<a href="${fragHref}">Leak</a></body>`),
+          },
+        )
+      } catch (e) {
+        r7FragErr = e as Error
+      }
+      expect(r7FragErr).toBeDefined()
+      expect(r7FragErr!.message).toContain('#[REDACTED]')
+      expect(r7FragErr!.message).not.toContain('userDsn')
+      expect(r7FragErr!.message).not.toContain('user_dsn')
+      expect(r7FragErr!.message).not.toContain('abcsecret')
+      expect(r7FragErr!.message).not.toContain('tabsecret')
+      expect(r7FragErr!.message).not.toContain('/tail')
+    }
+
+    //     (b) Trailing `%FF` in the SAME percent run must NOT suppress decoding of valid UTF-8
+    //         bytes (`%74estpass%C3%A9%FF` for a configured secret `testpassé` ending in U+00E9).
+    const utf8Secret = 'testpass\u00e9'
+    process.env.ROUND7_UTF8_SECRET = utf8Secret
+    try {
+      let r7Utf8Err: Error | undefined
+      try {
+        await buildMod.buildSite(
+          { ...baseOpts('dist-r7-utf8-pct'), publicDir: okPublicDir },
+          {
+            renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+              defaultRender().replace('</body>', `<p>%74estpass%C3%A9%FF</p></body>`),
+          },
+        )
+      } catch (e) {
+        r7Utf8Err = e as Error
+      }
+      expect(r7Utf8Err).toBeDefined()
+      expect(r7Utf8Err!.message).toContain('ROUND7_UTF8_SECRET')
+      expect(r7Utf8Err!.message).not.toContain(utf8Secret)
+    } finally {
+      delete process.env.ROUND7_UTF8_SECRET
+    }
+
+    // 18. Round-8 HIGH regressions:
+    //     (a) Uppercase hex entity `#accessTo&#X09;ken=abc/tail` and named `&equals;` entity
+    //         `#userDsn&equals;abc/tail` redact the ENTIRE fragment to `#[REDACTED]`.
+    for (const fragHref of [
+      '/blog/about/#accessTo&#X09;ken=abcsecret/tail',
+      '/blog/about/#userDsn&equals;abcsecret/tail',
+      '#user_dsn&colon;abcsecret/tail',
+    ]) {
+      let r8FragErr: Error | undefined
+      try {
+        await buildMod.buildSite(
+          { ...baseOpts('dist-r8-frag'), publicDir: okPublicDir },
+          {
+            renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+              defaultRender().replace('</body>', `<a href="${fragHref}">Leak</a></body>`),
+          },
+        )
+      } catch (e) {
+        r8FragErr = e as Error
+      }
+      expect(r8FragErr).toBeDefined()
+      expect(r8FragErr!.message).toContain('#[REDACTED]')
+      expect(r8FragErr!.message).not.toContain('accessTo')
+      expect(r8FragErr!.message).not.toContain('userDsn')
+      expect(r8FragErr!.message).not.toContain('user_dsn')
+      expect(r8FragErr!.message).not.toContain('abcsecret')
+      expect(r8FragErr!.message).not.toContain('/tail')
+    }
+
+    //     (b) Combined HTML-entity tab + percent-encoded UTF-8 secret inside an external link
+    //         (`<a href="https://example.com/?q=%74estpa&#9;ss%C3%A9">`) recovers exact `testpassé`
+    //         and is REJECTED against configured secret `testpassé`.
+    process.env.ROUND8_UTF8_SECRET = utf8Secret
+    try {
+      let r8ExtErr: Error | undefined
+      try {
+        await buildMod.buildSite(
+          { ...baseOpts('dist-r8-ext-secret'), publicDir: okPublicDir },
+          {
+            renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+              defaultRender().replace(
+                '</body>',
+                `<a href="https://example.com/?q=%74estpa&#9;ss%C3%A9">External</a></body>`,
+              ),
+          },
+        )
+      } catch (e) {
+        r8ExtErr = e as Error
+      }
+      expect(r8ExtErr).toBeDefined()
+      expect(r8ExtErr!.message).toContain('ROUND8_UTF8_SECRET')
+      expect(r8ExtErr!.message).not.toContain(utf8Secret)
+    } finally {
+      delete process.env.ROUND8_UTF8_SECRET
+    }
+
+    // 19. Round-9 HIGH regressions:
+    //     (a) Semicolon-less HTML5 numeric character reference `#accessTo&#9ken=abc/tail`
+    //         redacts the ENTIRE fragment to `#[REDACTED]`.
+    let r9SemiLessErr: Error | undefined
+    try {
+      await buildMod.buildSite(
+        { ...baseOpts('dist-r9-semiless-frag'), publicDir: okPublicDir },
+        {
+          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+            defaultRender().replace(
+              '</body>',
+              `<a href="/blog/about/#accessTo&#9ken=abcsecret/tail">Leak</a></body>`,
+            ),
+        },
+      )
+    } catch (e) {
+      r9SemiLessErr = e as Error
+    }
+    expect(r9SemiLessErr).toBeDefined()
+    expect(r9SemiLessErr!.message).toContain('#[REDACTED]')
+    expect(r9SemiLessErr!.message).not.toContain('accessTo')
+    expect(r9SemiLessErr!.message).not.toContain('abcsecret')
+    expect(r9SemiLessErr!.message).not.toContain('/tail')
+
+    //     (b) Semicolon-less numeric ref (`%74estpa&#9ss%C3%A9`) AND HTML5 Latin-1 named entity
+    //         (`testpass&eacute;`) in external links both recover exact `testpassé` and fail
+    //         staging against configured secret `testpassé`.
+    process.env.ROUND9_UTF8_SECRET = utf8Secret
+    try {
+      for (const extHref of [
+        'https://example.com/?q=%74estpa&#9ss%C3%A9',
+        'https://example.com/?q=testpass&eacute;',
+      ]) {
+        let r9ExtErr: Error | undefined
+        try {
+          await buildMod.buildSite(
+            { ...baseOpts('dist-r9-ext-secret'), publicDir: okPublicDir },
+            {
+              renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+                defaultRender().replace('</body>', `<a href="${extHref}">External</a></body>`),
+            },
+          )
+        } catch (e) {
+          r9ExtErr = e as Error
+        }
+        expect(r9ExtErr).toBeDefined()
+        expect(r9ExtErr!.message).toContain('ROUND9_UTF8_SECRET')
+        expect(r9ExtErr!.message).not.toContain(utf8Secret)
+      }
+    } finally {
+      delete process.env.ROUND9_UTF8_SECRET
+    }
+
+    // 20. Round-10 HIGH regressions:
+    //     Official WHATWG HTML5 Latin-1 aliases (`&COPY;`, `&REG;`, `&half;`) and WHATWG numeric
+    //     C1/null remappings (`&#128;`, `&#x80;` -> U+20AC euro, `&#0;` -> U+FFFD) decode cleanly
+    //     so configured secrets containing those characters cannot slip through staging.
+    const r10Cases: Array<{ envKey: string; secret: string; htmlSnippet: string }> = [
+      {
+        envKey: 'ROUND10_COPY_SECRET',
+        secret: `tok${String.fromCodePoint(0x00a9)}2026`,
+        htmlSnippet: '<a href="https://example.com/?q=tok&COPY;2026">copy</a>',
+      },
+      {
+        envKey: 'ROUND10_REG_SECRET',
+        secret: `tok${String.fromCodePoint(0x00ae)}2026`,
+        htmlSnippet: '<a href="https://example.com/?q=tok&REG;2026">reg</a>',
+      },
+      {
+        envKey: 'ROUND10_HALF_SECRET',
+        secret: `tok${String.fromCodePoint(0x00bd)}2026`,
+        htmlSnippet: '<a href="https://example.com/?q=tok&half;2026">half</a>',
+      },
+      {
+        envKey: 'ROUND10_EURO_DEC_SECRET',
+        secret: `tok${String.fromCodePoint(0x20ac)}2026`,
+        htmlSnippet: '<a href="https://example.com/?q=tok&#128;2026">euro-dec</a>',
+      },
+      {
+        envKey: 'ROUND10_EURO_HEX_SECRET',
+        secret: `tok${String.fromCodePoint(0x20ac)}2026`,
+        htmlSnippet: '<a href="https://example.com/?q=tok&#x80;2026">euro-hex</a>',
+      },
+      {
+        envKey: 'ROUND10_NULL_SECRET',
+        secret: `tok${String.fromCodePoint(0xfffd)}2026`,
+        htmlSnippet: '<a href="https://example.com/?q=tok&#0;2026">null-remap</a>',
+      },
+    ]
+    for (const testCase of r10Cases) {
+      process.env[testCase.envKey] = testCase.secret
+      try {
+        let r10Err: Error | undefined
+        try {
+          await buildMod.buildSite(
+            { ...baseOpts('dist-r10-html5-entities'), publicDir: okPublicDir },
+            {
+              renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+                defaultRender().replace('</body>', `${testCase.htmlSnippet}</body>`),
+            },
+          )
+        } catch (e) {
+          r10Err = e as Error
+        }
+        expect(r10Err, testCase.envKey).toBeDefined()
+        expect(r10Err!.message).toContain(testCase.envKey)
+        expect(r10Err!.message).not.toContain(testCase.secret)
+      } finally {
+        delete process.env[testCase.envKey]
+      }
+    }
+
+    // 21. Round-11/12 MEDIUM 1 + LOW 3 regressions:
+    //     (a) Full WHATWG HTML5 named entities including 2-codepoint `&fjlig;` -> `fj`, verbatim
+    //         non-trimmed `id` attributes (`id="&nbsp;fjord"` matches `#%C2%A0fjord`, NOT `#fjord`),
+    //         and real local anchor verification of attribute-mode `&copy=2` suppression (where
+    //         breaking `inAttribute: true` causes `#a=1&copy=2` to decode to `©=2` and fail!).
+    await buildMod.buildSite(
+      { ...baseOpts('dist-r11-fjlig-ok'), publicDir: okPublicDir },
+      {
+        renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+          defaultRender().replace(
+            '</body>',
+            [
+              '<section id="&fjlig;ord"></section><a href="#fjord">Fjord</a>',
+              '<section id="&nbsp;fjord"></section><a href="#%C2%A0fjord">NBSP Fjord</a>',
+              '<section id="a=1&#38;copy=2"></section><a href="#a=1&copy=2">Local Copy Param</a>',
+              '</body>',
+            ].join(''),
+          ),
+      },
+    )
+
+    //     (a2) Negative checks for Round-12 MEDIUM 1 & LOW 3:
+    //          - `id="&nbsp;fjord"` MUST reject `#fjord` (leading U+00A0 must NOT be `.trim()`-stripped).
+    //          - `href="#a=1&copy=2"` in attribute mode stays literal `&copy=2` and MUST reject `id="a=1&#169;=2"`.
+    for (const [caseName, snippet] of [
+      [
+        'nbsp-id-rejects-plain-fjord',
+        '<section id="&nbsp;fjord"></section><a href="#fjord">Bad</a>',
+      ],
+      [
+        'attr-copy-eq-rejects-copyright-char',
+        '<section id="a=1&#169;=2"></section><a href="#a=1&copy=2">Bad</a>',
+      ],
+    ] as const) {
+      let negErr: Error | undefined
+      try {
+        await buildMod.buildSite(
+          { ...baseOpts(`dist-r12-${caseName}`), publicDir: okPublicDir },
+          {
+            renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+              defaultRender().replace('</body>', `${snippet}</body>`),
+          },
+        )
+      } catch (e) {
+        negErr = e as Error
+      }
+      expect(negErr, caseName).toBeDefined()
+      expect(negErr!.message).toContain('target anchor not found')
+    }
+
+    //     (a3) Round-13/14 MEDIUM 6, MEDIUM 8 & LOW 3: inert `<template>` contents MUST NOT
+    //          register document fragment targets, override `<base href>`, or trigger false
+    //          positives on inert links inside `<template>` (e.g. `<a href="#panel">` + `<div id="panel">`),
+    //          and HTML ignores trailing `/` on non-void `<template />` so descendants remain inert,
+    //          while `<template id="...">` itself and elements after `</template>` remain active.
+    await buildMod.buildSite(
+      { ...baseOpts('dist-r13-template-ok'), publicDir: okPublicDir },
+      {
+        renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+          defaultRender().replace(
+            '</body>',
+            [
+              '<template id="tpl-host"><a href="#panel">Panel</a><div id="panel"></div><div id="inert-child"></div></template>',
+              '<svg><foreignObject><template /><a href="#svg-panel">SVG Panel</a><div id="svg-panel"></div></template></foreignObject></svg>',
+              '<math><mtext><template /><a href="#math-panel">Math Panel</a><div id="math-panel"></div></template></mtext></math>',
+              '<div id="after-tpl"></div><a href="#tpl-host">Host</a><a href="#after-tpl">After</a></body>',
+            ].join(''),
+          ),
+      },
+    )
+    for (const [caseName, transform, expectedMsg] of [
+      [
+        'template-inert-id',
+        (html: string) =>
+          html.replace(
+            '</body>',
+            '<template><div id="ghost"></div></template><a href="#ghost">Ghost</a></body>',
+          ),
+        'target anchor not found',
+      ],
+      [
+        'template-self-closing-slash-still-inert',
+        (html: string) =>
+          html.replace(
+            '</body>',
+            '<template /><div id="ghost"></div></template><a href="#ghost">Ghost</a></body>',
+          ),
+        'target anchor not found',
+      ],
+      [
+        'template-iframe-rawtext-does-not-close-template',
+        (html: string) =>
+          html.replace(
+            '</body>',
+            '<template><iframe></template></iframe><div id="ghost"></div></template><a href="#ghost">Ghost</a></body>',
+          ),
+        'target anchor not found',
+      ],
+      [
+        'svg-self-closing-template-does-not-suppress-following-link',
+        (html: string) =>
+          html.replace('</body>', '<svg><template /></svg><a href="#missing">Missing</a></body>'),
+        'target anchor not found',
+      ],
+      [
+        'svg-foreignObject-html-integration-point-template-remains-inert',
+        (html: string) =>
+          html.replace(
+            '</body>',
+            '<svg><foreignObject><template /><div id="ghost"></div></template></foreignObject></svg><a href="#ghost">Ghost</a></body>',
+          ),
+        'target anchor not found',
+      ],
+      [
+        'math-mtext-html-integration-point-template-remains-inert',
+        (html: string) =>
+          html.replace(
+            '</body>',
+            '<math><mtext><template /><div id="ghost2"></div></template></mtext></math><a href="#ghost2">Ghost2</a></body>',
+          ),
+        'target anchor not found',
+      ],
+      [
+        'math-mtext-mglyph-stays-mathml-so-following-link-stays-live',
+        (html: string) =>
+          html.replace(
+            '</body>',
+            '<math><mtext><mglyph><template/></mglyph></mtext></math><a href="#missing">Live</a></body>',
+          ),
+        'target anchor not found',
+      ],
+      [
+        'math-mtext-malignmark-self-closing-followed-by-inert-template',
+        (html: string) =>
+          html.replace(
+            '</body>',
+            '<math><mtext><malignmark/><template/><div id="ghost3"></div></template></mtext></math><a href="#ghost3">Ghost3</a></body>',
+          ),
+        'target anchor not found',
+      ],
+      [
+        'math-mtext-malignmark-wrapper-keeps-template-foreign',
+        (html: string) =>
+          html.replace(
+            '</body>',
+            '<math><mtext><malignmark><template/></malignmark></mtext></math><a href="#missing2">Live2</a></body>',
+          ),
+        'target anchor not found',
+      ],
+      [
+        'math-mtext-self-closing-svg-preserves-math-text-for-mglyph',
+        (html: string) =>
+          html.replace(
+            '</body>',
+            '<math><mtext><svg/><mglyph><template/></mglyph></mtext></math><a href="#missing3">Live3</a></body>',
+          ),
+        'target anchor not found',
+      ],
+      [
+        'math-mtext-self-closing-math-preserves-math-text-for-mglyph',
+        (html: string) =>
+          html.replace(
+            '</body>',
+            '<math><mtext><math/><mglyph><template/></mglyph></mtext></math><a href="#missing4">Live4</a></body>',
+          ),
+        'target anchor not found',
+      ],
+      [
+        'math-mtext-nested-svg-closed-preserves-math-text-for-mglyph',
+        (html: string) =>
+          html.replace(
+            '</body>',
+            '<math><mtext><svg></svg><mglyph><template/></mglyph></mtext></math><a href="#missing5">Live5</a></body>',
+          ),
+        'target anchor not found',
+      ],
+      [
+        'math-mtext-textarea-rawtext-preserves-math-text-for-mglyph',
+        (html: string) =>
+          html.replace(
+            '</body>',
+            '<math><mtext><textarea>x</textarea><mglyph><template/></mglyph></mtext></math><a href="#missing6">Live6</a></body>',
+          ),
+        'target anchor not found',
+      ],
+      [
+        'math-mtext-title-rawtext-preserves-math-text-for-mglyph',
+        (html: string) =>
+          html.replace(
+            '</body>',
+            '<math><mtext><title>x</title><mglyph><template/></mglyph></mtext></math><a href="#missing7">Live7</a></body>',
+          ),
+        'target anchor not found',
+      ],
+      [
+        'math-mtext-style-rawtext-preserves-math-text-for-mglyph',
+        (html: string) =>
+          html.replace(
+            '</body>',
+            '<math><mtext><style>x</style><mglyph><template/></mglyph></mtext></math><a href="#missing8">Live8</a></body>',
+          ),
+        'target anchor not found',
+      ],
+      [
+        'nested-template-inert-id',
+        (html: string) =>
+          html.replace(
+            '</body>',
+            '<template><template><div id="inner"></div></template><div id="outer"></div></template><a href="#outer">Outer</a></body>',
+          ),
+        'target anchor not found',
+      ],
+      [
+        'template-inert-base',
+        (html: string) =>
+          html
+            .replace(
+              '</head>',
+              '<template><base href="https://cdn.example.com/"></template></head>',
+            )
+            .replace('</body>', '<a href="/blog/missing-after-inert-base">Missing</a></body>'),
+        'target not found',
+      ],
+    ] as const) {
+      let tplErr: Error | undefined
+      try {
+        await buildMod.buildSite(
+          { ...baseOpts(`dist-r13-${caseName}`), publicDir: okPublicDir },
+          {
+            renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+              transform(defaultRender()),
+          },
+        )
+      } catch (e) {
+        tplErr = e as Error
+      }
+      expect(tplErr, caseName).toBeDefined()
+      expect(tplErr!.message).toContain(expectedMsg)
+    }
+
+    //     (b) Ordinary HTML text decodes legacy semicolon-less named entities even when followed by
+    //         `=` or alphanumeric (`&copy=12345678` -> `©=12345678`, `&copyx12345678` -> `©x12345678`),
+    //         catching configured secrets in text mode without applying attribute-only suppression.
+    for (const [envKey, secret, textSnippet] of [
+      [
+        'ROUND11_TEXT_EQ_SECRET',
+        `${String.fromCodePoint(0x00a9)}=12345678`,
+        '<p>&copy=12345678</p>',
+      ],
+      [
+        'ROUND11_TEXT_ALPHA_SECRET',
+        `${String.fromCodePoint(0x00a9)}x12345678`,
+        '<p>&copyx12345678</p>',
+      ],
+    ] as const) {
+      process.env[envKey] = secret
+      try {
+        let r11Err: Error | undefined
+        try {
+          await buildMod.buildSite(
+            { ...baseOpts('dist-r11-text-legacy'), publicDir: okPublicDir },
+            {
+              renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+                defaultRender().replace('</body>', `${textSnippet}</body>`),
+            },
+          )
+        } catch (e) {
+          r11Err = e as Error
+        }
+        expect(r11Err, envKey).toBeDefined()
+        expect(r11Err!.message).toContain(envKey)
+        expect(r11Err!.message).not.toContain(secret)
+      } finally {
+        delete process.env[envKey]
+      }
+    }
+    // Round-19 MEDIUM 10: directory index resolution MUST require `index.html` (matching `dev.ts`),
+    // rejecting `/guide/` when only `guide/index.htm` exists while passing when `guide/index.html` exists.
+    await expect(
+      buildMod.buildSite(
+        { ...baseOpts('dist-r19-htm-only'), publicDir: okPublicDir },
+        {
+          extraFiles: () => ({
+            'guide/index.htm': '<!doctype html><html><body>Guide HTM</body></html>',
+          }),
+          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+            defaultRender().replace('</body>', '<a href="/blog/guide/">Guide</a></body>'),
+        },
+      ),
+    ).rejects.toThrow(/Broken local internal link.*\/blog\/guide\/.*target not found/)
+
+    await buildMod.buildSite(
+      { ...baseOpts('dist-r19-html-ok'), publicDir: okPublicDir },
+      {
+        extraFiles: () => ({
+          'guide/index.html': '<!doctype html><html><body>Guide HTML</body></html>',
+        }),
+        renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+          defaultRender().replace('</body>', '<a href="/blog/guide/">Guide</a></body>'),
+      },
+    )
+
+    // Round-20 MEDIUM 8: percent-encoded BASE_PATH (`/my%20docs/`) matches `dev.ts` prefix rules
+    // cleanly so `#main` and `/my%20docs/...` links pass while out-of-basePath links still fail.
+    await buildMod.buildSite(
+      {
+        ...baseOpts('dist-r20-encoded-base'),
+        basePath: '/my%20docs/',
+        publicDir: okPublicDir,
+      },
+      {
+        renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+          defaultRender().replace(
+            '</body>',
+            '<section id="main">Main</section><a href="#main">Jump</a><a href="/my%20docs/">Home</a></body>',
+          ),
+      },
+    )
+    await expect(
+      buildMod.buildSite(
+        {
+          ...baseOpts('dist-r20-encoded-base-outside'),
+          basePath: '/my%20docs/',
+          publicDir: okPublicDir,
+        },
+        {
+          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+            defaultRender().replace('</body>', '<a href="/other-docs/">Outside</a></body>'),
+        },
+      ),
+    ).rejects.toThrow(/outside configured basePath/)
+
+    // Round-20 MEDIUM 9: missing local assets on `<video src>`, `<video poster>`, `<audio src>`,
+    // `<track src>`, and `<embed src>` MUST fail verification (matching `<source src>`).
+    for (const [label, tagHtml, expectedKind] of [
+      ['video-src', '<video src="/blog/missing.mp4"></video>', 'video'],
+      ['video-poster', '<video poster="/blog/missing-poster.jpg"></video>', 'video poster'],
+      ['audio-src', '<audio src="/blog/missing.mp3"></audio>', 'audio'],
+      ['track-src', '<track src="/blog/missing.vtt" kind="subtitles">', 'media track'],
+      ['embed-src', '<embed src="/blog/missing.pdf" type="application/pdf">', 'embedded asset'],
+    ] as const) {
+      await expect(
+        buildMod.buildSite(
+          { ...baseOpts(`dist-r20-media-${label}`), publicDir: okPublicDir },
+          {
+            renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+              defaultRender().replace('</body>', `${tagHtml}</body>`),
+          },
+        ),
+      ).rejects.toThrow(new RegExp(`Broken local ${expectedKind}.*target not found`))
+    }
+
+    // Round-20 LOW 1: WHATWG HTML5 `<script>` escaped and double-escaped states keep
+    // `<!--<script></script><a href="#missing">x</a>-->` inside script (matching `parse5`),
+    // while `<!--><script></script><a href="#missing">x</a>` exits escaped state and catches `#missing`.
+    await buildMod.buildSite(
+      { ...baseOpts('dist-r20-script-double-escaped'), publicDir: okPublicDir },
+      {
+        renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+          defaultRender().replace(
+            '</body>',
+            `<script>const x='<!--<script></script><a href="#missing">x</a>-->'</script>` +
+              `<script><!--<script/></script><a href="#still-inside">x</a>` +
+              `</script></body>`,
+          ),
+      },
+    )
+    for (const [label, scriptHtml] of [
+      [
+        'escaped-dash-dash-exit',
+        '<script><!--><script></script><a href="#missing-a">x</a></script>',
+      ],
+      ['double-escaped-comment-exit', '<script><!--<script>--></script><a href="#missing-b">x</a>'],
+      [
+        'double-escaped-then-second-close',
+        '<script><!--<script></script></script><a href="#missing-c">x</a>',
+      ],
+    ] as const) {
+      await expect(
+        buildMod.buildSite(
+          { ...baseOpts(`dist-r20-script-${label}`), publicDir: okPublicDir },
+          {
+            renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+              defaultRender().replace('</body>', `${scriptHtml}</body>`),
+          },
+        ),
+      ).rejects.toThrow(/target anchor not found/)
+    }
+
+    // Round-21 MEDIUM 11: unencoded `BASE_PATH='/my docs/'` normalizes to `/my%20docs/` so build
+    // verification, rendered links, and dev preview agree 100%.
+    await buildMod.buildSite(
+      {
+        ...baseOpts('dist-r21-unencoded-base'),
+        basePath: '/my docs/',
+        publicDir: okPublicDir,
+      },
+      {
+        renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+          defaultRender().replace(
+            '</body>',
+            '<section id="main">Main</section><a href="#main">Jump</a><a href="/my%20docs/">Home</a></body>',
+          ),
+      },
+    )
+
+    // Round-21 MEDIUM 8: when `outDir` is nested inside `publicDir` (`public/dist`), `copyPublicDirSafely`
+    // skips `outDir` and `.dist-staging-*` without recursing or colliding.
+    const nestedPubDir = join(dir, 'nested-public')
+    mkdirSync(nestedPubDir, { recursive: true })
+    writeFileSync(join(nestedPubDir, 'site.css'), 'body{}\n')
+    writeFileSync(join(nestedPubDir, 'logo.svg'), '<svg></svg>')
+    const nestedOutDir = join(nestedPubDir, 'dist')
+    await buildMod.buildSite({
+      rootDir: dir,
+      postsDir,
+      publicDir: nestedPubDir,
+      outDir: nestedOutDir,
+      basePath: '/',
+    })
+    expect(existsSync(join(nestedOutDir, 'index.html'))).toBe(true)
+    expect(existsSync(join(nestedOutDir, 'logo.svg'))).toBe(true)
+    // Rebuild a second time with populated `public/dist` already present (must not copy dist/ into dist/dist/).
+    await buildMod.buildSite({
+      rootDir: dir,
+      postsDir,
+      publicDir: nestedPubDir,
+      outDir: nestedOutDir,
+      basePath: '/',
+    })
+    expect(existsSync(join(nestedOutDir, 'dist'))).toBe(false)
+
+    // Round-21 MEDIUM 9: missing local references on `<iframe src>`, `<object data>`,
+    // `<input type="image" src>`, and `<area href>` MUST fail verification.
+    for (const [label, tagHtml, expectedKind] of [
+      ['iframe-src', '<iframe src="/blog/missing-frame.html"></iframe>', 'iframe'],
+      [
+        'object-data',
+        '<object data="/blog/missing.svg" type="image/svg+xml"></object>',
+        'object data',
+      ],
+      ['input-image', '<input type="image" src="/blog/missing-btn.png" alt="Go">', 'image input'],
+      [
+        'area-href',
+        '<map name="m"><area href="/blog/missing-area/" alt="A"></map>',
+        'image map area',
+      ],
+    ] as const) {
+      await expect(
+        buildMod.buildSite(
+          { ...baseOpts(`dist-r21-ref-${label}`), publicDir: okPublicDir },
+          {
+            renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+              defaultRender().replace('</body>', `${tagHtml}</body>`),
+          },
+        ),
+      ).rejects.toThrow(new RegExp(`Broken local ${expectedKind}.*target not found`))
+    }
+
+    // Round-21 MEDIUM 10: valid WICG URL text fragments (`#intro:~:text=Welcome`, `#:~:text=Welcome`)
+    // pass when the base anchor exists (or is empty), while `#missing:~:text=Welcome` still fails.
+    await buildMod.buildSite(
+      { ...baseOpts('dist-r21-text-fragment-ok'), publicDir: okPublicDir },
+      {
+        renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+          defaultRender().replace(
+            '</body>',
+            '<p id="intro">Welcome</p><a href="#intro:~:text=Welcome">Read</a><a href="#:~:text=Welcome">Highlight</a></body>',
+          ),
+      },
+    )
+    await expect(
+      buildMod.buildSite(
+        { ...baseOpts('dist-r21-text-fragment-missing'), publicDir: okPublicDir },
+        {
+          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+            defaultRender().replace(
+              '</body>',
+              '<p id="intro">Welcome</p><a href="#missing:~:text=Welcome">Missing</a></body>',
+            ),
+        },
+      ),
+    ).rejects.toThrow(/target anchor not found/)
+
+    // Round-22 MEDIUM 11: `<object type="text/html" data="/blog/about/">` resolves generated
+    // `about/index.html` cleanly (matching links and iframes).
+    await buildMod.buildSite(
+      { ...baseOpts('dist-r22-object-html-dir'), publicDir: okPublicDir },
+      {
+        renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+          defaultRender().replace(
+            '</body>',
+            '<object type="text/html" data="/blog/about/"></object></body>',
+          ),
+      },
+    )
+
+    // Round-22 MEDIUM 10 & MEDIUM 12: literal base paths `/@alice/` and `/C++/` build and serve
+    // cleanly without over-encoding, AND `dev.ts` responds with a 301 trailing-slash redirect for
+    // slashless directory URLs (`/guide?ref=1` -> `/guide/?ref=1`) so relative assets resolve.
+    const siteModR22 = await import(`${pathToFileURL(join(dir, 'src', 'site.ts')).href}?r22=1`)
+    const devMod = await import(`${pathToFileURL(join(dir, 'src', 'dev.ts')).href}?r22=1`)
+    expect(siteModR22.normalizeBasePath('/@alice/')).toBe('/@alice/')
+    expect(siteModR22.normalizeBasePath('/C++/')).toBe('/C++/')
+    expect(siteModR22.normalizeBasePath('/my docs/')).toBe('/my%20docs/')
+    expect(siteModR22.normalizeBasePath('/my%20docs/')).toBe('/my%20docs/')
+    // Round-23 LOW 1: encoded trailing/sole spaces stay `%20` (never stripped into `/docs/` or `//`).
+    expect(siteModR22.normalizeBasePath('/docs%20/')).toBe('/docs%20/')
+    expect(siteModR22.normalizeBasePath('/%20/')).toBe('/%20/')
+
+    const devOutDir = join(dir, 'dist-r22-dev-redirect')
+    const devSite = siteModR22.resolveSiteConfig({
+      rootDir: dir,
+      postsDir,
+      publicDir: okPublicDir,
+      outDir: devOutDir,
+      basePath: '/@alice/',
+    })
+    await buildMod.buildSite(devSite, {
+      extraFiles: () => ({
+        'guide/index.html': '<!doctype html><html><body><img src="diagram.svg"></body></html>',
+        'guide/diagram.svg': '<svg></svg>',
+      }),
+    })
+    const previewServer = devMod.createStaticPreviewServer(devSite)
+    await new Promise<void>((resolveListen) => previewServer.listen(0, '127.0.0.1', resolveListen))
+    try {
+      const addr = previewServer.address() as { port: number }
+      const baseOrigin = `http://127.0.0.1:${addr.port}`
+      const rootHit = await fetch(`${baseOrigin}/@alice/`, { redirect: 'manual' })
+      expect(rootHit.status).toBe(200)
+      const baseNoSlashHit = await fetch(`${baseOrigin}/@alice?tab=1`, { redirect: 'manual' })
+      expect(baseNoSlashHit.status).toBe(301)
+      expect(baseNoSlashHit.headers.get('location')).toBe('/@alice/?tab=1')
+      const slashlessDir = await fetch(`${baseOrigin}/@alice/guide?ref=1`, { redirect: 'manual' })
+      expect(slashlessDir.status).toBe(301)
+      expect(slashlessDir.headers.get('location')).toBe('/@alice/guide/?ref=1')
+      const dirWithSlash = await fetch(`${baseOrigin}/@alice/guide/`, { redirect: 'manual' })
+      expect(dirWithSlash.status).toBe(200)
+      const relAsset = await fetch(`${baseOrigin}/@alice/guide/diagram.svg`, { redirect: 'manual' })
+      expect(relAsset.status).toBe(200)
+    } finally {
+      await new Promise<void>((resolveClose) => previewServer.close(() => resolveClose()))
+    }
   })
 })

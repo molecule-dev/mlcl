@@ -25,7 +25,8 @@ const settledText = (page: { locator: (selector: string) => { innerText(): Promi
   page.locator('body').innerText()
 
 test('the home page renders visible content', async ({ page }) => {
-  await page.goto('/')
+  const response = await page.goto('./')
+  expect(response?.status() ?? 200).toBeLessThan(400)
   await expect(page.locator('body')).toBeVisible()
   await expect
     .poll(async () => (await settledText(page)).trim().length, { timeout: 15_000 })
@@ -34,7 +35,8 @@ test('the home page renders visible content', async ({ page }) => {
 
 test('the home page still renders at phone width', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 }).catch(() => undefined) // a plain tab cannot resize; the IDE can
-  await page.goto('/')
+  const response = await page.goto('./')
+  expect(response?.status() ?? 200).toBeLessThan(400)
   await expect
     .poll(async () => (await settledText(page)).trim().length, { timeout: 15_000 })
     .toBeGreaterThan(0)

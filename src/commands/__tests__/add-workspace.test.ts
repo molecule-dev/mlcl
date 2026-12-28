@@ -6,10 +6,11 @@
  * @module
  */
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { stripVTControlCharacters } from 'node:util'
 
 import { Config } from '@oclif/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -257,5 +258,445 @@ describe('mlcl add from a full-stack project root', () => {
     const api = JSON.parse(readFileSync(join(dir, 'api', 'package.json'), 'utf8')).dependencies
     expect(api['@molecule/api-ai-deepseek']).toMatch(/^\d+\.\d+\.\d+$/)
     expect(api['@molecule/api-ai']).toMatch(/^\d+\.\d+\.\d+$/)
+  })
+
+  it('H4: reconciles unmodified public _runtime.ts on incremental @molecule/app-auth add and prints incompatibility warnings for customized runtimes', async () => {
+    const { writeAppResourceModule } = await import('../../lib/app-resource-modules.js')
+    const { readDeclaredPackages } = await import('../../lib/capability-map.js')
+    const { getMoleculeVersion, getRawRegistry } = await import('../../lib/registry.js')
+    const registry = getRawRegistry()
+
+    writeFileSync(
+      join(dir, 'api', 'package.json'),
+      `${JSON.stringify({
+        name: 'x-api',
+        dependencies: {
+          '@molecule/api-resource-article': getMoleculeVersion('@molecule/api-resource-article'),
+        },
+      })}\n`,
+    )
+    writeFileSync(
+      join(dir, 'app', 'package.json'),
+      `${JSON.stringify({
+        name: 'x-app',
+        dependencies: {
+          '@molecule/app-http': getMoleculeVersion('@molecule/app-http'),
+          '@molecule/app-query': getMoleculeVersion('@molecule/app-query'),
+          '@molecule/app-query-react': getMoleculeVersion('@molecule/app-query-react'),
+        },
+      })}\n`,
+    )
+
+    // 1. Generate a public resource client + public `_runtime.ts` before auth is installed.
+    const declaredBefore = await readDeclaredPackages(dir)
+    const initial = await writeAppResourceModule(
+      dir,
+      registry,
+      declaredBefore,
+      '@molecule/api-resource-article',
+    )
+    expect(initial.written).toHaveLength(1)
+    const runtimePath = join(dir, 'app', 'src', 'resources', '_runtime.ts')
+    expect(readFileSync(runtimePath, 'utf8')).not.toContain('getAuthClient')
+    expect(readFileSync(runtimePath, 'utf8')).toContain('function resourceHttp')
+
+    // 2. Incrementally add `@molecule/app-auth --inject`: unmodified public `_runtime.ts`
+    //    upgrades cleanly to authenticated mode, guarding `articles.ts` automatically!
+    const config = await Config.load(MLCL_ROOT)
+    vi.spyOn(config, 'runCommand').mockResolvedValue(undefined)
+    const logged: string[] = []
+    const cmd = new Add(['@molecule/app-auth', '--no-install', '--inject'], config)
+    vi.spyOn(cmd, 'warn').mockImplementation((input) => input)
+    vi.spyOn(cmd, 'log').mockImplementation((msg?: string) => {
+      if (msg) logged.push(msg)
+    })
+    await cmd.run()
+    const upgradedRuntime = readFileSync(runtimePath, 'utf8')
+    expect(upgradedRuntime).toContain('getAuthClient')
+    expect(upgradedRuntime).toContain('function resourceHttp')
+    expect(upgradedRuntime).toContain('The session changed.')
+    expect(upgradedRuntime).toMatch(/export\s*\{[^}]*\bresourceHttp\b/)
+    expect(readFileSync(join(dir, 'app', 'src', 'resources', 'articles.ts'), 'utf8')).toContain(
+      'resourceHttp',
+    )
+
+    // 3. Customized `_runtime.ts` missing `resourceHttp` must be preserved AND its incompatibility
+    //    diagnostic must be printed clearly (never silently discarded!).
+    const customRuntime =
+      'export function dropRow() {}\nexport function readPage() {}\nexport function scopeResource() {}\nexport function useResourceViewer() {}\nexport function getWriteViewer() {}\n'
+    writeFileSync(runtimePath, customRuntime)
+    const loggedCustom: string[] = []
+    const cmdCustom = new Add(
+      ['@molecule/api-resource-comment', '--no-install', '--inject'],
+      config,
+    )
+    vi.spyOn(cmdCustom, 'warn').mockImplementation((input) => input)
+    vi.spyOn(cmdCustom, 'log').mockImplementation((msg?: string) => {
+      if (msg) loggedCustom.push(msg)
+    })
+    await cmdCustom.run()
+    expect(readFileSync(runtimePath, 'utf8')).toBe(customRuntime)
+    expect(loggedCustom.join('\n')).toContain('Warning:')
+    expect(loggedCustom.join('\n')).toContain('resourceHttp')
+  })
+
+  it('enforces --max-chars for single-package workspaces, multi-workspace 6-package adds, and inject --guide', async () => {
+    const makeFreshFullStack = async (): Promise<string> => {
+      const subDir = await mkdtemp(join(tmpdir(), 'mlcl-add-ws-budget-'))
+      for (const sub of ['', 'api', 'app']) {
+        mkdirSync(join(subDir, sub), { recursive: true })
+        writeFileSync(join(subDir, sub, 'package.json'), '{"name":"x","dependencies":{}}\n')
+      }
+      return subDir
+    }
+    const dir1 = await makeFreshFullStack()
+    const dir6 = await makeFreshFullStack()
+    try {
+      process.chdir(dir1)
+
+      // 1. Single-package workspace with `--inject --max-chars 1200` must NOT bypass `--max-chars`
+      //    by delegating unbounded `--guide` to `inject`.
+      const config = await Config.load(MLCL_ROOT)
+      const injectArgvs: string[][] = []
+      vi.spyOn(config, 'runCommand').mockImplementation(async (id, argv) => {
+        if (id === 'inject' && Array.isArray(argv)) injectArgvs.push([...argv])
+      })
+      const singleLogged: string[] = []
+      const singleCmd = new Add(
+        ['@molecule/api-emails-resend', '--no-install', '--inject', '--max-chars', '1200'],
+        config,
+      )
+      vi.spyOn(singleCmd, 'warn').mockImplementation((input) => input)
+      vi.spyOn(singleCmd, 'log').mockImplementation((msg?: string) => {
+        if (msg) singleLogged.push(msg)
+      })
+      await singleCmd.run()
+      expect(injectArgvs).toHaveLength(1)
+      expect(injectArgvs[0]).not.toContain('--guide')
+      expect(singleLogged.join('\n').length).toBeLessThanOrEqual(1_200)
+
+      // 2. Mixed 6-package full-stack batch (5 API + 1 App) with `--inject --max-chars 7200`
+      //    enforces the budget on BOTH the 5-package api/ workspace AND the 1-package app/ workspace!
+      process.chdir(dir6)
+      const injectArgvs6: string[][] = []
+      vi.spyOn(config, 'runCommand').mockImplementation(async (id, argv) => {
+        if (id === 'inject' && Array.isArray(argv)) injectArgvs6.push([...argv])
+      })
+      const batchLogged: string[] = []
+      const batchCmd = new Add(
+        [
+          '@molecule/api-uploads-filesystem',
+          '@molecule/api-emails-resend',
+          '@molecule/api-cache-memory',
+          '@molecule/api-queue-memory',
+          '@molecule/api-payments-stripe',
+          '@molecule/app-charts',
+          '--no-install',
+          '--inject',
+          '--max-chars',
+          '7200',
+        ],
+        config,
+      )
+      vi.spyOn(batchCmd, 'warn').mockImplementation((input) => input)
+      vi.spyOn(batchCmd, 'log').mockImplementation((msg?: string) => {
+        if (msg) batchLogged.push(msg)
+      })
+      await batchCmd.run()
+      expect(injectArgvs6.length).toBeGreaterThanOrEqual(2)
+      for (const argv of injectArgvs6) {
+        expect(argv).not.toContain('--guide')
+      }
+      // Account for realistic inject file-list output (~1,500 chars) + logged add guidance staying <= 7,200.
+      expect(batchLogged.join('\n').length).toBeLessThanOrEqual(5_400)
+
+      // 3. `mlcl inject --guide ... --max-chars` enforces the aggregate guidance budget directly.
+      const { default: Inject } = await import('../inject.js')
+      expect(Inject.flags['max-chars']).toBeDefined()
+
+      // 4. Round-4 M15: tight `--max-chars 500` (1 pkg) and `--max-chars 1200` (6 pkgs) stay <= budget.
+      const dirTight1 = await makeFreshFullStack()
+      const dirTight6 = await makeFreshFullStack()
+      try {
+        process.chdir(dirTight1)
+        const tight1Logged: string[] = []
+        const tight1Cmd = new Add(
+          ['@molecule/api-database', '--no-install', '--max-chars', '500'],
+          config,
+        )
+        vi.spyOn(tight1Cmd, 'warn').mockImplementation((input) => input)
+        vi.spyOn(tight1Cmd, 'log').mockImplementation((msg?: string) => {
+          if (msg) tight1Logged.push(msg)
+        })
+        await tight1Cmd.run()
+        expect(tight1Logged.join('\n').length).toBeLessThanOrEqual(500)
+
+        process.chdir(dirTight6)
+        const tight6Logged: string[] = []
+        const tight6Cmd = new Add(
+          [
+            '@molecule/api-uploads-filesystem',
+            '@molecule/api-emails-resend',
+            '@molecule/api-cache-memory',
+            '@molecule/api-queue-memory',
+            '@molecule/api-payments-stripe',
+            '@molecule/api-database-sqlite',
+            '--no-install',
+            '--max-chars',
+            '1200',
+          ],
+          config,
+        )
+        vi.spyOn(tight6Cmd, 'warn').mockImplementation((input) => input)
+        vi.spyOn(tight6Cmd, 'log').mockImplementation((msg?: string) => {
+          if (msg) tight6Logged.push(msg)
+        })
+        await tight6Cmd.run()
+        expect(tight6Logged.join('\n').length).toBeLessThanOrEqual(1_200)
+
+        // 5. Round-5 M15: multi-workspace `mlcl inject --guide ... --max-chars 1200` partitions
+        //    the budget across api/ and app/ (total guidance <= 1,200, never 2,232!) AND 6
+        //    generated resource-client notices in `mlcl add --max-chars 1200` stay <= 1,200!
+        const { getMoleculeVersion } = await import('../../lib/registry.js')
+        const { symlinkSync } = await import('node:fs')
+        const { fileURLToPath } = await import('node:url')
+        const { dirname } = await import('node:path')
+        const workspaceModules = dirname(
+          dirname(fileURLToPath(import.meta.resolve('vitest/package.json'))),
+        )
+        const dirMultiInject = await makeFreshFullStack()
+        const dirSixRes = await makeFreshFullStack()
+        try {
+          symlinkSync(workspaceModules, join(dirMultiInject, 'node_modules'))
+          mkdirSync(join(dirMultiInject, 'api', 'src'), { recursive: true })
+          mkdirSync(join(dirMultiInject, 'app', 'src'), { recursive: true })
+          writeFileSync(
+            join(dirMultiInject, 'api', 'package.json'),
+            `${JSON.stringify({
+              name: 'x-api',
+              molecule: { projectType: 'api' },
+              dependencies: {
+                '@molecule/api-uploads-filesystem': getMoleculeVersion(
+                  '@molecule/api-uploads-filesystem',
+                ),
+                '@molecule/api-emails-resend': getMoleculeVersion('@molecule/api-emails-resend'),
+                '@molecule/api-cache-memory': getMoleculeVersion('@molecule/api-cache-memory'),
+              },
+            })}\n`,
+          )
+          writeFileSync(
+            join(dirMultiInject, 'app', 'package.json'),
+            `${JSON.stringify({
+              name: 'x-app',
+              molecule: { projectType: 'app', framework: 'react' },
+              dependencies: {
+                '@molecule/app-i18n-default': getMoleculeVersion('@molecule/app-i18n-default'),
+                '@molecule/app-storage-localstorage': getMoleculeVersion(
+                  '@molecule/app-storage-localstorage',
+                ),
+                '@molecule/app-theme-css-variables': getMoleculeVersion(
+                  '@molecule/app-theme-css-variables',
+                ),
+              },
+            })}\n`,
+          )
+          process.chdir(dirMultiInject)
+          const injectCmd = new Inject(
+            [
+              '--molecule',
+              '@molecule/api-uploads-filesystem',
+              '--molecule',
+              '@molecule/api-emails-resend',
+              '--molecule',
+              '@molecule/api-cache-memory',
+              '--molecule',
+              '@molecule/app-i18n-default',
+              '--molecule',
+              '@molecule/app-storage-localstorage',
+              '--molecule',
+              '@molecule/app-theme-css-variables',
+              '--guide',
+              '@molecule/api-uploads-filesystem',
+              '--guide',
+              '@molecule/api-emails-resend',
+              '--guide',
+              '@molecule/api-cache-memory',
+              '--guide',
+              '@molecule/app-i18n-default',
+              '--guide',
+              '@molecule/app-storage-localstorage',
+              '--guide',
+              '@molecule/app-theme-css-variables',
+              '--no-install',
+              '--no-test',
+              '--max-chars',
+              '1200',
+            ],
+            config,
+          )
+          const captureStdout = (): {
+            all: string[]
+            direct: string[]
+            restore: () => void
+          } => {
+            const all: string[] = []
+            const direct: string[] = []
+            const writeSpy = vi
+              .spyOn(process.stdout, 'write')
+              .mockImplementation((chunk: string | Uint8Array) => {
+                const s = typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8')
+                direct.push(s)
+                all.push(s)
+                return true
+              })
+            const consoleSpy = vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => {
+              const line = `${args.map((a) => String(a)).join(' ')}\n`
+              all.push(line)
+            })
+            return {
+              all,
+              direct,
+              restore: () => {
+                writeSpy.mockRestore()
+                consoleSpy.mockRestore()
+              },
+            }
+          }
+
+          vi.spyOn(injectCmd, 'warn').mockImplementation((input) => input)
+          const injectCapture = captureStdout()
+          try {
+            await injectCmd.run()
+          } finally {
+            injectCapture.restore()
+          }
+          // Round-7 M15(a): FULL stdout (`process.stdout.write` + `console.log` / `Command.log`)
+          // from multi-workspace `inject --guide ... --max-chars 1200` MUST stay <= 1,200 chars,
+          // with ZERO unbudgeted spinner/Clack writes directly to `process.stdout.write`!
+          const rawInjectStdout = injectCapture.all.join('')
+          const plainInjectStdout = stripVTControlCharacters(rawInjectStdout)
+          expect(injectCapture.direct.join('')).toBe('')
+          expect(rawInjectStdout.length).toBeGreaterThan(0)
+          expect(rawInjectStdout.length).toBeLessThanOrEqual(1_200)
+          expect(plainInjectStdout.length).toBeLessThanOrEqual(1_200)
+          expect(plainInjectStdout).toContain('@molecule/api-')
+
+          // Round-7 M15(b): REAL UNMOCKED `mlcl add --no-install --inject --max-chars 1200`
+          // with 6 client-generating resource packages MUST keep TOTAL FULL stdout
+          // (`process.stdout.write` + `console.log` across Add + live nested Inject) strictly
+          // <= 1,200 chars AND generate all 6 app resource client files on disk!
+          symlinkSync(workspaceModules, join(dirSixRes, 'node_modules'))
+          mkdirSync(join(dirSixRes, 'api', 'src'), { recursive: true })
+          mkdirSync(join(dirSixRes, 'app', 'src'), { recursive: true })
+          writeFileSync(
+            join(dirSixRes, 'api', 'package.json'),
+            `${JSON.stringify({
+              name: 'x-api',
+              molecule: { projectType: 'api' },
+              dependencies: {
+                '@molecule/api-database-sqlite': getMoleculeVersion(
+                  '@molecule/api-database-sqlite',
+                ),
+              },
+            })}\n`,
+          )
+          writeFileSync(
+            join(dirSixRes, 'app', 'package.json'),
+            `${JSON.stringify({
+              name: 'x-app',
+              molecule: { projectType: 'app', framework: 'react' },
+              dependencies: {
+                '@molecule/app-http': getMoleculeVersion('@molecule/app-http'),
+                '@molecule/app-query': getMoleculeVersion('@molecule/app-query'),
+                '@molecule/app-query-react': getMoleculeVersion('@molecule/app-query-react'),
+              },
+            })}\n`,
+          )
+          process.chdir(dirSixRes)
+          const realConfig = await Config.load(MLCL_ROOT)
+          // Dispatch `runCommand('inject', argv)` directly to the live source `Inject` class
+          // (not stale `dist/commands/inject.js` and never mocked away).
+          vi.spyOn(realConfig, 'runCommand').mockImplementation(async (id, argv) => {
+            if (id === 'inject') {
+              const nestedInject = new Inject(Array.isArray(argv) ? [...argv] : [], realConfig)
+              vi.spyOn(nestedInject, 'warn').mockImplementation((input) => input)
+              await nestedInject.run()
+            }
+          })
+          const addCapture = captureStdout()
+          try {
+            const sixResCmd = new Add(
+              [
+                '@molecule/api-resource-article',
+                '@molecule/api-resource-comment',
+                '@molecule/api-resource-review',
+                '@molecule/api-resource-address',
+                '@molecule/api-resource-tag',
+                '@molecule/api-resource-product',
+                '--no-install',
+                '--inject',
+                '--max-chars',
+                '1200',
+              ],
+              realConfig,
+            )
+            vi.spyOn(sixResCmd, 'warn').mockImplementation((input) => input)
+            await sixResCmd.run()
+          } finally {
+            addCapture.restore()
+          }
+          const combinedRaw = addCapture.all.join('')
+          const combinedPlain = stripVTControlCharacters(combinedRaw)
+          expect(addCapture.direct.join('')).toBe('')
+          expect(combinedRaw.length).toBeGreaterThan(0)
+          expect(combinedRaw.length).toBeLessThanOrEqual(1_200)
+          expect(combinedPlain.length).toBeLessThanOrEqual(1_200)
+          expect(combinedPlain).toContain('Generated app resource clients (6):')
+          // Verify live nested inject ran AND all 6 resource client modules exist on disk.
+          expect(existsSync(join(dirSixRes, 'api', 'src', 'App', 'router.ts'))).toBe(true)
+          const generatedClients = readdirSync(join(dirSixRes, 'app', 'src', 'resources')).filter(
+            (name) => name.endsWith('.ts') && name !== '_runtime.ts',
+          )
+          expect(generatedClients).toHaveLength(6)
+
+          // Round-8 M15: `mlcl add --capability "send email with resend" --no-install --max-chars 1200`
+          // must suppress unbudgeted Clack output and keep FULL stdout strictly <= 1,200 chars!
+          const dirCap = await makeFreshFullStack()
+          try {
+            process.chdir(dirCap)
+            const capCapture = captureStdout()
+            try {
+              const capCmd = new Add(
+                ['--capability', 'send email with resend', '--no-install', '--max-chars', '1200'],
+                config,
+              )
+              vi.spyOn(capCmd, 'warn').mockImplementation((input) => input)
+              await capCmd.run()
+            } finally {
+              capCapture.restore()
+            }
+            const capRaw = capCapture.all.join('')
+            const capPlain = stripVTControlCharacters(capRaw)
+            expect(capCapture.direct.join('')).toBe('')
+            expect(capRaw.length).toBeGreaterThan(0)
+            expect(capRaw.length).toBeLessThanOrEqual(1_200)
+            expect(capPlain.length).toBeLessThanOrEqual(1_200)
+            expect(capPlain).toContain('@molecule/api-emails-resend')
+          } finally {
+            await rm(dirCap, { recursive: true, force: true })
+          }
+        } finally {
+          await rm(dirMultiInject, { recursive: true, force: true })
+          await rm(dirSixRes, { recursive: true, force: true })
+        }
+      } finally {
+        await rm(dirTight1, { recursive: true, force: true })
+        await rm(dirTight6, { recursive: true, force: true })
+      }
+    } finally {
+      process.chdir(prevCwd)
+      await rm(dir1, { recursive: true, force: true })
+      await rm(dir6, { recursive: true, force: true })
+    }
   })
 })

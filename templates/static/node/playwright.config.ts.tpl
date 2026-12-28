@@ -9,21 +9,36 @@ const PORT = process.env.PORT || '4173'
 const preview = resolveE2EProviderName() === 'preview'
 const serverUrl = `http://127.0.0.1:${PORT}${site.basePath}`
 
-function resolveBaseURL(appBase: string | undefined, port: string, basePath: string): string {
+function resolveBaseURL(
+  appBase: string | undefined,
+  fallbackUrl: string,
+  basePath: string,
+): string {
   const trimmed = appBase?.trim()
-  if (!trimmed) return `http://127.0.0.1:${port}${basePath}`
+  if (!trimmed) return fallbackUrl
   try {
     const parsed = new URL(trimmed)
     if (parsed.pathname === '/' && basePath !== '/') {
       return `${parsed.origin}${basePath}`
+    }
+    if (parsed.pathname !== '/' && !parsed.pathname.endsWith('/')) {
+      const withSlash = `${parsed.pathname}/`
+      const matchesBasePath =
+        basePath !== '/' && (withSlash === basePath || withSlash.endsWith(basePath))
+      const lastSegment = parsed.pathname.split('/').pop() ?? ''
+      const looksLikeFile =
+        /\.(?:html?|xhtml|php|aspx?|jsp|xml|json|txt|svg|png|jpe?g|webp|gif|ico|css|m?js|pdf)$/i.test(
+          lastSegment,
+        )
+      if (matchesBasePath || !looksLikeFile) {
+        return `${parsed.origin}${withSlash}${parsed.search}${parsed.hash}`
+      }
     }
   } catch (_error) {
     // Keep non-URL APP_BASE overrides as provided.
   }
   return trimmed
 }
-
-const baseURL = resolveBaseURL(process.env.APP_BASE, PORT, site.basePath)
 
 export default defineConfig({
   ...e2eRunnerDefaults(),
@@ -33,7 +48,7 @@ export default defineConfig({
   reporter: [['list']],
   expect: { timeout: 10_000 },
   use: {
-    baseURL,
+    baseURL: resolveBaseURL(process.env.APP_BASE, serverUrl, site.basePath),
     screenshot: preview ? 'off' : 'only-on-failure',
     actionTimeout: 10_000,
     navigationTimeout: 15_000,

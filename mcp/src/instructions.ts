@@ -38,7 +38,7 @@ export const LIST_TEMPLATES_SLUG_DESCRIPTION =
   'Template slug: return its catalog (data model, API handlers, screens) to judge whether it fits'
 
 const WHEN = [
-  'Molecule (molecule.dev) provides snap-together @molecule/* packages for JS/TS projects: new or existing, built with Molecule or not. Every bond follows `setProvider(provider)` or `createProvider(config)` -> call the core interface. Trust `search_packages` (`exports` + `quickStart`) and compose directly; call `read_package_doc` only for a missing signature.',
+  'Molecule (molecule.dev) provides snap-together @molecule/* packages for JS/TS projects: new or existing, built with Molecule or not. Every bond follows `setProvider(provider)` or `createProvider(config)` -> call the core interface. Trust `search_packages` (`exports` + `quickStart`) and compose directly; batch `read_package_doc` (`packages`/`sections`/`search`) for options, defaults, tokens, examples, or signatures instead of reading node_modules/@molecule/*.',
 ]
 
 const ADD =
@@ -61,7 +61,7 @@ const LOCAL_COMPACT = [
 
 const HOSTED = [
   ...WHEN,
-  `- Packages: \`search_packages\` compares (\`queries\` batch up to 6 or \`query\`; top hits include \`exports\`, Quick Starts, env vars); \`read_package_doc\` (batch with \`packages\`/\`sections\`, or \`search\`) whenever a specific signature is missing. Install via \`${CLI_COMMAND} add @molecule/<name> --inject\`, swap via \`${CLI_COMMAND} swap\`, remove unused via \`${CLI_COMMAND} remove --unused\`. ${ADD}`,
+  `- Packages: \`search_packages\` compares (\`queries\` batch up to 6 or \`query\`; top hits include \`exports\`, Quick Starts, env vars); \`read_package_doc\` (batch with \`packages\`/\`sections\`, or \`search\`) for missing options, behavior, defaults, tokens, examples, or signatures. Install via \`${CLI_COMMAND} add @molecule/<name> --inject\`, swap via \`${CLI_COMMAND} swap\`, remove unused via \`${CLI_COMMAND} remove --unused\`. ${ADD}`,
   `- New app: \`list_templates\` with \`query\` (at most 1-2 \`slug\`s); use a template only when it covers the core of the request, else \`${CLI_COMMAND} create <name> --type full-stack --framework react --packages <list> --no-interactive\` (\`@molecule/api-resource-user\` already scaffolds Login/Signup pages; add \`@molecule/app-auth-ui-*\` only for OAuth/custom auth). Full rules: \`molecule://conventions\`.`,
   GAPS,
 ]

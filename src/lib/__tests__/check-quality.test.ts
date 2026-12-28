@@ -3023,4 +3023,892 @@ describe('envExampleLines & server log path', () => {
     expect(unusedDepErrs.length).toBeGreaterThan(0)
     expect(unusedDepErrs[0]).toContain('rule: safe-html')
   })
+
+  it('validates <TagInput> labeling via TypeScript JSX AST and rejects adversarial FormField, empty label, multi-child, wrapping <label>, unrelated htmlFor, and string-literal spoofs', () => {
+    const checkTagInput = (tsx: string): boolean => {
+      const root = makeWorkspace({
+        'app/package.json': JSON.stringify({
+          name: 'blog-app',
+          dependencies: {
+            '@molecule/app-ui': '1.0.0',
+            '@molecule/app-ui-react': '1.0.0',
+            '@molecule/app-tag-input-react': '1.0.0',
+          },
+        }),
+        'app/src/pages/Studio.tsx': tsx,
+      })
+      return runStaticQualityChecks(root, join(root, 'app')).errors.some((e) =>
+        e.includes('<TagInput> omits an accessible label'),
+      )
+    }
+
+    // Valid: sole child of <FormField label={...}>, directly or through Fragment/div.
+    expect(
+      checkTagInput(`
+        import { FormField } from '@molecule/app-ui-react'
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Studio({ t }: { t: (k: string) => string }) {
+          return (
+            <section>
+              <FormField label={t('tags')}>
+                <TagInput value={[]} onChange={() => {}} />
+              </FormField>
+              <FormField label="More tags">
+                <>
+                  <TagInput value={[]} onChange={() => {}} />
+                </>
+              </FormField>
+              <FormField label="Wrapped tags">
+                <div>
+                  <TagInput value={[]} onChange={() => {}} />
+                </div>
+              </FormField>
+            </section>
+          )
+        }
+      `),
+    ).toBe(false)
+
+    // Invalid: wrapping <label><TagInput /></label> associates with the first chip remove <button>.
+    expect(
+      checkTagInput(`
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Studio() {
+          return (
+            <label>
+              Extra tags
+              <TagInput value={[]} onChange={() => {}} />
+            </label>
+          )
+        }
+      `),
+    ).toBe(true)
+
+    // Invalid: <FormField data-label="Tags"> (wrong attribute name).
+    expect(
+      checkTagInput(`
+        import { FormField } from '@molecule/app-ui-react'
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Studio() {
+          return <FormField data-label="Tags"><TagInput value={[]} onChange={() => {}} /></FormField>
+        }
+      `),
+    ).toBe(true)
+
+    // Invalid: empty / falsy label props on <FormField>.
+    for (const badLabel of [
+      'label=""',
+      'label={""}',
+      'label={undefined}',
+      'label={false}',
+      'label={null}',
+    ]) {
+      expect(
+        checkTagInput(`
+          import { FormField } from '@molecule/app-ui-react'
+          import { TagInput } from '@molecule/app-tag-input-react'
+          export function Studio() {
+            return <FormField ${badLabel}><TagInput value={[]} onChange={() => {}} /></FormField>
+          }
+        `),
+        badLabel,
+      ).toBe(true)
+    }
+
+    // Invalid: multiple children inside <FormField> break React single-child connectField.
+    expect(
+      checkTagInput(`
+        import { FormField } from '@molecule/app-ui-react'
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Studio() {
+          return <FormField label="Tags"><span /><TagInput value={[]} onChange={() => {}} /></FormField>
+        }
+      `),
+    ).toBe(true)
+
+    // Invalid: unrelated htmlFor target.
+    expect(
+      checkTagInput(`
+        import { Label } from '@molecule/app-ui-react'
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Studio() {
+          return <section><Label htmlFor="other-field">Other</Label><TagInput id="tags" value={[]} onChange={() => {}} /></section>
+        }
+      `),
+    ).toBe(true)
+
+    // Invalid: fake <label> / <FormField> inside a string literal.
+    expect(
+      checkTagInput(`
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Studio() {
+          const fake = '<FormField label="Tags"><label htmlFor="tags">'
+          return <section data-note={fake}><TagInput id="tags" value={[]} onChange={() => {}} /></section>
+        }
+      `),
+    ).toBe(true)
+
+    // Invalid: sibling after closed FormField and unlabeled FormField.
+    expect(
+      checkTagInput(`
+        import { FormField, Input } from '@molecule/app-ui-react'
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Studio() {
+          return (
+            <section>
+              <FormField label="Title"><Input value="" onChange={() => {}} /></FormField>
+              <TagInput value={[]} onChange={() => {}} />
+            </section>
+          )
+        }
+      `),
+    ).toBe(true)
+
+    expect(
+      checkTagInput(`
+        import { FormField } from '@molecule/app-ui-react'
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Studio() {
+          return <FormField><TagInput value={[]} onChange={() => {}} /></FormField>
+        }
+      `),
+    ).toBe(true)
+
+    // Invalid (M10 Round 2): empty <label htmlFor="t" /> / <Label htmlFor="t" /> / whitespace-only label.
+    expect(
+      checkTagInput(`
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Studio() {
+          return <section><label htmlFor="t" /><TagInput id="t" value={[]} onChange={() => {}} /></section>
+        }
+      `),
+    ).toBe(true)
+    expect(
+      checkTagInput(`
+        import { Label } from '@molecule/app-ui-react'
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Studio() {
+          return <section><Label htmlFor="t">   </Label><TagInput id="t" value={[]} onChange={() => {}} /></section>
+        }
+      `),
+    ).toBe(true)
+
+    // Invalid (M10 Round 2): unrelated component-local `const id = useId()` with identical identifier name.
+    expect(
+      checkTagInput(`
+        import { useId } from 'react'
+        import { TagInput } from '@molecule/app-tag-input-react'
+        function OtherComponent() {
+          const id = useId()
+          return <label htmlFor={id}>Unrelated</label>
+        }
+        export function Studio() {
+          const id = useId()
+          return <section><OtherComponent /><TagInput id={id} value={[]} onChange={() => {}} /></section>
+        }
+      `),
+    ).toBe(true)
+
+    // Valid (M10 Round 2): same lexical binding inside same component (even inside .map callback).
+    expect(
+      checkTagInput(`
+        import { useId } from 'react'
+        import { Label } from '@molecule/app-ui-react'
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Studio({ rows }: { rows: string[] }) {
+          const id = useId()
+          return (
+            <section>
+              <Label htmlFor={id}>Tags</Label>
+              {rows.map((r) => <TagInput key={r} id={id} value={[]} onChange={() => {}} />)}
+            </section>
+          )
+        }
+      `),
+    ).toBe(false)
+
+    // Invalid (M10 Round 3/4): empty nested elements, JSX expression wrapping empty element, and
+    // aria-hidden text inside <label> MUST FAIL.
+    for (const badLabelBody of [
+      '<span />',
+      '<span></span>',
+      '<span>   </span>',
+      '{<span />}',
+      '<span aria-hidden="true">Tags</span>',
+      '<span aria-hidden={true}>Tags</span>',
+      '<span aria-hidden>Tags</span>',
+    ]) {
+      expect(
+        checkTagInput(`
+          import { TagInput } from '@molecule/app-tag-input-react'
+          export function Studio() {
+            return <section><label htmlFor="t">${badLabelBody}</label><TagInput id="t" value={[]} onChange={() => {}} /></section>
+          }
+        `),
+        badLabelBody,
+      ).toBe(true)
+    }
+
+    // Valid (M10 Round 3): nested element providing visible text or explicit aria-label MUST PASS.
+    expect(
+      checkTagInput(`
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Studio() {
+          return <section><label htmlFor="t"><span>Tags</span></label><TagInput id="t" value={[]} onChange={() => {}} /></section>
+        }
+      `),
+    ).toBe(false)
+    expect(
+      checkTagInput(`
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Studio() {
+          return <section><label htmlFor="t"><span aria-label="Tags" /></label><TagInput id="t" value={[]} onChange={() => {}} /></section>
+        }
+      `),
+    ).toBe(false)
+
+    // Invalid (M10 Round 3): shared module-level identifier or property access MUST NOT associate
+    // unrelated components in the same file.
+    expect(
+      checkTagInput(`
+        import { TagInput } from '@molecule/app-tag-input-react'
+        const TAGS_ID = 'tags'
+        function OtherComponent() {
+          return <label htmlFor={TAGS_ID}>Unrelated</label>
+        }
+        export function Studio() {
+          return <section><OtherComponent /><TagInput id={TAGS_ID} value={[]} onChange={() => {}} /></section>
+        }
+      `),
+    ).toBe(true)
+    expect(
+      checkTagInput(`
+        import { TagInput } from '@molecule/app-tag-input-react'
+        const IDS = { tags: 'tags' }
+        function OtherComponent() {
+          return <label htmlFor={IDS.tags}>Unrelated</label>
+        }
+        export function Studio() {
+          return <section><OtherComponent /><TagInput id={IDS.tags} value={[]} onChange={() => {}} /></section>
+        }
+      `),
+    ).toBe(true)
+
+    // Valid (M10 Round 3): module-level identifier used for BOTH label and TagInput inside the SAME component.
+    expect(
+      checkTagInput(`
+        import { TagInput } from '@molecule/app-tag-input-react'
+        const TAGS_ID = 'tags'
+        export function Studio() {
+          return <section><label htmlFor={TAGS_ID}>Tags</label><TagInput id={TAGS_ID} value={[]} onChange={() => {}} /></section>
+        }
+      `),
+    ).toBe(false)
+
+    // Invalid (M10 Round 4): nested memo() / React.memo() / forwardRef() components MUST NOT
+    // supply an unrelated label across component boundaries.
+    expect(
+      checkTagInput(`
+        import { memo } from 'react'
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Studio() {
+          const Inner = memo(() => <label htmlFor="t">Tags</label>)
+          return <section><Inner /><TagInput id="t" value={[]} onChange={() => {}} /></section>
+        }
+      `),
+    ).toBe(true)
+    expect(
+      checkTagInput(`
+        import React from 'react'
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Studio() {
+          const Inner = React.memo(React.forwardRef((_props, _ref) => <label htmlFor="t">Tags</label>))
+          return <section><Inner /><TagInput id="t" value={[]} onChange={() => {}} /></section>
+        }
+      `),
+    ).toBe(true)
+
+    // Invalid (M10 Round 4): `children={<span />}` and `children={<span aria-hidden="true">Tags</span>}`
+    // on <label> MUST FAIL; valid text/element `children` prop MUST PASS.
+    expect(
+      checkTagInput(`
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Studio() {
+          return <section><label htmlFor="t" children={<span />} /><TagInput id="t" value={[]} onChange={() => {}} /></section>
+        }
+      `),
+    ).toBe(true)
+    expect(
+      checkTagInput(`
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Studio() {
+          return <section><label htmlFor="t" children={<span aria-hidden="true">Tags</span>} /><TagInput id="t" value={[]} onChange={() => {}} /></section>
+        }
+      `),
+    ).toBe(true)
+    expect(
+      checkTagInput(`
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Studio() {
+          return <section><label htmlFor="t" children={<span>Tags</span>} /><TagInput id="t" value={[]} onChange={() => {}} /></section>
+        }
+      `),
+    ).toBe(false)
+
+    // Invalid (M10 Round 5): TypeScript type assertions MUST NOT bypass nested memo() isolation
+    // or empty `<span />` label detection.
+    expect(
+      checkTagInput(`
+        import { memo, type FC } from 'react'
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Studio() {
+          const Inner = memo((() => <label htmlFor="t">Tags</label>) as FC)
+          return <section><Inner /><TagInput id="t" value={[]} onChange={() => {}} /></section>
+        }
+      `),
+    ).toBe(true)
+    expect(
+      checkTagInput(`
+        import type { ReactNode } from 'react'
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Studio() {
+          return <section><label htmlFor="t">{<span /> as ReactNode}</label><TagInput id="t" value={[]} onChange={() => {}} /></section>
+        }
+      `),
+    ).toBe(true)
+    expect(
+      checkTagInput(`
+        import type { ReactNode } from 'react'
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Studio() {
+          return <section><label htmlFor="t" children={<span /> as ReactNode} /><TagInput id="t" value={[]} onChange={() => {}} /></section>
+        }
+      `),
+    ).toBe(true)
+    // Invalid (M10 Round 6): `memo(renderLabel as FC)` with a lowercase named callback MUST isolate
+    // its label so it cannot satisfy an unrelated `<TagInput>` in the enclosing component.
+    expect(
+      checkTagInput(`
+        import { memo, type FC } from 'react'
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Studio() {
+          function renderLabel() {
+            return <label htmlFor="t">Tags</label>
+          }
+          const LabelComp = memo(renderLabel as FC)
+          return <section><LabelComp /><TagInput id="t" value={[]} onChange={() => {}} /></section>
+        }
+      `),
+    ).toBe(true)
+    expect(
+      checkTagInput(`
+        import { memo, type FC } from 'react'
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Studio() {
+          const renderLabel = () => <label htmlFor="t">Tags</label>
+          const LabelComp = memo(renderLabel as FC)
+          return <section><LabelComp /><TagInput id="t" value={[]} onChange={() => {}} /></section>
+        }
+      `),
+    ).toBe(true)
+
+    // Dynamic template-literal and `+` concatenation `htmlFor`/`id` association parity with
+    // `molecule-dev`: matching dynamic IDs pass; mismatched or differently scoped IDs fail.
+    expect(
+      checkTagInput(`
+        import { useId } from 'react'
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Studio() {
+          const id = useId()
+          return <section><label htmlFor={\`tags-\${id}\`}>Tags</label><TagInput id={\`tags-\${id}\`} value={[]} onChange={() => {}} /></section>
+        }
+      `),
+    ).toBe(false)
+    expect(
+      checkTagInput(`
+        import { useId } from 'react'
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Studio() {
+          const id = useId()
+          return <section><label htmlFor={'tags-' + id}>Tags</label><TagInput id={'tags-' + id} value={[]} onChange={() => {}} /></section>
+        }
+      `),
+    ).toBe(false)
+    expect(
+      checkTagInput(`
+        import { useId } from 'react'
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Studio() {
+          const id = useId()
+          return <section><label htmlFor={\`a-\${id}\`}>Tags</label><TagInput id={\`b-\${id}\`} value={[]} onChange={() => {}} /></section>
+        }
+      `),
+    ).toBe(true)
+    expect(
+      checkTagInput(`
+        import { useId } from 'react'
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Studio() {
+          const id = useId()
+          return <section><label htmlFor={'a-' + id}>Tags</label><TagInput id={'b-' + id} value={[]} onChange={() => {}} /></section>
+        }
+      `),
+    ).toBe(true)
+
+    // Member-expression Label components (`<UI.Label htmlFor={id}>Tags</UI.Label>`) MUST match
+    // `molecule-dev` parity (pass when non-empty & matching; fail when empty or mismatched).
+    expect(
+      checkTagInput(`
+        import { useId } from 'react'
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Studio({ UI }: { UI: { Label: React.FC<{ htmlFor?: string; children?: React.ReactNode }> } }) {
+          const id = useId()
+          return <section><UI.Label htmlFor={id}>Tags</UI.Label><TagInput id={id} value={[]} onChange={() => {}} /></section>
+        }
+      `),
+    ).toBe(false)
+    expect(
+      checkTagInput(`
+        import { useId } from 'react'
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Studio({ UI }: { UI: { Label: React.FC<{ htmlFor?: string; children?: React.ReactNode }> } }) {
+          const id = useId()
+          return <section><UI.Label htmlFor={id} /><TagInput id={id} value={[]} onChange={() => {}} /></section>
+        }
+      `),
+    ).toBe(true)
+
+    // Round-26 MEDIUM 4: Member-expression `<UI.TagInput id={id} />` parity with `molecule-dev`:
+    // unlabeled `<UI.TagInput>` MUST FAIL, while `<UI.Label htmlFor={id}>` or `<UI.FormField label="Tags">` MUST PASS!
+    expect(
+      checkTagInput(`
+        import { useId } from 'react'
+        export function Studio({ UI }: { UI: { TagInput: React.FC<{ id?: string; value: string[]; onChange: () => void }> } }) {
+          const id = useId()
+          return <section><UI.TagInput id={id} value={[]} onChange={() => {}} /></section>
+        }
+      `),
+    ).toBe(true)
+    expect(
+      checkTagInput(`
+        import { useId } from 'react'
+        export function Studio({ UI }: { UI: { Label: React.FC<{ htmlFor?: string; children?: React.ReactNode }>; TagInput: React.FC<{ id?: string; value: string[]; onChange: () => void }> } }) {
+          const id = useId()
+          return <section><UI.Label htmlFor={id}>Tags</UI.Label><UI.TagInput id={id} value={[]} onChange={() => {}} /></section>
+        }
+      `),
+    ).toBe(false)
+    expect(
+      checkTagInput(`
+        export function Studio({ UI }: { UI: { FormField: React.FC<{ label?: string; children?: React.ReactNode }>; TagInput: React.FC<{ value: string[]; onChange: () => void }> } }) {
+          return <section><UI.FormField label="Tags"><UI.TagInput value={[]} onChange={() => {}} /></UI.FormField></section>
+        }
+      `),
+    ).toBe(false)
+
+    // Cross-harness parity (Round-24):
+    // 1. Statically empty/falsy label child `{false && "Tags"}` MUST FAIL as unlabeled!
+    // 2. Conditional `<FormField label="Tags">{ready && <TagInput />}</FormField>` MUST PASS!
+    expect(
+      checkTagInput(`
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Studio() {
+          return <section><label htmlFor="t">{false && 'Tags'}</label><TagInput id="t" value={[]} onChange={() => {}} /></section>
+        }
+      `),
+    ).toBe(true)
+    expect(
+      checkTagInput(`
+        import { FormField } from '@molecule/app-ui-react'
+        import { TagInput } from '@molecule/app-tag-input-react'
+        export function Studio({ ready }: { ready: boolean }) {
+          return <section><FormField label="Tags">{ready && <TagInput value={[]} onChange={() => {}} />}</FormField></section>
+        }
+      `),
+    ).toBe(false)
+  })
+
+  it('checks length-gated <Pagination> via TypeScript JSX AST across operator precedence, fragments, apostrophes, and nullish coalescing', () => {
+    const runPaginationErrors = (body: string): string[] => {
+      const root = makeWorkspace({
+        'app/package.json': JSON.stringify({
+          name: 'blog-app',
+          dependencies: {
+            '@molecule/app-ui': '1.0.0',
+            '@molecule/app-ui-react': '1.0.0',
+            '@molecule/app-routing-react-router': '1.0.0',
+          },
+        }),
+        'app/src/pages/Home.tsx': `
+          import { Pagination } from '@molecule/app-ui-react'
+          import { useListRoute } from '@molecule/app-routing-react-router'
+          function A() { return <div /> }
+          export function Home({ xs, ready, a, b, totalPages }: { xs: Array<{ id: string }>; ready: boolean; a?: string; b: string; totalPages: number }) {
+            const { page, setPage } = useListRoute({ filters: {} })
+            const meta = new Map<string, number>()
+            const fakeParams = new Map<string, number>()
+            return (
+              <section>
+                ${body}
+              </section>
+            )
+          }
+        `,
+      })
+      return runStaticQualityChecks(root, join(root, 'app')).errors
+    }
+    const checkPaginationGated = (body: string): boolean =>
+      runPaginationErrors(body).some((e) =>
+        e.includes('Pagination / Previous-page controls are gated inside'),
+      )
+
+    // Sibling after closed && or ternary MUST PASS.
+    expect(
+      checkPaginationGated(`
+        {xs.length > 0 && (
+          <div>{xs.map((s) => <article key={s.id}>{s.id}</article>)}</div>
+        )}
+        <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+      `),
+    ).toBe(false)
+    expect(
+      checkPaginationGated(`
+        {xs.length > 0 ? (<div>{xs.length}</div>) : (<p>Empty</p>)}
+        <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+      `),
+    ).toBe(false)
+
+    // Astra M11 reproducer #1 (chained &&): MUST FAIL.
+    expect(
+      checkPaginationGated(
+        '{xs.length > 0 && (ready) && <Pagination page={page} totalPages={totalPages} onChange={setPage} />}',
+      ),
+    ).toBe(true)
+
+    // Astra M11 reproducer #2 (fragment inside ternary whenTrue): MUST FAIL.
+    expect(
+      checkPaginationGated(
+        '{xs.length > 0 ? <>Results: <Pagination page={page} totalPages={totalPages} onChange={setPage} /></> : null}',
+      ),
+    ).toBe(true)
+
+    // Astra M11 reproducer #3 (apostrophe in JSX text before sibling Pagination): MUST PASS.
+    expect(
+      checkPaginationGated(`
+        {xs.length > 0 && <p>You're done</p>}
+        <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+      `),
+    ).toBe(false)
+
+    // Astra M11 reproducer #4 (nullish coalescing in ternary whenTrue, Pagination in whenFalse): MUST PASS.
+    expect(
+      checkPaginationGated(
+        '{xs.length > 0 ? a ?? b : <Pagination page={page} totalPages={totalPages} onChange={setPage} />}',
+      ),
+    ).toBe(false)
+
+    // Astra M11 reproducer #5 (|| lower precedence than &&, Pagination on RHS of ||): MUST PASS.
+    expect(
+      checkPaginationGated(
+        '{xs.length > 0 && <A /> || <Pagination page={page} totalPages={totalPages} onChange={setPage} />}',
+      ),
+    ).toBe(false)
+
+    // Direct gated Pagination inside &&: MUST FAIL.
+    expect(
+      checkPaginationGated(`
+        {xs.length > 0 && (
+          <div>
+            {xs.map((s) => <article key={s.id}>{s.id}</article>)}
+            <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+          </div>
+        )}
+      `),
+    ).toBe(true)
+
+    // Round-2 M11: inverted empty checks, truthy length, and bracketed length access MUST FAIL.
+    for (const expr of [
+      '{!(xs.length === 0) && <Pagination page={page} totalPages={totalPages} onChange={setPage} />}',
+      '{xs.length !== 0 && <Pagination page={page} totalPages={totalPages} onChange={setPage} />}',
+      '{xs.length >= 1 && <Pagination page={page} totalPages={totalPages} onChange={setPage} />}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : null}',
+      '{xs.length === 0 ? <p>Empty</p> : <Pagination page={page} totalPages={totalPages} onChange={setPage} />}',
+      '{!xs.length ? <p>Empty</p> : <Pagination page={page} totalPages={totalPages} onChange={setPage} />}',
+      "{xs['length'] > 0 && <Pagination page={page} totalPages={totalPages} onChange={setPage} />}",
+    ]) {
+      expect(checkPaginationGated(expr), expr).toBe(true)
+    }
+
+    // Round-2 M11: unrelated non-interactive gated page caption MUST PASS (no false alarm).
+    expect(
+      checkPaginationGated(`
+        {xs.length > 0 && (
+          <div>
+            {list.page > 1 && <span>Page {list.page}</span>}
+            {xs.map((s) => <article key={s.id}>{s.id}</article>)}
+          </div>
+        )}
+        <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+      `),
+    ).toBe(false)
+
+    // Round-3/4 M11: compound empty-list conditions (Kleene 3-valued logic on empty Page 2+).
+    for (const badCompound of [
+      '{!ready && xs.length > 0 && <Pagination page={page} totalPages={totalPages} onChange={setPage} />}',
+      '{ready || xs.length === 0 ? <p>Empty</p> : <Pagination page={page} totalPages={totalPages} onChange={setPage} />}',
+      '{!(ready || xs.length === 0) && <Pagination page={page} totalPages={totalPages} onChange={setPage} />}',
+      '{xs.length === 0 && page > 1 ? <p>Empty</p> : <Pagination page={page} totalPages={totalPages} onChange={setPage} />}',
+      '{!(xs.length === 0 && page > 1) && <Pagination page={page} totalPages={totalPages} onChange={setPage} />}',
+      '{(xs.length > 0 || page === 1) && <Pagination page={page} totalPages={totalPages} onChange={setPage} />}',
+    ]) {
+      expect(checkPaginationGated(badCompound), badCompound).toBe(true)
+    }
+
+    for (const safeCompound of [
+      '{(xs.length > 0 || page > 1) && <Pagination page={page} totalPages={totalPages} onChange={setPage} />}',
+      '{xs.length === 0 && page === 1 ? <p>Empty</p> : <Pagination page={page} totalPages={totalPages} onChange={setPage} />}',
+      '{!(xs.length === 0 && page === 1) && <Pagination page={page} totalPages={totalPages} onChange={setPage} />}',
+    ]) {
+      expect(checkPaginationGated(safeCompound), safeCompound).toBe(false)
+    }
+
+    // Round-3/4 M11: unparenthesized length-gated Previous buttons and wrapped text MUST FAIL.
+    for (const badPrev of [
+      '{xs.length > 0 && list.page > 1 && <button onClick={() => setPage(page - 1)}>Previous</button>}',
+      '{xs.length > 0 && page > 1 && <button onClick={() => setPage(page - 1)}>Prev</button>}',
+      '{xs.length > 0 && <button onClick={() => setPage(page - 1)}><span>Previous</span></button>}',
+      '{xs.length > 0 && <button><span>Previous</span></button>}',
+    ]) {
+      expect(checkPaginationGated(badPrev), badPrev).toBe(true)
+    }
+
+    // Round-4 M11 counterexamples: unrelated non-interactive caption, carousel Previous button,
+    // and unrelated Download button following `page > 1` MUST PASS.
+    expect(
+      checkPaginationGated(`
+        {xs.length > 0 && list.page > 1 && <span>Page {list.page}</span>}
+        <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+      `),
+    ).toBe(false)
+    expect(
+      checkPaginationGated(`
+        {slides.length > 0 && <button onClick={prevSlide}>Previous</button>}
+        <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+      `),
+    ).toBe(false)
+    expect(
+      runPaginationErrors(`
+        {xs.length > 0 && page > 1 && <button onClick={downloadCsv}>Download</button>}
+        <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+      `),
+    ).toEqual([])
+    // Round-6/7/8 M11: reading or transforming `page` inside an unrelated action callback
+    // (`downloadCsv(page)`, `downloadCsv(page - 1)`, `downloadCsv(page + 1)`), even with labels
+    // containing "previous" / "next" such as `Download previous CSV` or `Download next CSV`, is
+    // NOT a pagination navigation control and MUST produce zero pagination diagnostics.
+    for (const [label, cb] of [
+      ['Download', '() => downloadCsv(page)'],
+      ['Download', '() => downloadCsv(page - 1)'],
+      ['Download', '() => downloadCsv(page + 1)'],
+      ['Download previous CSV', '() => downloadCsv(page - 1)'],
+      ['Download next CSV', '() => downloadCsv(page + 1)'],
+      ['Download previous CSV', '() => downloadCsv(page)'],
+      ['Download next CSV', '() => downloadCsv(page)'],
+    ] as const) {
+      expect(
+        runPaginationErrors(`
+          {xs.length > 0 && page > 1 && <button onClick={${cb}}>${label}</button>}
+          <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+        `),
+        `${label} (${cb})`,
+      ).toEqual([])
+    }
+    // Counterexample: actual pagination setter `() => setPage(page - 1)` MUST still be flagged.
+    expect(
+      checkPaginationGated(
+        '{xs.length > 0 && page > 1 && <button onClick={() => setPage(page - 1)}>Go</button>}',
+      ),
+    ).toBe(true)
+    // Round-6 M11: case-insensitive `currentpage > 1` MUST still be detected.
+    expect(
+      checkPaginationGated(
+        '{xs.length > 0 && currentpage > 1 && <button onClick={() => setPage(currentpage - 1)}>Previous</button>}',
+      ),
+    ).toBe(true)
+    expect(
+      runPaginationErrors(
+        '{currentpage > 1 && <Pagination page={currentpage} totalPages={totalPages} onChange={setPage} />}',
+      ).some((e) => e.includes('<Pagination> is gated on page > 1')),
+    ).toBe(true)
+    // Round-27 MEDIUM 7: Member-expression `<UI.Pagination ... />` MUST be detected on both
+    // `page > 1` gating and `xs.length > 0` gating!
+    expect(
+      runPaginationErrors(
+        '{page > 1 && <UI.Pagination page={page} totalPages={totalPages} onChange={setPage} />}',
+      ).some((e) => e.includes('<Pagination> is gated on page > 1')),
+    ).toBe(true)
+    expect(
+      checkPaginationGated(
+        '{xs.length > 0 && <UI.Pagination page={page} totalPages={totalPages} onChange={setPage} />}',
+      ),
+    ).toBe(true)
+
+    // Round-20 MEDIUM 7: Ternary whose alternate branch renders an enabled interactive pagination
+    // recovery control on empty Page 2+ (`page > 1 && <button onClick={...}>Previous</button>`)
+    // MUST NOT false-positive, while disabled / page===1 / totalPages>1 / Next-only fallbacks MUST FAIL!
+    for (const safeFallback of [
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => setPage(page - 1)}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => void setPage(page - 1)}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => setPage((prev) => prev - 1)}>Previous</button>}',
+      '{!xs.length ? (page > 1 && <button onClick={() => setPage(page - 1)}>Previous</button>) : <Pagination page={page} totalPages={totalPages} onChange={setPage} />}',
+      '{xs.length > 0 ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : <div><p>Empty</p>{page > 1 && <button onClick={() => setPage(page - 1)}>Previous</button>}</div>}',
+    ]) {
+      expect(checkPaginationGated(safeFallback), safeFallback).toBe(false)
+    }
+    for (const unsafeFallback of [
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button disabled onClick={() => setPage(page - 1)}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button disabled={xs.length === 0} onClick={() => setPage(page - 1)}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page === 1 && <button onClick={() => setPage(page - 1)}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : totalPages > 1 && <button onClick={() => setPage(page - 1)}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => setPage(page + 1)}>Next</button>}',
+      // Round-21/22 MEDIUM 7/3: Inert/hidden/forward-incrementing Previous buttons MUST NOT count as recovery controls!
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={undefined}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={null}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => {}}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => void 0}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button hidden onClick={goBack}>Previous</button>}',
+      "{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button style={{ display: 'none' }} onClick={goBack}>Previous</button>}",
+      "{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button style={{ visibility: 'hidden' }} onClick={goBack}>Previous</button>}",
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button aria-hidden="true" onClick={goBack}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <div hidden><button onClick={goBack}>Previous</button></div>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => setPage(page + 1)}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => setPage((p) => p + 1)}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => setPage((prev) => prev + 1)}>Previous</button>}',
+      // Round-23 MEDIUM 9B: Postfix `prev--` / `page--` returns the UNCHANGED page value -> MUST FAIL!
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => setPage((prev) => prev--)}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => setPage((prev) => { return prev-- })}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => setPage((prev) => prev)}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => setPage(page--)}>Previous</button>}',
+      // Round-24 MEDIUM 3: `setPage(page)` (current page unchanged) and `setPage(prev => Math.max(1, prev--))`
+      // (postfix `prev--` evaluates to unchanged `prev`) MUST FAIL!
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => setPage(page)}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => setPage(list.page)}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => setPage((prev) => Math.max(1, prev--))}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => setPage(Math.max(1, page--))}>Previous</button>}',
+      // Round-25 MEDIUM 4: `Math.max(1, prev)` (no decrement) and static `<a href="?page=2">`
+      // / `<a href="/posts?page=2">` / `setPage(2)` MUST FAIL on empty Page 2!
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => setPage((prev) => Math.max(1, prev))}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => setPage(Math.max(1, page))}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => setPage(2)}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <a href="?page=2">Previous</a>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <a href="/posts?page=2">Previous</a>}',
+      // Cross-harness parity: commutative `1 + page` forward-only and `+ 0` / `- 0` no-ops MUST FAIL!
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => setPage(1 + page)}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => setPage((prev) => prev + 0)}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => setPage((prev) => prev - 0)}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => setPage((prev) => 0 + prev)}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => setPage((page) => page - 0)}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => setPage(page - 0)}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => setPage(page + 0)}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => setPage(0 + page)}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => setPage(Math.max(1, page - 0))}>Previous</button>}',
+      // Round-26/27 MEDIUM 3 & 4: Static `<a href="?page=2">` with non-setter `track()` /
+      // `track(page - 1)` MUST FAIL!
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <a href="?page=2" onClick={() => track()}>Previous</a>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <a href="?page=2" onClick={() => track(page - 1)}>Previous</a>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <a download href="/reports/export.csv?page=1" onClick={() => track()}>Export CSV</a>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <a download href="/reports/export.csv?page=1">Export CSV</a>}',
+      // Round-30 MEDIUM 2: Object keys or argument payloads named `previousPage`/`prevPage`/`setPage`
+      // inside non-navigation analytics callbacks (`track({ previousPage: page })`) MUST NOT count as recovery!
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <a download href="/reports/export.csv?page=1" onClick={() => track({ previousPage: page })}>Export CSV</a>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => track({ previousPage: page })}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => sendMetrics({ previousPage: page })}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => log({ prevPage: page - 1 })}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <a href="?page=2" onClick={() => track({ setPage: page - 1 })}>Previous</a>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <a download href="/reports/export.csv?page=1" onClick={() => dataLayer.push({ prevPage: page })}>Export CSV</a>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => dataLayer.push({ prevPage: page })}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => Object.assign(meta, { previousPage: page })}>Previous</button>}',
+      // Round-31 MEDIUM 2: Mutating a Map (`meta.set('page', page - 1)`) or an uncommitted local
+      // `new URLSearchParams()` MUST NOT count as pagination recovery, nor `list.href({ page: 2 })`!
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <a download href="/reports/export.csv?page=1" onClick={() => meta.set("page", page - 1)}>Export CSV</a>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <a download href="/reports/export.csv?page=1" onClick={() => fakeParams.set("page", page - 1)}>Export CSV</a>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => meta.set("page", page - 1)}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <a download href="/reports/export.csv?page=1" onClick={() => { const p = new URLSearchParams(); p.set("page", String(page - 1)) }}>Export CSV</a>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <a download href="/reports/export.csv?page=1" onClick={() => { const searchParams = new URLSearchParams(); searchParams.set("page", String(page - 1)) }}>Export CSV</a>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <a href={list.href({ page: 2 })}>Previous</a>}',
+      // Round-27 MEDIUM 5 + parity: disabled `<fieldset>` disables buttons AND `<Pagination>`,
+      // parenthesized `page - (0)` is a no-op, and `xs?.length ?? <a ...>` NEVER renders RHS on `0`!
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <fieldset disabled><button onClick={() => setPage(page - 1)}>Previous</button></fieldset>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <fieldset disabled><Pagination page={page} totalPages={totalPages} onChange={setPage} /></fieldset>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <fieldset disabled><UI.Pagination page={page} totalPages={totalPages} onChange={setPage} /></fieldset>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <fieldset disabled><legend>Nav</legend><legend><button onClick={() => setPage(page - 1)}>Previous</button></legend></fieldset>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => setPage(page - (0))}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : (xs?.length ?? <a href="?page=1">Previous</a>)}',
+      '{(xs.length === 0 || <Pagination page={page} totalPages={totalPages} onChange={setPage} />) || <a href="?page=1">Previous</a>}',
+    ]) {
+      expect(checkPaginationGated(unsafeFallback), unsafeFallback).toBe(true)
+    }
+
+    // Round-23/24/25/26/27: Valid recovery controls (including `<fieldset disabled>` around `<a>`,
+    // first `<legend>`, and `(xs.length > 0 && <Pagination ... />) || <a href="?page=1">Previous</a>`)
+    // ALL PASS!
+    for (const safeSiblingOrPrefix of [
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => setPage((prev) => --prev)}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => setPage((prev) => { prev--; return prev })}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => setPage((prev) => Math.max(1, prev - 1))}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => setPage(1)}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <a href="?page=1">Previous</a>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <a href="/">Previous</a>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <a href={`?page=${page - 1}`}>Previous</a>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <a href="?page=2" onClick={(e) => { e.preventDefault(); setPage(page - 1) }}>Previous</a>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <a download={false} href="?page=1">Previous</a>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <a download href="/reports/export.csv?page=1" onClick={() => setPage(page - 1)}>Previous</a>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={prevPage}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => prevPage()}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <a download href="/reports/export.csv?page=1" onClick={prevPage}>Previous</a>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => navigate("/posts")}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => router.back()}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => router.push("/posts?page=1")}>Previous</button>}',
+      // Round-31 MEDIUM 2: Molecule `list.href({ page: 1 })` / `list.href({ page: page - 1 })`
+      // and committed `URLSearchParams` + `setSearchParams(next)` MUST PASS as valid recovery!
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <a href={list.href({ page: 1 })}>Go to page 1</a>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <a href={list.href({ page: page - 1 })}>Previous</a>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <Link to={list.href({ offset: 0 })}>First page</Link>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <button onClick={() => { const next = new URLSearchParams(searchParams); next.set("page", String(page - 1)); setSearchParams(next) }}>Previous</button>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <fieldset disabled><legend><button onClick={() => setPage(page - 1)}>Previous</button></legend></fieldset>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : page > 1 && <fieldset disabled><a href="?page=1">Previous</a></fieldset>}',
+      '{xs.length ? <Pagination page={page} totalPages={totalPages} onChange={setPage} /> : (xs?.length || <a href="?page=1">Previous</a>)}',
+      '{(xs.length > 0 && <Pagination page={page} totalPages={totalPages} onChange={setPage} />) || <a href="?page=1">Previous</a>}',
+      `
+        {xs.length > 0 && <Pagination page={page} totalPages={totalPages} onChange={setPage} />}
+        {xs.length === 0 && page > 1 && <button onClick={() => setPage(page - 1)}>Previous</button>}
+      `,
+      `
+        {xs.length > 0 && <Pagination page={page} totalPages={totalPages} onChange={setPage} />}
+        {!xs.length && page > 1 && <button onClick={() => setPage((prev) => prev - 1)}>Previous</button>}
+      `,
+    ]) {
+      expect(checkPaginationGated(safeSiblingOrPrefix), safeSiblingOrPrefix).toBe(false)
+    }
+    for (const unsafeSibling of [
+      `
+        {xs.length > 0 && <Pagination page={page} totalPages={totalPages} onChange={setPage} />}
+        {xs.length === 0 && page > 1 && <button disabled onClick={() => setPage(page - 1)}>Previous</button>}
+      `,
+      `
+        {xs.length > 0 && <Pagination page={page} totalPages={totalPages} onChange={setPage} />}
+        {xs.length === 0 && page > 1 && <button onClick={() => setPage((prev) => prev--)}>Previous</button>}
+      `,
+      `
+        {xs.length > 0 && (
+          <div>
+            <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+            {page > 1 && <button onClick={() => setPage(page - 1)}>Previous</button>}
+          </div>
+        )}
+      `,
+    ]) {
+      expect(checkPaginationGated(unsafeSibling), unsafeSibling).toBe(true)
+    }
+  })
 })

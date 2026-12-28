@@ -3,10 +3,9 @@ import { Link, useLocation, useNavigate } from 'react-router'
 
 import { useAuth, useLogin, useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
-import { Button, Form } from '@molecule/app-ui-react'
+import { Button, FloatingInput, Form } from '@molecule/app-ui-react'
 
 import { getSafeRedirectFrom } from '../components/AuthGuard.js'
-import { FloatingInput } from '../components/FloatingInput.js'
 {{#feature oauth}}
 import { OAuthButtons } from '../components/OAuthButtons.js'
 {{/feature}}

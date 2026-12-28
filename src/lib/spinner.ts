@@ -25,12 +25,33 @@ export interface SpinnerOutput {
 
 /**
  * clack's spinner on a terminal; elsewhere, one plain line per start, stop, error or cancel
- * message (intermediate `message()` updates are left out).
+ * message (intermediate `message()` updates are left out). Pass `{ silent: true }` when total
+ * stdout output is strictly character-budgeted (such as `--max-chars`).
  *
  * @param output - The stream the spinner writes to.
+ * @param options - Optional spinner behavior controls.
  * @returns The spinner.
  */
-export function createSpinner(output: SpinnerOutput = process.stdout): Spinner {
+export function createSpinner(
+  output: SpinnerOutput = process.stdout,
+  options: { silent?: boolean } = {},
+): Spinner {
+  if (options.silent) {
+    let cancelled = false
+    return {
+      start: () => {},
+      stop: () => {},
+      error: () => {},
+      cancel: () => {
+        cancelled = true
+      },
+      message: () => {},
+      clear: () => {},
+      get isCancelled() {
+        return cancelled
+      },
+    }
+  }
   if (output.isTTY === true) return p.spinner()
   let cancelled = false
   const line = (text: string | undefined): void => {

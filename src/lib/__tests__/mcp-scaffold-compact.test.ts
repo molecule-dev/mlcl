@@ -1,10 +1,12 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { METHODS as nodeHttpMethods } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
 import { compactScaffoldResult, scaffoldProjectCliArgs } from '../../../mcp/src/scaffold-args.js'
+import type { Registry } from '../schema.js'
 
 describe('scaffoldProjectCliArgs', () => {
   it('defaults framework to react for non-template full-stack and app scaffolds', () => {
@@ -195,7 +197,7 @@ describe('compactScaffoldResult', () => {
     }
   })
 
-  it('extracts compact resourceModels from registry responseRecord and documents singular comment resourceType', () => {
+  it('extracts compact resourceModels and general resource contracts from registry metadata without hardcoded resource paths', () => {
     const dir = mkdtempSync(join(tmpdir(), 'scaffold-compact-models-'))
     try {
       const regFile = join(dir, 'registry.json')
@@ -204,6 +206,19 @@ describe('compactScaffoldResult', () => {
         JSON.stringify({
           packages: {
             '@molecule/api-resource-article': {
+              type: 'resource',
+              category: 'articles',
+              routes: [
+                { method: 'get', path: '/articles', handler: 'list' },
+                { method: 'get', path: '/articles/tags', handler: 'tags' },
+                { method: 'put', path: '/articles/:slug', handler: 'update' },
+              ],
+              expressRouter:
+                "const opts = { preserveSlug: input.data.preserveSlug ?? 'published' }\n",
+              declarations: {
+                PaginatedArticles:
+                  'export interface PaginatedArticles { data: Article[]; total: number; limit: number; offset: number }',
+              },
               responseRecord: {
                 name: 'Article',
                 fields: [
@@ -216,6 +231,45 @@ describe('compactScaffoldResult', () => {
                     optional: true,
                   },
                   { name: 'status', type: "'draft' | 'published'" },
+                ],
+              },
+            },
+            '@molecule/api-resource-comment': {
+              type: 'resource',
+              category: 'comments',
+              routes: [
+                { method: 'get', path: '/:resourceType/:resourceId/comments', handler: 'list' },
+                { method: 'post', path: '/:resourceType/:resourceId/comments', handler: 'create' },
+              ],
+              declarations: {
+                PaginatedResult:
+                  'export interface PaginatedResult<T> { data: T[]; total: number; limit: number; offset: number }',
+              },
+              responseRecord: {
+                name: 'Comment',
+                fields: [
+                  { name: 'id', type: 'string' },
+                  { name: 'resourceType', type: 'string' },
+                  { name: 'resourceId', type: 'string' },
+                  { name: 'userId', type: 'string | null' },
+                  { name: 'authorName', type: 'string | null', optional: true },
+                  { name: 'body', type: 'string' },
+                ],
+              },
+            },
+            '@molecule/api-resource-bookmark': {
+              type: 'resource',
+              category: 'bookmarks',
+              routes: [
+                { method: 'get', path: '/bookmarks', handler: 'list' },
+                { method: 'delete', path: '/bookmarks/:resourceType/:resourceId', handler: 'del' },
+              ],
+              responseRecord: {
+                name: 'Bookmark',
+                fields: [
+                  { name: 'id', type: 'string' },
+                  { name: 'resourceType', type: 'string' },
+                  { name: 'resourceId', type: 'string' },
                 ],
               },
             },
@@ -232,6 +286,7 @@ describe('compactScaffoldResult', () => {
               '@molecule/api-database-sqlite',
               '@molecule/api-resource-article',
               '@molecule/api-resource-comment',
+              '@molecule/api-resource-bookmark',
             ],
           }),
           regFile,
@@ -240,15 +295,19 @@ describe('compactScaffoldResult', () => {
       expect(out.resourceModels?.Article).toBe(
         "id, slug, tagList:string[], author?:{ id: string;username: string | null } | null, status:'draft' | 'published'",
       )
-      expect(out.resourceModels?.Comment).toContain('authorName?:string|null')
-      expect(out.resourceModels?.Comment).toContain('author?:{id,username,name,bio,avatar}|null')
-      expect(out.resourceModels?.Comment).toContain('body,')
-      expect(out.resourceModels?.Comment).not.toContain('content')
-      expect(out.editPoints.api).toContain('/api/article/:id/comments')
-      expect(out.editPoints.api).not.toContain('/api/resources/article')
-      expect(out.editPoints.api).toContain('GET /api/articles/tags -> Array<{tag,count}>')
+      expect(out.resourceModels?.Comment).toContain('authorName?:string | null')
+      expect(out.resourceModels?.Comment).toContain('body')
+      expect(out.resourceModels?.Bookmark).toBe('id, resourceType, resourceId')
+      // General polymorphic hints: never hardcode article-specific comment paths or stale preserveSlug:true.
+      expect(out.editPoints.api).not.toContain('/api/article/:id/comments')
+      expect(out.editPoints.api).not.toContain('preserveSlug:true')
+      expect(out.editPoints.api).toContain("preserveSlug:'published'")
+      expect(out.editPoints.api).toContain('/:resourceType/:resourceId/comments')
+      expect(out.editPoints.api).toContain('/bookmarks/:resourceType/:resourceId')
       expect(out.editPoints.api).toContain('{data:Article[],total,limit,offset}')
       expect(out.editPoints.api).toContain('{data:Comment[],total,limit,offset}')
+      // Bookmark has NO verified paginated envelope metadata: must NOT fabricate `{total,limit,offset}`!
+      expect(out.editPoints.api).not.toContain('{data:Bookmark[],total,limit,offset}')
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
@@ -961,6 +1020,4051 @@ describe('compactScaffoldResult', () => {
       expect(staticRaw).toContain('headStyles')
       expect(staticRaw).toContain('defineSiteHooks')
       expect(staticRaw.length).toBeLessThanOrEqual(2500)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('keeps a full blog-r1-scale React + SQLite + articles + comments scaffold payload under 7,800 chars with concrete appResources types', async () => {
+    const { readFileSync } = await import('node:fs')
+    const { buildSharedResourceRuntime, planAppResourceModule } =
+      await import('../app-resource-modules.js')
+    const { formatGeneratedSource } = await import('../format.js')
+    const regFile = join(import.meta.dirname, '..', '..', '..', 'registry.json')
+    const reg = JSON.parse(readFileSync(regFile, 'utf8')) as Registry
+    const factory = reg.packages['@molecule/app-query-react']!.decisionGuide!.resourceModules!
+    const sharedContracts = {
+      importPath: '../types/api.js',
+      exportedTypes: new Set([
+        'Article',
+        'CreateArticleInput',
+        'UpdateArticleInput',
+        'Comment',
+        'CreateCommentInput',
+        'UpdateCommentInput',
+        'PaginatedResponse',
+      ]),
+    }
+    const dir = mkdtempSync(join(tmpdir(), 'scaffold-compact-blog-r1-'))
+    try {
+      // Simulate post-sync registry where article/comment `expressRouter` are thin factory stubs
+      // (zero dependence on the legacy inline router!) with NO installed node_modules in `dir`.
+      const syncedReg = structuredClone(reg) as {
+        packages: Record<string, { expressRouter?: string }>
+      }
+      syncedReg.packages['@molecule/api-resource-article']!.expressRouter =
+        "import { createArticleRouter } from '@molecule/api-resource-article/express'\nexport default createArticleRouter({ enableFavoritesFilter: true })\n"
+      syncedReg.packages['@molecule/api-resource-comment']!.expressRouter =
+        "import { createCommentRouter } from '@molecule/api-resource-comment/express'\nexport default createCommentRouter({ allowGuestComments: false })\n"
+      const syncedRegFile = join(dir, 'synced-registry.json')
+      writeFileSync(syncedRegFile, JSON.stringify(syncedReg))
+      mkdirSync(join(dir, 'api', 'src', 'handlers'), { recursive: true })
+      mkdirSync(join(dir, 'api', 'src', 'types'), { recursive: true })
+      mkdirSync(join(dir, 'api', 'src', 'test-utils'), { recursive: true })
+      mkdirSync(join(dir, 'api', 'migrations'), { recursive: true })
+      mkdirSync(join(dir, 'app', 'src', 'resources'), { recursive: true })
+      mkdirSync(join(dir, 'app', 'src', 'pages'), { recursive: true })
+      mkdirSync(join(dir, 'app', 'src', 'components'), { recursive: true })
+      mkdirSync(join(dir, 'app', 'src', 'locales', 'en'), { recursive: true })
+      writeFileSync(join(dir, 'api', 'src', 'server.ts'), 'export async function create() {}\n')
+      writeFileSync(join(dir, 'api', 'src', 'test-utils', 'testServer.ts'), '')
+      writeFileSync(join(dir, 'api', 'src', 'handlers', 'index.ts'), '')
+      writeFileSync(join(dir, 'api', 'migrations', '1796235110932_users.sql'), '')
+      writeFileSync(
+        join(dir, 'api', 'src', 'handlers', 'articles.ts'),
+        [
+          "import { createArticleRouter } from '@molecule/api-resource-article'",
+          'const router = createArticleRouter({',
+          '  enableFeed: false,',
+          '  enableFavorites: false,',
+          '})',
+          'export default router',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(dir, 'api', 'src', 'handlers', 'comments.ts'),
+        [
+          "import { createCommentRouter } from '@molecule/api-resource-comment'",
+          'export default createCommentRouter({',
+          '  allowGuestComments: false,',
+          '})',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(dir, 'api', 'src', 'handlers', 'auth.ts'),
+        "router.post('/users', h)\nrouter.post('/users/log-in', h)\nrouter.get('/users/me', h)\nrouter.post('/users/logout', h)\n",
+      )
+      writeFileSync(
+        join(dir, 'api', 'src', 'types', 'contracts.ts'),
+        [
+          "export type { Article, ArticleAuthor, ArticleStatus, CreateArticleInput, ListArticlesOptions, PaginatedArticles, TagCount, UpdateArticleInput } from '@molecule/api-resource-article'",
+          "export type { Comment, CommentAuthor, CreateCommentInput, PaginatedResult, PaginationOptions, UpdateCommentInput } from '@molecule/api-resource-comment'",
+          'export interface PaginatedResponse<T> { data: T[]; total: number; limit: number; offset: number }',
+        ].join('\n'),
+      )
+      for (const rel of [
+        'App.tsx',
+        'routes.tsx',
+        'branding.ts',
+        'theme.css',
+        'index.css',
+        'components/Header.tsx',
+        'locales/brand.ts',
+        'locales/en/ui.ts',
+        'pages/Home.tsx',
+        'pages/Login.tsx',
+        'pages/Signup.tsx',
+      ]) {
+        writeFileSync(join(dir, 'app', 'src', rel), '')
+      }
+      const rt = await formatGeneratedSource(
+        buildSharedResourceRuntime(factory, true),
+        join(dir, 'app', 'src', 'resources', '_runtime.ts'),
+      )
+      const artMod = planAppResourceModule(
+        '@molecule/api-resource-article',
+        reg.packages['@molecule/api-resource-article'],
+        factory,
+        '@molecule/app-query-react',
+        'app',
+        true,
+        new Set(),
+        sharedContracts,
+        './_runtime.js',
+      )!
+      const comMod = planAppResourceModule(
+        '@molecule/api-resource-comment',
+        reg.packages['@molecule/api-resource-comment'],
+        factory,
+        '@molecule/app-query-react',
+        'app',
+        true,
+        new Set(),
+        sharedContracts,
+        './_runtime.js',
+      )!
+      writeFileSync(join(dir, 'app', 'src', 'resources', '_runtime.ts'), rt)
+      writeFileSync(
+        join(dir, 'app', 'src', 'resources', 'articles.ts'),
+        await formatGeneratedSource(
+          artMod.source,
+          join(dir, 'app', 'src', 'resources', 'articles.ts'),
+        ),
+      )
+      writeFileSync(
+        join(dir, 'app', 'src', 'resources', 'comments.ts'),
+        await formatGeneratedSource(
+          comMod.source,
+          join(dir, 'app', 'src', 'resources', 'comments.ts'),
+        ),
+      )
+
+      const raw = compactScaffoldResult(
+        JSON.stringify({
+          project: 'margin',
+          path: dir,
+          type: 'full-stack',
+          framework: 'react',
+          template: null,
+          packages: [
+            '@molecule/api-database-sqlite',
+            '@molecule/api-search-sqlite',
+            '@molecule/api-search',
+            '@molecule/api-resource-user',
+            '@molecule/api-resource-device',
+            '@molecule/api-resource-article',
+            '@molecule/api-resource-comment',
+            '@molecule/api-middleware-body-parser',
+            '@molecule/api-middleware-cookie-parser',
+            '@molecule/api-process-lifecycle',
+            '@molecule/api-process-lifecycle-express',
+            '@molecule/api-utilities-validation',
+            '@molecule/app-tag-input-react',
+            '@molecule/app-device',
+            '@molecule/app-fonts',
+            '@molecule/app-platform',
+            '@molecule/app-styling',
+            '@molecule/app-ui-react',
+            '@molecule/app-ui-tailwind',
+            '@molecule/app-query-react',
+            '@molecule/app-query-memory',
+            '@molecule/app-routing-react-router',
+            '@molecule/app-header-react',
+            '@molecule/app-shell-layout-react',
+            '@molecule/app-http-fetch',
+            '@molecule/app-i18n-i18next',
+            '@molecule/app-theme-css-variables',
+            '@molecule/app-storage-localstorage',
+            '@molecule/api-http-express',
+            '@molecule/api-jwt-jsonwebtoken',
+            '@molecule/api-password-bcrypt',
+            '@molecule/api-secrets-env',
+          ],
+          capabilityMap: [
+            { name: '@molecule/api-resource-user' },
+            { name: '@molecule/app-auth' },
+            { name: '@molecule/app-http' },
+            { name: '@molecule/app-query-react' },
+          ],
+        }),
+        syncedRegFile,
+      )
+      expect(raw.length).toBeLessThanOrEqual(7_800)
+      expect(raw).not.toContain('Parameters<ReturnType<')
+      const parsed = JSON.parse(raw) as {
+        mountedRoutes?: Record<string, string[]>
+        existingFiles?: { apiHandlers?: string[] }
+        resourceModels?: Record<string, string>
+        editMap?: { api?: string[]; app?: string[] }
+        editPoints?: Record<string, string>
+        appResources?: Record<string, string[]>
+      }
+      // M1: factory-based router stubs populate mountedRoutes accurately (base routes without disabled optional routes).
+      expect(parsed.mountedRoutes?.['articles.ts']).toEqual([
+        'POST /api/articles',
+        'GET /api/articles',
+        'GET /api/articles/tags',
+        'GET /api/articles/:slug',
+        'PUT /api/articles/:slug',
+        'DELETE /api/articles/:slug',
+      ])
+      expect(parsed.mountedRoutes?.['comments.ts']).toEqual(
+        expect.arrayContaining([
+          'POST /api/:resourceType/:resourceId/comments',
+          'GET /api/:resourceType/:resourceId/comments',
+          'GET /api/:resourceType/:resourceId/comments/count',
+          'GET /api/comments/:commentId',
+          'PUT /api/comments/:commentId',
+          'DELETE /api/comments/:commentId',
+          'GET /api/comments/:commentId/replies',
+        ]),
+      )
+      expect(parsed.existingFiles?.apiHandlers).toBeUndefined()
+      expect(parsed.resourceModels?.Article).toBeTruthy()
+      expect(parsed.resourceModels?.Comment).toBeTruthy()
+      expect(parsed.editMap?.api?.length).toBeGreaterThan(0)
+      expect(parsed.editMap?.app?.length).toBeGreaterThan(0)
+      expect(parsed.editPoints?.api).toContain(
+        'api/src/handlers/comments.ts(allowGuestComments:false)',
+      )
+      expect(parsed.editPoints?.api).toContain("preserveSlug:'published'")
+      expect(parsed.editPoints?.api).not.toContain('preserveSlug:true')
+      expect(parsed.appResources?.['_runtime.ts']).toBeUndefined()
+      const articleSigs = parsed.appResources?.['articles.ts']?.join(' ') ?? ''
+      const commentSigs = parsed.appResources?.['comments.ts']?.join(' ') ?? ''
+      expect(articleSigs).toContain('CreateArticleInput')
+      expect(commentSigs).toContain('CreateCommentInput')
+      // M3: TS AST preserves generics (<T=unknown>) and never converts required nullable args into optional (`?:`).
+      expect(articleSigs).toContain('useArticleTags<T=unknown>(')
+      expect(commentSigs).not.toMatch(/useComment\([^)]*\?:/)
+      expect(commentSigs).toMatch(/useComment\(resourceType:[^?)]+,resourceId:[^?)]+,id:[^?)]+\)/)
+
+      // M1 optional feature toggle: exporting reactionsRouter adds favorite routes to mountedRoutes['articles.ts'].
+      writeFileSync(
+        join(dir, 'api', 'src', 'handlers', 'articles.ts'),
+        [
+          "import { createArticleRouter } from '@molecule/api-resource-article'",
+          'const router = createArticleRouter({ enableFeed: false, enableFavorites: false, enableFavoritesFilter: true })',
+          'export const reactionsRouter = createArticleRouter.reactions()',
+          'export default router',
+        ].join('\n') + '\n',
+      )
+      const withReactions = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            project: 'margin',
+            path: dir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-resource-article', '@molecule/api-resource-reaction'],
+          }),
+          regFile,
+        ),
+      ) as { mountedRoutes?: Record<string, string[]> }
+      expect(withReactions.mountedRoutes?.['articles.ts']).toContain(
+        'POST /api/articles/:slug/favorite',
+      )
+      expect(withReactions.mountedRoutes?.['articles.ts']).toContain(
+        'DELETE /api/articles/:slug/favorite',
+      )
+      expect(withReactions.mountedRoutes?.['articles.ts']).not.toContain('GET /api/articles/feed')
+
+      // M2: hard serialized <= 7,800-char budget holds even with 32 configured capabilities + auth guidance
+      // while preserving ok, path, ports, envToSet, unbondedCores, mountedRoutes, appResources, and editMap.
+      const crowdedRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'margin',
+          path: dir,
+          type: 'full-stack',
+          framework: 'react',
+          template: null,
+          envToSet: { JWT_PRIVATE_KEY: 'generated', SQLITE_PATH: 'api/data/app.db' },
+          unbondedCores: [
+            { core: '@molecule/api-cache', providers: ['@molecule/api-cache-redis'] },
+          ],
+          packages: [
+            '@molecule/api-database-sqlite',
+            '@molecule/api-search-sqlite',
+            '@molecule/api-resource-user',
+            '@molecule/api-resource-article',
+            '@molecule/api-resource-comment',
+            '@molecule/app-auth',
+            ...Array.from({ length: 28 }, (_, i) => `@molecule/api-feature-extra-${i}`),
+          ],
+          capabilityMap: Array.from({ length: 32 }, (_, i) => ({
+            name: `@molecule/api-capability-${String(i).padStart(2, '0')}`,
+          })),
+        }),
+        syncedRegFile,
+      )
+      expect(crowdedRaw.length).toBeLessThanOrEqual(7_800)
+      const crowded = JSON.parse(crowdedRaw) as {
+        ok?: boolean
+        path?: string
+        ports?: { api?: number; app?: number }
+        envToSet?: Record<string, string>
+        unbondedCores?: unknown[]
+        mountedRoutes?: Record<string, string[]>
+        appResources?: Record<string, string[]>
+        editMap?: { api?: string[]; app?: string[] }
+      }
+      expect(crowded.ok).toBe(true)
+      expect(crowded.path).toBe(dir)
+      expect(crowded.ports).toEqual({ api: 4000, app: 3000 })
+      expect(crowded.envToSet).toEqual({
+        JWT_PRIVATE_KEY: 'generated',
+        SQLITE_PATH: 'api/data/app.db',
+      })
+      expect(crowded.unbondedCores).toHaveLength(1)
+      expect(crowded.mountedRoutes?.['articles.ts']?.length).toBeGreaterThan(0)
+      expect(crowded.mountedRoutes?.['comments.ts']?.length).toBeGreaterThan(0)
+      expect(crowded.appResources?.['articles.ts']?.length).toBeGreaterThan(0)
+      expect(crowded.appResources?.['comments.ts']?.length).toBeGreaterThan(0)
+      expect(crowded.editMap?.api?.length).toBeGreaterThan(0)
+      expect(crowded.editMap?.app?.length).toBeGreaterThan(0)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('preserves required nullable arguments and generic type parameters via TypeScript AST in extractAppResources', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'scaffold-compact-m3-'))
+    try {
+      const resDir = join(dir, 'app', 'src', 'resources')
+      mkdirSync(resDir, { recursive: true })
+      writeFileSync(
+        join(resDir, 'items.ts'),
+        [
+          'type IdParam = string | null | undefined',
+          'export interface Item { id: string }',
+          'export function useItem(id: string | null): ReturnType<typeof useQuery<Item | null>> { return null as never }',
+          'export function useNested(parentId: IdParam, id: string | number | null | undefined): ReturnType<typeof useQuery<Item | null>> { return null as never }',
+          'export function useTags<T = unknown>(params?: Record<string, unknown>): ReturnType<typeof useQuery<T>> { return null as never }',
+        ].join('\n') + '\n',
+      )
+      const out = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            project: 'items-app',
+            path: dir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite'],
+          }),
+        ),
+      ) as { appResources?: Record<string, string[]> }
+      expect(out.appResources?.['items.ts']).toEqual([
+        'Item',
+        'useItem(id: string | null): Query<Item|null>',
+        'useNested(parentId:string|null|undefined,id:string|number|null|undefined): Query<Item|null>',
+        'useTags<T=unknown>(params?: Record<string, unknown>): Query<T>',
+      ])
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('M1/M2/M3/Generality: verifies actual App/router.ts mounts, API-only root, <=7,800 budget on 8KB pendingSetup (Node+Python), dist/router.js defaults, and Vue/Postgres generality', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'scaffold-compact-r2-'))
+    try {
+      // M1: authoritative App/router.ts excludes unmounted handlers and unmounted optional feature routers.
+      mkdirSync(join(dir, 'api', 'src', 'handlers'), { recursive: true })
+      mkdirSync(join(dir, 'api', 'src', 'App'), { recursive: true })
+      mkdirSync(join(dir, 'node_modules', '@molecule', 'api-resource-article', 'dist'), {
+        recursive: true,
+      })
+      writeFileSync(
+        join(dir, 'node_modules', '@molecule', 'api-resource-article', 'package.json'),
+        JSON.stringify({ name: '@molecule/api-resource-article', version: '1.12.0' }),
+      )
+      writeFileSync(
+        join(dir, 'node_modules', '@molecule', 'api-resource-article', 'dist', 'router.js'),
+        "export function createArticleRouter(options = {}) { const defaultPreserveSlug = options.preserveSlug ?? 'published'; return defaultPreserveSlug; }\n",
+      )
+      writeFileSync(
+        join(dir, 'api', 'src', 'handlers', 'articles.ts'),
+        [
+          "import { createArticleRouter } from '@molecule/api-resource-article/express'",
+          'const router = createArticleRouter({ enableFeed: false, enableFavorites: false })',
+          'export const followsRouter = createArticleRouter.follows()',
+          'export const reactionsRouter = createArticleRouter.reactions()',
+          'export default router',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(dir, 'api', 'src', 'handlers', 'orphan.ts'),
+        [
+          "import { createCommentRouter } from '@molecule/api-resource-comment/express'",
+          'export default createCommentRouter({ allowGuestComments: false })',
+        ].join('\n') + '\n',
+      )
+      // Mount ONLY articleRouter and articleReactionsRouter (NOT followsRouter, NOT orphan.ts).
+      writeFileSync(
+        join(dir, 'api', 'src', 'App', 'router.ts'),
+        [
+          "import articleRouter, { reactionsRouter as articleReactionsRouter } from '../handlers/articles.js'",
+          'export const router = Router()',
+          'router.use(articleReactionsRouter)',
+          'router.use(articleRouter)',
+        ].join('\n') + '\n',
+      )
+
+      // Post-sync registry with thin factory stub (NO inline `preserveSlug: ... ?? 'published'`).
+      const postSyncRegFile = join(dir, 'post-sync-registry.json')
+      writeFileSync(
+        postSyncRegFile,
+        JSON.stringify({
+          packages: {
+            '@molecule/api-resource-article': {
+              type: 'resource',
+              category: 'articles',
+              expressRouter:
+                "import { createArticleRouter } from '@molecule/api-resource-article/express'\nexport default createArticleRouter({ enableFeed: false, enableFavorites: false })\n",
+              routes: [
+                { method: 'get', path: '/articles', handler: 'list' },
+                { method: 'get', path: '/articles/feed', handler: 'feed', optional: 'follows' },
+                { method: 'put', path: '/articles/:slug', handler: 'update' },
+                {
+                  method: 'post',
+                  path: '/articles/:slug/favorite',
+                  handler: 'favorite',
+                  optional: 'reactions',
+                },
+              ],
+              responseRecord: { name: 'Article', fields: [{ name: 'id', type: 'string' }] },
+            },
+            '@molecule/api-resource-comment': {
+              type: 'resource',
+              category: 'comments',
+              routes: [
+                { method: 'get', path: '/:resourceType/:resourceId/comments', handler: 'list' },
+              ],
+            },
+          },
+        }),
+      )
+
+      const m1Out = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'mounted-check',
+            path: dir,
+            type: 'full-stack',
+            framework: 'vue',
+            packages: ['@molecule/api-database-postgresql', '@molecule/api-resource-article'],
+          }),
+          postSyncRegFile,
+        ),
+      ) as {
+        mountedRoutes?: Record<string, string[]>
+        existingFiles?: { apiHandlers?: string[] }
+        contracts?: Record<string, string>
+        editPoints: { migrations?: string; api?: string; app?: string; verify?: string }
+      }
+
+      // M1: orphan.ts excluded from mountedRoutes and listed in existingFiles.apiHandlers;
+      // mounted reactionsRouter included; unmounted followsRouter excluded!
+      expect(m1Out.mountedRoutes?.['orphan.ts']).toBeUndefined()
+      expect(m1Out.existingFiles?.apiHandlers).toEqual(['orphan.ts'])
+      expect(m1Out.mountedRoutes?.['articles.ts']).toContain('GET /api/articles')
+      expect(m1Out.mountedRoutes?.['articles.ts']).toContain('POST /api/articles/:slug/favorite')
+      expect(m1Out.mountedRoutes?.['articles.ts']).not.toContain('GET /api/articles/feed')
+
+      // M3: preserveSlug:'published' derived from installed dist/router.js even after registry sync!
+      expect(m1Out.editPoints.api).toContain("preserveSlug:'published'")
+      expect(m1Out.editPoints.api).not.toContain('preserveSlug:true')
+
+      // Generality: Vue + Postgres scaffold has ZERO React or SQLite instructions.
+      expect(m1Out.editPoints.migrations).not.toContain('@molecule/api-search-sqlite')
+      expect(m1Out.editPoints.migrations).not.toContain('FTS5')
+      expect(m1Out.editPoints.app).toContain('@molecule/app-ui-vue')
+      expect(m1Out.editPoints.app).not.toContain('@molecule/app-ui-react')
+      expect(m1Out.editPoints.app).not.toContain('MemoryRouter')
+      expect(m1Out.editPoints.app).not.toContain('useAuth')
+      expect(m1Out.editPoints.verify).not.toContain('MemoryRouter')
+      expect(m1Out.contracts?.ui).toContain('@molecule/app-ui-vue')
+      expect(JSON.stringify(m1Out.contracts)).not.toContain('@molecule/app-ui-react')
+
+      // M1: API-only project inspects `<projectPath>/src/handlers` (not `api/src/handlers`).
+      const apiOnlyDir = join(dir, 'api-only')
+      mkdirSync(join(apiOnlyDir, 'src', 'handlers'), { recursive: true })
+      mkdirSync(join(apiOnlyDir, 'src', 'App'), { recursive: true })
+      writeFileSync(
+        join(apiOnlyDir, 'src', 'handlers', 'articles.ts'),
+        "import { createArticleRouter } from '@molecule/api-resource-article/express'\nexport default createArticleRouter({ enableFeed: false })\n",
+      )
+      writeFileSync(
+        join(apiOnlyDir, 'src', 'App', 'router.ts'),
+        "import articleRouter from '../handlers/articles.js'\nexport const router = Router()\nrouter.use(articleRouter)\n",
+      )
+      const apiOnlyOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'svc',
+            path: apiOnlyDir,
+            type: 'api',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-article'],
+          }),
+          postSyncRegFile,
+        ),
+      ) as { mountedRoutes?: Record<string, string[]> }
+      expect(apiOnlyOut.mountedRoutes?.['articles.ts']).toContain('GET /api/articles')
+
+      // M2: hard <= 7,800-char budget holds for BOTH Node AND Python scaffolds even with an 8,000-char pendingSetup entry.
+      const hugePending = `Configure external service: ${'x'.repeat(8_000)}`
+      const nodeOver = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'node-big',
+          path: dir,
+          type: 'full-stack',
+          framework: 'react',
+          packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-article'],
+          pendingSetup: [hugePending],
+        }),
+        postSyncRegFile,
+      )
+      expect(nodeOver.length).toBeLessThanOrEqual(7_800)
+      const nodeOverParsed = JSON.parse(nodeOver) as {
+        ok?: boolean
+        path?: string
+        pendingSetup?: string[]
+      }
+      expect(nodeOverParsed.ok).toBe(true)
+      expect(nodeOverParsed.path).toBe(dir)
+      expect(nodeOverParsed.pendingSetup?.[0]).toContain('Configure external service:')
+
+      const pythonOver = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'py-big',
+          path: dir,
+          type: 'full-stack',
+          framework: 'react',
+          backend: 'python',
+          packages: ['molecule-database-sqlite'],
+          pendingSetup: [hugePending],
+        }),
+      )
+      expect(pythonOver.length).toBeLessThanOrEqual(7_800)
+      const pythonOverParsed = JSON.parse(pythonOver) as {
+        ok?: boolean
+        backend?: string
+        pendingSetup?: string[]
+      }
+      expect(pythonOverParsed.ok).toBe(true)
+      expect(pythonOverParsed.backend).toBe('python')
+      expect(pythonOverParsed.pendingSetup?.[0]).toContain('Configure external service:')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('Round-3 M1/M2/M3/Generality: authoritative mount graph, nested prefixes, enableFavorites DELETE, 9KB error-key ceiling, Python error, registry-only defaults, and API-only generality', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'scaffold-compact-r3-'))
+    try {
+      const regFile = join(dir, 'synced-registry.json')
+      writeFileSync(
+        regFile,
+        JSON.stringify({
+          packages: {
+            '@molecule/api-resource-article': {
+              type: 'resource',
+              category: 'articles',
+              expressRouter:
+                "import { createArticleRouter } from '@molecule/api-resource-article/express'\nexport default createArticleRouter({ enableFavoritesFilter: true })\n",
+              declarations: {
+                UpdateArticleInput:
+                  "interface UpdateArticleInput {\n  title?: string;\n  preserveSlug?: boolean | 'published';\n}",
+              },
+              routes: [
+                { method: 'get', path: '/articles', handler: 'list' },
+                { method: 'put', path: '/articles/:slug', handler: 'update' },
+                {
+                  method: 'post',
+                  path: '/articles/:slug/favorite',
+                  handler: 'favorite',
+                  optional: 'reactions',
+                },
+                {
+                  method: 'delete',
+                  path: '/articles/:slug/favorite',
+                  handler: 'unfavorite',
+                  optional: 'reactions',
+                },
+              ],
+              responseRecord: { name: 'Article', fields: [{ name: 'id', type: 'string' }] },
+            },
+            '@molecule/api-resource-comment': {
+              type: 'resource',
+              category: 'comments',
+              expressRouter:
+                "import { createCommentRouter } from '@molecule/api-resource-comment/express'\nexport default createCommentRouter({ allowGuestComments: false })\n",
+              routes: [
+                { method: 'get', path: '/:resourceType/:resourceId/comments', handler: 'list' },
+              ],
+              responseRecord: { name: 'Comment', fields: [{ name: 'id', type: 'string' }] },
+            },
+          },
+        }),
+      )
+
+      // M1(a): When App/router.ts exists and does NOT mount handlers/index.ts, handlers mounted
+      // only in handlers/index.ts must NOT be advertised in mountedRoutes.
+      const unmountedDir = join(dir, 'unmounted-index')
+      mkdirSync(join(unmountedDir, 'api', 'src', 'handlers'), { recursive: true })
+      mkdirSync(join(unmountedDir, 'api', 'src', 'App'), { recursive: true })
+      writeFileSync(
+        join(unmountedDir, 'api', 'src', 'handlers', 'articles.ts'),
+        "import { createArticleRouter } from '@molecule/api-resource-article/express'\nexport default createArticleRouter()\n",
+      )
+      writeFileSync(
+        join(unmountedDir, 'api', 'src', 'handlers', 'index.ts'),
+        "import { Router } from 'express'\nimport articlesRouter from './articles.js'\nconst router = Router()\nrouter.use('/blog', articlesRouter)\nexport default router\n",
+      )
+      writeFileSync(
+        join(unmountedDir, 'api', 'src', 'App', 'router.ts'),
+        "import { Router } from 'express'\nexport const router = Router()\n",
+      )
+      const unmountedOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'unmounted',
+            path: unmountedDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-resource-article'],
+          }),
+          regFile,
+        ),
+      ) as { mountedRoutes?: Record<string, string[]>; existingFiles?: { apiHandlers?: string[] } }
+      expect(unmountedOut.mountedRoutes).toBeUndefined()
+      expect(unmountedOut.existingFiles?.apiHandlers).toEqual(['articles.ts'])
+
+      // M1(b) + M1(c) + M3 (registry-only without node_modules!):
+      // Nested parent mount prefixes (`router.use('/v1', handlersRouter)` -> `handlers/index.ts` `router.use('/blog', articlesRouter)`)
+      // plus same-file nested sub-router (`sub.use('/nested', commentsRouter); router.use('/v2', sub)`),
+      // plus `enableFavorites: true` emitting BOTH POST and DELETE favorite routes,
+      // plus `preserveSlug:'published'` preserved with ZERO installed node_modules!
+      const nestedDir = join(dir, 'nested-mounts')
+      mkdirSync(join(nestedDir, 'api', 'src', 'handlers'), { recursive: true })
+      mkdirSync(join(nestedDir, 'api', 'src', 'App'), { recursive: true })
+      writeFileSync(
+        join(nestedDir, 'api', 'src', 'handlers', 'articles.ts'),
+        "import { createArticleRouter } from '@molecule/api-resource-article/express'\nexport default createArticleRouter({ enableFavorites: true })\n",
+      )
+      writeFileSync(
+        join(nestedDir, 'api', 'src', 'handlers', 'comments.ts'),
+        "import { createCommentRouter } from '@molecule/api-resource-comment/express'\nexport default createCommentRouter({ allowGuestComments: false })\n",
+      )
+      writeFileSync(
+        join(nestedDir, 'api', 'src', 'handlers', 'index.ts'),
+        "import { Router } from 'express'\nimport articlesRouter from './articles.js'\nconst handlersRouter = Router()\nhandlersRouter.use('/blog', articlesRouter)\nexport default handlersRouter\n",
+      )
+      writeFileSync(
+        join(nestedDir, 'api', 'src', 'App', 'router.ts'),
+        [
+          "import { Router } from 'express'",
+          "import handlersRouter from '../handlers/index.js'",
+          "import commentsRouter from '../handlers/comments.js'",
+          'export const router = Router()',
+          "router.use('/v1', handlersRouter)",
+          'const sub = Router()',
+          "sub.use('/nested', commentsRouter)",
+          "router.use('/v2', sub)",
+        ].join('\n') + '\n',
+      )
+      const nestedOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'nested',
+            path: nestedDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-resource-article', '@molecule/api-resource-comment'],
+          }),
+          regFile,
+        ),
+      ) as {
+        mountedRoutes?: Record<string, string[]>
+        editPoints: { api?: string }
+      }
+      expect(nestedOut.mountedRoutes?.['articles.ts']).toEqual([
+        'GET /api/v1/blog/articles',
+        'PUT /api/v1/blog/articles/:slug',
+        'POST /api/v1/blog/articles/:slug/favorite',
+        'DELETE /api/v1/blog/articles/:slug/favorite',
+      ])
+      expect(nestedOut.mountedRoutes?.['comments.ts']).toEqual([
+        'GET /api/v2/nested/:resourceType/:resourceId/comments',
+      ])
+      // M3: registry-only (no node_modules in nestedDir, thin factory expressRouter) preserves `preserveSlug:'published'`.
+      expect(nestedOut.editPoints.api).toContain("preserveSlug:'published'")
+      expect(nestedOut.editPoints.api).not.toContain('preserveSlug:true')
+
+      // M2(a): unbounded object keys inside `error` (9,054-char error object) + deep nesting stay <= 7,800 chars and valid JSON.
+      const hugeKey = `err_${'k'.repeat(9_000)}`
+      const hugeErrRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: false,
+          project: 'err-overflow',
+          path: nestedDir,
+          type: 'full-stack',
+          framework: 'react',
+          error: {
+            [hugeKey]: 'boom',
+            deep: { a: { b: { c: { d: { e: 'z'.repeat(9_000) } } } } },
+          },
+          packages: ['@molecule/api-database-sqlite'],
+        }),
+        regFile,
+      )
+      expect(hugeErrRaw.length).toBeLessThanOrEqual(7_800)
+      const hugeErrParsed = JSON.parse(hugeErrRaw) as { ok?: boolean; error?: unknown }
+      expect(hugeErrParsed.ok).toBe(false)
+      expect(hugeErrParsed.error).toBeDefined()
+
+      // M2(b): Python error output preserves `error` AND enforces <= 7,800 chars on oversized error keys.
+      const pyErr = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: false,
+            path: nestedDir,
+            type: 'api',
+            backend: 'python',
+            error: 'uv executable not found on PATH',
+            packages: ['molecule-database-sqlite'],
+          }),
+        ),
+      ) as { ok?: boolean; backend?: string; error?: string }
+      expect(pyErr.ok).toBe(false)
+      expect(pyErr.backend).toBe('python')
+      expect(pyErr.error).toBe('uv executable not found on PATH')
+
+      const pyHugeErrRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: false,
+          path: nestedDir,
+          type: 'api',
+          backend: 'python',
+          error: { [hugeKey]: 'python failure' },
+          packages: ['molecule-database-sqlite'],
+        }),
+      )
+      expect(pyHugeErrRaw.length).toBeLessThanOrEqual(7_800)
+      expect((JSON.parse(pyHugeErrRaw) as { error?: unknown }).error).toBeDefined()
+
+      // Round-4 M1: unused local routers in App/router.ts and exported child sub-routers must NOT
+      // be promoted to roots or advertised without their parent prefix!
+      const unusedLocalDir = join(dir, 'unused-local-router')
+      mkdirSync(join(unusedLocalDir, 'api', 'src', 'handlers'), { recursive: true })
+      mkdirSync(join(unusedLocalDir, 'api', 'src', 'App'), { recursive: true })
+      writeFileSync(
+        join(unusedLocalDir, 'api', 'src', 'handlers', 'articles.ts'),
+        "import { createArticleRouter } from '@molecule/api-resource-article/express'\nexport default createArticleRouter()\n",
+      )
+      writeFileSync(
+        join(unusedLocalDir, 'api', 'src', 'App', 'router.ts'),
+        [
+          "import { Router } from 'express'",
+          "import articlesRouter from '../handlers/articles.js'",
+          'export const router = Router()',
+          'const unusedSub = Router()',
+          "unusedSub.use('/blog', articlesRouter)",
+        ].join('\n') + '\n',
+      )
+      const unusedLocalOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'unused-local',
+            path: unusedLocalDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-resource-article'],
+          }),
+          regFile,
+        ),
+      ) as { mountedRoutes?: Record<string, string[]> }
+      expect(unusedLocalOut.mountedRoutes).toBeUndefined()
+
+      const exportedChildDir = join(dir, 'exported-child-subrouter')
+      mkdirSync(join(exportedChildDir, 'api', 'src', 'handlers'), { recursive: true })
+      mkdirSync(join(exportedChildDir, 'api', 'src', 'App'), { recursive: true })
+      writeFileSync(
+        join(exportedChildDir, 'api', 'src', 'handlers', 'articles.ts'),
+        "import { createArticleRouter } from '@molecule/api-resource-article/express'\nexport default createArticleRouter()\n",
+      )
+      writeFileSync(
+        join(exportedChildDir, 'api', 'src', 'App', 'router.ts'),
+        [
+          "import { Router } from 'express'",
+          "import articlesRouter from '../handlers/articles.js'",
+          'export const subRouter = Router()',
+          "subRouter.use('/nested', articlesRouter)",
+          'export const router = Router()',
+          "router.use('/v1', subRouter)",
+        ].join('\n') + '\n',
+      )
+      const exportedChildOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'exported-child',
+            path: exportedChildDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-resource-article'],
+          }),
+          regFile,
+        ),
+      ) as { mountedRoutes?: Record<string, string[]> }
+      expect(exportedChildOut.mountedRoutes?.['articles.ts']).toEqual([
+        'GET /api/v1/nested/articles',
+        'PUT /api/v1/nested/articles/:slug',
+      ])
+      expect(exportedChildOut.mountedRoutes?.['articles.ts']).not.toContain(
+        'GET /api/nested/articles',
+      )
+
+      // Round-5 M1(a): unused helper function declaring a shadowed local `const router = Router()`
+      // must NOT pollute the module-level `export const router` with unreachable routes.
+      const shadowedHelperDir = join(dir, 'shadowed-helper-router')
+      mkdirSync(join(shadowedHelperDir, 'api', 'src', 'handlers'), { recursive: true })
+      mkdirSync(join(shadowedHelperDir, 'api', 'src', 'App'), { recursive: true })
+      writeFileSync(
+        join(shadowedHelperDir, 'api', 'src', 'handlers', 'articles.ts'),
+        "import { createArticleRouter } from '@molecule/api-resource-article/express'\nexport default createArticleRouter()\n",
+      )
+      writeFileSync(
+        join(shadowedHelperDir, 'api', 'src', 'App', 'router.ts'),
+        [
+          "import { Router } from 'express'",
+          "import articlesRouter from '../handlers/articles.js'",
+          'export const router = Router()',
+          'function unusedHelper() {',
+          '  const router = Router()',
+          "  router.use('/dead', articlesRouter)",
+          '  return router',
+          '}',
+          'void unusedHelper',
+        ].join('\n') + '\n',
+      )
+      const shadowedHelperOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'shadowed-helper',
+            path: shadowedHelperDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-resource-article'],
+          }),
+          regFile,
+        ),
+      ) as { mountedRoutes?: Record<string, string[]> }
+      expect(shadowedHelperOut.mountedRoutes).toBeUndefined()
+
+      // Round-5 M1(b): default-exported child routers (both same-file `export default child`
+      // mounted by `router.use('/v1', child)` AND separate-file `export default Router().use(...)`)
+      // ALWAYS inherit their parent `/v1` prefix and NEVER lose it!
+      const defaultChildDir = join(dir, 'default-child-router')
+      mkdirSync(join(defaultChildDir, 'api', 'src', 'handlers'), { recursive: true })
+      mkdirSync(join(defaultChildDir, 'api', 'src', 'App'), { recursive: true })
+      writeFileSync(
+        join(defaultChildDir, 'api', 'src', 'handlers', 'articles.ts'),
+        "import { createArticleRouter } from '@molecule/api-resource-article/express'\nexport default createArticleRouter()\n",
+      )
+      writeFileSync(
+        join(defaultChildDir, 'api', 'src', 'handlers', 'comments.ts'),
+        "import { createCommentRouter } from '@molecule/api-resource-comment/express'\nexport default createCommentRouter()\n",
+      )
+      writeFileSync(
+        join(defaultChildDir, 'api', 'src', 'App', 'child.ts'),
+        [
+          "import { Router } from 'express'",
+          "import commentsRouter from '../handlers/comments.js'",
+          "export default Router().use('/inline', commentsRouter)",
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(defaultChildDir, 'api', 'src', 'App', 'router.ts'),
+        [
+          "import { Router } from 'express'",
+          "import articlesRouter from '../handlers/articles.js'",
+          "import childRouter from './child.js'",
+          'const localChild = Router()',
+          "localChild.use('/nested', articlesRouter)",
+          'export const router = Router()',
+          "router.use('/v1', localChild)",
+          "router.use('/v2', childRouter)",
+          'export default localChild',
+        ].join('\n') + '\n',
+      )
+      const defaultChildOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'default-child',
+            path: defaultChildDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-resource-article', '@molecule/api-resource-comment'],
+          }),
+          regFile,
+        ),
+      ) as { mountedRoutes?: Record<string, string[]> }
+      expect(defaultChildOut.mountedRoutes?.['articles.ts']).toEqual([
+        'GET /api/v1/nested/articles',
+        'PUT /api/v1/nested/articles/:slug',
+      ])
+      expect(defaultChildOut.mountedRoutes?.['articles.ts']).not.toContain(
+        'GET /api/nested/articles',
+      )
+      expect(defaultChildOut.mountedRoutes?.['comments.ts']).toEqual([
+        'GET /api/v2/inline/:resourceType/:resourceId/comments',
+      ])
+
+      // Round-6 M1(a) + M1(b):
+      // (a) Shadowed local router inside a mounted handler file must NOT advertise unreachable routes.
+      // (b) Chained default exports (`const child = Router().use('/sub', sub); export default child`
+      //     and `const leaf = Router().get('/chained-leaf', h); export default leaf`) MUST preserve
+      //     their full mounted routes under the parent prefix.
+      const r6RouterDir = join(dir, 'r6-handler-shadow-and-chain')
+      mkdirSync(join(r6RouterDir, 'api', 'src', 'handlers'), { recursive: true })
+      mkdirSync(join(r6RouterDir, 'api', 'src', 'App'), { recursive: true })
+      writeFileSync(
+        join(r6RouterDir, 'api', 'src', 'handlers', 'articles.ts'),
+        [
+          "import { Router } from 'express'",
+          "import { createArticleRouter } from '@molecule/api-resource-article/express'",
+          'const router = createArticleRouter()',
+          "router.get('/live-extra', () => {})",
+          'function unusedShadowHelper() {',
+          '  const router = Router()',
+          "  router.get('/hidden-shadow', () => {})",
+          '  return router',
+          '}',
+          'void unusedShadowHelper',
+          'export default router',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(r6RouterDir, 'api', 'src', 'handlers', 'leaf.ts'),
+        [
+          "import { Router } from 'express'",
+          "const leaf = Router().get('/chained-leaf', () => {})",
+          'export default leaf',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(r6RouterDir, 'api', 'src', 'App', 'chained-child.ts'),
+        [
+          "import { Router } from 'express'",
+          "import articlesRouter from '../handlers/articles.js'",
+          "const child = Router().use('/sub', articlesRouter)",
+          'export default child',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(r6RouterDir, 'api', 'src', 'App', 'router.ts'),
+        [
+          "import { Router } from 'express'",
+          "import chainedChild from './chained-child.js'",
+          "import leafRouter from '../handlers/leaf.js'",
+          'export const router = Router()',
+          "router.use('/v1', chainedChild)",
+          "router.use('/v2', leafRouter)",
+        ].join('\n') + '\n',
+      )
+      const r6Out = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'r6-router',
+            path: r6RouterDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-resource-article'],
+          }),
+          regFile,
+        ),
+      ) as { mountedRoutes?: Record<string, string[]> }
+      expect(r6Out.mountedRoutes?.['articles.ts']).toContain('GET /api/v1/sub/articles')
+      expect(r6Out.mountedRoutes?.['articles.ts']).toContain('GET /api/v1/sub/live-extra')
+      expect(r6Out.mountedRoutes?.['articles.ts']).not.toContain('GET /api/v1/sub/hidden-shadow')
+      expect(r6Out.mountedRoutes?.['articles.ts']).not.toContain('GET /api/hidden-shadow')
+      expect(r6Out.mountedRoutes?.['leaf.ts']).toEqual(['GET /api/v2/chained-leaf'])
+
+      // Round-7 M1:
+      // (a) Default re-export in `handlers/index.ts` (`export { default } from './child.js'`)
+      //     preserves chained child routes and parent mount prefixes (both mounted via App/router.ts
+      //     AND when handlers/index.ts is the root entry router).
+      // (b) Destructured block-local (`{ const { router } = ... }`) and loop-local
+      //     (`for (const { router } of ...)`, `for (const [router] of ...)`) shadowed routers
+      //     NEVER advertise unreachable routes.
+      const r7RouterDir = join(dir, 'r7-reexport-and-destructure-shadow')
+      mkdirSync(join(r7RouterDir, 'api', 'src', 'handlers'), { recursive: true })
+      mkdirSync(join(r7RouterDir, 'api', 'src', 'App'), { recursive: true })
+      writeFileSync(
+        join(r7RouterDir, 'api', 'src', 'handlers', 'articles.ts'),
+        [
+          "import { Router } from 'express'",
+          "import { createArticleRouter } from '@molecule/api-resource-article/express'",
+          'const router = createArticleRouter()',
+          "router.get('/real-route', () => {})",
+          '{',
+          '  const { router } = { router: Router() }',
+          "  router.get('/block-destructured-shadow', () => {})",
+          '}',
+          'for (const { router } of [{ router: Router() }]) {',
+          "  router.get('/loop-obj-shadow', () => {})",
+          '}',
+          'for (const [router] of [[Router()]]) {',
+          "  router.get('/loop-arr-shadow', () => {})",
+          '}',
+          'export default router',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(r7RouterDir, 'api', 'src', 'handlers', 'child.ts'),
+        [
+          "import { Router } from 'express'",
+          "import articlesRouter from './articles.js'",
+          "const child = Router().use('/reexported', articlesRouter)",
+          'export default child',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(r7RouterDir, 'api', 'src', 'handlers', 'index.ts'),
+        "export { default } from './child.js'\n",
+      )
+      writeFileSync(
+        join(r7RouterDir, 'api', 'src', 'App', 'router.ts'),
+        [
+          "import { Router } from 'express'",
+          "import handlersRouter from '../handlers/index.js'",
+          "import orphanRouter from '../handlers/articles.js'",
+          'export const router = Router()',
+          "router.use('/v3', handlersRouter)",
+          '{',
+          '  const { router } = { router: Router() }',
+          "  router.use('/dead-block', orphanRouter)",
+          '}',
+          'for (const { router } of [{ router: Router() }]) {',
+          "  router.use('/dead-loop', orphanRouter)",
+          '}',
+        ].join('\n') + '\n',
+      )
+      const r7Out = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'r7-router',
+            path: r7RouterDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-resource-article'],
+          }),
+          regFile,
+        ),
+      ) as { mountedRoutes?: Record<string, string[]> }
+      expect(r7Out.mountedRoutes?.['articles.ts']).toContain('GET /api/v3/reexported/articles')
+      expect(r7Out.mountedRoutes?.['articles.ts']).toContain('GET /api/v3/reexported/real-route')
+      for (const forbidden of [
+        'block-destructured-shadow',
+        'loop-obj-shadow',
+        'loop-arr-shadow',
+        'dead-block',
+        'dead-loop',
+      ]) {
+        expect(JSON.stringify(r7Out.mountedRoutes)).not.toContain(forbidden)
+      }
+
+      // Also verify `export { default } from './child.js'` when `handlers/index.ts` is the root entry
+      // (no `App/router.ts` present).
+      rmSync(join(r7RouterDir, 'api', 'src', 'App', 'router.ts'))
+      const r7RootBarrelOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'r7-root-barrel',
+            path: r7RouterDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-resource-article'],
+          }),
+          regFile,
+        ),
+      ) as { mountedRoutes?: Record<string, string[]> }
+      expect(r7RootBarrelOut.mountedRoutes?.['articles.ts']).toContain(
+        'GET /api/reexported/articles',
+      )
+      expect(r7RootBarrelOut.mountedRoutes?.['articles.ts']).toContain(
+        'GET /api/reexported/real-route',
+      )
+
+      // Round-8 M1:
+      // (a) Destructured `switch` scope in both `App/router.ts` and `handlers/*.ts` must NEVER
+      //     advertise unreachable routes.
+      // (b) Default re-export barrel renamed from `index.ts` to `barrel.ts` preserves all
+      //     reachable chained child routes under its parent mount prefix.
+      // (c) Shadowed loop-only mounts inside a transitive sub-router (without App/router.ts)
+      //     must NEVER advertise the unmounted handler file.
+      const r8Dir = join(dir, 'r8-switch-barrel-loop')
+      mkdirSync(join(r8Dir, 'api', 'src', 'handlers'), { recursive: true })
+      mkdirSync(join(r8Dir, 'api', 'src', 'App'), { recursive: true })
+      writeFileSync(
+        join(r8Dir, 'api', 'src', 'handlers', 'articles.ts'),
+        [
+          "import { Router } from 'express'",
+          "import { createArticleRouter } from '@molecule/api-resource-article/express'",
+          'const router = createArticleRouter()',
+          "router.get('/live-r8', () => {})",
+          "switch (process.env.NODE_ENV) { case 'x': const { router } = { router: Router() }; router.get('/dead-switch-handler', () => {}); break }",
+          'export default router',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(r8Dir, 'api', 'src', 'handlers', 'child.ts'),
+        [
+          "import { Router } from 'express'",
+          "import articlesRouter from './articles.js'",
+          "const child = Router().use('/from-barrel', articlesRouter)",
+          'export default child',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(r8Dir, 'api', 'src', 'handlers', 'barrel.ts'),
+        "export { default } from './child.js'\n",
+      )
+      writeFileSync(
+        join(r8Dir, 'api', 'src', 'App', 'router.ts'),
+        [
+          "import { Router } from 'express'",
+          "import barrelRouter from '../handlers/barrel.js'",
+          "import orphanArticles from '../handlers/articles.js'",
+          'export const router = Router()',
+          "router.use('/v4', barrelRouter)",
+          "switch (process.env.NODE_ENV) { case 'x': const { router } = { router: Router() }; router.use('/dead-switch-mount', orphanArticles); break }",
+        ].join('\n') + '\n',
+      )
+      const r8Out = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'r8-barrel',
+            path: r8Dir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-resource-article'],
+          }),
+          regFile,
+        ),
+      ) as { mountedRoutes?: Record<string, string[]> }
+      expect(r8Out.mountedRoutes?.['articles.ts']).toContain('GET /api/v4/from-barrel/articles')
+      expect(r8Out.mountedRoutes?.['articles.ts']).toContain('GET /api/v4/from-barrel/live-r8')
+      expect(JSON.stringify(r8Out.mountedRoutes)).not.toContain('dead-switch-handler')
+      expect(JSON.stringify(r8Out.mountedRoutes)).not.toContain('dead-switch-mount')
+
+      // Shadowed loop-only mount via transitive sub-router (no App/router.ts).
+      const r8LoopDir = join(dir, 'r8-shadowed-loop-only')
+      mkdirSync(join(r8LoopDir, 'api', 'src', 'handlers'), { recursive: true })
+      writeFileSync(
+        join(r8LoopDir, 'api', 'src', 'handlers', 'articles.ts'),
+        "import { createArticleRouter } from '@molecule/api-resource-article/express'\nexport default createArticleRouter()\n",
+      )
+      writeFileSync(
+        join(r8LoopDir, 'api', 'src', 'handlers', 'sub.ts'),
+        [
+          "import { Router } from 'express'",
+          "import articlesRouter from './articles.js'",
+          'const sub = Router()',
+          'for (const { sub } of [{ sub: Router() }]) {',
+          "  sub.use('/dead-loop-only', articlesRouter)",
+          '}',
+          'export default sub',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(r8LoopDir, 'api', 'src', 'handlers', 'index.ts'),
+        "import { Router } from 'express'\nimport sub from './sub.js'\nconst router = Router()\nrouter.use('/v5', sub)\nexport default router\n",
+      )
+      const r8LoopOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'r8-loop-only',
+            path: r8LoopDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-resource-article'],
+          }),
+          regFile,
+        ),
+      ) as { mountedRoutes?: Record<string, string[]> }
+      expect(r8LoopOut.mountedRoutes?.['articles.ts']).toBeUndefined()
+
+      // Round-9 M4:
+      // (a) A default re-export barrel (`export { default } from './child.js'`) containing an
+      //     unmounted named router (`export const router = Router(); router.get('/unmounted', ...)`)
+      //     must NEVER advertise the unmounted named router's routes.
+      // (b) `export { child as default }` (equivalent to `export default child`) MUST preserve
+      //     both literal and factory routes on `child`.
+      const r9Dir = join(dir, 'r9-barrel-unmounted-and-named-default')
+      mkdirSync(join(r9Dir, 'api', 'src', 'handlers'), { recursive: true })
+      mkdirSync(join(r9Dir, 'api', 'src', 'App'), { recursive: true })
+      writeFileSync(
+        join(r9Dir, 'api', 'src', 'handlers', 'articles.ts'),
+        [
+          "import { createArticleRouter } from '@molecule/api-resource-article/express'",
+          'const child = createArticleRouter()',
+          "child.get('/via-named-default', () => {})",
+          'export { child as default }',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(r9Dir, 'api', 'src', 'handlers', 'child.ts'),
+        [
+          "import { Router } from 'express'",
+          "import articlesRouter from './articles.js'",
+          "const child = Router().use('/from-r9-barrel', articlesRouter)",
+          'export { child as default }',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(r9Dir, 'api', 'src', 'handlers', 'barrel.ts'),
+        [
+          "import { Router } from 'express'",
+          'export const router = Router()',
+          "router.get('/unmounted-barrel-named', () => {})",
+          "export { default } from './child.js'",
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(r9Dir, 'api', 'src', 'App', 'router.ts'),
+        [
+          "import { Router } from 'express'",
+          "import barrelRouter from '../handlers/barrel.js'",
+          'export const router = Router()',
+          "router.use('/v6', barrelRouter)",
+        ].join('\n') + '\n',
+      )
+      const r9Out = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'r9-barrel',
+            path: r9Dir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-resource-article'],
+          }),
+          regFile,
+        ),
+      ) as { mountedRoutes?: Record<string, string[]> }
+      expect(r9Out.mountedRoutes?.['articles.ts']).toContain('GET /api/v6/from-r9-barrel/articles')
+      expect(r9Out.mountedRoutes?.['articles.ts']).toContain(
+        'GET /api/v6/from-r9-barrel/via-named-default',
+      )
+      expect(r9Out.mountedRoutes?.['barrel.ts']).toBeUndefined()
+      expect(JSON.stringify(r9Out.mountedRoutes)).not.toContain('unmounted-barrel-named')
+
+      // Round-10 M4: moving `export { child as default } from './articles.js'` into a re-export
+      // barrel (where `articles.ts` exports `export const child = createArticleRouter()` with
+      // literal routes) MUST preserve all reachable factory + literal routes under the parent prefix.
+      const r10Dir = join(dir, 'r10-reexport-named-as-default')
+      mkdirSync(join(r10Dir, 'api', 'src', 'handlers'), { recursive: true })
+      mkdirSync(join(r10Dir, 'api', 'src', 'App'), { recursive: true })
+      writeFileSync(
+        join(r10Dir, 'api', 'src', 'handlers', 'articles.ts'),
+        [
+          "import { createArticleRouter } from '@molecule/api-resource-article/express'",
+          'export const child = createArticleRouter({ enableFavorites: true })',
+          "child.get('/named-literal', () => {})",
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(r10Dir, 'api', 'src', 'handlers', 'barrel.ts'),
+        [
+          "import { Router } from 'express'",
+          'export const router = Router()',
+          "router.get('/unmounted-barrel', () => {})",
+          "export { child as default } from './articles.js'",
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(r10Dir, 'api', 'src', 'App', 'router.ts'),
+        [
+          "import { Router } from 'express'",
+          "import barrelRouter from '../handlers/barrel.js'",
+          'export const router = Router()',
+          "router.use('/v7', barrelRouter)",
+        ].join('\n') + '\n',
+      )
+      const r10Out = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'r10-reexport-named',
+            path: r10Dir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-resource-article'],
+          }),
+          regFile,
+        ),
+      ) as { mountedRoutes?: Record<string, string[]> }
+      expect(r10Out.mountedRoutes?.['articles.ts']).toEqual([
+        'GET /api/v7/articles',
+        'PUT /api/v7/articles/:slug',
+        'POST /api/v7/articles/:slug/favorite',
+        'DELETE /api/v7/articles/:slug/favorite',
+        'GET /api/v7/named-literal',
+      ])
+      expect(r10Out.mountedRoutes?.['barrel.ts']).toBeUndefined()
+      expect(JSON.stringify(r10Out.mountedRoutes)).not.toContain('unmounted-barrel')
+
+      // Round-11 M5: re-export barrels MUST preserve ALL factory + chained literal routes even
+      // when (a) the factory call chains `.get(...)` directly AND (b) `export { child }` /
+      // `export { child as default }` appears BEFORE `const child = ...`.
+      const r11Dir = join(dir, 'r11-chained-factory-and-early-export')
+      mkdirSync(join(r11Dir, 'api', 'src', 'handlers'), { recursive: true })
+      mkdirSync(join(r11Dir, 'api', 'src', 'App'), { recursive: true })
+      writeFileSync(
+        join(r11Dir, 'api', 'src', 'handlers', 'articles.ts'),
+        [
+          "import { createArticleRouter } from '@molecule/api-resource-article/express'",
+          'export { child }',
+          "const child = createArticleRouter({ enableFavorites: true }).get('/chained-extra', () => {})",
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(r11Dir, 'api', 'src', 'handlers', 'comments.ts'),
+        [
+          "import { createCommentRouter } from '@molecule/api-resource-comment/express'",
+          'export { commentsChild as default }',
+          "const commentsChild = createCommentRouter().post('/chained-comment', () => {})",
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(r11Dir, 'api', 'src', 'handlers', 'barrel.ts'),
+        "export { child as default } from './articles.js'\n",
+      )
+      writeFileSync(
+        join(r11Dir, 'api', 'src', 'App', 'router.ts'),
+        [
+          "import { Router } from 'express'",
+          "import barrelRouter from '../handlers/barrel.js'",
+          "import commentsRouter from '../handlers/comments.js'",
+          'export const router = Router()',
+          "router.use('/v8', barrelRouter)",
+          "router.use('/v9', commentsRouter)",
+        ].join('\n') + '\n',
+      )
+      const r11Out = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'r11-chained',
+            path: r11Dir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-resource-article', '@molecule/api-resource-comment'],
+          }),
+          regFile,
+        ),
+      ) as { mountedRoutes?: Record<string, string[]> }
+      expect(r11Out.mountedRoutes?.['articles.ts']).toEqual([
+        'GET /api/v8/articles',
+        'PUT /api/v8/articles/:slug',
+        'POST /api/v8/articles/:slug/favorite',
+        'DELETE /api/v8/articles/:slug/favorite',
+        'GET /api/v8/chained-extra',
+      ])
+      expect(r11Out.mountedRoutes?.['comments.ts']).toEqual([
+        'GET /api/v9/:resourceType/:resourceId/comments',
+        'POST /api/v9/chained-comment',
+      ])
+
+      // Round-4 M2: deeply nested Python error (6,000 levels deep, >18KB raw JSON that triggers
+      // RangeError in bare JSON.stringify) stays <= 7,800 chars, valid JSON, AND preserves warnings
+      // even when hitting the minimal fallback!
+      const deepDepth = 6_000
+      const deepPythonRaw =
+        JSON.stringify({
+          ok: false,
+          path: nestedDir,
+          type: 'api',
+          backend: 'python',
+          warnings: ['Keep this critical Python migration warning'],
+          packages: ['molecule-database-sqlite'],
+        }).slice(0, -1) +
+        ',"error":' +
+        '{"a":'.repeat(deepDepth) +
+        '1' +
+        '}'.repeat(deepDepth) +
+        '}'
+      expect(deepPythonRaw.length).toBeGreaterThan(18_000)
+      const deepPythonCompact = compactScaffoldResult(deepPythonRaw)
+      expect(deepPythonCompact.length).toBeLessThanOrEqual(7_800)
+      const deepPythonParsed = JSON.parse(deepPythonCompact) as {
+        ok?: boolean
+        backend?: string
+        error?: unknown
+        warnings?: string[]
+      }
+      expect(deepPythonParsed.ok).toBe(false)
+      expect(deepPythonParsed.backend).toBe('python')
+      expect(deepPythonParsed.error).toBeDefined()
+      expect(deepPythonParsed.warnings).toContain('Keep this critical Python migration warning')
+
+      // Minimal fallback explicitly retains bounded warnings alongside error/pendingSetup.
+      const minimalTriggerRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: false,
+          path: nestedDir,
+          type: 'full-stack',
+          framework: 'react',
+          warnings: ['Important fallback warning'],
+          error: {
+            k1: 'x'.repeat(2_000),
+            k2: 'y'.repeat(2_000),
+            k3: 'z'.repeat(2_000),
+            k4: 'w'.repeat(2_000),
+          },
+          pendingSetup: Array.from({ length: 12 }, (_, i) => `setup-${i}: ${'a'.repeat(1_000)}`),
+          packages: ['@molecule/api-database-sqlite'],
+        }),
+        regFile,
+      )
+      expect(minimalTriggerRaw.length).toBeLessThanOrEqual(7_800)
+      const minimalTriggerParsed = JSON.parse(minimalTriggerRaw) as { warnings?: string[] }
+      expect(minimalTriggerParsed.warnings?.[0]).toContain('Important fallback warning')
+
+      // Generality: API-only scaffolds (with and without auth) NEVER emit React or UI testing instructions.
+      for (const pkgs of [
+        ['@molecule/api-database-sqlite', '@molecule/api-resource-article'],
+        [
+          '@molecule/api-database-postgresql',
+          '@molecule/api-resource-user',
+          '@molecule/api-resource-article',
+        ],
+      ]) {
+        const apiOnlyRaw = compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'api-svc',
+            path: nestedDir,
+            type: 'api',
+            packages: pkgs,
+          }),
+          regFile,
+        )
+        const apiOnly = JSON.parse(apiOnlyRaw) as {
+          trust: string
+          contracts?: unknown
+          editPoints: { app?: string; verify?: string }
+        }
+        expect(apiOnly.contracts).toBeUndefined()
+        expect(apiOnly.editPoints.app).toBeUndefined()
+        for (const forbidden of [
+          'MemoryRouter',
+          'renderApp',
+          'jsdom',
+          '@molecule/app-ui-react',
+          '@molecule/app-query',
+          'UI tests',
+          'UI(jsdom)',
+          'Header/AppLayout',
+          'Login/Signup',
+        ]) {
+          expect(apiOnly.editPoints.verify).not.toContain(forbidden)
+          expect(apiOnly.trust).not.toContain(forbidden)
+        }
+      }
+
+      // Round-12 MEDIUM 4: chained literal routes and factory calls wrapped in parentheses, `as`,
+      // `satisfies`, `!`, and angle-bracket `<Router>` assertions MUST retain every mounted route.
+      const wrappedDir = join(dir, 'wrapped-routers')
+      mkdirSync(join(wrappedDir, 'api', 'src', 'App'), { recursive: true })
+      mkdirSync(join(wrappedDir, 'api', 'src', 'handlers'), { recursive: true })
+      writeFileSync(
+        join(wrappedDir, 'api', 'src', 'handlers', 'articles.ts'),
+        [
+          "import type { Router } from 'express'",
+          "import { createArticleRouter } from '@molecule/api-resource-article/express'",
+          'const h = () => {}',
+          "const child = ((((<Router>createArticleRouter({ enableFavorites: true } as const)).get('/wrapped-a', h) as Router).post('/wrapped-b', h) satisfies Router)!.put('/wrapped-c', h));",
+          "((<Router>child).delete('/wrapped-d', h) as Router).patch('/wrapped-e', h);",
+          'export default <Router>child',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(wrappedDir, 'api', 'src', 'App', 'router.ts'),
+        [
+          "import { Router } from 'express'",
+          "import articleRouter from '../handlers/articles.js'",
+          'export const router = Router()',
+          'router.use(<Router>articleRouter)',
+        ].join('\n') + '\n',
+      )
+      const wrappedOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'wrapped-check',
+            path: wrappedDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-article'],
+          }),
+          regFile,
+        ),
+      ) as { mountedRoutes?: Record<string, string[]> }
+      const wrappedRoutes = wrappedOut.mountedRoutes?.['articles.ts'] ?? []
+      expect(wrappedRoutes).toContain('GET /api/articles')
+      expect(wrappedRoutes).toContain('POST /api/articles/:slug/favorite')
+      expect(wrappedRoutes).toContain('DELETE /api/articles/:slug/favorite')
+      expect(wrappedRoutes).toContain('GET /api/wrapped-a')
+      expect(wrappedRoutes).toContain('POST /api/wrapped-b')
+      expect(wrappedRoutes).toContain('PUT /api/wrapped-c')
+      expect(wrappedRoutes).toContain('DELETE /api/wrapped-d')
+      expect(wrappedRoutes).toContain('PATCH /api/wrapped-e')
+
+      // Round-13 MEDIUM 4: aliased factory imports (`import { createArticleRouter as makeArticles }`),
+      // local variable factory aliases (`const build = makeArticles`), and namespace imports
+      // (`import * as articleExpress` + `const make = articleExpress.createArticleRouter`) MUST
+      // retain all mounted factory and literal routes.
+      const aliasedDir = join(dir, 'aliased-factories')
+      mkdirSync(join(aliasedDir, 'api', 'src', 'App'), { recursive: true })
+      mkdirSync(join(aliasedDir, 'api', 'src', 'handlers'), { recursive: true })
+      writeFileSync(
+        join(aliasedDir, 'api', 'src', 'handlers', 'articles.ts'),
+        [
+          "import { createArticleRouter as makeArticles } from '@molecule/api-resource-article/express'",
+          'const h = () => {}',
+          'const buildArticles = makeArticles',
+          "const child = buildArticles({ enableFavorites: true }).get('/alias-extra', h)",
+          'export default child',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(aliasedDir, 'api', 'src', 'handlers', 'articles-ns.ts'),
+        [
+          "import * as articleExpress from '@molecule/api-resource-article/express'",
+          'const h = () => {}',
+          'const make = articleExpress.createArticleRouter',
+          "export default make({ enableFavorites: true }).post('/ns-extra', h)",
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(aliasedDir, 'api', 'src', 'App', 'router.ts'),
+        [
+          "import { Router } from 'express'",
+          "import articleRouter from '../handlers/articles.js'",
+          "import nsRouter from '../handlers/articles-ns.js'",
+          'export const router = Router()',
+          'router.use(articleRouter)',
+          "router.use('/v2', nsRouter)",
+        ].join('\n') + '\n',
+      )
+      const aliasedOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'aliased-check',
+            path: aliasedDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-article'],
+          }),
+          regFile,
+        ),
+      ) as { mountedRoutes?: Record<string, string[]> }
+      const aliasRoutes = aliasedOut.mountedRoutes?.['articles.ts'] ?? []
+      expect(aliasRoutes).toContain('GET /api/articles')
+      expect(aliasRoutes).toContain('POST /api/articles/:slug/favorite')
+      expect(aliasRoutes).toContain('DELETE /api/articles/:slug/favorite')
+      expect(aliasRoutes).toContain('GET /api/alias-extra')
+      const nsRoutes = aliasedOut.mountedRoutes?.['articles-ns.ts'] ?? []
+      expect(nsRoutes).toContain('GET /api/v2/articles')
+      expect(nsRoutes).toContain('POST /api/v2/articles/:slug/favorite')
+      expect(nsRoutes).toContain('DELETE /api/v2/articles/:slug/favorite')
+      expect(nsRoutes).toContain('POST /api/v2/ns-extra')
+
+      // Round-14 MEDIUM 7: exporting a chained router through another variable AND aliasing a
+      // factory namespace (`const ns = articleExpress; const base = ns.createArticleRouter(...).get(...);
+      // const exported = base.post(...); export default exported`) MUST preserve all factory + literal routes.
+      const chainedAliasDir = join(dir, 'chained-alias-factories')
+      mkdirSync(join(chainedAliasDir, 'api', 'src', 'App'), { recursive: true })
+      mkdirSync(join(chainedAliasDir, 'api', 'src', 'handlers'), { recursive: true })
+      writeFileSync(
+        join(chainedAliasDir, 'api', 'src', 'handlers', 'articles.ts'),
+        [
+          "import * as articleExpress from '@molecule/api-resource-article/express'",
+          'const h = () => {}',
+          'const ns = articleExpress',
+          "const base = ns.createArticleRouter({ enableFavorites: true }).get('/chain-a', h)",
+          "const exported = base.post('/chain-b', h)",
+          'export default exported',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(chainedAliasDir, 'api', 'src', 'App', 'router.ts'),
+        [
+          "import { Router } from 'express'",
+          "import articleRouter from '../handlers/articles.js'",
+          'const root = Router()',
+          'const exportedRoot = root',
+          'exportedRoot.use(articleRouter)',
+          'export const router = exportedRoot',
+        ].join('\n') + '\n',
+      )
+      const chainedAliasOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'chained-alias-check',
+            path: chainedAliasDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-article'],
+          }),
+          regFile,
+        ),
+      ) as { mountedRoutes?: Record<string, string[]> }
+      const chainedAliasRoutes = chainedAliasOut.mountedRoutes?.['articles.ts'] ?? []
+      expect(chainedAliasRoutes).toContain('GET /api/articles')
+      expect(chainedAliasRoutes).toContain('POST /api/articles/:slug/favorite')
+      expect(chainedAliasRoutes).toContain('DELETE /api/articles/:slug/favorite')
+      expect(chainedAliasRoutes).toContain('GET /api/chain-a')
+      expect(chainedAliasRoutes).toContain('POST /api/chain-b')
+
+      // Round-15 MEDIUM 6 + MEDIUM 7 + LOW 1:
+      // - `.head()` and `.options()` chained before `.post()` preserve all factory + literal routes
+      // - two separate router instances created from the same namespace (`r1` mounted, `r2` unmounted)
+      //   NEVER alias each other, so `r2`'s routes are NOT advertised
+      // - >6 sequential variable aliases (8 hops) propagate all factory + chained literal routes cleanly.
+      const r15Dir = join(dir, 'r15-router-cases')
+      mkdirSync(join(r15Dir, 'api', 'src', 'App'), { recursive: true })
+      mkdirSync(join(r15Dir, 'api', 'src', 'handlers'), { recursive: true })
+      writeFileSync(
+        join(r15Dir, 'api', 'src', 'handlers', 'articles.ts'),
+        [
+          "import * as articleExpress from '@molecule/api-resource-article/express'",
+          'const h = () => {}',
+          'const ns = articleExpress',
+          "const r1 = ns.createArticleRouter({ enableFavorites: true }).head('/ping', h).options('/opts', h).post('/after-head-opts', h)",
+          "const r2 = ns.createArticleRouter({ enableFavorites: false }).get('/unmounted-sibling', h)",
+          'void r2',
+          'const a1 = r1',
+          'const a2 = a1',
+          'const a3 = a2',
+          'const a4 = a3',
+          'const a5 = a4',
+          'const a6 = a5',
+          'const a7 = a6',
+          "const a8 = a7.put('/after-eight-aliases', h)",
+          'export default a8',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(r15Dir, 'api', 'src', 'App', 'router.ts'),
+        [
+          "import { Router } from 'express'",
+          "import articleRouter from '../handlers/articles.js'",
+          'export const router = Router()',
+          'router.use(articleRouter)',
+        ].join('\n') + '\n',
+      )
+      const r15Out = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'r15-check',
+            path: r15Dir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-article'],
+          }),
+          regFile,
+        ),
+      ) as { mountedRoutes?: Record<string, string[]> }
+      const r15Routes = r15Out.mountedRoutes?.['articles.ts'] ?? []
+      expect(r15Routes).toContain('GET /api/articles')
+      expect(r15Routes).toContain('POST /api/articles/:slug/favorite')
+      expect(r15Routes).toContain('DELETE /api/articles/:slug/favorite')
+      expect(r15Routes).toContain('HEAD /api/ping')
+      expect(r15Routes).toContain('OPTIONS /api/opts')
+      expect(r15Routes).toContain('POST /api/after-head-opts')
+      expect(r15Routes).toContain('PUT /api/after-eight-aliases')
+      expect(r15Routes).not.toContain('GET /api/unmounted-sibling')
+
+      // Round-16 MEDIUM 5: complete Node `http.METHODS` (`acl`, `query`, `m-search`, etc.) and
+      // bracket-form calls (`['head']`, `['m-search']`, `['use']`, `ns['createArticleRouter']`)
+      // MUST preserve all mounted factory and literal routes.
+      const r16Dir = join(dir, 'r16-bracket-http-methods')
+      mkdirSync(join(r16Dir, 'api', 'src', 'App'), { recursive: true })
+      mkdirSync(join(r16Dir, 'api', 'src', 'handlers'), { recursive: true })
+      writeFileSync(
+        join(r16Dir, 'api', 'src', 'handlers', 'articles.ts'),
+        [
+          "import * as articleExpress from '@molecule/api-resource-article/express'",
+          'const h = () => {}',
+          "const base = articleExpress['createArticleRouter']({ enableFavorites: true })",
+          "  .acl('/perm', h)",
+          "  .query('/search-q', h)",
+          "  ['m-search']('/discover', h)",
+          "  ['head']('/bhead', h)",
+          "  .post('/after-bracket', h)",
+          'export default base',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(r16Dir, 'api', 'src', 'App', 'router.ts'),
+        [
+          "import { Router } from 'express'",
+          "import articleRouter from '../handlers/articles.js'",
+          'export const router = Router()',
+          "router['use'](articleRouter)",
+        ].join('\n') + '\n',
+      )
+      const r16Out = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'r16-check',
+            path: r16Dir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-article'],
+          }),
+          regFile,
+        ),
+      ) as { mountedRoutes?: Record<string, string[]> }
+      const r16Routes = r16Out.mountedRoutes?.['articles.ts'] ?? []
+      expect(r16Routes).toContain('GET /api/articles')
+      expect(r16Routes).toContain('POST /api/articles/:slug/favorite')
+      expect(r16Routes).toContain('DELETE /api/articles/:slug/favorite')
+      expect(r16Routes).toContain('ACL /api/perm')
+      expect(r16Routes).toContain('QUERY /api/search-q')
+      expect(r16Routes).toContain('M-SEARCH /api/discover')
+      expect(r16Routes).toContain('HEAD /api/bhead')
+      expect(r16Routes).toContain('POST /api/after-bracket')
+
+      // Round-17 MEDIUM: aliased chained bracket mount (`const child = live; export default Router()['use']('/v1', child)`)
+      // MUST preserve all 35+ Node HTTP methods registered on `live.ts` (parity with direct `live`).
+      const r17Dir = join(dir, 'r17-aliased-bracket-use')
+      mkdirSync(join(r17Dir, 'api', 'src', 'App'), { recursive: true })
+      mkdirSync(join(r17Dir, 'api', 'src', 'handlers'), { recursive: true })
+      const methodLines = nodeHttpMethods.map(
+        (m, idx) => `router['${m.toLowerCase()}']('/m-${idx}', h)`,
+      )
+      writeFileSync(
+        join(r17Dir, 'api', 'src', 'handlers', 'live.ts'),
+        [
+          "import { Router } from 'express'",
+          'const h = () => {}',
+          'const router = Router()',
+          ...methodLines,
+          'export default router',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(r17Dir, 'api', 'src', 'App', 'router.ts'),
+        [
+          "import { Router } from 'express'",
+          "import live from '../handlers/live.js'",
+          'const child = live',
+          "export default Router()['use']('/v1', child)",
+        ].join('\n') + '\n',
+      )
+      const r17Out = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'r17-check',
+            path: r17Dir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite'],
+          }),
+          regFile,
+        ),
+      ) as { mountedRoutes?: Record<string, string[]> }
+      const r17Routes = r17Out.mountedRoutes?.['live.ts'] ?? []
+      expect(r17Routes.length).toBe(nodeHttpMethods.length)
+      for (let idx = 0; idx < nodeHttpMethods.length; idx++) {
+        expect(r17Routes).toContain(`${nodeHttpMethods[idx]!} /api/v1/m-${idx}`)
+      }
+
+      // Round-18 MEDIUM: array mounts (`Router()['use']('/v1', [child])`) AND direct local alias
+      // re-exports (`const child = live; export default child`) MUST preserve all mounted routes.
+      for (const [subName, routerSrc, expectedPrefix] of [
+        [
+          'r18-array-mount',
+          [
+            "import { Router } from 'express'",
+            "import live from '../handlers/live.js'",
+            'const child = live',
+            "export default Router()['use']('/v1', [child])",
+          ].join('\n') + '\n',
+          '/v1',
+        ],
+        [
+          'r18-exported-alias',
+          [
+            "import live from '../handlers/live.js'",
+            'const child = live',
+            'export default child',
+          ].join('\n') + '\n',
+          '',
+        ],
+      ] as const) {
+        const r18Dir = join(dir, subName)
+        mkdirSync(join(r18Dir, 'api', 'src', 'App'), { recursive: true })
+        mkdirSync(join(r18Dir, 'api', 'src', 'handlers'), { recursive: true })
+        writeFileSync(
+          join(r18Dir, 'api', 'src', 'handlers', 'live.ts'),
+          [
+            "import { Router } from 'express'",
+            'const h = () => {}',
+            'const router = Router()',
+            ...methodLines,
+            'export default router',
+          ].join('\n') + '\n',
+        )
+        writeFileSync(join(r18Dir, 'api', 'src', 'App', 'router.ts'), routerSrc)
+        const r18Out = JSON.parse(
+          compactScaffoldResult(
+            JSON.stringify({
+              ok: true,
+              project: subName,
+              path: r18Dir,
+              type: 'full-stack',
+              framework: 'react',
+              packages: ['@molecule/api-database-sqlite'],
+            }),
+            regFile,
+          ),
+        ) as { mountedRoutes?: Record<string, string[]> }
+        const r18Routes = r18Out.mountedRoutes?.['live.ts'] ?? []
+        expect(r18Routes.length, subName).toBe(nodeHttpMethods.length)
+        for (let idx = 0; idx < nodeHttpMethods.length; idx++) {
+          expect(r18Routes, subName).toContain(
+            `${nodeHttpMethods[idx]!} /api${expectedPrefix}/m-${idx}`,
+          )
+        }
+      }
+
+      // Round-19 MEDIUM 2 & 3:
+      // - `.use(['/v1', '/v2'], [child])` expands ONLY `/api/v1/...` and `/api/v2/...` (never bare `/api/ping`)
+      // - chained `router.route('/ping').get(h).post(h)` and `router['route']('/alt')['put'](h)` are captured.
+      const r19Dir = join(dir, 'r19-array-prefix-and-route')
+      mkdirSync(join(r19Dir, 'api', 'src', 'App'), { recursive: true })
+      mkdirSync(join(r19Dir, 'api', 'src', 'handlers'), { recursive: true })
+      writeFileSync(
+        join(r19Dir, 'api', 'src', 'handlers', 'ping.ts'),
+        [
+          "import { Router } from 'express'",
+          'const h = () => {}',
+          'const router = Router()',
+          "router.route('/ping').get(h).post(h)",
+          "router['route']('/alt')['put'](h)",
+          'export default router',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(r19Dir, 'api', 'src', 'handlers', 'comments.ts'),
+        [
+          "import { createCommentRouter } from '@molecule/api-resource-comment/express'",
+          'export default createCommentRouter({})',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(r19Dir, 'api', 'src', 'App', 'router.ts'),
+        [
+          "import { Router } from 'express'",
+          "import pingRouter from '../handlers/ping.js'",
+          "import commentRouter from '../handlers/comments.js'",
+          'const child = pingRouter',
+          'export const router = Router()',
+          "router.use(['/v1', '/v2'], [child])",
+          "router.use('/v1', commentRouter)",
+        ].join('\n') + '\n',
+      )
+      const r19Out = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'r19-check',
+            path: r19Dir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-comment'],
+          }),
+          regFile,
+        ),
+      ) as { mountedRoutes?: Record<string, string[]>; editPoints: { api?: string } }
+      const pingRoutes = r19Out.mountedRoutes?.['ping.ts'] ?? []
+      expect(pingRoutes).toContain('GET /api/v1/ping')
+      expect(pingRoutes).toContain('POST /api/v1/ping')
+      expect(pingRoutes).toContain('PUT /api/v1/alt')
+      expect(pingRoutes).toContain('GET /api/v2/ping')
+      expect(pingRoutes).toContain('POST /api/v2/ping')
+      expect(pingRoutes).toContain('PUT /api/v2/alt')
+      expect(pingRoutes).not.toContain('GET /api/ping')
+      expect(pingRoutes).not.toContain('POST /api/ping')
+      // Round-19 MEDIUM 4: `editPoints.api` preserves the `/v1` mount prefix for `createCommentRouter({})`.
+      expect(r19Out.mountedRoutes?.['comments.ts']).toContain(
+        'GET /api/v1/:resourceType/:resourceId/comments',
+      )
+      expect(r19Out.editPoints.api).toContain('/api/v1/:resourceType/:resourceId/comments')
+      expect(r19Out.editPoints.api).not.toContain('/api/:resourceType/:resourceId/comments')
+
+      // Round-19 MEDIUM 5: real registry resources never get fabricated `{total,limit,offset}`!
+      // `@molecule/api-resource-address` returns `{data:Address[]}`, `@molecule/api-resource-tag`
+      // returns bare `Tag[]` (not `{total,limit,offset}`), while installed paginated resources report
+      // their actual `Paginated*` fields (`total,limit,offset` vs `total,page,limit`).
+      const realRegPath = join(process.cwd(), 'registry.json')
+      const addrTagOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'addr-tag',
+            type: 'api',
+            packages: [
+              '@molecule/api-database-sqlite',
+              '@molecule/api-resource-address',
+              '@molecule/api-resource-tag',
+            ],
+          }),
+          realRegPath,
+        ),
+      ) as { editPoints: { api?: string } }
+      expect(addrTagOut.editPoints.api).toContain('Address:list->{data:Address[]}')
+      expect(addrTagOut.editPoints.api).not.toContain('Address[],total,limit,offset')
+      expect(addrTagOut.editPoints.api).not.toContain('Tag[],total,limit,offset')
+
+      // Installed packages report exact response shapes from `dist/handlers/` and `dist/types.d.ts`:
+      // - `booking` (not in registry Paginated declarations): `{data:Booking[],total,page,limit}`
+      // - `tag` (`findMany` + `res.json(tags)`): bare `Tag[]`
+      // - `product` (`res.json({ data: products.map(...), page, perPage })`): `{data:Product[],page,perPage}`
+      // - `address` (`listAddresses` returns `Promise<Address[]>` but handler wraps in `{ data: addresses }`): `{data:Address[]}`
+      const installedEnvDir = join(dir, 'r19-installed-envelopes')
+      for (const pkgName of [
+        'api-resource-booking',
+        'api-resource-tag',
+        'api-resource-product',
+        'api-resource-address',
+      ]) {
+        const pkgRoot = join(installedEnvDir, 'api', 'node_modules', '@molecule', pkgName)
+        mkdirSync(join(pkgRoot, 'dist', 'handlers'), { recursive: true })
+        writeFileSync(
+          join(pkgRoot, 'package.json'),
+          JSON.stringify({ name: `@molecule/${pkgName}`, version: '1.0.0' }),
+        )
+      }
+      writeFileSync(
+        join(
+          installedEnvDir,
+          'api',
+          'node_modules',
+          '@molecule',
+          'api-resource-booking',
+          'dist',
+          'handlers',
+          'getBookings.js',
+        ),
+        `export async function getBookings(req, res) {\n  const result = { data: rows, total, page, limit };\n  res.json(result);\n}\n`,
+      )
+      writeFileSync(
+        join(
+          installedEnvDir,
+          'api',
+          'node_modules',
+          '@molecule',
+          'api-resource-tag',
+          'dist',
+          'handlers',
+          'list.js',
+        ),
+        `import { findMany } from '@molecule/api-database';\nexport async function list(_req, res) {\n  const tags = await findMany('tags', {});\n  res.json(tags);\n}\n`,
+      )
+      writeFileSync(
+        join(
+          installedEnvDir,
+          'api',
+          'node_modules',
+          '@molecule',
+          'api-resource-product',
+          'dist',
+          'handlers',
+          'list.js',
+        ),
+        `export async function list(_req, res) {\n  res.json({ data: products.map(normalizePrice), page, perPage });\n}\n`,
+      )
+      writeFileSync(
+        join(
+          installedEnvDir,
+          'api',
+          'node_modules',
+          '@molecule',
+          'api-resource-address',
+          'dist',
+          'service.d.ts',
+        ),
+        'export declare function listAddresses(userId: string): Promise<Address[]>;\n',
+      )
+      writeFileSync(
+        join(
+          installedEnvDir,
+          'api',
+          'node_modules',
+          '@molecule',
+          'api-resource-address',
+          'dist',
+          'handlers',
+          'list.js',
+        ),
+        `export async function list(_req, res) {\n  const addresses = await listAddresses(userId);\n  res.json({ data: addresses });\n}\n`,
+      )
+      const installedEnvOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'installed-env',
+            path: installedEnvDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: [
+              '@molecule/api-database-sqlite',
+              '@molecule/api-resource-booking',
+              '@molecule/api-resource-tag',
+              '@molecule/api-resource-product',
+              '@molecule/api-resource-address',
+            ],
+          }),
+          realRegPath,
+        ),
+      ) as { editPoints: { api?: string } }
+      expect(installedEnvOut.editPoints.api).toContain(
+        'Booking:list->{data:Booking[],total,page,limit}',
+      )
+      expect(installedEnvOut.editPoints.api).toContain('Tag:list->Tag[]')
+      expect(installedEnvOut.editPoints.api).toContain(
+        'Product:list->{data:Product[],page,perPage}',
+      )
+      expect(installedEnvOut.editPoints.api).toContain('Address:list->{data:Address[]}')
+      expect(installedEnvOut.editPoints.api).not.toContain('Tag[],total,limit,offset')
+      expect(installedEnvOut.editPoints.api).not.toContain('Booking[],total,limit,offset')
+      expect(installedEnvOut.editPoints.api).not.toContain('Address[],total,limit,offset')
+
+      // Round-19 MEDIUM 6: app-only scaffold (`type: 'app'`) NEVER invents port 4000, a backend
+      // server, or SQLite migrations!
+      const appOnlyOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'web-only',
+            type: 'app',
+            framework: 'react',
+            packages: ['@molecule/app-ui-react'],
+          }),
+          realRegPath,
+        ),
+      ) as {
+        ports?: Record<string, number>
+        trust: string
+        editPoints: { api?: string; migrations?: string; app?: string; verify?: string }
+      }
+      expect(appOnlyOut.ports).toEqual({ app: 3000 })
+      expect(appOnlyOut.editPoints.api).toBeUndefined()
+      expect(appOnlyOut.editPoints.migrations).toBeUndefined()
+      expect(appOnlyOut.trust).toContain(':3000')
+      expect(appOnlyOut.trust).not.toContain(':4000')
+      expect(appOnlyOut.trust).not.toContain('SQLITE_PATH')
+      expect(appOnlyOut.trust).not.toContain('migrations(')
+      expect(appOnlyOut.editPoints.verify).not.toContain('SQLITE_PATH')
+      expect(appOnlyOut.editPoints.verify).not.toContain('DATABASE_URL')
+
+      // Round-20 MEDIUM 3: const array prefix alias (`const prefixes = ['/v1', '/v2']; router.use(prefixes, [child])`)
+      // expands both prefixes cleanly and NEVER falls back to unprefixed `/api/ping`.
+      const aliasPrefixDir = join(dir, 'r20-alias-prefixes')
+      mkdirSync(join(aliasPrefixDir, 'src', 'App'), { recursive: true })
+      mkdirSync(join(aliasPrefixDir, 'src', 'handlers'), { recursive: true })
+      writeFileSync(
+        join(aliasPrefixDir, 'src', 'handlers', 'ping.ts'),
+        `import { Router } from 'express'\nconst r = Router()\nr.get('/ping', (_req, res) => res.json({ ok: true }))\nexport default r\n`,
+      )
+      writeFileSync(
+        join(aliasPrefixDir, 'src', 'handlers', 'index.ts'),
+        `import { Router } from 'express'\nimport ping from './ping.js'\nconst basePrefixes = ['/v1', '/v2'] as const\nconst prefixes = basePrefixes\nconst child = ping\nconst router = Router()\nrouter.use(prefixes, [child])\nexport default router\n`,
+      )
+      writeFileSync(
+        join(aliasPrefixDir, 'src', 'App', 'router.ts'),
+        `import { Router } from 'express'\nimport handlers from '../handlers/index.js'\nexport const router = Router()\nrouter.use(handlers)\n`,
+      )
+      const aliasPrefixOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'alias-prefix-api',
+            path: aliasPrefixDir,
+            type: 'api',
+            packages: ['@molecule/api-database-sqlite'],
+          }),
+          realRegPath,
+        ),
+      ) as { mountedRoutes?: Record<string, string[]> }
+      expect(aliasPrefixOut.mountedRoutes?.['ping.ts']).toContain('GET /api/v1/ping')
+      expect(aliasPrefixOut.mountedRoutes?.['ping.ts']).toContain('GET /api/v2/ping')
+      expect(aliasPrefixOut.mountedRoutes?.['ping.ts']).not.toContain('GET /api/ping')
+
+      // Round-20 MEDIUM 4: a `Book` handler returning `await listBooks()` typed `Promise<Book[]>`
+      // alongside an unrelated `PaginatedReviews { data: Review[]; total: number }` (or even a
+      // generic `PaginatedResult<T>`) MUST report bare `Book:list->Book[]` and NEVER fabricate
+      // `Book:list->{data:Book[],total}` from an unrelated `Paginated*` interface!
+      const unrelatedPagRegPath = join(dir, 'r20-book-registry.json')
+      writeFileSync(
+        unrelatedPagRegPath,
+        JSON.stringify({
+          packages: {
+            '@molecule/api-resource-book': {
+              type: 'resource',
+              category: 'book',
+              routes: [{ method: 'get', path: '/books', handler: 'list' }],
+              responseRecord: {
+                name: 'Book',
+                fields: [
+                  { name: 'id', type: 'string' },
+                  { name: 'title', type: 'string' },
+                ],
+              },
+              declarations: {
+                PaginatedReviews:
+                  'export interface PaginatedReviews { data: Review[]; total: number; }',
+              },
+            },
+            '@molecule/api-resource-shelf': {
+              type: 'resource',
+              category: 'shelf',
+              routes: [{ method: 'get', path: '/shelves', handler: 'list' }],
+              responseRecord: {
+                name: 'Shelf',
+                fields: [{ name: 'id', type: 'string' }],
+              },
+              declarations: {
+                PaginatedReviews:
+                  'export interface PaginatedReviews { data: Review[]; total: number; }',
+              },
+            },
+          },
+        }),
+      )
+      const bookDir = join(dir, 'r20-book-app')
+      const bookPkgRoot = join(bookDir, 'api', 'node_modules', '@molecule', 'api-resource-book')
+      mkdirSync(join(bookPkgRoot, 'dist', 'handlers'), { recursive: true })
+      writeFileSync(
+        join(bookPkgRoot, 'package.json'),
+        JSON.stringify({ name: '@molecule/api-resource-book', version: '1.0.0' }),
+      )
+      writeFileSync(
+        join(bookPkgRoot, 'dist', 'handlers', 'list.js'),
+        `import { listBooks } from '../service.js';\nexport async function list(_req, res) {\n  res.json(await listBooks({ limit: 20 }));\n}\n`,
+      )
+      writeFileSync(
+        join(bookPkgRoot, 'dist', 'service.d.ts'),
+        `export declare function listBooks(opts?: { limit?: number }): Promise<Book[]>;\n`,
+      )
+      writeFileSync(
+        join(bookPkgRoot, 'dist', 'types.d.ts'),
+        `export interface Book { id: string; title: string; }\nexport interface Review { id: string; rating: number; }\nexport interface PaginatedReviews { data: Review[]; total: number; }\nexport interface PaginatedResult<T> { data: T[]; total: number; }\n`,
+      )
+      const bookOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'book-app',
+            path: bookDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-resource-book', '@molecule/api-resource-shelf'],
+          }),
+          unrelatedPagRegPath,
+        ),
+      ) as { editPoints: { api?: string } }
+      expect(bookOut.editPoints.api).toContain('Book:list->Book[]')
+      expect(bookOut.editPoints.api).not.toContain('Book:list->{data:Book[],total}')
+      expect(bookOut.editPoints.api).not.toContain('Shelf:list->{data:Shelf[],total}')
+
+      // Round-21 HIGH 8: meta-frameworks (nextjs, astro, nuxt, sveltekit, react-native-web) MUST
+      // recommend their real UI package from registry.json (NEVER nonexistent `@molecule/app-ui-nextjs`).
+      for (const [fw, expectedUiPkg] of [
+        ['nextjs', '@molecule/app-ui-react'],
+        ['astro', '@molecule/app-ui-react'],
+        ['nuxt', '@molecule/app-ui-vue'],
+        ['sveltekit', '@molecule/app-ui-svelte'],
+        ['react-native-web', '@molecule/app-ui-react-native'],
+      ] as const) {
+        const fwOut = JSON.parse(
+          compactScaffoldResult(
+            JSON.stringify({
+              ok: true,
+              project: `fw-${fw}`,
+              type: 'app',
+              framework: fw,
+              packages: [expectedUiPkg],
+            }),
+            realRegPath,
+          ),
+        ) as { contracts?: { ui?: string; forms?: string }; editPoints: { app?: string } }
+        expect(fwOut.contracts?.ui).toContain(expectedUiPkg)
+        expect(fwOut.contracts?.ui).not.toContain(`@molecule/app-ui-${fw}`)
+        expect(fwOut.editPoints.app).toContain(expectedUiPkg)
+        expect(fwOut.editPoints.app).not.toContain(`@molecule/app-ui-${fw}`)
+      }
+
+      // Round-21 MEDIUM 2: standalone feature factory (`createArticleFollowsRouter()`) mounted at `/v1`
+      // emits ONLY its feed route (`GET /api/v1/articles/feed`), NEVER the 6 unrelated main article routes.
+      const standaloneFeatDir = join(dir, 'r21-standalone-follows')
+      mkdirSync(join(standaloneFeatDir, 'src', 'App'), { recursive: true })
+      mkdirSync(join(standaloneFeatDir, 'src', 'handlers'), { recursive: true })
+      writeFileSync(
+        join(standaloneFeatDir, 'src', 'handlers', 'follows.ts'),
+        `import { createArticleFollowsRouter } from '@molecule/api-resource-article/express'\nexport default createArticleFollowsRouter()\n`,
+      )
+      writeFileSync(
+        join(standaloneFeatDir, 'src', 'handlers', 'index.ts'),
+        `import { Router } from 'express'\nimport follows from './follows.js'\nconst router = Router()\nrouter.use('/v1', follows)\nexport default router\n`,
+      )
+      writeFileSync(
+        join(standaloneFeatDir, 'src', 'App', 'router.ts'),
+        `import { Router } from 'express'\nimport handlers from '../handlers/index.js'\nexport const router = Router()\nrouter.use(handlers)\n`,
+      )
+      const standaloneFeatOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'follows-only',
+            path: standaloneFeatDir,
+            type: 'api',
+            packages: ['@molecule/api-resource-article'],
+          }),
+          realRegPath,
+        ),
+      ) as { mountedRoutes?: Record<string, string[]> }
+      expect(standaloneFeatOut.mountedRoutes?.['follows.ts']).toEqual(['GET /api/v1/articles/feed'])
+
+      // Round-21 MEDIUM 3: block-scoped `{ const prefixes = ['/a', '/b']; router.use(prefixes, [child]) }`
+      // resolves lexically scoped prefixes cleanly without falling back to unprefixed `/api/ping`.
+      const blockPrefixDir = join(dir, 'r21-block-prefixes')
+      mkdirSync(join(blockPrefixDir, 'src', 'App'), { recursive: true })
+      mkdirSync(join(blockPrefixDir, 'src', 'handlers'), { recursive: true })
+      writeFileSync(
+        join(blockPrefixDir, 'src', 'handlers', 'ping.ts'),
+        `import { Router } from 'express'\nconst r = Router()\nr.get('/ping', (_req, res) => res.json({ ok: true }))\nexport default r\n`,
+      )
+      writeFileSync(
+        join(blockPrefixDir, 'src', 'handlers', 'index.ts'),
+        `import { Router } from 'express'\nimport ping from './ping.js'\nconst child = ping\nconst router = Router()\n{\n  const prefixes = ['/a', '/b']\n  router.use(prefixes, [child])\n}\nexport default router\n`,
+      )
+      writeFileSync(
+        join(blockPrefixDir, 'src', 'App', 'router.ts'),
+        `import { Router } from 'express'\nimport handlers from '../handlers/index.js'\nexport const router = Router()\nrouter.use(handlers)\n`,
+      )
+      const blockPrefixOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'block-prefix-api',
+            path: blockPrefixDir,
+            type: 'api',
+            packages: ['@molecule/api-database-sqlite'],
+          }),
+          realRegPath,
+        ),
+      ) as { mountedRoutes?: Record<string, string[]> }
+      expect(blockPrefixOut.mountedRoutes?.['ping.ts']).toContain('GET /api/a/ping')
+      expect(blockPrefixOut.mountedRoutes?.['ping.ts']).toContain('GET /api/b/ping')
+      expect(blockPrefixOut.mountedRoutes?.['ping.ts']).not.toContain('GET /api/ping')
+
+      // Round-21 MEDIUM 4: commented-out `// res.json({ data: rows, total })` AND `.map(x => x)`
+      // on a bare-array `Book` handler still report `Book:list->Book[]` (NEVER fabricating pagination).
+      writeFileSync(
+        join(bookPkgRoot, 'dist', 'handlers', 'list.js'),
+        `import { listBooks } from '../service.js';\n// res.json({ data: rows, total })\nexport async function list(_req, res) {\n  const books = await listBooks({ limit: 20 });\n  res.json(books.map((b) => b));\n}\n`,
+      )
+      const bookCommentMapOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'book-comment-map',
+            path: bookDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-resource-book'],
+          }),
+          unrelatedPagRegPath,
+        ),
+      ) as { editPoints: { api?: string } }
+      expect(bookCommentMapOut.editPoints.api).toContain('Book:list->Book[]')
+      expect(bookCommentMapOut.editPoints.api).not.toContain('Book:list->{data:Book[],total}')
+
+      // Round-21 MEDIUM 5: failed installs NEVER claim "Installed scaffold." and ALWAYS preserve
+      // `installFailure` and `pendingSetup` even under extreme diagnostic budget pressure!
+      const failedInstallRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'failed-install',
+          type: 'full-stack',
+          framework: 'react',
+          installSkipped: false,
+          installFailure: 'ERESOLVE could not resolve dependency tree',
+          pendingSetup: ['npm install'],
+          packages: ['@molecule/api-database-sqlite'],
+        }),
+        realRegPath,
+      )
+      const failedInstallOut = JSON.parse(failedInstallRaw) as {
+        trust: string
+        installFailure?: string
+        pendingSetup?: string[]
+      }
+      expect(failedInstallOut.trust).not.toContain('Installed scaffold.')
+      expect(failedInstallOut.trust).toContain('install failed')
+      expect(failedInstallOut.installFailure).toContain('ERESOLVE')
+      expect(failedInstallOut.pendingSetup).toEqual(['npm install'])
+
+      const pressuredFailedRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'pressured-failed-install',
+          type: 'full-stack',
+          framework: 'react',
+          installSkipped: false,
+          installFailure: 'ERESOLVE conflict on package foo',
+          pendingSetup: ['npm install', `extra: ${'z'.repeat(9_000)}`],
+          warnings: [`warn: ${'w'.repeat(9_000)}`],
+          error: Object.fromEntries(
+            Array.from({ length: 40 }, (_, i) => [`k_${i}_${'x'.repeat(200)}`, 'v'.repeat(300)]),
+          ),
+          packages: ['@molecule/api-database-sqlite'],
+        }),
+        realRegPath,
+      )
+      expect(pressuredFailedRaw.length).toBeLessThanOrEqual(7_800)
+      const pressuredFailedOut = JSON.parse(pressuredFailedRaw) as {
+        installFailure?: string
+        pendingSetup?: string[]
+      }
+      expect(pressuredFailedOut.installFailure).toContain('ERESOLVE')
+      expect(JSON.stringify(pressuredFailedOut.pendingSetup)).toContain('npm install')
+
+      // Round-22 MEDIUM 5: property-call standalone factory `createArticleRouter.follows()` mounted
+      // at `/v1` reports ONLY `GET /api/v1/articles/feed` (matching `createArticleFollowsRouter()`).
+      const propFactoryDir = join(dir, 'r22-prop-follows')
+      mkdirSync(join(propFactoryDir, 'src', 'App'), { recursive: true })
+      mkdirSync(join(propFactoryDir, 'src', 'handlers'), { recursive: true })
+      writeFileSync(
+        join(propFactoryDir, 'src', 'handlers', 'follows.ts'),
+        `import { createArticleRouter } from '@molecule/api-resource-article/express'\nexport default createArticleRouter.follows()\n`,
+      )
+      writeFileSync(
+        join(propFactoryDir, 'src', 'handlers', 'index.ts'),
+        `import { Router } from 'express'\nimport follows from './follows.js'\nconst router = Router()\nrouter.use('/v1', follows)\nexport default router\n`,
+      )
+      writeFileSync(
+        join(propFactoryDir, 'src', 'App', 'router.ts'),
+        `import { Router } from 'express'\nimport handlers from '../handlers/index.js'\nexport const router = Router()\nrouter.use(handlers)\n`,
+      )
+      const propFactoryOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'prop-follows-only',
+            path: propFactoryDir,
+            type: 'api',
+            packages: ['@molecule/api-resource-article'],
+          }),
+          realRegPath,
+        ),
+      ) as { mountedRoutes?: Record<string, string[]> }
+      expect(propFactoryOut.mountedRoutes?.['follows.ts']).toEqual(['GET /api/v1/articles/feed'])
+
+      // Round-22 MEDIUM 6: handler envelope inference is strictly function-scoped, so an unrelated
+      // later function declaring `const rows = { data: [], total: 0 }` NEVER corrupts `list`'s `findMany()`.
+      writeFileSync(
+        join(bookPkgRoot, 'dist', 'handlers', 'list.js'),
+        [
+          "import { findMany } from '@molecule/api-database';",
+          'export async function list(_req, res) {',
+          "  const rows = await findMany('books', {});",
+          '  res.json(rows);',
+          '}',
+          'function unrelatedLaterHelper() {',
+          '  const rows = { data: [], total: 0 };',
+          '  return rows;',
+          '}',
+          '',
+        ].join('\n'),
+      )
+      const bookScopedOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'book-scoped',
+            path: bookDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-resource-book'],
+          }),
+          unrelatedPagRegPath,
+        ),
+      ) as { editPoints: { api?: string } }
+      expect(bookScopedOut.editPoints.api).toContain('Book:list->Book[]')
+      expect(bookScopedOut.editPoints.api).not.toContain('Book:list->{data:Book[],total}')
+
+      // Round-22 MEDIUM 7: oversized 8,000-char `injectFailure.api` stays preserved (never dropped)
+      // and NEVER reports `"Installed scaffold."`.
+      const injectFailedRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'inject-failed',
+          type: 'full-stack',
+          framework: 'react',
+          installSkipped: false,
+          injectFailure: { api: `ERR_INJECT: ${'e'.repeat(8_000)}` },
+          packages: ['@molecule/api-database-sqlite'],
+        }),
+        realRegPath,
+      )
+      expect(injectFailedRaw.length).toBeLessThanOrEqual(7_800)
+      const injectFailedOut = JSON.parse(injectFailedRaw) as {
+        trust?: string
+        injectFailure?: { api?: string }
+      }
+      expect(injectFailedOut.trust ?? '').not.toContain('Installed scaffold.')
+      expect(injectFailedOut.trust ?? '').toContain('inject failed')
+      expect(injectFailedOut.injectFailure?.api).toContain('ERR_INJECT:')
+
+      // Round-22 MEDIUM 8: Svelte and SvelteKit point at `src/lib/locales/en/ui.ts` (matching registry.json).
+      for (const fw of ['svelte', 'sveltekit'] as const) {
+        const svelteOut = JSON.parse(
+          compactScaffoldResult(
+            JSON.stringify({
+              ok: true,
+              project: `fw-${fw}`,
+              type: 'full-stack',
+              framework: fw,
+              packages: ['@molecule/api-database-sqlite', '@molecule/app-ui-svelte'],
+            }),
+            realRegPath,
+          ),
+        ) as { contracts?: { forms?: string }; editPoints: { app?: string } }
+        expect(svelteOut.contracts?.forms).toContain('app/src/lib/locales/en/ui.ts')
+        expect(svelteOut.editPoints.app).toContain('app/src/lib/locales/en/ui.ts')
+        expect(svelteOut.editPoints.app).not.toContain('app/src/locales/en/ui.ts')
+      }
+
+      // Round-22 MEDIUM 9: `status-page-edge` (Cloudflare Workers) receives Wrangler/KV guidance
+      // with ZERO Node Express `npm start`, SQLite migrations, or `startTestApi` instructions.
+      const edgeOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'edge-status',
+            type: 'status-page-edge',
+            packages: ['@molecule/api-monitoring'],
+          }),
+          realRegPath,
+        ),
+      ) as {
+        ports?: Record<string, number>
+        trust: string
+        editPoints: { worker?: string; api?: string; migrations?: string; verify?: string }
+      }
+      expect(edgeOut.ports).toEqual({ worker: 8787 })
+      expect(edgeOut.trust).toContain('Cloudflare Workers')
+      expect(edgeOut.trust).toContain('wrangler dev')
+      expect(edgeOut.trust).not.toContain('npm start')
+      expect(edgeOut.trust).not.toContain('SQLITE_PATH')
+      expect(edgeOut.trust).not.toContain(':4000')
+      expect(edgeOut.editPoints.worker).toContain('wrangler.toml')
+      expect(edgeOut.editPoints.api).toBeUndefined()
+      expect(edgeOut.editPoints.migrations).toBeUndefined()
+      expect(edgeOut.editPoints.verify).not.toContain('startTestApi')
+
+      // Round-23 MEDIUM 3: list handler returning `{ items: [] }` followed by a `stats` handler
+      // returning `{ data: [], total: 0 }` MUST NOT cross handler boundaries to fabricate
+      // `Tag:list->{data:Tag[],total}`.
+      const siblingHandlerDir = join(dir, 'r23-sibling-handler')
+      const tagPkgRoot = join(
+        siblingHandlerDir,
+        'api',
+        'node_modules',
+        '@molecule',
+        'api-resource-tag',
+      )
+      mkdirSync(join(tagPkgRoot, 'dist', 'handlers'), { recursive: true })
+      writeFileSync(
+        join(tagPkgRoot, 'package.json'),
+        JSON.stringify({ name: '@molecule/api-resource-tag', version: '1.0.0' }),
+      )
+      writeFileSync(
+        join(tagPkgRoot, 'dist', 'handlers', 'list.js'),
+        [
+          'export async function list(_req, res) {',
+          '  res.json({ items: [] });',
+          '}',
+          'export async function stats(_req, res) {',
+          '  res.json({ data: [], total: 0 });',
+          '}',
+          '',
+        ].join('\n'),
+      )
+      const siblingHandlerOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'sibling-handler',
+            path: siblingHandlerDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-tag'],
+          }),
+          realRegPath,
+        ),
+      ) as { editPoints: { api?: string } }
+      expect(siblingHandlerOut.editPoints.api).not.toContain('Tag:list->{data:Tag[],total}')
+
+      // Round-23 MEDIUM 4: mounting `createArticleRouter({ enableFeed: true })` at `/v1` AND
+      // `followsRouter` (`createArticleFollowsRouter()`) at `/v2` preserves BOTH feed routes.
+      const dualFeedDir = join(dir, 'r23-dual-feed')
+      mkdirSync(join(dualFeedDir, 'src', 'App'), { recursive: true })
+      mkdirSync(join(dualFeedDir, 'src', 'handlers'), { recursive: true })
+      writeFileSync(
+        join(dualFeedDir, 'src', 'handlers', 'articles.ts'),
+        [
+          "import { createArticleFollowsRouter, createArticleRouter } from '@molecule/api-resource-article/express'",
+          'export default createArticleRouter({ enableFeed: true })',
+          'export const followsRouter = createArticleFollowsRouter()',
+          '',
+        ].join('\n'),
+      )
+      writeFileSync(
+        join(dualFeedDir, 'src', 'handlers', 'index.ts'),
+        [
+          "import { Router } from 'express'",
+          "import articles, { followsRouter } from './articles.js'",
+          'const router = Router()',
+          "router.use('/v1', articles)",
+          "router.use('/v2', followsRouter)",
+          'export default router',
+          '',
+        ].join('\n'),
+      )
+      writeFileSync(
+        join(dualFeedDir, 'src', 'App', 'router.ts'),
+        "import { Router } from 'express'\nimport handlers from '../handlers/index.js'\nexport const router = Router()\nrouter.use(handlers)\n",
+      )
+      const dualFeedOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'dual-feed',
+            path: dualFeedDir,
+            type: 'api',
+            packages: ['@molecule/api-resource-article'],
+          }),
+          realRegPath,
+        ),
+      ) as { mountedRoutes?: Record<string, string[]> }
+      expect(dualFeedOut.mountedRoutes?.['articles.ts']).toContain('GET /api/v1/articles/feed')
+      expect(dualFeedOut.mountedRoutes?.['articles.ts']).toContain('GET /api/v2/articles/feed')
+
+      // Round-23 MEDIUM 5: Svelte/SvelteKit keep resources at `src/resources/*.ts` AND pick the
+      // actual locale on disk (e.g. French-only `app/src/lib/locales/fr/ui.ts`) instead of `en`.
+      const frSvelteDir = join(dir, 'r23-fr-svelte')
+      mkdirSync(join(frSvelteDir, 'app', 'src', 'lib', 'locales', 'fr'), { recursive: true })
+      mkdirSync(join(frSvelteDir, 'app', 'src', 'resources'), { recursive: true })
+      writeFileSync(
+        join(frSvelteDir, 'app', 'src', 'lib', 'locales', 'fr', 'ui.ts'),
+        'export const ui = {}\n',
+      )
+      const frSvelteOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'fr-svelte',
+            path: frSvelteDir,
+            type: 'full-stack',
+            framework: 'svelte',
+            packages: ['@molecule/api-database-sqlite', '@molecule/app-ui-svelte'],
+          }),
+          realRegPath,
+        ),
+      ) as {
+        contracts?: { forms?: string }
+        editMap?: { app?: string[] }
+        editPoints: { app?: string }
+      }
+      expect(frSvelteOut.contracts?.forms).toContain('app/src/lib/locales/fr/ui.ts')
+      expect(frSvelteOut.editPoints.app).toContain('app/src/lib/locales/fr/ui.ts')
+      expect(frSvelteOut.editPoints.app).toContain('app/src/resources/*.ts')
+      expect(frSvelteOut.editPoints.app).not.toContain('app/src/lib/resources')
+      expect(frSvelteOut.editPoints.app).not.toContain('locales/en/ui.ts')
+      expect(frSvelteOut.editMap?.app).toContain('app/src/lib/locales/fr/ui.ts')
+
+      // Round-23 MEDIUM 6: Cloudflare API scaffold (`wrangler.jsonc` + `src/server.ts` + D1) stays
+      // on API port 4000 / `src/server.ts` / D1 (NOT misclassified as `status-page-edge` KV :8787).
+      const cfApiDir = join(dir, 'r23-cf-api')
+      mkdirSync(join(cfApiDir, 'src'), { recursive: true })
+      writeFileSync(
+        join(cfApiDir, 'wrangler.jsonc'),
+        '{\n  "name": "cf-api",\n  "main": "./src/server.ts",\n  "d1_databases": [{ "binding": "DB" }]\n}\n',
+      )
+      writeFileSync(
+        join(cfApiDir, 'src', 'server.ts'),
+        'export default { fetch() { return new Response("ok") } }\n',
+      )
+      const cfApiOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'cf-api',
+            path: cfApiDir,
+            type: 'api',
+            packages: ['@molecule/api-database-d1'],
+          }),
+          realRegPath,
+        ),
+      ) as {
+        ports?: Record<string, number>
+        trust: string
+        editMap?: { api?: string[]; worker?: string[] }
+        editPoints: { api?: string; worker?: string }
+      }
+      expect(cfApiOut.ports).toEqual({ api: 4000 })
+      expect(cfApiOut.trust).toContain('Cloudflare D1')
+      expect(cfApiOut.trust).not.toContain('8787')
+      expect(cfApiOut.trust).not.toContain('STATUS_KV')
+      expect(cfApiOut.editMap?.api).toContain('src/server.ts')
+      expect(cfApiOut.editMap?.api).toContain('wrangler.jsonc')
+      expect(cfApiOut.editPoints.worker).toBeUndefined()
+      expect(cfApiOut.editPoints.api).toContain('Cloudflare Workers/D1')
+
+      // Round-23 MEDIUM 7: custom auth contract (`auth-contract.json` mounting `POST /sessions`)
+      // MUST NOT emit hardcoded `/users/log-in` instructions.
+      const customAuthDir = join(dir, 'r23-custom-auth')
+      mkdirSync(join(customAuthDir, 'api', 'src', 'App'), { recursive: true })
+      writeFileSync(
+        join(customAuthDir, 'auth-contract.json'),
+        JSON.stringify({
+          routes: [
+            { method: 'post', path: '/accounts', handler: 'create' },
+            { method: 'post', path: '/sessions', handler: 'logIn' },
+            { method: 'get', path: '/sessions/current', handler: 'readSelf' },
+          ],
+          response: { envelope: 'session', accessTokenField: 'sessionToken' },
+        }),
+      )
+      const customAuthOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'custom-auth',
+            path: customAuthDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
+          }),
+          realRegPath,
+        ),
+      ) as { trust: string }
+      expect(customAuthOut.trust).toContain('POST /api/accounts')
+      expect(customAuthOut.trust).toContain('POST /api/sessions')
+      expect(customAuthOut.trust).toContain('GET /api/sessions/current')
+      expect(customAuthOut.trust).toContain('token:sessionToken')
+      expect(customAuthOut.trust).not.toContain('/users/log-in')
+      expect(customAuthOut.trust).not.toContain('POST /accounts')
+      // Round-24 MEDIUM 6 + Round-28 MEDIUM 2: custom `/accounts` + `session.sessionToken`
+      // contract MUST NOT recommend stock `signupUser` and MUST normalize `/accounts` to
+      // server-root `/api/accounts` in `apiTestRule`.
+      const customAuthFull = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'custom-auth-full',
+            path: customAuthDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
+          }),
+          realRegPath,
+        ),
+      ) as { editPoints: { api?: string } }
+      expect(customAuthFull.editPoints.api).not.toContain('signupUser(')
+      expect(customAuthFull.editPoints.api).toContain('POST /api/accounts')
+      expect(customAuthFull.editPoints.api).not.toContain('POST /accounts')
+
+      // Round-24 MEDIUM 4: renamed Express response parameter (`list(req, response)`) MUST NOT
+      // fall through to a sibling `stats(req, res)` handler returning `{ data: [], total: 0 }`.
+      writeFileSync(
+        join(tagPkgRoot, 'dist', 'handlers', 'list.js'),
+        [
+          'export async function list(_req, response) {',
+          '  response.json({ items: [] });',
+          '}',
+          'export async function stats(_req, res) {',
+          '  res.json({ data: [], total: 0 });',
+          '}',
+          '',
+        ].join('\n'),
+      )
+      const renamedResOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'renamed-res-param',
+            path: siblingHandlerDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-tag'],
+          }),
+          realRegPath,
+        ),
+      ) as { editPoints: { api?: string } }
+      expect(renamedResOut.editPoints.api).not.toContain('Tag:list->{data:Tag[],total}')
+
+      // Round-24 MEDIUM 5: mounted custom auth routes (`auth.ts` mounting `POST /sessions` at `/v2`
+      // WITHOUT `auth-contract.json`) report `/api/v2/sessions` in `trust` instead of `/users/log-in`.
+      const mountedAuthDir = join(dir, 'r24-mounted-auth')
+      mkdirSync(join(mountedAuthDir, 'src', 'App'), { recursive: true })
+      mkdirSync(join(mountedAuthDir, 'src', 'handlers'), { recursive: true })
+      writeFileSync(
+        join(mountedAuthDir, 'src', 'handlers', 'auth.ts'),
+        `import { Router } from 'express'\nconst r = Router()\nr.post('/sessions', (_req, res) => res.json({ ok: true }))\nexport default r\n`,
+      )
+      writeFileSync(
+        join(mountedAuthDir, 'src', 'handlers', 'index.ts'),
+        `import { Router } from 'express'\nimport auth from './auth.js'\nconst router = Router()\nrouter.use('/v2', auth)\nexport default router\n`,
+      )
+      writeFileSync(
+        join(mountedAuthDir, 'src', 'App', 'router.ts'),
+        `import { Router } from 'express'\nimport handlers from '../handlers/index.js'\nexport const router = Router()\nrouter.use(handlers)\n`,
+      )
+      const mountedAuthOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'mounted-auth',
+            path: mountedAuthDir,
+            type: 'api',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
+          }),
+          realRegPath,
+        ),
+      ) as { mountedRoutes?: Record<string, string[]>; trust: string; editPoints: { api?: string } }
+      expect(mountedAuthOut.mountedRoutes?.['auth.ts']).toContain('POST /api/v2/sessions')
+      expect(mountedAuthOut.trust).toContain('POST /api/v2/sessions')
+      expect(mountedAuthOut.trust).not.toContain('/users/log-in')
+      expect(mountedAuthOut.editPoints.api).not.toContain('signupUser(')
+
+      // Round-25 MEDIUM 1: prefixed login (`POST /api/v2/users/log-in`) and auth-only mounted
+      // custom routes (even without `@molecule/api-resource-user` or `auth-contract.json`) NEVER
+      // recommend stock `signupUser(` (which hardcodes `/api/users` and `body.accessToken`).
+      const mountedAuthNoUserPkgOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'mounted-auth-no-user-pkg',
+            path: mountedAuthDir,
+            type: 'api',
+            packages: ['@molecule/api-database-sqlite'],
+          }),
+          realRegPath,
+        ),
+      ) as { trust: string; editPoints: { api?: string } }
+      expect(mountedAuthNoUserPkgOut.trust).toContain('POST /api/v2/sessions')
+      expect(mountedAuthNoUserPkgOut.editPoints.api).not.toContain('signupUser(')
+      expect(mountedAuthNoUserPkgOut.editPoints.api).toContain('POST /api/v2/sessions')
+
+      const prefixedLoginDir = join(dir, 'r25-prefixed-login')
+      mkdirSync(join(prefixedLoginDir, 'src', 'App'), { recursive: true })
+      mkdirSync(join(prefixedLoginDir, 'src', 'handlers'), { recursive: true })
+      writeFileSync(
+        join(prefixedLoginDir, 'src', 'handlers', 'auth.ts'),
+        `import { Router } from 'express'\nconst r = Router()\nr.post('/users/log-in', (_req, res) => res.json({ ok: true }))\nexport default r\n`,
+      )
+      writeFileSync(
+        join(prefixedLoginDir, 'src', 'handlers', 'index.ts'),
+        `import { Router } from 'express'\nimport auth from './auth.js'\nconst router = Router()\nrouter.use('/v2', auth)\nexport default router\n`,
+      )
+      writeFileSync(
+        join(prefixedLoginDir, 'src', 'App', 'router.ts'),
+        `import { Router } from 'express'\nimport handlers from '../handlers/index.js'\nexport const router = Router()\nrouter.use(handlers)\n`,
+      )
+      const prefixedLoginOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'prefixed-login',
+            path: prefixedLoginDir,
+            type: 'api',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
+          }),
+          realRegPath,
+        ),
+      ) as { trust: string; editPoints: { api?: string } }
+      expect(prefixedLoginOut.trust).toContain('POST /api/v2/users/log-in')
+      expect(prefixedLoginOut.editPoints.api).not.toContain('signupUser(')
+
+      // Round-24 MEDIUM 7: Cloudflare D1 + `@molecule/api-resource-user` advertises
+      // `.dev.vars/JWT_HMAC_SECRET` rather than Node `JWT_PRIVATE_KEY/JWT_PUBLIC_KEY`.
+      const cfAuthOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'cf-auth-api',
+            path: cfApiDir,
+            type: 'api',
+            packages: ['@molecule/api-database-d1', '@molecule/api-resource-user'],
+          }),
+          realRegPath,
+        ),
+      ) as { editPoints: { verify?: string } }
+      expect(cfAuthOut.editPoints.verify).toContain('.dev.vars/JWT_HMAC_SECRET')
+      expect(cfAuthOut.editPoints.verify).not.toContain('JWT_PRIVATE_KEY')
+      expect(cfAuthOut.editPoints.verify).not.toContain('JWT_PUBLIC_KEY')
+
+      // Round-24 MEDIUM 8: plain Express `export const followsRouter = Router().get('/accounts/followed', h)`
+      // mounted at `/v2` reports ONLY `GET /api/v2/accounts/followed` and NEVER fabricates `/api/v2/articles/feed`.
+      const plainFollowsDir = join(dir, 'r24-plain-follows')
+      mkdirSync(join(plainFollowsDir, 'src', 'App'), { recursive: true })
+      mkdirSync(join(plainFollowsDir, 'src', 'handlers'), { recursive: true })
+      writeFileSync(
+        join(plainFollowsDir, 'src', 'handlers', 'articles.ts'),
+        [
+          "import { Router } from 'express'",
+          "import { createArticleRouter } from '@molecule/api-resource-article/express'",
+          'export default createArticleRouter()',
+          "export const followsRouter = Router().get('/accounts/followed', (_req, res) => res.json([]))",
+          '',
+        ].join('\n'),
+      )
+      writeFileSync(
+        join(plainFollowsDir, 'src', 'handlers', 'index.ts'),
+        [
+          "import { Router } from 'express'",
+          "import articles, { followsRouter } from './articles.js'",
+          'const router = Router()',
+          "router.use('/v1', articles)",
+          "router.use('/v2', followsRouter)",
+          'export default router',
+          '',
+        ].join('\n'),
+      )
+      writeFileSync(
+        join(plainFollowsDir, 'src', 'App', 'router.ts'),
+        "import { Router } from 'express'\nimport handlers from '../handlers/index.js'\nexport const router = Router()\nrouter.use(handlers)\n",
+      )
+      const plainFollowsOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'plain-follows',
+            path: plainFollowsDir,
+            type: 'api',
+            packages: ['@molecule/api-resource-article'],
+          }),
+          realRegPath,
+        ),
+      ) as { mountedRoutes?: Record<string, string[]> }
+      expect(plainFollowsOut.mountedRoutes?.['articles.ts']).toContain(
+        'GET /api/v2/accounts/followed',
+      )
+      expect(plainFollowsOut.mountedRoutes?.['articles.ts']).not.toContain(
+        'GET /api/v2/articles/feed',
+      )
+
+      // Round-25 MEDIUM 1: `authors.ts` (NOT an auth handler!) mounted alongside stock auth MUST
+      // NOT be misclassified as auth or suppress stock `/users/log-in` / `signupUser(`.
+      const authorsDir = join(dir, 'r25-authors-not-auth')
+      mkdirSync(join(authorsDir, 'src', 'App'), { recursive: true })
+      mkdirSync(join(authorsDir, 'src', 'handlers'), { recursive: true })
+      writeFileSync(
+        join(authorsDir, 'src', 'handlers', 'authors.ts'),
+        `import { Router } from 'express'\nconst r = Router()\nr.get('/authors', (_req, res) => res.json([]))\nexport default r\n`,
+      )
+      writeFileSync(
+        join(authorsDir, 'src', 'handlers', 'index.ts'),
+        `import { Router } from 'express'\nimport authors from './authors.js'\nconst router = Router()\nrouter.use(authors)\nexport default router\n`,
+      )
+      writeFileSync(
+        join(authorsDir, 'src', 'App', 'router.ts'),
+        `import { Router } from 'express'\nimport handlers from '../handlers/index.js'\nexport const router = Router()\nrouter.use(handlers)\n`,
+      )
+      const authorsOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'authors-app',
+            path: authorsDir,
+            type: 'api',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
+          }),
+          realRegPath,
+        ),
+      ) as { trust: string; editPoints: { api?: string } }
+      expect(authorsOut.trust).toContain('POST /users/log-in')
+      expect(authorsOut.trust).not.toContain('auth(GET /api/authors)')
+      expect(authorsOut.editPoints.api).toContain('signupUser(')
+
+      // Round-25 MEDIUM 2: stock paths (`/users`, `/users/log-in`) with custom `response.userField: 'account'`
+      // MUST omit `signupUser(` (which only reads `user` or `props`).
+      const customUserFieldDir = join(dir, 'r25-custom-user-field')
+      mkdirSync(join(customUserFieldDir, 'api', 'src'), { recursive: true })
+      writeFileSync(
+        join(customUserFieldDir, 'auth-contract.json'),
+        JSON.stringify({
+          routes: [
+            { method: 'post', path: '/users', handler: 'create' },
+            { method: 'post', path: '/users/log-in', handler: 'logIn' },
+          ],
+          response: { accessTokenField: 'accessToken', userField: 'account' },
+        }),
+      )
+      const customUserFieldOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'custom-user-field',
+            path: customUserFieldDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
+          }),
+          realRegPath,
+        ),
+      ) as { trust: string; editPoints: { api?: string } }
+      expect(customUserFieldOut.trust).toContain('user:account')
+      expect(customUserFieldOut.editPoints.api).not.toContain('signupUser(')
+
+      // Round-25 MEDIUM 3: `getBookings` returning `{ items: [] }` beside a sibling `list` returning
+      // `{ data: [], total: 0 }` MUST NOT produce `Booking:list->{data:Booking[],total}`.
+      const bookingSiblingDir = join(dir, 'r25-booking-sibling')
+      const bookingPkgRoot = join(
+        bookingSiblingDir,
+        'api',
+        'node_modules',
+        '@molecule',
+        'api-resource-booking',
+      )
+      mkdirSync(join(bookingPkgRoot, 'dist', 'handlers'), { recursive: true })
+      writeFileSync(
+        join(bookingPkgRoot, 'package.json'),
+        JSON.stringify({ name: '@molecule/api-resource-booking', version: '1.0.0' }),
+      )
+      writeFileSync(
+        join(bookingPkgRoot, 'dist', 'handlers', 'getBookings.js'),
+        [
+          'export async function getBookings(_req, res) {',
+          '  res.json({ items: [] });',
+          '}',
+          'export async function list(_req, res) {',
+          '  res.json({ data: [], total: 0 });',
+          '}',
+          '',
+        ].join('\n'),
+      )
+      const bookingSiblingOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'booking-sibling',
+            path: bookingSiblingDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-booking'],
+          }),
+          realRegPath,
+        ),
+      ) as { editPoints: { api?: string } }
+      expect(bookingSiblingOut.editPoints.api).not.toContain('Booking:list->{data:Booking[],total}')
+
+      // Round-25 MEDIUM 4: Fastify runtime emits `.env.local/JWT_HMAC_SECRET` and Fastify
+      // `createServer`/`app.inject` test guidance (NEVER Express `create(0)` or `startTestApi`).
+      const fastifyDir = join(dir, 'r25-fastify')
+      mkdirSync(join(fastifyDir, 'src'), { recursive: true })
+      writeFileSync(
+        join(fastifyDir, 'src', 'server.ts'),
+        `import { createServer } from '@molecule/api-server-default-fastify'\nconst app = await createServer({})\nawait app.listen({ host: '0.0.0.0', port: 4000 })\n`,
+      )
+      const fastifyOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'fastify-api',
+            path: fastifyDir,
+            type: 'api',
+            packages: [
+              '@molecule/api-server-default-fastify',
+              '@molecule/api-bonds-default-fastify',
+              '@molecule/api-jwt-webcrypto',
+              '@molecule/api-database-sqlite',
+              '@molecule/api-resource-user',
+            ],
+          }),
+          realRegPath,
+        ),
+      ) as { editPoints: { api?: string; verify?: string } }
+      expect(fastifyOut.editPoints.verify).toContain('.env.local/JWT_HMAC_SECRET')
+      expect(fastifyOut.editPoints.verify).not.toContain('.dev.vars')
+      expect(fastifyOut.editPoints.api).toContain('app.inject')
+      expect(fastifyOut.editPoints.api).not.toContain('create(0)')
+      expect(fastifyOut.editPoints.api).not.toContain('startTestApi')
+
+      // Round-25 MEDIUM 5: Cloudflare D1 scaffolds (`@molecule/api-database-cloudflare-d1` or
+      // Cloudflare wrangler API) MUST NOT recommend `withTransaction` (which throws on D1),
+      // while SQLite/Postgres scaffolds keep `withTransaction`.
+      const d1PkgOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'd1-api',
+            path: cfApiDir,
+            type: 'api',
+            packages: ['@molecule/api-database-cloudflare-d1'],
+          }),
+          realRegPath,
+        ),
+      ) as { trust: string; editPoints: { api?: string } }
+      expect(d1PkgOut.trust).not.toContain('withTransaction')
+      expect(d1PkgOut.editPoints.api).not.toContain('withTransaction')
+      expect(d1PkgOut.editPoints.api).toContain('Cloudflare D1')
+
+      const pgKeepTxOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'pg-api',
+            type: 'api',
+            packages: ['@molecule/api-database-postgresql'],
+          }),
+          realRegPath,
+        ),
+      ) as { editPoints: { api?: string } }
+      expect(pgKeepTxOut.editPoints.api).toContain('withTransaction')
+
+      // Round-26 MEDIUM 1: re-exported handler alias (`export { bookings as getBookings }` and
+      // `export const getBookings = bookings`) where `bookings` returns `{ items: [] }` alongside
+      // an unmounted sibling `list` returning `{ data: [], total: 0 }` MUST NOT produce
+      // `Booking:list->{data:Booking[],total}`.
+      const reExportAliasDir = join(dir, 'r26-reexport-alias')
+      const reExportPkgRoot = join(
+        reExportAliasDir,
+        'api',
+        'node_modules',
+        '@molecule',
+        'api-resource-booking',
+      )
+      mkdirSync(join(reExportPkgRoot, 'dist', 'handlers'), { recursive: true })
+      writeFileSync(
+        join(reExportPkgRoot, 'package.json'),
+        JSON.stringify({ name: '@molecule/api-resource-booking', version: '1.0.0' }),
+      )
+      writeFileSync(
+        join(reExportPkgRoot, 'dist', 'handlers', 'getBookings.js'),
+        [
+          'async function bookings(_req, res) {',
+          '  res.json({ items: [] });',
+          '}',
+          'export { bookings as getBookings };',
+          'export async function list(_req, res) {',
+          '  res.json({ data: [], total: 0 });',
+          '}',
+          '',
+        ].join('\n'),
+      )
+      const reExportAliasOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'reexport-alias',
+            path: reExportAliasDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-booking'],
+          }),
+          realRegPath,
+        ),
+      ) as { editPoints: { api?: string } }
+      expect(reExportAliasOut.editPoints.api).not.toContain('Booking:list->{data:Booking[],total}')
+
+      // Variable alias (`export const getBookings = bookings`) alongside sibling `list`.
+      writeFileSync(
+        join(reExportPkgRoot, 'dist', 'handlers', 'getBookings.js'),
+        [
+          'const bookings = async (_req, res) => {',
+          '  res.json({ items: [] });',
+          '};',
+          'export const getBookings = bookings;',
+          'export async function list(_req, res) {',
+          '  res.json({ data: [], total: 0 });',
+          '}',
+          '',
+        ].join('\n'),
+      )
+      const varAliasOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'var-alias',
+            path: reExportAliasDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-booking'],
+          }),
+          realRegPath,
+        ),
+      ) as { editPoints: { api?: string } }
+      expect(varAliasOut.editPoints.api).not.toContain('Booking:list->{data:Booking[],total}')
+
+      // Cross-file re-export (`export { bookings as getBookings } from './bookings.js'`) alongside
+      // sibling `list`.
+      writeFileSync(
+        join(reExportPkgRoot, 'dist', 'handlers', 'bookings.js'),
+        ['export async function bookings(_req, res) {', '  res.json({ items: [] });', '}', ''].join(
+          '\n',
+        ),
+      )
+      writeFileSync(
+        join(reExportPkgRoot, 'dist', 'handlers', 'getBookings.js'),
+        [
+          "export { bookings as getBookings } from './bookings.js';",
+          'export async function list(_req, res) {',
+          '  res.json({ data: [], total: 0 });',
+          '}',
+          '',
+        ].join('\n'),
+      )
+      const crossFileReExportOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'cross-file-reexport',
+            path: reExportAliasDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-booking'],
+          }),
+          realRegPath,
+        ),
+      ) as { editPoints: { api?: string } }
+      expect(crossFileReExportOut.editPoints.api).not.toContain(
+        'Booking:list->{data:Booking[],total}',
+      )
+
+      // Positive control: `export { bookings as getBookings }` where `bookings` actually returns
+      // `{ data: [], total: 0 }` beside a sibling `list` returning `{ items: [] }` MUST report
+      // `Booking:list->{data:Booking[],total}`.
+      writeFileSync(
+        join(reExportPkgRoot, 'dist', 'handlers', 'getBookings.js'),
+        [
+          'async function bookings(_req, res) {',
+          '  res.json({ data: [], total: 0 });',
+          '}',
+          'export { bookings as getBookings };',
+          'export async function list(_req, res) {',
+          '  res.json({ items: [] });',
+          '}',
+          '',
+        ].join('\n'),
+      )
+      const reExportAliasPosOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'reexport-alias-positive',
+            path: reExportAliasDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-booking'],
+          }),
+          realRegPath,
+        ),
+      ) as { editPoints: { api?: string } }
+      expect(reExportAliasPosOut.editPoints.api).toContain('Booking:list->{data:Booking[],total}')
+
+      // Round-26 MEDIUM 2: custom auth file `auth-routes.ts` mounted without
+      // `@molecule/api-resource-user` MUST NOT report `no auth scaffolded` and MUST report
+      // `POST /api/v2/sessions` without recommending stock `signupUser(`.
+      const authRoutesDir = join(dir, 'r26-auth-routes')
+      mkdirSync(join(authRoutesDir, 'src', 'App'), { recursive: true })
+      mkdirSync(join(authRoutesDir, 'src', 'handlers'), { recursive: true })
+      writeFileSync(
+        join(authRoutesDir, 'src', 'handlers', 'auth-routes.ts'),
+        `import { Router } from 'express'\nconst r = Router()\nr.post('/sessions', (_req, res) => res.json({ ok: true }))\nexport default r\n`,
+      )
+      writeFileSync(
+        join(authRoutesDir, 'src', 'handlers', 'index.ts'),
+        `import { Router } from 'express'\nimport authRoutes from './auth-routes.js'\nconst router = Router()\nrouter.use('/v2', authRoutes)\nexport default router\n`,
+      )
+      writeFileSync(
+        join(authRoutesDir, 'src', 'App', 'router.ts'),
+        `import { Router } from 'express'\nimport handlers from '../handlers/index.js'\nexport const router = Router()\nrouter.use(handlers)\n`,
+      )
+      const authRoutesOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'auth-routes-no-user-pkg',
+            path: authRoutesDir,
+            type: 'api',
+            packages: ['@molecule/api-database-sqlite'],
+          }),
+          realRegPath,
+        ),
+      ) as {
+        mountedRoutes?: Record<string, string[]>
+        trust: string
+        editPoints: { migrations?: string; api?: string; verify?: string }
+      }
+      expect(authRoutesOut.mountedRoutes?.['auth-routes.ts']).toContain('POST /api/v2/sessions')
+      expect(authRoutesOut.trust).toContain('POST /api/v2/sessions')
+      expect(authRoutesOut.trust).not.toContain('no auth scaffolded')
+      expect(authRoutesOut.trust).not.toContain('no auth/login scaffolded')
+      // Round-27 MEDIUM 3: custom auth without `@molecule/api-resource-user` or JWT packages
+      // MUST NOT invent JWT, `users` table/FK, or absent `@molecule/api-resource-user` helpers.
+      expect(authRoutesOut.trust).not.toContain('JWT')
+      expect(authRoutesOut.trust).not.toContain('users(')
+      expect(authRoutesOut.editPoints.migrations).not.toContain('>users')
+      expect(authRoutesOut.editPoints.migrations).not.toContain('REFERENCES "users"')
+      expect(authRoutesOut.editPoints.api).not.toContain('signupUser(')
+      expect(authRoutesOut.editPoints.api).not.toContain('@molecule/api-resource-user')
+      expect(authRoutesOut.editPoints.api).not.toContain('getPublicProfiles')
+      expect(authRoutesOut.editPoints.api).not.toContain('provisionUser')
+      expect(authRoutesOut.editPoints.api).toContain('POST /api/v2/sessions')
+      expect(authRoutesOut.editPoints.verify).not.toContain('JWT_PRIVATE_KEY')
+
+      // Round-26 MEDIUM 3: full-stack Fastify scaffold MUST NOT advertise
+      // `npm start (serves app/dist)` because `fastify.ts.tpl` only mounts the API.
+      const fastifyFullDir = join(dir, 'r26-fastify-fullstack')
+      mkdirSync(join(fastifyFullDir, 'api', 'src'), { recursive: true })
+      mkdirSync(join(fastifyFullDir, 'app', 'src'), { recursive: true })
+      writeFileSync(
+        join(fastifyFullDir, 'api', 'src', 'server.ts'),
+        `import { createServer } from '@molecule/api-server-default-fastify'\nconst app = await createServer({})\nawait app.listen({ host: '0.0.0.0', port: 4000 })\n`,
+      )
+      const fastifyFullOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'fastify-fullstack',
+            path: fastifyFullDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: [
+              '@molecule/api-server-default-fastify',
+              '@molecule/api-bonds-default-fastify',
+              '@molecule/api-jwt-webcrypto',
+              '@molecule/api-database-sqlite',
+              '@molecule/api-resource-user',
+            ],
+          }),
+          realRegPath,
+        ),
+      ) as { trust: string; editPoints: { api?: string; verify?: string } }
+      expect(fastifyFullOut.trust).not.toContain('serves app/dist')
+      expect(fastifyFullOut.trust).toContain('npm start (API only)')
+      expect(fastifyFullOut.editPoints.verify).toContain('.env.local/JWT_HMAC_SECRET')
+      expect(fastifyFullOut.editPoints.api).toContain('app.inject')
+
+      const expressFullOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'express-fullstack',
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
+          }),
+          realRegPath,
+        ),
+      ) as { trust: string }
+      expect(expressFullOut.trust).toContain('npm start (serves app/dist)')
+
+      // Round-27 MEDIUM 1: `export { default as getBookings }` (same-file named default function,
+      // cross-file named default function, and cross-file arrow default with renamed response
+      // param) MUST resolve the default handler and NEVER fall back to sibling `list`.
+      writeFileSync(
+        join(reExportPkgRoot, 'dist', 'handlers', 'getBookings.js'),
+        [
+          'export default async function bookings(_req, res) {',
+          '  res.json({ items: [] });',
+          '}',
+          'export { default as getBookings };',
+          'export async function list(_req, res) {',
+          '  res.json({ data: [], total: 0 });',
+          '}',
+          '',
+        ].join('\n'),
+      )
+      const localDefaultAliasOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'local-default-alias',
+            path: reExportAliasDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-booking'],
+          }),
+          realRegPath,
+        ),
+      ) as { editPoints: { api?: string } }
+      expect(localDefaultAliasOut.editPoints.api).not.toContain(
+        'Booking:list->{data:Booking[],total}',
+      )
+
+      // Cross-file `export { default as getBookings } from './bookings.js'` targeting named default.
+      writeFileSync(
+        join(reExportPkgRoot, 'dist', 'handlers', 'bookings.js'),
+        [
+          'export default async function bookings(_req, res) {',
+          '  res.json({ items: [] });',
+          '}',
+          '',
+        ].join('\n'),
+      )
+      writeFileSync(
+        join(reExportPkgRoot, 'dist', 'handlers', 'getBookings.js'),
+        [
+          "export { default as getBookings } from './bookings.js';",
+          'export async function list(_req, res) {',
+          '  res.json({ data: [], total: 0 });',
+          '}',
+          '',
+        ].join('\n'),
+      )
+      const crossDefaultNamedOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'cross-default-named',
+            path: reExportAliasDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-booking'],
+          }),
+          realRegPath,
+        ),
+      ) as { editPoints: { api?: string } }
+      expect(crossDefaultNamedOut.editPoints.api).not.toContain(
+        'Booking:list->{data:Booking[],total}',
+      )
+
+      // Cross-file `export { default as getBookings } from './bookings.js'` targeting inline arrow
+      // default with renamed response parameter.
+      writeFileSync(
+        join(reExportPkgRoot, 'dist', 'handlers', 'bookings.js'),
+        [
+          'export default async (_req, response) => {',
+          '  response.json({ items: [] });',
+          '};',
+          '',
+        ].join('\n'),
+      )
+      const crossDefaultArrowOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'cross-default-arrow',
+            path: reExportAliasDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-booking'],
+          }),
+          realRegPath,
+        ),
+      ) as { editPoints: { api?: string } }
+      expect(crossDefaultArrowOut.editPoints.api).not.toContain(
+        'Booking:list->{data:Booking[],total}',
+      )
+
+      // Positive control: `export { default as getBookings } from './bookings.js'` where default
+      // returns `{ data: [], total: 0 }` beside sibling `list` returning `{ items: [] }`.
+      writeFileSync(
+        join(reExportPkgRoot, 'dist', 'handlers', 'bookings.js'),
+        [
+          'export default async function bookings(_req, res) {',
+          '  res.json({ data: [], total: 0 });',
+          '}',
+          '',
+        ].join('\n'),
+      )
+      const crossDefaultPosOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'cross-default-positive',
+            path: reExportAliasDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-booking'],
+          }),
+          realRegPath,
+        ),
+      ) as { editPoints: { api?: string } }
+      expect(crossDefaultPosOut.editPoints.api).toContain('Booking:list->{data:Booking[],total}')
+
+      // Round-27 MEDIUM 2: direct `router.post('/auth/login', login)` in `src/App/router.ts`
+      // without `@molecule/api-resource-user`, `auth-contract.json`, or `handlers/auth*.ts` MUST
+      // NOT report `no auth scaffolded` and MUST omit absent user-package helpers / `signupUser(`.
+      const directRouterAuthDir = join(dir, 'r27-direct-router-auth')
+      mkdirSync(join(directRouterAuthDir, 'src', 'App'), { recursive: true })
+      writeFileSync(
+        join(directRouterAuthDir, 'src', 'App', 'router.ts'),
+        [
+          "import { Router } from 'express'",
+          'const login = (_req: unknown, res: { json: (v: unknown) => void }) => res.json({ ok: true })',
+          'export const router = Router()',
+          "router.post('/auth/login', login)",
+          '',
+        ].join('\n'),
+      )
+      const directRouterAuthOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'direct-router-auth',
+            path: directRouterAuthDir,
+            type: 'api',
+            packages: ['@molecule/api-database-sqlite'],
+          }),
+          realRegPath,
+        ),
+      ) as {
+        trust: string
+        editPoints: { migrations?: string; api?: string; verify?: string }
+      }
+      expect(directRouterAuthOut.trust).toContain('POST /api/auth/login')
+      expect(directRouterAuthOut.trust).not.toContain('no auth scaffolded')
+      expect(directRouterAuthOut.trust).not.toContain('no auth/login scaffolded')
+      expect(directRouterAuthOut.trust).not.toContain('JWT')
+      expect(directRouterAuthOut.trust).not.toContain('users(')
+      expect(directRouterAuthOut.editPoints.migrations).not.toContain('REFERENCES "users"')
+      expect(directRouterAuthOut.editPoints.api).not.toContain('signupUser(')
+      expect(directRouterAuthOut.editPoints.api).not.toContain('@molecule/api-resource-user')
+      expect(directRouterAuthOut.editPoints.api).toContain('POST /api/auth/login')
+      expect(directRouterAuthOut.editPoints.verify).not.toContain('JWT_PRIVATE_KEY')
+
+      // Round-27 MEDIUM 3 complement: custom auth WITH `@molecule/api-jwt-jsonwebtoken` (and no
+      // `@molecule/api-resource-user`) keeps JWT guidance while still omitting `users` FK and
+      // `@molecule/api-resource-user` helpers.
+      const customAuthWithJwtOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'custom-auth-jwt-only',
+            path: authRoutesDir,
+            type: 'api',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-jwt-jsonwebtoken'],
+          }),
+          realRegPath,
+        ),
+      ) as {
+        trust: string
+        editPoints: { migrations?: string; api?: string; verify?: string }
+      }
+      expect(customAuthWithJwtOut.trust).toContain('JWT')
+      expect(customAuthWithJwtOut.trust).not.toContain('users(')
+      expect(customAuthWithJwtOut.editPoints.migrations).not.toContain('REFERENCES "users"')
+      expect(customAuthWithJwtOut.editPoints.api).not.toContain('@molecule/api-resource-user')
+      expect(customAuthWithJwtOut.editPoints.verify).toContain('JWT_PRIVATE_KEY/JWT_PUBLIC_KEY')
+
+      // Round-28 MEDIUM 1: accounting ledger `/accounts` CRUD handler mounted alongside direct
+      // `router.post('/auth/login', login)` MUST NOT misclassify `/accounts` as auth or hide
+      // `POST /api/auth/login` (and with stock `@molecule/api-resource-user`, keeps stock auth).
+      const ledgerAccountsDir = join(dir, 'r28-ledger-accounts')
+      mkdirSync(join(ledgerAccountsDir, 'src', 'App'), { recursive: true })
+      mkdirSync(join(ledgerAccountsDir, 'src', 'handlers'), { recursive: true })
+      writeFileSync(
+        join(ledgerAccountsDir, 'src', 'handlers', 'accounts.ts'),
+        [
+          "import { Router } from 'express'",
+          'const router = Router()',
+          "router.get('/', (_req, res) => res.json([]))",
+          "router.get('/:id', (_req, res) => res.json({}))",
+          "router.post('/', (_req, res) => res.status(201).json({}))",
+          "router.put('/:id', (_req, res) => res.json({}))",
+          "router.delete('/:id', (_req, res) => res.status(204).end())",
+          'export default router',
+          '',
+        ].join('\n'),
+      )
+      writeFileSync(
+        join(ledgerAccountsDir, 'src', 'handlers', 'index.ts'),
+        [
+          "import { Router } from 'express'",
+          "import accountsRouter from './accounts.js'",
+          'const router = Router()',
+          "router.use('/accounts', accountsRouter)",
+          'export default router',
+          '',
+        ].join('\n'),
+      )
+      writeFileSync(
+        join(ledgerAccountsDir, 'src', 'App', 'router.ts'),
+        [
+          "import { Router } from 'express'",
+          "import handlers from '../handlers/index.js'",
+          'const login = (_req: unknown, res: { json: (v: unknown) => void }) => res.json({ ok: true })',
+          'export const router = Router()',
+          "router.post('/auth/login', login)",
+          'router.use(handlers)',
+          '',
+        ].join('\n'),
+      )
+      const ledgerWithDirectAuthOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'ledger-direct-auth',
+            path: ledgerAccountsDir,
+            type: 'api',
+            packages: ['@molecule/api-database-sqlite'],
+          }),
+          realRegPath,
+        ),
+      ) as {
+        mountedRoutes?: Record<string, string[]>
+        trust: string
+        editPoints: { api?: string }
+      }
+      expect(ledgerWithDirectAuthOut.mountedRoutes?.['accounts.ts']).toContain('GET /api/accounts')
+      expect(ledgerWithDirectAuthOut.trust).toContain('auth(POST /api/auth/login)')
+      expect(ledgerWithDirectAuthOut.trust).not.toContain('auth(GET /api/accounts')
+      expect(ledgerWithDirectAuthOut.trust).not.toContain('no auth scaffolded')
+      expect(ledgerWithDirectAuthOut.editPoints.api).toContain('POST /api/auth/login')
+      expect(ledgerWithDirectAuthOut.editPoints.api).not.toContain('POST /api/accounts')
+      expect(ledgerWithDirectAuthOut.editPoints.api).not.toContain('signupUser(')
+
+      // Ledger `/accounts` CRUD with stock `@molecule/api-resource-user` (no direct `/auth/login`)
+      // MUST NOT hijack stock auth into `/api/accounts`.
+      writeFileSync(
+        join(ledgerAccountsDir, 'src', 'App', 'router.ts'),
+        [
+          "import { Router } from 'express'",
+          "import handlers from '../handlers/index.js'",
+          'export const router = Router()',
+          'router.use(handlers)',
+          '',
+        ].join('\n'),
+      )
+      const ledgerWithStockAuthOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'ledger-stock-auth',
+            path: ledgerAccountsDir,
+            type: 'api',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
+          }),
+          realRegPath,
+        ),
+      ) as { trust: string; editPoints: { api?: string } }
+      expect(ledgerWithStockAuthOut.trust).toContain('POST /users/log-in')
+      expect(ledgerWithStockAuthOut.trust).not.toContain('auth(GET /api/accounts')
+      expect(ledgerWithStockAuthOut.editPoints.api).toContain('signupUser(')
+
+      // Round-28 MEDIUM 2: already-prefixed `path: '/api/accounts'` and shorthand `signupPath`
+      // MUST normalize cleanly to `POST /api/accounts` and NEVER double-prefix `/api/api/`.
+      const prefixedContractDir = join(dir, 'r28-prefixed-auth-contract')
+      mkdirSync(join(prefixedContractDir, 'api', 'src'), { recursive: true })
+      writeFileSync(
+        join(prefixedContractDir, 'auth-contract.json'),
+        JSON.stringify({
+          routes: [
+            { method: 'post', path: '/api/accounts', handler: 'create' },
+            { method: 'post', path: '/api/sessions', handler: 'logIn' },
+          ],
+          response: { envelope: 'session', accessTokenField: 'sessionToken' },
+        }),
+      )
+      const prefixedContractOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'prefixed-auth-contract',
+            path: prefixedContractDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
+          }),
+          realRegPath,
+        ),
+      ) as { trust: string; editPoints: { api?: string } }
+      expect(prefixedContractOut.trust).toContain('POST /api/accounts')
+      expect(prefixedContractOut.trust).toContain('POST /api/sessions')
+      expect(prefixedContractOut.trust).not.toContain('/api/api/')
+      expect(prefixedContractOut.editPoints.api).toContain('POST /api/accounts')
+      expect(prefixedContractOut.editPoints.api).not.toContain('/api/api/')
+      expect(prefixedContractOut.editPoints.api).not.toContain('signupUser(')
+
+      // Shorthand `signupPath: '/accounts'` in `auth-contract.json` also normalizes to `/api/accounts`.
+      writeFileSync(
+        join(prefixedContractDir, 'auth-contract.json'),
+        JSON.stringify({ signupPath: '/accounts', loginPath: '/sessions' }),
+      )
+      const shorthandContractOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'shorthand-auth-contract',
+            path: prefixedContractDir,
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
+          }),
+          realRegPath,
+        ),
+      ) as { trust: string; editPoints: { api?: string } }
+      expect(shorthandContractOut.trust).toContain('POST /api/accounts')
+      expect(shorthandContractOut.editPoints.api).toContain('POST /api/accounts')
+      expect(shorthandContractOut.editPoints.api).not.toContain('POST /accounts')
+
+      // Round-29 MEDIUM 1: non-auth quiz/game session routes (`POST /api/sessions`,
+      // `POST /api/sessions/:id/join`, `POST /api/sessions/:id/start`, `GET /api/sessions/:id/results`,
+      // `GET /api/leaderboard/session/:sessionId`) MUST NOT be treated as auth or override
+      // `POST /api/auth/login`.
+      const quizSessionsDir = join(dir, 'r29-quiz-sessions')
+      mkdirSync(join(quizSessionsDir, 'src', 'App'), { recursive: true })
+      mkdirSync(join(quizSessionsDir, 'src', 'handlers'), { recursive: true })
+      writeFileSync(
+        join(quizSessionsDir, 'src', 'handlers', 'sessions.ts'),
+        [
+          "import { Router } from 'express'",
+          'const router = Router()',
+          "router.post('/', (_req, res) => res.status(201).json({}))",
+          "router.get('/:id', (_req, res) => res.json({}))",
+          "router.get('/:id/results', (_req, res) => res.json({}))",
+          "router.post('/:id/join', (_req, res) => res.json({}))",
+          "router.post('/:id/start', (_req, res) => res.json({}))",
+          'export default router',
+          '',
+        ].join('\n'),
+      )
+      writeFileSync(
+        join(quizSessionsDir, 'src', 'handlers', 'leaderboard.ts'),
+        [
+          "import { Router } from 'express'",
+          'const router = Router()',
+          "router.get('/session/:sessionId', (_req, res) => res.json([]))",
+          'export default router',
+          '',
+        ].join('\n'),
+      )
+      writeFileSync(
+        join(quizSessionsDir, 'src', 'handlers', 'index.ts'),
+        [
+          "import { Router } from 'express'",
+          "import leaderboardRouter from './leaderboard.js'",
+          "import sessionsRouter from './sessions.js'",
+          'const router = Router()',
+          "router.use('/sessions', sessionsRouter)",
+          "router.use('/leaderboard', leaderboardRouter)",
+          'export default router',
+          '',
+        ].join('\n'),
+      )
+      writeFileSync(
+        join(quizSessionsDir, 'src', 'App', 'router.ts'),
+        [
+          "import { Router } from 'express'",
+          "import handlers from '../handlers/index.js'",
+          'const login = (_req: unknown, res: { json: (v: unknown) => void }) => res.json({ ok: true })',
+          'export const router = Router()',
+          'router.use(handlers)',
+          "router.post('/auth/login', login)",
+          '',
+        ].join('\n'),
+      )
+      const quizSessionsOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'quiz-sessions-auth',
+            path: quizSessionsDir,
+            type: 'api',
+            packages: ['@molecule/api-database-sqlite'],
+          }),
+          realRegPath,
+        ),
+      ) as { trust: string; editPoints: { api?: string } }
+      expect(quizSessionsOut.trust).toContain('auth(POST /api/auth/login)')
+      expect(quizSessionsOut.trust).not.toContain('/sessions/:id/join')
+      expect(quizSessionsOut.trust).not.toContain('/sessions/:id/start')
+      expect(quizSessionsOut.trust).not.toContain('/leaderboard/session')
+      expect(quizSessionsOut.trust).not.toContain('no auth scaffolded')
+      expect(quizSessionsOut.editPoints.api).toContain('POST /api/auth/login')
+      expect(quizSessionsOut.editPoints.api).not.toContain('/sessions/:id/join')
+      expect(quizSessionsOut.editPoints.api).not.toContain('POST /api/sessions)')
+
+      // Same quiz/game handlers WITH stock `@molecule/api-resource-user` (no direct `/auth/login`)
+      // MUST keep stock `POST /users/log-in` and `signupUser(`.
+      writeFileSync(
+        join(quizSessionsDir, 'src', 'App', 'router.ts'),
+        [
+          "import { Router } from 'express'",
+          "import handlers from '../handlers/index.js'",
+          'export const router = Router()',
+          'router.use(handlers)',
+          '',
+        ].join('\n'),
+      )
+      const quizSessionsStockOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'quiz-sessions-stock-auth',
+            path: quizSessionsDir,
+            type: 'api',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
+          }),
+          realRegPath,
+        ),
+      ) as { trust: string; editPoints: { api?: string } }
+      expect(quizSessionsStockOut.trust).toContain('POST /users/log-in')
+      expect(quizSessionsStockOut.trust).not.toContain('/sessions/:id/join')
+      expect(quizSessionsStockOut.editPoints.api).toContain('signupUser(')
+
+      // Priority check: even when a bare `POST /sessions` precedes `POST /auth/login` directly on
+      // `App/router.ts`, explicit `POST /api/auth/login` MUST win over generic `POST /api/sessions`.
+      const priorityDir = join(dir, 'r29-auth-priority')
+      mkdirSync(join(priorityDir, 'src', 'App'), { recursive: true })
+      writeFileSync(
+        join(priorityDir, 'src', 'App', 'router.ts'),
+        [
+          "import { Router } from 'express'",
+          'const h = (_req: unknown, res: { json: (v: unknown) => void }) => res.json({ ok: true })',
+          'export const router = Router()',
+          "router.post('/sessions', h)",
+          "router.post('/auth/login', h)",
+          '',
+        ].join('\n'),
+      )
+      const priorityOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'auth-priority',
+            path: priorityDir,
+            type: 'api',
+            packages: ['@molecule/api-database-sqlite'],
+          }),
+          realRegPath,
+        ),
+      ) as { trust: string; editPoints: { api?: string } }
+      expect(priorityOut.trust).toContain('auth(POST /api/auth/login')
+      expect(priorityOut.editPoints.api).toContain('(POST /api/auth/login)')
+      expect(priorityOut.editPoints.api).not.toContain('(POST /api/sessions)')
+
+      // Round-30 MEDIUM 1: split domain-session routes (direct `POST /sessions` in `App/router.ts`
+      // combined with separately mounted `/sessions/:id/join` and `/sessions/:id/start`) MUST NOT
+      // override installed stock `@molecule/api-resource-user` auth OR misclassify as auth when
+      // no auth package is installed.
+      const splitSessionsDir = join(dir, 'r30-split-sessions')
+      mkdirSync(join(splitSessionsDir, 'src', 'App'), { recursive: true })
+      mkdirSync(join(splitSessionsDir, 'src', 'handlers'), { recursive: true })
+      writeFileSync(
+        join(splitSessionsDir, 'src', 'handlers', 'session-actions.ts'),
+        [
+          "import { Router } from 'express'",
+          'const router = Router()',
+          "router.post('/:id/join', (_req, res) => res.json({}))",
+          "router.post('/:id/start', (_req, res) => res.json({}))",
+          'export default router',
+          '',
+        ].join('\n'),
+      )
+      writeFileSync(
+        join(splitSessionsDir, 'src', 'handlers', 'index.ts'),
+        [
+          "import { Router } from 'express'",
+          "import sessionActions from './session-actions.js'",
+          'const router = Router()',
+          "router.use('/sessions', sessionActions)",
+          'export default router',
+          '',
+        ].join('\n'),
+      )
+      writeFileSync(
+        join(splitSessionsDir, 'src', 'App', 'router.ts'),
+        [
+          "import { Router } from 'express'",
+          "import handlers from '../handlers/index.js'",
+          'const createSession = (_req: unknown, res: { json: (v: unknown) => void }) => res.json({ ok: true })',
+          'export const router = Router()',
+          "router.post('/sessions', createSession)",
+          'router.use(handlers)',
+          '',
+        ].join('\n'),
+      )
+      const splitSessionsStockOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'split-sessions-stock-auth',
+            path: splitSessionsDir,
+            type: 'api',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
+          }),
+          realRegPath,
+        ),
+      ) as { trust: string; editPoints: { api?: string } }
+      expect(splitSessionsStockOut.trust).toContain('POST /users/log-in')
+      expect(splitSessionsStockOut.trust).not.toContain('auth(POST /api/sessions)')
+      expect(splitSessionsStockOut.editPoints.api).toContain('signupUser(')
+
+      const splitSessionsNoAuthOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'split-sessions-no-auth',
+            path: splitSessionsDir,
+            type: 'api',
+            packages: ['@molecule/api-database-sqlite'],
+          }),
+          realRegPath,
+        ),
+      ) as { trust: string }
+      expect(splitSessionsNoAuthOut.trust).toContain('no auth scaffolded')
+      expect(splitSessionsNoAuthOut.trust).not.toContain('auth(POST /api/sessions)')
+
+      // Even a bare direct `POST /sessions` without sub-actions MUST NOT override installed
+      // `@molecule/api-resource-user` when no `auth-contract.json` or `auth*.ts` is present.
+      const bareSessionWithStockOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'bare-session-stock-auth',
+            path: priorityDir,
+            type: 'api',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
+          }),
+          realRegPath,
+        ),
+      ) as { trust: string; editPoints: { api?: string } }
+      // priorityDir also has `POST /auth/login`, so rewrite a bare-only dir to verify cleanly.
+      expect(bareSessionWithStockOut.trust).toContain('POST /api/auth/login')
+      const bareOnlyDir = join(dir, 'r30-bare-session-only')
+      mkdirSync(join(bareOnlyDir, 'src', 'App'), { recursive: true })
+      writeFileSync(
+        join(bareOnlyDir, 'src', 'App', 'router.ts'),
+        [
+          "import { Router } from 'express'",
+          'const h = (_req: unknown, res: { json: (v: unknown) => void }) => res.json({ ok: true })',
+          'export const router = Router()',
+          "router.post('/sessions', h)",
+          '',
+        ].join('\n'),
+      )
+      const bareOnlyStockOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'bare-only-session-stock-auth',
+            path: bareOnlyDir,
+            type: 'api',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
+          }),
+          realRegPath,
+        ),
+      ) as { trust: string; editPoints: { api?: string } }
+      expect(bareOnlyStockOut.trust).toContain('POST /users/log-in')
+      expect(bareOnlyStockOut.trust).not.toContain('auth(POST /api/sessions)')
+      expect(bareOnlyStockOut.editPoints.api).toContain('signupUser(')
+
+      // Round-31 MEDIUM 1(a): domain session join route declared directly inside mounted
+      // `handlers/index.ts` (both `router.post('/sessions/:id/join', ...)` under root mount and
+      // `router.post('/:id/join', ...)` under `/sessions` mount) MUST suppress classifying
+      // `POST /sessions` as auth.
+      const indexJoinDir = join(dir, 'r31-handlers-index-join')
+      mkdirSync(join(indexJoinDir, 'src', 'App'), { recursive: true })
+      mkdirSync(join(indexJoinDir, 'src', 'handlers'), { recursive: true })
+      writeFileSync(
+        join(indexJoinDir, 'src', 'handlers', 'index.ts'),
+        [
+          "import { Router } from 'express'",
+          'const router = Router()',
+          "router.post('/sessions/:id/join', (_req, res) => res.json({}))",
+          'export default router',
+          '',
+        ].join('\n'),
+      )
+      writeFileSync(
+        join(indexJoinDir, 'src', 'App', 'router.ts'),
+        [
+          "import { Router } from 'express'",
+          "import handlers from '../handlers/index.js'",
+          'const createSession = (_req: unknown, res: { json: (v: unknown) => void }) => res.json({ ok: true })',
+          'export const router = Router()',
+          "router.post('/sessions', createSession)",
+          'router.use(handlers)',
+          '',
+        ].join('\n'),
+      )
+      const indexJoinNoAuthOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'handlers-index-join-no-auth',
+            path: indexJoinDir,
+            type: 'api',
+            packages: ['@molecule/api-database-sqlite'],
+          }),
+          realRegPath,
+        ),
+      ) as { trust: string }
+      expect(indexJoinNoAuthOut.trust).toContain('no auth scaffolded')
+      expect(indexJoinNoAuthOut.trust).not.toContain('auth(POST /api/sessions)')
+
+      // Prefixed mount variant: `router.use('/sessions', handlers)` with `router.post('/:id/join')`
+      // directly in `handlers/index.ts`.
+      writeFileSync(
+        join(indexJoinDir, 'src', 'handlers', 'index.ts'),
+        [
+          "import { Router } from 'express'",
+          'const router = Router()',
+          "router.post('/:id/join', (_req, res) => res.json({}))",
+          'export default router',
+          '',
+        ].join('\n'),
+      )
+      writeFileSync(
+        join(indexJoinDir, 'src', 'App', 'router.ts'),
+        [
+          "import { Router } from 'express'",
+          "import handlers from '../handlers/index.js'",
+          'const createSession = (_req: unknown, res: { json: (v: unknown) => void }) => res.json({ ok: true })',
+          'export const router = Router()',
+          "router.post('/sessions', createSession)",
+          "router.use('/sessions', handlers)",
+          '',
+        ].join('\n'),
+      )
+      const indexPrefixedJoinOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'handlers-index-prefixed-join',
+            path: indexJoinDir,
+            type: 'api',
+            packages: ['@molecule/api-database-sqlite'],
+          }),
+          realRegPath,
+        ),
+      ) as { trust: string }
+      expect(indexPrefixedJoinOut.trust).toContain('no auth scaffolded')
+      expect(indexPrefixedJoinOut.trust).not.toContain('auth(POST /api/sessions)')
+
+      // Round-31 MEDIUM 1(b): parameterized `/sessions/:id/register` sub-action MUST NOT match
+      // `explicitAuthRouteRe` or override installed stock `@molecule/api-resource-user` auth.
+      const sessionRegisterDir = join(dir, 'r31-session-register')
+      mkdirSync(join(sessionRegisterDir, 'src', 'App'), { recursive: true })
+      mkdirSync(join(sessionRegisterDir, 'src', 'handlers'), { recursive: true })
+      writeFileSync(
+        join(sessionRegisterDir, 'src', 'handlers', 'sessions.ts'),
+        [
+          "import { Router } from 'express'",
+          'const router = Router()',
+          "router.post('/', (_req, res) => res.status(201).json({}))",
+          "router.post('/:id/register', (_req, res) => res.json({}))",
+          "router.post('/:id/login', (_req, res) => res.json({}))",
+          'export default router',
+          '',
+        ].join('\n'),
+      )
+      writeFileSync(
+        join(sessionRegisterDir, 'src', 'handlers', 'index.ts'),
+        [
+          "import { Router } from 'express'",
+          "import sessionsRouter from './sessions.js'",
+          'const router = Router()',
+          "router.use('/sessions', sessionsRouter)",
+          'export default router',
+          '',
+        ].join('\n'),
+      )
+      writeFileSync(
+        join(sessionRegisterDir, 'src', 'App', 'router.ts'),
+        [
+          "import { Router } from 'express'",
+          "import handlers from '../handlers/index.js'",
+          'export const router = Router()',
+          'router.use(handlers)',
+          '',
+        ].join('\n'),
+      )
+      const sessionRegisterStockOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'session-register-stock-auth',
+            path: sessionRegisterDir,
+            type: 'api',
+            packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
+          }),
+          realRegPath,
+        ),
+      ) as { trust: string; editPoints: { api?: string } }
+      expect(sessionRegisterStockOut.trust).toContain('POST /users/log-in')
+      expect(sessionRegisterStockOut.trust).not.toContain('/sessions/:id/register')
+      expect(sessionRegisterStockOut.trust).not.toContain('/sessions/:id/login')
+      expect(sessionRegisterStockOut.editPoints.api).toContain('signupUser(')
+
+      const sessionRegisterNoAuthOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'session-register-no-auth',
+            path: sessionRegisterDir,
+            type: 'api',
+            packages: ['@molecule/api-database-sqlite'],
+          }),
+          realRegPath,
+        ),
+      ) as { trust: string }
+      expect(sessionRegisterNoAuthOut.trust).toContain('no auth scaffolded')
+      expect(sessionRegisterNoAuthOut.trust).not.toContain('/sessions/:id/register')
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

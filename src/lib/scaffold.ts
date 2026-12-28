@@ -45,10 +45,12 @@ import {
   writeAppPackageLocalesOffline,
 } from './app-locales.js'
 import {
+  applyAuthContractToExpressRouter,
   type AuthContract,
   authContractFromRegistry,
   isDefaultAuthContract,
   parseAuthContract,
+  renderApiAuthContractWrapper,
   renderAuthContract,
 } from './auth-contract.js'
 import { writeFrameworkRecipes } from './framework-recipes.js'
@@ -384,6 +386,41 @@ async function configureTemplateInstanceAuth(
     join(projectRoot, 'api', 'auth-contract.json'),
     `${JSON.stringify(contract, null, 2)}\n`,
   )
+
+  const apiResourcePkg = contract.resourcePackage ?? '@molecule/api-resource-user'
+  const userWrapperPath = join(projectRoot, 'api', 'src', 'App', 'Resource', 'User', 'index.ts')
+  if (existsSync(userWrapperPath)) {
+    const wrapper = renderApiAuthContractWrapper(
+      contract,
+      apiResourcePkg,
+      '@molecule/api-resource',
+      ['authorization'],
+    )
+    if (wrapper) {
+      await writeGuarded(
+        userWrapperPath,
+        await formatGeneratedSource(
+          sortImportStatements(wrapper, userWrapperPath),
+          userWrapperPath,
+        ),
+      )
+    }
+  }
+
+  const apiRouterPath = join(projectRoot, 'api', 'src', 'App', 'router.ts')
+  if (existsSync(apiRouterPath)) {
+    const existingRouter = await readFile(apiRouterPath, 'utf8')
+    const updatedRouter = applyAuthContractToExpressRouter(existingRouter, contract)
+    if (updatedRouter !== existingRouter) {
+      await writeGuarded(
+        apiRouterPath,
+        await formatGeneratedSource(
+          sortImportStatements(updatedRouter, apiRouterPath),
+          apiRouterPath,
+        ),
+      )
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -4491,7 +4528,6 @@ const STATIC_SITE_REMOVES = [
   'src/components/AppLayout.tsx',
   'src/components/UserMenu.tsx',
   'src/components/OAuthButtons.tsx',
-  'src/components/FloatingInput.tsx',
   'src/components/Icon.tsx',
   'src/components/SettingsPanel.tsx',
 ]

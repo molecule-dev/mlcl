@@ -1153,4 +1153,152 @@ describe('resolvePackageDirectory', () => {
       }),
     ).toThrow('Unknown package type')
   })
+
+  it('drops an expressRouter whose package subpath (e.g. /express) is not exported by the installed package', async () => {
+    const tmp = await mkdtemp(join(tmpdir(), 'mlcl-scanner-subpath-'))
+    try {
+      const legacyDir = join(tmp, 'pinned-old')
+      await mkdir(join(legacyDir, 'dist'), { recursive: true })
+      await writeFile(
+        join(legacyDir, 'package.json'),
+        JSON.stringify({
+          name: '@molecule/api-resource-custom-pinned',
+          version: '1.0.0',
+          type: 'module',
+          exports: {
+            '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+          },
+          molecule: {
+            type: 'resource',
+            category: 'custom-pinned',
+            label: 'Custom Pinned',
+            expressRouter:
+              "import { createCustomRouter } from '@molecule/api-resource-custom-pinned/express'\nexport default createCustomRouter()\n",
+          },
+        }),
+      )
+      await writeFile(join(legacyDir, 'dist', 'index.js'), 'export const routes = []\n')
+
+      const scannedLegacy = await scanPackage(legacyDir)
+      expect(scannedLegacy.molecule?.expressRouter).toBeUndefined()
+
+      // When the installed package DOES export `./express`, its expressRouter is preserved.
+      const modernDir = join(tmp, 'modern')
+      await mkdir(join(modernDir, 'dist'), { recursive: true })
+      await writeFile(
+        join(modernDir, 'package.json'),
+        JSON.stringify({
+          name: '@molecule/api-resource-custom-modern',
+          version: '1.1.0',
+          type: 'module',
+          exports: {
+            '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+            './express': { types: './dist/router.d.ts', import: './dist/router.js' },
+          },
+          molecule: {
+            type: 'resource',
+            category: 'custom-modern',
+            label: 'Custom Modern',
+            expressRouter:
+              "import { createCustomRouter } from '@molecule/api-resource-custom-modern/express'\nexport default createCustomRouter()\n",
+          },
+        }),
+      )
+      await writeFile(join(modernDir, 'dist', 'index.js'), 'export const routes = []\n')
+
+      const scannedModern = await scanPackage(modernDir)
+      expect(scannedModern.molecule?.expressRouter).toContain(
+        '@molecule/api-resource-custom-modern/express',
+      )
+
+      // Without an `exports` map, `dist/express.js` alone is NOT resolvable under NodeNext
+      // as `<pkg>/express` and MUST be rejected.
+      const distOnlyDir = join(tmp, 'no-exports-dist-only')
+      await mkdir(join(distOnlyDir, 'dist'), { recursive: true })
+      await writeFile(
+        join(distOnlyDir, 'package.json'),
+        JSON.stringify({
+          name: '@molecule/api-resource-custom-dist-only',
+          version: '1.0.0',
+          type: 'module',
+          main: 'dist/index.js',
+          molecule: {
+            type: 'resource',
+            category: 'custom-dist-only',
+            label: 'Custom Dist Only',
+            expressRouter:
+              "import { createCustomRouter } from '@molecule/api-resource-custom-dist-only/express'\nexport default createCustomRouter()\n",
+          },
+        }),
+      )
+      await writeFile(join(distOnlyDir, 'dist', 'index.js'), 'export const routes = []\n')
+      await writeFile(
+        join(distOnlyDir, 'dist', 'express.js'),
+        'export const createCustomRouter = () => ({})\n',
+      )
+      // Even root `express.js` and `express/index.js` without `"exports"` are NOT resolvable
+      // for extensionless `<pkg>/express` under NodeNext ESM.
+      await writeFile(
+        join(distOnlyDir, 'express.js'),
+        'export const createCustomRouter = () => ({})\n',
+      )
+      await mkdir(join(distOnlyDir, 'express'), { recursive: true })
+      await writeFile(
+        join(distOnlyDir, 'express', 'index.js'),
+        'export const createCustomRouter = () => ({})\n',
+      )
+
+      const scannedDistOnly = await scanPackage(distOnlyDir)
+      expect(scannedDistOnly.molecule?.expressRouter).toBeUndefined()
+
+      // Require-only `"./express"` and wildcard `null`-excluded `"./express"` MUST also be rejected.
+      const requireOnlyDir = join(tmp, 'require-only-exports')
+      await mkdir(join(requireOnlyDir, 'dist'), { recursive: true })
+      await writeFile(
+        join(requireOnlyDir, 'package.json'),
+        JSON.stringify({
+          name: '@molecule/api-resource-custom-req-only',
+          version: '1.0.0',
+          type: 'module',
+          exports: {
+            '.': { import: './dist/index.js' },
+            './express': { require: './dist/router.cjs' },
+          },
+          molecule: {
+            type: 'resource',
+            category: 'custom-req-only',
+            label: 'Custom Req Only',
+            expressRouter:
+              "import { createCustomRouter } from '@molecule/api-resource-custom-req-only/express'\nexport default createCustomRouter()\n",
+          },
+        }),
+      )
+      await writeFile(join(requireOnlyDir, 'dist', 'index.js'), 'export const routes = []\n')
+      expect((await scanPackage(requireOnlyDir)).molecule?.expressRouter).toBeUndefined()
+
+      await writeFile(
+        join(requireOnlyDir, 'package.json'),
+        JSON.stringify({
+          name: '@molecule/api-resource-custom-req-only',
+          version: '1.0.0',
+          type: 'module',
+          exports: {
+            '.': { import: './dist/index.js' },
+            './*': './dist/*.js',
+            './ex*': null,
+          },
+          molecule: {
+            type: 'resource',
+            category: 'custom-req-only',
+            label: 'Custom Req Only',
+            expressRouter:
+              "import { createCustomRouter } from '@molecule/api-resource-custom-req-only/express'\nexport default createCustomRouter()\n",
+          },
+        }),
+      )
+      expect((await scanPackage(requireOnlyDir)).molecule?.expressRouter).toBeUndefined()
+    } finally {
+      await rm(tmp, { recursive: true, force: true })
+    }
+  })
 })

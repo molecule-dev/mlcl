@@ -5,4 +5,7 @@ import { moleculeEslintConfig } from '@molecule/eslint-config'
 const generatedResourceClients = []
 // END GENERATED RESOURCE CLIENTS
 
-export default await moleculeEslintConfig(import.meta.url, { generatedResourceClients })
+export default [
+  ...(await moleculeEslintConfig(import.meta.url, { generatedResourceClients })),
+  { ignores: ['.mol-scratch/**', '**/.mol-scratch/**'] },
+]

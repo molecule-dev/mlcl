@@ -32,6 +32,7 @@ import {
   LIST_TEMPLATES_SLUG_DESCRIPTION,
   serverInstructions,
 } from './instructions.js'
+import { sanitizeSearchJsonQuickStarts, validateQuickStartSyntax } from './local-search.js'
 import { fetchPublishedReadme, localPackageDoc } from './package-doc-files.js'
 import { searchPackageDoc } from './package-doc-search.js'
 import {
@@ -60,14 +61,14 @@ import {
 } from './upgrade-hint.js'
 import { registerUpgradePrompt } from './upgrade-prompt.js'
 
-const REGISTRY_URL =
-  process.env.MOLECULE_REGISTRY_URL ??
+const DEFAULT_REGISTRY_URL =
   'https://raw.githubusercontent.com/molecule-dev/mlcl/main/registry.json'
-const REGISTRY_FILE = process.env.MOLECULE_REGISTRY_FILE
-const TEMPLATES_URL =
-  process.env.MOLECULE_TEMPLATES_URL ??
+const DEFAULT_TEMPLATES_URL =
   'https://raw.githubusercontent.com/molecule-dev/mlcl/main/templates/apps/registry.json'
-const TEMPLATES_FILE = process.env.MOLECULE_TEMPLATES_FILE
+const registryUrl = (): string => process.env.MOLECULE_REGISTRY_URL ?? DEFAULT_REGISTRY_URL
+const registryFile = (): string | undefined => process.env.MOLECULE_REGISTRY_FILE
+const templatesUrl = (): string => process.env.MOLECULE_TEMPLATES_URL ?? DEFAULT_TEMPLATES_URL
+const templatesFile = (): string | undefined => process.env.MOLECULE_TEMPLATES_FILE
 const CACHE_TTL_MS = 10 * 60_000
 
 /**
@@ -422,7 +423,7 @@ async function fetchJsonUncached<T>(
 
 /**
  * One template's catalog (its CATALOG.md: data model, API handlers, screens, integrations), read
- * from beside the templates index: the same repository directory as {@link TEMPLATES_URL}, or the
+ * from beside the templates index: the same repository directory as {@link templatesUrl}, or the
  * directory of MOLECULE_TEMPLATES_FILE. The caller checks `slug` against the index first, so only
  * a known template's file is requested and the cache holds at most one entry per template.
  *
@@ -438,9 +439,10 @@ export async function fetchTemplateCatalog(
   slug: string,
   timeoutMs: number = FETCH_TIMEOUT_MS,
 ): Promise<string> {
-  const source = TEMPLATES_FILE
-    ? join(dirname(TEMPLATES_FILE), slug, 'CATALOG.md')
-    : new URL(`${encodeURIComponent(slug)}/CATALOG.md`, TEMPLATES_URL).href
+  const localTemplatesFile = templatesFile()
+  const source = localTemplatesFile
+    ? join(dirname(localTemplatesFile), slug, 'CATALOG.md')
+    : new URL(`${encodeURIComponent(slug)}/CATALOG.md`, templatesUrl()).href
   const key = `catalog:${source}`
   const generation = cacheGeneration
   const hit = cache.get(key)
@@ -450,7 +452,7 @@ export async function fetchTemplateCatalog(
   if (pending) return (await pending) as string
   const work = (async (): Promise<string> => {
     let catalog: string
-    if (TEMPLATES_FILE) {
+    if (localTemplatesFile) {
       catalog = readFileSync(source, 'utf8')
     } else {
       const response = await fetch(source, { signal: AbortSignal.timeout(timeoutMs) })
@@ -598,7 +600,7 @@ export function buildRemoteServer(): McpServer {
       const registry = await fetchJson<{
         packages: Record<string, RegistryEntry>
         appFrameworks?: Record<string, AppFrameworkInstalls>
-      }>(REGISTRY_URL, REGISTRY_FILE, FETCH_TIMEOUT_MS, isRegistryPayload)
+      }>(registryUrl(), registryFile(), FETCH_TIMEOUT_MS, isRegistryPayload)
       const packages = registry.packages
       const appFrameworks = isRecord(registry.appFrameworks)
         ? (registry.appFrameworks as Record<string, AppFrameworkInstalls>)
@@ -636,7 +638,12 @@ export function buildRemoteServer(): McpServer {
             framework: itemFramework,
           })
         }
-        return withQuickStarts(searchResultsJson(hits), (short) => fetchPackageReadme(short))
+        const validateQuickStart = validateQuickStartSyntax()
+        const withQs = await withQuickStarts(
+          searchResultsJson(hits, { validateQuickStart }),
+          (short) => fetchPackageReadme(short),
+        )
+        return sanitizeSearchJsonQuickStarts(withQs, validateQuickStart)
       }
       if (cleanQueries?.length) {
         const perLimit = limit ?? 6
@@ -647,7 +654,11 @@ export function buildRemoteServer(): McpServer {
           ) as Array<Record<string, unknown>>
           rawResults.set(item.key, parsed)
         }
-        return text(formatBatchSearchResults(rawResults))
+        return text(
+          formatBatchSearchResults(rawResults, {
+            validateQuickStart: validateQuickStartSyntax(),
+          }),
+        )
       }
       return text(await runOne(cleanQuery!, limit))
     }),
@@ -740,7 +751,7 @@ export function buildRemoteServer(): McpServer {
       _meta: LOAD_UP_FRONT,
       title: 'Read a package README',
       description:
-        'Call only when a signature is missing from scaffold_project or search_packages. Batch up to 8 packages (`packages`) or 10 sections (`sections`) in one call.',
+        'Read published @molecule/* package contracts, options, behavior, defaults, styling tokens, examples, or signatures. Batch up to 8 packages (`packages`) or 10 sections (`sections`) in one call instead of reading node_modules/@molecule/*.',
       inputSchema: {
         // Bounded, like the sibling `search_packages` query: this is a public,
         // unauthenticated server, and the name is interpolated into the outbound
@@ -945,7 +956,7 @@ export function buildRemoteServer(): McpServer {
             packages?: string[]
           }
         >
-      }>(TEMPLATES_URL, TEMPLATES_FILE, FETCH_TIMEOUT_MS, isTemplatesPayload)
+      }>(templatesUrl(), templatesFile(), FETCH_TIMEOUT_MS, isTemplatesPayload)
       if (slug !== undefined) {
         // Own keys only: `constructor` is inherited by every parsed object.
         const entry = Object.hasOwn(t.templates, slug) ? t.templates[slug] : undefined

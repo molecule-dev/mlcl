@@ -6,10 +6,21 @@ export const RESOURCE_AUTH_PACKAGE = '@molecule/app-auth'
 type Framework = NonNullable<ResourceModuleFactory['recordPage']>['framework']
 
 /** How a framework observes the same bonded snapshot that event handlers read. */
-const observers = {
+interface ObserverSpec {
+  from: string
+  imports: string[]
+  publicImports: string[]
+  runtimeTypeImports?: string[]
+  type: string
+  publicValue: string
+  body: string
+}
+
+const observers: Record<Framework, ObserverSpec> = {
   react: {
     from: 'react',
     imports: ['useSyncExternalStore'],
+    publicImports: [],
     type: 'string | null',
     publicValue: 'getResourceViewer()',
     body: 'return useSyncExternalStore(watchResourceViewer, getResourceViewer, getResourceViewer)',
@@ -17,6 +28,7 @@ const observers = {
   vue: {
     from: 'vue',
     imports: ['onScopeDispose', 'shallowRef'],
+    publicImports: [],
     type: '() => string | null',
     publicValue: 'getResourceViewer',
     body: `const viewer = shallowRef(getResourceViewer())
@@ -26,6 +38,7 @@ const observers = {
   solid: {
     from: 'solid-js',
     imports: ['createSignal', 'onCleanup'],
+    publicImports: [],
     type: '() => string | null',
     publicValue: 'getResourceViewer',
     body: `const [viewer, setViewer] = createSignal(getResourceViewer())
@@ -35,6 +48,8 @@ const observers = {
   svelte: {
     from: 'svelte/store',
     imports: ['readable'],
+    publicImports: ['readable'],
+    runtimeTypeImports: ['type Readable'],
     type: 'Readable<string | null>',
     publicValue: 'readable(getResourceViewer())',
     body: 'return readable(getResourceViewer(), watchResourceViewer)',
@@ -42,16 +57,14 @@ const observers = {
   angular: {
     from: '@angular/core',
     imports: ['DestroyRef', 'inject', 'signal', 'type Signal'],
+    publicImports: ['computed', 'type Signal'],
     type: 'Signal<string | null>',
     publicValue: 'computed(getResourceViewer)',
     body: `const viewer = signal(getResourceViewer())
   inject(DestroyRef).onDestroy(watchResourceViewer((next) => viewer.set(next)))
   return viewer`,
   },
-} satisfies Record<
-  Framework,
-  { from: string; imports: string[]; type: string; publicValue: string; body: string }
->
+}
 
 /**
  * Use an opaque session key even for custom profiles with no ID. Default auth clients provide
@@ -71,95 +84,109 @@ export function resourceViewer(
   reads: boolean,
   view: boolean,
   writes: boolean,
+  parameterizeHttp = false,
 ): { source: string; imports: [string, string[]][]; http: string } {
   const framework = factory.recordPage?.framework
   const observer = reads && framework ? observers[framework] : null
   const imports: [string, string[]][] = []
-  if (auth) {
-    imports.push([
-      RESOURCE_AUTH_PACKAGE,
-      ['getClient as getAuthClient', 'hasClient as hasAuthClient'],
-    ])
+  if (auth || parameterizeHttp) {
+    if (auth) {
+      imports.push([
+        RESOURCE_AUTH_PACKAGE,
+        ['getClient as getAuthClient', 'hasClient as hasAuthClient'],
+      ])
+    }
     imports.push(['@molecule/app-query', ['type ResourceHttp']])
   }
-  if (observer && auth) imports.push([observer.from, observer.imports])
-  if (observer && !auth && framework === 'angular')
-    imports.push([observer.from, ['computed', 'type Signal']])
+  if (observer) {
+    const observerImports = [
+      ...(auth ? observer.imports : observer.publicImports),
+      ...(parameterizeHttp ? (observer.runtimeTypeImports ?? []) : []),
+    ]
+    if (observerImports.length > 0) imports.push([observer.from, observerImports])
+  }
   const source = auth
-    ? `const identities = new WeakMap<object, number>()
-let nextIdentity = 0
-
-function resourceIdentity(object: object): number {
-  const known = identities.get(object)
-  if (known !== undefined) return known
-  const id = ++nextIdentity
-  identities.set(object, id)
-  return id
-}
+    ? `const ids = new WeakMap<object, number>()
+let seq = 0
+const oid = (o: object): number => ids.get(o) ?? (ids.set(o, ++seq), seq)
 
 function getResourceViewer(): string | null {
   if (!hasAuthClient()) return 'public'
-  const client = getAuthClient<{ id?: string | number }>()
-  const { status, user } = client.getState()
+  const c = getAuthClient<{ id?: string | number }>()
+  const { status, user } = c.getState()
   if (status === 'unauthenticated') return 'public'
   if (status !== 'authenticated' || !user) return null
-  const revision = 'getSessionRevision' in client && typeof client.getSessionRevision === 'function'
-    ? client.getSessionRevision()
-    : undefined
-  const account = typeof revision === 'number'
-    ? 'session:' + revision
-    : user.id != null ? 'account:' + user.id : 'profile:' + resourceIdentity(user)
-  return resourceIdentity(client) + ':' + account
+  const rev =
+    'getSessionRevision' in c && typeof c.getSessionRevision === 'function'
+      ? c.getSessionRevision()
+      : undefined
+  return \`\${oid(c)}:\${typeof rev === 'number' ? \`session:\${rev}\` : user.id != null ? \`account:\${typeof user.id}:\${String(user.id)}\` : \`profile:\${oid(user)}\`}\`
 }
 
-async function resourceRequest<T>(
-  viewer: string,
-  send: (signal: AbortSignal) => Promise<T>,
-  signal?: AbortSignal,
-): Promise<T> {
-  if (getResourceViewer() !== viewer) throw new Error('The session changed.')
-  const owner = new AbortController()
-  const stop = watchResourceViewer((active) => {
-    if (active !== viewer) owner.abort()
+function watchResourceViewer(fn: (v: string | null) => void): () => void {
+  if (!hasAuthClient()) return () => {}
+  const stop = getAuthClient().subscribe(() => fn(getResourceViewer()))
+  fn(getResourceViewer())
+  return stop
+}
+
+async function req<T>(v: string, send: (s: AbortSignal) => Promise<T>, sig?: AbortSignal): Promise<T> {
+  if (getResourceViewer() !== v) throw new Error('The session changed.')
+  const ac = new AbortController()
+  const stop = watchResourceViewer((cur) => {
+    if (cur !== v) ac.abort()
   })
   try {
-    const requestSignal = signal ? AbortSignal.any([signal, owner.signal]) : owner.signal
-    requestSignal.throwIfAborted()
-    const response = await send(requestSignal)
-    requestSignal.throwIfAborted()
-    if (getResourceViewer() !== viewer) throw new Error('The session changed.')
-    return response
+    const s = sig ? AbortSignal.any([sig, ac.signal]) : ac.signal
+    s.throwIfAborted()
+    const res = await send(s)
+    s.throwIfAborted()
+    if (getResourceViewer() !== v) throw new Error('The session changed.')
+    return res
   } finally {
     stop()
   }
 }
 
-function resourceHttp(viewer: string): ResourceHttp {
-  const client: ResourceHttp & ReturnType<typeof ${factory.http.client}> = ${factory.http.client}()
-  const writeOptions = (signal: AbortSignal): { signal: AbortSignal; timeoutWithSignal: boolean } =>
-    ({ signal, timeoutWithSignal: true })
+${
+  parameterizeHttp
+    ? `type WriteOpts = { signal: AbortSignal; timeoutWithSignal: boolean }
+type RawHttp = ResourceHttp & {
+  post(p: string, b?: unknown, o?: WriteOpts): Promise<{ data: unknown }>
+  put(p: string, b?: unknown, o?: WriteOpts): Promise<{ data: unknown }>
+  patch(p: string, b?: unknown, o?: WriteOpts): Promise<{ data: unknown }>
+  delete(p: string, o?: WriteOpts): Promise<{ data: unknown }>
+}
+function resourceHttp(v: string, getHttp: () => ResourceHttp): ResourceHttp {
+  const c = getHttp() as RawHttp
+  const w = (signal: AbortSignal): WriteOpts => ({ signal, timeoutWithSignal: true })
   return {
-    get: (path, options) =>
-      resourceRequest(viewer, (signal) => client.get(path, { ...options, signal }), options?.signal),
-    post: (path, body) => resourceRequest(viewer, (signal) => client.post(path, body, writeOptions(signal))),
-    put: (path, body) => resourceRequest(viewer, (signal) => client.put(path, body, writeOptions(signal))),
-    patch: (path, body) => resourceRequest(viewer, (signal) => client.patch(path, body, writeOptions(signal))),
-    delete: (path) => resourceRequest(viewer, (signal) => client.delete(path, writeOptions(signal))),
+    get: (p, o) => req(v, (signal) => c.get(p, { ...o, signal }), o?.signal),
+    post: (p, b) => req(v, (s) => c.post(p, b, w(s))),
+    put: (p, b) => req(v, (s) => c.put(p, b, w(s))),
+    patch: (p, b) => req(v, (s) => c.patch(p, b, w(s))),
+    delete: (p) => req(v, (s) => c.delete(p, w(s))),
   }
 }`
-    : `function getResourceViewer(): string | null {
-  return 'public'
+    : `function resourceHttp(v: string): ResourceHttp {
+  const c: ResourceHttp & ReturnType<typeof ${factory.http.client}> = ${factory.http.client}()
+  const w = (signal: AbortSignal) => ({ signal, timeoutWithSignal: true })
+  return {
+    get: (p, o) => req(v, (signal) => c.get(p, { ...o, signal }), o?.signal),
+    post: (p, b) => req(v, (s) => c.post(p, b, w(s))),
+    put: (p, b) => req(v, (s) => c.put(p, b, w(s))),
+    patch: (p, b) => req(v, (s) => c.patch(p, b, w(s))),
+    delete: (p) => req(v, (s) => c.delete(p, w(s))),
+  }
 }`
-  const watch = auth
-    ? `
+}`
+    : parameterizeHttp
+      ? `const getResourceViewer = (): string | null => 'public'
 
-function watchResourceViewer(notify: (viewer: string | null) => void): () => void {
-  if (!hasAuthClient()) return () => {}
-  const stop = getAuthClient().subscribe(() => notify(getResourceViewer()))
-  notify(getResourceViewer())
-  return stop
+function resourceHttp(_v: string, getHttp: () => ResourceHttp): ResourceHttp {
+  return getHttp()
 }`
-    : ''
+      : `const getResourceViewer = (): string | null => 'public'`
   const observe = observer
     ? `
 
@@ -171,34 +198,32 @@ function useResourceViewer(): ${observer.type} {
     ? `
 
 function getWriteViewer(): string {
-  const viewer = getResourceViewer()
-  if (viewer === null) throw new Error('The session is not ready.')
-  return viewer
+  const v = getResourceViewer()
+  if (v === null) throw new Error('The session is not ready.')
+  return v
 }`
     : ''
   return {
-    source: source + watch + observe + write,
+    source: source + observe + write,
     imports,
     http: auth ? '() => resourceHttp(viewer)' : factory.http.client,
   }
 }
 
 /** Keep the resource instance shared across reads and writes of the active viewer. */
-export const scopedResources = `function scopeResource<T, Args extends string[]>(
-  create: (viewer: string, ...args: Args) => T,
-): (viewer: string, ...args: Args) => T {
-  let current: string | null = null
-  const resources = new Map<string, T>()
-  return (viewer, ...args) => {
-    if (viewer !== current) {
-      current = viewer
-      resources.clear()
+export const scopedResources = `function scopeResource<T, A extends string[]>(
+  create: (v: string, ...a: A) => T,
+): (v: string, ...a: A) => T {
+  let cur: string | null = null
+  const map = new Map<string, T>()
+  return (v, ...a) => {
+    if (v !== cur) {
+      cur = v
+      map.clear()
     }
-    const key = JSON.stringify(args)
-    const cached = resources.get(key)
-    if (cached !== undefined) return cached
-    const resource = create(viewer, ...args)
-    resources.set(key, resource)
-    return resource
+    const k = JSON.stringify(a)
+    let hit = map.get(k)
+    if (hit === undefined) map.set(k, (hit = create(v, ...a)))
+    return hit
   }
 }`

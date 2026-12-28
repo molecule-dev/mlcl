@@ -1052,12 +1052,14 @@ interface QuickStartScanState {
   inBlockComment: boolean
   inTemplate: boolean
   templateBraceDepths: number[]
+  openJsxTag: boolean
+  jsxElementDepth: number
 }
 
 /**
- * Scan one TypeScript/TSX line while preserving multi-line block-comment and
- * template-literal state, updating net delimiter balance (`{}`, `()`, `[]`)
- * and returning the uncommented code portion of the line.
+ * Scan one TypeScript/TSX line while preserving multi-line block-comment,
+ * template-literal, and JSX tag/element nesting state, updating net delimiter
+ * balance (`{}`, `()`, `[]`) and returning the uncommented code portion.
  */
 function scanQuickStartLine(line: string, state: QuickStartScanState): string {
   let quote: string | null = null
@@ -1107,6 +1109,52 @@ function scanQuickStartLine(line: string, state: QuickStartScanState): string {
       i++
       continue
     }
+    // Skip JS/TS regex literals (`/pattern/flags`) so slashes, quotes, or brackets inside a regex
+    // (for example `/^https?:\/\//` or `/['"{}()]/`) never corrupt brace depth or comment scanning.
+    if (ch === '/' && !state.openJsxTag) {
+      const prevTrimmed = code.trimEnd()
+      const prevCh = prevTrimmed.slice(-1)
+      const canStartRegex =
+        prevTrimmed === '' ||
+        '([,{;:?!=&|^~+-*%<>'.includes(prevCh) ||
+        /\b(?:return|case|throw|in|of|typeof|void|delete|new|yield|await|else|do)$/.test(
+          prevTrimmed,
+        )
+      if (canStartRegex) {
+        let j = i + 1
+        let inCharClass = false
+        let closed = false
+        while (j < line.length) {
+          const rc = line[j]
+          if (rc === '\\') {
+            j += 2
+            continue
+          }
+          if (rc === '[' && !inCharClass) {
+            inCharClass = true
+            j++
+            continue
+          }
+          if (rc === ']' && inCharClass) {
+            inCharClass = false
+            j++
+            continue
+          }
+          if (rc === '/' && !inCharClass) {
+            closed = true
+            j++
+            while (j < line.length && /[a-z]/i.test(line[j]!)) j++
+            break
+          }
+          j++
+        }
+        if (closed) {
+          code += line.slice(i, j)
+          i = j - 1
+          continue
+        }
+      }
+    }
     if (ch === "'" || ch === '"') {
       quote = ch
       code += ch
@@ -1116,6 +1164,54 @@ function scanQuickStartLine(line: string, state: QuickStartScanState): string {
       state.inTemplate = true
       code += ch
       continue
+    }
+    if (ch === '=' && next === '>') {
+      code += '=>'
+      i++
+      continue
+    }
+    // Track top-level JSX opening tags (`<Comp ...>` / `<Comp .../>`), fragments (`<>`),
+    // and closing tags (`</Comp>` / `</>`) while ignoring expression braces (`depth > 0`).
+    if (state.depth === 0) {
+      if (ch === '<' && next === '/') {
+        const closeEnd = line.indexOf('>', i + 2)
+        if (closeEnd !== -1) {
+          code += line.slice(i, closeEnd + 1)
+          state.jsxElementDepth = Math.max(0, state.jsxElementDepth - 1)
+          i = closeEnd
+          continue
+        }
+      } else if (ch === '<' && next === '>') {
+        code += '<>'
+        state.jsxElementDepth++
+        i++
+        continue
+      } else if (!state.openJsxTag && ch === '<' && next !== undefined && /[A-Za-z]/.test(next)) {
+        const prevNonSpace = code.trimEnd().slice(-1)
+        const looksLikeJsxStart =
+          prevNonSpace === '' ||
+          prevNonSpace === ';' ||
+          prevNonSpace === '(' ||
+          prevNonSpace === '=' ||
+          prevNonSpace === ':' ||
+          prevNonSpace === '?' ||
+          prevNonSpace === ',' ||
+          prevNonSpace === '>' ||
+          /\b(?:return|export|default)$/.test(code.trimEnd())
+        if (looksLikeJsxStart) {
+          state.openJsxTag = true
+        }
+      } else if (state.openJsxTag && ch === '/' && next === '>') {
+        code += '/>'
+        state.openJsxTag = false
+        i++
+        continue
+      } else if (state.openJsxTag && ch === '>') {
+        code += '>'
+        state.openJsxTag = false
+        state.jsxElementDepth++
+        continue
+      }
     }
     code += ch
     if (ch === '{') {
@@ -1141,12 +1237,74 @@ function scanQuickStartLine(line: string, state: QuickStartScanState): string {
   return code
 }
 
+/** True when a trimmed code snippet/statement is an incomplete control-flow or statement head. */
+function isIncompleteStatementHead(code: string): boolean {
+  const trimmed = code.trim()
+  if (!trimmed) return false
+  if (/[;}]$/.test(trimmed)) return false
+  if (
+    /^(?:(?:else\s+)?if|while|for(?:\s+await)?|with|catch|switch)\s*\([\s\S]*\)\s*$/.test(trimmed)
+  ) {
+    return true
+  }
+  if (
+    /^(?:export\s+)?(?:default\s+)?(?:async\s+)?function(?:\s*\*|\s+[A-Za-z_$][\w$]*)?\s*(?:<[\s\S]*>)?\s*\([\s\S]*\)\s*(?::[\s\S]*)?$/.test(
+      trimmed,
+    )
+  ) {
+    return true
+  }
+  if (/^(?:export\s+)?(?:abstract\s+)?class\b[\s\S]*$/.test(trimmed) && !trimmed.includes('{')) {
+    return true
+  }
+  if (/^(?:else|do|try|finally)\s*$/.test(trimmed)) return true
+  if (/^(?:case\s+[^:]+|default)\s*:$/.test(trimmed)) return true
+  if (
+    /(?:[,=:+?*&|^~!<>/%-]|\b(?:return|throw|await|yield|new|typeof|void|delete|in|instanceof|of|extends|implements|as|satisfies|const|let|var|export|default|async|function|class|type|interface))\s*$/.test(
+      trimmed,
+    )
+  ) {
+    return true
+  }
+  return false
+}
+
+/** Leading indentation width (spaces) of a line. */
+function lineIndent(line: string): number {
+  let count = 0
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] === ' ') count++
+    else if (line[i] === '\t') count += 2
+    else break
+  }
+  return count
+}
+
 /** True when the next non-empty, non-comment line continues the current statement. */
-function nextLineContinuesStatement(lines: readonly string[], currentIdx: number): boolean {
+function nextLineContinuesStatement(
+  lines: readonly string[],
+  currentIdx: number,
+  currentCode: string,
+): boolean {
+  const currentTrimmed = currentCode.trim()
+  const currentTerminated = /[;}]$/.test(currentTrimmed)
+  const currentIndent = lineIndent(lines[currentIdx]!)
   for (let j = currentIdx + 1; j < lines.length; j++) {
-    const trimmed = lines[j].trim()
+    const rawNext = lines[j]!
+    const trimmed = rawNext.trim()
     if (!trimmed || trimmed.startsWith('//')) continue
-    return /^(?:\.(?!\.\.)|\?\.|\b(?:else|catch|finally)\b|&&|\|\||\?\?|[?:,)\]}])/.test(trimmed)
+    if (
+      /^(?:\.(?!\.\.)|\?\.|\b(?:else|catch|finally)\b|&&|\|\||\?\?|[?:,)\]}])/.test(trimmed) ||
+      (!currentTerminated && trimmed.startsWith('{'))
+    ) {
+      return true
+    }
+    // An indented line after an unterminated statement (e.g. `if (!result.valid)\n  return res`)
+    // is a braceless body or multiline continuation, never a clean statement boundary.
+    if (!currentTerminated && currentTrimmed.length > 0 && lineIndent(rawNext) > currentIndent) {
+      return true
+    }
+    return false
   }
   return false
 }
@@ -1163,37 +1321,368 @@ function stripTrailingCommentsAndBlanks(lines: string[]): void {
   }
 }
 
-/** True when a trimmed snippet has at least one executable statement beyond imports and comments. */
+/**
+ * True when a trimmed snippet has at least one executable runtime statement beyond comments,
+ * imports, re-exports, ambient `declare` statements, and TypeScript `interface`/`type` declarations.
+ */
 function hasExecutableCode(lines: readonly string[]): boolean {
   let inBlockComment = false
   let inImport = false
-  for (const raw of lines) {
-    let line = raw.trim()
-    if (!line) continue
-    if (inBlockComment) {
-      const end = line.indexOf('*/')
-      if (end === -1) continue
-      inBlockComment = false
-      line = line.slice(end + 2).trim()
-      if (!line) continue
-    }
-    if (line.startsWith('/*')) {
-      const end = line.indexOf('*/', 2)
-      if (end === -1) {
-        inBlockComment = true
+  let nonExecMode: 'none' | 'awaitBrace' | 'braceBlock' | 'typeAlias' = 'none'
+  let nonExecDepth = 0
+  let awaitAngleDepth = 0
+  let awaitParenDepth = 0
+  let prevTypeLineContinues = false
+  let pendingExport: 'none' | 'export' | 'exportDefault' = 'none'
+  const scanTopLevelBodyBrace = (
+    text: string,
+    initAngles = 0,
+    initParens = 0,
+  ): { braceIdx: number; angleDepth: number; parenDepth: number } => {
+    let angleDepth = initAngles
+    let parenDepth = initParens
+    let quote: string | null = null
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i]!
+      const next = text[i + 1]
+      if (quote) {
+        if (ch === '\\') {
+          i++
+          continue
+        }
+        if (ch === quote) quote = null
         continue
       }
-      line = line.slice(end + 2).trim()
-      if (!line) continue
+      if (ch === '/' && next === '/') break
+      if (ch === '/' && next === '*') {
+        const end = text.indexOf('*/', i + 2)
+        if (end === -1) break
+        i = end + 1
+        continue
+      }
+      if (ch === "'" || ch === '"' || ch === '`') {
+        quote = ch
+        continue
+      }
+      if (ch === '<') angleDepth++
+      else if (ch === '>' && text[i - 1] !== '=' && angleDepth > 0) angleDepth--
+      else if (ch === '(' || ch === '[') parenDepth++
+      else if ((ch === ')' || ch === ']') && parenDepth > 0) parenDepth--
+      else if (ch === '{' && angleDepth === 0 && parenDepth === 0) {
+        return { braceIdx: i, angleDepth, parenDepth }
+      }
     }
-    if (line.startsWith('//')) continue
+    return { braceIdx: -1, angleDepth, parenDepth }
+  }
+  const countDelims = (text: string, includeAngles = false): number => {
+    let delta = 0
+    let quote: string | null = null
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i]!
+      const next = text[i + 1]
+      if (quote) {
+        if (ch === '\\') {
+          i++
+          continue
+        }
+        if (ch === quote) quote = null
+        continue
+      }
+      if (ch === '/' && next === '/') break
+      if (ch === '/' && next === '*') {
+        const end = text.indexOf('*/', i + 2)
+        if (end === -1) break
+        i = end + 1
+        continue
+      }
+      if (ch === "'" || ch === '"' || ch === '`') {
+        quote = ch
+        continue
+      }
+      if (ch === '{' || ch === '(' || ch === '[') delta++
+      else if (ch === '}' || ch === ')' || ch === ']') delta--
+      else if (includeAngles && ch === '<') delta++
+      else if (includeAngles && ch === '>' && text[i - 1] !== '=') delta--
+    }
+    return delta
+  }
+  const countBraces = (text: string): number => {
+    let delta = 0
+    let quote: string | null = null
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i]!
+      const next = text[i + 1]
+      if (quote) {
+        if (ch === '\\') {
+          i++
+          continue
+        }
+        if (ch === quote) quote = null
+        continue
+      }
+      if (ch === '/' && next === '/') break
+      if (ch === '/' && next === '*') {
+        const end = text.indexOf('*/', i + 2)
+        if (end === -1) break
+        i = end + 1
+        continue
+      }
+      if (ch === "'" || ch === '"' || ch === '`') {
+        quote = ch
+        continue
+      }
+      if (ch === '{') delta++
+      else if (ch === '}') delta--
+    }
+    return delta
+  }
+  const stripLineComments = (rawLine: string): string => {
+    let out = ''
+    let quote: string | null = null
+    let i = 0
+    while (i < rawLine.length) {
+      if (inBlockComment) {
+        const end = rawLine.indexOf('*/', i)
+        if (end === -1) return out.trim()
+        inBlockComment = false
+        out += ' '
+        i = end + 2
+        continue
+      }
+      const ch = rawLine[i]!
+      const next = rawLine[i + 1]
+      if (quote) {
+        out += ch
+        if (ch === '\\' && i + 1 < rawLine.length) {
+          out += rawLine[i + 1]!
+          i += 2
+          continue
+        }
+        if (ch === quote) quote = null
+        i++
+        continue
+      }
+      if (ch === "'" || ch === '"' || ch === '`') {
+        quote = ch
+        out += ch
+        i++
+        continue
+      }
+      if (ch === '/' && next === '/') break
+      if (ch === '/' && next === '*') {
+        const end = rawLine.indexOf('*/', i + 2)
+        if (end === -1) {
+          inBlockComment = true
+          break
+        }
+        out += ' '
+        i = end + 2
+        continue
+      }
+      out += ch
+      i++
+    }
+    return out.trim()
+  }
+  const stripTrailingLineComment = (text: string): string => text.trimEnd()
+  for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
+    let line = stripLineComments(lines[lineIdx]!)
+    if (!line) continue
     if (inImport) {
       if (/\bfrom\s+['"]/.test(line) || line.endsWith(';')) inImport = false
       continue
     }
+    if (nonExecMode === 'awaitBrace') {
+      const codeOnly = stripTrailingLineComment(line)
+      const { braceIdx, angleDepth, parenDepth } = scanTopLevelBodyBrace(
+        codeOnly,
+        awaitAngleDepth,
+        awaitParenDepth,
+      )
+      awaitAngleDepth = angleDepth
+      awaitParenDepth = parenDepth
+      if (braceIdx !== -1) {
+        const afterBrace = codeOnly.slice(braceIdx)
+        nonExecDepth = countBraces(afterBrace)
+        nonExecMode = nonExecDepth > 0 ? 'braceBlock' : 'none'
+        awaitAngleDepth = 0
+        awaitParenDepth = 0
+      } else if (awaitAngleDepth === 0 && awaitParenDepth === 0 && codeOnly.endsWith(';')) {
+        nonExecMode = 'none'
+      }
+      continue
+    }
+    if (nonExecMode === 'braceBlock') {
+      nonExecDepth += countBraces(line)
+      if (nonExecDepth <= 0) {
+        nonExecMode = 'none'
+        nonExecDepth = 0
+      }
+      continue
+    }
+    if (nonExecMode === 'typeAlias') {
+      const codeOnly = stripTrailingLineComment(line)
+      if (nonExecDepth > 0 || prevTypeLineContinues || /^[|&?:,>}\])]/.test(codeOnly)) {
+        nonExecDepth = Math.max(0, nonExecDepth + countDelims(codeOnly, true))
+        prevTypeLineContinues =
+          /(?:[=|&,:?({[<]|\b(?:extends|infer|keyof|typeof|readonly|unique|asserts|is|in|out)\b)\s*$/.test(
+            codeOnly,
+          )
+        if (nonExecDepth === 0 && !prevTypeLineContinues && codeOnly.endsWith(';')) {
+          nonExecMode = 'none'
+        }
+        continue
+      }
+      nonExecMode = 'none'
+    }
     if (/^import\b/.test(line)) {
       if (!/\bfrom\s+['"]/.test(line) && !/^import\s+['"]/.test(line)) inImport = true
       continue
+    }
+    if (pendingExport !== 'none') {
+      const prefix = pendingExport === 'exportDefault' ? 'export default ' : 'export '
+      pendingExport = 'none'
+      line = `${prefix}${line}`
+    }
+    const strippedExportLine = stripTrailingLineComment(line)
+    if (strippedExportLine === 'export') {
+      pendingExport = 'export'
+      continue
+    }
+    if (/^export\s+default$/.test(strippedExportLine)) {
+      pendingExport = 'exportDefault'
+      continue
+    }
+    if (/^export\s+(?:type\s+)?(?:\*|\{)/.test(line)) {
+      if (!/\bfrom\s+['"]/.test(line) && !line.endsWith(';') && !line.includes('}')) {
+        inImport = true
+      }
+      continue
+    }
+    if (/^(?:export\s+(?:default\s+)?)?(?:declare\s+)?interface\b/.test(line)) {
+      const codeOnly = stripTrailingLineComment(line)
+      const { braceIdx, angleDepth, parenDepth } = scanTopLevelBodyBrace(codeOnly)
+      if (braceIdx !== -1) {
+        const delta = countBraces(codeOnly.slice(braceIdx))
+        if (delta > 0) {
+          nonExecMode = 'braceBlock'
+          nonExecDepth = delta
+        }
+      } else {
+        nonExecMode = 'awaitBrace'
+        awaitAngleDepth = angleDepth
+        awaitParenDepth = parenDepth
+      }
+      continue
+    }
+    if (/^(?:export\s+)?(?:declare\s+)?type\s+[A-Za-z_$][\w$]*/.test(line)) {
+      const codeOnly = stripTrailingLineComment(line)
+      const delta = countDelims(codeOnly, true)
+      const continues =
+        /(?:[=|&,:?({[<]|\b(?:extends|infer|keyof|typeof|readonly|unique|asserts|is|in|out)\b)\s*$/.test(
+          codeOnly,
+        )
+      if (delta > 0 || continues || !codeOnly.endsWith(';')) {
+        nonExecMode = 'typeAlias'
+        nonExecDepth = Math.max(0, delta)
+        prevTypeLineContinues = continues
+      }
+      continue
+    }
+    if (/^(?:export\s+)?declare\b/.test(line)) {
+      const codeOnly = stripTrailingLineComment(line)
+      const { braceIdx, angleDepth, parenDepth } = scanTopLevelBodyBrace(codeOnly)
+      if (braceIdx !== -1) {
+        const delta = countBraces(codeOnly.slice(braceIdx))
+        if (delta > 0) {
+          nonExecMode = 'braceBlock'
+          nonExecDepth = delta
+        }
+      } else if (angleDepth > 0 || parenDepth > 0) {
+        nonExecMode = 'awaitBrace'
+        awaitAngleDepth = angleDepth
+        awaitParenDepth = parenDepth
+      } else if (!codeOnly.endsWith(';')) {
+        let peekIdx = lineIdx + 1
+        while (peekIdx < lines.length) {
+          const peek = lines[peekIdx]!.trim()
+          if (!peek || peek.startsWith('//')) {
+            peekIdx++
+            continue
+          }
+          if (peek.startsWith('{')) {
+            lineIdx = peekIdx
+            const nextDelta = countBraces(peek)
+            if (nextDelta > 0) {
+              nonExecMode = 'braceBlock'
+              nonExecDepth = nextDelta
+            }
+          }
+          break
+        }
+      }
+      continue
+    }
+    // Type-only namespaces (`namespace Foo { export type Bar = string; export interface Baz {} }`)
+    // emit no runtime code; inspect the namespace body recursively before counting it as executable.
+    if (/^(?:export\s+)?(?:namespace|module)\s+(?:[A-Za-z_$][\w$.]*|['"][^'"]+['"])/.test(line)) {
+      let braceIdx = line.indexOf('{')
+      let activeLine = line
+      if (braceIdx === -1) {
+        let peekIdx = lineIdx + 1
+        while (peekIdx < lines.length) {
+          const peek = lines[peekIdx]!.trim()
+          if (!peek || peek.startsWith('//')) {
+            peekIdx++
+            continue
+          }
+          if (peek.startsWith('{')) {
+            lineIdx = peekIdx
+            activeLine = peek
+            braceIdx = 0
+          }
+          break
+        }
+      }
+      if (braceIdx !== -1) {
+        const innerLines: string[] = []
+        let trailingAfterClose = ''
+        const afterOpen = activeLine.slice(braceIdx + 1)
+        let nsDepth = 1 + countBraces(afterOpen)
+        if (nsDepth <= 0) {
+          const closeIdx = afterOpen.lastIndexOf('}')
+          const inner = closeIdx >= 0 ? afterOpen.slice(0, closeIdx) : afterOpen
+          if (inner.trim()) innerLines.push(inner)
+          if (closeIdx >= 0) trailingAfterClose = afterOpen.slice(closeIdx + 1).trim()
+        } else {
+          if (afterOpen.trim()) innerLines.push(afterOpen)
+          while (lineIdx + 1 < lines.length && nsDepth > 0) {
+            lineIdx++
+            const nextRaw = lines[lineIdx]!
+            const nextTrim = nextRaw.trim()
+            const delta = countBraces(nextTrim)
+            if (nsDepth + delta <= 0) {
+              const closeIdx = nextRaw.lastIndexOf('}')
+              const beforeClose = closeIdx >= 0 ? nextRaw.slice(0, closeIdx) : ''
+              if (beforeClose.trim()) innerLines.push(beforeClose)
+              if (closeIdx >= 0) trailingAfterClose = nextRaw.slice(closeIdx + 1).trim()
+              nsDepth = 0
+            } else {
+              nsDepth += delta
+              innerLines.push(nextRaw)
+            }
+          }
+        }
+        if (hasExecutableCode(innerLines)) return true
+        if (
+          trailingAfterClose &&
+          trailingAfterClose !== ';' &&
+          hasExecutableCode([trailingAfterClose])
+        ) {
+          return true
+        }
+        continue
+      }
     }
     return true
   }
@@ -1211,21 +1700,27 @@ function hasExecutableCode(lines: readonly string[]): boolean {
  * @param maxChars - Soft character budget before top-level statement truncation.
  * @returns The full or syntactically complete bounded Quick Start snippet, or `''`.
  */
-export function trimQuickStart(quickStart: string, maxChars = QUICK_START_MAX_CHARS): string {
+export function trimQuickStart(
+  quickStart: string,
+  maxChars = QUICK_START_MAX_CHARS,
+  validateSyntax?: (code: string) => boolean,
+): string {
   const trimmed = quickStart.trim()
   if (!trimmed) return ''
   if (trimmed.length <= maxChars) return trimmed
   const lines = trimmed.split('\n')
   const kept: string[] = []
   let used = 0
-  let openJsxTag = false
   let inDecorator = false
-  let lastBalancedLen = 0
+  const balancedCuts: number[] = []
+  let currentStmtLines: string[] = []
   const state: QuickStartScanState = {
     depth: 0,
     inBlockComment: false,
     inTemplate: false,
     templateBraceDepths: [],
+    openJsxTag: false,
+    jsxElementDepth: 0,
   }
   for (let idx = 0; idx < lines.length; idx++) {
     const line = lines[idx]
@@ -1235,14 +1730,11 @@ export function trimQuickStart(quickStart: string, maxChars = QUICK_START_MAX_CH
     used += add
     const depthBeforeLine = state.depth
     const code = scanQuickStartLine(line, state).trimEnd()
+    const codeTrimmed = code.trim()
+    if (codeTrimmed) currentStmtLines.push(codeTrimmed)
     if (!state.inBlockComment && !state.inTemplate) {
       if (depthBeforeLine === 0 && /^\s*@[A-Za-z_$]/.test(code)) {
         inDecorator = true
-      }
-      if (!openJsxTag && /<[A-Za-z][A-Za-z0-9._-]*(?:\s+[^>]*)?$/.test(code) && !/>$/.test(code)) {
-        openJsxTag = true
-      } else if (openJsxTag && />/.test(code)) {
-        openJsxTag = false
       }
       if (
         inDecorator &&
@@ -1254,33 +1746,51 @@ export function trimQuickStart(quickStart: string, maxChars = QUICK_START_MAX_CH
       if (
         state.depth === 0 &&
         state.templateBraceDepths.length === 0 &&
-        !openJsxTag &&
+        !state.openJsxTag &&
+        state.jsxElementDepth === 0 &&
         !inDecorator &&
-        !/[,=:+?&|<]\s*$/.test(code) &&
-        !/^\s*return\s*$/.test(code) &&
-        !nextLineContinuesStatement(lines, idx)
+        !isIncompleteStatementHead(currentStmtLines.join('\n')) &&
+        !isIncompleteStatementHead(code) &&
+        !nextLineContinuesStatement(lines, idx, code)
       ) {
-        lastBalancedLen = kept.length
+        balancedCuts.push(kept.length)
+        currentStmtLines = []
       }
     }
   }
-  if (lastBalancedLen === 0) return ''
-  const finalLines = kept.slice(0, lastBalancedLen)
-  stripTrailingCommentsAndBlanks(finalLines)
-  if (finalLines.length === 0 || !hasExecutableCode(finalLines)) return ''
-  return `${finalLines.join('\n')}\n// ... (full example: read_package_doc)`
+  for (let i = balancedCuts.length - 1; i >= 0; i--) {
+    const cut = balancedCuts[i]!
+    const prevCut = i > 0 ? balancedCuts[i - 1]! : 0
+    // Drop orphaned trailing type-only/import/comment segments (e.g. `export default /* doc */\ninterface Item {}`)
+    // that appear after earlier executable code right before the truncation boundary.
+    if (!hasExecutableCode(kept.slice(prevCut, cut))) continue
+    const finalLines = kept.slice(0, cut)
+    stripTrailingCommentsAndBlanks(finalLines)
+    if (finalLines.length === 0 || !hasExecutableCode(finalLines)) continue
+    const candidate = `${finalLines.join('\n')}\n// ... (full example: read_package_doc)`
+    if (!validateSyntax || validateSyntax(candidate)) {
+      return candidate
+    }
+  }
+  return ''
 }
 
 /**
  * Search hits as the JSON text `mlcl search --json` prints and both MCP servers return.
  *
  * @param hits - Ranked hits from {@link searchPackages}.
+ * @param options - Optional syntax validator for trimmed Quick Starts.
  * @returns Compact JSON: one array of hits, each with its {@link installCommand} and bounded Quick Start.
  */
-export function searchResultsJson(hits: readonly SearchHit[]): string {
+export function searchResultsJson(
+  hits: readonly SearchHit[],
+  options: { validateQuickStart?: (code: string) => boolean } = {},
+): string {
   return JSON.stringify(
     hits.map(({ includes, quickStart, ...hit }) => {
-      const trimmed = quickStart ? trimQuickStart(quickStart) : ''
+      const trimmed = quickStart
+        ? trimQuickStart(quickStart, QUICK_START_MAX_CHARS, options.validateQuickStart)
+        : ''
       return {
         ...hit,
         ...(trimmed ? { quickStart: trimmed } : {}),
@@ -1298,12 +1808,18 @@ export const BATCH_SEARCH_MAX_CHARS = 6_000
 export interface BatchSearchOptions {
   /** Maximum total serialized JSON characters for multi-query batches (default {@link BATCH_SEARCH_MAX_CHARS}). */
   maxChars?: number
+  /** Maximum distinct Quick Starts emitted per query in multi-query batches (default `2`, shedding secondary hits before #1 hits). */
+  maxQuickStartsPerQuery?: number
+  /** Optional parser predicate verifying a trimmed Quick Start parses with zero syntax errors. */
+  validateQuickStart?: (code: string) => boolean
 }
 
-/** Trim plain prose at a clean word boundary without em-dashes. */
+/** Trim plain prose at a clean word boundary without em-dashes, never exceeding maxChars. */
 function trimSearchProse(text: string, maxChars: number): string {
+  if (maxChars <= 0) return ''
   if (text.length <= maxChars) return text
-  const budget = Math.max(16, maxChars - 3)
+  if (maxChars <= 3) return text.slice(0, maxChars)
+  const budget = maxChars - 3
   const slice = text.slice(0, budget)
   const cut = slice.lastIndexOf(' ')
   const clean = (cut > budget / 2 ? slice.slice(0, cut) : slice).replace(/[\s,;:-]+$/, '')
@@ -1333,29 +1849,8 @@ export function formatBatchSearchResults(
   rawResults: ReadonlyMap<string, Array<Record<string, unknown>> | string>,
   options: BatchSearchOptions = {},
 ): string {
-  const isMultiQuery = rawResults.size > 1
   const maxChars = options.maxChars ?? BATCH_SEARCH_MAX_CHARS
   const grouped: Record<string, unknown> = Object.create(null) as Record<string, unknown>
-
-  if (!isMultiQuery) {
-    const seenQuickStarts = new Set<string>()
-    for (const [q, value] of rawResults.entries()) {
-      if (!Array.isArray(value)) {
-        grouped[q] = value
-        continue
-      }
-      grouped[q] = value.map((hit) => {
-        const qs = typeof hit.quickStart === 'string' ? hit.quickStart.trim() : ''
-        if (qs && seenQuickStarts.has(qs)) {
-          const { quickStart: _omit, ...rest } = hit
-          return rest
-        }
-        if (qs) seenQuickStarts.add(qs)
-        return hit
-      })
-    }
-    return JSON.stringify(grouped)
-  }
 
   // Pass 1: choose the canonical owner query for each package across queries (preferring higher
   // rank and occurrences that carry quickStart or exports).
@@ -1377,8 +1872,9 @@ export function formatBatchSearchResults(
     }
   }
 
-  // Pass 2: build compact hits with at most ONE complete Quick Start per query, top-2 exports,
-  // compact { name, label, description } for remaining hits, and { name, seenIn } for duplicates.
+  // Pass 2: build compact hits with up to `maxQsPerQuery` distinct Quick Starts per query,
+  // top-2 exports, compact { name, label, description } for remaining hits, and { name, seenIn } for duplicates.
+  const maxQsPerQuery = Math.max(1, options.maxQuickStartsPerQuery ?? 2)
   const seenQuickStarts = new Set<string>()
   const emittedFull = new Set<string>()
   const hitRows: Array<{ hit: Record<string, unknown>; idx: number; isRef: boolean }> = []
@@ -1388,7 +1884,7 @@ export function formatBatchSearchResults(
       grouped[q] = value
       continue
     }
-    let qsEmittedInQuery = false
+    let qsCountInQuery = 0
     const list: Array<Record<string, unknown>> = []
     for (let idx = 0; idx < value.length; idx++) {
       const raw = value[idx]!
@@ -1425,9 +1921,9 @@ export function formatBatchSearchResults(
       }
 
       const qs = typeof raw.quickStart === 'string' ? raw.quickStart.trim() : ''
-      if (!qsEmittedInQuery && qs.length > 0 && !seenQuickStarts.has(qs)) {
+      if (qsCountInQuery < maxQsPerQuery && qs.length > 0 && !seenQuickStarts.has(qs)) {
         out.quickStart = qs
-        qsEmittedInQuery = true
+        qsCountInQuery++
         seenQuickStarts.add(qs)
       }
 
@@ -1520,33 +2016,13 @@ export function formatBatchSearchResults(
     return serialized
   }
 
-  // 5. Drop the longest Quick Starts WHOLE (never cutting mid-statement) until within budget.
-  while (serialized.length > maxChars) {
-    let longest: Record<string, unknown> | null = null
-    let longestLen = 0
-    for (const { hit } of hitRows) {
-      if (typeof hit.quickStart === 'string' && hit.quickStart.length > longestLen) {
-        longest = hit
-        longestLen = hit.quickStart.length
-      }
-    }
-    if (!longest) break
-    delete longest.quickStart
-    serialized = serialize()
-  }
-  if (serialized.length <= maxChars) return serialized
-
-  // 6. Final fallback for very large batches (e.g. 6 queries x 20 hits): shed remaining non-name fields.
-  const finalSteps: Array<() => void> = [
-    () => {
-      for (const { hit, idx } of hitRows) {
-        if (idx === 1) delete hit.exports
-      }
-    },
+  // 4b. Shed ALL low-rank secondary hit metadata (idx >= 2 descriptions, includes, envVars, labels),
+  // then secondary (idx > 0) Quick Starts BEFORE touching top-2 exports or any #1 Quick Start.
+  const prePrimaryQuickStartSteps: Array<() => void> = [
     () => {
       for (const { hit, idx, isRef } of hitRows) {
         if (!isRef && idx >= 2 && typeof hit.description === 'string') {
-          hit.description = trimSearchProse(hit.description, 50)
+          hit.description = trimSearchProse(hit.description, 45)
         }
       }
     },
@@ -1556,17 +2032,11 @@ export function formatBatchSearchResults(
       }
     },
     () => {
-      for (const { hit } of hitRows) delete hit.includes
-    },
-    () => {
-      for (const { hit } of hitRows) delete hit.exports
-    },
-    () => {
-      for (const { hit } of hitRows) delete hit.envVars
-    },
-    () => {
-      for (const { hit, isRef } of hitRows) {
-        if (!isRef) delete hit.description
+      for (const { hit, idx, isRef } of hitRows) {
+        if (!isRef && idx >= 2) {
+          delete hit.includes
+          delete hit.envVars
+        }
       }
     },
     () => {
@@ -1575,8 +2045,223 @@ export function formatBatchSearchResults(
       }
     },
   ]
+  for (const step of prePrimaryQuickStartSteps) {
+    if (tighten(step)) return serialized
+  }
+
+  // Drop secondary (idx > 0) Quick Starts (longest first) while preserving every query's #1 Quick Start
+  // and top-2 exports intact.
+  while (serialized.length > maxChars) {
+    let longestSecondary: Record<string, unknown> | null = null
+    let longestLen = 0
+    for (const { hit, idx } of hitRows) {
+      if (idx > 0 && typeof hit.quickStart === 'string' && hit.quickStart.length > longestLen) {
+        longestSecondary = hit
+        longestLen = hit.quickStart.length
+      }
+    }
+    if (!longestSecondary) break
+    delete longestSecondary.quickStart
+    serialized = serialize()
+  }
+  if (serialized.length <= maxChars) return serialized
+
+  // Shed remaining top-2 prose/secondary exports BEFORE compacting or dropping any #1 Quick Start.
+  const preTopQuickStartSteps: Array<() => void> = [
+    () => {
+      for (const { hit, idx, isRef } of hitRows) {
+        if (!isRef && idx < 2 && typeof hit.description === 'string') {
+          hit.description = trimSearchProse(hit.description, 65)
+        }
+      }
+    },
+    () => {
+      for (const { hit, idx, isRef } of hitRows) {
+        if (!isRef && idx === 1) delete hit.description
+      }
+    },
+    () => {
+      for (const { hit, idx, isRef } of hitRows) {
+        if (!isRef && idx === 0) delete hit.description
+      }
+    },
+    () => {
+      for (const { hit } of hitRows) delete hit.includes
+    },
+    () => {
+      for (const { hit, idx } of hitRows) {
+        if (idx === 1 && Array.isArray(hit.exports) && hit.exports.length > 3) {
+          hit.exports = hit.exports.slice(0, 3)
+        }
+      }
+    },
+    () => {
+      for (const { hit, idx } of hitRows) {
+        if (idx === 1) delete hit.exports
+      }
+    },
+  ]
+  for (const step of preTopQuickStartSteps) {
+    if (tighten(step)) return serialized
+  }
+
+  // 5a. Compact overflowing Quick Starts cleanly at a syntax-validated top-level statement
+  // boundary (preserving a minimal runnable example) before ever dropping a Quick Start whole.
+  const compactedHits = new Set<Record<string, unknown>>()
+  while (serialized.length > maxChars) {
+    let longest: Record<string, unknown> | null = null
+    let longestLen = 0
+    for (const { hit } of hitRows) {
+      if (
+        !compactedHits.has(hit) &&
+        typeof hit.quickStart === 'string' &&
+        hit.quickStart.length > longestLen
+      ) {
+        longest = hit
+        longestLen = hit.quickStart.length
+      }
+    }
+    if (!longest) break
+    compactedHits.add(longest)
+    const rawQs = longest.quickStart as string
+    const overage = serialized.length - maxChars
+    const targetCap = Math.max(220, rawQs.length - overage - 60)
+    let minimal = trimQuickStart(rawQs, targetCap, options.validateQuickStart)
+    if (!minimal || minimal.length >= rawQs.length) {
+      minimal = trimQuickStart(
+        rawQs,
+        Math.min(360, Math.floor(rawQs.length * 0.5)),
+        options.validateQuickStart,
+      )
+    }
+    if (minimal && minimal.length < rawQs.length) {
+      longest.quickStart = minimal
+      serialized = serialize()
+    }
+  }
+  if (serialized.length <= maxChars) return serialized
+
+  // 5b. Last resort for Quick Starts: drop secondary Quick Starts (idx > 0) before #1 hits,
+  // longest first, only when minimal statement-boundary compaction cannot fit.
+  while (serialized.length > maxChars) {
+    let longest: Record<string, unknown> | null = null
+    let longestLen = 0
+    let longestIdx = -1
+    for (const { hit, idx } of hitRows) {
+      if (typeof hit.quickStart !== 'string') continue
+      const len = hit.quickStart.length
+      if (
+        !longest ||
+        (idx > 0 && longestIdx === 0) ||
+        (idx > 0 === longestIdx > 0 && len > longestLen)
+      ) {
+        longest = hit
+        longestLen = len
+        longestIdx = idx
+      }
+    }
+    if (!longest) break
+    delete longest.quickStart
+    serialized = serialize()
+  }
+  if (serialized.length <= maxChars) return serialized
+
+  // 6. Final fallback for large batches (e.g. 6 queries x 20-100 hits): shed remaining non-name
+  // fields, then trim lowest-ranked tail hits from the largest query arrays so total serialized
+  // JSON ALWAYS stays strictly <= maxChars.
+  const finalSteps: Array<() => void> = [
+    () => {
+      for (const { hit } of hitRows) delete hit.exports
+    },
+    () => {
+      for (const { hit } of hitRows) delete hit.envVars
+    },
+    () => {
+      for (const { hit, isRef } of hitRows) {
+        if (!isRef) delete hit.label
+      }
+    },
+    () => {
+      for (const { hit } of hitRows) {
+        delete hit.description
+        delete hit.includes
+        delete hit.configuration
+      }
+    },
+  ]
   for (const step of finalSteps) {
     if (tighten(step)) return serialized
+  }
+  const queryEntries = Object.entries(grouped)
+  const reconcileSeenInRefs = (): void => {
+    const presentByQuery = new Map<string, Set<string>>()
+    const firstOwner = new Map<string, string>()
+    for (const [q, val] of queryEntries) {
+      if (!Array.isArray(val)) continue
+      const namesInQ = new Set<string>()
+      for (const hit of val as Array<Record<string, unknown>>) {
+        if (typeof hit.name !== 'string' || typeof hit.seenIn === 'string') continue
+        namesInQ.add(hit.name)
+        if (!firstOwner.has(hit.name)) firstOwner.set(hit.name, q)
+      }
+      presentByQuery.set(q, namesInQ)
+    }
+    for (const [q, val] of queryEntries) {
+      if (!Array.isArray(val)) continue
+      const namesInQ = presentByQuery.get(q) ?? new Set<string>()
+      presentByQuery.set(q, namesInQ)
+      for (const hit of val as Array<Record<string, unknown>>) {
+        if (typeof hit.name !== 'string' || typeof hit.seenIn !== 'string') continue
+        if (presentByQuery.get(hit.seenIn)?.has(hit.name)) continue
+        const survivingOwner = firstOwner.get(hit.name)
+        if (survivingOwner && survivingOwner !== q) {
+          hit.seenIn = survivingOwner
+        } else {
+          delete hit.seenIn
+          namesInQ.add(hit.name)
+          if (!firstOwner.has(hit.name)) firstOwner.set(hit.name, q)
+        }
+      }
+    }
+  }
+
+  while (serialized.length > maxChars) {
+    let largestList: Array<Record<string, unknown>> | null = null
+    let largestLen = 1
+    for (const [, val] of queryEntries) {
+      if (Array.isArray(val) && val.length > largestLen) {
+        largestList = val
+        largestLen = val.length
+      }
+    }
+    if (!largestList) break
+    largestList.pop()
+    reconcileSeenInRefs()
+    serialized = serialize()
+  }
+  reconcileSeenInRefs()
+  serialized = serialize()
+  if (serialized.length <= maxChars) return serialized
+
+  // Bound any oversized non-array string entries or duplicate refs if still over maxChars.
+  for (const [k, val] of queryEntries) {
+    if (typeof val === 'string' && val.length > 120) {
+      grouped[k] = trimSearchProse(val, 120)
+    } else if (Array.isArray(val)) {
+      for (const hit of val) {
+        delete hit.seenIn
+      }
+    }
+  }
+  serialized = serialize()
+  if (serialized.length <= maxChars) return serialized
+
+  const keys = Object.keys(grouped)
+  while (serialized.length > maxChars && keys.length > 1) {
+    const dropKey = keys.pop()!
+    delete grouped[dropKey]
+    reconcileSeenInRefs()
+    serialized = serialize()
   }
   return serialized
 }

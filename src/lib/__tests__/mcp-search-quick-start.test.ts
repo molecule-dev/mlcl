@@ -13,6 +13,7 @@ import { describe, expect, it } from 'vitest'
 import { withQuickStarts } from '../../../mcp/src/search-quick-start.js'
 import {
   EXPORTS_HITS,
+  formatBatchSearchResults,
   QUICK_START_HITS,
   quickStartOf,
   searchPackages,
@@ -273,8 +274,8 @@ describe('withQuickStarts', () => {
     expect(trimmedAngular).toContain('init()')
     expect(trimmedAngular).not.toContain('@Component')
 
-    // Every trimmed Quick Start in registry.json that originally parsed as valid TSX must stay valid TSX,
-    // and every registry Quick Start between 1,100 and 2,400 chars stays 100% intact.
+    // Every trimmed Quick Start in registry.json that originally parsed as valid TSX must stay valid TSX
+    // across tight and medium budgets (regression: `@molecule/api-magic-link` `if (!result.valid)`).
     const registryPath = join(process.cwd(), 'registry.json')
     const registry = JSON.parse(readFileSync(registryPath, 'utf8')) as {
       packages?: Record<string, { quickStart?: string }>
@@ -286,22 +287,607 @@ describe('withQuickStarts', () => {
           ?.length ?? 0
       )
     }
+    const isValidTsx = (code: string): boolean => parseErrors(code) === 0
+
+    // Direct regression for braceless control-flow head (`if (!result.valid)\n  return res...`)
+    const magicLinkQs = registry.packages?.['@molecule/api-magic-link']?.quickStart ?? ''
+    expect(magicLinkQs).toContain('if (!result.valid)')
+    for (const cap of [420, 500, 600, 700, 760, 820]) {
+      const pureTrimmed = trimQuickStart(magicLinkQs, cap)
+      if (pureTrimmed) {
+        expect(parseErrors(pureTrimmed), `pure cap=${cap}`).toBe(0)
+        expect(pureTrimmed).not.toMatch(/if\s*\(!result\.valid\)\s*\n\/\/ \.\.\./)
+      }
+      const validatedTrimmed = trimQuickStart(magicLinkQs, cap, isValidTsx)
+      if (validatedTrimmed) {
+        expect(parseErrors(validatedTrimmed), `validated cap=${cap}`).toBe(0)
+      }
+    }
+
     const broken: string[] = []
     let preservedOver1100 = 0
     for (const [name, entry] of Object.entries(registry.packages ?? {})) {
       const raw = entry.quickStart?.trim()
-      if (!raw || raw.length <= 1_100) continue
-      if (raw.length <= 2_400) {
+      if (!raw) continue
+      if (raw.length > 1_100 && raw.length <= 2_400) {
         expect(trimQuickStart(raw), name).toBe(raw)
         preservedOver1100++
-        continue
       }
       if (parseErrors(raw) > 0) continue
-      const trimmed = trimQuickStart(raw)
-      if (!trimmed) continue
-      if (parseErrors(trimmed) > 0) broken.push(name)
+      for (const cap of [360, 600, 1_100, 2_400]) {
+        if (raw.length <= cap) continue
+        const trimmed = trimQuickStart(raw, cap)
+        if (trimmed && parseErrors(trimmed) > 0) {
+          broken.push(`${name}@${cap}`)
+        }
+      }
     }
     expect(preservedOver1100).toBeGreaterThan(50)
     expect(broken).toEqual([])
+  })
+
+  it('sheds low-rank secondary hit fields before compacting or dropping longer Quick Starts in formatBatchSearchResults', () => {
+    const longQs = [
+      "import { runPrimary } from '@molecule/api-primary'",
+      'const first = runPrimary({ mode: "fast" })',
+      ...Array.from({ length: 18 }, (_, i) => `const step_${i} = runPrimary({ idx: ${i} })`),
+    ].join('\n')
+    const shortQs = "import { runOther } from '@molecule/api-other'\nrunOther()"
+    const makeSecondary = (prefix: string, count: number): Array<Record<string, unknown>> =>
+      Array.from({ length: count }, (_, idx) => ({
+        name: `@molecule/api-${prefix}-sec-${idx}`,
+        label: `Secondary ${prefix} Helper Number ${idx}`,
+        description: `Verbose low-rank secondary description for ${prefix} item ${idx} `.repeat(3),
+        includes: `@molecule/api-${prefix}, its interface: one add installs both`,
+        envVars: [`${prefix.toUpperCase()}_KEY_${idx}`],
+      }))
+
+    const raw = new Map<string, Array<Record<string, unknown>>>([
+      [
+        'primary',
+        [
+          {
+            name: '@molecule/api-primary',
+            label: 'Primary',
+            description: 'Primary package',
+            exports: ['runPrimary', 'PrimaryOptions'],
+            quickStart: longQs,
+          },
+          {
+            name: '@molecule/api-primary-alt',
+            label: 'Primary Alt',
+            description: 'Secondary alternative description '.repeat(4),
+            exports: ['runAlt', 'AltOptions', 'AltResult', 'AltExtra'],
+            quickStart: "import { runAlt } from '@molecule/api-primary-alt'\nrunAlt()",
+          },
+          ...makeSecondary('primary', 5),
+        ],
+      ],
+      [
+        'other',
+        [
+          {
+            name: '@molecule/api-other',
+            label: 'Other',
+            description: 'Other package',
+            exports: ['runOther'],
+            quickStart: shortQs,
+          },
+          ...makeSecondary('other', 5),
+        ],
+      ],
+    ])
+
+    // Tight budget where keeping low-rank secondary labels/descriptions would previously have
+    // deleted `longQs` whole; now low-rank secondary metadata is shed first and a valid runnable
+    // Quick Start survives for BOTH queries.
+    const formatted = formatBatchSearchResults(raw, { maxChars: 1_900 })
+    expect(formatted.length).toBeLessThanOrEqual(1_900)
+    const parsed = JSON.parse(formatted) as Record<
+      string,
+      Array<{ name: string; quickStart?: string; description?: string; label?: string }>
+    >
+    expect(parsed.primary![0]!.quickStart).toContain('const first = runPrimary({ mode: "fast" })')
+    expect(parsed.other![0]!.quickStart).toBe(shortQs)
+    // Valid TypeScript syntax even if compacted.
+    const sf = ts.createSourceFile(
+      'qs.ts',
+      parsed.primary![0]!.quickStart!,
+      ts.ScriptTarget.Latest,
+      true,
+    )
+    expect(
+      (sf as ts.SourceFile & { parseDiagnostics?: readonly ts.Diagnostic[] }).parseDiagnostics
+        ?.length ?? 0,
+    ).toBe(0)
+
+    // With maxQuickStartsPerQuery: 2, both top hits in a query retain their distinct Quick Starts.
+    const multiQs = JSON.parse(
+      formatBatchSearchResults(raw, { maxChars: 6_000, maxQuickStartsPerQuery: 2 }),
+    ) as Record<string, Array<{ quickStart?: string }>>
+    expect(multiQs.primary![0]!.quickStart).toBe(longQs)
+    expect(multiQs.primary![1]!.quickStart).toContain('runAlt()')
+  })
+
+  it('never truncates multiline `if (...) { ... }` blocks into syntax errors and keeps real 6-query registry batches strictly <= 6,000 chars', async () => {
+    const parseErrors = (code: string): number => {
+      const sf = ts.createSourceFile(
+        'qs.tsx',
+        code,
+        ts.ScriptTarget.Latest,
+        true,
+        ts.ScriptKind.TSX,
+      )
+      return (
+        (sf as ts.SourceFile & { parseDiagnostics?: readonly ts.Diagnostic[] }).parseDiagnostics
+          ?.length ?? 0
+      )
+    }
+
+    const multilineIfSamples = [
+      [
+        "import { verify } from '@molecule/api-example'",
+        'const a = 1',
+        'if (',
+        '  a > 0 &&',
+        '  a < 10',
+        ')',
+        '{',
+        '  verify(a)',
+        '}',
+        `const tail = '${'x'.repeat(300)}'`,
+      ].join('\n'),
+      [
+        "import { verify } from '@molecule/api-example'",
+        'const a = 1',
+        'if (',
+        '  a > 0 &&',
+        '  a < 10',
+        ') {',
+        '  verify(a)',
+        '}',
+        `const tail = '${'x'.repeat(300)}'`,
+      ].join('\n'),
+    ]
+
+    for (const sample of multilineIfSamples) {
+      for (let cap = 40; cap <= 180; cap += 5) {
+        const trimmedPure = trimQuickStart(sample, cap)
+        if (trimmedPure) expect(parseErrors(trimmedPure)).toBe(0)
+        const trimmedValidated = trimQuickStart(sample, cap, (code) => parseErrors(code) === 0)
+        if (trimmedValidated) expect(parseErrors(trimmedValidated)).toBe(0)
+      }
+    }
+
+    // Two real 6-query registry batches (including high-hit limit: 30 batches) MUST stay <= 6,000 chars.
+    const { searchPackages, searchResultsJson } = await import('../package-search.js')
+    const reg = JSON.parse(
+      readFileSync(join(import.meta.dirname, '..', '..', '..', 'registry.json'), 'utf8'),
+    ) as { packages: Record<string, Record<string, unknown>> }
+    const entries = Object.entries(reg.packages).map(([name, entry]) => ({
+      ...(entry as Record<string, unknown>),
+      name,
+    })) as Parameters<typeof searchPackages>[0]
+
+    const batches: ReadonlyArray<{ queries: string[]; limit: number }> = [
+      { queries: ['api', 'app', 'react', 'database', 'resource', 'ai'], limit: 30 },
+      { queries: ['auth', 'database', 'emails', 'uploads', 'search', 'payments'], limit: 30 },
+    ]
+    for (const batch of batches) {
+      const rawMap = new Map<string, Array<Record<string, unknown>>>()
+      for (const q of batch.queries) {
+        const hits = searchPackages(entries, q, { limit: batch.limit })
+        const json = searchResultsJson(hits, {
+          validateQuickStart: (code) => parseErrors(code) === 0,
+        })
+        rawMap.set(q, JSON.parse(json) as Array<Record<string, unknown>>)
+      }
+      const formatted = formatBatchSearchResults(rawMap, {
+        validateQuickStart: (code) => parseErrors(code) === 0,
+      })
+      expect(formatted.length).toBeLessThanOrEqual(6_000)
+      const parsed = JSON.parse(formatted) as Record<
+        string,
+        Array<{ name: string; quickStart?: string; seenIn?: string }>
+      >
+      expect(Object.keys(parsed)).toHaveLength(6)
+      for (const hits of Object.values(parsed)) {
+        expect(hits.length).toBeGreaterThanOrEqual(1)
+        for (const h of hits) {
+          if (h.quickStart) expect(parseErrors(h.quickStart)).toBe(0)
+          // Round-4 M15: ZERO dangling `seenIn` references after tail trimming!
+          if (h.seenIn) {
+            const targetList = parsed[h.seenIn] ?? []
+            expect(targetList.some((owner) => owner.name === h.name && !owner.seenIn)).toBe(true)
+          }
+        }
+      }
+    }
+
+    // Round-4 M15: hosted MCP declares `typescript` in runtime `dependencies` (not only devDependencies),
+    // AND pure fallback `trimQuickStart` handles multiline `if` containing regex literals (`/^https?:\/\//`, `/['"{}()]/`)
+    // with 0 TS parse diagnostics in both TS-validated and fallback modes!
+    const mcpPkg = JSON.parse(
+      readFileSync(join(import.meta.dirname, '..', '..', '..', 'mcp', 'package.json'), 'utf8'),
+    ) as { dependencies?: Record<string, string> }
+    expect(mcpPkg.dependencies?.typescript).toBeTruthy()
+
+    const regexInIfSample = [
+      "import { fetchUrl } from '@molecule/api-web'",
+      'const url = "https://example.com"',
+      'if (',
+      '  /^https?:\\/\\//.test(url) &&',
+      '  !/[\'"{}()]/.test(url)',
+      ') {',
+      '  fetchUrl(url)',
+      '}',
+      `const tail = '${'x'.repeat(300)}'`,
+    ].join('\n')
+    for (let cap = 50; cap <= 200; cap += 5) {
+      const pureTrimmed = trimQuickStart(regexInIfSample, cap)
+      if (pureTrimmed) expect(parseErrors(pureTrimmed)).toBe(0)
+      const tsTrimmed = trimQuickStart(regexInIfSample, cap, (code) => parseErrors(code) === 0)
+      if (tsTrimmed) expect(parseErrors(tsTrimmed)).toBe(0)
+    }
+
+    // Round-4 M15: six identical `api` queries (deduplicated to 1 entry OR repeated) stay <= 6,000 chars!
+    const apiHits30 = JSON.parse(
+      searchResultsJson(searchPackages(entries, 'api', { limit: 30 }), {
+        validateQuickStart: (code) => parseErrors(code) === 0,
+      }),
+    ) as Array<Record<string, unknown>>
+    const dedupedSingle = formatBatchSearchResults(new Map([['api', apiHits30]]), {
+      validateQuickStart: (code) => parseErrors(code) === 0,
+    })
+    expect(dedupedSingle.length).toBeLessThanOrEqual(6_000)
+    expect(JSON.parse(dedupedSingle).api.length).toBeGreaterThanOrEqual(1)
+
+    // Round-10 M5: multiline union/intersection type aliases (`type Status =\n  | 'draft'\n  | 'published'`)
+    // MUST NOT be treated as executable code in direct `trimQuickStart` OR `formatBatchSearchResults`
+    // at the default 6,000-character budget (tested in BOTH pure mode and TS-AST validated mode!).
+    const { validateQuickStartSyntax } = await import('../../../mcp/src/local-search.js')
+    const tsValidator = validateQuickStartSyntax()
+    expect(tsValidator).toBeDefined()
+    const unionTypeOnlySamples = [
+      [
+        "import { createWorkflow } from '@molecule/api-workflow'",
+        'type Status =',
+        "  | 'draft'",
+        "  | 'published'",
+        "  | 'archived'",
+        `const wf = createWorkflow<Status>({ initial: 'draft', note: '${'w'.repeat(400)}' })`,
+      ].join('\n'),
+      [
+        "import { createWorkflow } from '@molecule/api-workflow'",
+        "type Mode = 'fast'",
+        "  | 'balanced'",
+        "  | 'accurate'",
+        `const wf = createWorkflow<Mode>({ initial: 'fast', note: '${'m'.repeat(400)}' })`,
+      ].join('\n'),
+    ]
+    for (const sample of unionTypeOnlySamples) {
+      const cutBeforeExec = sample.indexOf('const wf =') - 1
+      expect(trimQuickStart(sample, cutBeforeExec)).toBe('')
+      expect(trimQuickStart(sample, cutBeforeExec, tsValidator)).toBe('')
+    }
+
+    // In `formatBatchSearchResults` at the default 6,000-char budget: ensure primary Quick Starts
+    // ALONE exceed 6,000 chars even after steps 1-4 shed secondary metadata, so step 5a MUST run
+    // `trimQuickStart` + `validateQuickStart` (`validatorCalls > 0`), and verify a hit whose Quick
+    // Start only fits `import` + multiline union `type` alias before the executable call never
+    // retains declaration-only code!
+    const largeExecQs = [
+      "import { publishArticle } from '@molecule/api-publish'",
+      'type PublishState =',
+      "  | 'draft'",
+      "  | 'scheduled'",
+      "  | 'published'",
+      `await publishArticle<PublishState>({ state: 'published', payload: '${'p'.repeat(1_800)}' })`,
+    ].join('\n')
+    const rawUnionBatch = new Map<string, Array<Record<string, unknown>>>([
+      [
+        'q1',
+        [
+          {
+            name: '@molecule/api-publish',
+            label: 'Publish',
+            description: 'Publish helper',
+            quickStart: largeExecQs,
+          },
+          ...Array.from({ length: 5 }, (_, j) => ({
+            name: `@molecule/api-pub-alt-${j}`,
+            label: `Pub Alt ${j}`,
+            description: `Alternative publisher ${j} ${'a'.repeat(120)}`,
+          })),
+        ],
+      ],
+      ...Array.from({ length: 5 }, (_, i): [string, Array<Record<string, unknown>>] => [
+        `q${i + 2}`,
+        Array.from({ length: 6 }, (__, j) => ({
+          name: `@molecule/api-pad-${i}-${j}`,
+          label: `Pad ${i}-${j}`,
+          description: `Filler description ${i}-${j} ${'d'.repeat(140)}`,
+          exports: [`fn_${i}_${j}_a`, `fn_${i}_${j}_b`, `fn_${i}_${j}_c`],
+          ...(j === 0
+            ? {
+                quickStart: [
+                  `import { run_${i} } from '@molecule/api-pad-${i}-0'`,
+                  `const first_${i} = run_${i}({ step: 'init', tag: '${'a'.repeat(140)}' })`,
+                  `const second_${i} = run_${i}({ step: 'finish', detail: '${'r'.repeat(900)}' })`,
+                ].join('\n'),
+              }
+            : {}),
+        })),
+      ]),
+    ])
+    // Confirm primary Quick Starts alone exceed 6,000 chars so step 5a MUST trim and validate!
+    const primaryQsOnlyLen = Array.from(rawUnionBatch.values()).reduce(
+      (sum, list) => sum + String(list[0]?.quickStart ?? '').length,
+      0,
+    )
+    expect(primaryQsOnlyLen).toBeGreaterThan(7_000)
+    let validatorCalls = 0
+    const countingValidator = (code: string): boolean => {
+      validatorCalls++
+      return tsValidator!(code)
+    }
+    for (const validator of [undefined, countingValidator]) {
+      const batchOut = formatBatchSearchResults(rawUnionBatch, {
+        maxChars: 6_000,
+        validateQuickStart: validator,
+      })
+      expect(batchOut.length).toBeLessThanOrEqual(6_000)
+      const parsedBatch = JSON.parse(batchOut) as Record<string, Array<{ quickStart?: string }>>
+      const q1Hit = parsedBatch.q1![0]!
+      if (q1Hit.quickStart) {
+        expect(q1Hit.quickStart).toContain('await publishArticle')
+      }
+      for (const hits of Object.values(parsedBatch)) {
+        for (const h of hits) {
+          if (h.quickStart && h.quickStart.includes('// ... (full example: read_package_doc)')) {
+            expect(parseErrors(h.quickStart)).toBe(0)
+            expect(tsValidator!(h.quickStart)).toBe(true)
+          }
+        }
+      }
+    }
+    expect(validatorCalls).toBeGreaterThan(0)
+
+    // Round-11 M6:
+    // (a) Type-only namespaces (`namespace Schema { export type ...; export interface ... }`)
+    //     MUST NOT count as executable in pure `trimQuickStart` OR TS-AST `validateQuickStartSyntax`.
+    //     Runtime namespaces (`namespace Runtime { export const VERSION = 1 }`) DO count as executable.
+    const typeOnlyNamespaceSample = [
+      "import { createSchema } from '@molecule/api-schema'",
+      'namespace Schema {',
+      "  export type Status = 'draft' | 'published'",
+      '  export interface Item { id: string }',
+      '}',
+      `const s = createSchema<Schema.Item>({ tag: '${'s'.repeat(400)}' })`,
+    ].join('\n')
+    const cutBeforeNsExec = typeOnlyNamespaceSample.indexOf('const s =') - 1
+    expect(trimQuickStart(typeOnlyNamespaceSample, cutBeforeNsExec)).toBe('')
+    expect(trimQuickStart(typeOnlyNamespaceSample, cutBeforeNsExec, tsValidator)).toBe('')
+    const nextLineBraceNs = [
+      "import { createSchema } from '@molecule/api-schema'",
+      'namespace Schema',
+      '{',
+      "  export type Status = 'draft'",
+      '}',
+      `const s = createSchema<Schema.Status>({ tag: '${'n'.repeat(400)}' })`,
+    ].join('\n')
+    expect(trimQuickStart(nextLineBraceNs, nextLineBraceNs.indexOf('const s =') - 1)).toBe('')
+
+    // Round-12 MEDIUM 5: multiline generic type arguments (`Pick<User,\n  "id">`) inside a
+    // type-only namespace MUST NOT count as executable in pure `trimQuickStart` OR AST validation,
+    // while executable code following a multiline generic `interface` MUST still count as executable.
+    const multilinePickSamples = [
+      [
+        "import { createSchema } from '@molecule/api-schema'",
+        'namespace Schema {',
+        '  export type UserId = Pick<',
+        '    User,',
+        '    "id"',
+        '  >',
+        '}',
+        `const s = createSchema<Schema.UserId>({ tag: '${'u'.repeat(400)}' })`,
+      ].join('\n'),
+      [
+        "import { createSchema } from '@molecule/api-schema'",
+        'namespace Schema {',
+        '  export type UserId = Pick<User,',
+        '    "id">',
+        '}',
+        `const s = createSchema<Schema.UserId>({ tag: '${'v'.repeat(400)}' })`,
+      ].join('\n'),
+    ]
+    for (const sample of multilinePickSamples) {
+      const cutBeforePickExec = sample.indexOf('const s =') - 1
+      expect(trimQuickStart(sample, cutBeforePickExec)).toBe('')
+      expect(trimQuickStart(sample, cutBeforePickExec, tsValidator)).toBe('')
+    }
+    const genericInterfaceThenExec = [
+      "import { runBox } from '@molecule/api-box'",
+      'interface Box<',
+      '  T',
+      '> {',
+      '  value: T',
+      '}',
+      'const first = runBox<Box<string>>({ value: "ok" })',
+      `const second = runBox<Box<string>>({ value: '${'b'.repeat(400)}' })`,
+    ].join('\n')
+    const cutAfterFirstBox = genericInterfaceThenExec.indexOf('const second =') - 1
+    const trimmedBox = trimQuickStart(genericInterfaceThenExec, cutAfterFirstBox)
+    expect(trimmedBox).toContain('const first = runBox')
+    expect(trimmedBox).not.toContain('const second =')
+
+    // Round-13 LOW 3 + Round-14 LOW 2 + Round-15 LOW 5: pure-JS trimming MUST reject type-only
+    // interfaces (including single-line and multiline `export default\ninterface`) with inline
+    // generic constraints followed by multiline `Pick`.
+    const constrainedInterfaceSamples = [
+      [
+        "import { createView } from '@molecule/api-view'",
+        'interface View<T extends { id: string }> {',
+        '  x: Pick<User,',
+        '    "id">',
+        '}',
+        `const v = createView<View<{ id: string }>>({ label: '${'c'.repeat(400)}' })`,
+      ].join('\n'),
+      [
+        "import { createView } from '@molecule/api-view'",
+        'export default interface View<T extends { id: string }> {',
+        '  x: Pick<User,',
+        '    "id">',
+        '}',
+        `const v = createView<View<{ id: string }>>({ label: '${'e'.repeat(400)}' })`,
+      ].join('\n'),
+      [
+        "import { createView } from '@molecule/api-view'",
+        'export default',
+        'interface View<T extends { id: string }> {',
+        '  x: Pick<User,',
+        '    "id">',
+        '}',
+        `const v = createView<View<{ id: string }>>({ label: '${'f'.repeat(400)}' })`,
+      ].join('\n'),
+      [
+        "import { createView } from '@molecule/api-view'",
+        'export',
+        'default',
+        'interface View<T extends { id: string }> {',
+        '  x: Pick<User,',
+        '    "id">',
+        '}',
+        `const v = createView<View<{ id: string }>>({ label: '${'g'.repeat(400)}' })`,
+      ].join('\n'),
+      [
+        "import { createView } from '@molecule/api-view'",
+        'export default /* doc */',
+        'interface View<T extends { id: string }> {',
+        '  x: Pick<User,',
+        '    "id">',
+        '}',
+        `const v = createView<View<{ id: string }>>({ label: '${'h'.repeat(400)}' })`,
+      ].join('\n'),
+      [
+        "import { createView } from '@molecule/api-view'",
+        'export default /* multi',
+        '  line comment */',
+        'interface View<T extends { id: string }> {',
+        '  x: Pick<User,',
+        '    "id">',
+        '}',
+        `const v = createView<View<{ id: string }>>({ label: '${'i'.repeat(400)}' })`,
+      ].join('\n'),
+      [
+        "import { createView } from '@molecule/api-view'",
+        'interface View<',
+        '  T extends {',
+        '    id: string',
+        '  }',
+        '> {',
+        '  x: Pick<',
+        '    User,',
+        '    "id"',
+        '  >',
+        '}',
+        `const v = createView<View<{ id: string }>>({ label: '${'d'.repeat(400)}' })`,
+      ].join('\n'),
+    ]
+    for (const sample of constrainedInterfaceSamples) {
+      const cutBeforeViewExec = sample.indexOf('const v =') - 1
+      expect(trimQuickStart(sample, cutBeforeViewExec)).toBe('')
+      expect(trimQuickStart(sample, cutBeforeViewExec, tsValidator)).toBe('')
+    }
+
+    // Round-17 LOW: trailing type-only declarations after earlier executable code (including
+    // `export default /* doc */\ninterface Item {}`) MUST be stripped before the truncation cut
+    // in both CLI (`src/lib/package-search.ts`) and synced MCP (`mcp/src/package-search.ts`).
+    const { trimQuickStart: mcpTrimQuickStart } = await import('../../../mcp/src/package-search.js')
+    const trailingExportDefaultInterface =
+      'run()\nexport default /* doc */\ninterface Item {}\nnext()'
+    for (const fn of [trimQuickStart, mcpTrimQuickStart]) {
+      const pureTrimmed = fn(trailingExportDefaultInterface, 48)
+      expect(pureTrimmed).toBe('run()\n// ... (full example: read_package_doc)')
+      expect(pureTrimmed).not.toContain('interface Item')
+      const astTrimmed = fn(trailingExportDefaultInterface, 48, tsValidator)
+      expect(astTrimmed).toBe('run()\n// ... (full example: read_package_doc)')
+      expect(astTrimmed).not.toContain('interface Item')
+    }
+
+    expect(
+      tsValidator!("import { x } from '@molecule/a'\nnamespace A.B { export type T = string }\n"),
+    ).toBe(false)
+    expect(
+      tsValidator!(
+        "import { x } from '@molecule/a'\nnamespace Runtime { export const VERSION = 1 }\n",
+      ),
+    ).toBe(true)
+
+    // (b) Never bypass `validateSyntax` when the original snippet has a syntax error (e.g. the
+    //     real `@molecule/api-bond` Quick Start containing `await email.sendMail({ ... })`):
+    //     truncating it MUST recover a 0-diagnostic executable prefix (never TS1109)!
+    const regFull = JSON.parse(readFileSync(join(process.cwd(), 'registry.json'), 'utf8')) as {
+      packages: Record<string, { quickStart?: string }>
+    }
+    const apiBondQs = regFull.packages['@molecule/api-bond']?.quickStart ?? ''
+    expect(apiBondQs).toContain('await email.sendMail({ ... })')
+    for (const cap of [380, 500, 620, 750, 900]) {
+      const trimmedBond = trimQuickStart(apiBondQs, cap, tsValidator)
+      if (trimmedBond) {
+        expect(parseErrors(trimmedBond), `api-bond cap=${cap}`).toBe(0)
+        expect(trimmedBond).not.toContain('{ ... }')
+        expect(trimmedBond).toContain("bond('email', sendgrid)")
+      }
+    }
+
+    // Exercise `@molecule/api-bond` inside a real 6,000-char `formatBatchSearchResults` batch
+    // sized so step 5a MUST trim `api-bond` directly (targetCap ~650 chars): confirm the
+    // truncated `api-bond` output is 0-diagnostic valid TypeScript (never TS1109 `{ ... }`)!
+    const bondBatchRaw = new Map<string, Array<Record<string, unknown>>>([
+      [
+        'bond',
+        [
+          {
+            name: '@molecule/api-bond',
+            label: 'Bond',
+            description: 'Bond wiring',
+            quickStart: apiBondQs,
+          },
+        ],
+      ],
+      ...Array.from({ length: 5 }, (_, i): [string, Array<Record<string, unknown>>] => [
+        `other-${i}`,
+        [
+          {
+            name: `@molecule/api-other-${i}`,
+            label: `Other ${i}`,
+            description: `Other ${i}`,
+            quickStart: [
+              `import { setup_${i} } from '@molecule/api-other-${i}'`,
+              `const client_${i} = setup_${i}({ key: '${'k'.repeat(900)}' })`,
+            ].join('\n'),
+          },
+        ],
+      ]),
+    ])
+    let bondValidatorCalls = 0
+    const bondBatchOut = formatBatchSearchResults(bondBatchRaw, {
+      maxChars: 6_000,
+      validateQuickStart: (code) => {
+        bondValidatorCalls++
+        return tsValidator!(code)
+      },
+    })
+    expect(bondBatchOut.length).toBeLessThanOrEqual(6_000)
+    expect(bondValidatorCalls).toBeGreaterThan(0)
+    const bondBatchParsed = JSON.parse(bondBatchOut) as {
+      bond: Array<{ quickStart?: string }>
+    }
+    const bondQsOut = bondBatchParsed.bond[0]!.quickStart!
+    expect(bondQsOut).toContain('// ... (full example: read_package_doc)')
+    expect(bondQsOut).toContain("bond('email', sendgrid)")
+    expect(bondQsOut).not.toContain('{ ... }')
+    expect(parseErrors(bondQsOut)).toBe(0)
   })
 })

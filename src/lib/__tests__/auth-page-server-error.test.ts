@@ -125,6 +125,19 @@ function page(
       AuthGuard: children,
       LoadErrorBanner: () => null,
       Button: button,
+      FloatingInput: ({
+        onValueChange,
+        ...props
+      }: React.InputHTMLAttributes<HTMLInputElement> & {
+        onValueChange?: (value: string) => void
+      }) =>
+        createElement('input', {
+          ...props,
+          onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
+            props.onChange?.(event)
+            onValueChange?.(event.currentTarget.value)
+          },
+        }),
     },
     '@molecule/app-ui-react-native': {
       Flex: children,

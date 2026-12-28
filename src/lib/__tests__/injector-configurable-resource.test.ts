@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -15,7 +16,11 @@ import {
 import * as ai from '../ai.js'
 import { buildCapabilityMap } from '../capability-map.js'
 import type { InjectionPlan } from '../injector.js'
-import { synthesizeProjectFiles, writeSynthesizedFiles } from '../injector.js'
+import {
+  GENERATED_ROUTER_MARKER,
+  synthesizeProjectFiles,
+  writeSynthesizedFiles,
+} from '../injector.js'
 import { getRawRegistry, loadRegistry } from '../registry.js'
 import { MoleculeMetadata, RegistryEntry } from '../schema.js'
 
@@ -258,16 +263,24 @@ export default Router()
     },
   )
 
-  it('scaffolds article HTTP code that calls the published services', async () => {
+  it('scaffolds article HTTP code cleanly across legacy inline and thin factory routers', async () => {
     const pkg = loadRegistry().find((entry) => entry.name === '@molecule/api-resource-article')!
     const resource = { ...plan(pkg.name), moleculePackage: pkg }
     const files = await synthesize(resource)
     const handler = files.find((file) =>
       file.targetPath.endsWith('/handlers/articles.ts'),
     )!.content!
-    expect(handler).toContain("router.post('/articles', rateLimitArticleWrite, async")
-    expect(handler).toContain('await createArticle(')
-    expect(handler).toContain('await listArticles(')
+    const isFactory = handler.includes('createArticleRouter')
+    if (isFactory) {
+      expect(handler).toContain('createArticleRouter(')
+      expect(handler).not.toContain('enableFavoritesFilter')
+    } else {
+      expect(handler).toContain("router.post('/articles', rateLimitArticleWrite, async")
+      expect(handler).toContain('await createArticle(')
+      expect(handler).toContain('await listArticles(')
+    }
+    expect(handler).not.toContain('followsRouter')
+    expect(handler).not.toContain('reactionsRouter')
     expect(handler).not.toContain('await getFeed(')
     expect(handler).not.toContain('await setFavorite(')
     expect(handler).not.toContain('createArticleHandlers')
@@ -287,9 +300,89 @@ export default Router()
     const socialHandler = withSocial.find((file) =>
       file.targetPath.endsWith('/handlers/articles.ts'),
     )!.content!
-    expect(socialHandler).toContain('await getFeed(')
-    expect(socialHandler).toContain('await setFavorite(')
+    expect(socialHandler).toContain('followsRouter')
+    expect(socialHandler).toContain('reactionsRouter')
+    if (isFactory) {
+      expect(socialHandler).toContain('enableFavoritesFilter: true')
+    } else {
+      expect(socialHandler).toContain('await getFeed(')
+      expect(socialHandler).toContain('await setFavorite(')
+    }
   })
+
+  const siblingArticleStub = join(
+    import.meta.dirname,
+    '../../../../molecule/packages/api/resources/article/src/scaffold-router.ts',
+  )
+  const siblingCommentStub = join(
+    import.meta.dirname,
+    '../../../../molecule/packages/api/resources/comment/src/scaffold-router.ts',
+  )
+  it.runIf(existsSync(siblingArticleStub) && existsSync(siblingCommentStub))(
+    'synthesizes the thin createArticleRouter and createCommentRouter factory stubs cleanly',
+    async () => {
+      const articlePkg = loadRegistry().find(
+        (entry) => entry.name === '@molecule/api-resource-article',
+      )!
+      const commentPkg = loadRegistry().find(
+        (entry) => entry.name === '@molecule/api-resource-comment',
+      )!
+      const articleFactoryPkg = {
+        ...articlePkg,
+        molecule: {
+          ...articlePkg.molecule,
+          expressRouter: readFileSync(siblingArticleStub, 'utf8'),
+        },
+      }
+      const commentFactoryPkg = {
+        ...commentPkg,
+        molecule: {
+          ...commentPkg.molecule,
+          expressRouter: readFileSync(siblingCommentStub, 'utf8'),
+        },
+      }
+      const articleResource = { ...plan(articlePkg.name), moleculePackage: articleFactoryPkg }
+      const commentResource = { ...plan(commentPkg.name), moleculePackage: commentFactoryPkg }
+
+      const standalone = await synthesizeProjectFiles(
+        [articleResource, commentResource],
+        [articleResource.molecule, commentResource.molecule],
+        await mkdtemp(join(tmpdir(), 'mlcl-factory-stubs-standalone-')),
+        undefined,
+        'express',
+        { optionalFeatures: new Set() },
+      )
+      const articleHandler = standalone.find((f) =>
+        f.targetPath.endsWith('/handlers/articles.ts'),
+      )!.content!
+      const commentHandler = standalone.find((f) =>
+        f.targetPath.endsWith('/handlers/comments.ts'),
+      )!.content!
+      expect(articleHandler).toContain('createArticleRouter({})')
+      expect(articleHandler).not.toContain('followsRouter')
+      expect(articleHandler).not.toContain('reactionsRouter')
+      expect(articleHandler).not.toContain('enableFavoritesFilter')
+      expect(commentHandler).toContain('createCommentRouter({')
+      expect(commentHandler).toContain('allowGuestComments: false')
+
+      const social = await synthesizeProjectFiles(
+        [articleResource],
+        [articleResource.molecule],
+        await mkdtemp(join(tmpdir(), 'mlcl-factory-stubs-social-')),
+        undefined,
+        'express',
+        { optionalFeatures: new Set(['follows', 'reactions']) },
+      )
+      const socialArticle = social.find((f) =>
+        f.targetPath.endsWith('/handlers/articles.ts'),
+      )!.content!
+      expect(socialArticle).toContain('enableFavoritesFilter: true')
+      expect(socialArticle).toContain('export const followsRouter = createArticleRouter.follows()')
+      expect(socialArticle).toContain(
+        'export const reactionsRouter = createArticleRouter.reactions()',
+      )
+    },
+  )
 
   it('points the declared capability map at the editable article routes', () => {
     const pkg = loadRegistry().find((entry) => entry.name === '@molecule/api-resource-article')!
@@ -347,6 +440,281 @@ export default Router()
       expect(schema.safeParse({ ...value, requestHandlerMapFactory: 'factory()' }).success).toBe(
         false,
       )
+    }
+  })
+
+  it('does not inject an unavailable /express subpath import into apps pinned to an older article package', async () => {
+    const articlePkg = loadRegistry().find(
+      (entry) => entry.name === '@molecule/api-resource-article',
+    )!
+    const factoryRouterStub = [
+      "import { createArticleRouter } from '@molecule/api-resource-article/express'",
+      '',
+      'const router = createArticleRouter({',
+      '  // optional: reactions',
+      '  enableFavoritesFilter: true,',
+      '})',
+      '',
+      'export const followsRouter = createArticleRouter.follows()',
+      '',
+      'export const reactionsRouter = createArticleRouter.reactions()',
+      '',
+      'export default router',
+      '',
+    ].join('\n')
+    const factoryPkg = {
+      ...articlePkg,
+      molecule: {
+        ...articlePkg.molecule,
+        expressRouter: factoryRouterStub,
+      },
+    }
+    const resource = { ...plan(articlePkg.name), moleculePackage: factoryPkg }
+
+    // 1. Fresh project whose installed node_modules/@molecule/api-resource-article lacks `./express`:
+    // falls back to the root-import wrapper instead of writing a broken `/express` import.
+    const freshDir = await mkdtemp(join(tmpdir(), 'mlcl-pinned-fresh-'))
+    const existingDir = await mkdtemp(join(tmpdir(), 'mlcl-pinned-existing-'))
+    const distOnlyDir = await mkdtemp(join(tmpdir(), 'mlcl-dist-only-'))
+    try {
+      const installedArticleDir = join(
+        freshDir,
+        'node_modules',
+        '@molecule',
+        'api-resource-article',
+      )
+      await mkdir(installedArticleDir, { recursive: true })
+      await writeFile(
+        join(installedArticleDir, 'package.json'),
+        JSON.stringify({
+          name: '@molecule/api-resource-article',
+          version: '1.10.0',
+          exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+        }),
+      )
+      const freshFiles = await synthesizeProjectFiles(
+        [resource],
+        [resource.molecule],
+        freshDir,
+        undefined,
+        'express',
+        { optionalFeatures: new Set(['reactions']) },
+      )
+      expect(freshFiles.some((f) => (f.content ?? '').includes('/express'))).toBe(false)
+      expect(freshFiles.some((f) => f.targetPath.endsWith('/Resource/Article/index.ts'))).toBe(true)
+
+      // 1b. Without an `exports` map in package.json, `dist/express.js` alone is NOT resolvable
+      // under NodeNext as `@molecule/api-resource-article/express` and MUST be rejected.
+      const distOnlyPkgDir = join(distOnlyDir, 'node_modules', '@molecule', 'api-resource-article')
+      await mkdir(join(distOnlyPkgDir, 'dist'), { recursive: true })
+      await writeFile(
+        join(distOnlyPkgDir, 'package.json'),
+        JSON.stringify({
+          name: '@molecule/api-resource-article',
+          version: '1.10.0',
+          main: 'dist/index.js',
+        }),
+      )
+      await writeFile(
+        join(distOnlyPkgDir, 'dist', 'express.js'),
+        'export const createArticleRouter = () => ({})\n',
+      )
+      // Root `express.js` and `express/index.js` without `"exports"` are also unresolvable under
+      // NodeNext ESM extensionless subpath imports and MUST be rejected.
+      await writeFile(
+        join(distOnlyPkgDir, 'express.js'),
+        'export const createArticleRouter = () => ({})\n',
+      )
+      await mkdir(join(distOnlyPkgDir, 'express'), { recursive: true })
+      await writeFile(
+        join(distOnlyPkgDir, 'express', 'index.js'),
+        'export const createArticleRouter = () => ({})\n',
+      )
+      const distOnlyFiles = await synthesizeProjectFiles(
+        [resource],
+        [resource.molecule],
+        distOnlyDir,
+        undefined,
+        'express',
+        { optionalFeatures: new Set(['reactions']) },
+      )
+      expect(distOnlyFiles.some((f) => (f.content ?? '').includes('/express'))).toBe(false)
+      expect(distOnlyFiles.some((f) => f.targetPath.endsWith('/Resource/Article/index.ts'))).toBe(
+        true,
+      )
+
+      // 2. Existing project with a legacy inline `src/handlers/articles.ts` pinned to the older
+      // package: keeps mounting `handlers/articles.ts` without injecting `/express` or importing
+      // a missing `reactionsRouter` (with GENERATED_ROUTER_MARKER so App/router.ts is actually regenerated).
+      const existingInstalledDir = join(
+        existingDir,
+        'node_modules',
+        '@molecule',
+        'api-resource-article',
+      )
+      await mkdir(existingInstalledDir, { recursive: true })
+      await writeFile(
+        join(existingInstalledDir, 'package.json'),
+        JSON.stringify({
+          name: '@molecule/api-resource-article',
+          version: '1.10.0',
+          exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+        }),
+      )
+      await mkdir(join(existingDir, 'src', 'handlers'), { recursive: true })
+      await mkdir(join(existingDir, 'src', 'App'), { recursive: true })
+      await writeFile(
+        join(existingDir, 'src', 'handlers', 'articles.ts'),
+        "import { Router } from 'express'\nconst router = Router()\nexport default router\n",
+      )
+      await writeFile(
+        join(existingDir, 'src', 'App', 'router.ts'),
+        `${GENERATED_ROUTER_MARKER}\nimport { Router } from 'express'\nimport resourceArticleRouter from '../handlers/articles.js'\nexport const router = Router()\n`,
+      )
+      const existingFiles = await synthesizeProjectFiles(
+        [resource],
+        [resource.molecule],
+        existingDir,
+        undefined,
+        'express',
+        { optionalFeatures: new Set(['reactions']) },
+      )
+      expect(existingFiles.some((f) => f.targetPath.endsWith('/handlers/articles.ts'))).toBe(false)
+      expect(existingFiles.some((f) => (f.content ?? '').includes('/express'))).toBe(false)
+      const appRouter = existingFiles.find((f) => f.targetPath.endsWith('/App/router.ts'))?.content
+      expect(appRouter).toBeDefined()
+      expect(appRouter).toContain('resourceArticleRouter')
+      expect(appRouter).not.toContain('reactionsRouter')
+
+      // 3. When a compatible factory package cannot place a required companion option into a
+      // heavily customized existing handler file (so reinjection skips emitting `reactionsRouter`),
+      // OR when the handler file only has `export default function reactionsRouter()` (NOT a named
+      // export), regenerated App/router.ts MUST NOT emit a named import for `reactionsRouter`.
+      const customUnplaceableDir = await mkdtemp(join(tmpdir(), 'mlcl-unplaceable-'))
+      try {
+        const modernInstalledDir = join(
+          customUnplaceableDir,
+          'node_modules',
+          '@molecule',
+          'api-resource-article',
+        )
+        await mkdir(modernInstalledDir, { recursive: true })
+        await writeFile(
+          join(modernInstalledDir, 'package.json'),
+          JSON.stringify({
+            name: '@molecule/api-resource-article',
+            version: '1.11.1',
+            exports: {
+              '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+              './express': { types: './dist/router.d.ts', import: './dist/router.js' },
+            },
+          }),
+        )
+        await mkdir(join(customUnplaceableDir, 'src', 'handlers'), { recursive: true })
+        await mkdir(join(customUnplaceableDir, 'src', 'App'), { recursive: true })
+        await writeFile(
+          join(customUnplaceableDir, 'src', 'handlers', 'articles.ts'),
+          "import { Router } from 'express'\nconst router = Router()\nexport default router\n",
+        )
+        await writeFile(
+          join(customUnplaceableDir, 'src', 'App', 'router.ts'),
+          `${GENERATED_ROUTER_MARKER}\nimport { Router } from 'express'\nimport resourceArticleRouter from '../handlers/articles.js'\nexport const router = Router()\n`,
+        )
+        const unplaceableFiles = await synthesizeProjectFiles(
+          [resource],
+          [resource.molecule],
+          customUnplaceableDir,
+          undefined,
+          'express',
+          { optionalFeatures: new Set(['reactions']) },
+        )
+        const generatedAppRouter = unplaceableFiles.find((f) =>
+          f.targetPath.endsWith('/App/router.ts'),
+        )?.content
+        expect(generatedAppRouter).toBeDefined()
+        expect(generatedAppRouter).toContain('resourceArticleRouter')
+        expect(generatedAppRouter).not.toContain('reactionsRouter')
+
+        // Default-exported `export default function reactionsRouter()` is NOT a named export
+        // and MUST NOT produce `import resourceArticleRouter, { reactionsRouter as ... }` (TS2614).
+        await writeFile(
+          join(customUnplaceableDir, 'src', 'handlers', 'articles.ts'),
+          "import { Router } from 'express'\nexport default function reactionsRouter() { return Router() }\n",
+        )
+        const defaultExportFiles = await synthesizeProjectFiles(
+          [resource],
+          [resource.molecule],
+          customUnplaceableDir,
+          undefined,
+          'express',
+          { optionalFeatures: new Set(['reactions']) },
+        )
+        const defaultExportAppRouter = defaultExportFiles.find((f) =>
+          f.targetPath.endsWith('/App/router.ts'),
+        )?.content
+        expect(defaultExportAppRouter).toBeDefined()
+        expect(defaultExportAppRouter).toContain('resourceArticleRouter')
+        expect(defaultExportAppRouter).not.toContain('reactionsRouter')
+      } finally {
+        await rm(customUnplaceableDir, { recursive: true, force: true })
+      }
+
+      // 4. Require-only `"./express"` and wildcard null-excluded `"./express"` exports MUST be rejected.
+      const requireOnlyDir = await mkdtemp(join(tmpdir(), 'mlcl-require-only-'))
+      try {
+        const pkgDir = join(requireOnlyDir, 'node_modules', '@molecule', 'api-resource-article')
+        await mkdir(pkgDir, { recursive: true })
+        await writeFile(
+          join(pkgDir, 'package.json'),
+          JSON.stringify({
+            name: '@molecule/api-resource-article',
+            version: '1.11.1',
+            exports: {
+              '.': { import: './dist/index.js' },
+              './express': { require: './dist/router.cjs' },
+            },
+          }),
+        )
+        const reqOnlyFiles = await synthesizeProjectFiles(
+          [resource],
+          [resource.molecule],
+          requireOnlyDir,
+          undefined,
+          'express',
+          { optionalFeatures: new Set(['reactions']) },
+        )
+        expect(reqOnlyFiles.some((f) => (f.content ?? '').includes('/express'))).toBe(false)
+
+        await writeFile(
+          join(pkgDir, 'package.json'),
+          JSON.stringify({
+            name: '@molecule/api-resource-article',
+            version: '1.11.1',
+            exports: {
+              '.': { import: './dist/index.js' },
+              './*': './dist/*.js',
+              './ex*': null,
+            },
+          }),
+        )
+        const excludedWildcardFiles = await synthesizeProjectFiles(
+          [resource],
+          [resource.molecule],
+          requireOnlyDir,
+          undefined,
+          'express',
+          { optionalFeatures: new Set(['reactions']) },
+        )
+        expect(excludedWildcardFiles.some((f) => (f.content ?? '').includes('/express'))).toBe(
+          false,
+        )
+      } finally {
+        await rm(requireOnlyDir, { recursive: true, force: true })
+      }
+    } finally {
+      await rm(freshDir, { recursive: true, force: true })
+      await rm(existingDir, { recursive: true, force: true })
+      await rm(distOnlyDir, { recursive: true, force: true })
     }
   })
 })

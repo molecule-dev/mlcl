@@ -39,13 +39,13 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
     "execa": "10.2.1",
-    "zod": "4.6.7",
-    "express": "5.3.0"
+    "express": "5.3.0",
+    "typescript": "6.0.3",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/express": "5.0.6",
     "@types/node": "26.6.5",
-    "shx": "0.4.0",
-    "typescript": "6.0.3"
+    "shx": "0.4.0"
   }
 }

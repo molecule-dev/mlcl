@@ -75,3 +75,25 @@ describe('scaffolded AGENTS.md on the bond file names', () => {
     expect(wiring).toContain('`auth-default.ts`')
   })
 })
+
+describe('synchronized non-restrictive package doc guidance across templates and search CLI', () => {
+  const sharedDir = dirname(TEMPLATE)
+  const searchCmdPath = join(sharedDir, '../../src/commands/search.ts')
+
+  it('aligns AGENTS*.md.tpl and search.ts with agent-init-section.md.tpl and zero em-dashes', () => {
+    for (const file of ['AGENTS.md.tpl', 'AGENTS.static.md.tpl', 'AGENTS.static-node.md.tpl']) {
+      const content = readFileSync(join(sharedDir, file), 'utf8')
+      expect(content, file).toContain(
+        'missing options, behavior, defaults, styling tokens, examples, or signatures',
+      )
+      expect(content, file).toContain('read_package_doc')
+      expect(content, file).not.toContain('only when you actually need an exact API signature')
+      expect(content, file).not.toContain('Read docs only on surprise')
+    }
+    const searchSrc = readFileSync(searchCmdPath, 'utf8')
+    expect(searchSrc).toContain(
+      'missing options, behavior, defaults, styling tokens, examples, or signatures',
+    )
+    expect(searchSrc).not.toContain("Check a package's doc only when a signature is missing")
+  })
+})

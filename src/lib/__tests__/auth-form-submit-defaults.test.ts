@@ -85,9 +85,6 @@ function page(
         onClick,
       }: React.ButtonHTMLAttributes<HTMLButtonElement>) =>
         createElement('button', { type, disabled, onClick }, children),
-    },
-    '../branding.js': { APP_NAME: 'Example', LOGO_SIZE: 24 },
-    '../components/FloatingInput.js': {
       FloatingInput: ({
         onValueChange,
         ...props
@@ -102,6 +99,7 @@ function page(
           },
         }),
     },
+    '../branding.js': { APP_NAME: 'Example', LOGO_SIZE: 24 },
     '../components/OAuthButtons.js': { OAuthButtons: () => null },
     '../components/Footer.js': { Footer: () => null },
     '../components/ThemeToggle.js': { ThemeToggle: () => null },

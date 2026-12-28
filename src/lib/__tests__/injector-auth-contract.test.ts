@@ -9,6 +9,7 @@ import { authorization } from '@molecule/api-resource-user'
 
 import { disableAI } from '../ai.js'
 import type { AuthContract } from '../auth-contract.js'
+import { renderAuthContract } from '../auth-contract.js'
 import type { InjectionPlan } from '../injector.js'
 import { synthesizeProjectFiles } from '../injector.js'
 import { loadRegistry } from '../registry.js'
@@ -356,5 +357,141 @@ describe('injector consumes the same auth contract as the app', () => {
       )
       expect(repeated.some((file) => file.targetPath === routerPath)).toBe(false)
     }
+  })
+
+  it('strips a leading /api prefix on both Express /api router and app auth config, while preserving /api-keys', async () => {
+    const apiPrefixed = contract()
+    apiPrefixed.routes = apiPrefixed.routes.map((route) => ({
+      ...route,
+      path: `/api${route.path}`,
+    }))
+    await writeFile(join(root, 'auth-contract.json'), JSON.stringify(apiPrefixed))
+    const files = await synthesizeProjectFiles([plan()], [RESOURCE], root, undefined, 'express')
+    const router = String(
+      files.find((file) => file.targetPath.endsWith(join('App', 'router.ts')))!.content,
+    )
+    expect(router).toContain('router.post(`/accounts`')
+    expect(router).toContain('router.post(`/sessions`')
+    expect(router).toContain('router.get(`/sessions/current`')
+    expect(router).toContain('router.put(`/accounts/:id`')
+    expect(router).not.toContain('`/api/')
+
+    // App auth config (baseURL = '/api') must emit the exact matching relative endpoints so
+    // both client and server resolve to `/api/accounts`, `/api/sessions`, and `/api/accounts/:id`.
+    const renderedAppAuth = renderAuthContract(apiPrefixed)
+    expect(renderedAppAuth.routeFields).toContain("registerEndpoint: '/accounts'")
+    expect(renderedAppAuth.routeFields).toContain("loginEndpoint: '/sessions'")
+    expect(renderedAppAuth.currentUserField).toContain("currentUserEndpoint: '/sessions/current'")
+    expect(renderedAppAuth.profileFields).toContain("'/accounts/' + encodeURIComponent(user.id)")
+    expect(renderedAppAuth.routeFields).not.toContain("'/api/")
+
+    // Counterexample: `/api-keys/...` is NOT an `/api` mount prefix and stays untouched on both sides.
+    const apiKeysContract = contract()
+    apiKeysContract.routes = apiKeysContract.routes.map((route) => ({
+      ...route,
+      path: `/api-keys${route.path}`,
+    }))
+    await writeFile(join(root, 'auth-contract.json'), JSON.stringify(apiKeysContract))
+    const apiKeysFiles = await synthesizeProjectFiles(
+      [plan()],
+      [RESOURCE],
+      root,
+      undefined,
+      'express',
+    )
+    const apiKeysRouter = String(
+      apiKeysFiles.find((file) => file.targetPath.endsWith(join('App', 'router.ts')))!.content,
+    )
+    const renderedApiKeys = renderAuthContract(apiKeysContract)
+    expect(apiKeysRouter).toContain('router.post(`/api-keys/accounts`')
+    expect(apiKeysRouter).toContain('router.post(`/api-keys/sessions`')
+    expect(renderedApiKeys.routeFields).toContain("registerEndpoint: '/api-keys/accounts'")
+    expect(renderedApiKeys.routeFields).toContain("loginEndpoint: '/api-keys/sessions'")
+
+    // Round-31 MEDIUM 1: Repeated prefix `/api/api/sessions` and `/api/api/accounts` MUST strip
+    // ONLY ONE `/api` mount prefix on BOTH Express and app auth config so client and server match
+    // identically at `/api/api/sessions` and `/api/api/accounts`!
+    const doubleApiContract = contract()
+    doubleApiContract.routes = doubleApiContract.routes.map((route) => ({
+      ...route,
+      path: `/api/api${route.path}`,
+    }))
+    await writeFile(join(root, 'auth-contract.json'), JSON.stringify(doubleApiContract))
+    const doubleApiFiles = await synthesizeProjectFiles(
+      [plan()],
+      [RESOURCE],
+      root,
+      undefined,
+      'express',
+    )
+    const doubleApiRouter = String(
+      doubleApiFiles.find((file) => file.targetPath.endsWith(join('App', 'router.ts')))!.content,
+    )
+    const renderedDoubleApi = renderAuthContract(doubleApiContract)
+    expect(doubleApiRouter).toContain('router.post(`/api/accounts`')
+    expect(doubleApiRouter).toContain('router.post(`/api/sessions`')
+    expect(doubleApiRouter).toContain('router.get(`/api/sessions/current`')
+    expect(renderedDoubleApi.routeFields).toContain("registerEndpoint: '/api/accounts'")
+    expect(renderedDoubleApi.routeFields).toContain("loginEndpoint: '/api/sessions'")
+    expect(renderedDoubleApi.currentUserField).toContain(
+      "currentUserEndpoint: '/api/sessions/current'",
+    )
+  })
+
+  it('mounts fallback reactionsFeatureRouter in api/src/App/router.ts when articles.ts has type-only import of reactionsRouter', async () => {
+    const registry = loadRegistry()
+    const articlePkg = registry.find((p) => p.name === '@molecule/api-resource-article')!
+    const reactionPkg = registry.find((p) => p.name === '@molecule/api-resource-reaction')!
+    const makePlan = (pkg: typeof articlePkg): InjectionPlan => ({
+      molecule: pkg.name,
+      moleculePackage: pkg,
+      files: [],
+      dependencies: [],
+      migrations: [],
+      bondSetup: null,
+      conflicts: [],
+    })
+    // Initial scaffold with article only, then edit `handlers/articles.ts` to add a type-only
+    // `import type { reactionsRouter }`, then add `@molecule/api-resource-reaction`.
+    await mkdir(join(root, 'src', 'App'), { recursive: true })
+    await mkdir(join(root, 'src', 'handlers'), { recursive: true })
+    const initial = await synthesizeProjectFiles(
+      [makePlan(articlePkg)],
+      [articlePkg.name],
+      root,
+      registry,
+      'express',
+    )
+    const routerPath = join(root, 'src', 'App', 'router.ts')
+    const articlesPath = join(root, 'src', 'handlers', 'articles.ts')
+    await writeFile(routerPath, String(initial.find((f) => f.targetPath === routerPath)!.content))
+    await writeFile(
+      articlesPath,
+      [
+        "import { createArticleRouter } from '@molecule/api-resource-article/express'",
+        "import type { reactionsRouter } from './reactions.js'",
+        'export type T = typeof reactionsRouter',
+        'export default createArticleRouter({})',
+        '',
+      ].join('\n'),
+    )
+    const files = await synthesizeProjectFiles(
+      [makePlan(articlePkg), makePlan(reactionPkg)],
+      [articlePkg.name, reactionPkg.name],
+      root,
+      registry,
+      'express',
+      { optionalFeatures: new Set(['reactions']) },
+    )
+    const updatedArticles = String(files.find((f) => f.targetPath === articlesPath)?.content ?? '')
+    expect(updatedArticles).toContain('enableFavoritesFilter: true')
+    expect(updatedArticles).toContain(
+      'export const reactionsFeatureRouter = createArticleRouter.reactions()',
+    )
+    const router = String(
+      files.find((f) => f.targetPath.endsWith(join('App', 'router.ts')))?.content ?? '',
+    )
+    expect(router).toContain('reactionsFeatureRouter as resourceArticleReactionsRouter')
+    expect(router).toContain('router.use(resourceArticleReactionsRouter)')
   })
 })

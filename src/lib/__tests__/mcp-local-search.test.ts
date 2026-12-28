@@ -427,9 +427,9 @@ describe('the stdio search_packages tool', () => {
       for (const key of ['alpha', 'beta']) {
         const hits = grouped[key]!
         expect(hits).toHaveLength(3)
-        // At most ONE complete Quick Start per query (hit #1 only).
+        // Up to 2 distinct complete Quick Starts per query when budget permits; lower hits stay compact.
         expect(hits[0]!.quickStart).toBe(qsFull(hits[0]!.name.replace('@molecule/', '')))
-        expect(hits[1]!.quickStart).toBeUndefined()
+        expect(hits[1]!.quickStart).toBe(qsFull(hits[1]!.name.replace('@molecule/', '')))
         expect(hits[2]!.quickStart).toBeUndefined()
         // Selected exports on top 2 hits; compact { name, label, description } on remaining hits.
         expect(hits[0]!.exports?.length).toBeGreaterThan(0)
@@ -506,7 +506,8 @@ describe('the stdio search_packages tool', () => {
         // All 6 ranked hits per query preserved.
         expect(hits).toHaveLength(6)
         const withQs = hits.filter((h) => typeof h.quickStart === 'string')
-        expect(withQs.length).toBeLessThanOrEqual(1)
+        expect(withQs.length).toBeGreaterThanOrEqual(1)
+        expect(withQs.length).toBeLessThanOrEqual(2)
         for (const h of withQs) {
           totalQuickStarts++
           // Never cut mid-statement: valid TSX and matches the complete registry Quick Start.
@@ -522,7 +523,8 @@ describe('the stdio search_packages tool', () => {
           .filter((h) => Array.isArray(h.exports) && h.exports.length > 0)
         expect(withExp.length).toBe(2)
       }
-      expect(totalQuickStarts).toBeGreaterThanOrEqual(3)
+      // Every one of the 4 queries (including the UI/feature query) preserves at least one runnable Quick Start.
+      expect(totalQuickStarts).toBeGreaterThanOrEqual(4)
       // Cross-query duplicate (@molecule/app-tag-input-react) is deduplicated via seenIn ref.
       const refs = Object.values(grouped)
         .flat()
@@ -541,6 +543,146 @@ describe('the stdio search_packages tool', () => {
     } finally {
       await client.close()
       process.chdir(before)
+    }
+  })
+
+  it('validates Quick Start syntax in both local-search and hosted remote MCP and enforces <= 6,000 chars on 6-query batches', async () => {
+    const parseDiagnostics = (code: string): number => {
+      const sf = ts.createSourceFile(
+        'qs.tsx',
+        code,
+        ts.ScriptTarget.Latest,
+        true,
+        ts.ScriptKind.TSX,
+      )
+      return (
+        (sf as ts.SourceFile & { parseDiagnostics?: readonly ts.Diagnostic[] }).parseDiagnostics
+          ?.length ?? 0
+      )
+    }
+
+    const dir = mkdtempSync(join(tmpdir(), 'mlcl-r3-search-sync-'))
+    dirs.push(dir)
+    const multilineIfQs = [
+      "import { runGuard } from '@molecule/api-guard-demo'",
+      'const value = 42',
+      'if (',
+      '  value > 0 &&',
+      '  value < 100',
+      ')',
+      '{',
+      '  runGuard(value)',
+      '}',
+      ...Array.from({ length: 45 }, (_, i) => `const filler_${i} = runGuard(${i})`),
+    ].join('\n')
+    const customReg = join(dir, 'registry.json')
+    writeFileSync(
+      customReg,
+      JSON.stringify({
+        packages: {
+          '@molecule/api-guard-demo': {
+            stack: 'api',
+            type: 'core',
+            category: 'guard',
+            label: 'Guard Demo',
+            description: 'Guard demo with multiline if Quick Start',
+            quickStart: multilineIfQs,
+          },
+        },
+        appFrameworks: { react: {} },
+      }),
+    )
+
+    // 1. Local registry search produces syntax-valid TS with 0 diagnostics.
+    const localHits = JSON.parse(
+      searchLocalRegistry(customReg, { query: 'guard demo' }, dir),
+    ) as Array<{ name: string; quickStart?: string }>
+    expect(localHits[0]?.name).toBe('@molecule/api-guard-demo')
+    expect(localHits[0]?.quickStart).toBeTruthy()
+    expect(parseDiagnostics(localHits[0]!.quickStart!)).toBe(0)
+
+    // 2. Hosted remote MCP validates Quick Starts AND enforces <= 6,000 chars on a 6-query batch.
+    const prevRegFile = process.env.MOLECULE_REGISTRY_FILE
+    process.env.MOLECULE_REGISTRY_FILE = customReg
+    process.env.DO_NOT_TRACK = '1'
+    vi.resetModules()
+    const { buildRemoteServer, clearRemoteCaches } = await import('../../../mcp/src/remote.js')
+    clearRemoteCaches()
+    const { Client } = await import(join(SDK_ESM, 'client', 'index.js'))
+    const { InMemoryTransport } = await import(join(SDK_ESM, 'inMemory.js'))
+
+    const callRemote = async (
+      args: Record<string, unknown>,
+    ): Promise<{ content?: Array<{ text?: string }>; isError?: boolean }> => {
+      const [ct, st] = InMemoryTransport.createLinkedPair()
+      await buildRemoteServer().connect(st)
+      const c = new Client({ name: 'remote-r3-check', version: '0.0.0' })
+      await c.connect(ct)
+      try {
+        return (await c.callTool({ name: 'search_packages', arguments: args })) as {
+          content?: Array<{ text?: string }>
+          isError?: boolean
+        }
+      } finally {
+        await c.close()
+      }
+    }
+
+    try {
+      const singleRes = await callRemote({ query: 'guard demo' })
+      const singleText = (singleRes.content ?? []).map((b) => b.text ?? '').join('\n')
+      const remoteHits = JSON.parse(singleText) as Array<{ quickStart?: string }>
+      expect(remoteHits[0]?.quickStart).toBeTruthy()
+      expect(parseDiagnostics(remoteHits[0]!.quickStart!)).toBe(0)
+
+      // Real 6-query high-limit batch against the REAL mlcl/registry.json through hosted remote MCP
+      // (verifying remote.ts resolves MOLECULE_REGISTRY_FILE dynamically instead of caching the
+      // synthetic fixture imported above!).
+      const realRegistryData = JSON.parse(readFileSync(REGISTRY, 'utf8')) as {
+        packages: Record<string, unknown>
+      }
+      expect(Object.keys(realRegistryData.packages).length).toBeGreaterThan(500)
+      process.env.MOLECULE_REGISTRY_FILE = REGISTRY
+      clearRemoteCaches()
+      const batchRes = await callRemote({
+        queries: ['api', 'app', 'react', 'database', 'resource', 'ai'],
+        limit: 30,
+      })
+      const batchText = (batchRes.content ?? []).map((b) => b.text ?? '').join('\n')
+      expect(batchText.length).toBeLessThanOrEqual(6_000)
+      expect(batchText).not.toContain('@molecule/api-guard-demo')
+      const batchParsed = JSON.parse(batchText) as Record<
+        string,
+        Array<{ name: string; quickStart?: string; seenIn?: string }>
+      >
+      expect(Object.keys(batchParsed)).toHaveLength(6)
+      let totalRealHits = 0
+      for (const hits of Object.values(batchParsed)) {
+        expect(hits.length).toBeGreaterThanOrEqual(1)
+        for (const h of hits) {
+          totalRealHits++
+          expect(h.name).toMatch(/^@molecule\//)
+          if (h.quickStart) expect(parseDiagnostics(h.quickStart)).toBe(0)
+          if (h.seenIn) {
+            const ownerList = batchParsed[h.seenIn] ?? []
+            expect(ownerList.some((owner) => owner.name === h.name && !owner.seenIn)).toBe(true)
+          }
+        }
+      }
+      expect(totalRealHits).toBeGreaterThanOrEqual(12)
+
+      // Six identical `api` queries via hosted remote MCP MUST also stay <= 6,000 chars!
+      const identicalRes = await callRemote({
+        queries: ['api', 'api', 'api', 'api', 'api', 'api'],
+        limit: 30,
+      })
+      const identicalText = (identicalRes.content ?? []).map((b) => b.text ?? '').join('\n')
+      expect(identicalText.length).toBeLessThanOrEqual(6_000)
+      expect(identicalText).not.toContain('@molecule/api-guard-demo')
+    } finally {
+      clearRemoteCaches()
+      if (prevRegFile === undefined) delete process.env.MOLECULE_REGISTRY_FILE
+      else process.env.MOLECULE_REGISTRY_FILE = prevRegFile
     }
   })
 })

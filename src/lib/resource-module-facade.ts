@@ -27,6 +27,7 @@ function reactiveOptions(
   args: ResourceHookArgument[],
   body: string,
   expression = false,
+  legacyHead = false,
 ): {
   signature: string
   call: string
@@ -43,6 +44,13 @@ function reactiveOptions(
     })
     .join(', ')
   const names = ['viewer', ...args.map(({ name }) => name)]
+  if (!legacyHead && binding.input === 'value' && expression) {
+    let direct = body
+    for (const name of names) {
+      direct = direct.replace(new RegExp(`(?<!\\.)\\b${name}Value\\b`, 'g'), name)
+    }
+    return { signature, call: direct }
+  }
   const block = `{\n${expression ? `    return ${body}` : body}\n  }`
   if (binding.input === 'store') {
     const stores = names.map((name) => `resourceStore(${name})`).join(', ')
@@ -74,36 +82,89 @@ function reactiveOptions(
  * @param hooks - The contract's reads.
  * @returns Source and imports for the named hooks.
  */
+function pickQueryAliasName(reservedTypeNames?: ReadonlySet<string>): string {
+  if (!reservedTypeNames?.has('Query')) return 'Query'
+  for (const candidate of ['ResourceQuery', 'QueryResult', 'HookQuery']) {
+    if (!reservedTypeNames.has(candidate)) return candidate
+  }
+  let suffix = 2
+  while (reservedTypeNames.has(`ResourceQuery${suffix}`)) suffix++
+  return `ResourceQuery${suffix}`
+}
+
+export function pickImportBindingAlias(
+  bindingName: string,
+  reservedNames: ReadonlySet<string>,
+): string {
+  if (!reservedNames.has(bindingName)) return bindingName
+  const suffixBase = `${bindingName}Hook`
+  const moleculeCandidate = bindingName.startsWith('use')
+    ? `useMolecule${bindingName.slice(3)}`
+    : `molecule${bindingName.charAt(0).toUpperCase()}${bindingName.slice(1)}`
+  for (const candidate of [
+    moleculeCandidate,
+    suffixBase,
+    `__mlcl${bindingName.charAt(0).toUpperCase()}${bindingName.slice(1)}`,
+  ]) {
+    if (!reservedNames.has(candidate)) return candidate
+  }
+  let n = 2
+  while (reservedNames.has(`${suffixBase}${n}`)) n++
+  return `${suffixBase}${n}`
+}
+
 export function resourceHooks(
   factory: ResourceModuleFactory,
   hooks: ResourceHook[],
+  legacyHead = false,
+  reservedTypeNames?: ReadonlySet<string>,
 ): {
   source: string
   values: string[]
+  localBindingName?: string
   storePackage?: string
   wrap?: { name: string; package: string }
 } {
   const binding = factory.queryHook
   if (!binding || !hooks.length) return { source: '', values: [] }
+  const queryTypeName = pickQueryAliasName(reservedTypeNames)
+  const reservedNames = new Set<string>([
+    ...hooks.map((hook) => hook.name),
+    ...(reservedTypeNames ?? []),
+  ])
+  const localBindingName = pickImportBindingAlias(binding.name, reservedNames)
   const functions = hooks.map((hook) => {
-    const { signature, call } = reactiveOptions(binding, hook.args, hook.read, true)
+    const { signature, call } = reactiveOptions(binding, hook.args, hook.read, true, legacyHead)
+    if (legacyHead) {
+      return (
+        `/** Observe this read; null inputs pause it. Writes below publish the saved record and refresh lists. */\n` +
+        `export function ${hook.name}${hook.generics ?? ''}(${signature}): ReturnType<typeof ${localBindingName}<${hook.result}>> {\n` +
+        `  const viewer = useResourceViewer()\n` +
+        `  return ${localBindingName}(${call})\n}`
+      )
+    }
     return (
-      `/** Observe this read; null inputs pause it. Writes below publish the saved record and refresh lists. */\n` +
-      `export function ${hook.name}${hook.generics ?? ''}(${signature}): ReturnType<typeof ${binding.name}<${hook.result}>> {\n` +
+      `export function ${hook.name}${hook.generics ?? ''}(${signature}): ${queryTypeName}<${hook.result}> {\n` +
       `  const viewer = useResourceViewer()\n` +
-      `  return ${binding.name}(${call})\n}`
+      `  return ${localBindingName}(${call})\n}`
     )
   })
+  const queryAlias = legacyHead
+    ? ''
+    : `type ${queryTypeName}<T> = ReturnType<typeof ${localBindingName}<T>>\n\n`
   const store =
     binding.input === 'store'
-      ? `/** Keep constant and reactive inputs on the framework's subscription lifecycle. */\n` +
+      ? `${legacyHead ? `/** Keep constant and reactive inputs on the framework's subscription lifecycle. */\n` : ''}` +
         `function resourceStore<T>(value: T | Readable<T>): Readable<T> {\n` +
         `  return value !== null && typeof value === 'object' && 'subscribe' in value\n` +
-        `    ? value as Readable<T>\n    : readable(value as T)\n}\n\n`
+        `    ? (value as Readable<T>)\n    : readable(value as T)\n}\n\n`
       : ''
   return {
-    source: store + functions.join('\n\n'),
-    values: [binding.name],
+    source: queryAlias + store + functions.join('\n\n'),
+    values: [
+      localBindingName === binding.name ? binding.name : `${binding.name} as ${localBindingName}`,
+    ],
+    localBindingName,
     ...(binding.input === 'store' ? { storePackage: binding.package } : {}),
     ...(binding.input === 'getter' && binding.wrap ? { wrap: binding.wrap } : {}),
   }
@@ -251,6 +312,7 @@ export function resourceWrites(options: {
   remove: boolean
   toggles: ResourceToggle[]
   toggleBinding?: ToggleBinding
+  legacyHead?: boolean
 }): {
   source: string
   names: string[]
@@ -279,10 +341,13 @@ export function resourceWrites(options: {
     result: string,
     toggleHook = false,
   ): void => {
-    const usage =
-      method === 'toggle'
-        ? 'Save the desired toggle value and publish the saved record to the query cache. Use the generated toggle hook when available, or call this setter from a queued commit. Await it before navigating or reloading to read the saved change.'
-        : `Call ${resource}.${method}; the request body is sent unchanged and tracked reads refresh.`
+    const usage = options.legacyHead
+      ? method === 'toggle'
+        ? '/** Save the desired toggle value and publish the saved record to the query cache. Use the generated toggle hook when available, or call this setter from a queued commit. Await it before navigating or reloading to read the saved change. */\n'
+        : `/** Call ${resource}.${method}; the request body is sent unchanged and tracked reads refresh. */\n`
+      : method === 'toggle'
+        ? '/** Save toggle value and update cache; call this setter from a queued commit. */\n'
+        : ''
     names.push(name)
     if (method !== 'toggle') calls[method] = name
     const params = [...parents.map((key) => `${key}: string`), ...args].join(', ')
@@ -295,8 +360,7 @@ export function resourceWrites(options: {
       )
     }
     functions.push(
-      `/** ${usage} */\n` +
-        `export async function ${name}(${params}): Promise<${result}> {\n` +
+      `${usage}export async function ${name}(${params}): Promise<${result}> {\n` +
         `  const viewer = getWriteViewer()\n` +
         `  return ${toggleHook ? `${name}ForViewer(${['viewer', ...innerArgs].join(', ')})` : invoke}\n}`,
     )

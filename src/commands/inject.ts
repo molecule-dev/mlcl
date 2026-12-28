@@ -8,12 +8,7 @@ import { CLI_COMMAND } from '#cli-command'
 import chalk from 'chalk'
 import { execa } from 'execa'
 
-import {
-  addedDeclarations,
-  afterAddGuidance,
-  declaredNames,
-  providerDeclarations,
-} from '../lib/add-guidance.js'
+import { addedDeclarations, batchAfterAddGuidance, declaredNames } from '../lib/add-guidance.js'
 import { refreshAgentsCapabilityMap } from '../lib/capability-map.js'
 import { unitRunWithoutTests } from '../lib/check.js'
 import { assertDdlCompatibility, providerSqlCapabilities } from '../lib/database-compatibility.js'
@@ -177,10 +172,66 @@ export default class Inject extends Command {
       multiple: true,
       hidden: true,
     }),
+    'max-chars': Flags.integer({
+      description: 'Maximum total output characters to log',
+      min: 0,
+      hidden: true,
+    }),
+  }
+
+  private outputBudget: { remaining: number } | undefined
+  private activeWorkspaceBudget: { remaining: number } | undefined
+
+  /**
+   * Emit a line via `this.log` while strictly respecting both the command-wide
+   * `--max-chars` ceiling and the active workspace share (if any).
+   */
+  private emitLog(message = ''): boolean {
+    const cost = message.length + 1
+    if (this.outputBudget !== undefined && cost > this.outputBudget.remaining) return false
+    if (this.activeWorkspaceBudget !== undefined && cost > this.activeWorkspaceBudget.remaining) {
+      return false
+    }
+    if (this.outputBudget !== undefined) this.outputBudget.remaining -= cost
+    if (this.activeWorkspaceBudget !== undefined) this.activeWorkspaceBudget.remaining -= cost
+    this.log(message)
+    return true
+  }
+
+  /** Remaining character budget for the active workspace (or overall command). */
+  private remainingLogChars(): number | undefined {
+    if (this.outputBudget === undefined) return undefined
+    if (this.activeWorkspaceBudget === undefined) return this.outputBudget.remaining
+    return Math.min(this.outputBudget.remaining, this.activeWorkspaceBudget.remaining)
+  }
+
+  /**
+   * Report a refusal/cancellation message: uses Clack `p.cancel` normally, or a strictly
+   * character-bounded stdout line when `--max-chars` is set so Clack chrome never exceeds the cap.
+   */
+  private cancelOrLog(message: string): void {
+    if (this.outputBudget === undefined) {
+      p.cancel(message)
+      return
+    }
+    const avail = this.remainingLogChars() ?? 0
+    if (avail <= 1) return
+    const singleLine = message.replace(/\s+/g, ' ').trim()
+    const maxText = avail - 1
+    const bounded =
+      singleLine.length <= maxText
+        ? singleLine
+        : maxText <= 3
+          ? singleLine.slice(0, maxText)
+          : `${singleLine.slice(0, maxText - 3).trimEnd()}...`
+    this.emitLog(bounded)
   }
 
   public async run(): Promise<void> {
     const { flags } = await this.parse(Inject)
+    this.outputBudget =
+      flags['max-chars'] !== undefined ? { remaining: flags['max-chars'] } : undefined
+    this.activeWorkspaceBudget = undefined
     let target = resolve(flags.path === '.' ? process.cwd() : flags.path)
     const pythonRoot = detectPythonProject(target)
     const app = pythonRoot && join(dirname(pythonRoot), 'app')
@@ -196,11 +247,11 @@ export default class Inject extends Command {
       if (flags.ai || flags.force)
         this.error('Python injection generates wiring from the registry.')
       if (flags['dry-run']) {
-        this.log(`Would wire selected Python packages in ${pythonRoot}`)
+        this.emitLog(`Would wire selected Python packages in ${pythonRoot}`)
         return
       }
       await changePythonProject(pythonRoot, flags.molecule ?? [], 'inject')
-      this.log(`Wired Python packages in ${pythonRoot}`)
+      this.emitLog(`Wired Python packages in ${pythonRoot}`)
       return
     }
     await withProjectLock(
@@ -212,17 +263,42 @@ export default class Inject extends Command {
           return
         }
         let allOk = true
-        for (const wsFlags of targets) {
+        const guideWeight = (ws: Interfaces.InferredFlags<typeof Inject.flags>): number =>
+          Math.max(1, ws.guide?.length ?? 0)
+        let remainingWeight = targets.reduce((sum, ws) => sum + guideWeight(ws), 0)
+        for (let idx = 0; idx < targets.length; idx++) {
+          const wsFlags = targets[idx]!
           const rel = relative(target, wsFlags.path) || '.'
-          this.log('')
-          this.log(chalk.bold(`[${rel}]`))
-          const ok = await this.injectWith(wsFlags, { exitOnError: false })
-          if (!ok) allOk = false
+          const styledHeader = chalk.bold(`[${rel}]`)
+          if (this.outputBudget !== undefined) {
+            const totalLeft = this.outputBudget.remaining
+            const weight = guideWeight(wsFlags)
+            const wsShare =
+              idx === targets.length - 1 || remainingWeight <= weight
+                ? totalLeft
+                : Math.min(
+                    totalLeft,
+                    Math.max(0, Math.floor((totalLeft * weight) / remainingWeight)),
+                  )
+            remainingWeight = Math.max(0, remainingWeight - weight)
+            this.activeWorkspaceBudget = { remaining: wsShare }
+          }
+          try {
+            const avail = this.remainingLogChars()
+            if (avail === undefined || avail > styledHeader.length + 24) {
+              this.emitLog('')
+              this.emitLog(styledHeader)
+            }
+            const ok = await this.injectWith(wsFlags, { exitOnError: false })
+            if (!ok) allOk = false
+          } finally {
+            this.activeWorkspaceBudget = undefined
+          }
         }
         if (!allOk) this.exit(1)
       },
       {
-        onWait: (pid) => this.log(t('commands.add.messages.waitingForLock', { pid })),
+        onWait: (pid) => this.emitLog(t('commands.add.messages.waitingForLock', { pid })),
       },
     )
   }
@@ -244,6 +320,22 @@ export default class Inject extends Command {
     const rootPending = await this.findPendingMolecules(target)
     if (rootPending.length > 0) return [flags]
 
+    const splitGuides = (
+      guideList: readonly string[] | undefined,
+    ): { api: string[]; app: string[]; other: string[] } => {
+      const api: string[] = []
+      const app: string[] = []
+      const other: string[] = []
+      for (const name of [...new Set(guideList ?? [])]) {
+        const stack = getPackageStack(name)
+        if (stack === 'api' && apiDir) api.push(name)
+        else if (stack === 'app' && appDir) app.push(name)
+        else other.push(name)
+      }
+      return { api, app, other }
+    }
+    const guides = splitGuides(flags.guide)
+
     if (flags.molecule?.length) {
       const unique = [...new Set(flags.molecule)]
       const apiMolecules: string[] = []
@@ -257,10 +349,25 @@ export default class Inject extends Command {
       }
       const routed: Interfaces.InferredFlags<typeof Inject.flags>[] = []
       if (apiMolecules.length > 0 && apiDir)
-        routed.push({ ...flags, path: apiDir, molecule: apiMolecules })
+        routed.push({
+          ...flags,
+          path: apiDir,
+          molecule: apiMolecules,
+          guide: flags.guide ? guides.api : undefined,
+        })
       if (appMolecules.length > 0 && appDir)
-        routed.push({ ...flags, path: appDir, molecule: appMolecules })
-      if (otherMolecules.length > 0) routed.push({ ...flags, molecule: otherMolecules })
+        routed.push({
+          ...flags,
+          path: appDir,
+          molecule: appMolecules,
+          guide: flags.guide ? guides.app : undefined,
+        })
+      if (otherMolecules.length > 0)
+        routed.push({
+          ...flags,
+          molecule: otherMolecules,
+          guide: flags.guide ? guides.other : undefined,
+        })
       return routed.length > 0 ? routed : [flags]
     }
 
@@ -268,7 +375,13 @@ export default class Inject extends Command {
     for (const dir of [apiDir, appDir]) {
       if (!dir) continue
       const pending = await this.findPendingMolecules(dir)
-      if (pending.length > 0) routed.push({ ...flags, path: dir })
+      if (pending.length > 0) {
+        routed.push({
+          ...flags,
+          path: dir,
+          guide: flags.guide ? (dir === apiDir ? guides.api : guides.app) : undefined,
+        })
+      }
     }
     return routed.length > 0 ? routed : [flags]
   }
@@ -290,9 +403,12 @@ export default class Inject extends Command {
     if (flags.ai) enableAI()
     else disableAI()
 
-    p.intro(chalk.bgCyan(` ${t('commands.inject.labels.intro')} `))
+    const quietChrome = this.outputBudget !== undefined
+    if (!quietChrome) {
+      p.intro(chalk.bgCyan(` ${t('commands.inject.labels.intro')} `))
+    }
 
-    const spinner = createSpinner()
+    const spinner = createSpinner(process.stdout, { silent: quietChrome })
 
     const projectPath = flags.path === '.' ? process.cwd() : flags.path
 
@@ -306,9 +422,9 @@ export default class Inject extends Command {
     spinner.stop(t('commands.inject.spinners.found', { count: molecules.length }))
 
     if (molecules.length === 0) {
-      p.outro(chalk.yellow(t('commands.inject.messages.noMolecules')))
-      this.log('')
-      this.log(
+      if (!quietChrome) p.outro(chalk.yellow(t('commands.inject.messages.noMolecules')))
+      this.emitLog('')
+      this.emitLog(
         t('commands.inject.messages.addHint', {
           command: chalk.cyan(`${CLI_COMMAND} add @molecule/api-resource-user`),
         }),
@@ -462,7 +578,7 @@ export default class Inject extends Command {
     // A provider installed because another provider of its core builds on it gets no bond of
     // its own: two setters for one core leave the last setup call in charge.
     for (const { base, extendedBy } of withholdBaseProviderBonds(plans)) {
-      this.log(
+      this.emitLog(
         chalk.gray(
           `  ${base} stays installed for ${extendedBy}, which builds on it; no bond of its own`,
         ),
@@ -568,7 +684,7 @@ export default class Inject extends Command {
       }
       if (setupProblems.length > 0) {
         spinner.stop()
-        p.cancel(
+        this.cancelOrLog(
           [
             'Cannot write the database setup SQL this injection needs:',
             ...setupProblems.map((problem) => `  - ${problem.message}`),
@@ -607,7 +723,7 @@ export default class Inject extends Command {
       ]
       if (setupDestinationConflicts.length > 0) {
         spinner.stop()
-        p.cancel(
+        this.cancelOrLog(
           [
             'Cannot write the database setup SQL this injection needs:',
             ...setupDestinationConflicts.map((conflict) => `  - ${conflict}`),
@@ -640,7 +756,7 @@ export default class Inject extends Command {
         })
       } catch (error) {
         spinner.stop()
-        p.cancel(error instanceof Error ? error.message : String(error))
+        this.cancelOrLog(error instanceof Error ? error.message : String(error))
         // A DDL refusal is not one of the failures a partial inject may carry on
         // from: the app would never boot. A dedicated status lets `create` (which
         // runs this command as a CHILD) fail the scaffold without reading prose.
@@ -869,19 +985,21 @@ export default class Inject extends Command {
     // with no one to ask (--force, or no TTY: agents, CI, the molecule MCP server) reports the files
     // it wrote once it is done instead: the plan, with absolute paths, was 2.6 KB of a 4.3 KB
     // `mlcl add --inject` result in the r18 add eval, ahead of the usage the agent needed.
-    const previewing = flags['dry-run'] || (!flags.force && process.stdin.isTTY === true)
+    const previewing =
+      flags['dry-run'] ||
+      (!flags.force && this.outputBudget === undefined && process.stdin.isTTY === true)
     if (previewing) {
-      this.log('')
-      this.log(chalk.bold(t('commands.inject.labels.injectionPlan')))
-      this.log('')
+      this.emitLog('')
+      this.emitLog(chalk.bold(t('commands.inject.labels.injectionPlan')))
+      this.emitLog('')
     }
 
     // Show per-molecule plans (bond files, middleware files, migrations, deps)
     for (const plan of previewing ? plans : []) {
-      this.log(chalk.cyan(`  ${plan.molecule}`))
+      this.emitLog(chalk.cyan(`  ${plan.molecule}`))
 
       if (plan.moleculePackage) {
-        this.log(
+        this.emitLog(
           chalk.gray(
             `    ${t('commands.inject.labels.type', { type: plan.moleculePackage.type })}`,
           ),
@@ -889,7 +1007,7 @@ export default class Inject extends Command {
       }
 
       if (plan.files.length > 0) {
-        this.log(chalk.gray(`    ${t('commands.inject.labels.files')}`))
+        this.emitLog(chalk.gray(`    ${t('commands.inject.labels.files')}`))
         for (const file of plan.files) {
           const icon =
             file.action === 'create'
@@ -901,67 +1019,69 @@ export default class Inject extends Command {
                   : file.action === 'delete'
                     ? chalk.red('-')
                     : chalk.blue('→')
-          this.log(`      ${icon} ${file.targetPath}`)
-          this.log(chalk.gray(`        ${file.description}`))
+          this.emitLog(`      ${icon} ${file.targetPath}`)
+          this.emitLog(chalk.gray(`        ${file.description}`))
         }
       }
 
       if (plan.dependencies.length > 0) {
-        this.log(chalk.gray(`    ${t('commands.inject.labels.dependencies')}`))
+        this.emitLog(chalk.gray(`    ${t('commands.inject.labels.dependencies')}`))
         for (const dep of plan.dependencies) {
-          this.log(`      ${chalk.blue('+')} ${dep.name}@${dep.version}`)
+          this.emitLog(`      ${chalk.blue('+')} ${dep.name}@${dep.version}`)
         }
       }
 
       if (plan.migrations.length > 0) {
-        this.log(chalk.gray(`    ${t('commands.inject.labels.migrations')}`))
+        this.emitLog(chalk.gray(`    ${t('commands.inject.labels.migrations')}`))
         for (const migration of plan.migrations) {
-          this.log(`      ${chalk.magenta('+')} ${migration.name} (table: ${migration.tableName})`)
+          this.emitLog(
+            `      ${chalk.magenta('+')} ${migration.name} (table: ${migration.tableName})`,
+          )
         }
       }
 
       if (plan.moleculePackage?.routes && plan.moleculePackage.routes.length > 0) {
-        this.log(chalk.gray(`    ${t('commands.inject.labels.routes')}`))
+        this.emitLog(chalk.gray(`    ${t('commands.inject.labels.routes')}`))
         for (const route of plan.moleculePackage.routes) {
-          this.log(
+          this.emitLog(
             `      ${chalk.cyan(route.method.toUpperCase().padEnd(6))} ${route.path}${route.optional ? chalk.gray(` [${route.optional}]`) : ''}`,
           )
         }
       }
 
       if (plan.bondSetup) {
-        this.log(chalk.gray(`    ${t('commands.inject.labels.bondSetup')}`))
-        this.log(
+        this.emitLog(chalk.gray(`    ${t('commands.inject.labels.bondSetup')}`))
+        this.emitLog(
           `      ${chalk.green('⚡')} ${plan.bondSetup.providerPackage} → ${plan.bondSetup.interfacePackage}`,
         )
       }
 
       if (plan.conflicts.length > 0) {
-        this.log(chalk.yellow(`    ${t('commands.inject.labels.conflicts')}`))
+        this.emitLog(chalk.yellow(`    ${t('commands.inject.labels.conflicts')}`))
         for (const conflict of plan.conflicts) {
-          this.log(`      ${chalk.yellow('!')} ${conflict.path}: ${conflict.message}`)
+          this.emitLog(`      ${chalk.yellow('!')} ${conflict.path}: ${conflict.message}`)
         }
       }
 
-      this.log('')
+      this.emitLog('')
     }
 
     // A conflict is shown either way: it is what the run will not do.
     if (!previewing)
       for (const plan of plans)
         for (const conflict of plan.conflicts)
-          this.log(`  ${chalk.yellow('!')} ${conflict.path}: ${conflict.message}`)
+          this.emitLog(`  ${chalk.yellow('!')} ${conflict.path}: ${conflict.message}`)
 
     // Show synthesized holistic files — the ones that will actually be
     // written, so an unresolved request never previews files it will skip.
     if (previewing && filesToWrite.length > 0) {
-      this.log(chalk.cyan(`  ${t('commands.inject.labels.generatedFiles')}`))
-      this.log(chalk.gray(`    ${t('commands.inject.labels.files')}`))
+      this.emitLog(chalk.cyan(`  ${t('commands.inject.labels.generatedFiles')}`))
+      this.emitLog(chalk.gray(`    ${t('commands.inject.labels.files')}`))
       for (const file of filesToWrite) {
-        this.log(`      ${chalk.green('+')} ${file.targetPath}`)
-        this.log(chalk.gray(`        ${file.description}`))
+        this.emitLog(`      ${chalk.green('+')} ${file.targetPath}`)
+        this.emitLog(chalk.gray(`        ${file.description}`))
       }
-      this.log('')
+      this.emitLog('')
     }
 
     // Check for blocking conflicts
@@ -970,7 +1090,7 @@ export default class Inject extends Command {
     )
 
     if (blockingConflicts.length > 0 && !flags.force) {
-      this.log(
+      this.emitLog(
         chalk.yellow(
           t('commands.inject.messages.conflictsFound', { count: blockingConflicts.length }),
         ),
@@ -995,41 +1115,43 @@ export default class Inject extends Command {
           { dryRun: true },
         )
         if (envPreview.appended.length > 0) {
-          this.log(chalk.cyan(`  ${t('commands.inject.labels.envDryRun')}`))
+          this.emitLog(chalk.cyan(`  ${t('commands.inject.labels.envDryRun')}`))
           for (const secret of envPreview.appended) {
             const note = secret.generated
               ? chalk.green(t('commands.inject.messages.envGenerated'))
               : chalk.yellow(t('commands.inject.messages.envNeedsSetup'))
-            this.log(`    ${chalk.green('+')} ${secret.name} ${chalk.gray('—')} ${note}`)
+            this.emitLog(`    ${chalk.green('+')} ${secret.name}: ${note}`)
           }
           if (envPreview.skipped.length > 0) {
-            this.log(
+            this.emitLog(
               chalk.gray(
                 `    ${t('commands.inject.messages.envAlreadyPresent', { keys: envPreview.skipped.join(', ') })}`,
               ),
             )
           }
-          this.log('')
+          this.emitLog('')
         }
       } catch (error) {
         this.warn(`Could not preview .env changes: ${error}`)
       }
-      p.outro(chalk.blue(t('commands.inject.messages.dryRunComplete')))
+      if (!quietChrome) p.outro(chalk.blue(t('commands.inject.messages.dryRunComplete')))
       return true
     }
 
     // Confirm. A confirm can never be answered when stdin isn't a TTY (agents,
     // CI, the molecule MCP server) — a piped-open stdin hangs the prompt
     // forever, an ignored one never resolves, so proceed with a logged notice.
-    if (!flags.force && !process.stdin.isTTY) {
-      this.log(chalk.dim(t('commands.inject.messages.nonInteractiveProceed')))
+    if (!flags.force && (!process.stdin.isTTY || this.outputBudget !== undefined)) {
+      if (this.outputBudget === undefined) {
+        this.emitLog(chalk.dim(t('commands.inject.messages.nonInteractiveProceed')))
+      }
     } else if (!flags.force) {
       const proceed = await p.confirm({
         message: t('commands.inject.prompts.proceed'),
       })
 
       if (p.isCancel(proceed) || !proceed) {
-        p.cancel(t('commands.inject.prompts.cancelled'))
+        this.cancelOrLog(t('commands.inject.prompts.cancelled'))
         // oclif's exit throws, so the project lock this runs under is released on the way out.
         this.exit(0)
       }
@@ -1174,8 +1296,8 @@ export default class Inject extends Command {
     }
 
     if (envResult && envResult.appended.length > 0) {
-      this.log('')
-      this.log(
+      this.emitLog('')
+      this.emitLog(
         chalk.cyan(
           `  ${t(envResult.created ? 'commands.inject.labels.envCreated' : 'commands.inject.labels.envUpdated')}`,
         ),
@@ -1184,10 +1306,10 @@ export default class Inject extends Command {
         const note = secret.generated
           ? chalk.green(t('commands.inject.messages.envGenerated'))
           : chalk.yellow(t('commands.inject.messages.envNeedsSetup'))
-        this.log(`    ${chalk.green('+')} ${secret.name} ${chalk.gray('—')} ${note}`)
+        this.emitLog(`    ${chalk.green('+')} ${secret.name}: ${note}`)
       }
       if (envResult.skipped.length > 0) {
-        this.log(
+        this.emitLog(
           chalk.gray(
             `    ${t('commands.inject.messages.envAlreadyPresent', { keys: envResult.skipped.join(', ') })}`,
           ),
@@ -1274,10 +1396,10 @@ export default class Inject extends Command {
     }
 
     if (warnings.length > 0) {
-      this.log('')
-      this.log(chalk.yellow(t('commands.inject.labels.warnings')))
+      this.emitLog('')
+      this.emitLog(chalk.yellow(t('commands.inject.labels.warnings')))
       for (const warning of warnings) {
-        this.log(`  ${chalk.yellow('!')} ${warning}`)
+        this.emitLog(`  ${chalk.yellow('!')} ${warning}`)
       }
     }
 
@@ -1292,10 +1414,16 @@ export default class Inject extends Command {
     errors.push(...migrationFailures)
 
     if (errors.length > 0) {
-      this.log('')
-      this.log(chalk.red(t('commands.inject.labels.errors')))
+      this.emitLog('')
+      this.emitLog(chalk.red(t('commands.inject.labels.errors')))
       for (const error of errors) {
-        this.log(`  ${chalk.red('•')} ${error}`)
+        const fullErrorLine = `  ${chalk.red('•')} ${error}`
+        if (!this.emitLog(fullErrorLine)) {
+          const avail = this.remainingLogChars()
+          if (avail !== undefined && avail >= 24) {
+            this.emitLog(`${fullErrorLine.slice(0, avail - 4)}...`)
+          }
+        }
       }
     }
 
@@ -1307,48 +1435,29 @@ export default class Inject extends Command {
     }
 
     if (flags.guide?.length) {
-      const wired = JSON.parse(readFileSync(join(projectPath, 'package.json'), 'utf8')) as {
-        dependencies?: Record<string, string>
-        devDependencies?: Record<string, string>
-      }
-      const guideRegistry = getRawRegistry()
-      const seenApis = new Set<string>()
-      const seenQuickStarts = new Set<string>()
-      for (const name of flags.guide) {
-        const api = guideRegistry.packages[name]?.implements ?? name
-        const qs = guideRegistry.packages[api]?.quickStart?.trim()
-        if (seenApis.has(api)) {
-          if (name !== api) {
-            const pDecls = providerDeclarations(name, projectPath, guideRegistry)
-            if (pDecls.length > 0) {
-              this.log(`${name} declarations:`)
-              for (const text of pDecls) {
-                for (const line of text.split('\n')) this.log(`    ${line}`)
-              }
-            }
-          }
-          const secrets = guideRegistry.packages[name]?.secrets ?? []
-          if (secrets.length > 0) {
-            const envNames = secrets.map((secret) =>
-              secret.required === false
-                ? t('commands.add.messages.envVarOptional', { name: secret.name })
-                : secret.name,
-            )
-            this.log(t('commands.add.messages.envVars', { names: envNames.join(', ') }))
-          }
-          continue
+      const avail = this.remainingLogChars()
+      // Reserve room for a compact file summary line when total output is bounded.
+      const tailReserve =
+        avail !== undefined ? (avail >= 160 ? Math.min(64, Math.floor(avail * 0.15)) : 0) : 0
+      const remainingForGuide =
+        avail !== undefined ? Math.max(0, avail - tailReserve - 1) : undefined
+      if (remainingForGuide === undefined || remainingForGuide > 0) {
+        const wired = JSON.parse(readFileSync(join(projectPath, 'package.json'), 'utf8')) as {
+          dependencies?: Record<string, string>
+          devDependencies?: Record<string, string>
         }
-        const omitQuickStart = Boolean(qs && seenQuickStarts.has(qs))
-        seenApis.add(api)
-        if (qs) seenQuickStarts.add(qs)
-        for (const line of afterAddGuidance(
-          name,
-          declaredNames(wired),
-          undefined,
-          addedDeclarations(name, projectPath),
-          { omitQuickStart },
-        ))
-          this.log(line)
+        const guideRegistry = getRawRegistry()
+        const installed = declaredNames(wired)
+        const guidanceLines = batchAfterAddGuidance(
+          flags.guide,
+          installed,
+          guideRegistry,
+          (name, opts) => addedDeclarations(name, projectPath, guideRegistry, opts),
+          { maxChars: remainingForGuide },
+        )
+        for (const line of guidanceLines) {
+          this.emitLog(line)
+        }
       }
     }
 
@@ -1357,33 +1466,43 @@ export default class Inject extends Command {
     // agent to git status to find the other three (harness eval `add`, 2026-11-25). The list comes
     // after the guide, next to the steps, so the end of the report (what a `| tail` keeps) says what
     // was written and what to do with it.
-    p.outro(
-      chalk.green(
-        t('commands.inject.messages.summary', {
-          created: new Set(created).size,
-          modified: new Set(modified).size,
-        }),
-      ),
-    )
+    if (!quietChrome) {
+      p.outro(
+        chalk.green(
+          t('commands.inject.messages.summary', {
+            created: new Set(created).size,
+            modified: new Set(modified).size,
+          }),
+        ),
+      )
+    }
     if (!previewing) {
       const shown = (path: string): string => relative(process.cwd(), path) || path
       const createdPaths = [...new Set(created)]
+      const modifiedPaths = [...new Set(modified)]
       // In a project Molecule did not create, the created files are the only new code: show it.
       const files = existingProject
         ? writtenCode(createdPaths, (path) => readFileSync(path, 'utf8'))
         : createdPaths.map((path) => ({ path, lines: [] }))
+      const fileLines: string[] = []
       for (const file of files) {
-        this.log(`  ${chalk.green('+')} ${shown(file.path)}`)
-        for (const line of file.lines) this.log(`      ${chalk.dim(line)}`)
+        fileLines.push(`  ${chalk.green('+')} ${shown(file.path)}`)
+        for (const line of file.lines) fileLines.push(`      ${chalk.dim(line)}`)
       }
-      for (const path of [...new Set(modified)]) this.log(`  ${chalk.yellow('~')} ${shown(path)}`)
+      for (const path of modifiedPaths) fileLines.push(`  ${chalk.yellow('~')} ${shown(path)}`)
+      const fileLinesCost = fileLines.reduce((sum, l) => sum + l.length + 1, 0)
+      const availForFiles = this.remainingLogChars()
+      if (availForFiles === undefined || fileLinesCost <= availForFiles) {
+        for (const line of fileLines) this.emitLog(line)
+      } else if (createdPaths.length > 0 || modifiedPaths.length > 0) {
+        this.emitLog(`  Files: +${createdPaths.length} created, ~${modifiedPaths.length} modified`)
+      }
     }
 
-    this.log('')
-    this.log(t('commands.inject.messages.nextSteps'))
+    const nextStepLines: string[] = ['', t('commands.inject.messages.nextSteps')]
     let stepNum = 1
     if (!flags.install) {
-      this.log(
+      nextStepLines.push(
         `  ${t('commands.inject.messages.runInstall', { num: stepNum++, command: chalk.cyan('npm install') })}`,
       )
     }
@@ -1401,12 +1520,12 @@ export default class Inject extends Command {
         router: isAppProject ? undefined : inProject(join(projectPath, 'src', 'App', 'router.ts')),
         migrateRunner: isAppProject ? undefined : migrateRunnerPath,
       })) {
-        this.log(`  ${stepNum++}. ${step[0]}`)
-        for (const line of step.slice(1)) this.log(`       ${chalk.cyan(line)}`)
+        nextStepLines.push(`  ${stepNum++}. ${step[0]}`)
+        for (const line of step.slice(1)) nextStepLines.push(`       ${chalk.cyan(line)}`)
       }
     }
     if (!existingProject || projectPkg.scripts?.build)
-      this.log(
+      nextStepLines.push(
         `  ${t('commands.inject.messages.runBuild', { num: stepNum++, command: chalk.cyan('npm run build') })}`,
       )
     // An API with a start script is tried by starting it and calling a route. Stopping a server
@@ -1415,13 +1534,18 @@ export default class Inject extends Command {
     // Claude Code, 25 of 25 runs). Job control puts npm and the listener it starts in one process
     // group, which the trap stops when the command ends; a plain `kill` of npm leaves the listener.
     if (!isAppProject && projectPkg.scripts?.start) {
-      this.log(`  ${t('commands.inject.messages.tryServer', { num: stepNum++ })}`)
-      this.log(`       ${chalk.cyan(TRY_SERVER)}`)
+      nextStepLines.push(`  ${t('commands.inject.messages.tryServer', { num: stepNum++ })}`)
+      nextStepLines.push(`       ${chalk.cyan(TRY_SERVER)}`)
     }
     if (!testsPassed && !noTests && (!existingProject || projectPkg.scripts?.test)) {
-      this.log(
+      nextStepLines.push(
         `  ${t('commands.inject.messages.runTest', { num: stepNum, command: chalk.cyan('npm test') })}`,
       )
+    }
+    const nextStepsCost = nextStepLines.reduce((sum, l) => sum + l.length + 1, 0)
+    const availForSteps = this.remainingLogChars()
+    if (availForSteps === undefined || nextStepsCost <= availForSteps) {
+      for (const line of nextStepLines) this.emitLog(line)
     }
 
     // The errors are printed above; the exit status has to say so too, or an agent or CI job

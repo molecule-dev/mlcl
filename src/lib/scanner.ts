@@ -18,6 +18,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import { ts } from 'ts-morph'
 
 import { isExactVersion } from './exact-version.js'
+import { extractPackageSubpathImports, packageExportsSubpath } from './feature-routers.js'
 import { getRawRegistry } from './registry.js'
 import type { InferredPackage, InferredTable, PackageType, SqlSupport } from './schema.js'
 import { InferredRoute, MoleculeMetadata } from './schema.js'
@@ -88,11 +89,39 @@ export async function scanPackage(packagePath: string): Promise<InferredPackage>
   const registry = getRawRegistry()
   const registryEntry = registry.packages[packageJson.name]
   if (registryEntry) {
-    molecule = registryEntry as unknown as InferredPackage['molecule']
+    molecule = { ...(registryEntry as unknown as NonNullable<InferredPackage['molecule']>) }
   } else if (packageJson.molecule) {
     const parsed = MoleculeMetadata.safeParse(packageJson.molecule)
     if (parsed.success) {
-      molecule = parsed.data
+      molecule = { ...parsed.data }
+    }
+  }
+
+  // Ensure `expressRouter` matches the installed package on disk: prefer the package's own
+  // `src/scaffold-router.ts` when shipped, and drop registry `expressRouter` templates that
+  // import package subpaths (e.g. `<pkg>/express`) this installed version does not export.
+  if (molecule && typeof packageJson.name === 'string') {
+    // Under NodeNext ESM, extensionless subpath imports (`@molecule/pkg/express`) require an
+    // explicit matching entry in `package.json`'s `"exports"` map (root `express.js`,
+    // `express/index.js`, or `dist/express.js` alone are not resolvable without `"exports"`).
+    const subpathSupported = (subpath: string): boolean =>
+      packageJson.exports !== undefined && packageExportsSubpath(packageJson.exports, subpath)
+    const routerCompatible = (routerSource: string): boolean =>
+      extractPackageSubpathImports(packageJson.name, routerSource).every(subpathSupported)
+
+    const localScaffoldRouterPath = join(packagePath, 'src', 'scaffold-router.ts')
+    if (existsSync(localScaffoldRouterPath)) {
+      try {
+        const localSource = await readFile(localScaffoldRouterPath, 'utf-8')
+        if (localSource.trim() && routerCompatible(localSource)) {
+          molecule.expressRouter = localSource
+        }
+      } catch (_error) {
+        // Ignore unreadable local scaffold-router.ts; fall back to compatibility check below.
+      }
+    }
+    if (molecule.expressRouter && !routerCompatible(molecule.expressRouter)) {
+      molecule.expressRouter = undefined
     }
   }
 

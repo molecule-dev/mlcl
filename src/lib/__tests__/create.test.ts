@@ -118,7 +118,6 @@ describe('Template file inventory', () => {
       'components/Header.test.tsx.tpl',
       'components/Header.tsx.tpl',
       'features/auth/components/AuthGuard.tsx.tpl',
-      'features/auth/components/FloatingInput.tsx.tpl',
       'features/auth/components/Icon.tsx.tpl',
       'features/auth/components/UserMenu.tsx.tpl',
       'features/auth/pages/Login.tsx.tpl',

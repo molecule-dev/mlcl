@@ -95,12 +95,6 @@ function mount(
         Button,
         Flex,
         Form,
-        UserMenu: ({ children }: { children?: ReactNode }) =>
-          createElement('button', { type: 'button', 'data-mol-id': 'user-menu' }, children),
-        usePanelClose: () => () => undefined,
-      }
-    if (name === '../components/FloatingInput.js')
-      return {
         FloatingInput: ({
           onValueChange,
           ...props
@@ -114,6 +108,9 @@ function mount(
               onValueChange?.(event.currentTarget.value)
             },
           }),
+        UserMenu: ({ children }: { children?: ReactNode }) =>
+          createElement('button', { type: 'button', 'data-mol-id': 'user-menu' }, children),
+        usePanelClose: () => () => undefined,
       }
     if (name === '../components/OAuthButtons.js') return { OAuthButtons: () => null }
     if (name === '../components/Icon.js') return { Icon: () => createElement('svg') }

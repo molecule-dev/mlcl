@@ -626,6 +626,7 @@ describe('the declarations mlcl add prints after a Quick Start', () => {
       ].join('\n')
     for (const pkg of sixPkgs) {
       const api = registry.packages[pkg]?.implements ?? pkg
+      if (pkg !== api) delete registry.packages[pkg]!.quickStart
       registry.packages[api]!.quickStart = bigQuickStart(api)
     }
     const declsFor = (name: string, opts: { includeCore: boolean }): string[] => {
@@ -655,6 +656,7 @@ describe('the declarations mlcl add prints after a Quick Start', () => {
     ).join('\n')
 
     expect(rendered.length).toBeLessThanOrEqual(BATCH_ADD_GUIDANCE_MAX_CHARS)
+    expect(BATCH_ADD_GUIDANCE_MAX_CHARS).toBe(7_200)
     expect(rendered).not.toContain('—')
     // All 5 providers preserve startup wiring lines + standalone package is covered.
     for (const pkg of sixPkgs) {
@@ -674,10 +676,184 @@ describe('the declarations mlcl add prints after a Quick Start', () => {
     // Both provider env vars preserved.
     expect(rendered).toContain('DEEPSEEK_API_KEY')
     expect(rendered).toContain('OPENAI_API_KEY')
-    // Overflowing Quick Starts replaced whole with read_package_doc pointers (never cut mid-statement).
+    // When even after trimming declarations the huge synthetic Quick Starts still overflow,
+    // Quick Starts are replaced whole as a last resort with read_package_doc pointers.
     expect(rendered).toContain('read_package_doc')
-    expect(rendered).not.toContain('const res_0 = run')
-    // Concise callable signatures preserved for every package.
-    expect(rendered).toContain('function createProvider(config?: ProviderConfig): unknown;')
+  })
+
+  it('trims secondary declarations FIRST and preserves runnable Quick Starts for all 4 packages in X0 batch', () => {
+    const registry = structuredClone(getRawRegistry())
+    const fourPkgs = [
+      '@molecule/api-agent-transcript',
+      '@molecule/api-text-provenance',
+      '@molecule/app-margin-notes-html',
+      '@molecule/api-ai-summarization',
+    ]
+    const qsFor: Record<string, string> = {
+      '@molecule/api-agent-transcript':
+        "import { readTranscript } from '@molecule/api-agent-transcript'\nconst session = readTranscript({ text: raw, fileName: 'session.md' })",
+      '@molecule/api-text-provenance':
+        "import { attributeText } from '@molecule/api-text-provenance'\nconst result = attributeText({ paragraphs, sessions })",
+      '@molecule/app-margin-notes-html':
+        "import { marginNotesStyleTag, renderMarginNotes } from '@molecule/app-margin-notes-html'\nconst html = renderMarginNotes({ blocks, notes })",
+      '@molecule/api-ai-summarization':
+        "import { summarize } from '@molecule/api-ai-summarization'\nconst summary = await summarize({ text })",
+    }
+    for (const [pkg, qs] of Object.entries(qsFor)) {
+      registry.packages[pkg]!.quickStart = qs
+    }
+    // Attach heavy secondary nested declarations so unbudgeted output is > 12 KB, while all 4
+    // Quick Starts + primary callable signatures easily fit once secondary declarations are trimmed.
+    const declsFor = (name: string): string[] => [
+      `function primary_${name.replace(/[^a-z0-9]/gi, '_')}(input: PrimaryInput): PrimaryResult;`,
+      `interface PrimaryInput { ${Array.from({ length: 24 }, (_, i) => `opt_${i}?: string`).join('; ')} }`,
+      `interface SecondaryNestedA { ${Array.from({ length: 30 }, (_, i) => `nestedA_${i}?: number`).join('; ')} }`,
+      `interface SecondaryNestedB { ${Array.from({ length: 30 }, (_, i) => `nestedB_${i}?: boolean`).join('; ')} }`,
+    ]
+    const rendered = plain(
+      batchAfterAddGuidance(fourPkgs, fourPkgs, registry, declsFor, {
+        includeWiringLines: true,
+        maxChars: 6_600,
+      }),
+    ).join('\n')
+
+    expect(rendered.length).toBeLessThanOrEqual(6_600)
+    expect(rendered).not.toContain('Quick Start omitted for batch budget')
+    expect(rendered).not.toContain('—')
+    // ALL 4 runnable Quick Starts are preserved while secondary nested declarations are trimmed!
+    expect(rendered).toContain("import { readTranscript } from '@molecule/api-agent-transcript'")
+    expect(rendered).toContain("import { attributeText } from '@molecule/api-text-provenance'")
+    expect(rendered).toContain(
+      "import { marginNotesStyleTag, renderMarginNotes } from '@molecule/app-margin-notes-html'",
+    )
+    expect(rendered).toContain("import { summarize } from '@molecule/api-ai-summarization'")
+    expect(rendered).not.toContain('SecondaryNestedB')
+  })
+
+  it('keeps distinct provider Quick Starts for sibling providers sharing one core and preserves explicit package ownership', () => {
+    const registry = structuredClone(bare)
+    registry.packages['@molecule/api-ai']!.quickStart =
+      "import { complete } from '@molecule/api-ai'\nawait complete({ messages: [] })"
+    registry.packages['@molecule/api-ai-deepseek']!.quickStart =
+      "import { createProvider } from '@molecule/api-ai-deepseek'\nconst ds = createProvider({ model: 'deepseek-chat' })"
+    registry.packages['@molecule/api-ai-openai']!.quickStart =
+      "import { createProvider } from '@molecule/api-ai-openai'\nconst oa = createProvider({ model: 'gpt-4o' })"
+
+    const rendered = plain(
+      batchAfterAddGuidance(
+        ['@molecule/api-ai-deepseek', '@molecule/api-ai-openai'],
+        ['@molecule/api-ai', '@molecule/api-ai-deepseek', '@molecule/api-ai-openai'],
+        registry,
+      ),
+    ).join('\n')
+
+    expect(rendered).toContain("import { complete } from '@molecule/api-ai'")
+    expect(rendered).toContain('Quick Start (@molecule/api-ai-openai):')
+    expect(rendered).toContain("import { createProvider } from '@molecule/api-ai-openai'")
+    expect(rendered).not.toContain('—')
+
+    // When a huge Quick Start overflows the batch budget, compact to a minimal runnable example at
+    // a clean statement boundary BEFORE dropping the Quick Start completely.
+    const compactReg = structuredClone(bare)
+    compactReg.packages['@molecule/api-uploads']!.quickStart = [
+      "import { createRouter } from '@molecule/api-http'",
+      "import { receiveUploads } from '@molecule/api-uploads'",
+      'const mw = receiveUploads({ field: "file" })',
+      ...Array.from({ length: 40 }, (_, i) => `const extra_${i} = handleUpload(${i})`),
+    ].join('\n')
+    compactReg.packages['@molecule/api-emails']!.quickStart =
+      "import { sendMail } from '@molecule/api-emails'\nawait sendMail({ to: 'a@b.c' })"
+
+    const bounded = plain(
+      batchAfterAddGuidance(
+        ['@molecule/api-uploads', '@molecule/api-emails'],
+        [
+          '@molecule/api-uploads',
+          '@molecule/api-uploads-filesystem',
+          '@molecule/api-emails',
+          '@molecule/api-emails-resend',
+        ],
+        compactReg,
+        () => [],
+        { maxChars: 900 },
+      ),
+    ).join('\n')
+    expect(bounded.length).toBeLessThanOrEqual(900)
+    expect(bounded).toContain('Quick Start (@molecule/api-uploads):')
+    expect(bounded).toContain('Quick Start (@molecule/api-emails):')
+    expect(bounded).toContain('const mw = receiveUploads({ field: "file" })')
+    expect(bounded).toContain("await sendMail({ to: 'a@b.c' })")
+    expect(bounded).not.toContain('Quick Start omitted for batch budget')
+  })
+
+  it('strictly enforces tight maxChars ceilings (500 chars single-pkg and 1,200 chars 6-pkg)', () => {
+    const registry = structuredClone(getRawRegistry())
+    // Single core package whose unbudgeted needsProvider + Quick Start + declarations exceed 900 chars.
+    const single500 = plain(
+      batchAfterAddGuidance(
+        ['@molecule/api-database'],
+        ['@molecule/api-database'],
+        registry,
+        () => ['export function query<T>(sql: string): Promise<{ rows: T[] }>;'],
+        { maxChars: 500 },
+      ),
+    ).join('\n')
+    expect(single500.length).toBeLessThanOrEqual(500)
+
+    // 6-package batch at tight 1,200-char ceiling stays strictly <= 1,200 chars.
+    const sixPkgs = [
+      '@molecule/api-agent-transcript-autodetect',
+      '@molecule/api-text-provenance-overlap',
+      '@molecule/api-ai-deepseek',
+      '@molecule/api-ai-openai',
+      '@molecule/api-ai-summarization-llm',
+      '@molecule/app-margin-notes-html',
+    ]
+    const six1200 = plain(
+      batchAfterAddGuidance(sixPkgs, sixPkgs, registry, () => [], {
+        includeWiringLines: true,
+        maxChars: 1_200,
+      }),
+    ).join('\n')
+    expect(six1200.length).toBeLessThanOrEqual(1_200)
+    expect(six1200.length).toBeGreaterThan(0)
+  })
+
+  it('never retains a type-only namespace containing multiline Pick<User, "id"> without executable code', () => {
+    const registry = structuredClone(bare)
+    registry.packages['@molecule/api-uploads']!.quickStart = [
+      "import { receiveUploads } from '@molecule/api-uploads'",
+      'namespace UploadSchema {',
+      '  export type UserId = Pick<',
+      '    User,',
+      '    "id"',
+      '  >',
+      '}',
+      `const mw = receiveUploads<UploadSchema.UserId>({ field: '${'f'.repeat(1_200)}' })`,
+    ].join('\n')
+    registry.packages['@molecule/api-emails']!.quickStart =
+      "import { sendMail } from '@molecule/api-emails'\nawait sendMail({ to: 'a@b.c' })"
+
+    const rendered = plain(
+      batchAfterAddGuidance(
+        ['@molecule/api-uploads', '@molecule/api-emails'],
+        [
+          '@molecule/api-uploads',
+          '@molecule/api-uploads-filesystem',
+          '@molecule/api-emails',
+          '@molecule/api-emails-resend',
+        ],
+        registry,
+        () => [],
+        { maxChars: 900 },
+      ),
+    ).join('\n')
+
+    expect(rendered.length).toBeLessThanOrEqual(900)
+    // Either the full executable call survives or the Quick Start is omitted cleanly;
+    // it MUST NEVER retain the declaration-only `namespace UploadSchema` prefix alone.
+    if (rendered.includes('namespace UploadSchema')) {
+      expect(rendered).toContain('const mw = receiveUploads')
+    }
   })
 })

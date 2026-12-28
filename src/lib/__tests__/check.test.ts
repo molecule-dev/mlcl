@@ -19,6 +19,7 @@ import {
   buildCoversTscTypecheck,
   type CheckPackage,
   type CheckStepResult,
+  detectConfiguredPlaywrightBrowsers,
   discoverPackages,
   extractStepErrors,
   formatCheckReport,
@@ -26,6 +27,7 @@ import {
   missingPlaywrightSystemLibs,
   mutatingLintDirs,
   planCheckSteps,
+  resolveEffectiveE2EProvider,
   runCheckLocal,
   selectRepresentativeErrors,
 } from '../check.js'
@@ -1063,6 +1065,1321 @@ describe('missingPlaywrightSystemLibs', () => {
 
   it('returns null for ordinary Playwright assertion failures', () => {
     expect(missingPlaywrightSystemLibs('Error: expect(received).toBe(expected)')).toBeNull()
+  })
+
+  it('extracts missing shared libraries from boxed Playwright Missing libraries banners', () => {
+    const out = missingPlaywrightSystemLibs(
+      [
+        '╔════════════════════════════════════════════════════════════╗',
+        '║ Host system is missing dependencies to run browsers.       ║',
+        '║ Missing libraries:                                         ║',
+        '║   libnspr4.so                                              ║',
+        '║   libnss3.so                                               ║',
+        '╚════════════════════════════════════════════════════════════╝',
+      ].join('\n'),
+    )
+    expect(out).toContain('libnspr4.so')
+    expect(out).toContain('libnss3.so')
+    expect(out).toContain('npx playwright install-deps chromium')
+  })
+})
+
+describe('e2e pre-launch Playwright readiness check', () => {
+  // Mirror the real ESM-only `@molecule/app-e2e-playwright` package.json (`"exports": { ".": { "import": "./dist/index.js" } }`,
+  // no `"require"` condition and no `./package.json` export) so `createRequire().resolve()` would throw
+  // `ERR_PACKAGE_PATH_NOT_EXPORTED` and this test proves ESM-native resolution works.
+  const esmBondPkgJson = JSON.stringify({
+    name: '@molecule/app-e2e-playwright',
+    version: '1.1.2',
+    type: 'module',
+    main: 'dist/index.js',
+    exports: {
+      '.': {
+        types: './dist/index.d.ts',
+        import: './dist/index.js',
+      },
+    },
+  })
+
+  const bondFixture = (bondIndexJs: string, extraScript = 'touch ran.txt'): string =>
+    fixtureDir({
+      'package.json': JSON.stringify({
+        name: 'e2e-readiness-fixture',
+        devDependencies: { '@molecule/app-e2e-playwright': '1.1.2' },
+        scripts: { 'test:e2e': extraScript },
+      }),
+      'node_modules/@molecule/app-e2e-playwright/package.json': esmBondPkgJson,
+      'node_modules/@molecule/app-e2e-playwright/dist/index.js': bondIndexJs,
+    })
+
+  it('fails immediately with a concise 1-line diagnostic for an ESM-only bond when Linux shared libraries are missing without spawning Playwright', async () => {
+    const root = bondFixture(`
+      export async function checkBrowserReady() {
+        return {
+          ready: false,
+          browser: 'chromium',
+          missingLibs: ['libnspr4.so', 'libnss3.so'],
+          fixCommand: 'sudo npx playwright install-deps chromium',
+          summary: 'Playwright chromium cannot launch: missing shared libraries (libnspr4.so, libnss3.so).',
+        }
+      }
+    `)
+    const res = await runCheckLocal(root, { steps: ['e2e'] }, { budgetMs: 30_000 })
+    if ('error' in res) throw new Error(res.error)
+    expect(res.results).toHaveLength(1)
+    expect(res.results[0].status).toBe('failed')
+    expect(res.results[0].errors).toHaveLength(1)
+    expect(res.results[0].errors[0]).toContain('libnspr4.so, libnss3.so')
+    expect(res.results[0].errors[0]).toContain('sudo npx playwright install-deps chromium')
+    expect(existsSync(join(root, 'ran.txt'))).toBe(false)
+  })
+
+  it('resolves a workspace-hoisted ESM-only @molecule/app-e2e-playwright bond from root node_modules when running app e2e', async () => {
+    const root = fixtureDir({
+      'package.json': JSON.stringify({
+        name: 'fullstack-e2e-fixture',
+        workspaces: ['app'],
+      }),
+      'app/package.json': JSON.stringify({
+        name: 'app',
+        devDependencies: { '@molecule/app-e2e-playwright': '1.1.2' },
+        scripts: { 'test:e2e': 'touch ran.txt' },
+      }),
+      'node_modules/@molecule/app-e2e-playwright/package.json': esmBondPkgJson,
+      'node_modules/@molecule/app-e2e-playwright/dist/index.js': `
+        export async function checkBrowserReady() {
+          return {
+            ready: false,
+            browser: 'chromium',
+            missingLibs: ['libgbm.so.1'],
+            fixCommand: 'sudo npx playwright install-deps chromium',
+            summary: 'Playwright chromium cannot launch: missing shared libraries (libgbm.so.1).',
+          }
+        }
+      `,
+    })
+    const res = await runCheckLocal(root, { steps: ['e2e'] }, { budgetMs: 30_000 })
+    if ('error' in res) throw new Error(res.error)
+    expect(res.results).toHaveLength(1)
+    expect(res.results[0].status).toBe('failed')
+    expect(res.results[0].errors[0]).toContain('libgbm.so.1')
+    expect(existsSync(join(root, 'app/ran.txt'))).toBe(false)
+  })
+
+  it('fails immediately with a concise diagnostic when browser binary is missing and installation fails or is unavailable', async () => {
+    const root = bondFixture(`
+      export async function checkBrowserReady() {
+        return {
+          ready: false,
+          browser: 'chromium',
+          fixCommand: 'npx playwright install chromium',
+          summary: 'Playwright chromium executable is not installed.',
+        }
+      }
+    `)
+    const res = await runCheckLocal(root, { steps: ['e2e'] }, { budgetMs: 30_000 })
+    if ('error' in res) throw new Error(res.error)
+    expect(res.results[0].status).toBe('failed')
+    expect(res.results[0].errors[0]).toContain('Playwright chromium executable is not installed.')
+    expect(res.results[0].errors[0]).toContain('npx playwright install chromium')
+    expect(existsSync(join(root, 'ran.txt'))).toBe(false)
+  })
+
+  it('installs a missing browser quietly before launching e2e when ensureBrowserReady succeeds without running installDeps', async () => {
+    const root = bondFixture(`
+      import { writeFileSync } from 'node:fs'
+      import { join } from 'node:path'
+      export async function checkBrowserReady() {
+        return {
+          ready: false,
+          browser: 'chromium',
+          fixCommand: 'npx playwright install chromium',
+          summary: 'Playwright chromium executable is not installed.',
+        }
+      }
+      export async function ensureBrowserReady(opts) {
+        writeFileSync(join(opts.cwd, 'ensure-opts.json'), JSON.stringify(opts))
+        return {
+          ready: true,
+          installed: true,
+          browser: 'chromium',
+          summary: 'Playwright chromium installed and verified ready.',
+        }
+      }
+    `)
+    const res = await runCheckLocal(root, { steps: ['e2e'] }, { budgetMs: 30_000 })
+    if ('error' in res) throw new Error(res.error)
+    expect(res.results[0].status).toBe('passed')
+    expect(res.results[0].summary).toContain('installed the Playwright browser first (chromium)')
+    expect(existsSync(join(root, 'ran.txt'))).toBe(true)
+    const opts = JSON.parse(readFileSync(join(root, 'ensure-opts.json'), 'utf8')) as {
+      installDeps: boolean
+    }
+    expect(opts.installDeps).toBe(false)
+  })
+
+  it('skips Chromium preflight and install when a Molecule sandbox auto-selects the preview provider', async () => {
+    const emptyBrowsersDir = fixtureDir({})
+    const markerDir = fixtureDir({ 'app-root': '/workspace\n' })
+    const markerPath = join(markerDir, 'app-root')
+
+    // Direct unit check matching @molecule/app-e2e resolveE2EProviderName().
+    expect(
+      resolveEffectiveE2EProvider({ PLAYWRIGHT_BROWSERS_PATH: emptyBrowsersDir }, markerPath),
+    ).toBe('preview')
+    expect(
+      resolveEffectiveE2EProvider(
+        { MOL_E2E_PROVIDER: 'playwright', PLAYWRIGHT_BROWSERS_PATH: emptyBrowsersDir },
+        markerPath,
+      ),
+    ).toBe('playwright')
+    const bakedBrowsersDir = fixtureDir({ 'chromium-1234/chrome': '' })
+    expect(
+      resolveEffectiveE2EProvider({ PLAYWRIGHT_BROWSERS_PATH: bakedBrowsersDir }, markerPath),
+    ).toBe('playwright')
+
+    // End-to-end check: even with @molecule/app-e2e-playwright failing Chromium readiness, a
+    // sandbox without baked Chromium auto-selects preview and runs e2e without requiring Chromium.
+    const root = bondFixture(`
+      import { writeFileSync } from 'node:fs'
+      import { join } from 'node:path'
+      export async function checkBrowserReady(opts) {
+        writeFileSync(join(opts.cwd, 'probed-chromium.txt'), 'unexpected')
+        return {
+          ready: false,
+          browser: 'chromium',
+          fixCommand: 'npx playwright install chromium',
+          summary: 'Playwright chromium executable is not installed.',
+        }
+      }
+    `)
+    const prevBrowsersPath = process.env.PLAYWRIGHT_BROWSERS_PATH
+    const prevProvider = process.env.MOL_E2E_PROVIDER
+    process.env.PLAYWRIGHT_BROWSERS_PATH = emptyBrowsersDir
+    delete process.env.MOL_E2E_PROVIDER
+    try {
+      const res = await runCheckLocal(
+        root,
+        { steps: ['e2e'] },
+        { budgetMs: 30_000, sandboxMarkerPath: markerPath },
+      )
+      if ('error' in res) throw new Error(res.error)
+      expect(res.results[0].status).toBe('passed')
+      expect(existsSync(join(root, 'ran.txt'))).toBe(true)
+      expect(existsSync(join(root, 'probed-chromium.txt'))).toBe(false)
+    } finally {
+      if (prevBrowsersPath === undefined) delete process.env.PLAYWRIGHT_BROWSERS_PATH
+      else process.env.PLAYWRIGHT_BROWSERS_PATH = prevBrowsersPath
+      if (prevProvider === undefined) delete process.env.MOL_E2E_PROVIDER
+      else process.env.MOL_E2E_PROVIDER = prevProvider
+    }
+  })
+
+  it('probes only configured Firefox browser (never Chromium) when playwright.config.ts is Firefox-only', async () => {
+    const root = fixtureDir({
+      'package.json': JSON.stringify({
+        name: 'firefox-only-e2e',
+        devDependencies: { '@molecule/app-e2e-playwright': '1.1.2' },
+        scripts: { 'test:e2e': 'touch ran.txt' },
+      }),
+      'playwright.config.ts': [
+        "import { defineConfig, devices } from '@playwright/test'",
+        'export default defineConfig({',
+        '  projects: [',
+        "    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },",
+        '  ],',
+        '})',
+        '',
+      ].join('\n'),
+      'node_modules/@molecule/app-e2e-playwright/package.json': esmBondPkgJson,
+      'node_modules/@molecule/app-e2e-playwright/dist/index.js': `
+        import { appendFileSync } from 'node:fs'
+        import { join } from 'node:path'
+        export async function checkBrowserReady(opts) {
+          const browser = opts?.browser ?? 'chromium'
+          appendFileSync(join(opts.cwd, 'probed-browsers.log'), browser + '\\n')
+          if (browser === 'firefox') {
+            return { ready: true, browser: 'firefox', summary: 'Firefox ready.' }
+          }
+          return {
+            ready: false,
+            browser,
+            fixCommand: 'npx playwright install ' + browser,
+            summary: 'Playwright ' + browser + ' executable is not installed.',
+          }
+        }
+      `,
+    })
+
+    expect(detectConfiguredPlaywrightBrowsers(root, root)).toEqual(['firefox'])
+
+    const prevBrowser = process.env.MOL_E2E_BROWSER
+    delete process.env.MOL_E2E_BROWSER
+    try {
+      const res = await runCheckLocal(root, { steps: ['e2e'] }, { budgetMs: 30_000 })
+      if ('error' in res) throw new Error(res.error)
+      expect(res.results[0].status).toBe('passed')
+      expect(existsSync(join(root, 'ran.txt'))).toBe(true)
+      const probed = readFileSync(join(root, 'probed-browsers.log'), 'utf8').trim().split('\n')
+      expect(probed).toEqual(['firefox'])
+    } finally {
+      if (prevBrowser === undefined) delete process.env.MOL_E2E_BROWSER
+      else process.env.MOL_E2E_BROWSER = prevBrowser
+    }
+
+    // Also verify top-level `use: { browserName: 'firefox' }` without `projects`.
+    const topLevelFirefox = fixtureDir({
+      'playwright.config.mjs': "export default { use: { browserName: 'firefox' } }\n",
+    })
+    expect(detectConfiguredPlaywrightBrowsers(topLevelFirefox, topLevelFirefox)).toEqual([
+      'firefox',
+    ])
+
+    // Round 4 M14: playwright.config.cts discovery, direct Safari device descriptors, destructured
+    // devices, aliased devices import, and local `const` project variables NEVER probe Chromium.
+    const ctsRoot = fixtureDir({
+      'package.json': JSON.stringify({ name: 'cts-e2e' }),
+      'playwright.config.cts': "module.exports = { use: { browserName: 'firefox' } }\n",
+    })
+    expect(discoverPackages(ctsRoot)[0]?.playwrightConfig).toBe('playwright.config.cts')
+    expect(detectConfiguredPlaywrightBrowsers(ctsRoot, ctsRoot)).toEqual(['firefox'])
+
+    const safariDirect = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig, devices } from '@playwright/test'",
+        "const safariUse = devices['Desktop Safari']",
+        "export default defineConfig({ projects: [{ name: 'desktop', use: safariUse }] })",
+      ].join('\n'),
+    })
+    expect(detectConfiguredPlaywrightBrowsers(safariDirect, safariDirect)).toEqual(['webkit'])
+
+    const safariDestructured = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig, devices as pwDevices } from '@playwright/test'",
+        "const { 'Desktop Safari': desktopSafari } = pwDevices",
+        "export default defineConfig({ projects: [{ name: 'web', use: { ...desktopSafari } }] })",
+      ].join('\n'),
+    })
+    expect(detectConfiguredPlaywrightBrowsers(safariDestructured, safariDestructured)).toEqual([
+      'webkit',
+    ])
+
+    const constFirefoxProject = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig, devices } from '@playwright/test'",
+        "const firefoxProject = { name: 'desktop', use: { ...devices['Desktop Firefox'] } }",
+        'const projects = [firefoxProject]',
+        'export default defineConfig({ projects })',
+      ].join('\n'),
+    })
+    expect(detectConfiguredPlaywrightBrowsers(constFirefoxProject, constFirefoxProject)).toEqual([
+      'firefox',
+    ])
+
+    // Round 5 M14: spread Firefox project config and non-Safari-named WebKit device descriptors
+    // (`Galaxy Note 3`, `Blackberry PlayBook`, `Kindle Fire HDX`, `Nokia N9`, etc.) NEVER select Chromium.
+    const spreadFirefoxProject = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig, devices } from '@playwright/test'",
+        "const firefoxBase = { name: 'desktop', use: { ...devices['Desktop Firefox'] } }",
+        'export default defineConfig({ projects: [{ ...firefoxBase, use: { ...firefoxBase.use, headless: true } }] })',
+      ].join('\n'),
+    })
+    expect(detectConfiguredPlaywrightBrowsers(spreadFirefoxProject, spreadFirefoxProject)).toEqual([
+      'firefox',
+    ])
+
+    for (const webkitDevice of [
+      'Blackberry PlayBook',
+      'BlackBerry Z30',
+      'Galaxy Note 3',
+      'Galaxy Note II',
+      'Galaxy S III',
+      'Kindle Fire HDX',
+      'Nokia N9',
+    ]) {
+      const webkitDeviceFixture = fixtureDir({
+        'playwright.config.ts': [
+          "import { defineConfig, devices } from '@playwright/test'",
+          `export default defineConfig({ projects: [{ name: 'mobile', use: { ...devices[${JSON.stringify(webkitDevice)}] } }] })`,
+        ].join('\n'),
+      })
+      expect(
+        detectConfiguredPlaywrightBrowsers(webkitDeviceFixture, webkitDeviceFixture),
+        webkitDevice,
+      ).toEqual(['webkit'])
+    }
+    // Spread project copied and reused via `copy.use` MUST resolve Firefox (not Chromium), while
+    // matching Playwright's actual precedence where explicit `browserName` beats `defaultBrowserType`
+    // supplied by `devices['Desktop Firefox']`, and a later explicit `browserName` override wins.
+    const spreadCopyUseFixture = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig, devices } from '@playwright/test'",
+        "const firefoxProject = { name: 'fx', use: { ...devices['Desktop Firefox'] } }",
+        'const copy = { ...firefoxProject }',
+        "export default defineConfig({ projects: [{ name: 'a', use: copy.use }] })",
+      ].join('\n'),
+    })
+    expect(detectConfiguredPlaywrightBrowsers(spreadCopyUseFixture, spreadCopyUseFixture)).toEqual([
+      'firefox',
+    ])
+
+    // Explicit `browserName: 'chromium'` beats `devices['Desktop Firefox']`'s `defaultBrowserType`.
+    const explicitWinsOverDeviceFixture = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig, devices } from '@playwright/test'",
+        "const firefoxProject = { name: 'fx', use: { ...devices['Desktop Firefox'] } }",
+        'const copy = { ...firefoxProject }',
+        "export default defineConfig({ projects: [{ name: 'a', use: { browserName: 'chromium', ...copy.use } }] })",
+      ].join('\n'),
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(
+        explicitWinsOverDeviceFixture,
+        explicitWinsOverDeviceFixture,
+      ),
+    ).toEqual(['chromium'])
+
+    // Later explicit `browserName: 'firefox'` spread DOES override earlier `browserName: 'chromium'`.
+    const explicitOverrideFixture = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig } from '@playwright/test'",
+        "const firefoxProject = { name: 'fx', use: { browserName: 'firefox' } }",
+        'const copy = { ...firefoxProject }',
+        "export default defineConfig({ projects: [{ name: 'a', use: { browserName: 'chromium', ...copy.use } }] })",
+      ].join('\n'),
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(explicitOverrideFixture, explicitOverrideFixture),
+    ).toEqual(['firefox'])
+
+    // Top-level `use.browserName: 'chromium'` merges with a project's `...devices['Desktop Firefox']`
+    // (`defaultBrowserType`), so `browserName` from top-level still wins (`chromium`), whereas an
+    // explicit project `browserName: 'firefox'` overrides top-level `browserName: 'chromium'`, and
+    // a project's `...devices['Desktop Firefox']` overrides top-level `...devices['Desktop Chrome']`.
+    const topExplicitVsProjectDevice = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig, devices } from '@playwright/test'",
+        "export default defineConfig({ use: { browserName: 'chromium' }, projects: [{ name: 'firefox', use: { ...devices['Desktop Firefox'] } }] })",
+      ].join('\n'),
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(topExplicitVsProjectDevice, topExplicitVsProjectDevice),
+    ).toEqual(['chromium'])
+
+    const topExplicitVsProjectExplicit = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig } from '@playwright/test'",
+        "export default defineConfig({ use: { browserName: 'chromium' }, projects: [{ name: 'firefox', use: { browserName: 'firefox' } }] })",
+      ].join('\n'),
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(
+        topExplicitVsProjectExplicit,
+        topExplicitVsProjectExplicit,
+      ),
+    ).toEqual(['firefox'])
+
+    const topDeviceVsProjectDevice = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig, devices } from '@playwright/test'",
+        "export default defineConfig({ use: { ...devices['Desktop Chrome'] }, projects: [{ name: 'firefox', use: { ...devices['Desktop Firefox'] } }] })",
+      ].join('\n'),
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(topDeviceVsProjectDevice, topDeviceVsProjectDevice),
+    ).toEqual(['firefox'])
+
+    // Project `use` property replaces a spread project's `use` completely (matching JS object spread).
+    const spreadProjectReplacedUse = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig, devices } from '@playwright/test'",
+        "const firefoxBase = { name: 'fx', use: { browserName: 'firefox' } }",
+        "export default defineConfig({ projects: [{ ...firefoxBase, use: { ...devices['Desktop Chrome'] } }] })",
+      ].join('\n'),
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(spreadProjectReplacedUse, spreadProjectReplacedUse),
+    ).toEqual(['chromium'])
+
+    // Replacing a spread Firefox project's `use` with `{ headless: true }` (no browser specified)
+    // MUST default to Chromium per Playwright semantics, never inferring Firefox from `name`.
+    const spreadFirefoxReplacedHeadlessOnly = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig, devices } from '@playwright/test'",
+        "const firefoxProject = { name: 'firefox', use: { ...devices['Desktop Firefox'] } }",
+        'export default defineConfig({ projects: [{ ...firefoxProject, use: { headless: true } }] })',
+      ].join('\n'),
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(
+        spreadFirefoxReplacedHeadlessOnly,
+        spreadFirefoxReplacedHeadlessOnly,
+      ),
+    ).toEqual(['chromium'])
+
+    // Display name (`login` vs `setup`) MUST NOT drop inherited top-level WebKit alongside Firefox.
+    const loginNamedProject = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig, devices } from '@playwright/test'",
+        "export default defineConfig({ use: { ...devices['Desktop Safari'] }, projects: [{ name: 'login', testMatch: /auth\\.setup\\.ts/ }, { name: 'app', use: { ...devices['Desktop Firefox'] } }] })",
+      ].join('\n'),
+    })
+    const setupNamedProject = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig, devices } from '@playwright/test'",
+        "export default defineConfig({ use: { ...devices['Desktop Safari'] }, projects: [{ name: 'setup', testMatch: /auth\\.setup\\.ts/ }, { name: 'app', use: { ...devices['Desktop Firefox'] } }] })",
+      ].join('\n'),
+    })
+    expect(detectConfiguredPlaywrightBrowsers(loginNamedProject, loginNamedProject)).toEqual([
+      'webkit',
+      'firefox',
+    ])
+    expect(detectConfiguredPlaywrightBrowsers(setupNamedProject, setupNamedProject)).toEqual([
+      'webkit',
+      'firefox',
+    ])
+
+    // Variadic `defineConfig(base, override, ...)` MUST merge all arguments left-to-right (both
+    // top-level `use` and `projects` merged by name / appended per Playwright's real semantics).
+    const variadicMerged = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig } from '@playwright/test'",
+        'export default defineConfig(',
+        "  { use: { browserName: 'webkit' } },",
+        "  { projects: [{ name: 'ff', use: { browserName: 'firefox' } }, { name: 'wk' }] },",
+        ')',
+      ].join('\n'),
+    })
+    expect(detectConfiguredPlaywrightBrowsers(variadicMerged, variadicMerged)).toEqual([
+      'firefox',
+      'webkit',
+    ])
+
+    const variadicNestedProjectMerge = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig } from '@playwright/test'",
+        "const base = defineConfig({ projects: [{ name: 'ff', use: { browserName: 'firefox' } }] })",
+        "export default defineConfig(base, { projects: [{ name: 'ff', use: { headless: true } }, { name: 'wk', use: { browserName: 'webkit' } }] })",
+      ].join('\n'),
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(variadicNestedProjectMerge, variadicNestedProjectMerge),
+    ).toEqual(['firefox', 'webkit'])
+
+    // Round-13 MEDIUM 3: Later unnamed projects in variadic `defineConfig` follow Playwright's
+    // `projectOverrides = new Map()` deduplication (keyed by `project.name`, including `undefined`),
+    // while explicit `browserName: undefined` clears an inherited `browserName`.
+    const variadicSecondConfigTwoUnnamed = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig } from '@playwright/test'",
+        'export default defineConfig(',
+        "  { use: { browserName: 'webkit' } },",
+        "  { projects: [{ use: { browserName: 'firefox' } }, { use: { browserName: 'chromium' } }] },",
+        ')',
+      ].join('\n'),
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(
+        variadicSecondConfigTwoUnnamed,
+        variadicSecondConfigTwoUnnamed,
+      ),
+    ).toEqual(['chromium'])
+
+    // Round-14 MEDIUM 5: Match Playwright 1.64.1 `FullProjectInternal` (`mergeObjects(topUse, projUse)`
+    // skips `undefined`), so project `{ browserName: undefined, ...devices['Desktop Firefox'] }`
+    // preserves inherited top-level `browserName: 'webkit'`, whereas `defineConfig` object-spread
+    // merging DOES allow top-level or project-override `browserName: undefined` to clear earlier
+    // `browserName`, and nested `defineConfig(...)` calls evaluate inner calls before outer calls.
+    const explicitUndefinedInProjectKeepsTopBrowser = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig, devices } from '@playwright/test'",
+        'export default defineConfig(',
+        "  { use: { browserName: 'webkit' } },",
+        "  { projects: [{ name: 'ff', use: { browserName: undefined, ...devices['Desktop Firefox'] } }] },",
+        ')',
+      ].join('\n'),
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(
+        explicitUndefinedInProjectKeepsTopBrowser,
+        explicitUndefinedInProjectKeepsTopBrowser,
+      ),
+    ).toEqual(['webkit'])
+
+    const explicitUndefinedTopLevelClearsBrowser = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig, devices } from '@playwright/test'",
+        'export default defineConfig(',
+        "  { use: { browserName: 'webkit' } },",
+        "  { use: { browserName: undefined }, projects: [{ name: 'ff', use: { ...devices['Desktop Firefox'] } }] },",
+        ')',
+      ].join('\n'),
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(
+        explicitUndefinedTopLevelClearsBrowser,
+        explicitUndefinedTopLevelClearsBrowser,
+      ),
+    ).toEqual(['firefox'])
+
+    const explicitUndefinedProjectOverrideClearsEarlierProject = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig, devices } from '@playwright/test'",
+        'export default defineConfig(',
+        "  { projects: [{ name: 'ff', use: { browserName: 'webkit' } }] },",
+        "  { projects: [{ name: 'ff', use: { browserName: undefined, ...devices['Desktop Firefox'] } }] },",
+        ')',
+      ].join('\n'),
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(
+        explicitUndefinedProjectOverrideClearsEarlierProject,
+        explicitUndefinedProjectOverrideClearsEarlierProject,
+      ),
+    ).toEqual(['firefox'])
+
+    const nestedDefineConfigFirstArg = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig } from '@playwright/test'",
+        'export default defineConfig(',
+        '  defineConfig({',
+        "    projects: [{ use: { browserName: 'webkit' } }, { use: { browserName: 'firefox' } }],",
+        '  }),',
+        "  { projects: [{ use: { browserName: 'chromium' } }] },",
+        ')',
+      ].join('\n'),
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(nestedDefineConfigFirstArg, nestedDefineConfigFirstArg),
+    ).toEqual(['chromium', 'firefox'])
+
+    const nestedDefineConfigSecondArg = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig } from '@playwright/test'",
+        'export default defineConfig(',
+        "  { projects: [{ name: 'a', use: { browserName: 'firefox' } }] },",
+        '  defineConfig(',
+        "    { use: { browserName: 'webkit' } },",
+        "    { projects: [{ use: { browserName: 'chromium' } }, { use: { browserName: 'webkit' } }] },",
+        '  ),',
+        ')',
+      ].join('\n'),
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(nestedDefineConfigSecondArg, nestedDefineConfigSecondArg),
+    ).toEqual(['firefox', 'webkit'])
+
+    // Round-15 MEDIUM 5: Match Playwright 1.64.1 on explicit `projects: undefined`, nested
+    // `...defineConfig(...)` object spreads, and `...cfg.use` spreads.
+    const explicitProjectsUndefinedClearsProjects = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig } from '@playwright/test'",
+        'export default defineConfig(',
+        "  { use: { browserName: 'firefox' }, projects: [{ name: 'wk', use: { browserName: 'webkit' } }] },",
+        '  { projects: undefined },',
+        ')',
+      ].join('\n'),
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(
+        explicitProjectsUndefinedClearsProjects,
+        explicitProjectsUndefinedClearsProjects,
+      ),
+    ).toEqual(['firefox'])
+
+    const explicitProjectsUndefinedThenReadded = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig } from '@playwright/test'",
+        'export default defineConfig(',
+        "  { use: { browserName: 'firefox' }, projects: [{ name: 'wk', use: { browserName: 'webkit' } }] },",
+        '  { projects: undefined },',
+        "  { projects: [{ name: 'ch', use: { browserName: 'chromium' } }] },",
+        ')',
+      ].join('\n'),
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(
+        explicitProjectsUndefinedThenReadded,
+        explicitProjectsUndefinedThenReadded,
+      ),
+    ).toEqual(['chromium'])
+
+    const nestedDefineConfigObjectSpread = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig } from '@playwright/test'",
+        'export default defineConfig({',
+        "  ...defineConfig({ use: { browserName: 'webkit' } }, { use: { browserName: 'firefox' } }),",
+        '})',
+      ].join('\n'),
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(
+        nestedDefineConfigObjectSpread,
+        nestedDefineConfigObjectSpread,
+      ),
+    ).toEqual(['firefox'])
+
+    const oneArgVsTwoArgDefineConfigSpread = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig } from '@playwright/test'",
+        "export default { use: { browserName: 'webkit' }, ...defineConfig({ timeout: 5000 }) }",
+      ].join('\n'),
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(
+        oneArgVsTwoArgDefineConfigSpread,
+        oneArgVsTwoArgDefineConfigSpread,
+      ),
+    ).toEqual(['webkit'])
+
+    const twoArgDefineConfigSpreadOverwritesUse = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig } from '@playwright/test'",
+        "export default { use: { browserName: 'webkit' }, ...defineConfig({ timeout: 5000 }, { retries: 1 }) }",
+      ].join('\n'),
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(
+        twoArgDefineConfigSpreadOverwritesUse,
+        twoArgDefineConfigSpreadOverwritesUse,
+      ),
+    ).toEqual([])
+
+    const spreadCfgUseOverride = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig } from '@playwright/test'",
+        "const cfg = defineConfig({ use: { browserName: 'webkit' } }, { use: { browserName: 'firefox' } })",
+        "export default defineConfig({ use: { browserName: 'webkit', ...cfg.use } })",
+      ].join('\n'),
+    })
+    expect(detectConfiguredPlaywrightBrowsers(spreadCfgUseOverride, spreadCfgUseOverride)).toEqual([
+      'firefox',
+    ])
+
+    // Round-16 MEDIUM 4: `cfg.use` and `cfg.projects` on an object literal whose earlier WebKit
+    // property is overridden by a subsequent `...defineConfig(...)` spread MUST resolve Firefox!
+    const cfgUseOverriddenByDefineConfigSpread = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig } from '@playwright/test'",
+        'const cfg = {',
+        "  use: { browserName: 'webkit' },",
+        "  ...defineConfig({ use: { browserName: 'firefox' } }),",
+        '}',
+        'export default defineConfig({ use: cfg.use })',
+      ].join('\n'),
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(
+        cfgUseOverriddenByDefineConfigSpread,
+        cfgUseOverriddenByDefineConfigSpread,
+      ),
+    ).toEqual(['firefox'])
+
+    const cfgProjectsOverriddenByDefineConfigSpread = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig } from '@playwright/test'",
+        'const cfg = {',
+        "  projects: [{ name: 'wk', use: { browserName: 'webkit' } }],",
+        "  ...defineConfig({ projects: [{ name: 'ff', use: { browserName: 'firefox' } }] }),",
+        '}',
+        'export default defineConfig({ projects: cfg.projects })',
+      ].join('\n'),
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(
+        cfgProjectsOverriddenByDefineConfigSpread,
+        cfgProjectsOverriddenByDefineConfigSpread,
+      ),
+    ).toEqual(['firefox'])
+
+    const cfgProjectsAliasedThenSpread = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig } from '@playwright/test'",
+        'const cfg = {',
+        "  projects: [{ name: 'wk', use: { browserName: 'webkit' } }],",
+        "  ...defineConfig({ projects: [{ name: 'ff', use: { browserName: 'firefox' } }] }),",
+        '}',
+        'const projs = cfg.projects',
+        'export default defineConfig({ projects: [...projs] })',
+      ].join('\n'),
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(
+        cfgProjectsAliasedThenSpread,
+        cfgProjectsAliasedThenSpread,
+      ),
+    ).toEqual(['firefox'])
+
+    // Round-17 MEDIUM 4, 5, 6: Project spread of `defineConfig(...)`, nested opaque spreads
+    // (`patch = { ...defineConfig(...) }`), and destructured aliases (`const { use: options } = cfg`)
+    // MUST match installed Playwright 1.64.1!
+    const projectSpreadDefineConfig = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig } from '@playwright/test'",
+        "const cfg = defineConfig({ use: { browserName: 'firefox' } })",
+        "export default defineConfig({ projects: [{ use: { browserName: 'webkit' }, ...cfg }] })",
+      ].join('\n'),
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(projectSpreadDefineConfig, projectSpreadDefineConfig),
+    ).toEqual(['firefox'])
+
+    const nestedOpaqueSpreadUse = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig, devices } from '@playwright/test'",
+        "const patch = { ...defineConfig({ use: { browserName: 'firefox' } }) }",
+        "const cfg = { use: devices['Desktop Safari'], ...patch }",
+        'export default { use: cfg.use }',
+      ].join('\n'),
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(nestedOpaqueSpreadUse, nestedOpaqueSpreadUse),
+    ).toEqual(['firefox'])
+
+    const destructuredUseAlias = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig } from '@playwright/test'",
+        "const cfg = defineConfig({ use: { browserName: 'firefox' } })",
+        'const { use: options } = cfg',
+        'export default { use: options }',
+      ].join('\n'),
+    })
+    expect(detectConfiguredPlaywrightBrowsers(destructuredUseAlias, destructuredUseAlias)).toEqual([
+      'firefox',
+    ])
+
+    const destructuredShorthandUseAndProjects = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig } from '@playwright/test'",
+        "const cfg = defineConfig({ projects: [{ name: 'ff', use: { browserName: 'firefox' } }] })",
+        'const { projects: projs } = cfg',
+        'export default { projects: projs }',
+      ].join('\n'),
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(
+        destructuredShorthandUseAndProjects,
+        destructuredShorthandUseAndProjects,
+      ),
+    ).toEqual(['firefox'])
+
+    // Round-18 LOW 1, MEDIUM 5, MEDIUM 6: Playwright 1.64.1 config extension precedence
+    // (`.js` before `.mts`), named project spread override, direct `defineConfig(...)` inside
+    // `projects` array, and destructuring defaults (1-arg vs 2-arg `defineConfig`).
+    const jsBeforeMtsPrecedence = fixtureDir({
+      'playwright.config.js': "export default { use: { browserName: 'firefox' } }\n",
+      'playwright.config.mts': "export default { use: { browserName: 'webkit' } }\n",
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(jsBeforeMtsPrecedence, jsBeforeMtsPrecedence),
+    ).toEqual(['firefox'])
+
+    const namedProjectSpreadOverride = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig } from '@playwright/test'",
+        "const ff = defineConfig({ name: 'ff', use: { browserName: 'firefox' } })",
+        'export default defineConfig(',
+        '  { projects: [{ ...ff }] },',
+        "  { projects: [{ name: 'ff', use: { browserName: 'webkit' } }] },",
+        ')',
+      ].join('\n'),
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(namedProjectSpreadOverride, namedProjectSpreadOverride),
+    ).toEqual(['webkit'])
+
+    const directDefineConfigInProjects = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig } from '@playwright/test'",
+        'export default defineConfig({',
+        "  projects: [defineConfig({ use: { browserName: 'firefox' } })],",
+        '})',
+      ].join('\n'),
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(
+        directDefineConfigInProjects,
+        directDefineConfigInProjects,
+      ),
+    ).toEqual(['firefox'])
+
+    const destructuringDefaultOneArg = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig } from '@playwright/test'",
+        "const { use: options = { browserName: 'firefox' } } = defineConfig({})",
+        'export default { use: options }',
+      ].join('\n'),
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(destructuringDefaultOneArg, destructuringDefaultOneArg),
+    ).toEqual(['firefox'])
+
+    const destructuringDefaultTwoArg = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig } from '@playwright/test'",
+        "const { use: options = { browserName: 'firefox' } } = defineConfig({}, {})",
+        'export default { use: options }',
+      ].join('\n'),
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(destructuringDefaultTwoArg, destructuringDefaultTwoArg),
+    ).toEqual([])
+
+    // Round-19 MEDIUM 7: Overriding `{ ...ff }` via `{ name: ff.name, use: { browserName: 'webkit' } }`
+    // MUST resolve `ff.name` and return ONLY `['webkit']`!
+    const namedRefProjectOverride = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig } from '@playwright/test'",
+        "const ff = defineConfig({ name: 'ff', use: { browserName: 'firefox' } })",
+        'export default defineConfig(',
+        '  { projects: [{ ...ff }] },',
+        "  { projects: [{ name: ff.name, use: { browserName: 'webkit' } }] },",
+        ')',
+      ].join('\n'),
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(namedRefProjectOverride, namedRefProjectOverride),
+    ).toEqual(['webkit'])
+
+    // Round-19 MEDIUM 8: `detectConfiguredPlaywrightBrowsers` honors `--project` filters (case-
+    // insensitive, wildcards, and transitive `dependencies`) so unselected browsers are skipped!
+    const multiProjectConfig = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig } from '@playwright/test'",
+        'export default defineConfig({',
+        '  projects: [',
+        "    { name: 'ff', use: { browserName: 'firefox' } },",
+        "    { name: 'wk', use: { browserName: 'webkit' } },",
+        '  ],',
+        '})',
+      ].join('\n'),
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(multiProjectConfig, multiProjectConfig, {
+        projects: ['wk'],
+      }),
+    ).toEqual(['webkit'])
+    expect(
+      detectConfiguredPlaywrightBrowsers(multiProjectConfig, multiProjectConfig, {
+        projects: ['FF'],
+      }),
+    ).toEqual(['firefox'])
+  })
+
+  it('probes only the Playwright browser(s) needed by --project=<name> during e2e preflight', async () => {
+    const root = bondFixture(
+      `
+      import { appendFileSync } from 'node:fs'
+      import { join } from 'node:path'
+      export async function checkBrowserReady({ cwd, browser }) {
+        appendFileSync(join(cwd, 'probed-browsers.txt'), String(browser ?? 'default') + '\\n')
+        if (browser === 'firefox') {
+          return {
+            ready: false,
+            browser: 'firefox',
+            error: 'Firefox missing system libraries',
+            fixCommand: 'npx playwright install-deps firefox',
+            missingLibs: ['libgtk-3.so.0'],
+          }
+        }
+        return { ready: true, browser: browser ?? 'chromium' }
+      }
+    `,
+      "node -e \"require('node:fs').writeFileSync('ran.txt', process.argv.slice(1).join(' '))\" --",
+    )
+    writeFileSync(
+      join(root, 'playwright.config.ts'),
+      [
+        "import { defineConfig } from '@playwright/test'",
+        'export default defineConfig({',
+        '  projects: [',
+        "    { name: 'ff', use: { browserName: 'firefox' } },",
+        "    { name: 'wk', use: { browserName: 'webkit' } },",
+        '  ],',
+        '})',
+      ].join('\n'),
+    )
+    const res = await runCheckLocal(
+      root,
+      { steps: ['e2e'], e2e: '--project=wk' },
+      { budgetMs: 30_000 },
+    )
+    if ('error' in res) throw new Error(res.error)
+    expect(res.results).toHaveLength(1)
+    expect(res.results[0].status).toBe('passed')
+    expect(readFileSync(join(root, 'probed-browsers.txt'), 'utf8').trim()).toBe('webkit')
+    expect(readFileSync(join(root, 'ran.txt'), 'utf8').trim()).toBe('--project=wk')
+  })
+
+  it('honors Playwright 1.64.1 variadic --project, --no-deps, project default: false, and -c/--config during e2e preflight', async () => {
+    // 1. Unit checks on `detectConfiguredPlaywrightBrowsers`:
+    const depsAndDefaultDir = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig } from '@playwright/test'",
+        'export default defineConfig({',
+        '  projects: [',
+        "    { name: 'setup', default: false, use: { browserName: 'firefox' } },",
+        "    { name: 'cleanup', default: false, use: { browserName: 'chromium' } },",
+        "    { name: 'wk', dependencies: ['setup'], teardown: 'cleanup', use: { browserName: 'webkit' } },",
+        "    { name: 'ff-opt', default: false, use: { browserName: 'firefox' } },",
+        '  ],',
+        '})',
+      ].join('\n'),
+      'playwright.ci.config.ts': [
+        "import { defineConfig } from '@playwright/test'",
+        'export default defineConfig({',
+        '  projects: [',
+        "    { name: 'wk', use: { browserName: 'webkit' } },",
+        "    { name: 'ff', use: { browserName: 'firefox' } },",
+        '  ],',
+        '})',
+      ].join('\n'),
+      'e2e-alt/playwright.config.ts': [
+        "import { defineConfig } from '@playwright/test'",
+        "export default defineConfig({ use: { browserName: 'webkit' } })",
+      ].join('\n'),
+    })
+    // Default run includes default project `wk` plus its `setup` & `cleanup`, excluding unrelated `ff-opt` (default: false).
+    expect(detectConfiguredPlaywrightBrowsers(depsAndDefaultDir, depsAndDefaultDir).sort()).toEqual(
+      ['chromium', 'firefox', 'webkit'],
+    )
+    // `--no-deps` skips `dependencies` and `teardown`, probing ONLY `webkit`.
+    expect(
+      detectConfiguredPlaywrightBrowsers(depsAndDefaultDir, depsAndDefaultDir, {
+        projects: ['wk'],
+        noDeps: true,
+      }),
+    ).toEqual(['webkit'])
+    // Non-default `ff-opt` is excluded when no `--project` is passed (with `--no-deps`), and included when explicitly named.
+    const defaultFalseOnlyDir = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig } from '@playwright/test'",
+        'export default defineConfig({',
+        '  projects: [',
+        "    { name: 'wk', use: { browserName: 'webkit' } },",
+        "    { name: 'ff', default: false, use: { browserName: 'firefox' } },",
+        '  ],',
+        '})',
+      ].join('\n'),
+    })
+    expect(detectConfiguredPlaywrightBrowsers(defaultFalseOnlyDir, defaultFalseOnlyDir)).toEqual([
+      'webkit',
+    ])
+    expect(
+      detectConfiguredPlaywrightBrowsers(defaultFalseOnlyDir, defaultFalseOnlyDir, {
+        projects: ['ff'],
+      }),
+    ).toEqual(['firefox'])
+    // Explicit config file and config directory override `playwright.config.ts`.
+    expect(
+      detectConfiguredPlaywrightBrowsers(depsAndDefaultDir, depsAndDefaultDir, {
+        configFile: 'playwright.ci.config.ts',
+        projects: ['wk', 'ff'],
+      }).sort(),
+    ).toEqual(['firefox', 'webkit'])
+    expect(
+      detectConfiguredPlaywrightBrowsers(depsAndDefaultDir, depsAndDefaultDir, {
+        configFile: 'e2e-alt',
+      }),
+    ).toEqual(['webkit'])
+
+    // Round-21 MEDIUM 6: `defineConfig(base, { projects: [{ name: 'wk', dependencies: [] }] })`
+    // and explicit `teardown: undefined` MUST clear inherited base dependencies/teardown cleanly!
+    const clearedDepsDir = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig } from '@playwright/test'",
+        'const base = {',
+        '  projects: [',
+        "    { name: 'ff', default: false, use: { browserName: 'firefox' } },",
+        "    { name: 'cleanup', default: false, use: { browserName: 'chromium' } },",
+        "    { name: 'wk', dependencies: ['ff'], teardown: 'cleanup', use: { browserName: 'webkit' } },",
+        '  ],',
+        '}',
+        'export default defineConfig(base, {',
+        '  projects: [',
+        "    { name: 'wk', dependencies: [], teardown: undefined },",
+        '  ],',
+        '})',
+      ].join('\n'),
+    })
+    expect(detectConfiguredPlaywrightBrowsers(clearedDepsDir, clearedDepsDir)).toEqual(['webkit'])
+    expect(
+      detectConfiguredPlaywrightBrowsers(clearedDepsDir, clearedDepsDir, { projects: ['wk'] }),
+    ).toEqual(['webkit'])
+
+    // Round-22 MEDIUM 4: Project `dependencies` and `teardown` names match EXACT case-sensitively
+    // (Playwright 1.64.1 uses `===`), so `dependencies: ['setup']` pulls `setup` (Firefox) and
+    // NOT `Setup` (Chromium)!
+    const caseSensitiveDepsDir = fixtureDir({
+      'playwright.config.ts': [
+        "import { defineConfig } from '@playwright/test'",
+        'export default defineConfig({',
+        '  projects: [',
+        "    { name: 'setup', default: false, use: { browserName: 'firefox' } },",
+        "    { name: 'Setup', default: false, use: { browserName: 'chromium' } },",
+        "    { name: 'wk', dependencies: ['setup'], use: { browserName: 'webkit' } },",
+        '  ],',
+        '})',
+      ].join('\n'),
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(caseSensitiveDepsDir, caseSensitiveDepsDir).sort(),
+    ).toEqual(['firefox', 'webkit'])
+    expect(
+      detectConfiguredPlaywrightBrowsers(caseSensitiveDepsDir, caseSensitiveDepsDir, {
+        projects: ['WK'],
+      }).sort(),
+    ).toEqual(['firefox', 'webkit'])
+
+    // 2. End-to-end `runCheckLocal` CLI flag parsing (`--project wk ff`, `--no-deps`, `-c <file>`, `default: false`):
+    const bondBody = `
+      import { appendFileSync } from 'node:fs'
+      import { join } from 'node:path'
+      export async function checkBrowserReady({ cwd, browser }) {
+        appendFileSync(join(cwd, 'probed-browsers.txt'), String(browser ?? 'default') + '\\n')
+        return { ready: true, browser: browser ?? 'chromium' }
+      }
+    `
+    const e2eCmd =
+      "node -e \"require('node:fs').writeFileSync('ran.txt', process.argv.slice(1).join(' '))\" --"
+
+    // 2a. Variadic `--project wk ff` probes BOTH webkit and firefox.
+    const variadicRoot = bondFixture(bondBody, e2eCmd)
+    writeFileSync(
+      join(variadicRoot, 'playwright.config.ts'),
+      [
+        "import { defineConfig } from '@playwright/test'",
+        'export default defineConfig({',
+        '  projects: [',
+        "    { name: 'wk', use: { browserName: 'webkit' } },",
+        "    { name: 'ff', default: false, use: { browserName: 'firefox' } },",
+        "    { name: 'ch', use: { browserName: 'chromium' } },",
+        '  ],',
+        '})',
+      ].join('\n'),
+    )
+    const variadicRes = await runCheckLocal(
+      variadicRoot,
+      { steps: ['e2e'], e2e: '--project wk ff' },
+      { budgetMs: 30_000 },
+    )
+    if ('error' in variadicRes) throw new Error(variadicRes.error)
+    expect(variadicRes.results[0].status).toBe('passed')
+    expect(
+      readFileSync(join(variadicRoot, 'probed-browsers.txt'), 'utf8').trim().split('\n').sort(),
+    ).toEqual(['firefox', 'webkit'])
+
+    // 2b. `--project wk --no-deps` skips Firefox `setup` dependency and probes ONLY `webkit`.
+    const noDepsRoot = bondFixture(bondBody, e2eCmd)
+    writeFileSync(
+      join(noDepsRoot, 'playwright.config.ts'),
+      [
+        "import { defineConfig } from '@playwright/test'",
+        'export default defineConfig({',
+        '  projects: [',
+        "    { name: 'setup', use: { browserName: 'firefox' } },",
+        "    { name: 'wk', dependencies: ['setup'], use: { browserName: 'webkit' } },",
+        '  ],',
+        '})',
+      ].join('\n'),
+    )
+    const noDepsRes = await runCheckLocal(
+      noDepsRoot,
+      { steps: ['e2e'], e2e: '--project wk --no-deps' },
+      { budgetMs: 30_000 },
+    )
+    if ('error' in noDepsRes) throw new Error(noDepsRes.error)
+    expect(noDepsRes.results[0].status).toBe('passed')
+    expect(readFileSync(join(noDepsRoot, 'probed-browsers.txt'), 'utf8').trim()).toBe('webkit')
+
+    // 2c. Explicit `-c playwright.ci.config.ts` reads the CI config (`webkit`) instead of default `playwright.config.ts` (`firefox`).
+    const customCfgRoot = bondFixture(bondBody, e2eCmd)
+    writeFileSync(
+      join(customCfgRoot, 'playwright.config.ts'),
+      "import { defineConfig } from '@playwright/test'\nexport default defineConfig({ use: { browserName: 'firefox' } })\n",
+    )
+    writeFileSync(
+      join(customCfgRoot, 'playwright.ci.config.ts'),
+      "import { defineConfig } from '@playwright/test'\nexport default defineConfig({ use: { browserName: 'webkit' } })\n",
+    )
+    const customCfgRes = await runCheckLocal(
+      customCfgRoot,
+      { steps: ['e2e'], e2e: '-c playwright.ci.config.ts' },
+      { budgetMs: 30_000 },
+    )
+    if ('error' in customCfgRes) throw new Error(customCfgRes.error)
+    expect(customCfgRes.results[0].status).toBe('passed')
+    expect(readFileSync(join(customCfgRoot, 'probed-browsers.txt'), 'utf8').trim()).toBe('webkit')
+
+    // Round-23 MEDIUM 8: Explicit `--browser=<name>` / `--browser <name>` CLI flag MUST be honored
+    // both when NO `playwright.config.*` exists AND when a config has no `projects`!
+    const noConfigDir = fixtureDir({})
+    expect(
+      detectConfiguredPlaywrightBrowsers(noConfigDir, noConfigDir, { browser: 'firefox' }),
+    ).toEqual(['firefox'])
+    expect(
+      detectConfiguredPlaywrightBrowsers(noConfigDir, noConfigDir, { browser: 'all' }),
+    ).toEqual(['chromium', 'firefox', 'webkit'])
+    expect(
+      detectConfiguredPlaywrightBrowsers(noConfigDir, noConfigDir, {
+        browser: 'all',
+        projects: ['webkit'],
+      }),
+    ).toEqual(['webkit'])
+    const topUseNoProjectsDir = fixtureDir({
+      'playwright.config.ts':
+        "import { defineConfig } from '@playwright/test'\nexport default defineConfig({ use: { browserName: 'webkit' } })\n",
+    })
+    expect(
+      detectConfiguredPlaywrightBrowsers(topUseNoProjectsDir, topUseNoProjectsDir, {
+        browser: 'firefox',
+      }),
+    ).toEqual(['firefox'])
+
+    // End-to-end `runCheckLocal` with `--browser=firefox` and NO `playwright.config.*` probes `firefox`!
+    const cliBrowserRoot = bondFixture(bondBody, e2eCmd)
+    const cliBrowserRes = await runCheckLocal(
+      cliBrowserRoot,
+      { steps: ['e2e'], e2e: '--browser=firefox' },
+      { budgetMs: 30_000 },
+    )
+    if ('error' in cliBrowserRes) throw new Error(cliBrowserRes.error)
+    expect(cliBrowserRes.results[0].status).toBe('passed')
+    expect(readFileSync(join(cliBrowserRoot, 'probed-browsers.txt'), 'utf8').trim()).toBe('firefox')
+
+    const cliBrowserSpaceRoot = bondFixture(bondBody, e2eCmd)
+    const cliBrowserSpaceRes = await runCheckLocal(
+      cliBrowserSpaceRoot,
+      { steps: ['e2e'], e2e: '--browser webkit' },
+      { budgetMs: 30_000 },
+    )
+    if ('error' in cliBrowserSpaceRes) throw new Error(cliBrowserSpaceRes.error)
+    expect(cliBrowserSpaceRes.results[0].status).toBe('passed')
+    expect(readFileSync(join(cliBrowserSpaceRoot, 'probed-browsers.txt'), 'utf8').trim()).toBe(
+      'webkit',
+    )
+  })
+
+  it('does not start browser installation when cancelled or budget-expired during readiness probing', async () => {
+    const root = bondFixture(`
+      import { writeFileSync } from 'node:fs'
+      import { join } from 'node:path'
+      export async function checkBrowserReady() {
+        await new Promise((r) => setTimeout(r, 80))
+        return {
+          ready: false,
+          browser: 'chromium',
+          fixCommand: 'npx playwright install chromium',
+          summary: 'Playwright chromium executable is not installed.',
+        }
+      }
+      export async function ensureBrowserReady(opts) {
+        writeFileSync(join(opts.cwd, 'unexpected-install.txt'), 'installed after cancel')
+        return { ready: true, installed: true, browser: 'chromium' }
+      }
+    `)
+    const ac = new AbortController()
+    setTimeout(() => ac.abort(new Error('cancelled during probe')), 20)
+    const res = await runCheckLocal(
+      root,
+      { steps: ['e2e'] },
+      { budgetMs: 30_000, signal: ac.signal },
+    )
+    if ('error' in res) throw new Error(res.error)
+    expect(res.results).toHaveLength(1)
+    expect(res.results[0].status).toBe('timeout')
+    // Wait briefly to confirm ensureBrowserReady is never invoked after cancellation.
+    await new Promise((r) => setTimeout(r, 120))
+    expect(existsSync(join(root, 'unexpected-install.txt'))).toBe(false)
+    expect(existsSync(join(root, 'ran.txt'))).toBe(false)
+  })
+
+  it('does not invoke ensureBrowserReady when cancellation is triggered inside the installation progress callback', async () => {
+    const root = bondFixture(`
+      import { writeFileSync } from 'node:fs'
+      import { join } from 'node:path'
+      export async function checkBrowserReady() {
+        return {
+          ready: false,
+          browser: 'chromium',
+          fixCommand: 'npx playwright install chromium',
+          summary: 'Playwright chromium executable is not installed.',
+        }
+      }
+      export async function ensureBrowserReady(opts) {
+        writeFileSync(join(opts.cwd, 'callback-cancel-install.txt'), 'should not install')
+        return { ready: true, installed: true, browser: 'chromium' }
+      }
+    `)
+    const ac = new AbortController()
+    const res = await runCheckLocal(
+      root,
+      { steps: ['e2e'] },
+      {
+        budgetMs: 30_000,
+        signal: ac.signal,
+        onProgress: (ev) => {
+          if (ev.type === 'note' && ev.text.includes('installing')) {
+            ac.abort(new Error('cancelled from progress callback'))
+          }
+        },
+      },
+    )
+    if ('error' in res) throw new Error(res.error)
+    expect(res.results).toHaveLength(1)
+    expect(res.results[0].status).toBe('timeout')
+    expect(existsSync(join(root, 'callback-cancel-install.txt'))).toBe(false)
+    expect(existsSync(join(root, 'ran.txt'))).toBe(false)
+  })
+
+  it('respects MOL_E2E_SKIP_BROWSER_INSTALL=1 in reactive install retry even when preflight is skipped', async () => {
+    const root = fixtureDir({
+      'package.json': JSON.stringify({
+        name: 'skip-reactive-install',
+        scripts: {
+          'test:e2e':
+            'node -e "console.error(\\"Executable doesn\'t exist at /tmp/ms-playwright/chromium-1234/chrome-linux/chrome\\"); process.exit(1)"',
+        },
+      }),
+      'node_modules/.bin/playwright': [
+        '#!/bin/sh',
+        'echo "unexpected playwright invocation: $*" >> playwright-invoked.log',
+        'exit 0',
+      ].join('\n'),
+    })
+    chmodSync(join(root, 'node_modules', '.bin', 'playwright'), 0o755)
+
+    const prevSkipPreflight = process.env.MOL_E2E_SKIP_BROWSER_PREFLIGHT
+    const prevSkipInstall = process.env.MOL_E2E_SKIP_BROWSER_INSTALL
+    process.env.MOL_E2E_SKIP_BROWSER_PREFLIGHT = '1'
+    process.env.MOL_E2E_SKIP_BROWSER_INSTALL = '1'
+    try {
+      const res = await runCheckLocal(root, { steps: ['e2e'] }, { budgetMs: 30_000 })
+      if ('error' in res) throw new Error(res.error)
+      expect(res.results[0].status).toBe('failed')
+      expect(existsSync(join(root, 'playwright-invoked.log'))).toBe(false)
+    } finally {
+      if (prevSkipPreflight === undefined) delete process.env.MOL_E2E_SKIP_BROWSER_PREFLIGHT
+      else process.env.MOL_E2E_SKIP_BROWSER_PREFLIGHT = prevSkipPreflight
+      if (prevSkipInstall === undefined) delete process.env.MOL_E2E_SKIP_BROWSER_INSTALL
+      else process.env.MOL_E2E_SKIP_BROWSER_INSTALL = prevSkipInstall
+    }
+  })
+
+  it('surfaces a rejected browser readiness probe error instead of masking it as a budget timeout', async () => {
+    const root = bondFixture(`
+      export async function checkBrowserReady() {
+        throw new Error('custom readiness boom')
+      }
+    `)
+    const res = await runCheckLocal(root, { steps: ['e2e'] }, { budgetMs: 30_000 })
+    if ('error' in res) throw new Error(res.error)
+    expect(res.results).toHaveLength(1)
+    expect(res.results[0].status).toBe('failed')
+    expect(res.results[0].errors[0]).toContain('custom readiness boom')
+    expect(res.results[0].errors[0]).not.toContain('still running when the check budget ran out')
+    expect(existsSync(join(root, 'ran.txt'))).toBe(false)
   })
 })
 

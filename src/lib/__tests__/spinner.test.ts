@@ -48,6 +48,18 @@ describe('createSpinner off a terminal', () => {
     expect(spinner.isCancelled).toBe(true)
     expect(out.text()).toBe('Cancelled\n')
   })
+
+  it('writes nothing to stdout when created with { silent: true }', () => {
+    const out = captured()
+    const spinner = createSpinner(out, { silent: true })
+    spinner.start('Adding packages')
+    spinner.message('still going')
+    spinner.stop('Added packages')
+    spinner.error('Error')
+    spinner.cancel('Cancelled')
+    expect(out.text()).toBe('')
+    expect(spinner.isCancelled).toBe(true)
+  })
 })
 
 describe('commands', () => {

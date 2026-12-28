@@ -16,17 +16,133 @@
  * @module
  */
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
+
+import type * as ts from 'typescript'
 
 import type { CliCommand } from './cli-command.js'
 import {
   type AppFrameworkInstalls,
   declaredFramework,
+  QUICK_START_MAX_CHARS,
   searchPackages,
   searchResultsJson,
   type SearchSourceEntry,
+  trimQuickStart,
   unknownFrameworkMessage,
 } from './package-search.js'
+
+let cachedQuickStartValidator: ((code: string) => boolean) | undefined | null
+
+/**
+ * Lazily load TypeScript's parser to verify trimmed Quick Start snippets have zero syntax
+ * diagnostics. Shared by local stdio search, hosted remote search, and CLI guidance caps.
+ */
+export function validateQuickStartSyntax(): ((code: string) => boolean) | undefined {
+  if (cachedQuickStartValidator !== undefined) return cachedQuickStartValidator ?? undefined
+  try {
+    const req = createRequire(import.meta.url)
+    const tsMod = req('typescript') as typeof ts
+    if (tsMod && typeof tsMod.createSourceFile === 'function') {
+      cachedQuickStartValidator = (code: string): boolean => {
+        const parse = (kind: ts.ScriptKind): ts.SourceFile =>
+          tsMod.createSourceFile(
+            kind === tsMod.ScriptKind.TS ? 'qs.ts' : 'qs.tsx',
+            code,
+            tsMod.ScriptTarget.Latest,
+            true,
+            kind,
+          )
+        const tsSf = parse(tsMod.ScriptKind.TS)
+        const tsDiags = (tsSf as { parseDiagnostics?: readonly unknown[] }).parseDiagnostics
+        const sf = (tsDiags?.length ?? 0) === 0 ? tsSf : parse(tsMod.ScriptKind.TSX)
+        const diags = (sf as { parseDiagnostics?: readonly unknown[] }).parseDiagnostics
+        if ((diags?.length ?? 0) > 0) return false
+        const isExecStmt = (stmt: ts.Statement): boolean => {
+          if (
+            tsMod.isImportDeclaration(stmt) ||
+            tsMod.isImportEqualsDeclaration(stmt) ||
+            tsMod.isInterfaceDeclaration(stmt) ||
+            tsMod.isTypeAliasDeclaration(stmt) ||
+            tsMod.isExportDeclaration(stmt) ||
+            tsMod.isEmptyStatement(stmt)
+          ) {
+            return false
+          }
+          if (
+            tsMod.canHaveModifiers(stmt) &&
+            tsMod.getModifiers(stmt)?.some((m) => m.kind === tsMod.SyntaxKind.DeclareKeyword)
+          ) {
+            return false
+          }
+          if (tsMod.isModuleDeclaration(stmt)) {
+            if (!stmt.body) return false
+            if (tsMod.isModuleBlock(stmt.body)) {
+              return stmt.body.statements.some(isExecStmt)
+            }
+            if (tsMod.isModuleDeclaration(stmt.body)) {
+              return isExecStmt(stmt.body)
+            }
+            return false
+          }
+          if (tsMod.isFunctionDeclaration(stmt) && !stmt.body) return false
+          return true
+        }
+        return sf.statements.some(isExecStmt)
+      }
+      return cachedQuickStartValidator
+    }
+  } catch (_error) {
+    // Minimal runtime without typescript: pure statement-boundary trimmer remains active.
+  }
+  cachedQuickStartValidator = null
+  return undefined
+}
+
+/**
+ * Re-validate any `quickStart` fields attached to a search JSON array (for example, fetched
+ * asynchronously from READMEs by `withQuickStarts`) so no truncated snippet has TS syntax errors.
+ */
+export function sanitizeSearchJsonQuickStarts(
+  json: string,
+  validateQuickStart: ((code: string) => boolean) | undefined = validateQuickStartSyntax(),
+): string {
+  if (!validateQuickStart) return json
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(json)
+  } catch (_error) {
+    return json
+  }
+  if (!Array.isArray(parsed)) return json
+  let changed = false
+  for (const hit of parsed) {
+    if (
+      !hit ||
+      typeof hit !== 'object' ||
+      typeof (hit as { quickStart?: unknown }).quickStart !== 'string'
+    ) {
+      continue
+    }
+    const qs = (hit as { quickStart: string }).quickStart
+    if (!qs.includes('// ... (full example: read_package_doc)')) continue
+    if (validateQuickStart(qs)) continue
+    const body = qs.replace(/\n\/\/ \.\.\. \(full example: read_package_doc\)\s*$/, '')
+    const repaired = trimQuickStart(
+      body,
+      Math.min(QUICK_START_MAX_CHARS, body.length - 1),
+      validateQuickStart,
+    )
+    if (repaired && validateQuickStart(repaired)) {
+      ;(hit as { quickStart: string }).quickStart = repaired
+    } else {
+      delete (hit as { quickStart?: string }).quickStart
+    }
+    changed = true
+  }
+  return changed ? JSON.stringify(parsed) : json
+}
 
 /** What the lookup reads from its environment; injectable for tests. */
 export interface CliRegistryDeps {
@@ -135,5 +251,6 @@ export function searchLocalRegistry(
       appFrameworks,
       limit: input.limit,
     }),
+    { validateQuickStart: validateQuickStartSyntax() },
   )
 }

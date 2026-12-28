@@ -28,10 +28,11 @@ import { dirname, join } from 'node:path'
 
 import { CLI_COMMAND } from '#cli-command'
 import chalk from 'chalk'
+import { ts } from 'ts-morph'
 
 import { t } from './i18n.js'
 import { readDocDeclarations } from './package-doc-files.js'
-import { isOfferedPackage } from './package-search.js'
+import { isOfferedPackage, trimQuickStart } from './package-search.js'
 import { getRawRegistry, packageSupersedes } from './registry.js'
 import { declarationsIn } from './scanner.js'
 import type { Registry } from './schema.js'
@@ -200,13 +201,22 @@ function selectQuickStart(
   api: string,
   installed: readonly string[],
   registry: Registry,
+  options: { coreAlreadyShown?: boolean } = {},
 ): { source: string; quickStart?: string } {
-  const coreQs = registry.packages[api]?.quickStart
   const providerQs = name !== api ? registry.packages[name]?.quickStart : undefined
+  const providerSelfContained = Boolean(providerQs && moleculeImportsIn(providerQs).includes(name))
+  // When another provider of the same core was already shown in this batch, keep this provider's
+  // own distinct self-contained Quick Start (if any) instead of dropping it alongside the core.
+  if (options.coreAlreadyShown) {
+    return providerSelfContained
+      ? { source: name, quickStart: providerQs }
+      : { source: api, quickStart: undefined }
+  }
+  const coreQs = registry.packages[api]?.quickStart
   if (!coreQs) {
     // Only fall back to a provider Quick Start when it is a self-contained runnable example
     // importing the provider (never bare `setProvider(provider)` wiring stubs).
-    return providerQs && moleculeImportsIn(providerQs).includes(name)
+    return providerSelfContained
       ? { source: name, quickStart: providerQs }
       : { source: api, quickStart: undefined }
   }
@@ -440,8 +450,10 @@ export function afterAddGuidance(
   const core = entry?.implements
   const api = core ?? name
   const command = chalk.cyan(`${CLI_COMMAND} docs ${api}`)
-  const { source, quickStart } = selectQuickStart(name, api, installed, activeRegistry)
   const coreAlreadyShown = Boolean(core && (options.omitCore || options.seenApis?.has(api)))
+  const { source, quickStart } = selectQuickStart(name, api, installed, activeRegistry, {
+    coreAlreadyShown,
+  })
   const rawGroups = groupDeclarationsByOwner(declarations, api)
   const groups = coreAlreadyShown ? rawGroups.filter((group) => group.pkg !== api) : rawGroups
   const formatGroups = (forOmittedQuickStart: boolean): string[] => {
@@ -470,10 +482,16 @@ export function afterAddGuidance(
   const omitQuickStart = options.omitQuickStart === true || envOmitted.has(source) || dupQuickStart
   if (!coreAlreadyShown) {
     options.seenApis?.add(api)
-    if (trimmedQs && !omitQuickStart) options.seenQuickStarts?.add(trimmedQs)
   }
+  if (trimmedQs && !omitQuickStart) options.seenQuickStarts?.add(trimmedQs)
   const lines = coreAlreadyShown
-    ? formatGroups(true)
+    ? quickStart && !omitQuickStart
+      ? [
+          `Quick Start (${source}):`,
+          ...quickStart.split('\n').map((line) => (line ? `    ${line}` : '')),
+          ...formatGroups(true),
+        ]
+      : formatGroups(true)
     : quickStart && omitQuickStart
       ? groups.length > 0
         ? formatGroups(true)
@@ -518,8 +536,58 @@ export function afterAddGuidance(
   return lines
 }
 
+function isExecutableQuickStartStatement(stmt: ts.Statement): boolean {
+  if (
+    ts.isImportDeclaration(stmt) ||
+    ts.isImportEqualsDeclaration(stmt) ||
+    ts.isInterfaceDeclaration(stmt) ||
+    ts.isTypeAliasDeclaration(stmt) ||
+    ts.isExportDeclaration(stmt) ||
+    ts.isEmptyStatement(stmt)
+  ) {
+    return false
+  }
+  if (
+    ts.canHaveModifiers(stmt) &&
+    ts.getModifiers(stmt)?.some((m) => m.kind === ts.SyntaxKind.DeclareKeyword)
+  ) {
+    return false
+  }
+  if (ts.isModuleDeclaration(stmt)) {
+    if (!stmt.body) return false
+    if (ts.isModuleBlock(stmt.body)) {
+      return stmt.body.statements.some(isExecutableQuickStartStatement)
+    }
+    if (ts.isModuleDeclaration(stmt.body)) {
+      return isExecutableQuickStartStatement(stmt.body)
+    }
+    return false
+  }
+  if (ts.isFunctionDeclaration(stmt) && !stmt.body) return false
+  return true
+}
+
+function isValidTsQuickStart(code: string): boolean {
+  const parse = (kind: ts.ScriptKind): ts.SourceFile =>
+    ts.createSourceFile(
+      kind === ts.ScriptKind.TS ? 'qs.ts' : 'qs.tsx',
+      code,
+      ts.ScriptTarget.Latest,
+      true,
+      kind,
+    )
+  const tsSf = parse(ts.ScriptKind.TS)
+  const tsDiags = (tsSf as ts.SourceFile & { parseDiagnostics?: readonly ts.Diagnostic[] })
+    .parseDiagnostics
+  const sf = (tsDiags?.length ?? 0) === 0 ? tsSf : parse(ts.ScriptKind.TSX)
+  const diags = (sf as ts.SourceFile & { parseDiagnostics?: readonly ts.Diagnostic[] })
+    .parseDiagnostics
+  if ((diags?.length ?? 0) > 0) return false
+  return sf.statements.some(isExecutableQuickStartStatement)
+}
+
 /** Aggregate character budget for multi-package `batchAfterAddGuidance` output. */
-export const BATCH_ADD_GUIDANCE_MAX_CHARS = 6_000
+export const BATCH_ADD_GUIDANCE_MAX_CHARS = 7_200
 
 /** Options controlling aggregate batch guidance rendering in {@link batchAfterAddGuidance}. */
 export interface BatchAfterAddGuidanceOptions {
@@ -558,6 +626,8 @@ interface BatchGuidanceItem {
   coreFirstTime: boolean
   wiringLine?: string
   quickStart?: string
+  quickStartOwner: string
+  qsCompacted: boolean
   qsDroppedForBudget: boolean
   coreDecls: string[]
   providerGroups: Array<{ pkg: string; items: string[] }>
@@ -569,12 +639,12 @@ interface BatchGuidanceItem {
 }
 
 /**
- * Render after-add guidance for a batch of added packages while deduplicating shared core
+ * Render after-add guidance for a batch of added packages while deduplicating identical shared core
  * Quick Starts and core declarations across providers that implement the same core interface
- * (e.g. `@molecule/api-ai-deepseek` + `@molecule/api-ai-openai` print `@molecule/api-ai` once),
- * preserving every package's wiring and environment variables, and enforcing a clean aggregate
- * budget (`<= maxChars`, default 6,000 chars) on multi-package batches without cutting code blocks
- * or declarations mid-statement.
+ * (while preserving distinct provider-specific Quick Starts and explicit package ownership),
+ * preserving every package's wiring and environment variables, and enforcing a single unified
+ * aggregate budget (`<= maxChars`, default 7,200 chars) without cutting code blocks or declarations
+ * mid-statement.
  *
  * @param names - Added packages in batch order.
  * @param installed - Packages declared in the project manifest after the add.
@@ -595,7 +665,7 @@ export function batchAfterAddGuidance(
 ): string[] {
   const uniqueNames = [...new Set(names)]
   if (uniqueNames.length === 0) return []
-  if (uniqueNames.length === 1) {
+  if (uniqueNames.length === 1 && options.maxChars === undefined) {
     const only = uniqueNames[0]!
     const out: string[] = []
     if (options.includeWiringLines) {
@@ -608,6 +678,7 @@ export function batchAfterAddGuidance(
   }
 
   const maxChars = options.maxChars ?? BATCH_ADD_GUIDANCE_MAX_CHARS
+  if (maxChars <= 0) return []
   const envOmitted = new Set(
     (process.env.MLCL_OMIT_QUICK_STARTS ?? '')
       .split(',')
@@ -637,10 +708,12 @@ export function batchAfterAddGuidance(
       }
     }
 
-    const { source, quickStart: rawQs } = selectQuickStart(name, api, installed, registry)
+    const { source, quickStart: rawQs } = selectQuickStart(name, api, installed, registry, {
+      coreAlreadyShown: !coreFirstTime,
+    })
     const trimmedQs = rawQs?.trim() ?? ''
     let quickStart: string | undefined
-    if (coreFirstTime && trimmedQs && !envOmitted.has(source) && !seenQuickStarts.has(trimmedQs)) {
+    if (trimmedQs && !envOmitted.has(source) && !seenQuickStarts.has(trimmedQs)) {
       quickStart = rawQs
       seenQuickStarts.add(trimmedQs)
     }
@@ -685,8 +758,13 @@ export function batchAfterAddGuidance(
       core,
       api,
       coreFirstTime,
-      wiringLine: providerWiringLine(name, registry),
+      wiringLine:
+        uniqueNames.length > 1 || options.includeWiringLines
+          ? providerWiringLine(name, registry)
+          : undefined,
       quickStart,
+      quickStartOwner: source,
+      qsCompacted: false,
       qsDroppedForBudget: false,
       coreDecls,
       providerGroups,
@@ -705,33 +783,34 @@ export function batchAfterAddGuidance(
       const hasAnyDecls =
         item.coreDecls.length > 0 || item.providerGroups.some((g) => g.items.length > 0)
       if (item.quickStart) {
+        const qsHeader =
+          item.quickStartOwner !== item.api
+            ? `Quick Start (${item.quickStartOwner}):`
+            : item.core
+              ? t('commands.add.messages.useCoreQuickStart', { core: item.core })
+              : `Quick Start (${item.api}):`
         out.push(
-          item.core
-            ? t('commands.add.messages.useCoreQuickStart', { core: item.core })
-            : t('commands.add.messages.quickStart'),
+          qsHeader,
           ...item.quickStart.split('\n').map((line) => (line ? `    ${line}` : '')),
         )
         if (!hasAnyDecls) {
           out.push(
             t('commands.add.messages.fullApi', {
-              command: chalk.cyan(`${CLI_COMMAND} docs ${item.api}`),
+              command: chalk.cyan(`${CLI_COMMAND} docs ${item.quickStartOwner}`),
             }),
           )
         }
       } else if (item.qsDroppedForBudget && item.showDocPointer) {
         out.push(
-          `Quick Start omitted for batch budget (${item.api}): call read_package_doc({ name: "${item.api}" }) or ${CLI_COMMAND} docs ${item.api}`,
+          `Quick Start omitted for batch budget (${item.quickStartOwner}): call read_package_doc({ name: "${item.quickStartOwner}" }) or ${CLI_COMMAND} docs ${item.quickStartOwner}`,
         )
       } else if (item.noQuickStartFallback) {
         out.push(item.noQuickStartFallback)
       }
 
       if (item.coreDecls.length > 0) {
-        const header = item.quickStart
-          ? t('commands.add.messages.declarations')
-          : `${item.api} declarations:`
         out.push(
-          header,
+          `${item.api} declarations:`,
           ...item.coreDecls.flatMap((text) => text.split('\n')).map((line) => `    ${line}`),
         )
       }
@@ -753,26 +832,8 @@ export function batchAfterAddGuidance(
   const measure = (ls: readonly string[]): number => ls.join('\n').length
   if (measure(lines) <= maxChars) return lines
 
-  // Step 1: drop overflowing Quick Starts WHOLE (longest first), replacing each with a 1-line
-  // read_package_doc pointer rather than cutting mid-code-block.
-  while (measure(lines) > maxChars) {
-    let pick: BatchGuidanceItem | null = null
-    let bestLen = 0
-    for (const item of items) {
-      if (item.quickStart && item.quickStart.length > bestLen) {
-        pick = item
-        bestLen = item.quickStart.length
-      }
-    }
-    if (!pick) break
-    pick.quickStart = undefined
-    pick.qsDroppedForBudget = true
-    lines = renderLines()
-  }
-  if (measure(lines) <= maxChars) return lines
-
-  // Step 2: trim trailing deeply-nested core declarations whole (largest list first), keeping at
-  // least the leading callable signature while any other core declaration list has > 1 item.
+  // Step 1: trim trailing secondary/deeply-nested core declarations whole (largest list first),
+  // keeping at least the leading callable signature while any other core declaration list has > 1 item.
   const totalLenOf = (list: readonly string[]): number =>
     list.reduce((sum, text) => sum + text.length, 0)
   while (measure(lines) > maxChars) {
@@ -793,7 +854,7 @@ export function batchAfterAddGuidance(
   }
   if (measure(lines) <= maxChars) return lines
 
-  // Step 3: trim trailing secondary provider declarations whole (largest group first), keeping at
+  // Step 2: trim trailing secondary provider declarations whole (largest group first), keeping at
   // least the leading factory/config declaration while any provider group has > 1 item.
   while (measure(lines) > maxChars) {
     let pickGroup: { pkg: string; items: string[] } | null = null
@@ -815,8 +876,8 @@ export function batchAfterAddGuidance(
   }
   if (measure(lines) <= maxChars) return lines
 
-  // Step 4: drop remaining single declarations (core first, then provider, longest first) while
-  // always keeping every package's wiring line, env vars, needs-provider, and overlap notes.
+  // Step 3: drop remaining single declarations (core first, then provider, longest first) before
+  // touching any Quick Start, keeping wiring lines, env vars, needs-provider, and overlap notes.
   while (measure(lines) > maxChars) {
     let pickCore: BatchGuidanceItem | null = null
     let bestCore = 0
@@ -853,11 +914,121 @@ export function batchAfterAddGuidance(
   }
   if (measure(lines) <= maxChars) return lines
 
-  // Step 5: for huge batches (e.g. 15+ packages), drop optional doc-pointer lines while still
+  // Step 4: compact overflowing Quick Starts cleanly to a minimal runnable example at a top-level
+  // statement boundary (preserving at least one executable statement per capability) before dropping.
+  while (measure(lines) > maxChars) {
+    let pick: BatchGuidanceItem | null = null
+    let bestLen = 0
+    for (const item of items) {
+      if (item.quickStart && !item.qsCompacted && item.quickStart.length > bestLen) {
+        pick = item
+        bestLen = item.quickStart.length
+      }
+    }
+    if (!pick || !pick.quickStart) break
+    const overage = measure(lines) - maxChars
+    const targetCap = Math.max(220, pick.quickStart.length - overage - 80)
+    let compacted = trimQuickStart(pick.quickStart, targetCap, isValidTsQuickStart)
+    if (!compacted || compacted.length >= pick.quickStart.length) {
+      compacted = trimQuickStart(
+        pick.quickStart,
+        Math.min(360, Math.floor(pick.quickStart.length * 0.5)),
+        isValidTsQuickStart,
+      )
+    }
+    pick.qsCompacted = true
+    if (compacted && compacted.length < pick.quickStart.length) {
+      pick.quickStart = compacted
+      lines = renderLines()
+    }
+  }
+  if (measure(lines) <= maxChars) return lines
+
+  // Step 5 (last resort): drop overflowing Quick Starts WHOLE (longest first) only after all
+  // declarations are trimmed and statement-boundary compaction cannot fit, replacing each with a
+  // 1-line read_package_doc pointer naming the explicit owning package.
+  while (measure(lines) > maxChars) {
+    let pick: BatchGuidanceItem | null = null
+    let bestLen = 0
+    for (const item of items) {
+      if (item.quickStart && item.quickStart.length > bestLen) {
+        pick = item
+        bestLen = item.quickStart.length
+      }
+    }
+    if (!pick) break
+    pick.quickStart = undefined
+    pick.qsDroppedForBudget = true
+    lines = renderLines()
+  }
+  if (measure(lines) <= maxChars) return lines
+
+  // Step 6: for huge batches (e.g. 15+ packages), drop optional doc-pointer lines while still
   // preserving every package's wiring line and env vars.
   for (let i = items.length - 1; i >= 0 && measure(lines) > maxChars; i--) {
     items[i]!.showDocPointer = false
     lines = renderLines()
   }
-  return lines
+  if (measure(lines) <= maxChars) return lines
+
+  // Step 7: enforce maxChars as a strict hard ceiling even under tight budgets (e.g. 500 or 1,200
+  // chars): shed secondary prose (overlap notes, read-docs fallbacks, long provider lists), then
+  // shorten verbose wiring hints before dropping trailing lines cleanly.
+  for (let i = items.length - 1; i >= 0 && measure(lines) > maxChars; i--) {
+    if (items[i]!.supersedesLine) {
+      items[i]!.supersedesLine = undefined
+      lines = renderLines()
+    }
+  }
+  if (measure(lines) <= maxChars) return lines
+
+  for (let i = items.length - 1; i >= 0 && measure(lines) > maxChars; i--) {
+    if (items[i]!.noQuickStartFallback) {
+      items[i]!.noQuickStartFallback = undefined
+      lines = renderLines()
+    }
+  }
+  if (measure(lines) <= maxChars) return lines
+
+  for (let i = items.length - 1; i >= 0 && measure(lines) > maxChars; i--) {
+    if (items[i]!.needsProviderLine) {
+      items[i]!.needsProviderLine = undefined
+      lines = renderLines()
+    }
+  }
+  if (measure(lines) <= maxChars) return lines
+
+  for (let i = items.length - 1; i >= 0 && measure(lines) > maxChars; i--) {
+    const item = items[i]!
+    if (item.wiringLine && item.core) {
+      const compactWiring = `Wire ${item.name} -> ${item.core}`
+      if (compactWiring.length < item.wiringLine.length) {
+        item.wiringLine = compactWiring
+        lines = renderLines()
+      }
+    }
+  }
+  if (measure(lines) <= maxChars) return lines
+
+  // Step 8: final hard ceiling: keep as many whole lines as fit within maxChars (dropping tail
+  // lines whole, never splitting mid-statement), bounding a single oversized line if necessary.
+  const kept: string[] = []
+  let used = 0
+  for (const line of lines) {
+    const add = (kept.length > 0 ? 1 : 0) + line.length
+    if (used + add <= maxChars) {
+      kept.push(line)
+      used += add
+    } else {
+      break
+    }
+  }
+  if (kept.length === 0 && lines.length > 0 && maxChars >= 16) {
+    const first = lines[0]!
+    const slice = first.slice(0, maxChars - 3)
+    const cut = slice.lastIndexOf(' ')
+    const clean = (cut > slice.length / 2 ? slice.slice(0, cut) : slice).trimEnd()
+    kept.push(`${clean}...`)
+  }
+  return kept
 }

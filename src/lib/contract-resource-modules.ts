@@ -40,14 +40,19 @@ import { parse as parseYaml } from 'yaml'
 import {
   declaresAtLeast,
   factoryIsDeclared,
-  planAppResourceModules,
+  isUntouchedAppResourceClient,
   type ResourceModuleFactory,
 } from './app-resource-modules.js'
 import type { DeclaredPackage } from './capability-map.js'
 import { resourceErrorMessage, resourceErrorPaths } from './contract-resource-errors.js'
 import { formatGeneratedSource, sortImportStatements } from './format.js'
 import { type ResourceClientRoute, writeResourceClientLint } from './resource-client-lint.js'
-import { type ResourceHook, resourceHooks, resourceWrites } from './resource-module-facade.js'
+import {
+  pickImportBindingAlias,
+  type ResourceHook,
+  resourceHooks,
+  resourceWrites,
+} from './resource-module-facade.js'
 import { resourceRecordView } from './resource-record-view.js'
 import { RESOURCE_AUTH_PACKAGE, resourceViewer, scopedResources } from './resource-viewer.js'
 import type { Registry } from './schema.js'
@@ -543,6 +548,17 @@ export function planContractResourceModules(
     // ---- contract-typed list reads and URL controllers -----------------------------------
     const pageExports: string[] = []
     const listHooks: string[] = []
+    const pendingListHooks: Array<{
+      hookName: string
+      resourceCall: string
+      pageWithViewer: string
+      paramsType: string
+      resultType: string
+      filters: string[]
+      managed: string[]
+      remainingRequired: boolean
+      limit: number | null
+    }> = []
     const listHookNames: string[] = []
     const defaultListHooks: { name: string; rowsKey: string | null }[] = []
     const unfilteredReads: (ResourceHook & { rowsKey: string | null })[] = []
@@ -664,41 +680,17 @@ export function planContractResourceModules(
           Number.isSafeInteger(defaultLimit) && Number(defaultLimit) > 0
             ? Number(defaultLimit)
             : null
-        const filterType = filters.map((key) => JSON.stringify(key)).join(' | ') || 'never'
-        const routeCall = `${listRoute.hook}({ ...options,${limit ? ` pageSize: options.pageSize ?? ${limit},` : ''} filters: { ${filters.map((key) => `${propertyKey(key)}: {}`).join(', ')}${filters.length ? ', ' : ''}...options.filters } })`
-        const routeArgs = (list: string): string =>
-          [
-            'viewer',
-            ...parentArgs,
-            `{ ...params, ${filters.map((key) => `${propertyKey(key)}: ${list}.filters[${JSON.stringify(key)}], `).join('')}limit: ${list}.pageSize, offset: ${list}.offset }`,
-          ].join(', ')
-        const sourceType = listRoute.sourceType
-        const omitted = managed.map((key) => JSON.stringify(key)).join(' | ')
-        // The scaffold's lint asks every exported function for its return type: name it from the
-        // two hooks it composes, so the hook stays right when either package's result changes.
-        const routeResult = `ReturnType<typeof ${listRoute.hook}<${filterType}, Selection>>`
-        if (sourceType) {
-          // A binding whose hooks run once (a setup function, not a render) reads each argument
-          // reactively: every argument is the package's source type, and its list query reads
-          // their current values, so a changed viewer, parent id or params value moves the query.
-          const inputs = [...parentArgs, 'viewer', 'params'].join(', ')
-          listHooks.push(
-            `/** URL paging and filters, one cached read, and refetch; writes use ${resourceCall}. */\n` +
-              `export function ${hookName}<Selection extends string = string>(${[...parentArgs.map((name) => `${name}: ${sourceType}<string>`), `params: ${sourceType}<Omit<${paramsType}, ${omitted}>>${remainingRequired ? '' : ' = {}'}`, `options: ${listRoute.optionsType}<${filterType}, Selection> = {}`].join(', ')}): { route: ${routeResult}; query: ReturnType<typeof ${listRoute.queryHook}<${resultType}, { ${[...parentArgs.map((name) => `${name}: string; `), 'viewer: string | null; '].join('')}params: Omit<${paramsType}, ${omitted}> }, ${filterType}>> } {\n` +
-              `  const viewer = useResourceViewer()\n` +
-              `  const route = ${routeCall}\n` +
-              `  const query = ${listRoute.queryHook}(route, { ${inputs} }, ({ ${inputs} }, list) => ${pageWithViewer}(${routeArgs('list')}))\n` +
-              `  return { route, query }\n}`,
-          )
-        } else
-          listHooks.push(
-            `/** URL paging and filters, one cached read, and refetch; writes use ${resourceCall}. */\n` +
-              `export function ${hookName}<Selection extends string = string>(${[...parentArgs.map((name) => `${name}: string`), `params: Omit<${paramsType}, ${omitted}>${remainingRequired ? '' : ' = {}'}`, `options: ${listRoute.optionsType}<${filterType}, Selection> = {}`].join(', ')}): { route: ${routeResult} } & ReturnType<typeof ${listRoute.queryHook}<${resultType}>> {\n` +
-              `  const viewer = useResourceViewer()\n` +
-              `  const route = ${routeCall}\n` +
-              `  const query = ${listRoute.queryHook}(viewer !== null && route.canLoad ? ${pageWithViewer}(${routeArgs('route')}) : null)\n` +
-              `  return { route, ...query }\n}`,
-          )
+        pendingListHooks.push({
+          hookName,
+          resourceCall,
+          pageWithViewer,
+          paramsType,
+          resultType,
+          filters,
+          managed,
+          remainingRequired,
+          limit,
+        })
       }
     }
 
@@ -774,7 +766,63 @@ export function planContractResourceModules(
       while (hookNames.has(read.name)) read.name += 'Query'
       hookNames.add(read.name)
     }
-    const hooks = resourceHooks(factory, namedReads)
+    const hooks = resourceHooks(
+      factory,
+      namedReads,
+      false,
+      new Set([...declarations.keys(), ...hookNames]),
+    )
+    const reservedHookImports = new Set<string>([...declarations.keys(), ...hookNames])
+    const listRouteHookLocal = listRoute
+      ? pickImportBindingAlias(listRoute.hook, reservedHookImports)
+      : undefined
+    const listRouteQueryHookLocal = listRoute
+      ? listRoute.queryHook === factory.queryHook?.name && hooks.localBindingName
+        ? hooks.localBindingName
+        : pickImportBindingAlias(listRoute.queryHook, reservedHookImports)
+      : undefined
+    const formatImportSpec = (orig: string, local: string): string =>
+      local === orig ? orig : `${orig} as ${local}`
+    if (listRoute && listRouteHookLocal && listRouteQueryHookLocal) {
+      const sourceType = listRoute.sourceType
+      for (const spec of pendingListHooks) {
+        const filterType = spec.filters.map((key) => JSON.stringify(key)).join(' | ') || 'never'
+        const routeCall = `${listRouteHookLocal}({ ...options,${spec.limit ? ` pageSize: options.pageSize ?? ${spec.limit},` : ''} filters: { ${spec.filters.map((key) => `${propertyKey(key)}: {}`).join(', ')}${spec.filters.length ? ', ' : ''}...options.filters } })`
+        const routeArgs = (list: string): string =>
+          [
+            'viewer',
+            ...parentArgs,
+            `{ ...params, ${spec.filters.map((key) => `${propertyKey(key)}: ${list}.filters[${JSON.stringify(key)}], `).join('')}limit: ${list}.pageSize, offset: ${list}.offset }`,
+          ].join(', ')
+        const omitted = spec.managed.map((key) => JSON.stringify(key)).join(' | ')
+        // The scaffold's lint asks every exported function for its return type: name it from the
+        // two hooks it composes, so the hook stays right when either package's result changes.
+        const routeResult = `ReturnType<typeof ${listRouteHookLocal}<${filterType}, Selection>>`
+        if (sourceType) {
+          // A binding whose hooks run once (a setup function, not a render) reads each argument
+          // reactively: every argument is the package's source type, and its list query reads
+          // their current values, so a changed viewer, parent id or params value moves the query.
+          const inputs = [...parentArgs, 'viewer', 'params'].join(', ')
+          listHooks.push(
+            `/** URL paging and filters, one cached read, and refetch; writes use ${spec.resourceCall}. */\n` +
+              `export function ${spec.hookName}<Selection extends string = string>(${[...parentArgs.map((name) => `${name}: ${sourceType}<string>`), `params: ${sourceType}<Omit<${spec.paramsType}, ${omitted}>>${spec.remainingRequired ? '' : ' = {}'}`, `options: ${listRoute.optionsType}<${filterType}, Selection> = {}`].join(', ')}): { route: ${routeResult}; query: ReturnType<typeof ${listRouteQueryHookLocal}<${spec.resultType}, { ${[...parentArgs.map((name) => `${name}: string; `), 'viewer: string | null; '].join('')}params: Omit<${spec.paramsType}, ${omitted}> }, ${filterType}>> } {\n` +
+              `  const viewer = useResourceViewer()\n` +
+              `  const route = ${routeCall}\n` +
+              `  const query = ${listRouteQueryHookLocal}(route, { ${inputs} }, ({ ${inputs} }, list) => ${spec.pageWithViewer}(${routeArgs('list')}))\n` +
+              `  return { route, query }\n}`,
+          )
+        } else {
+          listHooks.push(
+            `/** URL paging and filters, one cached read, and refetch; writes use ${spec.resourceCall}. */\n` +
+              `export function ${spec.hookName}<Selection extends string = string>(${[...parentArgs.map((name) => `${name}: string`), `params: Omit<${spec.paramsType}, ${omitted}>${spec.remainingRequired ? '' : ' = {}'}`, `options: ${listRoute.optionsType}<${filterType}, Selection> = {}`].join(', ')}): { route: ${routeResult} } & ReturnType<typeof ${listRouteQueryHookLocal}<${spec.resultType}>> {\n` +
+              `  const viewer = useResourceViewer()\n` +
+              `  const route = ${routeCall}\n` +
+              `  const query = ${listRouteQueryHookLocal}(viewer !== null && route.canLoad ? ${spec.pageWithViewer}(${routeArgs('route')}) : null)\n` +
+              `  return { route, ...query }\n}`,
+          )
+        }
+      }
+    }
     const page = factory.recordPage
     const savedStrings =
       detailRead &&
@@ -886,11 +934,20 @@ export function planContractResourceModules(
           ...new Set([
             factory.factory,
             ...hooks.values,
-            ...(listHooks.length ? [listRoute!.queryHook] : []),
+            ...(listHooks.length && listRouteQueryHookLocal
+              ? [formatImportSpec(listRoute!.queryHook, listRouteQueryHookLocal)]
+              : []),
           ]),
         ],
       ],
-      ...(listHooks.length ? [[listRoute!.package, [listRoute!.hook]] as [string, string[]]] : []),
+      ...(listHooks.length && listRouteHookLocal
+        ? [
+            [listRoute!.package, [formatImportSpec(listRoute!.hook, listRouteHookLocal)]] as [
+              string,
+              string[],
+            ],
+          ]
+        : []),
       ...(hooks.storePackage
         ? [[hooks.storePackage, ['derived', 'readable']] as [string, string[]]]
         : []),
@@ -1209,14 +1266,14 @@ export async function writeContractResourceModules(
   } catch (_error) {
     // First generation for this project: nothing was written before.
   }
-  // What the scaffold wrote for the declared resource packages, to tell an untouched one apart.
-  const scaffolded = new Map<string, string>()
-  for (const module of planAppResourceModules(registry, declared)) {
-    const target = join(projectRoot, module.path)
-    scaffolded.set(module.path, await formatGeneratedSource(module.source, target))
-  }
   const files: Record<string, string> = {}
-  const registered: { path: string; view?: string; routes: ResourceClientRoute[] }[] = []
+  const registered: {
+    path: string
+    view?: string
+    source?: string
+    viewSource?: string
+    routes: ResourceClientRoute[]
+  }[] = []
   const planned = new Set(
     plan.modules.flatMap((module) =>
       module.view ? [module.path, module.view.path] : [module.path],
@@ -1225,7 +1282,7 @@ export async function writeContractResourceModules(
   const save = async (file: {
     path: string
     source: string
-  }): Promise<'written' | 'kept' | 'same'> => {
+  }): Promise<{ status: 'written' | 'kept' | 'same'; formatted: string }> => {
     const target = join(projectRoot, file.path)
     const formatted = await formatGeneratedSource(file.source, target).catch((error: unknown) => {
       // Existing Svelte projects can generate the component without configuring a formatter.
@@ -1242,38 +1299,83 @@ export async function writeContractResourceModules(
       throw error
     })
     const ours = current !== null && manifest.files[file.path] === sha(current)
-    const untouchedScaffold = current !== null && scaffolded.get(file.path) === current
+    const untouchedScaffold =
+      current !== null &&
+      !ours &&
+      (await isUntouchedAppResourceClient(projectRoot, registry, declared, file.path, current))
     if (current !== null && !ours && !untouchedScaffold) {
       result.kept.push(file.path)
-      return 'kept'
+      return { status: 'kept', formatted }
+    }
+    if (current === formatted) {
+      files[file.path] = sha(formatted)
+      return { status: 'same', formatted }
+    }
+    await mkdir(dirname(target), { recursive: true })
+    if (current === null) {
+      try {
+        await writeFile(target, formatted, { encoding: 'utf8', flag: 'wx' })
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
+          result.kept.push(file.path)
+          return { status: 'kept', formatted }
+        }
+        throw error
+      }
+      files[file.path] = sha(formatted)
+      return { status: 'written', formatted }
+    }
+    // Re-read disk content immediately before `writeFile` with ZERO `await` between final read
+    // and write so a concurrent user edit landing during `isUntouchedAppResourceClient` or `mkdir`
+    // is never overwritten.
+    const latest = await readFile(target, 'utf8').catch((error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return null
+      throw error
+    })
+    if (latest !== current) {
+      if (latest === formatted) {
+        files[file.path] = sha(formatted)
+        return { status: 'same', formatted }
+      }
+      const latestIsOurs = latest !== null && manifest.files[file.path] === sha(latest)
+      if (!latestIsOurs) {
+        result.kept.push(file.path)
+        return { status: 'kept', formatted }
+      }
     }
     files[file.path] = sha(formatted)
-    if (current === formatted) return 'same'
-    await mkdir(dirname(target), { recursive: true })
     await writeFile(target, formatted, 'utf8')
-    return 'written'
+    return { status: 'written', formatted }
   }
   for (const module of plan.modules) {
     const primary = await save(module)
-    if (primary === 'kept') {
+    if (primary.status === 'kept') {
       if (module.view && manifest.files[module.view.path])
         files[module.view.path] = manifest.files[module.view.path]
       continue
     }
-    const view = module.view ? await save(module.view) : 'same'
+    const view = module.view ? await save(module.view) : { status: 'same' as const, formatted: '' }
     registered.push({
       path: module.path,
+      source: primary.formatted,
       routes: module.routes,
-      ...(module.view && view !== 'kept' ? { view: module.view.path } : {}),
+      ...(module.view && view.status !== 'kept'
+        ? { view: module.view.path, viewSource: view.formatted }
+        : {}),
     })
-    if (primary === 'written' || view === 'written') result.written.push(module)
+    if (primary.status === 'written' || view.status === 'written') result.written.push(module)
   }
+  const removableHashes = new Map<string, string>()
   for (const [path, hash] of Object.entries(manifest.files)) {
     if (path in files || planned.has(path)) continue
     const target = join(projectRoot, path)
     if (!existsSync(target)) continue
-    if (sha(await readFile(target, 'utf8')) === hash) result.removed.push(path)
-    else result.kept.push(path)
+    if (sha(await readFile(target, 'utf8')) === hash) {
+      result.removed.push(path)
+      removableHashes.set(path, hash)
+    } else {
+      result.kept.push(path)
+    }
   }
   await writeResourceClientLint(
     projectRoot,
@@ -1283,7 +1385,21 @@ export async function writeContractResourceModules(
     result.kept.filter((path) => planned.has(path)),
     plan.paths,
   )
-  for (const path of result.removed) await rm(join(projectRoot, path), { force: true })
+  const actuallyRemoved: string[] = []
+  for (const path of result.removed) {
+    const target = join(projectRoot, path)
+    const latest = await readFile(target, 'utf8').catch((error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return null
+      throw error
+    })
+    if (latest !== null && sha(latest) !== removableHashes.get(path)) {
+      result.kept.push(path)
+      continue
+    }
+    await rm(target, { force: true })
+    actuallyRemoved.push(path)
+  }
+  result.removed = actuallyRemoved
   if (plan.modules.length > 0 || Object.keys(manifest.files).length > 0) {
     await mkdir(directory, { recursive: true })
     await writeFile(

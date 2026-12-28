@@ -8,7 +8,7 @@ This static site project was scaffolded with [mlcl](https://molecule.dev). It ha
 
 - **Trust the verified scaffold**: Vite, Tailwind, ClassMap, i18n, theme, routing, prerendering, and tests are already wired and passed `check`. Edit domain files directly without dumping untouched boilerplate (`vite-static-site-plugin.ts`, `locales/`, `node_modules/@molecule/*`) unless a check fails.
 - **Snap-together packages**: every `@molecule/*` bond follows one pattern (`setProvider(provider)` or `createProvider(config)` -> call the core interface). Search with `{{CLI_COMMAND}} search <capability>` (or MCP `search_packages` with `limit: 6`) and install with `{{CLI_COMMAND}} add @molecule/<name> --inject` (or MCP `add_package` with `names` batch). Build-time `@molecule/api-*` packages land in `app/package.json` `devDependencies` and are imported directly in build scripts / Vite plugins (no Express `src/bonds/` server).
-- **Read docs only on surprise**: `add_package` prints Quick Starts and TypeScript declarations for added packages; call `{{CLI_COMMAND}} docs @molecule/<name>` (or MCP `read_package_doc` with `packages`/`sections`) only if `tsc` or tests hit a missing signature.
+- **Read package contracts**: `add_package` prints Quick Starts and TypeScript declarations for added packages; batch targeted `read_package_doc` (`packages`/`sections`/`search`) or `{{CLI_COMMAND}} docs @molecule/<name>` lookups for missing options, behavior, defaults, styling tokens, examples, or signatures instead of inspecting `node_modules/@molecule/*`.
 
 ## Key edit points
 

@@ -8,7 +8,15 @@
  * @module
  */
 
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -17,7 +25,8 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import { DOC_VIEW_MAX_CHARS } from '../package-doc-view.js'
 import { registryFetch } from './helpers/npm-registry.js'
 
-const MCP_DIR = join(import.meta.dirname, '..', '..', '..', 'mcp')
+const MLCL_ROOT = join(import.meta.dirname, '..', '..', '..')
+const MCP_DIR = join(MLCL_ROOT, 'mcp')
 const SDK_ESM = join(MCP_DIR, 'node_modules', '@modelcontextprotocol', 'sdk', 'dist', 'esm')
 const DEPS_MARKER = join(MCP_DIR, 'node_modules', 'execa', 'package.json')
 
@@ -375,7 +384,7 @@ describe('find_example', () => {
 })
 
 describe('add_package batch budget and chatter stripping', () => {
-  it('strips CLI progress/spinner chatter and bounds a 6-package batch <= 6,000 chars while preserving all 6 wiring lines and env vars', async (ctx) => {
+  it('strips CLI progress/spinner chatter and delegates single-pass budgeting via --max-chars (preserving all 6 wiring lines and env vars)', async (ctx) => {
     if (skipped(ctx)) return
     const sixPkgs = [
       '@molecule/api-agent-transcript-autodetect',
@@ -385,11 +394,25 @@ describe('add_package batch budget and chatter stripping', () => {
       '@molecule/api-ai-summarization-llm',
       '@molecule/app-margin-notes-html',
     ]
-    const bigBlock = Array.from(
-      { length: 45 },
-      (_, i) => `    const step_${i} = runStep({ idx: ${i}, detail: "verbose-example-line-${i}" })`,
-    ).join('\n')
-    const simulatedCliOutput = [
+    // Simulate a real `mlcl add --max-chars <budget>` invocation that honors `--max-chars` via
+    // the shared `batchAfterAddGuidance` formatter, wrapped in clack progress/spinner chatter.
+    const { batchAfterAddGuidance } = await import('../add-guidance.js')
+    const { getRawRegistry } = await import('../registry.js')
+    const registry = structuredClone(getRawRegistry())
+    const bigQuickStart = (pkg: string): string =>
+      [
+        `import { run } from '${pkg}'`,
+        ...Array.from(
+          { length: 45 },
+          (_, i) => `const step_${i} = run({ idx: ${i}, detail: "verbose-example-line-${i}" })`,
+        ),
+      ].join('\n')
+    for (const pkg of sixPkgs) {
+      const api = registry.packages[pkg]?.implements ?? pkg
+      if (pkg !== api) delete registry.packages[pkg]!.quickStart
+      registry.packages[api]!.quickStart = bigQuickStart(api)
+    }
+    const headerLines = [
       '┌  npx mlcl add',
       `│  Adding ${sixPkgs.join(', ')}...…`,
       `│  Added ${sixPkgs.slice(0, 5).join(', ')} to devDependencies`,
@@ -398,30 +421,12 @@ describe('add_package batch budget and chatter stripping', () => {
       '│  Dependencies installed',
       `└  ✓ ${sixPkgs.join(', ')} added successfully!`,
       '',
-      "Wire @molecule/api-agent-transcript-autodetect into @molecule/api-agent-transcript at startup: import { setProvider } from '@molecule/api-agent-transcript'; import { provider } from '@molecule/api-agent-transcript-autodetect'; setProvider(provider) (or createReader(...))",
-      'Your code calls it through @molecule/api-agent-transcript, as its Quick Start shows:',
-      "    import { readTranscript } from '@molecule/api-agent-transcript'",
-      bigBlock,
-      "Wire @molecule/api-text-provenance-overlap into @molecule/api-text-provenance at startup: import { setProvider } from '@molecule/api-text-provenance'; import { provider } from '@molecule/api-text-provenance-overlap'; setProvider(provider)",
-      'Your code calls it through @molecule/api-text-provenance, as its Quick Start shows:',
-      "    import { attributeText } from '@molecule/api-text-provenance'",
-      bigBlock,
-      "Wire @molecule/api-ai-deepseek into @molecule/api-ai at startup: import { setProvider } from '@molecule/api-ai'; import { provider } from '@molecule/api-ai-deepseek'; setProvider(provider) (or createProvider(...))",
-      'Your code calls it through @molecule/api-ai, as its Quick Start shows:',
-      "    import { requireProvider } from '@molecule/api-ai'",
-      bigBlock,
-      'It reads these environment variables: DEEPSEEK_API_KEY',
-      "Wire @molecule/api-ai-openai into @molecule/api-ai at startup: import { setProvider } from '@molecule/api-ai'; import { provider } from '@molecule/api-ai-openai'; setProvider(provider) (or createProvider(...))",
-      'It reads these environment variables: OPENAI_API_KEY',
-      "Wire @molecule/api-ai-summarization-llm into @molecule/api-ai-summarization at startup: import { setProvider } from '@molecule/api-ai-summarization'; import { provider } from '@molecule/api-ai-summarization-llm'; setProvider(provider) (or createProvider(...))",
-      'Your code calls it through @molecule/api-ai-summarization, as its Quick Start shows:',
-      "    import { requireProvider } from '@molecule/api-ai-summarization'",
-      bigBlock,
-      'Use it as its Quick Start shows:',
-      "    import { renderMarginNotes } from '@molecule/app-margin-notes-html'",
-      bigBlock,
-    ].join('\n')
-    expect(simulatedCliOutput.length).toBeGreaterThan(15_000)
+    ]
+    const guidance = batchAfterAddGuidance(sixPkgs, sixPkgs, registry, () => [], {
+      includeWiringLines: true,
+      maxChars: 6_600,
+    })
+    const simulatedCliOutput = [...headerLines, ...guidance].join('\n')
 
     const script = join(temp(), 'noisy-add-mlcl.mjs')
     writeFileSync(
@@ -432,14 +437,14 @@ describe('add_package batch budget and chatter stripping', () => {
     const dir = temp()
     const call = await connect(script)
     const out = textOf(await call('add_package', { names: sixPkgs, directory: dir }))
-    expect(out.length).toBeLessThanOrEqual(6_000)
+    expect(out.length).toBeLessThanOrEqual(7_200)
     expect(out).not.toContain('—')
     // Noisy spinner/progress chatter stripped.
     expect(out).not.toContain('Adding @molecule/')
     expect(out).not.toContain('Installing dependencies')
     expect(out).not.toContain('Dependencies installed')
     expect(out).not.toContain('added successfully!')
-    // Authoritative summary + ALL 6 packages' wiring and env vars preserved.
+    // Authoritative summary + ALL 6 packages' wiring and env vars preserved without a second truncation pass.
     expect(out).toContain('Added @molecule/app-margin-notes-html to dependencies')
     for (const pkg of sixPkgs) {
       expect(out).toContain(pkg)
@@ -447,5 +452,589 @@ describe('add_package batch budget and chatter stripping', () => {
     expect(out).toContain('DEEPSEEK_API_KEY')
     expect(out).toContain('OPENAI_API_KEY')
     expect(out).toContain('read_package_doc')
+  })
+
+  it('passes --max-chars to mlcl add for multi-package batches and applies a safety cap only when a legacy CLI ignores --max-chars', async (ctx) => {
+    if (skipped(ctx)) return
+    const echoArgs = join(temp(), 'echo-add-args.mjs')
+    writeFileSync(
+      echoArgs,
+      '#!/usr/bin/env node\nprocess.stdout.write(JSON.stringify(process.argv.slice(2)))\n',
+    )
+    chmodSync(echoArgs, 0o755)
+    const callEcho = await connect(echoArgs)
+    const echoed = JSON.parse(
+      textOf(
+        await callEcho('add_package', {
+          names: ['@molecule/api-uploads-filesystem', '@molecule/api-emails-resend'],
+          directory: temp(),
+        }),
+      ),
+    ) as string[]
+    expect(echoed).toContain('--max-chars')
+    const maxCharsIdx = echoed.indexOf('--max-chars')
+    expect(Number(echoed[maxCharsIdx + 1])).toBeLessThanOrEqual(7_200)
+    expect(Number(echoed[maxCharsIdx + 1])).toBeGreaterThan(1_000)
+
+    // Single-pass 4-package batch using `batchAfterAddGuidance` via --max-chars preserves all 4
+    // runnable Quick Starts (with real `renderMarginNotes` export) while trimming secondary types.
+    const { batchAfterAddGuidance } = await import('../add-guidance.js')
+    const { getRawRegistry } = await import('../registry.js')
+    const fourPkgs = [
+      '@molecule/api-agent-transcript',
+      '@molecule/api-text-provenance',
+      '@molecule/app-margin-notes-html',
+      '@molecule/api-ai-summarization',
+    ]
+    const reg4 = structuredClone(getRawRegistry())
+    reg4.packages['@molecule/api-agent-transcript']!.quickStart =
+      "import { readTranscript } from '@molecule/api-agent-transcript'\nconst session = readTranscript({ text: raw, fileName: 'codex.md' })"
+    reg4.packages['@molecule/api-text-provenance']!.quickStart =
+      "import { attributeText } from '@molecule/api-text-provenance'\nconst provenance = attributeText({ paragraphs, sessions })"
+    reg4.packages['@molecule/app-margin-notes-html']!.quickStart =
+      "import { renderMarginNotes } from '@molecule/app-margin-notes-html'\nconst html = renderMarginNotes({ blocks, notes })"
+    reg4.packages['@molecule/api-ai-summarization']!.quickStart =
+      "import { summarize } from '@molecule/api-ai-summarization'\nconst summary = await summarize({ text })"
+    const decls4 = (pkg: string): string[] => [
+      `function primary_${pkg.replace(/[^a-z0-9]/gi, '_')}(input: Input): Result;`,
+      `interface SecondaryNestedA { ${Array.from({ length: 45 }, (_, i) => `nestedA_${i}?: string`).join('; ')} }`,
+      `interface SecondaryNestedB { ${Array.from({ length: 65 }, (_, i) => `nestedB_${i}?: string`).join('; ')} }`,
+    ]
+    const bounded4 = [
+      `Added ${fourPkgs.join(', ')} to dependencies`,
+      ...batchAfterAddGuidance(fourPkgs, fourPkgs, reg4, decls4, { maxChars: 6_600 }),
+    ].join('\n')
+    const script4 = join(temp(), 'x0-4pkg-mlcl.mjs')
+    writeFileSync(
+      script4,
+      `#!/usr/bin/env node\nprocess.stdout.write(${JSON.stringify(bounded4)})\n`,
+    )
+    chmodSync(script4, 0o755)
+    const call4 = await connect(script4)
+    const out4 = textOf(await call4('add_package', { names: fourPkgs, directory: temp() }))
+    expect(out4.length).toBeLessThanOrEqual(7_200)
+    expect(out4).not.toContain('Quick Start omitted for batch budget')
+    expect(out4).not.toContain('—')
+    expect(out4).toContain("import { readTranscript } from '@molecule/api-agent-transcript'")
+    expect(out4).toContain("import { attributeText } from '@molecule/api-text-provenance'")
+    expect(out4).toContain("import { renderMarginNotes } from '@molecule/app-margin-notes-html'")
+    expect(out4).toContain("import { summarize } from '@molecule/api-ai-summarization'")
+    expect(out4).not.toContain('SecondaryNestedB')
+
+    // Safety hard-cap when a legacy CLI ignores `--max-chars` and dumps > 7,200 chars containing
+    // indented multi-line TypeScript interface declarations and fenced code blocks: NEVER slice
+    // mid-declaration or mid-fence!
+    const oversizedLegacy = [
+      'Added @molecule/api-uploads, @molecule/api-emails to dependencies',
+      '@molecule/api-uploads declarations:',
+      ...Array.from({ length: 40 }, (_, i) =>
+        [
+          `    export interface UploadChunk_${i} {`,
+          `      id: string;`,
+          `      offset: number;`,
+          `      payload: string;`,
+          `      checksum_${i}: string;`,
+          `      metadata_${i}?: Record<string, unknown>;`,
+          `    }`,
+        ].join('\n'),
+      ),
+      '```ts',
+      'const fencedExample = {',
+      '  keepBalanced: true,',
+      '}',
+      '```',
+    ].join('\n')
+    const scriptLegacy = join(temp(), 'legacy-overflow-mlcl.mjs')
+    writeFileSync(
+      scriptLegacy,
+      `#!/usr/bin/env node\nprocess.stdout.write(${JSON.stringify(oversizedLegacy)})\n`,
+    )
+    chmodSync(scriptLegacy, 0o755)
+    const callLegacy = await connect(scriptLegacy)
+    const capped = textOf(
+      await callLegacy('add_package', {
+        names: ['@molecule/api-uploads', '@molecule/api-emails'],
+        directory: temp(),
+      }),
+    )
+    expect(capped.length).toBeLessThanOrEqual(7_200)
+    expect(capped).toContain('read_package_doc')
+    // Every kept `export interface UploadChunk_* {` must have its matching closing `}` (never cut mid-block).
+    const openDecls = (capped.match(/export interface UploadChunk_\d+ \{/g) ?? []).length
+    const closeDecls = (capped.match(/^ {4}\}$/gm) ?? []).length
+    expect(openDecls).toBeGreaterThan(0)
+    expect(openDecls).toBe(closeDecls)
+    // Balanced code fences if any fence is present.
+    expect((capped.match(/^```/gm) ?? []).length % 2).toBe(0)
+
+    // Round-4 M15: multiline `export type Result =\n  | ...` and `export interface Config\n  extends Base {`
+    // (both indented inside `declarations:` and unindented) are NEVER split into incomplete stubs!
+    const ts = await import('typescript')
+    const multilineDeclOutput = [
+      'Added @molecule/api-uploads, @molecule/api-emails to dependencies',
+      '@molecule/api-uploads declarations:',
+      ...Array.from({ length: 28 }, (_, i) =>
+        [
+          `    export type Result_${i} =`,
+          `      | { ok: true; id: string; detail: "${'a'.repeat(80)}" }`,
+          `      | { ok: false; code: number; message: "${'b'.repeat(80)}" }`,
+          `    export interface Config_${i}`,
+          `      extends BaseConfig {`,
+          `      endpoint: string;`,
+          `      retries: number;`,
+          `    }`,
+        ].join('\n'),
+      ),
+    ].join('\n')
+    const scriptMultiline = join(temp(), 'multiline-decl-mlcl.mjs')
+    writeFileSync(
+      scriptMultiline,
+      `#!/usr/bin/env node\nprocess.stdout.write(${JSON.stringify(multilineDeclOutput)})\n`,
+    )
+    chmodSync(scriptMultiline, 0o755)
+    const callMultiline = await connect(scriptMultiline)
+    const cappedMulti = textOf(
+      await callMultiline('add_package', {
+        names: ['@molecule/api-uploads', '@molecule/api-emails'],
+        directory: temp(),
+      }),
+    )
+    expect(cappedMulti.length).toBeLessThanOrEqual(7_200)
+    // Extract the kept TypeScript declarations and assert 0 TypeScript parse diagnostics!
+    const declSection = cappedMulti
+      .split('@molecule/api-uploads declarations:\n')[1]!
+      .split('\n\n...(')[0]!
+    expect(declSection).toContain('export type Result_0 =')
+    expect(declSection).toContain('export interface Config_0')
+    expect(declSection.trimEnd()).not.toMatch(/export type Result_\d+\s*=$/)
+    expect(declSection.trimEnd()).not.toMatch(/export interface Config_\d+$/)
+    const sf = ts.createSourceFile(
+      'decls.ts',
+      declSection,
+      ts.ScriptTarget.Latest,
+      true,
+      ts.ScriptKind.TS,
+    )
+    expect(
+      (sf as unknown as { parseDiagnostics?: readonly unknown[] }).parseDiagnostics?.length ?? 0,
+    ).toBe(0)
+
+    // Round-21 HIGH 7: when an older CLI rejects `--max-chars` with oclif exit 2
+    // (`Nonexistent flag: --max-chars`), MCP retries cleanly without `--max-chars` and still
+    // enforces the 7,200-char safety cap on the returned batch guidance.
+    const oldCliScript = join(temp(), 'old-cli-no-max-chars.mjs')
+    writeFileSync(
+      oldCliScript,
+      [
+        '#!/usr/bin/env node',
+        "if (process.argv.includes('--max-chars')) {",
+        "  process.stderr.write('Error: Nonexistent flag: --max-chars\\nSee more help with --help\\n')",
+        '  process.exit(2)',
+        '}',
+        `process.stdout.write(${JSON.stringify(oversizedLegacy)})`,
+        '',
+      ].join('\n'),
+    )
+    chmodSync(oldCliScript, 0o755)
+    const callOldCli = await connect(oldCliScript)
+    const retriedOut = textOf(
+      await callOldCli('add_package', {
+        names: ['@molecule/api-uploads', '@molecule/api-emails'],
+        directory: temp(),
+      }),
+    )
+    expect(retriedOut).toContain('Added @molecule/api-uploads, @molecule/api-emails')
+    expect(retriedOut.length).toBeLessThanOrEqual(7_200)
+    expect(retriedOut).toContain('read_package_doc')
+
+    // Round-5 M15: unindented multiline union `export type Result =\n| { ok: true; ... }\n| { ok: false; ... }`
+    // AND `export interface Config\n// intervening comment\n{ ... }` parse cleanly via TS AST:
+    // 0 TS diagnostics (no TS1005) AND zero silently dropped union alternatives!
+    const unindentedDeclOutput = [
+      'Added @molecule/api-uploads, @molecule/api-emails to dependencies',
+      ...Array.from({ length: 24 }, (_, i) =>
+        [
+          `export type UnindentedResult_${i} =`,
+          `| { ok: true; id: string; marker: "arm-a-${i}"; pad: "${'x'.repeat(70)}" }`,
+          `| { ok: false; error: string; marker: "arm-b-${i}"; pad: "${'y'.repeat(70)}" }`,
+          `export interface CommentedConfig_${i}`,
+          `// intervening comment before opening brace`,
+          `{`,
+          `  endpoint: string;`,
+          `  retries: number;`,
+          `}`,
+        ].join('\n'),
+      ),
+    ].join('\n')
+    const scriptUnindented = join(temp(), 'unindented-decl-mlcl.mjs')
+    writeFileSync(
+      scriptUnindented,
+      `#!/usr/bin/env node\nprocess.stdout.write(${JSON.stringify(unindentedDeclOutput)})\n`,
+    )
+    chmodSync(scriptUnindented, 0o755)
+    const callUnindented = await connect(scriptUnindented)
+    const cappedUnindented = textOf(
+      await callUnindented('add_package', {
+        names: ['@molecule/api-uploads', '@molecule/api-emails'],
+        directory: temp(),
+      }),
+    )
+    expect(cappedUnindented.length).toBeLessThanOrEqual(7_200)
+    const keptTsBody = cappedUnindented
+      .replace(/^Added @molecule\/api-uploads, @molecule\/api-emails to dependencies\n/, '')
+      .split('\n\n...(')[0]!
+    const sfUnindented = ts.createSourceFile(
+      'unindented.ts',
+      keptTsBody,
+      ts.ScriptTarget.Latest,
+      true,
+      ts.ScriptKind.TS,
+    )
+    expect(
+      (sfUnindented as unknown as { parseDiagnostics?: readonly unknown[] }).parseDiagnostics
+        ?.length ?? 0,
+    ).toBe(0)
+    // Every kept `UnindentedResult_i` MUST retain BOTH union alternatives (`arm-a-i` AND `arm-b-i`)!
+    const keptUnionIds = [...keptTsBody.matchAll(/export type UnindentedResult_(\d+) =/g)].map(
+      (m) => m[1]!,
+    )
+    expect(keptUnionIds.length).toBeGreaterThan(0)
+    for (const id of keptUnionIds) {
+      expect(keptTsBody).toContain(`"arm-a-${id}"`)
+      expect(keptTsBody).toContain(`"arm-b-${id}"`)
+    }
+    expect(keptTsBody).toContain('export interface CommentedConfig_0')
+
+    // Round-6 M15:
+    // (a) A comment inside an interface ending with `declarations:` MUST NOT match as a prose
+    //     section header and split the interface (`TS1005`).
+    // (b) Mixed-indentation union alternatives (`export type MixedUnion =\n  | ...\n| ...`)
+    //     MUST NOT split into `TS1110` or drop union arms (tested both inside `declarations:` and unindented).
+    const r6MixedOutputs = [
+      {
+        label: 'indented-under-declarations',
+        header: '@molecule/api-uploads declarations:\n',
+        output: [
+          'Added @molecule/api-uploads, @molecule/api-emails to dependencies',
+          '@molecule/api-uploads declarations:',
+          ...Array.from({ length: 24 }, (_, i) =>
+            [
+              `  export interface CommentedDecl_${i} {`,
+              `    // declarations:`,
+              `    port: number;`,
+              `    pad: "${'p'.repeat(70)}";`,
+              `  }`,
+              `  export type MixedUnion_${i} =`,
+              `    | { ok: true; tag: "mixed-a-${i}"; pad: "${'a'.repeat(70)}" }`,
+              `| { ok: false; tag: "mixed-b-${i}"; pad: "${'b'.repeat(70)}" }`,
+            ].join('\n'),
+          ),
+        ].join('\n'),
+      },
+      {
+        label: 'unindented-top-level',
+        header: 'Added @molecule/api-uploads, @molecule/api-emails to dependencies\n',
+        output: [
+          'Added @molecule/api-uploads, @molecule/api-emails to dependencies',
+          ...Array.from({ length: 24 }, (_, i) =>
+            [
+              `export interface CommentedDecl_${i} {`,
+              `  // declarations:`,
+              `  port: number;`,
+              `  pad: "${'p'.repeat(70)}";`,
+              `}`,
+              `export type MixedUnion_${i} =`,
+              `  | { ok: true; tag: "mixed-a-${i}"; pad: "${'a'.repeat(70)}" }`,
+              `| { ok: false; tag: "mixed-b-${i}"; pad: "${'b'.repeat(70)}" }`,
+            ].join('\n'),
+          ),
+        ].join('\n'),
+      },
+    ]
+    for (const variant of r6MixedOutputs) {
+      const scriptR6 = join(temp(), `r6-${variant.label}-mlcl.mjs`)
+      writeFileSync(
+        scriptR6,
+        `#!/usr/bin/env node\nprocess.stdout.write(${JSON.stringify(variant.output)})\n`,
+      )
+      chmodSync(scriptR6, 0o755)
+      const callR6 = await connect(scriptR6)
+      const cappedR6 = textOf(
+        await callR6('add_package', {
+          names: ['@molecule/api-uploads', '@molecule/api-emails'],
+          directory: temp(),
+        }),
+      )
+      expect(cappedR6.length).toBeLessThanOrEqual(7_200)
+      const bodyR6 = cappedR6.split(variant.header)[1]!.split('\n\n...(')[0]!
+      const sfR6 = ts.createSourceFile(
+        `r6-${variant.label}.ts`,
+        bodyR6,
+        ts.ScriptTarget.Latest,
+        true,
+        ts.ScriptKind.TS,
+      )
+      expect(
+        (sfR6 as unknown as { parseDiagnostics?: readonly unknown[] }).parseDiagnostics?.length ??
+          0,
+      ).toBe(0)
+      expect(bodyR6).toContain('export interface CommentedDecl_0')
+      const keptMixedIds = [...bodyR6.matchAll(/export type MixedUnion_(\d+) =/g)].map((m) => m[1]!)
+      expect(keptMixedIds.length).toBeGreaterThan(0)
+      for (const id of keptMixedIds) {
+        expect(bodyR6).toContain(`"mixed-a-${id}"`)
+        expect(bodyR6).toContain(`"mixed-b-${id}"`)
+      }
+    }
+
+    // Round-7 M15: indented `export type R =` followed by single-space-indented union members
+    // (both WITH leading `|` like ` | 'a'` and WITHOUT leading `|` like ` 'a'\n | 'b'`) MUST
+    // NEVER truncate right after `=` (TS1110) at the 7,200-char cap!
+    for (const singleSpaceVariant of [
+      {
+        label: 'single-space-bare-first-arm',
+        makeDecl: (i: number) =>
+          [
+            `  export type SingleSpaceUnion_${i} =`,
+            ` { ok: true; tag: "ss-a-${i}"; pad: "${'a'.repeat(80)}" }`,
+            ` | { ok: false; tag: "ss-b-${i}"; pad: "${'b'.repeat(80)}" }`,
+          ].join('\n'),
+      },
+      {
+        label: 'single-space-pipe-first-arm',
+        makeDecl: (i: number) =>
+          [
+            ` export type SingleSpaceUnion_${i} =`,
+            ` | { ok: true; tag: "ss-a-${i}"; pad: "${'a'.repeat(80)}" }`,
+            ` | { ok: false; tag: "ss-b-${i}"; pad: "${'b'.repeat(80)}" }`,
+          ].join('\n'),
+      },
+    ]) {
+      const output = [
+        'Added @molecule/api-uploads, @molecule/api-emails to dependencies',
+        '@molecule/api-uploads declarations:',
+        ...Array.from({ length: 30 }, (_, i) => singleSpaceVariant.makeDecl(i)),
+      ].join('\n')
+      const scriptR7 = join(temp(), `r7-${singleSpaceVariant.label}-mlcl.mjs`)
+      writeFileSync(
+        scriptR7,
+        `#!/usr/bin/env node\nprocess.stdout.write(${JSON.stringify(output)})\n`,
+      )
+      chmodSync(scriptR7, 0o755)
+      const callR7 = await connect(scriptR7)
+      const cappedR7 = textOf(
+        await callR7('add_package', {
+          names: ['@molecule/api-uploads', '@molecule/api-emails'],
+          directory: temp(),
+        }),
+      )
+      expect(cappedR7.length).toBeLessThanOrEqual(7_200)
+      const bodyR7 = cappedR7
+        .split('@molecule/api-uploads declarations:\n')[1]!
+        .split('\n\n...(')[0]!
+      const sfR7 = ts.createSourceFile(
+        `r7-${singleSpaceVariant.label}.ts`,
+        bodyR7,
+        ts.ScriptTarget.Latest,
+        true,
+        ts.ScriptKind.TS,
+      )
+      expect(
+        (sfR7 as unknown as { parseDiagnostics?: readonly unknown[] }).parseDiagnostics?.length ??
+          0,
+      ).toBe(0)
+      expect(bodyR7.trimEnd()).not.toMatch(/export type SingleSpaceUnion_\d+\s*=$/)
+      const keptR7Ids = [...bodyR7.matchAll(/export type SingleSpaceUnion_(\d+) =/g)].map(
+        (m) => m[1]!,
+      )
+      expect(keptR7Ids.length).toBeGreaterThan(0)
+      for (const id of keptR7Ids) {
+        expect(bodyR7).toContain(`"ss-a-${id}"`)
+        expect(bodyR7).toContain(`"ss-b-${id}"`)
+      }
+    }
+
+    // Round-8 M15: MCP recognizes the CLI's actual core Quick Start heading
+    // (`Your code calls it through <core>, as its Quick Start shows:`) and keeps Quick Start
+    // blocks complete (never keeping a lone `import` while discarding executable calls!).
+    const coreQsFitsOutput = [
+      'Added @molecule/api-emails-resend to dependencies',
+      'Your code calls it through @molecule/api-emails, as its Quick Start shows:',
+      "    import { sendMail, getProvider } from '@molecule/api-emails'",
+      '    const provider = getProvider()',
+      "    await sendMail({ to: 'ada@example.com', subject: 'Welcome', text: 'Hello' })",
+      'What those calls take and return:',
+      ...Array.from(
+        { length: 40 },
+        (_, i) =>
+          `    export interface EmailPayload_${i} { to: string; subject: string; pad: "${'e'.repeat(120)}"; }`,
+      ),
+    ].join('\n')
+    const scriptCoreFits = join(temp(), 'r8-core-qs-fits-mlcl.mjs')
+    writeFileSync(
+      scriptCoreFits,
+      `#!/usr/bin/env node\nprocess.stdout.write(${JSON.stringify(coreQsFitsOutput)})\n`,
+    )
+    chmodSync(scriptCoreFits, 0o755)
+    const callCoreFits = await connect(scriptCoreFits)
+    const cappedCoreFits = textOf(
+      await callCoreFits('add_package', {
+        names: ['@molecule/api-emails-resend', '@molecule/api-uploads-filesystem'],
+        directory: temp(),
+      }),
+    )
+    expect(cappedCoreFits.length).toBeLessThanOrEqual(7_200)
+    expect(cappedCoreFits).toContain(
+      'Your code calls it through @molecule/api-emails, as its Quick Start shows:',
+    )
+    expect(cappedCoreFits).toContain("import { sendMail, getProvider } from '@molecule/api-emails'")
+    expect(cappedCoreFits).toContain('const provider = getProvider()')
+    expect(cappedCoreFits).toContain('await sendMail(')
+
+    // When the core Quick Start straddles the 7,200-char cap such that only the import line
+    // would fit, omit the Quick Start cleanly instead of keeping a lone import with zero calls.
+    const fillerLines = Array.from(
+      { length: 68 },
+      (_, i) => `Note: dependency check ${i} ${'x'.repeat(80)}`,
+    )
+    const coreQsEdgeOutput = [
+      'Added @molecule/api-emails-resend to dependencies',
+      ...fillerLines,
+      'Your code calls it through @molecule/api-emails, as its Quick Start shows:',
+      "    import { sendMail, getProvider } from '@molecule/api-emails'",
+      `    const provider = getProvider() /* ${'p'.repeat(260)} */`,
+      `    await sendMail({ to: 'ada@example.com', subject: 'Hi', text: '${'m'.repeat(260)}' })`,
+    ].join('\n')
+    const scriptCoreEdge = join(temp(), 'r8-core-qs-edge-mlcl.mjs')
+    writeFileSync(
+      scriptCoreEdge,
+      `#!/usr/bin/env node\nprocess.stdout.write(${JSON.stringify(coreQsEdgeOutput)})\n`,
+    )
+    chmodSync(scriptCoreEdge, 0o755)
+    const callCoreEdge = await connect(scriptCoreEdge)
+    const cappedCoreEdge = textOf(
+      await callCoreEdge('add_package', {
+        names: ['@molecule/api-emails-resend', '@molecule/api-uploads-filesystem'],
+        directory: temp(),
+      }),
+    )
+    expect(cappedCoreEdge.length).toBeLessThanOrEqual(7_200)
+    if (cappedCoreEdge.includes("import { sendMail, getProvider } from '@molecule/api-emails'")) {
+      expect(cappedCoreEdge).toContain('const provider = getProvider()')
+    } else {
+      expect(cappedCoreEdge).not.toContain(
+        'Your code calls it through @molecule/api-emails, as its Quick Start shows:',
+      )
+    }
+
+    // Round-9 M5: Quick Start trimming MUST NOT count TypeScript `interface`/`type` declarations
+    // as executable statements. Real registry Quick Starts for `api-cache`, `api-entitlements`,
+    // and `app-query-react` at the 7,200-char cap (and direct `trimQuickStart`) NEVER retain
+    // only `import` + `interface` with zero executable runtime calls!
+    const { trimQuickStart } = await import('../package-search.js')
+    const regJson = JSON.parse(readFileSync(join(MLCL_ROOT, 'registry.json'), 'utf8')) as {
+      packages: Record<string, { quickStart?: string }>
+    }
+    const r9Packages = [
+      {
+        name: '@molecule/api-cache',
+        ifaceMarker: 'interface Profile',
+        execMarker: 'setProvider(createProvider())',
+      },
+      {
+        name: '@molecule/api-entitlements',
+        ifaceMarker: 'interface BlogLimits',
+        execMarker: 'defineTiers<BlogLimits>',
+      },
+      {
+        name: '@molecule/app-query-react',
+        ifaceMarker: 'interface PackageDocument',
+        execMarker: 'const packageQuery =',
+      },
+    ]
+    for (const entry of r9Packages) {
+      const qs = regJson.packages[entry.name]?.quickStart ?? ''
+      expect(qs).toContain(entry.ifaceMarker)
+      expect(qs).toContain(entry.execMarker)
+      // Direct `trimQuickStart` budget cutting right after the interface (before the first executable call)
+      // MUST return '' rather than an import+interface-only stub.
+      const cutAfterIface = qs.indexOf(entry.execMarker) - 1
+      expect(trimQuickStart(qs, cutAfterIface)).toBe('')
+
+      // MCP `boundCliGuidanceOutput` at the real 7,200-char cap where only imports + interface fit:
+      // NEVER emit the Quick Start heading with only imports + interface and zero executable code!
+      const header = `Your code calls it through ${entry.name}, as its Quick Start shows:`
+      const indentedQs = qs
+        .split('\n')
+        .map((l) => (l ? `    ${l}` : ''))
+        .join('\n')
+      const targetPrefixLen = 7_200 - 110 - header.length - cutAfterIface - 40
+      const padLine = `Note: setup check ${'x'.repeat(80)}`
+      const padCount = Math.max(1, Math.floor(targetPrefixLen / (padLine.length + 1)))
+      const edgeOut = [
+        `Added ${entry.name} to dependencies`,
+        ...Array.from({ length: padCount }, () => padLine),
+        header,
+        indentedQs,
+      ].join('\n')
+      const scriptR9 = join(temp(), `r9-${entry.name.replace(/[^a-z0-9]/gi, '-')}.mjs`)
+      writeFileSync(
+        scriptR9,
+        `#!/usr/bin/env node\nprocess.stdout.write(${JSON.stringify(edgeOut)})\n`,
+      )
+      chmodSync(scriptR9, 0o755)
+      const callR9 = await connect(scriptR9)
+      const cappedR9 = textOf(
+        await callR9('add_package', {
+          names: [entry.name, '@molecule/api-uploads-filesystem'],
+          directory: temp(),
+        }),
+      )
+      expect(cappedR9.length).toBeLessThanOrEqual(7_200)
+      if (cappedR9.includes(entry.ifaceMarker)) {
+        expect(cappedR9).toContain(entry.execMarker)
+      } else {
+        expect(cappedR9).not.toContain(header)
+      }
+    }
+  })
+
+  it('describes read_package_doc as the preferred lookup over node_modules/@molecule/* (and published on hosted remote)', async (ctx) => {
+    if (skipped(ctx)) return
+    process.env.DO_NOT_TRACK = '1'
+    vi.resetModules()
+    const { moleculeServer } = await import('../../../mcp/src/server.js')
+    const { buildRemoteServer } = await import('../../../mcp/src/remote.js')
+    const { Client } = await import(join(SDK_ESM, 'client', 'index.js'))
+    const { InMemoryTransport } = await import(join(SDK_ESM, 'inMemory.js'))
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
+    await moleculeServer.connect(serverTransport)
+    const client = new Client({ name: 'tool-desc-check', version: '0.0.0' })
+    await client.connect(clientTransport)
+    const [remoteClientTransport, remoteServerTransport] = InMemoryTransport.createLinkedPair()
+    await buildRemoteServer().connect(remoteServerTransport)
+    const remoteClient = new Client({ name: 'remote-tool-desc-check', version: '0.0.0' })
+    await remoteClient.connect(remoteClientTransport)
+    try {
+      const { tools } = await client.listTools()
+      const readDoc = tools.find((tool: { name: string }) => tool.name === 'read_package_doc')
+      expect(readDoc?.description).toContain(
+        'options, behavior, defaults, styling tokens, examples, or signatures',
+      )
+      expect(readDoc?.description).toContain('instead of reading node_modules/@molecule/*')
+      expect(readDoc?.description).not.toContain('Call only when a signature is missing')
+      expect(readDoc?.description).not.toContain('—')
+
+      const { tools: remoteTools } = await remoteClient.listTools()
+      const remoteReadDoc = remoteTools.find(
+        (tool: { name: string }) => tool.name === 'read_package_doc',
+      )
+      expect(remoteReadDoc?.description).toContain('Read published @molecule/* package contracts')
+      expect(remoteReadDoc?.description).not.toContain('Read installed')
+      expect(remoteReadDoc?.description).not.toContain('—')
+    } finally {
+      await client.close()
+      await remoteClient.close()
+    }
   })
 })

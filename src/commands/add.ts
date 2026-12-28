@@ -15,7 +15,6 @@ import {
   extractResourceClientExports,
   formatGeneratedResourceClientLine,
   installedPackageDir,
-  supersedesGuidanceLine,
 } from '../lib/add-guidance.js'
 import {
   apiRuntimeFlag,
@@ -143,7 +142,13 @@ function starterAppOf(cwd: string): StarterApp | undefined {
   }
 }
 
-type AddFlags = { 'no-install': boolean; dev: boolean; inject: boolean; capability?: string }
+type AddFlags = {
+  'no-install': boolean
+  dev: boolean
+  inject: boolean
+  capability?: string
+  'max-chars'?: number
+}
 
 interface AddPlan {
   packageJsonPath: string
@@ -180,6 +185,9 @@ export default class Add extends Command {
     capability: Flags.string({
       description: t('commands.add.flags.capability'),
     }),
+    'max-chars': Flags.integer({
+      description: 'Maximum characters for post-add guidance output',
+    }),
   }
 
   // More names may follow the first, as with `npm install a b`: agents write
@@ -193,8 +201,56 @@ export default class Add extends Command {
     }),
   }
 
+  private outputBudget: { remaining: number } | undefined
+
+  /** Deduct characters emitted (or reserved for nested `inject`) from the shared command budget. */
+  private deductOutputBudget(chars: number): void {
+    if (this.outputBudget !== undefined && chars > 0) {
+      this.outputBudget.remaining = Math.max(0, this.outputBudget.remaining - chars)
+    }
+  }
+
+  /**
+   * Emit a line via `this.log` while deducting from `this.outputBudget` when `--max-chars` is set.
+   */
+  private emitPreAddLog(msg = ''): boolean {
+    if (this.outputBudget === undefined) {
+      this.log(msg)
+      return true
+    }
+    const cost = msg.length + 1
+    if (cost > this.outputBudget.remaining) return false
+    this.deductOutputBudget(cost)
+    this.log(msg)
+    return true
+  }
+
+  /**
+   * Report a refusal/cancellation message: uses Clack `p.cancel` normally, or a strictly
+   * character-bounded stdout line when `--max-chars` is set so Clack chrome never exceeds the cap.
+   */
+  private cancelOrLog(message: string): void {
+    if (this.outputBudget === undefined) {
+      p.cancel(message)
+      return
+    }
+    const avail = this.outputBudget.remaining
+    if (avail <= 1) return
+    const singleLine = message.replace(/\s+/g, ' ').trim()
+    const maxText = avail - 1
+    const bounded =
+      singleLine.length <= maxText
+        ? singleLine
+        : maxText <= 3
+          ? singleLine.slice(0, maxText)
+          : `${singleLine.slice(0, maxText - 3).trimEnd()}...`
+    this.emitPreAddLog(bounded)
+  }
+
   public async run(): Promise<void> {
     const { argv, flags } = await this.parse(Add)
+    this.outputBudget =
+      flags['max-chars'] !== undefined ? { remaining: flags['max-chars'] } : undefined
     assertProjectRuntime(process.cwd(), flags.runtime)
     let named = (argv as string[]).filter((argument) => argument.length > 0)
     if (named.length === 0 && !flags.capability) this.error(t('commands.add.errors.missingName'))
@@ -204,7 +260,7 @@ export default class Add extends Command {
       if (flags.dev || flags.capability || named.some((name) => !name.startsWith('@molecule/app-')))
         this.error('Add Swift app bindings separately from API and development dependencies.')
       await changeSwiftBonds(swift, named, { inject: flags.inject })
-      this.log(`Wired ${named.join(', ')} in ${swift}`)
+      this.emitPreAddLog(`Wired ${named.join(', ')} in ${swift}`)
       return
     }
     const pythonRoot = detectPythonProject(process.cwd())
@@ -226,14 +282,16 @@ export default class Add extends Command {
         inject: flags.inject,
         install: !flags['no-install'],
       })
-      this.log(
+      this.emitPreAddLog(
         `${flags.inject ? 'Installed and wired' : 'Added'} ${packages.join(', ')} in ${pythonRoot}`,
       )
       if (!frontend.length) return
       named = frontend
     }
 
-    p.intro(chalk.bgCyan(` ${t('commands.add.labels.intro')} `))
+    if (flags['max-chars'] === undefined) {
+      p.intro(chalk.bgCyan(` ${t('commands.add.labels.intro')} `))
+    }
     const goRoot = detectGoProject(process.cwd())
     const backendNames = named.filter((name) => !name.startsWith('@molecule/app-'))
     if (goRoot && backendNames.length === 0 && named.length > 0 && isGoProject(process.cwd())) {
@@ -252,7 +310,7 @@ export default class Add extends Command {
         install: !flags['no-install'],
       })
       const action = flags.inject ? 'Wired' : 'Selected'
-      this.log(`${action} ${packages.join(', ')} in ${goRoot}`)
+      this.emitPreAddLog(`${action} ${packages.join(', ')} in ${goRoot}`)
       named = named.filter((name) => name.startsWith('@molecule/app-'))
       if (named.length === 0) return
     }
@@ -269,21 +327,21 @@ export default class Add extends Command {
         return name
       })
       await addPhpPackages(php, packages, flags.inject)
-      this.log(t('commands.php.messages.updated', { root: php }))
+      this.emitPreAddLog(t('commands.php.messages.updated', { root: php }))
       return
     }
     const java = detectJavaProject(process.cwd())
     if (java && named.some((arg) => arg.startsWith('@molecule/api-'))) {
       if (flags.dev) this.error('Java API bonds are runtime dependencies.')
       await changeJavaBonds(java, named, flags.inject)
-      this.log(`Updated Java API packages in ${java}`)
+      this.emitPreAddLog(`Updated Java API packages in ${java}`)
       return
     }
     const elixir = detectElixirProject(process.cwd())
     if (elixir && named.some((name) => name.startsWith('@molecule/api-'))) {
       if (flags.dev) this.error('Elixir API packages cannot be added as dev dependencies.')
       await changeElixirProject(elixir, named, flags.inject ? 'inject' : 'add')
-      this.log(`Updated Elixir API packages in ${elixir}`)
+      this.emitPreAddLog(`Updated Elixir API packages in ${elixir}`)
       return
     }
     const kotlin = detectKotlinApp(process.cwd())
@@ -292,7 +350,9 @@ export default class Add extends Command {
         this.error('Select Kotlin providers separately from API or development dependencies.')
       }
       await changeKotlinBonds(kotlin, named, { inject: flags.inject })
-      this.log(`${flags.inject ? 'Wired' : 'Already bundled'} ${named.join(', ')} in ${kotlin}`)
+      this.emitPreAddLog(
+        `${flags.inject ? 'Wired' : 'Already bundled'} ${named.join(', ')} in ${kotlin}`,
+      )
       return
     }
     const csharp = detectCSharpProject(process.cwd())
@@ -302,7 +362,7 @@ export default class Add extends Command {
         this.error('Add C# API packages in a separate command from app or dev dependencies.')
       }
       await changeCSharpProject(csharp, csharpNames, flags.inject)
-      this.log(`Updated C# API packages in ${csharp}`)
+      this.emitPreAddLog(`Updated C# API packages in ${csharp}`)
       return
     }
     const ruby = detectRubyProject(process.cwd())
@@ -310,7 +370,7 @@ export default class Add extends Command {
       if (flags.dev || named.some((item) => !item.startsWith('@molecule/api-')))
         this.error('Add Ruby API dependencies separately.')
       await changeRubyProject(ruby, named, Boolean(flags.inject))
-      this.log(`Updated Ruby API packages in ${ruby}`)
+      this.emitPreAddLog(`Updated Ruby API packages in ${ruby}`)
       return
     }
     const app = detectFlutterApp(process.cwd())
@@ -319,7 +379,7 @@ export default class Add extends Command {
         this.error('Select Flutter providers separately from API or development dependencies.')
       }
       await changeFlutterBonds(app, named, { inject: flags.inject, install: !flags['no-install'] })
-      this.log(
+      this.emitPreAddLog(
         `${flags.inject ? 'Wired' : 'Available in the Flutter provider library:'} ${named.join(', ')} in ${app}`,
       )
       return
@@ -331,7 +391,7 @@ export default class Add extends Command {
         this.error('Add Rust API packages in a separate command from app or dev dependencies.')
       }
       await addRustPackages(rust, rustNames, flags.inject)
-      this.log(`Updated Rust API packages in ${rust}`)
+      this.emitPreAddLog(`Updated Rust API packages in ${rust}`)
       return
     }
     // A bundle only the scaffolds choose installs every provider it wires: refuse it before
@@ -343,7 +403,7 @@ export default class Add extends Command {
     const scaffoldOnly = scaffoldOnlyNames(resolved)
     if (scaffoldOnly.length > 0) {
       const rest = named.filter((_, index) => !scaffoldOnly.includes(resolved[index]))
-      p.cancel(
+      this.cancelOrLog(
         t('commands.add.errors.scaffoldOnly', {
           names: scaffoldOnly.join(', '),
           retry:
@@ -367,7 +427,7 @@ export default class Add extends Command {
     // Lock each directory npm installs into (the inject handed off with a workspace locks the same).
     const installRoots = [...groups.keys()].map((workDir) => npmInstallRoot(workDir))
     await withProjectLocks(installRoots, () => this.addAll(groups, flags), {
-      onWait: (pid) => this.log(t('commands.add.messages.waitingForLock', { pid })),
+      onWait: (pid) => this.emitPreAddLog(t('commands.add.messages.waitingForLock', { pid })),
     })
   }
 
@@ -384,35 +444,76 @@ export default class Add extends Command {
     const appDir = starter?.appDir ?? [...groups.keys()].find((dir) => basename(dir) === 'app')
     const apiDir = flags.inject && appDir ? siblingWorkspace(appDir, 'api') : undefined
     const appBefore = new Set(apiDir ? manifestNames(appDir) : [])
-    const plans = await Promise.all(
-      [...groups].map(async ([workDir, requests]) => ({
+    const plans: Array<{ workDir: string; requests: AddRequest[]; plan: AddPlan }> = []
+    for (const [workDir, requests] of groups) {
+      plans.push({
         workDir,
         requests,
         plan: await this.planAdd(workDir, requests),
-      })),
-    )
-    for (const { workDir, requests, plan } of plans)
-      await this.addTo(
+      })
+    }
+    const totalRequestedCount = plans.reduce((sum, entry) => sum + entry.requests.length, 0)
+    let remainingBudget =
+      this.outputBudget !== undefined ? this.outputBudget.remaining : flags['max-chars']
+    let remainingRequests = totalRequestedCount
+    for (const { workDir, requests, plan } of plans) {
+      if (this.outputBudget !== undefined && remainingBudget !== undefined) {
+        remainingBudget = Math.min(remainingBudget, this.outputBudget.remaining)
+      }
+      let workspaceBudget: number | undefined
+      if (remainingBudget !== undefined && remainingRequests > 0) {
+        workspaceBudget =
+          remainingRequests === requests.length
+            ? remainingBudget
+            : Math.min(
+                remainingBudget,
+                Math.max(0, Math.floor((remainingBudget * requests.length) / remainingRequests)),
+              )
+        remainingBudget = Math.max(0, remainingBudget - workspaceBudget)
+        remainingRequests -= requests.length
+      }
+      const unused = await this.addTo(
         workDir,
         requests,
-        flags,
+        workspaceBudget !== undefined ? { ...flags, 'max-chars': workspaceBudget } : flags,
         plan,
         selectOptionalFeatures(requests.map((request) => request.name)),
       )
+      if (remainingBudget !== undefined && unused > 0) {
+        remainingBudget += unused
+      }
+      if (this.outputBudget !== undefined && remainingBudget !== undefined) {
+        remainingBudget = Math.min(remainingBudget, this.outputBudget.remaining)
+      }
+    }
     if (starter) {
       const requested = [...groups.values()].flat().map((request) => request.name)
-      await this.addFeatureFiles(starter, requested, flags)
+      const featureBudget =
+        this.outputBudget !== undefined && remainingBudget !== undefined
+          ? Math.min(remainingBudget, this.outputBudget.remaining)
+          : remainingBudget
+      const featureFlags =
+        featureBudget !== undefined ? { ...flags, 'max-chars': featureBudget } : flags
+      const usedByFeature = await this.addFeatureFiles(starter, requested, featureFlags)
+      if (remainingBudget !== undefined) {
+        remainingBudget = Math.max(0, remainingBudget - usedByFeature)
+      }
     }
     if (appDir && apiDir) {
       const appRequests = groups.get(appDir)?.map((request) => request.name) ?? []
       const added = manifestNames(appDir).filter((name) => !appBefore.has(name))
+      const routeBudget =
+        this.outputBudget !== undefined && remainingBudget !== undefined
+          ? Math.min(remainingBudget, this.outputBudget.remaining)
+          : remainingBudget
+      const routeFlags = routeBudget !== undefined ? { ...flags, 'max-chars': routeBudget } : flags
       await this.injectAppFeatureRoutes(
         apiDir,
         appBefore,
         appRequests,
         [...appRequests, ...added],
         selectOptionalFeatures(appRequests),
-        flags,
+        routeFlags,
       )
     }
   }
@@ -448,13 +549,22 @@ export default class Add extends Command {
         declared.has(pkg.name) &&
         pkg.routes.some((route) => route.optional && addedFeatures.has(route.optional)),
     )
-    if (resources.length > 0)
+    if (resources.length > 0) {
+      const injectBudget =
+        flags['max-chars'] !== undefined
+          ? this.outputBudget !== undefined
+            ? Math.min(flags['max-chars'], this.outputBudget.remaining)
+            : flags['max-chars']
+          : undefined
+      if (injectBudget !== undefined) this.deductOutputBudget(injectBudget)
       await this.config.runCommand('inject', [
         ...resources.flatMap((pkg) => ['--molecule', pkg.name]),
         '-p',
         apiDir,
         ...(flags['no-install'] ? ['--no-install'] : []),
+        ...(injectBudget !== undefined ? ['--max-chars', String(injectBudget)] : []),
       ])
+    }
   }
 
   /**
@@ -466,7 +576,7 @@ export default class Add extends Command {
     app: StarterApp,
     requested: string[],
     flags: AddFlags,
-  ): Promise<void> {
+  ): Promise<number> {
     const registry = loadRegistry()
     const names = [...manifestNames(app.appDir), ...manifestNames(app.apiDir)]
     const newlyDeclared = names.filter((name) => !app.declared.includes(name))
@@ -484,7 +594,9 @@ export default class Add extends Command {
       before: providerTemplateVars(app.declared, registry),
       after: providerTemplateVars(names, registry),
     }
-    if (added.length === 0 && JSON.stringify(vars.before) === JSON.stringify(vars.after)) return
+    if (added.length === 0 && JSON.stringify(vars.before) === JSON.stringify(vars.after)) return 0
+    let remaining = flags['max-chars']
+    let usedChars = 0
     // The packages only the features' files import (the settings panel brought by billing).
     const declared = new Set(manifestNames(app.appDir))
     const missing = featureTemplatePackages(
@@ -494,7 +606,18 @@ export default class Add extends Command {
     ).filter((name) => !declared.has(name) && getRawRegistry().packages[name])
     if (missing.length > 0) {
       const requests = missing.map((name) => this.request(name))
-      await this.addTo(app.appDir, requests, flags, await this.planAdd(app.appDir, requests))
+      const subBudget = remaining
+      const unused = await this.addTo(
+        app.appDir,
+        requests,
+        subBudget !== undefined ? { ...flags, 'max-chars': subBudget } : flags,
+        await this.planAdd(app.appDir, requests),
+      )
+      if (subBudget !== undefined) {
+        const spent = Math.max(0, subBudget - unused)
+        usedChars += spent
+        remaining = Math.max(0, subBudget - spent)
+      }
       for (const feature of deriveOptionalFeatures(missing, registry, [...after]))
         after.add(feature)
     }
@@ -512,7 +635,8 @@ export default class Add extends Command {
     manifest.molecule = { ...manifest.molecule, templateFeatures: [...after].sort() }
     await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
     const shown = (path: string): string => relative(process.cwd(), join(app.appDir, path))
-    if (changes.created.length + changes.merged.length + changes.conflicted.length === 0) return
+    if (changes.created.length + changes.merged.length + changes.conflicted.length === 0)
+      return usedChars
     const reported =
       added.length > 0
         ? added
@@ -520,13 +644,27 @@ export default class Add extends Command {
             .map((name) => registry.find((pkg) => pkg.name === name)?.molecule?.optionalFeature)
             .filter((feature): feature is string => Boolean(feature && after.has(feature)))
     const loggedFeatures = [...new Set(reported)].sort()
-    this.log(t('commands.add.messages.featureFiles', { features: loggedFeatures.join(', ') }))
-    for (const path of changes.created) this.log(`  + ${shown(path)}`)
-    for (const path of changes.merged) this.log(`  ~ ${shown(path)}`)
-    for (const { path, diff } of changes.conflicted) {
-      this.log(`  ! ${t('commands.add.messages.featureFileConflict', { path: shown(path) })}`)
-      this.log(diff)
+    const emitFeatureLine = (line: string): void => {
+      const cost = line.length + 1
+      if (remaining !== undefined && cost > remaining) return
+      if (this.outputBudget !== undefined && cost > this.outputBudget.remaining) return
+      if (remaining !== undefined) remaining -= cost
+      this.deductOutputBudget(cost)
+      usedChars += cost
+      this.log(line)
     }
+    emitFeatureLine(
+      t('commands.add.messages.featureFiles', { features: loggedFeatures.join(', ') }),
+    )
+    for (const path of changes.created) emitFeatureLine(`  + ${shown(path)}`)
+    for (const path of changes.merged) emitFeatureLine(`  ~ ${shown(path)}`)
+    for (const { path, diff } of changes.conflicted) {
+      emitFeatureLine(
+        `  ! ${t('commands.add.messages.featureFileConflict', { path: shown(path) })}`,
+      )
+      emitFeatureLine(diff)
+    }
+    return usedChars
   }
 
   /**
@@ -564,19 +702,22 @@ export default class Add extends Command {
       },
     )
     if ('name' in resolved) {
-      p.log.info(
-        t('commands.add.messages.capabilityResolved', {
-          query,
-          name: resolved.name,
-          because: resolved.because,
-        }),
-      )
+      const resolvedMsg = t('commands.add.messages.capabilityResolved', {
+        query,
+        name: resolved.name,
+        because: resolved.because,
+      })
+      if (this.outputBudget !== undefined) {
+        this.emitPreAddLog(resolvedMsg)
+      } else {
+        p.log.info(resolvedMsg)
+      }
       return resolved.name
     }
     const lines = resolved.choices.map(
       (hit) => `  ${hit.name}  ${hit.label}\n      ${installCommand(hit.name)}`,
     )
-    p.cancel(
+    this.cancelOrLog(
       [t('commands.add.errors.capabilityUndecided', { because: resolved.because }), ...lines].join(
         '\n',
       ),
@@ -596,7 +737,12 @@ export default class Add extends Command {
     // (`pkg@1.2.3`) is a version of the old name, so it is installed as asked.
     const replacement = getRawRegistry().packages[name]?.replacedBy
     if (replacement && !requestedVersion) {
-      p.log.warn(t('commands.add.warnings.replaced', { name, replacement }))
+      const replacedMsg = t('commands.add.warnings.replaced', { name, replacement })
+      if (this.outputBudget !== undefined) {
+        this.emitPreAddLog(replacedMsg)
+      } else {
+        p.log.warn(replacedMsg)
+      }
       name = replacement
     }
 
@@ -639,11 +785,11 @@ export default class Add extends Command {
     }
     if (!isFullStackRoot) return root
     if (stack === 'tooling') {
-      p.cancel(t('commands.add.errors.toolingAtRoot', { name }))
+      this.cancelOrLog(t('commands.add.errors.toolingAtRoot', { name }))
       this.exit(1)
     }
     if (stack !== 'api' && stack !== 'app') {
-      p.cancel(t('commands.add.errors.workspaceUnknown', { name }))
+      this.cancelOrLog(t('commands.add.errors.workspaceUnknown', { name }))
       this.exit(1)
     }
     return join(root, stack)
@@ -660,7 +806,7 @@ export default class Add extends Command {
     } catch (_error) {
       // No package.json in cwd — give an actionable error instead of a raw
       // ENOENT later. This is the most common external-app misstep.
-      p.cancel(t('commands.add.errors.noPackageJson', { dir: workDir }))
+      this.cancelOrLog(t('commands.add.errors.noPackageJson', { dir: workDir }))
       this.exit(1)
     }
 
@@ -697,7 +843,7 @@ export default class Add extends Command {
       scopeToRequested: true,
     })
     if (refused.length > 0) {
-      p.cancel(t('commands.add.errors.webOnly', { list: describeWebOnlyChains(refused) }))
+      this.cancelOrLog(t('commands.add.errors.webOnly', { list: describeWebOnlyChains(refused) }))
       this.exit(1)
     }
     // Static sites have no Express runtime and read build-time env vars directly
@@ -724,13 +870,14 @@ export default class Add extends Command {
     flags: AddFlags,
     { packageJsonPath, packageJson, peers }: AddPlan,
     selectedFeatures: readonly string[] = [],
-  ): Promise<void> {
+  ): Promise<number> {
     const names = requests.map((request) => request.name)
     const label = names.join(', ')
     const runtime = projectApiRuntimeConfig(workDir)
     assertRuntimePackages(runtime, peers)
 
-    const spinner = createSpinner()
+    const quietChrome = flags['max-chars'] !== undefined
+    const spinner = createSpinner(process.stdout, { silent: quietChrome })
     spinner.start(t('commands.add.spinners.adding', { name: label }))
 
     try {
@@ -761,7 +908,7 @@ export default class Add extends Command {
           ))
         } catch (error) {
           spinner.stop(t('commands.add.spinners.addFailed', { name: label }))
-          p.cancel(error instanceof Error ? error.message : String(error))
+          this.cancelOrLog(error instanceof Error ? error.message : String(error))
           this.exit(1)
         }
         if (source === 'fallback') {
@@ -802,7 +949,7 @@ export default class Add extends Command {
           })
         } catch (error) {
           spinner.stop()
-          p.cancel(error instanceof Error ? error.message : String(error))
+          this.cancelOrLog(error instanceof Error ? error.message : String(error))
           this.exit(1)
         }
       }
@@ -867,16 +1014,61 @@ export default class Add extends Command {
       }
       if (!unchanged || selected.length > 0)
         await writeFile(packageJsonPath, JSON.stringify(packageJson, null, 2) + '\n')
-      if (unchanged) spinner.stop(t('commands.add.spinners.alreadyAdded', { name: label }))
-      else {
-        const [first, ...rest] = [...added].map(([depKey, list]) =>
+      let emittedLogChars = 0
+      let reservedForInject = 0
+      const emitLog = (msg = ''): boolean => {
+        const cost = msg.length + 1
+        if (
+          flags['max-chars'] !== undefined &&
+          emittedLogChars + reservedForInject + cost > flags['max-chars']
+        ) {
+          return false
+        }
+        if (this.outputBudget !== undefined && cost > this.outputBudget.remaining) {
+          return false
+        }
+        emittedLogChars += cost
+        this.deductOutputBudget(cost)
+        this.log(msg)
+        return true
+      }
+      if (unchanged) {
+        const msg = t('commands.add.spinners.alreadyAdded', { name: label })
+        if (quietChrome) emitLog(msg)
+        else spinner.stop(msg)
+      } else {
+        const entries = [...added]
+        const [first, ...rest] = entries.map(([depKey, list]) =>
           t('commands.add.spinners.addedTo', { name: list.join(', '), depKey }),
         )
-        spinner.stop(first)
-        for (const line of rest) this.log(line)
+        if (quietChrome) {
+          if (first) {
+            if (first.length + 1 > Math.floor(flags['max-chars']! * 0.25)) {
+              const totalCount = entries.reduce((sum, [, list]) => sum + list.length, 0)
+              const depKeys = entries.map(([depKey]) => depKey).join('/')
+              emitLog(`Added ${totalCount} package${totalCount === 1 ? '' : 's'} to ${depKeys}`)
+            } else {
+              emitLog(first)
+            }
+          }
+        } else {
+          spinner.stop(first)
+        }
+        for (const line of rest) emitLog(line)
       }
       for (const [depKey, list] of addedPeers) {
-        this.log(t('commands.add.messages.peersAdded', { names: list.join(', '), depKey }))
+        const fullLine = t('commands.add.messages.peersAdded', {
+          names: list.join(', '),
+          depKey,
+        })
+        if (
+          flags['max-chars'] !== undefined &&
+          emittedLogChars + fullLine.length + 1 > Math.floor(flags['max-chars'] * 0.45)
+        ) {
+          emitLog(`Also added ${list.length} peer dependencies to ${depKey}`)
+        } else {
+          emitLog(fullLine)
+        }
       }
 
       // A registered package is pinned at the registry version on purpose (resolveAddVersion), so
@@ -896,14 +1088,18 @@ export default class Add extends Command {
         } catch (error) {
           this.warn(`npm install failed: ${error}`)
           spinner.stop(t('commands.add.spinners.installFailed'))
-          this.log('')
-          this.log(chalk.yellow(t('commands.add.messages.installNote')))
+          if (flags['max-chars'] !== undefined) {
+            emitLog(t('commands.add.messages.installNote'))
+          } else {
+            this.log('')
+            this.log(chalk.yellow(t('commands.add.messages.installNote')))
+          }
           this.error(t('commands.add.errors.installFailed'), { exit: 1 })
         }
       }
 
       if (names.includes('@molecule/app-auth') || names.includes('@molecule/api-resource-user')) {
-        this.log(AUTH_PRECONFIGURATION_GUIDANCE)
+        emitLog(AUTH_PRECONFIGURATION_GUIDANCE)
       }
 
       // --inject: hand off to `mlcl inject`, which wires the packages into the
@@ -936,29 +1132,38 @@ export default class Add extends Command {
           : isStaticApp
             ? names.filter((name) => name.startsWith('@molecule/api-'))
             : []
-        p.outro(chalk.green(`✓ ${t('commands.add.messages.success', { name: label })}`))
+        const allGuideTargets = [...new Set([...guideTargets, ...staticApiTargets])]
+        const useUnifiedBatchGuide = flags['max-chars'] !== undefined && allGuideTargets.length > 0
+        if (!quietChrome) {
+          p.outro(chalk.green(`✓ ${t('commands.add.messages.success', { name: label })}`))
+        }
         if (injectTargets.length > 0) {
+          let injectMaxCharsArg: string[] = []
+          if (flags['max-chars'] !== undefined) {
+            const remBeforeInject = Math.max(
+              0,
+              Math.min(
+                flags['max-chars'] - emittedLogChars,
+                this.outputBudget?.remaining ?? flags['max-chars'],
+              ),
+            )
+            reservedForInject = Math.min(
+              remBeforeInject,
+              remBeforeInject >= 120
+                ? Math.max(80, Math.floor(remBeforeInject * 0.35))
+                : remBeforeInject,
+            )
+            this.deductOutputBudget(reservedForInject)
+            injectMaxCharsArg = ['--max-chars', String(reservedForInject)]
+          }
           await this.config.runCommand('inject', [
             ...injectTargets.flatMap((name) => ['--molecule', name]),
             '-p',
             workDir,
             ...(flags['no-install'] ? ['--no-install'] : []),
-            ...guideTargets.flatMap((name) => ['--guide', name]),
+            ...injectMaxCharsArg,
+            ...(useUnifiedBatchGuide ? [] : guideTargets.flatMap((name) => ['--guide', name])),
           ])
-          // `inject --guide` skips `afterAddGuidance` for a second provider sharing the same
-          // core in one batch, so emit any supersedes overlap note for those skipped entries.
-          const injectGuideRegistry = getRawRegistry()
-          const seenInjectGuideApis = new Set<string>()
-          const installedNow = declaredNames(packageJson)
-          for (const name of guideTargets) {
-            const api = injectGuideRegistry.packages[name]?.implements ?? name
-            if (seenInjectGuideApis.has(api)) {
-              const overlap = supersedesGuidanceLine(name, installedNow)
-              if (overlap) this.log(overlap)
-            } else {
-              seenInjectGuideApis.add(api)
-            }
-          }
         } else {
           try {
             await refreshAgentsCapabilityMap(
@@ -968,57 +1173,81 @@ export default class Add extends Command {
             this.warn(`Could not update the capability map in AGENTS.md: ${error}`)
           }
         }
-        if (staticApiTargets.length > 0) {
-          const batchLines = batchAfterAddGuidance(
-            staticApiTargets,
-            declaredNames(packageJson),
-            undefined,
-            (name, opts) =>
-              flags['no-install'] ? [] : addedDeclarations(name, workDir, undefined, opts),
-            {
-              includeWiringLines: true,
-              maxChars: staticApiTargets.length > 1 ? 5_200 : undefined,
-            },
-          )
-          for (const line of batchLines) this.log(line)
-        }
-        // When an API resource package is added to a full-stack project, generate its typed
-        // app-side client (`app/src/resources/<name>.ts`) if not already present, and surface
-        // the client path and exported hooks so callers use them instead of raw http.get wrappers.
+        // Run resource client sync before emitting bounded guidance so its exact character length
+        // plus nested inject's capped budget are strictly accounted for in the workspace budget.
         const projectRoot = workDir === process.cwd() ? npmInstallRoot(workDir) : process.cwd()
-        if (
-          existsSync(join(projectRoot, 'api', 'package.json')) &&
-          existsSync(join(projectRoot, 'app', 'package.json'))
-        ) {
-          try {
-            const { writeAppResourceModule } = await import('../lib/app-resource-modules.js')
-            const { readDeclaredPackages } = await import('../lib/capability-map.js')
-            const rawRegistry = getRawRegistry()
-            const declared = await readDeclaredPackages(projectRoot)
-            for (const name of names) {
-              if (rawRegistry.packages[name]?.type === 'resource') {
-                const generated = await writeAppResourceModule(
-                  projectRoot,
-                  rawRegistry,
-                  declared,
-                  name,
+        const remAfterInject =
+          flags['max-chars'] !== undefined
+            ? Math.max(0, flags['max-chars'] - emittedLogChars - reservedForInject)
+            : undefined
+        const maxNoticeChars =
+          remAfterInject !== undefined
+            ? remAfterInject >= 280
+              ? Math.floor(remAfterInject * 0.6)
+              : remAfterInject
+            : undefined
+        const resourceClientChars = await this.syncAppResourceClients(
+          projectRoot,
+          names,
+          peers,
+          maxNoticeChars,
+        )
+        emittedLogChars += resourceClientChars
+        const guidanceBudget =
+          flags['max-chars'] !== undefined
+            ? Math.max(0, flags['max-chars'] - emittedLogChars - reservedForInject - 1)
+            : undefined
+        if (useUnifiedBatchGuide && allGuideTargets.length > 0) {
+          const batchLines =
+            guidanceBudget !== undefined && guidanceBudget <= 0
+              ? []
+              : batchAfterAddGuidance(
+                  allGuideTargets,
+                  declaredNames(packageJson),
+                  undefined,
+                  (name, opts) =>
+                    flags['no-install'] ? [] : addedDeclarations(name, workDir, undefined, opts),
+                  {
+                    includeWiringLines: staticApiTargets.length > 0,
+                    maxChars: guidanceBudget,
+                  },
                 )
-                for (const mod of generated.written) {
-                  const exports = extractResourceClientExports(mod.source)
-                  this.log(formatGeneratedResourceClientLine(mod.path, exports, 'generated'))
-                }
-                for (const keptPath of generated.kept) {
-                  const existingSource = readFileSync(join(projectRoot, keptPath), 'utf8')
-                  const exports = extractResourceClientExports(existingSource)
-                  this.log(formatGeneratedResourceClientLine(keptPath, exports, 'existing'))
-                }
-              }
-            }
-          } catch (_error) {
-            // Best-effort: never fail `add --inject` if optional client generation cannot run.
-          }
+          for (const line of batchLines) emitLog(line)
+        } else if (staticApiTargets.length > 0) {
+          // Allocate ONE shared budget across mixed batches when guideTargets also printed.
+          const sharedStaticBudget =
+            guidanceBudget !== undefined
+              ? guideTargets.length > 0
+                ? Math.max(
+                    0,
+                    Math.floor(
+                      (guidanceBudget * staticApiTargets.length) /
+                        Math.max(1, guideTargets.length + staticApiTargets.length),
+                    ),
+                  )
+                : guidanceBudget
+              : staticApiTargets.length > 1
+                ? 6_600
+                : undefined
+          const batchLines =
+            sharedStaticBudget !== undefined && sharedStaticBudget <= 0
+              ? []
+              : batchAfterAddGuidance(
+                  staticApiTargets,
+                  declaredNames(packageJson),
+                  undefined,
+                  (name, opts) =>
+                    flags['no-install'] ? [] : addedDeclarations(name, workDir, undefined, opts),
+                  {
+                    includeWiringLines: true,
+                    maxChars: sharedStaticBudget,
+                  },
+                )
+          for (const line of batchLines) emitLog(line)
         }
-        return
+        return flags['max-chars'] !== undefined
+          ? Math.max(0, flags['max-chars'] - emittedLogChars - reservedForInject)
+          : 0
       }
 
       // The AGENTS.md capability map lists the project's packages: keep it current.
@@ -1030,31 +1259,44 @@ export default class Add extends Command {
       } catch (error) {
         this.warn(`Could not update the capability map in AGENTS.md: ${error}`)
       }
-      p.outro(chalk.green(`✓ ${t('commands.add.messages.success', { name: label })}`))
+      if (!quietChrome) {
+        p.outro(chalk.green(`✓ ${t('commands.add.messages.success', { name: label })}`))
+      }
 
-      this.log('')
-      this.log(t('commands.add.messages.nextSteps'))
+      emitLog('')
+      emitLog(t('commands.add.messages.nextSteps'))
       if (flags['no-install']) {
-        this.log(
+        emitLog(
           `  ${t('commands.add.messages.stepInstall', { command: chalk.cyan('npm install') })}`,
         )
-        this.log(
+        emitLog(
           `  ${t('commands.add.messages.stepInject', { num: 2, command: chalk.cyan(`${CLI_COMMAND} inject`) })}`,
         )
       } else {
-        this.log(
+        emitLog(
           `  ${t('commands.add.messages.stepInject', { num: 1, command: chalk.cyan(`${CLI_COMMAND} inject`) })}`,
         )
       }
-      for (const line of batchAfterAddGuidance(
-        names,
-        declaredNames(packageJson),
-        undefined,
-        (name, opts) =>
-          flags['no-install'] ? [] : addedDeclarations(name, workDir, undefined, opts),
-        { maxChars: names.length > 1 ? 5_200 : undefined },
-      ))
-        this.log(line)
+      const noInjectBudget =
+        flags['max-chars'] !== undefined
+          ? Math.max(0, flags['max-chars'] - emittedLogChars - 1)
+          : names.length > 1
+            ? 6_600
+            : undefined
+      for (const line of noInjectBudget !== undefined && noInjectBudget <= 0
+        ? []
+        : batchAfterAddGuidance(
+            names,
+            declaredNames(packageJson),
+            undefined,
+            (name, opts) =>
+              flags['no-install'] ? [] : addedDeclarations(name, workDir, undefined, opts),
+            { maxChars: noInjectBudget },
+          ))
+        emitLog(line)
+      return flags['max-chars'] !== undefined
+        ? Math.max(0, flags['max-chars'] - emittedLogChars)
+        : 0
     } catch (error) {
       // A refusal above already stopped the spinner and said why (`this.exit` and `this.error`
       // throw oclif's CLIError), as does a refusal inside the inject handoff: a line here would
@@ -1063,6 +1305,151 @@ export default class Add extends Command {
         spinner.stop(t('commands.add.spinners.addFailed', { name: label }))
       throw error
     }
+  }
+
+  /**
+   * Generate typed app resource clients for newly added API resources, reconcile existing
+   * generated clients/runtime when authentication (`@molecule/app-auth` or
+   * `@molecule/api-resource-user`) is added incrementally, and surface every incompatibility
+   * diagnostic clearly instead of discarding it.
+   */
+  private async syncAppResourceClients(
+    projectRoot: string,
+    names: readonly string[],
+    peers: readonly string[],
+    maxNoticeChars?: number,
+  ): Promise<number> {
+    if (
+      !existsSync(join(projectRoot, 'api', 'package.json')) ||
+      !existsSync(join(projectRoot, 'app', 'package.json'))
+    ) {
+      return 0
+    }
+    const rawRegistry = getRawRegistry()
+    const addedResources = names.filter((name) => rawRegistry.packages[name]?.type === 'resource')
+    const addedAuth =
+      names.includes('@molecule/app-auth') ||
+      names.includes('@molecule/api-resource-user') ||
+      peers.includes('@molecule/app-auth')
+    if (addedResources.length === 0 && !addedAuth) return 0
+
+    const writtenPaths: string[] = []
+    const keptPaths: string[] = []
+    const fullNoticeLines: string[] = []
+    const warningLines: string[] = []
+
+    try {
+      const { reconcileProjectResourceClients, writeAppResourceModule } =
+        await import('../lib/app-resource-modules.js')
+      const { readDeclaredPackages } = await import('../lib/capability-map.js')
+      const declared = await readDeclaredPackages(projectRoot)
+      const reportedWritten = new Set<string>()
+      const reportedKept = new Set<string>()
+      const reportedReasons = new Set<string>()
+
+      const reportResult = (
+        res: {
+          written: Array<{ path: string; source: string }>
+          kept: string[]
+          reason?: string
+          reasons?: string[]
+          diagnostics?: string[]
+        },
+        suppressMissingClientReason: boolean,
+      ): void => {
+        for (const mod of res.written) {
+          if (reportedWritten.has(mod.path)) continue
+          reportedWritten.add(mod.path)
+          writtenPaths.push(mod.path)
+          const exports = extractResourceClientExports(mod.source)
+          fullNoticeLines.push(formatGeneratedResourceClientLine(mod.path, exports, 'generated'))
+        }
+        for (const keptPath of res.kept) {
+          if (reportedWritten.has(keptPath) || reportedKept.has(keptPath)) continue
+          reportedKept.add(keptPath)
+          keptPaths.push(keptPath)
+          const existingSource = readFileSync(join(projectRoot, keptPath), 'utf8')
+          const exports = extractResourceClientExports(existingSource)
+          fullNoticeLines.push(formatGeneratedResourceClientLine(keptPath, exports, 'existing'))
+        }
+        const allReasons = [
+          ...(res.reason ? [res.reason] : []),
+          ...(Array.isArray(res.reasons) ? res.reasons : []),
+          ...(Array.isArray(res.diagnostics) ? res.diagnostics : []),
+        ]
+        for (const reason of allReasons) {
+          if (
+            suppressMissingClientReason &&
+            reason.startsWith('no app resource client available for ')
+          ) {
+            continue
+          }
+          if (reportedReasons.has(reason)) continue
+          reportedReasons.add(reason)
+          warningLines.push(`Warning: ${reason}`)
+        }
+      }
+
+      if (addedAuth) {
+        const reconciled = await reconcileProjectResourceClients(projectRoot, rawRegistry, declared)
+        reportResult(reconciled, true)
+      }
+
+      for (const name of addedResources) {
+        const generated = await writeAppResourceModule(projectRoot, rawRegistry, declared, name)
+        reportResult(generated, true)
+      }
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error)
+      warningLines.push(`Warning: Could not reconcile app resource clients: ${detail}`)
+    }
+
+    const linesLen = (lines: readonly string[]): number =>
+      lines.reduce((sum, l) => sum + l.length + 1, 0)
+    const allFull = [...fullNoticeLines, ...warningLines]
+    let toEmit: string[] = allFull
+
+    if (maxNoticeChars !== undefined && linesLen(allFull) > maxNoticeChars) {
+      // Compact multiple resource-client lines into crisp path summaries while preserving warnings.
+      const compactSummaries: string[] = []
+      const formatCompactGroup = (label: string, paths: readonly string[]): string =>
+        `${label} (${paths.length}): ${paths.join(', ')} (import typed exports instead of raw http.get).`
+      if (writtenPaths.length > 0) {
+        compactSummaries.push(formatCompactGroup('Generated app resource clients', writtenPaths))
+      }
+      if (keptPaths.length > 0) {
+        compactSummaries.push(formatCompactGroup('Existing app resource clients', keptPaths))
+      }
+      const candidates = [...warningLines, ...compactSummaries]
+      const bounded: string[] = []
+      let used = 0
+      for (const line of candidates) {
+        if (used + line.length + 1 <= maxNoticeChars) {
+          bounded.push(line)
+          used += line.length + 1
+        } else {
+          const room = maxNoticeChars - used - 1
+          if (room >= 24) {
+            const slice = line.slice(0, room - 3)
+            const cut = slice.lastIndexOf(' ')
+            const clean = (cut > slice.length / 2 ? slice.slice(0, cut) : slice).trimEnd()
+            bounded.push(`${clean}...`)
+          }
+          break
+        }
+      }
+      toEmit = bounded
+    }
+
+    let loggedChars = 0
+    for (const line of toEmit) {
+      const cost = line.length + 1
+      if (this.outputBudget !== undefined && cost > this.outputBudget.remaining) break
+      loggedChars += cost
+      this.deductOutputBudget(cost)
+      this.log(line)
+    }
+    return loggedChars
   }
 }
 

@@ -1,7 +1,13 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { METHODS as HTTP_NODE_METHODS } from 'node:http'
+import { createRequire } from 'node:module'
+import { basename, dirname, join, resolve, sep } from 'node:path'
 
 import { CLI_COMMAND } from '#cli-command'
+import type * as ts from 'typescript'
+
+/** Hard aggregate serialized character cap on MCP `scaffold_project` output. */
+export const SCAFFOLD_COMPACT_MAX_CHARS = 7_800
 
 /** Arguments accepted by the MCP scaffold_project tool. */
 export interface ScaffoldProjectOptions {
@@ -42,12 +48,35 @@ export function scaffoldProjectCliArgs(options: ScaffoldProjectOptions): string[
   return args
 }
 
-/** List filenames with a given suffix inside a project subdirectory, or undefined when absent. */
-function listFiles(dir: string, suffix: string): string[] | undefined {
+/** Lazily load the TypeScript compiler API when available locally or in the target project. */
+let cachedTs: typeof ts | null | undefined
+function loadTypeScript(searchFrom?: string): typeof ts | null {
+  if (cachedTs !== undefined) return cachedTs
+  const candidates = [import.meta.url]
+  if (searchFrom) candidates.push(join(searchFrom, '_resolve.cjs'))
+  for (const base of candidates) {
+    try {
+      const req = createRequire(base)
+      const mod = req('typescript') as typeof ts
+      if (mod && typeof mod.createSourceFile === 'function') {
+        cachedTs = mod
+        return mod
+      }
+    } catch (_error) {
+      // Try next resolution root.
+    }
+  }
+  cachedTs = null
+  return null
+}
+
+/** List filenames matching any suffix inside a project subdirectory, or undefined when absent. */
+function listFiles(dir: string, suffixes: string | readonly string[]): string[] | undefined {
   if (!existsSync(dir)) return undefined
+  const list = typeof suffixes === 'string' ? [suffixes] : suffixes
   try {
     const names = readdirSync(dir)
-      .filter((name) => name.endsWith(suffix))
+      .filter((name) => list.some((s) => name.endsWith(s)))
       .sort()
     return names.length > 0 ? names : undefined
   } catch (_error) {
@@ -174,71 +203,153 @@ function extractContractExports(contractsPath: string | undefined): string[] | u
   }
 }
 
-/** Extract return type text up to the function body `{` without cutting object/generic return types. */
-function trimReturnType(raw: string | undefined): string | undefined {
-  if (!raw) return undefined
-  let angle = 0
-  let paren = 0
-  let brace = 0
-  for (let i = 0; i < raw.length; i++) {
-    const ch = raw[i]
-    if (ch === '<') angle++
-    else if (ch === '>') angle = Math.max(0, angle - 1)
-    else if (ch === '(') paren++
-    else if (ch === ')') paren = Math.max(0, paren - 1)
-    else if (ch === '{') {
-      // A `{` at top-level after a non-empty type prefix starts the function body,
-      // unless it immediately follows `=>` or `|` or `&` or starts the return type itself.
-      const before = raw.slice(0, i).trimEnd()
-      if (
-        angle === 0 &&
-        paren === 0 &&
-        brace === 0 &&
-        before.length > 0 &&
-        !/(?:=>|\||&)$/.test(before)
-      ) {
-        return before.replace(/\s+/g, ' ').trim()
-      }
-      brace++
-    } else if (ch === '}') {
-      brace = Math.max(0, brace - 1)
-    }
+/** Compact a normalized type string without losing nullability, optionality, or generic params. */
+function compactTypeText(
+  rawType: string,
+  localAliases: ReadonlyMap<string, string>,
+  compactSpacing: boolean,
+): string {
+  let typeText = rawType.replace(/\s+/g, ' ').trim()
+  const expanded = localAliases.get(typeText)
+  if (expanded) typeText = expanded
+  typeText = typeText.replace(
+    /Parameters<ReturnType<typeof \w+>\[['"](?:create|update)['"]\]>\[\d+\]/g,
+    'Record<string,unknown>',
+  )
+  typeText = typeText.replace(/ReturnType<typeof\s+useQuery<(.+)>>/, 'Query<$1>')
+  if (compactSpacing) {
+    typeText = typeText
+      .replace(/\s*\|\s*/g, '|')
+      .replace(/\s*&\s*/g, '&')
+      .replace(/,\s+/g, ',')
+      .replace(/:\s+/g, ':')
   }
-  return raw.replace(/\s+/g, ' ').trim() || undefined
+  return typeText
 }
 
-/** Extract exported hooks, mutations (with compact signatures when annotated), and record types from generated app/src/resources/*.ts clients. */
+/** Extract exported symbols and accurate callable signatures from a TS resource module using the TypeScript AST. */
+function extractResourceItemsWithTs(
+  tsMod: typeof ts,
+  fileName: string,
+  src: string,
+  sharedSet: ReadonlySet<string>,
+): string[] {
+  const sf = tsMod.createSourceFile(
+    fileName,
+    src,
+    tsMod.ScriptTarget.Latest,
+    true,
+    tsMod.ScriptKind.TS,
+  )
+  const hasExportModifier = (node: ts.Node): boolean =>
+    tsMod.canHaveModifiers(node) &&
+    Boolean(tsMod.getModifiers(node)?.some((m) => m.kind === tsMod.SyntaxKind.ExportKeyword))
+
+  // Record unexported local type aliases (e.g. `type IdParam = string | null | undefined`) so
+  // signatures referencing them stay self-contained without distorting requiredness or nullability.
+  const localAliases = new Map<string, string>()
+  for (const stmt of sf.statements) {
+    if (tsMod.isTypeAliasDeclaration(stmt) && !hasExportModifier(stmt)) {
+      localAliases.set(stmt.name.text, stmt.type.getText(sf).replace(/\s+/g, ' ').trim())
+    }
+  }
+
+  const items: string[] = []
+  for (const stmt of sf.statements) {
+    if (
+      tsMod.isExportDeclaration(stmt) &&
+      stmt.exportClause &&
+      tsMod.isNamedExports(stmt.exportClause)
+    ) {
+      for (const el of stmt.exportClause.elements) {
+        const sym = el.name.text
+        if (!sharedSet.has(sym)) items.push(sym)
+      }
+      continue
+    }
+    if (!hasExportModifier(stmt)) continue
+    if (tsMod.isInterfaceDeclaration(stmt) || tsMod.isTypeAliasDeclaration(stmt)) {
+      const sym = stmt.name.text
+      if (sym !== 'QueryParams' && sym !== 'IdParam' && !sharedSet.has(sym)) items.push(sym)
+      continue
+    }
+    if (tsMod.isVariableStatement(stmt)) {
+      for (const decl of stmt.declarationList.declarations) {
+        if (tsMod.isIdentifier(decl.name)) items.push(decl.name.text)
+      }
+      continue
+    }
+    if (tsMod.isFunctionDeclaration(stmt) && stmt.name) {
+      const fnName = stmt.name.text
+      const typeParams = stmt.typeParameters?.length
+        ? `<${stmt.typeParameters
+            .map((tp) =>
+              tp
+                .getText(sf)
+                .replace(/\s+/g, ' ')
+                .replace(/\s*=\s*/g, '=')
+                .trim(),
+            )
+            .join(',')}>`
+        : ''
+      const multiParam = stmt.parameters.length > 1
+      const params = stmt.parameters
+        .map((param) => {
+          const rest = param.dotDotDotToken ? '...' : ''
+          const name = param.name.getText(sf)
+          // Preserve exact TypeScript optionality: ONLY `?` or a default initializer makes a
+          // parameter optional. Required nullable arguments (`id: string | null`) stay required.
+          const isOptional = Boolean(param.questionToken || param.initializer)
+          const opt = isOptional ? '?' : ''
+          if (!param.type) return `${rest}${name}${opt}`
+          const typeText = compactTypeText(param.type.getText(sf), localAliases, multiParam)
+          const sep = multiParam ? ':' : ': '
+          return `${rest}${name}${opt}${sep}${typeText}`
+        })
+        .join(multiParam ? ',' : ', ')
+      const retText = stmt.type
+        ? compactTypeText(stmt.type.getText(sf), localAliases, true)
+        : undefined
+      if (!typeParams && !params && !retText) {
+        items.push(fnName)
+      } else {
+        items.push(`${fnName}${typeParams}(${params})${retText ? `: ${retText}` : ''}`)
+      }
+    }
+  }
+  return [...new Set(items)]
+}
+
+/** Extract exported hooks, mutations (with exact TS signatures when annotated), and record types from generated app/src/resources/*.ts clients. */
 function extractAppResources(
   resourcesDir: string | undefined,
+  contractExports?: readonly string[],
 ): Record<string, string[]> | undefined {
   if (!resourcesDir || !existsSync(resourcesDir)) return undefined
-  const files = listFiles(resourcesDir, '.ts')
-  if (!files) return undefined
+  const files = listFiles(resourcesDir, '.ts')?.filter((f) => !f.startsWith('_'))
+  if (!files || files.length === 0) return undefined
+  const sharedSet = new Set(contractExports ?? [])
+  const tsMod = loadTypeScript(resourcesDir)
   const out: Record<string, string[]> = {}
   for (const file of files) {
     try {
       const src = readFileSync(join(resourcesDir, file), 'utf8')
-      const items: string[] = []
-      for (const m of src.matchAll(/^export\s+type\s*\{([^}]+)\}/gm)) {
-        for (const raw of m[1].split(',')) {
-          const cleaned = raw.trim().replace(/^type\s+/, '')
-          if (!cleaned) continue
-          const alias = /\bas\s+(\w+)$/.exec(cleaned)
-          items.push(alias ? alias[1] : cleaned.split(/\s+/)[0]!)
+      let items: string[]
+      if (tsMod) {
+        items = extractResourceItemsWithTs(tsMod, file, src, sharedSet)
+      } else {
+        items = []
+        for (const m of src.matchAll(
+          /^export\s+(?:async\s+)?(?:function|const|interface|type)\s+([A-Za-z_$][A-Za-z0-9_$]*)/gm,
+        )) {
+          const sym = m[1]
+          if (sym && sym !== 'QueryParams' && sym !== 'IdParam' && !sharedSet.has(sym)) {
+            items.push(sym)
+          }
         }
+        items = [...new Set(items)]
       }
-      for (const m of src.matchAll(
-        /^export\s+(?:(?:interface|type)\s+(\w+)|const\s+(\w+)|(?:async\s+)?function\s+(\w+)(?:<[^>\n]+>)?\s*\(([^)]*)\)(?:\s*:\s*([^\n]+))?)/gm,
-      )) {
-        if (m[1]) items.push(m[1])
-        else if (m[2]) items.push(m[2])
-        else if (m[3]) {
-          const params = m[4].replace(/\s+/g, ' ').trim()
-          const rawRet = trimReturnType(m[5])
-          items.push(params || rawRet ? `${m[3]}(${params})${rawRet ? `: ${rawRet}` : ''}` : m[3])
-        }
-      }
-      if (items.length > 0) out[file] = [...new Set(items)]
+      if (items.length > 0) out[file] = items
     } catch (_error) {
       // Non-fatal orientation helper: skip unreadable resource file.
     }
@@ -246,62 +357,1954 @@ function extractAppResources(
   return Object.keys(out).length > 0 ? out : undefined
 }
 
-/** Extract mounted `METHOD /api/...` routes from generated resource routers so callers don't have to read them. */
+/** Shape of a registry responseRecord entry. */
+interface RegistryResponseRecord {
+  name: string
+  fields: Array<{ name: string; type: string; optional?: boolean }>
+}
+
+/** Shape of a registry route entry. */
+interface RegistryRouteEntry {
+  method: string
+  path: string
+  handler?: string
+  optional?: string
+}
+
+/** Subset of registry package metadata read by compactScaffoldResult. */
+interface RegistryPackageMeta {
+  type?: string
+  category?: string
+  implements?: string
+  routes?: RegistryRouteEntry[]
+  responseRecord?: RegistryResponseRecord
+  expressRouter?: string
+  quickStart?: string
+  routerDefaults?: Record<string, string | boolean | number>
+  declarations?: Record<string, string>
+  decisionGuide?: {
+    configuration?: readonly string[]
+  }
+}
+
+/** Subset of registry `appFrameworks` metadata read by compactScaffoldResult. */
+interface RegistryAppFrameworkMeta {
+  uiFramework?: string
+  sharedCodeDir?: string
+  templateRequires?: readonly string[]
+}
+
+type RegistryCatalog = Record<string, RegistryPackageMeta>
+type RegistryAppFrameworks = Record<string, RegistryAppFrameworkMeta>
+
+/** Subset of registry `apiRuntimes` metadata read by compactScaffoldResult. */
+interface RegistryApiRuntimeMeta {
+  framework?: string
+  settingsFile?: string
+  settingsKey?: string
+  packages?: readonly string[]
+}
+
+type RegistryApiRuntimes = Record<string, RegistryApiRuntimeMeta>
+
+function loadRegistryData(registryFile: string | undefined): {
+  packages: RegistryCatalog
+  appFrameworks: RegistryAppFrameworks
+  apiRuntimes: RegistryApiRuntimes
+} {
+  const candidates = registryFile ? [registryFile] : []
+  for (const file of candidates) {
+    if (!existsSync(file)) continue
+    try {
+      const parsed = JSON.parse(readFileSync(file, 'utf8')) as {
+        packages?: RegistryCatalog
+        appFrameworks?: RegistryAppFrameworks
+        apiRuntimes?: RegistryApiRuntimes
+      }
+      return {
+        packages: parsed.packages && typeof parsed.packages === 'object' ? parsed.packages : {},
+        appFrameworks:
+          parsed.appFrameworks && typeof parsed.appFrameworks === 'object'
+            ? parsed.appFrameworks
+            : {},
+        apiRuntimes:
+          parsed.apiRuntimes && typeof parsed.apiRuntimes === 'object' ? parsed.apiRuntimes : {},
+      }
+    } catch (_error) {
+      // Non-fatal orientation helper: ignore unreadable registry files.
+    }
+  }
+  return { packages: {}, appFrameworks: {}, apiRuntimes: {} }
+}
+
+function loadFallbackRegistryData(): {
+  packages: RegistryCatalog
+  appFrameworks: RegistryAppFrameworks
+  apiRuntimes: RegistryApiRuntimes
+} {
+  const bundled = join(import.meta.dirname, '..', '..', 'registry.json')
+  return loadRegistryData(bundled)
+}
+
+function loadFallbackRegistryCatalog(): RegistryCatalog {
+  return loadFallbackRegistryData().packages
+}
+
+/**
+ * Resolve the actual `@molecule/app-ui-*` package for a framework from registry metadata,
+ * never synthesizing nonexistent package names like `@molecule/app-ui-nextjs`.
+ */
+function resolveFrameworkUiPackage(
+  framework: string,
+  catalog: RegistryCatalog,
+  appFrameworks: Readonly<RegistryAppFrameworks>,
+): string {
+  const fw = framework.toLowerCase()
+  const hasCatalog = Object.keys(catalog).length > 0
+  const fwMeta = appFrameworks[fw]
+  const reqUi = fwMeta?.templateRequires?.find(
+    (pkg) => pkg.startsWith('@molecule/app-ui-') && (!hasCatalog || pkg in catalog),
+  )
+  if (reqUi) return reqUi
+  const uiFw = fwMeta?.uiFramework?.toLowerCase()
+  if (uiFw) {
+    const mapped = `@molecule/app-ui-${uiFw}`
+    if (!hasCatalog || mapped in catalog) return mapped
+  }
+  const direct = `@molecule/app-ui-${fw}`
+  if (direct in catalog) return direct
+  return '@molecule/app-ui'
+}
+
+function pascalCase(value: string): string {
+  return value
+    .split(/[^a-zA-Z0-9]+/)
+    .filter(Boolean)
+    .map((part) => part[0]!.toUpperCase() + part.slice(1))
+    .join('')
+}
+
+function featureRouterName(feature: string): string {
+  return `${feature.replace(/-(\w)/g, (_match: string, ch: string) => ch.toUpperCase())}Router`
+}
+
+interface MountedFactoryInfo {
+  pkg: string
+  file: string
+  options: Record<string, string>
+  prefixes: string[]
+}
+
+interface ExtractedHandlerRoutes {
+  mountedRoutes?: Record<string, string[]>
+  mountedFactories: MountedFactoryInfo[]
+  extraMountedRoutes: string[]
+}
+
+interface HandlerMountBinding {
+  defaultPrefixes: string[]
+  namedPrefixes: Map<string, string[]>
+}
+
+interface MountTableInfo {
+  hasAuthoritativeRouter: boolean
+  bindingsByFile: Map<string, HandlerMountBinding>
+  importedFiles: Set<string>
+  nonLeafMounts: Array<{ file: string; exportName: string; prefix: string }>
+}
+
+interface ParsedRouterFile {
+  localImports: Map<string, { file: string; exportName: string }>
+  mountsByRouter: Map<string, Array<{ targetIdent: string; prefix: string }>>
+  exportedVars: Map<string, string>
+  reExports: Map<string, { file: string; exportName: string }>
+}
+
+/** Combine parent and child Express mount prefixes into one normalized prefix. */
+function joinMountPrefix(parent: string, child: string): string {
+  const cleanParent = parent.replace(/\/+$/, '')
+  const cleanChild = child.replace(/\/+$/, '')
+  if (!cleanChild || cleanChild === '/') return cleanParent
+  const normalizedChild = cleanChild.startsWith('/') ? cleanChild : `/${cleanChild}`
+  if (!cleanParent || cleanParent === '/') return normalizedChild
+  return `${cleanParent}${normalizedChild}`.replace(/\/{2,}/g, '/')
+}
+
+/** Resolve a relative TypeScript/ESM router import specifier to an existing `.ts` file. */
+function resolveLocalRouterImport(fromFile: string, specifier: string): string | null {
+  if (!specifier.startsWith('.')) return null
+  const baseDir = dirname(fromFile)
+  const stripped = specifier.replace(/\.[cm]?[jt]s$/, '')
+  const candidates = [
+    resolve(baseDir, `${stripped}.ts`),
+    resolve(baseDir, stripped, 'index.ts'),
+    resolve(baseDir, specifier),
+  ]
+  for (const candidate of candidates) {
+    if (existsSync(candidate) && statSync(candidate).isFile()) return candidate
+  }
+  return null
+}
+
+/** All chainable Express `Router` HTTP methods (every Node `http.METHODS` entry + `del`/`all`). */
+const EXPRESS_HTTP_ROUTE_METHODS = new Set<string>([
+  ...HTTP_NODE_METHODS.map((method) => method.toLowerCase()),
+  'del',
+  'all',
+])
+
+const EXPRESS_ROUTER_CHAIN_METHODS = new Set([
+  ...EXPRESS_HTTP_ROUTE_METHODS,
+  'use',
+  'route',
+  'param',
+])
+
+/** Strip transparent TypeScript expression wrappers (`(...)`, `as T`, `satisfies T`, `<T>expr`, `expr!`). */
+function unwrapTsExpr(expr: ts.Expression, tsMod: typeof ts): ts.Expression {
+  let cur: ts.Expression = expr
+  while (true) {
+    if (
+      tsMod.isParenthesizedExpression(cur) ||
+      tsMod.isAsExpression(cur) ||
+      tsMod.isSatisfiesExpression(cur) ||
+      tsMod.isTypeAssertionExpression(cur) ||
+      tsMod.isNonNullExpression(cur)
+    ) {
+      cur = cur.expression
+      continue
+    }
+    return cur
+  }
+}
+
+/** Extract `{ object, name }` from `obj.prop` or `obj['prop']` / ``obj[`prop`]`` (unwrapping wrappers). */
+function getMemberAccess(
+  rawExpr: ts.Expression,
+  tsMod: typeof ts,
+): { object: ts.Expression; name: string } | undefined {
+  const expr = unwrapTsExpr(rawExpr, tsMod)
+  if (tsMod.isPropertyAccessExpression(expr)) {
+    return { object: expr.expression, name: expr.name.text }
+  }
+  if (tsMod.isElementAccessExpression(expr) && expr.argumentExpression) {
+    const arg = unwrapTsExpr(expr.argumentExpression, tsMod)
+    if (tsMod.isStringLiteral(arg) || tsMod.isNoSubstitutionTemplateLiteral(arg)) {
+      return { object: expr.expression, name: arg.text }
+    }
+  }
+  return undefined
+}
+
+/** Extract a single string literal or non-empty array of string literals (resolving known const aliases). */
+function extractStringLiteralArgs(
+  rawArg: ts.Expression,
+  tsMod: typeof ts,
+  stringBindings?: ReadonlyMap<string, string[]>,
+  shadowed?: ReadonlySet<string>,
+): string[] | undefined {
+  const arg = unwrapTsExpr(rawArg, tsMod)
+  if (tsMod.isStringLiteral(arg) || tsMod.isNoSubstitutionTemplateLiteral(arg)) {
+    return [arg.text]
+  }
+  if (tsMod.isIdentifier(arg)) {
+    if (shadowed?.has(arg.text)) return undefined
+    const bound = stringBindings?.get(arg.text)
+    return bound && bound.length > 0 ? bound : undefined
+  }
+  if (tsMod.isArrayLiteralExpression(arg) && arg.elements.length > 0) {
+    const out: string[] = []
+    for (const el of arg.elements) {
+      if (tsMod.isSpreadElement(el)) {
+        const spreadVals = extractStringLiteralArgs(el.expression, tsMod, stringBindings, shadowed)
+        if (!spreadVals || spreadVals.length === 0) return undefined
+        out.push(...spreadVals)
+        continue
+      }
+      const itemVals = extractStringLiteralArgs(el, tsMod, stringBindings, shadowed)
+      if (!itemVals || itemVals.length === 0) return undefined
+      out.push(...itemVals)
+    }
+    return out.length > 0 ? out : undefined
+  }
+  return undefined
+}
+
+/** Extract Express `.use(...)` edges, local imports, and exported router identifiers from one TS file. */
+function parseRouterFile(filePath: string, tsMod: typeof ts | null): ParsedRouterFile | null {
+  if (!existsSync(filePath)) return null
+  let src: string
+  try {
+    src = readFileSync(filePath, 'utf8')
+  } catch (_error) {
+    return null
+  }
+  const localImports = new Map<string, { file: string; exportName: string }>()
+  const mountsByRouter = new Map<string, Array<{ targetIdent: string; prefix: string }>>()
+  const exportedVars = new Map<string, string>()
+  const reExports = new Map<string, { file: string; exportName: string }>()
+
+  const pushMount = (routerVar: string, targetIdent: string, prefix: string): void => {
+    let list = mountsByRouter.get(routerVar)
+    if (!list) {
+      list = []
+      mountsByRouter.set(routerVar, list)
+    }
+    list.push({ targetIdent, prefix })
+  }
+
+  if (tsMod) {
+    const sf = tsMod.createSourceFile(
+      filePath,
+      src,
+      tsMod.ScriptTarget.Latest,
+      true,
+      tsMod.ScriptKind.TS,
+    )
+    const hasExport = (node: ts.Node): boolean =>
+      tsMod.canHaveModifiers(node) &&
+      Boolean(tsMod.getModifiers(node)?.some((m) => m.kind === tsMod.SyntaxKind.ExportKeyword))
+
+    const collectMountArgIdents = (
+      rawArg: ts.Expression,
+      shadowed: ReadonlySet<string>,
+      out: string[],
+    ): void => {
+      const arg = unwrapTsExpr(rawArg, tsMod)
+      if (tsMod.isIdentifier(arg)) {
+        if (!shadowed.has(arg.text)) out.push(arg.text)
+        return
+      }
+      if (tsMod.isArrayLiteralExpression(arg)) {
+        for (const el of arg.elements) {
+          if (tsMod.isSpreadElement(el)) continue
+          collectMountArgIdents(el, shadowed, out)
+        }
+      }
+    }
+
+    const collectBindingNames = (name: ts.BindingName, out: Set<string>): void => {
+      if (tsMod.isIdentifier(name)) {
+        out.add(name.text)
+        return
+      }
+      if (tsMod.isObjectBindingPattern(name) || tsMod.isArrayBindingPattern(name)) {
+        for (const el of name.elements) {
+          if (tsMod.isBindingElement(el)) collectBindingNames(el.name, out)
+        }
+      }
+    }
+
+    const collectStatementsDeclaredNames = (stmts: readonly ts.Statement[]): Set<string> => {
+      const names = new Set<string>()
+      for (const s of stmts) {
+        if (tsMod.isVariableStatement(s)) {
+          for (const d of s.declarationList.declarations) {
+            collectBindingNames(d.name, names)
+          }
+        } else if (
+          (tsMod.isFunctionDeclaration(s) || tsMod.isClassDeclaration(s)) &&
+          s.name &&
+          tsMod.isIdentifier(s.name)
+        ) {
+          names.add(s.name.text)
+        }
+      }
+      return names
+    }
+
+    // Collect lexically-scoped `const` string and string-array bindings for a block or module
+    // statement list: removes any name redeclared in `stmts` (preventing shadowed outer prefixes
+    // from leaking) and resolves local `const prefixes = ['/a', '/b']` bindings transitively.
+    const collectScopePrefixBindings = (
+      stmts: readonly ts.Statement[],
+      parentBindings: ReadonlyMap<string, string[]>,
+    ): Map<string, string[]> => {
+      const localDeclared = collectStatementsDeclaredNames(stmts)
+      const nextBindings = new Map<string, string[]>(parentBindings)
+      for (const name of localDeclared) nextBindings.delete(name)
+      const resolvedLocal = new Set<string>()
+      let changed = true
+      let guard = 0
+      while (changed && guard++ <= stmts.length + 1) {
+        changed = false
+        for (const stmt of stmts) {
+          if (!tsMod.isVariableStatement(stmt)) continue
+          if ((stmt.declarationList.flags & tsMod.NodeFlags.Const) === 0) continue
+          for (const decl of stmt.declarationList.declarations) {
+            if (!tsMod.isIdentifier(decl.name) || !decl.initializer) continue
+            if (resolvedLocal.has(decl.name.text)) continue
+            const resolved = extractStringLiteralArgs(decl.initializer, tsMod, nextBindings)
+            if (resolved && resolved.length > 0) {
+              nextBindings.set(decl.name.text, resolved)
+              resolvedLocal.add(decl.name.text)
+              changed = true
+            }
+          }
+        }
+      }
+      return nextBindings
+    }
+
+    const stringPrefixBindings = collectScopePrefixBindings(sf.statements, new Map())
+
+    const recordChainedUseCalls = (
+      rawExpr: ts.Expression,
+      ownerRouterVar: string,
+      shadowed: ReadonlySet<string>,
+    ): boolean => {
+      const expr = unwrapTsExpr(rawExpr, tsMod)
+      if (!tsMod.isCallExpression(expr)) return false
+      const member = getMemberAccess(expr.expression, tsMod)
+      if (!member) return false
+      const method = member.name.toLowerCase()
+      if (!EXPRESS_ROUTER_CHAIN_METHODS.has(method)) return false
+      if (method === 'use' && expr.arguments.length > 0) {
+        recordChainedUseCalls(member.object, ownerRouterVar, shadowed)
+        const parsedPrefixes = extractStringLiteralArgs(
+          expr.arguments[0]!,
+          tsMod,
+          stringPrefixBindings,
+          shadowed,
+        )
+        const prefixes = parsedPrefixes ?? ['']
+        const startIdx = parsedPrefixes ? 1 : 0
+        for (let i = startIdx; i < expr.arguments.length; i++) {
+          const targets: string[] = []
+          collectMountArgIdents(expr.arguments[i]!, shadowed, targets)
+          for (const prefix of prefixes) {
+            for (const target of targets) {
+              pushMount(resolveVarAlias(ownerRouterVar), resolveVarAlias(target), prefix)
+            }
+          }
+        }
+        return true
+      }
+      return recordChainedUseCalls(member.object, ownerRouterVar, shadowed)
+    }
+
+    const declaredVars = new Set<string>()
+    const varAliases = new Map<string, string>()
+    const resolveVarAlias = (name: string): string => {
+      let cur = name
+      const seen = new Set<string>()
+      while (varAliases.has(cur) && !seen.has(cur)) {
+        seen.add(cur)
+        cur = varAliases.get(cur)!
+      }
+      return cur
+    }
+    const rootReceiverName = (expr: ts.Expression): string | undefined => {
+      let cur = unwrapTsExpr(expr, tsMod)
+      while (tsMod.isCallExpression(cur)) {
+        const member = getMemberAccess(cur.expression, tsMod)
+        if (!member || !EXPRESS_ROUTER_CHAIN_METHODS.has(member.name.toLowerCase())) {
+          break
+        }
+        cur = unwrapTsExpr(member.object, tsMod)
+      }
+      return tsMod.isIdentifier(cur) ? cur.text : undefined
+    }
+
+    const emptyShadowedInit = new Set<string>()
+    for (const stmt of sf.statements) {
+      if (
+        tsMod.isImportDeclaration(stmt) &&
+        tsMod.isStringLiteral(stmt.moduleSpecifier) &&
+        stmt.importClause
+      ) {
+        const resolved = resolveLocalRouterImport(filePath, stmt.moduleSpecifier.text)
+        if (!resolved) continue
+        if (stmt.importClause.name) {
+          localImports.set(stmt.importClause.name.text, { file: resolved, exportName: 'default' })
+        }
+        if (
+          stmt.importClause.namedBindings &&
+          tsMod.isNamedImports(stmt.importClause.namedBindings)
+        ) {
+          for (const el of stmt.importClause.namedBindings.elements) {
+            const exportedName = el.propertyName ? el.propertyName.text : el.name.text
+            localImports.set(el.name.text, { file: resolved, exportName: exportedName })
+          }
+        }
+      } else if (tsMod.isVariableStatement(stmt)) {
+        const isExp = hasExport(stmt)
+        for (const decl of stmt.declarationList.declarations) {
+          if (!tsMod.isIdentifier(decl.name)) continue
+          declaredVars.add(decl.name.text)
+          if (isExp) exportedVars.set(decl.name.text, decl.name.text)
+          // Support chained variable initializers and router variable aliases:
+          // `const child = Router().use('/sub', subRouter); const exported = child`
+          if (decl.initializer) {
+            const initExpr = unwrapTsExpr(decl.initializer, tsMod)
+            if (
+              tsMod.isIdentifier(initExpr) &&
+              (declaredVars.has(initExpr.text) || localImports.has(initExpr.text)) &&
+              initExpr.text !== decl.name.text
+            ) {
+              varAliases.set(decl.name.text, initExpr.text)
+            } else if (tsMod.isCallExpression(initExpr)) {
+              const chainedRoot = rootReceiverName(initExpr)
+              if (
+                chainedRoot &&
+                (declaredVars.has(chainedRoot) || localImports.has(chainedRoot)) &&
+                chainedRoot !== decl.name.text
+              ) {
+                varAliases.set(decl.name.text, chainedRoot)
+              }
+              recordChainedUseCalls(initExpr, resolveVarAlias(decl.name.text), emptyShadowedInit)
+            }
+          }
+        }
+      } else if (tsMod.isExportAssignment(stmt) && !stmt.isExportEquals) {
+        const defaultExpr = unwrapTsExpr(stmt.expression, tsMod)
+        if (tsMod.isIdentifier(defaultExpr)) {
+          exportedVars.set('default', resolveVarAlias(defaultExpr.text))
+        } else if (tsMod.isCallExpression(defaultExpr)) {
+          const chainedRoot = rootReceiverName(defaultExpr)
+          if (chainedRoot && declaredVars.has(chainedRoot)) {
+            // `const child = Router(); ...; export default child.use('/sub', subRouter)`
+            exportedVars.set('default', resolveVarAlias(chainedRoot))
+          } else if (recordChainedUseCalls(defaultExpr, '__default__', emptyShadowedInit)) {
+            // Inline default-exported chained router: `export default Router().use('/prefix', child)`
+            exportedVars.set('default', '__default__')
+          }
+        }
+      } else if (
+        tsMod.isExportDeclaration(stmt) &&
+        stmt.exportClause &&
+        tsMod.isNamedExports(stmt.exportClause)
+      ) {
+        const modSpec =
+          stmt.moduleSpecifier && tsMod.isStringLiteral(stmt.moduleSpecifier)
+            ? resolveLocalRouterImport(filePath, stmt.moduleSpecifier.text)
+            : null
+        for (const el of stmt.exportClause.elements) {
+          const local = el.propertyName ? el.propertyName.text : el.name.text
+          const exported = el.name.text
+          if (modSpec) {
+            reExports.set(exported, { file: modSpec, exportName: local })
+          } else {
+            exportedVars.set(exported, local)
+          }
+        }
+      }
+    }
+
+    // Walk ONLY module-level statements and top-level control-flow blocks (skipping function,
+    // arrow, method, and class bodies, and respecting block-scoped shadowed declarations) so an
+    // unused helper function declaring a local `const router = Router()` can never pollute the
+    // module-level router mounts.
+    const isScopeBoundary = (node: ts.Node): boolean =>
+      tsMod.isFunctionDeclaration(node) ||
+      tsMod.isFunctionExpression(node) ||
+      tsMod.isArrowFunction(node) ||
+      tsMod.isMethodDeclaration(node) ||
+      tsMod.isConstructorDeclaration(node) ||
+      tsMod.isGetAccessorDeclaration(node) ||
+      tsMod.isSetAccessorDeclaration(node) ||
+      tsMod.isClassDeclaration(node) ||
+      tsMod.isClassExpression(node)
+
+    const collectDeclListNames = (declList: ts.VariableDeclarationList): Set<string> => {
+      const names = new Set<string>()
+      for (const d of declList.declarations) {
+        collectBindingNames(d.name, names)
+      }
+      return names
+    }
+
+    const withoutBindings = (
+      parentBindings: ReadonlyMap<string, string[]>,
+      shadowedNames: ReadonlySet<string>,
+    ): Map<string, string[]> => {
+      if (shadowedNames.size === 0) return new Map(parentBindings)
+      const next = new Map(parentBindings)
+      for (const name of shadowedNames) next.delete(name)
+      return next
+    }
+
+    const visit = (
+      node: ts.Node,
+      shadowed: ReadonlySet<string>,
+      prefixBindings: ReadonlyMap<string, string[]>,
+    ): void => {
+      if (isScopeBoundary(node)) return
+      if (tsMod.isBlock(node)) {
+        const localDecls = collectStatementsDeclaredNames(node.statements)
+        const nextShadowed = localDecls.size > 0 ? new Set([...shadowed, ...localDecls]) : shadowed
+        const nextPrefixes = collectScopePrefixBindings(node.statements, prefixBindings)
+        for (const s of node.statements) visit(s, nextShadowed, nextPrefixes)
+        return
+      }
+      if (tsMod.isSwitchStatement(node)) {
+        visit(node.expression, shadowed, prefixBindings)
+        const switchDecls = new Set<string>()
+        const allClauseStmts: ts.Statement[] = []
+        for (const clause of node.caseBlock.clauses) {
+          for (const name of collectStatementsDeclaredNames(clause.statements)) {
+            switchDecls.add(name)
+          }
+          allClauseStmts.push(...clause.statements)
+        }
+        const nextShadowed =
+          switchDecls.size > 0 ? new Set([...shadowed, ...switchDecls]) : shadowed
+        const nextPrefixes = collectScopePrefixBindings(allClauseStmts, prefixBindings)
+        for (const clause of node.caseBlock.clauses) {
+          if (tsMod.isCaseClause(clause)) visit(clause.expression, nextShadowed, nextPrefixes)
+          for (const s of clause.statements) visit(s, nextShadowed, nextPrefixes)
+        }
+        return
+      }
+      if (tsMod.isForOfStatement(node) || tsMod.isForInStatement(node)) {
+        visit(node.expression, shadowed, prefixBindings)
+        const loopDecls = tsMod.isVariableDeclarationList(node.initializer)
+          ? collectDeclListNames(node.initializer)
+          : new Set<string>()
+        const nextShadowed = loopDecls.size > 0 ? new Set([...shadowed, ...loopDecls]) : shadowed
+        const nextPrefixes = withoutBindings(prefixBindings, loopDecls)
+        visit(node.statement, nextShadowed, nextPrefixes)
+        return
+      }
+      if (tsMod.isForStatement(node)) {
+        const loopDecls =
+          node.initializer && tsMod.isVariableDeclarationList(node.initializer)
+            ? collectDeclListNames(node.initializer)
+            : new Set<string>()
+        const nextShadowed = loopDecls.size > 0 ? new Set([...shadowed, ...loopDecls]) : shadowed
+        const nextPrefixes = withoutBindings(prefixBindings, loopDecls)
+        if (node.initializer) visit(node.initializer, nextShadowed, nextPrefixes)
+        if (node.condition) visit(node.condition, nextShadowed, nextPrefixes)
+        if (node.incrementor) visit(node.incrementor, nextShadowed, nextPrefixes)
+        visit(node.statement, nextShadowed, nextPrefixes)
+        return
+      }
+      if (tsMod.isCatchClause(node)) {
+        const catchDecls = new Set<string>()
+        if (node.variableDeclaration) collectBindingNames(node.variableDeclaration.name, catchDecls)
+        const nextShadowed = catchDecls.size > 0 ? new Set([...shadowed, ...catchDecls]) : shadowed
+        const nextPrefixes = withoutBindings(prefixBindings, catchDecls)
+        visit(node.block, nextShadowed, nextPrefixes)
+        return
+      }
+      if (tsMod.isCallExpression(node) && node.arguments.length > 0) {
+        const member = getMemberAccess(node.expression, tsMod)
+        if (member && member.name === 'use') {
+          const routerVar = rootReceiverName(member.object)
+          if (routerVar && !shadowed.has(routerVar)) {
+            const parsedPrefixes = extractStringLiteralArgs(
+              node.arguments[0]!,
+              tsMod,
+              prefixBindings,
+            )
+            const prefixes = parsedPrefixes ?? ['']
+            const startIdx = parsedPrefixes ? 1 : 0
+            for (let i = startIdx; i < node.arguments.length; i++) {
+              const targets: string[] = []
+              collectMountArgIdents(node.arguments[i]!, shadowed, targets)
+              for (const prefix of prefixes) {
+                for (const target of targets) {
+                  pushMount(resolveVarAlias(routerVar), resolveVarAlias(target), prefix)
+                }
+              }
+            }
+          }
+        }
+      }
+      tsMod.forEachChild(node, (child) => visit(child, shadowed, prefixBindings))
+    }
+    const emptyShadowed = new Set<string>()
+    for (const stmt of sf.statements) {
+      visit(stmt, emptyShadowed, stringPrefixBindings)
+    }
+    const normalizedMounts = new Map<string, Array<{ targetIdent: string; prefix: string }>>()
+    for (const [ownerVar, edges] of mountsByRouter) {
+      const resolvedOwner = resolveVarAlias(ownerVar)
+      const list = normalizedMounts.get(resolvedOwner) ?? []
+      for (const edge of edges) {
+        const targetIdent = resolveVarAlias(edge.targetIdent)
+        if (!list.some((e) => e.targetIdent === targetIdent && e.prefix === edge.prefix)) {
+          list.push({ targetIdent, prefix: edge.prefix })
+        }
+      }
+      normalizedMounts.set(resolvedOwner, list)
+    }
+    for (const [expName, localVar] of exportedVars) {
+      exportedVars.set(expName, resolveVarAlias(localVar))
+    }
+    return { localImports, mountsByRouter: normalizedMounts, exportedVars, reExports }
+  }
+
+  // Regex fallback when TypeScript compiler is unavailable.
+  const importRe =
+    /import\s+(?:([A-Za-z_$][\w$]*)\s*(?:,\s*)?)?(?:\{([^}]+)\})?\s*from\s*['"](\.[^'"]+)['"]/g
+  for (const im of src.matchAll(importRe)) {
+    const resolved = resolveLocalRouterImport(filePath, im[3]!)
+    if (!resolved) continue
+    if (im[1]) localImports.set(im[1], { file: resolved, exportName: 'default' })
+    if (im[2]) {
+      for (const part of im[2].split(',')) {
+        const cleaned = part.trim().replace(/^type\s+/, '')
+        if (!cleaned) continue
+        const asMatch = /^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/.exec(cleaned)
+        if (asMatch) {
+          localImports.set(asMatch[2]!, { file: resolved, exportName: asMatch[1]! })
+        } else {
+          localImports.set(cleaned, { file: resolved, exportName: cleaned })
+        }
+      }
+    }
+  }
+  for (const em of src.matchAll(/\bexport\s+(?:const|let|var)\s+([A-Za-z_$][\w$]*)\b/g)) {
+    exportedVars.set(em[1]!, em[1]!)
+  }
+  const reExportRe = /export\s*\{([^}]+)\}\s*from\s*['"](\.[^'"]+)['"]/g
+  for (const rm of src.matchAll(reExportRe)) {
+    const resolved = resolveLocalRouterImport(filePath, rm[2]!)
+    if (!resolved) continue
+    for (const part of rm[1]!.split(',')) {
+      const cleaned = part.trim().replace(/^type\s+/, '')
+      if (!cleaned) continue
+      const asMatch = /^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/.exec(cleaned)
+      if (asMatch) {
+        reExports.set(asMatch[2]!, { file: resolved, exportName: asMatch[1]! })
+      } else {
+        reExports.set(cleaned, { file: resolved, exportName: cleaned })
+      }
+    }
+  }
+  const defMatch = /\bexport\s+default\s+([A-Za-z_$][\w$]*)\b/.exec(src)
+  if (defMatch?.[1]) exportedVars.set('default', defMatch[1])
+  const useRe = /\b([A-Za-z_$][\w$]*)\.use\(\s*(?:['"]([^'"]+)['"]\s*,\s*)?([A-Za-z_$][\w$]*)\s*\)/g
+  for (const um of src.matchAll(useRe)) {
+    pushMount(um[1]!, um[3]!, um[2] ?? '')
+  }
+  return { localImports, mountsByRouter, exportedVars, reExports }
+}
+
+/**
+ * Walk the authoritative Express mount graph starting at `App/router.ts` (falling back to
+ * `handlers/index.ts` ONLY when `App/router.ts` does not exist), composing parent `.use('/prefix', ...)`
+ * prefixes through nested local and imported sub-routers so unmounted files are never advertised
+ * and nested prefixes are preserved accurately.
+ */
+function collectMountedBindings(handlersDir: string, tsMod: typeof ts | null): MountTableInfo {
+  const bindingsByFile = new Map<string, HandlerMountBinding>()
+  const importedFiles = new Set<string>()
+  const nonLeafMounts: Array<{ file: string; exportName: string; prefix: string }> = []
+  const seenNonLeafMounts = new Set<string>()
+  const resolvedHandlersDir = resolve(handlersDir)
+  const appRouterPath = resolve(dirname(resolvedHandlersDir), 'App', 'router.ts')
+  const handlersIndexPath = resolve(resolvedHandlersDir, 'index.ts')
+  const hasAuthoritativeRouter = existsSync(appRouterPath)
+  const cache = new Map<string, ParsedRouterFile | null>()
+
+  const recordNonLeafMount = (file: string, exportName: string, prefix: string): void => {
+    const abs = resolve(file)
+    const cleanPrefix = prefix.replace(/\/+$/, '')
+    const key = `${abs}::${exportName}::${cleanPrefix}`
+    if (seenNonLeafMounts.has(key)) return
+    seenNonLeafMounts.add(key)
+    nonLeafMounts.push({ file: abs, exportName, prefix: cleanPrefix })
+  }
+
+  const getParsed = (filePath: string): ParsedRouterFile | null => {
+    const abs = resolve(filePath)
+    if (!cache.has(abs)) cache.set(abs, parseRouterFile(abs, tsMod))
+    return cache.get(abs) ?? null
+  }
+
+  const recordMount = (file: string, exportName: string, prefix: string): void => {
+    let entry = bindingsByFile.get(file)
+    if (!entry) {
+      entry = { defaultPrefixes: [], namedPrefixes: new Map<string, string[]>() }
+      bindingsByFile.set(file, entry)
+    }
+    const cleanPrefix = prefix.replace(/\/+$/, '')
+    if (exportName === 'default') {
+      if (!entry.defaultPrefixes.includes(cleanPrefix)) entry.defaultPrefixes.push(cleanPrefix)
+    } else {
+      let list = entry.namedPrefixes.get(exportName)
+      if (!list) {
+        list = []
+        entry.namedPrefixes.set(exportName, list)
+      }
+      if (!list.includes(cleanPrefix)) list.push(cleanPrefix)
+    }
+  }
+
+  const isHandlerLeafFile = (absPath: string): boolean =>
+    dirname(absPath) === resolvedHandlersDir && basename(absPath) !== 'index.ts'
+
+  const recordedImportFiles = new Set<string>()
+  const recordModuleHandlerImports = (absFile: string, depth = 0): void => {
+    if (depth > 8) return
+    const resolvedFile = resolve(absFile)
+    if (recordedImportFiles.has(resolvedFile)) return
+    recordedImportFiles.add(resolvedFile)
+    const parsed = getParsed(resolvedFile)
+    if (!parsed) return
+    for (const imp of parsed.localImports.values()) {
+      if (isHandlerLeafFile(imp.file)) importedFiles.add(basename(imp.file))
+      recordModuleHandlerImports(imp.file, depth + 1)
+    }
+    for (const reExp of parsed.reExports.values()) {
+      if (isHandlerLeafFile(reExp.file)) importedFiles.add(basename(reExp.file))
+      recordModuleHandlerImports(reExp.file, depth + 1)
+    }
+  }
+
+  const shouldFollowTargetModule = (absPath: string): boolean => {
+    if (!isHandlerLeafFile(absPath)) return true
+    const targetParsed = getParsed(absPath)
+    if (!targetParsed) return false
+    return (
+      targetParsed.mountsByRouter.size > 0 ||
+      targetParsed.reExports.size > 0 ||
+      targetParsed.localImports.size > 0
+    )
+  }
+
+  const visited = new Set<string>()
+  const walkRouterExport = (
+    absFile: string,
+    exportName: string,
+    prefix: string,
+    depth: number,
+  ): void => {
+    if (depth > 8) return
+    const resolvedFile = resolve(absFile)
+    if (!isHandlerLeafFile(resolvedFile) && resolvedFile !== appRouterPath) {
+      recordNonLeafMount(resolvedFile, exportName, prefix)
+    }
+    const parsed = getParsed(absFile)
+    if (!parsed) return
+    recordModuleHandlerImports(absFile)
+    const reExp = parsed.reExports.get(exportName)
+    if (reExp) {
+      if (isHandlerLeafFile(reExp.file)) {
+        importedFiles.add(basename(reExp.file))
+        recordMount(basename(reExp.file), reExp.exportName, prefix)
+      }
+      if (shouldFollowTargetModule(reExp.file)) {
+        walkRouterExport(reExp.file, reExp.exportName, prefix, depth + 1)
+      }
+      return
+    }
+    const routerVar = parsed.exportedVars.get(exportName)
+    if (routerVar) {
+      if (parsed.localImports.has(routerVar) && !parsed.mountsByRouter.has(routerVar)) {
+        const imp = parsed.localImports.get(routerVar)!
+        if (isHandlerLeafFile(imp.file)) {
+          importedFiles.add(basename(imp.file))
+          recordMount(basename(imp.file), imp.exportName, prefix)
+        }
+        if (shouldFollowTargetModule(imp.file)) {
+          walkRouterExport(imp.file, imp.exportName, prefix, depth + 1)
+        }
+        return
+      }
+      walkRouterVar(absFile, routerVar, prefix, depth)
+      return
+    }
+    // Fallback if a sub-router module exports default `Router()` inline or via a single router var.
+    if (exportName === 'default' && parsed.mountsByRouter.size === 1) {
+      const onlyVar = [...parsed.mountsByRouter.keys()][0]!
+      walkRouterVar(absFile, onlyVar, prefix, depth)
+    }
+  }
+
+  const walkRouterVar = (
+    absFile: string,
+    routerVar: string,
+    prefix: string,
+    depth: number,
+  ): void => {
+    if (depth > 8) return
+    const visitKey = `${absFile}::${routerVar}::${prefix}`
+    if (visited.has(visitKey)) return
+    visited.add(visitKey)
+
+    const parsed = getParsed(absFile)
+    if (!parsed) return
+    recordModuleHandlerImports(absFile)
+    const edges = parsed.mountsByRouter.get(routerVar) ?? []
+    for (const { targetIdent, prefix: edgePrefix } of edges) {
+      const nextPrefix = joinMountPrefix(prefix, edgePrefix)
+      if (parsed.mountsByRouter.has(targetIdent)) {
+        walkRouterVar(absFile, targetIdent, nextPrefix, depth + 1)
+      }
+      const imp = parsed.localImports.get(targetIdent)
+      if (!imp) continue
+      if (isHandlerLeafFile(imp.file)) {
+        importedFiles.add(basename(imp.file))
+        recordMount(basename(imp.file), imp.exportName, nextPrefix)
+      }
+      // Also follow into sub-router modules and barrel re-exports regardless of filename
+      // (e.g. `handlers/index.ts`, `handlers/barrel.ts`, `App/v1.ts`, or a nested handler sub-router).
+      if (shouldFollowTargetModule(imp.file)) {
+        walkRouterExport(imp.file, imp.exportName, nextPrefix, depth + 1)
+      }
+    }
+  }
+
+  const startRootFile = (rootFile: string): void => {
+    const parsed = getParsed(rootFile)
+    if (!parsed) return
+    recordModuleHandlerImports(rootFile)
+    const mountedTargets = new Set<string>()
+    for (const edges of parsed.mountsByRouter.values()) {
+      for (const edge of edges) mountedTargets.add(edge.targetIdent)
+    }
+
+    let roots: string[] = []
+    if (parsed.exportedVars.size > 0) {
+      // Only start DFS from the real entry export (`router` or `default`) that is NOT itself
+      // mounted as a child by another router in the same file, so default-exported child routers
+      // and unused local routers are NEVER promoted to roots without their parent prefix.
+      const preferred = ['router', 'default']
+        .map((name) => parsed.exportedVars.get(name))
+        .filter((v): v is string => typeof v === 'string' && v.length > 0 && !mountedTargets.has(v))
+      if (preferred.length > 0) {
+        roots = [...new Set(preferred)]
+      } else {
+        // When neither unmounted `router` nor `default` is exported, start only from exported
+        // routers with in-degree 0 among local mounts.
+        roots = [
+          ...new Set(
+            [...parsed.exportedVars.values()].filter(
+              (v) => parsed.mountsByRouter.has(v) && !mountedTargets.has(v),
+            ),
+          ),
+        ]
+      }
+    } else if (!hasAuthoritativeRouter) {
+      // Legacy non-exported fallback only when no authoritative `App/router.ts` exists.
+      roots = [...parsed.mountsByRouter.keys()].filter((v) => !mountedTargets.has(v))
+    }
+
+    for (const rootVar of roots) {
+      const imp = parsed.localImports.get(rootVar)
+      if (imp) {
+        if (isHandlerLeafFile(imp.file)) {
+          importedFiles.add(basename(imp.file))
+          recordMount(basename(imp.file), imp.exportName, '')
+        }
+        if (shouldFollowTargetModule(imp.file)) {
+          walkRouterExport(imp.file, imp.exportName, '', 0)
+        }
+      }
+      walkRouterVar(rootFile, rootVar, '', 0)
+    }
+    // Also follow top-level entry re-exports (`export { default } from './child.js'`,
+    // `export { router } from './child.js'`) when the root file re-exports its entry router.
+    for (const entryName of ['router', 'default']) {
+      if (parsed.reExports.has(entryName)) {
+        walkRouterExport(rootFile, entryName, '', 0)
+      }
+    }
+  }
+
+  if (hasAuthoritativeRouter) {
+    startRootFile(appRouterPath)
+  } else if (existsSync(handlersIndexPath)) {
+    recordNonLeafMount(handlersIndexPath, 'default', '')
+    recordNonLeafMount(handlersIndexPath, 'router', '')
+    startRootFile(handlersIndexPath)
+  }
+
+  return { hasAuthoritativeRouter, bindingsByFile, importedFiles, nonLeafMounts }
+}
+
+interface ExportedFactoryCall {
+  fnName: string
+  options: Record<string, string>
+}
+
+/** Extract literal string/boolean/number properties from a router factory call's first options argument. */
+function extractLiteralOptionsFromExpr(
+  rawExpr: ts.Expression | undefined,
+  tsMod: typeof ts,
+): Record<string, string> {
+  const options: Record<string, string> = {}
+  const expr = rawExpr ? unwrapTsExpr(rawExpr, tsMod) : undefined
+  if (!expr || !tsMod.isObjectLiteralExpression(expr)) return options
+  for (const prop of expr.properties) {
+    if (!tsMod.isPropertyAssignment(prop)) continue
+    const key =
+      tsMod.isIdentifier(prop.name) || tsMod.isStringLiteral(prop.name) ? prop.name.text : undefined
+    if (!key) continue
+    const init = unwrapTsExpr(prop.initializer, tsMod)
+    if (init.kind === tsMod.SyntaxKind.TrueKeyword) options[key] = 'true'
+    else if (init.kind === tsMod.SyntaxKind.FalseKeyword) options[key] = 'false'
+    else if (tsMod.isStringLiteral(init) || tsMod.isNoSubstitutionTemplateLiteral(init)) {
+      options[key] = `'${init.text}'`
+    } else if (tsMod.isNumericLiteral(init)) {
+      options[key] = init.text
+    }
+  }
+  return options
+}
+
+/**
+ * Inspect a handler file to find the router factory call actually exported as `default`
+ * (ignoring unexported dead local declarations) and any exported named feature routers.
+ * Supports direct factory calls, aliased factory imports (`import { createXRouter as makeX }`),
+ * namespace imports (`import * as mod from '...'`; `mod.createXRouter(...)`), destructured
+ * namespace aliases, and local variable aliases (`const make = createXRouter`).
+ */
+function inspectHandlerFactoryExports(
+  src: string,
+  factoryAliases: ReadonlyMap<string, string>,
+  namespaceAliases: ReadonlySet<string>,
+  tsMod: typeof ts | null,
+  importedRouters: ReadonlyMap<string, string> = new Map(),
+  reExportedRouters: ReadonlyMap<string, string> = new Map(),
+): {
+  defaultFactory?: ExportedFactoryCall
+  namedFactories: Map<string, ExportedFactoryCall>
+  exportedNamedRouters: Map<string, string>
+} {
+  const exportedNamedRouters = new Map<string, string>(reExportedRouters)
+  const namedFactories = new Map<string, ExportedFactoryCall>()
+  const FACTORY_NAME_RE = /^create[A-Z]\w*Router$/
+  const IMPORTED_ROUTER_RE = /^[a-z][A-Za-z0-9]*Router$/
+  if (tsMod) {
+    const sf = tsMod.createSourceFile(
+      'handler.ts',
+      src,
+      tsMod.ScriptTarget.Latest,
+      true,
+      tsMod.ScriptKind.TS,
+    )
+    const hasExport = (node: ts.Node): boolean =>
+      tsMod.canHaveModifiers(node) &&
+      Boolean(tsMod.getModifiers(node)?.some((m) => m.kind === tsMod.SyntaxKind.ExportKeyword))
+    const resolvedFactoryAliases = new Map<string, string>(factoryAliases)
+    const resolvedNamespaceAliases = new Set<string>(namespaceAliases)
+    const resolveFactoryRef = (rawExpr: ts.Expression): string | undefined => {
+      const expr = unwrapTsExpr(rawExpr, tsMod)
+      if (tsMod.isIdentifier(expr)) {
+        return resolvedFactoryAliases.get(expr.text)
+      }
+      const member = getMemberAccess(expr, tsMod)
+      if (member) {
+        const obj = unwrapTsExpr(member.object, tsMod)
+        if (
+          tsMod.isIdentifier(obj) &&
+          resolvedNamespaceAliases.has(obj.text) &&
+          FACTORY_NAME_RE.test(member.name)
+        ) {
+          return member.name
+        }
+        // Property-call factory variants such as `createArticleRouter.follows()` or
+        // `articleExpress.createArticleRouter.follows()` (or aliased `make.follows()`).
+        const baseFactory = resolveFactoryRef(member.object)
+        if (baseFactory && !baseFactory.includes('.') && /^[a-z][A-Za-z0-9-]*$/.test(member.name)) {
+          return `${baseFactory}.${member.name}`
+        }
+      }
+      return undefined
+    }
+    // Pass 0: resolve local variable aliases to imported factories and namespaces transitively
+    // (e.g. `const ns = articleExpress; const make = ns.createArticleRouter; const build = make`,
+    // `const { createArticleRouter: make } = ns`, and `const { follows } = createArticleRouter`).
+    let pass0Changed = true
+    while (pass0Changed) {
+      pass0Changed = false
+      for (const stmt of sf.statements) {
+        if (!tsMod.isVariableStatement(stmt)) continue
+        for (const decl of stmt.declarationList.declarations) {
+          if (!decl.initializer) continue
+          if (tsMod.isIdentifier(decl.name)) {
+            const init = unwrapTsExpr(decl.initializer, tsMod)
+            if (
+              tsMod.isIdentifier(init) &&
+              resolvedNamespaceAliases.has(init.text) &&
+              !resolvedNamespaceAliases.has(decl.name.text)
+            ) {
+              resolvedNamespaceAliases.add(decl.name.text)
+              pass0Changed = true
+            }
+            if (!resolvedFactoryAliases.has(decl.name.text)) {
+              const ref = resolveFactoryRef(decl.initializer)
+              if (ref) {
+                resolvedFactoryAliases.set(decl.name.text, ref)
+                pass0Changed = true
+              }
+            }
+          } else if (tsMod.isObjectBindingPattern(decl.name)) {
+            const init = unwrapTsExpr(decl.initializer, tsMod)
+            const isNamespace = tsMod.isIdentifier(init) && resolvedNamespaceAliases.has(init.text)
+            const baseFactory = !isNamespace ? resolveFactoryRef(init) : undefined
+            if (!isNamespace && (!baseFactory || baseFactory.includes('.'))) continue
+            for (const el of decl.name.elements) {
+              if (!tsMod.isIdentifier(el.name)) continue
+              const propName = el.propertyName
+                ? tsMod.isIdentifier(el.propertyName) || tsMod.isStringLiteral(el.propertyName)
+                  ? el.propertyName.text
+                  : undefined
+                : el.name.text
+              if (!propName || resolvedFactoryAliases.has(el.name.text)) continue
+              if (isNamespace && FACTORY_NAME_RE.test(propName)) {
+                resolvedFactoryAliases.set(el.name.text, propName)
+                pass0Changed = true
+              } else if (baseFactory && /^[a-z][A-Za-z0-9-]*$/.test(propName)) {
+                resolvedFactoryAliases.set(el.name.text, `${baseFactory}.${propName}`)
+                pass0Changed = true
+              }
+            }
+          }
+        }
+      }
+    }
+    const varToFactory = new Map<string, ExportedFactoryCall>()
+    const varToImportedRouter = new Map<string, string>(importedRouters)
+    const resolveImportedRouterRef = (rawExpr: ts.Expression): string | undefined => {
+      const expr = unwrapTsExpr(rawExpr, tsMod)
+      if (tsMod.isIdentifier(expr)) {
+        return varToImportedRouter.get(expr.text)
+      }
+      const member = getMemberAccess(expr, tsMod)
+      if (member) {
+        const obj = unwrapTsExpr(member.object, tsMod)
+        if (
+          tsMod.isIdentifier(obj) &&
+          resolvedNamespaceAliases.has(obj.text) &&
+          IMPORTED_ROUTER_RE.test(member.name)
+        ) {
+          return member.name
+        }
+      }
+      return undefined
+    }
+    let defaultFactory: ExportedFactoryCall | undefined
+    const resolveChainRootExpr = (expr: ts.Expression): ts.Expression => {
+      let cur = unwrapTsExpr(expr, tsMod)
+      while (true) {
+        cur = unwrapTsExpr(cur, tsMod)
+        if (tsMod.isCallExpression(cur)) {
+          const member = getMemberAccess(cur.expression, tsMod)
+          if (member && EXPRESS_ROUTER_CHAIN_METHODS.has(member.name.toLowerCase())) {
+            cur = unwrapTsExpr(member.object, tsMod)
+            continue
+          }
+        }
+        return cur
+      }
+    }
+    const asFactoryCall = (expr: ts.Expression): ExportedFactoryCall | undefined => {
+      const cur = resolveChainRootExpr(expr)
+      if (tsMod.isCallExpression(cur)) {
+        const canonicalFn = resolveFactoryRef(cur.expression)
+        if (canonicalFn) {
+          return {
+            fnName: canonicalFn,
+            options: extractLiteralOptionsFromExpr(cur.arguments[0], tsMod),
+          }
+        }
+      }
+      if (tsMod.isIdentifier(cur)) {
+        return varToFactory.get(cur.text)
+      }
+      return undefined
+    }
+    // Pass 1: collect all module-level factory variable declarations and transitive router-variable
+    // aliases (e.g. `const base = createArticleRouter(...).get('/a', h); const exported = base`)
+    // plus imported package routers (NEVER treating a plain local `Router()` as a package feature
+    // router merely because of its variable name).
+    let pass1Changed = true
+    while (pass1Changed) {
+      pass1Changed = false
+      for (const stmt of sf.statements) {
+        if (!tsMod.isVariableStatement(stmt)) continue
+        const isExp = hasExport(stmt)
+        for (const decl of stmt.declarationList.declarations) {
+          if (!tsMod.isIdentifier(decl.name) || !decl.initializer) continue
+          if (!varToFactory.has(decl.name.text)) {
+            const call = asFactoryCall(decl.initializer)
+            if (call) {
+              varToFactory.set(decl.name.text, call)
+              if (isExp) namedFactories.set(decl.name.text, call)
+              pass1Changed = true
+            }
+          }
+          if (!varToImportedRouter.has(decl.name.text)) {
+            const root = resolveChainRootExpr(decl.initializer)
+            const importedRouterName = resolveImportedRouterRef(root)
+            if (importedRouterName) {
+              varToImportedRouter.set(decl.name.text, importedRouterName)
+              if (isExp) exportedNamedRouters.set(decl.name.text, importedRouterName)
+              pass1Changed = true
+            }
+          }
+        }
+      }
+    }
+    // Pass 2: resolve export assignments and named/default export specifiers against Pass 1.
+    for (const stmt of sf.statements) {
+      if (tsMod.isExportAssignment(stmt) && !stmt.isExportEquals) {
+        const defaultExpr = unwrapTsExpr(stmt.expression, tsMod)
+        const direct = asFactoryCall(defaultExpr)
+        if (direct) {
+          defaultFactory = direct
+        }
+      } else if (
+        tsMod.isExportDeclaration(stmt) &&
+        !stmt.moduleSpecifier &&
+        stmt.exportClause &&
+        tsMod.isNamedExports(stmt.exportClause)
+      ) {
+        for (const el of stmt.exportClause.elements) {
+          const localName = el.propertyName ? el.propertyName.text : el.name.text
+          const call = varToFactory.get(localName)
+          const importedRouterName = varToImportedRouter.get(localName)
+          if (el.name.text === 'default') {
+            defaultFactory = call
+          } else {
+            if (importedRouterName) exportedNamedRouters.set(el.name.text, importedRouterName)
+            if (call) namedFactories.set(el.name.text, call)
+          }
+        }
+      }
+    }
+    return { defaultFactory, namedFactories, exportedNamedRouters }
+  }
+  for (const [localName, canonicalRouter] of importedRouters) {
+    if (
+      new RegExp(`\\bexport\\s*\\{[^}]*\\b${localName}\\b[^}]*\\}`).test(src) ||
+      new RegExp(`\\bexport\\s+(?:const|let|var)\\s+${localName}\\b`).test(src)
+    ) {
+      exportedNamedRouters.set(localName, canonicalRouter)
+    }
+  }
+  for (const [localName, canonicalFn] of factoryAliases) {
+    if (new RegExp(`export\\s+default\\s+${localName}\\s*\\(`).test(src)) {
+      const callRe = new RegExp(`\\b${localName}\\s*\\(\\s*\\{([\\s\\S]*?)\\}\\s*\\)`)
+      const options: Record<string, string> = {}
+      const match = callRe.exec(src)
+      if (match?.[1]) {
+        for (const prop of match[1].matchAll(
+          /\b([A-Za-z_$][\w$]*)\s*:\s*(true|false|'[^']*'|"[^"]*"|\d+)/g,
+        )) {
+          options[prop[1]!] = prop[2]!.replace(/^"(.*)"$/, "'$1'")
+        }
+      }
+      return {
+        defaultFactory: { fnName: canonicalFn, options },
+        namedFactories,
+        exportedNamedRouters,
+      }
+    }
+  }
+  return { namedFactories, exportedNamedRouters }
+}
+
+/**
+ * Check whether an optional feature group (e.g. `reactions` covering both `favorite` and
+ * `unfavorite`, or `follows` covering `feed`) is enabled via inline factory options.
+ */
+function isOptionalFeatureEnabledInline(
+  feature: string,
+  groupRoutes: readonly RegistryRouteEntry[],
+  factoryOptions: Readonly<Record<string, string>>,
+): boolean {
+  const candidateKeys = new Set<string>([`enable${pascalCase(feature)}`])
+  for (const route of groupRoutes) {
+    if (route.handler) {
+      const hPascal = pascalCase(route.handler)
+      candidateKeys.add(`enable${hPascal}`)
+      candidateKeys.add(`enable${hPascal}s`)
+    }
+    const tailSeg = route.path
+      .split('/')
+      .filter((seg) => seg && !seg.startsWith(':'))
+      .pop()
+    if (tailSeg) {
+      const segPascal = pascalCase(tailSeg)
+      candidateKeys.add(`enable${segPascal}`)
+      candidateKeys.add(`enable${segPascal}s`)
+    }
+  }
+  for (const key of candidateKeys) {
+    if (factoryOptions[key] === 'true') return true
+  }
+  return false
+}
+
+/** Join `/api`, optional mount prefix, and route path into a clean normalized HTTP path. */
+function formatMountedPath(mountPrefix: string, rawPath: string): string {
+  const rawSub = rawPath.startsWith('/') ? rawPath : `/${rawPath}`
+  return mountPrefix && rawSub === '/'
+    ? `/api${mountPrefix}`
+    : `/api${mountPrefix}${rawSub}`.replace(/\/{2,}/g, '/')
+}
+
+/** Join `/api`, optional mount prefix, and route path into a clean normalized HTTP route entry. */
+function formatMountedRoute(method: string, mountPrefix: string, rawPath: string): string {
+  return `${method.toUpperCase()} ${formatMountedPath(mountPrefix, rawPath)}`
+}
+
+/**
+ * Extract literal HTTP routes (`<router>.get('/path', ...)`, chained `Router().get('/path', ...)`)
+ * from ONLY the specified module-level exported router (`default` or a named export) of a mounted
+ * handler file, skipping unused helper functions, class/method/arrow scopes, re-exports, and
+ * shadowed block/loop/switch-local router declarations.
+ */
+function extractModuleLevelLiteralRoutes(
+  src: string,
+  tsMod: typeof ts | null,
+  targetExportName = 'default',
+): Array<{ method: string; path: string }> {
+  const found: Array<{ method: string; path: string }> = []
+  if (!tsMod) {
+    if (targetExportName !== 'default') return found
+    const routePattern =
+      /\brouter\.(get|post|put|patch|delete|head|options|all)\(\s*['"]([^'"]+)['"]/g
+    let match: RegExpExecArray | null
+    while ((match = routePattern.exec(src)) !== null) {
+      found.push({ method: match[1]!, path: match[2]! })
+    }
+    return found
+  }
+
+  const sf = tsMod.createSourceFile(
+    'handler.ts',
+    src,
+    tsMod.ScriptTarget.Latest,
+    true,
+    tsMod.ScriptKind.TS,
+  )
+  const hasExport = (node: ts.Node): boolean =>
+    tsMod.canHaveModifiers(node) &&
+    Boolean(tsMod.getModifiers(node)?.some((m) => m.kind === tsMod.SyntaxKind.ExportKeyword))
+
+  let hasExplicitExport = false
+  let targetIdent: string | undefined
+  let targetExpr: ts.Expression | undefined
+  for (const stmt of sf.statements) {
+    if (targetExportName === 'default') {
+      if (tsMod.isExportAssignment(stmt) && !stmt.isExportEquals) {
+        hasExplicitExport = true
+        const unwrapped = unwrapTsExpr(stmt.expression, tsMod)
+        if (tsMod.isIdentifier(unwrapped)) {
+          targetIdent = unwrapped.text
+        } else {
+          targetExpr = unwrapped
+        }
+      } else if (
+        tsMod.isExportDeclaration(stmt) &&
+        stmt.exportClause &&
+        tsMod.isNamedExports(stmt.exportClause)
+      ) {
+        for (const el of stmt.exportClause.elements) {
+          if (el.name.text === 'default') {
+            hasExplicitExport = true
+            if (!stmt.moduleSpecifier) {
+              // `export { child as default }` binds the local router variable as the default export.
+              targetIdent = el.propertyName ? el.propertyName.text : el.name.text
+            }
+            // When `stmt.moduleSpecifier` is set (`export { default } from './sub.js'` or
+            // `export { child as default } from './sub.js'`), `default` is purely a barrel
+            // re-export: leave `targetIdent`/`targetExpr` undefined so an unrelated unmounted
+            // local `router` declared in the barrel is NEVER advertised.
+          }
+        }
+      }
+    } else {
+      if (tsMod.isVariableStatement(stmt) && hasExport(stmt)) {
+        for (const decl of stmt.declarationList.declarations) {
+          if (tsMod.isIdentifier(decl.name) && decl.name.text === targetExportName) {
+            hasExplicitExport = true
+            targetIdent = decl.name.text
+          }
+        }
+      } else if (
+        tsMod.isExportDeclaration(stmt) &&
+        stmt.exportClause &&
+        tsMod.isNamedExports(stmt.exportClause)
+      ) {
+        for (const el of stmt.exportClause.elements) {
+          if (el.name.text === targetExportName) {
+            hasExplicitExport = true
+            if (!stmt.moduleSpecifier) {
+              targetIdent = el.propertyName ? el.propertyName.text : el.name.text
+            }
+          }
+        }
+      }
+    }
+  }
+
+  /** Resolve path(s) from an enclosing `router.route('/ping')` chain (e.g. `router.route('/ping').get(a).post(b)`). */
+  const extractRouteChainPaths = (rawObj: ts.Expression): string[] | undefined => {
+    let cur = unwrapTsExpr(rawObj, tsMod)
+    while (tsMod.isCallExpression(cur)) {
+      const member = getMemberAccess(cur.expression, tsMod)
+      if (!member) return undefined
+      const method = member.name.toLowerCase()
+      if (method === 'route') {
+        return cur.arguments[0] ? extractStringLiteralArgs(cur.arguments[0]!, tsMod) : undefined
+      }
+      if (!EXPRESS_HTTP_ROUTE_METHODS.has(method)) return undefined
+      cur = unwrapTsExpr(member.object, tsMod)
+    }
+    return undefined
+  }
+
+  const recordChainedRoutes = (rawExpr: ts.Expression): void => {
+    const expr = unwrapTsExpr(rawExpr, tsMod)
+    if (!tsMod.isCallExpression(expr)) return
+    const member = getMemberAccess(expr.expression, tsMod)
+    if (!member) return
+    const method = member.name.toLowerCase()
+    if (!EXPRESS_ROUTER_CHAIN_METHODS.has(method)) return
+    recordChainedRoutes(member.object)
+    if (!EXPRESS_HTTP_ROUTE_METHODS.has(method)) return
+    const normalizedMethod = method === 'del' ? 'delete' : method
+    const directPaths = expr.arguments[0]
+      ? extractStringLiteralArgs(expr.arguments[0]!, tsMod)
+      : undefined
+    const paths = directPaths ?? extractRouteChainPaths(member.object)
+    if (paths) {
+      for (const path of paths) {
+        found.push({ method: normalizedMethod, path })
+      }
+    }
+  }
+
+  const rootReceiverName = (expr: ts.Expression): string | undefined => {
+    let cur = unwrapTsExpr(expr, tsMod)
+    while (tsMod.isCallExpression(cur)) {
+      const member = getMemberAccess(cur.expression, tsMod)
+      if (!member || !EXPRESS_ROUTER_CHAIN_METHODS.has(member.name.toLowerCase())) {
+        break
+      }
+      cur = unwrapTsExpr(member.object, tsMod)
+    }
+    return tsMod.isIdentifier(cur) ? cur.text : undefined
+  }
+
+  if (targetExpr) {
+    recordChainedRoutes(targetExpr)
+  }
+
+  const targetRouterVar = hasExplicitExport
+    ? (targetIdent ?? (targetExpr ? rootReceiverName(targetExpr) : undefined))
+    : targetExportName === 'default'
+      ? 'router'
+      : undefined
+  if (!targetRouterVar) return found
+
+  // Follow module-level variable aliases feeding `targetRouterVar` (e.g.
+  // `const base = createArticleRouter(...).get('/a', h); const exported = base.post('/b', h); export default exported`)
+  // until fixed point. Because `rootReceiverName` stops at non-router calls (such as
+  // `ns.createArticleRouter(...)` or `express.Router()`), two distinct router instances created
+  // from the same namespace are NEVER treated as aliases of each other.
+  const targetRouterVars = new Set<string>([targetRouterVar])
+  let aliasChanged = true
+  while (aliasChanged) {
+    aliasChanged = false
+    for (const stmt of sf.statements) {
+      if (!tsMod.isVariableStatement(stmt)) continue
+      for (const decl of stmt.declarationList.declarations) {
+        if (!tsMod.isIdentifier(decl.name) || !decl.initializer) continue
+        const rootVar = rootReceiverName(decl.initializer)
+        if (!rootVar) continue
+        if (targetRouterVars.has(decl.name.text) && !targetRouterVars.has(rootVar)) {
+          targetRouterVars.add(rootVar)
+          aliasChanged = true
+        }
+        if (targetRouterVars.has(rootVar) && !targetRouterVars.has(decl.name.text)) {
+          targetRouterVars.add(decl.name.text)
+          aliasChanged = true
+        }
+      }
+    }
+  }
+
+  const isScopeBoundary = (node: ts.Node): boolean =>
+    tsMod.isFunctionDeclaration(node) ||
+    tsMod.isFunctionExpression(node) ||
+    tsMod.isArrowFunction(node) ||
+    tsMod.isMethodDeclaration(node) ||
+    tsMod.isConstructorDeclaration(node) ||
+    tsMod.isGetAccessorDeclaration(node) ||
+    tsMod.isSetAccessorDeclaration(node) ||
+    tsMod.isClassDeclaration(node) ||
+    tsMod.isClassExpression(node)
+
+  const collectBindingNames = (name: ts.BindingName, out: Set<string>): void => {
+    if (tsMod.isIdentifier(name)) {
+      out.add(name.text)
+      return
+    }
+    if (tsMod.isObjectBindingPattern(name) || tsMod.isArrayBindingPattern(name)) {
+      for (const el of name.elements) {
+        if (tsMod.isBindingElement(el)) collectBindingNames(el.name, out)
+      }
+    }
+  }
+
+  const collectStatementsDecls = (stmts: readonly ts.Statement[]): Set<string> => {
+    const names = new Set<string>()
+    for (const s of stmts) {
+      if (tsMod.isVariableStatement(s)) {
+        for (const d of s.declarationList.declarations) {
+          collectBindingNames(d.name, names)
+        }
+      } else if (
+        (tsMod.isFunctionDeclaration(s) || tsMod.isClassDeclaration(s)) &&
+        s.name &&
+        tsMod.isIdentifier(s.name)
+      ) {
+        names.add(s.name.text)
+      }
+    }
+    return names
+  }
+
+  const collectDeclListDecls = (declList: ts.VariableDeclarationList): Set<string> => {
+    const names = new Set<string>()
+    for (const d of declList.declarations) {
+      collectBindingNames(d.name, names)
+    }
+    return names
+  }
+
+  const visit = (node: ts.Node, shadowed: ReadonlySet<string>): void => {
+    if (isScopeBoundary(node)) return
+    if (tsMod.isExportAssignment(node)) return
+    if (tsMod.isBlock(node)) {
+      const localDecls = collectStatementsDecls(node.statements)
+      const nextShadowed = localDecls.size > 0 ? new Set([...shadowed, ...localDecls]) : shadowed
+      for (const s of node.statements) visit(s, nextShadowed)
+      return
+    }
+    if (tsMod.isSwitchStatement(node)) {
+      visit(node.expression, shadowed)
+      const switchDecls = new Set<string>()
+      for (const clause of node.caseBlock.clauses) {
+        for (const name of collectStatementsDecls(clause.statements)) {
+          switchDecls.add(name)
+        }
+      }
+      const nextShadowed = switchDecls.size > 0 ? new Set([...shadowed, ...switchDecls]) : shadowed
+      for (const clause of node.caseBlock.clauses) {
+        if (tsMod.isCaseClause(clause)) visit(clause.expression, nextShadowed)
+        for (const s of clause.statements) visit(s, nextShadowed)
+      }
+      return
+    }
+    if (tsMod.isForOfStatement(node) || tsMod.isForInStatement(node)) {
+      visit(node.expression, shadowed)
+      const loopDecls = tsMod.isVariableDeclarationList(node.initializer)
+        ? collectDeclListDecls(node.initializer)
+        : new Set<string>()
+      const nextShadowed = loopDecls.size > 0 ? new Set([...shadowed, ...loopDecls]) : shadowed
+      visit(node.statement, nextShadowed)
+      return
+    }
+    if (tsMod.isForStatement(node)) {
+      const loopDecls =
+        node.initializer && tsMod.isVariableDeclarationList(node.initializer)
+          ? collectDeclListDecls(node.initializer)
+          : new Set<string>()
+      const nextShadowed = loopDecls.size > 0 ? new Set([...shadowed, ...loopDecls]) : shadowed
+      if (node.initializer) visit(node.initializer, nextShadowed)
+      if (node.condition) visit(node.condition, nextShadowed)
+      if (node.incrementor) visit(node.incrementor, nextShadowed)
+      visit(node.statement, nextShadowed)
+      return
+    }
+    if (tsMod.isCatchClause(node)) {
+      const catchDecls = new Set<string>()
+      if (node.variableDeclaration) collectBindingNames(node.variableDeclaration.name, catchDecls)
+      const nextShadowed = catchDecls.size > 0 ? new Set([...shadowed, ...catchDecls]) : shadowed
+      visit(node.block, nextShadowed)
+      return
+    }
+    if (tsMod.isVariableDeclaration(node) && tsMod.isIdentifier(node.name)) {
+      if (
+        targetRouterVars.has(node.name.text) &&
+        node.initializer &&
+        !shadowed.has(node.name.text)
+      ) {
+        recordChainedRoutes(node.initializer)
+      }
+      return
+    }
+    if (tsMod.isCallExpression(node) && node.arguments.length > 0) {
+      const member = getMemberAccess(node.expression, tsMod)
+      const method = member?.name.toLowerCase()
+      if (member && method && EXPRESS_HTTP_ROUTE_METHODS.has(method)) {
+        const receiver = rootReceiverName(member.object)
+        if (receiver && targetRouterVars.has(receiver) && !shadowed.has(receiver)) {
+          const normalizedMethod = method === 'del' ? 'delete' : method
+          const directPaths = extractStringLiteralArgs(node.arguments[0]!, tsMod)
+          const paths = directPaths ?? extractRouteChainPaths(member.object)
+          if (paths) {
+            for (const path of paths) {
+              found.push({ method: normalizedMethod, path })
+            }
+          }
+        }
+      }
+    }
+    tsMod.forEachChild(node, (child) => visit(child, shadowed))
+  }
+
+  const emptyShadowed = new Set<string>()
+  for (const stmt of sf.statements) {
+    visit(stmt, emptyShadowed)
+  }
+  return found
+}
+
+/** Extract mounted `METHOD /api/...` routes verified against `App/router.ts` (and reachable sub-routers). */
 function extractMountedRoutes(
   handlersDir: string,
   files: string[] | undefined,
-): Record<string, string[]> | undefined {
-  if (!files || files.length === 0) return undefined
-  const mountPrefixes = new Map<string, string>()
-  try {
-    const indexSrc = readFileSync(join(handlersDir, 'index.ts'), 'utf8')
-    const importToFile = new Map<string, string>()
-    const importRe =
-      /import\s+([A-Za-z_$][A-Za-z0-9_$]*)\s+from\s+['"]\.\/([^'"/]+?)(?:\.[cm]?[jt]s)?['"]/g
-    let im: RegExpExecArray | null
-    while ((im = importRe.exec(indexSrc)) !== null) {
-      importToFile.set(im[1], `${im[2]}.ts`)
-    }
-    const useRe = /\brouter\.use\(\s*['"]([^'"]+)['"]\s*,\s*([A-Za-z_$][A-Za-z0-9_$]*)\s*\)/g
-    let um: RegExpExecArray | null
-    while ((um = useRe.exec(indexSrc)) !== null) {
-      const targetFile = importToFile.get(um[2])
-      if (targetFile) mountPrefixes.set(targetFile, um[1].replace(/\/+$/, ''))
-    }
-  } catch (_error) {
-    // No readable handlers/index.ts; fall back to /api prefix.
+  catalog: RegistryCatalog,
+): ExtractedHandlerRoutes {
+  const hasAppRouter = existsSync(resolve(dirname(resolve(handlersDir)), 'App', 'router.ts'))
+  if ((!files || files.length === 0) && !hasAppRouter) {
+    return { mountedFactories: [], extraMountedRoutes: [] }
   }
+  const tsMod = loadTypeScript(handlersDir)
+  const mountInfo = collectMountedBindings(handlersDir, tsMod)
+  const extraMountedRoutes: string[] = []
+  const nonLeafSrcCache = new Map<string, string>()
+  for (const { file, exportName, prefix } of mountInfo.nonLeafMounts) {
+    if (!existsSync(file)) continue
+    try {
+      let src = nonLeafSrcCache.get(file)
+      if (src === undefined) {
+        src = readFileSync(file, 'utf8')
+        nonLeafSrcCache.set(file, src)
+      }
+      for (const lit of extractModuleLevelLiteralRoutes(src, tsMod, exportName)) {
+        const formatted = formatMountedRoute(lit.method, prefix, lit.path)
+        if (!extraMountedRoutes.includes(formatted)) extraMountedRoutes.push(formatted)
+      }
+    } catch (_error) {
+      // Non-fatal: skip unreadable non-leaf router module.
+    }
+  }
+
+  let effectiveCatalog = catalog
+  let fallbackLoaded = false
   const mounted: Record<string, string[]> = {}
-  const routePattern = /\brouter\.(get|post|put|patch|delete)\(\s*['"]([^'"]+)['"]/g
-  for (const file of files) {
+  const mountedFactories: MountedFactoryInfo[] = []
+  const factoryImportPattern =
+    /import\s*\{([^}]+)\}\s*from\s*['"](@molecule\/[a-z0-9-]+)(?:\/[^'"]*)?['"]/g
+  const namespaceImportPattern =
+    /import\s*\*\s*as\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*from\s*['"](@molecule\/[a-z0-9-]+)(?:\/[^'"]*)?['"]/g
+  const FACTORY_NAME_RE = /^create[A-Z]\w*Router$/
+  const IMPORTED_ROUTER_NAME_RE = /^[a-z][A-Za-z0-9]*Router$/
+  type PkgFactoryImportInfo = {
+    factoryAliases: Map<string, string>
+    namespaceAliases: Set<string>
+    importedRouters: Map<string, string>
+    reExportedRouters: Map<string, string>
+  }
+  const collectPackageFactoryImports = (src: string): Map<string, PkgFactoryImportInfo> => {
+    const byPkg = new Map<string, PkgFactoryImportInfo>()
+    const ensure = (pkg: string): PkgFactoryImportInfo => {
+      let entry = byPkg.get(pkg)
+      if (!entry) {
+        entry = {
+          factoryAliases: new Map<string, string>(),
+          namespaceAliases: new Set<string>(),
+          importedRouters: new Map<string, string>(),
+          reExportedRouters: new Map<string, string>(),
+        }
+        byPkg.set(pkg, entry)
+      }
+      return entry
+    }
+    if (tsMod) {
+      const sf = tsMod.createSourceFile(
+        'imports.ts',
+        src,
+        tsMod.ScriptTarget.Latest,
+        true,
+        tsMod.ScriptKind.TS,
+      )
+      for (const stmt of sf.statements) {
+        if (
+          tsMod.isImportDeclaration(stmt) &&
+          tsMod.isStringLiteral(stmt.moduleSpecifier) &&
+          stmt.importClause &&
+          !stmt.importClause.isTypeOnly
+        ) {
+          const pkgMatch = /^(@molecule\/[a-z0-9-]+)(?:\/.*)?$/.exec(stmt.moduleSpecifier.text)
+          if (!pkgMatch?.[1]) continue
+          const pkg = pkgMatch[1]
+          const bindings = stmt.importClause.namedBindings
+          if (!bindings) continue
+          if (tsMod.isNamedImports(bindings)) {
+            for (const el of bindings.elements) {
+              if (el.isTypeOnly) continue
+              const importedName = el.propertyName ? el.propertyName.text : el.name.text
+              if (FACTORY_NAME_RE.test(importedName)) {
+                ensure(pkg).factoryAliases.set(el.name.text, importedName)
+              } else if (IMPORTED_ROUTER_NAME_RE.test(importedName)) {
+                ensure(pkg).importedRouters.set(el.name.text, importedName)
+              }
+            }
+          } else if (tsMod.isNamespaceImport(bindings)) {
+            ensure(pkg).namespaceAliases.add(bindings.name.text)
+          }
+        } else if (
+          tsMod.isExportDeclaration(stmt) &&
+          !stmt.isTypeOnly &&
+          stmt.moduleSpecifier &&
+          tsMod.isStringLiteral(stmt.moduleSpecifier) &&
+          stmt.exportClause &&
+          tsMod.isNamedExports(stmt.exportClause)
+        ) {
+          const pkgMatch = /^(@molecule\/[a-z0-9-]+)(?:\/.*)?$/.exec(stmt.moduleSpecifier.text)
+          if (!pkgMatch?.[1]) continue
+          const pkg = pkgMatch[1]
+          for (const el of stmt.exportClause.elements) {
+            if (el.isTypeOnly) continue
+            const importedName = el.propertyName ? el.propertyName.text : el.name.text
+            if (IMPORTED_ROUTER_NAME_RE.test(importedName)) {
+              ensure(pkg).reExportedRouters.set(el.name.text, importedName)
+            }
+          }
+        }
+      }
+      return byPkg
+    }
+    for (const imp of src.matchAll(factoryImportPattern)) {
+      const pkg = imp[2]!
+      for (const part of imp[1]!.split(',')) {
+        const cleaned = part.trim()
+        if (!cleaned || /^type\s+/.test(cleaned)) continue
+        const asMatch = /^([A-Za-z_$][A-Za-z0-9_$]*)\s+as\s+([A-Za-z_$][A-Za-z0-9_$]*)$/.exec(
+          cleaned,
+        )
+        const importedName = asMatch ? asMatch[1]! : cleaned
+        const localName = asMatch ? asMatch[2]! : cleaned
+        if (FACTORY_NAME_RE.test(importedName)) {
+          ensure(pkg).factoryAliases.set(localName, importedName)
+        } else if (IMPORTED_ROUTER_NAME_RE.test(importedName)) {
+          ensure(pkg).importedRouters.set(localName, importedName)
+        }
+      }
+    }
+    for (const imp of src.matchAll(namespaceImportPattern)) {
+      ensure(imp[2]!).namespaceAliases.add(imp[1]!)
+    }
+    return byPkg
+  }
+
+  for (const file of files ?? []) {
     if (file === 'index.ts') continue
+    const fileMounts = mountInfo.bindingsByFile.get(file)
+    // When App/router.ts is present, ONLY handlers reachable via mount edges from App/router.ts
+    // are mounted. Even without App/router.ts, skip files explicitly imported without `.use(...)`.
+    if (mountInfo.hasAuthoritativeRouter && !fileMounts) continue
+    if (!mountInfo.hasAuthoritativeRouter && mountInfo.importedFiles.has(file) && !fileMounts) {
+      continue
+    }
+    const defaultPrefixes = mountInfo.hasAuthoritativeRouter
+      ? (fileMounts?.defaultPrefixes ?? [])
+      : fileMounts && fileMounts.defaultPrefixes.length > 0
+        ? fileMounts.defaultPrefixes
+        : ['']
+    const defaultMounted = defaultPrefixes.length > 0
+
     try {
       const src = readFileSync(join(handlersDir, file), 'utf8')
-      const mountPrefix = mountPrefixes.get(file) ?? ''
       const routes: string[] = []
-      let match: RegExpExecArray | null
-      while ((match = routePattern.exec(src)) !== null) {
-        const method = match[1].toUpperCase()
-        const rawSub = match[2].startsWith('/') ? match[2] : `/${match[2]}`
-        const joined =
-          mountPrefix && rawSub === '/'
-            ? `/api${mountPrefix}`
-            : `/api${mountPrefix}${rawSub}`.replace(/\/{2,}/g, '/')
-        const entry = `${method} ${joined}`
+      const pushRoute = (entry: string): void => {
         if (!routes.includes(entry)) routes.push(entry)
       }
+
+      // 1. Derive routes generically from exported package router factories + verified mounts.
+      for (const [
+        pkg,
+        { factoryAliases, namespaceAliases, importedRouters, reExportedRouters },
+      ] of collectPackageFactoryImports(src)) {
+        if (
+          factoryAliases.size === 0 &&
+          namespaceAliases.size === 0 &&
+          importedRouters.size === 0 &&
+          reExportedRouters.size === 0
+        ) {
+          continue
+        }
+
+        const inspected = inspectHandlerFactoryExports(
+          src,
+          factoryAliases,
+          namespaceAliases,
+          tsMod,
+          importedRouters,
+          reExportedRouters,
+        )
+        if (
+          !inspected.defaultFactory &&
+          inspected.namedFactories.size === 0 &&
+          inspected.exportedNamedRouters.size === 0
+        ) {
+          continue
+        }
+
+        if (!effectiveCatalog[pkg] && !fallbackLoaded) {
+          fallbackLoaded = true
+          const fallback = loadFallbackRegistryCatalog()
+          if (Object.keys(fallback).length > 0) {
+            effectiveCatalog = { ...fallback, ...effectiveCatalog }
+          }
+        }
+        const entry = effectiveCatalog[pkg]
+        const rawPrimaryMounts: Array<{ factory: ExportedFactoryCall; prefixes: string[] }> = []
+        if (defaultMounted && inspected.defaultFactory) {
+          rawPrimaryMounts.push({ factory: inspected.defaultFactory, prefixes: defaultPrefixes })
+        }
+        if (fileMounts) {
+          for (const [exportName, prefixes] of fileMounts.namedPrefixes) {
+            const namedFactory = inspected.namedFactories.get(exportName)
+            if (namedFactory && prefixes.length > 0) {
+              rawPrimaryMounts.push({ factory: namedFactory, prefixes })
+            }
+          }
+        } else if (!mountInfo.hasAuthoritativeRouter) {
+          for (const namedFactory of inspected.namedFactories.values()) {
+            rawPrimaryMounts.push({ factory: namedFactory, prefixes: defaultPrefixes })
+          }
+        }
+        const routesByOptional = new Map<string, RegistryRouteEntry[]>()
+        for (const route of entry?.routes ?? []) {
+          if (!route.optional) continue
+          const list = routesByOptional.get(route.optional) ?? []
+          list.push(route)
+          routesByOptional.set(route.optional, list)
+        }
+        const optionalFeatures = [...routesByOptional.keys()]
+        const standaloneOptionalFeature = (fnName: string): string | undefined => {
+          const dotIdx = fnName.indexOf('.')
+          if (dotIdx !== -1) {
+            const sub = fnName.slice(dotIdx + 1).toLowerCase()
+            for (const opt of optionalFeatures) {
+              if (opt.toLowerCase() === sub || opt.replace(/-/g, '').toLowerCase() === sub) {
+                return opt
+              }
+            }
+            return undefined
+          }
+          for (const opt of optionalFeatures) {
+            const suffix = `${pascalCase(opt)}Router`
+            if (fnName.endsWith(suffix) && fnName.length > `create${suffix}`.length) {
+              return opt
+            }
+          }
+          return undefined
+        }
+        const primaryMounts: Array<{ factory: ExportedFactoryCall; prefixes: string[] }> = []
+        const standaloneOptionalMounts = new Map<string, string[]>()
+        for (const mount of rawPrimaryMounts) {
+          const optFeature = standaloneOptionalFeature(mount.factory.fnName)
+          if (optFeature) {
+            const list = standaloneOptionalMounts.get(optFeature) ?? []
+            for (const prefix of mount.prefixes) {
+              if (!list.includes(prefix)) list.push(prefix)
+            }
+            standaloneOptionalMounts.set(optFeature, list)
+          } else {
+            primaryMounts.push(mount)
+          }
+        }
+        for (const mount of primaryMounts) {
+          mountedFactories.push({
+            pkg,
+            file,
+            options: mount.factory.options,
+            prefixes: [...mount.prefixes],
+          })
+        }
+        if (!entry?.routes?.length) continue
+        for (const route of entry.routes) {
+          if (!route.optional) {
+            for (const mount of primaryMounts) {
+              for (const prefix of mount.prefixes) {
+                pushRoute(formatMountedRoute(route.method, prefix, route.path))
+              }
+            }
+            continue
+          }
+          const standalonePrefixes = standaloneOptionalMounts.get(route.optional)
+          if (standalonePrefixes && standalonePrefixes.length > 0) {
+            for (const prefix of standalonePrefixes) {
+              pushRoute(formatMountedRoute(route.method, prefix, route.path))
+            }
+          }
+          const optRouterIdent = featureRouterName(route.optional)
+          for (const [exportName, canonicalRouter] of inspected.exportedNamedRouters) {
+            if (canonicalRouter !== optRouterIdent) continue
+            const namedPrefixes = fileMounts?.namedPrefixes.get(exportName)
+            const mountedAsNamed = mountInfo.hasAuthoritativeRouter
+              ? Boolean(namedPrefixes?.length)
+              : true
+            if (mountedAsNamed) {
+              for (const prefix of namedPrefixes?.length ? namedPrefixes : defaultPrefixes) {
+                pushRoute(formatMountedRoute(route.method, prefix, route.path))
+              }
+            }
+          }
+          // Evaluate inline factory options independently of named/standalone feature mounts so
+          // mounting `createArticleRouter({ enableFeed: true })` at `/v1` AND `followsRouter` at
+          // `/v2` preserves BOTH mounted endpoints.
+          for (const mount of primaryMounts) {
+            if (
+              isOptionalFeatureEnabledInline(
+                route.optional,
+                routesByOptional.get(route.optional) ?? [route],
+                mount.factory.options,
+              )
+            ) {
+              for (const prefix of mount.prefixes) {
+                pushRoute(formatMountedRoute(route.method, prefix, route.path))
+              }
+            }
+          }
+        }
+      }
+
+      // 2. Also capture module-level literal `<router>.<method>(...)` routes on every mounted
+      //    default or named router export (ignoring shadowed routers in helpers/blocks/loops/switches).
+      if (defaultMounted) {
+        for (const lit of extractModuleLevelLiteralRoutes(src, tsMod, 'default')) {
+          for (const prefix of defaultPrefixes) {
+            pushRoute(formatMountedRoute(lit.method, prefix, lit.path))
+          }
+        }
+      }
+      if (fileMounts) {
+        for (const [exportName, prefixes] of fileMounts.namedPrefixes) {
+          if (prefixes.length === 0) continue
+          for (const lit of extractModuleLevelLiteralRoutes(src, tsMod, exportName)) {
+            for (const prefix of prefixes) {
+              pushRoute(formatMountedRoute(lit.method, prefix, lit.path))
+            }
+          }
+        }
+      }
+
       if (routes.length > 0) mounted[file] = routes
     } catch (_error) {
       // Skip unreadable handler files cleanly.
     }
   }
-  return Object.keys(mounted).length > 0 ? mounted : undefined
-}
-
-/** Shape of a registry responseRecord entry. */
-interface RegistryResponseRecord {
-  name: string
-  fields: Array<{ name: string; type: string; optional?: boolean }>
+  return {
+    mountedRoutes: Object.keys(mounted).length > 0 ? mounted : undefined,
+    mountedFactories,
+    extraMountedRoutes,
+  }
 }
 
 /** Format a responseRecord field compactly (default type is string). */
@@ -312,39 +2315,1169 @@ function formatRecordField(field: { name: string; type: string; optional?: boole
   return `${field.name}${opt}:${compactType}`
 }
 
-/** Extract compact response model summaries for installed @molecule/api-resource-* packages. */
+/** Extract compact response model summaries generically from registry `responseRecord` metadata. */
 function extractResourceModels(
-  packages: unknown[],
-  mountedRoutes: Record<string, string[]> | undefined,
-  registryFile: string | undefined,
+  packages: ReadonlySet<string>,
+  catalog: RegistryCatalog,
 ): Record<string, string> | undefined {
-  const names = packages.filter(
-    (pkg): pkg is string => typeof pkg === 'string' && pkg.startsWith('@molecule/api-resource-'),
-  )
   const models: Record<string, string> = {}
-  if (registryFile && existsSync(registryFile) && names.length > 0) {
-    try {
-      const parsed = JSON.parse(readFileSync(registryFile, 'utf8')) as {
-        packages?: Record<string, { responseRecord?: RegistryResponseRecord }>
-      }
-      const catalog = parsed.packages ?? {}
-      for (const pkg of names) {
-        const record = catalog[pkg]?.responseRecord
-        if (!record || !Array.isArray(record.fields) || record.fields.length === 0) continue
-        models[record.name] = record.fields.map(formatRecordField).join(', ')
-      }
-    } catch (_error) {
-      // Non-fatal orientation helper: omit registry-derived models if unreadable.
-    }
-  }
-  if (
-    !models.Comment &&
-    (names.includes('@molecule/api-resource-comment') || Boolean(mountedRoutes?.['comments.ts']))
-  ) {
-    models.Comment =
-      'id, resourceType, resourceId, userId:string|null, authorName?:string|null, author?:{id,username,name,bio,avatar}|null, body, parentId:string|null, editedAt:string|null, createdAt, updatedAt'
+  for (const pkg of packages) {
+    const record = catalog[pkg]?.responseRecord
+    if (!record || !Array.isArray(record.fields) || record.fields.length === 0) continue
+    models[record.name] = record.fields.map(formatRecordField).join(', ')
   }
   return Object.keys(models).length > 0 ? models : undefined
+}
+
+const INTERNAL_ROUTER_OPTION_RE = /^(?:register|rateLimit|enable|requireAccess)/
+
+/** Locate an installed `@molecule/*` package directory by walking up from candidate roots. */
+function findInstalledPackageDir(
+  pkg: string,
+  roots: readonly (string | undefined)[],
+): string | null {
+  for (const root of roots) {
+    if (!root) continue
+    for (let dir = root; ; dir = dirname(dir)) {
+      const candidate = join(dir, 'node_modules', pkg)
+      if (existsSync(join(candidate, 'package.json'))) return candidate
+      if (dirname(dir) === dir) break
+    }
+  }
+  return null
+}
+
+/**
+ * Derive non-flag behavioral defaults (such as `preserveSlug:'published'` or
+ * `allowGuestComments:false`) generically from the installed package's router implementation /
+ * declarations or registry metadata, without relying on legacy inline `expressRouter` templates.
+ */
+function extractPackageRouterDefaults(
+  pkg: string,
+  entry: RegistryPackageMeta | undefined,
+  searchRoots: readonly (string | undefined)[],
+  explicitOptions: Readonly<Record<string, string>>,
+): string[] {
+  const defaults = new Map<string, string>()
+  const addDefault = (key: string, value: string): void => {
+    if (key in explicitOptions || INTERNAL_ROUTER_OPTION_RE.test(key) || defaults.has(key)) return
+    defaults.set(key, value)
+  }
+
+  // 1. Inspect installed package `dist/router.js` (and `dist/router.d.ts`) directly.
+  const pkgDir = findInstalledPackageDir(pkg, searchRoots)
+  if (pkgDir) {
+    const routerJs = join(pkgDir, 'dist', 'router.js')
+    if (existsSync(routerJs)) {
+      try {
+        const jsSrc = readFileSync(routerJs, 'utf8')
+        for (const m of jsSrc.matchAll(
+          /\boptions\.([a-z][A-Za-z0-9]+)\s*\?\?\s*('[^']+'|"[^"]+"|true|false)/g,
+        )) {
+          addDefault(m[1]!, m[2]!.replace(/^"(.*)"$/, "'$1'"))
+        }
+      } catch (_error) {
+        // Non-fatal: continue to declarations / registry metadata.
+      }
+    }
+    const routerDts = join(pkgDir, 'dist', 'router.d.ts')
+    if (defaults.size === 0 && existsSync(routerDts)) {
+      try {
+        const dtsSrc = readFileSync(routerDts, 'utf8')
+        for (const m of dtsSrc.matchAll(
+          /\/\*\*[\s\S]*?[Dd]efaults?\s+to\s+`?('[^']+'|true|false)`?[\s\S]*?\*\/\s*([a-z][A-Za-z0-9]+)\??:/g,
+        )) {
+          addDefault(m[2]!, m[1]!)
+        }
+      } catch (_error) {
+        // Non-fatal: continue to registry metadata.
+      }
+    }
+  }
+
+  // 2. Inspect structured registry metadata (`routerDefaults`, `decisionGuide.configuration`,
+  // and `declarations` for tri-state policy options such as `preserveSlug?: boolean | 'published'`).
+  if (entry?.routerDefaults && typeof entry.routerDefaults === 'object') {
+    for (const [key, val] of Object.entries(entry.routerDefaults)) {
+      const formatted = typeof val === 'string' ? `'${val}'` : String(val)
+      addDefault(key, formatted)
+    }
+  }
+  for (const line of entry?.decisionGuide?.configuration ?? []) {
+    for (const m of line.matchAll(
+      /`([a-z][A-Za-z0-9]+)`[^.;]*?\bdefaults?(?:\s+to)?\s+`?('[^']+'|true|false)`?/gi,
+    )) {
+      addDefault(m[1]!, m[2]!)
+    }
+  }
+  if (entry?.declarations && typeof entry.declarations === 'object') {
+    for (const [declName, declText] of Object.entries(entry.declarations)) {
+      if (typeof declText !== 'string') continue
+      for (const m of declText.matchAll(
+        /\/\*\*[\s\S]*?[Dd]efaults?\s+to\s+`?('[^']+'|true|false)`?[\s\S]*?\*\/\s*([a-z][A-Za-z0-9]+)\??:/g,
+      )) {
+        addDefault(m[2]!, m[1]!)
+      }
+      if (/^(?:Update\w*Input|\w*RouterOptions)$/.test(declName)) {
+        for (const m of declText.matchAll(/\b([a-z][A-Za-z0-9]+)\?:\s*boolean\s*\|\s*('[^']+')/g)) {
+          addDefault(m[1]!, m[2]!)
+        }
+      }
+    }
+  }
+
+  // 3. Backward-compatible fallback for pre-sync registries that still carry inline expressRouter.
+  if (defaults.size === 0 && entry?.expressRouter) {
+    for (const m of entry.expressRouter.matchAll(
+      /\b([a-z][A-Za-z0-9]+):\s*[A-Za-z0-9_.]+\.\1\s*\?\?\s*('[^']+'|true|false)/g,
+    )) {
+      addDefault(m[1]!, m[2]!)
+    }
+  }
+
+  return [...defaults.entries()].map(([k, v]) => `${k}:${v}`)
+}
+
+/** Extract top-level property keys from an object literal starting immediately after `{`. */
+function extractObjectLiteralKeys(
+  src: string,
+  openBraceContentStart: number,
+): string[] | undefined {
+  let depth = 1
+  let end = -1
+  let quote: string | null = null
+  for (let i = openBraceContentStart; i < src.length; i++) {
+    const ch = src[i]!
+    if (quote) {
+      if (ch === '\\') {
+        i++
+        continue
+      }
+      if (ch === quote) quote = null
+      continue
+    }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      quote = ch
+      continue
+    }
+    if (ch === '{') depth++
+    else if (ch === '}') {
+      depth--
+      if (depth === 0) {
+        end = i
+        break
+      }
+    }
+  }
+  if (end === -1) return undefined
+  const body = src.slice(openBraceContentStart, end)
+  if (/\berror\s*:/.test(body)) return undefined
+  const keys: string[] = []
+  let propDepth = 0
+  let segStart = 0
+  let segQuote: string | null = null
+  const pushSeg = (seg: string): void => {
+    const part = seg.trim()
+    if (!part) return
+    const keyMatch = /^([A-Za-z_$][A-Za-z0-9_$]*)(?:\s*:|\s*$)/.exec(part)
+    if (keyMatch?.[1] && !keys.includes(keyMatch[1])) keys.push(keyMatch[1])
+  }
+  for (let i = 0; i < body.length; i++) {
+    const ch = body[i]!
+    if (segQuote) {
+      if (ch === '\\') {
+        i++
+        continue
+      }
+      if (ch === segQuote) segQuote = null
+      continue
+    }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      segQuote = ch
+      continue
+    }
+    if (ch === '{' || ch === '(' || ch === '[') propDepth++
+    else if (ch === '}' || ch === ')' || ch === ']') propDepth = Math.max(0, propDepth - 1)
+    else if (ch === ',' && propDepth === 0) {
+      pushSeg(body.slice(segStart, i))
+      segStart = i + 1
+    }
+  }
+  pushSeg(body.slice(segStart))
+  return keys.includes('data') ? keys : undefined
+}
+
+/** Extract top-level object keys from `res.json({ data: ... })` or `const x = { data: ... }; res.json(x)`. */
+function extractResJsonDataEnvelopeKeys(src: string): string[] | undefined {
+  const callRe = /\bres(?:\.status\(\s*200\s*\))?\.json\(\s*\{/g
+  let m: RegExpExecArray | null
+  while ((m = callRe.exec(src)) !== null) {
+    const keys = extractObjectLiteralKeys(src, m.index + m[0].length)
+    if (keys) return keys
+  }
+  for (const idMatch of src.matchAll(
+    /\bres(?:\.status\(\s*200\s*\))?\.json\(\s*([A-Za-z_$][\w$]*)\s*\)/g,
+  )) {
+    const varName = idMatch[1]!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const assignRe = new RegExp(`\\b(?:const|let|var)\\s+${varName}\\s*=\\s*\\{`, 'g')
+    let assignMatch: RegExpExecArray | null
+    while ((assignMatch = assignRe.exec(src)) !== null) {
+      const keys = extractObjectLiteralKeys(src, assignMatch.index + assignMatch[0].length)
+      if (keys) return keys
+    }
+  }
+  return undefined
+}
+
+/** Extract the element type identifier name if `typeNode` represents `Elem[]` or `Array<Elem>`. */
+function extractArrayElementTypeName(
+  rawNode: ts.TypeNode | undefined,
+  tsMod: typeof ts,
+): string | undefined {
+  if (!rawNode) return undefined
+  let node: ts.TypeNode = rawNode
+  while (tsMod.isParenthesizedTypeNode(node)) node = node.type
+  if (
+    tsMod.isTypeOperatorNode(node) &&
+    node.operator === tsMod.SyntaxKind.ReadonlyKeyword &&
+    node.type
+  ) {
+    return extractArrayElementTypeName(node.type, tsMod)
+  }
+  if (tsMod.isArrayTypeNode(node)) {
+    let elem = node.elementType
+    while (tsMod.isParenthesizedTypeNode(elem)) elem = elem.type
+    if (tsMod.isTypeReferenceNode(elem) && tsMod.isIdentifier(elem.typeName)) {
+      return elem.typeName.text
+    }
+    return undefined
+  }
+  if (
+    tsMod.isTypeReferenceNode(node) &&
+    tsMod.isIdentifier(node.typeName) &&
+    (node.typeName.text === 'Array' || node.typeName.text === 'ReadonlyArray') &&
+    node.typeArguments?.length === 1
+  ) {
+    let elem = node.typeArguments[0]!
+    while (tsMod.isParenthesizedTypeNode(elem)) elem = elem.type
+    if (tsMod.isTypeReferenceNode(elem) && tsMod.isIdentifier(elem.typeName)) {
+      return elem.typeName.text
+    }
+  }
+  return undefined
+}
+
+/** Extract property names from a TypeScript type literal / interface member list. */
+function extractTypeMemberNames(
+  members: readonly ts.TypeElement[],
+  tsMod: typeof ts,
+): { names: string[]; dataType?: ts.TypeNode } {
+  const names: string[] = []
+  let dataType: ts.TypeNode | undefined
+  for (const member of members) {
+    if (!tsMod.isPropertySignature(member) || !member.name) continue
+    const propName = tsMod.isIdentifier(member.name)
+      ? member.name.text
+      : tsMod.isStringLiteral(member.name)
+        ? member.name.text
+        : undefined
+    if (!propName) continue
+    if (!names.includes(propName)) names.push(propName)
+    if (propName === 'data') dataType = member.type
+  }
+  return { names, dataType }
+}
+
+/**
+ * Extract verified pagination fields from a `.d.ts` source matching `recordName` (or an explicit
+ * `expectedTypeName` referenced by the list service return type). Never matches an unrelated
+ * `Paginated*` interface whose `data` array holds a different entity type (such as
+ * `PaginatedReviews { data: Review[] }` when inspecting `Book`).
+ */
+function extractPaginatedInterfaceFields(
+  dtsSrc: string,
+  recordName: string,
+  tsMod: typeof ts | null,
+  expectedTypeName?: string,
+): string[] | undefined {
+  if (tsMod) {
+    const sf = tsMod.createSourceFile(
+      'types.d.ts',
+      dtsSrc,
+      tsMod.ScriptTarget.Latest,
+      true,
+      tsMod.ScriptKind.TS,
+    )
+    let genericMatch: string[] | undefined
+    for (const stmt of sf.statements) {
+      let declName: string | undefined
+      let typeParams: readonly ts.TypeParameterDeclaration[] | undefined
+      let members: readonly ts.TypeElement[] | undefined
+      if (tsMod.isInterfaceDeclaration(stmt)) {
+        declName = stmt.name.text
+        typeParams = stmt.typeParameters
+        members = stmt.members
+      } else if (tsMod.isTypeAliasDeclaration(stmt) && tsMod.isTypeLiteralNode(stmt.type)) {
+        declName = stmt.name.text
+        typeParams = stmt.typeParameters
+        members = stmt.type.members
+      }
+      if (!declName || !members) continue
+      if (expectedTypeName ? declName !== expectedTypeName : !/^Paginated/.test(declName)) continue
+      const { names, dataType } = extractTypeMemberNames(members, tsMod)
+      if (!names.includes('data')) continue
+      if (expectedTypeName) return names
+      const elemName = extractArrayElementTypeName(dataType, tsMod)
+      if (!elemName) continue
+      if (elemName === recordName) return names
+      const matchingParam = typeParams?.find((tp) => tp.name.text === elemName)
+      if (matchingParam) {
+        if (
+          matchingParam.default &&
+          tsMod.isTypeReferenceNode(matchingParam.default) &&
+          tsMod.isIdentifier(matchingParam.default.typeName) &&
+          matchingParam.default.typeName.text !== recordName
+        ) {
+          continue
+        }
+        genericMatch ??= names
+      }
+    }
+    return genericMatch
+  }
+
+  // Regex fallback when TypeScript compiler is unavailable.
+  const ifaceRe = /\binterface\s+(Paginated\w*)\s*(?:<([^>]*)>)?[^{]*\{([\s\S]*?)\}/g
+  let genericFallback: string[] | undefined
+  let m: RegExpExecArray | null
+  while ((m = ifaceRe.exec(dtsSrc)) !== null) {
+    const ifaceName = m[1]!
+    if (expectedTypeName && ifaceName !== expectedTypeName) continue
+    const typeParamsRaw = m[2] ?? ''
+    const typeParamNames = new Set(
+      typeParamsRaw
+        .split(',')
+        .map((p) => p.trim().split(/[\s=<]/)[0]!)
+        .filter(Boolean),
+    )
+    const cleaned = m[3]!.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '')
+    const fields: string[] = []
+    let dataElem: string | undefined
+    for (const prop of cleaned.matchAll(
+      /(?:^|[;\n])\s*(?:readonly\s+)?([a-zA-Z_$][\w$]*)\??\s*:\s*([^;\n]+)/g,
+    )) {
+      const name = prop[1]!
+      if (!fields.includes(name)) fields.push(name)
+      if (name === 'data') {
+        const arrMatch =
+          /^(?:readonly\s+)?([A-Za-z_$][\w$]*)\s*\[\s*\]/.exec(prop[2]!.trim()) ??
+          /^(?:Readonly)?Array<\s*([A-Za-z_$][\w$]*)\s*>/.exec(prop[2]!.trim())
+        dataElem = arrMatch?.[1]
+      }
+    }
+    if (!fields.includes('data')) continue
+    if (expectedTypeName) return fields
+    if (dataElem === recordName) return fields
+    if (dataElem && typeParamNames.has(dataElem)) genericFallback ??= fields
+  }
+  return genericFallback
+}
+
+type ServiceListReturnShape =
+  | { kind: 'bare-array' }
+  | { kind: 'envelope'; fields: string[] }
+  | { kind: 'type-ref'; typeName: string }
+  | { kind: 'other' }
+
+/** Inspect a service function's declared return type in `dist/*.d.ts` via TypeScript AST. */
+function inspectServiceListReturnType(
+  pkgDir: string,
+  exportedName: string,
+  recordName: string,
+  tsMod: typeof ts | null,
+): ServiceListReturnShape | null {
+  if (!tsMod) {
+    const escapedExport = exportedName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const escapedRec = recordName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const bareReturnRe = new RegExp(
+      `\\bfunction\\s+${escapedExport}\\b[\\s\\S]*?\\)\\s*:\\s*Promise<\\s*(?:${escapedRec}\\s*\\[\\]|(?:Readonly)?Array<\\s*${escapedRec}\\s*>)\\s*>`,
+    )
+    for (const dtsRel of ['dist/service.d.ts', 'dist/index.d.ts', 'dist/types.d.ts']) {
+      const dtsPath = join(pkgDir, dtsRel)
+      if (!existsSync(dtsPath)) continue
+      try {
+        if (bareReturnRe.test(readFileSync(dtsPath, 'utf8'))) return { kind: 'bare-array' }
+      } catch (_error) {
+        // Non-fatal.
+      }
+    }
+    return null
+  }
+
+  for (const dtsRel of ['dist/service.d.ts', 'dist/index.d.ts', 'dist/types.d.ts']) {
+    const dtsPath = join(pkgDir, dtsRel)
+    if (!existsSync(dtsPath)) continue
+    let dtsSrc: string
+    try {
+      dtsSrc = readFileSync(dtsPath, 'utf8')
+    } catch (_error) {
+      continue
+    }
+    const sf = tsMod.createSourceFile(
+      dtsPath,
+      dtsSrc,
+      tsMod.ScriptTarget.Latest,
+      true,
+      tsMod.ScriptKind.TS,
+    )
+    let returnType: ts.TypeNode | undefined
+    for (const stmt of sf.statements) {
+      if (tsMod.isFunctionDeclaration(stmt) && stmt.name?.text === exportedName && stmt.type) {
+        returnType = stmt.type
+        break
+      }
+      if (tsMod.isVariableStatement(stmt)) {
+        for (const decl of stmt.declarationList.declarations) {
+          if (
+            tsMod.isIdentifier(decl.name) &&
+            decl.name.text === exportedName &&
+            decl.type &&
+            tsMod.isFunctionTypeNode(decl.type)
+          ) {
+            returnType = decl.type.type
+            break
+          }
+        }
+        if (returnType) break
+      }
+    }
+    if (!returnType) continue
+    while (tsMod.isParenthesizedTypeNode(returnType)) returnType = returnType.type
+    if (
+      tsMod.isTypeReferenceNode(returnType) &&
+      tsMod.isIdentifier(returnType.typeName) &&
+      returnType.typeName.text === 'Promise' &&
+      returnType.typeArguments?.length === 1
+    ) {
+      returnType = returnType.typeArguments[0]!
+      while (tsMod.isParenthesizedTypeNode(returnType)) returnType = returnType.type
+    }
+    if (extractArrayElementTypeName(returnType, tsMod) === recordName) {
+      return { kind: 'bare-array' }
+    }
+    if (tsMod.isTypeLiteralNode(returnType)) {
+      const { names } = extractTypeMemberNames(returnType.members, tsMod)
+      return names.includes('data') ? { kind: 'envelope', fields: names } : { kind: 'other' }
+    }
+    if (tsMod.isTypeReferenceNode(returnType) && tsMod.isIdentifier(returnType.typeName)) {
+      return { kind: 'type-ref', typeName: returnType.typeName.text }
+    }
+    return { kind: 'other' }
+  }
+  return null
+}
+
+type HandlerReturnInspection =
+  | { kind: 'bare-array' }
+  | { kind: 'envelope'; fields: string[] }
+  | { kind: 'resolved-other' }
+  | null
+
+const ARRAY_PRESERVING_METHODS = new Set([
+  'map',
+  'filter',
+  'slice',
+  'concat',
+  'tosorted',
+  'toreversed',
+  'sort',
+  'reverse',
+  'flat',
+  'flatmap',
+])
+
+/**
+ * Inspect an installed list handler's `res.json(...)` call via TypeScript AST to determine its
+ * exact HTTP response shape (inline object envelope, `findMany` bare array, array-preserving
+ * transforms like `.map(...)`, or imported service function return type). Uses AST exclusively
+ * when TypeScript is available so commented-out `// res.json(...)` lines can never mislead it.
+ */
+function inspectHandlerJsReturnEnvelope(
+  jsSrc: string,
+  pkgDir: string | null,
+  entry: RegistryCatalog[string] | undefined,
+  recordName: string,
+  tsMod: typeof ts | null,
+  handlerName?: string,
+  handlerFilePath?: string,
+  visitedFiles: ReadonlySet<string> = new Set(),
+): HandlerReturnInspection {
+  const lookupTypeNameFields = (typeName: string): string[] | undefined => {
+    if (pkgDir) {
+      for (const dtsRel of ['dist/types.d.ts', 'dist/index.d.ts', 'dist/service.d.ts']) {
+        const dtsPath = join(pkgDir, dtsRel)
+        if (!existsSync(dtsPath)) continue
+        try {
+          const fields = extractPaginatedInterfaceFields(
+            readFileSync(dtsPath, 'utf8'),
+            recordName,
+            tsMod,
+            typeName,
+          )
+          if (fields) return fields
+        } catch (_error) {
+          // Non-fatal.
+        }
+      }
+    }
+    if (entry?.declarations && typeof entry.declarations === 'object') {
+      const declText = entry.declarations[typeName]
+      if (typeof declText === 'string') {
+        return extractPaginatedInterfaceFields(declText, recordName, tsMod, typeName)
+      }
+    }
+    return undefined
+  }
+
+  if (tsMod) {
+    const sf = tsMod.createSourceFile(
+      'handler.js',
+      jsSrc,
+      tsMod.ScriptTarget.Latest,
+      true,
+      tsMod.ScriptKind.JS,
+    )
+    const importAliases = new Map<string, string>()
+    const importSpecifiers = new Map<string, { specifier: string; importedName: string }>()
+    const exportAliases = new Map<string, string>()
+    const localValueAliases = new Map<string, string>()
+    const reExportTargets = new Map<string, { specifier: string; importedName: string }>()
+    const exportedLocals = new Set<string>()
+    const topScope = new Map<string, ts.Expression>()
+    const callSites: Array<{
+      arg: ts.Expression
+      scope: Map<string, ts.Expression>
+      fnName?: string
+      isExported: boolean
+    }> = []
+
+    const hasExportModifier = (node: ts.Node): boolean =>
+      tsMod.canHaveModifiers(node) &&
+      Boolean(tsMod.getModifiers(node)?.some((m) => m.kind === tsMod.SyntaxKind.ExportKeyword))
+    const hasDefaultModifier = (node: ts.Node): boolean =>
+      tsMod.canHaveModifiers(node) &&
+      Boolean(tsMod.getModifiers(node)?.some((m) => m.kind === tsMod.SyntaxKind.DefaultKeyword))
+
+    const isResJsonCall = (call: ts.CallExpression, resParamName: string): boolean => {
+      const member = getMemberAccess(call.expression, tsMod)
+      if (!member || member.name !== 'json' || call.arguments.length !== 1) return false
+      const obj = unwrapTsExpr(member.object, tsMod)
+      if (tsMod.isIdentifier(obj) && obj.text === resParamName) return true
+      if (tsMod.isCallExpression(obj)) {
+        const inner = getMemberAccess(obj.expression, tsMod)
+        if (inner && inner.name === 'status' && obj.arguments.length === 1) {
+          const statusArg = unwrapTsExpr(obj.arguments[0]!, tsMod)
+          const resObj = unwrapTsExpr(inner.object, tsMod)
+          if (
+            tsMod.isIdentifier(resObj) &&
+            resObj.text === resParamName &&
+            tsMod.isNumericLiteral(statusArg) &&
+            statusArg.text === '200'
+          ) {
+            return true
+          }
+        }
+      }
+      return false
+    }
+
+    const extractResParamName = (
+      params: readonly ts.ParameterDeclaration[],
+      fallback: string,
+    ): string => {
+      const second = params[1]
+      if (second && tsMod.isIdentifier(second.name)) return second.name.text
+      return fallback
+    }
+
+    const extractAstObjectKeys = (obj: ts.ObjectLiteralExpression): string[] => {
+      const keys: string[] = []
+      for (const prop of obj.properties) {
+        let name: string | undefined
+        if (tsMod.isPropertyAssignment(prop) || tsMod.isMethodDeclaration(prop)) {
+          if (tsMod.isIdentifier(prop.name) || tsMod.isStringLiteral(prop.name)) {
+            name = prop.name.text
+          }
+        } else if (tsMod.isShorthandPropertyAssignment(prop)) {
+          name = prop.name.text
+        }
+        if (name && !keys.includes(name)) keys.push(name)
+      }
+      return keys
+    }
+
+    // Pass 1: collect top-level imports, export/variable aliases, and module-scope variable
+    // bindings only (never entering functions).
+    for (const stmt of sf.statements) {
+      if (tsMod.isImportDeclaration(stmt)) {
+        const modSpec = tsMod.isStringLiteral(stmt.moduleSpecifier)
+          ? stmt.moduleSpecifier.text
+          : undefined
+        if (stmt.importClause?.name && modSpec) {
+          importSpecifiers.set(stmt.importClause.name.text, {
+            specifier: modSpec,
+            importedName: 'default',
+          })
+        }
+        if (
+          stmt.importClause?.namedBindings &&
+          tsMod.isNamedImports(stmt.importClause.namedBindings)
+        ) {
+          for (const el of stmt.importClause.namedBindings.elements) {
+            const imported = el.propertyName ? el.propertyName.text : el.name.text
+            importAliases.set(el.name.text, imported)
+            if (modSpec) {
+              importSpecifiers.set(el.name.text, {
+                specifier: modSpec,
+                importedName: imported,
+              })
+            }
+          }
+        }
+      } else if (
+        tsMod.isExportDeclaration(stmt) &&
+        stmt.exportClause &&
+        tsMod.isNamedExports(stmt.exportClause)
+      ) {
+        const modSpec =
+          stmt.moduleSpecifier && tsMod.isStringLiteral(stmt.moduleSpecifier)
+            ? stmt.moduleSpecifier.text
+            : undefined
+        for (const el of stmt.exportClause.elements) {
+          const exportedName = el.name.text
+          const localName = el.propertyName ? el.propertyName.text : el.name.text
+          if (modSpec) {
+            reExportTargets.set(exportedName, { specifier: modSpec, importedName: localName })
+          } else {
+            exportedLocals.add(localName)
+            if (localName !== exportedName) {
+              exportAliases.set(exportedName, localName)
+            }
+          }
+        }
+      } else if (tsMod.isExportAssignment(stmt) && !stmt.isExportEquals) {
+        const expr = unwrapTsExpr(stmt.expression, tsMod)
+        if (tsMod.isIdentifier(expr)) {
+          exportedLocals.add(expr.text)
+          exportAliases.set('default', expr.text)
+        }
+      } else if (tsMod.isFunctionDeclaration(stmt) && hasDefaultModifier(stmt)) {
+        if (stmt.name) {
+          exportedLocals.add(stmt.name.text)
+          exportAliases.set('default', stmt.name.text)
+        }
+      } else if (tsMod.isVariableStatement(stmt)) {
+        const stmtExported = hasExportModifier(stmt)
+        for (const decl of stmt.declarationList.declarations) {
+          if (!tsMod.isIdentifier(decl.name) || !decl.initializer) continue
+          const init = unwrapTsExpr(decl.initializer, tsMod)
+          if (tsMod.isIdentifier(init)) {
+            localValueAliases.set(decl.name.text, init.text)
+            if (stmtExported) exportedLocals.add(init.text)
+          }
+          if (!tsMod.isFunctionExpression(init) && !tsMod.isArrowFunction(init)) {
+            topScope.set(decl.name.text, decl.initializer)
+          }
+        }
+      }
+    }
+
+    // Pass 2: walk each function with its own isolated lexical variable scope and actual Express
+    // response parameter name (2nd parameter, e.g. `response` or `res`) so declarations in sibling
+    // functions can NEVER overwrite handler variables and renamed response params are always tracked.
+    // Follow local export and variable aliases (e.g. `export { bookings as getBookings }` or
+    // `export const getBookings = bookings`) transitively to the underlying handler function.
+    const exactTargetName = handlerName || 'list'
+    const resolveLocalTarget = (start: string): { target: string; followedAlias: boolean } => {
+      let cur = start
+      let followedAlias = false
+      const visited = new Set<string>([cur])
+      while (true) {
+        const next = exportAliases.get(cur) ?? localValueAliases.get(cur)
+        if (!next || visited.has(next)) break
+        visited.add(next)
+        cur = next
+        followedAlias = true
+      }
+      return { target: cur, followedAlias }
+    }
+    const { target: resolvedTargetName, followedAlias } = resolveLocalTarget(exactTargetName)
+    let sawTargetHandlerFn = false
+    const isTargetHandlerName = (name: string | undefined): boolean =>
+      Boolean(name && name === resolvedTargetName)
+    const walkScoped = (
+      node: ts.Node,
+      scope: Map<string, ts.Expression>,
+      fnName: string | undefined,
+      isExported: boolean,
+      resParamName: string,
+    ): void => {
+      if (tsMod.isBlock(node)) {
+        const blockScope = new Map(scope)
+        for (const s of node.statements) {
+          walkScoped(s, blockScope, fnName, isExported, resParamName)
+        }
+        return
+      }
+      if (tsMod.isVariableStatement(node)) {
+        const stmtExported = isExported || hasExportModifier(node)
+        for (const decl of node.declarationList.declarations) {
+          if (!decl.initializer) continue
+          const init = unwrapTsExpr(decl.initializer, tsMod)
+          if (tsMod.isIdentifier(decl.name)) {
+            const declIsTopLevel = fnName === undefined
+            const declIsExported = stmtExported || exportedLocals.has(decl.name.text)
+            if (tsMod.isFunctionExpression(init) || tsMod.isArrowFunction(init)) {
+              if (declIsTopLevel) {
+                if (isTargetHandlerName(decl.name.text)) sawTargetHandlerFn = true
+                const fnScope = new Map(topScope)
+                const fnResParam = extractResParamName(init.parameters, 'res')
+                walkScoped(init.body, fnScope, decl.name.text, declIsExported, fnResParam)
+              } else {
+                const innerScope = new Map(scope)
+                walkScoped(init.body, innerScope, fnName, isExported, resParamName)
+              }
+            } else if (declIsTopLevel && isTargetHandlerName(decl.name.text)) {
+              sawTargetHandlerFn = true
+              if (tsMod.isCallExpression(init)) {
+                let walkedWrappedCallback = false
+                for (const arg of init.arguments) {
+                  const unwrappedArg = unwrapTsExpr(arg, tsMod)
+                  if (
+                    tsMod.isFunctionExpression(unwrappedArg) ||
+                    tsMod.isArrowFunction(unwrappedArg)
+                  ) {
+                    walkedWrappedCallback = true
+                    const fnScope = new Map(topScope)
+                    const fnResParam = extractResParamName(unwrappedArg.parameters, 'res')
+                    walkScoped(
+                      unwrappedArg.body,
+                      fnScope,
+                      decl.name.text,
+                      declIsExported,
+                      fnResParam,
+                    )
+                  }
+                }
+                if (!walkedWrappedCallback) {
+                  walkScoped(decl.initializer, scope, decl.name.text, declIsExported, resParamName)
+                }
+              } else {
+                walkScoped(decl.initializer, scope, decl.name.text, declIsExported, resParamName)
+              }
+              scope.set(decl.name.text, decl.initializer)
+            } else {
+              walkScoped(decl.initializer, scope, fnName, isExported, resParamName)
+              scope.set(decl.name.text, decl.initializer)
+            }
+          } else {
+            walkScoped(decl.initializer, scope, fnName, isExported, resParamName)
+          }
+        }
+        return
+      }
+      if (tsMod.isFunctionDeclaration(node)) {
+        if (node.body) {
+          if (fnName === undefined) {
+            const declName = node.name?.text ?? (hasDefaultModifier(node) ? 'default' : undefined)
+            const matchesDefault = hasDefaultModifier(node) && isTargetHandlerName('default')
+            if (isTargetHandlerName(declName) || matchesDefault) sawTargetHandlerFn = true
+            const fnScope = new Map(topScope)
+            const fnResParam = extractResParamName(node.parameters, 'res')
+            const declIsExported =
+              hasExportModifier(node) ||
+              hasDefaultModifier(node) ||
+              Boolean(declName && exportedLocals.has(declName))
+            const recordedName =
+              matchesDefault && !isTargetHandlerName(declName) ? 'default' : declName
+            walkScoped(node.body, fnScope, recordedName, declIsExported, fnResParam)
+          } else {
+            const innerScope = new Map(scope)
+            walkScoped(node.body, innerScope, fnName, isExported, resParamName)
+          }
+        }
+        return
+      }
+      if (tsMod.isExportAssignment(node) && !node.isExportEquals && fnName === undefined) {
+        const expr = unwrapTsExpr(node.expression, tsMod)
+        if (tsMod.isFunctionExpression(expr) || tsMod.isArrowFunction(expr)) {
+          if (isTargetHandlerName('default')) sawTargetHandlerFn = true
+          const fnScope = new Map(topScope)
+          const fnResParam = extractResParamName(expr.parameters, 'res')
+          walkScoped(expr.body, fnScope, 'default', true, fnResParam)
+        } else if (isTargetHandlerName('default')) {
+          sawTargetHandlerFn = true
+          if (tsMod.isCallExpression(expr)) {
+            let walkedWrappedCallback = false
+            for (const arg of expr.arguments) {
+              const unwrappedArg = unwrapTsExpr(arg, tsMod)
+              if (tsMod.isFunctionExpression(unwrappedArg) || tsMod.isArrowFunction(unwrappedArg)) {
+                walkedWrappedCallback = true
+                const fnScope = new Map(topScope)
+                const fnResParam = extractResParamName(unwrappedArg.parameters, 'res')
+                walkScoped(unwrappedArg.body, fnScope, 'default', true, fnResParam)
+              }
+            }
+            if (!walkedWrappedCallback) {
+              walkScoped(node.expression, scope, 'default', true, resParamName)
+            }
+          } else {
+            walkScoped(node.expression, scope, 'default', true, resParamName)
+          }
+        } else {
+          walkScoped(node.expression, scope, fnName, isExported, resParamName)
+        }
+        return
+      }
+      if (tsMod.isFunctionExpression(node) || tsMod.isArrowFunction(node)) {
+        const innerScope = new Map(scope)
+        walkScoped(node.body, innerScope, fnName, isExported, resParamName)
+        return
+      }
+      if (tsMod.isCallExpression(node) && isResJsonCall(node, resParamName)) {
+        callSites.push({
+          arg: node.arguments[0]!,
+          scope: new Map(scope),
+          fnName,
+          isExported,
+        })
+      }
+      tsMod.forEachChild(node, (child) =>
+        walkScoped(child, scope, fnName, isExported, resParamName),
+      )
+    }
+    for (const stmt of sf.statements) {
+      walkScoped(stmt, new Map(topScope), undefined, false, 'res')
+    }
+
+    if (!sawTargetHandlerFn) {
+      const reExport =
+        reExportTargets.get(exactTargetName) ??
+        reExportTargets.get(resolvedTargetName) ??
+        (followedAlias || exportedLocals.has(resolvedTargetName)
+          ? importSpecifiers.get(resolvedTargetName)
+          : undefined)
+      if (reExport) {
+        if (pkgDir && handlerFilePath && reExport.specifier.startsWith('.')) {
+          const baseDir = dirname(handlerFilePath)
+          const rawTarget = resolve(baseDir, reExport.specifier)
+          const candidates = [rawTarget, `${rawTarget}.js`, join(rawTarget, 'index.js')]
+          const pkgRootResolved = resolve(pkgDir)
+          const nextVisited = new Set(visitedFiles)
+          nextVisited.add(resolve(handlerFilePath))
+          for (const cand of candidates) {
+            if (
+              (cand === pkgRootResolved || cand.startsWith(`${pkgRootResolved}${sep}`)) &&
+              existsSync(cand) &&
+              !nextVisited.has(cand)
+            ) {
+              try {
+                return inspectHandlerJsReturnEnvelope(
+                  readFileSync(cand, 'utf8'),
+                  pkgDir,
+                  entry,
+                  recordName,
+                  tsMod,
+                  reExport.importedName,
+                  cand,
+                  nextVisited,
+                )
+              } catch (_error) {
+                return null
+              }
+            }
+          }
+        }
+        // Target handler is explicitly re-exported from another module; never fall through to an
+        // unrelated sibling function in this file.
+        return null
+      }
+    }
+
+    const resolveExpr = (
+      rawExpr: ts.Expression,
+      scope: ReadonlyMap<string, ts.Expression>,
+      seenVars: Set<string>,
+    ): HandlerReturnInspection => {
+      let target = unwrapTsExpr(rawExpr, tsMod)
+      while (tsMod.isAwaitExpression(target)) target = unwrapTsExpr(target.expression, tsMod)
+      if (tsMod.isIdentifier(target) && scope.has(target.text) && !seenVars.has(target.text)) {
+        const nextSeen = new Set(seenVars)
+        nextSeen.add(target.text)
+        return resolveExpr(scope.get(target.text)!, scope, nextSeen)
+      }
+      if (tsMod.isObjectLiteralExpression(target)) {
+        const keys = extractAstObjectKeys(target)
+        if (keys.includes('error')) return null
+        if (keys.includes('data')) return { kind: 'envelope', fields: keys }
+        // Concrete non-error object literal without `data` (e.g. `{ items: [] }`): stop here
+        // rather than crossing into sibling functions or unrelated `Paginated*` declarations.
+        return keys.length > 0 ? { kind: 'resolved-other' } : null
+      }
+      if (tsMod.isArrayLiteralExpression(target)) {
+        return { kind: 'bare-array' }
+      }
+      if (!tsMod.isCallExpression(target)) return null
+      const member = getMemberAccess(target.expression, tsMod)
+      if (member && ARRAY_PRESERVING_METHODS.has(member.name.toLowerCase())) {
+        const inner = resolveExpr(member.object, scope, seenVars)
+        if (inner?.kind === 'bare-array') return { kind: 'bare-array' }
+        // `.map()` / `.filter()` / `.slice()` on any collection always produces an array,
+        // never a `{ data, total }` paginated envelope.
+        return { kind: 'bare-array' }
+      }
+      const calleeExpr = unwrapTsExpr(target.expression, tsMod)
+      const callee = tsMod.isIdentifier(calleeExpr) ? calleeExpr.text : member?.name
+      if (!callee) return null
+      if (callee === 'findMany') return { kind: 'bare-array' }
+      if (!pkgDir) return null
+      const exportedName = importAliases.get(callee) ?? callee
+      const shape = inspectServiceListReturnType(pkgDir, exportedName, recordName, tsMod)
+      if (!shape) return null
+      if (shape.kind === 'bare-array') return { kind: 'bare-array' }
+      if (shape.kind === 'envelope') return { kind: 'envelope', fields: shape.fields }
+      if (shape.kind === 'type-ref') {
+        const fields = lookupTypeNameFields(shape.typeName)
+        return fields ? { kind: 'envelope', fields } : { kind: 'resolved-other' }
+      }
+      return { kind: 'resolved-other' }
+    }
+
+    // When the target list handler function exists in this file (e.g. `getBookings`), inspect ONLY
+    // its call sites (never crossing into sibling functions such as a helper named `list` or `stats`).
+    const matchingHandlerSites = callSites.filter((s) => isTargetHandlerName(s.fnName))
+    const candidateSites = sawTargetHandlerFn ? matchingHandlerSites : callSites
+    const prioritized = [...candidateSites].sort((a, b) => {
+      const score = (site: (typeof callSites)[number]): number => {
+        if (isTargetHandlerName(site.fnName)) return site.isExported ? 4 : 3
+        if (site.fnName === 'list') return site.isExported ? 2 : 1
+        return site.isExported ? 1 : 0
+      }
+      return score(b) - score(a)
+    })
+
+    let sawResolvedOther = false
+    for (const site of prioritized) {
+      const resolved = resolveExpr(site.arg, site.scope, new Set())
+      if (!resolved) continue
+      if (resolved.kind === 'resolved-other') {
+        sawResolvedOther = true
+        continue
+      }
+      return resolved
+    }
+    return sawResolvedOther ? { kind: 'resolved-other' } : null
+  }
+
+  // Regex fallback when TypeScript compiler is unavailable (strip comments first).
+  const uncommented = jsSrc.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/[^\n]*/g, '$1')
+  const directKeys = extractResJsonDataEnvelopeKeys(uncommented)
+  if (directKeys) return { kind: 'envelope', fields: directKeys }
+  for (const m of uncommented.matchAll(
+    /\bres(?:\.status\(\s*200\s*\))?\.json\(\s*(?:(?:await\s+)?([A-Za-z_$][\w$.]*)\s*\(|([A-Za-z_$][\w$]*)\s*\))/g,
+  )) {
+    let callee = m[1]?.split('.').pop()
+    if (!callee && m[2]) {
+      const escapedVar = m[2].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      const assignMatch = new RegExp(
+        `\\b(?:const|let|var)\\s+${escapedVar}\\s*=\\s*(?:await\\s+)?([A-Za-z_$][\\w$.]*)\\s*\\(`,
+      ).exec(uncommented)
+      callee = assignMatch?.[1]?.split('.').pop()
+    }
+    if (!callee) continue
+    if (callee === 'findMany') return { kind: 'bare-array' }
+    if (!pkgDir) continue
+    const escapedCallee = callee.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const aliasMatch = new RegExp(`\\b([A-Za-z_$][\\w$]*)\\s+as\\s+${escapedCallee}\\b`).exec(
+      uncommented,
+    )
+    const exportedName = aliasMatch?.[1] ?? callee
+    const shape = inspectServiceListReturnType(pkgDir, exportedName, recordName, null)
+    if (shape?.kind === 'bare-array') return { kind: 'bare-array' }
+  }
+  return null
+}
+
+/** Format a verified list envelope string (never fabricating pagination fields). */
+function formatListEnvelope(recordName: string, fields: readonly string[]): string {
+  const formatted = fields.map((f) => (f === 'data' ? `data:${recordName}[]` : f))
+  return `list->{${formatted.join(',')}}`
+}
+
+/**
+ * Derive a resource's actual list response envelope ONLY from verified sources (installed `dist/`
+ * handlers/declarations or registry `declarations`/`expressRouter`). Returns `undefined` when no
+ * verified envelope is available instead of fabricating `{ data, total, limit, offset }`.
+ */
+function detectResourceListEnvelope(
+  pkg: string,
+  entry: RegistryCatalog[string] | undefined,
+  listRoute: RegistryRouteEntry,
+  recordName: string,
+  searchRoots: readonly (string | undefined)[],
+): string | undefined {
+  const tsMod = loadTypeScript(searchRoots.find(Boolean))
+
+  // 1. Check installed package `dist/` handlers and type declarations first.
+  const pkgDir = findInstalledPackageDir(pkg, searchRoots)
+  if (pkgDir) {
+    const handlerNames = listRoute.handler ? [listRoute.handler] : ['list']
+    for (const hName of handlerNames) {
+      const handlerJs = join(pkgDir, 'dist', 'handlers', `${hName}.js`)
+      if (!existsSync(handlerJs)) continue
+      try {
+        const jsSrc = readFileSync(handlerJs, 'utf8')
+        const inspected = inspectHandlerJsReturnEnvelope(
+          jsSrc,
+          pkgDir,
+          entry,
+          recordName,
+          tsMod,
+          hName,
+          handlerJs,
+        )
+        if (inspected?.kind === 'envelope') return formatListEnvelope(recordName, inspected.fields)
+        if (inspected?.kind === 'bare-array') return `list->${recordName}[]`
+        if (inspected?.kind === 'resolved-other') return undefined
+      } catch (_error) {
+        // Non-fatal: continue checking declarations.
+      }
+    }
+    for (const dtsRel of ['dist/types.d.ts', 'dist/index.d.ts']) {
+      const dtsPath = join(pkgDir, dtsRel)
+      if (!existsSync(dtsPath)) continue
+      try {
+        const fields = extractPaginatedInterfaceFields(
+          readFileSync(dtsPath, 'utf8'),
+          recordName,
+          tsMod,
+        )
+        if (fields) return formatListEnvelope(recordName, fields)
+      } catch (_error) {
+        // Non-fatal: continue checking registry metadata.
+      }
+    }
+  }
+
+  // 2. Check structured registry `declarations` for an explicit `Paginated*` interface matching `recordName`.
+  if (entry?.declarations && typeof entry.declarations === 'object') {
+    for (const [declName, declText] of Object.entries(entry.declarations)) {
+      if (!/^Paginated/.test(declName) || typeof declText !== 'string') continue
+      const fields = extractPaginatedInterfaceFields(declText, recordName, tsMod)
+      if (fields) return formatListEnvelope(recordName, fields)
+    }
+  }
+
+  // 3. Check inline `entry.expressRouter` for the list handler's exact response shape.
+  if (entry?.expressRouter) {
+    const fnStartRe = new RegExp(`(?:export\\s+)?(?:async\\s+)?function\\s+${listRoute.handler}\\b`)
+    const startMatch = fnStartRe.exec(entry.expressRouter)
+    if (startMatch) {
+      const tail = entry.expressRouter.slice(startMatch.index)
+      const nextFn = /\n(?:export\s+)?(?:async\s+)?function\s+/.exec(tail.slice(1))
+      const fnBody = nextFn ? tail.slice(0, nextFn.index + 1) : tail.slice(0, 2_000)
+      const inspected = inspectHandlerJsReturnEnvelope(
+        fnBody,
+        null,
+        entry,
+        recordName,
+        tsMod,
+        listRoute.handler,
+      )
+      if (inspected?.kind === 'envelope') return formatListEnvelope(recordName, inspected.fields)
+      if (inspected?.kind === 'bare-array') return `list->${recordName}[]`
+    }
+  }
+
+  return undefined
+}
+
+/** Derive compact, general resource contract notes purely from installed packages, registry metadata, and mounted handler options. */
+function buildResourceContractsNote(
+  effectivePkgs: ReadonlySet<string>,
+  catalog: RegistryCatalog,
+  mountedFactories: readonly MountedFactoryInfo[],
+  apiPrefix: string,
+  searchRoots: readonly (string | undefined)[],
+): string {
+  const factoriesByPkg = new Map<string, MountedFactoryInfo[]>()
+  for (const info of mountedFactories) {
+    const list = factoriesByPkg.get(info.pkg) ?? []
+    list.push(info)
+    factoriesByPkg.set(info.pkg, list)
+  }
+  const resourcePkgs = new Set<string>()
+  for (const pkg of effectivePkgs) {
+    if (pkg === '@molecule/api-resource-user' || pkg === '@molecule/api-resource-device') continue
+    if (catalog[pkg]?.type === 'resource') resourcePkgs.add(pkg)
+  }
+  for (const info of mountedFactories) {
+    if (
+      info.pkg !== '@molecule/api-resource-user' &&
+      info.pkg !== '@molecule/api-resource-device'
+    ) {
+      resourcePkgs.add(info.pkg)
+    }
+  }
+  if (resourcePkgs.size === 0) return ''
+
+  const notes: string[] = []
+  for (const pkg of resourcePkgs) {
+    const entry = catalog[pkg]
+    const pkgFactories = factoriesByPkg.get(pkg) ?? []
+    const factory = pkgFactories[0]
+    const label =
+      entry?.responseRecord?.name ??
+      (entry?.category
+        ? pascalCase(entry.category)
+        : pascalCase(pkg.replace('@molecule/api-resource-', '')))
+    const parts: string[] = []
+    const routes = entry?.routes ?? []
+    const listRoute = routes.find(
+      (r) => r.method.toLowerCase() === 'get' && (r.handler === 'list' || !r.path.includes(':')),
+    )
+    if (listRoute && entry?.responseRecord?.name) {
+      const envelope = detectResourceListEnvelope(
+        pkg,
+        entry,
+        listRoute,
+        entry.responseRecord.name,
+        searchRoots,
+      )
+      if (envelope) parts.push(envelope)
+    }
+    const polyRoute = routes.find((r) => r.path.includes(':resourceType'))
+    if (polyRoute) {
+      const mountedPrefixes = [
+        ...new Set(pkgFactories.flatMap((m) => (m.prefixes.length > 0 ? m.prefixes : ['']))),
+      ]
+      const prefixes = mountedPrefixes.length > 0 ? mountedPrefixes : ['']
+      const mountedPolyPaths = [
+        ...new Set(prefixes.map((prefix) => formatMountedPath(prefix, polyRoute.path))),
+      ]
+      parts.push(`${mountedPolyPaths.join('|')}(:resourceType=singular lowercase)`)
+    }
+    if (factory && Object.keys(factory.options).length > 0) {
+      const pairs = Object.entries(factory.options)
+        .map(([k, v]) => `${k}:${v}`)
+        .join(',')
+      parts.push(`${apiPrefix}src/handlers/${factory.file}(${pairs})`)
+    }
+    const defaults = extractPackageRouterDefaults(pkg, entry, searchRoots, factory?.options ?? {})
+    if (defaults.length > 0) parts.push(`defaults(${defaults.join(',')})`)
+    if (parts.length > 0) notes.push(` ${label}:${parts.join(';')}.`)
+  }
+  return notes.join('')
 }
 
 /**
@@ -374,10 +3507,457 @@ function readManifestDependencyNames(filePath: string): string[] | undefined {
   }
 }
 
+/** Read declared `molecule.framework` from a package.json manifest when present. */
+function readManifestFramework(filePath: string): string | undefined {
+  if (!existsSync(filePath)) return undefined
+  try {
+    const parsed = JSON.parse(readFileSync(filePath, 'utf8')) as {
+      molecule?: { framework?: unknown }
+    }
+    return typeof parsed.molecule?.framework === 'string' && parsed.molecule.framework
+      ? parsed.molecule.framework
+      : undefined
+  } catch (_error) {
+    return undefined
+  }
+}
+
+/** Cap a string array cleanly with a trailing count marker when over `limit`. */
+function capList(items: readonly string[], limit: number): string[] {
+  if (items.length <= limit) return [...items]
+  return [...items.slice(0, limit), `... (+${items.length - limit} more)`]
+}
+
+/** Bound a string cleanly to at most `maxLen` characters with a char-count suffix. */
+function boundString(value: string, maxLen: number): string {
+  if (value.length <= maxLen) return value
+  if (maxLen <= 24) return `${value.slice(0, Math.max(1, maxLen - 3))}...`
+  const suffix = `... (+${value.length - (maxLen - 22)} chars)`
+  const prefixLen = Math.max(8, maxLen - suffix.length)
+  return `${value.slice(0, prefixLen)}... (+${value.length - prefixLen} chars)`
+}
+
+/** Bound an arbitrary JSON-compatible value (including object keys, wide trees, and deep nesting) so nothing can breach the hard budget. */
+function boundJsonValue(
+  value: unknown,
+  maxStrLen: number,
+  maxItems: number,
+  depth = 0,
+  maxKeyLen = Math.min(96, maxStrLen),
+  nodeBudget: { remaining: number } = { remaining: 64 },
+): unknown {
+  if (typeof value === 'string') return boundString(value, maxStrLen)
+  if (Array.isArray(value)) {
+    if (depth >= 4 || nodeBudget.remaining <= 0) return `[Array(${value.length})]`
+    nodeBudget.remaining--
+    const capped = value
+      .slice(0, maxItems)
+      .map((item) => boundJsonValue(item, maxStrLen, maxItems, depth + 1, maxKeyLen, nodeBudget))
+    if (value.length > maxItems) capped.push(`... (+${value.length - maxItems} more)`)
+    return capped
+  }
+  if (value && typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>)
+    if (depth >= 4 || nodeBudget.remaining <= 0) return `{Object(${entries.length} keys)}`
+    nodeBudget.remaining--
+    const out: Record<string, unknown> = {}
+    let collisionIdx = 0
+    for (const [k, v] of entries.slice(0, maxItems)) {
+      let key = boundString(k, maxKeyLen)
+      if (Object.hasOwn(out, key)) {
+        collisionIdx += 1
+        key = `${boundString(k, Math.max(8, maxKeyLen - 6))}#${collisionIdx}`
+      }
+      out[key] = boundJsonValue(v, maxStrLen, maxItems, depth + 1, maxKeyLen, nodeBudget)
+    }
+    if (entries.length > maxItems) {
+      out._truncated = `+${entries.length - maxItems} more keys`
+    }
+    return out
+  }
+  return value
+}
+
+/** Serialize JSON without throwing RangeError on pathologically deep objects. */
+function safeJsonStringify(value: unknown): string | null {
+  try {
+    return JSON.stringify(value)
+  } catch (_error) {
+    return null
+  }
+}
+
+const PRESERVED_ROOT_KEYS = new Set([
+  'ok',
+  'project',
+  'path',
+  'type',
+  'framework',
+  'template',
+  'backend',
+  'verified',
+  'verification',
+  'error',
+  'errors',
+  'warnings',
+  'message',
+  'envToSet',
+  'installSkipped',
+  'installFailure',
+  'injectFailure',
+  'injectSkipped',
+  'pendingSetup',
+  'unbondedCores',
+  'ports',
+  'packageCount',
+  'packages',
+  'installedFeatures',
+  'configuredCapabilities',
+  'existingFiles',
+  'editMap',
+  'mountedRoutes',
+  'appResources',
+  'contractExports',
+  'resourceModels',
+  'contracts',
+  'trust',
+  'editPoints',
+])
+
+const DIAGNOSTIC_BOUND_KEYS = [
+  'installFailure',
+  'injectFailure',
+  'pendingSetup',
+  'unbondedCores',
+  'injectSkipped',
+  'warnings',
+  'errors',
+  'error',
+  'message',
+  'verification',
+  'packages',
+  'envToSet',
+] as const
+
+/**
+ * Enforce a hard serialized JSON budget (`<= maxChars`) on `compactScaffoldResult` using
+ * prioritized structured trimming: ALWAYS preserve actionable status/errors, `ports`,
+ * `envToSet`, `installSkipped`/`pendingSetup`/`unbondedCores`, `mountedRoutes`, callable
+ * `appResources` signatures, and `editMap` first while shedding secondary prose and lists
+ * and bounding oversized diagnostic entries so valid JSON `<= maxChars` is always guaranteed.
+ */
+function enforceScaffoldBudget(
+  compact: Record<string, unknown>,
+  maxChars: number,
+  shortFallbacks: {
+    trust?: string
+    verify: string
+    migrations?: string
+    api?: string
+    app?: string
+  },
+): string {
+  let serialized = safeJsonStringify(compact)
+  if (serialized === null) {
+    // Deeply nested values (e.g. >5,000-level error objects) can throw RangeError in JSON.stringify;
+    // bound all keys to depth <= 4 immediately so serialization always succeeds and stays <= maxChars.
+    for (const key of Object.keys(compact)) {
+      compact[key] = boundJsonValue(compact[key], 1_200, 16)
+    }
+    serialized =
+      safeJsonStringify(compact) ?? JSON.stringify({ ok: Boolean(compact.ok), truncated: true })
+  }
+  let out = serialized
+  if (out.length <= maxChars) return out
+
+  const tryStep = (fn: () => void): boolean => {
+    fn()
+    const next = safeJsonStringify(compact)
+    if (next === null) return false
+    out = next
+    return out.length <= maxChars
+  }
+
+  // 1. Trim or drop secondary `installedFeatures`.
+  if (
+    tryStep(() => {
+      if (Array.isArray(compact.installedFeatures) && compact.installedFeatures.length > 6) {
+        compact.installedFeatures = capList(compact.installedFeatures as string[], 6)
+      }
+    })
+  )
+    return out
+  if (tryStep(() => delete compact.installedFeatures)) return out
+
+  // 2. Cap long `configuredCapabilities` tails cleanly before touching any contract/prose.
+  if (
+    tryStep(() => {
+      if (
+        Array.isArray(compact.configuredCapabilities) &&
+        compact.configuredCapabilities.length > 12
+      ) {
+        compact.configuredCapabilities = capList(compact.configuredCapabilities as string[], 12)
+      }
+    })
+  )
+    return out
+  if (
+    tryStep(() => {
+      if (
+        Array.isArray(compact.configuredCapabilities) &&
+        compact.configuredCapabilities.length > 6
+      ) {
+        compact.configuredCapabilities = capList(compact.configuredCapabilities as string[], 6)
+      }
+    })
+  )
+    return out
+
+  // 3. Bound individual oversized diagnostic/setup entries early (e.g. an 8,000-char pendingSetup
+  // item) to a generous prefix + char count so one bloated diagnostic never evicts routes or code
+  // contracts, while keeping actionable diagnostic prefixes visible.
+  if (
+    tryStep(() => {
+      for (const key of DIAGNOSTIC_BOUND_KEYS) {
+        if (compact[key] !== undefined) {
+          compact[key] = boundJsonValue(compact[key], 1_200, 16)
+        }
+      }
+    })
+  )
+    return out
+
+  // 4. Shed redundant secondary summary fields.
+  if (tryStep(() => delete compact.contracts)) return out
+  if (tryStep(() => delete compact.contractExports)) return out
+  if (
+    tryStep(() => {
+      const ef = compact.existingFiles as Record<string, unknown> | undefined
+      if (ef && typeof ef === 'object') {
+        delete ef.appPages
+        delete ef.migrationCount
+        if (Object.keys(ef).length === 0) delete compact.existingFiles
+      }
+    })
+  )
+    return out
+
+  // 5. Compact verbose prose in `editPoints` and `trust` while keeping actionable commands.
+  const ep = compact.editPoints as Record<string, string> | undefined
+  if (ep && typeof ep === 'object') {
+    if (
+      tryStep(() => {
+        ep.verify = shortFallbacks.verify
+      })
+    )
+      return out
+    if (
+      shortFallbacks.app &&
+      ep.app &&
+      tryStep(() => {
+        ep.app = shortFallbacks.app!
+      })
+    )
+      return out
+    if (
+      shortFallbacks.api &&
+      ep.api &&
+      tryStep(() => {
+        ep.api = shortFallbacks.api!
+      })
+    )
+      return out
+    if (
+      shortFallbacks.migrations &&
+      ep.migrations &&
+      tryStep(() => {
+        ep.migrations = shortFallbacks.migrations!
+      })
+    )
+      return out
+  }
+  if (
+    shortFallbacks.trust &&
+    compact.trust &&
+    tryStep(() => {
+      compact.trust = shortFallbacks.trust
+    })
+  )
+    return out
+
+  // 6. Shed secondary lists & non-essential passthrough keys before ever touching primary contracts.
+  if (tryStep(() => delete compact.configuredCapabilities)) return out
+  if (tryStep(() => delete compact.resourceModels)) return out
+  if (
+    tryStep(() => {
+      for (const key of Object.keys(compact)) {
+        if (!PRESERVED_ROOT_KEYS.has(key)) delete compact[key]
+      }
+    })
+  )
+    return out
+  if (ep && typeof ep === 'object') {
+    if (
+      tryStep(() => {
+        delete ep.migrations
+        delete ep.app
+        delete ep.api
+        delete ep.static
+      })
+    )
+      return out
+  }
+  if (tryStep(() => delete compact.trust)) return out
+  if (tryStep(() => delete compact.editPoints)) return out
+
+  // 7. Tightly bound remaining oversized diagnostic fields (preserving diagnostic prefixes + counts)
+  // and cap pathological resource/route maps so the serialized JSON NEVER exceeds maxChars.
+  for (const [strCap, listCap] of [
+    [600, 10],
+    [300, 6],
+    [140, 4],
+    [72, 2],
+  ] as const) {
+    if (
+      tryStep(() => {
+        for (const key of DIAGNOSTIC_BOUND_KEYS) {
+          if (compact[key] !== undefined) {
+            compact[key] = boundJsonValue(compact[key], strCap, listCap)
+          }
+        }
+      })
+    )
+      return out
+  }
+
+  if (
+    tryStep(() => {
+      const ar = compact.appResources as Record<string, string[]> | undefined
+      if (!ar || typeof ar !== 'object') return
+      for (const [file, items] of Object.entries(ar)) {
+        const callables = items.filter((item) => item.includes('('))
+        if (callables.length > 0) ar[file] = callables
+      }
+    })
+  )
+    return out
+
+  for (const cap of [8, 4, 2]) {
+    if (
+      tryStep(() => {
+        const ar = compact.appResources as Record<string, string[]> | undefined
+        if (ar && typeof ar === 'object') {
+          for (const [file, items] of Object.entries(ar)) {
+            if (items.length > cap) ar[file] = capList(items, cap)
+          }
+        }
+      })
+    )
+      return out
+    if (
+      tryStep(() => {
+        const mr = compact.mountedRoutes as Record<string, string[]> | undefined
+        if (mr && typeof mr === 'object') {
+          for (const [file, items] of Object.entries(mr)) {
+            if (items.length > cap) mr[file] = capList(items, cap)
+          }
+        }
+      })
+    )
+      return out
+  }
+
+  // 8. Final hard mathematical ceiling: drop remaining lower-priority keys and tighten all
+  // remaining values/keys until serialized valid JSON is strictly <= maxChars.
+  for (const key of ['verification', 'packages', 'editMap', 'appResources', 'mountedRoutes']) {
+    if (tryStep(() => delete compact[key])) return out
+  }
+  if (out.length > maxChars) {
+    for (const [strCap, listCap, keyCap] of [
+      [200, 3, 64],
+      [120, 2, 40],
+      [60, 1, 24],
+    ] as const) {
+      const minimal: Record<string, unknown> = {
+        ok: compact.ok,
+        ...(compact.backend !== undefined ? { backend: compact.backend } : {}),
+        path: boundJsonValue(compact.path, strCap, 1, 0, keyCap),
+        ports: compact.ports,
+        ...(compact.installFailure !== undefined
+          ? { installFailure: boundJsonValue(compact.installFailure, strCap, listCap, 0, keyCap) }
+          : {}),
+        ...(compact.injectFailure !== undefined
+          ? { injectFailure: boundJsonValue(compact.injectFailure, strCap, listCap, 0, keyCap) }
+          : {}),
+        ...(compact.pendingSetup !== undefined
+          ? { pendingSetup: boundJsonValue(compact.pendingSetup, strCap, listCap, 0, keyCap) }
+          : {}),
+        ...(compact.warnings !== undefined
+          ? { warnings: boundJsonValue(compact.warnings, strCap, listCap, 0, keyCap) }
+          : {}),
+        ...(compact.error !== undefined
+          ? { error: boundJsonValue(compact.error, strCap, listCap, 0, keyCap) }
+          : {}),
+        ...(compact.errors !== undefined
+          ? { errors: boundJsonValue(compact.errors, strCap, listCap, 0, keyCap) }
+          : {}),
+        ...(compact.message !== undefined
+          ? { message: boundJsonValue(compact.message, strCap, listCap, 0, keyCap) }
+          : {}),
+      }
+      const next = safeJsonStringify(minimal)
+      if (next !== null && next.length <= maxChars) return next
+      if (next !== null) out = next
+    }
+    const safeInstallFailure =
+      compact.installFailure !== undefined
+        ? boundString(
+            typeof compact.installFailure === 'string'
+              ? compact.installFailure
+              : (safeJsonStringify(boundJsonValue(compact.installFailure, 80, 2, 0, 24)) ??
+                  String(compact.installFailure)),
+            Math.max(32, Math.floor((maxChars - 160) / 4)),
+          )
+        : undefined
+    const safeInjectFailure =
+      compact.injectFailure !== undefined
+        ? boundJsonValue(compact.injectFailure, 60, 2, 0, 24)
+        : undefined
+    const safePendingSetup =
+      compact.pendingSetup !== undefined
+        ? boundJsonValue(compact.pendingSetup, 60, 2, 0, 24)
+        : undefined
+    const safeErrSummary =
+      compact.error !== undefined
+        ? boundString(
+            safeJsonStringify(boundJsonValue(compact.error, 80, 2, 0, 24)) ?? String(compact.error),
+            Math.max(32, Math.floor((maxChars - 160) / 4)),
+          )
+        : undefined
+    const safeWarnSummary =
+      compact.warnings !== undefined ? boundJsonValue(compact.warnings, 60, 2, 0, 24) : undefined
+    const bare: Record<string, unknown> = {
+      ok: Boolean(compact.ok),
+      ...(compact.backend !== undefined ? { backend: compact.backend } : {}),
+      ...(safeInstallFailure !== undefined ? { installFailure: safeInstallFailure } : {}),
+      ...(safeInjectFailure !== undefined ? { injectFailure: safeInjectFailure } : {}),
+      ...(safePendingSetup !== undefined ? { pendingSetup: safePendingSetup } : {}),
+      ...(safeWarnSummary !== undefined ? { warnings: safeWarnSummary } : {}),
+      ...(safeErrSummary !== undefined ? { error: safeErrSummary } : {}),
+      truncated: true,
+    }
+    out = safeJsonStringify(bare) ?? JSON.stringify({ ok: Boolean(compact.ok), truncated: true })
+    if (out.length > maxChars) {
+      out = JSON.stringify({ ok: Boolean(compact.ok), truncated: true })
+    }
+  }
+  return out
+}
+
 /**
  * Strip the multi-kilobyte `capabilityMap` prose and large `packages` list from
- * `mlcl create --json` so an MCP caller does not replay 18–37 KB on every turn,
- * and include a compact 1-turn trust & edit-points brief derived from the scaffold.
+ * `mlcl create --json` so an MCP caller does not replay 18-37 KB on every turn,
+ * and include a compact 1-turn trust & edit-points brief bounded <= 7,800 chars.
  */
 export function compactScaffoldResult(out: string, registryFile?: string): string {
   const start = out.indexOf('{')
@@ -387,7 +3967,7 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
     const parsed = JSON.parse(raw) as Record<string, unknown>
     if (parsed.backend === 'python') {
       const fullStack = parsed.type === 'full-stack'
-      return JSON.stringify({
+      const pythonCompact: Record<string, unknown> = {
         ok: parsed.ok,
         path: parsed.path,
         type: fullStack ? 'full-stack' : 'api',
@@ -395,8 +3975,18 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
         backend: 'python',
         ports: fullStack ? { api: 4000, app: 3000 } : { api: 4000 },
         packages: parsed.packages,
-        pendingSetup: parsed.pendingSetup,
-        verification: parsed.verification,
+        ...(parsed.error !== undefined ? { error: parsed.error } : {}),
+        ...(parsed.errors !== undefined ? { errors: parsed.errors } : {}),
+        ...(parsed.warnings !== undefined ? { warnings: parsed.warnings } : {}),
+        ...(parsed.message !== undefined ? { message: parsed.message } : {}),
+        ...(parsed.envToSet !== undefined ? { envToSet: parsed.envToSet } : {}),
+        ...(parsed.installSkipped === true ? { installSkipped: true } : {}),
+        ...(parsed.installFailure !== undefined ? { installFailure: parsed.installFailure } : {}),
+        ...(parsed.injectFailure !== undefined ? { injectFailure: parsed.injectFailure } : {}),
+        ...(parsed.injectSkipped !== undefined ? { injectSkipped: parsed.injectSkipped } : {}),
+        ...(parsed.pendingSetup !== undefined ? { pendingSetup: parsed.pendingSetup } : {}),
+        ...(parsed.unbondedCores !== undefined ? { unbondedCores: parsed.unbondedCores } : {}),
+        ...(parsed.verification !== undefined ? { verification: parsed.verification } : {}),
         editPoints: {
           api: fullStack ? 'api/app.py' : 'app.py',
           ...(fullStack ? { app: 'app/src' } : {}),
@@ -406,6 +3996,9 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
             : 'uv run --env-file .env uvicorn app:app --no-access-log --port 4000',
           verify: `${CLI_COMMAND} check --steps typecheck,lint,build,unit`,
         },
+      }
+      return enforceScaffoldBudget(pythonCompact, SCAFFOLD_COMPACT_MAX_CHARS, {
+        verify: `${CLI_COMMAND} check --steps typecheck,lint,build,unit`,
       })
     }
     const pkgs = Array.isArray(parsed.packages) ? parsed.packages : []
@@ -413,75 +4006,80 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
       ? (parsed.capabilityMap as Array<{ name?: string }>)
       : []
     const type = String(parsed.type ?? 'full-stack')
-    const hasApi =
-      type === 'full-stack' ||
-      type === 'api' ||
-      type === 'status-page' ||
-      type === 'status-page-edge'
-    const hasApp =
-      type === 'full-stack' || type === 'app' || type === 'static' || type === 'status-page'
-    const ports =
-      hasApi && hasApp ? { api: 4000, app: 3000 } : hasApi ? { api: 4000 } : { app: 3000 }
     const projectPath = typeof parsed.path === 'string' ? parsed.path : undefined
-    const handlersDir =
-      projectPath && hasApi ? join(projectPath, 'api', 'src', 'handlers') : undefined
-    const contractExports =
+    const hasWranglerAtRoot = Boolean(
+      projectPath &&
+      (existsSync(join(projectPath, 'wrangler.toml')) ||
+        existsSync(join(projectPath, 'wrangler.jsonc')) ||
+        existsSync(join(projectPath, 'wrangler.json'))),
+    )
+    // Distinguish standalone edge workers (`status-page-edge`: wrangler + `src/index.ts`, no
+    // `api/src` or `src/server.ts`) from Cloudflare API scaffolds (which have `src/server.ts` /
+    // `api/src/server.ts` + D1 + port 4000).
+    const isEdgeWorker =
+      type === 'status-page-edge' ||
+      Boolean(
+        projectPath &&
+        hasWranglerAtRoot &&
+        !existsSync(join(projectPath, 'api', 'src')) &&
+        !existsSync(join(projectPath, 'src', 'server.ts')),
+      )
+    const hasApi =
+      !isEdgeWorker && (type === 'full-stack' || type === 'api' || type === 'status-page')
+    const hasApp =
+      !isEdgeWorker &&
+      (type === 'full-stack' || type === 'app' || type === 'static' || type === 'status-page')
+    const ports = isEdgeWorker
+      ? { worker: 8787 }
+      : hasApi && hasApp
+        ? { api: 4000, app: 3000 }
+        : hasApi
+          ? { api: 4000 }
+          : { app: 3000 }
+    const loadedRegistry = loadRegistryData(registryFile)
+    const hasUiEntries = Object.keys(loadedRegistry.packages).some((k) =>
+      k.startsWith('@molecule/app-ui-'),
+    )
+    const fallbackRegData =
+      Object.keys(loadedRegistry.appFrameworks).length === 0 ||
+      Object.keys(loadedRegistry.apiRuntimes).length === 0 ||
+      !hasUiEntries
+        ? loadFallbackRegistryData()
+        : null
+    const catalog = loadedRegistry.packages
+    const effectiveCatalogForUi = fallbackRegData
+      ? { ...fallbackRegData.packages, ...catalog }
+      : catalog
+    const appFrameworks =
+      Object.keys(loadedRegistry.appFrameworks).length > 0
+        ? loadedRegistry.appFrameworks
+        : (fallbackRegData?.appFrameworks ?? {})
+    const apiRuntimes =
+      Object.keys(loadedRegistry.apiRuntimes).length > 0
+        ? loadedRegistry.apiRuntimes
+        : (fallbackRegData?.apiRuntimes ?? {})
+    const apiRoot =
       projectPath && hasApi
-        ? extractContractExports(join(projectPath, 'api', 'src', 'types', 'contracts.ts'))
+        ? type === 'api' && !existsSync(join(projectPath, 'api', 'src'))
+          ? projectPath
+          : join(projectPath, 'api')
         : undefined
-    const apiHandlers = handlersDir ? listFiles(handlersDir, '.ts') : undefined
-    const mountedRoutes = handlersDir ? extractMountedRoutes(handlersDir, apiHandlers) : undefined
-    const resourceModels = hasApi
-      ? extractResourceModels(pkgs, mountedRoutes, registryFile)
+    const apiPrefix = apiRoot && apiRoot === projectPath ? '' : 'api/'
+    const appRoot =
+      projectPath && hasApp
+        ? type === 'app' && !existsSync(join(projectPath, 'app', 'src'))
+          ? projectPath
+          : join(projectPath, 'app')
+        : undefined
+    const appPrefix = appRoot && appRoot === projectPath ? '' : 'app/'
+    const handlersDir = apiRoot ? join(apiRoot, 'src', 'handlers') : undefined
+    const contractExports = apiRoot
+      ? extractContractExports(join(apiRoot, 'src', 'types', 'contracts.ts'))
       : undefined
-    const appPages =
-      projectPath && hasApp
-        ? listFiles(join(projectPath, 'app', 'src', 'pages'), '.tsx')
-        : undefined
-    const appResources =
-      projectPath && hasApp
-        ? extractAppResources(join(projectPath, 'app', 'src', 'resources'))
-        : undefined
-    const migrations =
-      projectPath && hasApi ? listFiles(join(projectPath, 'api', 'migrations'), '.sql') : undefined
-    const maxMigrationTs = (migrations ?? []).reduce((max, file) => {
-      const m = /^(\d+)_/.exec(file)
-      if (!m) return max
-      const n = Number(m[1])
-      return Number.isSafeInteger(n) && n > max ? n : max
-    }, 0)
-    const nextMigrationPrefix = maxMigrationTs > 0 ? String(maxMigrationTs + 1000) : '<epochMs>'
-    const existingFiles =
-      apiHandlers || appPages
-        ? {
-            ...(apiHandlers ? { apiHandlers } : {}),
-            ...(appPages ? { appPages } : {}),
-            ...(migrations ? { migrationCount: migrations.length, nextMigrationPrefix } : {}),
-          }
-        : undefined
-    const isTemplate = Boolean(parsed.template)
-    const hasAuth =
-      pkgs.includes('@molecule/api-resource-user') ||
-      pkgs.includes('@molecule/app-auth') ||
-      Boolean(mountedRoutes?.['auth.ts'])
-    const hasArticle =
-      pkgs.includes('@molecule/api-resource-article') || Boolean(mountedRoutes?.['articles.ts'])
-    const hasComment =
-      pkgs.includes('@molecule/api-resource-comment') || Boolean(mountedRoutes?.['comments.ts'])
-    const hasSearch =
-      pkgs.includes('@molecule/api-search-sqlite') || pkgs.includes('@molecule/api-search')
-    const searchContract = hasSearch
-      ? ' Search(@molecule/api-search: bonded;never import sqlite/boot/reset): await createIndex(idx,{fields:{name:"text",...}})(memoized per DB pool);index/deleteDocument after commit;search(idx,{text:q,page,perPage})->{hits:[{id}],total}+1 IN query(no LIKE);skip if !q.'
-      : ' Search: skip WHERE if !q; LOWER("col") LIKE %_\\ ESCAPE \'\\\'.'
-    const articleContract = hasArticle
-      ? ' Articles: GET /api/articles?q=&tag=&author=&authorId=&status=draft|published|all&limit=&offset=->{data:Article[],total,limit,offset}; GET /api/articles/tags -> Array<{tag,count}>; POST {title,description?,body,tagList?,status?}("published",blank body->400;extend public*ArticleSchema for metadata)->201; GET/PUT/DELETE /:slug(preserveSlug:true;DELETE->204 cascades).'
-      : ''
-    const commentContract = hasComment
-      ? ' Comments(ALLOW_GUEST_COMMENTS=true;guest authorName->400): GET /api/:resourceType/:resourceId/comments?limit=&offset=&order=asc|desc->{data:Comment[],total,limit,offset}; POST /api/article/:id/comments->201; DELETE allows comment/parent author.'
-      : ''
-    const isStatic = type === 'static'
-    const isStaticNode = isStatic && parsed.framework === 'none'
-    const effectivePorts = isStaticNode ? { app: 4173 } : ports
+    const apiHandlers = handlersDir ? listFiles(handlersDir, '.ts') : undefined
+    const { mountedRoutes, mountedFactories, extraMountedRoutes } = handlersDir
+      ? extractMountedRoutes(handlersDir, apiHandlers, catalog)
+      : { mountedRoutes: undefined, mountedFactories: [], extraMountedRoutes: [] }
     const manifestSets = projectPath
       ? [
           readManifestDependencyNames(join(projectPath, 'package.json')),
@@ -492,47 +4090,448 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
     const effectivePkgs = new Set<string>([
       ...pkgs.filter((p): p is string => typeof p === 'string'),
       ...manifestSets.flat(),
+      ...mountedFactories.map((f) => f.pkg),
     ])
+    const declaredFw =
+      typeof parsed.framework === 'string' && parsed.framework
+        ? parsed.framework.toLowerCase()
+        : ((appRoot
+            ? readManifestFramework(join(appRoot, 'package.json'))
+            : undefined
+          )?.toLowerCase() ??
+          (projectPath
+            ? readManifestFramework(join(projectPath, 'package.json'))
+            : undefined
+          )?.toLowerCase())
+    const framework = hasApp ? (declaredFw ?? 'react') : 'none'
+    const isReact = hasApp && framework === 'react'
+    const fwSharedDir = hasApp ? appFrameworks[framework]?.sharedCodeDir : undefined
+    // Generated resource clients live under `src/resources/*.ts` across all frameworks
+    // (matching `app-resource-modules.ts` / `registry.json`), while Svelte/SvelteKit place
+    // locales under `src/lib/locales/<locale>/ui.ts`. Detect the actual locale directory on
+    // disk (or `parsed.locales`) instead of assuming `en`.
+    const appResourcesGlob = `${appPrefix}src/resources/*.ts`
+    const appLocalePath = (() => {
+      const candidateLocaleRoots = fwSharedDir
+        ? [
+            {
+              relBase: `${appPrefix}src/${fwSharedDir}/locales`,
+              absBase: appRoot ? join(appRoot, 'src', fwSharedDir, 'locales') : undefined,
+            },
+            {
+              relBase: `${appPrefix}src/locales`,
+              absBase: appRoot ? join(appRoot, 'src', 'locales') : undefined,
+            },
+          ]
+        : [
+            {
+              relBase: `${appPrefix}src/locales`,
+              absBase: appRoot ? join(appRoot, 'src', 'locales') : undefined,
+            },
+          ]
+      for (const { relBase, absBase } of candidateLocaleRoots) {
+        if (!absBase || !existsSync(absBase)) continue
+        if (existsSync(join(absBase, 'en', 'ui.ts'))) return `${relBase}/en/ui.ts`
+        try {
+          const dirs = readdirSync(absBase, { withFileTypes: true })
+            .filter((d) => d.isDirectory())
+            .map((d) => d.name)
+            .sort()
+          const firstWithUi = dirs.find((loc) => existsSync(join(absBase, loc, 'ui.ts')))
+          if (firstWithUi) return `${relBase}/${firstWithUi}/ui.ts`
+          if (dirs[0]) return `${relBase}/${dirs[0]}/ui.ts`
+        } catch (_error) {
+          // Ignore unreadable locales dir.
+        }
+      }
+      const firstLocale =
+        Array.isArray(parsed.locales) && typeof parsed.locales[0] === 'string' && parsed.locales[0]
+          ? parsed.locales[0]
+          : 'en'
+      const defaultBase = fwSharedDir
+        ? `${appPrefix}src/${fwSharedDir}/locales`
+        : `${appPrefix}src/locales`
+      return `${defaultBase}/${firstLocale}/ui.ts`
+    })()
+    const resourceModels = hasApi ? extractResourceModels(effectivePkgs, catalog) : undefined
+    const appPages = appRoot
+      ? listFiles(join(appRoot, 'src', 'pages'), ['.tsx', '.vue', '.svelte', '.ts'])
+      : undefined
+    const appResourcesDir = appRoot ? join(appRoot, 'src', 'resources') : undefined
+    const appResources = appResourcesDir
+      ? extractAppResources(appResourcesDir, contractExports)
+      : undefined
+    const migrations = apiRoot ? listFiles(join(apiRoot, 'migrations'), '.sql') : undefined
+    const maxMigrationTs = (migrations ?? []).reduce((max, file) => {
+      const m = /^(\d+)_/.exec(file)
+      if (!m) return max
+      const n = Number(m[1])
+      return Number.isSafeInteger(n) && n > max ? n : max
+    }, 0)
+    const nextMigrationPrefix = maxMigrationTs > 0 ? String(maxMigrationTs + 1000) : '<epochMs>'
+    const unmountedHandlers = apiHandlers?.filter(
+      (file) => file !== 'index.ts' && !mountedRoutes?.[file],
+    )
+    const existingFiles =
+      (unmountedHandlers && unmountedHandlers.length > 0) || appPages || migrations
+        ? {
+            ...(unmountedHandlers && unmountedHandlers.length > 0
+              ? { apiHandlers: unmountedHandlers }
+              : {}),
+            ...(appPages ? { appPages } : {}),
+            ...(migrations ? { migrationCount: migrations.length } : {}),
+          }
+        : undefined
+    const isTemplate = Boolean(parsed.template)
+    const explicitAuthRouteRe =
+      /\/(?:auth|log-?in|log-?out|sign-?up|register|password)(?:\/|$)|\/users\/(?:log-?in|log-?out|me)(?:\/|$)/i
+    const stockUserRouteRe = /\/users(?:\/(?:log-?in|log-?out|me))?$/i
+    const isAuthSessionRoute = (methodAndPath: string): boolean =>
+      /^(?:POST\s+\S*\/sessions|DELETE\s+\S*\/sessions(?:\/(?:current|me|:[^/\s]+))?|GET\s+\S*\/sessions\/(?:current|me))$/i.test(
+        methodAndPath.trim(),
+      )
+    const isDomainSessionSubRoute = (methodAndPath: string): boolean =>
+      /\/sessions\/:[^/\s]+\/[^/\s]+/i.test(methodAndPath)
+    const isExplicitAuthRoute = (routeLabel: string): boolean =>
+      !isDomainSessionSubRoute(routeLabel) && explicitAuthRouteRe.test(routeLabel)
+    const isAuthHandlerFile = (file: string): boolean => {
+      const base = (file.split('/').pop() ?? file).replace(/\.[^.]+$/, '')
+      return /^auth(?:$|[-_.])/i.test(base)
+    }
+    const normalizeApiAuthPath = (rawPath: string): string => {
+      const normalized = rawPath.startsWith('/') ? rawPath : `/${rawPath}`
+      if (normalized === '/api' || normalized.startsWith('/api/')) {
+        return normalized.replace(/\/{2,}/g, '/')
+      }
+      return formatMountedPath('', normalized)
+    }
+    const formatApiAuthRoute = (method: string, rawPath: string): string =>
+      `${method.toUpperCase()} ${normalizeApiAuthPath(rawPath)}`
+    const authContractParsed = ((): {
+      routes: Array<{ method: string; path: string; handler?: string }>
+      response?: { envelope?: string; accessTokenField?: string; userField?: string }
+    } | null => {
+      const contractCandidates = [
+        apiRoot ? join(apiRoot, 'auth-contract.json') : undefined,
+        projectPath ? join(projectPath, 'auth-contract.json') : undefined,
+      ].filter((p): p is string => Boolean(p && existsSync(p)))
+      for (const contractPath of contractCandidates) {
+        try {
+          const rawContract = JSON.parse(readFileSync(contractPath, 'utf8')) as {
+            routes?: Array<{ method?: string; path?: string; handler?: string }>
+            signupPath?: string
+            loginPath?: string
+            response?: { envelope?: string; accessTokenField?: string; userField?: string }
+          }
+          if (Array.isArray(rawContract.routes) && rawContract.routes.length > 0) {
+            const validRoutes = rawContract.routes.filter(
+              (r): r is { method: string; path: string; handler?: string } =>
+                typeof r.method === 'string' && typeof r.path === 'string',
+            )
+            if (validRoutes.length > 0) {
+              return { routes: validRoutes, response: rawContract.response }
+            }
+          }
+          const shorthandRoutes: Array<{ method: string; path: string; handler?: string }> = []
+          if (typeof rawContract.signupPath === 'string' && rawContract.signupPath) {
+            shorthandRoutes.push({
+              method: 'post',
+              path: rawContract.signupPath,
+              handler: 'create',
+            })
+          }
+          if (typeof rawContract.loginPath === 'string' && rawContract.loginPath) {
+            shorthandRoutes.push({ method: 'post', path: rawContract.loginPath, handler: 'logIn' })
+          }
+          if (shorthandRoutes.length > 0) {
+            return { routes: shorthandRoutes, response: rawContract.response }
+          }
+        } catch (_error) {
+          // Ignore malformed auth-contract.json and fall through to route inspection.
+        }
+      }
+      return null
+    })()
+    const appRouterDirectRoutes = ((): Array<{ method: string; path: string }> => {
+      const appRouterFile = apiRoot ? join(apiRoot, 'src', 'App', 'router.ts') : undefined
+      if (!appRouterFile || !existsSync(appRouterFile)) return []
+      try {
+        const routerSrc = readFileSync(appRouterFile, 'utf8')
+        const tsModForAuth = loadTypeScript(apiRoot)
+        return [
+          ...extractModuleLevelLiteralRoutes(routerSrc, tsModForAuth, 'router'),
+          ...extractModuleLevelLiteralRoutes(routerSrc, tsModForAuth, 'default'),
+        ]
+      } catch (_error) {
+        return []
+      }
+    })()
+    const directFormattedRoutes = appRouterDirectRoutes.map((r) =>
+      formatApiAuthRoute(r.method, r.path),
+    )
+    const directAndExtraRoutes = [...new Set([...directFormattedRoutes, ...extraMountedRoutes])]
+    const allProjectRoutes = [...Object.values(mountedRoutes ?? {}).flat(), ...directAndExtraRoutes]
+    const hasUserResourcePkg = effectivePkgs.has('@molecule/api-resource-user')
+    const hasAppAuthPkg = effectivePkgs.has('@molecule/app-auth')
+    const projectAllowGenericSession =
+      !hasUserResourcePkg && !allProjectRoutes.some(isDomainSessionSubRoute)
+    const hasMountedAuthHandler = Boolean(
+      mountedRoutes &&
+      Object.entries(mountedRoutes).some(([file, routes]) => {
+        if (routes.length === 0) return false
+        if (isAuthHandlerFile(file)) return true
+        return routes.some(
+          (r) => isExplicitAuthRoute(r) || (projectAllowGenericSession && isAuthSessionRoute(r)),
+        )
+      }),
+    )
+    const hasDirectRouterAuth = directAndExtraRoutes.some(
+      (r) => isExplicitAuthRoute(r) || (projectAllowGenericSession && isAuthSessionRoute(r)),
+    )
+    const hasJwtPkg =
+      hasUserResourcePkg ||
+      [...effectivePkgs].some(
+        (p) => p === '@molecule/api-jwt' || p.startsWith('@molecule/api-jwt-'),
+      )
+    const hasAppAuthUi = hasAppAuthPkg || hasUserResourcePkg
+    const hasAuth =
+      hasUserResourcePkg ||
+      hasAppAuthPkg ||
+      hasMountedAuthHandler ||
+      hasDirectRouterAuth ||
+      Boolean(authContractParsed)
+    const hasSearchCapability = [...effectivePkgs].some(
+      (pkg) =>
+        pkg === '@molecule/api-search' ||
+        pkg.startsWith('@molecule/api-search-') ||
+        catalog[pkg]?.implements === '@molecule/api-search' ||
+        catalog[pkg]?.category === 'search',
+    )
+    const searchContract = hasSearchCapability
+      ? ' Search(@molecule/api-search):createIndex(idx,{fields:{name:"text"}})(memoized per DB pool);index/deleteDocument;search(idx,{text,page,perPage})->{hits:[{id}],total}+IN.'
+      : ' Search:skip !q;LOWER("col") LIKE %_\\ ESCAPE \'\\\'.'
+    const resourceContracts = buildResourceContractsNote(
+      effectivePkgs,
+      catalog,
+      mountedFactories,
+      apiPrefix,
+      [apiRoot, projectPath],
+    )
+    const isStatic = type === 'static'
+    const isStaticNode = isStatic && framework === 'none'
+    const effectivePorts = isStaticNode ? { app: 4173 } : ports
+    const isCloudflareApi =
+      hasApi &&
+      Boolean(
+        apiRoot &&
+        (existsSync(join(apiRoot, 'wrangler.jsonc')) ||
+          existsSync(join(apiRoot, 'wrangler.toml')) ||
+          existsSync(join(apiRoot, 'wrangler.json'))),
+      )
+    const serverTsText =
+      hasApi && apiRoot && existsSync(join(apiRoot, 'src', 'server.ts'))
+        ? (() => {
+            try {
+              return readFileSync(join(apiRoot, 'src', 'server.ts'), 'utf8')
+            } catch (_error) {
+              return ''
+            }
+          })()
+        : ''
+    const declaredRuntime =
+      typeof parsed.runtime === 'string' && parsed.runtime
+        ? parsed.runtime.toLowerCase()
+        : undefined
+    const isFastifyApi =
+      hasApi &&
+      (declaredRuntime === 'fastify' ||
+        effectivePkgs.has('@molecule/api-server-default-fastify') ||
+        effectivePkgs.has('@molecule/api-bonds-default-fastify') ||
+        serverTsText.includes('@molecule/api-server-default-fastify'))
+    const isNestjsApi =
+      hasApi &&
+      (declaredRuntime === 'nestjs' ||
+        effectivePkgs.has('@molecule/api-server-default-nestjs') ||
+        effectivePkgs.has('@molecule/api-bonds-default-nestjs') ||
+        serverTsText.includes('@molecule/api-server-default-nestjs'))
+    const isHonoApi =
+      hasApi &&
+      !isCloudflareApi &&
+      (declaredRuntime === 'hono' ||
+        declaredRuntime === 'bun' ||
+        declaredRuntime === 'deno' ||
+        effectivePkgs.has('@molecule/api-server-default-hono') ||
+        effectivePkgs.has('@molecule/api-bonds-default-hono') ||
+        serverTsText.includes('@molecule/api-server-default-hono'))
+    const detectedRuntimeKey = isCloudflareApi
+      ? 'cloudflare'
+      : isFastifyApi
+        ? 'fastify'
+        : isNestjsApi
+          ? 'nestjs'
+          : isHonoApi
+            ? declaredRuntime === 'bun' || declaredRuntime === 'deno'
+              ? declaredRuntime
+              : 'node'
+            : undefined
+    const detectedRuntimeMeta = detectedRuntimeKey ? apiRuntimes[detectedRuntimeKey] : undefined
+    const isNonExpressRuntime = Boolean(isCloudflareApi || isFastifyApi || isNestjsApi || isHonoApi)
+    const isD1 =
+      isCloudflareApi ||
+      effectivePkgs.has('@molecule/api-database-cloudflare-d1') ||
+      effectivePkgs.has('@molecule/api-database-d1')
     const isSqlite =
-      effectivePkgs.has('@molecule/api-database-sqlite') ||
-      ![...effectivePkgs].some((p) => p.startsWith('@molecule/api-database-'))
+      !isD1 &&
+      (effectivePkgs.has('@molecule/api-database-sqlite') ||
+        ![...effectivePkgs].some((p) => p.startsWith('@molecule/api-database-')))
+    const hasInstallFailure = Boolean(parsed.installFailure)
+    const hasInjectFailure =
+      Boolean(parsed.injectFailure) &&
+      (typeof parsed.injectFailure !== 'object' ||
+        Object.keys(parsed.injectFailure as Record<string, unknown>).length > 0)
+    const hasPendingInstall =
+      Array.isArray(parsed.pendingSetup) &&
+      parsed.pendingSetup.some(
+        (item) =>
+          typeof item === 'string' &&
+          /\b(?:npm|pnpm|yarn|bun|uv)\s+(?:install|ci|sync)\b/i.test(item),
+      )
     const scaffoldState =
       parsed.ok === false
         ? 'Scaffold failed'
-        : isScaffoldVerified(parsed.verified)
-          ? 'Verified scaffold'
-          : parsed.installSkipped === true
-            ? 'Scaffolded'
-            : 'Installed scaffold'
+        : hasInstallFailure
+          ? 'Scaffolded (install failed)'
+          : hasInjectFailure
+            ? 'Scaffolded (inject failed)'
+            : isScaffoldVerified(parsed.verified)
+              ? 'Verified scaffold'
+              : parsed.installSkipped === true || hasPendingInstall
+                ? 'Scaffolded (install pending)'
+                : 'Installed scaffold'
     const templateVerifiedSuffix =
       parsed.ok === false
         ? ' (scaffold failed)'
-        : isScaffoldVerified(parsed.verified)
-          ? ' (typecheck+lint+build passed)'
-          : parsed.installSkipped === true
-            ? ' (dependencies not installed yet)'
-            : ''
-    const dbMigrationsReady = isSqlite ? 'SQLITE_PATH api/data/app.db' : 'DATABASE_URL'
-    const hasTestServer =
-      isSqlite &&
-      (!projectPath ||
-        !existsSync(join(projectPath, 'api', 'src', 'server.ts')) ||
-        existsSync(join(projectPath, 'api', 'src', 'test-utils', 'testServer.ts')))
-    const dbApiRule = isSqlite
-      ? 'DB(@molecule/api-database,zod): portable $1,$2 & "camelCase"(no rowid/instr/?;ISO: SQLite rejects NOW();ORDER BY "createdAt" DESC,"id");query<T>(sql,p)->{rows:T[],rowCount:number|null},withTransaction.'
-      : 'DB(@molecule/api-database,zod): portable $1,$2 & "camelCase"(no rowid/instr/?;ISO timestamps;ORDER BY "createdAt" DESC,"id");query<T>(sql,p)->{rows:T[],rowCount:number|null},withTransaction.'
-    const apiTestRule = hasTestServer
-      ? hasAuth
-        ? " Tests: import { startTestApi } from '../test-utils/testServer.js'(isolated SQLite+JWT;TestResponse<T>{status,ok,body,headers,text,setCookies};signupUser(input,client?)->{response,user,accessToken};createClient({headers?,cookies?});restart();cleanup());>=4 tests,exact status codes: signup/log-in/logout->401/CRUD/DELETE+403/404/409/restart."
-        : " Tests: import { startTestApi } from '../test-utils/testServer.js'(isolated SQLite;TestResponse<T>{status,ok,body,headers,text,setCookies};createClient({headers?,cookies?});restart();cleanup());>=4 tests,exact status codes: CRUD/400/404/DELETE/409/restart."
+        : hasInstallFailure
+          ? ' (dependency install failed)'
+          : hasInjectFailure
+            ? ' (wiring inject failed)'
+            : isScaffoldVerified(parsed.verified)
+              ? ' (typecheck+lint+build passed)'
+              : parsed.installSkipped === true || hasPendingInstall
+                ? ' (dependencies not installed yet)'
+                : ''
+    const dbMigrationsReady = isD1
+      ? `Cloudflare D1 (${apiPrefix}wrangler.jsonc)`
       : isSqlite
-        ? hasAuth
-          ? " Tests: tmpdir SQLITE_PATH;srv=await create(0)(../server.js;returns http.Server);closeDefaultPool() '@molecule/api-database-sqlite';>=4 tests,exact status codes: signup/log-in/logout->401/CRUD/DELETE+403/404/409/restart."
-          : " Tests: tmpdir SQLITE_PATH;srv=await create(0)(../server.js;returns http.Server);closeDefaultPool() '@molecule/api-database-sqlite';>=4 tests,exact status codes: CRUD/400/404/DELETE/409/restart."
-        : hasAuth
-          ? ' Tests: isolated DATABASE_URL;srv=await create(0)(../server.js;returns http.Server);>=4 tests,exact status codes: signup/log-in/logout->401/CRUD/DELETE+403/404/409/restart.'
-          : ' Tests: isolated DATABASE_URL;srv=await create(0)(../server.js;returns http.Server);>=4 tests,exact status codes: CRUD/400/404/DELETE/409/restart.'
-    const dbReadmeEnv = isSqlite ? 'SQLITE_PATH' : 'DATABASE_URL'
+        ? `SQLITE_PATH ${apiPrefix}data/app.db`
+        : 'DATABASE_URL'
+    const hasTestServer =
+      !isNonExpressRuntime &&
+      isSqlite &&
+      (!apiRoot ||
+        !existsSync(join(apiRoot, 'src', 'server.ts')) ||
+        existsSync(join(apiRoot, 'src', 'test-utils', 'testServer.ts')))
+    const dbApiRule = isD1
+      ? 'DB(@molecule/api-database,zod):portable $1,$2,"camelCase"(no rowid/instr/?;ISO;ORDER BY "createdAt" DESC,"id");query<T>->{rows:T[],rowCount:number|null}(Cloudflare D1 single-statement/batch execution).'
+      : isSqlite
+        ? 'DB(@molecule/api-database,zod):portable $1,$2,"camelCase"(no rowid/instr/?;ISO,SQLite rejects NOW();ORDER BY "createdAt" DESC,"id");query<T>->{rows:T[],rowCount:number|null},withTransaction.'
+        : 'DB(@molecule/api-database,zod):portable $1,$2,"camelCase"(no rowid/instr/?;ISO;ORDER BY "createdAt" DESC,"id");query<T>->{rows:T[],rowCount:number|null},withTransaction.'
+    const dbReadmeEnv = isD1 ? 'wrangler.jsonc D1' : isSqlite ? 'SQLITE_PATH' : 'DATABASE_URL'
+    // Derive the auth endpoint summary from any custom `auth-contract.json`, mounted handler
+    // routes (such as `auth.ts` mounting `POST /api/v2/sessions`), or direct `App/router.ts`
+    // routes so custom auth contracts never receive hardcoded `/users/log-in` or incompatible
+    // `signupUser` helper instructions.
+    const authContractInfo = ((): { note: string; isCustom: boolean; signupHint?: string } => {
+      const defaultAuthNote =
+        'auth(POST /users, POST /users/log-in flat {email,password,username?,name?}->{user,accessToken} dup/bad->403, GET /users/me->{user:{id,username,email,name},props}, POST /users/logout->200)'
+      if (!hasAuth) return { note: '', isCustom: false }
+      if (authContractParsed) {
+        const validRoutes = authContractParsed.routes
+        const routeLabels = validRoutes.slice(0, 6).map((r) => formatApiAuthRoute(r.method, r.path))
+        const tokenField = authContractParsed.response?.accessTokenField
+        const userField = authContractParsed.response?.userField
+        const envelope = authContractParsed.response?.envelope
+        const isCustomUserField =
+          Boolean(userField) && userField !== 'user' && userField !== 'props'
+        const fieldHints = [
+          tokenField ? `token:${tokenField}` : undefined,
+          isCustomUserField ? `user:${userField}` : undefined,
+        ].filter((h): h is string => Boolean(h))
+        const fieldSuffix = fieldHints.length > 0 ? `;${fieldHints.join(',')}` : ''
+        const hasStockSignup = validRoutes.some(
+          (r) => r.method.toLowerCase() === 'post' && normalizeApiAuthPath(r.path) === '/api/users',
+        )
+        const hasStockLogin = validRoutes.some(
+          (r) =>
+            r.method.toLowerCase() === 'post' &&
+            normalizeApiAuthPath(r.path) === '/api/users/log-in',
+        )
+        const isCustom =
+          !hasStockSignup ||
+          !hasStockLogin ||
+          Boolean(envelope) ||
+          (Boolean(tokenField) && tokenField !== 'accessToken') ||
+          isCustomUserField
+        const signupRoute = validRoutes.find(
+          (r) => r.handler === 'create' || r.method.toLowerCase() === 'post',
+        )
+        return {
+          note: `auth(${routeLabels.join(', ')}${fieldSuffix})`,
+          isCustom,
+          signupHint: signupRoute
+            ? formatApiAuthRoute(signupRoute.method, signupRoute.path)
+            : undefined,
+        }
+      }
+      const matchesAuthRoute = (routeLabel: string): boolean =>
+        isExplicitAuthRoute(routeLabel) ||
+        (projectAllowGenericSession && isAuthSessionRoute(routeLabel)) ||
+        (hasUserResourcePkg && stockUserRouteRe.test(routeLabel))
+      const mountedAuthEntries = mountedRoutes
+        ? Object.entries(mountedRoutes).flatMap(([file, routes]) =>
+            isAuthHandlerFile(file) ? routes : routes.filter((r) => matchesAuthRoute(r)),
+          )
+        : []
+      const directAuthEntries = directAndExtraRoutes.filter((r) => matchesAuthRoute(r))
+      const allAuthEntries = [...new Set([...mountedAuthEntries, ...directAuthEntries])].sort(
+        (a, b) => {
+          const score = (route: string): number => (isExplicitAuthRoute(route) ? 0 : 1)
+          return score(a) - score(b)
+        },
+      )
+      if (allAuthEntries.length > 0) {
+        const hasStockLogin = allAuthEntries.some((r) => /^POST\s+\/api\/users\/log-in$/i.test(r))
+        const hasStockSignup = allAuthEntries.some((r) => /^POST\s+\/api\/users$/i.test(r))
+        if (!hasStockLogin || !hasStockSignup) {
+          const uniqueAuth = allAuthEntries.slice(0, 6)
+          const signupHint =
+            uniqueAuth.find((r) => r.startsWith('POST ') && isExplicitAuthRoute(r)) ??
+            uniqueAuth.find((r) => r.startsWith('POST '))
+          return {
+            note: `auth(${uniqueAuth.join(', ')})`,
+            isCustom: true,
+            signupHint,
+          }
+        }
+      }
+      return { note: defaultAuthNote, isCustom: false }
+    })()
+    const authTrustNote = authContractInfo.note
+    const apiTestRule = isCloudflareApi
+      ? ' Tests:Vitest against Cloudflare Workers/D1 handlers.'
+      : isFastifyApi
+        ? " Tests:Vitest with createServer({ setup, mount }) from '@molecule/api-server-default-fastify' and app.inject(...) (env from .env.local);>=4 tests,exact status codes."
+        : isNestjsApi || isHonoApi
+          ? ` Tests:Vitest via the ${detectedRuntimeKey ?? 'runtime'} server factory in src/server.ts (env from ${detectedRuntimeMeta?.settingsFile ?? '.env.local'});>=4 tests,exact status codes.`
+          : hasTestServer
+            ? !hasAuth
+              ? " Tests:startTestApi('../test-utils/testServer.js';TestResponse<T>{status,ok,body,headers,text,setCookies};createClient({headers?,cookies?});restart();cleanup());>=4 tests,exact status codes."
+              : authContractInfo.isCustom
+                ? ` Tests:startTestApi('../test-utils/testServer.js';TestResponse<T>{status,ok,body,headers,text,setCookies};call contract auth routes${authContractInfo.signupHint ? ` (${authContractInfo.signupHint})` : ''} via client;createClient({headers?,cookies?});restart();cleanup());>=4 tests,exact status codes.`
+                : " Tests:startTestApi('../test-utils/testServer.js';TestResponse<T>{status,ok,body,headers,text,setCookies};signupUser(input,client?)->{response,user,accessToken};createClient({headers?,cookies?});restart();cleanup());>=4 tests,exact status codes."
+            : isSqlite
+              ? " Tests:tmpdir SQLITE_PATH;create(0)(../server.js;returns http.Server);closeDefaultPool() '@molecule/api-database-sqlite';>=4 tests,exact status codes."
+              : ' Tests:DATABASE_URL;create(0)(../server.js;returns http.Server);>=4 tests,exact status codes.'
     const hasPlaywrightConfig = Boolean(
       projectPath &&
       (existsSync(join(projectPath, 'app', 'playwright.config.ts')) ||
@@ -544,68 +4543,130 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
       effectivePkgs.has('playwright')
     const hasE2E = hasPlaywrightConfig && hasPlaywrightDep
     const verifySteps = hasE2E ? 'typecheck,lint,build,unit,e2e' : 'typecheck,lint,build,unit'
-    const trust = isStaticNode
-      ? `Lean 1-workspace Node + TypeScript static-site generator (no React/Vite/API). Built on @molecule/api-content, @molecule/app-markdown, and @molecule/api-sitemap. Trust editMap + editPoints below and edit src/ directly (skip reading untouched scaffold files), then run check_project({ steps: "${verifySteps}", fix: true }).`
-      : isStatic
-        ? 'Complete static-site app (Vite + React prerendered to dist/, no API server). Only read files you plan to edit; trust untouched Vite/shell/locale files, then run check_project({ steps: "typecheck,lint,build,unit", fix: true }).'
-        : isTemplate
-          ? `Complete template app${templateVerifiedSuffix}. Trust server, bonds, auth, migrations, and pages: edit only what needs adapting, then run check_project({ steps: "typecheck,lint,build,unit", fix: true }).`
-          : hasAuth
-            ? `${scaffoldState}. Scripts: npm run dev (:3000/:4000),test,build,npm start (serves app/dist). Ready: server(CSP/HSTS/TRUST_PROXY/browser-only CSRF),JWT,migrations(${dbMigrationsReady};users(id,email,username,name,bio,avatar,createdAt,updatedAt)),auth(POST /users, POST /users/log-in flat {email,password,username?,name?}->{user,accessToken} dup/bad->403, GET /users/me->{user:{id,username,email,name},props}, POST /users/logout->200),Login/Signup/Header/UserMenu/AuthGuard,UI/i18n/query/vitest. Never auto-seed demo rows on boot.`
-            : `${scaffoldState}. Scripts: npm run dev (:3000/:4000),test,build,npm start (serves app/dist). Ready: server(CSP/HSTS/TRUST_PROXY/browser-only CSRF),migrations(${dbMigrationsReady}),Header/AppLayout,UI/i18n/query/vitest(no auth/login scaffolded). Never auto-seed demo rows on boot.`
+    const runtimeSettingsFile = detectedRuntimeMeta?.settingsFile
+    const runtimeSettingsKey = detectedRuntimeMeta?.settingsKey
+    const usesHmacJwt =
+      Boolean(runtimeSettingsKey === 'JWT_HMAC_SECRET') ||
+      isCloudflareApi ||
+      effectivePkgs.has('@molecule/api-jwt-webcrypto')
+    const jwtReadmeEnv = usesHmacJwt
+      ? `${runtimeSettingsFile ?? (isCloudflareApi ? '.dev.vars' : '.env.local')}/${runtimeSettingsKey ?? 'JWT_HMAC_SECRET'}`
+      : 'JWT_PRIVATE_KEY/JWT_PUBLIC_KEY'
+    const readmeNote = !hasApi
+      ? 'README'
+      : hasJwtPkg
+        ? `README(${jwtReadmeEnv}/${dbReadmeEnv})`
+        : runtimeSettingsFile
+          ? `README(${runtimeSettingsFile}/${dbReadmeEnv})`
+          : `README(${dbReadmeEnv})`
+    const fullStackStartNote = isCloudflareApi
+      ? ''
+      : isNonExpressRuntime
+        ? ',npm start (API only)'
+        : ',npm start (serves app/dist)'
+    const jwtTrustSegment = hasJwtPkg ? ',JWT' : ''
+    const usersTableSegment = hasUserResourcePkg
+      ? ';users(id,email,username,name,bio,avatar,createdAt,updatedAt)'
+      : ''
+    const appAuthUiSegment = hasAppAuthUi ? ',Login/Signup/UserMenu/AuthGuard' : ''
+    const trust = isEdgeWorker
+      ? `${scaffoldState}. Cloudflare Workers edge project (Wrangler + KV, no Node Express server or SQLite). Scripts: npm run dev (wrangler dev :8787), test (vitest), build (tsc), deploy (wrangler deploy). Edit src/index.ts and wrangler.toml.`
+      : isStaticNode
+        ? `Lean 1-workspace Node + TypeScript static-site generator (no React/Vite/API). Built on @molecule/api-content, @molecule/app-markdown, and @molecule/api-sitemap. Trust editMap + editPoints below and edit src/ directly (skip reading untouched scaffold files), then run check_project({ steps: "${verifySteps}", fix: true }).`
+        : isStatic
+          ? 'Complete static-site app (Vite + React prerendered to dist/, no API server). Only read files you plan to edit; trust untouched Vite/shell/locale files, then run check_project({ steps: "typecheck,lint,build,unit", fix: true }).'
+          : isTemplate
+            ? `Complete template app${templateVerifiedSuffix}. Trust server, bonds, auth, migrations, and pages: edit only what needs adapting, then run check_project({ steps: "typecheck,lint,build,unit", fix: true }).`
+            : !hasApi
+              ? hasAppAuthUi
+                ? `${scaffoldState}. App-only workspace (no API server). Scripts: npm run dev (:3000),test,build. Header/AppLayout,Login/Signup/UserMenu/AuthGuard.`
+                : `${scaffoldState}. App-only workspace (no API server). Scripts: npm run dev (:3000),test,build. Header/AppLayout(no auth/login scaffolded).`
+              : hasAuth
+                ? hasApp
+                  ? `${scaffoldState}. Scripts: npm run dev (:3000/:4000),test,build${fullStackStartNote}. Server(browser-only CSRF)${jwtTrustSegment},migrations(${dbMigrationsReady}${usersTableSegment}),${authTrustNote}${appAuthUiSegment}. Never auto-seed demo rows on boot.`
+                  : `${scaffoldState}. Scripts: npm run dev (:4000),test,build${isCloudflareApi ? '' : ',npm start'}. Server(browser-only CSRF)${jwtTrustSegment},migrations(${dbMigrationsReady}${usersTableSegment}),${authTrustNote}. Never auto-seed demo rows on boot.`
+                : hasApp
+                  ? `${scaffoldState}. Scripts: npm run dev (:3000/:4000),test,build${fullStackStartNote}. Server(browser-only CSRF),migrations(${dbMigrationsReady}),Header/AppLayout(no auth/login scaffolded). Never auto-seed demo rows on boot.`
+                  : `${scaffoldState}. Scripts: npm run dev (:4000),test,build${isCloudflareApi ? '' : ',npm start'}. Server(browser-only CSRF),migrations(${dbMigrationsReady}) (no auth scaffolded). Never auto-seed demo rows on boot.`
     const uiApiCheatSheet =
-      "cm.flex({direction:'row'|'col',align,justify,wrap})/grid/cm.container({size})/sp/w/h/textSize/textColor/bgColor/borderColor; Icon('pencil'|'trash'|'plus'|'search'|'x-mark'|'check'|'user',NOT 'edit'); Button/Input(leftElement,rightElement)/Textarea/Select(onValueChange,options;Textarea supports rows,maxLength)/Card/Badge(color,variant:'solid'|'outline'|'subtle')/Alert(status)/Modal/Pagination/FormField."
+      "cm.flex({direction:'row'|'col',align,justify,wrap})/cm.container({size})/sp/textSize;Icon('pencil'|'trash'|'plus'|'search'|'x-mark'|'check'|'user',NOT 'edit');Input(leftElement,rightElement)/Textarea/Select(onValueChange;Textarea supports rows,maxLength)/Badge(color,variant:'solid'|'outline'|'subtle')/Alert(status)."
     const e2ePolicyNote = hasE2E
       ? 'Playwright E2E is configured: run via check_project({ steps: "e2e" }).'
       : 'No Playwright/dev-server curls.'
+    const uiKitPkg = resolveFrameworkUiPackage(framework, effectiveCatalogForUi, appFrameworks)
     const contracts =
       !isStatic && hasApp
-        ? {
-            header: hasAuth
-              ? "<AppHeader appName={APP_NAME} logoSize={LOGO_SIZE} navigation={{ label, links }} userMenu={<UserMenu />} /> ('@molecule/app-header-react'; no custom <nav>, no /login|/signup; omit themeToggle rather than themeToggle={null} unless dark CSS removed)."
-              : "<AppHeader appName={APP_NAME} logoSize={LOGO_SIZE} navigation={{ label, links }} /> ('@molecule/app-header-react'; no custom <nav>; omit themeToggle rather than themeToggle={null} unless dark CSS removed).",
-            forms:
-              '<Form noValidate onFormSubmit={...}> (\'@molecule/app-ui-react\'; no raw <form> required; search: role="search"+Input type="search").',
-            pagination:
-              '<Pagination page={page} totalPages={totalPages} onChange={setPage} /> bound to useListRoute() (never useState(1)).',
-          }
+        ? isReact
+          ? {
+              header: hasAppAuthUi
+                ? "<AppHeader appName={APP_NAME} navigation={{label,links}} userMenu={<UserMenu />} />('@molecule/app-header-react';no custom <nav>;omit themeToggle,not themeToggle={null})."
+                : "<AppHeader appName={APP_NAME} navigation={{label,links}} />('@molecule/app-header-react';no custom <nav>;omit themeToggle,not themeToggle={null}).",
+              forms:
+                '<Form noValidate onFormSubmit={...}>(\'@molecule/app-ui-react\';role="search"+Input type="search").',
+              pagination:
+                '<Pagination page={page} totalPages={totalPages} onChange={setPage}/>(useListRoute(),never useState(1)).',
+            }
+          : {
+              ui: `Use ${uiKitPkg} + getClassMap() (no raw Tailwind classes; theme.css CSS variables only).`,
+              forms: `Use ${uiKitPkg} form controls and ${appLocalePath} for i18n keys.`,
+            }
         : undefined
-    const editPoints: Record<string, string> = isStaticNode
+    const searchMigrationSuffix = isSqlite ? ';@molecule/api-search-sqlite' : ''
+    const migrationDialectsNote = isSqlite ? 'portable,no FTS5;' : 'portable;'
+    const hasApiResourceCore = effectivePkgs.has('@molecule/api-resource')
+    const apiAuthHelpersNote = hasUserResourcePkg
+      ? ` Auth:getUserId/requireUser(res)->string|null '@molecule/api-resource';getPublicProfiles(ids)->Promise<Map<string,{id,username,name,bio,avatar}>>&provisionUser(resource,input) '@molecule/api-resource-user'(COALESCE(NULLIF(u."name",''),NULLIF(u."username",''),'Member')).`
+      : hasAuth && hasApiResourceCore
+        ? " Auth:getUserId/requireUser(res)->string|null '@molecule/api-resource'."
+        : ''
+    const editPoints: Record<string, string> = isEdgeWorker
       ? {
-          static: buildStaticNodeContractsNote(projectPath),
-          verify: hasE2E
-            ? `Edit code + Vitest (src/__tests__/) + Playwright (e2e/*.spec.ts) + README.md, then check_project({ steps: "${verifySteps}", fix: true }) (0 errors/warnings). Playwright is already configured against built dist/.`
-            : `Edit code + Vitest + README.md, then check_project({ steps: "${verifySteps}", fix: true }) ONCE (0 errors/warnings). Do NOT install Playwright/Chromium unless requested.`,
+          worker:
+            'src/index.ts (Cloudflare Worker fetch/scheduled handlers, Env bindings) and wrangler.toml (KV namespaces, cron triggers). Tests: Vitest unit tests against Worker fetch/scheduled handlers.',
+          verify: 'README,check_project({steps:"typecheck,lint,build,unit",fix: true}).',
         }
-      : isStatic
+      : isStaticNode
         ? {
-            static:
-              'Content & build seams: app/src/content-loader.ts (createSiteBuilder({ enrichPosts }), toClientContent strips server-only text from client bundle), app/vite-content-plugin.ts (passes mode:"build"|"dev" + merged .env), app/src/entry-server.tsx (SSR + staticFiles map for RSS/Atom/sitemap/JSON/raw files), app/scripts/prerender.mjs (atomic dist/ staging + verifyStagedOutput secret/output scan), app/src/pages/*, app/src/index.css. Build-time @molecule/api-* packages belong in app/package.json devDependencies (use add_package with `names` batch; batch doc lookups with read_package_doc `packages`/`sections`). Do not cat untouched config/shell/locale files.',
-            verify:
-              'Edit code + tests + README.md, then run check_project({ steps: "typecheck,lint,build,unit", fix: true }) (0 errors/warnings; rerun only affected steps after fixes).',
+            static: buildStaticNodeContractsNote(projectPath),
+            verify: hasE2E
+              ? `Edit code + Vitest (src/__tests__/) + Playwright (e2e/*.spec.ts) + README.md, then check_project({ steps: "${verifySteps}", fix: true }) (0 errors/warnings). Playwright is already configured against built dist/.`
+              : `Edit code + Vitest + README.md, then check_project({ steps: "${verifySteps}", fix: true }) ONCE (0 errors/warnings). Do NOT install Playwright/Chromium unless requested.`,
           }
-        : {
-            ...(!isTemplate && hasApi
-              ? {
-                  migrations: hasAuth
-                    ? `api/migrations/${nextMigrationPrefix}_<name>.sql(>users;portable,no FTS5;"camelCase";uuid PK/FK+REFERENCES "users"("id") ON DELETE CASCADE;ISO+updatedAt;CHECK+partial UNIQUE;("createdAt" DESC,"id") idx;@molecule/api-search-sqlite).`
-                    : `api/migrations/${nextMigrationPrefix}_<name>.sql(portable,no FTS5;"camelCase";uuid PK/FK;ISO+updatedAt;CHECK+partial UNIQUE;("createdAt" DESC,"id") idx;@molecule/api-search-sqlite).`,
-                  api: hasAuth
-                    ? `DTOs: api/src/types/contracts.ts(app/src/types/api.d.ts re-exports *). handlers/<name>.ts(Router;Zod;uuid()->404)->services/<name>.ts(authz+atomic SQL)->repositories/<name>.ts;handlers/index.ts(router.ts mounts it).${searchContract}${articleContract}${commentContract} Auth: getUserId/requireUser(res)->string|null '@molecule/api-resource';getPublicProfiles(ids)->Promise<Map<string,{id,username,name,bio,avatar}>> & provisionUser(resource,input) '@molecule/api-resource-user'(COALESCE(NULLIF(u."name",''),NULLIF(u."username",''),'Member')). ${dbApiRule}${apiTestRule}`
-                    : `DTOs: api/src/types/contracts.ts(app/src/types/api.d.ts re-exports *). handlers/<name>.ts(Router;Zod;uuid()->404)->services/<name>.ts(atomic SQL)->repositories/<name>.ts;handlers/index.ts(router.ts mounts it).${searchContract}${articleContract}${commentContract} ${dbApiRule}${apiTestRule}`,
-                }
-              : {}),
-            ...(!isTemplate && hasApp
-              ? {
-                  app: hasAuth
-                    ? `Compose: resources/*.ts,PageHeader,QueryContent,useListQuery,createQueryResource,LoadErrorBanner(message,onRetry={query.refetch}),EmptyState,ConfirmButton,ConfirmDialog. Pages(<section>,1 <h1>,key={record?.id??'new'});App.tsx(routes: AppRoute[],'*' 404);Header.tsx(<AppHeader appName={APP_NAME} navigation={{label,links}} userMenu={<UserMenu />} />). Hooks(@molecule/app-react): useAuth<UserProfile>()(NEVER bare useAuth()),useHttpClient()(baseURL='/api'),useTranslation()(add keys to app/src/locales/en/ui.ts, NEVER pass t(\`k.\${x}\`)). Query: useQuery '@molecule/app-query-react'(handle status==='idle'||status==='loading', status==='error'+Retry;query.refetch()); getQueryClient().invalidate(['/path']) '@molecule/app-query'. Routing: MemoryRouter, useListRoute ('@molecule/app-routing-react-router': useListRoute({filters:{q:{}}})->{page,pageSize,offset,filters,setFilters,setPage,href,navigate}); Link/Routes/Route 'react-router'. Style: ALWAYS use @molecule/app-ui-react + getClassMap()(theme.css:--color-{background,surface,muted,foreground,primary,border,error};NO raw Tailwind/hex/bg-white/bg-neutral-*/window.confirm/<Link><Button>). ${uiApiCheatSheet}`
-                    : `Compose: resources/*.ts,PageHeader,QueryContent,useListQuery,createQueryResource,LoadErrorBanner(message,onRetry={query.refetch}),EmptyState,ConfirmButton,ConfirmDialog. Pages(<section>,1 <h1>,key={record?.id??'new'});App.tsx(routes: AppRoute[],'*' 404);Header.tsx(<AppHeader appName={APP_NAME} navigation={{label,links}} />). Hooks(@molecule/app-react): useHttpClient()(baseURL='/api'),useTranslation()(add keys to app/src/locales/en/ui.ts, NEVER pass t(\`k.\${x}\`)). Query: useQuery '@molecule/app-query-react'(principal:'public';handle status==='idle'||status==='loading', status==='error'+Retry;query.refetch()); getQueryClient().invalidate(['/path']) '@molecule/app-query'. Routing: MemoryRouter, useListRoute ('@molecule/app-routing-react-router': useListRoute({filters:{q:{}}})->{page,pageSize,offset,filters,setFilters,setPage,href,navigate}; signInPath={false}); Link/Routes/Route 'react-router'. Style: ALWAYS use @molecule/app-ui-react + getClassMap()(theme.css:--color-{background,surface,muted,foreground,primary,border,error};NO raw Tailwind/hex/bg-white/bg-neutral-*/window.confirm/<Link><Button>). ${uiApiCheatSheet}`,
-                }
-              : {}),
-            verify: hasAuth
-              ? `README(Node>=22.22.2;NODE_ENV=production npm start;JWT_PRIVATE_KEY/JWT_PUBLIC_KEY/${dbReadmeEnv}/TRUST_PROXY=1), then check_project({ steps: "typecheck,lint,build,unit", fix: true }) ONCE(0 err/warn). UI tests(jsdom): setupProviders(),getQueryClient().clear() ('@molecule/app-query'),await authClient.logout();import { renderApp } from "../test-utils/renderApp.js" on <MemoryRouter><AppRoot><AppLayout routes={routes}><RouteAccess routes={routes}><App /></RouteAccess></AppLayout></AppRoot></MemoryRouter>+act()+stub fetch(503 retries x2;no @testing-library/react);MemoryRouter ("@molecule/app-routing-react-router"). ${e2ePolicyNote}`
-              : `README(Node>=22.22.2;NODE_ENV=production npm start;${dbReadmeEnv}/TRUST_PROXY=1), then check_project({ steps: "typecheck,lint,build,unit", fix: true }) ONCE(0 err/warn). UI tests(jsdom): setupProviders(),getQueryClient().clear() ('@molecule/app-query');import { renderApp } from "../test-utils/renderApp.js" on <MemoryRouter signInPath={false}><AppRoot><AppLayout routes={routes}><App /></AppLayout></AppRoot></MemoryRouter>+act()+stub fetch(503 retries x2;no @testing-library/react);MemoryRouter ("@molecule/app-routing-react-router"). ${e2ePolicyNote}`,
-          }
+        : isStatic
+          ? {
+              static:
+                'Content & build seams: app/src/content-loader.ts (createSiteBuilder({ enrichPosts }), toClientContent strips server-only text from client bundle), app/vite-content-plugin.ts (passes mode:"build"|"dev" + merged .env), app/src/entry-server.tsx (SSR + staticFiles map for RSS/Atom/sitemap/JSON/raw files), app/scripts/prerender.mjs (atomic dist/ staging + verifyStagedOutput secret/output scan), app/src/pages/*, app/src/index.css. Build-time @molecule/api-* packages belong in app/package.json devDependencies (use add_package with `names` batch; batch doc lookups with read_package_doc `packages`/`sections`). Do not cat untouched config/shell/locale files.',
+              verify:
+                'Edit code + tests + README.md, then run check_project({ steps: "typecheck,lint,build,unit", fix: true }) (0 errors/warnings; rerun only affected steps after fixes).',
+            }
+          : {
+              ...(!isTemplate && hasApi
+                ? {
+                    migrations: hasUserResourcePkg
+                      ? `${apiPrefix}migrations/${nextMigrationPrefix}_<name>.sql(>users;${migrationDialectsNote}"camelCase";uuid+REFERENCES "users"("id") ON DELETE CASCADE;ISO;("createdAt" DESC,"id") idx${searchMigrationSuffix}).`
+                      : `${apiPrefix}migrations/${nextMigrationPrefix}_<name>.sql(${migrationDialectsNote}"camelCase";uuid;ISO;("createdAt" DESC,"id") idx${searchMigrationSuffix}).`,
+                    api: `handlers->services->repositories;handlers/index.ts(router.ts mounts it).${searchContract}${resourceContracts}${apiAuthHelpersNote} ${dbApiRule}${apiTestRule}`,
+                  }
+                : {}),
+              ...(!isTemplate && hasApp
+                ? {
+                    app: isReact
+                      ? hasAppAuthUi
+                        ? `UI:resources/*.ts,PageHeader,QueryContent,LoadErrorBanner(message,onRetry={query.refetch}),EmptyState,ConfirmButton;Pages(key={record?.id??'new'});routes: AppRoute[];<AppHeader appName={APP_NAME} userMenu={<UserMenu />} />. useAuth<UserProfile>()(NEVER bare useAuth()),useTranslation()(${appLocalePath},NEVER pass t(\`k.\${x}\`)). useQuery(handle status==='idle'||status==='loading', status==='error'+Retry;query.refetch());getQueryClient().invalidate(['/path']) '@molecule/app-query'. MemoryRouter, useListRoute ('@molecule/app-routing-react-router':useListRoute({filters:{q:{}}})->{page,pageSize,offset,filters,setFilters,setPage,href,navigate}). ALWAYS use @molecule/app-ui-react + getClassMap()(theme.css:--color-{background,surface,muted,foreground,primary,border,error};no bg-white/bg-neutral-*). ${uiApiCheatSheet}`
+                        : `UI:resources/*.ts,PageHeader,QueryContent,LoadErrorBanner(message,onRetry={query.refetch}),EmptyState,ConfirmButton;Pages(key={record?.id??'new'});routes: AppRoute[];<AppHeader appName={APP_NAME} />. useTranslation()(${appLocalePath},NEVER pass t(\`k.\${x}\`)). useQuery(principal:'public';handle status==='idle'||status==='loading', status==='error'+Retry;query.refetch());getQueryClient().invalidate(['/path']) '@molecule/app-query'. MemoryRouter, useListRoute ('@molecule/app-routing-react-router':useListRoute({filters:{q:{}}})->{page,pageSize,offset,filters,setFilters,setPage,href,navigate};signInPath={false}). ALWAYS use @molecule/app-ui-react + getClassMap()(theme.css:--color-{background,surface,muted,foreground,primary,border,error};no bg-white/bg-neutral-*). ${uiApiCheatSheet}`
+                      : `UI (${framework}): use ${appResourcesGlob}, ${uiKitPkg} + getClassMap() (theme.css:--color-{background,surface,muted,foreground,primary,border,error}; no bg-white/bg-neutral-*), @molecule/app-i18n (${appLocalePath}; static keys only), @molecule/app-query (${hasAppAuthUi ? 'authenticated + public queries; ' : "principal:'public'; "}getQueryClient().invalidate(['/path'])), and @molecule/app-routing.`,
+                  }
+                : {}),
+              verify: !hasApp
+                ? `${readmeNote},check_project({steps:"${verifySteps}",fix: true}). ${e2ePolicyNote}`
+                : isReact
+                  ? hasAppAuthUi
+                    ? `${readmeNote},check_project({steps:"typecheck,lint,build,unit",fix: true}). UI(jsdom):setupProviders(),getQueryClient().clear() ('@molecule/app-query'),await authClient.logout();import { renderApp } from "../test-utils/renderApp.js"(<MemoryRouter><AppRoot><AppLayout routes={routes}><RouteAccess routes={routes}><App/></RouteAccess></AppLayout></AppRoot></MemoryRouter>)+stub fetch(503 retries x2;no @testing-library/react);MemoryRouter ("@molecule/app-routing-react-router"). ${e2ePolicyNote}`
+                    : `${readmeNote},check_project({steps:"typecheck,lint,build,unit",fix: true}). UI(jsdom):setupProviders(),getQueryClient().clear() ('@molecule/app-query');import { renderApp } from "../test-utils/renderApp.js"(<MemoryRouter signInPath={false}><AppRoot><AppLayout routes={routes}><App/></AppLayout></AppRoot></MemoryRouter>)+stub fetch(503 retries x2;no @testing-library/react);MemoryRouter ("@molecule/app-routing-react-router"). ${e2ePolicyNote}`
+                  : hasAppAuthUi
+                    ? `${readmeNote},check_project({steps:"typecheck,lint,build,unit",fix: true}). UI tests: setupProviders(), getQueryClient().clear() ('@molecule/app-query'), await authClient.logout(). ${e2ePolicyNote}`
+                    : `${readmeNote},check_project({steps:"typecheck,lint,build,unit",fix: true}). UI tests: setupProviders(), getQueryClient().clear() ('@molecule/app-query'). ${e2ePolicyNote}`,
+            }
     const {
       packages: _p,
       capabilityMap: _c,
@@ -620,8 +4681,23 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
     } = parsed
     const configuredCapabilities = map.map((e) => e.name).filter((n): n is string => Boolean(n))
     const configuredSet = new Set(configuredCapabilities)
+    // Generically identify core packages whose provider is already installed and resource
+    // packages already surfaced via mountedRoutes / resourceModels so installedFeatures stays
+    // focused on additional capabilities with zero package-name special cases.
+    const implementedCoresInstalled = new Set<string>()
+    for (const pkg of effectivePkgs) {
+      const target = catalog[pkg]?.implements
+      if (target) implementedCoresInstalled.add(target)
+    }
+    const surfacedResources = new Set<string>(mountedFactories.map((f) => f.pkg))
+    if (resourceModels) {
+      for (const pkg of effectivePkgs) {
+        const recName = catalog[pkg]?.responseRecord?.name
+        if (recName && recName in resourceModels) surfacedResources.add(pkg)
+      }
+    }
     const corePlumbingRe =
-      /^@molecule\/(?:api-(?:bond|database|http|logger|secrets|jwt|password|middleware|resource|i18n|config|cors|rate-limit|testing|utilities)|app-(?:bond|http|i18n|theme|storage|logger|state|routing|query|ui|react|forms|version|window|header|shell-layout|auth|config|utilities|icons))(?:$|-(?:default|memory|express|tailwind|css-variables|localstorage|react|react-router|env|bcrypt|jsonwebtoken|sqlite|postgresql|cors|helmet|lucide|heroicons|zod|fetch|axios|tanstack|clsx))/
+      /^@molecule\/(?:api-(?:bond|database|http|logger|secrets|jwt|password|middleware(?:-[a-z-]+)?|process-lifecycle|resource(?:-(?:device|user))?|i18n|config|cors|rate-limit|testing|utilities(?:-[a-z-]+)?|server|bonds)|app-(?:bond|bonds|http|i18n|theme|storage|logger|state|routing|query|ui|react|forms|version|window|header|shell-layout|auth|config|utilities|icons|device|fonts|platform|styling|lifecycle|root-error-boundary|safe-link|vite-config))(?:$|-(?:default|memory|express|tailwind|css-variables|localstorage|react|react-router|env|bcrypt|jsonwebtoken|sqlite|postgresql|cors|helmet|lucide|heroicons|zod|fetch|axios|tanstack|clsx|i18next|molecule))/
     const installedFeatures =
       !isTemplate && pkgs.length > 12
         ? pkgs.filter(
@@ -633,13 +4709,17 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
               pkg !== '@molecule/app-bond' &&
               pkg !== '@molecule/eslint-config' &&
               !configuredSet.has(pkg) &&
-              (pkgs.length <= 20 || !corePlumbingRe.test(pkg)),
+              (pkgs.length <= 20 ||
+                (!corePlumbingRe.test(pkg) &&
+                  !implementedCoresInstalled.has(pkg) &&
+                  !surfacedResources.has(pkg) &&
+                  !(
+                    catalog[pkg]?.type === 'core' &&
+                    [...effectivePkgs].some((other) => other.startsWith(`${pkg}-`))
+                  ))),
           )
         : []
-    const compactInstalledFeatures =
-      installedFeatures.length > 12
-        ? [...installedFeatures.slice(0, 12), `... (+${installedFeatures.length - 12} more)`]
-        : installedFeatures
+    const compactInstalledFeatures = capList(installedFeatures, 12)
     const hasEnvToSet =
       envToSet !== null &&
       typeof envToSet === 'object' &&
@@ -649,6 +4729,16 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
         ? (() => {
             const pick = (...rels: string[]): string[] =>
               rels.filter((rel) => existsSync(join(projectPath, rel)))
+            if (isEdgeWorker) {
+              const workerFiles = pick(
+                'src/index.ts',
+                'wrangler.toml',
+                'wrangler.jsonc',
+                'wrangler.json',
+                'vitest.config.ts',
+              )
+              return workerFiles.length > 0 ? { worker: workerFiles } : undefined
+            }
             if (isStaticNode) {
               const staticFiles = pick(
                 'src/site.ts',
@@ -668,26 +4758,32 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
             if (isStatic) return undefined
             const apiFiles = hasApi
               ? pick(
-                  'api/src/handlers/index.ts',
-                  'api/src/types/contracts.ts',
-                  'api/src/server.ts',
-                  'api/src/test-utils/testServer.ts',
+                  `${apiPrefix}src/handlers/index.ts`,
+                  `${apiPrefix}src/types/contracts.ts`,
+                  `${apiPrefix}src/test-utils/testServer.ts`,
+                  ...(isCloudflareApi
+                    ? [
+                        `${apiPrefix}src/server.ts`,
+                        `${apiPrefix}wrangler.jsonc`,
+                        `${apiPrefix}wrangler.toml`,
+                      ]
+                    : []),
                 )
               : []
             const appFiles = hasApp
               ? pick(
-                  'app/src/App.tsx',
-                  'app/src/routes.tsx',
-                  'app/src/components/Header.tsx',
-                  'app/src/components/AppLayout.tsx',
-                  'app/src/branding.ts',
-                  'app/src/locales/brand.ts',
-                  'app/src/theme.css',
-                  'app/src/index.css',
-                  'app/src/locales/en/ui.ts',
-                  'app/src/test-utils/renderApp.ts',
-                  'app/src/test-utils/renderApp.tsx',
-                  'app/src/bonds/index.ts',
+                  `${appPrefix}src/App.tsx`,
+                  `${appPrefix}src/App.vue`,
+                  `${appPrefix}src/App.svelte`,
+                  `${appPrefix}src/app/app.component.ts`,
+                  `${appPrefix}src/routes.tsx`,
+                  `${appPrefix}src/routes.ts`,
+                  `${appPrefix}src/components/Header.tsx`,
+                  `${appPrefix}src/branding.ts`,
+                  `${appPrefix}src/locales/brand.ts`,
+                  `${appPrefix}src/theme.css`,
+                  `${appPrefix}src/index.css`,
+                  appLocalePath,
                 )
               : []
             if (apiFiles.length === 0 && appFiles.length === 0) return undefined
@@ -697,7 +4793,7 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
             }
           })()
         : undefined
-    const compact = {
+    const compact: Record<string, unknown> = {
       ...rest,
       ...(hasEnvToSet ? { envToSet } : {}),
       ...(installSkipped === true ? { installSkipped } : {}),
@@ -721,7 +4817,25 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
       trust,
       editPoints,
     }
-    return JSON.stringify(compact)
+    return enforceScaffoldBudget(compact, SCAFFOLD_COMPACT_MAX_CHARS, {
+      trust: isEdgeWorker
+        ? `${scaffoldState}. Cloudflare Workers edge project (wrangler dev, test, build, deploy).`
+        : `${scaffoldState}. Scripts: npm run dev,test,build${isCloudflareApi ? '' : ',start'}.`,
+      verify: `check_project({steps:"${verifySteps}",fix:true})`,
+      ...(hasApi
+        ? {
+            migrations: `${apiPrefix}migrations/${nextMigrationPrefix}_<name>.sql`,
+            api: `handlers/index.ts.${resourceContracts} ${dbApiRule}`,
+          }
+        : {}),
+      ...(hasApp
+        ? {
+            app: isReact
+              ? 'Use app/src/resources/*.ts, @molecule/app-ui-react + getClassMap(), useQuery, useTranslation().'
+              : `Use ${appResourcesGlob}, ${uiKitPkg} + getClassMap(), @molecule/app-query, @molecule/app-i18n.`,
+          }
+        : {}),
+    })
   } catch (_error) {
     // Non-JSON CLI output (e.g. unexpected banner or error text): pass through unchanged.
     return raw

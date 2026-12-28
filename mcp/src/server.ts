@@ -20,6 +20,7 @@ import { basename, dirname, extname, join, resolve } from 'node:path'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { CLI_COMMAND, renderCliCommands } from '#cli-command'
 import { execa } from 'execa'
+import ts from 'typescript'
 import { z } from 'zod'
 
 import {
@@ -45,17 +46,21 @@ import {
   LIST_TEMPLATES_SLUG_DESCRIPTION,
   serverInstructions,
 } from './instructions.js'
-import { cliRegistryPath, searchLocalRegistry } from './local-search.js'
+import {
+  cliRegistryPath,
+  sanitizeSearchJsonQuickStarts,
+  searchLocalRegistry,
+  validateQuickStartSyntax,
+} from './local-search.js'
 import { localPackageDoc, npmRegistryUrl } from './package-doc-files.js'
 import { searchPackageDoc } from './package-doc-search.js'
 import {
   BATCH_DOC_DEFAULT_MAX_CHARS,
   BATCH_DOC_EXPLICIT_MAX_CHARS,
-  boundedAtCleanBoundary,
   formatBatchPackageDocs,
   packageDocView,
 } from './package-doc-view.js'
-import { formatBatchSearchResults, isOfferedPackage } from './package-search.js'
+import { formatBatchSearchResults, isOfferedPackage, trimQuickStart } from './package-search.js'
 import {
   DEPLOY_STATUS_LOGIN_EXIT,
   LOGIN_REQUIRED_EXIT,
@@ -373,6 +378,454 @@ async function readEnvList(
       { cause: error },
     )
   }
+}
+
+/**
+ * Parse a TypeScript/TSX source block into complete, 0-diagnostic AST statement spans so
+ * multiline unions (`export type Result =\n| ...`), interfaces with intervening comments
+ * (`export interface Config\n// note\n{ ... }`), and generics are NEVER split mid-declaration.
+ */
+function splitTsAstStatements(source: string): string[] | null {
+  const parseWithKind = (kind: ts.ScriptKind): ts.SourceFile | null => {
+    const sf = ts.createSourceFile(
+      kind === ts.ScriptKind.TS ? 'guidance.ts' : 'guidance.tsx',
+      source,
+      ts.ScriptTarget.Latest,
+      true,
+      kind,
+    )
+    const diags = (sf as ts.SourceFile & { parseDiagnostics?: readonly ts.Diagnostic[] })
+      .parseDiagnostics
+    if ((diags?.length ?? 0) > 0 || sf.statements.length === 0) return null
+    return sf
+  }
+  const sf = parseWithKind(ts.ScriptKind.TS) ?? parseWithKind(ts.ScriptKind.TSX)
+  if (!sf) return null
+  const out: string[] = []
+  for (let i = 0; i < sf.statements.length; i++) {
+    const stmt = sf.statements[i]!
+    const start = i === 0 ? 0 : stmt.getFullStart()
+    const chunk = source.slice(start, stmt.getEnd()).replace(/^\n+/, '')
+    if (chunk.trim()) out.push(chunk)
+  }
+  return out.length > 0 ? out : null
+}
+
+/** True when a TypeScript AST statement emits runtime code (excluding imports, types, interfaces, re-exports, and ambient declarations). */
+function isExecutableQuickStartStatement(stmt: ts.Statement): boolean {
+  if (
+    ts.isImportDeclaration(stmt) ||
+    ts.isImportEqualsDeclaration(stmt) ||
+    ts.isInterfaceDeclaration(stmt) ||
+    ts.isTypeAliasDeclaration(stmt) ||
+    ts.isExportDeclaration(stmt) ||
+    ts.isEmptyStatement(stmt)
+  ) {
+    return false
+  }
+  if (
+    ts.canHaveModifiers(stmt) &&
+    ts.getModifiers(stmt)?.some((m) => m.kind === ts.SyntaxKind.DeclareKeyword)
+  ) {
+    return false
+  }
+  if (ts.isModuleDeclaration(stmt)) {
+    if (!stmt.body) return false
+    if (ts.isModuleBlock(stmt.body)) {
+      return stmt.body.statements.some(isExecutableQuickStartStatement)
+    }
+    if (ts.isModuleDeclaration(stmt.body)) {
+      return isExecutableQuickStartStatement(stmt.body)
+    }
+    return false
+  }
+  if (ts.isFunctionDeclaration(stmt) && !stmt.body) return false
+  return true
+}
+
+/** True when a parsed Quick Start snippet contains at least one executable runtime statement. */
+function hasExecutableQuickStartStatement(source: string): boolean {
+  const parse = (kind: ts.ScriptKind): ts.SourceFile =>
+    ts.createSourceFile(
+      kind === ts.ScriptKind.TS ? 'qs.ts' : 'qs.tsx',
+      source,
+      ts.ScriptTarget.Latest,
+      true,
+      kind,
+    )
+  const tsSf = parse(ts.ScriptKind.TS)
+  const tsDiags = (tsSf as ts.SourceFile & { parseDiagnostics?: readonly ts.Diagnostic[] })
+    .parseDiagnostics
+  const sf = (tsDiags?.length ?? 0) === 0 ? tsSf : parse(ts.ScriptKind.TSX)
+  return sf.statements.some(isExecutableQuickStartStatement)
+}
+
+const DECL_HEADER_RE =
+  /^(?:(?:@molecule\/[a-z0-9-]+\s+)?declarations|What those calls take and return):\s*$/i
+const QS_HEADER_RE =
+  /^(?:Quick Start(?:\s*\([^)]+\))?|Use\s+@molecule\/[a-z0-9-]+[^:]*|Use it as its Quick Start shows|Your code calls it through\s+@molecule\/[a-z0-9-]+,\s+as its Quick Start shows):\s*$/i
+
+/**
+ * True when a non-indented, non-comment line clearly begins a CLI prose/status line rather than
+ * TypeScript code. Never treats indented lines, comments (`// ...`, `/* ...`), or TypeScript
+ * continuation lines (`|`, `&`, `{`, `}`, etc.) as prose boundaries.
+ */
+function isCliProseBoundaryLine(line: string): boolean {
+  // Indented lines (inside code/declaration blocks) are never top-level CLI headings.
+  if (line !== line.trimStart()) return false
+  const t = line.trim()
+  if (!t) return false
+  if (t.startsWith('//') || t.startsWith('/*') || t.startsWith('*')) return false
+  if (/^[|&{}()[\],;?:.]/.test(t)) return false
+  if (/^(`{3,}|~{3,})/.test(t)) return true
+  if (DECL_HEADER_RE.test(t) || QS_HEADER_RE.test(t)) {
+    return true
+  }
+  if (
+    /^(?:Added\s+|Also added\s+|Wire\s+@molecule\/|Set these environment|It reads these environment|Its calls fail until|The rest of its API:|Read its API before using it:|Your code calls it through\s+|Next steps|Note:\s|Warning:\s|Generated app resource|Existing app resource|Quick Start omitted|Created\s+\d|Read\s+the\s|Use\s+@molecule\/|[+~]\s)/.test(
+      t,
+    )
+  ) {
+    return true
+  }
+  return false
+}
+
+/** True when a line starts a TypeScript declaration or code statement. */
+function isTsDeclarationStart(line: string): boolean {
+  return /^(?:export\s+)?(?:declare\s+)?(?:abstract\s+)?(?:async\s+)?(?:interface|type|class|enum|namespace|function|const|let|var|import)\b/.test(
+    line.trim(),
+  )
+}
+
+/** Update bracket/brace/comment/string depth for fallback non-TS line grouping. */
+function scanCodeBlockDepth(
+  line: string,
+  state: { depth: number; inBlockComment: boolean; inTemplate: boolean },
+): void {
+  let quote: string | null = null
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i]!
+    const next = line[i + 1]
+    if (state.inBlockComment) {
+      if (ch === '*' && next === '/') {
+        state.inBlockComment = false
+        i++
+      }
+      continue
+    }
+    if (state.inTemplate) {
+      if (ch === '\\') {
+        i++
+        continue
+      }
+      if (ch === '`') state.inTemplate = false
+      continue
+    }
+    if (quote) {
+      if (ch === '\\') {
+        i++
+        continue
+      }
+      if (ch === quote) quote = null
+      continue
+    }
+    if (ch === '/' && next === '/') break
+    if (ch === '/' && next === '*') {
+      state.inBlockComment = true
+      i++
+      continue
+    }
+    if (ch === "'" || ch === '"') {
+      quote = ch
+      continue
+    }
+    if (ch === '`') {
+      state.inTemplate = true
+      continue
+    }
+    if (ch === '{' || ch === '(' || ch === '[') state.depth++
+    else if (ch === '}' || ch === ')' || ch === ']') state.depth = Math.max(0, state.depth - 1)
+  }
+}
+
+/**
+ * Bound CLI `add_package` output to at most `maxChars` at clean section, fenced-code-block,
+ * Quick Start, or complete TypeScript AST statement boundaries. NEVER slices a fenced block,
+ * Quick Start, multiline union (`export type Result =`), or interface with intervening comments
+ * mid-declaration, and never leaves a dangling `Quick Start:` / `declarations:` heading.
+ */
+function boundCliGuidanceOutput(out: string, maxChars: number): string {
+  if (out.length <= maxChars) return out
+  const note =
+    '...(truncated at clean block boundary; call read_package_doc for full package Quick Starts and types)'
+  const budget = Math.max(0, maxChars - note.length - 2)
+  const lines = out.split('\n')
+
+  type GuidanceUnit =
+    | { kind: 'plain'; text: string }
+    | { kind: 'fence'; text: string }
+    | { kind: 'quickStart'; header: string; body: string }
+    | { kind: 'declarations'; header: string; items: string[] }
+
+  const units: GuidanceUnit[] = []
+  let i = 0
+  while (i < lines.length) {
+    const line = lines[i]!
+    const trimmed = line.trim()
+
+    // 1. Markdown fenced code block (` ``` ... ``` `): atomic unit.
+    const fenceMatch = /^(`{3,}|~{3,})/.exec(trimmed)
+    if (fenceMatch) {
+      const marker = fenceMatch[1]!
+      const blockLines = [line]
+      i++
+      while (i < lines.length) {
+        blockLines.push(lines[i]!)
+        const closeLine = lines[i]!.trim()
+        i++
+        if (
+          closeLine.startsWith(marker[0]!.repeat(marker.length)) &&
+          closeLine.replace(new RegExp(`^${marker[0]}+`), '').trim() === ''
+        ) {
+          break
+        }
+      }
+      units.push({ kind: 'fence', text: blockLines.join('\n') })
+      continue
+    }
+
+    // 2. Non-indented, non-comment `Quick Start` or `declarations:` section header followed by
+    //    indented body (also tolerating mixed-indentation union continuations and comments inside braces).
+    const isTopLevelNonComment =
+      line === line.trimStart() &&
+      !trimmed.startsWith('//') &&
+      !trimmed.startsWith('/*') &&
+      !trimmed.startsWith('*')
+    const isDeclHeader = isTopLevelNonComment && DECL_HEADER_RE.test(trimmed)
+    const isQsHeader = isTopLevelNonComment && QS_HEADER_RE.test(trimmed)
+    if (
+      (isDeclHeader &&
+        i + 1 < lines.length &&
+        (lines[i + 1]!.trim() === '' || !isCliProseBoundaryLine(lines[i + 1]!))) ||
+      (isQsHeader && i + 1 < lines.length && /^(?: {1,}|\t|\s*$)/.test(lines[i + 1]!))
+    ) {
+      const header = line
+      const bodyStart = i + 1
+      const bodyLines: string[] = []
+      const sectionDepth = { depth: 0, inBlockComment: false, inTemplate: false }
+      i++
+      while (i < lines.length) {
+        const nextLine = lines[i]!
+        const insideOpenConstruct =
+          sectionDepth.depth > 0 || sectionDepth.inBlockComment || sectionDepth.inTemplate
+        if (isDeclHeader) {
+          // Inside a `declarations:` section, keep every line (regardless of 0/1/2/4-space
+          // indentation or leading token) until a clear top-level prose heading at depth 0.
+          if (!insideOpenConstruct && nextLine !== '' && isCliProseBoundaryLine(nextLine)) {
+            break
+          }
+          bodyLines.push(nextLine)
+          scanCodeBlockDepth(nextLine, sectionDepth)
+          i++
+          continue
+        }
+        if (
+          nextLine === '' ||
+          nextLine.startsWith(' ') ||
+          nextLine.startsWith('\t') ||
+          insideOpenConstruct
+        ) {
+          bodyLines.push(nextLine)
+          scanCodeBlockDepth(nextLine, sectionDepth)
+          i++
+          continue
+        }
+        break
+      }
+      while (bodyLines.length > 0 && bodyLines[bodyLines.length - 1] === '') bodyLines.pop()
+      if (isDeclHeader && bodyLines.length > 0) {
+        // Parse directly with TypeScript AST (TS ignores leading indentation, so 1-space union
+        // continuations like `  export type R =\n | 'a'` or `  export type R =\n 'a'\n | 'b'` and
+        // comments like `// declarations:` parse cleanly as complete AST statements).
+        let astStmts = splitTsAstStatements(bodyLines.join('\n'))
+        let consumed = bodyLines.length
+        if (!astStmts && bodyLines.length > 1) {
+          for (let end = bodyLines.length - 1; end >= 1; end--) {
+            const candidate = splitTsAstStatements(bodyLines.slice(0, end).join('\n'))
+            if (candidate) {
+              astStmts = candidate
+              consumed = end
+              break
+            }
+          }
+        }
+        if (astStmts) {
+          i = bodyStart + consumed
+          units.push({ kind: 'declarations', header, items: astStmts })
+        } else {
+          // Non-parseable declaration block: treat as one atomic item so it is never cut mid-block.
+          units.push({ kind: 'declarations', header, items: [bodyLines.join('\n')] })
+        }
+      } else if (isQsHeader && bodyLines.length > 0) {
+        units.push({ kind: 'quickStart', header, body: bodyLines.join('\n') })
+      } else {
+        units.push({ kind: 'plain', text: header })
+      }
+      continue
+    }
+
+    // 3. Contiguous unindented TypeScript declaration/code run (e.g. legacy CLI output containing
+    //    `export type Result =\n  | 'a'\n| 'b'` or `export interface Config {\n  // declarations:\n  port: number\n}`):
+    //    never stop on comments or while braces/block-comments/templates are open; parse with real TS AST!
+    if (isTsDeclarationStart(line)) {
+      const runStart = i
+      const runLines: string[] = []
+      const runDepth = { depth: 0, inBlockComment: false, inTemplate: false }
+      while (i < lines.length) {
+        const curLine = lines[i]!
+        if (
+          runDepth.depth === 0 &&
+          !runDepth.inBlockComment &&
+          !runDepth.inTemplate &&
+          isCliProseBoundaryLine(curLine)
+        ) {
+          break
+        }
+        runLines.push(curLine)
+        scanCodeBlockDepth(curLine, runDepth)
+        i++
+      }
+      while (runLines.length > 0 && runLines[runLines.length - 1]!.trim() === '') {
+        runLines.pop()
+      }
+      let astStmts = splitTsAstStatements(runLines.join('\n'))
+      let consumed = runLines.length
+      if (!astStmts && runLines.length > 1) {
+        for (let end = runLines.length - 1; end >= 1; end--) {
+          const candidate = splitTsAstStatements(runLines.slice(0, end).join('\n'))
+          if (candidate) {
+            astStmts = candidate
+            consumed = end
+            break
+          }
+        }
+      }
+      if (astStmts) {
+        i = runStart + consumed
+        for (const stmt of astStmts) {
+          units.push({ kind: 'fence', text: stmt })
+        }
+        continue
+      }
+      // Restore pointer if the run was not valid TS (e.g. English sentence starting with "type").
+      i = runStart
+    }
+
+    // 4. Fallback balanced brace/paren/comment block for non-TS structured text.
+    const depthState = { depth: 0, inBlockComment: false, inTemplate: false }
+    scanCodeBlockDepth(line, depthState)
+    if (depthState.depth > 0 || depthState.inBlockComment || depthState.inTemplate) {
+      const blockLines = [line]
+      i++
+      while (
+        i < lines.length &&
+        (depthState.depth > 0 || depthState.inBlockComment || depthState.inTemplate)
+      ) {
+        blockLines.push(lines[i]!)
+        scanCodeBlockDepth(lines[i]!, depthState)
+        i++
+      }
+      units.push({ kind: 'fence', text: blockLines.join('\n') })
+      continue
+    }
+
+    units.push({ kind: 'plain', text: line })
+    i++
+  }
+
+  const kept: string[] = []
+  let used = 0
+  const canFit = (chunk: string): boolean =>
+    used + (kept.length > 0 ? 1 : 0) + chunk.length <= budget
+  const pushChunk = (chunk: string): void => {
+    used += (kept.length > 0 ? 1 : 0) + chunk.length
+    kept.push(chunk)
+  }
+
+  for (const unit of units) {
+    if (unit.kind === 'plain' || unit.kind === 'fence') {
+      if (canFit(unit.text)) {
+        pushChunk(unit.text)
+        continue
+      }
+      break
+    }
+    if (unit.kind === 'quickStart') {
+      const full = `${unit.header}\n${unit.body}`
+      if (canFit(full)) {
+        pushChunk(full)
+        continue
+      }
+      const bodyLines = unit.body.split('\n')
+      const nonEmptyIndents = bodyLines
+        .filter((l) => l.trim().length > 0)
+        .map((l) => /^[\t ]*/.exec(l)?.[0] ?? '')
+      const minIndent =
+        nonEmptyIndents.length > 0
+          ? nonEmptyIndents.reduce((a, b) => (a.length <= b.length ? a : b))
+          : '    '
+      const unindented = bodyLines
+        .map((l) => (l.startsWith(minIndent) ? l.slice(minIndent.length) : l))
+        .join('\n')
+      const sourceHasExecutable = hasExecutableQuickStartStatement(unindented)
+      const availForBody = budget - used - (kept.length > 0 ? 1 : 0) - unit.header.length - 1
+      if (availForBody >= 120) {
+        const trimmed = trimQuickStart(
+          unindented,
+          Math.floor(availForBody * 0.8),
+          validateQuickStartSyntax(),
+        )
+        if (trimmed && (!sourceHasExecutable || hasExecutableQuickStartStatement(trimmed))) {
+          const indentPrefix = minIndent || '    '
+          const reindented = trimmed
+            .split('\n')
+            .map((l) => (l ? `${indentPrefix}${l}` : ''))
+            .join('\n')
+          const candidate = `${unit.header}\n${reindented}`
+          if (canFit(candidate)) {
+            pushChunk(candidate)
+            continue
+          }
+        }
+      }
+      break
+    }
+    // `declarations:` unit: keep only whole atomic declarations; never emit a dangling header.
+    const full = `${unit.header}\n${unit.items.join('\n')}`
+    if (canFit(full)) {
+      pushChunk(full)
+      continue
+    }
+    const fitItems: string[] = []
+    let accLen = (kept.length > 0 ? 1 : 0) + unit.header.length
+    for (const item of unit.items) {
+      if (used + accLen + 1 + item.length <= budget) {
+        fitItems.push(item)
+        accLen += 1 + item.length
+      } else {
+        break
+      }
+    }
+    if (fitItems.length > 0) {
+      pushChunk(`${unit.header}\n${fitItems.join('\n')}`)
+    }
+    break
+  }
+
+  const head = kept.join('\n').trimEnd()
+  const combined = head ? `${head}\n\n${note}` : note
+  return combined.length <= maxChars ? combined : note.slice(0, maxChars)
 }
 
 const text = (t: string): { content: Array<{ type: 'text'; text: string }> } => ({
@@ -812,12 +1265,13 @@ server.registerTool(
         if (perQueryLimit) args.push('--limit', String(perQueryLimit))
         json = await runCli(args)
       }
-      return withQuickStarts(
+      const withQs = await withQuickStarts(
         json,
         async (short) =>
           localPackageDoc(short, process.cwd())?.readme ??
           fetchPackageReadme(short, undefined, npmRegistryUrl(process.env, process.cwd())),
       )
+      return sanitizeSearchJsonQuickStarts(withQs, validateQuickStartSyntax())
     }
     if (cleanQueries?.length) {
       const perLimit = limit ?? 6
@@ -831,7 +1285,11 @@ server.registerTool(
           rawResults.set(item.key, raw)
         }
       }
-      return text(formatBatchSearchResults(rawResults))
+      return text(
+        formatBatchSearchResults(rawResults, {
+          validateQuickStart: validateQuickStartSyntax(),
+        }),
+      )
     }
     const singleOut = await runOne(cleanQuery!, limit)
     return text(singleOut)
@@ -983,7 +1441,7 @@ server.registerTool(
     _meta: LOAD_UP_FRONT,
     title: 'Read a package README',
     description:
-      'Call only when a signature is missing from scaffold_project or search_packages. Batch up to 8 packages (`packages`) or 10 sections (`sections`) in one call.',
+      'Read installed @molecule/* package contracts, options, behavior, defaults, styling tokens, examples, or signatures. Batch up to 8 packages (`packages`) or 10 sections (`sections`) in one call instead of reading node_modules/@molecule/*.',
     inputSchema: {
       // Bounded, like the sibling `search_packages` query: the name is joined
       // into node_modules paths AND echoed verbatim into this tool's result
@@ -1062,7 +1520,11 @@ server.registerTool(
     const hasNames = names !== undefined && names.length > 0
     const hasQuery = query !== undefined
     const modes = Number(hasName) + Number(hasNames) + Number(hasQuery)
-    const args =
+    const hint = await passiveUpgradeHintForDirectory(directory).catch(() => null)
+    const BATCH_ADD_MAX_CHARS = 7_200
+    const hintOverhead = hint ? hint.length + 2 : 0
+    const budget = Math.max(1_000, BATCH_ADD_MAX_CHARS - hintOverhead)
+    const baseArgs =
       modes !== 1
         ? undefined
         : hasName
@@ -1070,14 +1532,31 @@ server.registerTool(
           : hasNames
             ? ['add', ...names, '--inject']
             : ['add', '--capability', query!, '--inject']
-    if (!args)
+    if (!baseArgs)
       throw new Error(
         'add_package takes one of `name`, `names`, or `query` (a capability in words).',
       )
     // Always deliver the authoritative installed-version contract + Quick Start
     // when adding a package: never suppress it because an earlier search preview
     // or truncated tool response happened to mention the package name.
-    const rawOut = await runCli(args, directory)
+    // Pass `--max-chars` for multi-package batches when supported; if an older CLI
+    // rejects `--max-chars` (oclif exit 2: Nonexistent flag), retry cleanly without
+    // it and let MCP's block-aware safety cap enforce `budget`.
+    let rawOut: string
+    if (hasNames && names.length > 1) {
+      try {
+        rawOut = await runCli([...baseArgs, '--max-chars', String(budget)], directory)
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err)
+        if (/(?:Nonexistent|Unknown|Unexpected)\s+flag(?::|\s+)[^\n]*--max-chars\b/i.test(msg)) {
+          rawOut = await runCli(baseArgs, directory)
+        } else {
+          throw err
+        }
+      }
+    } else {
+      rawOut = await runCli(baseArgs, directory)
+    }
     const strippedLines = rawOut
       // Strip ANSI escapes, carriage-return spinner frames, and clack box-drawing prefixes.
       // eslint-disable-next-line no-control-regex
@@ -1099,119 +1578,11 @@ server.registerTool(
       .join('\n')
       .replace(/\n{3,}/g, '\n\n')
       .trim()
-    const hint = await passiveUpgradeHintForDirectory(directory).catch(() => null)
-    const BATCH_ADD_MAX_CHARS = 6_000
-    if (names && names.length > 1) {
-      const hintOverhead = hint ? hint.length + 2 : 0
-      const budget = Math.max(1_000, BATCH_ADD_MAX_CHARS - hintOverhead)
-      if (out.length > budget) {
-        type GuidanceBlock = {
-          kind: 'qs' | 'decls' | 'other'
-          pkg?: string
-          lines: string[]
-        }
-        const blocks: GuidanceBlock[] = []
-        const srcLines = out.split('\n')
-        let i = 0
-        while (i < srcLines.length) {
-          const line = srcLines[i]!
-          const coreQsMatch =
-            /^Your code calls it through (@molecule\/[a-z0-9-]+), as its Quick Start shows:/.exec(
-              line,
-            )
-          const ownQsMatch = /^Use it as its Quick Start shows:/.test(line)
-          const declsMatch =
-            /^What those calls take and return:/.test(line) ||
-            /^(@molecule\/[a-z0-9-]+) declarations:/.exec(line)
-          if (coreQsMatch || ownQsMatch || declsMatch) {
-            const collected = [line]
-            let j = i + 1
-            while (j < srcLines.length && (srcLines[j] === '' || srcLines[j]!.startsWith('    '))) {
-              collected.push(srcLines[j]!)
-              j++
-            }
-            while (collected.length > 1 && collected[collected.length - 1] === '') {
-              collected.pop()
-              j--
-            }
-            const pkgFromImport = collected
-              .join('\n')
-              .match(/from\s+['"](@molecule\/[a-z0-9-]+)['"]/)?.[1]
-            blocks.push({
-              kind: coreQsMatch || ownQsMatch ? 'qs' : 'decls',
-              pkg:
-                coreQsMatch?.[1] ??
-                (Array.isArray(declsMatch) ? declsMatch[1] : undefined) ??
-                pkgFromImport,
-              lines: collected,
-            })
-            i = j
-            continue
-          }
-          blocks.push({ kind: 'other', lines: [line] })
-          i++
-        }
-        const renderBlocks = (): string =>
-          blocks
-            .flatMap((b) => b.lines)
-            .join('\n')
-            .replace(/\n{3,}/g, '\n\n')
-            .trim()
-        out = renderBlocks()
-        // Drop overflowing Quick Start blocks WHOLE first (replacing with a 1-line pointer).
-        while (out.length > budget) {
-          let pickIdx = -1
-          let pickLen = 0
-          for (let k = 0; k < blocks.length; k++) {
-            const b = blocks[k]!
-            if (b.kind !== 'qs') continue
-            const len = b.lines.join('\n').length
-            if (len > pickLen) {
-              pickIdx = k
-              pickLen = len
-            }
-          }
-          if (pickIdx === -1) break
-          const target = blocks[pickIdx]!
-          const pointer = target.pkg
-            ? `Quick Start omitted for batch budget (${target.pkg}): call read_package_doc({ name: "${target.pkg}" })`
-            : 'Quick Start omitted for batch budget: call read_package_doc for the full example.'
-          blocks[pickIdx] = { kind: 'other', lines: [pointer] }
-          out = renderBlocks()
-        }
-        // If still over budget, drop oversized declaration blocks WHOLE (keeping wiring + env vars).
-        while (out.length > budget) {
-          let pickIdx = -1
-          let pickLen = 0
-          for (let k = 0; k < blocks.length; k++) {
-            const b = blocks[k]!
-            if (b.kind !== 'decls') continue
-            const len = b.lines.join('\n').length
-            if (len > pickLen) {
-              pickIdx = k
-              pickLen = len
-            }
-          }
-          if (pickIdx === -1) break
-          const target = blocks[pickIdx]!
-          blocks[pickIdx] = {
-            kind: 'other',
-            lines: target.pkg
-              ? [
-                  `Types omitted for batch budget (${target.pkg}): call read_package_doc({ name: "${target.pkg}" })`,
-                ]
-              : [],
-          }
-          out = renderBlocks()
-        }
-        if (out.length > budget) {
-          out = boundedAtCleanBoundary(
-            out,
-            budget,
-            'call read_package_doc for full package Quick Starts and types',
-          )
-        }
-      }
+    // Single-pass budgeting: `mlcl add --max-chars <budget>` enforces the exact guidance budget
+    // inside `batchAfterAddGuidance`. Keep a block- and declaration-aware safety cap here so an
+    // older or wrapped CLI ignoring `--max-chars` can never exceed `budget` or cut mid-declaration.
+    if (names && names.length > 1 && out.length > budget) {
+      out = boundCliGuidanceOutput(out, budget)
     }
     return text(appendUpgradeHint(out, hint))
   }),

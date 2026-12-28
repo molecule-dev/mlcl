@@ -3,9 +3,8 @@ import { Link } from 'react-router'
 
 import { usePasswordReset, useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
-import { Button, Form } from '@molecule/app-ui-react'
+import { Button, FloatingInput, Form } from '@molecule/app-ui-react'
 
-import { FloatingInput } from '../components/FloatingInput.js'
 import { Icon } from '../components/Icon.js'
 
 export function ForgotPassword() {

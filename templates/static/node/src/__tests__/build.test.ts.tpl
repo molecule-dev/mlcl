@@ -105,4 +105,52 @@ describe('buildSite', () => {
     expect(existsSync(join(outDir, 'blog', 'posts', 'hello', 'index.html'))).toBe(true)
     expect(() => normalizeBasePath('/../escape/')).toThrow(/Invalid BASE_PATH/)
   })
+
+  it('fails staging verification on broken local assets, broken internal links, and leaked secret env vars', async () => {
+    const root = makeTempDir()
+    const postsDir = join(root, 'posts')
+    const publicDir = join(root, 'public')
+    const outDir = join(root, 'dist')
+    mkdirSync(postsDir, { recursive: true })
+    mkdirSync(publicDir, { recursive: true })
+    writeFileSync(join(publicDir, 'site.css'), 'body { margin: 0; }\n')
+    writeFileSync(
+      join(postsDir, 'broken-img.md'),
+      '---\ntitle: Broken Image\ndate: 2026-05-01\n---\n\n![Missing](/blog/images/missing.png)\n',
+    )
+
+    await expect(
+      buildSite({ rootDir: root, postsDir, publicDir, outDir, basePath: '/blog/' }),
+    ).rejects.toThrow(/Broken local image.*posts\/broken-img\/index\.html.*\/blog\/images\/missing\.png/)
+
+    writeFileSync(
+      join(postsDir, 'broken-img.md'),
+      '---\ntitle: Broken Link\ndate: 2026-05-01\n---\n\n[Missing page](/blog/does-not-exist/)\n',
+    )
+    await expect(
+      buildSite({ rootDir: root, postsDir, publicDir, outDir, basePath: '/blog/' }),
+    ).rejects.toThrow(/Broken local internal link.*posts\/broken-img\/index\.html.*\/blog\/does-not-exist\//)
+
+    const prevKey = process.env.DEEPSEEK_API_KEY
+    const fakeSecret = 'dsk-test-secret-value-9876543210'
+    process.env.DEEPSEEK_API_KEY = fakeSecret
+    try {
+      writeFileSync(
+        join(postsDir, 'broken-img.md'),
+        `---\ntitle: Leak Test\ndate: 2026-05-01\n---\n\nOops ${fakeSecret}\n`,
+      )
+      let caught: Error | undefined
+      try {
+        await buildSite({ rootDir: root, postsDir, publicDir, outDir, basePath: '/blog/' })
+      } catch (err) {
+        caught = err as Error
+      }
+      expect(caught).toBeDefined()
+      expect(caught!.message).toContain('DEEPSEEK_API_KEY')
+      expect(caught!.message).not.toContain(fakeSecret)
+    } finally {
+      if (prevKey === undefined) delete process.env.DEEPSEEK_API_KEY
+      else process.env.DEEPSEEK_API_KEY = prevKey
+    }
+  })
 })
