@@ -37471,6 +37471,10 @@
         "popularTags",
         "checkArticleResourceAccess",
         "registerArticleResourceAccess",
+        "assertArticleFeaturePackage",
+        "verifyArticleFeatureAvailability",
+        "resolveArticleResourceId",
+        "migrateArticleCommentResourceIds",
         "ArticleRow",
         "Article",
         "CreateArticleInput",
@@ -37491,6 +37495,7 @@
         "TagCount": "interface TagCount {\n  tag: string;\n  count: number;\n}",
         "UpdateArticleInput": "interface UpdateArticleInput {\n  title?: string;\n  description?: string;\n  body?: string;\n  tagList?: string[];\n  status?: ArticleStatus;\n  preserveSlug?: boolean | 'published';\n  metadata?: Record<string, unknown>;\n}",
         "allTags": "function allTags(): Promise<TagCount[]>;",
+        "assertArticleFeaturePackage": "function assertArticleFeaturePackage(feature: 'follows' | 'reactions', resolvePackage?: (specifier: string) => string): void;",
         "checkArticleResourceAccess": "const checkArticleResourceAccess: ArticleResourceAccessCheck;",
         "createArticle": "function createArticle(authorId: string, input: CreateArticleInput): Promise<Article>;",
         "deleteArticle": "function deleteArticle(slug: string, userId: string): Promise<AuthorChange<true>>;",
@@ -37500,11 +37505,14 @@
         "getFeed": "function getFeed(userId: string, options?: {\n  limit?: number;\n  offset?: number;\n  requireStorage?: boolean;\n}): Promise<PaginatedArticles>;",
         "hydrateArticles": "function hydrateArticles(rows: ArticleRow[], viewerId?: string | null): Promise<Article[]>;",
         "listArticles": "function listArticles(options?: ListArticlesOptions): Promise<PaginatedArticles>;",
+        "migrateArticleCommentResourceIds": "function migrateArticleCommentResourceIds(): Promise<number>;",
         "popularTags": "function popularTags(limit?: number): Promise<TagCount[]>;",
         "registerArticleResourceAccess": "function registerArticleResourceAccess(force?: boolean): void;",
+        "resolveArticleResourceId": "function resolveArticleResourceId(context: {\n  resourceType?: string;\n  resourceId: string;\n}): Promise<string | null>;",
         "setFavorite": "function setFavorite(slug: string, userId: string, favorite: boolean): Promise<Article | null>;",
         "uniqueArticleSlug": "function uniqueArticleSlug(title: string, excludeId?: string): Promise<string>;",
-        "updateArticle": "function updateArticle(slug: string, userId: string, input: UpdateArticleInput): Promise<AuthorChange<Article>>;"
+        "updateArticle": "function updateArticle(slug: string, userId: string, input: UpdateArticleInput): Promise<AuthorChange<Article>>;",
+        "verifyArticleFeatureAvailability": "function verifyArticleFeatureAvailability(features: {\n  follows?: boolean;\n  reactions?: boolean;\n}): Promise<void>;"
       },
       "decisionGuide": {
         "sourceFiles": [

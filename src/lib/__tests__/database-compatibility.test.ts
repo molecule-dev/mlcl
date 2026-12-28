@@ -1068,9 +1068,12 @@ describe('classifies the whole registry setup library', () => {
       versions: { [COMMENT]: getMoleculeVersion(COMMENT) },
       packages: [comment, motherduck],
     })
-    expect(report?.issues.map((issue) => issue.source)).toEqual([
+    expect([...new Set(report?.issues.map((issue) => issue.source))]).toEqual([
       `${COMMENT}:src/__setup__/comment_numbers.sql`,
       `${COMMENT}:src/__setup__/comments.sql`,
     ])
+    expect(new Set((report?.issues ?? []).map((issue) => issue.kind))).toEqual(
+      new Set(['unsupported']),
+    )
   })
 })

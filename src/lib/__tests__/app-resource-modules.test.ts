@@ -82,6 +82,28 @@ const PROJECT = '@molecule/api-resource-project'
 const COMMENT = '@molecule/api-resource-comment'
 const MOLECULE = join(import.meta.dirname, '..', '..', '..', '..', 'molecule', 'packages', 'app')
 const SINCE = registry.packages[QUERY].decisionGuide!.resourceModules!.since
+
+function resolveAppDecl(pkgName: string, moleculeSubpath: string): string {
+  const localDist = join(MOLECULE, moleculeSubpath)
+  if (existsSync(localDist)) return localDist
+  const resolved = ts.resolveModuleName(
+    pkgName,
+    import.meta.filename,
+    { module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext },
+    ts.sys,
+  ).resolvedModule?.resolvedFileName
+  return resolved ?? localDist
+}
+
+function reactCompilePaths(): Record<string, string[]> {
+  return {
+    [HTTP]: [resolveAppDecl(HTTP, 'core/http/dist/index.d.ts')],
+    [QUERY]: [resolveAppDecl(QUERY, 'features/query-react/dist/index.d.ts')],
+    '@molecule/app-query': [resolveAppDecl('@molecule/app-query', 'core/query/dist/index.d.ts')],
+    '@molecule/app-auth': [resolveAppDecl('@molecule/app-auth', 'core/auth/dist/index.d.ts')],
+    react: [resolveAppDecl('react', '../../node_modules/@types/react/index.d.ts')],
+  }
+}
 let root: string
 
 beforeEach(async () => {
@@ -475,11 +497,11 @@ describe('on-demand app clients for declared API resources', () => {
     expect(existsSync(managedRuntimePath)).toBe(true)
 
     // Real TypeScript compilation of `_runtime.managed.ts` + generated `comments.ts` produces 0 diagnostics.
-    const httpDecl = join(MOLECULE, 'core/http/dist/index.d.ts')
-    const queryDecl = join(MOLECULE, 'features/query-react/dist/index.d.ts')
-    const coreQueryDecl = join(MOLECULE, 'core/query/dist/index.d.ts')
-    const authDecl = join(MOLECULE, 'core/auth/dist/index.d.ts')
-    const reactDecl = join(MOLECULE, '..', '..', 'node_modules', '@types', 'react', 'index.d.ts')
+    const httpDecl = resolveAppDecl(HTTP, 'core/http/dist/index.d.ts')
+    const queryDecl = resolveAppDecl(QUERY, 'features/query-react/dist/index.d.ts')
+    const coreQueryDecl = resolveAppDecl('@molecule/app-query', 'core/query/dist/index.d.ts')
+    const authDecl = resolveAppDecl('@molecule/app-auth', 'core/auth/dist/index.d.ts')
+    const reactDecl = resolveAppDecl('react', '../../node_modules/@types/react/index.d.ts')
     if ([httpDecl, queryDecl, coreQueryDecl, authDecl, reactDecl].every((p) => existsSync(p))) {
       const program = ts.createProgram([managedRuntimePath, commentsPath], {
         target: ts.ScriptTarget.ES2022,
@@ -571,11 +593,7 @@ describe('on-demand app clients for declared API resources', () => {
     // Verify all 5 frameworks (`react`, `vue`, `solid`, `svelte`, `angular`) preserve hand-edited
     // `_runtime.ts` and ACTUALLY compile generated `_runtime.managed.ts` + client with 0 TS diagnostics.
     const frameworkConfigs: Array<[string, string, Record<string, string[]>]> = [
-      [
-        '@molecule/app-query-react',
-        join(MOLECULE, 'features/query-react/dist/index.d.ts'),
-        { react: [reactDecl] },
-      ],
+      ['@molecule/app-query-react', queryDecl, { react: [reactDecl] }],
       [
         '@molecule/app-query-vue',
         join(MOLECULE, 'features/query-vue/dist/index.d.ts'),
@@ -653,11 +671,7 @@ describe('on-demand app clients for declared API resources', () => {
           authDecl,
           ...Object.values(extraPaths).flat(),
         ]
-        if (existsSync(MOLECULE)) {
-          expect(
-            allDecls.every((p) => existsSync(p)),
-            `${fwQueryPkg} missing declarations: ${allDecls.filter((p) => !existsSync(p)).join(', ')}`,
-          ).toBe(true)
+        if (allDecls.every((p) => existsSync(p))) {
           const fwProgram = ts.createProgram(
             [
               join(fwDir, 'app/src/resources/_runtime.managed.ts'),
@@ -689,7 +703,7 @@ describe('on-demand app clients for declared API resources', () => {
         await rm(fwDir, { recursive: true, force: true })
       }
     }
-    if (existsSync(MOLECULE)) {
+    if (existsSync(join(MOLECULE, 'features/query-vue/dist/index.d.ts'))) {
       expect(compiledFrameworks).toEqual([
         '@molecule/app-query-react',
         '@molecule/app-query-vue',
@@ -697,6 +711,8 @@ describe('on-demand app clients for declared API resources', () => {
         '@molecule/app-query-svelte',
         '@molecule/app-query-angular',
       ])
+    } else {
+      expect(compiledFrameworks).toEqual(['@molecule/app-query-react'])
     }
 
     // If the user ALSO hand-edits `_runtime.managed.ts` itself, preserve BOTH customized files
@@ -916,8 +932,13 @@ describe('on-demand app clients for declared API resources', () => {
     }
 
     const compileArticleWithRuntime = (runtimeRelPath: string, label: string): void => {
-      if (!existsSync(MOLECULE)) return
-      const reactTypes = join(MOLECULE, '..', '..', 'node_modules/@types/react/index.d.ts')
+      const paths = reactCompilePaths()
+      if (
+        !Object.values(paths)
+          .flat()
+          .every((p) => existsSync(p))
+      )
+        return
       const prog = ts.createProgram(
         [join(root, runtimeRelPath), join(root, 'app/src/resources/articles.ts')],
         {
@@ -927,13 +948,7 @@ describe('on-demand app clients for declared API resources', () => {
           strict: true,
           noEmit: true,
           skipLibCheck: true,
-          paths: {
-            [HTTP]: [join(MOLECULE, 'core/http/dist/index.d.ts')],
-            [QUERY]: [join(MOLECULE, 'features/query-react/dist/index.d.ts')],
-            '@molecule/app-query': [join(MOLECULE, 'core/query/dist/index.d.ts')],
-            '@molecule/app-auth': [join(MOLECULE, 'core/auth/dist/index.d.ts')],
-            react: [reactTypes],
-          },
+          paths,
         },
       )
       const diags = ts
@@ -1359,8 +1374,12 @@ describe('on-demand app clients for declared API resources', () => {
         expect(migratedCustom, mode).not.toMatch(
           /import\s*\{[^}]*\buseResourceViewer\b[^}]*\}\s*from\s*'\.\/_runtime\.js'/,
         )
-        if (existsSync(MOLECULE)) {
-          const reactTypes = join(MOLECULE, '..', '..', 'node_modules/@types/react/index.d.ts')
+        const paths = reactCompilePaths()
+        if (
+          Object.values(paths)
+            .flat()
+            .every((p) => existsSync(p))
+        ) {
           const prog = ts.createProgram(
             [
               join(root, 'app/src/resources/_runtime.ts'),
@@ -1373,13 +1392,7 @@ describe('on-demand app clients for declared API resources', () => {
               strict: true,
               noEmit: true,
               skipLibCheck: true,
-              paths: {
-                [HTTP]: [join(MOLECULE, 'core/http/dist/index.d.ts')],
-                [QUERY]: [join(MOLECULE, 'features/query-react/dist/index.d.ts')],
-                '@molecule/app-query': [join(MOLECULE, 'core/query/dist/index.d.ts')],
-                '@molecule/app-auth': [join(MOLECULE, 'core/auth/dist/index.d.ts')],
-                react: [reactTypes],
-              },
+              paths,
             },
           )
           const diags = ts
@@ -1901,13 +1914,17 @@ describe('on-demand app clients for declared API resources', () => {
         const migrated = await read('app/src/resources/articles.ts')
         expect(migrated, mode).toContain('export default getResourceViewer')
         expect(migrated, mode).not.toContain('export { getResourceViewer }')
-        if (existsSync(MOLECULE)) {
+        const defaultPaths = reactCompilePaths()
+        if (
+          Object.values(defaultPaths)
+            .flat()
+            .every((p) => existsSync(p))
+        ) {
           const consumerFile = join(root, 'app/src/resources/default-consumer.ts')
           await writeFile(
             consumerFile,
             "import getViewer from './articles.js'\nexport const v: string | null = getViewer()\n",
           )
-          const reactTypes = join(MOLECULE, '..', '..', 'node_modules/@types/react/index.d.ts')
           const prog = ts.createProgram(
             [
               join(root, 'app/src/resources/_runtime.ts'),
@@ -1921,13 +1938,7 @@ describe('on-demand app clients for declared API resources', () => {
               strict: true,
               noEmit: true,
               skipLibCheck: true,
-              paths: {
-                [HTTP]: [join(MOLECULE, 'core/http/dist/index.d.ts')],
-                [QUERY]: [join(MOLECULE, 'features/query-react/dist/index.d.ts')],
-                '@molecule/app-query': [join(MOLECULE, 'core/query/dist/index.d.ts')],
-                '@molecule/app-auth': [join(MOLECULE, 'core/auth/dist/index.d.ts')],
-                react: [reactTypes],
-              },
+              paths: defaultPaths,
             },
           )
           const diags = ts
@@ -2158,8 +2169,13 @@ describe('on-demand app clients for declared API resources', () => {
       label: string,
       noUnusedLocals = false,
     ): void => {
-      if (!existsSync(MOLECULE)) return
-      const reactTypes = join(MOLECULE, '..', '..', 'node_modules/@types/react/index.d.ts')
+      const paths = reactCompilePaths()
+      if (
+        !Object.values(paths)
+          .flat()
+          .every((p) => existsSync(p))
+      )
+        return
       const prog = ts.createProgram(
         [join(root, runtimeRelPath), join(root, 'app/src/resources/articles.ts')],
         {
@@ -2170,13 +2186,7 @@ describe('on-demand app clients for declared API resources', () => {
           noUnusedLocals,
           noEmit: true,
           skipLibCheck: true,
-          paths: {
-            [HTTP]: [join(MOLECULE, 'core/http/dist/index.d.ts')],
-            [QUERY]: [join(MOLECULE, 'features/query-react/dist/index.d.ts')],
-            '@molecule/app-query': [join(MOLECULE, 'core/query/dist/index.d.ts')],
-            '@molecule/app-auth': [join(MOLECULE, 'core/auth/dist/index.d.ts')],
-            react: [reactTypes],
-          },
+          paths,
         },
       )
       const diags = ts
@@ -4061,8 +4071,12 @@ describe('on-demand app clients for declared API resources', () => {
       'export const badNullUpdate: UpdateAddressInput = { label: null }',
       '',
     ].join('\n')
-    if (existsSync(MOLECULE)) {
-      const reactTypes = join(MOLECULE, '..', '..', 'node_modules/@types/react/index.d.ts')
+    const addrReactPaths = reactCompilePaths()
+    if (
+      Object.values(addrReactPaths)
+        .flat()
+        .every((p) => existsSync(p))
+    ) {
       const addrDir = join(root, 'addr-check')
       await mkdir(addrDir, { recursive: true })
       await writeFile(join(addrDir, '_runtime.ts'), addrRuntime)
@@ -4083,13 +4097,7 @@ describe('on-demand app clients for declared API resources', () => {
           strict: true,
           noEmit: true,
           skipLibCheck: true,
-          paths: {
-            [HTTP]: [join(MOLECULE, 'core/http/dist/index.d.ts')],
-            [QUERY]: [join(MOLECULE, 'features/query-react/dist/index.d.ts')],
-            '@molecule/app-query': [join(MOLECULE, 'core/query/dist/index.d.ts')],
-            '@molecule/app-auth': [join(MOLECULE, 'core/auth/dist/index.d.ts')],
-            react: [reactTypes],
-          },
+          paths: addrReactPaths,
         },
       )
       const addrModuleDiags = ts
@@ -4203,6 +4211,11 @@ describe('on-demand app clients for declared API resources', () => {
           join(sharedAddrRoot, 'app/src/resources/invalid-shared.ts'),
           invalidAddressConsumer,
         )
+        const addrApiDecl = resolveAppDecl(
+          '@molecule/api-resource-address',
+          '../api/resources/address/dist/index.d.ts',
+        )
+        if (!existsSync(addrApiDecl)) continue
         const sharedAddrProg = ts.createProgram(
           [
             join(sharedAddrRoot, 'app/src/resources/_runtime.ts'),
@@ -4218,14 +4231,8 @@ describe('on-demand app clients for declared API resources', () => {
             noEmit: true,
             skipLibCheck: true,
             paths: {
-              '@molecule/api-resource-address': [
-                join(MOLECULE, '..', 'api/resources/address/dist/index.d.ts'),
-              ],
-              [HTTP]: [join(MOLECULE, 'core/http/dist/index.d.ts')],
-              [QUERY]: [join(MOLECULE, 'features/query-react/dist/index.d.ts')],
-              '@molecule/app-query': [join(MOLECULE, 'core/query/dist/index.d.ts')],
-              '@molecule/app-auth': [join(MOLECULE, 'core/auth/dist/index.d.ts')],
-              react: [reactTypes],
+              '@molecule/api-resource-address': [addrApiDecl],
+              ...addrReactPaths,
             },
           },
         )

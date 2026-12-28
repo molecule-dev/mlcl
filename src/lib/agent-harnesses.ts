@@ -101,6 +101,15 @@ const PLAYWRIGHT_ENV_KEYS = [
   'PLAYWRIGHT_DOWNLOAD_CONNECTION_TIMEOUT',
 ] as const
 
+const E2E_RUNNER_ENV_KEYS = [
+  'MOL_E2E_PROVIDER',
+  'MOL_E2E_BROWSER',
+  'MOL_E2E_SKIP_BROWSER_PREFLIGHT',
+  'MOL_E2E_SKIP_BROWSER_INSTALL',
+  'PW_TEST_CONNECT_WS_ENDPOINT',
+  'SELENIUM_REMOTE_URL',
+] as const
+
 /**
  * The environment variables the server's work reads, which Codex must hand it. Codex starts an MCP
  * server with a short list of its own (HOME, LANG, PATH, TERM and TMPDIR of the variables an eval
@@ -172,9 +181,10 @@ export const MCP_SERVER_ENV_VARS = [
   'TEMP',
   'TMP',
   'XDG_CACHE_HOME',
-  // Where Playwright keeps and fetches its browsers.
+  // Where Playwright keeps and fetches its browsers, plus E2E runner selection/endpoint vars.
   ...PLAYWRIGHT_ENV_KEYS,
   ...PLAYWRIGHT_ENV_KEYS.map((key) => `npm_config_${key.toLowerCase()}`),
+  ...E2E_RUNNER_ENV_KEYS,
 ] as const
 
 /**

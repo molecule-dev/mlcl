@@ -10,7 +10,7 @@ Before building a reusable capability (auth, DB, payments, email, uploads, searc
 ## 1. Inspect (on-demand only)
 
 - **Search first:** search the registry (`search_packages` / `find_package` or `npx mlcl search <capability>`) for matching packages with exports, wiring, and runnable Quick Starts. Map every feature in the plan to a matching package when one exists.
-- **Targeted lookup when needed:** use returned contracts and Quick Starts directly. For missing options, behavior, defaults, styling tokens, examples, or signatures, batch targeted doc lookups (`read_package_doc` / `read_molecule_doc` with `section`/`search`, or `npx mlcl docs <pkg>`) instead of inspecting `node_modules/@molecule/*` (or grep `## Declared capability map` in `AGENTS.md` when present). A different storage key, header scheme, or endpoint is configuration to look up, not a bad fit; if bypassing a fitting declared package, write `Not using @molecule/<name> because <reason>`.
+- **Targeted lookup when needed:** use returned contracts and Quick Starts directly. For missing options, behavior, defaults, styling tokens, examples, or signatures, batch targeted doc lookups (`read_package_doc` / `read_molecule_doc` with `section`/`search`, or `npx mlcl docs <pkg>`) instead of inspecting `node_modules/@molecule/*` (or grep `## Declared capability map` in `AGENTS.md` when present). A different storage key, header scheme, or endpoint is configuration to look up, not a bad fit: read its docs before deciding not to use it, and if bypassing a fitting declared package, write `Not using @molecule/<name> because <reason>`.
 - **Trust the scaffold:** existing `src/bonds/` wiring works out of the box; only open a bond file when swapping its vendor or debugging a failure.
 
 ## 2. Reuse

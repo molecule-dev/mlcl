@@ -65,6 +65,18 @@ const QUERY = '@molecule/app-query-react'
 const HTTP = '@molecule/app-http'
 const factory = registry.packages[QUERY].decisionGuide!.resourceModules!
 const MOLECULE = join(import.meta.dirname, '..', '..', '..', '..', 'molecule', 'packages', 'app')
+
+function resolveAppDecl(pkgName: string, moleculeSubpath: string): string {
+  const localDist = join(MOLECULE, moleculeSubpath)
+  if (existsSync(localDist)) return localDist
+  const resolved = ts.resolveModuleName(
+    pkgName,
+    import.meta.filename,
+    { module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext },
+    ts.sys,
+  ).resolvedModule?.resolvedFileName
+  return resolved ?? localDist
+}
 const fixture = (name: string): Promise<string> =>
   readFile(new URL(`./fixtures/${name}`, import.meta.url), 'utf8')
 const plan = async (name: string): Promise<ReturnType<typeof planContractResourceModules>> =>
@@ -1557,13 +1569,15 @@ export async function setArticleFavorite(id: string | number, on: boolean): Prom
     // real `@molecule/app-http`, `@molecule/app-query`, and `@molecule/app-query-react` declarations!
     const reportsPath = join(root, 'app/src/resources/reports.ts')
     const realPaths: Record<string, string[]> = {
-      [HTTP]: [join(MOLECULE, 'core/http/dist/index.d.ts')],
-      '@molecule/app-query': [join(MOLECULE, 'core/query/dist/index.d.ts')],
-      [QUERY]: [join(MOLECULE, 'features/query-react/dist/index.d.ts')],
+      [HTTP]: [resolveAppDecl(HTTP, 'core/http/dist/index.d.ts')],
+      '@molecule/app-query': [resolveAppDecl('@molecule/app-query', 'core/query/dist/index.d.ts')],
+      [QUERY]: [resolveAppDecl(QUERY, 'features/query-react/dist/index.d.ts')],
     }
     const reactEntry = realPaths[QUERY]![0]!
-    const reactTypes = typesEntry('react', reactEntry)
-    if (reactTypes) realPaths.react = [reactTypes]
+    const reactTypes =
+      typesEntry('react', reactEntry) ??
+      resolveAppDecl('react', '../../node_modules/@types/react/index.d.ts')
+    if (existsSync(reactTypes)) realPaths.react = [reactTypes]
     const program = ts.createProgram([reportsPath], {
       target: ts.ScriptTarget.ES2022,
       module: ts.ModuleKind.NodeNext,
@@ -1647,12 +1661,14 @@ export async function setArticleFavorite(id: string | number, on: boolean): Prom
 
     const queriesPath = join(root, 'app/src/resources/queries.ts')
     const realPaths: Record<string, string[]> = {
-      [HTTP]: [join(MOLECULE, 'core/http/dist/index.d.ts')],
-      '@molecule/app-query': [join(MOLECULE, 'core/query/dist/index.d.ts')],
-      [QUERY]: [join(MOLECULE, 'features/query-react/dist/index.d.ts')],
+      [HTTP]: [resolveAppDecl(HTTP, 'core/http/dist/index.d.ts')],
+      '@molecule/app-query': [resolveAppDecl('@molecule/app-query', 'core/query/dist/index.d.ts')],
+      [QUERY]: [resolveAppDecl(QUERY, 'features/query-react/dist/index.d.ts')],
     }
-    const reactTypes = typesEntry('react', realPaths[QUERY]![0]!)
-    if (reactTypes) realPaths.react = [reactTypes]
+    const reactTypes =
+      typesEntry('react', realPaths[QUERY]![0]!) ??
+      resolveAppDecl('react', '../../node_modules/@types/react/index.d.ts')
+    if (existsSync(reactTypes)) realPaths.react = [reactTypes]
     const program = ts.createProgram([queriesPath], {
       target: ts.ScriptTarget.ES2022,
       module: ts.ModuleKind.NodeNext,
@@ -1773,14 +1789,18 @@ export async function setArticleFavorite(id: string | number, on: boolean): Prom
 
     const queriesPath = join(root, 'app/src/resources/queries.ts')
     const realPaths: Record<string, string[]> = {
-      [HTTP]: [join(MOLECULE, 'core/http/dist/index.d.ts')],
-      '@molecule/app-query': [join(MOLECULE, 'core/query/dist/index.d.ts')],
-      '@molecule/app-routing': [join(MOLECULE, 'core/routing/dist/index.d.ts')],
-      [QUERY]: [join(MOLECULE, 'features/query-react/dist/index.d.ts')],
-      [listRoutePkg]: [join(MOLECULE, 'bonds/routing/react-router/dist/index.d.ts')],
+      [HTTP]: [resolveAppDecl(HTTP, 'core/http/dist/index.d.ts')],
+      '@molecule/app-query': [resolveAppDecl('@molecule/app-query', 'core/query/dist/index.d.ts')],
+      '@molecule/app-routing': [
+        resolveAppDecl('@molecule/app-routing', 'core/routing/dist/index.d.ts'),
+      ],
+      [QUERY]: [resolveAppDecl(QUERY, 'features/query-react/dist/index.d.ts')],
+      [listRoutePkg]: [resolveAppDecl(listRoutePkg, 'bonds/routing/react-router/dist/index.d.ts')],
     }
-    const reactTypes = typesEntry('react', realPaths[QUERY]![0]!)
-    if (reactTypes) realPaths.react = [reactTypes]
+    const reactTypes =
+      typesEntry('react', realPaths[QUERY]![0]!) ??
+      resolveAppDecl('react', '../../node_modules/@types/react/index.d.ts')
+    if (existsSync(reactTypes)) realPaths.react = [reactTypes]
     const program = ts.createProgram([queriesPath], {
       target: ts.ScriptTarget.ES2022,
       module: ts.ModuleKind.NodeNext,
