@@ -1,5 +1,5 @@
 /** Executable framework recipes delivered beside the app's pages, using its declared packages. */
-import { mkdir, readdir, readFile, realpath, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { isAbsolute, join, relative, sep } from 'node:path'
 
 import { ts } from 'ts-morph'
@@ -8,9 +8,44 @@ import type { DeclaredPackage } from './capability-map.js'
 import { formatGeneratedSource } from './format.js'
 import type { Registry } from './schema.js'
 
+interface RecipeManifest {
+  dependencies?: Record<string, string>
+  devDependencies?: Record<string, string>
+}
+
+function meetsVersionRequirement(manifest: RecipeManifest, pkg: string, minimum: string): boolean {
+  const value = manifest.dependencies?.[pkg] ?? manifest.devDependencies?.[pkg] ?? ''
+  if (/^(?:workspace:|file:|link:)/.test(value)) return true
+  if (!/^\d+\.\d+\.\d+$/.test(value)) return false
+  const have = value.split('.').map(Number)
+  const need = minimum.split('.').map(Number)
+  for (let i = 0; i < 3; i++) if (have[i] !== need[i]) return have[i] > need[i]
+  return true
+}
+
+function recipeEligible(
+  name: string,
+  source: string,
+  manifest: RecipeManifest,
+  declaredNames: ReadonlySet<string>,
+): boolean {
+  const requirements = [...source.matchAll(/@requires\s+(@molecule\/[\w-]+)\s+(\d+\.\d+\.\d+)/g)]
+  if (!requirements.every(([, pkg, minimum]) => meetsVersionRequirement(manifest, pkg, minimum))) {
+    return false
+  }
+  const ast = ts.createSourceFile(name.replace(/\.tpl$/, ''), source, ts.ScriptTarget.Latest, true)
+  const imports = ast.statements
+    .filter(ts.isImportDeclaration)
+    .map((node) => (node.moduleSpecifier as ts.StringLiteral).text)
+    .filter((spec) => spec.startsWith('@molecule/'))
+  return imports.every((spec) => declaredNames.has(spec))
+}
+
 /**
- * Write framework compositions only when every imported package is declared in that workspace.
- * Existing app code stays app-owned. A template is executable source, not a second package catalog.
+ * Write framework compositions only when every imported package is declared in that workspace,
+ * and prune unedited generated recipes whose required packages were removed.
+ * Existing app code and user-edited recipes stay app-owned.
+ *
  * @param root - The project root.
  * @param templates - mlcl's templates directory.
  * @param registry - Registry that identifies the project's frameworks.
@@ -30,7 +65,50 @@ export async function writeFrameworkRecipes(
     if (resolved === '..' || resolved.startsWith(`..${sep}`) || isAbsolute(resolved))
       throw new Error(`Refusing a framework recipe outside the project: ${path}`)
   }
-  for (const workspace of new Set(declared.map((item) => item.workspace))) {
+
+  const templateCache = new Map<string, Map<string, string>>()
+  const loadRecipeTemplates = async (framework: string): Promise<Map<string, string>> => {
+    const cached = templateCache.get(framework)
+    if (cached) return cached
+    const entries = new Map<string, string>()
+    const directory = join(templates, 'recipes', framework)
+    let files: string[]
+    try {
+      files = await readdir(directory)
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        templateCache.set(framework, entries)
+        return entries
+      }
+      throw error
+    }
+    for (const file of files.filter((item) => /\.tsx?\.tpl$/.test(item)).sort()) {
+      entries.set(file, await readFile(join(directory, file), 'utf8'))
+    }
+    templateCache.set(framework, entries)
+    return entries
+  }
+
+  const knownFrameworks = new Set<string>()
+  try {
+    for (const entry of await readdir(join(templates, 'recipes'), { withFileTypes: true })) {
+      if (entry.isDirectory()) knownFrameworks.add(entry.name)
+    }
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+  }
+
+  const workspaces = new Set<string>([...declared.map((item) => item.workspace), '', 'app', 'api'])
+  for (const workspace of workspaces) {
+    let manifest: RecipeManifest
+    try {
+      manifest = JSON.parse(
+        await readFile(join(root, workspace, 'package.json'), 'utf8'),
+      ) as RecipeManifest
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue
+      throw error
+    }
     const names = new Set(
       declared.filter((item) => item.workspace === workspace).map((item) => item.name),
     )
@@ -39,56 +117,15 @@ export async function writeFrameworkRecipes(
         .map((name) => registry.packages[name]?.framework)
         .filter((value): value is NonNullable<typeof value> => Boolean(value)),
     )
+    const eligibleFiles = new Set<string>()
+
     for (const framework of frameworks) {
-      const directory = join(templates, 'recipes', framework)
-      let files: string[]
-      try {
-        files = await readdir(directory)
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue
-        throw error
-      }
-      for (const name of files.filter((file) => /\.tsx?\.tpl$/.test(file))) {
-        const source = await readFile(join(directory, name), 'utf8')
-        const requirements = [
-          ...source.matchAll(/@requires\s+(@molecule\/[\w-]+)\s+(\d+\.\d+\.\d+)/g),
-        ]
-        let manifest: {
-          dependencies?: Record<string, string>
-          devDependencies?: Record<string, string>
-        }
-        try {
-          manifest = JSON.parse(
-            await readFile(join(root, workspace, 'package.json'), 'utf8'),
-          ) as typeof manifest
-        } catch (error) {
-          if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue
-          throw error
-        }
-        if (
-          !requirements.every(([, pkg, minimum]) => {
-            const value = manifest.dependencies?.[pkg] ?? manifest.devDependencies?.[pkg] ?? ''
-            if (/^(?:workspace:|file:|link:)/.test(value)) return true
-            if (!/^\d+\.\d+\.\d+$/.test(value)) return false
-            const have = value.split('.').map(Number),
-              need = minimum.split('.').map(Number)
-            for (let i = 0; i < 3; i++) if (have[i] !== need[i]) return have[i] > need[i]
-            return true
-          })
-        )
-          continue
-        const ast = ts.createSourceFile(
-          name.replace(/\.tpl$/, ''),
-          source,
-          ts.ScriptTarget.Latest,
-          true,
-        )
-        const imports = ast.statements
-          .filter(ts.isImportDeclaration)
-          .map((node) => (node.moduleSpecifier as ts.StringLiteral).text)
-          .filter((name) => name.startsWith('@molecule/'))
-        if (!imports.every((name) => names.has(name))) continue
-        const path = join(workspace, 'src', 'recipes', name.replace(/\.tpl$/, ''))
+      const files = await loadRecipeTemplates(framework)
+      for (const [name, source] of files) {
+        if (!recipeEligible(name, source, manifest, names)) continue
+        const outName = name.replace(/\.tpl$/, '')
+        eligibleFiles.add(outName)
+        const path = join(workspace, 'src', 'recipes', outName)
         const target = join(root, path)
         let parent = join(root, workspace)
         await inside(parent)
@@ -103,6 +140,37 @@ export async function writeFrameworkRecipes(
           if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
         }
         paths.add(path)
+      }
+    }
+
+    // Prune unedited generated recipes whose packages were removed from this workspace.
+    const recipesDir = join(root, workspace, 'src', 'recipes')
+    let existingRecipes: string[]
+    try {
+      await inside(recipesDir)
+      existingRecipes = await readdir(recipesDir)
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue
+      throw error
+    }
+    for (const existing of existingRecipes) {
+      if (eligibleFiles.has(existing)) continue
+      const target = join(recipesDir, existing)
+      let currentContent: string
+      try {
+        currentContent = await readFile(target, 'utf8')
+      } catch (_error) {
+        continue
+      }
+      for (const framework of knownFrameworks) {
+        const files = await loadRecipeTemplates(framework)
+        const tplSource = files.get(`${existing}.tpl`)
+        if (!tplSource) continue
+        const formatted = await formatGeneratedSource(tplSource, target)
+        if (currentContent === formatted) {
+          await rm(target, { force: true })
+          break
+        }
       }
     }
   }

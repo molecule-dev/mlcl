@@ -1533,7 +1533,19 @@ export default class Create extends Command {
       await ensureRootNpmrc(projectPath)
       await ensureReadmeMd(projectPath, projectName, 'static', 'none', [], { hasJwtKeys: false })
       await stampMoleculeMetadata(projectPath)
-      await ensureAgentsMd(projectPath)
+      let earlyStaticAgentsMd: string | null = null
+      if (!flags['skip-install']) {
+        const agentsMd = join(projectPath, 'AGENTS.md')
+        if (!existsSync(agentsMd)) {
+          await ensureAgentsMd(projectPath, undefined, {
+            creating: true,
+            command: 'npm install',
+          })
+          earlyStaticAgentsMd = existsSync(agentsMd) ? readFileSync(agentsMd, 'utf8') : null
+        }
+      } else {
+        await ensureAgentsMd(projectPath)
+      }
       await ensureScaffoldNodeEngines(projectPath)
       staticSpinner?.stop(t('commands.create.spinners.created'))
       staticLog(t('commands.create.messages.createdProject', { type: 'static', name: projectName }))
@@ -1557,6 +1569,15 @@ export default class Create extends Command {
           staticLog(t('commands.create.spinners.installFailed'))
           this.warn(`npm install failed: ${installFailure}`)
         }
+        const agentsMd = join(projectPath, 'AGENTS.md')
+        if (
+          earlyStaticAgentsMd !== null &&
+          existsSync(agentsMd) &&
+          readFileSync(agentsMd, 'utf8') === earlyStaticAgentsMd
+        ) {
+          rmSync(agentsMd)
+        }
+        await ensureAgentsMd(projectPath)
       }
 
       const verification = installNeeded
@@ -2465,16 +2486,20 @@ export default class Create extends Command {
       }
     }
 
-    // AGENTS.md before the install, from the manifests so far: the README points an agent at it,
-    // and an agent reads the project while the install runs (r19 eval: Codex listed AGENTS.md
-    // a minute before create wrote it). It is written again once inject and the peer closure have
-    // declared the rest, unless something else changed it meanwhile.
+    // Emit a compact provisional AGENTS.md while install and inject run, then replace it
+    // with the final concise project guidance once install, inject, and peer closure finish
+    // (preserving any user-authored edits made in the meantime).
     let earlyAgentsMd: string | null = null
     {
       const agentsMd = join(projectPath, 'AGENTS.md')
       if (!existsSync(agentsMd)) {
         const { ensureAgentsMd } = await import('../lib/scaffold.js')
-        await ensureAgentsMd(projectPath, undefined, { creating: true })
+        await ensureAgentsMd(projectPath, undefined, {
+          creating: true,
+          command: flags['skip-install']
+            ? `${CLI_COMMAND} inject`
+            : `npm install && ${CLI_COMMAND} inject`,
+        })
         earlyAgentsMd = existsSync(agentsMd) ? readFileSync(agentsMd, 'utf8') : null
       }
     }

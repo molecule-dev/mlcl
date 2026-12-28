@@ -96,10 +96,13 @@ describe('mlcl create delivers the shared skills and package catalog', () => {
       readFileSync(join(projectRoot, '.claude', 'skills', 'capability-first', 'SKILL.md'), 'utf8'),
     ).toBe(readFileSync(CANONICAL_SKILL, 'utf8'))
 
-    // Both harnesses see the reference link in AGENTS.md.
+    // Both harnesses see the compact skill directory convention and capability map link in AGENTS.md.
     const agents = readFileSync(join(projectRoot, 'AGENTS.md'), 'utf8')
-    expect(agents).toContain('.agents/skills/capability-first/SKILL.md')
+    expect(agents).toContain('.agents/skills/<name>/SKILL.md')
+    expect(agents).toContain('`capability-first`')
     expect(agents).toContain(`(${CAPABILITY_MAP_PATH})`)
+    expect(Buffer.byteLength(agents, 'utf8')).toBeLessThanOrEqual(3_500)
+    expect(agents).not.toContain('\u2014')
     const map = readFileSync(join(projectRoot, CAPABILITY_MAP_PATH), 'utf8')
     expect(map).toContain('`@molecule/app-auth`')
     expect(map).toContain('`@molecule/app-http`')
@@ -137,6 +140,7 @@ describe('mlcl create delivers the shared skills and package catalog', () => {
     expect(catalog).not.toContain('@molecule/app-oauth-logos-react')
     const agents = readFileSync(join(projectRoot, 'AGENTS.md'), 'utf8')
     expect(agents).toContain(`(${CAPABILITY_MAP_PATH})`)
+    expect(Buffer.byteLength(agents, 'utf8')).toBeLessThanOrEqual(3_500)
     const map = readFileSync(join(projectRoot, CAPABILITY_MAP_PATH), 'utf8')
     expect(map).toContain('`@molecule/app-auth`')
     expect(map).toContain('`@molecule/app-http`')
@@ -190,6 +194,7 @@ describe('mlcl create delivers the shared skills and package catalog', () => {
     expect(catalog).not.toContain('`@molecule/app-')
     const agents = readFileSync(join(projectRoot, 'AGENTS.md'), 'utf8')
     expect(agents).toContain(`(${CAPABILITY_MAP_PATH})`)
+    expect(Buffer.byteLength(agents, 'utf8')).toBeLessThanOrEqual(3_500)
     const map = readFileSync(join(projectRoot, CAPABILITY_MAP_PATH), 'utf8')
     expect(map).not.toContain('@molecule/app-auth')
     expect(map).not.toContain('@molecule/app-http')

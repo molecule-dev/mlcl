@@ -14,6 +14,16 @@ export interface RenderAppOptions {
   setupProviders?: boolean
 }
 
+/** Options for {@link waitForCondition}. */
+export interface WaitForConditionOptions {
+  /** Maximum wait duration in milliseconds before failing. Defaults to `2000`. */
+  timeoutMs?: number
+  /** Polling interval in milliseconds after initial microtask flushes. Defaults to `10`. */
+  intervalMs?: number
+  /** Optional message included when the condition times out. */
+  message?: string
+}
+
 /** Handle returned by {@link renderApp} for rerendering and cleanup. */
 export interface MountedApp {
   container: HTMLDivElement
@@ -22,6 +32,70 @@ export interface MountedApp {
 }
 
 let providersPromise: Promise<void> | null = null
+
+function nextMacrotask(delayMs: number): Promise<void> {
+  return new Promise((resolve) => {
+    globalThis.setTimeout(resolve, delayMs)
+  })
+}
+
+function usesFakeTimers(): boolean {
+  return typeof globalThis.setTimeout === 'function' && 'clock' in globalThis.setTimeout
+}
+
+/**
+ * Wait for a DOM or state condition inside React `act()` without hardcoded sleep loops.
+ *
+ * Accepts either a predicate returning a truthy value (resolves to that value) or an
+ * assertion callback that throws until the expected state is rendered. Flushes React
+ * microtasks first so stubbed async fetches resolve immediately, then polls cleanly
+ * until `timeoutMs` expires.
+ */
+export async function waitForCondition<T>(
+  condition: () => T | Promise<T>,
+  options?: WaitForConditionOptions,
+): Promise<Exclude<T, false | null | undefined>> {
+  const timeoutMs = options?.timeoutMs ?? 2_000
+  const intervalMs = options?.intervalMs ?? 10
+  const started = Date.now()
+  const fakeTimers = usesFakeTimers()
+  let lastError: unknown
+  let microtaskPasses = 0
+
+  for (;;) {
+    try {
+      let value!: T
+      await act(async () => {
+        await Promise.resolve()
+        value = await condition()
+      })
+      if (value !== false && value !== null && value !== undefined) {
+        return value as Exclude<T, false | null | undefined>
+      }
+      lastError = undefined
+    } catch (error) {
+      lastError = error
+    }
+
+    const elapsed = Date.now() - started
+    if (elapsed >= timeoutMs || (fakeTimers && microtaskPasses >= 12)) {
+      if (lastError !== undefined) throw lastError
+      const detail = options?.message ? `: ${options.message}` : ''
+      throw new Error(`Condition not met within ${timeoutMs}ms${detail}`)
+    }
+
+    if (microtaskPasses < 6 || fakeTimers) {
+      microtaskPasses += 1
+      await act(async () => {
+        await Promise.resolve()
+      })
+    } else {
+      await act(async () => {
+        await nextMacrotask(intervalMs)
+      })
+    }
+  }
+}
 
 /**
  * Mount a React element into an attached jsdom container inside `act()`.

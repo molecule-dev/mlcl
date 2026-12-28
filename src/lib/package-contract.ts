@@ -94,6 +94,8 @@ export interface ContractSymbol {
   missingMembers?: string[]
   /** Concise behavioral defaults, thrown errors, and constraints from JSDoc. */
   notes?: string[]
+  /** Names of depth-1 referenced types directly required by this symbol's signature or members. */
+  directReferencedTypes?: string[]
   /** Owning package name when re-exported from another package. */
   definedInPackage?: string
 }
@@ -161,6 +163,12 @@ export interface PackageContract {
   symbols: ContractSymbol[]
   /** Automatically followed input, output, and nested types (including cross-package types). */
   referencedTypes: ContractReferencedType[]
+  /**
+   * Concise installed-package runtime behavior notes (~500-900 chars when present in the
+   * installed README or module JSDoc: CSS custom properties, data-* selectors, built-in client
+   * interactions, documented router HTTP statuses, and detail section names).
+   */
+  behaviorNotes?: string[]
   /** Complete, minimal runnable example (never sliced mid-code). */
   example?: {
     sourcePackage: string
@@ -436,4 +444,202 @@ export function findClosestSymbols(
     (a, b) => b.score - a.score || a.name.length - b.name.length || a.name.localeCompare(b.name),
   )
   return scored.slice(0, limit).map((item) => item.name)
+}
+
+/**
+ * Extract imported symbol names from Quick Start or `@example` code snippets so callers
+ * can feed verified primary APIs into `prioritySymbols`.
+ *
+ * When `targetImportPath` is provided, only imports whose specifier matches it (or its
+ * bare package when `targetImportPath` has no subpath) are collected. Value imports are
+ * returned separately from `type`-only imports so value callables rank ahead of types.
+ */
+export function extractQuickStartImportSymbols(
+  source: string,
+  targetImportPath?: string,
+): { values: string[]; types: string[] } {
+  const values: string[] = []
+  const types: string[] = []
+  const seenValues = new Set<string>()
+  const seenTypes = new Set<string>()
+  const addValue = (name: string): void => {
+    const clean = name.trim()
+    if (/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(clean) && !seenValues.has(clean)) {
+      seenValues.add(clean)
+      values.push(clean)
+    }
+  }
+  const addType = (name: string): void => {
+    const clean = name.trim()
+    if (/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(clean) && !seenTypes.has(clean)) {
+      seenTypes.add(clean)
+      types.push(clean)
+    }
+  }
+
+  const importRe = /\bimport\s+(type\s+)?([\s\S]*?)\s+from\s+['"]([^'"]+)['"]/g
+  let match: RegExpExecArray | null
+  while ((match = importRe.exec(source)) !== null) {
+    const isImportType = Boolean(match[1])
+    const clause = match[2] ?? ''
+    const specifier = match[3] ?? ''
+    if (targetImportPath && specifier !== targetImportPath) continue
+    const braceStart = clause.indexOf('{')
+    const braceEnd = clause.lastIndexOf('}')
+    if (braceStart === -1 || braceEnd <= braceStart) continue
+    const inner = clause.slice(braceStart + 1, braceEnd)
+    for (const rawItem of inner.split(',')) {
+      const item = rawItem
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/\/\/[^\n]*/g, '')
+        .trim()
+      if (!item) continue
+      const isItemType = isImportType || /^type\s+/.test(item)
+      const withoutType = item.replace(/^type\s+/, '').trim()
+      const orig = withoutType.split(/\s+as\s+/)[0]?.trim() ?? ''
+      if (!orig) continue
+      if (isItemType) addType(orig)
+      else addValue(orig)
+    }
+  }
+
+  return { values, types }
+}
+
+/** Raw single-entry request accepted by CLI, stdio MCP, and hosted MCP doc tools. */
+export interface RawPackageDocRequest {
+  name: string
+  subpath?: string
+  view?: 'contract' | 'doc'
+  symbols?: readonly string[]
+  members?: readonly string[]
+  search?: string | readonly string[]
+  section?: string
+  sections?: readonly string[]
+}
+
+/** Normalized, coalesced request processed by the single shared doc/contract pipeline. */
+export interface NormalizedPackageDocRequest {
+  rawName: string
+  packageName: string
+  subpath: string
+  importPath: string
+  valid: boolean
+  error?: string
+  includeContract: boolean
+  /** Explicitly requested symbols (deduplicated). */
+  symbols?: string[]
+  /** True when at least one merged contract request asked for auto-selected symbols. */
+  autoSelectSymbols: boolean
+  /** Explicitly requested members (deduplicated). */
+  members?: string[]
+  /** Requested README sections (deduplicated, preserving order). */
+  sections: string[]
+  /** Requested literal search terms (deduplicated, preserving order). */
+  search: string[]
+}
+
+/**
+ * True when a raw `read_package_doc` / `mlcl docs` request should run contract resolution.
+ */
+export function isContractModeDocRequest(req: RawPackageDocRequest): boolean {
+  if (req.view === 'contract') return true
+  if (req.view === 'doc') return false
+  return (
+    ((req.symbols?.length ?? 0) > 0 || (req.members?.length ?? 0) > 0) &&
+    req.section === undefined &&
+    (req.sections?.length ?? 0) === 0 &&
+    req.search === undefined
+  )
+}
+
+function appendUniqueStrings(target: string[], items: readonly string[] | undefined): void {
+  if (!items) return
+  for (const raw of items) {
+    const trimmed = raw.trim()
+    if (trimmed && !target.includes(trimmed)) target.push(trimmed)
+  }
+}
+
+/**
+ * Normalize pure, mixed, and scalar package-doc requests through ONE shared pipeline,
+ * coalescing repeated `(packageName, subpath)` entries in first-seen order without ever
+ * discarding accompanying `sections` or `search` selectors on contract entries.
+ */
+export function normalizePackageDocRequests(
+  inputs: readonly RawPackageDocRequest[],
+  options: { defaultScope?: string } = {},
+): NormalizedPackageDocRequest[] {
+  const out: NormalizedPackageDocRequest[] = []
+  const byKey = new Map<string, NormalizedPackageDocRequest>()
+
+  for (const raw of inputs) {
+    const spec = normalizePackageSpecifier(raw.name, raw.subpath, options)
+    const includeContract = isContractModeDocRequest(raw)
+    const cleanSymbols: string[] = []
+    appendUniqueStrings(cleanSymbols, raw.symbols)
+    const cleanMembers: string[] = []
+    appendUniqueStrings(cleanMembers, raw.members)
+    const cleanSections: string[] = []
+    if (raw.section !== undefined) appendUniqueStrings(cleanSections, [raw.section])
+    appendUniqueStrings(cleanSections, raw.sections)
+    const cleanSearch: string[] = []
+    if (typeof raw.search === 'string') appendUniqueStrings(cleanSearch, [raw.search])
+    else appendUniqueStrings(cleanSearch, raw.search)
+    const autoSelectSymbols = includeContract && cleanSymbols.length === 0
+
+    if (!spec.valid) {
+      out.push({
+        rawName: raw.name,
+        packageName: spec.packageName,
+        subpath: spec.subpath,
+        importPath: spec.importPath,
+        valid: false,
+        error: spec.error,
+        includeContract,
+        ...(cleanSymbols.length > 0 ? { symbols: cleanSymbols } : {}),
+        autoSelectSymbols,
+        ...(cleanMembers.length > 0 ? { members: cleanMembers } : {}),
+        sections: cleanSections,
+        search: cleanSearch,
+      })
+      continue
+    }
+
+    const key = `${spec.packageName}\0${spec.subpath}`
+    const existing = byKey.get(key)
+    if (!existing) {
+      const normalized: NormalizedPackageDocRequest = {
+        rawName: raw.name,
+        packageName: spec.packageName,
+        subpath: spec.subpath,
+        importPath: spec.importPath,
+        valid: true,
+        includeContract,
+        ...(cleanSymbols.length > 0 ? { symbols: cleanSymbols } : {}),
+        autoSelectSymbols,
+        ...(cleanMembers.length > 0 ? { members: cleanMembers } : {}),
+        sections: cleanSections,
+        search: cleanSearch,
+      }
+      byKey.set(key, normalized)
+      out.push(normalized)
+      continue
+    }
+
+    existing.includeContract = existing.includeContract || includeContract
+    existing.autoSelectSymbols = existing.autoSelectSymbols || autoSelectSymbols
+    if (cleanSymbols.length > 0) {
+      existing.symbols ??= []
+      appendUniqueStrings(existing.symbols, cleanSymbols)
+    }
+    if (cleanMembers.length > 0) {
+      existing.members ??= []
+      appendUniqueStrings(existing.members, cleanMembers)
+    }
+    appendUniqueStrings(existing.sections, cleanSections)
+    appendUniqueStrings(existing.search, cleanSearch)
+  }
+
+  return out
 }

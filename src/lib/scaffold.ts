@@ -2258,12 +2258,69 @@ export function shouldSkipDuringCopy(name: string): boolean {
  */
 export const ENV_SECRETS_GITIGNORE = '.env*\n!.env.example'
 
-/** The note at the top of the AGENTS.md that `mlcl create` writes before its install. */
+/** The note in the provisional AGENTS.md that `mlcl create` writes while install/inject run. */
 export const AGENTS_MD_CREATING = `**\`${CLI_COMMAND} create\` is still writing this project.** The files it writes after the install (handlers, migrations, bond files, \`.env\`) may not be here yet; this note goes away when it finishes.`
 
+/** Options for {@link ensureAgentsMd}. */
+export interface EnsureAgentsMdOptions {
+  /** Emit a compact provisional document while `mlcl create` is still running install/inject. */
+  creating?: boolean
+  /** The active setup command shown in the provisional document. */
+  command?: string
+  /** Files still being generated during `creating` mode. */
+  pendingFiles?: readonly string[]
+}
+
+function detectStaticNodeProject(projectRoot: string): boolean {
+  const pkgPath = join(projectRoot, 'package.json')
+  if (!existsSync(pkgPath)) return false
+  try {
+    const pkg = JSON.parse(readFileSync(pkgPath, 'utf8')) as {
+      molecule?: { projectType?: string; framework?: string }
+    }
+    return pkg.molecule?.projectType === 'static' && pkg.molecule?.framework === 'none'
+  } catch (_error) {
+    // Ignore unreadable package.json and fall back to file markers.
+    return false
+  }
+}
+
+function renderProvisionalAgentsMd(projectRoot: string, options: EnsureAgentsMdOptions): string {
+  const isStaticNode = detectStaticNodeProject(projectRoot)
+  const hasApiDir = existsSync(join(projectRoot, 'api'))
+  const hasAppDir = existsSync(join(projectRoot, 'app'))
+  const pending = options.pendingFiles?.length
+    ? [...options.pendingFiles]
+    : isStaticNode
+      ? ['`node_modules/`', '`.env`']
+      : hasApiDir && hasAppDir
+        ? [
+            '`api/src/handlers/`',
+            '`api/migrations/`',
+            '`src/bonds/`',
+            '`app/src/resources/`',
+            '`.env`',
+          ]
+        : hasApiDir
+          ? ['`api/src/handlers/`', '`api/migrations/`', '`api/src/bonds/`', '`.env`']
+          : hasAppDir
+            ? ['`app/src/bonds/`', '`app/src/recipes/`', '`.env`']
+            : ['`src/handlers/`', '`src/bonds/`', '`migrations/`', '`.env`']
+  const activeCommand =
+    options.command ?? (isStaticNode ? 'npm install' : `npm install && ${CLI_COMMAND} inject`)
+  return [
+    '# AGENTS.md',
+    '',
+    '<!-- mlcl:scaffold -->',
+    '',
+    `> **\`${CLI_COMMAND} create\` is still writing this project.** Running \`${activeCommand}\`. Files written after install (${pending.join(', ')}) may not exist yet. Wait for creation to finish; this provisional file will be replaced with the final project instructions.`,
+    '',
+  ].join('\n')
+}
+
 /**
- * Write the project's AGENTS.md — the conventions file every major coding
- * agent (Claude Code, Codex, Cursor, Pi, …) reads on open. Ships the molecule
+ * Write the project's AGENTS.md: the conventions file every major coding
+ * agent (Claude Code, Codex, Cursor, Pi, etc.) reads on open. Ships the molecule
  * way for LOCAL development: packages before hand-rolling, bonds for provider
  * wiring, ClassMap for styling, i18n for text, migrations for schema.
  *
@@ -2273,17 +2330,27 @@ export const AGENTS_MD_CREATING = `**\`${CLI_COMMAND} create\` is still writing 
  *
  * @param projectRoot - Absolute path to the project root.
  * @param declared - The packages to describe (default: the ones the manifests declare).
- * @param options - `creating`: `mlcl create` writes this copy before its install and replaces it
- *   when it finishes, so the copy says the files written after the install may not be there yet. An
- *   agent reads the project while the install runs: in the r32 eval Codex read the early copy, then
- *   listed the `api/src/handlers/` it names, which injection had not written yet.
+ * @param options - `creating`: `mlcl create` writes a compact provisional copy before install
+ *   and replaces it with the final concise guidance once install and inject finish.
  */
 export async function ensureAgentsMd(
   projectRoot: string,
   declared?: Iterable<DeclaredPackage | string>,
-  options: { creating?: boolean } = {},
+  options: EnsureAgentsMdOptions = {},
 ): Promise<void> {
   const target = join(projectRoot, 'AGENTS.md')
+  if (options.creating) {
+    if (existsSync(target)) return
+    await writeFile(target, renderProvisionalAgentsMd(projectRoot, options))
+    if (!existsSync(join(projectRoot, '.claude', 'CLAUDE.md'))) {
+      await writeFile(join(projectRoot, 'CLAUDE.md'), '@AGENTS.md\n', { flag: 'wx' }).catch(
+        (error: NodeJS.ErrnoException) => {
+          if (error.code !== 'EEXIST') throw error
+        },
+      )
+    }
+    return
+  }
   const declarations = declared ? [...declared] : undefined
   const registry = getRawRegistry()
   const packages = declarations
@@ -2298,19 +2365,7 @@ export async function ensureAgentsMd(
     }
     return
   }
-  const isStaticNode = (() => {
-    const pkgPath = join(projectRoot, 'package.json')
-    if (!existsSync(pkgPath)) return false
-    try {
-      const pkg = JSON.parse(readFileSync(pkgPath, 'utf8')) as {
-        molecule?: { projectType?: string; framework?: string }
-      }
-      return pkg.molecule?.projectType === 'static' && pkg.molecule?.framework === 'none'
-    } catch (_error) {
-      // Ignore unreadable package.json and fall back to file markers.
-      return false
-    }
-  })()
+  const isStaticNode = detectStaticNodeProject(projectRoot)
   const template = await loadTemplate(
     existsSync(join(projectRoot, 'app', 'build.gradle.kts'))
       ? 'shared/AGENTS.kotlin.md.tpl'
@@ -2326,10 +2381,7 @@ export async function ensureAgentsMd(
   const { section } = await writeCapabilityMapReference(projectRoot, map)
   const sections = [section, renderSkillIndex(projectRoot)].filter(Boolean)
   const text = sections.length ? `${template.trimEnd()}\n\n${sections.join('\n\n')}\n` : template
-  await writeFile(
-    target,
-    options.creating ? text.replace(/^(# .*\n)/, `$1\n> ${AGENTS_MD_CREATING}\n`) : text,
-  )
+  await writeFile(target, text)
   // Claude Code can skip AGENTS.md when an ancestor has a CLAUDE.md.
   if (!existsSync(join(projectRoot, '.claude', 'CLAUDE.md'))) {
     await writeFile(join(projectRoot, 'CLAUDE.md'), '@AGENTS.md\n', { flag: 'wx' }).catch(

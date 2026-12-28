@@ -782,11 +782,16 @@ export interface SinglePassBatchDocEntry {
 export function renderSinglePassBatchDocs(
   entries: ReadonlyArray<SinglePassBatchDocEntry>,
   maxTotalChars: number = BATCH_DOC_DEFAULT_MAX_CHARS,
+  toolStyle: 'mcp' | 'cli' | 'ide' = 'mcp',
 ): string {
   if (entries.length === 0) return ''
   const sep = '\n\n===\n\n'
   const headerOf = (entry: SinglePassBatchDocEntry): string =>
-    entry.heading ? `${entry.heading}\n\n` : `## @molecule/${entry.short}\n\n`
+    entry.heading
+      ? `${entry.heading}\n\n`
+      : entry.short.startsWith('@')
+        ? `## ${entry.short}\n\n`
+        : `## @molecule/${entry.short}\n\n`
   if (entries.length === 1) {
     const only = entries[0]!
     const header = headerOf(only)
@@ -797,7 +802,7 @@ export function renderSinglePassBatchDocs(
   const overhead =
     entries.reduce((sum, entry) => sum + headerOf(entry).length, 0) +
     Math.max(0, entries.length - 1) * sep.length
-  const totalBodyBudget = Math.max(entries.length * 120, maxTotalChars - overhead)
+  const totalBodyBudget = Math.max(0, maxTotalChars - overhead)
 
   const order = entries
     .map((entry, index) => ({
@@ -813,16 +818,17 @@ export function renderSinglePassBatchDocs(
     const { index } = order[i]!
     const entry = entries[index]!
     const remainingCount = order.length - i
-    const share = Math.max(120, Math.floor(remainingBudget / remainingCount))
+    const fairShare = Math.floor(remainingBudget / remainingCount)
+    const share = Math.max(Math.min(120, fairShare), fairShare)
     const raw = entry.renderToBudget(share)
-    const body =
-      raw.length <= share
-        ? raw
-        : boundedAtCleanBoundary(
-            raw,
-            share,
-            `trimmed for batch budget: call read_package_doc({ name: "@molecule/${entry.short}", view: "contract", symbols: ["<symbol>"] }) for the rest`,
-          )
+    const pkgSpec = entry.short.startsWith('@') ? entry.short : `@molecule/${entry.short}`
+    const trimHint =
+      toolStyle === 'cli'
+        ? `trimmed for batch budget: run mlcl docs ${pkgSpec} --view contract --symbols "<symbol>" for the rest`
+        : toolStyle === 'ide'
+          ? `trimmed for batch budget: call read_molecule_doc({ name: "${pkgSpec}", view: "contract", symbols: ["<symbol>"] }) for the rest`
+          : `trimmed for batch budget: call read_package_doc({ name: "${pkgSpec}", view: "contract", symbols: ["<symbol>"] }) for the rest`
+    const body = raw.length <= share ? raw : boundedAtCleanBoundary(raw, share, trimHint)
     renderedBodies[index] = body
     remainingBudget = Math.max(0, remainingBudget - body.length)
   }

@@ -1,12 +1,15 @@
 /**
- * `mlcl docs <package…>`: read a `@molecule/*` package's docs without printing a whole generated
- * README.
+ * `mlcl docs <package...>`: read a `@molecule/*` package's installed TypeScript contract or README
+ * without printing a whole generated README.
  *
- * The installed copy is read first, walking up from the current directory as Node resolves
- * packages, so its type declarations are searchable too; a package that is not installed is read
- * from npm. A README over 16 KB prints its overview and section index, `--section` prints one
- * section, and `--search` prints the bounded matching lines, examples and declarations. This is
- * how the Molecule harness's own doc tool reads (`src/lib/package-doc-view.ts`).
+ * Parity with MCP `read_package_doc` via the shared contract engine:
+ * - `--view contract` (or implicit when `--symbols`/`--members` are passed): resolves the
+ *   installed package's exact TypeScript signatures, direct input/output types, member contracts,
+ *   subpaths (`--subpath` or inline `pkg/subpath`), and concise runtime behavior notes.
+ * - `--view doc` (default without `--symbols`/`--members`): returns a short README whole, a long
+ *   README as overview + Quick Start + section index, `--section` in full, or `--search` matches.
+ * - Coalesces repeated `(package, subpath)` requests, waits boundedly when an active project
+ *   install lock is held, and honors combined contract + `--section`/`--search` selectors.
  *
  * @module
  */
@@ -14,9 +17,31 @@
 import { Args, Command, Flags } from '@oclif/core'
 import { CLI_COMMAND } from '#cli-command'
 
+import {
+  CONTRACT_BATCH_MAX_CHARS,
+  CONTRACT_SINGLE_MAX_CHARS,
+  extractQuickStartImportSymbols,
+  type NormalizedPackageDocRequest,
+  normalizePackageDocRequests,
+  normalizePackageSpecifier,
+  type PackageContract,
+  type PackageWiringInfo,
+  type RawPackageDocRequest,
+} from '../lib/package-contract.js'
+import { renderPackageContractsBatch } from '../lib/package-contract-renderer.js'
+import {
+  resolvePackageContractAsync,
+  waitForActiveProjectInstall,
+} from '../lib/package-contract-resolver.js'
 import { fetchPublishedReadme, localPackageDoc, npmRegistryUrl } from '../lib/package-doc-files.js'
 import { parseDocSearch, searchPackageDoc } from '../lib/package-doc-search.js'
-import { packageDocView } from '../lib/package-doc-view.js'
+import {
+  BATCH_DOC_EXPLICIT_MAX_CHARS,
+  packageDocView,
+  renderSinglePassBatchDocs,
+  type SinglePassBatchDocEntry,
+} from '../lib/package-doc-view.js'
+import { getRawRegistry } from '../lib/registry.js'
 
 /** The most packages one call reads. */
 const MAX_PACKAGES = 8
@@ -27,6 +52,9 @@ const NPM_TIMEOUT_MS = 15_000
 /** One package's docs, as `--json` prints them. */
 interface PackageDocResult {
   package: string
+  importPath?: string
+  subpath?: string
+  view?: 'contract' | 'doc'
   source: 'installed' | 'npm' | null
   version?: string
   found: boolean
@@ -51,53 +79,167 @@ async function publishedReadme(name: string): Promise<{ readme: string; version?
 const PACKAGE_NAME = /^[a-z0-9][a-z0-9._-]*$/
 
 /**
- * A word that names a package: the scope, or npm's name shape with a hyphen, which every
- * `@molecule/*` name has (`api-database`, `eslint-config`). `translations` in an unquoted
- * `--section Editing translations` is a word of the heading.
+ * A word that names a package (with optional inline subpath): the `@scope/pkg` form, or npm's
+ * name shape with a hyphen, which every `@molecule/*` name has (`api-database`, `eslint-config`).
+ * `translations` in an unquoted `--section Editing translations` is a word of the heading.
  *
  * @param word - One argument.
  * @returns Whether it names a package.
  */
 function namesPackage(word: string): boolean {
-  const name = word.replace(/^@molecule\//, '')
-  return PACKAGE_NAME.test(name) && (word.startsWith('@molecule/') || name.includes('-'))
+  if (word.startsWith('@')) {
+    return normalizePackageSpecifier(word).valid
+  }
+  const base = word.split('/')[0] ?? ''
+  if (!base.includes('-') || !PACKAGE_NAME.test(base)) return false
+  return normalizePackageSpecifier(word, undefined, { defaultScope: '@molecule' }).valid
+}
+
+/**
+ * Split repeated or comma-separated `--symbols` / `--members` flag values into a clean list.
+ */
+function parseIdentifierList(
+  rawValues: readonly string[] | undefined,
+  flagName: string,
+): string[] | undefined {
+  if (!rawValues || rawValues.length === 0) return undefined
+  const out: string[] = []
+  for (const raw of rawValues) {
+    for (const piece of raw.split(',')) {
+      const clean = piece.trim()
+      if (!clean) continue
+      if (clean.length > 120) {
+        throw new Error(`--${flagName} entries must be at most 120 characters.`)
+      }
+      if (!out.includes(clean)) out.push(clean)
+    }
+  }
+  if (out.length === 0) {
+    throw new Error(`--${flagName} requires at least one non-empty identifier.`)
+  }
+  if (out.length > 20) {
+    throw new Error(`--${flagName} accepts at most 20 identifiers.`)
+  }
+  return out
 }
 
 /**
  * A section name the shell split into words. `mlcl docs api-uploads --section Quick Start` reached
  * the command as the section `Quick` and a second package `Start`, which it refused (harness eval
- * `add`, 2026-11-25, Codex). The words right after the section's value that do not name a package
+ * `add`, 2026-11-25, Codex). The words right after a `--section` value that do not name a package
  * ({@link namesPackage}) continue it.
  *
  * @param raw - The command's raw arguments.
- * @param section - The parsed `--section` value.
+ * @param sections - The parsed `--section` values.
  * @param positional - The parsed package arguments.
- * @returns The section and the package arguments without the words that belong to it.
+ * @returns The sections and the package arguments without the words that belong to them.
  */
-function joinSplitSection(
+function joinSplitSections(
   raw: readonly string[],
-  section: string | undefined,
+  sections: readonly string[] | undefined,
   positional: readonly string[],
-): { section: string | undefined; names: string[] } {
+): { sections: string[] | undefined; names: string[] } {
   const names = [...positional]
-  const at = raw.findIndex((arg) => arg === '--section' || arg.startsWith('--section='))
-  if (section === undefined || at < 0) return { section, names }
-  const words: string[] = []
-  for (let i = raw[at] === '--section' ? at + 2 : at + 1; i < raw.length; i++) {
-    const word = raw[i]
-    if (word.startsWith('-') || namesPackage(word)) break
-    words.push(word)
-    names.splice(names.lastIndexOf(word), 1)
+  if (!sections || sections.length === 0) return { sections: undefined, names }
+  const out = [...sections]
+  let sectionIdx = 0
+  for (let at = 0; at < raw.length && sectionIdx < out.length; at++) {
+    const arg = raw[at]!
+    if (arg !== '--section' && !arg.startsWith('--section=')) continue
+    const words: string[] = []
+    for (let i = arg === '--section' ? at + 2 : at + 1; i < raw.length; i++) {
+      const word = raw[i]!
+      if (word.startsWith('-') || namesPackage(word)) break
+      words.push(word)
+      const posIdx = names.lastIndexOf(word)
+      if (posIdx >= 0) names.splice(posIdx, 1)
+    }
+    if (words.length > 0) {
+      out[sectionIdx] = [out[sectionIdx]!, ...words].join(' ')
+    }
+    sectionIdx++
   }
-  return { section: [section, ...words].join(' '), names }
+  return { sections: out, names }
+}
+
+/** Look up optional wiring, runnable example, and verified Quick Start priority symbols from the local registry. */
+function registryMetadataForContract(
+  pkgName: string,
+  importPath: string,
+  includeExample: boolean,
+): {
+  wiring?: PackageWiringInfo
+  example?: { sourcePackage: string; code: string }
+  prioritySymbols?: string[]
+} {
+  try {
+    const registry = getRawRegistry()
+    const entry = registry.packages[pkgName]
+    if (!entry) return {}
+    const envVars = (entry.secrets ?? [])
+      .filter((s) => typeof s.name === 'string' && s.name.length > 0)
+      .map((s) => ({ name: s.name, required: s.required !== false }))
+    const core = entry.implements
+    const providerExports = entry.exports ?? []
+    const factory =
+      providerExports.find((sym) => sym === 'createProvider') ??
+      providerExports.find((sym) =>
+        /^create[A-Z].*(?:Router|Handlers|Provider|Client)$/.test(sym),
+      ) ??
+      providerExports.find((sym) => /^create[A-Z]/.test(sym))
+    const snippet =
+      core && core !== pkgName
+        ? `import { setProvider } from '${core}'; import { provider } from '${pkgName}'; setProvider(provider)${factory ? ` (or ${factory}(...))` : ''}`
+        : undefined
+    const wiring: PackageWiringInfo | undefined =
+      core || envVars.length > 0 || snippet
+        ? {
+            ...(core ? { implements: core } : {}),
+            ...(snippet ? { snippet } : {}),
+            ...(envVars.length > 0 ? { envVars } : {}),
+          }
+        : undefined
+    const coreEntry = core ? registry.packages[core] : undefined
+    const qsSource = entry.quickStart ? pkgName : coreEntry?.quickStart ? core! : undefined
+    const qsCode = entry.quickStart ?? coreEntry?.quickStart
+    const example =
+      includeExample && qsSource && qsCode?.trim()
+        ? { sourcePackage: qsSource, code: qsCode }
+        : undefined
+    const prioritySymbols: string[] = []
+    if (qsCode) {
+      for (const sym of extractQuickStartImportSymbols(qsCode, importPath).values) {
+        if (!prioritySymbols.includes(sym)) prioritySymbols.push(sym)
+      }
+    }
+    if (factory && !prioritySymbols.includes(factory)) prioritySymbols.push(factory)
+    for (const sym of providerExports) {
+      if (
+        /^create[A-Z].*(?:Router|Handlers|Provider|Client)$/.test(sym) &&
+        !prioritySymbols.includes(sym)
+      ) {
+        prioritySymbols.push(sym)
+      }
+    }
+    return {
+      wiring,
+      example,
+      ...(prioritySymbols.length > 0 ? { prioritySymbols } : {}),
+    }
+  } catch (_error) {
+    return {}
+  }
 }
 
 export default class Docs extends Command {
   static override description =
-    "Read a @molecule/* package's docs: the whole README when short, its overview and section index when long, one --section, or --search matches"
+    "Read a @molecule/* package's installed TypeScript contract (`--view contract`) or bounded README (`--section` / `--search`)"
 
   static override examples = [
     '<%= config.bin %> docs @molecule/api-database',
+    '<%= config.bin %> docs @molecule/api-resource-article --view contract',
+    '<%= config.bin %> docs @molecule/api-resource-article --subpath ./express --symbols createArticleRouter',
+    '<%= config.bin %> docs @molecule/app-react --symbols useTranslation --members locale,formatDate',
     '<%= config.bin %> docs api-database --section findMany',
     '<%= config.bin %> docs @molecule/api-payments-stripe --search webhook',
     '<%= config.bin %> docs api-database app-ui --json',
@@ -105,7 +247,7 @@ export default class Docs extends Command {
 
   static override args = {
     packages: Args.string({
-      description: `Package names, with or without the @molecule/ scope (up to ${MAX_PACKAGES})`,
+      description: `Package names or subpaths, with or without the @molecule/ scope (up to ${MAX_PACKAGES})`,
       required: true,
     }),
   }
@@ -113,14 +255,35 @@ export default class Docs extends Command {
   static override strict = false
 
   static override flags = {
+    view: Flags.string({
+      description: 'Output view mode: "contract" (installed TypeScript contract) or "doc" (README)',
+      options: ['contract', 'doc'],
+    }),
+    symbols: Flags.string({
+      description:
+        'Exported symbol(s) to resolve in contract view (comma-separated or repeat flag)',
+      multiple: true,
+      multipleNonGreedy: true,
+    }),
+    members: Flags.string({
+      description:
+        'Member name(s) to inspect on selected contract symbols (comma-separated or repeat flag)',
+      multiple: true,
+      multipleNonGreedy: true,
+    }),
+    subpath: Flags.string({
+      description: 'Package export subpath (e.g. ./express or express)',
+    }),
     section: Flags.string({
-      description: 'A heading, or an exported function or type, to print in full',
-      exclusive: ['search'],
+      description: 'A heading, or an exported function or type, to print in full (repeatable)',
+      multiple: true,
+      multipleNonGreedy: true,
     }),
     search: Flags.string({
       description:
         'A literal term to find in the README and type declarations (repeat for up to 6)',
       multiple: true,
+      multipleNonGreedy: true,
     }),
     json: Flags.boolean({
       description: 'Print one JSON array, one entry per package',
@@ -130,23 +293,25 @@ export default class Docs extends Command {
 
   public async run(): Promise<void> {
     const { argv, flags } = await this.parse(Docs)
-    const split = joinSplitSection(this.argv, flags.section, argv as string[])
-    const section = split.section
-    const names = split.names.map((name) => name.trim().replace(/^@molecule\//, ''))
-    if (names.length === 0)
-      this.error(
-        `Name a package to read: ${CLI_COMMAND} docs @molecule/<name> --section "<heading>"`,
-        {
-          exit: 2,
-        },
-      )
-    if (names.length > MAX_PACKAGES)
+    const split = joinSplitSections(this.argv, flags.section, argv as string[])
+    const sections = split.sections
+    const rawNames = split.names.map((name) => name.trim()).filter(Boolean)
+    if (rawNames.length === 0)
+      this.error(`Name a package to read: ${CLI_COMMAND} docs @molecule/<name> --view contract`, {
+        exit: 2,
+      })
+    if (rawNames.length > MAX_PACKAGES)
       this.error(`Read at most ${MAX_PACKAGES} packages at once.`, { exit: 2 })
-    for (const name of names) {
-      // npm's name shape, one path segment: the name is joined into node_modules paths.
-      if (!PACKAGE_NAME.test(name))
-        this.error(`"${name}" is not a @molecule package name.`, { exit: 2 })
+
+    let symbols: string[] | undefined
+    let members: string[] | undefined
+    try {
+      symbols = parseIdentifierList(flags.symbols, 'symbols')
+      members = parseIdentifierList(flags.members, 'members')
+    } catch (error) {
+      this.error(error instanceof Error ? error.message : String(error), { exit: 2 })
     }
+
     let search: string[] | undefined
     if (flags.search) {
       try {
@@ -156,84 +321,346 @@ export default class Docs extends Command {
       }
     }
 
+    const viewFlag = flags.view as 'contract' | 'doc' | undefined
+    const rawInputs: RawPackageDocRequest[] = rawNames.map((rawName) => ({
+      name: rawName,
+      subpath: flags.subpath,
+      view: viewFlag,
+      symbols,
+      members,
+      sections,
+      search,
+    }))
+
+    for (const req of rawInputs) {
+      const spec = normalizePackageSpecifier(req.name, req.subpath, { defaultScope: '@molecule' })
+      if (!spec.valid) {
+        this.error(spec.error ?? `"${req.name}" is not a valid package specifier.`, { exit: 2 })
+      }
+    }
+
+    const normalized = normalizePackageDocRequests(rawInputs, { defaultScope: '@molecule' })
+
+    // Pure installed-contract multi-package non-JSON view: render in ONE shared single-pass budget!
+    const allPureContract = normalized.every(
+      (req) => req.includeContract && req.sections.length === 0 && req.search.length === 0,
+    )
+
+    if (allPureContract && !flags.json && normalized.length > 1) {
+      const resolvedList = await Promise.all(normalized.map((req) => this.resolveContract(req)))
+      if (resolvedList.every((item) => item.kind === 'contract')) {
+        const contracts = resolvedList.map(
+          (item) =>
+            (item as { kind: 'contract'; contract: PackageContract; found: boolean }).contract,
+        )
+        const rendered = renderPackageContractsBatch(contracts, {
+          maxChars: CONTRACT_BATCH_MAX_CHARS,
+          toolStyle: 'cli',
+        })
+        this.log(`${rendered.trimEnd()}\n`)
+        if (resolvedList.some((item) => !item.found)) this.exit(1)
+        return
+      }
+      const batchEntries: SinglePassBatchDocEntry[] = resolvedList.map((res, idx) => {
+        const req = normalized[idx]!
+        const short = req.packageName.replace(/^@molecule\//, '')
+        if (res.kind === 'contract') {
+          return {
+            short,
+            heading: `## ${res.contract.importPath}${res.contract.version ? `@${res.contract.version}` : ''}`,
+            estimatedChars: res.naturalChars,
+            renderToBudget: (budget) =>
+              renderPackageContractsBatch([res.contract], {
+                maxChars: budget,
+                toolStyle: 'cli',
+              }).replace(/^## [^\n]+\n/, ''),
+          }
+        }
+        return {
+          short,
+          heading: `## ${req.importPath}`,
+          estimatedChars: res.text.length,
+          renderToBudget: () => res.text,
+        }
+      })
+      this.log(
+        `${renderSinglePassBatchDocs(batchEntries, CONTRACT_BATCH_MAX_CHARS, 'cli').trimEnd()}\n`,
+      )
+      if (resolvedList.some((item) => !item.found)) this.exit(1)
+      return
+    }
+
     const results: PackageDocResult[] = []
-    for (const name of names) results.push(await this.readOne(name, section, search))
+    for (const req of normalized) {
+      results.push(await this.readOneNormalized(req))
+    }
 
     if (flags.json) {
       this.log(JSON.stringify(results, null, 2))
     } else {
       for (const result of results) {
-        const from =
-          result.source === 'installed'
-            ? 'installed copy'
-            : result.source === 'npm'
-              ? `npm${result.version ? `, ${result.version}` : ''}`
-              : 'not found'
-        this.log(`# @molecule/${result.package} (${from})\n\n${result.text.trimEnd()}\n`)
+        if (result.view === 'contract' && result.source === 'installed') {
+          this.log(`${result.text.trimEnd()}\n`)
+        } else {
+          const from =
+            result.source === 'installed'
+              ? 'installed copy'
+              : result.source === 'npm'
+                ? `npm${result.version ? `, ${result.version}` : ''}`
+                : 'not found'
+          const title = result.importPath ?? `@molecule/${result.package}`
+          this.log(`# ${title} (${from})\n\n${result.text.trimEnd()}\n`)
+        }
       }
     }
     if (results.some((result) => !result.found)) this.exit(1)
   }
 
-  /**
-   * Read one package's docs.
-   *
-   * @param name - The package name without its scope.
-   * @param section - The section to print, if any.
-   * @param search - The search terms, if any.
-   * @returns The result for that package.
-   */
-  private async readOne(
-    name: string,
-    section: string | undefined,
-    search: string[] | undefined,
-  ): Promise<PackageDocResult> {
-    const local = localPackageDoc(name, process.cwd())
+  private async resolveContract(
+    req: NormalizedPackageDocRequest,
+  ): Promise<
+    | { kind: 'contract'; contract: PackageContract; naturalChars: number; found: boolean }
+    | { kind: 'fallback'; source: 'npm' | null; version?: string; found: boolean; text: string }
+  > {
+    const useExplicitSymbols = !req.autoSelectSymbols && (req.symbols?.length ?? 0) > 0
+    const meta = registryMetadataForContract(req.packageName, req.importPath, !useExplicitSymbols)
+    const mergedPriorities = [
+      ...(req.autoSelectSymbols && req.symbols ? req.symbols : []),
+      ...(meta.prioritySymbols ?? []),
+    ]
+    const contract = await resolvePackageContractAsync(
+      {
+        name: req.packageName,
+        subpath: req.subpath,
+        ...(useExplicitSymbols ? { symbols: req.symbols } : {}),
+        members: req.members,
+        ...(mergedPriorities.length > 0 ? { prioritySymbols: mergedPriorities } : {}),
+        wiring: meta.wiring,
+        example: meta.example,
+      },
+      { fromDir: process.cwd() },
+    )
+    if (contract.source === 'installed') {
+      const hasFatalDiag = contract.diagnostics.some(
+        (d) =>
+          d.code === 'missing_subpath' ||
+          d.code === 'no_declarations' ||
+          d.code === 'invalid_specifier',
+      )
+      const allRequestedMissing = Boolean(useExplicitSymbols && contract.symbols.length === 0)
+      const naturalChars = renderPackageContractsBatch([contract], {
+        maxChars: CONTRACT_SINGLE_MAX_CHARS,
+        toolStyle: 'cli',
+      }).length
+      return {
+        kind: 'contract',
+        contract,
+        naturalChars,
+        found: !hasFatalDiag && !allRequestedMissing,
+      }
+    }
+    const short = req.packageName.replace(/^@molecule\//, '')
+    let published: { readme: string; version?: string } | null
+    try {
+      published = await publishedReadme(short)
+    } catch (error) {
+      return {
+        kind: 'fallback',
+        source: null,
+        found: false,
+        text: `Could not read ${req.packageName} from npm: ${error instanceof Error ? error.message : String(error)}`,
+      }
+    }
+    if (!published?.readme) {
+      return {
+        kind: 'fallback',
+        source: null,
+        found: false,
+        text: `${req.packageName} is not installed here and npm has no README for it. \`${CLI_COMMAND} search <capability>\` lists the packages.`,
+      }
+    }
+    const note = `Prospective published README from npm (${req.packageName} is not installed here; install it to resolve exact TypeScript contracts).`
+    const body = req.symbols?.length
+      ? searchPackageDoc(published.readme, req.symbols.slice(0, 6), []).doc
+      : packageDocView(published.readme, {
+          sectionHint: `${CLI_COMMAND} docs ${req.packageName} --section "<heading>"`,
+        }).text
+    return {
+      kind: 'fallback',
+      source: 'npm',
+      version: published.version,
+      found: true,
+      text: `${note}\n\n${body}`,
+    }
+  }
+
+  private async readDocPart(
+    short: string,
+    sections: readonly string[],
+    search: readonly string[],
+    maxChars?: number,
+  ): Promise<{
+    source: 'installed' | 'npm' | null
+    version?: string
+    found: boolean
+    text: string
+  }> {
+    let local = localPackageDoc(short, process.cwd())
+    if (!local || local.declarations.length === 0) {
+      const waited = await waitForActiveProjectInstall(process.cwd(), {
+        untilReady: () => {
+          const probe = localPackageDoc(short, process.cwd())
+          return Boolean(probe && probe.declarations.length > 0)
+        },
+      })
+      if (waited.waited) {
+        local = localPackageDoc(short, process.cwd())
+      }
+    }
     let readme = local?.readme
     let version: string | undefined
     if (!readme) {
       try {
-        const published = await publishedReadme(name)
+        const published = await publishedReadme(short)
         readme = published?.readme
         version = published?.version
       } catch (error) {
         return {
-          package: name,
           source: null,
           found: false,
-          text: `Could not read @molecule/${name} from npm: ${error instanceof Error ? error.message : String(error)}`,
+          text: `Could not read @molecule/${short} from npm: ${error instanceof Error ? error.message : String(error)}`,
         }
       }
     }
     if (!readme) {
       return {
-        package: name,
         source: null,
         found: false,
-        text: `@molecule/${name} is not installed here and npm has no README for it. \`${CLI_COMMAND} search <capability>\` lists the packages.`,
+        text: `@molecule/${short} is not installed here and npm has no README for it. \`${CLI_COMMAND} search <capability>\` lists the packages.`,
       }
     }
     const source = local ? 'installed' : 'npm'
-    if (search) {
-      const result = searchPackageDoc(readme, search, local?.declarations ?? [], local?.note)
+    const hasSections = sections.length > 0
+    const hasSearch = search.length > 0
+    if (hasSearch && !hasSections) {
+      const res = searchPackageDoc(
+        readme,
+        search.slice(0, 6),
+        local?.declarations ?? [],
+        local?.note,
+        maxChars !== undefined ? { maxTotalChars: maxChars } : undefined,
+      )
+      return { source, ...(version ? { version } : {}), found: true, text: res.doc }
+    }
+
+    const sectionBudget =
+      maxChars !== undefined ? (hasSearch ? Math.floor(maxChars * 0.55) : maxChars) : undefined
+    let sectionTextOut: string
+    let found = true
+    if (sections.length > 1) {
+      const perSec =
+        sectionBudget !== undefined
+          ? Math.max(160, Math.floor(sectionBudget / sections.length))
+          : undefined
+      const parts: string[] = []
+      const missing: string[] = []
+      let firstMissing = ''
+      for (const sec of sections) {
+        const view = packageDocView(readme, {
+          section: sec,
+          sectionHint: `${CLI_COMMAND} docs @molecule/${short} --section "<heading>"`,
+          ...(perSec !== undefined ? { maxChars: perSec } : {}),
+        })
+        if (view.found) parts.push(view.text)
+        else {
+          found = false
+          missing.push(sec)
+          if (!firstMissing) firstMissing = view.text
+        }
+      }
+      if (missing.length > 0) {
+        const nl = firstMissing.indexOf('\n')
+        const idxBody = nl >= 0 ? firstMissing.slice(nl + 1).trim() : ''
+        parts.push(
+          `No section ${missing.map((s) => JSON.stringify(s)).join(', ')} in this README. Its sections:\n\n${idxBody}`,
+        )
+      }
+      sectionTextOut = parts.join('\n\n---\n\n')
+    } else {
+      const view = packageDocView(readme, {
+        section: sections[0],
+        sectionHint: `${CLI_COMMAND} docs @molecule/${short} --section "<heading>"`,
+        ...(sectionBudget !== undefined ? { maxChars: sectionBudget } : {}),
+      })
+      found = view.found
+      sectionTextOut = view.text
+    }
+
+    if (hasSearch) {
+      const searchBudget =
+        maxChars !== undefined ? Math.max(180, maxChars - sectionTextOut.length - 7) : undefined
+      const searchRes = searchPackageDoc(
+        readme,
+        search.slice(0, 6),
+        local?.declarations ?? [],
+        local?.note,
+        searchBudget !== undefined ? { maxTotalChars: searchBudget } : undefined,
+      )
       return {
-        package: name,
         source,
         ...(version ? { version } : {}),
-        found: true,
-        text: result.doc,
+        found,
+        text: `${sectionTextOut}\n\n---\n\n${searchRes.doc}`,
       }
     }
-    const view = packageDocView(readme, {
-      section,
-      sectionHint: `${CLI_COMMAND} docs @molecule/${name} --section "<heading>"`,
-    })
+    return { source, ...(version ? { version } : {}), found, text: sectionTextOut }
+  }
+
+  private async readOneNormalized(req: NormalizedPackageDocRequest): Promise<PackageDocResult> {
+    const short = req.packageName.replace(/^@molecule\//, '')
+    if (req.includeContract) {
+      const res = await this.resolveContract(req)
+      const wantsDocToo = req.sections.length > 0 || req.search.length > 0
+      const contractCap = wantsDocToo
+        ? Math.min(CONTRACT_SINGLE_MAX_CHARS, Math.floor(BATCH_DOC_EXPLICIT_MAX_CHARS * 0.65))
+        : CONTRACT_SINGLE_MAX_CHARS
+      const contractText =
+        res.kind === 'contract'
+          ? renderPackageContractsBatch([res.contract], {
+              maxChars: contractCap,
+              toolStyle: 'cli',
+            })
+          : res.text
+      const source = res.kind === 'contract' ? 'installed' : res.source
+      const version = res.kind === 'contract' ? res.contract.version : res.version
+      let found = res.found
+      let fullText = contractText
+      if (wantsDocToo && source !== null) {
+        const docBudget = Math.max(600, BATCH_DOC_EXPLICIT_MAX_CHARS - contractText.length - 7)
+        const docPart = await this.readDocPart(short, req.sections, req.search, docBudget)
+        if (!docPart.found) found = false
+        fullText = `${contractText}\n\n---\n\n${docPart.text}`
+      }
+      return {
+        package: short,
+        importPath: req.importPath,
+        subpath: req.subpath,
+        view: 'contract',
+        source,
+        ...(version ? { version } : {}),
+        found,
+        text: fullText,
+      }
+    }
+
+    const docPart = await this.readDocPart(short, req.sections, req.search)
     return {
-      package: name,
-      source,
-      ...(version ? { version } : {}),
-      found: view.found,
-      text: view.text,
+      package: short,
+      ...(req.subpath !== '.' ? { importPath: req.importPath, subpath: req.subpath } : {}),
+      source: docPart.source,
+      ...(docPart.version ? { version: docPart.version } : {}),
+      found: docPart.found,
+      text: docPart.text,
     }
   }
 }

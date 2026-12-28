@@ -1038,3 +1038,75 @@ describe('add_package batch budget and chatter stripping', () => {
     }
   })
 })
+
+describe('remove_package singular name alias', () => {
+  function echoCli(): string {
+    const script = join(temp(), 'echo-remove-mlcl.mjs')
+    writeFileSync(
+      script,
+      '#!/usr/bin/env node\nprocess.stdout.write(JSON.stringify(process.argv.slice(2)))\n',
+    )
+    chmodSync(script, 0o755)
+    return script
+  }
+
+  it('accepts singular name, plural names, dry_run, and rejects conflicting name + names cleanly', async (ctx) => {
+    if (skipped(ctx)) return
+    const call = await connect(echoCli())
+
+    // Singular `name` alias routes to the exact same `mlcl remove` invocation as `names`.
+    expect(
+      JSON.parse(textOf(await call('remove_package', { name: '@molecule/api-resource-tag' }))),
+    ).toEqual(['remove', '@molecule/api-resource-tag'])
+
+    // Preserves `dry_run` with singular `name`.
+    expect(
+      JSON.parse(
+        textOf(
+          await call('remove_package', {
+            name: '@molecule/api-resource-tag',
+            dry_run: true,
+          }),
+        ),
+      ),
+    ).toEqual(['remove', '@molecule/api-resource-tag', '--dry-run'])
+
+    // Plural `names` continues to work unchanged and deduplicates entries.
+    expect(
+      JSON.parse(
+        textOf(
+          await call('remove_package', {
+            names: [
+              '@molecule/api-resource-tag',
+              '@molecule/app-badge',
+              '@molecule/api-resource-tag',
+            ],
+          }),
+        ),
+      ),
+    ).toEqual(['remove', '@molecule/api-resource-tag', '@molecule/app-badge'])
+
+    // `unused: true` works without `name`/`names`.
+    expect(JSON.parse(textOf(await call('remove_package', { unused: true })))).toEqual([
+      'remove',
+      '--unused',
+    ])
+
+    // Rejects conflicting `name` + `names`.
+    const conflict = await call('remove_package', {
+      name: '@molecule/api-resource-tag',
+      names: ['@molecule/app-badge'],
+    })
+    expect(conflict.isError).toBe(true)
+    expect(textOf(conflict)).toContain('either `name` or `names`, not both')
+
+    // Rejects blank `name` and empty call cleanly.
+    const blank = await call('remove_package', { name: '   ' })
+    expect(blank.isError).toBe(true)
+    expect(textOf(blank)).toContain('non-empty `name`')
+
+    const empty = await call('remove_package', {})
+    expect(empty.isError).toBe(true)
+    expect(textOf(empty)).toContain('remove_package requires')
+  })
+})

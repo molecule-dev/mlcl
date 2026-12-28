@@ -171,6 +171,170 @@ describe('mlcl docs', () => {
     expect(missing.out).toContain('npm has no README')
     expect((await run(Docs, ['../escape'])).exit).toBe(2)
   })
+
+  it('supports --view contract, --symbols, --members, --subpath, inline subpaths, combined selectors, coalescing, and --json', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'mlcl-docs-contract-'))
+    dirs.push(root)
+    const pkgDir = join(root, 'node_modules', '@molecule', 'app-widget-demo')
+    mkdirSync(join(pkgDir, 'dist'), { recursive: true })
+    writeFileSync(
+      join(pkgDir, 'package.json'),
+      JSON.stringify({
+        name: '@molecule/app-widget-demo',
+        version: '2.4.0',
+        exports: {
+          '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+          './express': { types: './dist/express.d.ts', import: './dist/express.js' },
+        },
+      }),
+    )
+    writeFileSync(
+      join(pkgDir, 'README.md'),
+      [
+        '# @molecule/app-widget-demo',
+        '',
+        '## Quick Start',
+        '',
+        '```ts',
+        "import { renderWidget } from '@molecule/app-widget-demo'",
+        "renderWidget({ title: 'Hi' })",
+        '```',
+        '',
+        '### Styling & CSS variables',
+        '',
+        'Tokens: `--demo-gap`, `--demo-surface` (breakpoint 768px). Root `[data-demo-root]`.',
+      ].join('\n'),
+    )
+    writeFileSync(
+      join(pkgDir, 'dist', 'index.d.ts'),
+      [
+        'export declare class AlphaWidgetError extends Error { code: string; }',
+        'export interface WidgetOptions { title: string; subtitle?: string; onClose?: () => void; }',
+        'export interface WidgetHandle { destroy: () => void; refresh: (force?: boolean) => void; }',
+        'export declare function renderWidget(options: WidgetOptions): WidgetHandle;',
+      ].join('\n'),
+    )
+    writeFileSync(
+      join(pkgDir, 'dist', 'express.d.ts'),
+      [
+        'export interface DemoRouterOptions { rateLimit?: boolean; }',
+        'export declare function createDemoRouter(options?: DemoRouterOptions): unknown;',
+      ].join('\n'),
+    )
+
+    process.chdir(root)
+
+    // 1. Bare `--view contract` prioritizes Quick Start imports over alphabetical error classes and surfaces runtime behavior.
+    const bare = await run(Docs, ['@molecule/app-widget-demo', '--view', 'contract'])
+    expect(bare.exit).toBe(0)
+    expect(bare.out).toContain('## @molecule/app-widget-demo@2.4.0')
+    expect(bare.out).toContain('function renderWidget(options: WidgetOptions): WidgetHandle;')
+    expect(bare.out).toContain('interface WidgetOptions')
+    expect(bare.out).toContain('--demo-gap')
+    expect(bare.out).toContain('data-demo-root')
+    expect(bare.out).not.toContain('\u2014')
+
+    // 2. Implicit contract mode via `--symbols` + `--members` (comma-separated).
+    const members = await run(Docs, [
+      'app-widget-demo',
+      '--symbols',
+      'renderWidget',
+      '--members',
+      'destroy,refresh',
+    ])
+    expect(members.exit).toBe(0)
+    expect(members.out).toContain('// Selected members on renderWidget:')
+    expect(members.out).toContain('destroy: () => void')
+    expect(members.out).toContain('refresh: (force?: boolean) => void')
+
+    // 3. Inline subpath AND `--subpath` flag parity.
+    const inlineSub = await run(Docs, ['@molecule/app-widget-demo/express', '--view', 'contract'])
+    expect(inlineSub.exit).toBe(0)
+    expect(inlineSub.out).toContain('## @molecule/app-widget-demo/express@2.4.0')
+    expect(inlineSub.out).toContain('function createDemoRouter(options?: DemoRouterOptions)')
+
+    const flagSub = await run(Docs, [
+      'app-widget-demo',
+      '--subpath',
+      './express',
+      '--symbols',
+      'createDemoRouter',
+    ])
+    expect(flagSub.exit).toBe(0)
+    expect(flagSub.out).toContain('## @molecule/app-widget-demo/express@2.4.0')
+    expect(flagSub.out).toContain('interface DemoRouterOptions')
+
+    // 4. Combined `--view contract` + `--section` + `--search` honors every selector.
+    const combined = await run(Docs, [
+      '@molecule/app-widget-demo',
+      '--view',
+      'contract',
+      '--symbols',
+      'renderWidget',
+      '--section',
+      'Styling & CSS variables',
+      '--search',
+      '--demo-surface',
+    ])
+    expect(combined.exit).toBe(0)
+    expect(combined.out).toContain('function renderWidget(options: WidgetOptions)')
+    expect(combined.out).toContain('### Styling & CSS variables')
+    expect(combined.out).toContain('### Search: "--demo-surface"')
+
+    // 5. Duplicate positional args coalesce cleanly and `--json` returns structured metadata.
+    const coalescedJson = await run(Docs, [
+      '@molecule/app-widget-demo',
+      'app-widget-demo',
+      '--view',
+      'contract',
+      '--json',
+    ])
+    expect(coalescedJson.exit).toBe(0)
+    const parsed = JSON.parse(coalescedJson.out) as Array<{
+      package: string
+      importPath: string
+      subpath: string
+      view: string
+      version: string
+      found: boolean
+      text: string
+    }>
+    expect(parsed).toHaveLength(1)
+    expect(parsed[0]).toMatchObject({
+      package: 'app-widget-demo',
+      importPath: '@molecule/app-widget-demo',
+      subpath: '.',
+      view: 'contract',
+      version: '2.4.0',
+      found: true,
+    })
+
+    // 6. Missing subpath exits 1 with available subpaths; traversal subpath exits 2.
+    const badSub = await run(Docs, [
+      '@molecule/app-widget-demo',
+      '--subpath',
+      './nope',
+      '--view',
+      'contract',
+    ])
+    expect(badSub.exit).toBe(1)
+    expect(badSub.out).toContain('not exported')
+    expect(badSub.out).toContain('./express')
+
+    const traversalSub = await run(Docs, [
+      '@molecule/app-widget-demo',
+      '--subpath',
+      '../escape',
+      '--view',
+      'contract',
+    ])
+    expect(traversalSub.exit).toBe(2)
+
+    // 7. All requested symbols missing exits 1 with closest suggestions.
+    const missSym = await run(Docs, ['@molecule/app-widget-demo', '--symbols', 'renderWidgt'])
+    expect(missSym.exit).toBe(1)
+    expect(missSym.out).toContain('renderWidget')
+  })
 })
 
 describe('mlcl examples', () => {

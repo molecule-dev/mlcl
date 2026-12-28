@@ -388,8 +388,8 @@ export function buildLocalAgentSkillFiles(opts: {
 }
 
 /**
- * The "Skills" section of a project's AGENTS.md: one row per skill the project has on disk, with
- * the description from its frontmatter, so the table lists exactly what was delivered.
+ * The "Skills" section of a project's AGENTS.md: one compact directory convention
+ * plus the sorted list of skill names on disk (including any user-added skills).
  *
  * @param projectRoot - Absolute path to the project root.
  * @returns The Markdown section, or an empty string when the project has no skills.
@@ -397,26 +397,18 @@ export function buildLocalAgentSkillFiles(opts: {
 export function renderSkillIndex(projectRoot: string): string {
   const root = join(projectRoot, AGENT_SKILLS_DIR)
   if (!existsSync(root)) return ''
-  const rows: string[] = []
+  const names: string[] = []
   for (const name of readdirSync(root).sort()) {
     if (RESERVED_SKILL_DIRS.has(name)) continue
     const file = join(root, name, 'SKILL.md')
     if (!existsSync(file)) continue
-    const frontmatter = readFileSync(file, 'utf-8').match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? ''
-    const description = frontmatter.match(/^description:\s*(.+)$/m)?.[1]?.trim() ?? ''
-    rows.push(
-      `| **${name}** | ${description.replaceAll('|', '\\|')} | \`${AGENT_SKILLS_DIR}/${name}/SKILL.md\` |`,
-    )
+    names.push(`\`${name}\``)
   }
-  if (rows.length === 0) return ''
+  if (names.length === 0) return ''
   return [
     '## Skills',
     '',
-    'On-demand project guides. Follow the scaffolded patterns and Quick Starts first; open a guide only when you need deeper rules or hit an unexpected error.',
-    '',
-    '| Skill | When to read | Path |',
-    '| --- | --- | --- |',
-    ...rows,
+    `On-demand guides live at \`${AGENT_SKILLS_DIR}/<name>/SKILL.md\` (open only when needed): ${names.join(', ')}.`,
   ].join('\n')
 }
 

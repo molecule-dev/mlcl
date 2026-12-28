@@ -291,6 +291,139 @@ export async function withProjectLock<T>(
   }
 }
 
+/** Default age after which an untouched lock file counts as abandoned (90 s). */
+export const PROJECT_LOCK_STALE_MS = 90_000
+
+/** Read-only status of a project's install/mutation lock. */
+export interface ProjectLockStatus {
+  active: boolean
+  projectRoot: string
+  lockFile: string
+  owner?: number
+}
+
+/** Options for non-mutating project lock inspection. */
+export interface InspectProjectLockOptions {
+  /** How long an untouched lock counts as held, in ms (default 90 s). */
+  staleMs?: number
+  /** When true (default), a lock held by this process's own pid is ignored so same-process reads do not wait on themselves. */
+  ignoreSelf?: boolean
+}
+
+/** Options for bounded read-side waiting on an active project lock. */
+export interface WaitForProjectLockOptions extends InspectProjectLockOptions {
+  /** Maximum time to wait for an active install lock to clear, in ms (default 10 s). */
+  timeoutMs?: number
+  /** Polling interval while waiting, in ms (default 100 ms). */
+  pollMs?: number
+  /** Optional early-exit predicate; waiting stops as soon as this returns true. */
+  untilReady?: () => boolean
+}
+
+/**
+ * Inspect whether `project` currently has a live, non-abandoned `mlcl` mutation/install lock
+ * without creating, modifying, or taking the lock file.
+ *
+ * @param project - Directory to inspect for `node_modules/.cache/mlcl/project.lock`.
+ * @param options - Optional stale threshold and self-pid handling.
+ * @returns Current lock status.
+ */
+export function inspectProjectLock(
+  project: string,
+  options: InspectProjectLockOptions = {},
+): ProjectLockStatus {
+  const projectRoot = resolve(project)
+  const lockFile = projectLockPath(projectRoot)
+  const staleMs = options.staleMs ?? PROJECT_LOCK_STALE_MS
+  const ignoreSelf = options.ignoreSelf ?? true
+  let lock: LockState | undefined
+  try {
+    lock = readLock(lockFile)
+  } catch (_error) {
+    return { active: false, projectRoot, lockFile }
+  }
+  if (!lock || abandoned(lock, staleMs)) {
+    return { active: false, projectRoot, lockFile }
+  }
+  if (ignoreSelf && lock.owner === process.pid) {
+    return { active: false, projectRoot, lockFile, owner: lock.owner }
+  }
+  return { active: true, projectRoot, lockFile, owner: lock.owner }
+}
+
+/**
+ * Walk upward from `fromDir` to find the nearest ancestor project with an active `mlcl` lock.
+ * Unrelated sibling projects are never on the ancestor chain and return `null` immediately.
+ *
+ * @param fromDir - Starting workspace or project directory.
+ * @param options - Optional stale threshold and self-pid handling.
+ * @returns The nearest active lock status, or `null` when no ancestor is actively installing.
+ */
+export function findActiveProjectLock(
+  fromDir: string,
+  options: InspectProjectLockOptions = {},
+): ProjectLockStatus | null {
+  let dir = resolve(fromDir)
+  for (;;) {
+    const status = inspectProjectLock(dir, options)
+    if (status.active) return status
+    const parent = dirname(dir)
+    if (parent === dir) return null
+    dir = parent
+  }
+}
+
+/**
+ * Bounded non-mutating wait for an active `mlcl` project lock on `fromDir`'s ancestor chain.
+ * Returns immediately with `waited: false` when no lock is active or `untilReady()` already passes.
+ *
+ * @param fromDir - Starting workspace or project directory.
+ * @param options - Bounded wait timeout, poll interval, and optional readiness predicate.
+ * @returns Summary of whether the caller waited and whether the lock cleared.
+ */
+export async function waitForProjectLockRelease(
+  fromDir: string,
+  options: WaitForProjectLockOptions = {},
+): Promise<{ waited: boolean; released: boolean; projectRoot?: string; owner?: number }> {
+  const active = findActiveProjectLock(fromDir, options)
+  if (!active) return { waited: false, released: true }
+  if (options.untilReady?.()) {
+    return {
+      waited: false,
+      released: false,
+      projectRoot: active.projectRoot,
+      owner: active.owner,
+    }
+  }
+  const timeoutMs = Math.max(0, options.timeoutMs ?? 10_000)
+  const pollMs = Math.max(10, options.pollMs ?? 100)
+  const deadline = Date.now() + timeoutMs
+  let waited = false
+  while (Date.now() < deadline) {
+    waited = true
+    await delay(Math.min(pollMs, Math.max(1, deadline - Date.now())))
+    if (options.untilReady?.()) {
+      return {
+        waited,
+        released: !inspectProjectLock(active.projectRoot, options).active,
+        projectRoot: active.projectRoot,
+        owner: active.owner,
+      }
+    }
+    const current = inspectProjectLock(active.projectRoot, options)
+    if (!current.active) {
+      return { waited, released: true, projectRoot: active.projectRoot, owner: active.owner }
+    }
+  }
+  const finalStatus = inspectProjectLock(active.projectRoot, options)
+  return {
+    waited,
+    released: !finalStatus.active,
+    projectRoot: active.projectRoot,
+    owner: finalStatus.owner ?? active.owner,
+  }
+}
+
 /**
  * Run `fn` while holding the locks of several projects, taken in one order so two commands that
  * need the same ones never wait for each other.

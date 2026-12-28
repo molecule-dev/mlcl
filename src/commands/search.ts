@@ -36,6 +36,7 @@ export function toSearchEntry(pkg: RegistryPackage): SearchSourceEntry {
     // Without it search offered a renamed package (app-i18n-default-react) that the hosted
     // server, which passes the raw entry, leaves out.
     replacedBy: pkg.molecule?.replacedBy,
+    supersedes: pkg.molecule?.supersedes,
     selection: pkg.molecule?.selection,
     category: pkg.molecule?.category,
     label: pkg.molecule?.label,
@@ -227,6 +228,14 @@ export default class Search extends Command {
       if (hit.description) this.log(`      ${ui.dim(hit.description)}`)
       this.log(`      ${ui.dim('add with:')} ${ui.cmd(installCommand(hit.name))}`)
       if (hit.includes) this.log(`      ${ui.dim('includes:')} ${hit.includes}`)
+      if (hit.supersedes?.length) {
+        this.log(`      ${ui.dim('supersedes:')} ${hit.supersedes.join(', ')} (already built in)`)
+      }
+      if (hit.supersededBy?.length) {
+        this.log(
+          `      ${ui.dim('superseded by:')} ${hit.supersededBy.join(', ')} (already includes this capability)`,
+        )
+      }
       if (hit.envVars) this.log(`      ${ui.dim('reads:')} ${hit.envVars.join(', ')}`)
       // The first hits' Quick Start (package-search.ts, QUICK_START_HITS): which package and its call.
       if (hit.quickStart)

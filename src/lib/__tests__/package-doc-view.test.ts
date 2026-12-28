@@ -13,6 +13,7 @@ import {
   formatBatchPackageDocs,
   OVERVIEW_VIEW_MAX_CHARS,
   packageDocView,
+  renderSinglePassBatchDocs,
 } from '../package-doc-view.js'
 
 const HINT = 'npx mlcl docs @molecule/api-demo --section "<heading>"'
@@ -401,5 +402,40 @@ describe('docHeadings', () => {
     const titles = docHeadings(readme(1_000)).map((heading) => heading.title)
     expect(titles).not.toContain('not a heading: a comment inside a fence')
     expect(titles).toContain('Quick Start')
+  })
+})
+
+describe('renderSinglePassBatchDocs', () => {
+  it('water-fills surplus from short entries to richer entries, avoids double scope prefixes, and emits CLI hints when toolStyle is cli', () => {
+    const granted: Record<string, number> = {}
+    const out = renderSinglePassBatchDocs(
+      [
+        {
+          short: 'api-small',
+          estimatedChars: 80,
+          renderToBudget: (budget) => {
+            granted['api-small'] = budget
+            return 'Small body.'
+          },
+        },
+        {
+          short: '@acme/rich',
+          estimatedChars: 1_500,
+          renderToBudget: (budget) => {
+            granted['@acme/rich'] = budget
+            return 'x'.repeat(budget + 100)
+          },
+        },
+      ],
+      1_200,
+      'cli',
+    )
+    expect(out.length).toBeLessThanOrEqual(1_200)
+    // Short entry donated its unused surplus to the richer entry.
+    expect(granted['@acme/rich']).toBeGreaterThan(800)
+    expect(out).toContain('## @acme/rich')
+    expect(out).not.toContain('@molecule/@acme/rich')
+    expect(out).toContain('mlcl docs @acme/rich --view contract')
+    expect(out).not.toContain('\u2014')
   })
 })

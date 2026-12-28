@@ -9,16 +9,19 @@
  * Single-pass budgeted renderer for resolved {@link PackageContract} objects.
  *
  * Allocates layers across the whole response ONCE in strict priority order:
- *   Layer 0: Package header (importPath + version), wiring/env, critical diagnostics
- *   Layer 1: Required callable signatures (all overloads) and requested member contracts
- *   Layer 2: Expanded component/mapped shapes and direct (depth-1) input/output types
- *   Layer 3: Nested (depth-2+) referenced types and concise behavioral notes
+ *   Layer 0: Package identity header (importPath + version), wiring/env, fatal diagnostics
+ *   Layer 1: Indivisible usable contract unit per symbol: requested signature + requested
+ *            members + expanded component/schema/mapped shape + required direct depth-1
+ *            input/output types
+ *   Layer 2: Remaining depth-1 types and installed-package runtime behavior notes (~500-900 chars)
+ *   Layer 3: Deduplicated missing-symbol/member suggestions, nested depth-2+ types, JSDoc notes
  *   Layer 4: Complete minimal runnable examples (omitted whole if they do not fit; never sliced)
- *   Layer 5: Explicit omission, unresolved-type, and continuation markers
+ *   Layer 5: Explicit omission, unresolved-type, missing-target, and continuation markers
  *
  * Never renders individual documents at full length only to chop them afterwards,
- * never slices a declaration or runnable example mid-statement, never drops callable
- * signatures to keep examples, and emits zero em-dashes (`\u2014`).
+ * never slices a declaration or runnable example mid-statement, never lets verbose
+ * missing-symbol suggestions starve usable contracts, never drops explicit omission
+ * markers, and emits zero em-dashes (`\u2014`).
  *
  * @module
  */
@@ -28,6 +31,7 @@ import { CLI_COMMAND } from '#cli-command'
 import {
   CONTRACT_BATCH_MAX_CHARS,
   CONTRACT_SINGLE_MAX_CHARS,
+  type ContractDiagnostic,
   type ContractReferencedType,
   type ContractSymbol,
   type PackageContract,
@@ -57,7 +61,8 @@ function continuationCall(
     return `read_molecule_doc({ name: "${spec}", view: "contract", symbols: [${symbolsHint}] })`
   }
   if (toolStyle === 'cli') {
-    return `${CLI_COMMAND} docs ${spec}`
+    const cleanSym = symbolsHint.replace(/^"|"$/g, '')
+    return `${CLI_COMMAND} docs ${spec} --view contract --symbols ${JSON.stringify(cleanSym)}`
   }
   return `read_package_doc({ name: "${spec}", view: "contract", symbols: [${symbolsHint}] })`
 }
@@ -72,6 +77,94 @@ function examplePointer(pkgName: string, toolStyle: 'mcp' | 'ide' | 'cli'): stri
   return `Example omitted for budget: call read_package_doc({ name: "${pkgName}", section: "Quick Start" })`
 }
 
+/** Collect deduplicated suggestions across multiple diagnostics in round-robin relevance order. */
+function deduplicateSuggestions(diags: readonly ContractDiagnostic[], limit = 5): string[] {
+  const out: string[] = []
+  const seen = new Set<string>()
+  const maxLen = Math.max(0, ...diags.map((d) => d.suggestions?.length ?? 0))
+  for (let i = 0; i < maxLen && out.length < limit; i++) {
+    for (const diag of diags) {
+      const candidate = diag.suggestions?.[i]
+      if (!candidate || seen.has(candidate)) continue
+      seen.add(candidate)
+      out.push(candidate)
+      if (out.length >= limit) break
+    }
+  }
+  return out
+}
+
+/**
+ * Format `missing_symbol` and `missing_member` diagnostics into compact, deduplicated lines.
+ * When `includeSuggestions` is false, emits only the bare missing target list so missing names
+ * are always disclosed without crowding out usable declarations and direct input/output types.
+ */
+function formatMissingDiagnostics(
+  contract: PackageContract,
+  includeSuggestions: boolean,
+): string[] {
+  const lines: string[] = []
+  const missingSymbols = contract.diagnostics.filter((d) => d.code === 'missing_symbol')
+  if (missingSymbols.length > 0) {
+    const targets = [
+      ...new Set(missingSymbols.map((d) => d.target).filter((t): t is string => Boolean(t))),
+    ]
+    const label = targets.length === 1 ? 'Missing export' : 'Missing exports'
+    const targetList = targets.map((t) => JSON.stringify(t)).join(', ')
+    if (includeSuggestions) {
+      const sugg = deduplicateSuggestions(missingSymbols, 5)
+      lines.push(
+        sugg.length > 0
+          ? `${label}: ${targetList} (closest: ${sugg.join(', ')}).`
+          : `${label}: ${targetList}.`,
+      )
+    } else {
+      lines.push(`${label}: ${targetList}.`)
+    }
+  }
+
+  const missingMembers = contract.diagnostics.filter((d) => d.code === 'missing_member')
+  if (missingMembers.length > 0) {
+    const byOwner = new Map<string, ContractDiagnostic[]>()
+    for (const diag of missingMembers) {
+      const raw = diag.target ?? ''
+      const dot = raw.indexOf('.')
+      const owner = dot > 0 ? raw.slice(0, dot) : contract.importPath
+      const group = byOwner.get(owner) ?? []
+      group.push(diag)
+      byOwner.set(owner, group)
+    }
+    for (const [owner, group] of byOwner) {
+      const members = [
+        ...new Set(
+          group
+            .map((d) => {
+              const raw = d.target ?? ''
+              const dot = raw.indexOf('.')
+              return dot > 0 ? raw.slice(dot + 1) : raw
+            })
+            .filter(Boolean),
+        ),
+      ]
+      const label =
+        members.length === 1 ? `Missing member on ${owner}` : `Missing members on ${owner}`
+      const memberList = members.map((m) => JSON.stringify(m)).join(', ')
+      if (includeSuggestions) {
+        const sugg = deduplicateSuggestions(group, 4)
+        lines.push(
+          sugg.length > 0
+            ? `${label}: ${memberList} (closest: ${sugg.join(', ')}).`
+            : `${label}: ${memberList}.`,
+        )
+      } else {
+        lines.push(`${label}: ${memberList}.`)
+      }
+    }
+  }
+
+  return lines.map(stripEmDashes)
+}
+
 interface PackageRenderState {
   contract: PackageContract
   headerLines: string[]
@@ -83,6 +176,8 @@ interface PackageRenderState {
     includeNotes: boolean
   }>
   includedTypes: Set<number>
+  includedBehaviorNotes: Set<number>
+  includeMissingSuggestions: boolean
   includeExample: boolean
   showExamplePointer: boolean
   omittedSymbolsForBudget: string[]
@@ -134,7 +229,11 @@ function formatSymbolLines(slot: PackageRenderState['symbolSlots'][number]): str
   return out
 }
 
-function formatReferencedTypeLines(refType: ContractReferencedType, pkgName: string): string[] {
+function formatReferencedTypeLines(
+  refType: ContractReferencedType,
+  pkgName: string,
+  includeNote: boolean,
+): string[] {
   const out: string[] = []
   if (refType.packageName && refType.packageName !== pkgName) {
     out.push(`// from ${refType.packageName}`)
@@ -153,7 +252,7 @@ function formatReferencedTypeLines(refType: ContractReferencedType, pkgName: str
         : `// (${refType.omittedMemberCount} omitted members on ${refType.name})`,
     )
   }
-  if (refType.note) {
+  if (includeNote && refType.note) {
     out.push(`// Note (${refType.name}): ${stripEmDashes(refType.note)}`)
   }
   return out
@@ -162,12 +261,12 @@ function formatReferencedTypeLines(refType: ContractReferencedType, pkgName: str
 function renderOnePackage(
   state: PackageRenderState,
   toolStyle: 'mcp' | 'ide' | 'cli',
-  includeFooters: boolean,
+  compactFooters: boolean,
 ): string {
   const { contract } = state
   const sections: string[] = []
 
-  // Header + wiring + diagnostics
+  // Header + wiring + fatal diagnostics (or missing-symbol header when no symbols resolved)
   sections.push(state.headerLines.join('\n'))
 
   // TypeScript declarations + expanded shapes + referenced types inside ONE clean fenced block
@@ -180,17 +279,26 @@ function renderOnePackage(
     }
   }
 
+  const includeRefNotes = state.symbolSlots.some((slot) => slot.includeNotes)
   const orderedTypes = [...state.includedTypes].sort((a, b) => a - b)
   if (orderedTypes.length > 0) {
     if (tsLines.length > 0) tsLines.push('', '// Referenced types:')
     for (const idx of orderedTypes) {
       const refType = contract.referencedTypes[idx]!
-      tsLines.push(...formatReferencedTypeLines(refType, contract.packageName))
+      tsLines.push(...formatReferencedTypeLines(refType, contract.packageName, includeRefNotes))
     }
   }
 
   if (tsLines.length > 0) {
     sections.push(['```ts', ...tsLines, '```'].join('\n'))
+  }
+
+  // Installed runtime behavior notes (~500-900 chars when present and within budget)
+  if (state.includedBehaviorNotes.size > 0 && contract.behaviorNotes) {
+    const orderedBehavior = [...state.includedBehaviorNotes]
+      .sort((a, b) => a - b)
+      .map((idx) => `- ${stripEmDashes(contract.behaviorNotes![idx]!)}`)
+    sections.push(`Runtime behavior:\n${orderedBehavior.join('\n')}`)
   }
 
   // Example (only whole, never sliced)
@@ -204,9 +312,43 @@ function renderOnePackage(
     sections.push(examplePointer(contract.example.sourcePackage, toolStyle))
   }
 
-  // Explicit omission, unresolved-type, and continuation footers
-  if (includeFooters) {
-    const footerLines: string[] = []
+  // Explicit omission, missing-target, unresolved-type, and continuation footers (NEVER silently dropped)
+  const footerLines: string[] = []
+
+  // When symbols resolved, disclose missing symbol/member targets AFTER declarations/behavior.
+  if (contract.symbols.length > 0) {
+    footerLines.push(...formatMissingDiagnostics(contract, state.includeMissingSuggestions))
+  }
+
+  if (compactFooters) {
+    const omittedParts: string[] = []
+    if (state.omittedSymbolsForBudget.length > 0) {
+      const shown = state.omittedSymbolsForBudget.slice(0, 4).join(', ')
+      const more =
+        state.omittedSymbolsForBudget.length > 4
+          ? `, +${state.omittedSymbolsForBudget.length - 4}`
+          : ''
+      omittedParts.push(`symbols: ${shown}${more}`)
+    }
+    if (state.omittedTypesForBudget.length > 0) {
+      const shown = state.omittedTypesForBudget.slice(0, 4).join(', ')
+      const more =
+        state.omittedTypesForBudget.length > 4 ? `, +${state.omittedTypesForBudget.length - 4}` : ''
+      omittedParts.push(`types: ${shown}${more}`)
+    }
+    if (omittedParts.length > 0) {
+      footerLines.push(`Omitted (budget): ${omittedParts.join('; ')}.`)
+    }
+    if (contract.unresolvedTypes.length > 0) {
+      const shown = contract.unresolvedTypes.slice(0, 4).join(', ')
+      const more =
+        contract.unresolvedTypes.length > 4 ? `, +${contract.unresolvedTypes.length - 4}` : ''
+      footerLines.push(`Unresolved types: ${shown}${more}.`)
+    }
+    if (contract.omittedExports.length > 0) {
+      footerLines.push(`Other exports: +${contract.omittedExports.length}.`)
+    }
+  } else {
     if (state.omittedSymbolsForBudget.length > 0) {
       footerLines.push(
         `Omitted symbols (budget): ${state.omittedSymbolsForBudget.join(', ')}. Inspect with ${continuationCall(
@@ -256,9 +398,10 @@ function renderOnePackage(
     for (const diag of nonCriticalNotes) {
       footerLines.push(`Note: ${stripEmDashes(diag.message)}`)
     }
-    if (footerLines.length > 0) {
-      sections.push(footerLines.join('\n'))
-    }
+  }
+
+  if (footerLines.length > 0) {
+    sections.push(footerLines.join('\n'))
   }
 
   return sections.join('\n\n')
@@ -309,16 +452,17 @@ function buildHeaderLines(contract: PackageContract): string[] {
     }
   }
 
-  const critical = contract.diagnostics.filter(
+  // Only fatal package/subpath/no-declaration errors live in Layer 0 headers.
+  // When at least one symbol resolved, missing-symbol/member diagnostics are deferred until
+  // AFTER Layer 1 usable contracts so wrong guesses never crowd out direct input/output types.
+  const fatal = contract.diagnostics.filter(
     (d) =>
       d.code === 'invalid_specifier' ||
       d.code === 'missing_package' ||
       d.code === 'missing_subpath' ||
-      d.code === 'missing_symbol' ||
-      d.code === 'missing_member' ||
       d.code === 'no_declarations',
   )
-  for (const diag of critical) {
+  for (const diag of fatal) {
     const sugg =
       diag.suggestions && diag.suggestions.length > 0
         ? ` Suggestions: ${diag.suggestions.join(', ')}.`
@@ -326,13 +470,43 @@ function buildHeaderLines(contract: PackageContract): string[] {
     lines.push(`Warning: ${stripEmDashes(diag.message)}${sugg}`)
   }
 
+  // If ZERO symbols resolved, show compact deduplicated missing-symbol/member suggestions right away.
+  if (contract.symbols.length === 0) {
+    lines.push(...formatMissingDiagnostics(contract, true))
+  }
+
   return lines
+}
+
+/** Find depth-1 `referencedTypes` indices belonging directly to `slot.symbol`. */
+function directDepth1IndicesForSymbol(
+  contract: PackageContract,
+  slotIndex: number,
+  symbol: ContractSymbol,
+): number[] {
+  const out: number[] = []
+  if (symbol.directReferencedTypes && symbol.directReferencedTypes.length > 0) {
+    const wanted = new Set(symbol.directReferencedTypes)
+    for (let i = 0; i < contract.referencedTypes.length; i++) {
+      const ref = contract.referencedTypes[i]!
+      if (ref.depth === 1 && wanted.has(ref.name)) out.push(i)
+    }
+    return out
+  }
+  // Fallback for hand-built contracts without `directReferencedTypes`: associate depth-1 types with sym 0.
+  if (slotIndex === 0) {
+    for (let i = 0; i < contract.referencedTypes.length; i++) {
+      if (contract.referencedTypes[i]!.depth === 1) out.push(i)
+    }
+  }
+  return out
 }
 
 /**
  * Render one or more resolved {@link PackageContract}s within a SINGLE unified budget.
- * Allocates headers -> callable signatures & requested members -> expanded shapes & depth-1
- * input/output types -> nested types & notes -> complete runnable examples -> omission footers.
+ * Allocates headers -> indivisible usable contract units (signature + members + direct depth-1
+ * input/output types + expanded shapes) -> runtime behavior notes -> deduplicated missing-symbol
+ * suggestions & nested types -> complete runnable examples -> explicit omission footers.
  */
 export function renderPackageContractsBatch(
   contracts: readonly PackageContract[],
@@ -356,15 +530,17 @@ export function renderPackageContractsBatch(
       includeNotes: false,
     })),
     includedTypes: new Set<number>(),
+    includedBehaviorNotes: new Set<number>(),
+    includeMissingSuggestions: false,
     includeExample: false,
     showExamplePointer: false,
     omittedSymbolsForBudget: [],
     omittedTypesForBudget: [],
   }))
 
-  const renderAll = (includeFooters: boolean): string => {
-    const joined = states.map((st) => renderOnePackage(st, toolStyle, includeFooters)).join(SEP)
-    if (!includeFooters) return joined
+  const renderAll = (compactFooters: boolean): string => {
+    const joined = states.map((st) => renderOnePackage(st, toolStyle, compactFooters)).join(SEP)
+    if (compactFooters) return joined
     const hasContinuation = states.some(
       (st) =>
         st.contract.omittedExports.length > 0 ||
@@ -387,96 +563,173 @@ export function renderPackageContractsBatch(
     return `${joined}\n\n${hint}`
   }
 
-  // Always measure against the full output INCLUDING explicit omission/unresolved footers
-  // so footers are NEVER silently dropped to fit late additions.
-  const fits = (budget: number): boolean => renderAll(true).length <= budget
+  // Always measure WITH explicit omission & missing-target markers enabled.
+  const fits = (budget: number, compact = false): boolean => renderAll(compact).length <= budget
 
-  // Layer 1: Primary callable declarations & requested member contracts (round-robin across packages)
+  // Use compact footers automatically during allocation when the per-package slice is tight,
+  // ensuring headers + Layer 1 usable contracts win budget over verbose continuation prose.
+  const useCompactAllocation = maxChars / states.length < 1_000
+
+  // Layer 1: Indivisible usable contract unit per symbol (round-robin across packages):
+  // `(signature + requested members + direct depth-1 input/output types + expanded shape)`
   const maxSymCount = Math.max(0, ...states.map((st) => st.symbolSlots.length))
   for (let symIdx = 0; symIdx < maxSymCount; symIdx++) {
     for (const st of states) {
       const slot = st.symbolSlots[symIdx]
       if (!slot) continue
       const hasMembers = Boolean(slot.symbol.selectedMembers?.length)
+      const hasExpanded = Boolean(slot.symbol.expanded)
+      const directRefs = directDepth1IndicesForSymbol(st.contract, symIdx, slot.symbol).filter(
+        (idx) => !st.includedTypes.has(idx),
+      )
+
+      // 1a. Try the ENTIRE indivisible usable contract unit together.
       slot.includeDecl = true
       slot.includeMembers = hasMembers
-      if (!fits(maxChars)) {
-        // If both decl + members overflowed, try decl alone first; if decl alone still overflows,
-        // revert cleanly and record omission.
-        if (hasMembers) {
-          slot.includeMembers = false
-          if (!fits(maxChars)) {
-            slot.includeDecl = false
-            st.omittedSymbolsForBudget.push(slot.symbol.name)
-          }
-        } else {
-          slot.includeDecl = false
-          st.omittedSymbolsForBudget.push(slot.symbol.name)
+      slot.includeExpanded = hasExpanded
+      for (const idx of directRefs) st.includedTypes.add(idx)
+
+      if (fits(maxChars, useCompactAllocation)) continue
+
+      // 1b. Revert and gracefully step down ONLY within this symbol before ever dropping it:
+      // For components/types/consts, `expanded` IS the primary prop/schema shape; for callables,
+      // direct depth-1 input/output types come first.
+      slot.includeExpanded = false
+      for (const idx of directRefs) st.includedTypes.delete(idx)
+
+      const preferExpandedFirst =
+        hasExpanded &&
+        (slot.symbol.kind === 'component' ||
+          slot.symbol.kind === 'type' ||
+          slot.symbol.kind === 'const')
+
+      if (preferExpandedFirst) {
+        slot.includeExpanded = true
+        if (!fits(maxChars, useCompactAllocation)) {
+          slot.includeExpanded = false
+        }
+        for (const idx of directRefs) {
+          st.includedTypes.add(idx)
+          if (!fits(maxChars, useCompactAllocation)) st.includedTypes.delete(idx)
+        }
+      } else {
+        for (const idx of directRefs) {
+          st.includedTypes.add(idx)
+          if (!fits(maxChars, useCompactAllocation)) st.includedTypes.delete(idx)
+        }
+        if (hasExpanded) {
+          slot.includeExpanded = true
+          if (!fits(maxChars, useCompactAllocation)) slot.includeExpanded = false
+        }
+      }
+
+      if (fits(maxChars, useCompactAllocation)) continue
+
+      // 1c. If even `decl + members` overflowed, drop members and retry decl alone.
+      for (const idx of directRefs) st.includedTypes.delete(idx)
+      slot.includeExpanded = false
+      if (hasMembers) {
+        slot.includeMembers = false
+        if (fits(maxChars, useCompactAllocation)) continue
+      }
+
+      // 1d. Decl alone still overflows: omit cleanly and record explicit omission.
+      slot.includeDecl = false
+      st.omittedSymbolsForBudget.push(slot.symbol.name)
+    }
+  }
+
+  // Layer 2a: Remaining expanded shapes & depth-1 referenced types not yet included (round-robin)
+  for (let symIdx = 0; symIdx < maxSymCount; symIdx++) {
+    for (const st of states) {
+      const slot = st.symbolSlots[symIdx]
+      if (!slot || !slot.includeDecl || slot.includeExpanded || !slot.symbol.expanded) continue
+      slot.includeExpanded = true
+      if (!fits(maxChars, useCompactAllocation)) slot.includeExpanded = false
+    }
+  }
+
+  const maxRefCount = Math.max(0, ...states.map((st) => st.contract.referencedTypes.length))
+  for (let refIdx = 0; refIdx < maxRefCount; refIdx++) {
+    for (const st of states) {
+      const refType = st.contract.referencedTypes[refIdx]
+      if (!refType || refType.depth !== 1 || st.includedTypes.has(refIdx)) continue
+      st.includedTypes.add(refIdx)
+      if (!fits(maxChars, useCompactAllocation)) {
+        st.includedTypes.delete(refIdx)
+        if (!st.omittedTypesForBudget.includes(refType.name)) {
+          st.omittedTypesForBudget.push(refType.name)
         }
       }
     }
   }
 
-  // Layer 2a: Expanded component/mapped shapes (round-robin across packages)
-  for (let symIdx = 0; symIdx < maxSymCount; symIdx++) {
+  // Layer 2b: Installed-package runtime behavior notes (~500-900 chars when present, round-robin)
+  const maxBehaviorLines = Math.max(
+    0,
+    ...states.map((st) => st.contract.behaviorNotes?.length ?? 0),
+  )
+  for (let bIdx = 0; bIdx < maxBehaviorLines; bIdx++) {
     for (const st of states) {
-      const slot = st.symbolSlots[symIdx]
-      if (!slot || !slot.includeDecl || !slot.symbol.expanded) continue
-      slot.includeExpanded = true
-      if (!fits(maxChars)) {
-        slot.includeExpanded = false
+      if (!st.contract.behaviorNotes?.[bIdx]) continue
+      st.includedBehaviorNotes.add(bIdx)
+      if (!fits(maxChars, useCompactAllocation)) {
+        st.includedBehaviorNotes.delete(bIdx)
       }
     }
   }
 
-  // Layer 2b: Direct depth-1 referenced input/output types (round-robin across packages)
-  const maxRefCount = Math.max(0, ...states.map((st) => st.contract.referencedTypes.length))
+  // Layer 3a: Deduplicated missing-symbol/member suggestions (ONLY AFTER Layer 1+2!)
+  for (const st of states) {
+    if (st.contract.symbols.length === 0) continue
+    const hasMissingWithSuggestions = st.contract.diagnostics.some(
+      (d) =>
+        (d.code === 'missing_symbol' || d.code === 'missing_member') &&
+        (d.suggestions?.length ?? 0) > 0,
+    )
+    if (!hasMissingWithSuggestions) continue
+    st.includeMissingSuggestions = true
+    if (!fits(maxChars, useCompactAllocation)) {
+      st.includeMissingSuggestions = false
+    }
+  }
+
+  // Layer 3b: Nested referenced types (depth >= 2, round-robin across packages)
   for (let refIdx = 0; refIdx < maxRefCount; refIdx++) {
     for (const st of states) {
       const refType = st.contract.referencedTypes[refIdx]
-      if (!refType || refType.depth !== 1) continue
+      if (!refType || refType.depth < 2 || st.includedTypes.has(refIdx)) continue
       st.includedTypes.add(refIdx)
-      if (!fits(maxChars)) {
+      if (!fits(maxChars, useCompactAllocation)) {
         st.includedTypes.delete(refIdx)
-        st.omittedTypesForBudget.push(refType.name)
+        if (!st.omittedTypesForBudget.includes(refType.name)) {
+          st.omittedTypesForBudget.push(refType.name)
+        }
       }
     }
   }
 
-  // Layer 3a: Nested referenced types (depth >= 2, round-robin across packages)
-  for (let refIdx = 0; refIdx < maxRefCount; refIdx++) {
-    for (const st of states) {
-      const refType = st.contract.referencedTypes[refIdx]
-      if (!refType || refType.depth < 2) continue
-      st.includedTypes.add(refIdx)
-      if (!fits(maxChars)) {
-        st.includedTypes.delete(refIdx)
-        st.omittedTypesForBudget.push(refType.name)
-      }
-    }
-  }
-
-  // Layer 3b: Concise behavioral notes from JSDoc
+  // Layer 3c: Concise per-symbol JSDoc notes
   for (let symIdx = 0; symIdx < maxSymCount; symIdx++) {
     for (const st of states) {
       const slot = st.symbolSlots[symIdx]
       if (!slot || !slot.includeDecl || !slot.symbol.notes?.length) continue
       slot.includeNotes = true
-      if (!fits(maxChars)) {
+      if (!fits(maxChars, useCompactAllocation)) {
         slot.includeNotes = false
       }
     }
   }
 
-  // Layer 4: Complete minimal runnable examples (ONLY AFTER signatures & types; NEVER sliced)
+  // Layer 4: Complete minimal runnable examples (ONLY AFTER signatures, types & behavior; NEVER sliced)
   if (allowExamples) {
     for (const st of states) {
       if (!st.contract.example) continue
       st.includeExample = true
-      if (!fits(maxChars)) {
+      if (!fits(maxChars, useCompactAllocation)) {
         st.includeExample = false
         st.showExamplePointer = true
-        if (!fits(maxChars)) {
+        if (!fits(maxChars, useCompactAllocation)) {
           st.showExamplePointer = false
         }
       }
@@ -484,26 +737,38 @@ export function renderPackageContractsBatch(
   }
 
   // Layer 5: Finalize with explicit footers against the real `maxChars` ceiling.
-  let out = renderAll(true)
+  // Try full footers first; if tight, gracefully shed optional layers, then switch to compact
+  // explicit omission footers so omission markers are NEVER dropped and declarations are NEVER sliced.
+  let compactMode = false
+  let out = renderAll(false)
   if (out.length <= maxChars) return out
 
-  // If omission footers pushed slightly past `maxChars`, shed optional example pointers, examples,
-  // notes, and trailing referenced types (depth >= 2 first, then deepest/last) while PRESERVING
-  // Layer 1 callable signatures and explicit omission/unresolved footers.
+  if (useCompactAllocation) {
+    const compactCandidate = renderAll(true)
+    if (compactCandidate.length <= maxChars) return compactCandidate
+    compactMode = true
+    out = compactCandidate
+  }
+
+  const reRender = (): string => {
+    out = renderAll(compactMode)
+    return out
+  }
+
   for (let i = states.length - 1; i >= 0 && out.length > maxChars; i--) {
     if (states[i]!.showExamplePointer) {
       states[i]!.showExamplePointer = false
-      out = renderAll(true)
+      reRender()
     }
   }
   for (let i = states.length - 1; i >= 0 && out.length > maxChars; i--) {
     if (states[i]!.includeExample) {
       states[i]!.includeExample = false
       states[i]!.showExamplePointer = true
-      out = renderAll(true)
+      reRender()
       if (out.length > maxChars) {
         states[i]!.showExamplePointer = false
-        out = renderAll(true)
+        reRender()
       }
     }
   }
@@ -511,16 +776,30 @@ export function renderPackageContractsBatch(
     for (const slot of states[i]!.symbolSlots) {
       if (slot.includeNotes) {
         slot.includeNotes = false
-        out = renderAll(true)
+        reRender()
         if (out.length <= maxChars) break
       }
+    }
+  }
+  for (let i = states.length - 1; i >= 0 && out.length > maxChars; i--) {
+    if (states[i]!.includeMissingSuggestions) {
+      states[i]!.includeMissingSuggestions = false
+      reRender()
+    }
+  }
+  for (let i = states.length - 1; i >= 0 && out.length > maxChars; i--) {
+    const bIndices = [...states[i]!.includedBehaviorNotes].sort((a, b) => b - a)
+    for (const idx of bIndices) {
+      states[i]!.includedBehaviorNotes.delete(idx)
+      reRender()
+      if (out.length <= maxChars) break
     }
   }
   for (const minDepth of [2, 1]) {
     while (out.length > maxChars) {
       // Drop fairly from the package holding the MOST included referenced types at >= minDepth
       // (tie-breaking by largest declaration) so a package with only 1 critical depth-1 type
-      // like `DateFormatOptions` is never starved by an earlier package with many types.
+      // like `RenderMarginNotesOptions` or `DateFormatOptions` is never starved.
       let bestState: PackageRenderState | null = null
       let bestCount = 0
       let bestVictim = -1
@@ -547,34 +826,43 @@ export function renderPackageContractsBatch(
       if (!bestState.omittedTypesForBudget.includes(victimName)) {
         bestState.omittedTypesForBudget.push(victimName)
       }
-      out = renderAll(true)
+      reRender()
     }
   }
   if (out.length <= maxChars) return out
 
-  // Still slightly over (e.g. long footer lines): try without optional footers.
-  const withoutFooters = renderAll(false)
-  if (withoutFooters.length <= maxChars) return withoutFooters
+  // Switch to compact explicit footers (preserving omission markers!) before dropping any expanded/symbol.
+  if (!compactMode) {
+    compactMode = true
+    reRender()
+    if (out.length <= maxChars) return out
+  }
 
-  // Tight ceiling fallback: trim whole lines cleanly (never mid-line or leaving an unclosed fence).
-  const rawLines = withoutFooters.split('\n')
-  const kept: string[] = []
-  let used = 0
-  let inFence = false
-  for (const line of rawLines) {
-    const isFenceLine = /^```/.test(line.trim())
-    const closeReserve = inFence && !isFenceLine ? 4 : 0
-    const add = (kept.length > 0 ? 1 : 0) + line.length
-    if (used + add + closeReserve <= maxChars) {
-      kept.push(line)
-      used += add
-      if (isFenceLine) inFence = !inFence
-    } else {
-      if (inFence) kept.push('```')
-      break
+  // Shed expanded shapes, then trailing Layer-1 symbols whole (recording each omission explicitly;
+  // NEVER slicing mid-declaration).
+  for (let i = states.length - 1; i >= 0 && out.length > maxChars; i--) {
+    for (let s = states[i]!.symbolSlots.length - 1; s >= 0 && out.length > maxChars; s--) {
+      const slot = states[i]!.symbolSlots[s]!
+      if (slot.includeExpanded) {
+        slot.includeExpanded = false
+        reRender()
+      }
     }
   }
-  return kept.join('\n')
+  for (let i = states.length - 1; i >= 0 && out.length > maxChars; i--) {
+    for (let s = states[i]!.symbolSlots.length - 1; s >= 0 && out.length > maxChars; s--) {
+      const slot = states[i]!.symbolSlots[s]!
+      if (slot.includeDecl) {
+        slot.includeDecl = false
+        slot.includeMembers = false
+        if (!states[i]!.omittedSymbolsForBudget.includes(slot.symbol.name)) {
+          states[i]!.omittedSymbolsForBudget.push(slot.symbol.name)
+        }
+        reRender()
+      }
+    }
+  }
+  return out
 }
 
 /**

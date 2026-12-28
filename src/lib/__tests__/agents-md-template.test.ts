@@ -97,3 +97,153 @@ describe('synchronized non-restrictive package doc guidance across templates and
     expect(searchSrc).not.toContain("Check a package's doc only when a signature is missing")
   })
 })
+
+describe('compact rendered AGENTS.md byte ceilings, provisional document, and provider updates', () => {
+  it('stays under 3,500 B for full-stack/app/api and 2,000 B for static-node with zero em-dashes', async () => {
+    const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = await import('node:fs')
+    const { tmpdir } = await import('node:os')
+    const { ensureAgentSkills, ensureAgentsMd } = await import('../scaffold.js')
+    const { refreshAgentsCapabilityMap } = await import('../capability-map.js')
+
+    const makeDir = (): string => mkdtempSync(join(tmpdir(), 'mlcl-agents-size-'))
+    const created: string[] = []
+    try {
+      // 1. Full-stack with auth
+      const fullAuth = makeDir()
+      created.push(fullAuth)
+      mkdirSync(join(fullAuth, 'api'), { recursive: true })
+      mkdirSync(join(fullAuth, 'app'), { recursive: true })
+      writeFileSync(
+        join(fullAuth, 'package.json'),
+        JSON.stringify({ name: 'fs-auth', workspaces: ['api', 'app'] }),
+      )
+      writeFileSync(
+        join(fullAuth, 'api', 'package.json'),
+        JSON.stringify({
+          dependencies: {
+            '@molecule/api-database-sqlite': '1.0.0',
+            '@molecule/api-resource-user': '1.0.0',
+          },
+        }),
+      )
+      writeFileSync(
+        join(fullAuth, 'app', 'package.json'),
+        JSON.stringify({
+          dependencies: {
+            '@molecule/app-auth': '1.0.0',
+            '@molecule/app-http': '1.0.0',
+            '@molecule/app-react': '5.0.5',
+            '@molecule/app-ui': '1.26.0',
+            '@molecule/app-ui-react': '4.20.0',
+          },
+        }),
+      )
+      await ensureAgentSkills(fullAuth, { projectType: 'full-stack', framework: 'react' })
+      // Add a user-owned skill to verify discovery is preserved within budget.
+      mkdirSync(join(fullAuth, '.agents', 'skills', 'team-deploy'), { recursive: true })
+      writeFileSync(
+        join(fullAuth, '.agents', 'skills', 'team-deploy', 'SKILL.md'),
+        '---\nname: team-deploy\ndescription: Custom deploy notes\n---\n',
+      )
+      // Provisional doc during create is tiny and names active command & in-progress files.
+      await ensureAgentsMd(fullAuth, undefined, {
+        creating: true,
+        command: 'npm install && npx mlcl inject',
+      })
+      const provisional = readFileSync(join(fullAuth, 'AGENTS.md'), 'utf8')
+      expect(Buffer.byteLength(provisional, 'utf8')).toBeLessThan(600)
+      expect(provisional).toContain('is still writing this project')
+      expect(provisional).toContain('npm install && npx mlcl inject')
+      expect(provisional).toContain('api/src/handlers/')
+      expect(provisional).not.toContain('\u2014')
+
+      // Replace provisional doc with final concise AGENTS.md.
+      rmSync(join(fullAuth, 'AGENTS.md'))
+      await ensureAgentsMd(fullAuth)
+      const fullAuthMd = readFileSync(join(fullAuth, 'AGENTS.md'), 'utf8')
+      expect(Buffer.byteLength(fullAuthMd, 'utf8')).toBeLessThanOrEqual(3_500)
+      expect(fullAuthMd).not.toContain('\u2014')
+      expect(fullAuthMd).toContain('`team-deploy`')
+      expect(fullAuthMd).toContain('## Declared capability map')
+      expect(fullAuthMd).not.toContain('| Skill |')
+
+      // User-authored edits are preserved when adding/removing providers.
+      const withUserEdit = `${fullAuthMd}\n## Local team rule\n\nKeep this note.\n`
+      writeFileSync(join(fullAuth, 'AGENTS.md'), withUserEdit)
+      writeFileSync(
+        join(fullAuth, 'app', 'package.json'),
+        JSON.stringify({ dependencies: { '@molecule/app-http': '1.0.0' } }),
+      )
+      await refreshAgentsCapabilityMap(fullAuth)
+      const upgraded = readFileSync(join(fullAuth, 'AGENTS.md'), 'utf8')
+      expect(upgraded).toContain('## Local team rule\n\nKeep this note.')
+      expect(upgraded).toContain('## Declared capability map')
+
+      // 2. Full-stack without auth
+      const fullNoAuth = makeDir()
+      created.push(fullNoAuth)
+      mkdirSync(join(fullNoAuth, 'api'), { recursive: true })
+      mkdirSync(join(fullNoAuth, 'app'), { recursive: true })
+      writeFileSync(
+        join(fullNoAuth, 'package.json'),
+        JSON.stringify({ name: 'fs-noauth', workspaces: ['api', 'app'] }),
+      )
+      writeFileSync(
+        join(fullNoAuth, 'app', 'package.json'),
+        JSON.stringify({ dependencies: { '@molecule/app-http': '1.0.0' } }),
+      )
+      await ensureAgentSkills(fullNoAuth, { projectType: 'full-stack', framework: 'react' })
+      await ensureAgentsMd(fullNoAuth)
+      expect(
+        Buffer.byteLength(readFileSync(join(fullNoAuth, 'AGENTS.md'), 'utf8'), 'utf8'),
+      ).toBeLessThanOrEqual(3_500)
+
+      // 3. Static Node
+      const staticNode = makeDir()
+      created.push(staticNode)
+      writeFileSync(
+        join(staticNode, 'package.json'),
+        JSON.stringify({
+          name: 'notes-site',
+          molecule: { projectType: 'static', framework: 'none' },
+          dependencies: {
+            '@molecule/api-content-markdown': '1.0.0',
+            '@molecule/app-markdown-marked': '1.0.0',
+          },
+        }),
+      )
+      await ensureAgentSkills(staticNode, { projectType: 'static', framework: 'none' })
+      await ensureAgentsMd(staticNode)
+      const staticMd = readFileSync(join(staticNode, 'AGENTS.md'), 'utf8')
+      expect(Buffer.byteLength(staticMd, 'utf8')).toBeLessThanOrEqual(2_000)
+      expect(staticMd).not.toContain('\u2014')
+      expect(staticMd).toContain('.agents/skills/<name>/SKILL.md')
+
+      // 4. App-only and 5. API-only
+      for (const [projectType, deps] of [
+        ['app', { '@molecule/app-http': '1.0.0', '@molecule/app-react': '5.0.5' }],
+        [
+          'api',
+          { '@molecule/api-database-sqlite': '1.0.0', '@molecule/api-resource-user': '1.0.0' },
+        ],
+      ] as const) {
+        const ws = makeDir()
+        created.push(ws)
+        writeFileSync(
+          join(ws, 'package.json'),
+          JSON.stringify({ name: projectType, dependencies: deps }),
+        )
+        await ensureAgentSkills(ws, {
+          projectType,
+          framework: projectType === 'app' ? 'react' : null,
+        })
+        await ensureAgentsMd(ws)
+        const rendered = readFileSync(join(ws, 'AGENTS.md'), 'utf8')
+        expect(Buffer.byteLength(rendered, 'utf8'), projectType).toBeLessThanOrEqual(3_500)
+        expect(rendered, projectType).not.toContain('\u2014')
+      }
+    } finally {
+      for (const dir of created) rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})

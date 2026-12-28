@@ -20,12 +20,13 @@ import { dirname, join } from 'node:path'
 import ts from 'typescript'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { CONTRACT_BATCH_MAX_CHARS } from '../package-contract.js'
+import { CONTRACT_BATCH_MAX_CHARS, normalizePackageDocRequests } from '../package-contract.js'
 import { renderPackageContract, renderPackageContractsBatch } from '../package-contract-renderer.js'
 import {
   clearPackageContractCache,
   resolveInstalledPackageRoot,
   resolvePackageContract,
+  resolvePackageContractAsync,
 } from '../package-contract-resolver.js'
 
 const tempRoots: string[] = []
@@ -659,5 +660,369 @@ describe('package contract resolver & renderer', () => {
       expect(rendered).toContain('interface DateFormatOptions')
       expect(rendered).toContain("dateStyle?: 'full' | 'long' | 'medium' | 'short';")
     }
+  })
+
+  it('replays Wave 19 Event 50: indivisible usable contract survives 3 wrong symbol guesses inside a 736-char slice with deduplicated suggestions, collapsed string literals, and runtime behavior notes', () => {
+    const ws = makeWorkspace()
+    const bigCssLiteral = `.a{--mn-measure:36rem;${'color:red;'.repeat(400)}}`
+    installFixturePkg(ws, '@molecule/app-margin-notes-html', {
+      'package.json': JSON.stringify({
+        name: '@molecule/app-margin-notes-html',
+        version: '1.5.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'README.md': [
+        '# @molecule/app-margin-notes-html',
+        '',
+        '## Quick Start',
+        '',
+        '```ts',
+        "import { renderMarginNotes, marginNotesStyleTag, marginNotesScriptTag, marginNotesCss } from '@molecule/app-margin-notes-html'",
+        'const layout = renderMarginNotes({ blocks: [], notes: [] })',
+        '```',
+        '',
+        '## Injection Notes',
+        '',
+        '- Order the stylesheet BEFORE your site CSS (mobile breakpoint 768px).',
+        '- Single-node guarantee: never duplicate notes into the mobile panel; hover and keyboard focus highlight linked notes independently.',
+        '',
+        '### Styling & CSS variables',
+        '',
+        'Overrides on `:root`: `--mn-measure`, `--mn-gutter`, `--mn-gap`, `--mn-prose-size`, `--mn-line-height`, `--mn-note-scale`, `--mn-sticky-top`, `--mn-surface`.',
+        '',
+        '### Browser Behavior',
+        '',
+        '- Synchronizes desktop `[data-mn-switches="side"]` and mobile `[data-mn-switches="bar"]` switches, hover/focus tinting, and mobile tap/Escape dismissal.',
+        '',
+        '### Selectors for tests',
+        '',
+        'Root `[data-mn-root]`, blocks `[data-mn-block]`, inner targets `[data-mn-target]`, notes `[data-mn-note]`, `[data-mn-panel]`, and `data-mol-id`.',
+      ].join('\n'),
+      'dist/index.d.ts': [
+        'export interface MarginNotesBlock { id: string; html: string; noteIds?: string[]; section?: string; }',
+        'export interface MarginNote { id: string; kind: string; label?: string; html: string; }',
+        "export interface MarginNoteKind { id: string; label: string; defaultOn?: boolean; panel?: 'follow' | 'tap'; }",
+        'export interface RenderMarginNotesOptions {',
+        '  blocks: MarginNotesBlock[];',
+        '  notes?: MarginNote[];',
+        '  kinds?: MarginNoteKind[];',
+        '  markLabel?: string;',
+        "  align?: 'row' | 'first-target';",
+        '}',
+        'export interface RenderedMarginNotes {',
+        '  html: string;',
+        '  switchesHtml: string;',
+        '  hasNotes: boolean;',
+        '}',
+        'export declare function renderMarginNotes(options: RenderMarginNotesOptions): RenderedMarginNotes;',
+        `export declare const marginNotesCss = ${JSON.stringify(bigCssLiteral)};`,
+        'export declare const marginNotesScript: string;',
+        'export declare function marginNotesStyleTag(): string;',
+        'export declare function marginNotesScriptTag(): string;',
+        'export declare function escapeHtml(s: string): string;',
+      ].join('\n'),
+    })
+
+    // Exact Wave 19 Event 50: 1 valid symbol + 3 wrong guesses in a 736-char slice.
+    const event50 = resolvePackageContract(
+      {
+        name: '@molecule/app-margin-notes-html',
+        symbols: [
+          'renderMarginNotes',
+          'MarginNotesOptions',
+          'MarginNotesScript',
+          'MarginNotesStyle',
+        ],
+      },
+      { fromDir: ws },
+    )
+    const slice736 = renderPackageContract(event50, { maxChars: 736 })
+    expect(slice736.length).toBeLessThanOrEqual(736)
+    expect(slice736).not.toContain('\u2014')
+    expect(slice736).toContain(
+      'function renderMarginNotes(options: RenderMarginNotesOptions): RenderedMarginNotes;',
+    )
+    // Required direct input and output types MUST survive inside the 736-char slice!
+    expect(slice736).toContain('interface RenderMarginNotesOptions')
+    expect(slice736).toContain('blocks: MarginNotesBlock[];')
+    expect(slice736).toContain('interface RenderedMarginNotes')
+    // Missing targets and omitted nested types MUST still be explicitly disclosed!
+    expect(slice736).toContain('"MarginNotesOptions"')
+    expect(slice736).toContain('"MarginNotesScript"')
+    expect(slice736).toContain('"MarginNotesStyle"')
+    expect(slice736).toContain('Omitted')
+    expect((slice736.match(/^```/gm) ?? []).length % 2).toBe(0)
+
+    // With normal budget: deduplicated missing suggestions + concise runtime behavior notes + collapsed CSS string constant.
+    const fullRendered = renderPackageContract(event50, { maxChars: 3_500 })
+    expect(fullRendered).toContain('Runtime behavior:')
+    expect(fullRendered).toContain('--mn-measure')
+    expect(fullRendered).toContain('768px')
+    expect(fullRendered).toContain('data-mn-root')
+    expect(fullRendered).toContain('data-mol-id')
+    expect(fullRendered).toContain('Full tables: sections [')
+    expect(fullRendered).toContain('closest:')
+    // Deduplicated: ONE combined Missing exports line, never 3 repetitive Warning lines.
+    expect(fullRendered.match(/Missing exports:/g)).toHaveLength(1)
+
+    // Bare contract collapses 6 KB string literal constant `marginNotesCss` to `const marginNotesCss: string;`.
+    const bare = resolvePackageContract(
+      { name: '@molecule/app-margin-notes-html' },
+      { fromDir: ws },
+    )
+    const cssSym = bare.symbols.find((s) => s.name === 'marginNotesCss')
+    expect(cssSym?.declarations).toEqual(['const marginNotesCss: string;'])
+    expect(bare.behaviorNotes?.join('\n').length ?? 0).toBeGreaterThan(150)
+    expect(bare.behaviorNotes?.join('\n').length ?? 0).toBeLessThanOrEqual(880)
+
+    // Tight 280-char ceiling still emits zero partial declarations and zero unclosed fences.
+    const ultraTight = renderPackageContract(event50, { maxChars: 280 })
+    expect((ultraTight.match(/^```/gm) ?? []).length % 2).toBe(0)
+    expect(ultraTight).not.toContain('\u2014')
+  })
+
+  it('replays Wave 19 Events 32, 39, 44, 64, 72: Quick Start prioritySymbols beats error classes, Zod internals collapse cleanly, requests coalesce, and HTTP statuses surface', () => {
+    const ws = makeWorkspace()
+
+    // Fake installed zod package to verify third-party Zod internals NEVER leak into referencedTypes.
+    installFixturePkg(ws, 'zod', {
+      'package.json': JSON.stringify({
+        name: 'zod',
+        version: '4.0.0',
+        exports: { '.': { types: './index.d.ts', import: './index.js' } },
+      }),
+      'index.d.ts': [
+        'export declare namespace z {',
+        '  export namespace core {',
+        '    export interface $ZodTypeInternals<Out, In> { output: Out; input: In; }',
+        '    export interface $strip { kind: "strip"; }',
+        '  }',
+        '  export interface ZodType<Out = unknown, In = unknown, _I = core.$ZodTypeInternals<Out, In>> { _output: Out; _input: In; safeParse(v: unknown): unknown; }',
+        '  export interface ZodUnknown extends ZodType<unknown, unknown> {}',
+        '  export interface ZodString extends ZodType<string, string> {}',
+        '  export interface ZodBoolean extends ZodType<boolean, boolean> {}',
+        '  export interface ZodLiteral<T> extends ZodType<T, T> {}',
+        '  export interface ZodOptional<T extends ZodType> extends ZodType<T["_output"] | undefined, T["_input"] | undefined> {}',
+        '  export interface ZodArray<T extends ZodType> extends ZodType<T["_output"][], T["_input"][]> {}',
+        '  export interface ZodEnum<T extends Record<string, string>> extends ZodType<T[keyof T], T[keyof T]> {}',
+        '  export interface ZodUnion<T extends readonly ZodType[]> extends ZodType<T[number]["_output"], T[number]["_input"]> {}',
+        '  export interface ZodObject<Shape extends Record<string, ZodType>, _Config = core.$strip> extends ZodType<{ [K in keyof Shape]: Shape[K]["_output"] }> { shape: Shape; }',
+        '}',
+      ].join('\n'),
+    })
+
+    installFixturePkg(ws, '@molecule/api-resource-article', {
+      'package.json': JSON.stringify({
+        name: '@molecule/api-resource-article',
+        version: '1.12.0',
+        exports: {
+          '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+          './express': { types: './dist/router.d.ts', import: './dist/router.js' },
+        },
+      }),
+      'README.md': [
+        '# @molecule/api-resource-article',
+        '',
+        '## Quick Start',
+        '',
+        '```ts',
+        "import { createArticle, listArticles, createArticleHandlers } from '@molecule/api-resource-article'",
+        "await createArticle('u1', { title: 'Hello', body: 'World' })",
+        '```',
+        '',
+        '## Injection Notes',
+        '',
+        '- Validation limits: blank titles or bodies are rejected with HTTP 400 (article.error.validationFailed).',
+        '- Draft visibility: status defaults to published; drafts are private to their author. GET /articles rejects unauthenticated status=draft with 401 and cross-author authorId with 403; update/delete returns 404 to non-authors on drafts and 403 on published articles.',
+        '- Optional features return HTTP 503 when backing storage tables are absent.',
+        '- Built-in tags via GET /articles/tags; preserveSlug defaults to published on PUT; metadata is omitted unless metadataSchema is provided.',
+      ].join('\n'),
+      'dist/index.d.ts': [
+        "import type { z } from 'zod';",
+        'export declare class ArticleFeatureUnavailableError extends Error { readonly code: string; }',
+        'export declare class ArticleValidationError extends Error { readonly code: string; }',
+        'export declare function assertArticleFeaturePackage(name: string): void;',
+        'export interface CreateArticleInput { title: string; body: string; tagList?: string[]; }',
+        "export interface Article { id: string; slug: string; title: string; body: string; status: 'draft' | 'published'; }",
+        'export interface ListArticlesOptions { tag?: string; authorId?: string; limit?: number; offset?: number; }',
+        'export interface PaginatedArticles { data: Article[]; total: number; limit: number; offset: number; }',
+        'export declare function createArticle(authorId: string, input: CreateArticleInput): Promise<Article>;',
+        'export declare function listArticles(options?: ListArticlesOptions): Promise<PaginatedArticles>;',
+        'export declare function createArticleHandlers(opts?: { registerAccessPolicy?: boolean }): Record<string, unknown>;',
+        'export declare const createArticleSchema: z.ZodObject<{',
+        '  title: z.ZodString;',
+        '  description: z.ZodOptional<z.ZodString>;',
+        '  body: z.ZodString;',
+        '  tagList: z.ZodOptional<z.ZodArray<z.ZodString>>;',
+        '  status: z.ZodOptional<z.ZodEnum<{ draft: "draft"; published: "published"; }>>;',
+        '  metadata: z.ZodOptional<z.ZodUnknown & z.ZodType<Record<string, unknown>, unknown, z.core.$ZodTypeInternals<Record<string, unknown>, unknown>>>;',
+        '}, z.core.$strip>;',
+      ].join('\n'),
+      'dist/router.d.ts': [
+        "import type { z } from 'zod';",
+        'export interface CreateArticleRouterOptions {',
+        '  metadataSchema?: z.ZodType;',
+        "  preserveSlug?: boolean | 'published';",
+        '  enableFeed?: boolean;',
+        '}',
+        'export declare function createArticleRouter(options?: CreateArticleRouterOptions): unknown;',
+      ].join('\n'),
+    })
+
+    // Event 39: bare contract ranks Quick Start APIs ahead of alphabetical error classes & assert guards!
+    const bare = resolvePackageContract(
+      { name: '@molecule/api-resource-article', maxAutoSymbols: 4 },
+      { fromDir: ws },
+    )
+    expect(bare.symbols.slice(0, 3).map((s) => s.name)).toEqual([
+      'createArticle',
+      'listArticles',
+      'createArticleHandlers',
+    ])
+    expect(bare.symbols.map((s) => s.name)).not.toContain('ArticleFeatureUnavailableError')
+    expect(bare.symbols.map((s) => s.name)).not.toContain('assertArticleFeaturePackage')
+
+    // Events 64 & 72: runtime behavior surfaces documented HTTP statuses & resource defaults cleanly.
+    const bareRendered = renderPackageContract(bare)
+    expect(bareRendered).toContain('Runtime behavior:')
+    expect(bareRendered).toContain('HTTP statuses:')
+    for (const status of ['400', '401', '403', '404', '503']) {
+      expect(bareRendered).toContain(status)
+    }
+    expect(bareRendered).not.toContain('\u2014')
+
+    // Event 32: 3 wrong guesses do NOT crowd out required CreateArticleInput / Article types.
+    const event32 = resolvePackageContract(
+      {
+        name: '@molecule/api-resource-article',
+        symbols: ['createArticle', 'WrongArticleA', 'WrongArticleB', 'WrongArticleC'],
+      },
+      { fromDir: ws },
+    )
+    const rendered32 = renderPackageContract(event32, { maxChars: 1_000 })
+    expect(rendered32).toContain(
+      'function createArticle(authorId: string, input: CreateArticleInput): Promise<Article>;',
+    )
+    expect(rendered32).toContain('interface CreateArticleInput')
+    expect(rendered32).toContain('"WrongArticleA"')
+
+    // Event 44: Zod internals ($ZodTypeInternals, $strip, ZodObject) collapsed & schema shape extracted.
+    const schemaContract = resolvePackageContract(
+      { name: '@molecule/api-resource-article', symbols: ['createArticleSchema'] },
+      { fromDir: ws },
+    )
+    const schemaRendered = renderPackageContract(schemaContract)
+    expect(schemaRendered).not.toContain('$ZodTypeInternals')
+    expect(schemaRendered).not.toContain('$strip')
+    expect(schemaContract.referencedTypes.map((t) => t.name)).not.toContain('ZodObject')
+    expect(schemaContract.referencedTypes.map((t) => t.name)).not.toContain('$ZodTypeInternals')
+    expect(schemaRendered).toContain('// Schema shape for createArticleSchema:')
+    expect(schemaRendered).toContain('title: string;')
+    expect(schemaRendered).toContain('description?: string;')
+    expect(schemaRendered).toContain('status?: "draft" | "published";')
+    expect(schemaRendered).toContain('metadata?: Record<string, unknown>;')
+
+    // Request normalization coalesces repeated (package, subpath) entries and preserves distinct subpaths + mixed selectors.
+    const coalesced = normalizePackageDocRequests(
+      [
+        { name: '@molecule/api-resource-article', view: 'contract', symbols: ['createArticle'] },
+        {
+          name: '@molecule/api-resource-article',
+          view: 'contract',
+          symbols: ['createArticleSchema'],
+          sections: ['Quick Start'],
+          search: ['preserveSlug'],
+        },
+        { name: '@molecule/api-resource-article/express', view: 'contract' },
+      ],
+      { defaultScope: '@molecule' },
+    )
+    expect(coalesced).toHaveLength(2)
+    expect(coalesced[0]!.importPath).toBe('@molecule/api-resource-article')
+    expect(coalesced[0]!.symbols).toEqual(['createArticle', 'createArticleSchema'])
+    expect(coalesced[0]!.sections).toEqual(['Quick Start'])
+    expect(coalesced[0]!.search).toEqual(['preserveSlug'])
+    expect(coalesced[1]!.importPath).toBe('@molecule/api-resource-article/express')
+  })
+
+  it('replays Wave 19 Event 20: active install lock triggers bounded wait, never caches incomplete declarations, and leaves unrelated workspaces immediately readable', async () => {
+    const lockedProject = makeWorkspace()
+    const unrelatedProject = makeWorkspace()
+
+    // Unrelated project has a complete installed package ready right away.
+    installFixturePkg(unrelatedProject, '@molecule/api-unrelated', {
+      'package.json': JSON.stringify({
+        name: '@molecule/api-unrelated',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': 'export declare function pingUnrelated(): string;\n',
+    })
+
+    // Locked project is mid-install: package.json exists at 1.0.0, dist/index.d.ts has NOT unpacked yet!
+    const pkgRoot = installFixturePkg(lockedProject, '@molecule/api-resource-user', {
+      'package.json': JSON.stringify({
+        name: '@molecule/api-resource-user',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+    })
+    const lockFile = join(lockedProject, 'node_modules', '.cache', 'mlcl', 'project.lock')
+    fs.mkdirSync(dirname(lockFile), { recursive: true })
+    fs.writeFileSync(lockFile, `${process.pid}\n`, 'utf8')
+
+    // 1. Mid-install sync read reports incomplete + no_declarations and NEVER caches it.
+    const midRead = resolvePackageContract(
+      { name: '@molecule/api-resource-user' },
+      { fromDir: lockedProject, ignoreSelfLock: false },
+    )
+    expect(midRead.incomplete).toBe(true)
+    expect(midRead.diagnostics.some((d) => d.code === 'no_declarations')).toBe(true)
+    expect(midRead.diagnostics.some((d) => d.code === 'scan_incomplete')).toBe(true)
+
+    // 2. Unrelated workspace remains immediately readable while `lockedProject` holds its lock.
+    const t0 = Date.now()
+    const unrelatedRes = await resolvePackageContractAsync(
+      { name: '@molecule/api-unrelated', symbols: ['pingUnrelated'] },
+      { fromDir: unrelatedProject, ignoreSelfLock: false, installWaitMs: 3_000 },
+    )
+    expect(unrelatedRes.source).toBe('installed')
+    expect(unrelatedRes.symbols[0]?.name).toBe('pingUnrelated')
+    expect(Date.now() - t0).toBeLessThan(1_000)
+
+    // 3. Bounded async wait resolves the authoritative declarations once unpacked & lock released.
+    const timer = setTimeout(() => {
+      fs.mkdirSync(join(pkgRoot, 'dist'), { recursive: true })
+      fs.writeFileSync(
+        join(pkgRoot, 'dist', 'index.d.ts'),
+        'export declare function getPublicProfiles(ids: string[]): Promise<Record<string, unknown>>;\n',
+        'utf8',
+      )
+      fs.rmSync(lockFile, { force: true })
+    }, 80)
+
+    try {
+      const awaited = await resolvePackageContractAsync(
+        { name: '@molecule/api-resource-user' },
+        { fromDir: lockedProject, ignoreSelfLock: false, installWaitMs: 2_000, installPollMs: 30 },
+      )
+      expect(awaited.source).toBe('installed')
+      expect(awaited.incomplete).toBe(false)
+      expect(awaited.version).toBe('1.0.0')
+      expect(awaited.symbols.map((s) => s.name)).toContain('getPublicProfiles')
+    } finally {
+      clearTimeout(timer)
+    }
+
+    // 4. Stale / dead-pid lock (interrupted install) does NOT block reads.
+    fs.mkdirSync(dirname(lockFile), { recursive: true })
+    fs.writeFileSync(lockFile, '999999999\n', 'utf8')
+    const staleStart = Date.now()
+    const staleRes = await resolvePackageContractAsync(
+      { name: '@molecule/api-nonexistent' },
+      { fromDir: lockedProject, ignoreSelfLock: false, installWaitMs: 2_000, installPollMs: 30 },
+    )
+    expect(staleRes.source).toBe('missing')
+    expect(Date.now() - staleStart).toBeLessThan(500)
   })
 })

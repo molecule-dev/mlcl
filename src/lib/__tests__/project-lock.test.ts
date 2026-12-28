@@ -30,7 +30,14 @@ import { setTimeout as delay } from 'node:timers/promises'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { projectLockPath, withProjectLock, withProjectLocks } from '../project-lock.js'
+import {
+  findActiveProjectLock,
+  inspectProjectLock,
+  projectLockPath,
+  waitForProjectLockRelease,
+  withProjectLock,
+  withProjectLocks,
+} from '../project-lock.js'
 
 const LOCK_MODULE = join(import.meta.dirname, '..', 'project-lock.ts')
 
@@ -294,5 +301,39 @@ describe('withProjectLocks', () => {
     expect(held).toEqual([`${process.pid}\n`, `${process.pid}\n`])
     expect(existsSync(projectLockPath(project))).toBe(false)
     expect(existsSync(projectLockPath(other))).toBe(false)
+  })
+})
+
+describe('inspectProjectLock & waitForProjectLockRelease', () => {
+  it('detects active child locks on ancestor dirs, ignores sibling projects, and waits boundedly until release', async () => {
+    const child = join(project, 'api')
+    const sibling = join(root, 'unrelated-sibling')
+    mkdirSync(child, { recursive: true })
+    mkdirSync(sibling, { recursive: true })
+
+    await holder(300)
+    const active = findActiveProjectLock(child)
+    expect(active?.active).toBe(true)
+    expect(active?.projectRoot).toBe(project)
+    expect(findActiveProjectLock(sibling)).toBeNull()
+
+    const siblingWait = await waitForProjectLockRelease(sibling, { timeoutMs: 2_000, pollMs: 25 })
+    expect(siblingWait.waited).toBe(false)
+    expect(siblingWait.released).toBe(true)
+
+    const waited = await waitForProjectLockRelease(child, { timeoutMs: 5_000, pollMs: 30 })
+    expect(waited.waited).toBe(true)
+    expect(waited.released).toBe(true)
+    expect(inspectProjectLock(project).active).toBe(false)
+  }, 30_000)
+
+  it('ignores self-owned locks by default and treats dead-pid locks as inactive', () => {
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, `${process.pid}\n`)
+    expect(inspectProjectLock(project).active).toBe(false)
+    expect(inspectProjectLock(project, { ignoreSelf: false }).active).toBe(true)
+
+    writeFileSync(file, '999999999\n')
+    expect(inspectProjectLock(project, { ignoreSelf: false }).active).toBe(false)
   })
 })

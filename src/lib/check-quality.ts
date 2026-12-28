@@ -4355,6 +4355,10 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             'Do not call setFilters({ q/search/query }) on every keystroke inside onChange — bind search input to local state synced with URL filters and submit via <Form role="search" onFormSubmit={...}>.',
           )
         }
+        const localPageStateMatch =
+          /\bconst\s*\[\s*\w*[Pp]age\w*\s*,\s*set\w*[Pp]age\w*\s*\]\s*=\s*useState\s*(?:<[^>]*>)?\s*\(\s*1\s*\)/.exec(
+            stripped,
+          )
         if (
           deps.has('@molecule/app-routing-react-router') &&
           (/\brole\s*=\s*\{?['"]search['"]\}?/.test(stripped) ||
@@ -4365,10 +4369,17 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           /\buseQuery\s*(?:<[^>]*>)?\s*\(/.test(stripped) &&
           !/\b(?:useListRoute|useSearchParams)\b/.test(stripped)
         ) {
+          const searchStateMatch =
+            localPageStateMatch ??
+            /\bconst\s*\[\s*\w*(?:page|search|query|filter|tag|category|sort|q)\w*\s*,[^=\n]*\]\s*=\s*useState\b/i.exec(
+              stripped,
+            ) ??
+            /\buseState\s*(?:<[^>]*>)?\s*\(/.exec(stripped) ??
+            /\buseQuery\s*(?:<[^>]*>)?\s*\(/.exec(stripped)
           reportError(
             file,
-            1,
-            "Search/list page stores filters or pagination in local useState instead of URL search params — use useListRoute(...) from '@molecule/app-routing-react-router' so filters, search query, and page survive reload and back/forward navigation.",
+            searchStateMatch ? lineAt(stripped, searchStateMatch.index) : 1,
+            "Search/list page stores filters or pagination in local useState instead of URL search params: use useListRoute(...) from '@molecule/app-routing-react-router' so filters, search query, and page survive reload and back/forward navigation.",
           )
         }
         const limitMatch = PAGE_FIXED_LIMIT_RE.exec(stripped)
@@ -4376,6 +4387,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           /<(?:[A-Za-z_$][\w$.]*\.)?Pagination\b|\.href\s*\(\s*\{\s*page\b|\bsetPage\b|\bsetOffset\b|\bloadMore\b|\bhasMore\b|\bpage\s*[-+]\s*1\b/.test(
             stripped,
           )
+        const useListRouteMatch = /\buseListRoute\s*\(/.exec(stripped)
         if (limitMatch && !hasPaginationControl) {
           reportError(
             file,
@@ -4384,10 +4396,10 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
               ? "Hardcoded fixed limit/perPage without Pagination silently truncates records: wire const list = useListRoute({ pageSize: 20, pageParam: 'page' }) from '@molecule/app-routing-react-router' and render <Pagination page={list.page} totalPages={Math.ceil(total / list.pageSize)} onChange={list.setPage} /> from '@molecule/app-ui-react'."
               : 'Hardcoded fixed limit/perPage without Pagination silently truncates records: wire <Pagination> or Previous/Next page controls for lists.',
           )
-        } else if (/\buseListRoute\s*\(/.test(stripped) && !hasPaginationControl) {
+        } else if (useListRouteMatch && !hasPaginationControl) {
           reportError(
             file,
-            1,
+            lineAt(stripped, useListRouteMatch.index),
             'Page calls useListRoute(...) without rendering Pagination or Previous/Next controls (records past page 1 are unreachable in the UI): render <Pagination page={list.page} totalPages={Math.ceil(total / list.pageSize)} onChange={list.setPage} />.',
           )
         }
@@ -4416,16 +4428,24 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             '<Pagination> is gated on page > 1 without totalPages > 1: on page 1, users can never navigate to page 2+. Gate on (totalPages > 1 || page > 1).',
           )
         }
-        const hasHandRolledPagination =
-          !hasPaginationTag &&
-          /\b\w*[Pp]age\w*\s*-\s*1\b/.test(stripped) &&
-          /\b\w*[Pp]age\w*\s*\+\s*1\b/.test(stripped)
+        const handRolledPrevMatch = !hasPaginationTag
+          ? /\b\w*[Pp]age\w*\s*-\s*1\b/.exec(stripped)
+          : null
+        const hasHandRolledPagination = Boolean(
+          handRolledPrevMatch && /\b\w*[Pp]age\w*\s*\+\s*1\b/.test(stripped),
+        )
         const reportedHandRolledWithUrlGuidance =
           deps.has('@molecule/app-ui-react') && hasHandRolledPagination
         if (reportedHandRolledWithUrlGuidance) {
+          const handRolledLine =
+            deps.has('@molecule/app-routing-react-router') && localPageStateMatch
+              ? lineAt(stripped, localPageStateMatch.index)
+              : handRolledPrevMatch
+                ? lineAt(stripped, handRolledPrevMatch.index)
+                : 1
           reportError(
             file,
-            1,
+            handRolledLine,
             deps.has('@molecule/app-routing-react-router')
               ? "Page hand-rolls Previous/Next pagination controls instead of using <Pagination> from '@molecule/app-ui-react' with URL-backed state: use const list = useListRoute({ pageSize: 20, pageParam: 'page' }) from '@molecule/app-routing-react-router' and render <Pagination page={list.page} totalPages={Math.ceil(total / list.pageSize)} onChange={list.setPage} /> (never local useState(1))."
               : "Page hand-rolls Previous/Next pagination controls instead of using <Pagination page={page} totalPages={totalPages} onChange={setPage} /> from '@molecule/app-ui-react' (use the bonded <Pagination> component to avoid duplicated pagination markup).",
@@ -4448,14 +4468,12 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         if (
           deps.has('@molecule/app-routing-react-router') &&
           (hasPaginationTag || (hasHandRolledPagination && !reportedHandRolledWithUrlGuidance)) &&
-          /\bconst\s*\[\s*\w*[Pp]age\w*\s*,\s*set\w*[Pp]age\w*\s*\]\s*=\s*useState\s*(?:<[^>]*>)?\s*\(\s*1\s*\)/.test(
-            stripped,
-          ) &&
+          localPageStateMatch &&
           !/\b(?:useListRoute|useSearchParams)\b/.test(stripped)
         ) {
           reportError(
             file,
-            1,
+            lineAt(stripped, localPageStateMatch.index),
             "Paginated page stores page number in local useState(1) instead of URL search params: use const list = useListRoute({ pageSize: 20, pageParam: 'page' }) from '@molecule/app-routing-react-router' and pass page={list.page} totalPages={Math.ceil(total / list.pageSize)} onChange={list.setPage} to <Pagination> so pagination survives reload and stays consistent across pages.",
           )
         }

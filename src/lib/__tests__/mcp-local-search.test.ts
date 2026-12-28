@@ -679,6 +679,52 @@ describe('the stdio search_packages tool', () => {
       const identicalText = (identicalRes.content ?? []).map((b) => b.text ?? '').join('\n')
       expect(identicalText.length).toBeLessThanOrEqual(6_000)
       expect(identicalText).not.toContain('@molecule/api-guard-demo')
+
+      // Real registry supersedes relationships surface on both single and batched MCP search_packages
+      // so agents see before install that @molecule/api-resource-article supersedes @molecule/api-resource-tag
+      // while @molecule/api-resource-tag remains selectable on explicit search.
+      const articleJson = searchLocalRegistry(
+        REGISTRY,
+        { query: '@molecule/api-resource-article', stack: 'api', limit: 3 },
+        emptyDir(),
+      )
+      const articleHits = JSON.parse(articleJson) as Array<{
+        name: string
+        supersedes?: string[]
+        supersededBy?: string[]
+      }>
+      expect(articleHits[0]?.name).toBe('@molecule/api-resource-article')
+      expect(articleHits[0]?.supersedes).toContain('@molecule/api-resource-tag')
+
+      const tagJson = searchLocalRegistry(
+        REGISTRY,
+        { query: '@molecule/api-resource-tag', stack: 'api', limit: 3 },
+        emptyDir(),
+      )
+      const tagHits = JSON.parse(tagJson) as Array<{
+        name: string
+        supersedes?: string[]
+        supersededBy?: string[]
+      }>
+      expect(tagHits[0]?.name).toBe('@molecule/api-resource-tag')
+      expect(tagHits[0]?.supersededBy).toContain('@molecule/api-resource-article')
+
+      const batchSupersedesRes = await callRemote({
+        queries: ['blog articles', 'resource tags'],
+        stack: 'api',
+        limit: 5,
+      })
+      const batchSupersedes = JSON.parse(
+        (batchSupersedesRes.content ?? []).map((b) => b.text ?? '').join('\n'),
+      ) as Record<string, Array<{ name: string; supersedes?: string[]; supersededBy?: string[] }>>
+      const articleInBatch = batchSupersedes['blog articles']?.find(
+        (h) => h.name === '@molecule/api-resource-article',
+      )
+      expect(articleInBatch?.supersedes).toContain('@molecule/api-resource-tag')
+      const tagInBatch = batchSupersedes['resource tags']?.find(
+        (h) => h.name === '@molecule/api-resource-tag',
+      )
+      expect(tagInBatch?.supersededBy).toContain('@molecule/api-resource-article')
     } finally {
       clearRemoteCaches()
       if (prevRegFile === undefined) delete process.env.MOLECULE_REGISTRY_FILE

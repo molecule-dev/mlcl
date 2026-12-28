@@ -60,6 +60,8 @@ export interface SearchSourceEntry {
   stack?: 'api' | 'app' | 'tooling'
   /** The package that took this one's place under a new name, when it was renamed. */
   replacedBy?: string
+  /** Optional list of standalone packages whose capability is already built into this package. */
+  supersedes?: readonly string[]
   /** `scaffold-only` for a package only the scaffolds choose (see {@link isOfferedPackage}). */
   selection?: string
   category?: string
@@ -123,6 +125,15 @@ export interface SearchHit {
    * provider, the second a no-op (harness eval `add`, 2026-11-25: every CLI path ran two).
    */
   includes?: string
+  /**
+   * Standalone packages whose functionality is already built into this package, so callers can
+   * avoid installing redundant overlaps while still keeping explicit choices available.
+   */
+  supersedes?: string[]
+  /**
+   * Offered packages that already supersede this package (include its capability built in).
+   */
+  supersededBy?: string[]
 }
 
 /**
@@ -787,6 +798,26 @@ export function searchPackages(
   const words = named.split(' ').filter(Boolean)
   const all = [...entries]
   const byName = new Map(all.map((entry) => [entry.name, entry]))
+  const supersededByMap = new Map<string, string[]>()
+  for (const entry of all) {
+    if (stack && entry.stack !== stack) continue
+    if (!isOfferedPackage(entry)) continue
+    if (accepted) {
+      const written = appFrameworks
+        ? packageFramework(entry, appFrameworks)
+        : typeof entry.framework === 'string'
+          ? entry.framework
+          : undefined
+      if (written && !accepted.has(written)) continue
+    }
+    if (!Array.isArray(entry.supersedes)) continue
+    for (const rawTarget of entry.supersedes) {
+      if (typeof rawTarget !== 'string' || !rawTarget || rawTarget === entry.name) continue
+      const list = supersededByMap.get(rawTarget) ?? []
+      if (!list.includes(entry.name)) list.push(entry.name)
+      supersededByMap.set(rawTarget, list)
+    }
+  }
   for (const entry of all) {
     // The rule `loadRegistry(stack)` applies — declared stack equality — kept
     // here so the transport that has no loader (hosted MCP) filters identically.
@@ -816,6 +847,20 @@ export function searchPackages(
           query,
         ).slice(0, 16)
       : []
+    const supersedes = Array.isArray(entry.supersedes)
+      ? [
+          ...new Set(
+            entry.supersedes.filter((target): target is string => {
+              if (typeof target !== 'string' || !target || target === entry.name) return false
+              const targetEntry = byName.get(target)
+              return targetEntry === undefined || isOfferedPackage(targetEntry)
+            }),
+          ),
+        ].sort((a, b) => a.localeCompare(b))
+      : []
+    const supersededBy = [...(supersededByMap.get(entry.name) ?? [])].sort((a, b) =>
+      a.localeCompare(b),
+    )
     ranked.push({
       name: entry.name,
       stack: resolveStack(entry),
@@ -829,6 +874,8 @@ export function searchPackages(
       ...(exportedNames.length > 0 ? { exports: exportedNames } : {}),
       ...(envVars.length > 0 ? { envVars } : {}),
       ...includesOf(entry, byName),
+      ...(supersedes.length > 0 ? { supersedes } : {}),
+      ...(supersededBy.length > 0 ? { supersededBy } : {}),
       score,
       dependsOn: Array.isArray(entry.runtimeDependencies) ? entry.runtimeDependencies : [],
       namedCore:
@@ -1901,6 +1948,12 @@ export function formatBatchSearchResults(
       if (typeof raw.label === 'string' && raw.label) out.label = raw.label
       if (typeof raw.description === 'string' && raw.description) out.description = raw.description
       if (Array.isArray(raw.envVars) && raw.envVars.length > 0) out.envVars = raw.envVars
+      if (Array.isArray(raw.supersedes) && raw.supersedes.length > 0) {
+        out.supersedes = raw.supersedes
+      }
+      if (Array.isArray(raw.supersededBy) && raw.supersededBy.length > 0) {
+        out.supersededBy = raw.supersededBy
+      }
 
       const bundlesClause = bundlesClauseOf(raw.includes)
       if (idx < 2) {
@@ -2186,6 +2239,8 @@ export function formatBatchSearchResults(
         delete hit.description
         delete hit.includes
         delete hit.configuration
+        delete hit.supersedes
+        delete hit.supersededBy
       }
     },
   ]

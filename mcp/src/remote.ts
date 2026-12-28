@@ -40,11 +40,13 @@ import { sanitizeSearchJsonQuickStarts, validateQuickStartSyntax } from './local
 import {
   CONTRACT_BATCH_MAX_CHARS,
   CONTRACT_SINGLE_MAX_CHARS,
-  normalizePackageSpecifier,
+  type NormalizedPackageDocRequest,
+  normalizePackageDocRequests,
   type PackageContract,
+  type RawPackageDocRequest,
 } from './package-contract.js'
 import { renderPackageContractsBatch } from './package-contract-renderer.js'
-import { resolvePackageContract } from './package-contract-resolver.js'
+import { resolvePackageContractAsync } from './package-contract-resolver.js'
 import { fetchPublishedReadme, localPackageDoc } from './package-doc-files.js'
 import { searchPackageDoc } from './package-doc-search.js'
 import {
@@ -104,6 +106,7 @@ interface RegistryEntry {
   label?: string
   intentHints?: string[]
   exports?: string[]
+  supersedes?: string[]
   decisionGuide?: { configuration?: string[] }
 }
 
@@ -677,57 +680,48 @@ export function buildRemoteServer(): McpServer {
     }),
   )
 
-  interface RemoteDocRequest {
-    name: string
-    subpath?: string
-    view?: 'contract' | 'doc'
-    symbols?: string[]
-    members?: string[]
-    search?: string | string[]
-    section?: string
-    sections?: string[]
-  }
-
-  const isRemoteContractRequest = (req: RemoteDocRequest): boolean => {
-    if (req.view === 'contract') return true
-    if (req.view === 'doc') return false
-    return (
-      ((req.symbols?.length ?? 0) > 0 || (req.members?.length ?? 0) > 0) &&
-      req.section === undefined &&
-      (req.sections?.length ?? 0) === 0 &&
-      req.search === undefined
-    )
-  }
+  type RemoteContractResult =
+    | { kind: 'contract'; contract: PackageContract; naturalChars: number }
+    | { kind: 'invalid'; label: string; message: string }
+    | {
+        kind: 'prospective'
+        label: string
+        estimatedChars: number
+        renderToBudget: (budget: number) => string
+      }
 
   async function resolveRemoteContractOrFallback(
-    req: RemoteDocRequest,
-  ): Promise<
-    | { kind: 'contract'; contract: PackageContract }
-    | { kind: 'invalid'; label: string; message: string }
-    | { kind: 'prospective'; label: string; renderToBudget: (budget: number) => string }
-  > {
-    const spec = normalizePackageSpecifier(req.name, req.subpath, { defaultScope: '@molecule' })
-    if (!spec.valid) {
-      const short = req.name.replace(/^@molecule\//, '')
+    entry: NormalizedPackageDocRequest,
+  ): Promise<RemoteContractResult> {
+    if (!entry.valid) {
+      const short = entry.rawName.replace(/^@molecule\//, '')
       return {
         kind: 'invalid',
-        label: req.name,
+        label: entry.rawName,
         message: `Invalid package name "${short}": expected @molecule/<name>.`,
       }
     }
-    const localContract = resolvePackageContract(
+    const useExplicitSymbols = !entry.autoSelectSymbols && (entry.symbols?.length ?? 0) > 0
+    const localContract = await resolvePackageContractAsync(
       {
-        name: spec.packageName,
-        subpath: spec.subpath,
-        symbols: req.symbols,
-        members: req.members,
+        name: entry.packageName,
+        subpath: entry.subpath,
+        ...(useExplicitSymbols ? { symbols: entry.symbols } : {}),
+        ...(entry.autoSelectSymbols && entry.symbols?.length
+          ? { prioritySymbols: entry.symbols }
+          : {}),
+        members: entry.members,
       },
       { fromDir: import.meta.dirname },
     )
     if (localContract.source === 'installed') {
-      return { kind: 'contract', contract: localContract }
+      const naturalChars = renderPackageContractsBatch([localContract], {
+        maxChars: CONTRACT_SINGLE_MAX_CHARS,
+        toolStyle: 'mcp',
+      }).length
+      return { kind: 'contract', contract: localContract, naturalChars }
     }
-    const short = spec.packageName.replace(/^@molecule\//, '')
+    const short = entry.packageName.replace(/^@molecule\//, '')
     try {
       const doc = await fetchPackageReadme(short)
       if (doc) {
@@ -735,11 +729,12 @@ export function buildRemoteServer(): McpServer {
           'Published README (prospective: installed declaration files are unavailable on this host).'
         return {
           kind: 'prospective',
-          label: spec.importPath,
+          label: entry.importPath,
+          estimatedChars: Math.min(doc.length + note.length, 2_500),
           renderToBudget: (budget: number) => {
             const avail = Math.max(180, budget - note.length - 2)
-            if (req.symbols?.length) {
-              const searched = searchPackageDoc(doc, req.symbols.slice(0, 6), [], undefined, {
+            if (entry.symbols?.length) {
+              const searched = searchPackageDoc(doc, entry.symbols.slice(0, 6), [], undefined, {
                 maxTotalChars: avail,
               }).doc
               return `${note}\n\n${searched}`
@@ -761,25 +756,31 @@ export function buildRemoteServer(): McpServer {
       packageName: `@molecule/${short}`,
     })
     const missingMsg = `Doc not fetched for @molecule/${short}: browse https://www.molecule.dev/packages/${short}`
-    return { kind: 'prospective', label: spec.importPath, renderToBudget: () => missingMsg }
+    return {
+      kind: 'prospective',
+      label: entry.importPath,
+      estimatedChars: missingMsg.length,
+      renderToBudget: () => missingMsg,
+    }
   }
 
   async function readOneRemotePackageDoc(
-    req: RemoteDocRequest,
+    req: {
+      name: string
+      sections?: readonly string[]
+      search?: readonly string[]
+    },
     maxChars?: number,
   ): Promise<string> {
     const short = req.name.replace(/^@molecule\//, '')
     if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(short)) {
       return `Invalid package name "${short}": expected @molecule/<name>.`
     }
-    const hasSection = req.section !== undefined || (req.sections?.length ?? 0) > 0
-    const terms = typeof req.search === 'string' ? [req.search] : req.search
+    const sectionList = [...(req.sections ?? [])]
+    const hasSection = sectionList.length > 0
+    const terms = req.search && req.search.length > 0 ? req.search.slice(0, 6) : undefined
     const local = terms ? localPackageDoc(short, import.meta.dirname) : null
     const renderSections = (doc: string, budget?: number): string => {
-      const sectionList = [
-        ...(req.section !== undefined ? [req.section] : []),
-        ...(req.sections ?? []),
-      ]
       if (sectionList.length > 1) {
         const perSec =
           budget !== undefined ? Math.max(140, Math.floor(budget / sectionList.length)) : undefined
@@ -814,32 +815,46 @@ export function buildRemoteServer(): McpServer {
         ...(budget !== undefined ? { maxChars: budget } : {}),
       }).text
     }
-    if (local && terms) {
+    const combineDoc = (
+      doc: string,
+      decls: Array<{ path: string; text: string }>,
+      note?: string,
+    ): string => {
+      if (terms && !hasSection) {
+        return searchPackageDoc(
+          doc,
+          terms,
+          decls,
+          note,
+          maxChars !== undefined ? { maxTotalChars: maxChars } : undefined,
+        ).doc
+      }
+      const secBudget =
+        maxChars !== undefined ? (terms ? Math.floor(maxChars * 0.55) : maxChars) : undefined
+      const sectionOut = renderSections(doc, secBudget)
+      if (!terms) return sectionOut
+      const searchBudget =
+        maxChars !== undefined ? Math.max(180, maxChars - sectionOut.length - 7) : undefined
       const searched = searchPackageDoc(
-        local.readme,
+        doc,
         terms,
-        local.declarations,
-        local.note,
-        maxChars !== undefined ? { maxTotalChars: maxChars } : undefined,
+        decls,
+        note,
+        searchBudget !== undefined ? { maxTotalChars: searchBudget } : undefined,
       ).doc
-      return hasSection
-        ? `${renderSections(local.readme, maxChars)}\n\n---\n\n${searched}`
-        : searched
+      return `${sectionOut}\n\n---\n\n${searched}`
+    }
+    if (local && terms) {
+      return combineDoc(local.readme, local.declarations, local.note)
     }
     try {
       const doc = await fetchPackageReadme(short)
       if (doc) {
-        if (terms) {
-          const searched = searchPackageDoc(
-            doc,
-            terms,
-            [],
-            'Published README; declaration files are unavailable on this host.',
-            maxChars !== undefined ? { maxTotalChars: maxChars } : undefined,
-          ).doc
-          return hasSection ? `${renderSections(doc, maxChars)}\n\n---\n\n${searched}` : searched
-        }
-        return renderSections(doc, maxChars)
+        return combineDoc(
+          doc,
+          [],
+          'Published README; declaration files are unavailable on this host.',
+        )
       }
     } catch (_error) {
       // fall through to the pointer below
@@ -874,184 +889,178 @@ export function buildRemoteServer(): McpServer {
     tracked(
       'read_package_doc',
       async ({ name, subpath, view, symbols, members, search, section, sections, packages }) => {
-        if (packages !== undefined) {
-          if (name !== undefined) {
-            return text('Use either `name` or `packages` batch, not both.')
-          }
-          const normalizedReqs: RemoteDocRequest[] = packages.map((raw) =>
-            typeof raw === 'string'
-              ? { name: raw, subpath, view, symbols, members, search, section, sections }
-              : {
-                  ...raw,
-                  subpath: raw.subpath ?? subpath,
-                  view: raw.view ?? view,
-                  symbols: raw.symbols ?? symbols,
-                  members: raw.members ?? members,
-                },
-          )
-
-          const allContractOnly = normalizedReqs.every(
-            (req) =>
-              isRemoteContractRequest(req) &&
-              req.section === undefined &&
-              (req.sections?.length ?? 0) === 0 &&
-              req.search === undefined,
-          )
-          if (allContractOnly) {
-            const resolved: Array<Awaited<ReturnType<typeof resolveRemoteContractOrFallback>>> =
-              new Array(normalizedReqs.length)
-            let next = 0
-            const worker = async (): Promise<void> => {
-              while (next < normalizedReqs.length) {
-                const i = next++
-                resolved[i] = await resolveRemoteContractOrFallback(normalizedReqs[i]!)
-              }
-            }
-            await Promise.all(
-              Array.from({ length: Math.min(2, normalizedReqs.length) }, () => worker()),
-            )
-            if (resolved.every((r) => r.kind === 'contract')) {
-              const contracts = resolved.map(
-                (r) => (r as { kind: 'contract'; contract: PackageContract }).contract,
-              )
-              return text(
-                renderPackageContractsBatch(contracts, {
-                  maxChars: CONTRACT_BATCH_MAX_CHARS,
-                  toolStyle: 'mcp',
-                }),
-              )
-            }
-            const batchEntries: SinglePassBatchDocEntry[] = resolved.map((res, idx) => {
-              const short = normalizedReqs[idx]!.name.replace(/^@molecule\//, '')
-              if (res.kind === 'contract') {
-                return {
-                  short,
-                  heading: `## ${res.contract.importPath}${res.contract.version ? `@${res.contract.version}` : ''}`,
-                  renderToBudget: (budget) =>
-                    renderPackageContractsBatch([res.contract], {
-                      maxChars: budget,
-                      toolStyle: 'mcp',
-                    }).replace(/^## [^\n]+\n/, ''),
-                }
-              }
-              if (res.kind === 'invalid') {
-                return {
-                  short,
-                  estimatedChars: res.message.length,
-                  renderToBudget: () => res.message,
-                }
-              }
-              return { short, heading: `## ${res.label}`, renderToBudget: res.renderToBudget }
-            })
-            return text(renderSinglePassBatchDocs(batchEntries, CONTRACT_BATCH_MAX_CHARS))
-          }
-
-          let hasExplicitSelector =
-            search !== undefined ||
-            section !== undefined ||
-            (sections?.length ?? 0) > 0 ||
-            view === 'contract' ||
-            (symbols?.length ?? 0) > 0 ||
-            (members?.length ?? 0) > 0
-          for (const req of normalizedReqs) {
-            if (
-              req.search !== undefined ||
-              req.section !== undefined ||
-              (req.sections?.length ?? 0) > 0 ||
-              isRemoteContractRequest(req)
-            ) {
-              hasExplicitSelector = true
-            }
-          }
-          const budget = hasExplicitSelector
-            ? BATCH_DOC_EXPLICIT_MAX_CHARS
-            : BATCH_DOC_DEFAULT_MAX_CHARS
-
-          const batchEntries: SinglePassBatchDocEntry[] = new Array(normalizedReqs.length)
-          let next = 0
-          const worker = async (): Promise<void> => {
-            while (next < normalizedReqs.length) {
-              const i = next++
-              const req = normalizedReqs[i]!
-              const short = req.name.replace(/^@molecule\//, '')
-              if (isRemoteContractRequest(req)) {
-                const res = await resolveRemoteContractOrFallback(req)
-                if (res.kind === 'contract') {
-                  batchEntries[i] = {
-                    short,
-                    heading: `## ${res.contract.importPath}${res.contract.version ? `@${res.contract.version}` : ''}`,
-                    renderToBudget: (entryBudget) =>
-                      renderPackageContractsBatch([res.contract], {
-                        maxChars: entryBudget,
-                        toolStyle: 'mcp',
-                      }).replace(/^## [^\n]+\n/, ''),
-                  }
-                } else if (res.kind === 'invalid') {
-                  batchEntries[i] = {
-                    short,
-                    estimatedChars: res.message.length,
-                    renderToBudget: () => res.message,
-                  }
-                } else {
-                  batchEntries[i] = {
-                    short,
-                    heading: `## ${res.label}`,
-                    renderToBudget: res.renderToBudget,
-                  }
-                }
-              } else {
-                const perShare = Math.max(200, Math.floor(budget / normalizedReqs.length))
-                const body = await readOneRemotePackageDoc(req, perShare)
-                batchEntries[i] = {
-                  short,
-                  estimatedChars: body.length,
-                  renderToBudget: () => body,
-                }
-              }
-            }
-          }
-          await Promise.all(
-            Array.from({ length: Math.min(2, normalizedReqs.length) }, () => worker()),
-          )
-          return text(renderSinglePassBatchDocs(batchEntries, budget))
+        const isBatchCall = packages !== undefined
+        if (isBatchCall && name !== undefined) {
+          return text('Use either `name` or `packages` batch, not both.')
         }
-        if (name === undefined) {
+        if (!isBatchCall && name === undefined) {
           return text('Provide `name` (a package) or `packages` (a batch of up to 8 packages).')
         }
-        const singleReq: RemoteDocRequest = {
-          name,
-          subpath,
-          view,
-          symbols,
-          members,
-          search,
-          section,
-          sections,
+
+        const rawInputs: RawPackageDocRequest[] = isBatchCall
+          ? packages.map((raw) =>
+              typeof raw === 'string'
+                ? { name: raw, subpath, view, symbols, members, search, section, sections }
+                : {
+                    ...raw,
+                    subpath: raw.subpath ?? subpath,
+                    view: raw.view ?? view,
+                    symbols: raw.symbols ?? symbols,
+                    members: raw.members ?? members,
+                  },
+            )
+          : [{ name: name!, subpath, view, symbols, members, search, section, sections }]
+
+        const normalized = normalizePackageDocRequests(rawInputs, { defaultScope: '@molecule' })
+
+        const prepared: Array<{
+          req: NormalizedPackageDocRequest
+          contractRes?: RemoteContractResult
+          docBody?: string
+        }> = new Array(normalized.length)
+
+        let nextIdx = 0
+        const worker = async (): Promise<void> => {
+          while (nextIdx < normalized.length) {
+            const i = nextIdx++
+            const req = normalized[i]!
+            const contractRes = req.includeContract
+              ? await resolveRemoteContractOrFallback(req)
+              : undefined
+            const needsDoc =
+              (!req.includeContract || req.sections.length > 0 || req.search.length > 0) &&
+              contractRes?.kind !== 'invalid'
+            const docBody = needsDoc
+              ? await readOneRemotePackageDoc({
+                  name: req.valid ? req.packageName : req.rawName,
+                  sections: req.sections,
+                  search: req.search,
+                })
+              : undefined
+            prepared[i] = { req, contractRes, docBody }
+          }
         }
-        if (isRemoteContractRequest(singleReq)) {
-          const res = await resolveRemoteContractOrFallback(singleReq)
+        await Promise.all(Array.from({ length: Math.min(2, normalized.length) }, () => worker()))
+
+        const allPureInstalledContracts = prepared.every(
+          (item) =>
+            item.req.includeContract &&
+            item.req.sections.length === 0 &&
+            item.req.search.length === 0 &&
+            item.contractRes?.kind === 'contract',
+        )
+        if (allPureInstalledContracts) {
+          const contracts = prepared.map(
+            (item) =>
+              (item.contractRes as { kind: 'contract'; contract: PackageContract }).contract,
+          )
+          return text(
+            renderPackageContractsBatch(contracts, {
+              maxChars:
+                contracts.length === 1 ? CONTRACT_SINGLE_MAX_CHARS : CONTRACT_BATCH_MAX_CHARS,
+              toolStyle: 'mcp',
+            }),
+          )
+        }
+
+        if (!isBatchCall && prepared.length === 1) {
+          const only = prepared[0]!
+          if (!only.req.includeContract) {
+            return text(only.docBody ?? '')
+          }
+          const cRes = only.contractRes!
+          if (cRes.kind === 'invalid') return text(cRes.message)
+          const wantsDocToo = only.req.sections.length > 0 || only.req.search.length > 0
+          const contractCap = wantsDocToo
+            ? Math.min(CONTRACT_SINGLE_MAX_CHARS, Math.floor(BATCH_DOC_EXPLICIT_MAX_CHARS * 0.65))
+            : CONTRACT_SINGLE_MAX_CHARS
           const contractText =
-            res.kind === 'contract'
-              ? renderPackageContractsBatch([res.contract], {
-                  maxChars: CONTRACT_SINGLE_MAX_CHARS,
+            cRes.kind === 'contract'
+              ? renderPackageContractsBatch([cRes.contract], {
+                  maxChars: contractCap,
                   toolStyle: 'mcp',
                 })
-              : res.kind === 'invalid'
-                ? res.message
-                : res.renderToBudget(CONTRACT_SINGLE_MAX_CHARS)
-          const wantsDocToo =
-            section !== undefined || (sections?.length ?? 0) > 0 || search !== undefined
-          if (wantsDocToo && res.kind !== 'invalid') {
-            const docBudget = Math.max(800, BATCH_DOC_EXPLICIT_MAX_CHARS - contractText.length - 7)
+              : cRes.renderToBudget(contractCap)
+          if (wantsDocToo) {
+            const docBudget = Math.max(600, BATCH_DOC_EXPLICIT_MAX_CHARS - contractText.length - 7)
             const docOut = await readOneRemotePackageDoc(
-              { name: name.replace(/\/.*$/, ''), section, sections, search },
+              {
+                name: only.req.packageName,
+                sections: only.req.sections,
+                search: only.req.search,
+              },
               docBudget,
             )
             return text(`${contractText}\n\n---\n\n${docOut}`)
           }
           return text(contractText)
         }
-        return text(await readOneRemotePackageDoc(singleReq))
+
+        const allContractOnly = prepared.every(
+          (item) =>
+            item.req.includeContract &&
+            item.req.sections.length === 0 &&
+            item.req.search.length === 0,
+        )
+        const hasExplicitSelector = prepared.some(
+          (item) =>
+            item.req.includeContract || item.req.sections.length > 0 || item.req.search.length > 0,
+        )
+        const totalBudget = allContractOnly
+          ? CONTRACT_BATCH_MAX_CHARS
+          : hasExplicitSelector
+            ? BATCH_DOC_EXPLICIT_MAX_CHARS
+            : BATCH_DOC_DEFAULT_MAX_CHARS
+
+        const batchEntries: SinglePassBatchDocEntry[] = prepared.map(
+          ({ req, contractRes, docBody }) => {
+            const short = (req.valid ? req.packageName : req.rawName).replace(/^@molecule\//, '')
+            const wantsDocToo = req.sections.length > 0 || req.search.length > 0
+            if (req.includeContract && contractRes) {
+              if (contractRes.kind === 'invalid') {
+                return {
+                  short,
+                  estimatedChars: contractRes.message.length,
+                  renderToBudget: () => contractRes.message,
+                }
+              }
+              const heading =
+                contractRes.kind === 'contract'
+                  ? `## ${contractRes.contract.importPath}${contractRes.contract.version ? `@${contractRes.contract.version}` : ''}`
+                  : `## ${contractRes.label}`
+              const contractEst =
+                contractRes.kind === 'contract'
+                  ? contractRes.naturalChars
+                  : contractRes.estimatedChars
+              return {
+                short,
+                heading,
+                estimatedChars: contractEst + (wantsDocToo ? (docBody?.length ?? 600) : 0),
+                renderToBudget: (entryBudget) => {
+                  const contractBudget = wantsDocToo
+                    ? Math.min(contractEst, Math.max(280, Math.floor(entryBudget * 0.6)))
+                    : entryBudget
+                  const contractBody =
+                    contractRes.kind === 'contract'
+                      ? renderPackageContractsBatch([contractRes.contract], {
+                          maxChars: contractBudget,
+                          toolStyle: 'mcp',
+                        }).replace(/^## [^\n]+\n/, '')
+                      : contractRes.renderToBudget(contractBudget)
+                  if (!wantsDocToo || !docBody) return contractBody
+                  return `${contractBody}\n\n---\n\n${docBody}`
+                },
+              }
+            }
+            const body = docBody ?? ''
+            return {
+              short,
+              estimatedChars: Math.min(body.length, 2_500),
+              renderToBudget: () => body,
+            }
+          },
+        )
+        return text(renderSinglePassBatchDocs(batchEntries, totalBudget, 'mcp'))
       },
     ),
   )

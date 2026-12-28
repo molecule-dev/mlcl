@@ -2656,6 +2656,40 @@ describe('e2e pre-launch Playwright readiness check', () => {
       expect(res.detail.length).toBeLessThan(1800)
     }
   })
+
+  it('passes MOL_E2E_BROWSER_VERIFIED to the e2e command after successful preflight so global-setup avoids duplicate probes', async () => {
+    const root = fixtureDir({
+      'package.json': JSON.stringify({
+        name: 'e2e-dedupe-check',
+        devDependencies: { '@molecule/app-e2e-playwright': '1.2.0' },
+        scripts: {
+          'test:e2e':
+            "node -e \"require('node:fs').writeFileSync('verified-env.txt', process.env.MOL_E2E_BROWSER_VERIFIED || '')\"",
+        },
+      }),
+      'playwright.config.ts': 'export default { projects: [{ name: "chromium" }] }\n',
+      'node_modules/@molecule/app-e2e-playwright/package.json': esmBondPkgJson,
+      'node_modules/@molecule/app-e2e-playwright/dist/index.js': `
+        export async function checkBrowserReady() {
+          return { ready: true, browser: 'chromium', summary: 'Chromium ready.' }
+        }
+      `,
+    })
+    const prevSkip = process.env.MOL_E2E_SKIP_BROWSER_PREFLIGHT
+    const prevProv = process.env.MOL_E2E_PROVIDER
+    delete process.env.MOL_E2E_SKIP_BROWSER_PREFLIGHT
+    delete process.env.MOL_E2E_PROVIDER
+    try {
+      const result = await runCheckLocal(root, { steps: ['e2e'] })
+      expect(result.ok).toBe(true)
+      expect(readFileSync(join(root, 'verified-env.txt'), 'utf8')).toBe('chromium')
+    } finally {
+      if (prevSkip === undefined) delete process.env.MOL_E2E_SKIP_BROWSER_PREFLIGHT
+      else process.env.MOL_E2E_SKIP_BROWSER_PREFLIGHT = prevSkip
+      if (prevProv === undefined) delete process.env.MOL_E2E_PROVIDER
+      else process.env.MOL_E2E_PROVIDER = prevProv
+    }
+  })
 })
 
 describe('formatCheckReport', () => {

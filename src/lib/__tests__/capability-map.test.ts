@@ -374,4 +374,40 @@ describe('installed packages summary and unbonded core detection', () => {
     await stampCapabilitySourceHeaders(dir, registry)
     expect(await readFile(join(dir, 'app', 'src', 'App.tsx'), 'utf8')).toBe(appBody)
   })
+
+  it('keeps AGENTS.md compact (<= 3,500 B) and preserves user edits across provider add/remove', async () => {
+    await writeFile(
+      join(dir, 'package.json'),
+      JSON.stringify({ private: true, workspaces: ['app'] }),
+    )
+    await mkdir(join(dir, 'app'), { recursive: true })
+    await writeFile(
+      join(dir, 'app', 'package.json'),
+      JSON.stringify({ dependencies: { '@molecule/app-auth': '1.0.0' } }),
+    )
+    await ensureAgentsMd(dir)
+    const initial = await readFile(join(dir, 'AGENTS.md'), 'utf8')
+    expect(Buffer.byteLength(initial, 'utf8')).toBeLessThanOrEqual(3_500)
+    expect(initial).toContain(`(${CAPABILITY_MAP_PATH})`)
+    expect(initial).not.toContain('\u2014')
+
+    // User edits AGENTS.md; adding and then removing providers updates the reference without clobbering user text.
+    const withNote = `${initial}\n## Team conventions\n\nAlways tag migrations.\n`
+    await writeFile(join(dir, 'AGENTS.md'), withNote)
+    await writeFile(
+      join(dir, 'app', 'package.json'),
+      JSON.stringify({
+        dependencies: { '@molecule/app-auth': '1.0.0', '@molecule/app-http': '1.0.0' },
+      }),
+    )
+    expect(await refreshAgentsCapabilityMap(dir)).toBe(true)
+    expect(await readFile(join(dir, CAPABILITY_MAP_PATH), 'utf8')).toContain('`@molecule/app-http`')
+    expect(await readFile(join(dir, 'AGENTS.md'), 'utf8')).toContain('Always tag migrations.')
+
+    await writeFile(join(dir, 'app', 'package.json'), JSON.stringify({ dependencies: {} }))
+    expect(await refreshAgentsCapabilityMap(dir)).toBe(true)
+    const afterClear = await readFile(join(dir, 'AGENTS.md'), 'utf8')
+    expect(afterClear).toContain('Always tag migrations.')
+    expect(afterClear).not.toContain('## Declared capability map')
+  })
 })

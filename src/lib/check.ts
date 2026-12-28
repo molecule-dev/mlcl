@@ -3877,9 +3877,20 @@ async function runStep(
   // The first run's output is published only once it is known not to be a missing browser the
   // check is about to install: an agent reading the log, or Playwright's own words in it, beside
   // a pending check installed the browser itself and probed for it (harness eval `check`,
-  // 2026-11-25 and 2026-11-26).
+  // 2026-11-25 and 2026-11-26). Pass verified browser names so e2e/global-setup.ts avoids
+  // duplicating the readiness probe within the same `mlcl check` invocation.
+  const stepForCapture: PlannedCheckStep =
+    preflight?.ok && preflight.browser
+      ? {
+          ...step,
+          extraEnv: {
+            ...step.extraEnv,
+            MOL_E2E_BROWSER_VERIFIED: preflight.browser,
+          },
+        }
+      : step
   const relay = suiteBrowserSetupProgress()
-  const first = await runStepCapture(root, step, signal, (line) => {
+  const first = await runStepCapture(root, stepForCapture, signal, (line) => {
     const text = relay(line)
     if (!text) return
     appendLog(step, `${text}\n`)

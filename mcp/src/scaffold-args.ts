@@ -9,6 +9,12 @@ import type * as ts from 'typescript'
 /** Hard aggregate serialized character cap on MCP `scaffold_project` output. */
 export const SCAFFOLD_COMPACT_MAX_CHARS = 7_800
 
+/** Target serialized character budget for representative full-stack, app, and API scaffolds. */
+export const SCAFFOLD_COMPACT_TARGET_CHARS = 4_500
+
+/** Target serialized character budget for lean static-node scaffolds. */
+export const SCAFFOLD_STATIC_NODE_TARGET_CHARS = 2_500
+
 /** Arguments accepted by the MCP scaffold_project tool. */
 export interface ScaffoldProjectOptions {
   name: string
@@ -3655,6 +3661,7 @@ const PRESERVED_ROOT_KEYS = new Set([
   'contractExports',
   'resourceModels',
   'contracts',
+  'continuation',
   'trust',
   'editPoints',
 ])
@@ -3678,9 +3685,10 @@ const DIAGNOSTIC_BOUND_KEYS = [
 /**
  * Enforce a hard serialized JSON budget (`<= maxChars`) on `compactScaffoldResult` using
  * prioritized structured trimming: ALWAYS preserve actionable status/errors, `ports`,
- * `envToSet`, `installSkipped`/`pendingSetup`/`unbondedCores`, `mountedRoutes`, callable
- * `appResources` signatures, and `editMap` first while shedding secondary prose and lists
- * and bounding oversized diagnostic entries so valid JSON `<= maxChars` is always guaranteed.
+ * `envToSet`, `installSkipped`/`pendingSetup`/`unbondedCores`, `mountedRoutes`, primary
+ * callable `appResources` signatures, `editMap`, mandatory `contracts` (`forms`, `pagination`,
+ * `tests`), auth/viewer-scoping defaults, and the verification command while shedding
+ * directory inventories, secondary catalogs, and verbose `editPoints` prose FIRST.
  */
 function enforceScaffoldBudget(
   compact: Record<string, unknown>,
@@ -3691,7 +3699,9 @@ function enforceScaffoldBudget(
     migrations?: string
     api?: string
     app?: string
+    static?: string
   },
+  continuationHint?: string,
 ): string {
   let serialized = safeJsonStringify(compact)
   if (serialized === null) {
@@ -3706,26 +3716,51 @@ function enforceScaffoldBudget(
   let out = serialized
   if (out.length <= maxChars) return out
 
-  const tryStep = (fn: () => void): boolean => {
+  let shedDetail = false
+  const withContinuationIfFits = (current: string): string => {
+    if (!shedDetail || !continuationHint || compact.continuation !== undefined) return current
+    compact.continuation = continuationHint
+    const next = safeJsonStringify(compact)
+    if (next !== null && next.length <= maxChars) return next
+    delete compact.continuation
+    return current
+  }
+
+  const tryStep = (fn: () => void, marksShed = false): boolean => {
     fn()
+    if (marksShed) shedDetail = true
     const next = safeJsonStringify(compact)
     if (next === null) return false
     out = next
-    return out.length <= maxChars
+    if (out.length <= maxChars) {
+      out = withContinuationIfFits(out)
+      return true
+    }
+    return false
   }
 
-  // 1. Trim or drop secondary `installedFeatures`.
+  // 1. Shed directory inventories, secondary feature/capability catalogs, redundant type
+  // lists, and unknown root keys FIRST before touching primary contracts or routes.
+  if (
+    tryStep(() => {
+      const ef = compact.existingFiles as Record<string, unknown> | undefined
+      if (ef && typeof ef === 'object') {
+        delete ef.appPages
+        delete ef.migrationCount
+        if (Object.keys(ef).length === 0) delete compact.existingFiles
+      }
+    }, true)
+  )
+    return out
   if (
     tryStep(() => {
       if (Array.isArray(compact.installedFeatures) && compact.installedFeatures.length > 6) {
         compact.installedFeatures = capList(compact.installedFeatures as string[], 6)
       }
-    })
+    }, true)
   )
     return out
-  if (tryStep(() => delete compact.installedFeatures)) return out
-
-  // 2. Cap long `configuredCapabilities` tails cleanly before touching any contract/prose.
+  if (tryStep(() => delete compact.installedFeatures, true)) return out
   if (
     tryStep(() => {
       if (
@@ -3734,7 +3769,7 @@ function enforceScaffoldBudget(
       ) {
         compact.configuredCapabilities = capList(compact.configuredCapabilities as string[], 12)
       }
-    })
+    }, true)
   )
     return out
   if (
@@ -3745,13 +3780,23 @@ function enforceScaffoldBudget(
       ) {
         compact.configuredCapabilities = capList(compact.configuredCapabilities as string[], 6)
       }
+    }, true)
+  )
+    return out
+  if (tryStep(() => delete compact.configuredCapabilities, true)) return out
+  if (tryStep(() => delete compact.contractExports, true)) return out
+  if (
+    tryStep(() => {
+      for (const key of Object.keys(compact)) {
+        if (!PRESERVED_ROOT_KEYS.has(key)) delete compact[key]
+      }
     })
   )
     return out
 
-  // 3. Bound individual oversized diagnostic/setup entries early (e.g. an 8,000-char pendingSetup
-  // item) to a generous prefix + char count so one bloated diagnostic never evicts routes or code
-  // contracts, while keeping actionable diagnostic prefixes visible.
+  // 2. Bound individual oversized diagnostic/setup entries early (e.g. an 8,000-char pendingSetup
+  // item) to a generous prefix + char count so one bloated diagnostic never evicts routes or
+  // mandatory code contracts, while keeping actionable diagnostic prefixes visible.
   if (
     tryStep(() => {
       for (const key of DIAGNOSTIC_BOUND_KEYS) {
@@ -3763,35 +3808,21 @@ function enforceScaffoldBudget(
   )
     return out
 
-  // 4. Shed redundant secondary summary fields.
-  if (tryStep(() => delete compact.contracts)) return out
-  if (tryStep(() => delete compact.contractExports)) return out
-  if (
-    tryStep(() => {
-      const ef = compact.existingFiles as Record<string, unknown> | undefined
-      if (ef && typeof ef === 'object') {
-        delete ef.appPages
-        delete ef.migrationCount
-        if (Object.keys(ef).length === 0) delete compact.existingFiles
-      }
-    })
-  )
-    return out
-
-  // 5. Compact verbose prose in `editPoints` and `trust` while keeping actionable commands.
+  // 3. Compact verbose prose in `editPoints` and `trust` BEFORE touching `contracts`,
+  // `mountedRoutes`, `appResources`, `resourceModels`, or `editMap`.
   const ep = compact.editPoints as Record<string, string> | undefined
   if (ep && typeof ep === 'object') {
-    if (
-      tryStep(() => {
-        ep.verify = shortFallbacks.verify
-      })
-    )
-      return out
     if (
       shortFallbacks.app &&
       ep.app &&
       tryStep(() => {
         ep.app = shortFallbacks.app!
+      })
+    )
+      return out
+    if (
+      tryStep(() => {
+        ep.verify = shortFallbacks.verify
       })
     )
       return out
@@ -3811,6 +3842,14 @@ function enforceScaffoldBudget(
       })
     )
       return out
+    if (
+      shortFallbacks.static &&
+      ep.static &&
+      tryStep(() => {
+        ep.static = shortFallbacks.static!
+      }, true)
+    )
+      return out
   }
   if (
     shortFallbacks.trust &&
@@ -3820,34 +3859,48 @@ function enforceScaffoldBudget(
     })
   )
     return out
-
-  // 6. Shed secondary lists & non-essential passthrough keys before ever touching primary contracts.
-  if (tryStep(() => delete compact.configuredCapabilities)) return out
-  if (tryStep(() => delete compact.resourceModels)) return out
-  if (
-    tryStep(() => {
-      for (const key of Object.keys(compact)) {
-        if (!PRESERVED_ROOT_KEYS.has(key)) delete compact[key]
-      }
-    })
-  )
-    return out
   if (ep && typeof ep === 'object') {
     if (
       tryStep(() => {
         delete ep.migrations
         delete ep.app
-        delete ep.api
-        delete ep.static
       })
     )
       return out
+    if (
+      tryStep(() => {
+        delete ep.static
+      }, true)
+    )
+      return out
   }
-  if (tryStep(() => delete compact.trust)) return out
-  if (tryStep(() => delete compact.editPoints)) return out
 
-  // 7. Tightly bound remaining oversized diagnostic fields (preserving diagnostic prefixes + counts)
-  // and cap pathological resource/route maps so the serialized JSON NEVER exceeds maxChars.
+  // 4. Trim secondary resource shapes & non-callable re-exports while keeping `contracts`
+  // (`forms`, `pagination`, `tests`), `mountedRoutes`, primary callable `appResources`,
+  // `editMap`, auth/viewer defaults, and `editPoints.verify` intact.
+  if (
+    tryStep(() => {
+      const ar = compact.appResources as Record<string, string[]> | undefined
+      if (!ar || typeof ar !== 'object') return
+      for (const [file, items] of Object.entries(ar)) {
+        const callables = items.filter((item) => item.includes('('))
+        if (callables.length > 0) ar[file] = callables
+      }
+    }, true)
+  )
+    return out
+  if (ep && typeof ep === 'object') {
+    if (
+      tryStep(() => {
+        delete ep.api
+      }, true)
+    )
+      return out
+  }
+  if (tryStep(() => delete compact.resourceModels, true)) return out
+
+  // 5. Tightly bound remaining oversized diagnostic fields (preserving diagnostic prefixes + counts)
+  // and cap pathological resource/route maps while preserving `contracts` and continuation hints.
   for (const [strCap, listCap] of [
     [600, 10],
     [300, 6],
@@ -3866,18 +3919,6 @@ function enforceScaffoldBudget(
       return out
   }
 
-  if (
-    tryStep(() => {
-      const ar = compact.appResources as Record<string, string[]> | undefined
-      if (!ar || typeof ar !== 'object') return
-      for (const [file, items] of Object.entries(ar)) {
-        const callables = items.filter((item) => item.includes('('))
-        if (callables.length > 0) ar[file] = callables
-      }
-    })
-  )
-    return out
-
   for (const cap of [8, 4, 2]) {
     if (
       tryStep(() => {
@@ -3887,7 +3928,7 @@ function enforceScaffoldBudget(
             if (items.length > cap) ar[file] = capList(items, cap)
           }
         }
-      })
+      }, true)
     )
       return out
     if (
@@ -3898,14 +3939,41 @@ function enforceScaffoldBudget(
             if (items.length > cap) mr[file] = capList(items, cap)
           }
         }
-      })
+      }, true)
     )
       return out
   }
 
-  // 8. Final hard mathematical ceiling: drop remaining lower-priority keys and tighten all
+  // 6. Under extreme pressure, shed secondary contract/trust keys while keeping `contracts.forms`
+  // and `contracts.pagination` as long as possible.
+  if (
+    tryStep(() => {
+      const c = compact.contracts as Record<string, unknown> | undefined
+      if (c && typeof c === 'object') delete c.header
+    })
+  )
+    return out
+  if (tryStep(() => delete compact.trust)) return out
+  if (
+    tryStep(() => {
+      const c = compact.contracts as Record<string, unknown> | undefined
+      if (c && typeof c === 'object') delete c.tests
+    })
+  )
+    return out
+
+  // 7. Final hard mathematical ceiling: drop remaining lower-priority keys and tighten all
   // remaining values/keys until serialized valid JSON is strictly <= maxChars.
-  for (const key of ['verification', 'packages', 'editMap', 'appResources', 'mountedRoutes']) {
+  for (const key of [
+    'continuation',
+    'verification',
+    'packages',
+    'editPoints',
+    'contracts',
+    'editMap',
+    'appResources',
+    'mountedRoutes',
+  ]) {
     if (tryStep(() => delete compact[key])) return out
   }
   if (out.length > maxChars) {
@@ -4033,7 +4101,7 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
           verify: `${CLI_COMMAND} check --steps typecheck,lint,build,unit`,
         },
       }
-      return enforceScaffoldBudget(pythonCompact, SCAFFOLD_COMPACT_MAX_CHARS, {
+      return enforceScaffoldBudget(pythonCompact, SCAFFOLD_COMPACT_TARGET_CHARS, {
         verify: `${CLI_COMMAND} check --steps typecheck,lint,build,unit`,
       })
     }
@@ -4630,6 +4698,15 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
       ? 'Playwright E2E is configured: run via check_project({ steps: "e2e" }).'
       : 'No Playwright/dev-server curls.'
     const uiKitPkg = resolveFrameworkUiPackage(framework, effectiveCatalogForUi, appFrameworks)
+    const apiTestsContractPart = hasApi
+      ? hasTestServer
+        ? 'API:startTestApi("../test-utils/testServer.js");'
+        : isCloudflareApi
+          ? 'API:Vitest(Workers/D1);'
+          : 'API:create(0)("../server.js");'
+      : ''
+    const reactTestsContract = `${apiTestsContractPart}UI(jsdom):renderApp()+waitForCondition("../test-utils/renderApp.js"),getQueryClient().clear()${hasAppAuthUi ? ',authClient.logout()' : ''}.`
+    const otherFwTestsContract = `${apiTestsContractPart}UI:setupProviders(),getQueryClient().clear()${hasAppAuthUi ? ',authClient.logout()' : ''}.`
     const contracts =
       !isStatic && hasApp
         ? isReact
@@ -4641,10 +4718,12 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
                 '<Form noValidate onFormSubmit={...}>(\'@molecule/app-ui-react\';role="search"+Input type="search").',
               pagination:
                 '<Pagination page={page} totalPages={totalPages} onChange={setPage}/>(useListRoute(),never useState(1)).',
+              tests: reactTestsContract,
             }
           : {
               ui: `Use ${uiKitPkg} + getClassMap() (no raw Tailwind classes; theme.css CSS variables only).`,
               forms: `Use ${uiKitPkg} form controls and ${appLocalePath} for i18n keys.`,
+              tests: otherFwTestsContract,
             }
         : undefined
     const searchMigrationSuffix = isSqlite ? ';@molecule/api-search-sqlite' : ''
@@ -4893,25 +4972,50 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
       trust,
       editPoints,
     }
-    return enforceScaffoldBudget(compact, SCAFFOLD_COMPACT_MAX_CHARS, {
-      trust: isEdgeWorker
-        ? `${scaffoldState}. Cloudflare Workers edge project (wrangler dev, test, build, deploy).`
-        : `${scaffoldState}. Scripts: npm run dev,test,build${isCloudflareApi ? '' : ',start'}.`,
-      verify: `check_project({steps:"${verifySteps}",fix:true})`,
-      ...(hasApi
-        ? {
-            migrations: `${apiPrefix}migrations/${nextMigrationPrefix}_<name>.sql`,
-            api: `handlers/index.ts.${resourceContracts} ${dbApiRule}`,
-          }
-        : {}),
-      ...(hasApp
-        ? {
-            app: isReact
-              ? 'Use app/src/resources/*.ts, @molecule/app-ui-react + getClassMap(), useQuery, useTranslation().'
-              : `Use ${appResourcesGlob}, ${uiKitPkg} + getClassMap(), @molecule/app-query, @molecule/app-i18n.`,
-          }
-        : {}),
-    })
+    const budgetChars = isStaticNode
+      ? SCAFFOLD_STATIC_NODE_TARGET_CHARS
+      : SCAFFOLD_COMPACT_TARGET_CHARS
+    const continuationParts = [
+      '.agents/skills/capability-first/references/declared-capabilities.md',
+      ...(hasApi ? [`${apiPrefix}src/types/contracts.ts`] : []),
+      ...(hasApp && !isStaticNode ? [`${appPrefix}src/resources/`] : []),
+    ]
+    const continuationHint = `More: ${continuationParts.join('; ')}`
+    const compactTrustFallback = isEdgeWorker
+      ? `${scaffoldState}. Cloudflare Workers edge project (wrangler dev, test, build, deploy).`
+      : isStaticNode
+        ? `${scaffoldState}. Static Node generator (:4173).`
+        : hasAuth
+          ? `${scaffoldState}. ${authTrustNote};viewer principal:String(user.id)|'anonymous'|'public'.`
+          : `${scaffoldState}. No auth/login;viewer principal:'public'.`
+    return enforceScaffoldBudget(
+      compact,
+      budgetChars,
+      {
+        trust: compactTrustFallback,
+        verify: `check_project({steps:"${verifySteps}",fix:true})`,
+        ...(isStaticNode
+          ? {
+              static:
+                'Edit src/site.ts, src/content.ts, src/render.ts (headStyles before site.css), src/site-hooks.ts, src/build.ts, public/site.css, posts/*.md.',
+            }
+          : {}),
+        ...(hasApi
+          ? {
+              migrations: `${apiPrefix}migrations/${nextMigrationPrefix}_<name>.sql`,
+              api: `handlers/index.ts.${resourceContracts} DB:portable $1,$2,"camelCase",ISO.`,
+            }
+          : {}),
+        ...(hasApp
+          ? {
+              app: isReact
+                ? 'Use app/src/resources/*.ts, @molecule/app-ui-react + getClassMap(), useQuery(principal), useTranslation().'
+                : `Use ${appResourcesGlob}, ${uiKitPkg} + getClassMap(), @molecule/app-query, @molecule/app-i18n.`,
+            }
+          : {}),
+      },
+      continuationHint,
+    )
   } catch (_error) {
     // Non-JSON CLI output (e.g. unexpected banner or error text): pass through unchanged.
     return raw

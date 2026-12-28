@@ -34,6 +34,7 @@ import {
   type ContractReferencedType,
   type ContractSymbol,
   type ContractSymbolKind,
+  extractQuickStartImportSymbols,
   findClosestSymbols,
   normalizePackageSpecifier,
   type PackageContract,
@@ -56,6 +57,11 @@ const MAX_PROGRAM_FILES = 400
 const MAX_PROGRAM_BYTES = 12 * 1024 * 1024
 const MAX_SINGLE_FILE_BYTES = 1_500_000
 const MAX_PACKAGE_JSON_BYTES = 512 * 1024
+const MAX_README_BYTES = 512 * 1024
+const MAX_BEHAVIOR_NOTES_CHARS = 860
+const ACTIVE_INSTALL_STALE_MS = 90_000
+const DEFAULT_INSTALL_WAIT_MS = 10_000
+const DEFAULT_INSTALL_POLL_MS = 120
 const MAX_DEP_PACKAGES = 48
 const MAX_PROGRAM_CACHE_ENTRIES = 64
 const MAX_CONTRACT_CACHE_ENTRIES = 128
@@ -227,6 +233,158 @@ interface RawPackageJson {
   typings?: unknown
   exports?: unknown
   imports?: unknown
+}
+
+/** Active project creation or npm-install state detected on an ancestor directory. */
+export interface ActiveProjectInstall {
+  active: boolean
+  projectRoot: string
+  reason: 'project_lock' | 'creating_project'
+  owner?: number
+}
+
+/** Options for active-install detection. */
+export interface ActiveInstallDetectOptions {
+  /** Age threshold after which an untouched lock or creation notice counts as stale (default 90 s). */
+  staleMs?: number
+  /** Ignore a project lock owned by this process's own pid (default true). */
+  ignoreSelf?: boolean
+}
+
+function isPidAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'EPERM'
+  }
+}
+
+function isPathInsideDir(targetPath: string, rootDir: string): boolean {
+  const normTarget = resolve(targetPath)
+  const normRoot = resolve(rootDir)
+  return normTarget === normRoot || normTarget.startsWith(normRoot + sep)
+}
+
+const CREATING_AGENTS_RE =
+  /(?:mlcl\s+create`?\*\*\s+is\s+still\s+(?:writing|creating|installing)|is\s+still\s+writing\s+this\s+project|creation\s+in\s+progress)/i
+
+/**
+ * Inspect ancestor directories of `fromDir` for an active `mlcl` project lock
+ * (`node_modules/.cache/mlcl/project.lock`) or a fresh provisional `AGENTS.md` creation notice.
+ * Unrelated sibling projects are never on the ancestor chain and return `null` immediately.
+ */
+export function detectActiveProjectInstall(
+  fromDir: string,
+  io: typeof fs = fs,
+  options: ActiveInstallDetectOptions = {},
+): ActiveProjectInstall | null {
+  const staleMs = options.staleMs ?? ACTIVE_INSTALL_STALE_MS
+  const ignoreSelf = options.ignoreSelf ?? true
+  let dir = resolve(fromDir)
+  const now = Date.now()
+
+  for (;;) {
+    // 1. Live `project.lock` (written by `mlcl add`, `inject`, `swap`, `remove`, `locale add`, etc.)
+    const lockFile = join(dir, 'node_modules', '.cache', 'mlcl', 'project.lock')
+    try {
+      const stat = io.lstatSync(lockFile)
+      if (stat.isFile() && now - stat.mtimeMs <= staleMs) {
+        const rawPid = io.readFileSync(lockFile, 'utf8').trim()
+        const pid = Number(rawPid)
+        const owner = Number.isInteger(pid) && pid > 0 ? pid : undefined
+        const alive = owner === undefined ? true : isPidAlive(owner)
+        if (alive && !(ignoreSelf && owner === process.pid)) {
+          return { active: true, projectRoot: dir, reason: 'project_lock', owner }
+        }
+      }
+    } catch (_error) {
+      // No lock file at this directory level.
+    }
+
+    // 2. Fresh provisional `AGENTS.md` written by `mlcl create` while `npm install` runs.
+    const agentsFile = join(dir, 'AGENTS.md')
+    try {
+      const stat = io.statSync(agentsFile)
+      if (stat.isFile() && now - stat.mtimeMs <= staleMs) {
+        const head = io.readFileSync(agentsFile, 'utf8').slice(0, 600)
+        if (CREATING_AGENTS_RE.test(head)) {
+          return { active: true, projectRoot: dir, reason: 'creating_project' }
+        }
+      }
+    } catch (_error) {
+      // No provisional AGENTS.md at this level.
+    }
+
+    const parent = dirname(dir)
+    if (parent === dir) return null
+    dir = parent
+  }
+}
+
+/**
+ * Bounded wait for an active project install/creation affecting `fromDir` to finish (or for
+ * `untilReady` to become true). Returns immediately when no ancestor project is installing.
+ */
+export async function waitForActiveProjectInstall(
+  fromDir: string,
+  options: ActiveInstallDetectOptions & {
+    timeoutMs?: number
+    pollMs?: number
+    fsImpl?: typeof fs
+    isInstallActive?: (dir: string) => ActiveProjectInstall | null
+    untilReady?: () => boolean
+  } = {},
+): Promise<{ waited: boolean; released: boolean; activeInstall: ActiveProjectInstall | null }> {
+  const io = options.fsImpl ?? fs
+  const check = (): ActiveProjectInstall | null =>
+    options.isInstallActive
+      ? options.isInstallActive(fromDir)
+      : detectActiveProjectInstall(fromDir, io, options)
+  const initial = check()
+  if (!initial?.active) return { waited: false, released: true, activeInstall: null }
+  if (options.untilReady?.()) {
+    return { waited: false, released: false, activeInstall: initial }
+  }
+  const timeoutMs = Math.max(0, options.timeoutMs ?? DEFAULT_INSTALL_WAIT_MS)
+  const pollMs = Math.max(10, options.pollMs ?? DEFAULT_INSTALL_POLL_MS)
+  const deadline = Date.now() + timeoutMs
+  let waited = false
+  while (Date.now() < deadline) {
+    waited = true
+    await new Promise((r) => setTimeout(r, Math.min(pollMs, Math.max(1, deadline - Date.now()))))
+    const current = check()
+    if (!current?.active) {
+      return { waited, released: true, activeInstall: null }
+    }
+    if (options.untilReady?.()) {
+      return { waited, released: false, activeInstall: current }
+    }
+  }
+  const finalInstall = check()
+  return { waited, released: !finalInstall?.active, activeInstall: finalInstall }
+}
+
+/** Bounded, confined read of a package's installed README.md (for Quick Start priority & behavior notes). */
+function readConfinedPackageReadme(
+  realRoot: string,
+  io: typeof fs,
+): { text: string; sha256: string } | null {
+  for (const rel of ['README.md', 'dist/README.md']) {
+    const candidate = join(realRoot, rel)
+    try {
+      if (!io.existsSync(candidate)) continue
+      const canonical = io.realpathSync(candidate)
+      if (!canonical.startsWith(realRoot + sep)) continue
+      const stat = io.statSync(canonical)
+      if (!stat.isFile() || stat.size > MAX_README_BYTES) continue
+      const text = io.readFileSync(canonical, 'utf8')
+      return { text, sha256: sha256Text(text) }
+    } catch (_error) {
+      // Unreadable README is non-fatal; module JSDoc in declarations still works.
+    }
+  }
+  return null
 }
 
 /** Bounded, confined JSON read of a package's package.json. */
@@ -588,13 +746,16 @@ function loadConfinedProgram(
   conditions: readonly string[],
   fromDir: string,
   io: typeof fs,
+  allowCache = true,
 ): CachedProgramEntry {
   const cacheKey = `${realPkgRoot}\0${entryFilePath}\0${subpath}\0${conditions.join(',')}`
-  const existing = programCache.get(cacheKey)
-  if (existing && isProgramCacheFresh(existing, io)) {
-    programCache.delete(cacheKey)
-    programCache.set(cacheKey, existing)
-    return existing
+  if (allowCache) {
+    const existing = programCache.get(cacheKey)
+    if (existing && !existing.scanIncomplete && isProgramCacheFresh(existing, io)) {
+      programCache.delete(cacheKey)
+      programCache.set(cacheKey, existing)
+      return existing
+    }
   }
 
   const packageRoots = new Map<string, AllowedPackage>()
@@ -923,7 +1084,9 @@ function loadConfinedProgram(
     scanIncomplete,
     scanNotes,
   }
-  lruSet(programCache, cacheKey, cached, MAX_PROGRAM_CACHE_ENTRIES)
+  if (allowCache && !scanIncomplete) {
+    lruSet(programCache, cacheKey, cached, MAX_PROGRAM_CACHE_ENTRIES)
+  }
   return cached
 }
 
@@ -972,17 +1135,34 @@ function ownerPackageOfFile(
 
 const IGNORED_THIRD_PARTY_PACKAGES = new Set([
   'react',
+  'react-dom',
+  'react-router',
+  'react-router-dom',
   '@types/react',
   '@types/react-dom',
   '@types/node',
   'csstype',
   'typescript',
+  'zod',
+  'express',
+  '@types/express',
+  '@types/express-serve-static-core',
+  '@types/serve-static',
+  '@types/qs',
+  '@types/body-parser',
+  '@types/range-parser',
+  '@types/send',
+  '@types/connect',
+  '@types/http-errors',
+  'undici',
+  'undici-types',
 ])
 
 function isSkippedLibrarySymbol(
   ts: TS,
   sym: tsTypes.Symbol,
   packageRoots: ReadonlyMap<string, AllowedPackage>,
+  realPkgRoot?: string,
 ): boolean {
   if ((sym.flags & ts.SymbolFlags.TypeParameter) !== 0) return true
   const decls = sym.declarations
@@ -1003,15 +1183,153 @@ function isSkippedLibrarySymbol(
   const owner = ownerPackageOfFile(sf.fileName, packageRoots)
   if (!owner) return true
   if (IGNORED_THIRD_PARTY_PACKAGES.has(owner.name)) return true
+  const symName = sym.getName()
+  // Skip internal framework helper symbols (such as Zod v4 `$Zod*` / `$strip` internals) from external deps.
+  if (realPkgRoot && owner.root !== realPkgRoot && symName.startsWith('$')) return true
+  if (
+    /^\$Zod|^Zod(?:Type|Object|String|Number|Boolean|Optional|Nullable|Array|Enum|Union|Literal|Record|Unknown|Any|Effects)/.test(
+      symName,
+    )
+  ) {
+    return true
+  }
   return false
 }
 
-/** Clean up TypeScript's `import("...").Name` qualifiers and any em-dashes in printed type text. */
+/** Find matching `>` index for `<` at `openIdx`, respecting nested `<>`, `()`, `{}`, `[]`, and quotes. */
+function findMatchingAngleEnd(text: string, openIdx: number): number {
+  let angle = 0
+  let paren = 0
+  let brace = 0
+  let bracket = 0
+  let quote: string | null = null
+  for (let i = openIdx; i < text.length; i++) {
+    const ch = text[i]!
+    if (quote) {
+      if (ch === '\\') {
+        i++
+        continue
+      }
+      if (ch === quote) quote = null
+      continue
+    }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      quote = ch
+      continue
+    }
+    if (ch === '(') paren++
+    else if (ch === ')' && paren > 0) paren--
+    else if (ch === '{') brace++
+    else if (ch === '}' && brace > 0) brace--
+    else if (ch === '[') bracket++
+    else if (ch === ']' && bracket > 0) bracket--
+    else if (paren === 0 && brace === 0 && bracket === 0) {
+      if (ch === '<') angle++
+      else if (ch === '>' && text[i - 1] !== '=') {
+        angle--
+        if (angle === 0) return i
+      }
+    }
+  }
+  return -1
+}
+
+/** Split top-level comma-separated generic arguments inside `<...>`. */
+function splitTopLevelGenericArgs(inner: string): string[] {
+  const out: string[] = []
+  let angle = 0
+  let paren = 0
+  let brace = 0
+  let bracket = 0
+  let quote: string | null = null
+  let start = 0
+  for (let i = 0; i < inner.length; i++) {
+    const ch = inner[i]!
+    if (quote) {
+      if (ch === '\\') {
+        i++
+        continue
+      }
+      if (ch === quote) quote = null
+      continue
+    }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      quote = ch
+      continue
+    }
+    if (ch === '<') angle++
+    else if (ch === '>' && inner[i - 1] !== '=' && angle > 0) angle--
+    else if (ch === '(') paren++
+    else if (ch === ')' && paren > 0) paren--
+    else if (ch === '{') brace++
+    else if (ch === '}' && brace > 0) brace--
+    else if (ch === '[') bracket++
+    else if (ch === ']' && bracket > 0) bracket--
+    else if (ch === ',' && angle === 0 && paren === 0 && brace === 0 && bracket === 0) {
+      out.push(inner.slice(start, i).trim())
+      start = i + 1
+    }
+  }
+  const tail = inner.slice(start).trim()
+  if (tail) out.push(tail)
+  return out
+}
+
+/**
+ * Collapse noisy external library internals (such as Zod v4 `$ZodTypeInternals<...>`,
+ * `$strip`/`$strict`/`$passthrough`, and `z.ZodUnknown & z.ZodType<...>`) without
+ * altering user domain types.
+ */
+function collapseNoisyLibraryTypeText(raw: string): string {
+  let text = raw
+  if (!text.includes('Zod') && !text.includes('$strip') && !text.includes('$strict')) {
+    return text
+  }
+  // Collapse `z.ZodType<Out, In, z.core.$ZodTypeInternals<...>>` -> `z.ZodType<Out>` (or `<Out, In>`).
+  for (let pass = 0; pass < 4; pass++) {
+    const prev = text
+    let out = ''
+    let cursor = 0
+    const zodTypeRe = /\b(?:z\.)?ZodType</g
+    let m: RegExpExecArray | null
+    while ((m = zodTypeRe.exec(text)) !== null) {
+      const openIdx = m.index + m[0].length - 1
+      const closeIdx = findMatchingAngleEnd(text, openIdx)
+      if (closeIdx < 0) continue
+      const inner = text.slice(openIdx + 1, closeIdx)
+      const args = splitTopLevelGenericArgs(inner)
+      const hasInternals = args.some((arg) => /\$Zod|ZodTypeInternals/.test(arg))
+      if (hasInternals && args.length >= 2) {
+        out += text.slice(cursor, m.index)
+        const prefix = m[0].slice(0, -1)
+        const outputType = args[0]!
+        const inputType = args[1]!
+        const compact =
+          inputType === 'unknown' || inputType === outputType
+            ? `${prefix}<${outputType}>`
+            : `${prefix}<${outputType}, ${inputType}>`
+        out += compact
+        cursor = closeIdx + 1
+        zodTypeRe.lastIndex = cursor
+      }
+    }
+    out += text.slice(cursor)
+    text = out
+      .replace(/\b(?:z\.)?ZodUnknown\s*&\s*((?:z\.)?ZodType<)/g, '$1')
+      .replace(/,\s*(?:z\.core\.)?\$(?:strip|strict|passthrough)\b/g, '')
+    if (text === prev) break
+  }
+  return text
+}
+
+/** Clean up TypeScript's `import("...").Name` qualifiers, noisy library internals, and em-dashes. */
 function sanitizeTypeText(raw: string): string {
   return stripEmDashes(
-    raw
-      .replace(/import\(["'][^"']+["']\)\./g, '')
-      .replace(/(\?:\s*[^,)=]+?)\s*\|\s*undefined(?=[,)])/g, '$1'),
+    collapseNoisyLibraryTypeText(
+      raw
+        .replace(/import\(["'][^"']+["']\)\./g, '')
+        .replace(/(\?:\s*[^,)=]+?)\s*\|\s*undefined(?=[,)])/g, '$1'),
+    ),
   )
 }
 
@@ -1264,16 +1582,24 @@ function printSymbolDeclarations(
           : 'const'
 
     // If variable has an explicit AST type annotation that is clean and concise, print it directly;
-    // otherwise print its checker-resolved signature(s).
+    // collapse giant inline string literal constants (e.g. compiled CSS/JS strings) cleanly to `string`.
     if (varDecl.type) {
-      const stmt = f.createVariableStatement(
-        undefined,
-        f.createVariableDeclarationList(
-          [f.createVariableDeclaration(f.createIdentifier(exportName), undefined, varDecl.type)],
-          ts.NodeFlags.Const,
-        ),
-      )
-      printed.push(printAstNode(ts, stmt, varDecl.getSourceFile()))
+      const isLongLiteralType =
+        ts.isLiteralTypeNode(varDecl.type) &&
+        ts.isStringLiteral(varDecl.type.literal) &&
+        varDecl.type.literal.text.length > 120
+      if (isLongLiteralType) {
+        printed.push(`const ${exportName}: string;`)
+      } else {
+        const stmt = f.createVariableStatement(
+          undefined,
+          f.createVariableDeclarationList(
+            [f.createVariableDeclaration(f.createIdentifier(exportName), undefined, varDecl.type)],
+            ts.NodeFlags.Const,
+          ),
+        )
+        printed.push(printAstNode(ts, stmt, varDecl.getSourceFile()))
+      }
     } else if (callSigs.length > 0) {
       for (const sig of callSigs) {
         const sigStr = sanitizeTypeText(
@@ -1281,6 +1607,8 @@ function printSymbolDeclarations(
         )
         printed.push(`function ${exportName}${sigStr};`)
       }
+    } else if ((varType.flags & ts.TypeFlags.StringLiteral) !== 0 && typeText.length > 120) {
+      printed.push(`const ${exportName}: string;`)
     } else {
       printed.push(`const ${exportName}: ${typeText};`)
     }
@@ -1731,11 +2059,540 @@ const BUILTIN_TYPE_NAMES = new Set([
   'MemoExoticComponent',
   'RefAttributes',
   'CSSProperties',
+  'ZodType',
+  'ZodObject',
+  'ZodString',
+  'ZodNumber',
+  'ZodBoolean',
+  'ZodOptional',
+  'ZodNullable',
+  'ZodArray',
+  'ZodEnum',
+  'ZodUnion',
+  'ZodLiteral',
+  'ZodRecord',
+  'ZodUnknown',
+  'ZodAny',
+  'ZodDate',
+  'ZodDefault',
+  'ZodEffects',
+  '$ZodTypeInternals',
+  '$strip',
+  '$strict',
+  '$passthrough',
+  'Router',
+  'RequestHandler',
+  'Express',
 ])
 
 function isBuiltInTypeName(name: string): boolean {
+  if (/^(?:z|zod)\./i.test(name) || name.startsWith('$Zod')) return true
   const leaf = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1) : name
   return BUILTIN_TYPE_NAMES.has(leaf)
+}
+
+/** True when a `const` declaration represents a Zod schema whose shape can be rendered without Zod internals. */
+function isZodSchemaDeclaration(ts: TS, target: tsTypes.Symbol, symType: tsTypes.Type): boolean {
+  const varDecl = target.declarations?.find((d): d is tsTypes.VariableDeclaration =>
+    ts.isVariableDeclaration(d),
+  )
+  if (varDecl?.type) {
+    const raw = varDecl.type.getText()
+    if (/\b(?:z\.)?Zod[A-Z]\w*/.test(raw)) return true
+  }
+  const typeSymName = symType.symbol?.getName() ?? symType.aliasSymbol?.getName() ?? ''
+  if (/^Zod[A-Z]/.test(typeSymName)) return true
+  if (
+    symType.getProperty('_output') &&
+    (symType.getProperty('safeParse') || symType.getProperty('_zod'))
+  ) {
+    return true
+  }
+  return false
+}
+
+/** Recursively simplify a Zod AST TypeNode (`z.ZodObject<...>`, `z.ZodOptional<...>`) into clean TS type text. */
+function simplifyZodAstTypeNode(
+  ts: TS,
+  node: tsTypes.TypeNode,
+  sf: tsTypes.SourceFile,
+  depth = 0,
+): { text: string; optional?: boolean } | null {
+  if (depth > 8) return null
+  if (ts.isParenthesizedTypeNode(node)) {
+    return simplifyZodAstTypeNode(ts, node.type, sf, depth + 1)
+  }
+  if (ts.isIntersectionTypeNode(node)) {
+    // e.g. `z.ZodUnknown & z.ZodType<Record<string, unknown>, ...>`
+    for (const part of node.types) {
+      if (ts.isTypeReferenceNode(part)) {
+        const leaf = part.typeName.getText(sf).split('.').pop() ?? ''
+        if (leaf === 'ZodType' || leaf === 'ZodObject' || leaf === 'ZodEffects') {
+          const res = simplifyZodAstTypeNode(ts, part, sf, depth + 1)
+          if (res) return res
+        }
+      }
+    }
+    return null
+  }
+  if (!ts.isTypeReferenceNode(node)) return null
+  const leaf = node.typeName.getText(sf).split('.').pop() ?? ''
+  const args = node.typeArguments ?? []
+
+  switch (leaf) {
+    case 'ZodString':
+      return { text: 'string' }
+    case 'ZodNumber':
+      return { text: 'number' }
+    case 'ZodBoolean':
+      return { text: 'boolean' }
+    case 'ZodDate':
+      return { text: 'Date' }
+    case 'ZodBigInt':
+      return { text: 'bigint' }
+    case 'ZodUnknown':
+      return { text: 'unknown' }
+    case 'ZodAny':
+      return { text: 'any' }
+    case 'ZodNull':
+      return { text: 'null' }
+    case 'ZodUndefined':
+      return { text: 'undefined', optional: true }
+    case 'ZodOptional':
+    case 'ZodDefault': {
+      const inner = args[0] ? simplifyZodAstTypeNode(ts, args[0], sf, depth + 1) : null
+      return inner ? { text: inner.text, optional: true } : { text: 'unknown', optional: true }
+    }
+    case 'ZodNullable': {
+      const inner = args[0] ? simplifyZodAstTypeNode(ts, args[0], sf, depth + 1) : null
+      return inner ? { text: `${inner.text} | null`, optional: inner.optional } : null
+    }
+    case 'ZodArray': {
+      const inner = args[0] ? simplifyZodAstTypeNode(ts, args[0], sf, depth + 1) : null
+      if (!inner) return null
+      const wrapped = /[\s|&]/.test(inner.text) ? `(${inner.text})[]` : `${inner.text}[]`
+      return { text: wrapped }
+    }
+    case 'ZodLiteral': {
+      const lit = args[0]
+      return lit ? { text: sanitizeTypeText(printAstNode(ts, lit, sf)) } : null
+    }
+    case 'ZodEnum': {
+      const arg = args[0]
+      if (!arg) return null
+      if (ts.isTypeLiteralNode(arg)) {
+        const vals: string[] = []
+        for (const mem of arg.members) {
+          if (ts.isPropertySignature(mem) && mem.type) {
+            vals.push(sanitizeTypeText(printAstNode(ts, mem.type, sf)))
+          }
+        }
+        if (vals.length > 0) return { text: vals.join(' | ') }
+      }
+      if (ts.isTupleTypeNode(arg) || (ts.isTypeOperatorNode(arg) && ts.isTupleTypeNode(arg.type))) {
+        const tuple = ts.isTupleTypeNode(arg) ? arg : (arg.type as tsTypes.TupleTypeNode)
+        const vals = tuple.elements.map((el) => sanitizeTypeText(printAstNode(ts, el, sf)))
+        if (vals.length > 0) return { text: vals.join(' | ') }
+      }
+      return null
+    }
+    case 'ZodUnion': {
+      const arg = args[0]
+      if (!arg) return null
+      const tuple = ts.isTupleTypeNode(arg)
+        ? arg
+        : ts.isTypeOperatorNode(arg) && ts.isTupleTypeNode(arg.type)
+          ? arg.type
+          : null
+      if (!tuple) return null
+      const parts: string[] = []
+      for (const el of tuple.elements) {
+        const simplified = simplifyZodAstTypeNode(ts, el, sf, depth + 1)
+        if (!simplified) return null
+        parts.push(simplified.text)
+      }
+      return parts.length > 0 ? { text: parts.join(' | ') } : null
+    }
+    case 'ZodRecord': {
+      const k = args[0] ? simplifyZodAstTypeNode(ts, args[0], sf, depth + 1) : null
+      const v = args[1] ? simplifyZodAstTypeNode(ts, args[1], sf, depth + 1) : null
+      if (k && v) return { text: `Record<${k.text}, ${v.text}>` }
+      if (k && !args[1]) return { text: `Record<string, ${k.text}>` }
+      return null
+    }
+    case 'ZodType':
+    case 'ZodEffects': {
+      if (args[0]) {
+        const outText = sanitizeTypeText(printAstNode(ts, args[0], sf))
+        if (outText && !outText.includes('Zod')) return { text: outText }
+      }
+      return null
+    }
+    case 'ZodObject': {
+      const shapeArg = args[0]
+      if (!shapeArg || !ts.isTypeLiteralNode(shapeArg)) return null
+      const lines: string[] = []
+      for (const member of shapeArg.members) {
+        if (!ts.isPropertySignature(member) || !member.name || !member.type) continue
+        const propName = member.name.getText(sf)
+        const simplified = simplifyZodAstTypeNode(ts, member.type, sf, depth + 1)
+        const valText = simplified?.text ?? sanitizeTypeText(printAstNode(ts, member.type, sf))
+        const opt = member.questionToken || simplified?.optional ? '?' : ''
+        lines.push(`  ${propName}${opt}: ${valText};`)
+      }
+      return { text: lines.length > 0 ? `{\n${lines.join('\n')}\n}` : '{}' }
+    }
+    default:
+      return null
+  }
+}
+
+/** Extract clean schema input/output shape for a Zod schema export without expanding Zod internals. */
+function extractZodSchemaShape(
+  ts: TS,
+  checker: tsTypes.TypeChecker,
+  target: tsTypes.Symbol,
+  symType: tsTypes.Type,
+  entryFile: tsTypes.SourceFile,
+): string | undefined {
+  const varDecl = target.declarations?.find((d): d is tsTypes.VariableDeclaration =>
+    ts.isVariableDeclaration(d),
+  )
+  if (varDecl?.type) {
+    const simplified = simplifyZodAstTypeNode(ts, varDecl.type, varDecl.getSourceFile())
+    if (simplified?.text && !simplified.text.includes('Zod')) {
+      return simplified.text
+    }
+  }
+  const outputProp = symType.getProperty('_output')
+  if (outputProp) {
+    const outType = checker.getTypeOfSymbolAtLocation(outputProp, entryFile)
+    const outText = formatTypeClean(ts, checker, outType, entryFile)
+    if (
+      outText &&
+      outText !== 'any' &&
+      outText !== 'unknown' &&
+      !outText.includes('Zod') &&
+      outText.length <= MAX_DECL_CHARS_FULL
+    ) {
+      return outText
+    }
+  }
+  return undefined
+}
+
+/** Extract fenced code blocks from `## Quick Start` in an installed README and `@example` blocks in entry `.d.ts`. */
+function extractInstalledQuickStartPriority(
+  entryFileText: string,
+  readmeText: string | null,
+  importPath: string,
+): { values: string[]; types: string[] } {
+  const snippets: string[] = []
+  if (readmeText) {
+    const qsSection = /^## Quick Start\b[^\n]*\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(
+      readmeText,
+    )?.[1]
+    if (qsSection) {
+      const fenceRe = /```[^\n]*\n([\s\S]*?)```/g
+      let m: RegExpExecArray | null
+      while ((m = fenceRe.exec(qsSection)) !== null) {
+        if (m[1]) snippets.push(m[1])
+      }
+    }
+  }
+  // Also scan leading module JSDoc `@example` blocks in the entry declaration file.
+  const leadingComment = entryFileText.match(/^\s*\/\*[\s\S]*?\*\//)?.[0] ?? ''
+  if (leadingComment.includes('@example')) {
+    const cleaned = leadingComment.replace(/^\s*\*\s?/gm, '')
+    const fenceRe = /```[^\n]*\n([\s\S]*?)```/g
+    let m: RegExpExecArray | null
+    while ((m = fenceRe.exec(cleaned)) !== null) {
+      if (m[1]) snippets.push(m[1])
+    }
+  }
+
+  const values: string[] = []
+  const types: string[] = []
+  for (const snippet of snippets) {
+    const extracted = extractQuickStartImportSymbols(snippet, importPath)
+    for (const v of extracted.values) if (!values.includes(v)) values.push(v)
+    for (const t of extracted.types) if (!types.includes(t)) types.push(t)
+  }
+  return { values, types }
+}
+
+/** Strip inline markdown formatting cleanly without introducing em-dashes. */
+function cleanDocProse(raw: string): string {
+  return stripEmDashes(
+    raw
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/\{@link\s+([^}]+)\}/g, '$1')
+      .replace(/\*\*([^*]+)\*\*/g, '$1')
+      .replace(/`([^`]+)`/g, '$1')
+      .replace(/\s+/g, ' ')
+      .trim(),
+  )
+}
+
+function truncateCleanSentence(text: string, maxChars: number): string {
+  if (text.length <= maxChars) return text
+  const slice = text.slice(0, Math.max(20, maxChars - 3))
+  const sentEnd = Math.max(slice.lastIndexOf('. '), slice.lastIndexOf('; '))
+  if (sentEnd >= maxChars * 0.5) return slice.slice(0, sentEnd + 1).trim()
+  const space = slice.lastIndexOf(' ')
+  return `${(space >= maxChars * 0.5 ? slice.slice(0, space) : slice).replace(/[,:;-\s]+$/, '')}...`
+}
+
+/**
+ * Extract concise installed-package runtime behavior notes (~500-860 chars max) directly
+ * from the installed package's module-level JSDoc and README.md.
+ *
+ * Surfaces concrete operational facts:
+ * - CSS custom properties (`--*`) and stylesheet ordering/breakpoint rules
+ * - Public DOM `data-*` selectors and test hooks
+ * - Built-in client interactions, alignment/layout constraints, and resource defaults/policies
+ * - Documented HTTP status outcomes (`400`, `401`, `403`, `404`, `409`, `422`, `429`, `503`)
+ * - On-demand README detail section names for full tables
+ */
+function extractInstalledBehaviorNotes(entryFileText: string, readmeText: string | null): string[] {
+  const leadingComment = (entryFileText.match(/^\s*\/\*[\s\S]*?\*\//)?.[0] ?? '')
+    .replace(/^\/\*\*?/, '')
+    .replace(/\*\/$/, '')
+    .replace(/^\s*\*\s?/gm, '')
+
+  // Extract behavioral doc text: `@remarks` from module JSDoc + `## Injection Notes` & behavioral
+  // subsections from README (stripping fenced code blocks so code comments/examples stay out).
+  const remarksIdx = leadingComment.indexOf('@remarks')
+  const jsdocRemarks = remarksIdx >= 0 ? leadingComment.slice(remarksIdx + '@remarks'.length) : ''
+  const jsdocOverview =
+    remarksIdx >= 0
+      ? (leadingComment.slice(0, remarksIdx).split('@example')[0] ?? '')
+      : (leadingComment.split('@example')[0] ?? '')
+
+  let readmeBehaviorText = ''
+  const detailHeadings: string[] = []
+  if (readmeText) {
+    const cleanReadme = readmeText.replace(/^\s*<!--[\s\S]*?-->\s*/, '')
+    // Capture headings for on-demand detail pointers.
+    let inFence = false
+    const lines = cleanReadme.split('\n')
+    const sectionStarts: Array<{ level: number; title: string; line: number }> = []
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i]!
+      if (/^\s*(```|~~~)/.test(line)) {
+        inFence = !inFence
+        continue
+      }
+      if (inFence) continue
+      const match = /^(#{2,3})\s+(.+?)\s*$/.exec(line)
+      if (match) {
+        sectionStarts.push({ level: match[1]!.length, title: match[2]!.trim(), line: i })
+      }
+    }
+    const behaviorHeadingRe =
+      /(?:styling|css\s+var|selector|browser\s+behavior|behavior|interaction|lifecycle|alignment|injection\s+notes|http\s+status|access\s+policy|validation\s+limit)/i
+    for (let s = 0; s < sectionStarts.length; s++) {
+      const sec = sectionStarts[s]!
+      if (!behaviorHeadingRe.test(sec.title)) continue
+      const nextLine =
+        sectionStarts.slice(s + 1).find((later) => later.level <= sec.level)?.line ?? lines.length
+      const secBody = lines.slice(sec.line + 1, nextLine).join('\n')
+      readmeBehaviorText += `\n${sec.title}\n${secBody}\n`
+      if (sec.title.toLowerCase() !== 'injection notes' && !detailHeadings.includes(sec.title)) {
+        detailHeadings.push(sec.title)
+      }
+    }
+  }
+
+  const stripFences = (src: string): string => src.replace(/```[\s\S]*?```/g, '')
+  const behaviorCorpus = stripFences(`${jsdocRemarks}\n${readmeBehaviorText}\n${jsdocOverview}`)
+  if (!behaviorCorpus.trim()) return []
+
+  const notes: string[] = []
+
+  // 1. CSS custom properties (`--*`) + styling ordering / breakpoint notes.
+  const cssVars: string[] = []
+  const cssVarRe = /(?:^|[\s`(|,])(--[a-z][a-z0-9-]{2,})(?=$|[\s`),.;:|])/gm
+  let cm: RegExpExecArray | null
+  while ((cm = cssVarRe.exec(behaviorCorpus)) !== null) {
+    const token = cm[1]!
+    // Ignore CLI flags like `--no-install` / `--dry-run` / `--json` / `--section`.
+    if (
+      /^--(?:no-|dry-run|json|section|search|force|unused|inject|fix|steps|view|symbols|members|subpath|help|version|limit|stack|framework)\b/.test(
+        token,
+      )
+    ) {
+      continue
+    }
+    if (!cssVars.includes(token)) cssVars.push(token)
+  }
+  const hasStylingContext =
+    cssVars.length >= 2 ||
+    (cssVars.length === 1 &&
+      /\b(?:css|custom propert|stylesheet|:root|breakpoint)\b/i.test(behaviorCorpus))
+  if (hasStylingContext) {
+    const shown = cssVars.slice(0, 10)
+    const more = cssVars.length > shown.length ? ` (+${cssVars.length - shown.length} more)` : ''
+    const extras: string[] = []
+    if (/before\s+your\s+site(?:'s)?\s+css/i.test(behaviorCorpus)) {
+      extras.push('include base CSS before site CSS')
+    }
+    const bpMatch =
+      behaviorCorpus.match(/\bbreakpoint[^.\n]{0,30}?(\d{3,4}px)/i) ??
+      behaviorCorpus.match(/(\d{3,4}px)\b[^.\n]{0,30}?breakpoint/i)
+    if (bpMatch?.[1]) {
+      extras.push(`breakpoint ${bpMatch[1]}`)
+    }
+    const extraSuffix = extras.length > 0 ? ` (${extras.join('; ')})` : ''
+    notes.push(`CSS tokens: ${shown.join(', ')}${more}${extraSuffix}.`)
+  }
+
+  // 2. Public DOM `data-*` selectors and test hooks.
+  const dataAttrs: string[] = []
+  const dataAttrRe = /\b(data-[a-z][a-z0-9-]{2,})\b/g
+  let dm: RegExpExecArray | null
+  while ((dm = dataAttrRe.exec(behaviorCorpus)) !== null) {
+    const attr = dm[1]!
+    if (!dataAttrs.includes(attr)) dataAttrs.push(attr)
+  }
+  if (dataAttrs.length > 0) {
+    const shown = dataAttrs.slice(0, 10)
+    const more =
+      dataAttrs.length > shown.length ? ` (+${dataAttrs.length - shown.length} more)` : ''
+    notes.push(`DOM selectors: ${shown.join(', ')}${more}.`)
+  }
+
+  // 3. Documented HTTP status outcomes (400, 401, 403, 404, 409, 422, 429, 503).
+  const statusMap = new Map<string, string>()
+  const proseLines = behaviorCorpus
+    .split(/\n+/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0 && !l.startsWith('|') && !l.startsWith('#'))
+  const statusText = cleanDocProse(proseLines.join(' '))
+  const httpStatusRe =
+    /(?:HTTP\s+(400|401|403|404|409|422|429|500|503)\b|(?:returns?|rejects?|answers?|with|status(?:\s+code)?)\s+[^.;]{0,36}?\b(400|401|403|404|409|422|429|500|503)\b|\(\s*(400|401|403|404|409|422|429|500|503)(?:,\s*not\s+\d{3})?[^)]{0,32}\))/gi
+  let sm: RegExpExecArray | null
+  while ((sm = httpStatusRe.exec(statusText)) !== null) {
+    const code = sm[1] ?? sm[2] ?? sm[3]
+    if (!code || statusMap.has(code)) continue
+    const codeOffset = sm.index + sm[0].indexOf(code)
+    const lookBackStart = Math.max(0, codeOffset - 48)
+    const lookBack = statusText.slice(lookBackStart, codeOffset)
+    const boundaryMatch = lookBack.match(/(?:^|[.;,(]|\band\s+|\bor\s+)([^.;,(]*)$/)
+    let before = (boundaryMatch?.[1] ?? lookBack).trim()
+    // If the lookback window started mid-word with no clause boundary, drop the partial leading word.
+    if (
+      lookBackStart > 0 &&
+      before === lookBack.trim() &&
+      /\S/.test(statusText[lookBackStart - 1] ?? '')
+    ) {
+      before = before.replace(/^\S+\s+/, '').trim()
+    }
+    const lookAhead = statusText.slice(codeOffset + code.length, codeOffset + code.length + 44)
+    const afterBoundary = lookAhead.match(/^([^.;,)]*(?:\([^)]{1,36}\))?)/)
+    let after = (afterBoundary?.[1] ?? '').trim()
+    // Balance any trailing parenthesis cleanly.
+    const openCount = (before.match(/\(/g)?.length ?? 0) + (after.match(/\(/g)?.length ?? 0)
+    const closeCount = (before.match(/\)/g)?.length ?? 0) + (after.match(/\)/g)?.length ?? 0)
+    if (openCount > closeCount) after = after.replace(/\([^)]*$/, '').trim()
+    const combined = `${before} ${code}${after ? ` ${after}` : ''}`
+      .replace(/\s+/g, ' ')
+      .replace(/^[,;:\s]+|[,;:\s]+$/g, '')
+    const concise = truncateCleanSentence(combined, 60)
+    statusMap.set(code, concise)
+  }
+  if (statusMap.size > 0) {
+    const sorted = [...statusMap.entries()].sort(([a], [b]) => Number(a) - Number(b)).slice(0, 6)
+    const perClauseMax = sorted.length >= 4 ? 42 : 56
+    const entries = sorted.map(
+      ([code, clause]) => `${code} (${truncateCleanSentence(clause, perClauseMax)})`,
+    )
+    notes.push(`HTTP statuses: ${entries.join('; ')}.`)
+  }
+
+  // 4. Concise built-in runtime interactions, constraints, and resource defaults/policies.
+  const bulletCandidates: Array<{ score: number; text: string }> = []
+  const rawBullets = behaviorCorpus.split(/\n(?=[-•*]\s+)/)
+  for (const rawBullet of rawBullets) {
+    const trimmed = rawBullet.trim()
+    if (!/^[-•*]\s+/.test(trimmed)) continue
+    // Skip requirements/dependency bullets like `- @molecule/app-i18n ^1.0.1`
+    if (/^[-•*]\s+`?@molecule\/[^\s`]+`?(?:\s+\^?\d|\s*$)/.test(trimmed)) continue
+    if (/^[-•*]\s+\[\s*\]/.test(trimmed)) continue // skip @e2e checklists
+    const cleaned = cleanDocProse(trimmed.replace(/^[-•*]\s+/, ''))
+    if (cleaned.length < 25) continue
+    let score = 0
+    if (
+      /\b(?:synchronizes?|hover|focus|keyboard|escape|mobile|panel|switch|pin|dismiss|resize|align|stack|collision|single-node|no-js|without js)\b/i.test(
+        cleaned,
+      )
+    ) {
+      score += 4
+    }
+    if (
+      /\b(?:defaults?\s+to|private\s+to|author|draft|preserveSlug|metadataSchema|rate\s+limit|beforeSlugRoutes|built-in\s+tags|access\s+policy|omits?\s+metadata|escape|sanitiz)\b/i.test(
+        cleaned,
+      )
+    ) {
+      score += 3
+    }
+    if (/\b(?:do NOT|never|always include|mandatory|must)\b/i.test(cleaned)) {
+      score += 2
+    }
+    if (score >= 3) {
+      bulletCandidates.push({ score, text: truncateCleanSentence(cleaned, 190) })
+    }
+  }
+  bulletCandidates.sort((a, b) => b.score - a.score)
+  const pickedBehaviors: string[] = []
+  for (const cand of bulletCandidates) {
+    if (pickedBehaviors.length >= 2) break
+    // Avoid duplicating a bullet already covered by the HTTP statuses line.
+    if (pickedBehaviors.some((prev) => prev.slice(0, 40) === cand.text.slice(0, 40))) continue
+    pickedBehaviors.push(cand.text)
+  }
+  if (pickedBehaviors.length > 0) {
+    notes.push(`Behavior: ${pickedBehaviors.join(' ')}`)
+  }
+
+  // Only emit detail section hints when substantive behavioral signals were found.
+  if (notes.length === 0) return []
+
+  // Enforce overall ~500-860 char ceiling cleanly across lines without ever slicing a JSON heading list.
+  const bounded: string[] = []
+  let total = 0
+  for (const line of notes) {
+    const cleanLine = stripEmDashes(line)
+    const add = (bounded.length > 0 ? 1 : 0) + cleanLine.length
+    if (total + add <= MAX_BEHAVIOR_NOTES_CHARS) {
+      bounded.push(cleanLine)
+      total += add
+    } else {
+      const avail = MAX_BEHAVIOR_NOTES_CHARS - total - (bounded.length > 0 ? 1 : 0)
+      if (avail >= 70) {
+        bounded.push(truncateCleanSentence(cleanLine, avail))
+        total = MAX_BEHAVIOR_NOTES_CHARS
+      }
+      break
+    }
+  }
+  if (detailHeadings.length > 0) {
+    const fittedHeadings: string[] = []
+    for (const h of detailHeadings.slice(0, 3)) {
+      const next = [...fittedHeadings, JSON.stringify(stripEmDashes(h))]
+      const candidate = `Full tables: sections [${next.join(', ')}].`
+      const add = (bounded.length > 0 ? 1 : 0) + candidate.length
+      if (total + add <= MAX_BEHAVIOR_NOTES_CHARS) {
+        fittedHeadings.push(JSON.stringify(stripEmDashes(h)))
+      } else {
+        break
+      }
+    }
+    if (fittedHeadings.length > 0) {
+      bounded.push(`Full tables: sections [${fittedHeadings.join(', ')}].`)
+    }
+  }
+  return bounded
 }
 
 const BOND_ACCESSOR_NAMES = new Set([
@@ -1757,9 +2614,10 @@ function scoreAutoExport(
   target: tsTypes.Symbol,
   entryFile: tsTypes.SourceFile,
   realPkgRoot: string,
-  prioritySet: ReadonlySet<string>,
+  priorityScores: ReadonlyMap<string, number>,
 ): number {
-  if (prioritySet.has(exportName)) return 1_000
+  const priorityScore = priorityScores.get(exportName)
+  if (priorityScore !== undefined) return priorityScore
   if (exportName === 'default') return -100
 
   const decls = target.declarations ?? []
@@ -1773,23 +2631,30 @@ function scoreAutoExport(
     const valType = checker.getTypeOfSymbolAtLocation(target, entryFile)
     const callable = valType.getCallSignatures().length > 0
     const isClass = decls.some((d) => ts.isClassDeclaration(d))
+    const isErrorClass = isClass && /(?:Error|Exception)$/.test(exportName)
 
     if (exportName === 'createProvider') {
       score += 120
+    } else if (/^create[A-Z].*(?:Router|Handlers|Provider|Client)$/.test(exportName)) {
+      score += 115
     } else if (/^create[A-Z]/.test(exportName)) {
       // Slightly deprioritize secondary cache/utility factories below primary domain factories.
       score += /Cache$/.test(exportName) ? 45 : 95
     } else if (/^use[A-Z]/.test(exportName) && callable) {
       score += 110
+    } else if (isErrorClass) {
+      // Error classes must never outrank primary domain callables/factories in bare contract views.
+      score += 20
     } else if (/^[A-Z]/.test(exportName) && (callable || isClass)) {
       score += 105
     } else if (BOND_ACCESSOR_NAMES.has(exportName)) {
       score += 35
     } else if (callable) {
-      // Deprioritize generic low-level string/encoding helpers below primary domain callables.
-      const isLowLevelHelper = /^(?:escape|unescape|sanitize|strip|format|parse|is[A-Z])/.test(
-        exportName,
-      )
+      // Deprioritize generic low-level string/encoding/guard helpers below primary domain callables.
+      const isLowLevelHelper =
+        /^(?:escape|unescape|sanitize|strip|format|parse|is[A-Z]|assert[A-Z]|verify[A-Z])/.test(
+          exportName,
+        )
       score += isLowLevelHelper ? 55 : 100
     } else {
       score += 25
@@ -1814,6 +2679,18 @@ export interface ResolvePackageContractOptions {
   defaultScope?: string
   /** Filesystem implementation override (primarily for tests). */
   fsImpl?: typeof fs
+  /** Ignore an active project lock owned by this process's own pid (default true). */
+  ignoreSelfLock?: boolean
+  /** Custom active-install detector override (primarily for tests). */
+  isInstallActive?: (dir: string) => ActiveProjectInstall | null
+}
+
+/** Options for {@link resolvePackageContractAsync} with bounded waiting during active installs. */
+export interface ResolvePackageContractAsyncOptions extends ResolvePackageContractOptions {
+  /** Maximum time to wait for an active project install lock to release, in ms (default 10 s). */
+  installWaitMs?: number
+  /** Polling interval while waiting for an active project install, in ms (default 120 ms). */
+  installPollMs?: number
 }
 
 /**
@@ -1868,6 +2745,10 @@ export function resolvePackageContract(
     }
   }
 
+  const activeInstall = options.isInstallActive
+    ? options.isInstallActive(fromDir)
+    : detectActiveProjectInstall(fromDir, io, { ignoreSelf: options.ignoreSelfLock ?? true })
+
   let realPkgRoot: string | null = null
   if (options.packageDir) {
     try {
@@ -1879,7 +2760,25 @@ export function resolvePackageContract(
     realPkgRoot = resolveInstalledPackageRoot(spec.packageName, fromDir, io)
   }
 
+  const underActiveInstall = Boolean(
+    activeInstall?.active &&
+    (!realPkgRoot || isPathInsideDir(realPkgRoot, activeInstall.projectRoot)),
+  )
+
   if (!realPkgRoot) {
+    const diagnostics: ContractDiagnostic[] = [
+      {
+        code: 'missing_package',
+        message: `${spec.packageName} is not installed near ${fromDir}.`,
+        target: spec.packageName,
+      },
+    ]
+    if (underActiveInstall && activeInstall) {
+      diagnostics.push({
+        code: 'scan_incomplete',
+        message: `Project installation is still in progress in ${activeInstall.projectRoot}; retry once installation completes.`,
+      })
+    }
     return {
       packageName: spec.packageName,
       importPath: spec.importPath,
@@ -1891,16 +2790,10 @@ export function resolvePackageContract(
       example: request.example,
       symbols: [],
       referencedTypes: [],
-      diagnostics: [
-        {
-          code: 'missing_package',
-          message: `${spec.packageName} is not installed near ${fromDir}.`,
-          target: spec.packageName,
-        },
-      ],
+      diagnostics,
       omittedExports: [],
       unresolvedTypes: [],
-      incomplete: false,
+      incomplete: underActiveInstall,
     }
   }
 
@@ -1928,6 +2821,14 @@ export function resolvePackageContract(
           message: `${spec.packageName} has no readable package.json at its installed location.`,
           target: spec.packageName,
         },
+        ...(underActiveInstall && activeInstall
+          ? [
+              {
+                code: 'scan_incomplete' as const,
+                message: `Project installation is still in progress in ${activeInstall.projectRoot}; package files may still be unpacking.`,
+              },
+            ]
+          : []),
       ],
       omittedExports: [],
       unresolvedTypes: [],
@@ -1962,6 +2863,15 @@ export function resolvePackageContract(
               message: `${spec.importPath}${version ? `@${version}` : ''} ships no TypeScript declaration entry (.d.ts).`,
               target: spec.subpath,
             }
+    const extraDiags: ContractDiagnostic[] =
+      underActiveInstall && activeInstall && entryRes.status !== 'escaped'
+        ? [
+            {
+              code: 'scan_incomplete',
+              message: `Project installation is still in progress in ${activeInstall.projectRoot}; declarations may still be unpacking.`,
+            },
+          ]
+        : []
     return {
       packageName: spec.packageName,
       importPath: spec.importPath,
@@ -1975,10 +2885,10 @@ export function resolvePackageContract(
       example: request.example,
       symbols: [],
       referencedTypes: [],
-      diagnostics: [diag],
+      diagnostics: [diag, ...extraDiags],
       omittedExports: [],
       unresolvedTypes: [],
-      incomplete: entryRes.status === 'escaped',
+      incomplete: entryRes.status === 'escaped' || underActiveInstall,
     }
   }
 
@@ -1993,9 +2903,11 @@ export function resolvePackageContract(
     conditions,
     fromDir,
     io,
+    !underActiveInstall,
   )
+  const installedReadme = readConfinedPackageReadme(realPkgRoot, io)
 
-  // Check contract-level cache keyed by content hash + normalized selector request.
+  // Check contract-level cache keyed by content hash + README hash + normalized selector request.
   const requestFingerprint = JSON.stringify({
     symbols: request.symbols ?? null,
     members: request.members ?? null,
@@ -2005,13 +2917,16 @@ export function resolvePackageContract(
     maxReferencedTypes,
     wiring: request.wiring ?? null,
     example: request.example ?? null,
+    readmeHash: installedReadme?.sha256 ?? null,
   })
   const fullCacheKey = `${loaded.contentHash}\0${requestFingerprint}`
-  const cachedContract = contractCache.get(fullCacheKey)
-  if (cachedContract) {
-    contractCache.delete(fullCacheKey)
-    contractCache.set(fullCacheKey, cachedContract)
-    return cachedContract
+  if (!underActiveInstall) {
+    const cachedContract = contractCache.get(fullCacheKey)
+    if (cachedContract) {
+      contractCache.delete(fullCacheKey)
+      contractCache.set(fullCacheKey, cachedContract)
+      return cachedContract
+    }
   }
 
   const { program, entryFile, packageRoots } = loaded
@@ -2070,7 +2985,29 @@ export function resolvePackageContract(
   const requestedMembers = request.members?.length
     ? [...new Set(request.members.map((m) => m.trim()).filter(Boolean))]
     : undefined
-  const prioritySet = new Set(request.prioritySymbols ?? [])
+
+  // Build verified priority scores from explicit caller hints + installed Quick Start / @example imports.
+  const priorityScores = new Map<string, number>()
+  const registerPriority = (name: string, score: number): void => {
+    if (!exportMap.has(name)) return
+    const prev = priorityScores.get(name)
+    if (prev === undefined || score > prev) priorityScores.set(name, score)
+  }
+  const callerPriorities = request.prioritySymbols ?? []
+  for (let i = 0; i < callerPriorities.length; i++) {
+    registerPriority(callerPriorities[i]!, 1_200 - i)
+  }
+  const installedQs = extractInstalledQuickStartPriority(
+    entryFile.getFullText(),
+    installedReadme?.text ?? null,
+    spec.importPath,
+  )
+  for (let i = 0; i < installedQs.values.length; i++) {
+    registerPriority(installedQs.values[i]!, 1_000 - i)
+  }
+  for (let i = 0; i < installedQs.types.length; i++) {
+    registerPriority(installedQs.types[i]!, 600 - i)
+  }
 
   let chosenNames: string[]
   if (requestedSymbols) {
@@ -2094,7 +3031,7 @@ export function resolvePackageContract(
       const target = resolveAliasSafe(ts, checker, sym)
       return {
         name,
-        score: scoreAutoExport(ts, checker, name, target, entryFile, realPkgRoot, prioritySet),
+        score: scoreAutoExport(ts, checker, name, target, entryFile, realPkgRoot, priorityScores),
       }
     })
     scored.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
@@ -2111,16 +3048,19 @@ export function resolvePackageContract(
   const unresolvedTypes = new Set<string>()
   const depthStoppedTypes = new Set<string>()
 
-  const enqueueRef = (sym: tsTypes.Symbol, depth: number): void => {
+  const enqueueRef = (sym: tsTypes.Symbol, depth: number): string | null => {
     const resolved = resolveAliasSafe(ts, checker, sym)
-    if (rootTargets.has(resolved) || visitedRefSymbols.has(resolved)) return
-    if (isSkippedLibrarySymbol(ts, resolved, packageRoots)) return
+    if (rootTargets.has(resolved)) return null
+    if (isSkippedLibrarySymbol(ts, resolved, packageRoots, realPkgRoot)) return null
+    const name = resolved.getName()
+    if (visitedRefSymbols.has(resolved)) return name
     if (depth > maxDepth) {
-      depthStoppedTypes.add(resolved.getName())
-      return
+      depthStoppedTypes.add(name)
+      return null
     }
     visitedRefSymbols.add(resolved)
     refQueue.push({ symbol: resolved, depth })
+    return name
   }
 
   for (const name of chosenNames) {
@@ -2379,22 +3319,64 @@ export function resolvePackageContract(
           }
         }
       } else {
-        // Expand mapped/utility type aliases (e.g. `WithNodes<Core.FormProps, 'children'>`, `Omit<...>`, `Partial<...>`)
-        if (kind === 'type' && isExpandableTypeAlias(ts, target) && props.length > 0) {
-          const formatted = formatObjectMembersDeclaration(ts, checker, null, props, entryFile, {
-            filterDomBoilerplate: true,
-          })
-          symEntry.expanded = {
-            label: 'Resolved shape',
-            declaration: formatted.declaration,
-            ...(formatted.omittedMemberCount > 0
-              ? {
-                  omittedMembers: formatted.omittedMembers,
-                  omittedMemberCount: formatted.omittedMemberCount,
-                }
-              : {}),
+        // Expand Zod schema constants cleanly into their inferred shape without walking Zod internals.
+        if (kind === 'const' && isZodSchemaDeclaration(ts, target, symType)) {
+          const schemaShape = extractZodSchemaShape(ts, checker, target, symType, entryFile)
+          if (schemaShape) {
+            symEntry.expanded = {
+              label: 'Schema shape',
+              declaration: schemaShape,
+            }
           }
-          for (const prop of formatted.keptProps) {
+        } else {
+          // Expand mapped/utility type aliases (e.g. `WithNodes<Core.FormProps, 'children'>`, `Omit<...>`, `Partial<...>`)
+          if (kind === 'type' && isExpandableTypeAlias(ts, target) && props.length > 0) {
+            const formatted = formatObjectMembersDeclaration(ts, checker, null, props, entryFile, {
+              filterDomBoilerplate: true,
+            })
+            symEntry.expanded = {
+              label: 'Resolved shape',
+              declaration: formatted.declaration,
+              ...(formatted.omittedMemberCount > 0
+                ? {
+                    omittedMembers: formatted.omittedMembers,
+                    omittedMemberCount: formatted.omittedMemberCount,
+                  }
+                : {}),
+            }
+            for (const prop of formatted.keptProps) {
+              const pType = checker.getTypeOfSymbolAtLocation(prop, entryFile)
+              collectTypeReferences(
+                ts,
+                checker,
+                pType,
+                entryFile,
+                packageRoots,
+                discoveredRefs,
+                seenTypes,
+              )
+            }
+          }
+          // Follow base types (inheritance) and AST-referenced types.
+          if ((symType.flags & ts.TypeFlags.Object) !== 0) {
+            try {
+              const baseTypes = checker.getBaseTypes(symType as tsTypes.InterfaceType)
+              for (const base of baseTypes) {
+                collectTypeReferences(
+                  ts,
+                  checker,
+                  base,
+                  entryFile,
+                  packageRoots,
+                  discoveredRefs,
+                  seenTypes,
+                )
+              }
+            } catch (_error) {
+              // Non-interface object types have no base types.
+            }
+          }
+          for (const prop of props.slice(0, 32)) {
             const pType = checker.getTypeOfSymbolAtLocation(prop, entryFile)
             collectTypeReferences(
               ts,
@@ -2406,52 +3388,26 @@ export function resolvePackageContract(
               seenTypes,
             )
           }
-        }
-        // Follow base types (inheritance) and AST-referenced types.
-        if ((symType.flags & ts.TypeFlags.Object) !== 0) {
-          try {
-            const baseTypes = checker.getBaseTypes(symType as tsTypes.InterfaceType)
-            for (const base of baseTypes) {
-              collectTypeReferences(
-                ts,
-                checker,
-                base,
-                entryFile,
-                packageRoots,
-                discoveredRefs,
-                seenTypes,
-              )
-            }
-          } catch (_error) {
-            // Non-interface object types have no base types.
+          if (target.declarations) {
+            collectAstTypeRefsAndUnresolved(
+              ts,
+              checker,
+              target.declarations,
+              packageRoots,
+              discoveredRefs,
+              unresolvedTypes,
+            )
           }
-        }
-        for (const prop of props.slice(0, 32)) {
-          const pType = checker.getTypeOfSymbolAtLocation(prop, entryFile)
-          collectTypeReferences(
-            ts,
-            checker,
-            pType,
-            entryFile,
-            packageRoots,
-            discoveredRefs,
-            seenTypes,
-          )
-        }
-        if (target.declarations) {
-          collectAstTypeRefsAndUnresolved(
-            ts,
-            checker,
-            target.declarations,
-            packageRoots,
-            discoveredRefs,
-            unresolvedTypes,
-          )
         }
       }
     }
 
-    for (const refSym of discoveredRefs) enqueueRef(refSym, 1)
+    const directRefNames: string[] = []
+    for (const refSym of discoveredRefs) {
+      const refName = enqueueRef(refSym, 1)
+      if (refName && !directRefNames.includes(refName)) directRefNames.push(refName)
+    }
+    if (directRefNames.length > 0) symEntry.directReferencedTypes = directRefNames
     symbols.push(symEntry)
   }
 
@@ -2573,6 +3529,11 @@ export function resolvePackageContract(
     })
   }
 
+  const behaviorNotes = extractInstalledBehaviorNotes(
+    entryFile.getFullText(),
+    installedReadme?.text ?? null,
+  )
+
   const contract: PackageContract = {
     packageName: spec.packageName,
     importPath: spec.importPath,
@@ -2585,6 +3546,7 @@ export function resolvePackageContract(
     ...(request.wiring ? { wiring: request.wiring } : {}),
     symbols,
     referencedTypes,
+    ...(behaviorNotes.length > 0 ? { behaviorNotes } : {}),
     ...(request.example ? { example: request.example } : {}),
     diagnostics,
     omittedExports,
@@ -2593,6 +3555,75 @@ export function resolvePackageContract(
     cacheKey: loaded.contentHash,
   }
 
-  lruSet(contractCache, fullCacheKey, contract, MAX_CONTRACT_CACHE_ENTRIES)
+  // Never cache incomplete, mid-install, or error-only contracts as authoritative.
+  const canCacheContract =
+    !underActiveInstall &&
+    !incomplete &&
+    !diagnostics.some(
+      (d) =>
+        d.code === 'no_declarations' ||
+        d.code === 'scan_incomplete' ||
+        d.code === 'missing_package',
+    )
+  if (canCacheContract) {
+    lruSet(contractCache, fullCacheKey, contract, MAX_CONTRACT_CACHE_ENTRIES)
+  }
   return contract
+}
+
+/**
+ * Resolve an installed-version TypeScript contract with bounded waiting when the target
+ * project has an active `mlcl` install or creation lock and declarations are not unpacked yet.
+ *
+ * Unrelated installed packages (outside the locked project) and already-complete packages
+ * return immediately with zero waiting. Incomplete mid-install results are never cached.
+ */
+export async function resolvePackageContractAsync(
+  request: PackageContractRequest,
+  options: ResolvePackageContractAsyncOptions = {},
+): Promise<PackageContract> {
+  const io = options.fsImpl ?? fs
+  const fromDir = options.fromDir ?? process.cwd()
+  let contract = resolvePackageContract(request, options)
+
+  const isComplete = (c: PackageContract): boolean =>
+    c.source === 'installed' &&
+    !c.incomplete &&
+    !c.diagnostics.some(
+      (d) =>
+        d.code === 'no_declarations' ||
+        d.code === 'scan_incomplete' ||
+        d.code === 'missing_package',
+    )
+
+  if (isComplete(contract)) return contract
+
+  const checkActive = (): ActiveProjectInstall | null =>
+    options.isInstallActive
+      ? options.isInstallActive(fromDir)
+      : detectActiveProjectInstall(fromDir, io, { ignoreSelf: options.ignoreSelfLock ?? true })
+
+  const active = checkActive()
+  if (!active?.active) return contract
+
+  // If the resolved package lives OUTSIDE the installing project (e.g. a hoisted/unrelated workspace),
+  // return immediately without waiting on the locked project.
+  if (contract.packageRoot && !isPathInsideDir(contract.packageRoot, active.projectRoot)) {
+    return contract
+  }
+
+  const waitMs = Math.max(0, options.installWaitMs ?? DEFAULT_INSTALL_WAIT_MS)
+  const pollMs = Math.max(10, options.installPollMs ?? DEFAULT_INSTALL_POLL_MS)
+  const deadline = Date.now() + waitMs
+
+  while (Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, Math.min(pollMs, Math.max(1, deadline - Date.now()))))
+    const stillActive = checkActive()
+    contract = resolvePackageContract(request, options)
+    if (!stillActive?.active || isComplete(contract)) {
+      return contract
+    }
+  }
+
+  return resolvePackageContract(request, options)
 }

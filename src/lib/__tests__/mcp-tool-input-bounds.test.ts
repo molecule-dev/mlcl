@@ -156,6 +156,17 @@ describe('tool arguments that become outbound work carry a client-visible bound'
     expect(bound, 'read_package_doc.name must carry a length cap').toBe(200)
   })
 
+  it('bounds remove_package.name on the stdio server', async (ctx) => {
+    if (skipped(ctx)) return
+    const bound = await schemaBound(
+      (await listTools()).tools,
+      'remove_package',
+      'name',
+      'maxLength',
+    )
+    expect(bound, 'remove_package.name must carry a length cap').toBe(120)
+  })
+
   it('bounds read_package_doc.name on the remote (public) server', async (ctx) => {
     if (skipped(ctx)) return
     const bound = await schemaBound(

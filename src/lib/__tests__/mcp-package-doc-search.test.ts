@@ -867,4 +867,226 @@ describe('read_package_doc MCP search consumers', () => {
     expect(remoteOut).toContain('prospective')
     expect(remoteOut).toContain('Token')
   })
+
+  it('replays Wave 19 Events 20, 44, 50, 57, 64, and 72 through the real stdio MCP read_package_doc tool in standalone temp fixtures', async () => {
+    const root = project()
+
+    // Install standalone fixture packages (never relying on monorepo root node_modules).
+    install(root, 'app-margin-notes-html', {
+      'package.json': JSON.stringify({
+        name: '@molecule/app-margin-notes-html',
+        version: '1.5.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'README.md': [
+        '# @molecule/app-margin-notes-html',
+        '',
+        '## Quick Start',
+        '',
+        '```ts',
+        "import { renderMarginNotes, marginNotesStyleTag, marginNotesScriptTag } from '@molecule/app-margin-notes-html'",
+        'const out = renderMarginNotes({ blocks: [], notes: [] })',
+        '```',
+        '',
+        '### Styling & CSS variables',
+        '',
+        'Include base CSS before your site CSS (breakpoint 768px). Tokens: `--mn-measure`, `--mn-gutter`, `--mn-gap`, `--mn-sticky-top`.',
+        '',
+        '### Selectors for tests',
+        '',
+        'Root `[data-mn-root]`, blocks `[data-mn-block]`, notes `[data-mn-note]`, `data-mol-id`.',
+      ].join('\n'),
+      'dist/index.d.ts': [
+        'export interface MarginNotesBlock { id: string; html: string; noteIds?: string[]; }',
+        'export interface MarginNote { id: string; kind: string; html: string; }',
+        'export interface RenderMarginNotesOptions { blocks: MarginNotesBlock[]; notes?: MarginNote[]; align?: "row" | "first-target"; }',
+        'export interface RenderedMarginNotes { html: string; switchesHtml: string; hasNotes: boolean; }',
+        'export declare function renderMarginNotes(options: RenderMarginNotesOptions): RenderedMarginNotes;',
+        'export declare function marginNotesStyleTag(): string;',
+        'export declare function marginNotesScriptTag(): string;',
+        `export declare const marginNotesCss = "${'--mn-measure:36rem;'.repeat(200)}";`,
+      ].join('\n'),
+    })
+
+    install(root, 'api-resource-article', {
+      'package.json': JSON.stringify({
+        name: '@molecule/api-resource-article',
+        version: '1.12.0',
+        exports: {
+          '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+          './express': { types: './dist/router.d.ts', import: './dist/router.js' },
+        },
+      }),
+      'README.md': [
+        '# @molecule/api-resource-article',
+        '',
+        '## Quick Start',
+        '',
+        '```ts',
+        "import { createArticle, listArticles } from '@molecule/api-resource-article'",
+        "await createArticle('u1', { title: 'Hi', body: 'Body' })",
+        '```',
+        '',
+        '## Injection Notes',
+        '',
+        '- Blank titles or bodies are rejected with HTTP 400. GET /articles rejects unauthenticated status=draft with 401 and cross-author authorId with 403; non-authors get 404 on drafts; optional features return HTTP 503 when tables are missing.',
+        '- Defaults: status defaults to published; preserveSlug defaults to published; drafts are private to their author.',
+      ].join('\n'),
+      'dist/index.d.ts': [
+        'export declare class ArticleFeatureUnavailableError extends Error { code: string; }',
+        'export interface CreateArticleInput { title: string; body: string; tagList?: string[]; }',
+        'export interface Article { id: string; slug: string; title: string; body: string; }',
+        'export declare function createArticle(authorId: string, input: CreateArticleInput): Promise<Article>;',
+        'export declare function listArticles(options?: { tag?: string; limit?: number }): Promise<{ data: Article[]; total: number }>;',
+        'export declare const createArticleSchema: z.ZodObject<{ title: z.ZodString; body: z.ZodString; metadata: z.ZodOptional<z.ZodUnknown & z.ZodType<Record<string, unknown>, unknown, z.core.$ZodTypeInternals<Record<string, unknown>, unknown>>>; }, z.core.$strip>;',
+      ].join('\n'),
+      'dist/router.d.ts': [
+        'export interface CreateArticleRouterOptions { preserveSlug?: boolean | "published"; enableFeed?: boolean; }',
+        'export declare function createArticleRouter(options?: CreateArticleRouterOptions): unknown;',
+      ].join('\n'),
+    })
+
+    for (let i = 1; i <= 5; i++) {
+      install(root, `api-helper-${i}`, {
+        'package.json': JSON.stringify({
+          name: `@molecule/api-helper-${i}`,
+          version: '1.0.0',
+          exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+        }),
+        'README.md': `# @molecule/api-helper-${i}\n\n## Usage\nHelper ${i} usage note.\n`,
+        'dist/index.d.ts': `export declare function runHelper${i}(input: string): string;\n`,
+      })
+    }
+
+    // Event 44: repeated root `@molecule/api-resource-article` entries coalesce cleanly while keeping `/express` distinct,
+    // collapsing Zod internals and surfacing clean schema shapes.
+    const event44 = text(
+      await call({
+        directory: root,
+        view: 'contract',
+        packages: [
+          { name: '@molecule/api-resource-article', symbols: ['createArticle'] },
+          { name: '@molecule/api-resource-article', symbols: ['createArticleSchema'] },
+          { name: '@molecule/api-resource-article/express' },
+        ],
+      }),
+    )
+    expect(event44.match(/## @molecule\/api-resource-article@/g)).toHaveLength(1)
+    expect(event44).toContain('## @molecule/api-resource-article/express@1.12.0')
+    expect(event44).toContain('function createArticle(')
+    expect(event44).toContain('// Schema shape for createArticleSchema:')
+    expect(event44).not.toContain('$ZodTypeInternals')
+    expect(event44).not.toContain('$strip')
+    expect(event44).not.toContain('\u2014')
+
+    // Event 50: 7-package mixed batch (contract + doc entries) where margin-notes has 3 wrong guesses ->
+    // RenderMarginNotesOptions and RenderedMarginNotes MUST survive!
+    const event50 = text(
+      await call({
+        directory: root,
+        packages: [
+          {
+            name: '@molecule/app-margin-notes-html',
+            view: 'contract',
+            symbols: [
+              'renderMarginNotes',
+              'MarginNotesOptions',
+              'MarginNotesScript',
+              'MarginNotesStyle',
+            ],
+          },
+          { name: '@molecule/api-resource-article', view: 'contract', symbols: ['createArticle'] },
+          { name: '@molecule/api-helper-1', section: 'Usage' },
+          { name: '@molecule/api-helper-2', section: 'Usage' },
+          { name: '@molecule/api-helper-3', section: 'Usage' },
+          { name: '@molecule/api-helper-4', view: 'contract' },
+          { name: '@molecule/api-helper-5', view: 'contract' },
+        ],
+      }),
+    )
+    expect(event50.length).toBeLessThanOrEqual(7_800)
+    expect(event50).toContain('function renderMarginNotes(options: RenderMarginNotesOptions)')
+    expect(event50).toContain('interface RenderMarginNotesOptions')
+    expect(event50).toContain('interface RenderedMarginNotes')
+    expect(event50).toContain('Helper 1 usage note.')
+    expect(event50).not.toContain('\u2014')
+    expect((event50.match(/^```/gm) ?? []).length % 2).toBe(0)
+
+    // Event 57: mixed batch contract entry WITH accompanying `sections` and `search` MUST NOT silently discard them!
+    const event57 = text(
+      await call({
+        directory: root,
+        packages: [
+          {
+            name: '@molecule/app-margin-notes-html',
+            view: 'contract',
+            symbols: ['renderMarginNotes'],
+            sections: ['Styling & CSS variables'],
+            search: '--mn-measure',
+          },
+          { name: '@molecule/api-helper-1', section: 'Usage' },
+        ],
+      }),
+    )
+    expect(event57).toContain('function renderMarginNotes(options: RenderMarginNotesOptions)')
+    expect(event57).toContain('interface RenderMarginNotesOptions')
+    expect(event57).toContain('### Styling & CSS variables')
+    expect(event57).toContain('### Search: "--mn-measure"')
+    expect(event57).toContain('--mn-measure')
+    expect(event57.split('### Search:')[0]).not.toContain('\u2014')
+
+    // Events 64 & 72: contract view surfaces documented router HTTP statuses and resource defaults.
+    const event64 = text(
+      await call({
+        directory: root,
+        name: '@molecule/api-resource-article',
+        view: 'contract',
+      }),
+    )
+    expect(event64).toContain('Runtime behavior:')
+    expect(event64).toContain('HTTP statuses:')
+    expect(event64).toContain('400')
+    expect(event64).toContain('401')
+    expect(event64).toContain('403')
+    expect(event64).toContain('404')
+    expect(event64).toContain('503')
+    expect(event64).not.toContain('\u2014')
+
+    // Event 20: active provisional AGENTS.md creation marker triggers bounded wait so declarations unpack cleanly!
+    const creatingRoot = project()
+    const userPkg = install(creatingRoot, 'api-resource-user', {
+      'package.json': JSON.stringify({
+        name: '@molecule/api-resource-user',
+        version: '1.4.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+    })
+    const agentsFile = join(creatingRoot, 'AGENTS.md')
+    fs.writeFileSync(
+      agentsFile,
+      '# Project\n\n> **`npx mlcl create` is still writing this project.** Files may not be here yet.\n',
+    )
+    const unpackTimer = setTimeout(() => {
+      fs.mkdirSync(join(userPkg, 'dist'), { recursive: true })
+      fs.writeFileSync(
+        join(userPkg, 'dist', 'index.d.ts'),
+        'export declare function getPublicProfiles(ids: string[]): Promise<Record<string, unknown>>;\n',
+      )
+      fs.writeFileSync(agentsFile, '# Project\n\nReady.\n')
+    }, 100)
+    try {
+      const event20 = text(
+        await call({
+          directory: creatingRoot,
+          name: '@molecule/api-resource-user',
+          view: 'contract',
+        }),
+      )
+      expect(event20).toContain('## @molecule/api-resource-user@1.4.0')
+      expect(event20).toContain('function getPublicProfiles(')
+      expect(event20).not.toContain('no TypeScript declaration entry')
+    } finally {
+      clearTimeout(unpackTimer)
+    }
+  })
 })

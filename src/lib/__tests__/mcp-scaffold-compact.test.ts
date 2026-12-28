@@ -1213,16 +1213,23 @@ describe('compactScaffoldResult', () => {
         }),
         syncedRegFile,
       )
-      expect(raw.length).toBeLessThanOrEqual(7_800)
+      expect(raw.length).toBeLessThanOrEqual(4_500)
       expect(raw).not.toContain('Parameters<ReturnType<')
       const parsed = JSON.parse(raw) as {
         mountedRoutes?: Record<string, string[]>
         existingFiles?: { apiHandlers?: string[] }
         resourceModels?: Record<string, string>
+        contracts?: { header?: string; forms?: string; pagination?: string; tests?: string }
         editMap?: { api?: string[]; app?: string[] }
         editPoints?: Record<string, string>
         appResources?: Record<string, string[]>
       }
+      // Mandatory form, pagination, and test contracts MUST survive budget enforcement.
+      expect(parsed.contracts?.forms).toContain('<Form noValidate onFormSubmit={...}>')
+      expect(parsed.contracts?.pagination).toContain('<Pagination')
+      expect(parsed.contracts?.pagination).toContain('useListRoute()')
+      expect(parsed.contracts?.tests).toContain('startTestApi')
+      expect(parsed.contracts?.tests).toContain('waitForCondition')
       // M1: factory-based router stubs populate mountedRoutes accurately (base routes without disabled optional routes).
       expect(parsed.mountedRoutes?.['articles.ts']).toEqual([
         'POST /api/articles',
@@ -1322,17 +1329,20 @@ describe('compactScaffoldResult', () => {
         }),
         syncedRegFile,
       )
-      expect(crowdedRaw.length).toBeLessThanOrEqual(7_800)
+      expect(crowdedRaw.length).toBeLessThanOrEqual(4_500)
       const crowded = JSON.parse(crowdedRaw) as {
         ok?: boolean
         path?: string
         ports?: { api?: number; app?: number }
         envToSet?: Record<string, string>
         unbondedCores?: unknown[]
+        contracts?: { forms?: string; pagination?: string }
         mountedRoutes?: Record<string, string[]>
         appResources?: Record<string, string[]>
         editMap?: { api?: string[]; app?: string[] }
       }
+      expect(crowded.contracts?.forms).toContain('<Form noValidate onFormSubmit={...}>')
+      expect(crowded.contracts?.pagination).toContain('<Pagination')
       expect(crowded.ok).toBe(true)
       expect(crowded.path).toBe(dir)
       expect(crowded.ports).toEqual({ api: 4000, app: 3000 })
@@ -5201,6 +5211,233 @@ describe('compactScaffoldResult', () => {
         ),
       ) as { brandingCommand?: string }
       expect(staticNodeOut.brandingCommand).toBeUndefined()
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('preserves contracts.forms and contracts.pagination under <=4,500 budget on non-benchmark inventory/booking and oversized projects, and keeps static-node <=2,500', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'scaffold-compact-priority-'))
+    try {
+      // Non-benchmark full-stack inventory + room booking app with routes, typed clients, and many capabilities.
+      const invDir = join(dir, 'warehouse-bookings')
+      mkdirSync(join(invDir, 'api', 'src', 'handlers'), { recursive: true })
+      mkdirSync(join(invDir, 'api', 'src', 'types'), { recursive: true })
+      mkdirSync(join(invDir, 'api', 'src', 'test-utils'), { recursive: true })
+      mkdirSync(join(invDir, 'api', 'migrations'), { recursive: true })
+      mkdirSync(join(invDir, 'app', 'src', 'resources'), { recursive: true })
+      mkdirSync(join(invDir, 'app', 'src', 'pages'), { recursive: true })
+      mkdirSync(join(invDir, 'app', 'src', 'components'), { recursive: true })
+      mkdirSync(join(invDir, 'app', 'src', 'locales', 'en'), { recursive: true })
+      writeFileSync(join(invDir, 'api', 'src', 'server.ts'), 'export async function create() {}\n')
+      writeFileSync(join(invDir, 'api', 'src', 'test-utils', 'testServer.ts'), '')
+      writeFileSync(
+        join(invDir, 'api', 'src', 'handlers', 'index.ts'),
+        [
+          "import inventoryRouter from './inventory.js'",
+          "import bookingsRouter from './bookings.js'",
+          'const router = Router()',
+          "router.use('/inventory', inventoryRouter)",
+          "router.use('/bookings', bookingsRouter)",
+          'export default router',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(invDir, 'api', 'src', 'handlers', 'inventory.ts'),
+        [
+          "router.get('/', listItems)",
+          "router.post('/', createItem)",
+          "router.get('/:id', getItem)",
+          "router.patch('/:id', updateItem)",
+          "router.delete('/:id', deleteItem)",
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(invDir, 'api', 'src', 'handlers', 'bookings.ts'),
+        [
+          "router.get('/', listBookings)",
+          "router.post('/', createBooking)",
+          "router.get('/:id', getBooking)",
+          "router.post('/:id/cancel', cancelBooking)",
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(invDir, 'api', 'src', 'types', 'contracts.ts'),
+        [
+          'export interface InventoryItem { id: string; sku: string; stock: number }',
+          'export interface Booking { id: string; itemId: string; startAt: string; endAt: string }',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(invDir, 'app', 'src', 'resources', 'inventory.ts'),
+        [
+          'export interface InventoryItem { id: string; sku: string; stock: number }',
+          'export function useInventoryPage(params?: { page?: number; q?: string }): Promise<{ data: InventoryItem[]; total: number }> { return null as never }',
+          'export async function createInventoryItem(input: { sku: string; stock: number }): Promise<InventoryItem> { return null as never }',
+          'export async function updateInventoryItem(id: string, input: { stock: number }): Promise<InventoryItem> { return null as never }',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(invDir, 'app', 'src', 'resources', 'bookings.ts'),
+        [
+          'export interface Booking { id: string; itemId: string; startAt: string; endAt: string }',
+          'export function useBookingsPage(params?: { page?: number }): Promise<{ data: Booking[]; total: number }> { return null as never }',
+          'export async function createBooking(input: { itemId: string; startAt: string; endAt: string }): Promise<Booking> { return null as never }',
+          'export async function cancelBooking(id: string): Promise<Booking> { return null as never }',
+        ].join('\n') + '\n',
+      )
+      for (const rel of [
+        'App.tsx',
+        'branding.ts',
+        'theme.css',
+        'index.css',
+        'components/Header.tsx',
+        'locales/en/ui.ts',
+        'pages/Home.tsx',
+        'pages/Login.tsx',
+        'pages/Signup.tsx',
+      ]) {
+        writeFileSync(join(invDir, 'app', 'src', rel), '')
+      }
+
+      const invRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'warehouse-bookings',
+          path: invDir,
+          type: 'full-stack',
+          framework: 'react',
+          template: null,
+          packages: [
+            '@molecule/api-database-sqlite',
+            '@molecule/api-search-sqlite',
+            '@molecule/api-resource-user',
+            '@molecule/app-auth',
+            '@molecule/app-ui-react',
+            '@molecule/app-routing-react-router',
+            ...Array.from({ length: 16 }, (_, i) => `@molecule/api-extra-${i}`),
+          ],
+          capabilityMap: Array.from({ length: 18 }, (_, i) => ({
+            name: `@molecule/cap-${String(i).padStart(2, '0')}`,
+          })),
+        }),
+      )
+      expect(invRaw.length).toBeLessThanOrEqual(4_500)
+      const inv = JSON.parse(invRaw) as {
+        ok?: boolean
+        mountedRoutes?: Record<string, string[]>
+        appResources?: Record<string, string[]>
+        editMap?: { api?: string[]; app?: string[] }
+        contracts?: { forms?: string; pagination?: string; tests?: string }
+        trust?: string
+        editPoints?: { verify?: string }
+        continuation?: string
+        installedFeatures?: string[]
+        configuredCapabilities?: string[]
+      }
+      expect(inv.ok).toBe(true)
+      expect(inv.mountedRoutes?.['inventory.ts']).toContain('GET /api/inventory')
+      expect(inv.mountedRoutes?.['bookings.ts']).toContain('POST /api/bookings/:id/cancel')
+      expect(inv.appResources?.['inventory.ts']?.join(' ')).toContain('useInventoryPage')
+      expect(inv.appResources?.['bookings.ts']?.join(' ')).toContain('cancelBooking')
+      expect(inv.editMap?.api?.length).toBeGreaterThan(0)
+      expect(inv.editMap?.app?.length).toBeGreaterThan(0)
+      expect(inv.contracts?.forms).toContain('<Form noValidate onFormSubmit={...}>')
+      expect(inv.contracts?.pagination).toContain('<Pagination')
+      expect(inv.contracts?.pagination).toContain('useListRoute()')
+      expect(inv.contracts?.tests).toContain('waitForCondition')
+      expect(inv.trust).toContain('Installed scaffold')
+      expect(inv.editPoints?.verify).toContain('check_project')
+      // Secondary inventories shed BEFORE contracts; continuation hint retained when space allows.
+      expect(inv.installedFeatures).toBeUndefined()
+      expect(inv.configuredCapabilities).toBeUndefined()
+      expect(inv.continuation).toContain('declared-capabilities.md')
+
+      // Genuinely oversized project with 6 resource handlers + 6 client files keeps contracts.forms/pagination <= 4,500.
+      const bigDir = join(dir, 'big-erp')
+      mkdirSync(join(bigDir, 'api', 'src', 'handlers'), { recursive: true })
+      mkdirSync(join(bigDir, 'api', 'src', 'types'), { recursive: true })
+      mkdirSync(join(bigDir, 'app', 'src', 'resources'), { recursive: true })
+      const idxImports: string[] = []
+      const idxMounts: string[] = []
+      for (const res of ['orders', 'shipments', 'invoices', 'vendors', 'warehouses', 'audits']) {
+        idxImports.push(`import ${res}Router from './${res}.js'`)
+        idxMounts.push(`router.use('/${res}', ${res}Router)`)
+        writeFileSync(
+          join(bigDir, 'api', 'src', 'handlers', `${res}.ts`),
+          Array.from(
+            { length: 8 },
+            (_, i) => `router.get('/action-${i}/:id', h${i})\nrouter.post('/action-${i}', p${i})`,
+          ).join('\n') + '\n',
+        )
+        writeFileSync(
+          join(bigDir, 'app', 'src', 'resources', `${res}.ts`),
+          Array.from(
+            { length: 10 },
+            (_, i) =>
+              `export async function op${i}For${res}(id: string, payload: Record<string, unknown>): Promise<{ ok: boolean; id: string }> { return null as never }`,
+          ).join('\n') + '\n',
+        )
+      }
+      writeFileSync(
+        join(bigDir, 'api', 'src', 'handlers', 'index.ts'),
+        `${idxImports.join('\n')}\nconst router = Router()\n${idxMounts.join('\n')}\nexport default router\n`,
+      )
+      const bigRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'big-erp',
+          path: bigDir,
+          type: 'full-stack',
+          framework: 'react',
+          packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
+        }),
+      )
+      expect(bigRaw.length).toBeLessThanOrEqual(4_500)
+      const big = JSON.parse(bigRaw) as {
+        contracts?: { forms?: string; pagination?: string }
+        mountedRoutes?: Record<string, string[]>
+        appResources?: Record<string, string[]>
+      }
+      expect(big.contracts?.forms).toContain('<Form noValidate onFormSubmit={...}>')
+      expect(big.contracts?.pagination).toContain('<Pagination')
+      expect(Object.keys(big.mountedRoutes ?? {}).length).toBeGreaterThan(0)
+      expect(Object.keys(big.appResources ?? {}).length).toBeGreaterThan(0)
+
+      // Static-node project with disk files + extra capabilities stays <= 2,500 chars.
+      const snDir = join(dir, 'static-docs')
+      mkdirSync(join(snDir, 'src'), { recursive: true })
+      mkdirSync(join(snDir, 'public'), { recursive: true })
+      writeFileSync(join(snDir, 'src', 'site.ts'), 'export function resolveSiteConfig() {}\n')
+      writeFileSync(join(snDir, 'src', 'content.ts'), 'export function loadPosts() {}\n')
+      writeFileSync(join(snDir, 'src', 'render.ts'), 'export function renderLayout() {}\n')
+      writeFileSync(join(snDir, 'src', 'site-hooks.ts'), 'export const siteHooks = {}\n')
+      writeFileSync(join(snDir, 'src', 'build.ts'), 'export async function buildSite() {}\n')
+      writeFileSync(join(snDir, 'src', 'dev.ts'), '')
+      writeFileSync(join(snDir, 'public', 'site.css'), '')
+      const snRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'static-docs',
+          path: snDir,
+          type: 'static',
+          framework: 'none',
+          template: null,
+          packages: ['@molecule/api-content-markdown', '@molecule/app-markdown-marked'],
+          capabilityMap: Array.from({ length: 16 }, (_, i) => ({
+            name: `@molecule/static-cap-${i}`,
+          })),
+        }),
+      )
+      expect(snRaw.length).toBeLessThanOrEqual(2_500)
+      const sn = JSON.parse(snRaw) as {
+        ports?: { app?: number }
+        editMap?: { static?: string[] }
+        editPoints?: { verify?: string }
+      }
+      expect(sn.ports).toEqual({ app: 4173 })
+      expect(sn.editMap?.static).toContain('src/site-hooks.ts')
+      expect(sn.editPoints?.verify).toContain('check_project')
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

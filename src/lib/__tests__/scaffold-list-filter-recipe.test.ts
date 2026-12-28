@@ -99,3 +99,163 @@ it('generates an inventory filter recipe that links server-provided categories t
     await rm(root, { recursive: true, force: true })
   }
 })
+
+it('executes PaginatedList multi-pager + empty-page recovery, ValidatedForm noValidate validation, and waitForCondition', async () => {
+  const React = await import('react')
+  const { useListRoute } = await import('@molecule/app-routing-react-router')
+  const { setIconSet } = await import('@molecule/app-icons')
+  const { iconSet } = await import('@molecule/app-icons-molecule')
+  const { setClassMap } = await import('@molecule/app-ui')
+  const { classMap } = await import('@molecule/app-ui-tailwind')
+  const { Alert, Button, Form, FormField, Input, Pagination } =
+    await import('@molecule/app-ui-react')
+  setIconSet(iconSet)
+  setClassMap(classMap)
+
+  const templatesDir = join(import.meta.dirname, '..', '..', '..', 'templates')
+  const compileAndLoad = <T extends Record<string, unknown>>(
+    source: string,
+    imports: Record<string, unknown>,
+  ): T => {
+    const { outputText } = ts.transpileModule(source, {
+      compilerOptions: {
+        target: ts.ScriptTarget.ES2022,
+        module: ts.ModuleKind.CommonJS,
+        jsx: ts.JsxEmit.ReactJSX,
+        esModuleInterop: true,
+      },
+    })
+    const exportsObj = {} as T
+    new Function('require', 'exports', outputText)((spec: string) => {
+      if (spec in imports) return imports[spec]
+      throw new Error(`Unexpected import: ${spec}`)
+    }, exportsObj)
+    return exportsObj
+  }
+
+  // 1. PaginatedList: multi-pager (`page` + `commentsPage`) and empty Page 2+ recovery.
+  const paginatedSrc = await readFile(
+    join(templatesDir, 'recipes/react/PaginatedList.tsx.tpl'),
+    'utf8',
+  )
+  const { PaginatedList } = compileAndLoad<{
+    PaginatedList: ComponentType<{
+      items: readonly { id: string; name: string }[]
+      total: number
+      getKey: (item: { id: string; name: string }) => string
+      renderItem: (item: { id: string; name: string }) => ReactNode
+      empty: ReactNode
+      pageParam?: string
+      pageSize?: number
+    }>
+  }>(paginatedSrc, {
+    react: React,
+    'react/jsx-runtime': jsxRuntime,
+    '@molecule/app-routing-react-router': { useListRoute },
+    '@molecule/app-ui': await import('@molecule/app-ui'),
+    '@molecule/app-ui-react': { Pagination },
+  })
+
+  // Render empty Page 2+ (items=[] on page=2, total=10, pageSize=20 -> totalPages=1) AND a second independent pager (`commentsPage=3`).
+  const html = renderToStaticMarkup(
+    createElement(
+      MemoryRouter,
+      { initialEntries: ['/bookings?page=2&commentsPage=3'] },
+      createElement(
+        'div',
+        null,
+        createElement(PaginatedList, {
+          items: [],
+          total: 10,
+          pageSize: 20,
+          pageParam: 'page',
+          getKey: (item) => item.id,
+          renderItem: (item) => item.name,
+          empty: createElement('p', null, 'No bookings on this page'),
+        }),
+        createElement(PaginatedList, {
+          items: [{ id: 'c1', name: 'Note 1' }],
+          total: 60,
+          pageSize: 20,
+          pageParam: 'commentsPage',
+          getKey: (item) => item.id,
+          renderItem: (item) => item.name,
+          empty: createElement('p', null, 'No notes'),
+        }),
+      ),
+    ),
+  )
+  // Empty Page 2 MUST still render its empty message AND its <nav> Pagination control for recovery!
+  expect(html).toContain('No bookings on this page')
+  expect(html).toContain('Note 1')
+  expect((html.match(/<nav\b/g) ?? []).length).toBe(2)
+
+  // 2. ValidatedForm renders <form novalidate=""> with JS validation and no native required conflict.
+  const formSrc = await readFile(join(templatesDir, 'recipes/react/ValidatedForm.tsx.tpl'), 'utf8')
+  const { ValidatedForm } = compileAndLoad<{
+    ValidatedForm: ComponentType<{
+      initialTitle?: string
+      fieldLabel: string
+      requiredMessage: string
+      submitLabel: string
+      onSave: (title: string) => void
+    }>
+  }>(formSrc, {
+    react: React,
+    'react/jsx-runtime': jsxRuntime,
+    '@molecule/app-ui': await import('@molecule/app-ui'),
+    '@molecule/app-ui-react': { Alert, Button, Form, FormField, Input },
+  })
+  const formHtml = renderToStaticMarkup(
+    createElement(ValidatedForm, {
+      fieldLabel: 'Booking title',
+      requiredMessage: 'Title is required',
+      submitLabel: 'Save booking',
+      onSave: () => {},
+    }),
+  )
+  expect(formHtml).toMatch(/<form[^>]*novalidate/i)
+  expect(formHtml).toContain('Booking title')
+  expect(formHtml).toContain('Save booking')
+
+  // 3. renderApp.tsx.tpl exports waitForCondition that resolves on async state updates and rejects on timeout.
+  const renderAppSrc = await readFile(
+    join(templatesDir, 'app/react/test-utils/renderApp.tsx.tpl'),
+    'utf8',
+  )
+  expect(renderAppSrc).not.toContain('\u2014')
+  const { waitForCondition } = compileAndLoad<{
+    waitForCondition: <T>(
+      condition: () => T | Promise<T>,
+      options?: { timeoutMs?: number; intervalMs?: number; message?: string },
+    ) => Promise<T>
+  }>(renderAppSrc, {
+    react: { act: async (fn: () => Promise<void> | void) => fn() },
+    'react-dom/client': { createRoot: () => ({ render: () => {}, unmount: () => {} }) },
+    '@molecule/app-ui': { hasClassMap: () => true },
+  })
+
+  let readyValue: string | null = null
+  setTimeout(() => {
+    readyValue = 'Loaded bookings'
+  }, 15)
+  const resolved = await waitForCondition(() => readyValue, { timeoutMs: 500, intervalMs: 5 })
+  expect(resolved).toBe('Loaded bookings')
+
+  // Assertion-style callback that throws until truthy also succeeds.
+  let count = 0
+  await waitForCondition(
+    () => {
+      count += 1
+      if (count < 3) throw new Error('not ready yet')
+      return true
+    },
+    { timeoutMs: 500, intervalMs: 5 },
+  )
+  expect(count).toBe(3)
+
+  // Timeout surfaces the custom message cleanly.
+  await expect(
+    waitForCondition(() => false, { timeoutMs: 30, intervalMs: 5, message: 'banner missing' }),
+  ).rejects.toThrow('Condition not met within 30ms: banner missing')
+})

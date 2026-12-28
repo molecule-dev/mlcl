@@ -4058,4 +4058,103 @@ describe('envExampleLines & server log path', () => {
       .map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n'))
     expect(recipeErrors).toEqual([])
   })
+
+  it('attributes local pagination, hand-rolled pagination, search state, and missing Pagination diagnostics to the actual source line rather than line 1, while allowing local pagination in non-route components', () => {
+    const root = makeWorkspace({
+      'app/package.json': JSON.stringify({
+        dependencies: {
+          '@molecule/app-ui': '1.26.0',
+          '@molecule/app-ui-react': '4.20.0',
+          '@molecule/app-routing-react-router': '1.11.0',
+        },
+      }),
+      // Local useState(1) sits on line 7 (NOT line 1).
+      'app/src/pages/Equipment.tsx': [
+        "import { useState } from 'react'",
+        "import { Pagination } from '@molecule/app-ui-react'",
+        '',
+        'export function EquipmentPage({ total }: { total: number }) {',
+        '  const pageSize = 20',
+        '  const totalPages = Math.max(1, Math.ceil(total / pageSize))',
+        '  const [page, setPage] = useState(1)',
+        '  return <Pagination page={page} totalPages={totalPages} onChange={setPage} />',
+        '}',
+      ].join('\n'),
+      // Hand-rolled pagination with useState(1) sits on line 6 (NOT line 1).
+      'app/src/pages/Bookings.tsx': [
+        "import { useState } from 'react'",
+        '',
+        'export function BookingsPage() {',
+        '  const heading = "Bookings"',
+        '  const subtitle = "Upcoming"',
+        '  const [currentPage, setCurrentPage] = useState(1)',
+        '  return <div><h1>{heading}</h1><p>{subtitle}</p><button onClick={() => setCurrentPage(currentPage - 1)}>Prev</button><button onClick={() => setCurrentPage(currentPage + 1)}>Next</button></div>',
+        '}',
+      ].join('\n'),
+      // Search page with local useState sits on line 5 (NOT line 1).
+      'app/src/pages/Catalog.tsx': [
+        "import { useState } from 'react'",
+        "import { useQuery } from '@molecule/app-query-react'",
+        '',
+        'export function CatalogPage() {',
+        "  const [query, setQuery] = useState('')",
+        "  const res = useQuery({ key: ['catalog', query], principal: 'public', fetch: async () => [] })",
+        '  return <form role="search"><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} /><span>{res.status}</span></form>',
+        '}',
+      ].join('\n'),
+      // useListRoute without Pagination sits on line 5 (NOT line 1).
+      'app/src/pages/Rooms.tsx': [
+        "import { useListRoute } from '@molecule/app-routing-react-router'",
+        '',
+        'export function RoomsPage() {',
+        '  const title = "Rooms"',
+        '  const list = useListRoute({ filters: { q: {} } })',
+        '  return <section><h1>{title}</h1><span>{list.page}</span></section>',
+        '}',
+      ].join('\n'),
+      // Counterexample: embedded non-route component with local useState(1) stays valid.
+      'app/src/components/EmbeddedPager.tsx': [
+        "import { useState } from 'react'",
+        "import { Pagination } from '@molecule/app-ui-react'",
+        '',
+        'export function EmbeddedPager({ totalPages }: { totalPages: number }) {',
+        '  const [page, setPage] = useState(1)',
+        '  return <Pagination page={page} totalPages={totalPages} onChange={setPage} />',
+        '}',
+      ].join('\n'),
+    })
+
+    const res = runStaticQualityChecks(root, join(root, 'app'))
+
+    const equipmentDiag = res.errors.find((m) => m.includes('Equipment.tsx'))
+    expect(equipmentDiag).toBeDefined()
+    expect(equipmentDiag).toContain('Equipment.tsx:7:')
+    expect(equipmentDiag).not.toContain('Equipment.tsx:1:')
+    expect(equipmentDiag).not.toContain('\u2014')
+
+    const bookingsDiag = res.errors.find(
+      (m) => m.includes('Bookings.tsx') && m.includes('hand-rolls Previous/Next'),
+    )
+    expect(bookingsDiag).toBeDefined()
+    expect(bookingsDiag).toContain('Bookings.tsx:6:')
+    expect(bookingsDiag).not.toContain('Bookings.tsx:1:')
+
+    const catalogDiag = res.errors.find(
+      (m) => m.includes('Catalog.tsx') && m.includes('local useState instead of URL search params'),
+    )
+    expect(catalogDiag).toBeDefined()
+    expect(catalogDiag).toContain('Catalog.tsx:5:')
+    expect(catalogDiag).not.toContain('Catalog.tsx:1:')
+    expect(catalogDiag).not.toContain('\u2014')
+
+    const roomsDiag = res.errors.find(
+      (m) => m.includes('Rooms.tsx') && m.includes('without rendering Pagination'),
+    )
+    expect(roomsDiag).toBeDefined()
+    expect(roomsDiag).toContain('Rooms.tsx:5:')
+    expect(roomsDiag).not.toContain('Rooms.tsx:1:')
+
+    // Non-route embedded component must NOT be flagged.
+    expect(res.errors.filter((m) => m.includes('EmbeddedPager.tsx'))).toEqual([])
+  })
 })

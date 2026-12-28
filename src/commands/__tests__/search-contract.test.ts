@@ -109,6 +109,8 @@ interface Hit {
   description: string
   install: string
   configuration?: string[]
+  supersedes?: string[]
+  supersededBy?: string[]
 }
 
 /** Run the real command and parse its `--json` array. */
@@ -270,5 +272,52 @@ describe('mlcl search — discovery contract the stdio MCP forwards', () => {
     } finally {
       restoreStreams()
     }
+  })
+
+  it('surfaces registry supersedes and reverse supersededBy hints while preserving explicit package choices', async () => {
+    const registry = crowdedRegistry()
+    registry.packages['@molecule/api-resource-journal'] = entry({
+      stack: 'api',
+      category: 'journal',
+      label: 'Journal',
+      description: 'Journal entries with built-in labels',
+      path: 'packages/api/resources/journal',
+      intentHints: ['journal entries', 'labels'],
+      supersedes: ['@molecule/api-resource-label'],
+    })
+    registry.packages['@molecule/api-resource-label'] = entry({
+      stack: 'api',
+      category: 'labels',
+      label: 'Labels',
+      description: 'Standalone cross-resource labels',
+      path: 'packages/api/resources/label',
+      intentHints: ['labels', 'label'],
+    })
+    writeFileSync(registryFile, JSON.stringify(registry))
+    clearRegistryCache()
+
+    const journalHits = await runJson(['journal', '--stack', 'api'])
+    expect(journalHits[0]?.name).toBe('@molecule/api-resource-journal')
+    expect(journalHits[0]?.supersedes).toEqual(['@molecule/api-resource-label'])
+    expect(journalHits[0]?.supersededBy).toBeUndefined()
+
+    // Searching directly for the superseded package STILL returns it (preserving explicit choice)
+    // while surfacing `supersededBy` before install!
+    const labelHits = await runJson(['@molecule/api-resource-label', '--stack', 'api'])
+    expect(labelHits[0]?.name).toBe('@molecule/api-resource-label')
+    expect(labelHits[0]?.supersededBy).toEqual(['@molecule/api-resource-journal'])
+    expect(labelHits[0]?.supersedes).toBeUndefined()
+
+    // Human-readable output also displays the concise supersedes / superseded by notes.
+    stdout = ''
+    stderr = ''
+    captureStreams()
+    try {
+      await Search.run(['labels', '--stack', 'api'], config)
+    } finally {
+      restoreStreams()
+    }
+    expect(stdout).toContain('supersedes:')
+    expect(stdout).toContain('superseded by:')
   })
 })

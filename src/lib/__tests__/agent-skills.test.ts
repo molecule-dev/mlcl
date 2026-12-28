@@ -321,3 +321,23 @@ describe('ensureClaudeSkillsLink', () => {
     expect(existsSync(join(projectRoot, '.claude', 'skills'))).toBe(true)
   })
 })
+
+describe('renderSkillIndex compact discovery', () => {
+  it('lists delivered and user-added skill names compactly without a Markdown table', async () => {
+    const { renderSkillIndex } = await import('../agent-skills.js')
+    const projectRoot = tempProject()
+    await ensureAgentSkills(projectRoot, { projectType: 'static', framework: 'none' })
+    await mkdir(join(projectRoot, AGENT_SKILLS_DIR, 'release-notes'), { recursive: true })
+    writeFileSync(
+      join(projectRoot, AGENT_SKILLS_DIR, 'release-notes', 'SKILL.md'),
+      '---\nname: release-notes\ndescription: Project release guide\n---\n',
+    )
+    const section = renderSkillIndex(projectRoot)
+    expect(section).toContain('.agents/skills/<name>/SKILL.md')
+    expect(section).toContain('`capability-first`')
+    expect(section).toContain('`release-notes`')
+    expect(section).not.toContain('| Skill |')
+    expect(section).not.toContain('\u2014')
+    expect(Buffer.byteLength(section, 'utf8')).toBeLessThan(350)
+  })
+})

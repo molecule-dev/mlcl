@@ -142,7 +142,7 @@ describe('the commands the project guidance names', () => {
 })
 
 describe('renderSkillIndex', () => {
-  it('lists the skills on disk with their descriptions, and no corpus', () => {
+  it('lists the compact skill directory convention and skill names on disk, including user-added skills and no corpus', () => {
     const root = temp()
     const skill = (name: string, description: string): void => {
       mkdirSync(join(root, '.agents', 'skills', name), { recursive: true })
@@ -152,13 +152,16 @@ describe('renderSkillIndex', () => {
       )
     }
     skill('database', 'Queries | migrations')
+    skill('custom-workflow', 'Team deployment guide')
     skill('examples', 'a corpus')
     const index = renderSkillIndex(root)
     expect(index).toMatch(/^## Skills\n/)
-    expect(index).toContain(
-      '| **database** | Queries \\| migrations | `.agents/skills/database/SKILL.md` |',
-    )
+    expect(index).toContain('.agents/skills/<name>/SKILL.md')
+    expect(index).toContain('`custom-workflow`')
+    expect(index).toContain('`database`')
+    expect(index).not.toContain('| Skill |')
     expect(index).not.toContain('examples')
+    expect(Buffer.byteLength(index, 'utf8')).toBeLessThan(300)
   })
 
   it('is empty for a project with no skills', () => {
