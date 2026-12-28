@@ -51,6 +51,8 @@ interface MockPlaywrightBond {
 async function loadGlobalSetup(mocks: {
   providerName?: 'playwright' | 'preview'
   playwrightBond?: MockPlaywrightBond
+  playwrightImportError?: Error
+  onPlaywrightImport?: () => void
 }): Promise<(config: FullConfig) => Promise<void>> {
   const source = await readFile(SHARED, 'utf-8')
   const { outputText } = ts.transpileModule(source, {
@@ -67,6 +69,8 @@ async function loadGlobalSetup(mocks: {
       return { resolveE2EProviderName: () => mocks.providerName ?? 'playwright' }
     }
     if (spec === '@molecule/app-e2e-playwright') {
+      mocks.onPlaywrightImport?.()
+      if (mocks.playwrightImportError) throw mocks.playwrightImportError
       return mocks.playwrightBond ?? {}
     }
     throw new Error(`Unexpected import in global-setup.ts: ${spec}`)
@@ -321,5 +325,51 @@ describe('suite-boundary Playwright browser readiness in global-setup.ts', () =>
       ]),
     )
     expect(checkBrowserReady).toHaveBeenCalledTimes(1)
+  })
+
+  it('loads @molecule/app-e2e-playwright lazily and tolerates its absence without swallowing other errors', async () => {
+    const onPlaywrightImport = vi.fn()
+    const previewSetup = await loadGlobalSetup({
+      providerName: 'preview',
+      onPlaywrightImport,
+    })
+    await previewSetup(makeConfig([{ use: { browserName: 'chromium' } }]))
+    expect(onPlaywrightImport).not.toHaveBeenCalled()
+
+    setEnv({
+      APP_BASE: undefined,
+      MOL_E2E_SKIP_BROWSER_PREFLIGHT: '1',
+      MOL_E2E_BROWSER_VERIFIED: undefined,
+      PW_TEST_CONNECT_WS_ENDPOINT: undefined,
+    })
+    const skipSetup = await loadGlobalSetup({ onPlaywrightImport })
+    await skipSetup(makeConfig([{ use: { browserName: 'chromium' } }]))
+    expect(onPlaywrightImport).not.toHaveBeenCalled()
+
+    // Missing optional Playwright readiness bond returns cleanly instead of crashing module load.
+    setEnv({ MOL_E2E_SKIP_BROWSER_PREFLIGHT: undefined })
+    const missingErr = Object.assign(
+      new Error("Cannot find package '@molecule/app-e2e-playwright'"),
+      {
+        code: 'ERR_MODULE_NOT_FOUND',
+      },
+    )
+    const missingBondSetup = await loadGlobalSetup({
+      playwrightImportError: missingErr,
+      onPlaywrightImport,
+    })
+    await expect(
+      missingBondSetup(makeConfig([{ use: { browserName: 'chromium' } }])),
+    ).resolves.toBeUndefined()
+    expect(onPlaywrightImport).toHaveBeenCalledTimes(1)
+
+    // Non-module-not-found errors still surface.
+    const unexpectedErr = new Error('Unexpected syntax error in bond')
+    const brokenBondSetup = await loadGlobalSetup({
+      playwrightImportError: unexpectedErr,
+    })
+    await expect(
+      brokenBondSetup(makeConfig([{ use: { browserName: 'chromium' } }])),
+    ).rejects.toThrow('Unexpected syntax error in bond')
   })
 })

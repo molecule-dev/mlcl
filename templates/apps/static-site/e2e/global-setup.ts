@@ -13,7 +13,24 @@ import type { FullConfig, LaunchOptions } from '@playwright/test'
 
 import { resolveE2EProviderName } from '@molecule/app-e2e'
 import type { BrowserReadinessResult, PlaywrightBrowserName } from '@molecule/app-e2e-playwright'
-import * as playwrightBond from '@molecule/app-e2e-playwright'
+
+interface PlaywrightReadinessBond {
+  checkBrowserReady?: (options: {
+    browser: PlaywrightBrowserName
+    cwd: string
+    launchOptions: LaunchOptions
+    requireFfmpeg: boolean
+  }) => Promise<BrowserReadinessResult>
+  ensureBrowserReady?: (options: {
+    browser: PlaywrightBrowserName
+    cwd: string
+    launchOptions: LaunchOptions
+    requireFfmpeg: boolean
+    onlyShell: boolean
+    installDeps: boolean
+  }) => Promise<BrowserReadinessResult>
+  formatBrowserReadinessError?: (result: BrowserReadinessResult) => string
+}
 
 interface LocalBrowserTarget {
   browser: PlaywrightBrowserName
@@ -51,7 +68,10 @@ function formatBoundedInstallDepsCommand(rawCommand: string): string {
   return `bash -o pipefail -c '${escaped} 2>&1 | tail -n 20'`
 }
 
-function formatReadinessFailure(result: BrowserReadinessResult): string {
+function formatReadinessFailure(
+  result: BrowserReadinessResult,
+  formatError?: (result: BrowserReadinessResult) => string,
+): string {
   const isMissingDeps =
     Boolean(result.missingLibs?.length) || Boolean(result.fixCommand?.includes('install-deps'))
   if (isMissingDeps) {
@@ -73,8 +93,8 @@ function formatReadinessFailure(result: BrowserReadinessResult): string {
   } else if (result.error) {
     const singleLine = result.error.replace(/\s+/g, ' ').trim()
     lines.push(singleLine.length > 240 ? `${singleLine.slice(0, 237)}...` : singleLine)
-  } else if (typeof playwrightBond.formatBrowserReadinessError === 'function') {
-    return playwrightBond.formatBrowserReadinessError(result)
+  } else if (typeof formatError === 'function') {
+    return formatError(result)
   }
   lines.push('Then rerun npm run test:e2e.')
   return lines.join('\n')
@@ -139,6 +159,16 @@ function resolveLocalBrowserTargets(
   return [...targets.values()]
 }
 
+async function loadPlaywrightReadinessBond(): Promise<PlaywrightReadinessBond | null> {
+  try {
+    return (await import('@molecule/app-e2e-playwright')) as PlaywrightReadinessBond
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException | undefined)?.code
+    if (code === 'ERR_MODULE_NOT_FOUND' || code === 'MODULE_NOT_FOUND') return null
+    throw error
+  }
+}
+
 async function ensureConfiguredBrowsersReady(config: FullConfig): Promise<void> {
   if (
     process.env.MOL_E2E_SKIP_BROWSER_PREFLIGHT === '1' ||
@@ -157,10 +187,14 @@ async function ensureConfiguredBrowsersReady(config: FullConfig): Promise<void> 
           .filter(Boolean)
       : [],
   )
-  if (typeof playwrightBond.checkBrowserReady !== 'function') return
+
+  const targets = resolveLocalBrowserTargets(config, verifiedBrowsers)
+  if (targets.length === 0) return
+
+  const playwrightBond = await loadPlaywrightReadinessBond()
+  if (!playwrightBond || typeof playwrightBond.checkBrowserReady !== 'function') return
 
   const cwd = config.configFile ? dirname(config.configFile) : process.cwd()
-  const targets = resolveLocalBrowserTargets(config, verifiedBrowsers)
   for (const target of targets) {
     let result = await playwrightBond.checkBrowserReady({
       browser: target.browser,
@@ -193,7 +227,7 @@ async function ensureConfiguredBrowsersReady(config: FullConfig): Promise<void> 
       if (result.ready) continue
     }
 
-    throw new Error(formatReadinessFailure(result))
+    throw new Error(formatReadinessFailure(result, playwrightBond.formatBrowserReadinessError))
   }
 }
 
