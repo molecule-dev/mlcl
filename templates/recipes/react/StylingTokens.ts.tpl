@@ -8,7 +8,7 @@
  * 2. `src/theme.css` owns CSS custom property overrides ONLY (`:root` and
  *    `[data-mol-mode='dark']`: `--color-background`, `--color-surface`,
  *    `--color-muted`, `--color-foreground`, `--color-primary`, `--color-border`,
- *    `--color-error`) so Login, Signup, Header, and domain pages share one theme.
+ *    `--color-error`) so Header and all domain pages share one theme.
  * 3. Components style via `getClassMap()` called inside the component body (or
  *    via helper functions like {@link surfaceCardClass}, never bare module-scope
  *    `getClassMap()`). Never write raw Tailwind utility class strings; declare

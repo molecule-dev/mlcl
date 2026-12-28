@@ -18,6 +18,8 @@
  * @module
  */
 
+import { CLI_COMMAND } from '#cli-command'
+
 /** Maximum characters for an explicit single-section view (`section: "..."`). */
 export const DOC_VIEW_MAX_CHARS = 5_500
 
@@ -824,7 +826,7 @@ export function renderSinglePassBatchDocs(
     const pkgSpec = entry.short.startsWith('@') ? entry.short : `@molecule/${entry.short}`
     const trimHint =
       toolStyle === 'cli'
-        ? `trimmed for batch budget: run mlcl docs ${pkgSpec} --view contract --symbols "<symbol>" for the rest`
+        ? `trimmed for batch budget: run ${CLI_COMMAND} docs ${pkgSpec} --view contract --symbols "<symbol>" for the rest`
         : toolStyle === 'ide'
           ? `trimmed for batch budget: call read_molecule_doc({ name: "${pkgSpec}", view: "contract", symbols: ["<symbol>"] }) for the rest`
           : `trimmed for batch budget: call read_package_doc({ name: "${pkgSpec}", view: "contract", symbols: ["<symbol>"] }) for the rest`

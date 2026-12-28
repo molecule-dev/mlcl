@@ -2271,6 +2271,12 @@ export interface EnsureAgentsMdOptions {
   pendingFiles?: readonly string[]
 }
 
+const PROVISIONAL_AGENTS_MARKER = '<!-- mlcl:scaffold:creating -->'
+
+function isProvisionalAgentsMd(content: string): boolean {
+  return content.includes(PROVISIONAL_AGENTS_MARKER)
+}
+
 function detectStaticNodeProject(projectRoot: string): boolean {
   const pkgPath = join(projectRoot, 'package.json')
   if (!existsSync(pkgPath)) return false
@@ -2312,6 +2318,7 @@ function renderProvisionalAgentsMd(projectRoot: string, options: EnsureAgentsMdO
     '# AGENTS.md',
     '',
     '<!-- mlcl:scaffold -->',
+    PROVISIONAL_AGENTS_MARKER,
     '',
     `> **\`${CLI_COMMAND} create\` is still writing this project.** Running \`${activeCommand}\`. Files written after install (${pending.join(', ')}) may not exist yet. Wait for creation to finish; this provisional file will be replaced with the final project instructions.`,
     '',
@@ -2360,10 +2367,13 @@ export async function ensureAgentsMd(
   const stamped = await stampCapabilitySourceHeaders(projectRoot, registry, declarations)
   const map = await renderProjectCapabilityMap(projectRoot, registry, packages)
   if (existsSync(target)) {
-    if (stamped.length > 0 || map) {
-      await writeCapabilityMapReference(projectRoot, map)
+    const existing = await readFile(target, 'utf8')
+    if (!isProvisionalAgentsMd(existing)) {
+      if (stamped.length > 0 || map) {
+        await writeCapabilityMapReference(projectRoot, map)
+      }
+      return
     }
-    return
   }
   const isStaticNode = detectStaticNodeProject(projectRoot)
   const template = await loadTemplate(
