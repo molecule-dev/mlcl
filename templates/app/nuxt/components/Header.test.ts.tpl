@@ -8,9 +8,12 @@ import { createJWTAuthClient } from '@molecule/app-auth'
 {{/feature}}
 import type { AppHeaderNavigation } from '@molecule/app-header-vue'
 import { createMemoryRouter } from '@molecule/app-routing'
+import { createEchoClassMap, setClassMap } from '@molecule/app-ui'
 import * as AppVue from '@molecule/app-vue'
 
 import Header from './Header.vue'
+
+setClassMap(createEchoClassMap())
 
 vi.mock('@molecule/app-header-vue', async () => {
   const { Link } = await import('@molecule/app-vue')

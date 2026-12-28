@@ -10,8 +10,11 @@ import { createJWTAuthClient } from '@molecule/app-auth'
 import type { AppHeaderProps } from '@molecule/app-header-react'
 import * as AppReact from '@molecule/app-react'
 import { createMemoryRouter } from '@molecule/app-routing'
+import { createEchoClassMap, setClassMap } from '@molecule/app-ui'
 
 import { Header } from './Header.js'
+
+setClassMap(createEchoClassMap())
 
 vi.mock('@molecule/app-header-react', async () => {
   const { Link } = await import('@molecule/app-react/link')
