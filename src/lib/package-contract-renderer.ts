@@ -16,6 +16,8 @@
  * @module
  */
 
+import { CLI_COMMAND } from '#cli-command'
+
 import {
   CONTRACT_BATCH_MAX_CHARS,
   CONTRACT_SINGLE_MAX_CHARS,
@@ -48,7 +50,7 @@ function continuationCall(
     return `read_molecule_doc({ name: "${spec}", view: "contract", symbols: [${symbolsHint}] })`
   }
   if (toolStyle === 'cli') {
-    return `npx mlcl docs ${spec}`
+    return `${CLI_COMMAND} docs ${spec}`
   }
   return `read_package_doc({ name: "${spec}", view: "contract", symbols: [${symbolsHint}] })`
 }
@@ -58,7 +60,7 @@ function examplePointer(pkgName: string, toolStyle: 'mcp' | 'ide' | 'cli'): stri
     return `Example omitted for budget: call read_molecule_doc({ name: "${pkgName}", section: "Quick Start" })`
   }
   if (toolStyle === 'cli') {
-    return `Example omitted for budget: run npx mlcl docs ${pkgName} --section "Quick Start"`
+    return `Example omitted for budget: run ${CLI_COMMAND} docs ${pkgName} --section "Quick Start"`
   }
   return `Example omitted for budget: call read_package_doc({ name: "${pkgName}", section: "Quick Start" })`
 }

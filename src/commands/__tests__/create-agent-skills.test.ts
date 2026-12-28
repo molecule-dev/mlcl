@@ -278,7 +278,21 @@ describe('MCP scaffold_project inherits the delivery', () => {
     )
     expect(routing?.configuration.join('\n')).toContain('useListRoute')
     const app = readFileSync(join(dir, 'proj', 'app', 'src', 'App.tsx'), 'utf8')
-    expect(app).toContain('const list = useListRoute(')
+    expect(app).toContain('.agents/skills/capability-first/references/declared-capabilities.md')
+    expect(app).toContain('@molecule/app-routing-react-router')
+    const capMap = readFileSync(
+      join(
+        dir,
+        'proj',
+        '.agents',
+        'skills',
+        'capability-first',
+        'references',
+        'declared-capabilities.md',
+      ),
+      'utf8',
+    )
+    expect(capMap).toContain('const list = useListRoute(')
     const state = result.capabilityMap?.find((entry) => entry.name === '@molecule/app-state')
     expect(state?.guidance.join('\n')).toContain('useOptimisticValue')
     const auth = result.capabilityMap?.find((entry) => entry.name === '@molecule/app-auth')

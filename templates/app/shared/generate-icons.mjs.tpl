@@ -115,7 +115,8 @@ function writeDerivedAsset(relPath, nextContent) {
       return
     }
     const recordedHash = previousManifest?.files?.[relPath]
-    const isCustomized = !force && previousManifest !== null && (!recordedHash || currentHash !== recordedHash)
+    const isCustomized =
+      !force && previousManifest !== null && (!recordedHash || currentHash !== recordedHash)
     if (isCustomized) {
       preserved.push(relPath)
       return
@@ -205,51 +206,42 @@ if (existsSync(htmlPath)) {
     const m = source.match(regex)
     if (
       m &&
-      !shouldReplaceHtmlValue(
-        m[0].slice(m[1].length, m[0].length - m[2].length),
-        previousValues,
-      )
+      !shouldReplaceHtmlValue(m[0].slice(m[1].length, m[0].length - m[2].length), previousValues)
     ) {
       return source
     }
     return source.replace(regex, (_, before, after) => `${before}${escapeXml(value)}${after}`)
   }
-  html = replaceAttr(
-    html,
-    /(<meta\s+name="theme-color"\s+content=")[^"]*(")/,
-    brandColor,
-    [prevBranding?.brandColor, prevHtmlDefaults?.themeColor],
-  )
-  html = replaceAttr(
-    html,
-    /(<meta\s+name="description"\s+content=")[^"]*(")/,
-    appDescription,
-    [prevBranding?.appDescription, prevHtmlDefaults?.description],
-  )
+  html = replaceAttr(html, /(<meta\s+name="theme-color"\s+content=")[^"]*(")/, brandColor, [
+    prevBranding?.brandColor,
+    prevHtmlDefaults?.themeColor,
+  ])
+  html = replaceAttr(html, /(<meta\s+name="description"\s+content=")[^"]*(")/, appDescription, [
+    prevBranding?.appDescription,
+    prevHtmlDefaults?.description,
+  ])
   html = replaceAttr(
     html,
     /(<meta\s+name="apple-mobile-web-app-title"\s+content=")[^"]*(")/,
     appName,
     [prevBranding?.appName, prevHtmlDefaults?.appleTitle, prevHtmlDefaults?.title],
   )
-  html = replaceAttr(
-    html,
-    /(<meta\s+property="og:title"\s+content=")[^"]*(")/,
-    appName,
-    [prevBranding?.appName, prevHtmlDefaults?.ogTitle, prevHtmlDefaults?.title],
-  )
+  html = replaceAttr(html, /(<meta\s+property="og:title"\s+content=")[^"]*(")/, appName, [
+    prevBranding?.appName,
+    prevHtmlDefaults?.ogTitle,
+    prevHtmlDefaults?.title,
+  ])
   html = replaceAttr(
     html,
     /(<meta\s+property="og:description"\s+content=")[^"]*(")/,
     appDescription,
     [prevBranding?.appDescription, prevHtmlDefaults?.ogDescription, prevHtmlDefaults?.description],
   )
-  html = replaceAttr(
-    html,
-    /(<meta\s+name="twitter:title"\s+content=")[^"]*(")/,
-    appName,
-    [prevBranding?.appName, prevHtmlDefaults?.twitterTitle, prevHtmlDefaults?.title],
-  )
+  html = replaceAttr(html, /(<meta\s+name="twitter:title"\s+content=")[^"]*(")/, appName, [
+    prevBranding?.appName,
+    prevHtmlDefaults?.twitterTitle,
+    prevHtmlDefaults?.title,
+  ])
   html = replaceAttr(
     html,
     /(<meta\s+name="twitter:description"\s+content=")[^"]*(")/,

@@ -834,6 +834,7 @@ export async function stampCapabilitySourceHeaders(
   projectRoot: string,
   registry: Registry = getRawRegistry(),
   declared?: Iterable<DeclaredPackage | string>,
+  options: { existingOnly?: boolean } = {},
 ): Promise<string[]> {
   const entries = await readProjectCapabilityMap(projectRoot, registry, declared)
   const referencePath = await capabilityMapPath(projectRoot)
@@ -870,10 +871,15 @@ export async function stampCapabilitySourceHeaders(
       )?.[0] ?? ''
     const prefix = shebang + directive
     let body = source.slice(prefix.length)
+    let hadExistingHeader = false
     if (body.startsWith(SOURCE_HEADER_START)) {
       const end = body.indexOf(SOURCE_HEADER_END, SOURCE_HEADER_START.length)
-      if (end !== -1) body = body.slice(end + SOURCE_HEADER_END.length)
+      if (end !== -1) {
+        hadExistingHeader = true
+        body = body.slice(end + SOURCE_HEADER_END.length)
+      }
     }
+    if (options.existingOnly && !hadExistingHeader) continue
     const recipes = byPath.get(relative) ?? []
     const header = renderCompactCapabilitySourceHeader(relative, recipes, referencePath)
     const next = prefix + header + body
@@ -1193,7 +1199,12 @@ export async function refreshAgentsCapabilityMap(projectRoot: string): Promise<b
   )
   let headersChanged = false
   try {
-    headersChanged = (await stampCapabilitySourceHeaders(projectRoot)).length > 0
+    headersChanged =
+      (
+        await stampCapabilitySourceHeaders(projectRoot, undefined, undefined, {
+          existingOnly: true,
+        })
+      ).length > 0
   } catch (_error) {
     // Source header refresh is best-effort alongside AGENTS.md refresh.
   }

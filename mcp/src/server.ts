@@ -1547,11 +1547,11 @@ server.registerTool(
   'read_package_doc',
   {
     _meta: LOAD_UP_FRONT,
-    title: 'Read a package contract or README',
+    title: 'Read package contract or README',
     description:
-      'Read installed @molecule/* package contracts, options, behavior, defaults, styling tokens, examples, or signatures. Use `view: "contract"` with `symbols` (and optional `members`) in a single `packages` batch (up to 8 packages) to resolve TypeScript signatures and followed cross-package types, or `section`/`sections`/`search` for README prose, instead of reading node_modules/@molecule/*.',
+      'Read @molecule/* contracts or READMEs (never node_modules). Batch <=8 `packages` with `view: "contract"` + `symbols`/`members`, or `section`/`sections`/`search`.',
     inputSchema: {
-      name: z.string().max(200).optional().describe('Package name (or use `packages` batch)'),
+      name: z.string().max(200).optional().describe('Package name'),
       subpath: docSubpathSchema.optional(),
       view: docViewSchema.optional(),
       symbols: docSymbolsSchema.optional(),
@@ -1560,7 +1560,7 @@ server.registerTool(
       section: docSectionSchema.optional(),
       sections: docSectionsSchema.optional(),
       packages: docPackagesBatchSchema.optional(),
-      directory: z.string().optional().describe('Project root (default cwd)'),
+      directory: z.string().optional().describe('Project root'),
     },
   },
   tracked(
@@ -2288,11 +2288,11 @@ server.registerTool(
   'scaffold_project',
   {
     _meta: LOAD_UP_FRONT,
-    title: 'Scaffold a molecule project',
+    title: 'Scaffold a project',
     description:
-      'Create a Molecule project (`template` if a flagship fits, else `packages`; `type: "static", framework: "none"` for Node static sites). Returns compact ports, routes, and edit points.',
+      'Create a Molecule project (`template` or `packages`; `type: "static", framework: "none"` for Node static sites). Returns compact routes and edit points.',
     inputSchema: {
-      name: z.string().describe('Project slug, or "." to scaffold in an empty directory'),
+      name: z.string().describe('Project slug or "." for cwd'),
       project_name: z
         .string()
         .optional()

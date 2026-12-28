@@ -7,84 +7,61 @@
 
 import { z } from 'zod'
 
+const nonEmptyTrimmed = (value: string): boolean => value.trim().length > 0
+
+const searchTerm = z.string().max(200).refine(nonEmptyTrimmed)
+
 const searchValue = z.union([
+  searchTerm,
   z
-    .string()
-    .min(1)
-    .max(200)
-    .refine((term) => !!term.trim()),
-  z
-    .array(
-      z
-        .string()
-        .min(1)
-        .max(200)
-        .refine((term) => !!term.trim()),
-    )
-    .min(1)
-    .max(6),
+    .array(searchTerm)
+    .max(6)
+    .refine((terms) => terms.length > 0),
 ])
 
-const sectionValue = z
-  .string()
-  .min(1)
-  .max(200)
-  .refine((section) => !!section.trim())
+const sectionValue = z.string().max(200).refine(nonEmptyTrimmed)
 
-const sectionsValue = z.array(sectionValue).min(1).max(10)
+const sectionsValue = z
+  .array(sectionValue)
+  .max(10)
+  .refine((items) => items.length > 0)
 
-const symbolNameValue = z
-  .string()
-  .min(1)
-  .max(120)
-  .refine((sym) => !!sym.trim())
+const symbolNameValue = z.string().max(120).refine(nonEmptyTrimmed)
 
-const symbolsValue = z.array(symbolNameValue).min(1).max(20)
+const symbolsValue = z
+  .array(symbolNameValue)
+  .max(20)
+  .refine((items) => items.length > 0)
 
-const membersValue = z.array(symbolNameValue).min(1).max(20)
+const membersValue = z
+  .array(symbolNameValue)
+  .max(20)
+  .refine((items) => items.length > 0)
 
-const subpathValue = z
-  .string()
-  .min(1)
-  .max(120)
-  .refine((sub) => !!sub.trim())
+const subpathValue = z.string().max(120).refine(nonEmptyTrimmed)
 
 const viewValue = z.enum(['contract', 'doc'])
 
 /** Output view mode for `read_package_doc`. */
-export const docViewSchema = viewValue.describe(
-  'View mode: "contract" resolves installed TypeScript signatures and follows input/output and cross-package types; "doc" (default) returns README overview/sections/search.',
-)
+export const docViewSchema = viewValue.describe('contract|doc')
 
 /** Exported symbols to resolve in contract view. */
-export const docSymbolsSchema = symbolsValue.describe(
-  'Up to 20 exported symbols to resolve with their input/output and cross-package types (activates contract view when omitted with no section/search).',
-)
+export const docSymbolsSchema = symbolsValue.describe('Contract symbols')
 
 /** Member names to inspect on the selected symbols (props, return values, or object shapes). */
-export const docMembersSchema = membersValue.describe(
-  'Up to 20 member names to focus on for selected symbols (for example ["locale", "formatDate"] on useTranslation).',
-)
+export const docMembersSchema = membersValue.describe('Symbol members')
 
 /** Optional package export subpath. */
-export const docSubpathSchema = subpathValue.describe(
-  'Optional package export subpath (for example "./elements" or "./link").',
-)
+export const docSubpathSchema = subpathValue.describe('Subpath')
 
 /** The same bounded search input on stdio and hosted MCP. */
-export const docSearchSchema = searchValue.describe(
-  'Literal string or up to 6 terms; returns matching README/example context and installed .d.ts declarations.',
-)
+export const docSearchSchema = searchValue.describe('Search term(s)')
 
 /** One README section to read in full: a heading, or an exported function or type. */
-export const docSectionSchema = sectionValue.describe(
-  'Heading or exported symbol to read in full (omit for overview + section index).',
-)
+export const docSectionSchema = sectionValue.describe('Section')
 
 /** Multiple README sections or exported symbols to read in one call. */
-export const docSectionsSchema = sectionsValue.describe(
-  'Up to 10 headings/exports to read in one call.',
-)
+export const docSectionsSchema = sectionsValue.describe('Sections')
 
 /** One entry in a batched `read_package_doc` request. */
 export const docPackageRequestSchema = z.object({
@@ -100,9 +77,7 @@ export const docPackageRequestSchema = z.object({
 
 /** Up to 8 packages to read in one batched `read_package_doc` call (strings or per-package objects). */
 export const docPackagesBatchSchema = z
-  .array(z.union([z.string().min(1).max(200), docPackageRequestSchema]))
-  .min(1)
+  .array(z.union([z.string().max(200).refine(nonEmptyTrimmed), docPackageRequestSchema]))
   .max(8)
-  .describe(
-    'Batch up to 8 packages (package name strings or `{ name, symbols?, members?, subpath?, view?, section?, sections?, search? }` objects).',
-  )
+  .refine((items) => items.length > 0)
+  .describe('Batch <=8 packages')
