@@ -9,8 +9,8 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -89,6 +89,7 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     expect(existsSync(join(dir, 'src', 'build.ts'))).toBe(true)
     expect(existsSync(join(dir, 'src', 'dev.ts'))).toBe(true)
     expect(existsSync(join(dir, 'public', 'site.css'))).toBe(true)
+    expect(existsSync(join(dir, 'public', 'site.js'))).toBe(true)
     expect(existsSync(join(dir, 'posts', 'welcome.md'))).toBe(true)
     expect(existsSync(join(dir, 'vitest.config.ts'))).toBe(true)
     expect(existsSync(join(dir, 'src', '__tests__', 'build.test.ts'))).toBe(true)
@@ -97,13 +98,18 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     expect(vitestConfig).toContain('**/e2e/**')
 
     const buildTs = readFileSync(join(dir, 'src', 'build.ts'), 'utf8')
+    expect(buildTs).toContain("from '@molecule/api-static-verify'")
+    expect(buildTs).toContain('publishStagedBuild')
+    expect(buildTs).toContain('createProvider as createXmlSitemapProvider')
     expect(buildTs).toContain('routes?: Partial<SiteRoutePolicy>')
     expect(buildTs).toContain('renderPost?:')
     expect(buildTs).toContain('validateDist?:')
-    expect(buildTs).toContain('.dist-backup-')
-    expect(buildTs).toContain('{ cause: rollbackError }')
-    expect(buildTs).toContain('resolveMountedDir')
     expect(buildTs).toContain('site.mountBasePath')
+    // Build module stays compact now that staging & verification live in @molecule/api-static-verify.
+    expect(buildTs.split('\n').length).toBeLessThan(350)
+    const renderTs = readFileSync(join(dir, 'src', 'render.ts'), 'utf8')
+    expect(renderTs).toContain('<script src=')
+    expect(renderTs).not.toContain('<script>${')
     const devTs = readFileSync(join(dir, 'src', 'dev.ts'), 'utf8')
     expect(devTs).toContain('runSerializedRebuild')
     expect(devTs).toContain('siteHooks.watchDirs')
@@ -113,6 +119,7 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     const siteTs = readFileSync(join(dir, 'src', 'site.ts'), 'utf8')
     expect(siteTs).toContain('resolveMountedDir')
     expect(siteTs).toContain('Invalid BASE_PATH')
+    expect(siteTs).toContain('normalizeSiteUrl')
     const tsconfig = JSON.parse(readFileSync(join(dir, 'tsconfig.json'), 'utf8')) as {
       compilerOptions: { lib: string[] }
     }
@@ -398,7 +405,30 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
         'api-sitemap',
         'export const setProvider = () => {}; export const addUrl = () => {}; export const generate = async () => "<urlset/>"; export const rss = async () => "<rss/>"; export const atom = async () => "<feed/>";\n',
       )
-      writeStub('api-sitemap-xml', 'export const provider = {};\n')
+      writeStub(
+        'api-sitemap-xml',
+        `export const createProvider = () => {
+  const urls = []
+  return {
+    addUrl: (entry) => { urls.push(entry) },
+    generate: async () => {
+      const xml = '<urlset>' + urls.map((u) => '<url><loc>' + u.loc + '</loc></url>').join('') + '</urlset>'
+      urls.length = 0
+      return xml
+    },
+    rss: async () => '<rss/>',
+    atom: async () => '<feed/>',
+  }
+}
+export const provider = createProvider()
+`,
+      )
+      const staticVerifyPkgDir = resolve(
+        dirname(fileURLToPath(import.meta.resolve('@molecule/api-static-verify'))),
+        '..',
+      )
+      mkdirSync(molDir, { recursive: true })
+      symlinkSync(staticVerifyPkgDir, join(molDir, 'api-static-verify'))
       writeStub(
         'api-content',
         `let p = null
@@ -537,7 +567,15 @@ export const parseMarkdownBlocks = (s, opts = {}, config = {}) => {
       `${pathToFileURL(join(dir, 'src', 'site.ts')).href}?t=${Date.now()}`
     )) as {
       resolveSiteConfig: (overrides?: Record<string, unknown>) => Record<string, unknown>
+      normalizeSiteUrl: (raw?: string) => string
     }
+    expect(siteMod.normalizeSiteUrl('https://notes.example.com/')).toBe('https://notes.example.com')
+    expect(() => siteMod.normalizeSiteUrl('javascript:alert(1)')).toThrow(/Invalid SITE_URL/)
+    const credUrl = ['https://', 'user', ':', 'pass', '@example.com'].join('')
+    expect(() => siteMod.normalizeSiteUrl(credUrl)).toThrow(/Invalid SITE_URL/)
+    expect(() => siteMod.normalizeSiteUrl('https://example.com/subpath')).toThrow(
+      /Invalid SITE_URL/,
+    )
     const layoutHtml = renderMod.renderLayout({
       site: siteMod.resolveSiteConfig({ rootDir: dir, basePath: '/blog/' }),
       title: 'Ordering Check',
@@ -553,6 +591,24 @@ export const parseMarkdownBlocks = (s, opts = {}, config = {}) => {
     expect(headStylesAt).toBeGreaterThan(-1)
     expect(siteCssAt).toBeGreaterThan(headStylesAt)
     expect(headExtraAt).toBeGreaterThan(siteCssAt)
+    expect(layoutHtml).toContain('<script src="/blog/site.js" defer></script>')
+    expect(layoutHtml).not.toMatch(/<script(?:\s+[^>]*)?>[\s\S]+?<\/script>/)
+
+    // Reserved/unsafe post slugs fail loudly during content loading.
+    const badPostsDir = join(dir, 'bad-posts')
+    mkdirSync(badPostsDir, { recursive: true })
+    writeFileSync(
+      join(badPostsDir, 'about.md'),
+      '---\ntitle: Reserved\ndate: 2026-06-01\n---\n\nBody.\n',
+    )
+    await expect(
+      buildMod.buildSite({
+        rootDir: dir,
+        postsDir: badPostsDir,
+        publicDir,
+        outDir: join(dir, 'dist-bad-slug'),
+      }),
+    ).rejects.toThrow(/Reserved post slug/)
 
     // 2. Partial hook override (nested routes.tagPath + custom validateDist) preserves all other siteHooks!
     const customValidated: string[] = []

@@ -1,30 +1,16 @@
-import { existsSync } from 'node:fs'
-import {
-  copyFile,
-  lstat,
-  mkdir,
-  readdir,
-  readFile,
-  realpath,
-  rename,
-  rm,
-  writeFile,
-} from 'node:fs/promises'
-import { dirname, join, relative, resolve, sep } from 'node:path'
+import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { inflateRawSync } from 'node:zlib'
 
+import { createProvider as createXmlSitemapProvider } from '@molecule/api-sitemap-xml'
 import {
-  addUrl,
-  atom as buildAtomFeed,
-  generate as generateSitemap,
-  rss as buildRssFeed,
-  setProvider as setSitemapProvider,
-} from '@molecule/api-sitemap'
-import { provider as xmlSitemapProvider } from '@molecule/api-sitemap-xml'
+  publishStagedBuild,
+  verifyStagedOutput,
+  type VerifyStagedOutputOptions,
+} from '@molecule/api-static-verify'
 
 import { collectTags, loadPosts, paginate, type Post } from './content.js'
 import {
+  DEFAULT_SITE_JS,
   DEFAULT_SITE_ROUTES,
   renderAboutPage,
   renderHomePage,
@@ -36,13 +22,13 @@ import {
 } from './render.js'
 import {
   absoluteUrl,
-  normalizeBasePath,
-  resolveMountedDir,
   resolveSiteConfig,
   type SiteConfig,
   type SiteConfigOverrides,
 } from './site.js'
 import { siteHooks } from './site-hooks.js'
+
+export { verifyStagedOutput, type VerifyStagedOutputOptions }
 
 /** Optional hooks to customize routes, rendering, extra outputs, watched dirs, and validation without rewriting {@link buildSite}. */
 export interface BuildSiteHooks {
@@ -80,1622 +66,6 @@ export interface BuildSummary {
   postCount: number
   tagCount: number
   fileCount: number
-}
-
-const SECRET_PATTERNS: readonly RegExp[] = [
-  /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/g,
-  /\bsk-[A-Za-z0-9_-]{24,}\b/g,
-  /\bghp_[A-Za-z0-9]{30,}\b/g,
-  /\bAKIA[0-9A-Z]{16}\b/g,
-]
-
-const PUBLIC_ENV_NAMES = new Set([
-  'SITE_URL',
-  'SITE_TITLE',
-  'SITE_DESCRIPTION',
-  'BASE_PATH',
-  'NODE_ENV',
-  'PATH',
-  'HOME',
-  'USER',
-  'LANG',
-  'TZ',
-  'PWD',
-  'SHELL',
-  'TERM',
-  'CI',
-  'PORT',
-  'HOST',
-])
-const SECRET_ENV_NAME_RE =
-  /(?:^|_)(?:API_KEY|SECRET|TOKEN|PRIVATE_KEY|PASSWORD|PASSWD|AUTH_KEY|ACCESS_KEY|CREDENTIAL|DATABASE_URL|CONNECTION_STRING|DSN)(?:$|_)/i
-const HTML_FILE_RE = /\.html?$/i
-const SYNTHETIC_LOCAL_ORIGIN = 'https://local.molecule.invalid'
-const LINK_ASSET_RELS = new Set(['stylesheet', 'icon', 'preload', 'modulepreload', 'manifest'])
-const SENSITIVE_SEGMENT_RE =
-  /(?:^|[^a-z0-9_-])(?:[a-z0-9_-]*(?:dsn|token|secret|passw(?:or)?d|credential|connection[_-]?string|database[_-]?url)|[a-z0-9_-]*(?:api|auth|access|private|signing|secret|client|oauth|master|encryption)[_-]?key)\s*[=:]/i
-const JWT_SEGMENT_RE = /^eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/
-
-/** Options for {@link verifyStagedOutput}. */
-export interface VerifyStagedOutputOptions {
-  /** Configured base path (e.g. `/` or `/blog/`) used to normalize local HTML asset/link paths. */
-  basePath?: string
-  /** Configured site URL (e.g. `https://example.com`) so same-origin absolute URLs are verified. */
-  siteUrl?: string
-  /** Outer staging root that will be published (defaults to `stagingDir`); scanned whole for secrets and symlinks. */
-  publishRoot?: string
-}
-
-interface ConfiguredSecret {
-  name: string
-  value: string
-  variants: string[]
-  byteVariants: Buffer[]
-}
-
-// Official WHATWG HTML5 §13.2.5.78 numeric character reference C1/null remappings.
-const HTML_NUMERIC_REMAP = new Map<number, number>([
-  [0x00, 0xfffd],
-  [0x80, 0x20ac],
-  [0x82, 0x201a],
-  [0x83, 0x0192],
-  [0x84, 0x201e],
-  [0x85, 0x2026],
-  [0x86, 0x2020],
-  [0x87, 0x2021],
-  [0x88, 0x02c6],
-  [0x89, 0x2030],
-  [0x8a, 0x0160],
-  [0x8b, 0x2039],
-  [0x8c, 0x0152],
-  [0x8e, 0x017d],
-  [0x91, 0x2018],
-  [0x92, 0x2019],
-  [0x93, 0x201c],
-  [0x94, 0x201d],
-  [0x95, 0x2022],
-  [0x96, 0x2013],
-  [0x97, 0x2014],
-  [0x98, 0x02dc],
-  [0x99, 0x2122],
-  [0x9a, 0x0161],
-  [0x9b, 0x203a],
-  [0x9c, 0x0153],
-  [0x9e, 0x017e],
-  [0x9f, 0x0178],
-])
-
-// Complete official WHATWG HTML5 named character reference table (all 2,125 named references,
-// including 2-codepoint ligatures such as &fjlig; -> "fj"), deflate-raw compressed and base64-encoded.
-const WHATWG_ENTITIES_B64 =
-  'fVzZttu2zn6V7wm6tidJ5l2G3SRtmuRkOqe900ANNjVRg4en/xcAyqZ3uv4b6wNEUSRFAiAI+NWzqQq1q/Dqry9qtcarOJ1G' +
-  'rXYZXiVWz1qFAV6llU3VTuNVelHDCa9yq1ZBV/62CpsWrwobz1rtUrwyXRmrLsOrOk6tCrd41WQqSq941RZto8IIr9ouX57t' +
-  'tnjVdeby+9SkY9U2KtB7vLJVU6hdiVdDenvLccCrYaiKRgXDFq/GymRa7XK8mmqjdgVex+lxMPFQqqDXeB3bWUXlhsBJZyo4' +
-  'r/GaWn7Ga53G06BVYPd4rW3TTsZUgwoOJ7zWY6w6jdde5zq89tu7w2sekmOE19Q6fmyqO92rwF7w5n16UeMBbz5/+VttO7yR' +
-  'oQxjvIk7Fcw1XasxNm+rPNdWN2MVm7cqOBq8iS9GX6ghZ7xJY0uDVeBNqrPKqN0Bb/gLhCnepG1TNaMK7BZvsnZUocYbKmVi' +
-  'tdvijW5Gbd+2o9pt8Ca3UmFZqe6KN5VNjaZ7wbRy1F9VMw0qGC+O/mKYPDvye1Vroq94Y9r0eKoG/aZtxnayH5pRFzY2KrAB' +
-  '3Rz0m8may9t2Soz+z9SOWgVp5t1ZeHu8aQ19a5sI0irKTnjTNoWdNPVsKImSTm7w6/vWeEMfJah6ArbNpnRUQR/hTTtR7/+f' +
-  'poZ4Y9thUFFyxRt/fk14M9EnaujKX8ue8Va+zdu37WjjMlPRdoW3f9BEqvD2G10N3v5D1xlv46LQVgVpibextSpodngbDyVN' +
-  'xCe8dZ+0wluaIk94q40KuitdadYVeOvNOou3VZzaaqzS2LyS5fjk8+gbHvePHBp3KXvM/DvveHGuW5/3ndfPMSVe3TaZCuYI' +
-  'Lydljbf+3A9Bb922dOE5VDJ87ica2eEJ0oRfx3zj7tweF+LUvLK2PamgPTjeR52PC6/weF+rorzdOHo3vmstoyuctinuVYSn' +
-  '6AXfqyY8xd7Nhxt7d+PhpZXPpLcG09LAH91SqLxx/M4Zx/2pLQ/969iqoB/hlantnaLb0XZzZ9zq70pmigAyUsGtWz91OrZW' +
-  'Rbvhxv+u9cINghvXsYLm/ILFL95dmLt08/Z8eGcvFbSrlzyp4cpsGaN0wa4LTcKM+P7d/SU44+0w2vaowiOeP71T+wDP39+r' +
-  '3YBnp5IMnt06mvAsKqnGMy2oDs8sC3s8e+towLNTTUc8G12zdOmf8CzaqcZz3Y2Xb3VszLd+iq1WYbUR5k9tH2/kM55Fhw14' +
-  '9tdFhOduqEiidSVkNUTZWZCss8DWRFamSmw11SpoUzyz+jg+4XmoahVlM55JDhzwzBqtwfO5GsZBBd2M53PXNrIun1VwbPA7' +
-  'dbnA715XR/xeGaOzx85sHffX3kz43e/EHr+39pUhmTTg93aylbajzVVwXOF3aeoK71j0HfDuu1r1eBfXday6XECmbIF3zmC4' +
-  '4J0ormiNd6K4TnhHD1/xjr5T9IR3XuMnvCtUMI9457cpxjur41HbRcSYB8ZHPQwqmOeF+ftkzFKyWZjuoqI8WFjy3LhZ6G8m' +
-  'bpwUi/StlPty1GB/jl7wjhSUxftXX1mS13gfp/qoDhbv41Gta7znDkdbvGft+4T3lUm0Hb91capVUF3xnrXXYYX3ra2ubTPG' +
-  '5mPVaBUmW7znwaZCshaiAO+nmiUKXdnMIOB6aq/4wAtghQ9/kB0XVfjwmUa6xAe3ajp8kLXS4wMV3eIDf4MCH7iFO3xwq6TF' +
-  'h1oYvECimEBRNbG9fFDBkW53piKDoK3wgfXzE+6Svr8yYQftrLk5wIdmroaK9QJNl0And5YzLnSMD7yyIo0P/gRI8aGlRWHw' +
-  'QYytLT6I5RdF+DAdqZs1PvCCsfhDxv0ImqXjDn94E+yMP/yKM/zhfVSzwh+DtlRbiz+k2iP+ZFuuxJ886Qf8GXddrLoaf7qp' +
-  'TeiixgB/ei+64E//RRp/+i9a4yPX1uHjd7Vq8VG+UNThY1wnWay6Bh/jplDhPOFj3Jk41bwKDwE+ilGxxkcRgdGIj64lFh+p' +
-  'JSFY+zWF0a9tnB71qMJ5gKdV6/ZOsR7qnu6MB4UXMP+NrgwZ48F5y7RosnvlveOyjL8pi/2Ne9MVmxcsVhXBirm/m5bKnOWV' +
-  'fivqAb8qOHmn6JdkwYt+ifBS862FY6uYxkUFU//A4IbskweeW1qTvF20+e31o2P674gc76Zbrw8M6ayM9K3ICS9V78Sc+Gb/E' +
-  'GWp6/HN8iHRxa1bxFpA80QPgy/7aubcSoxrplnqRfmOiQeRJ6xF3l3w0ZvOV3w0KqBJZLy29fhYVyxCZrw0unb4V3MrxC+GV' +
-  'sCse71ksC0cr99kqhH7gbXHR3+Z5fjYnkiy32f6WVgP0+mEjyJHAnyknWJzxEcnZc/4SHK9x19xp6JNh79oRUX4S2fVVDvRrU' +
-  'P8pY2pGtGMG/x1H6r2CbyVkv1Tn+Avv4EF/hIlusFfk+pafGI50OOTkwBXfJJlvd/gkyzr/QqfqBF7fNJFPFazfmhMMt/438' +
-  'sqPf4ru/mVS6bAyzvDqLMXCpN0nNy4zR4ank/6xKoqxiev7yt8al9bHR9VoCN8ahsmqqaQl2wLfBKVt8cnmjYlFRr9HV/FDL' +
-  'fzGkai/s1snujG3ZJbMenmfXEjblbXb/WJmYspxdS9h7NHLrWcPd6DReHq+nWYHm8462LnsR4NjMfirqkj9+SlondFH9S94z' +
-  '0KtVP8kufk2r+UdjWdUrnB33Va8NLb08K4i5Htwlrmwq3ul/LEu7F074kY/zrPonwZkRezLcqXir5YneqM3RCpT7sX5ocX5b' +
-  'zWBCd+81c9k1VynzjcGdnl3Acx+YUpo5i6+h9uLfVndEes6m9TMuhRBeMyJXz2Un7t3+ioVfTE8OIJubE8s+FbS+36t6DUd44' +
-  'rNB6FlaZaZzRUmU8vQ3Vc3uP4D0O18u8sXy65PXFrbH5vwEM7R0PMZfHdiWXutjeOt7CsvXGXJ3n1P677AZ98O2qHT84DOOL' +
-  'TpLoOn9mJudf47IzeGZ/F6D2BzOExxucsMXGq9ik+e6Jrjc/O+J3wma3efYTPtS5i1a/wua5SksqdxWdfnlf43OnmXxxe6f3G' +
-  'worw2aooe8JnvwsBPjt/5RM+u86cCZFJHKUhPrNZe8HnWbOBEGSxYEsiNdysbxTbYqsT019icuCUeqgGFW6e8CW2zp3TTfhC' +
-  'A5Hgi9f9Db6Qb/CCL5XqBpD2Eo/g9owvbdWksdWdiRvNO5kvIsUzfKGFO8NbmQF+WZb4twU5Rjf2MsVifLFVTUN1xZebNy8k' +
-  '3LVWdhI28Ujeaxh88cczxJehUv0T/vPj83d1wX+8Tm7xH2m4xn/8ZyJ8fU1WdbR9wtfnd2o74atMn32Br2KHz/gqhveWwWhU' +
-  'tA3w1SnrI746ZV3hK41uiq80VAV+ETmbG+vBE5As7B+dfyMKGnzl3VmBr2WruhFiyjxa9wvXGTi9R4p9v/I4vnttK/y7gb8T' +
-  'xksL3y7sRxN/d2ffbPz1S56YtWdhL1Z+CM+HFt+IxYC/c27v2uCFoJ4s/k1K49/k8+RG6IUVbxeu/6LtwrwZ6ZdHjnTohEc/' +
-  '2BN+8YHNwopv3sOvMv9KfG2nJlt20VHQ4uuDiW/xVSzUHF/ZQjX4Ohn9Vpv4ojMVxSm+vZdTBoNvfD3i2+ffvxNq8c3N3hrf' +
-  'UhXlJ3xz83TANzdPe3xjubhvQQ7sMcM3b6UE+Fa2dnz0TTLrcRfJrBdTj3k3b2Xd4VtVkINoBnue5DxBBX2Bb74orfGtt7RA' +
-  'KtycU8bBR2/COOOlosW/qNhxxK/6Ff+qWcfJ8X808oYTvvkCIsa3kZbRHOPblKhgPmJ59w0uVVXwlG+IXzQv/k3njnv8onCJ' +
-  'U34vYxEa30hK9FSMTicMfD2Ml905EEeaZ/D9/eevn1QQ4PvXV2+fVXCo8Z2nzGDxnb99he9xovb4Hk+qO+G7myyEZLJM4Iml' +
-  '8d2bIyG+l9rqvLWkrCOiyElzhL8N0eFvQTLB32iMWBR8gQe7oMEvRkGHB4tgwHd/yjT4bqvOnWSVDb773yzBd9nT7S/4Iesh' +
-  'WOOHCPENgzataJUa/EjY6zMRIMdlvMUPXh3BBj+o5zl+iNUQR/jhjUGEH2I1BCv8YKshXuNHk4mqXjcOO1W9uZOiq8/CeFTW' +
-  'K7hZOIeC3FFcjx/sHYtj/PBHoYW/2ByW44P1QvoHETs8HEzUI16qnBosEFUwZYIWqbzHjy6+nXL86DLPiW/wo+se996TsB7k' +
-  'w4wf3VApG/CVveVn/OCj3jjAD/8LpvghBlH8hB9kBQVb/HzLttJ0wM+EuliG+Emf7oKfmdwpBRkVlWv8pF7MO/zUlooHaUBw' +
-  'vIG7ZWlvNO9rN8WN/qa72MYk40M73LjLlDzi5UZ6wk9vhuzx0/9YHX76Xczwc3btrvBfnnJxiv/qrKB2b/Ffr6YY//Vr6vFf' +
-  'vyaN/3llE/yvUl2P//lPWPzPfyLH33SKP1r8Te7gocHfPNd7/O2Wyw5/S5M0/qY7Df723pHib7/2AX/7tRf4mz5ZXOAfVk9r' +
-  '/CO1xiX+EQETG9CZ6bjBP+REig/4R9v2v1U2lnenxD8sVCr8w0bQgH9Eg7b4x39bidi1eY/YHT6EiFMV2Apx+kzX32qLOM1U' +
-  'YA+IZXXHiJdD1ZhaMiDWtH8INOKcgxBir8MasVvsEWKj8+FSq+C4I9yVDlHYQ79HLAdLOwKmUFGaI647iqqI6ZC1n+lKMMpW' +
-  'BAlEBAbTdnQOviViVlEWgOzPoG/pSg5vusPmj7DqgerrHIxjFUXRQiQqivYLkaooihciU1GULATVmi5ErqIoW4hCRZFeiFJF' +
-  'UU4Ea+lG0EzacL3gTEXhmYiBBqTvGY4UwxE3xZVEb/iUIpbjsz1if/5M4MP2AXH3rKKMrjHL58wi7mipUYmKvt+MuGsHtdog' +
-  '7jrbnt1jBDkAY0LMAiXIEPuzpEI8jGoVIB4utXsZIX7ojFikTZAgZmmTIj7dgixCxCdCUbJDIs6rPZI4PaYtvcmemNBOpg0B' +
-  'k53sZ7IVU3TAF9hywfTWmSg7s5SiQi5KZYEkBYhI7JG1BYFRiAuS+5tp7o5Isn5qVZBqJBzcwrEtiRfnkmg60ZxVFBVIqKnc' +
-  'Tg5+4QiWhNZaH9OV5jPdG09aU6zNgMRbCTmSqkg5lCVgyEd7pWXMBkpIsGXfcNwy7kiLRXHHhNvexj1RQ0/PRPHEBBlaYZUR' +
-  'Hp0NT2pGhcUDb+pUWGyIM7maByJmJ/CTqjjdpGhyjEn5RJszSIkfTXvVvJjijTCG+2ko08tLVFhsHzmuKfqRS65qFRbVI5ct' +
-  'ehUWEbGbowq3VyTmuFqrMA8YbVWY7whtCIVIKGBFhfqEpNFq1f0WlGeC/VTNFA7jaDJ3zikSf/nMSDieJ6Pr2NYOnsaKxoAK' +
-  'n99+VGF2YPRVhVnByKgwqxhZFWY5ofcqzPiB929VmF0Y/VChXjHKVJidGE0qzK6EflDFHSOquGZEFbeMqGJD6KcKs4zBexXq' +
-  'LSN6dGZEjw6MShXqDSOqZGJElVhCSXtW0X5HMKOHS0b0sGZkVJgcGVkVJtzJkk9UCVCHzoyoQ0+MMhWm3N1yUmHKj9YSDDWF' +
-  'RPD0CqaAsMzbYIqImOj1DSN6PT850eu5FxO9ngdgVmHCT8/U7TUjenRkRI/2jEoVpvzobFSYcoNnquSExBMkS9xZYmcyabY1' +
-  'El/GHZAMuq5UQKN1kzgDP07SZmiNWh/5mqhov2JUDlOiwumEZKKj/7RiQPsHhu64mcCzinJhaT50TpagtytSF+SWgCVDf6Yr' +
-  '67j0SDCxvMzTjggqEqWWIXMbgiwv0oIgHZ6cf1vpIAL5nkYVZBnEbjhYpFwiSkdCHAhSIpXNSpAjFXmUIU0nLjYIGmoVpSek' +
-  'HCGSw8XUbZHe5GKFlLw0W7lqm0n8XOrJvgJpmV7UlCMtNa3WbhZUx3ahKtXPIOUVFpauzyqKruBWHXq+0pgNIUOj2YRmGRI0' +
-  'k88TCRI0s2NmX8k35fA3Fe6PC0GKLZg2CynmzbReaGdj7ojWy5vzRhTaloi6ylRUJgQHVrvRBamZkkGFx6ugqRqF4LC9VS1A' +
-  'cySmwN5hOuFfRQJGtRoIdSroRgZ5w7t/gotXzN0x+kzLq+rhdFvHgKdFxliU8RqpL/tORNo249i/tO0uFHNJ14FsxgSplV1f' +
-  'h5SD/sLuitRfNEektAKiImegVVSUhDoVFQUDYlVIR2pKcMqRTllsrVERTR/GtJNcIZ10R46CC6EhVcF8RToZeX/vYKei3R6s' +
-  'KHsqSEuD10NLhMCaIS8NeoyXRjB2BMlJlRrw3A76i1skk+ukdbBW0Y7Z5qL7zurUtYrpYUqXtllzEaVZCbGozQORVjdqeyQ0' +
-  'P8zS3mMtk5RefK+JDRmq5G5CBUhPgnZILyYdLyq47JC9ona3B2Tv+YA8Q7aEUBbIYiPGSISM+1dbyGROnxjMfPyf3VT8FbJR' +
-  'P2bInGg4ICMD6YQs42jGLLuHaGZSaxsjy9px0L2KsisyXajtCRnHZPYpspuAKJHl1VCOKgo3yDyxUCIrY2s4xoGQeEKzKq45' +
-  'pjLz4isdlvVkpNDgkKbIyKwqOKbKlsiqoWpUcKqQkQkw06UiI3VBbeN00pwQp23OAg8ko3pkJm1to4IzQ9t2KjjvkbXGxFat' +
-  'npD56+iMTOJJs3bktfwkiOfesCLCaUabEiGasWfsTKhgoqfJd+xZsGt4jgL6gO2puXEGGf321JSx7dq2kSlGw3jnuTlGI2qX' +
-  'T719QmZd7yxB6V2EzF/ahsiLmkZkpPqiWCNz0YUGmVvPJbLRVioscgY5W3jZxF+xK5FNJc/MBtlJ7MIoCpBd04uaN8iuVcFr' +
-  'Lzzl0BQjzHNIvFLDCtrtTEvoeOCjzqyHdnNzhiZpGwwBg1QFFbQI2GDYQVPTDTRrLAtaXccGOpe619DeDKygCxXpC7TbpRbQ' +
-  'xaAiPdGVZag+QdPR7Bmaohe0JX9TAk1K/xBCGyo+0lWKz9CykW3AK0AF3VkQOxcXYnZw6FSQNAxWGxUkrcCtCpIOuinUPoRu' +
-  'uFQNLbvAEdqfgheQt0UFc8dgMCraz9Bi4mcjeNfSZ1g2Wg7OigarlxGksey9MezFDKoJkc+1GK2MipCGT5mp2+R0HNSqI6RJ' +
-  'oQ45bra3oLdvVaSfoPt5ad0ZEmYfDBtongdR0EGL+/4KPcjqeYK+NYOESg6Way007zUP0JNtVVCk0OfUqDM0BStw2Kc+dzod' +
-  'Y3F+H5+IXsJAZT7kMQWjFE6A0bzIad6kyHVNZcLjE/K8Is/GKjtekecOnggKNlTkPpkOuJU/Iz8QXE+/rS/ITUxSa4/lwSPx' +
-  'xmZQYbFC3rS5SgLk/je9Im9t7GJK89YeVTC3DGYVFR3yjg4n2RRZIbdxulqr3V7QRgXUYIJbtYsE7VRgXMlABWYnMFKBCRmu' +
-  'Nyqg/hCksmuGm63axYKIuRFIT0m1W+JuGe6o2kAgFZDGhAS5hsGoICuQW9oNBucJuS9yGhTPHHtaPNNiO6IQCZCdIXK9TwRk' +
-  'JOELUvdao3BuqyvcdvqMgtTWDLF/ViBZOhgUlDEwzyj4WxPd9/I6N6E5fLWg/bVcUzoDygjJqo4cbFWk4wVTS1MiuHKxKYji' +
-  'agYU3tw4oig4LqgoJFq3qGpq0zFEwWrHojAcWVuYZxXpHoWJVZTvUZiDivIIRUMD1KFouPMVA/bkCKFVpAu69jfQuwd4EZ1C' +
-  'FN4M659QLMkNhcTNXlBwyeHKgCqsGVE/WxQjRS4XIw9NQoBMXr1GIRphtihG84WkftihGEUeRHqLYrS3pmqmeMWfCN4ftbo3' +
-  'S1gyU72TMkcizRJ5XIz21spZ23Hppxv+WYZJqFLMpCPKuLIsQyeUsclpqZRxXZmRw4XL2JK1M1UQI6QeGMhJx5ExefJLlOwQ' +
-  'P2xQSrzsDqWO7UiGyMpBMVCIMqbqVJDWKLVNSQxNZ5TelDAoj4N2epmJkyNqlK3oUYuyrUdS4zZH2bZHL5SwyZjjn4E2GqX/' +
-  'jVcoW+fE36H011uH0oVQUG9cIF+I8iK72SxHeelKcmOlT6icNjaoUo5CrkRp1Kho2J5Qkc4dz6hYDm9LVHnO4155/a1ROSV7' +
-  'RFVxSHRVVSLDniAosCtUVZNXjYr2dJ9imIPDiIrFaXRAJdHVCQFa3IcdI1NxmMWWCZKNy52xVFGJqm5zFUwzqrrTmUp3IAux' +
-  'f4JEaaigGiGvDfpaEDmBon2HqhGXXAluYH+la8rn4xeCuiCTgLzrbB14d0xsy6OKkoQI3mtFaYqqpTHrUEnYdo7K/2JrcJf7' +
-  'EtX9CVlJuwSV/wl7iJ1LvRgqmvanjpHYZ4bxoILTUdCsgtOB4SwPjRw+Xrmo8D0qDt+eJlSsXhscZJYbsIRa4eB9zQYHHtzc' +
-  '4uB3YIOD30iLg4SHTyccpP4BRw4H7ysBsxqecHTh2A24zBpH710tjoUln2rU4siOhAxHatP8hKP/8i2O/ssHmFeyq+hhRBQU' +
-  'MK/GmN60TWAkgmVzAeWGDDXMM1mDBxjZVcUwLsS0h4lv+5kjDB1qNBwMayT4vD/ASNDLwIC8+oYR2RLMJKmdwcTkcN5ayP62' +
-  'bhkkHE7OKB9UtM0ZM8wYlkde8ARNp4JGCnS0md4x5EyYQKod6etR00YV5VTS9XhPUKsoLxlQnGApgtIkMhInGHGcDxVMwkew' +
-  'm1zQUa0PhI5aRSHzjoOhbh4cnlQUljAuwn6CcZ90IEROpvMWJp0SrpE+4gYmS2MV7dYwzg2fCrLskTeZzWQTkROeBiZ2DUzG' +
-  '8R01yJYbjvCEIo3nQnGveSB0PrpNEfuiKYHL45FPoTkx5/Ys7bBCvAinJsXwyBo43P/GcxUOHJt04w79VBWLhC6ZP5ZW62UT' +
-  'msPogsPRDZsn1CHWadTBm3myg9gVfGUdnBIS8yR0kMyT/YJJO1MzBq7cfWg9iJVjCQ43tZwxKcq4Z6x7svmlVUT1sgU4MMm3' +
-  'xjVj0cYXmGWT/wST3/ISjLeOO5hCHivIxulgSPPK5yhjO8lnIGRUFFQwZWLItT/AsAQ6g3TT0MPI4qEvxHt1ckycic31RcEB' +
-  'xvDmtFrDuHD7E0zdTgOFEAwOxmmphWSjoYUR26pk4EaGCDKFcrr2N9C7B8S2CmBaWf4nQqy7O5iW1xIN6Ito/d2N8xCaHzK7' +
-  'jrthbFV4Spl8KEEvajvfrZTfOYtXqYAhjorCPaG7fKTXyrYwOcMsJ0rpFqY9sTe0p9pOicRhmPaqwoIaL0c/Dud8BmToBast' +
-  'Xw199QZGvGm0IOztq1gYS+uWV4R138fA2FoFyQXG0ncK5g3MwJIxyHYwvhAfYVy+gbnNNGedGkYkshuYoU9YQg0iSSJBJEli' +
-  'GGfgXGBGyh0yYsTGBNiIXcGMt8nPi1PW5bJEM5jRiNU6wdxM2w3MaMXipefYHXJgoDkHxjjHSAUz2czJr5oI5x3RMJ4N27o1' +
-  'Kjaso2r2jgRWgy2f7Qy3P10ToLTNiIEetMMdxwK6WXSHTvQljnTTJ3IkC8E9yCGvrQrzC2rxSUfJiJpW3xa18yJuUet4mKzO' +
-  'lmP1DrW3znvUZauCgwWHAKvdCuQqp4CRusrceXJdZTz2ZUrQHRo4V1kfC0r4PIlhxg40gZOKkgm1ScnXbFGbzLKhXTfdkkFS' +
-  'txl5ZoIpR+2vgADkVKcC/hybUA8jHY9T6EM9qf6IeqKPT2M5nVBPC2ok2ZICuxvJZuSA7ubdOC/5DI2fipQJ+RCoqNFIZpCU' +
-  '5twZqeUj18LZAc1DFGSOZoniadAsYTs1mjgxMefCNy588QmNC36QKjlAYKQrRwhw1UtIgCPaQe13aG5xAVR6pKM4EwuKjY8H' +
-  'zkVpkqGj5JQm8RIumtshF1PilT8Q4OC4LRoXHLdG404rrCB3XCGPsQe/QkOzbofGzboN+NykQKPFlmvQaDGxt0eGlmOlGh3f' +
-  '4qYa7TxJXPHil6rQaNp5qWjbEhQfkxRxHqQFSuZL401ui0ZcFVye/QtnuvY30Ht3794FxxjumN87rtAUIyfUNKxVCbh9q0Yj' +
-  'G9KmQlOyRKdPWnFwY0P/vHEa6Jqp4NSjob7RDdaVFzTO5M3QiHnLb3VmJ93mVWPQsBVFtzwz6iLkw+ayIl6/lBULRer0rBTH' +
-  'GHwsaTKNyO/xCQ3tu5nDwv8UC9KcWdOIqBjQ+Os2BJ3gb4k78qZnJYh3PfweotzO50bP8b0kRd2cGodTFZxqwjyYW0FcesFU' +
-  'enKYSo9oOpdGRSA2htw3jiKnZimRB41sPruJG9G1Rja4ERo64xpTuqaT5uyaprN6ycFp5LhJCmg661xuWPmMORrRr/VVEOVJ' +
-  'yzqzzkGxEso3WKmsDHIiSHPeTUPHbCNfpTErgnrJcml84TijGSg8+fZdmHocA1lChoHmdJXGReswvD96G8Oh50NDSuphTGLj' +
-  'tEFDZ4rBWDB4VlEhk0jKjkdGfiqPo+lN97s0N+9PpktXKVi4v3eRNN5YMqAXBQtXczYOIT9lx9H8InOn+tuTI/vvdmhcRFSH' +
-  'ZmRzd4vmIeaF57vPoTpp4j/GwPAXe2BxuQzNpHqDZqrVlX41ucAPMUH2cFk0s1MVBs38XjZ2LZpZ/phFerNEUB7RzOIjdXz2' +
-  '8jm8OGJ6NDMLk2hTE+RdlyvDBtUNO8PH0VaeaQi6W6O7JROmEOokM7xGc3Ly/MDQcjwsIxcb25wakdsNWjnLb51vyqJdzvM5' +
-  'RJkO8lt3tgF2uQRob0f6rctnytDSGWGURmAvD/23T0uHXhTsN6DlyMZ9jjaX8/0ZracKBrAP55igdZ6tHm0xqig6o2VfYRQZ' +
-  'tGVN6VDtcgzfupPtCa2RWhnJX+tEFq34srIYLRnW0Qmt5Fbt0Upu1Rmty63qG4LU2JrA8ndErS86I8hmIGrQdpoO0qMOsg2g' +
-  '/yoiE7k/oXVH4TNaMtGzPV3Jgj9uBZEDTXCutj1da7UL0NqqYN/ahNbSljNbo7VLSOYGLf2bVBailRzeLVrndzyhpcPFYHpC' +
-  '65bMCLclof9MEhjT/iRAyx6pCS3H7wQXg879FQzJIbVbw5NHzGR/SJnjJp2xCGZ0NBtCdNqmzahWK0JVm6lVTKgmp0F6Ag8V' +
-  'BYR12o66OaogPaPzvv6IjoJWJrrMyu7RlRy6QYnKXUlBHmFVo6tU36KrxrS8HeN0VD4G5YalR/bACiRv7JrxcXbsaVCrkK8S' +
-  '2Jk0TCQcXEVIuDXjrOWTZYZkI3cM6TtMjOqGUtMI8egkPePx1KoosehqvkvzVHTWHp0/j4icmkxtD2BVFqCjIJ28QWfJ0Mst' +
-  'nGobIzjNBqfVAgbLnppL6tTFVSzlnc5jeNt+56PQLGnzTgjZc8tDYlPEcNFe6UXQwKl2nW2e3WO8s+favMc5/CUkkMeGJ1bA' +
-  'hKzAs2ZimChj/ZwT0XHyHAHaWjG8N2CyNP2mFp2vPs/g49cTuqlJWUIP6L1pNKFffOC9P9wx+iWC7Yrer/GCfqL8X8pzGPi/' +
-  'UIiWSmLI3nRlBbC9lqOf2lFdYJ071MIZFRXs4g5NYZ079Aor/s8U7AEMbPlb3RHmHUYJG2d0ENBXsHev6AFWPCAjA/IM1ozo' +
-  '5H/HiF2hdJu26LsQzp7pGdD3CUaGCSff2Zs3tMDN3mHETM2Q/aIC2S8qRdkvWjIUv+jAmP2i8lo2l2AXz2hMsGpVYB1qZJ+j' +
-  'YZ1n9AzrPKMHWOcZLQUd1doQYs9owUg8o5XD5Bk9wrpdkIF1u6ADIfaM7mDZM1qCfeURrHhGN7CZcU7QEtZ5STNB1kF2jzSw' +
-  'mo4eDgUDOQ7JGbvjELkxcCqd1SmF851hKWpngl18dyvY/JZtaL1pOkOcN/TfVVacde2TIHLWHWHLVvUdXWY1rPBghfYe6byy' +
-  'IXyPqfgm2tUDkww0egexHhyz2zvP87imwn10zu7xqwvWveXBB1uAo9+PMSydkNzjAjawztm4hTXiyUphDbmvrrCLS3F00LkU' +
-  'R9hGogNjWOcZPBNiz2AP6zyDFtZ56qict/oTIsVTd4G9eep2sOx3kyuZGmEL2922GQGsc8LtYReHWgDri48rrEuPtOwz4yvP' +
-  'q70gK3BxgxWwyyhpWHFy7XEz6BjlHLJNiLd00T6GnYxzchWwZxUcKgxOgjQYEnljDN6IhBhSEtQtBvYZ5AMBXi0j3BZl3MPt' +
-  'UOjK68dikHzMDkPKkr4nwDVMhETS04O3EaJXichOwEFOezi3t4CEw7EIkd6sMDhnQ4thcTYYhpb/FGW4ORsIp6PaNuBY4hVd' +
-  '6URXRdsOg16iwHrNROPQmRx4EwZvpZ2IWoIkyGfYKcrMG0qJoS0JXdRUwNuVWbzclI0Yyovajhg4k5RKEMhV3wuaBbEZTlfx' +
-  'wNRwO7gGywaOUaGifM2AhnkLiQrIVwyItSFEQsdyrW7utoTdcX+P4XbmNVBW6+Og1PFQkt9ng6G+hTGdMNw6WFe08TjPGGo6' +
-  '16JH+DCrYECHWYV4TIc2H2mEjiADc5XAxW0/MWA132DwV1uKoYspFz88nhyUwF2mxNAceg7RHmdBZKS6kA/JxaAEWEZ057Tc' +
-  'ke2sxbLdHUeBSw7uQrAZJPc6zrld9sTjJHDJxV0IfoDuTZzzO9zTfxnmnJgx9JMDN1U7eKKgfsLgTUZvhCmjJOfcXZdboiEs' +
-  'yjIZRhvzfnRJ3NndWGQR2z2RzUCuaum+xrKZJ8ATLT/DDUjFQP5UbUOYPK8qKlaEaVEXCSMqWxOSqZVfCbupxZU5twC8Aa3w' +
-  '4BBwFMdcS11C9ctL2FgoQoYc22wEkp/5AOdKCBncDNSBybstu8fd0cDwbstOQost2wtxE1FTepdLLm95mEhxmAAyKXK6rtSO' +
-  '+tGt1fZC143a0kiIC4OADC/fy6QTLdxUOjCQod4SLmmBhNNZMBduCLujDq7YfY41Yf4cKSOqj8vK5yiecHeYwJuiBzy4Shwl' +
-  'n6C5U/1SsXyCiCE36CiQPkGNwbkKOgyLq6BmaPlvq4abq4BwI9K3x3DlBMUQY2wLauK5whhPqh/gMsNOGJ2+OWN02mUGS5EY' +
-  'cjJUNhi14e3MucToCewzRkrq3nJG9/iQ3z1yfndfCKDkR7sTPAuq0qOXj8f0IpPHspK4zxFjeXSJfmPp3ac43nCNcflDWlHT' +
-  'u6uAhHNuBNJApCshKKjkCeMSbjO2OmZH+Ei7mymlK6dFXTRBOaPJCN7lpZC0nY2KHmM7xKzlxmXD8oTRxrSjP9Tw8sJ2eJES' +
-  'luNFNtgBLx1j03BjkTmW4mWm2B6/OMmmkXgc/1u2EENFnhR9E6UxETJzU65gIAXBaOSzxTTBaDt9peTucBNg9MXmisiLmjRG' +
-  '0cVXjC5v/orxVJ1Hzv4bT22p48wP2VovzAfH+haTTOsSk+y8EkzOr3WBhFTXHSbOuJ/XBDjjfodJPFxXTNSMBJMLzd9hcrn3' +
-  'e0xu/1BjWqz8NSZv/l4wOffVGZME5DdXRvI/HpM7hm8xLZHxC+QjXiYkkDzB5A7enzBJbv8G5LvZtpgkEz/B5E8ljWlJj6cu' +
-  '+unx9Yipewhwp2Z1j+Ht1L5uSfafeKs98rWkfPlpCXkmnnsRbQsiTEsYfOcgd4UJ6UqMSTLsQ0xi9VYrTP40WGNysfAFJpd1' +
-  'v8IkFvKOQc7ZkJN8QnorjUX4hOkWEx9ilm9vMPMfEJRbBvTX1zssntwCsyQRR+EJM/2v0E31zrGVeKrhiXDTktwoOLp8jq1T' +
-  'yIQq8jkRuHsvZplaI4OypX3bTK4zthh7xr7GFKPG57Lm9NiebP+VyzL+xhbRaLkDj/7xqfd57jtPFjMFGU5YXNcxOHOmP9GV' +
-  'zbrpSpDlBN2UAMyTxiz/ZLApCI189ab/FbOcQ9F73fmDHC7M7pBATgBmf9rmmG/uoFlOWKiF/vTYYL5ZMK7XNzvmRjuV6tHa' +
-  'G7xrVVwpoTyccJJ/Fchw0hmL8yyByxXpZ0HU7z1OumLP5SHF6d7L7gknv/0FTq6M5T9kONFfypUC/U5scV5yls+3jOXzkq98' +
-  'dikgGc7eq1Y48wEm/fvkuZQsjxDnSvU1zkbuRDgbubPDmQ7XKdrlLGeaFudbFvTZb3RJ5JISfW5FUsc9zlYq3ePskkoCnP1e' +
-  '7HC+J0yf78nPZ7dYNzgvSdDnewr0xSVnrghd1NTgIh8hx4XoAy6U6mVw8Tq/xoWDYmdc/KZXuPgNCnBhiV3jwhJhg6v7p4cK' +
-  'V/dPDzUoWWa84sr/9HDEVbs/tB1wZbNC4+q9eYMrKaPxgiW5JmhHXP1WHHD1WxHiejqoIDnjemoInP4P'
-
-// Complete official WHATWG HTML5 legacy semicolon-optional named character references (all 106).
-const HTML_LEGACY_SEMICOLON_OPTIONAL = new Set<string>([
-  'AElig', 'AMP', 'Aacute', 'Acirc', 'Agrave', 'Aring', 'Atilde', 'Auml', 'COPY', 'Ccedil',
-  'ETH', 'Eacute', 'Ecirc', 'Egrave', 'Euml', 'GT', 'Iacute', 'Icirc', 'Igrave', 'Iuml', 'LT',
-  'Ntilde', 'Oacute', 'Ocirc', 'Ograve', 'Oslash', 'Otilde', 'Ouml', 'QUOT', 'REG', 'THORN',
-  'Uacute', 'Ucirc', 'Ugrave', 'Uuml', 'Yacute', 'aacute', 'acirc', 'acute', 'aelig', 'agrave',
-  'amp', 'aring', 'atilde', 'auml', 'brvbar', 'ccedil', 'cedil', 'cent', 'copy', 'curren', 'deg',
-  'divide', 'eacute', 'ecirc', 'egrave', 'eth', 'euml', 'frac12', 'frac14', 'frac34', 'gt',
-  'iacute', 'icirc', 'iexcl', 'igrave', 'iquest', 'iuml', 'laquo', 'lt', 'macr', 'micro', 'middot',
-  'nbsp', 'not', 'ntilde', 'oacute', 'ocirc', 'ograve', 'ordf', 'ordm', 'oslash', 'otilde', 'ouml',
-  'para', 'plusmn', 'pound', 'quot', 'raquo', 'reg', 'sect', 'shy', 'sup1', 'sup2', 'sup3', 'szlig',
-  'thorn', 'times', 'uacute', 'ucirc', 'ugrave', 'uml', 'uuml', 'yacute', 'yen', 'yuml',
-])
-const HTML_MAX_LEGACY_NAME_LEN = 6
-
-let cachedHtmlNamedEntities: Map<string, string> | null = null
-function getHtmlNamedEntities(): Map<string, string> {
-  if (cachedHtmlNamedEntities) return cachedHtmlNamedEntities
-  const map = new Map<string, string>()
-  const decoded = inflateRawSync(Buffer.from(WHATWG_ENTITIES_B64, 'base64')).toString('utf8')
-  for (const token of decoded.split(' ')) {
-    const colon = token.indexOf(':')
-    if (colon <= 0) continue
-    const key = token.slice(0, colon)
-    const val = token.slice(colon + 1)
-    const dot = val.indexOf('.')
-    map.set(
-      key,
-      dot === -1
-        ? String.fromCodePoint(Number.parseInt(val, 36))
-        : String.fromCodePoint(
-            Number.parseInt(val.slice(0, dot), 36),
-            Number.parseInt(val.slice(dot + 1), 36),
-          ),
-    )
-  }
-  cachedHtmlNamedEntities = map
-  return map
-}
-
-function decodeHtmlNumericCodePoint(rawCodePoint: number): string {
-  if (
-    !Number.isFinite(rawCodePoint) ||
-    rawCodePoint < 0 ||
-    rawCodePoint > 0x10ffff ||
-    (rawCodePoint >= 0xd800 && rawCodePoint <= 0xdfff)
-  ) {
-    return '\ufffd'
-  }
-  const mapped = HTML_NUMERIC_REMAP.get(rawCodePoint) ?? rawCodePoint
-  return String.fromCodePoint(mapped)
-}
-
-/**
- * Decode WHATWG HTML5 character references (all 2,125 named references + numeric references).
- * Pass `{ inAttribute: true }` for attribute values so HTML5's semicolon-less legacy suppression
- * before `[A-Za-z0-9=]` applies only in attribute contexts, never in ordinary HTML text.
- */
-function decodeHtmlEntities(input: string, options: { inAttribute?: boolean } = {}): string {
-  if (!input.includes('&')) return input
-  const inAttribute = options.inAttribute === true
-  const entities = getHtmlNamedEntities()
-  return input.replace(
-    /&#(\d+);?|&#[xX]([0-9a-fA-F]+);?|&([A-Za-z][A-Za-z0-9]+)(;)?/g,
-    (match, dec?: string, hex?: string, named?: string, semi?: string, offset?: number, full?: string) => {
-      if (dec !== undefined || hex !== undefined) {
-        const cp = dec !== undefined ? Number.parseInt(dec, 10) : Number.parseInt(hex!, 16)
-        return decodeHtmlNumericCodePoint(cp)
-      }
-      if (named) {
-        if (semi === ';' && entities.has(named)) {
-          return entities.get(named)!
-        }
-        // Longest-prefix match for HTML5 legacy semicolon-optional named character references.
-        for (let len = Math.min(named.length, HTML_MAX_LEGACY_NAME_LEN); len >= 2; len--) {
-          const prefix = named.slice(0, len)
-          if (!HTML_LEGACY_SEMICOLON_OPTIONAL.has(prefix)) continue
-          const rest = named.slice(len) + (semi ?? '')
-          const nextChar =
-            rest[0] ?? (full && typeof offset === 'number' ? full[offset + match.length] : undefined)
-          if (!inAttribute || !nextChar || !/[A-Za-z0-9=]/.test(nextChar)) {
-            return `${entities.get(prefix)!}${rest}`
-          }
-        }
-      }
-      return match
-    },
-  )
-}
-
-function buildSecretVariants(value: string): string[] {
-  const variants = new Set<string>([value])
-  const encoded = encodeURIComponent(value)
-  variants.add(encoded)
-  variants.add(encoded.replace(/%[0-9A-F]{2}/g, (m) => m.toLowerCase()))
-  variants.add(encodeURI(value))
-  const htmlBase = value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-  variants.add(htmlBase.replace(/'/g, '&#39;'))
-  variants.add(htmlBase.replace(/'/g, '&#x27;'))
-  variants.add(htmlBase.replace(/'/g, '&apos;'))
-  const jsonEscaped = JSON.stringify(value).slice(1, -1)
-  variants.add(jsonEscaped)
-  variants.add(
-    jsonEscaped.replace(
-      /[<>&'"/]/g,
-      (ch) => `\\u${ch.charCodeAt(0).toString(16).padStart(4, '0')}`,
-    ),
-  )
-  return [...variants].filter((v) => v.length > 0).sort((a, b) => b.length - a.length)
-}
-
-function collectConfiguredSecrets(): ConfiguredSecret[] {
-  const secrets: ConfiguredSecret[] = []
-  for (const [name, value] of Object.entries(process.env)) {
-    if (
-      typeof value !== 'string' ||
-      value.length < 8 ||
-      value.trim().length < 8 ||
-      PUBLIC_ENV_NAMES.has(name) ||
-      !SECRET_ENV_NAME_RE.test(name)
-    ) {
-      continue
-    }
-    const variants = buildSecretVariants(value)
-    const seenBytes = new Set<string>()
-    const byteVariants: Buffer[] = []
-    const pushBuf = (buf: Buffer): void => {
-      if (buf.length === 0) return
-      const key = buf.toString('hex')
-      if (seenBytes.has(key)) return
-      seenBytes.add(key)
-      byteVariants.push(buf)
-    }
-    for (const variant of variants) {
-      pushBuf(Buffer.from(variant, 'utf8'))
-      pushBuf(Buffer.from(variant, 'latin1'))
-    }
-    pushBuf(Buffer.from(value, 'utf16le'))
-    secrets.push({ name, value, variants, byteVariants })
-  }
-  return secrets
-}
-
-function safeDecodeUri(input: string): string {
-  try {
-    return decodeURIComponent(input)
-  } catch (_error) {
-    return input
-  }
-}
-
-function decodeValidPercentSequences(input: string): string {
-  return input.replace(/(?:%[0-9a-fA-F]{2})+/g, (run) => {
-    const bytes: number[] = []
-    for (let i = 0; i < run.length; i += 3) {
-      bytes.push(Number.parseInt(run.slice(i + 1, i + 3), 16))
-    }
-    return Buffer.from(bytes).toString('utf8')
-  })
-}
-
-function decodePercentSequences(text: string): string {
-  return decodeValidPercentSequences(text)
-}
-
-function stripAsciiControls(value: string): string {
-  let out = ''
-  for (let i = 0; i < value.length; i++) {
-    const code = value.charCodeAt(i)
-    if (code <= 0x1f || code === 0x7f) continue
-    out += value[i]!
-  }
-  return out
-}
-
-function normalizeForSecretMatch(input: string): string {
-  // Strip ASCII control chars (such as tab/CR/LF decoded from &#9;/&#X09;/&Tab; or %09 and
-  // ignored by WHATWG URL parsers) BOTH before and after percent-decoding so HTML-entity-split
-  // percent sequences like `%74estpa&#9;ss%C3%A9` recover the exact UTF-8 secret.
-  const htmlNormalized = stripAsciiControls(decodeHtmlEntities(input))
-  return stripAsciiControls(decodeValidPercentSequences(decodeHtmlEntities(htmlNormalized)))
-}
-
-function decodeJsAndJsonEscapes(text: string): string {
-  return text.replace(
-    /\\(?:x([0-9a-fA-F]{2})|u\{([0-9a-fA-F]+)\}|u([0-9a-fA-F]{4})|(["'\\/nrt]))/g,
-    (match, hex2?: string, braceHex?: string, hex4?: string, simple?: string) => {
-      if (hex2) return String.fromCharCode(Number.parseInt(hex2, 16))
-      if (braceHex) {
-        const cp = Number.parseInt(braceHex, 16)
-        if (cp >= 0 && cp <= 0x10ffff) {
-          try {
-            return String.fromCodePoint(cp)
-          } catch (_error) {
-            return match
-          }
-        }
-        return match
-      }
-      if (hex4) return String.fromCharCode(Number.parseInt(hex4, 16))
-      if (simple === 'n') return '\n'
-      if (simple === 'r') return '\r'
-      if (simple === 't') return '\t'
-      return simple ?? match
-    },
-  )
-}
-
-function sanitizePathForError(rawPath: string, secrets: readonly ConfiguredSecret[]): string {
-  const sanitized = rawPath
-    .split('/')
-    .map((segment) => {
-      if (!segment) return segment
-      const decoded = decodeValidPercentSequences(segment)
-      const normalized = normalizeForSecretMatch(segment)
-      const matchesSecret =
-        secrets.some(
-          (s) =>
-            decoded.includes(s.value) ||
-            normalized.includes(s.value) ||
-            s.variants.some((v) => segment.includes(v)),
-        ) ||
-        SECRET_PATTERNS.some((p) => {
-          p.lastIndex = 0
-          if (p.test(decoded)) return true
-          p.lastIndex = 0
-          return p.test(normalized)
-        }) ||
-        SENSITIVE_SEGMENT_RE.test(decoded) ||
-        SENSITIVE_SEGMENT_RE.test(normalized) ||
-        JWT_SEGMENT_RE.test(decoded) ||
-        JWT_SEGMENT_RE.test(normalized)
-      return matchesSecret ? '[REDACTED]' : segment
-    })
-    .join('/')
-  return redactSecrets(sanitized, secrets)
-}
-
-function scanPathForSecrets(relPath: string, secrets: readonly ConfiguredSecret[]): void {
-  const safePath = sanitizePathForError(relPath, secrets)
-  const decodedViews: string[] = []
-  if (relPath.includes('%')) decodedViews.push(decodePercentSequences(relPath))
-  if (relPath.includes('&')) decodedViews.push(decodeHtmlEntities(relPath))
-  if (relPath.includes('%') || relPath.includes('&')) {
-    decodedViews.push(normalizeForSecretMatch(relPath))
-  }
-  if (relPath.includes('\\')) decodedViews.push(decodeJsAndJsonEscapes(relPath))
-  for (const pattern of SECRET_PATTERNS) {
-    pattern.lastIndex = 0
-    if (
-      pattern.test(relPath) ||
-      decodedViews.some((view) => {
-        pattern.lastIndex = 0
-        return pattern.test(view)
-      })
-    ) {
-      throw new Error(
-        redactSecrets(`Possible secret leaked into static output path: ${safePath}`, secrets),
-      )
-    }
-  }
-  for (const secret of secrets) {
-    if (
-      secret.variants.some((variant) => relPath.includes(variant)) ||
-      decodedViews.some((view) => view.includes(secret.value))
-    ) {
-      throw new Error(
-        redactSecrets(
-          `Configured secret env var ${secret.name} leaked into static output path: ${safePath}`,
-          secrets,
-        ),
-      )
-    }
-  }
-}
-
-function scanBufferForSecrets(
-  buf: Buffer,
-  relPath: string,
-  secrets: readonly ConfiguredSecret[],
-): string {
-  const safePath = sanitizePathForError(relPath, secrets)
-  for (const secret of secrets) {
-    if (secret.byteVariants.some((needle) => buf.includes(needle))) {
-      throw new Error(
-        redactSecrets(
-          `Configured secret env var ${secret.name} leaked into static output: ${safePath}`,
-          secrets,
-        ),
-      )
-    }
-  }
-  const utf8Text = buf.toString('utf8')
-  scanTextForSecrets(utf8Text, relPath, secrets)
-  const latin1Text = buf.toString('latin1')
-  if (latin1Text !== utf8Text) {
-    scanTextForSecrets(latin1Text, relPath, secrets)
-  }
-  return utf8Text
-}
-
-function scanTextForSecrets(
-  text: string,
-  relPath: string,
-  secrets: readonly ConfiguredSecret[],
-): void {
-  const safePath = sanitizePathForError(relPath, secrets)
-  const decodedViews: string[] = []
-  if (text.includes('&')) {
-    decodedViews.push(decodeHtmlEntities(text))
-    decodedViews.push(decodeHtmlEntities(text, { inAttribute: true }))
-  }
-  if (text.includes('%')) decodedViews.push(decodePercentSequences(text))
-  if (text.includes('%') || text.includes('&')) {
-    decodedViews.push(normalizeForSecretMatch(text))
-  }
-  if (text.includes('\\')) decodedViews.push(decodeJsAndJsonEscapes(text))
-  for (const pattern of SECRET_PATTERNS) {
-    pattern.lastIndex = 0
-    if (
-      pattern.test(text) ||
-      decodedViews.some((view) => {
-        pattern.lastIndex = 0
-        return pattern.test(view)
-      })
-    ) {
-      throw new Error(redactSecrets(`Possible secret leaked into static output: ${safePath}`, secrets))
-    }
-  }
-  if (secrets.length === 0) return
-  for (const secret of secrets) {
-    if (
-      secret.variants.some((variant) => text.includes(variant)) ||
-      decodedViews.some((view) => view.includes(secret.value))
-    ) {
-      throw new Error(
-        redactSecrets(
-          `Configured secret env var ${secret.name} leaked into static output: ${safePath}`,
-          secrets,
-        ),
-      )
-    }
-  }
-}
-
-function redactSecrets(message: string, secrets: readonly ConfiguredSecret[]): string {
-  let out = message
-  for (const pattern of SECRET_PATTERNS) {
-    pattern.lastIndex = 0
-    out = out.replace(pattern, '[REDACTED]')
-  }
-  for (const secret of secrets) {
-    for (const variant of secret.variants) {
-      if (out.includes(variant)) out = out.split(variant).join('[REDACTED]')
-    }
-  }
-  return out
-}
-
-function hasSensitiveFragment(rawFragment: string, secrets: readonly ConfiguredSecret[]): boolean {
-  const decoded = decodeValidPercentSequences(rawFragment)
-  const normalized = normalizeForSecretMatch(rawFragment)
-  const views = [rawFragment, decoded, normalized]
-  if (
-    secrets.some(
-      (s) =>
-        views.some((view) => view.includes(s.value)) ||
-        s.variants.some((v) => rawFragment.includes(v)),
-    )
-  ) {
-    return true
-  }
-  for (const pattern of SECRET_PATTERNS) {
-    for (const view of views) {
-      pattern.lastIndex = 0
-      if (pattern.test(view)) return true
-    }
-  }
-  if (views.some((view) => SENSITIVE_SEGMENT_RE.test(view))) {
-    return true
-  }
-  if (views.some((view) => JWT_SEGMENT_RE.test(view))) {
-    return true
-  }
-  if (views.some((view) => /eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/.test(view))) {
-    return true
-  }
-  return false
-}
-
-function sanitizeFragmentForError(
-  rawFragment: string,
-  secrets: readonly ConfiguredSecret[],
-  resolvedFragment?: string,
-): string {
-  if (!rawFragment && !resolvedFragment) return ''
-  if (
-    (rawFragment && hasSensitiveFragment(rawFragment, secrets)) ||
-    (resolvedFragment && hasSensitiveFragment(resolvedFragment, secrets))
-  ) {
-    return '[REDACTED]'
-  }
-  return sanitizePathForError(rawFragment || resolvedFragment || '', secrets)
-}
-
-function sanitizeUrlForError(
-  rawUrl: string,
-  secrets: readonly ConfiguredSecret[],
-  options: { includeFragment?: boolean; resolvedUrl?: URL } = {},
-): string {
-  const hashIdx = rawUrl.indexOf('#')
-  const rawBeforeHash = hashIdx >= 0 ? rawUrl.slice(0, hashIdx) : rawUrl
-  const rawFragment = hashIdx >= 0 ? rawUrl.slice(hashIdx + 1) : undefined
-  const resolvedFragment = options.resolvedUrl?.hash ? options.resolvedUrl.hash.slice(1) : undefined
-  if (rawUrl.startsWith('#')) {
-    return `#${sanitizeFragmentForError(rawUrl.slice(1), secrets, resolvedFragment)}`
-  }
-  // When WHATWG URL parsed embedded credentials (including triple+ leading slashes like
-  // `https:///user:pass@host/...`, backslashes, tabs, or whitespace in userinfo), rebuild the
-  // display URL from the parsed origin/path with credentials strictly replaced by `[REDACTED]`.
-  let withoutQuery: string
-  if (options.resolvedUrl && (options.resolvedUrl.username || options.resolvedUrl.password)) {
-    withoutQuery = `${options.resolvedUrl.protocol}//[REDACTED]@${options.resolvedUrl.host}${options.resolvedUrl.pathname}`
-  } else {
-    withoutQuery = (rawBeforeHash.split('?', 1)[0] ?? '').replace(
-      /^((?:[a-zA-Z][a-zA-Z0-9+.-]*:)?[\\/]{2,})[^/?#\\]+@/,
-      '$1[REDACTED]@',
-    )
-    // Secondary defense: if raw URL still parses with credentials (e.g. control chars/exotic syntax),
-    // never let parsed credentials survive into diagnostics.
-    try {
-      const candidate = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(withoutQuery)
-        ? withoutQuery
-        : withoutQuery.startsWith('//') || withoutQuery.startsWith('\\\\')
-          ? `https:${withoutQuery}`
-          : null
-      if (candidate) {
-        const parsed = new URL(candidate)
-        if (parsed.username || parsed.password) {
-          withoutQuery = `${parsed.protocol}//[REDACTED]@${parsed.host}${parsed.pathname}`
-        }
-      }
-    } catch (_error) {
-      // Non-URL relative path: regex redaction above already applies.
-    }
-  }
-  const safeBase = sanitizePathForError(withoutQuery, secrets)
-  if (!options.includeFragment || (rawFragment === undefined && !resolvedFragment)) {
-    return safeBase
-  }
-  if (!rawFragment && !resolvedFragment) return safeBase
-  const safeFragment = sanitizeFragmentForError(rawFragment ?? '', secrets, resolvedFragment)
-  return `${safeBase}#${safeFragment}`
-}
-
-interface ParsedHtmlTag {
-  tagName: string
-  attrs: Map<string, string>
-  isClosing?: boolean
-  selfClosing?: boolean
-}
-
-const HTML_RAWTEXT_ELEMENTS = new Set([
-  'script',
-  'style',
-  'textarea',
-  'title',
-  'iframe',
-  'xmp',
-  'noembed',
-  'noframes',
-  'noscript',
-  'plaintext',
-])
-
-const SVG_HTML_INTEGRATION_POINTS = new Set(['foreignobject', 'desc', 'title'])
-const MATHML_HTML_INTEGRATION_POINTS = new Set(['mi', 'mo', 'mn', 'ms', 'mtext'])
-const MATHML_TEXT_INTEGRATION_EXEMPT = new Set(['mglyph', 'malignmark'])
-const HTML_VOID_ELEMENTS = new Set([
-  'area',
-  'base',
-  'br',
-  'col',
-  'embed',
-  'hr',
-  'img',
-  'input',
-  'link',
-  'meta',
-  'param',
-  'source',
-  'track',
-  'wbr',
-])
-
-type HtmlNamespace = 'html' | 'svg' | 'math'
-type StackNamespace = HtmlNamespace | 'math-text'
-
-interface NamespaceFrame {
-  tagName: string
-  ns: StackNamespace
-}
-
-function currentStackNamespace(stack: readonly NamespaceFrame[]): StackNamespace {
-  return stack.length > 0 ? stack[stack.length - 1]!.ns : 'html'
-}
-
-function isMathAnnotationXmlHtmlIntegration(attrs: ReadonlyMap<string, string>): boolean {
-  const enc = (attrs.get('encoding') ?? '').toLowerCase()
-  return enc === 'text/html' || enc === 'application/xhtml+xml'
-}
-
-/**
- * Advance the HTML5 foreign-content / HTML-integration-point namespace stack for an opening tag
- * and return the active namespace (`'html' | 'svg' | 'math'`) that applied to this opening tag itself.
- */
-function advanceHtmlNamespaceOnOpen(
-  stack: NamespaceFrame[],
-  tagName: string,
-  attrs: ReadonlyMap<string, string>,
-  selfClosing: boolean,
-): HtmlNamespace {
-  const curNs = currentStackNamespace(stack)
-  if (curNs === 'html') {
-    if (!selfClosing && (tagName === 'svg' || tagName === 'math')) {
-      stack.push({ tagName, ns: tagName })
-    }
-    return 'html'
-  }
-  if (curNs === 'math-text') {
-    // Per WHATWG HTML5 MathML text integration point rules, `<mglyph>` and `<malignmark>` remain
-    // in the MathML namespace while all other child tags parse in HTML mode (and self-closing
-    // `<svg/>` / `<math/>` leave the enclosing MathML text integration point intact).
-    if (MATHML_TEXT_INTEGRATION_EXEMPT.has(tagName)) {
-      if (!selfClosing) stack.push({ tagName, ns: 'math' })
-      return 'math'
-    }
-    if (tagName === 'svg' || tagName === 'math') {
-      if (!selfClosing) stack.push({ tagName, ns: tagName })
-      return tagName
-    }
-    if (!HTML_VOID_ELEMENTS.has(tagName)) {
-      stack.push({ tagName, ns: 'html' })
-    }
-    return 'html'
-  }
-  if (selfClosing) return curNs
-  if (curNs === 'svg') {
-    if (SVG_HTML_INTEGRATION_POINTS.has(tagName)) {
-      stack.push({ tagName, ns: 'html' })
-    } else if (tagName === 'svg' || tagName === 'math') {
-      stack.push({ tagName, ns: tagName })
-    }
-  } else if (curNs === 'math') {
-    if (MATHML_HTML_INTEGRATION_POINTS.has(tagName)) {
-      stack.push({ tagName, ns: 'math-text' })
-    } else if (tagName === 'annotation-xml' && isMathAnnotationXmlHtmlIntegration(attrs)) {
-      stack.push({ tagName, ns: 'html' })
-    } else if (tagName === 'svg' || tagName === 'math') {
-      stack.push({ tagName, ns: tagName })
-    }
-  }
-  return curNs
-}
-
-function popHtmlNamespaceOnClose(stack: NamespaceFrame[], tagName: string): void {
-  for (let idx = stack.length - 1; idx >= 0; idx--) {
-    if (stack[idx]!.tagName === tagName) {
-      stack.length = idx
-      return
-    }
-  }
-}
-
-function isAsciiWhitespace(ch: string): boolean {
-  return ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r' || ch === '\f'
-}
-
-/** Strip leading and trailing WHATWG ASCII C0 control and space characters (U+0000..U+0020), preserving U+00A0. */
-function trimAsciiC0AndSpace(value: string): string {
-  let start = 0
-  let end = value.length
-  while (start < end && value.charCodeAt(start) <= 0x20) start++
-  while (end > start && value.charCodeAt(end - 1) <= 0x20) end--
-  return value.slice(start, end)
-}
-
-/**
- * Advance past an HTML `<script>` element body following WHATWG HTML5 script-data escaped and
- * double-escaped states (so `<!--<script></script><a href="#missing">x</a>-->` stays inside script).
- */
-function findHtmlScriptCloseEnd(html: string, start: number): { end: number; closed: boolean } {
-  const len = html.length
-  const isTagTerm = (ch: string | undefined): boolean =>
-    ch !== undefined && (isAsciiWhitespace(ch) || ch === '/' || ch === '>')
-  const isScriptWordAt = (pos: number): boolean =>
-    html.slice(pos, pos + 6).toLowerCase() === 'script' && isTagTerm(html[pos + 6])
-  const scanEndTagClose = (afterNamePos: number): { end: number; closed: boolean } => {
-    const gt = html.indexOf('>', afterNamePos)
-    return gt === -1 ? { end: len, closed: false } : { end: gt + 1, closed: true }
-  }
-
-  let state: 'data' | 'escaped' | 'double-escaped' = 'data'
-  let dashes = 0
-  let pos = start
-  while (pos < len) {
-    const ch = html[pos]!
-    if (state === 'data') {
-      if (html.startsWith('<!--', pos)) {
-        state = 'escaped'
-        dashes = 2
-        pos += 4
-        continue
-      }
-      if (ch === '<' && html[pos + 1] === '/' && isScriptWordAt(pos + 2)) {
-        return scanEndTagClose(pos + 8)
-      }
-      pos++
-      continue
-    }
-    if (ch === '-') {
-      dashes = Math.min(2, dashes + 1)
-      pos++
-      continue
-    }
-    if (ch === '>' && dashes === 2) {
-      state = 'data'
-      dashes = 0
-      pos++
-      continue
-    }
-    dashes = 0
-    if (ch === '<') {
-      if (html[pos + 1] === '/' && isScriptWordAt(pos + 2)) {
-        if (state === 'escaped') {
-          return scanEndTagClose(pos + 8)
-        }
-        state = 'escaped'
-        pos += 9
-        continue
-      }
-      if (state === 'escaped' && isScriptWordAt(pos + 1)) {
-        state = 'double-escaped'
-        pos += 8
-        continue
-      }
-    }
-    pos++
-  }
-  return { end: len, closed: false }
-}
-
-/** State-machine HTML tag and attribute scanner that skips comments, rawtext bodies, and quoted `>`. */
-function parseHtmlTags(html: string): ParsedHtmlTag[] {
-  const tags: ParsedHtmlTag[] = []
-  const len = html.length
-  let i = 0
-  const nsStack: NamespaceFrame[] = []
-  while (i < len) {
-    const lt = html.indexOf('<', i)
-    if (lt === -1) break
-    i = lt
-    if (html.startsWith('<!--', i)) {
-      const end = html.indexOf('-->', i + 4)
-      i = end === -1 ? len : end + 3
-      continue
-    }
-    if (html.startsWith('<![CDATA[', i)) {
-      const end = html.indexOf(']]>', i + 9)
-      i = end === -1 ? len : end + 3
-      continue
-    }
-    const next = html[i + 1]
-    if (next === '/') {
-      let closeEnd = i + 2
-      while (closeEnd < len && /[A-Za-z0-9:-]/.test(html[closeEnd]!)) closeEnd++
-      const closeTagName = html.slice(i + 2, closeEnd).toLowerCase()
-      const end = html.indexOf('>', closeEnd)
-      i = end === -1 ? len : end + 1
-      if (closeTagName) {
-        popHtmlNamespaceOnClose(nsStack, closeTagName)
-        tags.push({ tagName: closeTagName, attrs: new Map(), isClosing: true })
-      }
-      continue
-    }
-    if (next === '!' || next === '?') {
-      const end = html.indexOf('>', i + 2)
-      i = end === -1 ? len : end + 1
-      continue
-    }
-    const nameStart = i + 1
-    if (!next || !/[A-Za-z]/.test(next)) {
-      i++
-      continue
-    }
-    let nameEnd = nameStart + 1
-    while (nameEnd < len && /[A-Za-z0-9:-]/.test(html[nameEnd]!)) nameEnd++
-    const tagName = html.slice(nameStart, nameEnd).toLowerCase()
-    i = nameEnd
-    const attrs = new Map<string, string>()
-    let selfClosing = false
-    while (i < len) {
-      while (i < len && isAsciiWhitespace(html[i]!)) i++
-      if (i >= len) break
-      if (html[i] === '>') {
-        i++
-        break
-      }
-      if (html[i] === '/' && html[i + 1] === '>') {
-        selfClosing = true
-        i += 2
-        break
-      }
-      if (html[i] === '/') {
-        i++
-        continue
-      }
-      const attrStart = i
-      while (i < len && !isAsciiWhitespace(html[i]!) && html[i] !== '=' && html[i] !== '/' && html[i] !== '>') {
-        i++
-      }
-      const attrName = html.slice(attrStart, i).toLowerCase()
-      if (!attrName) {
-        i++
-        continue
-      }
-      while (i < len && isAsciiWhitespace(html[i]!)) i++
-      let rawVal = ''
-      if (html[i] === '=') {
-        i++
-        while (i < len && isAsciiWhitespace(html[i]!)) i++
-        const quote = html[i]
-        if (quote === '"' || quote === "'") {
-          i++
-          const valStart = i
-          const valEnd = html.indexOf(quote, valStart)
-          if (valEnd === -1) {
-            rawVal = html.slice(valStart)
-            i = len
-          } else {
-            rawVal = html.slice(valStart, valEnd)
-            i = valEnd + 1
-          }
-        } else {
-          const valStart = i
-          while (i < len && !isAsciiWhitespace(html[i]!) && html[i] !== '>') i++
-          rawVal = html.slice(valStart, i)
-        }
-      }
-      if (!attrs.has(attrName)) {
-        attrs.set(attrName, decodeHtmlEntities(rawVal, { inAttribute: true }))
-      }
-    }
-    const tagNs = advanceHtmlNamespaceOnOpen(nsStack, tagName, attrs, selfClosing)
-    tags.push({ tagName, attrs, selfClosing })
-    const isRawText =
-      tagNs === 'html'
-        ? HTML_RAWTEXT_ELEMENTS.has(tagName)
-        : !selfClosing && (tagName === 'script' || tagName === 'style')
-    if (isRawText) {
-      if (tagName === 'plaintext') {
-        i = len
-        continue
-      }
-      if (tagNs === 'html' && tagName === 'script') {
-        const res = findHtmlScriptCloseEnd(html, i)
-        i = res.end
-        if (res.closed) {
-          popHtmlNamespaceOnClose(nsStack, tagName)
-          tags.push({ tagName, attrs: new Map(), isClosing: true })
-        }
-        continue
-      }
-      const closeRe = new RegExp(`</${tagName}(?=[\\s/>])[^>]*>`, 'gi')
-      closeRe.lastIndex = i
-      const closeMatch = closeRe.exec(html)
-      if (closeMatch) {
-        i = closeMatch.index + closeMatch[0].length
-        popHtmlNamespaceOnClose(nsStack, tagName)
-        tags.push({ tagName, attrs: new Map(), isClosing: true })
-      } else {
-        i = len
-      }
-    }
-  }
-  return tags
-}
-
-/** Parse HTML `srcset` comma-separated URL candidates cleanly. */
-function parseSrcsetUrls(srcset: string): string[] {
-  const urls: string[] = []
-  let i = 0
-  const len = srcset.length
-  while (i < len) {
-    while (i < len && (srcset[i] === ',' || isAsciiWhitespace(srcset[i]!))) i++
-    if (i >= len) break
-    const urlStart = i
-    while (i < len && !isAsciiWhitespace(srcset[i]!)) i++
-    const token = srcset.slice(urlStart, i)
-    if (token.endsWith(',')) {
-      const clean = trimAsciiC0AndSpace(token.replace(/,+$/, ''))
-      if (clean) urls.push(clean)
-      continue
-    }
-    const clean = trimAsciiC0AndSpace(token)
-    if (clean) urls.push(clean)
-    let paren = 0
-    while (i < len) {
-      const ch = srcset[i++]!
-      if (ch === '(') paren++
-      else if (ch === ')' && paren > 0) paren--
-      else if (ch === ',' && paren === 0) break
-    }
-  }
-  return urls
-}
-
-interface HtmlRef {
-  kind: string
-  targetType: 'anchor' | 'embedded' | 'asset'
-  rawUrl: string
-}
-
-function collectHtmlInfo(html: string): {
-  refs: HtmlRef[]
-  anchors: Set<string>
-  baseHref?: string
-} {
-  const refs: HtmlRef[] = []
-  const anchors = new Set<string>()
-  let seenBody = false
-  let baseHref: string | undefined
-  let templateDepth = 0
-  const nsStack: NamespaceFrame[] = []
-  for (const { tagName, attrs, isClosing, selfClosing } of parseHtmlTags(html)) {
-    if (isClosing) {
-      popHtmlNamespaceOnClose(nsStack, tagName)
-      if (tagName === 'template' && templateDepth > 0) templateDepth--
-      continue
-    }
-    const tagNs = advanceHtmlNamespaceOnOpen(nsStack, tagName, attrs, Boolean(selfClosing))
-    const inForeign = tagNs !== 'html'
-    // Everything inside `<template>` is inert template content (neither active document anchors
-    // nor active document links/base). HTML (including HTML integration points like `<svg><foreignObject>`
-    // and `<math><mtext>`) ignores trailing `/` on non-void `<template />`, whereas foreign SVG/MathML
-    // content honors XML self-closing syntax.
-    const opensTemplate = tagName === 'template' && !(inForeign && selfClosing)
-    if (templateDepth > 0) {
-      if (opensTemplate) templateDepth++
-      continue
-    }
-    const id = attrs.get('id')
-    if (id) anchors.add(id)
-    if (tagName === 'template') {
-      if (opensTemplate) templateDepth++
-      continue
-    }
-    if (tagName === 'body') {
-      seenBody = true
-    } else if (tagName === 'base' && !seenBody && baseHref === undefined) {
-      const href = trimAsciiC0AndSpace(attrs.get('href') ?? '')
-      if (href) baseHref = href
-    } else if (tagName === 'a') {
-      const name = attrs.get('name')
-      if (name) anchors.add(name)
-      const href = trimAsciiC0AndSpace(attrs.get('href') ?? '')
-      if (href) refs.push({ kind: 'internal link', targetType: 'anchor', rawUrl: href })
-    } else if (tagName === 'img') {
-      const src = trimAsciiC0AndSpace(attrs.get('src') ?? '')
-      if (src) refs.push({ kind: 'image', targetType: 'asset', rawUrl: src })
-      const srcset = attrs.get('srcset')
-      if (srcset) {
-        for (const url of parseSrcsetUrls(srcset)) {
-          refs.push({ kind: 'image srcset', targetType: 'asset', rawUrl: url })
-        }
-      }
-    } else if (tagName === 'source') {
-      const src = trimAsciiC0AndSpace(attrs.get('src') ?? '')
-      if (src) refs.push({ kind: 'media source', targetType: 'asset', rawUrl: src })
-      const srcset = attrs.get('srcset')
-      if (srcset) {
-        for (const url of parseSrcsetUrls(srcset)) {
-          refs.push({ kind: 'source srcset', targetType: 'asset', rawUrl: url })
-        }
-      }
-    } else if (tagName === 'video') {
-      const src = trimAsciiC0AndSpace(attrs.get('src') ?? '')
-      if (src) refs.push({ kind: 'video', targetType: 'asset', rawUrl: src })
-      const poster = trimAsciiC0AndSpace(attrs.get('poster') ?? '')
-      if (poster) refs.push({ kind: 'video poster', targetType: 'asset', rawUrl: poster })
-    } else if (tagName === 'audio') {
-      const src = trimAsciiC0AndSpace(attrs.get('src') ?? '')
-      if (src) refs.push({ kind: 'audio', targetType: 'asset', rawUrl: src })
-    } else if (tagName === 'track') {
-      const src = trimAsciiC0AndSpace(attrs.get('src') ?? '')
-      if (src) refs.push({ kind: 'media track', targetType: 'asset', rawUrl: src })
-    } else if (tagName === 'embed') {
-      const src = trimAsciiC0AndSpace(attrs.get('src') ?? '')
-      if (src) refs.push({ kind: 'embedded asset', targetType: 'asset', rawUrl: src })
-    } else if (tagName === 'iframe') {
-      const src = trimAsciiC0AndSpace(attrs.get('src') ?? '')
-      if (src) refs.push({ kind: 'iframe', targetType: 'embedded', rawUrl: src })
-    } else if (tagName === 'object') {
-      const data = trimAsciiC0AndSpace(attrs.get('data') ?? '')
-      if (data) refs.push({ kind: 'object data', targetType: 'embedded', rawUrl: data })
-    } else if (tagName === 'input') {
-      if ((attrs.get('type') ?? '').toLowerCase() === 'image') {
-        const src = trimAsciiC0AndSpace(attrs.get('src') ?? '')
-        if (src) refs.push({ kind: 'image input', targetType: 'asset', rawUrl: src })
-      }
-    } else if (tagName === 'area') {
-      const href = trimAsciiC0AndSpace(attrs.get('href') ?? '')
-      if (href) refs.push({ kind: 'image map area', targetType: 'anchor', rawUrl: href })
-    } else if (tagName === 'script') {
-      const src = trimAsciiC0AndSpace(attrs.get('src') ?? '')
-      if (src) refs.push({ kind: 'script', targetType: 'asset', rawUrl: src })
-    } else if (tagName === 'link') {
-      const relTokens = (attrs.get('rel') ?? '')
-        .toLowerCase()
-        .split(/[\t\n\f\r ]+/)
-        .filter(Boolean)
-      if (!relTokens.some((tok) => LINK_ASSET_RELS.has(tok))) continue
-      const href = trimAsciiC0AndSpace(attrs.get('href') ?? '')
-      if (href) refs.push({ kind: 'link asset', targetType: 'asset', rawUrl: href })
-    }
-  }
-  return { refs, anchors, baseHref }
-}
-
-function parseOrigin(siteUrl?: string): URL | null {
-  if (!siteUrl) return null
-  try {
-    return new URL(siteUrl)
-  } catch (_error) {
-    return null
-  }
-}
-
-function stripFragmentDirective(rawFragment: string): string {
-  const directiveIdx = rawFragment.indexOf(':~:')
-  return directiveIdx === -1 ? rawFragment : rawFragment.slice(0, directiveIdx)
-}
-
-function isBuiltInHtmlFragment(rawFragment: string): boolean {
-  return rawFragment === '' || rawFragment.toLowerCase() === 'top'
-}
-
-function isExplicitHttpUrl(rawUrl: string): boolean {
-  if (!/^https?:\/\/[^/\\]/i.test(rawUrl)) return false
-  try {
-    const parsed = new URL(rawUrl)
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:'
-  } catch (_error) {
-    return false
-  }
-}
-
-function decodePathSegmentStrict(segment: string): string | null {
-  try {
-    const decoded = decodeURIComponent(segment)
-    if (decoded.includes('/') || decoded.includes('\\')) return null
-    return decoded
-  } catch (_error) {
-    return null
-  }
-}
-
-function matchMountedSubpath(
-  resolvedPathname: string,
-  canonicalBasePath: string,
-  allowBaseNoSlash: boolean,
-): { matched: boolean; exact: boolean; subPath: string } {
-  const baseNoSlash = canonicalBasePath.replace(/\/+$/, '')
-  if (resolvedPathname.startsWith(canonicalBasePath)) {
-    return {
-      matched: true,
-      exact: true,
-      subPath: resolvedPathname.slice(canonicalBasePath.length),
-    }
-  }
-  if (allowBaseNoSlash && resolvedPathname === baseNoSlash) {
-    return { matched: true, exact: true, subPath: '' }
-  }
-  // Also recognize alternate percent-encodings of the mounted subtree itself (for example
-  // lowercase `%c3%a9` vs uppercase `%C3%A9` or `%64ocs`) so an absolute anchor cannot bypass
-  // subtree verification.
-  const baseSegments = baseNoSlash
-    .replace(/^\/+/, '')
-    .split('/')
-    .map((seg) => decodePathSegmentStrict(seg))
-  if (baseSegments.some((seg) => seg === null)) {
-    return { matched: false, exact: false, subPath: '' }
-  }
-  const rawPathSegments = (
-    resolvedPathname.startsWith('/') ? resolvedPathname.slice(1) : resolvedPathname
-  ).split('/')
-  if (rawPathSegments.length < baseSegments.length) {
-    return { matched: false, exact: false, subPath: '' }
-  }
-  if (rawPathSegments.length === baseSegments.length && !allowBaseNoSlash) {
-    return { matched: false, exact: false, subPath: '' }
-  }
-  for (let i = 0; i < baseSegments.length; i++) {
-    const decoded = decodePathSegmentStrict(rawPathSegments[i]!)
-    if (decoded === null || decoded !== baseSegments[i]) {
-      return { matched: false, exact: false, subPath: '' }
-    }
-  }
-  return {
-    matched: true,
-    exact: false,
-    subPath: rawPathSegments.slice(baseSegments.length).join('/'),
-  }
-}
-
-function verifyHtmlLocalRefs(
-  canonicalRoot: string,
-  htmlFullPath: string,
-  refs: readonly HtmlRef[],
-  baseHref: string | undefined,
-  anchorsByFile: ReadonlyMap<string, ReadonlySet<string>>,
-  regularFiles: ReadonlySet<string>,
-  indexFileInDir: ReadonlyMap<string, string>,
-  basePath: string,
-  siteOrigin: URL | null,
-  secrets: readonly ConfiguredSecret[],
-): void {
-  const relHtmlRaw = relative(canonicalRoot, htmlFullPath).split(sep).join('/')
-  const relHtml = sanitizePathForError(relHtmlRaw, secrets)
-  const localOriginUrl = siteOrigin ?? new URL(SYNTHETIC_LOCAL_ORIGIN)
-  const canonicalBasePath = new URL(basePath, localOriginUrl).pathname
-  const encodedRelHtml = relHtmlRaw
-    .split('/')
-    .map((segment) => encodeURIComponent(segment))
-    .join('/')
-  const docUrl = new URL(`${canonicalBasePath}${encodedRelHtml}`, localOriginUrl)
-  let effectiveBaseUrl = docUrl
-  if (baseHref) {
-    try {
-      effectiveBaseUrl = new URL(baseHref, docUrl)
-    } catch (_error) {
-      effectiveBaseUrl = docUrl
-    }
-  }
-  const fail: (message: string) => never = (message: string): never => {
-    throw new Error(redactSecrets(message, secrets))
-  }
-  for (const { kind, targetType, rawUrl } of refs) {
-    if (!rawUrl) continue
-    let resolved: URL
-    try {
-      resolved = new URL(rawUrl, effectiveBaseUrl)
-    } catch (_error) {
-      continue
-    }
-    if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') continue
-    if (resolved.origin !== localOriginUrl.origin) continue
-
-    const isDocumentTarget = targetType === 'anchor' || targetType === 'embedded'
-    const safeUrl = sanitizeUrlForError(rawUrl, secrets, { resolvedUrl: resolved })
-    const rawFragment = resolved.hash ? resolved.hash.slice(1) : undefined
-    const resolvedPathname = resolved.pathname
-
-    if (targetType === 'asset' && resolvedPathname.endsWith('/')) {
-      fail(`Broken local ${kind} in ${relHtml}: "${safeUrl}" (asset URL must reference a file)`)
-    }
-
-    let candidate: string
-    if (canonicalBasePath !== '/') {
-      const subpathMatch = matchMountedSubpath(resolvedPathname, canonicalBasePath, isDocumentTarget)
-      if (!subpathMatch.exact) {
-        if (siteOrigin !== null && targetType === 'anchor' && isExplicitHttpUrl(rawUrl)) {
-          // A mounted deployment owns only its configured basePath subtree; allow explicit
-          // absolute HTTP(S) anchors targeting paths outside that subtree on the parent
-          // domain as external navigation while still verifying targets inside the subtree.
-          if (!subpathMatch.matched) continue
-        } else {
-          fail(
-            `Broken local ${kind} in ${relHtml}: "${safeUrl}" is outside configured basePath "${basePath}"`,
-          )
-        }
-      }
-      candidate = resolve(canonicalRoot, safeDecodeUri(subpathMatch.subPath).replace(/^\/+/, ''))
-    } else {
-      candidate = resolve(canonicalRoot, safeDecodeUri(resolvedPathname).replace(/^\/+/, ''))
-    }
-
-    const insideStaging =
-      candidate === canonicalRoot || candidate.startsWith(`${canonicalRoot}${sep}`)
-    if (!insideStaging) {
-      fail(`Broken local ${kind} in ${relHtml}: "${safeUrl}" escapes staging directory`)
-    }
-
-    let resolvedTarget: string | undefined
-    if (targetType === 'asset') {
-      if (regularFiles.has(candidate)) resolvedTarget = candidate
-    } else if (resolvedPathname.endsWith('/')) {
-      resolvedTarget = indexFileInDir.get(candidate)
-    } else {
-      resolvedTarget = regularFiles.has(candidate) ? candidate : indexFileInDir.get(candidate)
-    }
-
-    if (!resolvedTarget) {
-      fail(
-        `Broken local ${kind} in ${relHtml}: "${safeUrl}" (target not found in staged output)`,
-      )
-    }
-
-    if (rawFragment && HTML_FILE_RE.test(resolvedTarget)) {
-      const targetFragment = stripFragmentDirective(rawFragment)
-      if (!isBuiltInHtmlFragment(targetFragment)) {
-        const targetAnchors = anchorsByFile.get(resolvedTarget)
-        const decodedFrag = safeDecodeUri(targetFragment)
-        if (!targetAnchors?.has(targetFragment) && !targetAnchors?.has(decodedFrag)) {
-          const targetRel = sanitizePathForError(
-            relative(canonicalRoot, resolvedTarget).split(sep).join('/'),
-            secrets,
-          )
-          const safeUrlWithFragment = sanitizeUrlForError(rawUrl, secrets, {
-            includeFragment: true,
-            resolvedUrl: resolved,
-          })
-          fail(
-            `Broken local ${kind} fragment in ${relHtml}: "${safeUrlWithFragment}" (target anchor not found in ${targetRel})`,
-          )
-        }
-      }
-    }
-  }
-}
-
-async function copyPublicDirSafely(
-  publicDir: string,
-  emitRoot: string,
-  written: Set<string>,
-  excludedDirs: readonly string[] = [],
-): Promise<void> {
-  const normalizedPublicDir = resolve(publicDir)
-  let rootSt
-  try {
-    rootSt = await lstat(normalizedPublicDir)
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return
-    throw error
-  }
-  if (rootSt.isSymbolicLink()) {
-    throw new Error('Refusing to copy symlinked public directory')
-  }
-  const resolvedEmit = resolve(emitRoot)
-  const resolvedExcluded = excludedDirs.map((dir) => resolve(dir))
-  const walkCopy = async (srcDir: string, destDir: string): Promise<void> => {
-    const entries = await readdir(srcDir, { withFileTypes: true })
-    for (const entry of entries) {
-      const srcPath = join(srcDir, entry.name)
-      const resolvedSrc = resolve(srcPath)
-      if (
-        /^\.dist-(?:staging|backup)-/.test(entry.name) ||
-        resolvedExcluded.some((ex) => resolvedSrc === ex || resolvedSrc.startsWith(`${ex}${sep}`))
-      ) {
-        continue
-      }
-      const rel = relative(normalizedPublicDir, srcPath).split(sep).join('/')
-      const st = await lstat(srcPath)
-      if (st.isSymbolicLink()) {
-        const secrets = collectConfiguredSecrets()
-        throw new Error(
-          redactSecrets(
-            `Refusing to copy symlink from public directory: ${sanitizePathForError(rel, secrets)}`,
-            secrets,
-          ),
-        )
-      }
-      const destPath = resolve(destDir, entry.name)
-      if (destPath !== resolvedEmit && !destPath.startsWith(`${resolvedEmit}${sep}`)) {
-        const secrets = collectConfiguredSecrets()
-        throw new Error(
-          redactSecrets(
-            `Refusing to copy public asset outside staging directory: ${sanitizePathForError(rel, secrets)}`,
-            secrets,
-          ),
-        )
-      }
-      if (st.isDirectory()) {
-        await mkdir(destPath, { recursive: true })
-        await walkCopy(srcPath, destPath)
-      } else if (st.isFile()) {
-        if (written.has(destPath)) {
-          const secrets = collectConfiguredSecrets()
-          throw new Error(
-            redactSecrets(
-              `Duplicate static output path collision: ${sanitizePathForError(rel, secrets)}`,
-              secrets,
-            ),
-          )
-        }
-        written.add(destPath)
-        await mkdir(dirname(destPath), { recursive: true })
-        await copyFile(srcPath, destPath)
-      }
-    }
-  }
-  await walkCopy(normalizedPublicDir, resolvedEmit)
-}
-
-async function writeTextFile(
-  outDir: string,
-  relPath: string,
-  content: string,
-  written: Set<string>,
-): Promise<void> {
-  const normalized = relPath.replace(/\\/g, '/').replace(/^\/+/, '')
-  const root = resolve(outDir)
-  const fullPath = resolve(root, normalized)
-  if (fullPath !== root && !fullPath.startsWith(`${root}${sep}`)) {
-    const secrets = collectConfiguredSecrets()
-    throw new Error(
-      redactSecrets(
-        `Refusing to write static output outside staging directory: ${sanitizePathForError(relPath, secrets)}`,
-        secrets,
-      ),
-    )
-  }
-  if (written.has(fullPath)) {
-    const secrets = collectConfiguredSecrets()
-    throw new Error(
-      redactSecrets(
-        `Duplicate static output path collision: ${sanitizePathForError(normalized, secrets)}`,
-        secrets,
-      ),
-    )
-  }
-  written.add(fullPath)
-  await mkdir(dirname(fullPath), { recursive: true })
-  await writeFile(fullPath, content, 'utf8')
-}
-
-export async function verifyStagedOutput(
-  stagingDir: string,
-  options: VerifyStagedOutputOptions = {},
-): Promise<number> {
-  const configuredSecrets = collectConfiguredSecrets()
-  const assertRealDirRoot = async (dirPath: string, label: string): Promise<string> => {
-    const normalized = resolve(dirPath)
-    const rootStat = await lstat(normalized)
-    if (rootStat.isSymbolicLink()) {
-      throw new Error(
-        redactSecrets(
-          `Refusing symlinked ${label}: ${sanitizePathForError(normalized, configuredSecrets)}`,
-          configuredSecrets,
-        ),
-      )
-    }
-    if (!rootStat.isDirectory()) {
-      throw new Error(
-        redactSecrets(
-          `${label} is not a directory: ${sanitizePathForError(normalized, configuredSecrets)}`,
-          configuredSecrets,
-        ),
-      )
-    }
-    return realpath(normalized)
-  }
-
-  const canonicalPublishRoot = await assertRealDirRoot(
-    options.publishRoot ?? stagingDir,
-    'staging root',
-  )
-  const canonicalRoot =
-    options.publishRoot && resolve(options.publishRoot) !== resolve(stagingDir)
-      ? await assertRealDirRoot(stagingDir, 'mounted staging root')
-      : canonicalPublishRoot
-  if (
-    canonicalRoot !== canonicalPublishRoot &&
-    !canonicalRoot.startsWith(`${canonicalPublishRoot}${sep}`)
-  ) {
-    throw new Error(
-      redactSecrets(
-        `Mounted staging root escapes publish root: ${sanitizePathForError(stagingDir, configuredSecrets)}`,
-        configuredSecrets,
-      ),
-    )
-  }
-
-  const basePath = normalizeBasePath(options.basePath ?? '/')
-  const siteOrigin = parseOrigin(options.siteUrl)
-  const regularFiles = new Set<string>()
-  const indexFileInDir = new Map<string, string>()
-  const htmlFiles: Array<{ fullPath: string; relPath: string; text: string }> = []
-  let fileCount = 0
-
-  // Pass 1: enforce containment/no-symlinks and scan EVERY path and file across the entire
-  // publish root (including siblings outside mounted emitRoot and binary extensions) for secrets
-  // FIRST, before generating any empty-HTML or URL/link diagnostics.
-  const walk = async (dir: string): Promise<void> => {
-    const entries = await readdir(dir, { withFileTypes: true })
-    for (const entry of entries) {
-      const fullPath = join(dir, entry.name)
-      const publishRelPath = relative(canonicalPublishRoot, fullPath).split(sep).join('/')
-      const safePublishRel = sanitizePathForError(publishRelPath, configuredSecrets)
-      const st = await lstat(fullPath)
-      if (st.isSymbolicLink()) {
-        throw new Error(
-          redactSecrets(`Refusing symlink in static output: ${safePublishRel}`, configuredSecrets),
-        )
-      }
-      const realEntry = await realpath(fullPath)
-      if (
-        realEntry !== canonicalPublishRoot &&
-        !realEntry.startsWith(`${canonicalPublishRoot}${sep}`)
-      ) {
-        throw new Error(
-          redactSecrets(
-            `Static output path escapes staging directory: ${safePublishRel}`,
-            configuredSecrets,
-          ),
-        )
-      }
-      scanPathForSecrets(publishRelPath, configuredSecrets)
-      if (st.isDirectory()) {
-        await walk(fullPath)
-        continue
-      }
-      if (!st.isFile()) continue
-      fileCount++
-      const buf = await readFile(fullPath)
-      const text = scanBufferForSecrets(buf, publishRelPath, configuredSecrets)
-      const insideEmitRoot =
-        canonicalRoot === canonicalPublishRoot || fullPath.startsWith(`${canonicalRoot}${sep}`)
-      if (insideEmitRoot) {
-        regularFiles.add(fullPath)
-        if (entry.name === 'index.html' && !indexFileInDir.has(dir)) {
-          indexFileInDir.set(dir, fullPath)
-        }
-        if (HTML_FILE_RE.test(entry.name)) {
-          const emitRel = sanitizePathForError(
-            relative(canonicalRoot, fullPath).split(sep).join('/'),
-            configuredSecrets,
-          )
-          htmlFiles.push({ fullPath, relPath: emitRel, text })
-        }
-      }
-    }
-  }
-  await walk(canonicalPublishRoot)
-
-  // Pass 2: validate non-empty HTML and verify local links, assets, srcset, <base href>, basePath, and #fragments.
-  const parsedByFile = new Map<
-    string,
-    { refs: HtmlRef[]; anchors: Set<string>; baseHref?: string }
-  >()
-  const anchorsByFile = new Map<string, Set<string>>()
-  for (const file of htmlFiles) {
-    if (file.text.trim().length === 0) {
-      throw new Error(redactSecrets(`Empty HTML output at ${file.relPath}`, configuredSecrets))
-    }
-    const info = collectHtmlInfo(file.text)
-    parsedByFile.set(file.fullPath, info)
-    anchorsByFile.set(file.fullPath, info.anchors)
-  }
-  for (const file of htmlFiles) {
-    const info = parsedByFile.get(file.fullPath)!
-    verifyHtmlLocalRefs(
-      canonicalRoot,
-      file.fullPath,
-      info.refs,
-      info.baseHref,
-      anchorsByFile,
-      regularFiles,
-      indexFileInDir,
-      basePath,
-      siteOrigin,
-      configuredSecrets,
-    )
-  }
-  return fileCount
 }
 
 function buildLlmsTxt(
@@ -1757,7 +127,8 @@ export function mergeBuildSiteHooks(
  * Build the complete static site atomically into `dist/` (or `overrides.outDir`).
  * Applies project-level {@link siteHooks} by default (matching CLI and dev builds) and merges
  * any partial per-call `hooks` overrides on top via {@link mergeBuildSiteHooks}.
- * Uses a staging directory and rollback-safe swap so a failed build never loses previous output.
+ * Delegates staging, symlink/secret/HTML verification, and rollback-safe atomic swap to
+ * `@molecule/api-static-verify`.
  */
 export async function buildSite(
   overrides: SiteConfigOverrides = {},
@@ -1773,191 +144,153 @@ export async function buildSite(
   const tags = collectTags(posts)
   const pages = paginate(posts, site.postsPerPage)
 
-  const stagingDir = join(
-    dirname(site.outDir),
-    `.dist-staging-${process.pid}-${Date.now().toString(36)}`,
-  )
-  await rm(stagingDir, { recursive: true, force: true })
-  const emitRoot = resolveMountedDir(stagingDir, site.basePath, site.mountBasePath)
-  await mkdir(emitRoot, { recursive: true })
-  const written = new Set<string>()
-  const emit = (relPath: string, content: string): Promise<void> =>
-    writeTextFile(emitRoot, relPath, content, written)
+  const published = await publishStagedBuild({
+    outDir: site.outDir,
+    basePath: site.basePath,
+    siteUrl: site.siteUrl,
+    mountBasePath: site.mountBasePath,
+    build: async (ctx) => {
+      const emit = (relPath: string, content: string): Promise<void> =>
+        ctx.writeTextFile(relPath, content)
 
-  try {
-    // Static public assets (reject symlinks before reading or writing; skip outDir/stagingDir if nested)
-    await copyPublicDirSafely(site.publicDir, emitRoot, written, [site.outDir, stagingDir])
-
-    // Paginated home pages
-    for (let i = 0; i < pages.length; i++) {
-      const pageNum = i + 1
-      const rel = pageNum === 1 ? 'index.html' : `page/${pageNum}/index.html`
-      await emit(rel, renderHomePage(site, pages[i]!, pageNum, pages.length, routes))
-    }
-
-    // Post HTML pages and raw Markdown copies
-    for (let i = 0; i < posts.length; i++) {
-      const post = posts[i]!
-      const neighbors = {
-        newer: i > 0 ? posts[i - 1] : undefined,
-        older: i + 1 < posts.length ? posts[i + 1] : undefined,
+      // Static public assets (reject symlinks before reading or writing; skip outDir/stagingDir if nested)
+      await ctx.copyPublicDir(site.publicDir)
+      if (!ctx.written.has(join(ctx.emitRoot, 'site.js'))) {
+        await emit('site.js', DEFAULT_SITE_JS)
       }
-      const defaultRender = (): string => renderPostPage(site, post, neighbors, routes)
-      const html = effectiveHooks.renderPost
-        ? await effectiveHooks.renderPost({ site, post, neighbors, routes, defaultRender })
-        : defaultRender()
-      await emit(toIndexRelPath(decodeURIComponent(routes.postPath(post.slug))), html)
-      await emit(
-        decodeURIComponent(routes.postMarkdownPath(post.slug)).replace(/^\/+/, ''),
-        post.rawMarkdown,
-      )
-    }
 
-    // Tags, About, and 404
-    await emit('tags/index.html', renderTagsPage(site, tags, routes))
-    for (const [tag, tagPosts] of tags) {
-      await emit(
-        toIndexRelPath(decodeURIComponent(routes.tagPath(tag))),
-        renderTagPage(site, tag, tagPosts, routes),
-      )
-    }
-    await emit('about/index.html', renderAboutPage(site))
-    await emit('404.html', renderNotFoundPage(site))
+      // Paginated home pages
+      for (let i = 0; i < pages.length; i++) {
+        const pageNum = i + 1
+        const rel = pageNum === 1 ? 'index.html' : `page/${pageNum}/index.html`
+        await emit(rel, renderHomePage(site, pages[i]!, pageNum, pages.length, routes))
+      }
 
-    // Feeds and Sitemap via @molecule/api-sitemap + @molecule/api-sitemap-xml
-    setSitemapProvider(xmlSitemapProvider)
-    const siteHome = absoluteUrl('', site.siteUrl, site.basePath)
-    addUrl({ loc: siteHome, changefreq: 'daily', priority: 1.0 })
-    addUrl({ loc: absoluteUrl('about/', site.siteUrl, site.basePath), changefreq: 'monthly' })
-    addUrl({ loc: absoluteUrl('tags/', site.siteUrl, site.basePath), changefreq: 'weekly' })
-    for (const post of posts) {
-      addUrl({
-        loc: absoluteUrl(routes.postPath(post.slug), site.siteUrl, site.basePath),
-        lastmod: post.date || undefined,
-        changefreq: 'monthly',
-        priority: 0.8,
-      })
-    }
-    for (const tag of tags.keys()) {
-      addUrl({
-        loc: absoluteUrl(routes.tagPath(tag), site.siteUrl, site.basePath),
-        changefreq: 'weekly',
-        priority: 0.5,
-      })
-    }
-    const sitemapXml = await generateSitemap()
-    await emit('sitemap.xml', sitemapXml)
+      // Post HTML pages and raw Markdown copies
+      for (let i = 0; i < posts.length; i++) {
+        const post = posts[i]!
+        const neighbors = {
+          newer: i > 0 ? posts[i - 1] : undefined,
+          older: i + 1 < posts.length ? posts[i + 1] : undefined,
+        }
+        const defaultRender = (): string => renderPostPage(site, post, neighbors, routes)
+        const html = effectiveHooks.renderPost
+          ? await effectiveHooks.renderPost({ site, post, neighbors, routes, defaultRender })
+          : defaultRender()
+        await emit(toIndexRelPath(decodeURIComponent(routes.postPath(post.slug))), html)
+        await emit(
+          decodeURIComponent(routes.postMarkdownPath(post.slug)).replace(/^\/+/, ''),
+          post.rawMarkdown,
+        )
+      }
 
-    const rssXml = await buildRssFeed({
-      title: site.title,
-      description: site.description,
-      link: siteHome,
-      language: 'en-us',
-      items: posts.map((post) => ({
-        title: post.title,
-        description: post.description,
-        link: absoluteUrl(routes.postPath(post.slug), site.siteUrl, site.basePath),
-        pubDate: post.date || undefined,
-        categories: post.tags,
-      })),
-    })
-    await emit('rss.xml', rssXml)
+      // Tags, About, and 404
+      await emit('tags/index.html', renderTagsPage(site, tags, routes))
+      for (const [tag, tagPosts] of tags) {
+        await emit(
+          toIndexRelPath(decodeURIComponent(routes.tagPath(tag))),
+          renderTagPage(site, tag, tagPosts, routes),
+        )
+      }
+      await emit('about/index.html', renderAboutPage(site))
+      await emit('404.html', renderNotFoundPage(site))
 
-    const atomXml = await buildAtomFeed({
-      title: site.title,
-      subtitle: site.description,
-      link: siteHome,
-      id: siteHome,
-      updated: posts[0]?.date || undefined,
-      entries: posts.map((post) => ({
-        title: post.title,
-        link: absoluteUrl(routes.postPath(post.slug), site.siteUrl, site.basePath),
-        updated: post.date || undefined,
-        summary: post.description,
-        content: post.html,
-        categories: post.tags,
-      })),
-    })
-    await emit('atom.xml', atomXml)
+      // Feeds and Sitemap via a per-build @molecule/api-sitemap-xml instance (safe across watch rebuilds)
+      const sitemap = createXmlSitemapProvider()
+      const siteHome = absoluteUrl('', site.siteUrl, site.basePath)
+      const latestDate = posts[0]?.date || undefined
+      sitemap.addUrl({ loc: siteHome, changefreq: 'daily', priority: 1.0 })
+      sitemap.addUrl({ loc: absoluteUrl('about/', site.siteUrl, site.basePath), changefreq: 'monthly' })
+      sitemap.addUrl({ loc: absoluteUrl('tags/', site.siteUrl, site.basePath), changefreq: 'weekly' })
+      for (const post of posts) {
+        sitemap.addUrl({
+          loc: absoluteUrl(routes.postPath(post.slug), site.siteUrl, site.basePath),
+          lastmod: post.date || undefined,
+          changefreq: 'monthly',
+          priority: 0.8,
+        })
+      }
+      for (const tag of tags.keys()) {
+        sitemap.addUrl({
+          loc: absoluteUrl(routes.tagPath(tag), site.siteUrl, site.basePath),
+          changefreq: 'weekly',
+          priority: 0.5,
+        })
+      }
+      await emit('sitemap.xml', await sitemap.generate())
 
-    // Machine-readable indexes
-    await emit(
-      'llms.txt',
-      buildLlmsTxt(site.title, site.description, site.siteUrl, site.basePath, posts, routes),
-    )
-    await emit(
-      'posts.json',
-      JSON.stringify(
-        posts.map((post) => ({
-          slug: post.slug,
+      const rssXml = await sitemap.rss({
+        title: site.title,
+        description: site.description,
+        link: siteHome,
+        language: 'en-us',
+        lastBuildDate: latestDate,
+        items: posts.map((post) => ({
           title: post.title,
-          date: post.date,
           description: post.description,
-          tags: post.tags,
-          readingMinutes: post.readingMinutes,
-          url: absoluteUrl(routes.postPath(post.slug), site.siteUrl, site.basePath),
+          link: absoluteUrl(routes.postPath(post.slug), site.siteUrl, site.basePath),
+          pubDate: post.date || undefined,
+          categories: post.tags,
         })),
-        null,
-        2,
-      ) + '\n',
-    )
+      })
+      await emit('rss.xml', rssXml)
 
-    if (effectiveHooks.extraFiles) {
-      const extras = await effectiveHooks.extraFiles({ site, posts, tags, routes })
-      for (const [relPath, content] of Object.entries(extras)) {
-        await emit(relPath, content)
-      }
-    }
+      const atomXml = await sitemap.atom({
+        title: site.title,
+        subtitle: site.description,
+        link: siteHome,
+        id: siteHome,
+        updated: latestDate,
+        entries: posts.map((post) => ({
+          title: post.title,
+          link: absoluteUrl(routes.postPath(post.slug), site.siteUrl, site.basePath),
+          updated: post.date || undefined,
+          summary: post.description,
+          content: post.html,
+          categories: post.tags,
+        })),
+      })
+      await emit('atom.xml', atomXml)
 
-    if (effectiveHooks.validateDist) {
-      await effectiveHooks.validateDist(emitRoot, { site, posts, tags })
-    }
-    const fileCount = await verifyStagedOutput(emitRoot, {
-      basePath: site.basePath,
-      siteUrl: site.siteUrl,
-      publishRoot: stagingDir,
-    })
+      // Machine-readable indexes
+      await emit(
+        'llms.txt',
+        buildLlmsTxt(site.title, site.description, site.siteUrl, site.basePath, posts, routes),
+      )
+      await emit(
+        'posts.json',
+        JSON.stringify(
+          posts.map((post) => ({
+            slug: post.slug,
+            title: post.title,
+            date: post.date,
+            description: post.description,
+            tags: post.tags,
+            readingMinutes: post.readingMinutes,
+            url: absoluteUrl(routes.postPath(post.slug), site.siteUrl, site.basePath),
+          })),
+          null,
+          2,
+        ) + '\n',
+      )
 
-    // Staged swap with backup recovery: preserve previous output until the new directory is moved in.
-    const backupDir = join(
-      dirname(site.outDir),
-      `.dist-backup-${process.pid}-${Date.now().toString(36)}`,
-    )
-    const hadPrevious = existsSync(site.outDir)
-    if (hadPrevious) {
-      await rm(backupDir, { recursive: true, force: true })
-      await rename(site.outDir, backupDir)
-    }
-    try {
-      await rename(stagingDir, site.outDir)
-    } catch (swapError) {
-      if (hadPrevious && existsSync(backupDir)) {
-        try {
-          await rename(backupDir, site.outDir)
-        } catch (rollbackError) {
-          throw new Error(
-            `Swap failed (${swapError instanceof Error ? swapError.message : String(swapError)}) and rollback failed (${rollbackError instanceof Error ? rollbackError.message : String(rollbackError)})`,
-            { cause: rollbackError },
-          )
+      if (effectiveHooks.extraFiles) {
+        const extras = await effectiveHooks.extraFiles({ site, posts, tags, routes })
+        for (const [relPath, content] of Object.entries(extras)) {
+          await emit(relPath, content)
         }
       }
-      throw swapError
-    }
-    if (hadPrevious) {
-      await rm(backupDir, { recursive: true, force: true }).catch(() => {
-        // Best-effort cleanup after successful publication.
-      })
-    }
+    },
+    validateDist: effectiveHooks.validateDist
+      ? (emitRoot) => effectiveHooks.validateDist!(emitRoot, { site, posts, tags })
+      : undefined,
+  })
 
-    return {
-      outDir: site.outDir,
-      postCount: posts.length,
-      tagCount: tags.size,
-      fileCount,
-    }
-  } catch (error) {
-    await rm(stagingDir, { recursive: true, force: true })
-    throw error
+  return {
+    outDir: published.outDir,
+    postCount: posts.length,
+    tagCount: tags.size,
+    fileCount: published.fileCount,
   }
 }
 

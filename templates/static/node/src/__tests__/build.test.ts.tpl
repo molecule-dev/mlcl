@@ -71,6 +71,23 @@ describe('buildSite', () => {
     const sitemapXml = readFileSync(join(outDir, 'sitemap.xml'), 'utf8')
     expect(sitemapXml).toContain('https://notes.example.com/blog/posts/hello/')
 
+    const llmsTxt = readFileSync(join(outDir, 'llms.txt'), 'utf8')
+    expect(llmsTxt).toContain('Hello World')
+    expect(llmsTxt).toContain('https://notes.example.com/blog/posts/hello.md')
+
+    // Rebuilding in the same process must not accumulate duplicate sitemap entries.
+    await buildSite({
+      rootDir: root,
+      postsDir,
+      publicDir,
+      outDir,
+      siteUrl: 'https://notes.example.com',
+      basePath: '/blog/',
+    })
+    const rebuiltSitemap = readFileSync(join(outDir, 'sitemap.xml'), 'utf8')
+    const helloMatches = rebuiltSitemap.match(/https:\/\/notes\.example\.com\/blog\/posts\/hello\//g)
+    expect(helloMatches).toHaveLength(1)
+
     const postsJson = JSON.parse(readFileSync(join(outDir, 'posts.json'), 'utf8')) as Array<{
       slug: string
     }>

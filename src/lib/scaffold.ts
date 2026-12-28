@@ -4717,6 +4717,7 @@ export const STATIC_NODE_PACKAGES: readonly string[] = [
   '@molecule/app-markdown-marked',
   '@molecule/api-sitemap',
   '@molecule/api-sitemap-xml',
+  '@molecule/api-static-verify',
 ]
 
 function toProjectTitle(projectName: string): string {
@@ -4838,6 +4839,10 @@ export async function createStaticNodeProject(
   await writeFile(
     join(projectPath, 'public', 'site.css'),
     await loadTemplate('static/node/public/site.css.tpl', vars),
+  )
+  await writeFile(
+    join(projectPath, 'public', 'site.js'),
+    await loadTemplate('static/node/public/site.js.tpl', vars),
   )
   await writeFile(
     join(projectPath, 'posts', 'welcome.md'),

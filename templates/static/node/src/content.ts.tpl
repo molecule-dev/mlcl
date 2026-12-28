@@ -87,7 +87,34 @@ function estimateReadingMinutes(body: string): number {
   return Math.max(1, Math.round(words / 220))
 }
 
+const SLUG_RE = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/i
+const RESERVED_SLUGS = new Set([
+  'about',
+  'tags',
+  'page',
+  'posts',
+  '404',
+  'index',
+  'rss',
+  'atom',
+  'sitemap',
+])
+
+function validatePostSlug(slug: string, sourcePath: string): string {
+  const trimmed = slug.trim()
+  if (!SLUG_RE.test(trimmed)) {
+    throw new Error(
+      `Invalid post slug "${slug}" in ${sourcePath}: use letters, digits, hyphens, or underscores only`,
+    )
+  }
+  if (RESERVED_SLUGS.has(trimmed.toLowerCase())) {
+    throw new Error(`Reserved post slug "${slug}" in ${sourcePath}: choose a non-reserved slug`)
+  }
+  return trimmed
+}
+
 async function toPost(record: ContentRecord, basePath?: string): Promise<Post> {
+  const slug = validatePostSlug(record.slug, record.path)
   const rendered = parseMarkdownBlocks(record.body, { gfm: true }, buildMarkedConfig(basePath))
   const rawMarkdown = await readFile(record.path, 'utf8')
   const fmDescription =
@@ -95,8 +122,8 @@ async function toPost(record: ContentRecord, basePath?: string): Promise<Post> {
       ? record.frontMatter.description.trim()
       : excerptFromBody(record.body)
   return {
-    slug: record.slug,
-    title: record.title ?? record.slug,
+    slug,
+    title: record.title ?? slug,
     date: (record.date ?? '').slice(0, 10),
     description: fmDescription,
     tags: extractTags(record.frontMatter.tags),

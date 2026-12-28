@@ -4,13 +4,16 @@
   import { AppHeader } from '@molecule/app-header-svelte'
 {{#feature auth}}
   import { useAuth, useLocation, useTranslation } from '@molecule/app-svelte'
+  import { getClassMap } from '@molecule/app-ui'
 
   import UserMenu from './UserMenu.svelte'
 {{/feature}}
 {{^feature auth}}
   import { useLocation, useTranslation } from '@molecule/app-svelte'
+  import { getClassMap } from '@molecule/app-ui'
 {{/feature}}
 
+  const cm = getClassMap()
   const location = useLocation()
 {{#feature auth}}
   const { isAuthenticated } = useAuth()
@@ -28,6 +31,7 @@
   navigation={$isAuthenticated
     ? {
         label: t('appShell.primaryNav'),
+        listClassName: cm.flex({ direction: 'row', align: 'center', gap: 'md' }),
         links: {
           '/': {
             children: t('nav.dashboard'),
@@ -51,6 +55,7 @@
   logoSize={LOGO_SIZE}
   navigation={{
     label: t('appShell.primaryNav'),
+    listClassName: cm.flex({ direction: 'row', align: 'center', gap: 'md' }),
     links: {
       '/': {
         children: t('nav.dashboard'),

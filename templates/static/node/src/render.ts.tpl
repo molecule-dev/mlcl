@@ -33,9 +33,8 @@ export interface PageShellOptions {
   body: string
 }
 
-const THEME_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem('theme');if(s==='dark'||s==='light'){document.documentElement.dataset.theme=s;}}catch(e){}})();`
-
-const THEME_TOGGLE_SCRIPT = `(function(){var btn=document.querySelector('[data-theme-toggle]');if(!btn)return;function current(){var d=document.documentElement.dataset.theme;if(d==='dark'||d==='light')return d;return window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}function sync(){var m=current();btn.setAttribute('aria-pressed',String(m==='dark'));btn.textContent=m==='dark'?'Light':'Dark';}btn.addEventListener('click',function(){var next=current()==='dark'?'light':'dark';document.documentElement.dataset.theme=next;try{localStorage.setItem('theme',next);}catch(e){}sync();});if(window.matchMedia){var mq=window.matchMedia('(prefers-color-scheme: dark)');if(mq.addEventListener)mq.addEventListener('change',sync);}sync();})();`
+/** Default external theme script emitted to `site.js` when `public/site.js` is absent. */
+export const DEFAULT_SITE_JS = `(function(){try{var s=localStorage.getItem('theme');if(s==='dark'||s==='light'){document.documentElement.dataset.theme=s;}}catch(e){}function init(){var btn=document.querySelector('[data-theme-toggle]');if(!btn)return;function current(){var d=document.documentElement.dataset.theme;if(d==='dark'||d==='light')return d;return window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}function sync(){var m=current();btn.setAttribute('aria-pressed',String(m==='dark'));btn.textContent=m==='dark'?'Light':'Dark';}btn.addEventListener('click',function(){var next=current()==='dark'?'light':'dark';document.documentElement.dataset.theme=next;try{localStorage.setItem('theme',next);}catch(e){}sync();});if(window.matchMedia){var mq=window.matchMedia('(prefers-color-scheme: dark)');if(mq.addEventListener)mq.addEventListener('change',sync);}sync();}if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',init,{once:true});}else{init();}})();\n`
 
 /** Render the shared HTML5 document shell for any page on the site. */
 export function renderLayout(options: PageShellOptions): string {
@@ -55,6 +54,7 @@ export function renderLayout(options: PageShellOptions): string {
   const rssHref = withBase('rss.xml', site.basePath)
   const atomHref = withBase('atom.xml', site.basePath)
   const cssHref = withBase('site.css', site.basePath)
+  const jsHref = withBase('site.js', site.basePath)
   const homeHref = withBase('', site.basePath)
   const tagsHref = withBase('tags/', site.basePath)
   const aboutHref = withBase('about/', site.basePath)
@@ -75,7 +75,7 @@ export function renderLayout(options: PageShellOptions): string {
   ${headStyles ?? ''}
   <link rel="stylesheet" href="${escapeHtml(cssHref)}" />
   ${headExtra ?? ''}
-  <script>${THEME_INIT_SCRIPT}</script>
+  <script src="${escapeHtml(jsHref)}" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -103,7 +103,6 @@ export function renderLayout(options: PageShellOptions): string {
       </span>
     </div>
   </footer>
-  <script>${THEME_TOGGLE_SCRIPT}</script>
   ${bodyEndExtra ?? ''}
 </body>
 </html>
@@ -254,7 +253,7 @@ export function renderTagsPage(
   const items = [...tags.entries()]
     .map(
       ([tag, list]) =>
-        `<li><a class="tag-pill" href="${escapeHtml(withBase(routes.tagPath(tag), basePathOf(site)))}">#${escapeHtml(tag)} (${list.length})</a></li>`,
+        `<li><a class="tag-pill" href="${escapeHtml(withBase(routes.tagPath(tag), site.basePath))}">#${escapeHtml(tag)} (${list.length})</a></li>`,
     )
     .join('\n')
 
@@ -269,10 +268,6 @@ export function renderTagsPage(
       ${items ? `<ul class="tag-index">${items}</ul>` : '<p class="empty-state">No tags yet.</p>'}
     </section>`,
   })
-}
-
-function basePathOf(site: SiteConfig): string {
-  return site.basePath
 }
 
 /** Render a single tag archive page. */

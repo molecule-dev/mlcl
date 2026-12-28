@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 
 import { AppHeader, type AppHeaderNavigation } from '@molecule/app-header-vue'
+import { getClassMap } from '@molecule/app-ui'
 {{#feature auth}}
 import { useAuth, useLocation, useTranslation } from '@molecule/app-vue'
 {{/feature}}
@@ -14,6 +15,7 @@ import { APP_NAME, LOGO_SIZE } from '../branding.js'
 import UserMenu from './UserMenu.vue'
 {{/feature}}
 
+const cm = getClassMap()
 const location = useLocation()
 {{#feature auth}}
 const { isAuthenticated } = useAuth()
@@ -30,6 +32,7 @@ const navigation = computed<AppHeaderNavigation | undefined>(() => {
   }
   return {
     label: t('appShell.primaryNav', undefined, { defaultValue: 'Primary' }),
+    listClassName: cm.flex({ direction: 'row', align: 'center', gap: 'md' }),
     links: {
       '/': dashboardLink,
     },

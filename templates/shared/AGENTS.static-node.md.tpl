@@ -15,5 +15,6 @@ Static Node + TS site (`--type static --framework none`, [mlcl](https://molecule
 
 ## Verifying a change
 
+- Replace any placeholder `package.json` `'project'` name or `README.md` `# project` title before running checks.
 - `{{CLI_COMMAND}} check --steps typecheck,lint,build,unit --fix` (0 errors, 0 warnings); `npm test`, `npm run build`, `npm run dev`.
 - Run `npm run test:e2e` (`{{CLI_COMMAND}} check --steps e2e`) only when enabled and requested; with `--no-e2e`, do not install Chromium or write E2E specs unless requested.

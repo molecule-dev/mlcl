@@ -109,12 +109,38 @@ export function resolveMountedDir(
   return mounted
 }
 
+/** Validate and normalize `SITE_URL` as an `http:` or `https:` origin without credentials, query, or hash. */
+export function normalizeSiteUrl(raw?: string): string {
+  const cleaned = (raw ?? 'https://example.com').trim() || 'https://example.com'
+  let parsed: URL
+  try {
+    parsed = new URL(cleaned)
+  } catch (error) {
+    throw new Error(`Invalid SITE_URL "${cleaned}": must be an absolute http(s) URL`, {
+      cause: error,
+    })
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error(`Invalid SITE_URL "${cleaned}": protocol must be http: or https:`)
+  }
+  if (parsed.username || parsed.password || parsed.search || parsed.hash) {
+    throw new Error(
+      `Invalid SITE_URL "${cleaned}": credentials, query strings, and fragments are not allowed`,
+    )
+  }
+  if (parsed.pathname !== '/' && parsed.pathname !== '') {
+    throw new Error(
+      `Invalid SITE_URL "${cleaned}": put subpaths in BASE_PATH instead of SITE_URL`,
+    )
+  }
+  return parsed.origin
+}
+
 /** Resolve site configuration from overrides, environment variables, and sensible defaults. */
 export function resolveSiteConfig(overrides: SiteConfigOverrides = {}): SiteConfig {
   const rootDir = resolve(overrides.rootDir ?? process.cwd())
   loadEnvFile(rootDir)
-  const rawSiteUrl = (overrides.siteUrl ?? process.env.SITE_URL ?? 'https://example.com').trim()
-  const siteUrl = rawSiteUrl.replace(/\/+$/, '') || 'https://example.com'
+  const siteUrl = normalizeSiteUrl(overrides.siteUrl ?? process.env.SITE_URL ?? 'https://example.com')
   const basePath = normalizeBasePath(overrides.basePath ?? process.env.BASE_PATH ?? '/')
   return {
     title: overrides.title ?? process.env.SITE_TITLE ?? '{{PROJECT_TITLE}}',

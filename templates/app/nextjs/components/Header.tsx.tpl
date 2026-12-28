@@ -7,6 +7,7 @@ import { useIsAuthenticated, useLocation, useTranslation } from '@molecule/app-r
 {{^feature auth}}
 import { useLocation, useTranslation } from '@molecule/app-react'
 {{/feature}}
+import { getClassMap } from '@molecule/app-ui'
 
 import { APP_NAME, LOGO_SIZE } from '../branding.js'
 {{#feature auth}}
@@ -14,6 +15,7 @@ import { UserMenu } from './UserMenu.js'
 {{/feature}}
 
 export function Header() {
+  const cm = getClassMap()
   const { pathname } = useLocation()
   const { t } = useTranslation()
 {{#feature auth}}
@@ -27,6 +29,7 @@ export function Header() {
         isAuthenticated
           ? {
               label: t('appShell.primaryNav'),
+              listClassName: cm.flex({ direction: 'row', align: 'center', gap: 'md' }),
               links: {
                 '/': {
                   children: t('nav.dashboard'),
@@ -48,6 +51,7 @@ export function Header() {
       logoSize={LOGO_SIZE}
       navigation={{
         label: t('appShell.primaryNav'),
+        listClassName: cm.flex({ direction: 'row', align: 'center', gap: 'md' }),
         links: {
           '/': {
             children: t('nav.dashboard'),
