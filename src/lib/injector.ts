@@ -143,6 +143,10 @@ import {
   packagesByRole,
   requirePackageByRole,
 } from './registry.js'
+import {
+  renderBaseResourceContracts,
+  updateResourceContractsContent,
+} from './resource-contracts.js'
 import { optionalPeersOf, scanExports, scanPackage, tablesCreatedBySql } from './scanner.js'
 import type { InferredPackage } from './schema.js'
 import {
@@ -4028,94 +4032,25 @@ export async function synthesizeProjectFiles(
     })
   }
 
-  // Synthesize shared FE/BE API contracts so app/ can import exact backend
-  // resource DTOs (Article, Comment, etc.) at compile time without drift.
+  // Synthesize shared FE/BE API contracts from actual public resource metadata/exports
+  // so app/ can import exact backend resource DTOs at compile time without drift.
   const contractsPath = join(projectPath, 'src', 'types', 'contracts.ts')
-  const contractExports: string[] = []
   const rawRegistry = getRawRegistry().packages
-  for (const pkgName of [...allMolecules].sort()) {
-    if (!pkgName.startsWith('@molecule/api-resource-')) continue
-    const entry = rawRegistry[pkgName]
-    const exportedNames = new Set(entry?.exports ?? [])
-    const typeNames: string[] = []
-    if (entry?.responseRecord?.name && exportedNames.has(entry.responseRecord.name)) {
-      typeNames.push(entry.responseRecord.name)
-    }
-    const candidates = [
-      'Article',
-      'ArticleAuthor',
-      'ArticleStatus',
-      'CreateArticleInput',
-      'UpdateArticleInput',
-      'ListArticlesOptions',
-      'PaginatedArticles',
-      'TagCount',
-      'Comment',
-      'CommentAuthor',
-      'CreateCommentInput',
-      'UpdateCommentInput',
-      'PaginationOptions',
-      'PaginatedResult',
-    ]
-    for (const candidate of candidates) {
-      if (exportedNames.has(candidate) && !typeNames.includes(candidate)) {
-        typeNames.push(candidate)
-      }
-    }
-    if (typeNames.length > 0) {
-      typeNames.sort()
-      contractExports.push(`export type { ${typeNames.join(', ')} } from '${pkgName}'`)
-    }
-  }
   const existingContracts = await readFile(contractsPath, 'utf8').catch(() => '')
-  const contractsMarkerStart = '// BEGIN MOLECULE RESOURCE CONTRACTS'
-  const contractsMarkerEnd = '// END MOLECULE RESOURCE CONTRACTS'
-  const resourceBlock = [contractsMarkerStart, ...contractExports, contractsMarkerEnd].join('\n')
-  const baseContracts = [
-    '/** Shared API contracts — re-exported by app/src/types/api.d.ts. */',
-    '',
-    resourceBlock,
-    '',
-    'export interface PublicAuthor {',
-    '  id: string',
-    '  username: string | null',
-    '  name: string | null',
-    '  bio: string | null',
-    '  avatar: string | null',
-    '}',
-    '',
-    'export interface AuthUser extends PublicAuthor {',
-    '  email?: string | null',
-    '}',
-    '',
-    'export interface AuthResponse {',
-    '  props?: AuthUser',
-    '  user?: AuthUser',
-    '  accessToken?: string',
-    '}',
-    '',
-    'export interface PaginatedResponse<T> {',
-    '  data: T[]',
-    '  total: number',
-    '  limit: number',
-    '  offset: number',
-    '}',
-    '',
-    'export interface ApiErrorResponse {',
-    '  error: string',
-    '  errorKey?: string',
-    '}',
-    '',
-  ].join('\n')
-  if (
-    existingContracts.includes(contractsMarkerStart) &&
-    existingContracts.includes(contractsMarkerEnd)
-  ) {
-    const updatedContracts = existingContracts.replace(
-      new RegExp(`${contractsMarkerStart}[\\s\\S]*?${contractsMarkerEnd}`),
-      resourceBlock,
+  if (!existingContracts) {
+    files.push({
+      action: 'create',
+      targetPath: contractsPath,
+      content: renderBaseResourceContracts(allMolecules, rawRegistry),
+      description: 'Generate shared API contracts',
+    })
+  } else {
+    const updatedContracts = updateResourceContractsContent(
+      existingContracts,
+      allMolecules,
+      rawRegistry,
     )
-    if (updatedContracts !== existingContracts) {
+    if (updatedContracts !== null) {
       files.push({
         action: 'modify',
         targetPath: contractsPath,
@@ -4123,13 +4058,6 @@ export async function synthesizeProjectFiles(
         description: 'Update shared API resource contract re-exports',
       })
     }
-  } else if (!existingContracts) {
-    files.push({
-      action: 'create',
-      targetPath: contractsPath,
-      content: baseContracts,
-      description: 'Generate shared API contracts',
-    })
   }
 
   // Emit the CI workflow when the github-actions package is selected — until

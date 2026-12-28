@@ -376,6 +376,7 @@ interface RegistryPackageMeta {
   type?: string
   category?: string
   implements?: string
+  supersedes?: readonly string[]
   routes?: RegistryRouteEntry[]
   responseRecord?: RegistryResponseRecord
   expressRouter?: string
@@ -385,6 +386,38 @@ interface RegistryPackageMeta {
   decisionGuide?: {
     configuration?: readonly string[]
   }
+}
+
+/** One detected overlap where an installed/selected package supersedes another selected package. */
+export interface SupersededPackageOverlap {
+  package: string
+  supersedes: string[]
+  removeCommand: string
+}
+
+/**
+ * Surface registry `supersedes` overlap hints for a selected/installed package set without
+ * blocking or stripping explicit requests.
+ */
+export function findSupersededPackageOverlaps(
+  packages: Iterable<string>,
+  catalog: Readonly<RegistryCatalog>,
+): SupersededPackageOverlap[] {
+  const present = new Set(packages)
+  const overlaps: SupersededPackageOverlap[] = []
+  for (const pkg of [...present].sort()) {
+    const declaredSupersedes = catalog[pkg]?.supersedes
+    if (!Array.isArray(declaredSupersedes) || declaredSupersedes.length === 0) continue
+    const overlapped = declaredSupersedes.filter((other) => other !== pkg && present.has(other))
+    if (overlapped.length === 0) continue
+    const sorted = [...new Set(overlapped)].sort()
+    overlaps.push({
+      package: pkg,
+      supersedes: sorted,
+      removeCommand: `${CLI_COMMAND} remove ${sorted.join(' ')}`,
+    })
+  }
+  return overlaps
 }
 
 /** Subset of registry `appFrameworks` metadata read by compactScaffoldResult. */
@@ -3608,6 +3641,8 @@ const PRESERVED_ROOT_KEYS = new Set([
   'injectSkipped',
   'pendingSetup',
   'unbondedCores',
+  'packageOverlaps',
+  'brandingCommand',
   'ports',
   'packageCount',
   'packages',
@@ -3629,6 +3664,7 @@ const DIAGNOSTIC_BOUND_KEYS = [
   'injectFailure',
   'pendingSetup',
   'unbondedCores',
+  'packageOverlaps',
   'injectSkipped',
   'warnings',
   'errors',
@@ -4793,6 +4829,44 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
             }
           })()
         : undefined
+    const effectiveCatalogForMetadata = fallbackRegData
+      ? { ...fallbackRegData.packages, ...catalog }
+      : catalog
+    const packageOverlaps = findSupersededPackageOverlaps(
+      effectivePkgs,
+      effectiveCatalogForMetadata,
+    )
+    const brandingCommand = ((): string | undefined => {
+      if (!hasApp || isEdgeWorker || isStaticNode) return undefined
+      if (appRoot) {
+        const hasScriptFile = existsSync(join(appRoot, 'scripts', 'generate-icons.mjs'))
+        let hasAppScript = false
+        try {
+          const appPkgJson = JSON.parse(readFileSync(join(appRoot, 'package.json'), 'utf8')) as {
+            scripts?: Record<string, unknown>
+          }
+          hasAppScript = typeof appPkgJson.scripts?.['generate-icons'] === 'string'
+        } catch (_error) {
+          // Ignore absent/unreadable app package.json.
+        }
+        if (!hasScriptFile && !hasAppScript) return undefined
+        if (appPrefix === '') return 'npm run generate-icons'
+        if (projectPath) {
+          try {
+            const rootPkgJson = JSON.parse(
+              readFileSync(join(projectPath, 'package.json'), 'utf8'),
+            ) as { scripts?: Record<string, unknown> }
+            if (typeof rootPkgJson.scripts?.['generate-icons'] === 'string') {
+              return 'npm run generate-icons'
+            }
+          } catch (_error) {
+            // Fall back to workspace command below.
+          }
+        }
+        return 'npm run generate-icons --workspace=app'
+      }
+      return undefined
+    })()
     const compact: Record<string, unknown> = {
       ...rest,
       ...(hasEnvToSet ? { envToSet } : {}),
@@ -4800,6 +4874,8 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
       ...(Array.isArray(injectSkipped) && injectSkipped.length > 0 ? { injectSkipped } : {}),
       ...(Array.isArray(pendingSetup) && pendingSetup.length > 0 ? { pendingSetup } : {}),
       ...(Array.isArray(unbondedCores) && unbondedCores.length > 0 ? { unbondedCores } : {}),
+      ...(packageOverlaps.length > 0 ? { packageOverlaps } : {}),
+      ...(brandingCommand ? { brandingCommand } : {}),
       ports: effectivePorts,
       packageCount: pkgs.length,
       ...(pkgs.length <= 12 ? { packages: pkgs } : {}),

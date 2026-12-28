@@ -1,8 +1,11 @@
+import { execFile } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import type * as FsPromises from 'node:fs/promises'
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
+import { promisify } from 'node:util'
 
 import type { Readable } from 'svelte/store'
 import ts from 'typescript'
@@ -71,7 +74,7 @@ import { GENERATED_ROUTER_MARKER } from '../injector.js'
 import { getRawRegistry } from '../registry.js'
 import { removeResourceClientLint } from '../resource-client-lint.js'
 import { scanResponseRecord } from '../response-record.js'
-import { ensureAgentsMd } from '../scaffold.js'
+import { createAppProject, ensureAgentsMd } from '../scaffold.js'
 import type { RegistryEntry } from '../schema.js'
 
 const registry = getRawRegistry()
@@ -5792,4 +5795,96 @@ describe('nested collections and read-only subresources', () => {
       ]),
     )
   })
+
+  it('annotates shallowHttp helper with explicit : string return type and passes fresh-scaffold ESLint with zero warnings (P0.2)', async () => {
+    const runtimeSource = buildSharedResourceRuntime(factory, true)
+    expect(runtimeSource).toContain('const to = (p: string): string =>')
+    expect(runtimeSource).not.toContain('const to = (p: string) =>')
+
+    const execFileAsync = promisify(execFile)
+    const req = createRequire(import.meta.url)
+    const eslintPkgDir = dirname(req.resolve('eslint/package.json'))
+    const workspaceNodeModules = dirname(eslintPkgDir)
+    const eslintBin = join(workspaceNodeModules, '.bin', 'eslint')
+
+    const container = await mkdtemp(join(tmpdir(), 'mlcl-runtime-eslint-'))
+    try {
+      const appDir = join(container, 'app')
+      await createAppProject(appDir, 'equipment-tracker', 'react')
+      const appPkgPath = join(appDir, 'package.json')
+      const appPkg = JSON.parse(await readFile(appPkgPath, 'utf8')) as {
+        dependencies: Record<string, string>
+      }
+      appPkg.dependencies[QUERY] = SINCE
+      appPkg.dependencies[HTTP] = '1.0.0'
+      appPkg.dependencies['@molecule/app-auth'] = '1.0.0'
+      await writeFile(appPkgPath, `${JSON.stringify(appPkg, null, 2)}\n`)
+      await mkdir(join(container, 'api', 'src', 'App'), { recursive: true })
+      await writeFile(
+        join(container, 'api', 'package.json'),
+        JSON.stringify({
+          dependencies: {
+            '@molecule/api-resource-booking': '1.0.0',
+            '@molecule/api-resource-comment': '1.0.0',
+          },
+        }),
+      )
+      await writeFile(
+        join(container, 'api', 'src', 'App', 'router.ts'),
+        [
+          GENERATED_ROUTER_MARKER,
+          '//',
+          '// Mounted here:',
+          '//   @molecule/api-resource-booking (booking): GET /bookings',
+          '//   @molecule/api-resource-comment (comment): GET /:resourceType/:resourceId/comments',
+          '//',
+          'export const router = {}',
+          '',
+        ].join('\n'),
+      )
+      await symlink(workspaceNodeModules, join(container, 'node_modules'))
+
+      const declared = await readDeclaredPackages(container)
+      const bookingRes = await writeAppResourceModule(
+        container,
+        registry,
+        declared,
+        '@molecule/api-resource-booking',
+      )
+      const commentRes = await writeAppResourceModule(
+        container,
+        registry,
+        declared,
+        '@molecule/api-resource-comment',
+      )
+      expect(bookingRes.written.map((w) => w.path)).toContain('app/src/resources/bookings.ts')
+      expect(commentRes.written.map((w) => w.path)).toContain('app/src/resources/comments.ts')
+      expect(existsSync(join(appDir, 'src', 'resources', '_runtime.ts'))).toBe(true)
+
+      let lintOut = ''
+      try {
+        const { stdout, stderr } = await execFileAsync(
+          eslintBin,
+          [
+            'src/resources/_runtime.ts',
+            'src/resources/bookings.ts',
+            'src/resources/comments.ts',
+            '--max-warnings',
+            '0',
+          ],
+          { cwd: appDir, timeout: 45_000 },
+        )
+        lintOut = `${stdout}${stderr}`.trim()
+      } catch (err) {
+        const execErr = err as { stdout?: string; stderr?: string; message?: string }
+        throw new Error(
+          `ESLint failed on fresh scaffold resource modules:\n${execErr.stdout ?? ''}\n${execErr.stderr ?? ''}\n${execErr.message ?? ''}`,
+          { cause: err },
+        )
+      }
+      expect(lintOut).toBe('')
+    } finally {
+      await rm(container, { recursive: true, force: true })
+    }
+  }, 60_000)
 })

@@ -153,4 +153,129 @@ describe('buildSite', () => {
       else process.env.DEEPSEEK_API_KEY = prevKey
     }
   })
+
+  it('enforces mounted subtree URL ownership for anchors vs embedded resources and relative escapes', async () => {
+    const root = makeTempDir()
+    const postsDir = join(root, 'posts')
+    const publicDir = join(root, 'public')
+    mkdirSync(postsDir, { recursive: true })
+    mkdirSync(publicDir, { recursive: true })
+    writeFileSync(join(publicDir, 'site.css'), 'body { margin: 0; }\n')
+    writeFileSync(
+      join(postsDir, 'hello.md'),
+      [
+        '---',
+        'title: Mounted Ownership',
+        'date: 2026-05-01',
+        '---',
+        '',
+        '## Details',
+        '',
+        'See [main site](https://notes.example.com/) and [pricing](https://notes.example.com/pricing).',
+        'Also see [in-subtree](https://notes.example.com/team/docs/posts/hello/#details).',
+        '',
+      ].join('\n'),
+    )
+
+    // 1. Absolute HTTP(S) anchors outside the nested mount (/team/docs/) are allowed as
+    //    parent-domain navigation, while same-origin anchors inside the mount are verified.
+    await buildSite({
+      rootDir: root,
+      postsDir,
+      publicDir,
+      outDir: join(root, 'dist-nested-ok'),
+      siteUrl: 'https://notes.example.com',
+      basePath: '/team/docs/',
+    })
+
+    // 2. Same-origin absolute anchor inside the mounted subtree still rejects missing targets and fragments.
+    await expect(
+      buildSite(
+        {
+          rootDir: root,
+          postsDir,
+          publicDir,
+          outDir: join(root, 'dist-inside-missing'),
+          siteUrl: 'https://notes.example.com',
+          basePath: '/team/docs/',
+        },
+        {
+          renderPost: ({ defaultRender }) =>
+            defaultRender().replace(
+              '</body>',
+              '<a href="https://notes.example.com/team/docs/missing/">Missing</a></body>',
+            ),
+        },
+      ),
+    ).rejects.toThrow(/target not found/)
+
+    await expect(
+      buildSite(
+        {
+          rootDir: root,
+          postsDir,
+          publicDir,
+          outDir: join(root, 'dist-inside-bad-frag'),
+          siteUrl: 'https://notes.example.com',
+          basePath: '/team/docs/',
+        },
+        {
+          renderPost: ({ defaultRender }) =>
+            defaultRender().replace(
+              '</body>',
+              '<a href="https://notes.example.com/team/docs/posts/hello/#missing-anchor">Bad Frag</a></body>',
+            ),
+        },
+      ),
+    ).rejects.toThrow(/target anchor not found/)
+
+    // 3. Root-relative links missing the basePath prefix and relative traversal escaping the mount are rejected.
+    for (const [label, snippet] of [
+      ['root-relative', '<a href="/pricing">Pricing</a>'],
+      ['relative-escape', '<a href="../../../../outside">Outside</a>'],
+    ] as const) {
+      await expect(
+        buildSite(
+          {
+            rootDir: root,
+            postsDir,
+            publicDir,
+            outDir: join(root, `dist-${label}`),
+            siteUrl: 'https://notes.example.com',
+            basePath: '/team/docs/',
+          },
+          {
+            renderPost: ({ defaultRender }) => defaultRender().replace('</body>', `${snippet}</body>`),
+          },
+        ),
+      ).rejects.toThrow(/outside configured basePath/)
+    }
+
+    // 4. Same-origin embedded resources and assets outside the mount remain strictly rejected.
+    for (const [label, snippet] of [
+      ['iframe', '<iframe src="https://notes.example.com/embed/"></iframe>'],
+      ['object', '<object data="https://notes.example.com/widget.html"></object>'],
+      ['embed', '<embed src="https://notes.example.com/doc.pdf" />'],
+      ['img', '<img src="https://notes.example.com/logo.png" />'],
+      ['script', '<script src="https://notes.example.com/app.js"></script>'],
+      ['link', '<link rel="stylesheet" href="https://notes.example.com/global.css" />'],
+      ['source', '<picture><source srcset="https://notes.example.com/hero.webp 1x" /></picture>'],
+    ] as const) {
+      await expect(
+        buildSite(
+          {
+            rootDir: root,
+            postsDir,
+            publicDir,
+            outDir: join(root, `dist-strict-${label}`),
+            siteUrl: 'https://notes.example.com',
+            basePath: '/team/docs/',
+          },
+          {
+            renderPost: ({ defaultRender }) => defaultRender().replace('</body>', `${snippet}</body>`),
+          },
+        ),
+      ).rejects.toThrow(/outside configured basePath/)
+    }
+  })
 })

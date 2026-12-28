@@ -9,7 +9,7 @@ import { promisify } from 'node:util'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { type CheckStepResult, runCheckLocal } from '../check.js'
-import { createAppProject } from '../scaffold.js'
+import { createAppProject, createFullStackProject } from '../scaffold.js'
 
 const require = createRequire(import.meta.url)
 const execFileAsync = promisify(execFile)
@@ -183,4 +183,114 @@ describe('first-build icon font dependency', () => {
     },
     budgetMs + 10_000,
   )
+})
+
+describe('branding discoverability and safe asset regeneration (Section 4)', () => {
+  it('stamps a concise 1-line branding regeneration header, updates untouched assets on branding changes, and preserves customized artwork', async () => {
+    const container = await mkdtemp(join(tmpdir(), 'branding-assets-'))
+    roots.push(container)
+    await createFullStackProject(
+      container,
+      'workshop-hub',
+      'react',
+      '',
+      {},
+      ['@molecule/api-database-sqlite'],
+      undefined,
+      'express',
+      {},
+      'copy',
+      ['en'],
+      [],
+      undefined,
+      false,
+    )
+
+    const rootPkg = JSON.parse(await readFile(join(container, 'package.json'), 'utf8')) as {
+      description?: string
+      scripts: Record<string, string>
+    }
+    expect(rootPkg.scripts['generate-icons']).toBe('npm run generate-icons --workspace=app')
+    expect(rootPkg.description ?? '').not.toContain('\u2014')
+
+    const appDir = join(container, 'app')
+    const brandingPath = join(appDir, 'src', 'branding.ts')
+    const brandingSource = await readFile(brandingPath, 'utf8')
+    const firstLine = brandingSource.split('\n')[0] ?? ''
+    expect(firstLine.startsWith('// ')).toBe(true)
+    expect(firstLine).toContain('npm run generate-icons')
+    expect(firstLine).not.toContain('\u2014')
+    expect(firstLine.length).toBeLessThanOrEqual(160)
+
+    const scriptPath = join(appDir, 'scripts', 'generate-icons.mjs')
+    const scriptSource = await readFile(scriptPath, 'utf8')
+    expect(scriptSource).not.toContain('\u2014')
+
+    // 1. Update APP_NAME / APP_DESCRIPTION / BRAND_COLOR and run --sync: untouched assets & HTML meta update.
+    await writeFile(
+      brandingPath,
+      brandingSource
+        .replace(/export const APP_NAME = .*/, "export const APP_NAME = 'Field Ledger'")
+        .replace(
+          /export const APP_DESCRIPTION = .*/,
+          "export const APP_DESCRIPTION = 'Shop equipment log'",
+        )
+        .replace(/export const BRAND_COLOR = .*/, "export const BRAND_COLOR = '#0f766e'"),
+    )
+    const syncRun = await execFileAsync(process.execPath, [scriptPath, '--sync'], { cwd: appDir })
+    expect(syncRun.stdout).toContain('public/og-image.svg')
+    expect(await readFile(join(appDir, 'public', 'og-image.svg'), 'utf8')).toContain('Field Ledger')
+    expect(await readFile(join(appDir, 'public', 'og-image.svg'), 'utf8')).toContain(
+      'Shop equipment log',
+    )
+    const htmlAfterSync = await readFile(join(appDir, 'index.html'), 'utf8')
+    expect(htmlAfterSync).toContain('<title>Field Ledger</title>')
+    expect(htmlAfterSync).toContain('name="theme-color" content="#0f766e"')
+    expect(htmlAfterSync).toContain(
+      '<!-- Identity (title + meta below) mirrors app/src/branding.ts: keep in sync. -->',
+    )
+
+    // 2. Running --sync again with no branding changes is quiet (no redundant asset writes).
+    const noopRun = await execFileAsync(process.execPath, [scriptPath, '--sync'], { cwd: appDir })
+    expect(noopRun.stdout.trim()).toBe('')
+
+    // 3. Manually customize public/og-image.svg AND <title> in index.html, then change BRAND_COLOR & logo.svg.
+    const customOgSvg =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><text>HAND_DRAWN_ART</text></svg>\n'
+    await writeFile(join(appDir, 'public', 'og-image.svg'), customOgSvg)
+    await writeFile(
+      join(appDir, 'index.html'),
+      htmlAfterSync.replace('<title>Field Ledger</title>', '<title>Custom SEO Title</title>'),
+    )
+    const updatedLogoSvg =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" fill="#1d4ed8"/></svg>\n'
+    await writeFile(join(appDir, 'public', 'logo.svg'), updatedLogoSvg)
+    await writeFile(
+      brandingPath,
+      (await readFile(brandingPath, 'utf8')).replace(
+        /export const BRAND_COLOR = .*/,
+        "export const BRAND_COLOR = '#1d4ed8'",
+      ),
+    )
+
+    const preserveRun = await execFileAsync(process.execPath, [scriptPath], { cwd: appDir })
+    expect(preserveRun.stdout).toContain('Preserved 1 manually customized asset(s)')
+    // Customized og-image.svg and custom <title> MUST be preserved untouched!
+    expect(await readFile(join(appDir, 'public', 'og-image.svg'), 'utf8')).toBe(customOgSvg)
+    const htmlPreserved = await readFile(join(appDir, 'index.html'), 'utf8')
+    expect(htmlPreserved).toContain('<title>Custom SEO Title</title>')
+    // Untouched favicon.svg, icons/icon-192.svg, and theme-color meta MUST regenerate cleanly!
+    expect(await readFile(join(appDir, 'public', 'favicon.svg'), 'utf8')).toBe(updatedLogoSvg)
+    expect(await readFile(join(appDir, 'public', 'icons', 'icon-192.svg'), 'utf8')).toContain(
+      '#1d4ed8',
+    )
+    expect(htmlPreserved).toContain('name="theme-color" content="#1d4ed8"')
+
+    // 4. Explicit --force overwrites even customized assets when requested.
+    await execFileAsync(process.execPath, [scriptPath, '--force'], { cwd: appDir })
+    expect(await readFile(join(appDir, 'public', 'og-image.svg'), 'utf8')).toContain('Field Ledger')
+    expect(await readFile(join(appDir, 'index.html'), 'utf8')).toContain(
+      '<title>Field Ledger</title>',
+    )
+  }, 30_000)
 })

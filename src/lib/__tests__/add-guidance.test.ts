@@ -752,8 +752,9 @@ describe('the declarations mlcl add prints after a Quick Start', () => {
     expect(rendered).toContain("import { createProvider } from '@molecule/api-ai-openai'")
     expect(rendered).not.toContain('—')
 
-    // When a huge Quick Start overflows the batch budget, compact to a minimal runnable example at
-    // a clean statement boundary BEFORE dropping the Quick Start completely.
+    // When a huge Quick Start overflows the batch budget, NEVER slice executable code mid-example:
+    // drop the oversized Quick Start whole with a precise example pointer while keeping complete
+    // examples that fit intact.
     const compactReg = structuredClone(bare)
     compactReg.packages['@molecule/api-uploads']!.quickStart = [
       "import { createRouter } from '@molecule/api-http'",
@@ -779,11 +780,120 @@ describe('the declarations mlcl add prints after a Quick Start', () => {
       ),
     ).join('\n')
     expect(bounded.length).toBeLessThanOrEqual(900)
-    expect(bounded).toContain('Quick Start (@molecule/api-uploads):')
+    expect(bounded).toContain('Quick Start omitted for budget (@molecule/api-uploads):')
+    expect(bounded).toContain('section: "Quick Start"')
+    expect(bounded).not.toContain('const extra_0')
     expect(bounded).toContain('Quick Start (@molecule/api-emails):')
-    expect(bounded).toContain('const mw = receiveUploads({ field: "file" })')
     expect(bounded).toContain("await sendMail({ to: 'a@b.c' })")
-    expect(bounded).not.toContain('Quick Start omitted for batch budget')
+    expect(bounded).not.toContain('\u2014')
+  })
+
+  it('allocates required callable signatures and input/output contracts BEFORE examples and never drops declarations to keep examples', () => {
+    const registry = structuredClone(bare)
+    registry.packages['@molecule/api-uploads']!.quickStart = [
+      "import { receiveUploads } from '@molecule/api-uploads'",
+      ...Array.from(
+        { length: 24 },
+        (_, i) => `const step_${i} = receiveUploads({ field: 'f${i}' })`,
+      ),
+    ].join('\n')
+    registry.packages['@molecule/api-emails']!.quickStart = [
+      "import { sendMail } from '@molecule/api-emails'",
+      ...Array.from({ length: 24 }, (_, i) => `await sendMail({ to: 'user${i}@example.com' })`),
+    ].join('\n')
+
+    const declsFor = (name: string): string[] =>
+      name === '@molecule/api-uploads'
+        ? [
+            'function receiveUploads(options: ReceiveOptions): UploadMiddleware;',
+            'interface ReceiveOptions { field: string; maxBytes?: number; mimeTypes?: string[] }',
+          ]
+        : [
+            'function sendMail(message: MailMessage): Promise<{ id: string }>;',
+            'interface MailMessage { to: string; subject: string; text?: string; html?: string }',
+          ]
+
+    const rendered = plain(
+      batchAfterAddGuidance(
+        ['@molecule/api-uploads', '@molecule/api-emails'],
+        [
+          '@molecule/api-uploads',
+          '@molecule/api-uploads-filesystem',
+          '@molecule/api-emails',
+          '@molecule/api-emails-resend',
+        ],
+        registry,
+        declsFor,
+        { maxChars: 1_100 },
+      ),
+    ).join('\n')
+
+    expect(rendered.length).toBeLessThanOrEqual(1_100)
+    expect(rendered).not.toContain('\u2014')
+    // Required callable signatures and direct input interfaces SURVIVE while oversized examples are omitted whole!
+    expect(rendered).toContain(
+      'function receiveUploads(options: ReceiveOptions): UploadMiddleware;',
+    )
+    expect(rendered).toContain('interface ReceiveOptions')
+    expect(rendered).toContain('function sendMail(message: MailMessage): Promise<{ id: string }>;')
+    expect(rendered).toContain('interface MailMessage')
+    expect(rendered).not.toContain('const step_0')
+    expect(rendered).not.toContain('user0@example.com')
+    expect(rendered).toContain('Quick Start omitted for budget')
+  })
+
+  it('resolves installed primary callable signatures and cross-package types even when the registry has no Quick Start', async () => {
+    const project = await mkdtemp(join(tmpdir(), 'mlcl-add-no-qs-contract-'))
+    try {
+      const sharedDir = join(project, 'node_modules', '@molecule', 'api-shared-types')
+      const pkgDir = join(project, 'node_modules', '@molecule', 'api-booking-core')
+      await mkdir(join(sharedDir, 'dist'), { recursive: true })
+      await mkdir(join(pkgDir, 'dist'), { recursive: true })
+      await writeFile(
+        join(sharedDir, 'package.json'),
+        JSON.stringify({
+          name: '@molecule/api-shared-types',
+          version: '1.0.0',
+          exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+        }),
+      )
+      await writeFile(
+        join(sharedDir, 'dist', 'index.d.ts'),
+        'export interface DateWindow { startIso: string; endIso: string }\n',
+      )
+      await writeFile(
+        join(pkgDir, 'package.json'),
+        JSON.stringify({
+          name: '@molecule/api-booking-core',
+          version: '1.0.0',
+          exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+        }),
+      )
+      await writeFile(
+        join(pkgDir, 'dist', 'index.d.ts'),
+        [
+          "import type { DateWindow } from '@molecule/api-shared-types';",
+          'export interface ReservationResult { id: string; window: DateWindow }',
+          'export declare function createReservation(roomId: string, window: DateWindow): Promise<ReservationResult>;',
+        ].join('\n'),
+      )
+      const registry = {
+        packages: {
+          '@molecule/api-booking-core': {
+            exports: ['createReservation', 'ReservationResult'],
+          },
+        },
+      } as unknown as Registry
+      const decls = addedDeclarations('@molecule/api-booking-core', project, registry)
+      const joined = decls.join('\n')
+      expect(joined).toContain(
+        'function createReservation(roomId: string, window: DateWindow): Promise<ReservationResult>;',
+      )
+      expect(joined).toContain('interface DateWindow')
+      expect(joined).toContain('interface ReservationResult')
+    } finally {
+      await rm(project, { recursive: true, force: true })
+    }
   })
 
   it('strictly enforces tight maxChars ceilings (500 chars single-pkg and 1,200 chars 6-pkg)', () => {

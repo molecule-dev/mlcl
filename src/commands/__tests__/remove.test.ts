@@ -13,8 +13,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { Config } from '@oclif/core'
+import ts from 'typescript'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { CAPABILITY_MAP_PATH } from '../../lib/capability-map.js'
+import { synthesizeProjectFiles } from '../../lib/injector.js'
+import { getRawRegistry, loadRegistry } from '../../lib/registry.js'
 import {
   detectUntouchedResourceFacade,
   pruneApiLocalesFile,
@@ -22,6 +26,13 @@ import {
   pruneBondsIndex,
 } from '../../lib/remove-package.js'
 import { writeResourceClientLint } from '../../lib/resource-client-lint.js'
+import {
+  buildResourceContractExports,
+  derivePackageContractTypes,
+  pruneResourceContracts,
+  renderBaseResourceContracts,
+} from '../../lib/resource-contracts.js'
+import { createFullStackProject, ensureAgentsMd } from '../../lib/scaffold.js'
 import Remove from '../remove.js'
 
 const MLCL_ROOT = join(import.meta.dirname, '..', '..', '..')
@@ -1100,4 +1111,377 @@ router.get('/private', secret)
     expect(facadeLogs.join('\n')).toContain('still imported in src/App/Resource/Tag/index.ts')
     expect(existsSync(join(dir, 'api', 'src', 'App', 'Resource', 'Tag', 'index.ts'))).toBe(true)
   })
+
+  it('derives resource DTO exports from registry metadata without hardcoded lists and resolves cross-package collisions', () => {
+    const rawPackages = getRawRegistry().packages
+
+    // Unrelated resources (booking, address, order, tag) derive their public DTOs directly from metadata.
+    expect(
+      derivePackageContractTypes(
+        '@molecule/api-resource-booking',
+        rawPackages['@molecule/api-resource-booking'],
+      ),
+    ).toEqual(
+      expect.arrayContaining([
+        'Booking',
+        'CreateBookingInput',
+        'RescheduleBookingInput',
+        'TimeSlot',
+      ]),
+    )
+    expect(
+      derivePackageContractTypes(
+        '@molecule/api-resource-booking',
+        rawPackages['@molecule/api-resource-booking'],
+      ),
+    ).not.toContain('BookingRow')
+    expect(
+      derivePackageContractTypes(
+        '@molecule/api-resource-tag',
+        rawPackages['@molecule/api-resource-tag'],
+      ),
+    ).toEqual(expect.arrayContaining(['Tag', 'CreateTagInput', 'UpdateTagInput']))
+    expect(
+      derivePackageContractTypes(
+        '@molecule/api-resource-tag',
+        rawPackages['@molecule/api-resource-tag'],
+      ),
+    ).not.toContain('TagOwnershipResolver')
+    // Auth resources without a domain responseRecord do not emit internal auth/session types.
+    expect(
+      derivePackageContractTypes(
+        '@molecule/api-resource-user',
+        rawPackages['@molecule/api-resource-user'],
+      ),
+    ).toEqual([])
+
+    // Cross-package collision resolution: @molecule/api-resource-address owns `Address` over order,
+    // and `PaginatedResult` is never exported twice across booking + comment.
+    const generated = buildResourceContractExports(
+      [
+        '@molecule/api-resource-address',
+        '@molecule/api-resource-order',
+        '@molecule/api-resource-booking',
+        '@molecule/api-resource-comment',
+      ],
+      rawPackages,
+    )
+    const addressExport = generated.find((g) => g.packageName === '@molecule/api-resource-address')
+    const orderExport = generated.find((g) => g.packageName === '@molecule/api-resource-order')
+    expect(addressExport?.typeNames).toContain('Address')
+    expect(orderExport?.typeNames).not.toContain('Address')
+    const allExported = generated.flatMap((g) => g.typeNames)
+    expect(new Set(allExported).size).toBe(allExported.length)
+  })
+
+  it('blocks removal on custom exports, aliases, user-edited contract blocks, malformed markers, and transitive frontend barrel consumers', async () => {
+    const rawPackages = getRawRegistry().packages
+    const apiPkgPath = join(dir, 'api', 'package.json')
+    const apiPkg = JSON.parse(readFileSync(apiPkgPath, 'utf8')) as {
+      dependencies: Record<string, string>
+    }
+    apiPkg.dependencies['@molecule/api-resource-booking'] = '1.0.0'
+    apiPkg.dependencies['@molecule/api-resource-tag'] = '1.0.0'
+    writeFileSync(apiPkgPath, `${JSON.stringify(apiPkg, null, 2)}\n`)
+
+    mkdirSync(join(dir, 'api', 'src', 'types'), { recursive: true })
+    mkdirSync(join(dir, 'app', 'src', 'types'), { recursive: true })
+    mkdirSync(join(dir, 'app', 'src', 'pages'), { recursive: true })
+    writeFileSync(
+      join(dir, 'app', 'src', 'types', 'api.d.ts'),
+      "export type * from '../../../api/src/types/contracts.js'\n",
+    )
+
+    const contractsPath = join(dir, 'api', 'src', 'types', 'contracts.ts')
+    const config = await Config.load(MLCL_ROOT)
+    const expectBlocked = async (expectedRef: string): Promise<void> => {
+      const cmd = new Remove(['@molecule/api-resource-tag', '--no-install', '--no-format'], config)
+      const logs: string[] = []
+      vi.spyOn(cmd, 'log').mockImplementation((msg) => {
+        if (typeof msg === 'string') logs.push(msg)
+      })
+      await expect(cmd.run()).rejects.toThrow()
+      expect(logs.join('\n')).toContain(expectedRef)
+    }
+
+    // 1. Aliased re-export inside markers MUST block removal and stay untouched.
+    const aliasedContracts = [
+      '// BEGIN MOLECULE RESOURCE CONTRACTS',
+      "export type { Booking } from '@molecule/api-resource-booking'",
+      "export type { Tag as AppTag } from '@molecule/api-resource-tag'",
+      '// END MOLECULE RESOURCE CONTRACTS',
+      '',
+    ].join('\n')
+    writeFileSync(contractsPath, aliasedContracts)
+    expect(
+      pruneResourceContracts(aliasedContracts, new Set(['@molecule/api-resource-tag']), rawPackages)
+        .changed,
+    ).toBe(false)
+    await expectBlocked('src/types/contracts.ts')
+    expect(readFileSync(contractsPath, 'utf8')).toBe(aliasedContracts)
+
+    // 2. Non-DTO custom export inside markers MUST block removal.
+    const customExportContracts = [
+      '// BEGIN MOLECULE RESOURCE CONTRACTS',
+      "export type { Tag, TagOwnershipResolver } from '@molecule/api-resource-tag'",
+      '// END MOLECULE RESOURCE CONTRACTS',
+      '',
+    ].join('\n')
+    writeFileSync(contractsPath, customExportContracts)
+    await expectBlocked('src/types/contracts.ts')
+
+    // 3. User-edited block (extra statement or comment inside markers) MUST block removal.
+    const userEditedBlock = [
+      '// BEGIN MOLECULE RESOURCE CONTRACTS',
+      '// custom user note',
+      "export type { Tag } from '@molecule/api-resource-tag'",
+      '// END MOLECULE RESOURCE CONTRACTS',
+      '',
+    ].join('\n')
+    writeFileSync(contractsPath, userEditedBlock)
+    await expectBlocked('src/types/contracts.ts')
+
+    // 4. Malformed markers (missing end marker, reversed markers, duplicate markers) MUST block removal.
+    for (const malformed of [
+      "// BEGIN MOLECULE RESOURCE CONTRACTS\nexport type { Tag } from '@molecule/api-resource-tag'\n",
+      "// END MOLECULE RESOURCE CONTRACTS\nexport type { Tag } from '@molecule/api-resource-tag'\n// BEGIN MOLECULE RESOURCE CONTRACTS\n",
+      "// BEGIN MOLECULE RESOURCE CONTRACTS\nexport type { Tag } from '@molecule/api-resource-tag'\n// BEGIN MOLECULE RESOURCE CONTRACTS\n// END MOLECULE RESOURCE CONTRACTS\n",
+    ]) {
+      writeFileSync(contractsPath, malformed)
+      await expectBlocked('src/types/contracts.ts')
+      expect(readFileSync(contractsPath, 'utf8')).toBe(malformed)
+    }
+
+    // 5. Valid managed contracts + transitive frontend barrel consumer MUST block removal.
+    const validContracts = renderBaseResourceContracts(
+      ['@molecule/api-resource-booking', '@molecule/api-resource-tag'],
+      rawPackages,
+    )
+    writeFileSync(contractsPath, validContracts)
+    writeFileSync(join(dir, 'app', 'src', 'types', 'index.ts'), "export type * from './api.js'\n")
+    writeFileSync(
+      join(dir, 'app', 'src', 'pages', 'TagDirectory.tsx'),
+      "import type { Tag as LabelTag } from '../types/index.js'\nexport const renderTag = (t: LabelTag) => t.name\n",
+    )
+    await expectBlocked('../app/src/pages/TagDirectory.tsx')
+    expect(readFileSync(contractsPath, 'utf8')).toBe(validContracts)
+
+    // 6. Namespace import consumer (`Api.Tag`) MUST block, while importing unrelated `Booking` MUST NOT block.
+    writeFileSync(
+      join(dir, 'app', 'src', 'pages', 'TagDirectory.tsx'),
+      "import type * as Api from '../types/api.js'\nexport const renderTag = (t: Api.Tag) => t.name\n",
+    )
+    await expectBlocked('../app/src/pages/TagDirectory.tsx')
+
+    writeFileSync(
+      join(dir, 'app', 'src', 'pages', 'TagDirectory.tsx'),
+      "import type { Booking } from '../types/api.js'\nexport const renderBooking = (b: Booking) => b.id\n",
+    )
+    // Dry run previews `api/src/types/contracts.ts` update without touching disk.
+    const dryCmd = new Remove(['@molecule/api-resource-tag', '--dry-run', '--json'], config)
+    const dryOut: string[] = []
+    vi.spyOn(dryCmd, 'log').mockImplementation((msg) => {
+      if (typeof msg === 'string') dryOut.push(msg)
+    })
+    await dryCmd.run()
+    const dryPayload = JSON.parse(dryOut.join('\n')) as {
+      ok: boolean
+      plans: Array<{ updatedWiringFiles: string[] }>
+    }
+    expect(dryPayload.ok).toBe(true)
+    expect(dryPayload.plans[0].updatedWiringFiles).toContain('api/src/types/contracts.ts')
+    expect(readFileSync(contractsPath, 'utf8')).toBe(validContracts)
+
+    // `--unused` prunes the unmounted, unconsumed tag resource while preserving booking
+    // because app/src/pages/TagDirectory.tsx consumes Booking through app/src/types/api.d.ts.
+    const unusedCmd = new Remove(['--unused', '--no-install', '--no-format'], config)
+    vi.spyOn(unusedCmd, 'log').mockImplementation(() => undefined)
+    await unusedCmd.run()
+    const afterContracts = readFileSync(contractsPath, 'utf8')
+    expect(afterContracts).not.toContain('@molecule/api-resource-tag')
+    expect(afterContracts).toContain("from '@molecule/api-resource-booking'")
+    const apiPkgAfterUnused = JSON.parse(readFileSync(apiPkgPath, 'utf8')) as {
+      dependencies: Record<string, string>
+    }
+    expect(apiPkgAfterUnused.dependencies['@molecule/api-resource-tag']).toBeUndefined()
+    expect(apiPkgAfterUnused.dependencies['@molecule/api-resource-booking']).toBe('1.0.0')
+  })
+
+  it('completes a real scaffold -> remove -> typecheck -> re-add cycle preserving unrelated resources, headers, and migrations', async () => {
+    const projectDir = await mkdtemp(join(tmpdir(), 'mlcl-remove-cycle-'))
+    const prevDir = process.cwd()
+    try {
+      const registry = loadRegistry()
+      const rawPackages = getRawRegistry().packages
+      const selected = [
+        '@molecule/api-database-sqlite',
+        '@molecule/api-resource-booking',
+        '@molecule/api-resource-tag',
+        '@molecule/app-query-react',
+      ]
+      await createFullStackProject(
+        projectDir,
+        'venue-planner',
+        'react',
+        '',
+        {},
+        selected,
+        undefined,
+        'express',
+        {},
+        'copy',
+        ['en'],
+        [],
+        undefined,
+        false,
+      )
+
+      // Add the two unrelated resources to api/package.json and synthesize real API wiring + contracts.
+      const apiDir = join(projectDir, 'api')
+      const apiPkgPath = join(apiDir, 'package.json')
+      const apiPkg = JSON.parse(readFileSync(apiPkgPath, 'utf8')) as {
+        dependencies: Record<string, string>
+      }
+      apiPkg.dependencies['@molecule/api-resource-booking'] = '1.0.0'
+      apiPkg.dependencies['@molecule/api-resource-tag'] = '1.0.0'
+      apiPkg.dependencies['@molecule/api-slug'] = '1.0.0'
+      writeFileSync(apiPkgPath, `${JSON.stringify(apiPkg, null, 2)}\n`)
+
+      // Record an existing migration that removal must preserve.
+      mkdirSync(join(apiDir, 'migrations'), { recursive: true })
+      const tagMigration = join(apiDir, 'migrations', '1700000000001_create_tags.sql')
+      writeFileSync(tagMigration, 'CREATE TABLE IF NOT EXISTS "tags" ("id" TEXT PRIMARY KEY);\n')
+
+      const synthBefore = await synthesizeProjectFiles(
+        [],
+        [
+          '@molecule/api-database-sqlite',
+          '@molecule/api-resource-booking',
+          '@molecule/api-resource-tag',
+        ],
+        apiDir,
+        registry,
+        'express',
+      )
+      for (const op of synthBefore) {
+        if (!op.content) continue
+        mkdirSync(join(op.targetPath, '..'), { recursive: true })
+        writeFileSync(op.targetPath, op.content)
+      }
+
+      // Stamp AGENTS.md, declared-capabilities.md, and compact source headers.
+      await ensureAgentsMd(projectDir)
+      expect(readFileSync(join(apiDir, 'src', 'types', 'contracts.ts'), 'utf8')).toContain(
+        "from '@molecule/api-resource-tag'",
+      )
+      expect(readFileSync(join(apiDir, 'src', 'types', 'contracts.ts'), 'utf8')).toContain(
+        "from '@molecule/api-resource-booking'",
+      )
+
+      // Add an app page consuming ONLY the kept unrelated Booking type via app/src/types/api.d.ts.
+      const keepPagePath = join(projectDir, 'app', 'src', 'pages', 'BookingSummary.tsx')
+      mkdirSync(join(projectDir, 'app', 'src', 'pages'), { recursive: true })
+      writeFileSync(
+        keepPagePath,
+        "import type { Booking } from '../types/api.js'\nexport function summarizeBooking(b: Booking): string { return b.id }\n",
+      )
+
+      // Helper to typecheck api/src/types/contracts.ts + app/src/types/api.d.ts + BookingSummary.tsx
+      // against the real workspace @molecule/api-resource-* type declarations.
+      const moleculePkgDir = join(MLCL_ROOT, '..', 'molecule', 'packages', 'api', 'resources')
+      const typecheckContractsAndApp = (extraFiles: string[] = []): string[] => {
+        const program = ts.createProgram(
+          [
+            join(apiDir, 'src', 'types', 'contracts.ts'),
+            join(projectDir, 'app', 'src', 'types', 'api.d.ts'),
+            keepPagePath,
+            ...extraFiles,
+          ],
+          {
+            strict: true,
+            noEmit: true,
+            skipLibCheck: true,
+            target: ts.ScriptTarget.ES2022,
+            module: ts.ModuleKind.NodeNext,
+            moduleResolution: ts.ModuleResolutionKind.NodeNext,
+            jsx: ts.JsxEmit.ReactJSX,
+            types: [],
+            paths: {
+              '@molecule/api-resource-booking': [
+                join(moleculePkgDir, 'booking', 'src', 'index.ts'),
+              ],
+              '@molecule/api-resource-tag': [join(moleculePkgDir, 'tag', 'src', 'index.ts')],
+            },
+          },
+        )
+        return ts
+          .getPreEmitDiagnostics(program)
+          .filter(
+            (d) =>
+              d.file &&
+              (d.file.fileName.startsWith(projectDir) || d.file.fileName === keepPagePath),
+          )
+          .map(
+            (d) => `${d.file?.fileName}: ${ts.flattenDiagnosticMessageText(d.messageText, '\n')}`,
+          )
+      }
+      expect(typecheckContractsAndApp()).toEqual([])
+
+      // Remove @molecule/api-resource-tag AND @molecule/api-slug cleanly.
+      process.chdir(projectDir)
+      const config = await Config.load(MLCL_ROOT)
+      const removeCmd = new Remove(
+        ['@molecule/api-resource-tag', '@molecule/api-slug', '--no-install', '--no-format'],
+        config,
+      )
+      vi.spyOn(removeCmd, 'log').mockImplementation(() => undefined)
+      await removeCmd.run()
+
+      // Verify contracts.ts pruned Tag, preserved Booking, preserved migrations, and refreshed headers + map.
+      const contractsAfterRemove = readFileSync(
+        join(apiDir, 'src', 'types', 'contracts.ts'),
+        'utf8',
+      )
+      expect(contractsAfterRemove).not.toContain('@molecule/api-resource-tag')
+      expect(contractsAfterRemove).toContain("from '@molecule/api-resource-booking'")
+      expect(existsSync(tagMigration)).toBe(true)
+      expect(readFileSync(join(apiDir, 'src', 'App', 'router.ts'), 'utf8')).not.toContain(
+        '@molecule/api-slug',
+      )
+      expect(readFileSync(join(projectDir, CAPABILITY_MAP_PATH), 'utf8')).not.toContain(
+        '@molecule/api-slug',
+      )
+
+      // Typecheck AFTER removal must pass with 0 errors.
+      expect(typecheckContractsAndApp()).toEqual([])
+
+      // Re-add @molecule/api-resource-tag and verify clean restoration + typecheck.
+      const synthReAdd = await synthesizeProjectFiles(
+        [],
+        [
+          '@molecule/api-database-sqlite',
+          '@molecule/api-resource-booking',
+          '@molecule/api-resource-tag',
+        ],
+        apiDir,
+        registry,
+        'express',
+      )
+      const contractsOp = synthReAdd.find((f) => f.targetPath.endsWith('src/types/contracts.ts'))
+      expect(contractsOp?.content).toContain("from '@molecule/api-resource-tag'")
+      expect(contractsOp?.content).toContain("from '@molecule/api-resource-booking'")
+      writeFileSync(join(apiDir, 'src', 'types', 'contracts.ts'), contractsOp!.content!)
+
+      const tagConsumerPath = join(projectDir, 'app', 'src', 'pages', 'TagSummary.tsx')
+      writeFileSync(
+        tagConsumerPath,
+        "import type { Tag } from '../types/api.js'\nexport function summarizeTag(t: Tag): string { return t.name }\n",
+      )
+      expect(typecheckContractsAndApp([tagConsumerPath])).toEqual([])
+      expect(rawPackages['@molecule/api-resource-tag']?.responseRecord?.name).toBe('Tag')
+    } finally {
+      process.chdir(prevDir)
+      await rm(projectDir, { recursive: true, force: true })
+    }
+  }, 60_000)
 })

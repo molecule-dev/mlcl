@@ -1,0 +1,2605 @@
+// GENERATED FILE — DO NOT EDIT.
+//
+// Byte-for-byte copy of `mlcl/src/lib/package-contract-resolver.ts`, made standalone so this package keeps its own
+// build and deploy closure. Regenerate after ANY edit to the owner:
+//   node scripts/generate-mcp-package-docs.mjs
+// Drift fails src/lib/__tests__/mcp-doc-owner-drift.test.ts.
+
+/**
+ * Canonical installed-version TypeScript contract resolver shared by CLI, MCP, and IDE.
+ *
+ * Uses the TypeScript compiler and type checker over confined installed package
+ * declaration files (`.d.ts`, `.d.mts`, `.d.cts`, and `package.json`) to resolve:
+ * - Installed package `exports`, `types`, `typings`, `imports` (`#...`), and subpaths
+ * - Re-exports, aliases, overloaded functions, classes, hooks, and components
+ * - Cross-package types, mapped/utility types (e.g. `WithNodes<Core.FormProps, 'children'>`),
+ *   and indexed provider methods (e.g. `I18nProvider['formatDate']`)
+ * - Bounded transitive traversal with cycle detection, whole declarations, explicit
+ *   omission/unresolved-type reporting, and content-hash caching.
+ *
+ * Loads `typescript` at runtime with a fallback to `ts-morph`'s bundled `ts` so the
+ * exact same module runs inside `mlcl`, standalone `molecule-mcp`, and `molecule-dev`.
+ *
+ * @module
+ */
+
+import { createHash } from 'node:crypto'
+import * as fs from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+
+import type * as tsTypes from 'typescript'
+
+import {
+  CONTRACT_DEFAULT_MAX_AUTO_SYMBOLS,
+  CONTRACT_DEFAULT_MAX_DEPTH,
+  CONTRACT_DEFAULT_MAX_REFERENCED_TYPES,
+  CONTRACT_HARD_MAX_DEPTH,
+  CONTRACT_HARD_MAX_REFERENCED_TYPES,
+  type ContractDiagnostic,
+  type ContractMemberSummary,
+  type ContractReferencedType,
+  type ContractSymbol,
+  type ContractSymbolKind,
+  findClosestSymbols,
+  normalizePackageSpecifier,
+  type PackageContract,
+  type PackageContractRequest,
+  stripEmDashes,
+} from './package-contract.js'
+
+type TS = typeof tsTypes
+
+/** Default package.json export conditions checked in priority order. */
+export const DEFAULT_EXPORT_CONDITIONS: readonly string[] = [
+  'types',
+  'browser',
+  'import',
+  'node',
+  'default',
+]
+
+const MAX_PROGRAM_FILES = 400
+const MAX_PROGRAM_BYTES = 12 * 1024 * 1024
+const MAX_SINGLE_FILE_BYTES = 1_500_000
+const MAX_PACKAGE_JSON_BYTES = 512 * 1024
+const MAX_DEP_PACKAGES = 48
+const MAX_PROGRAM_CACHE_ENTRIES = 64
+const MAX_CONTRACT_CACHE_ENTRIES = 128
+const MAX_DECL_MEMBERS_FULL = 24
+const MAX_DECL_CHARS_FULL = 1_500
+
+const VIRTUAL_LIB_PATH = '/__molecule_contract_virtual__/lib.contract.d.ts'
+const VIRTUAL_REACT_PATH = '/__molecule_contract_virtual__/node_modules/@types/react/index.d.ts'
+
+/** Minimal in-memory standard library so TypeScript evaluates built-in utility & JS/DOM types without reading multi-MB disk libs. */
+const VIRTUAL_MINIMAL_LIB = `
+type PropertyKey = string | number | symbol;
+interface Object { toString(): string; valueOf(): Object; hasOwnProperty(v: PropertyKey): boolean; }
+interface Function { apply(this: Function, thisArg: any, argArray?: any): any; call(this: Function, thisArg: any, ...argArray: any[]): any; bind(this: Function, thisArg: any, ...argArray: any[]): any; readonly length: number; readonly name: string; }
+interface String { readonly length: number; }
+interface Boolean {}
+interface Number {}
+interface Symbol {}
+interface BigInt {}
+interface RegExp { readonly source: string; readonly flags: string; test(string: string): boolean; }
+interface Date { toISOString(): string; getTime(): number; }
+interface Error { name: string; message: string; stack?: string; cause?: unknown; }
+interface IArguments { [index: number]: any; length: number; }
+interface IteratorResult<T, TReturn = any> { done?: boolean; value: T | TReturn; }
+interface Iterator<T, TReturn = any, TNext = any> { next(...args: [] | [TNext]): IteratorResult<T, TReturn>; }
+interface Iterable<T> { [Symbol.iterator](): Iterator<T>; }
+interface AsyncIterator<T, TReturn = any, TNext = any> { next(...args: [] | [TNext]): Promise<IteratorResult<T, TReturn>>; }
+interface AsyncIterable<T> { [Symbol.asyncIterator](): AsyncIterator<T>; }
+interface ReadonlyArray<T> extends Iterable<T> { readonly length: number; readonly [n: number]: T; }
+interface Array<T> extends ReadonlyArray<T> { length: number; [n: number]: T; push(...items: T[]): number; }
+interface PromiseLike<T> { then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | null): PromiseLike<TResult1 | TResult2>; }
+interface Promise<T> extends PromiseLike<T> { catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | null): Promise<T | TResult>; finally(onfinally?: (() => void) | null): Promise<T>; }
+interface ReadonlyMap<K, V> extends Iterable<[K, V]> { readonly size: number; get(key: K): V | undefined; has(key: K): boolean; }
+interface Map<K, V> extends ReadonlyMap<K, V> { set(key: K, value: V): this; delete(key: K): boolean; clear(): void; }
+interface ReadonlySet<T> extends Iterable<T> { readonly size: number; has(value: T): boolean; }
+interface Set<T> extends ReadonlySet<T> { add(value: T): this; delete(value: T): boolean; clear(): void; }
+interface WeakMap<K extends WeakKey, V> { get(key: K): V | undefined; set(key: K, value: V): this; }
+interface WeakSet<T extends WeakKey> { add(value: T): this; has(value: T): boolean; }
+type WeakKey = object | symbol;
+interface Uint8Array { readonly byteLength: number; readonly length: number; }
+interface ArrayBuffer { readonly byteLength: number; }
+interface Buffer extends Uint8Array { toString(encoding?: string): string; }
+declare namespace NodeJS {
+  interface ReadableStream {}
+  interface WritableStream {}
+}
+type Partial<T> = { [P in keyof T]?: T[P]; };
+type Required<T> = { [P in keyof T]-?: T[P]; };
+type Readonly<T> = { readonly [P in keyof T]: T[P]; };
+type Pick<T, K extends keyof T> = { [P in K]: T[P]; };
+type Record<K extends keyof any, T> = { [P in K]: T; };
+type Exclude<T, U> = T extends U ? never : T;
+type Extract<T, U> = T extends U ? T : never;
+type Omit<T, K extends keyof any> = Pick<T, Exclude<keyof T, K>>;
+type NonNullable<T> = T & {};
+type Parameters<T extends (...args: any) => any> = T extends (...args: infer P) => any ? P : never;
+type ConstructorParameters<T extends abstract new (...args: any) => any> = T extends abstract new (...args: infer P) => any ? P : never;
+type ReturnType<T extends (...args: any) => any> = T extends (...args: any) => infer R ? R : any;
+type InstanceType<T extends abstract new (...args: any) => any> = T extends abstract new (...args: any) => infer R ? R : any;
+type Awaited<T> = T extends null | undefined ? T : T extends object & { then(onfulfilled: infer F, ...args: infer _): any } ? (F extends ((value: infer V, ...args: infer _) => any) ? Awaited<V> : never) : T;
+type ThisParameterType<T> = T extends (this: infer U, ...args: never) => any ? U : unknown;
+type OmitThisParameter<T> = unknown extends ThisParameterType<T> ? T : T extends (...args: infer A) => infer R ? (...args: A) => R : T;
+type Uppercase<S extends string> = intrinsic;
+type Lowercase<S extends string> = intrinsic;
+type Capitalize<S extends string> = intrinsic;
+type Uncapitalize<S extends string> = intrinsic;
+type NoInfer<T> = intrinsic;
+interface EventTarget {}
+interface Event { readonly target: EventTarget | null; readonly currentTarget: EventTarget | null; preventDefault(): void; stopPropagation(): void; }
+interface Node extends EventTarget {}
+interface Element extends Node {}
+interface HTMLElement extends Element {}
+interface HTMLFormElement extends HTMLElement {}
+interface HTMLInputElement extends HTMLElement {}
+interface HTMLDivElement extends HTMLElement {}
+interface HTMLButtonElement extends HTMLElement {}
+interface HTMLAnchorElement extends HTMLElement {}
+interface HTMLLabelElement extends HTMLElement {}
+interface HTMLSelectElement extends HTMLElement {}
+interface HTMLTextAreaElement extends HTMLElement {}
+interface Document extends Node {}
+interface Window extends EventTarget {}
+interface URL { href: string; pathname: string; searchParams: URLSearchParams; }
+interface URLSearchParams {}
+interface AbortSignal { readonly aborted: boolean; }
+interface Headers {}
+interface Request {}
+interface Response { readonly ok: boolean; readonly status: number; json(): Promise<unknown>; text(): Promise<string>; }
+interface FormData {}
+interface Blob { readonly size: number; readonly type: string; }
+interface File extends Blob { readonly name: string; }
+interface ReadableStream<R = any> {}
+`
+
+/** Fallback React types used ONLY when a package imports `'react'` and `@types/react` is absent on disk. */
+const VIRTUAL_REACT_FALLBACK = `
+declare namespace React {
+  type Key = string | number | bigint;
+  type ReactNode = string | number | boolean | null | undefined | ReactElement | Iterable<ReactNode>;
+  interface ReactElement<P = any> { type: any; props: P; key: string | null; }
+  type Ref<T> = ((instance: T | null) => void) | { current: T | null } | null;
+  interface RefAttributes<T> { ref?: Ref<T> | undefined; key?: Key | null | undefined; }
+  interface Attributes { key?: Key | null | undefined; }
+  type FC<P = {}> = (props: P) => ReactNode;
+  type ComponentType<P = {}> = FC<P> | (new (props: P) => { render(): ReactNode });
+  interface ForwardRefExoticComponent<P> {
+    (props: P): ReactNode;
+    displayName?: string | undefined;
+  }
+  interface MemoExoticComponent<T extends ComponentType<any>> {
+    (props: T extends ComponentType<infer P> ? P : never): ReactNode;
+    displayName?: string | undefined;
+  }
+  type PropsWithChildren<P = unknown> = P & { children?: ReactNode | undefined };
+  interface CSSProperties { [key: string]: string | number | undefined; }
+  interface SyntheticEvent<T = Element> { target: EventTarget; currentTarget: EventTarget & T; preventDefault(): void; stopPropagation(): void; }
+  interface ChangeEvent<T = Element> extends SyntheticEvent<T> { target: EventTarget & T; }
+  interface FormEvent<T = Element> extends SyntheticEvent<T> {}
+  interface MouseEvent<T = Element> extends SyntheticEvent<T> {}
+  interface KeyboardEvent<T = Element> extends SyntheticEvent<T> { key: string; }
+  interface FocusEvent<T = Element> extends SyntheticEvent<T> {}
+  interface HTMLAttributes<T> {
+    id?: string | undefined;
+    className?: string | undefined;
+    style?: CSSProperties | undefined;
+    children?: ReactNode | undefined;
+    title?: string | undefined;
+    role?: string | undefined;
+    tabIndex?: number | undefined;
+  }
+  interface LabelHTMLAttributes<T> extends HTMLAttributes<T> { htmlFor?: string | undefined; form?: string | undefined; }
+  interface FormHTMLAttributes<T> extends HTMLAttributes<T> { action?: string | undefined; method?: string | undefined; noValidate?: boolean | undefined; }
+  interface ButtonHTMLAttributes<T> extends HTMLAttributes<T> { disabled?: boolean | undefined; type?: 'button' | 'submit' | 'reset' | undefined; }
+  interface InputHTMLAttributes<T> extends HTMLAttributes<T> { disabled?: boolean | undefined; name?: string | undefined; value?: string | number | readonly string[] | undefined; type?: string | undefined; }
+}
+declare module 'react' {
+  export = React;
+}
+`
+
+let cachedTs: TS | undefined
+
+function loadTypeScript(): TS {
+  if (cachedTs) return cachedTs
+  const req = createRequire(import.meta.url)
+  try {
+    const mod = req('typescript') as TS
+    if (mod && typeof mod.createProgram === 'function') {
+      cachedTs = mod
+      return mod
+    }
+  } catch (_error) {
+    // Fall through to ts-morph's bundled TypeScript (present in standalone mlcl installs).
+  }
+  const morph = req('ts-morph') as { ts?: TS }
+  if (morph?.ts && typeof morph.ts.createProgram === 'function') {
+    cachedTs = morph.ts
+    return morph.ts
+  }
+  throw new Error('TypeScript compiler is unavailable in this environment.')
+}
+
+/** Package.json shape inspected for entry points and metadata. */
+interface RawPackageJson {
+  name?: unknown
+  version?: unknown
+  main?: unknown
+  types?: unknown
+  typings?: unknown
+  exports?: unknown
+  imports?: unknown
+}
+
+/** Bounded, confined JSON read of a package's package.json. */
+function readConfinedPackageJson(realRoot: string, io: typeof fs): RawPackageJson | null {
+  const pkgPath = join(realRoot, 'package.json')
+  try {
+    const canonical = io.realpathSync(pkgPath)
+    if (canonical !== pkgPath && !canonical.startsWith(realRoot + sep)) return null
+    const stat = io.statSync(canonical)
+    if (!stat.isFile() || stat.size > MAX_PACKAGE_JSON_BYTES) return null
+    const parsed = JSON.parse(io.readFileSync(canonical, 'utf8')) as unknown
+    return typeof parsed === 'object' && parsed !== null ? (parsed as RawPackageJson) : null
+  } catch (_error) {
+    return null
+  }
+}
+
+/**
+ * Resolve an installed package's real directory root following Node's upward
+ * `node_modules` resolution from `fromDir` (never hardcoding a global root).
+ */
+export function resolveInstalledPackageRoot(
+  packageName: string,
+  fromDir: string,
+  io: typeof fs = fs,
+): string | null {
+  const spec = normalizePackageSpecifier(packageName)
+  if (!spec.valid || spec.subpath !== '.') return null
+  let dir = resolve(fromDir)
+  for (;;) {
+    const candidate = join(dir, 'node_modules', spec.packageName)
+    try {
+      const realRoot = io.realpathSync(candidate)
+      const pkgPath = join(realRoot, 'package.json')
+      if (io.existsSync(pkgPath)) {
+        const realPkg = io.realpathSync(pkgPath)
+        if (realPkg.startsWith(realRoot + sep)) return realRoot
+      }
+    } catch (_error) {
+      // Not installed at this ancestor level; continue upward.
+    }
+    const parent = dirname(dir)
+    if (parent === dir) return null
+    dir = parent
+  }
+}
+
+/**
+ * List public subpaths declared in `package.json` `exports`.
+ */
+export function listPublicSubpaths(pkgJson: RawPackageJson): string[] {
+  const exp = pkgJson.exports
+  if (exp === undefined || exp === null) return ['.']
+  if (typeof exp === 'string' || Array.isArray(exp)) return ['.']
+  if (typeof exp !== 'object') return ['.']
+  const keys = Object.keys(exp as Record<string, unknown>)
+  if (keys.length === 0) return ['.']
+  if (!keys.some((k) => k.startsWith('.'))) return ['.']
+  const out: string[] = []
+  for (const key of keys) {
+    if (key === './package.json') continue
+    if (key === './dist' || key.startsWith('./dist/')) continue
+    if (key.includes('*')) continue
+    if (!out.includes(key)) out.push(key)
+  }
+  return out.length > 0 ? out : ['.']
+}
+
+/** Pick the best target string from a conditional exports value. */
+function pickConditionalExportTarget(
+  value: unknown,
+  conditions: readonly string[],
+  wantTypes: boolean,
+): string | undefined {
+  if (typeof value === 'string') return value
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const picked = pickConditionalExportTarget(item, conditions, wantTypes)
+      if (picked) return picked
+    }
+    return undefined
+  }
+  if (typeof value !== 'object' || value === null) return undefined
+  const record = value as Record<string, unknown>
+
+  // Always prefer an explicit `types` branch first when looking for declarations.
+  if (wantTypes && 'types' in record) {
+    const direct = pickConditionalExportTarget(record.types, conditions, true)
+    if (direct) return direct
+  }
+
+  // Otherwise follow the caller's condition priority order, recursively checking for types inside
+  // platform/environment branches like `browser: { types: ..., default: ... }`.
+  for (const cond of conditions) {
+    if (cond === 'types' && wantTypes) continue
+    if (!(cond in record)) continue
+    const candidate = pickConditionalExportTarget(record[cond], conditions, wantTypes)
+    if (candidate) return candidate
+  }
+
+  // Fallback to any remaining key (e.g. `default` or `require`).
+  for (const key of ['default', 'import', 'require']) {
+    if (!(key in record)) continue
+    const candidate = pickConditionalExportTarget(record[key], conditions, wantTypes)
+    if (candidate) return candidate
+  }
+  return undefined
+}
+
+/** Match a normalized subpath against an `exports` map (exact match first, then single-`*` pattern). */
+function matchExportsEntry(
+  exportsField: unknown,
+  subpath: string,
+): { matched: boolean; target: unknown; wildcardReplacement?: string } {
+  if (typeof exportsField === 'string' || Array.isArray(exportsField)) {
+    return subpath === '.'
+      ? { matched: true, target: exportsField }
+      : { matched: false, target: null }
+  }
+  if (typeof exportsField !== 'object' || exportsField === null) {
+    return { matched: false, target: null }
+  }
+  const map = exportsField as Record<string, unknown>
+  const keys = Object.keys(map)
+  if (!keys.some((k) => k.startsWith('.'))) {
+    return subpath === '.' ? { matched: true, target: map } : { matched: false, target: null }
+  }
+  if (Object.prototype.hasOwnProperty.call(map, subpath)) {
+    return { matched: true, target: map[subpath] }
+  }
+  // Wildcard subpath patterns (longest prefix wins, per Node exports spec).
+  const patterns = keys
+    .filter((k) => k.includes('*') && k.indexOf('*') === k.lastIndexOf('*'))
+    .sort((a, b) => b.indexOf('*') - a.indexOf('*') || b.length - a.length)
+  for (const pattern of patterns) {
+    const star = pattern.indexOf('*')
+    const prefix = pattern.slice(0, star)
+    const suffix = pattern.slice(star + 1)
+    if (
+      subpath.length >= prefix.length + suffix.length &&
+      subpath.startsWith(prefix) &&
+      subpath.endsWith(suffix)
+    ) {
+      const replacement = subpath.slice(prefix.length, subpath.length - suffix.length)
+      return { matched: true, target: map[pattern], wildcardReplacement: replacement }
+    }
+  }
+  return { matched: false, target: null }
+}
+
+/** Map a `.js`/`.mjs`/`.cjs` path to its sibling declaration candidates. */
+function declarationCandidatesForTarget(relTarget: string): string[] {
+  const cleaned = relTarget.replace(/^\.\//, '')
+  if (/\.(?:d\.ts|d\.mts|d\.cts)$/.test(cleaned)) return [cleaned]
+  const out: string[] = []
+  if (cleaned.endsWith('.mjs')) {
+    out.push(cleaned.slice(0, -4) + '.d.mts', cleaned.slice(0, -4) + '.d.ts')
+  } else if (cleaned.endsWith('.cjs')) {
+    out.push(cleaned.slice(0, -4) + '.d.cts', cleaned.slice(0, -4) + '.d.ts')
+  } else if (cleaned.endsWith('.js')) {
+    out.push(cleaned.slice(0, -3) + '.d.ts', cleaned.slice(0, -3) + '.d.mts')
+  } else {
+    out.push(`${cleaned}.d.ts`, `${cleaned}/index.d.ts`)
+  }
+  return out
+}
+
+function confineDeclarationFile(
+  realRoot: string,
+  relPath: string,
+  io: typeof fs,
+): { path?: string; escaped?: boolean } {
+  const candidate = resolve(realRoot, relPath)
+  const rel = relative(realRoot, candidate)
+  if (!rel || rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
+    return { escaped: true }
+  }
+  if (!io.existsSync(candidate)) return {}
+  try {
+    const canonical = io.realpathSync(candidate)
+    if (!canonical.startsWith(realRoot + sep)) return { escaped: true }
+    const stat = io.statSync(canonical)
+    if (!stat.isFile()) return {}
+    return { path: canonical }
+  } catch (_error) {
+    return {}
+  }
+}
+
+interface SubpathEntryResolution {
+  status: 'found' | 'missing_subpath' | 'no_declarations' | 'escaped'
+  entryFile?: string
+  availableSubpaths: string[]
+}
+
+/** Resolve the installed `.d.ts` entry file for a package subpath, confined to `realRoot`. */
+function resolveSubpathDeclarationEntry(
+  realRoot: string,
+  pkgJson: RawPackageJson,
+  subpath: string,
+  conditions: readonly string[],
+  io: typeof fs,
+): SubpathEntryResolution {
+  const availableSubpaths = listPublicSubpaths(pkgJson)
+  let sawEscape = false
+
+  const tryCandidates = (candidates: readonly string[]): string | undefined => {
+    for (const rel of candidates) {
+      const checked = confineDeclarationFile(realRoot, rel, io)
+      if (checked.escaped) sawEscape = true
+      if (checked.path) return checked.path
+    }
+    return undefined
+  }
+
+  if (pkgJson.exports !== undefined && pkgJson.exports !== null) {
+    const match = matchExportsEntry(pkgJson.exports, subpath)
+    if (!match.matched) {
+      return { status: 'missing_subpath', availableSubpaths }
+    }
+    const typesTarget = pickConditionalExportTarget(match.target, conditions, true)
+    const runtimeTarget = pickConditionalExportTarget(match.target, conditions, false)
+    const expandWildcard = (s: string | undefined): string | undefined =>
+      s && match.wildcardReplacement !== undefined ? s.replace(/\*/g, match.wildcardReplacement) : s
+    const candidates: string[] = []
+    const t = expandWildcard(typesTarget)
+    const r = expandWildcard(runtimeTarget)
+    if (t) candidates.push(...declarationCandidatesForTarget(t))
+    if (r && r !== t) candidates.push(...declarationCandidatesForTarget(r))
+    if (subpath === '.') {
+      if (typeof pkgJson.types === 'string') candidates.push(pkgJson.types)
+      if (typeof pkgJson.typings === 'string') candidates.push(pkgJson.typings)
+    }
+    const found = tryCandidates(candidates)
+    if (found) return { status: 'found', entryFile: found, availableSubpaths }
+    return { status: sawEscape ? 'escaped' : 'no_declarations', availableSubpaths }
+  }
+
+  // Package has no `exports` field: resolve from `types`/`typings`/`main` or conventional paths.
+  const candidates: string[] = []
+  if (subpath === '.') {
+    if (typeof pkgJson.types === 'string') candidates.push(pkgJson.types)
+    if (typeof pkgJson.typings === 'string') candidates.push(pkgJson.typings)
+    if (typeof pkgJson.main === 'string') {
+      candidates.push(...declarationCandidatesForTarget(pkgJson.main))
+    }
+    candidates.push('dist/index.d.ts', 'index.d.ts')
+    const found = tryCandidates(candidates)
+    if (found) return { status: 'found', entryFile: found, availableSubpaths }
+    return { status: sawEscape ? 'escaped' : 'no_declarations', availableSubpaths }
+  }
+
+  const cleanSub = subpath.slice(2)
+  candidates.push(
+    ...declarationCandidatesForTarget(cleanSub),
+    ...declarationCandidatesForTarget(`dist/${cleanSub}`),
+  )
+  const found = tryCandidates(candidates)
+  if (found) return { status: 'found', entryFile: found, availableSubpaths }
+  return { status: sawEscape ? 'escaped' : 'missing_subpath', availableSubpaths }
+}
+
+interface AllowedPackage {
+  name: string
+  version?: string
+  root: string
+}
+
+interface TrackedFile {
+  path: string
+  sha256: string
+  size: number
+  mtimeMs: number
+}
+
+interface CachedProgramEntry {
+  contentHash: string
+  trackedFiles: TrackedFile[]
+  depIdentities: string[]
+  packageRoots: Map<string, AllowedPackage>
+  program: tsTypes.Program
+  entryFile: tsTypes.SourceFile
+  scanIncomplete: boolean
+  scanNotes: string[]
+}
+
+const programCache = new Map<string, CachedProgramEntry>()
+const contractCache = new Map<string, PackageContract>()
+
+/** Clear all in-memory contract and compiler-program caches (useful in tests). */
+export function clearPackageContractCache(): void {
+  programCache.clear()
+  contractCache.clear()
+}
+
+function lruSet<K, V>(map: Map<K, V>, key: K, value: V, limit: number): void {
+  if (map.has(key)) map.delete(key)
+  else if (map.size >= limit) {
+    const oldest = map.keys().next().value
+    if (oldest !== undefined) map.delete(oldest)
+  }
+  map.set(key, value)
+}
+
+function sha256Text(text: string): string {
+  return createHash('sha256').update(text, 'utf8').digest('hex')
+}
+
+function isProgramCacheFresh(entry: CachedProgramEntry, io: typeof fs): boolean {
+  for (const file of entry.trackedFiles) {
+    try {
+      const stat = io.statSync(file.path)
+      if (!stat.isFile() || stat.size !== file.size) return false
+      // Always verify content hash so same-millisecond rewrites in tests invalidate accurately.
+      const text = io.readFileSync(file.path, 'utf8')
+      if (sha256Text(text) !== file.sha256) return false
+    } catch (_error) {
+      return false
+    }
+  }
+  return true
+}
+
+function isAllowedDeclarationOrManifest(filePath: string): boolean {
+  return (
+    filePath.endsWith('.d.ts') ||
+    filePath.endsWith('.d.mts') ||
+    filePath.endsWith('.d.cts') ||
+    filePath.endsWith(`${sep}package.json`) ||
+    filePath.endsWith('/package.json')
+  )
+}
+
+/** Extract the package name prefix from a module specifier (`@a/b/c` -> `@a/b`, `foo/bar` -> `foo`). */
+function barePackageNameOf(specifier: string): string | null {
+  if (
+    !specifier ||
+    specifier.startsWith('.') ||
+    specifier.startsWith('/') ||
+    specifier.startsWith('#')
+  ) {
+    return null
+  }
+  if (specifier.startsWith('@')) {
+    const parts = specifier.split('/')
+    return parts.length >= 2 ? `${parts[0]}/${parts[1]}` : null
+  }
+  return specifier.split('/')[0] ?? null
+}
+
+/** Build or reuse a confined TypeScript Program rooted at an installed package's entry `.d.ts`. */
+function loadConfinedProgram(
+  ts: TS,
+  realPkgRoot: string,
+  pkgName: string,
+  pkgVersion: string | undefined,
+  entryFilePath: string,
+  subpath: string,
+  conditions: readonly string[],
+  fromDir: string,
+  io: typeof fs,
+): CachedProgramEntry {
+  const cacheKey = `${realPkgRoot}\0${entryFilePath}\0${subpath}\0${conditions.join(',')}`
+  const existing = programCache.get(cacheKey)
+  if (existing && isProgramCacheFresh(existing, io)) {
+    programCache.delete(cacheKey)
+    programCache.set(cacheKey, existing)
+    return existing
+  }
+
+  const packageRoots = new Map<string, AllowedPackage>()
+  packageRoots.set(realPkgRoot, { name: pkgName, version: pkgVersion, root: realPkgRoot })
+  const trackedFileMap = new Map<string, TrackedFile>()
+  const textCache = new Map<string, string | undefined>()
+  let filesRead = 0
+  let bytesRead = 0
+  let scanIncomplete = false
+  const scanNotes: string[] = []
+  let needVirtualReact = false
+
+  const noteScanLimit = (reason: string): void => {
+    scanIncomplete = true
+    if (!scanNotes.includes(reason)) scanNotes.push(reason)
+  }
+
+  const containingRootFor = (candidatePath: string): AllowedPackage | undefined => {
+    const normalized = resolve(candidatePath)
+    let best: AllowedPackage | undefined
+    for (const [root, info] of packageRoots) {
+      if (normalized === root || normalized.startsWith(root + sep)) {
+        if (!best || root.length > best.root.length) best = info
+      }
+    }
+    return best
+  }
+
+  const registerDependencyRoot = (
+    depName: string,
+    searchFrom: string,
+  ): AllowedPackage | undefined => {
+    if (packageRoots.size >= MAX_DEP_PACKAGES) {
+      noteScanLimit('Dependency package traversal limit reached during type resolution.')
+      return undefined
+    }
+    const found =
+      resolveInstalledPackageRoot(depName, searchFrom, io) ??
+      resolveInstalledPackageRoot(depName, fromDir, io)
+    if (!found) return undefined
+    const existingRoot = packageRoots.get(found)
+    if (existingRoot) return existingRoot
+    const depPkg = readConfinedPackageJson(found, io)
+    const info: AllowedPackage = {
+      name: typeof depPkg?.name === 'string' ? depPkg.name : depName,
+      version: typeof depPkg?.version === 'string' ? depPkg.version : undefined,
+      root: found,
+    }
+    packageRoots.set(found, info)
+    return info
+  }
+
+  const confinedRealPath = (filePath: string): string | undefined => {
+    if (filePath === VIRTUAL_LIB_PATH || filePath === VIRTUAL_REACT_PATH) return filePath
+    const owner = containingRootFor(filePath)
+    if (!owner) return undefined
+    try {
+      const canonical = io.realpathSync(filePath)
+      // Confine strictly inside the owning package's real root (blocks symlink escapes).
+      if (canonical !== owner.root && !canonical.startsWith(owner.root + sep)) {
+        noteScanLimit(`Blocked symlink escape outside ${owner.name}.`)
+        return undefined
+      }
+      return canonical
+    } catch (_error) {
+      return undefined
+    }
+  }
+
+  const readConfinedFile = (filePath: string): string | undefined => {
+    if (filePath === VIRTUAL_LIB_PATH) return VIRTUAL_MINIMAL_LIB
+    if (filePath === VIRTUAL_REACT_PATH) return VIRTUAL_REACT_FALLBACK
+    if (!isAllowedDeclarationOrManifest(filePath)) return undefined
+    const canonical = confinedRealPath(filePath)
+    if (!canonical) return undefined
+    if (textCache.has(canonical)) return textCache.get(canonical)
+    let text: string | undefined
+    try {
+      const stat = io.statSync(canonical)
+      if (!stat.isFile()) {
+        textCache.set(canonical, undefined)
+        return undefined
+      }
+      if (
+        filesRead >= MAX_PROGRAM_FILES ||
+        stat.size > MAX_SINGLE_FILE_BYTES ||
+        bytesRead + stat.size > MAX_PROGRAM_BYTES
+      ) {
+        noteScanLimit(
+          'Declaration scan cap reached (file or byte bound); some referenced types may be incomplete.',
+        )
+        textCache.set(canonical, undefined)
+        return undefined
+      }
+      text = io.readFileSync(canonical, 'utf8')
+      filesRead += 1
+      bytesRead += stat.size
+      trackedFileMap.set(canonical, {
+        path: canonical,
+        sha256: sha256Text(text),
+        size: stat.size,
+        mtimeMs: stat.mtimeMs,
+      })
+    } catch (_error) {
+      noteScanLimit('An installed declaration file could not be read.')
+    }
+    textCache.set(canonical, text)
+    return text
+  }
+
+  // Track the target package.json too so version/exports edits invalidate the cache.
+  readConfinedFile(join(realPkgRoot, 'package.json'))
+
+  const customConditions = conditions.filter(
+    (c) => c !== 'types' && c !== 'import' && c !== 'require' && c !== 'default' && c !== 'node',
+  )
+  const compilerOptions: tsTypes.CompilerOptions = {
+    target: ts.ScriptTarget.ESNext,
+    module: ts.ModuleKind.NodeNext,
+    moduleResolution: ts.ModuleResolutionKind.NodeNext,
+    ...(customConditions.length > 0 ? { customConditions } : {}),
+    jsx: ts.JsxEmit.Preserve,
+    noLib: true,
+    skipLibCheck: true,
+    types: [],
+  }
+
+  const host = ts.createCompilerHost(compilerOptions)
+  host.getDefaultLibFileName = () => VIRTUAL_LIB_PATH
+  host.readFile = readConfinedFile
+  host.fileExists = (filePath) => {
+    if (filePath === VIRTUAL_LIB_PATH) return true
+    if (filePath === VIRTUAL_REACT_PATH) return needVirtualReact
+    if (!isAllowedDeclarationOrManifest(filePath)) return false
+    const canonical = confinedRealPath(filePath)
+    if (!canonical) return false
+    try {
+      return io.statSync(canonical).isFile()
+    } catch (_error) {
+      return false
+    }
+  }
+  host.directoryExists = (dirPath) => {
+    if (dirPath.startsWith('/__molecule_contract_virtual__')) return true
+    const normalized = resolve(dirPath)
+    // Allow walking ancestor node_modules directories when resolving package roots.
+    if (
+      normalized.endsWith(`${sep}node_modules`) ||
+      normalized.includes(`${sep}node_modules${sep}`)
+    ) {
+      return io.existsSync(normalized)
+    }
+    const owner = containingRootFor(normalized)
+    if (!owner) return false
+    const canonical = confinedRealPath(normalized)
+    if (!canonical) return false
+    try {
+      return io.statSync(canonical).isDirectory()
+    } catch (_error) {
+      return false
+    }
+  }
+  host.realpath = (filePath) => {
+    if (filePath.startsWith('/__molecule_contract_virtual__')) return filePath
+    return confinedRealPath(filePath) ?? filePath
+  }
+  host.getSourceFile = (filePath, languageVersion) => {
+    const text = readConfinedFile(filePath)
+    return text === undefined
+      ? undefined
+      : ts.createSourceFile(filePath, text, languageVersion, true)
+  }
+
+  const resolvedModules = new Map<string, tsTypes.ResolvedModuleFull | undefined>()
+
+  const resolveExternalOrLocal = (
+    specifier: string,
+    containingFile: string,
+  ): tsTypes.ResolvedModuleFull | undefined => {
+    const key = `${containingFile}\0${specifier}`
+    if (resolvedModules.has(key)) return resolvedModules.get(key)
+
+    let resolved: tsTypes.ResolvedModuleFull | undefined
+    const barePkg = barePackageNameOf(specifier)
+
+    if (barePkg) {
+      const searchStart = containingFile.startsWith('/__molecule_contract_virtual__')
+        ? fromDir
+        : dirname(containingFile)
+      const dep = registerDependencyRoot(barePkg, searchStart)
+      // Also register `@types/<pkg>` when available (e.g. `react` -> `@types/react`).
+      const typesPkgName = barePkg.startsWith('@')
+        ? `@types/${barePkg.slice(1).replace('/', '__')}`
+        : `@types/${barePkg}`
+      const typesDep = !barePkg.startsWith('@types/')
+        ? registerDependencyRoot(typesPkgName, searchStart)
+        : undefined
+
+      if (dep) {
+        const sub = specifier === barePkg ? '.' : `./${specifier.slice(barePkg.length + 1)}`
+        const depPkgJson = readConfinedPackageJson(dep.root, io)
+        if (depPkgJson) {
+          readConfinedFile(join(dep.root, 'package.json'))
+          const entry = resolveSubpathDeclarationEntry(dep.root, depPkgJson, sub, conditions, io)
+          if (entry.status === 'found' && entry.entryFile) {
+            resolved = {
+              resolvedFileName: entry.entryFile,
+              extension: entry.entryFile.endsWith('.d.mts')
+                ? ts.Extension.Dmts
+                : entry.entryFile.endsWith('.d.cts')
+                  ? ts.Extension.Dcts
+                  : ts.Extension.Dts,
+              isExternalLibraryImport: true,
+            }
+          }
+        }
+      }
+      if (!resolved && typesDep) {
+        const sub = specifier === barePkg ? '.' : `./${specifier.slice(barePkg.length + 1)}`
+        const typesPkgJson = readConfinedPackageJson(typesDep.root, io)
+        if (typesPkgJson) {
+          readConfinedFile(join(typesDep.root, 'package.json'))
+          const entry = resolveSubpathDeclarationEntry(
+            typesDep.root,
+            typesPkgJson,
+            sub,
+            conditions,
+            io,
+          )
+          if (entry.status === 'found' && entry.entryFile) {
+            resolved = {
+              resolvedFileName: entry.entryFile,
+              extension: ts.Extension.Dts,
+              isExternalLibraryImport: true,
+            }
+          }
+        }
+      }
+      // Fallback virtual `'react'` declarations only when neither `react` nor `@types/react` provides types.
+      if (!resolved && (specifier === 'react' || specifier === 'react/jsx-runtime')) {
+        needVirtualReact = true
+        resolved = {
+          resolvedFileName: VIRTUAL_REACT_PATH,
+          extension: ts.Extension.Dts,
+          isExternalLibraryImport: true,
+        }
+      }
+    } else if (specifier.startsWith('#')) {
+      // Resolve package.json `"imports"` (e.g. `#kit` in `@molecule/app-ui-react`) within the owning package.
+      const owner = containingRootFor(containingFile)
+      if (owner) {
+        const ownerPkg = readConfinedPackageJson(owner.root, io)
+        if (ownerPkg?.imports && typeof ownerPkg.imports === 'object') {
+          const importsMap = ownerPkg.imports as Record<string, unknown>
+          const rawTarget = importsMap[specifier]
+          const picked =
+            pickConditionalExportTarget(rawTarget, conditions, true) ??
+            pickConditionalExportTarget(rawTarget, conditions, false)
+          if (picked) {
+            for (const rel of declarationCandidatesForTarget(picked)) {
+              const checked = confineDeclarationFile(owner.root, rel, io)
+              if (checked.escaped)
+                noteScanLimit(`Blocked symlink escape in ${owner.name} #imports.`)
+              if (checked.path) {
+                resolved = {
+                  resolvedFileName: checked.path,
+                  extension: checked.path.endsWith('.d.mts')
+                    ? ts.Extension.Dmts
+                    : checked.path.endsWith('.d.cts')
+                      ? ts.Extension.Dcts
+                      : ts.Extension.Dts,
+                  isExternalLibraryImport: owner.root !== realPkgRoot,
+                }
+                break
+              }
+            }
+          }
+        }
+      }
+    } else {
+      // Relative import inside the current confined package.
+      const tsRes = ts.resolveModuleName(
+        specifier,
+        containingFile,
+        compilerOptions,
+        host,
+      ).resolvedModule
+      if (tsRes && isAllowedDeclarationOrManifest(tsRes.resolvedFileName)) {
+        const canonical = confinedRealPath(tsRes.resolvedFileName)
+        if (canonical) {
+          resolved = { ...tsRes, resolvedFileName: canonical }
+        }
+      }
+    }
+
+    resolvedModules.set(key, resolved)
+    return resolved
+  }
+
+  host.resolveModuleNames = (moduleNames, containingFile) =>
+    moduleNames.map((name) => resolveExternalOrLocal(name, containingFile))
+
+  const program = ts.createProgram([VIRTUAL_LIB_PATH, entryFilePath], compilerOptions, host)
+  const entryFile = program.getSourceFile(entryFilePath)
+  if (!entryFile) {
+    throw new Error(`Could not load declaration entry ${entryFilePath}`)
+  }
+
+  const trackedFiles = [...trackedFileMap.values()].sort((a, b) => a.path.localeCompare(b.path))
+  const depIdentities = [...packageRoots.values()]
+    .map((p) => `${p.name}@${p.version ?? '0.0.0'}@${p.root}`)
+    .sort()
+  const hash = createHash('sha256')
+  hash.update(`${pkgName}@${pkgVersion ?? '0.0.0'}\0${subpath}\0${conditions.join(',')}\n`)
+  for (const dep of depIdentities) hash.update(`dep:${dep}\n`)
+  for (const file of trackedFiles) hash.update(`file:${file.path}:${file.sha256}\n`)
+  const contentHash = hash.digest('hex').slice(0, 24)
+
+  const cached: CachedProgramEntry = {
+    contentHash,
+    trackedFiles,
+    depIdentities,
+    packageRoots,
+    program,
+    entryFile,
+    scanIncomplete,
+    scanNotes,
+  }
+  lruSet(programCache, cacheKey, cached, MAX_PROGRAM_CACHE_ENTRIES)
+  return cached
+}
+
+/** Resolve an alias symbol chain safely with cycle detection. */
+function resolveAliasSafe(
+  ts: TS,
+  checker: tsTypes.TypeChecker,
+  sym: tsTypes.Symbol,
+): tsTypes.Symbol {
+  let current = sym
+  const seen = new Set<tsTypes.Symbol>()
+  while ((current.flags & ts.SymbolFlags.Alias) !== 0 && !seen.has(current)) {
+    seen.add(current)
+    try {
+      const next = checker.getAliasedSymbol(current)
+      if (
+        !next ||
+        next === current ||
+        (next.flags & ts.SymbolFlags.Transient && !next.declarations?.length)
+      ) {
+        break
+      }
+      current = next
+    } catch (_error) {
+      break
+    }
+  }
+  return current
+}
+
+/** Determine which installed package owns a SourceFile. */
+function ownerPackageOfFile(
+  fileName: string,
+  packageRoots: ReadonlyMap<string, AllowedPackage>,
+): AllowedPackage | undefined {
+  if (fileName.startsWith('/__molecule_contract_virtual__')) return undefined
+  const normalized = resolve(fileName)
+  let best: AllowedPackage | undefined
+  for (const [root, info] of packageRoots) {
+    if (normalized === root || normalized.startsWith(root + sep)) {
+      if (!best || root.length > best.root.length) best = info
+    }
+  }
+  return best
+}
+
+const IGNORED_THIRD_PARTY_PACKAGES = new Set([
+  'react',
+  '@types/react',
+  '@types/react-dom',
+  '@types/node',
+  'csstype',
+  'typescript',
+])
+
+function isSkippedLibrarySymbol(
+  ts: TS,
+  sym: tsTypes.Symbol,
+  packageRoots: ReadonlyMap<string, AllowedPackage>,
+): boolean {
+  if ((sym.flags & ts.SymbolFlags.TypeParameter) !== 0) return true
+  const decls = sym.declarations
+  if (!decls || decls.length === 0) return true
+  // Only follow standalone top-level type/value declarations, never interface method/property signatures or parameters.
+  const hasTopLevelDecl = decls.some(
+    (d) =>
+      ts.isInterfaceDeclaration(d) ||
+      ts.isTypeAliasDeclaration(d) ||
+      ts.isClassDeclaration(d) ||
+      ts.isEnumDeclaration(d) ||
+      ts.isFunctionDeclaration(d) ||
+      ts.isModuleDeclaration(d),
+  )
+  if (!hasTopLevelDecl) return true
+  const sf = decls[0]!.getSourceFile()
+  if (sf.fileName.startsWith('/__molecule_contract_virtual__')) return true
+  const owner = ownerPackageOfFile(sf.fileName, packageRoots)
+  if (!owner) return true
+  if (IGNORED_THIRD_PARTY_PACKAGES.has(owner.name)) return true
+  return false
+}
+
+/** Clean up TypeScript's `import("...").Name` qualifiers and any em-dashes in printed type text. */
+function sanitizeTypeText(raw: string): string {
+  return stripEmDashes(
+    raw
+      .replace(/import\(["'][^"']+["']\)\./g, '')
+      .replace(/(\?:\s*[^,)=]+?)\s*\|\s*undefined(?=[,)])/g, '$1'),
+  )
+}
+
+/** Format a resolved TypeScript type cleanly without absolute paths, local namespace prefixes, or truncation. */
+function formatTypeClean(
+  ts: TS,
+  checker: tsTypes.TypeChecker,
+  type: tsTypes.Type,
+  _enclosingNode?: tsTypes.Node,
+): string {
+  const flags =
+    ts.TypeFormatFlags.NoTruncation |
+    ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope |
+    ts.TypeFormatFlags.NoTypeReduction
+  const printed = checker.typeToString(type, undefined, flags)
+  return sanitizeTypeText(printed)
+}
+
+/** Extract a concise first-sentence JSDoc summary plus `@default`/`@throws`/`@deprecated` notes. */
+function extractConciseNotes(ts: TS, checker: tsTypes.TypeChecker, sym: tsTypes.Symbol): string[] {
+  const notes: string[] = []
+  const doc = ts.displayPartsToString(sym.getDocumentationComment(checker)).trim()
+  if (doc) {
+    const clean = stripEmDashes(doc.replace(/\s+/g, ' '))
+    const firstSentence = clean.match(/^(.+?[.!?])(?:\s|$)/)?.[1] ?? clean
+    notes.push(firstSentence.length <= 160 ? firstSentence : `${firstSentence.slice(0, 157)}...`)
+  }
+  const tags = sym.getJsDocTags(checker)
+  for (const tag of tags) {
+    if (tag.name === 'default' || tag.name === 'throws' || tag.name === 'deprecated') {
+      const text = stripEmDashes(
+        (tag.text?.map((p) => p.text).join('') ?? '').replace(/\s+/g, ' ').trim(),
+      )
+      if (text) {
+        const entry = `@${tag.name} ${text}`
+        notes.push(entry.length <= 140 ? entry : `${entry.slice(0, 137)}...`)
+      } else if (tag.name === 'deprecated') {
+        notes.push('@deprecated')
+      }
+    }
+  }
+  return notes.slice(0, 2)
+}
+
+const DROPPED_DECL_MODIFIERS = new Set<tsTypes.SyntaxKind>()
+
+function droppedModifiers(ts: TS): ReadonlySet<tsTypes.SyntaxKind> {
+  if (DROPPED_DECL_MODIFIERS.size === 0) {
+    DROPPED_DECL_MODIFIERS.add(ts.SyntaxKind.ExportKeyword)
+    DROPPED_DECL_MODIFIERS.add(ts.SyntaxKind.DefaultKeyword)
+    DROPPED_DECL_MODIFIERS.add(ts.SyntaxKind.DeclareKeyword)
+    DROPPED_DECL_MODIFIERS.add(ts.SyntaxKind.AsyncKeyword)
+  }
+  return DROPPED_DECL_MODIFIERS
+}
+
+function cleanModifiers(ts: TS, node: tsTypes.Node): tsTypes.ModifierLike[] | undefined {
+  const dropped = droppedModifiers(ts)
+  const mods = ts.canHaveModifiers(node) ? ts.getModifiers(node) : undefined
+  const kept = (mods ?? []).filter((m) => !dropped.has(m.kind))
+  return kept.length > 0 ? kept : undefined
+}
+
+function printAstNode(ts: TS, node: tsTypes.Node, sf: tsTypes.SourceFile): string {
+  const printer = ts.createPrinter({ removeComments: true })
+  const raw = printer
+    .printNode(ts.EmitHint.Unspecified, node, sf)
+    .replace(/^((?: {4})+)/gm, (indent) => ' '.repeat(indent.length / 2))
+  return sanitizeTypeText(raw)
+}
+
+/** Standard DOM/ARIA/event prop names omitted only when a component props object is very large (> 24 props). */
+function isVerboseDomBoilerplateProp(name: string): boolean {
+  if (name.startsWith('aria-') || name.startsWith('data-')) return true
+  if (
+    name === 'key' ||
+    name === 'ref' ||
+    name === 'tabIndex' ||
+    name === 'role' ||
+    name === 'title' ||
+    name === 'lang' ||
+    name === 'dir' ||
+    name === 'draggable' ||
+    name === 'spellCheck' ||
+    name === 'slot' ||
+    name === 'testId' ||
+    name === 'automationId'
+  ) {
+    return true
+  }
+  if (
+    /^on(?:Mouse|Key|Focus|Blur|Pointer|Touch|Drag|Animation|Transition|DoubleClick|Click|ContextMenu|Wheel|Scroll|Copy|Cut|Paste)/.test(
+      name,
+    )
+  ) {
+    return true
+  }
+  return false
+}
+
+/** Summarize an interface/object type's members cleanly at a member boundary (never mid-member). */
+function formatObjectMembersDeclaration(
+  ts: TS,
+  checker: tsTypes.TypeChecker,
+  typeName: string | null,
+  props: readonly tsTypes.Symbol[],
+  enclosingNode: tsTypes.Node,
+  options: {
+    forceInclude?: ReadonlySet<string>
+    maxMembers?: number
+    maxChars?: number
+    filterDomBoilerplate?: boolean
+  } = {},
+): {
+  declaration: string
+  omittedMembers: string[]
+  omittedMemberCount: number
+  keptProps: tsTypes.Symbol[]
+} {
+  const maxMembers = options.maxMembers ?? MAX_DECL_MEMBERS_FULL
+  const maxChars = options.maxChars ?? MAX_DECL_CHARS_FULL
+  const forceInclude = options.forceInclude ?? new Set<string>()
+  const shouldFilterDom = Boolean(options.filterDomBoilerplate && props.length > maxMembers)
+
+  const required: tsTypes.Symbol[] = []
+  const domainOptional: tsTypes.Symbol[] = []
+  const boilerplateOptional: tsTypes.Symbol[] = []
+
+  for (const prop of props) {
+    const name = prop.getName()
+    // Omit JSX runtime's synthetic `key` attribute from component prop summaries unless requested.
+    if (options.filterDomBoilerplate && name === 'key' && !forceInclude.has(name)) continue
+    const isOpt = (prop.flags & ts.SymbolFlags.Optional) !== 0
+    if (forceInclude.has(name) || !isOpt) {
+      required.push(prop)
+    } else if (shouldFilterDom && isVerboseDomBoilerplateProp(name)) {
+      boilerplateOptional.push(prop)
+    } else {
+      domainOptional.push(prop)
+    }
+  }
+
+  const ordered = [...required, ...domainOptional, ...(shouldFilterDom ? [] : boilerplateOptional)]
+  const keptLines: string[] = []
+  const keptProps: tsTypes.Symbol[] = []
+  const omittedMembers: string[] = []
+  let usedChars = typeName ? `interface ${typeName} {\n}`.length : 4
+
+  for (const prop of ordered) {
+    const name = prop.getName()
+    const isOpt = (prop.flags & ts.SymbolFlags.Optional) !== 0
+    const isRo =
+      prop.valueDeclaration !== undefined &&
+      ts.canHaveModifiers(prop.valueDeclaration) &&
+      (ts.getModifiers(prop.valueDeclaration) ?? []).some(
+        (m) => m.kind === ts.SyntaxKind.ReadonlyKeyword,
+      )
+    const propType = checker.getTypeOfSymbolAtLocation(prop, enclosingNode)
+    const renderedKey = /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name) ? name : JSON.stringify(name)
+    let typeStr = formatTypeClean(ts, checker, propType, enclosingNode)
+    if (isOpt && typeStr.endsWith(' | undefined')) {
+      typeStr = typeStr.slice(0, -' | undefined'.length)
+    }
+    const line = `  ${isRo ? 'readonly ' : ''}${renderedKey}${isOpt ? '?' : ''}: ${typeStr};`
+    if (
+      keptProps.length > 0 &&
+      (keptProps.length >= maxMembers || usedChars + line.length + 1 > maxChars)
+    ) {
+      omittedMembers.push(name)
+      continue
+    }
+    keptLines.push(line)
+    keptProps.push(prop)
+    usedChars += line.length + 1
+  }
+
+  if (shouldFilterDom) {
+    for (const prop of boilerplateOptional) {
+      omittedMembers.push(prop.getName())
+    }
+  }
+
+  const body = keptLines.length > 0 ? `{\n${keptLines.join('\n')}\n}` : '{}'
+  const declaration = typeName ? `interface ${typeName} ${body}` : body
+  return {
+    declaration,
+    omittedMembers,
+    omittedMemberCount: omittedMembers.length,
+    keptProps,
+  }
+}
+
+/** Print complete declaration(s) for a resolved symbol, preserving overloads and exported alias name. */
+function printSymbolDeclarations(
+  ts: TS,
+  checker: tsTypes.TypeChecker,
+  exportName: string,
+  target: tsTypes.Symbol,
+  entryFile: tsTypes.SourceFile,
+): { declarations: string[]; kind: ContractSymbolKind; typeOnly: boolean } {
+  const decls = target.declarations ?? []
+  const f = ts.factory
+  const printed: string[] = []
+  let kind: ContractSymbolKind
+  const hasValue = (target.flags & ts.SymbolFlags.Value) !== 0
+  const hasType = (target.flags & ts.SymbolFlags.Type) !== 0
+  const typeOnly = hasType && !hasValue
+
+  const makeName = (original: tsTypes.Identifier | undefined): tsTypes.Identifier =>
+    original && original.text === exportName ? original : f.createIdentifier(exportName)
+
+  // Check for overloaded function declarations first.
+  const fnDecls = decls.filter((d): d is tsTypes.FunctionDeclaration => ts.isFunctionDeclaration(d))
+  if (fnDecls.length > 0) {
+    kind = /^use[A-Z]/.test(exportName) ? 'hook' : 'function'
+    const signatures = fnDecls.filter((d) => !d.body)
+    const active = signatures.length > 0 ? signatures : fnDecls
+    for (const fn of active) {
+      const updated = f.updateFunctionDeclaration(
+        fn,
+        cleanModifiers(ts, fn),
+        fn.asteriskToken,
+        makeName(fn.name),
+        fn.typeParameters,
+        fn.parameters,
+        fn.type,
+        undefined,
+      )
+      printed.push(printAstNode(ts, updated, fn.getSourceFile()))
+    }
+    return { declarations: [...new Set(printed)], kind, typeOnly: false }
+  }
+
+  // Variable declarations (`export declare const Foo: ...`).
+  const varDecl = decls.find((d): d is tsTypes.VariableDeclaration => ts.isVariableDeclaration(d))
+  if (varDecl) {
+    const varType = checker.getTypeOfSymbolAtLocation(target, entryFile)
+    const typeText = formatTypeClean(ts, checker, varType, entryFile)
+    const callSigs = varType.getCallSignatures()
+    const isComponent =
+      /^[A-Z]/.test(exportName) &&
+      (callSigs.length > 0 ||
+        /ForwardRefExoticComponent|MemoExoticComponent|ComponentType|FC</.test(typeText))
+    kind = isComponent
+      ? 'component'
+      : /^use[A-Z]/.test(exportName) && callSigs.length > 0
+        ? 'hook'
+        : callSigs.length > 0
+          ? 'function'
+          : 'const'
+
+    // If variable has an explicit AST type annotation that is clean and concise, print it directly;
+    // otherwise print its checker-resolved signature(s).
+    if (varDecl.type) {
+      const stmt = f.createVariableStatement(
+        undefined,
+        f.createVariableDeclarationList(
+          [f.createVariableDeclaration(f.createIdentifier(exportName), undefined, varDecl.type)],
+          ts.NodeFlags.Const,
+        ),
+      )
+      printed.push(printAstNode(ts, stmt, varDecl.getSourceFile()))
+    } else if (callSigs.length > 0) {
+      for (const sig of callSigs) {
+        const sigStr = sanitizeTypeText(
+          checker.signatureToString(sig, entryFile, ts.TypeFormatFlags.NoTruncation),
+        )
+        printed.push(`function ${exportName}${sigStr};`)
+      }
+    } else {
+      printed.push(`const ${exportName}: ${typeText};`)
+    }
+    return { declarations: [...new Set(printed)], kind, typeOnly: false }
+  }
+
+  // Interface declaration(s) (handle declaration merging cleanly).
+  const ifaceDecls = decls.filter((d): d is tsTypes.InterfaceDeclaration =>
+    ts.isInterfaceDeclaration(d),
+  )
+  if (ifaceDecls.length > 0) {
+    kind = 'interface'
+    for (const iface of ifaceDecls) {
+      const updated = f.updateInterfaceDeclaration(
+        iface,
+        cleanModifiers(ts, iface),
+        makeName(iface.name),
+        iface.typeParameters,
+        iface.heritageClauses,
+        iface.members,
+      )
+      printed.push(printAstNode(ts, updated, iface.getSourceFile()))
+    }
+    return { declarations: [...new Set(printed)], kind, typeOnly: true }
+  }
+
+  // Type alias declaration.
+  const typeAlias = decls.find((d): d is tsTypes.TypeAliasDeclaration =>
+    ts.isTypeAliasDeclaration(d),
+  )
+  if (typeAlias) {
+    kind = 'type'
+    const updated = f.updateTypeAliasDeclaration(
+      typeAlias,
+      cleanModifiers(ts, typeAlias),
+      makeName(typeAlias.name),
+      typeAlias.typeParameters,
+      typeAlias.type,
+    )
+    printed.push(printAstNode(ts, updated, typeAlias.getSourceFile()))
+    return { declarations: printed, kind, typeOnly: true }
+  }
+
+  // Class declaration (public members only).
+  const classDecl = decls.find((d): d is tsTypes.ClassDeclaration => ts.isClassDeclaration(d))
+  if (classDecl) {
+    kind = 'class'
+    const publicMembers = classDecl.members.filter((member) => {
+      if (ts.isClassStaticBlockDeclaration(member) || ts.isSemicolonClassElement(member)) {
+        return false
+      }
+      if (
+        member.name &&
+        (ts.isPrivateIdentifier(member.name) || ts.isComputedPropertyName(member.name))
+      ) {
+        return false
+      }
+      const mods = ts.canHaveModifiers(member) ? (ts.getModifiers(member) ?? []) : []
+      return !mods.some(
+        (m) => m.kind === ts.SyntaxKind.PrivateKeyword || m.kind === ts.SyntaxKind.ProtectedKeyword,
+      )
+    })
+    const updated = f.updateClassDeclaration(
+      classDecl,
+      cleanModifiers(ts, classDecl),
+      makeName(classDecl.name),
+      classDecl.typeParameters,
+      classDecl.heritageClauses,
+      publicMembers,
+    )
+    printed.push(printAstNode(ts, updated, classDecl.getSourceFile()))
+    return { declarations: printed, kind, typeOnly: false }
+  }
+
+  // Enum declaration.
+  const enumDecl = decls.find((d): d is tsTypes.EnumDeclaration => ts.isEnumDeclaration(d))
+  if (enumDecl) {
+    kind = 'enum'
+    const updated = f.updateEnumDeclaration(
+      enumDecl,
+      cleanModifiers(ts, enumDecl),
+      makeName(enumDecl.name),
+      enumDecl.members,
+    )
+    printed.push(printAstNode(ts, updated, enumDecl.getSourceFile()))
+    return { declarations: printed, kind, typeOnly: false }
+  }
+
+  // Namespace / module declaration.
+  const modDecl = decls.find((d): d is tsTypes.ModuleDeclaration => ts.isModuleDeclaration(d))
+  if (modDecl) {
+    kind = 'namespace'
+    printed.push(printAstNode(ts, modDecl, modDecl.getSourceFile()))
+    return { declarations: printed, kind, typeOnly: !hasValue }
+  }
+
+  // Fallback to checker type text.
+  const fallbackType = typeOnly
+    ? checker.getDeclaredTypeOfSymbol(target)
+    : checker.getTypeOfSymbolAtLocation(target, entryFile)
+  const fallbackText = formatTypeClean(ts, checker, fallbackType, entryFile)
+  printed.push(
+    typeOnly ? `type ${exportName} = ${fallbackText};` : `const ${exportName}: ${fallbackText};`,
+  )
+  return { declarations: printed, kind: typeOnly ? 'type' : 'const', typeOnly }
+}
+
+/** Detect if a type alias is a mapped/utility/intersection wrapper whose resolved props help callers. */
+function isExpandableTypeAlias(ts: TS, target: tsTypes.Symbol): boolean {
+  const alias = target.declarations?.find((d): d is tsTypes.TypeAliasDeclaration =>
+    ts.isTypeAliasDeclaration(d),
+  )
+  if (!alias) return false
+  const node = alias.type
+  if (
+    ts.isMappedTypeNode(node) ||
+    ts.isIntersectionTypeNode(node) ||
+    ts.isIndexedAccessTypeNode(node) ||
+    ts.isConditionalTypeNode(node)
+  ) {
+    return true
+  }
+  if (ts.isTypeReferenceNode(node) && node.typeArguments && node.typeArguments.length > 0) {
+    return true
+  }
+  return false
+}
+
+/** Extract the component props type from a React component type (FC, ForwardRef, Memo, callable). */
+function extractComponentPropsType(
+  ts: TS,
+  checker: tsTypes.TypeChecker,
+  type: tsTypes.Type,
+  enclosingNode: tsTypes.Node,
+): tsTypes.Type | undefined {
+  const callSigs = type.getCallSignatures()
+  if (callSigs.length > 0 && callSigs[0]!.parameters.length > 0) {
+    return checker.getTypeOfSymbolAtLocation(callSigs[0]!.parameters[0]!, enclosingNode)
+  }
+  // Handle `ForwardRefExoticComponent<Props>` / `ComponentType<Props>` if call signatures weren't loaded.
+  const typeRef = type as tsTypes.TypeReference
+  const args = checker.getTypeArguments(typeRef)
+  if (args.length > 0) return args[0]
+  return undefined
+}
+
+/** Unwrap `Promise<T>` / `PromiseLike<T>` so member lookup works on async functions too. */
+function unwrapPromiseType(checker: tsTypes.TypeChecker, type: tsTypes.Type): tsTypes.Type {
+  const name = type.symbol?.getName()
+  if (name === 'Promise' || name === 'PromiseLike') {
+    const args = checker.getTypeArguments(type as tsTypes.TypeReference)
+    if (args.length === 1) return args[0]!
+  }
+  return type
+}
+
+/** Walk a `ts.Type` collecting referenced non-library symbols for BFS type-following. */
+function collectTypeReferences(
+  ts: TS,
+  checker: tsTypes.TypeChecker,
+  type: tsTypes.Type,
+  enclosingNode: tsTypes.Node,
+  packageRoots: ReadonlyMap<string, AllowedPackage>,
+  out: tsTypes.Symbol[],
+  seenTypes: Set<tsTypes.Type>,
+  walkDepth = 0,
+): void {
+  if (walkDepth > 6 || seenTypes.has(type)) return
+  seenTypes.add(type)
+
+  if (type.aliasSymbol) {
+    const aliasName = type.aliasSymbol.getName()
+    // For `Pick<T, K>` / `Omit<T, K>`, inspect ONLY the resulting selected properties rather than
+    // dragging every unrelated property of `T` (e.g. `Pick<RouteObject, 'element'>`).
+    if (aliasName === 'Pick' || aliasName === 'Omit') {
+      for (const prop of type.getProperties().slice(0, 32)) {
+        const pType = checker.getTypeOfSymbolAtLocation(prop, enclosingNode)
+        collectTypeReferences(
+          ts,
+          checker,
+          pType,
+          enclosingNode,
+          packageRoots,
+          out,
+          seenTypes,
+          walkDepth + 1,
+        )
+      }
+      return
+    }
+    const resolvedAlias = resolveAliasSafe(ts, checker, type.aliasSymbol)
+    if (!isSkippedLibrarySymbol(ts, resolvedAlias, packageRoots)) {
+      out.push(resolvedAlias)
+    }
+    if (type.aliasTypeArguments) {
+      for (const arg of type.aliasTypeArguments) {
+        collectTypeReferences(
+          ts,
+          checker,
+          arg,
+          enclosingNode,
+          packageRoots,
+          out,
+          seenTypes,
+          walkDepth + 1,
+        )
+      }
+    }
+  }
+
+  if (type.isUnionOrIntersection()) {
+    for (const member of type.types) {
+      collectTypeReferences(
+        ts,
+        checker,
+        member,
+        enclosingNode,
+        packageRoots,
+        out,
+        seenTypes,
+        walkDepth + 1,
+      )
+    }
+    return
+  }
+
+  const sym = type.symbol
+  if (sym) {
+    const resolvedSym = resolveAliasSafe(ts, checker, sym)
+    const symName = resolvedSym.getName()
+    const isAnon =
+      symName === '__type' || symName === '__object' || symName === '__function' || symName === ''
+    const skipped = isAnon || isSkippedLibrarySymbol(ts, resolvedSym, packageRoots)
+    if (!skipped) {
+      out.push(resolvedSym)
+    }
+
+    // Walk generic type arguments (e.g. `Promise<Booking>`, `Array<InventoryItem>`, `Record<Status, Count>`).
+    if ((type.flags & ts.TypeFlags.Object) !== 0) {
+      const objType = type as tsTypes.ObjectType
+      if ((objType.objectFlags & ts.ObjectFlags.Reference) !== 0) {
+        for (const arg of checker.getTypeArguments(objType as tsTypes.TypeReference)) {
+          collectTypeReferences(
+            ts,
+            checker,
+            arg,
+            enclosingNode,
+            packageRoots,
+            out,
+            seenTypes,
+            walkDepth + 1,
+          )
+        }
+      }
+    }
+
+    // For anonymous object literals, method/property signature function types, or callables,
+    // walk their call signatures and (for anonymous objects) properties so parameter/return types
+    // like `DateFormatOptions` on `I18nProvider['formatDate']` are always followed.
+    const callSigs = (type.flags & ts.TypeFlags.Object) !== 0 ? type.getCallSignatures() : []
+    if (isAnon || (skipped && callSigs.length > 0)) {
+      for (const sig of callSigs) {
+        for (const param of sig.parameters) {
+          const pType = checker.getTypeOfSymbolAtLocation(param, enclosingNode)
+          collectTypeReferences(
+            ts,
+            checker,
+            pType,
+            enclosingNode,
+            packageRoots,
+            out,
+            seenTypes,
+            walkDepth + 1,
+          )
+        }
+        collectTypeReferences(
+          ts,
+          checker,
+          sig.getReturnType(),
+          enclosingNode,
+          packageRoots,
+          out,
+          seenTypes,
+          walkDepth + 1,
+        )
+      }
+      if (isAnon) {
+        for (const prop of type.getProperties().slice(0, 32)) {
+          const pType = checker.getTypeOfSymbolAtLocation(prop, enclosingNode)
+          collectTypeReferences(
+            ts,
+            checker,
+            pType,
+            enclosingNode,
+            packageRoots,
+            out,
+            seenTypes,
+            walkDepth + 1,
+          )
+        }
+      }
+    }
+  }
+
+  // Indexed access / type parameter base constraints.
+  if ((type.flags & ts.TypeFlags.TypeParameter) !== 0) {
+    const constraint = checker.getBaseConstraintOfType(type)
+    if (constraint) {
+      collectTypeReferences(
+        ts,
+        checker,
+        constraint,
+        enclosingNode,
+        packageRoots,
+        out,
+        seenTypes,
+        walkDepth + 1,
+      )
+    }
+  }
+}
+
+/** Collect referenced types from a declaration's AST heritage clauses & type nodes, plus unresolved type names. */
+function collectAstTypeRefsAndUnresolved(
+  ts: TS,
+  checker: tsTypes.TypeChecker,
+  decls: readonly tsTypes.Declaration[],
+  packageRoots: ReadonlyMap<string, AllowedPackage>,
+  outSymbols: tsTypes.Symbol[],
+  unresolvedOut: Set<string>,
+): void {
+  const visit = (node: tsTypes.Node): void => {
+    if (ts.isTypeReferenceNode(node)) {
+      const typeNameText = node.typeName.getText()
+      // Do not expand the raw target of `Pick<Target, K>` / `Omit<Target, K>` into Target's unrelated members;
+      // the checker's evaluated type already exposes the actual picked/remaining properties.
+      if (
+        (typeNameText === 'Pick' || typeNameText === 'Omit') &&
+        node.typeArguments?.length === 2
+      ) {
+        return
+      }
+      const sym = checker.getSymbolAtLocation(node.typeName)
+      if (!sym) {
+        if (/^[A-Z]/.test(typeNameText) && !isBuiltInTypeName(typeNameText)) {
+          unresolvedOut.add(typeNameText)
+        }
+      } else {
+        const resolved = resolveAliasSafe(ts, checker, sym)
+        if ((resolved.flags & ts.SymbolFlags.TypeParameter) !== 0) return
+        if (!resolved.declarations?.length) {
+          if (/^[A-Z]/.test(typeNameText) && !isBuiltInTypeName(typeNameText)) {
+            unresolvedOut.add(typeNameText)
+          }
+        } else if (!isSkippedLibrarySymbol(ts, resolved, packageRoots)) {
+          outSymbols.push(resolved)
+        }
+      }
+    } else if (ts.isExpressionWithTypeArguments(node)) {
+      const sym = checker.getSymbolAtLocation(node.expression)
+      if (sym) {
+        const resolved = resolveAliasSafe(ts, checker, sym)
+        if (!isSkippedLibrarySymbol(ts, resolved, packageRoots)) outSymbols.push(resolved)
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  for (const decl of decls) visit(decl)
+}
+
+const BUILTIN_TYPE_NAMES = new Set([
+  'Array',
+  'ReadonlyArray',
+  'Promise',
+  'PromiseLike',
+  'Record',
+  'Partial',
+  'Required',
+  'Readonly',
+  'Pick',
+  'Omit',
+  'Exclude',
+  'Extract',
+  'NonNullable',
+  'ReturnType',
+  'Parameters',
+  'ConstructorParameters',
+  'InstanceType',
+  'Awaited',
+  'NoInfer',
+  'Uppercase',
+  'Lowercase',
+  'Capitalize',
+  'Uncapitalize',
+  'Map',
+  'ReadonlyMap',
+  'Set',
+  'ReadonlySet',
+  'WeakMap',
+  'WeakSet',
+  'Date',
+  'Error',
+  'RegExp',
+  'Function',
+  'Object',
+  'String',
+  'Number',
+  'Boolean',
+  'Symbol',
+  'BigInt',
+  'Iterable',
+  'AsyncIterable',
+  'Iterator',
+  'PropertyKey',
+  'Buffer',
+  'Uint8Array',
+  'ArrayBuffer',
+  'URL',
+  'URLSearchParams',
+  'AbortSignal',
+  'Headers',
+  'Request',
+  'Response',
+  'FormData',
+  'Blob',
+  'File',
+  'ReadableStream',
+  'EventTarget',
+  'Event',
+  'HTMLElement',
+  'HTMLFormElement',
+  'HTMLInputElement',
+  'HTMLDivElement',
+  'HTMLButtonElement',
+  'HTMLAnchorElement',
+  'HTMLLabelElement',
+  'HTMLSelectElement',
+  'HTMLTextAreaElement',
+  'Element',
+  'Node',
+  'Document',
+  'Window',
+  'ReactNode',
+  'ReactElement',
+  'FC',
+  'ComponentType',
+  'ForwardRefExoticComponent',
+  'MemoExoticComponent',
+  'RefAttributes',
+  'CSSProperties',
+])
+
+function isBuiltInTypeName(name: string): boolean {
+  const leaf = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1) : name
+  return BUILTIN_TYPE_NAMES.has(leaf)
+}
+
+const BOND_ACCESSOR_NAMES = new Set([
+  'setProvider',
+  'getProvider',
+  'hasProvider',
+  'bond',
+  'get',
+  'isBonded',
+  'unbond',
+  'provider',
+])
+
+/** Score an exported symbol for auto-selection when the caller did not specify `symbols`. */
+function scoreAutoExport(
+  ts: TS,
+  checker: tsTypes.TypeChecker,
+  exportName: string,
+  target: tsTypes.Symbol,
+  entryFile: tsTypes.SourceFile,
+  realPkgRoot: string,
+  prioritySet: ReadonlySet<string>,
+): number {
+  if (prioritySet.has(exportName)) return 1_000
+  if (exportName === 'default') return -100
+
+  const decls = target.declarations ?? []
+  const isOwnPackage = decls.some((d) => d.getSourceFile().fileName.startsWith(realPkgRoot + sep))
+  const hasValue = (target.flags & ts.SymbolFlags.Value) !== 0
+  const hasType = (target.flags & ts.SymbolFlags.Type) !== 0
+
+  let score = isOwnPackage ? 40 : 15
+
+  if (hasValue) {
+    const valType = checker.getTypeOfSymbolAtLocation(target, entryFile)
+    const callable = valType.getCallSignatures().length > 0
+    const isClass = decls.some((d) => ts.isClassDeclaration(d))
+
+    if (exportName === 'createProvider') {
+      score += 120
+    } else if (/^create[A-Z]/.test(exportName)) {
+      // Slightly deprioritize secondary cache/utility factories below primary domain factories.
+      score += /Cache$/.test(exportName) ? 45 : 95
+    } else if (/^use[A-Z]/.test(exportName) && callable) {
+      score += 110
+    } else if (/^[A-Z]/.test(exportName) && (callable || isClass)) {
+      score += 105
+    } else if (BOND_ACCESSOR_NAMES.has(exportName)) {
+      score += 35
+    } else if (callable) {
+      // Deprioritize generic low-level string/encoding helpers below primary domain callables.
+      const isLowLevelHelper = /^(?:escape|unescape|sanitize|strip|format|parse|is[A-Z])/.test(
+        exportName,
+      )
+      score += isLowLevelHelper ? 55 : 100
+    } else {
+      score += 25
+    }
+  } else if (hasType) {
+    // Prefer primary options/config/props/provider interfaces only after callables.
+    score += /(?:Provider|Options|Config|Props|Client|Router|Result|Input)$/.test(exportName)
+      ? 20
+      : 5
+  }
+
+  return score
+}
+
+/** Options for {@link resolvePackageContract}. */
+export interface ResolvePackageContractOptions {
+  /** Directory to resolve `node_modules` from (defaults to `process.cwd()`). */
+  fromDir?: string
+  /** Already-resolved installed package directory (skips `node_modules` walk when provided). */
+  packageDir?: string
+  /** Optional default npm scope for bare names (e.g. `'@molecule'`). */
+  defaultScope?: string
+  /** Filesystem implementation override (primarily for tests). */
+  fsImpl?: typeof fs
+}
+
+/**
+ * Resolve the authoritative installed-version TypeScript contract for a package entry point.
+ */
+export function resolvePackageContract(
+  request: PackageContractRequest,
+  options: ResolvePackageContractOptions = {},
+): PackageContract {
+  const io = options.fsImpl ?? fs
+  const fromDir = options.fromDir ?? process.cwd()
+  const conditions = request.conditions?.length
+    ? [...request.conditions]
+    : [...DEFAULT_EXPORT_CONDITIONS]
+  const maxDepth = Math.min(
+    CONTRACT_HARD_MAX_DEPTH,
+    Math.max(1, request.maxDepth ?? CONTRACT_DEFAULT_MAX_DEPTH),
+  )
+  const maxReferencedTypes = Math.min(
+    CONTRACT_HARD_MAX_REFERENCED_TYPES,
+    Math.max(0, request.maxReferencedTypes ?? CONTRACT_DEFAULT_MAX_REFERENCED_TYPES),
+  )
+  const maxAutoSymbols = Math.max(
+    1,
+    Math.min(20, request.maxAutoSymbols ?? CONTRACT_DEFAULT_MAX_AUTO_SYMBOLS),
+  )
+
+  const spec = normalizePackageSpecifier(request.name, request.subpath, {
+    defaultScope: options.defaultScope,
+  })
+  if (!spec.valid) {
+    return {
+      packageName: spec.packageName,
+      importPath: spec.importPath,
+      subpath: spec.subpath,
+      source: 'missing',
+      availableSubpaths: [],
+      allExports: [],
+      wiring: request.wiring,
+      symbols: [],
+      referencedTypes: [],
+      diagnostics: [
+        {
+          code: 'invalid_specifier',
+          message: spec.error ?? `Invalid package specifier "${request.name}".`,
+          target: request.name,
+        },
+      ],
+      omittedExports: [],
+      unresolvedTypes: [],
+      incomplete: false,
+    }
+  }
+
+  let realPkgRoot: string | null = null
+  if (options.packageDir) {
+    try {
+      realPkgRoot = io.realpathSync(options.packageDir)
+    } catch (_error) {
+      realPkgRoot = null
+    }
+  } else {
+    realPkgRoot = resolveInstalledPackageRoot(spec.packageName, fromDir, io)
+  }
+
+  if (!realPkgRoot) {
+    return {
+      packageName: spec.packageName,
+      importPath: spec.importPath,
+      subpath: spec.subpath,
+      source: 'missing',
+      availableSubpaths: [],
+      allExports: [],
+      wiring: request.wiring,
+      example: request.example,
+      symbols: [],
+      referencedTypes: [],
+      diagnostics: [
+        {
+          code: 'missing_package',
+          message: `${spec.packageName} is not installed near ${fromDir}.`,
+          target: spec.packageName,
+        },
+      ],
+      omittedExports: [],
+      unresolvedTypes: [],
+      incomplete: false,
+    }
+  }
+
+  const pkgJson = readConfinedPackageJson(realPkgRoot, io)
+  const version = typeof pkgJson?.version === 'string' ? pkgJson.version : undefined
+  const installedName = typeof pkgJson?.name === 'string' ? pkgJson.name : spec.packageName
+
+  if (!pkgJson) {
+    return {
+      packageName: spec.packageName,
+      importPath: spec.importPath,
+      subpath: spec.subpath,
+      version,
+      source: 'installed',
+      packageRoot: realPkgRoot,
+      availableSubpaths: [],
+      allExports: [],
+      wiring: request.wiring,
+      example: request.example,
+      symbols: [],
+      referencedTypes: [],
+      diagnostics: [
+        {
+          code: 'no_declarations',
+          message: `${spec.packageName} has no readable package.json at its installed location.`,
+          target: spec.packageName,
+        },
+      ],
+      omittedExports: [],
+      unresolvedTypes: [],
+      incomplete: true,
+    }
+  }
+
+  const entryRes = resolveSubpathDeclarationEntry(
+    realPkgRoot,
+    pkgJson,
+    spec.subpath,
+    conditions,
+    io,
+  )
+  if (entryRes.status !== 'found' || !entryRes.entryFile) {
+    const diag: ContractDiagnostic =
+      entryRes.status === 'missing_subpath'
+        ? {
+            code: 'missing_subpath',
+            message: `Subpath "${spec.subpath}" is not exported by ${installedName}${version ? `@${version}` : ''}.`,
+            target: spec.subpath,
+            suggestions: entryRes.availableSubpaths,
+          }
+        : entryRes.status === 'escaped'
+          ? {
+              code: 'scan_incomplete',
+              message: `Declaration entry for ${spec.importPath} points outside the installed package root and was blocked.`,
+              target: spec.subpath,
+            }
+          : {
+              code: 'no_declarations',
+              message: `${spec.importPath}${version ? `@${version}` : ''} ships no TypeScript declaration entry (.d.ts).`,
+              target: spec.subpath,
+            }
+    return {
+      packageName: spec.packageName,
+      importPath: spec.importPath,
+      subpath: spec.subpath,
+      version,
+      source: 'installed',
+      packageRoot: realPkgRoot,
+      availableSubpaths: entryRes.availableSubpaths,
+      allExports: [],
+      wiring: request.wiring,
+      example: request.example,
+      symbols: [],
+      referencedTypes: [],
+      diagnostics: [diag],
+      omittedExports: [],
+      unresolvedTypes: [],
+      incomplete: entryRes.status === 'escaped',
+    }
+  }
+
+  const ts = loadTypeScript()
+  const loaded = loadConfinedProgram(
+    ts,
+    realPkgRoot,
+    installedName,
+    version,
+    entryRes.entryFile,
+    spec.subpath,
+    conditions,
+    fromDir,
+    io,
+  )
+
+  // Check contract-level cache keyed by content hash + normalized selector request.
+  const requestFingerprint = JSON.stringify({
+    symbols: request.symbols ?? null,
+    members: request.members ?? null,
+    prioritySymbols: request.prioritySymbols ?? null,
+    maxAutoSymbols,
+    maxDepth,
+    maxReferencedTypes,
+    wiring: request.wiring ?? null,
+    example: request.example ?? null,
+  })
+  const fullCacheKey = `${loaded.contentHash}\0${requestFingerprint}`
+  const cachedContract = contractCache.get(fullCacheKey)
+  if (cachedContract) {
+    contractCache.delete(fullCacheKey)
+    contractCache.set(fullCacheKey, cachedContract)
+    return cachedContract
+  }
+
+  const { program, entryFile, packageRoots } = loaded
+  const checker = program.getTypeChecker()
+  const diagnostics: ContractDiagnostic[] = []
+  let incomplete = loaded.scanIncomplete
+  for (const note of loaded.scanNotes) {
+    diagnostics.push({ code: 'scan_incomplete', message: note })
+  }
+
+  const moduleSym = checker.getSymbolAtLocation(entryFile)
+  const rawExports = moduleSym ? checker.getExportsOfModule(moduleSym) : []
+  const exportMap = new Map<string, tsTypes.Symbol>()
+  for (const expSym of rawExports) {
+    const name = expSym.getName()
+    if (!name || name === '__export') continue
+    exportMap.set(name, expSym)
+  }
+
+  // Detect unresolved `export * from '...'` statements (same incomplete-scan safeguard as scanner.ts).
+  const visitedExportFiles = new Set<tsTypes.SourceFile>()
+  const pendingExportFiles: tsTypes.SourceFile[] = [entryFile]
+  while (pendingExportFiles.length > 0) {
+    const sf = pendingExportFiles.pop()!
+    if (visitedExportFiles.has(sf)) continue
+    visitedExportFiles.add(sf)
+    for (const stmt of sf.statements) {
+      if (
+        !ts.isExportDeclaration(stmt) ||
+        stmt.exportClause ||
+        !stmt.moduleSpecifier ||
+        !ts.isStringLiteral(stmt.moduleSpecifier)
+      ) {
+        continue
+      }
+      const modSpec = stmt.moduleSpecifier.text
+      const targetModSym = checker.getSymbolAtLocation(stmt.moduleSpecifier)
+      const targetDecl = targetModSym?.valueDeclaration ?? targetModSym?.declarations?.[0]
+      if (targetDecl && ts.isSourceFile(targetDecl)) {
+        pendingExportFiles.push(targetDecl)
+      } else {
+        incomplete = true
+        diagnostics.push({
+          code: 'unresolved_type',
+          target: modSpec,
+          message: `Re-export target "${modSpec}" could not be resolved; some exports may be missing.`,
+        })
+      }
+    }
+  }
+
+  const allExports = [...exportMap.keys()].filter((n) => n !== 'default')
+  const requestedSymbols = request.symbols?.length
+    ? [...new Set(request.symbols.map((s) => s.trim()).filter(Boolean))]
+    : undefined
+  const requestedMembers = request.members?.length
+    ? [...new Set(request.members.map((m) => m.trim()).filter(Boolean))]
+    : undefined
+  const prioritySet = new Set(request.prioritySymbols ?? [])
+
+  let chosenNames: string[]
+  if (requestedSymbols) {
+    chosenNames = []
+    for (const reqName of requestedSymbols) {
+      if (exportMap.has(reqName)) {
+        chosenNames.push(reqName)
+      } else {
+        diagnostics.push({
+          code: 'missing_symbol',
+          target: reqName,
+          message: `Export "${reqName}" was not found in ${spec.importPath}.`,
+          suggestions: findClosestSymbols(reqName, allExports, 5),
+        })
+      }
+    }
+  } else {
+    // Auto-select the highest-value public callables/components/hooks first.
+    const scored = allExports.map((name) => {
+      const sym = exportMap.get(name)!
+      const target = resolveAliasSafe(ts, checker, sym)
+      return {
+        name,
+        score: scoreAutoExport(ts, checker, name, target, entryFile, realPkgRoot, prioritySet),
+      }
+    })
+    scored.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
+    chosenNames = scored.slice(0, maxAutoSymbols).map((item) => item.name)
+  }
+
+  const chosenSet = new Set(chosenNames)
+  const omittedExports = allExports.filter((n) => !chosenSet.has(n))
+
+  // Track BFS queue of referenced types & already-visited symbols.
+  const rootTargets = new Set<tsTypes.Symbol>()
+  const visitedRefSymbols = new Set<tsTypes.Symbol>()
+  const refQueue: Array<{ symbol: tsTypes.Symbol; depth: number }> = []
+  const unresolvedTypes = new Set<string>()
+  const depthStoppedTypes = new Set<string>()
+
+  const enqueueRef = (sym: tsTypes.Symbol, depth: number): void => {
+    const resolved = resolveAliasSafe(ts, checker, sym)
+    if (rootTargets.has(resolved) || visitedRefSymbols.has(resolved)) return
+    if (isSkippedLibrarySymbol(ts, resolved, packageRoots)) return
+    if (depth > maxDepth) {
+      depthStoppedTypes.add(resolved.getName())
+      return
+    }
+    visitedRefSymbols.add(resolved)
+    refQueue.push({ symbol: resolved, depth })
+  }
+
+  for (const name of chosenNames) {
+    const sym = exportMap.get(name)!
+    rootTargets.add(resolveAliasSafe(ts, checker, sym))
+  }
+
+  const symbols: ContractSymbol[] = []
+
+  for (const exportName of chosenNames) {
+    const rawSym = exportMap.get(exportName)!
+    const target = resolveAliasSafe(ts, checker, rawSym)
+    const { declarations, kind, typeOnly } = printSymbolDeclarations(
+      ts,
+      checker,
+      exportName,
+      target,
+      entryFile,
+    )
+
+    const primaryDecl = target.declarations?.[0]
+    const ownerPkg = primaryDecl
+      ? ownerPackageOfFile(primaryDecl.getSourceFile().fileName, packageRoots)
+      : undefined
+    const definedInPackage = ownerPkg && ownerPkg.root !== realPkgRoot ? ownerPkg.name : undefined
+    const notes = extractConciseNotes(ts, checker, target)
+    if (notes.length === 0 && rawSym !== target) {
+      notes.push(...extractConciseNotes(ts, checker, rawSym))
+    }
+
+    const symEntry: ContractSymbol = {
+      name: exportName,
+      kind,
+      importPath: spec.importPath,
+      ...(typeOnly ? { typeOnly: true } : {}),
+      declarations,
+      ...(notes.length > 0 ? { notes } : {}),
+      ...(definedInPackage ? { definedInPackage } : {}),
+    }
+
+    // Collect referenced types & inspect callable/component/mapped shapes.
+    const symType = typeOnly
+      ? checker.getDeclaredTypeOfSymbol(target)
+      : checker.getTypeOfSymbolAtLocation(target, entryFile)
+
+    const discoveredRefs: tsTypes.Symbol[] = []
+    const seenTypes = new Set<tsTypes.Type>()
+
+    // 1. Component props expansion (resolves `WithNodes<Core.FormProps, 'children'>`, `#kit`, etc.)
+    if (kind === 'component') {
+      const propsType = extractComponentPropsType(ts, checker, symType, entryFile)
+      if (propsType) {
+        const props = checker.getPropertiesOfType(propsType)
+        if (props.length > 0) {
+          if (requestedMembers) {
+            const selected: ContractMemberSummary[] = []
+            const missing: string[] = []
+            for (const memberName of requestedMembers) {
+              const prop = propsType.getProperty(memberName)
+              if (!prop) {
+                missing.push(memberName)
+                continue
+              }
+              const pType = checker.getTypeOfSymbolAtLocation(prop, entryFile)
+              selected.push({
+                name: memberName,
+                optional: (prop.flags & ts.SymbolFlags.Optional) !== 0,
+                type: formatTypeClean(ts, checker, pType, entryFile),
+                doc: extractConciseNotes(ts, checker, prop)[0],
+              })
+              collectTypeReferences(
+                ts,
+                checker,
+                pType,
+                entryFile,
+                packageRoots,
+                discoveredRefs,
+                seenTypes,
+              )
+            }
+            if (selected.length > 0) symEntry.selectedMembers = selected
+            if (missing.length > 0) {
+              symEntry.missingMembers = missing
+              const allPropNames = props.map((p) => p.getName())
+              for (const m of missing) {
+                diagnostics.push({
+                  code: 'missing_member',
+                  target: `${exportName}.${m}`,
+                  message: `Prop "${m}" was not found on ${exportName}.`,
+                  suggestions: findClosestSymbols(m, allPropNames, 4),
+                })
+              }
+            }
+          } else {
+            const formatted = formatObjectMembersDeclaration(ts, checker, null, props, entryFile, {
+              filterDomBoilerplate: true,
+            })
+            symEntry.expanded = {
+              label: 'Resolved props',
+              declaration: formatted.declaration,
+              ...(formatted.omittedMemberCount > 0
+                ? {
+                    omittedMembers: formatted.omittedMembers,
+                    omittedMemberCount: formatted.omittedMemberCount,
+                  }
+                : {}),
+            }
+            for (const prop of formatted.keptProps) {
+              const pType = checker.getTypeOfSymbolAtLocation(prop, entryFile)
+              collectTypeReferences(
+                ts,
+                checker,
+                pType,
+                entryFile,
+                packageRoots,
+                discoveredRefs,
+                seenTypes,
+              )
+            }
+          }
+        }
+      }
+    } else if (kind === 'function' || kind === 'hook') {
+      // 2. Callables & hooks: follow ALL overload parameters & return types, plus `members` filter.
+      const callSigs = symType.getCallSignatures()
+      const memberTargetTypes: tsTypes.Type[] = []
+
+      for (const sig of callSigs) {
+        for (const param of sig.parameters) {
+          const pType = checker.getTypeOfSymbolAtLocation(param, entryFile)
+          collectTypeReferences(
+            ts,
+            checker,
+            pType,
+            entryFile,
+            packageRoots,
+            discoveredRefs,
+            seenTypes,
+          )
+        }
+        const retType = unwrapPromiseType(checker, sig.getReturnType())
+        memberTargetTypes.push(retType)
+        if (!requestedMembers) {
+          collectTypeReferences(
+            ts,
+            checker,
+            retType,
+            entryFile,
+            packageRoots,
+            discoveredRefs,
+            seenTypes,
+          )
+        }
+      }
+
+      if (requestedMembers && memberTargetTypes.length > 0) {
+        const retType = memberTargetTypes[0]!
+        const allProps = checker.getPropertiesOfType(retType)
+        const selected: ContractMemberSummary[] = []
+        const missing: string[] = []
+        for (const memberName of requestedMembers) {
+          const prop = retType.getProperty(memberName)
+          if (!prop) {
+            missing.push(memberName)
+            continue
+          }
+          const pType = checker.getTypeOfSymbolAtLocation(prop, entryFile)
+          const isOpt = (prop.flags & ts.SymbolFlags.Optional) !== 0
+          const isRo =
+            prop.valueDeclaration !== undefined &&
+            ts.canHaveModifiers(prop.valueDeclaration) &&
+            (ts.getModifiers(prop.valueDeclaration) ?? []).some(
+              (m) => m.kind === ts.SyntaxKind.ReadonlyKeyword,
+            )
+          selected.push({
+            name: memberName,
+            optional: isOpt,
+            ...(isRo ? { readonly: true } : {}),
+            type: formatTypeClean(ts, checker, pType, entryFile),
+            doc: extractConciseNotes(ts, checker, prop)[0],
+          })
+          // Follow parameter & return types of the resolved member (e.g. `DateFormatOptions` for `formatDate`!).
+          collectTypeReferences(
+            ts,
+            checker,
+            pType,
+            entryFile,
+            packageRoots,
+            discoveredRefs,
+            seenTypes,
+          )
+        }
+        if (selected.length > 0) symEntry.selectedMembers = selected
+        if (missing.length > 0) {
+          symEntry.missingMembers = missing
+          const allPropNames = allProps.map((p) => p.getName())
+          for (const m of missing) {
+            diagnostics.push({
+              code: 'missing_member',
+              target: `${exportName}.${m}`,
+              message: `Member "${m}" was not found on ${exportName}() return type.`,
+              suggestions: findClosestSymbols(m, allPropNames, 4),
+            })
+          }
+        }
+      } else if (!requestedMembers && target.declarations) {
+        collectAstTypeRefsAndUnresolved(
+          ts,
+          checker,
+          target.declarations,
+          packageRoots,
+          discoveredRefs,
+          unresolvedTypes,
+        )
+      }
+    } else if (kind === 'type' || kind === 'interface' || kind === 'class' || kind === 'const') {
+      // 3. Mapped/utility type aliases, interfaces with inheritance, classes, typed consts.
+      const props = checker.getPropertiesOfType(symType)
+      if (requestedMembers && props.length > 0) {
+        const selected: ContractMemberSummary[] = []
+        const missing: string[] = []
+        for (const memberName of requestedMembers) {
+          const prop = symType.getProperty(memberName)
+          if (!prop) {
+            missing.push(memberName)
+            continue
+          }
+          const pType = checker.getTypeOfSymbolAtLocation(prop, entryFile)
+          selected.push({
+            name: memberName,
+            optional: (prop.flags & ts.SymbolFlags.Optional) !== 0,
+            type: formatTypeClean(ts, checker, pType, entryFile),
+            doc: extractConciseNotes(ts, checker, prop)[0],
+          })
+          collectTypeReferences(
+            ts,
+            checker,
+            pType,
+            entryFile,
+            packageRoots,
+            discoveredRefs,
+            seenTypes,
+          )
+        }
+        if (selected.length > 0) symEntry.selectedMembers = selected
+        if (missing.length > 0) {
+          symEntry.missingMembers = missing
+          const allPropNames = props.map((p) => p.getName())
+          for (const m of missing) {
+            diagnostics.push({
+              code: 'missing_member',
+              target: `${exportName}.${m}`,
+              message: `Member "${m}" was not found on ${exportName}.`,
+              suggestions: findClosestSymbols(m, allPropNames, 4),
+            })
+          }
+        }
+      } else {
+        // Expand mapped/utility type aliases (e.g. `WithNodes<Core.FormProps, 'children'>`, `Omit<...>`, `Partial<...>`)
+        if (kind === 'type' && isExpandableTypeAlias(ts, target) && props.length > 0) {
+          const formatted = formatObjectMembersDeclaration(ts, checker, null, props, entryFile, {
+            filterDomBoilerplate: true,
+          })
+          symEntry.expanded = {
+            label: 'Resolved shape',
+            declaration: formatted.declaration,
+            ...(formatted.omittedMemberCount > 0
+              ? {
+                  omittedMembers: formatted.omittedMembers,
+                  omittedMemberCount: formatted.omittedMemberCount,
+                }
+              : {}),
+          }
+          for (const prop of formatted.keptProps) {
+            const pType = checker.getTypeOfSymbolAtLocation(prop, entryFile)
+            collectTypeReferences(
+              ts,
+              checker,
+              pType,
+              entryFile,
+              packageRoots,
+              discoveredRefs,
+              seenTypes,
+            )
+          }
+        }
+        // Follow base types (inheritance) and AST-referenced types.
+        if ((symType.flags & ts.TypeFlags.Object) !== 0) {
+          try {
+            const baseTypes = checker.getBaseTypes(symType as tsTypes.InterfaceType)
+            for (const base of baseTypes) {
+              collectTypeReferences(
+                ts,
+                checker,
+                base,
+                entryFile,
+                packageRoots,
+                discoveredRefs,
+                seenTypes,
+              )
+            }
+          } catch (_error) {
+            // Non-interface object types have no base types.
+          }
+        }
+        for (const prop of props.slice(0, 32)) {
+          const pType = checker.getTypeOfSymbolAtLocation(prop, entryFile)
+          collectTypeReferences(
+            ts,
+            checker,
+            pType,
+            entryFile,
+            packageRoots,
+            discoveredRefs,
+            seenTypes,
+          )
+        }
+        if (target.declarations) {
+          collectAstTypeRefsAndUnresolved(
+            ts,
+            checker,
+            target.declarations,
+            packageRoots,
+            discoveredRefs,
+            unresolvedTypes,
+          )
+        }
+      }
+    }
+
+    for (const refSym of discoveredRefs) enqueueRef(refSym, 1)
+    symbols.push(symEntry)
+  }
+
+  // BFS transitive type-following (depth 1 -> maxDepth, bounded by maxReferencedTypes).
+  const referencedTypes: ContractReferencedType[] = []
+  const cappedTypes: string[] = []
+
+  while (refQueue.length > 0) {
+    const next = refQueue.shift()!
+    if (referencedTypes.length >= maxReferencedTypes) {
+      cappedTypes.push(next.symbol.getName())
+      continue
+    }
+
+    const refSym = next.symbol
+    const refName = refSym.getName()
+    const decl = refSym.declarations?.[0]
+    if (!decl) continue
+    const refOwner = ownerPackageOfFile(decl.getSourceFile().fileName, packageRoots)
+    const refPackageName = refOwner?.name ?? spec.packageName
+
+    const refType = checker.getDeclaredTypeOfSymbol(refSym)
+    const props = checker.getPropertiesOfType(refType)
+    const hasIndexedAccessInDecl = refSym.declarations?.some((d) =>
+      /\[\s*['"][^'"]+['"]\s*\]/.test(d.getText()),
+    )
+
+    let printedDecl: string
+    let omittedMembers: string[] | undefined
+    let omittedMemberCount: number | undefined
+
+    // If this referenced type is a large interface OR uses indexed access (e.g. `I18nProvider['formatDate']`)
+    // OR is a mapped/utility alias, render its concrete checker-resolved members cleanly!
+    const isIface = refSym.declarations?.some((d) => ts.isInterfaceDeclaration(d)) ?? false
+    if (
+      (isIface && (props.length > MAX_DECL_MEMBERS_FULL || hasIndexedAccessInDecl)) ||
+      (isExpandableTypeAlias(ts, refSym) && props.length > 0)
+    ) {
+      const formatted = formatObjectMembersDeclaration(ts, checker, refName, props, entryFile, {
+        filterDomBoilerplate: props.length > MAX_DECL_MEMBERS_FULL,
+      })
+      printedDecl = formatted.declaration
+      if (formatted.omittedMemberCount > 0) {
+        omittedMembers = formatted.omittedMembers
+        omittedMemberCount = formatted.omittedMemberCount
+      }
+    } else {
+      const rawPrinted = printSymbolDeclarations(ts, checker, refName, refSym, entryFile)
+      printedDecl = rawPrinted.declarations.join('\n')
+      if (printedDecl.length > MAX_DECL_CHARS_FULL && props.length > 0) {
+        const formatted = formatObjectMembersDeclaration(ts, checker, refName, props, entryFile, {
+          filterDomBoilerplate: true,
+        })
+        printedDecl = formatted.declaration
+        if (formatted.omittedMemberCount > 0) {
+          omittedMembers = formatted.omittedMembers
+          omittedMemberCount = formatted.omittedMemberCount
+        }
+      }
+    }
+
+    const refNote = extractConciseNotes(ts, checker, refSym)[0]
+    referencedTypes.push({
+      name: refName,
+      packageName: refPackageName,
+      declaration: printedDecl,
+      depth: next.depth,
+      ...(omittedMemberCount ? { omittedMembers, omittedMemberCount } : {}),
+      ...(refNote ? { note: refNote } : {}),
+    })
+
+    // Queue next-depth references (base types, properties, type alias targets, call signatures).
+    const childRefs: tsTypes.Symbol[] = []
+    const childSeen = new Set<tsTypes.Type>()
+    if ((refType.flags & ts.TypeFlags.Object) !== 0) {
+      try {
+        for (const base of checker.getBaseTypes(refType as tsTypes.InterfaceType)) {
+          collectTypeReferences(ts, checker, base, entryFile, packageRoots, childRefs, childSeen)
+        }
+      } catch (_error) {
+        // Not an interface/class with base types.
+      }
+    }
+    if (props.length > 0) {
+      for (const prop of props.slice(0, 28)) {
+        const pType = checker.getTypeOfSymbolAtLocation(prop, entryFile)
+        collectTypeReferences(ts, checker, pType, entryFile, packageRoots, childRefs, childSeen)
+      }
+    } else {
+      collectTypeReferences(ts, checker, refType, entryFile, packageRoots, childRefs, childSeen)
+    }
+    if (refSym.declarations) {
+      collectAstTypeRefsAndUnresolved(
+        ts,
+        checker,
+        refSym.declarations,
+        packageRoots,
+        childRefs,
+        unresolvedTypes,
+      )
+    }
+    for (const child of childRefs) enqueueRef(child, next.depth + 1)
+  }
+
+  if (depthStoppedTypes.size > 0) {
+    incomplete = true
+    const names = [...depthStoppedTypes].slice(0, 8)
+    diagnostics.push({
+      code: 'depth_limit',
+      message: `Stopped following nested types past depth ${maxDepth}: ${names.join(', ')}${depthStoppedTypes.size > names.length ? ', ...' : ''}.`,
+    })
+  }
+  if (cappedTypes.length > 0) {
+    incomplete = true
+    const names = cappedTypes.slice(0, 8)
+    diagnostics.push({
+      code: 'depth_limit',
+      message: `Stopped after ${maxReferencedTypes} referenced types; additional types omitted: ${names.join(', ')}${cappedTypes.length > names.length ? ', ...' : ''}.`,
+    })
+  }
+
+  const contract: PackageContract = {
+    packageName: spec.packageName,
+    importPath: spec.importPath,
+    subpath: spec.subpath,
+    version,
+    source: 'installed',
+    packageRoot: realPkgRoot,
+    availableSubpaths: entryRes.availableSubpaths,
+    allExports,
+    ...(request.wiring ? { wiring: request.wiring } : {}),
+    symbols,
+    referencedTypes,
+    ...(request.example ? { example: request.example } : {}),
+    diagnostics,
+    omittedExports,
+    unresolvedTypes: [...unresolvedTypes].sort(),
+    incomplete,
+    cacheKey: loaded.contentHash,
+  }
+
+  lruSet(contractCache, fullCacheKey, contract, MAX_CONTRACT_CACHE_ENTRIES)
+  return contract
+}

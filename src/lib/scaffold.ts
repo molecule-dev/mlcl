@@ -7,7 +7,7 @@
  * @module
  */
 
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 
 import { CLI_COMMAND, renderCliCommands } from '#cli-command'
@@ -104,6 +104,7 @@ import {
   packagesByStack,
   requirePackageByRole,
 } from './registry.js'
+import { renderBaseResourceContracts } from './resource-contracts.js'
 import { scaffoldNodeEngineManifests } from './scaffold-node-range.js'
 import {
   DEFAULT_TAILWIND_CSS_IMPORTS,
@@ -265,47 +266,17 @@ const THEME_BOND_REDIRECT_HEADER = `/*
 `
 
 /**
- * Header prepended to every app's `branding.ts` (branding.ts IS the brand source).
- *
- * Injected at scaffold time on BOTH paths — flagship `--template` instances
- * (copyTemplateInstance) and custom builds (copyTemplateFiles) — so the executor
- * that opens this file to rename/rebrand learns, in-file, that everything else is
- * DERIVED from here and must not be hardcoded elsewhere.
+ * Concise 1-line header prepended to every app's `branding.ts` so branding asset
+ * regeneration is immediately discoverable without repeating verbose prose.
  */
-const BRANDING_HEADER = `/* =============================================================================
- * APP BRANDING — this file is the single source of truth for this app's identity.
- *
- * APP_NAME / APP_DESCRIPTION / BRAND_COLOR below drive the browser-tab <title>,
- * the social + PWA meta tags, the generated logo/icons, and the package.json
- * name + description — all were derived FROM this file at scaffold time. That
- * sync ran once, at scaffold time: after it, a rename edits the values here AND
- * the copies below, which do not re-read this file at runtime:
- *   • app/index.html <title> + og/twitter/apple title  ← APP_NAME
- *     ...description meta + theme-color meta            ← APP_DESCRIPTION / BRAND_COLOR
- *   • root/app/api package.json name + description      ← synced from here + project name
- *   • app/src/locales/<lang>/ui.ts strings              → write {{appName}} and pass
- *     { appName: APP_NAME } instead of a literal product name, so a rename here
- *     flows through every locale
- * After changing BRAND_COLOR or replacing public/logo.svg, run:
- *   npm run generate-icons   (rebuilds favicon, PWA icons, splash, OG, + HTML meta)
- * ============================================================================= */
-`
+const BRANDING_HEADER =
+  '// Brand identity source: after editing values or public/logo.svg, run `npm run generate-icons` (preserves customized artwork).\n'
 
 /**
- * The branding header for an app whose pages are all written by its own build
- * (no `app/index.html` — the static-site-thin template): there is no copy to
- * keep in sync, because every title, meta tag and feed reads this file each
- * time the site is built.
+ * Concise 1-line branding header for build-time static sites (no `app/index.html`).
  */
-const BUILD_TIME_BRANDING_HEADER = `/* =============================================================================
- * SITE BRANDING — the single source of truth for this site's identity.
- *
- * APP_NAME / APP_DESCRIPTION / BRAND_COLOR are read by the build every time it
- * runs: page titles, the header, meta tags, the feeds, the sitemap and llms.txt
- * all come from here. Change a value and the next build (the dev server's
- * included) uses it everywhere — do not repeat these values in other files.
- * ============================================================================= */
-`
+const BUILD_TIME_BRANDING_HEADER =
+  '// Site brand identity source: read at build time for titles, metadata, feeds, and sitemap.\n'
 
 /**
  * Prepend a header to a file's content if not already present (idempotent).
@@ -314,8 +285,126 @@ const BUILD_TIME_BRANDING_HEADER = `/* =========================================
  * @returns The content with the header prepended (or unchanged if present).
  */
 function withHeader(content: string, header: string): string {
-  const marker = header.split('\n')[1] ?? header.slice(0, 40)
-  return content.includes(marker.trim()) ? content : header + content
+  const nonEmptyLines = header
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0)
+  const marker = (nonEmptyLines.length > 1 ? nonEmptyLines[1] : nonEmptyLines[0]) ?? header.trim()
+  if (!marker) return content
+  return content.includes(marker) ? content : header + content
+}
+
+const BRANDING_ASSET_SPLASH_SIZES: readonly [number, number][] = [
+  [2048, 2732],
+  [1668, 2224],
+  [1536, 2048],
+  [1125, 2436],
+  [1242, 2208],
+  [750, 1334],
+  [640, 1136],
+]
+
+function sha256Asset(content: string): string {
+  return createHash('sha256').update(content.replace(/\r\n/g, '\n'), 'utf8').digest('hex')
+}
+
+function readBrandingConstValue(brandingText: string, name: string, fallback: string): string {
+  const match = brandingText.match(
+    new RegExp(
+      `export const ${name}(?:\\s*:\\s*[^=]+)?\\s*=\\s*(['"\`])((?:\\\\.|(?!\\1)[\\s\\S])*)\\1`,
+    ),
+  )
+  if (!match) return fallback
+  return match[2]!.replace(/\\(n|r|t|['"`\\])/g, (_, ch: string) =>
+    ch === 'n' ? '\n' : ch === 'r' ? '\r' : ch === 't' ? '\t' : ch,
+  )
+}
+
+function readHtmlMetaTag(html: string, regex: RegExp): string | undefined {
+  const match = regex.exec(html)
+  return match ? match[1] : undefined
+}
+
+/**
+ * Record SHA-256 ownership digests for scaffold-generated branding SVGs and initial HTML
+ * branding values in `scripts/.branding-assets.json` so `generate-icons.mjs` safely
+ * regenerates untouched generated assets while preserving manually customized artwork.
+ */
+async function writeBrandingAssetsManifest(
+  appPath: string,
+  publicDir = 'public',
+  brandingRelPath = 'src/branding.ts',
+  htmlRelPath = 'index.html',
+): Promise<void> {
+  const scriptPath = join(appPath, 'scripts', 'generate-icons.mjs')
+  if (!existsSync(scriptPath)) return
+  const candidateRels = [
+    `${publicDir}/favicon.svg`,
+    `${publicDir}/icons/icon-192.svg`,
+    `${publicDir}/icons/icon-512.svg`,
+    ...BRANDING_ASSET_SPLASH_SIZES.map(([w, h]) => `${publicDir}/icons/splash-${w}x${h}.svg`),
+    `${publicDir}/og-image.svg`,
+  ]
+  const files: Record<string, string> = {}
+  for (const rel of candidateRels) {
+    const abs = join(appPath, rel)
+    if (!existsSync(abs)) continue
+    try {
+      files[rel] = sha256Asset(await readFile(abs, 'utf-8'))
+    } catch (_error) {
+      // Skip unreadable asset.
+    }
+  }
+  let branding: { appName: string; appDescription: string; brandColor: string } | null = null
+  const brandingAbs = join(appPath, brandingRelPath)
+  if (existsSync(brandingAbs)) {
+    try {
+      const text = await readFile(brandingAbs, 'utf-8')
+      branding = {
+        appName: readBrandingConstValue(text, 'APP_NAME', 'App'),
+        appDescription: readBrandingConstValue(text, 'APP_DESCRIPTION', ''),
+        brandColor: readBrandingConstValue(text, 'BRAND_COLOR', '#4070e0'),
+      }
+    } catch (_error) {
+      // Leave branding null if unreadable.
+    }
+  }
+  let htmlDefaults: Record<string, string> | null = null
+  const htmlAbs = join(appPath, htmlRelPath)
+  if (existsSync(htmlAbs)) {
+    try {
+      const html = await readFile(htmlAbs, 'utf-8')
+      const extracted: Record<string, string | undefined> = {
+        title: readHtmlMetaTag(html, /<title>([^<]*)<\/title>/),
+        themeColor: readHtmlMetaTag(html, /<meta\s+name="theme-color"\s+content="([^"]*)"/),
+        description: readHtmlMetaTag(html, /<meta\s+name="description"\s+content="([^"]*)"/),
+        appleTitle: readHtmlMetaTag(
+          html,
+          /<meta\s+name="apple-mobile-web-app-title"\s+content="([^"]*)"/,
+        ),
+        ogTitle: readHtmlMetaTag(html, /<meta\s+property="og:title"\s+content="([^"]*)"/),
+        ogDescription: readHtmlMetaTag(
+          html,
+          /<meta\s+property="og:description"\s+content="([^"]*)"/,
+        ),
+        twitterTitle: readHtmlMetaTag(html, /<meta\s+name="twitter:title"\s+content="([^"]*)"/),
+        twitterDescription: readHtmlMetaTag(
+          html,
+          /<meta\s+name="twitter:description"\s+content="([^"]*)"/,
+        ),
+      }
+      const present = Object.fromEntries(
+        Object.entries(extracted).filter(([, value]) => typeof value === 'string'),
+      ) as Record<string, string>
+      if (Object.keys(present).length > 0) htmlDefaults = present
+    } catch (_error) {
+      // Leave htmlDefaults null if unreadable.
+    }
+  }
+  await writeFile(
+    join(appPath, 'scripts', '.branding-assets.json'),
+    JSON.stringify({ version: 1, branding, htmlDefaults, files }, null, 2) + '\n',
+  )
 }
 
 /**
@@ -2201,8 +2290,14 @@ export async function ensureAgentsMd(
     ? declarations.map((item) => (typeof item === 'string' ? { name: item, workspace: '' } : item))
     : await readDeclaredPackages(projectRoot)
   await writeFrameworkRecipes(projectRoot, getTemplatesDir(), registry, packages)
-  await stampCapabilitySourceHeaders(projectRoot, registry, declarations)
-  if (existsSync(target)) return
+  const stamped = await stampCapabilitySourceHeaders(projectRoot, registry, declarations)
+  const map = await renderProjectCapabilityMap(projectRoot, registry, packages)
+  if (existsSync(target)) {
+    if (stamped.length > 0 || map) {
+      await writeCapabilityMapReference(projectRoot, map)
+    }
+    return
+  }
   const isStaticNode = (() => {
     const pkgPath = join(projectRoot, 'package.json')
     if (!existsSync(pkgPath)) return false
@@ -2228,7 +2323,6 @@ export async function ensureAgentsMd(
             ? 'shared/AGENTS.static.md.tpl'
             : 'shared/AGENTS.md.tpl',
   )
-  const map = await renderProjectCapabilityMap(projectRoot, registry, packages)
   const { section } = await writeCapabilityMapReference(projectRoot, map)
   const sections = [section, renderSkillIndex(projectRoot)].filter(Boolean)
   const text = sections.length ? `${template.trimEnd()}\n\n${sections.join('\n\n')}\n` : template
@@ -3082,6 +3176,15 @@ export async function copyTemplateInstance(
     await configureTemplateInstanceAuth(destDir, authContract)
   }
   await stampCapabilitySourceHeaders(destDir)
+  try {
+    const map = await renderProjectCapabilityMap(destDir)
+    if (map) await writeCapabilityMapReference(destDir, map)
+  } catch (_error) {
+    // Non-fatal: capability reference refresh can still be regenerated by ensureAgentsMd.
+  }
+  if (!existsSync(join(destDir, 'app', 'scripts', '.branding-assets.json'))) {
+    await writeBrandingAssetsManifest(join(destDir, 'app'))
+  }
   return envLeftToSet
 }
 
@@ -3487,11 +3590,14 @@ async function syncIdentityFromBranding(destDir: string, projectName: string): P
       }
       // Self-document the cross-file link so a later "rename the app" updates both.
       const idComment =
-        '<!-- Identity (title + meta below) mirrors app/src/branding.ts — keep in sync. -->'
+        '<!-- Identity (title + meta below) mirrors app/src/branding.ts: keep in sync. -->'
       if (!html.includes('mirrors app/src/branding.ts')) {
         html = html.replace(/(\n[ \t]*<title>)/, `\n    ${idComment}$1`)
       }
       if (html !== before) await writeGuarded(indexHtmlPath, html)
+      if (existsSync(join(destDir, 'app', 'scripts', '.branding-assets.json'))) {
+        await writeBrandingAssetsManifest(join(destDir, 'app'))
+      }
     } catch (_error) {
       // Intentional noop: never fail a scaffold over the cosmetic HTML identity sync.
     }
@@ -3516,11 +3622,12 @@ async function syncIdentityFromBranding(destDir: string, projectName: string): P
     }
   }
 
-  // Root: name → projectName; description → brand (APP_NAME — APP_DESCRIPTION).
+  // Root: name -> projectName; description -> brand (APP_NAME: APP_DESCRIPTION).
   await editJson(join(destDir, 'package.json'), (j) => {
     if (typeof j.name === 'string') j.name = projectName
     if (appName) {
-      j.description = appDescription ? `${appName} — ${appDescription}` : appName
+      j.description =
+        appDescription && appDescription !== appName ? `${appName}: ${appDescription}` : appName
     }
   })
   // App / API: name → <projectName>-app / <projectName>-api.
@@ -4027,46 +4134,7 @@ NODE_ENV=development
       `import 'express'\n\ndeclare module 'express-serve-static-core' {\n  interface Locals {\n    session?: {\n      userId?: string\n      deviceId?: string\n      [key: string]: unknown\n    }\n  }\n}\n`,
     )
   }
-  await writeFile(
-    join(projectPath, 'src', 'types', 'contracts.ts'),
-    [
-      '/** Shared API contracts — re-exported by app/src/types/api.d.ts. */',
-      '',
-      '// BEGIN MOLECULE RESOURCE CONTRACTS',
-      '// END MOLECULE RESOURCE CONTRACTS',
-      '',
-      'export interface PublicAuthor {',
-      '  id: string',
-      '  username: string | null',
-      '  name: string | null',
-      '  bio: string | null',
-      '  avatar: string | null',
-      '}',
-      '',
-      'export interface AuthUser extends PublicAuthor {',
-      '  email?: string | null',
-      '}',
-      '',
-      'export interface AuthResponse {',
-      '  props?: AuthUser',
-      '  user?: AuthUser',
-      '  accessToken?: string',
-      '}',
-      '',
-      'export interface PaginatedResponse<T> {',
-      '  data: T[]',
-      '  total: number',
-      '  limit: number',
-      '  offset: number',
-      '}',
-      '',
-      'export interface ApiErrorResponse {',
-      '  error: string',
-      '  errorKey?: string',
-      '}',
-      '',
-    ].join('\n'),
-  )
+  await writeFile(join(projectPath, 'src', 'types', 'contracts.ts'), renderBaseResourceContracts())
   // The flagship APIs' vitest config. Without one, vitest takes the nearest config above the
   // project (a monorepo's root one, which ran that repo's tests in place of the project's).
   await writeFile(
@@ -4374,7 +4442,7 @@ export async function createFullStackProject(
     name: projectName,
     version: '0.0.1',
     private: true,
-    description: `${projectName} — full-stack Molecule project`,
+    description: `${projectName}: full-stack Molecule project`,
     workspaces: ['api', 'app'],
     scripts: {
       dev: FULL_STACK_DEV_SCRIPT,
@@ -4387,6 +4455,7 @@ export async function createFullStackProject(
       typecheck: 'npm run typecheck --workspace=api && npm run typecheck --workspace=app',
       lint: 'npm run lint --workspace=api && npm run lint --workspace=app',
       'db:setup': 'npm run db:setup --workspace=api',
+      'generate-icons': 'npm run generate-icons --workspace=app',
       test: 'npm run test --workspace=api && npm run test --workspace=app',
       'test:api': 'npm run test --workspace=api',
       'test:app': 'npm run test --workspace=app',
@@ -6211,6 +6280,15 @@ export async function createAppProject(
   } catch (err) {
     mlclDebug(`[scaffold] Logo injection skipped: ${(err as Error).message}`)
   }
+
+  const brandingHtmlRelPath =
+    htmlFile === 'app.html' ||
+    htmlFile === 'app/layout.tsx' ||
+    htmlFile === 'layouts/Layout.astro' ||
+    htmlFile === 'app.vue'
+      ? `src/${htmlFile}`
+      : htmlFile
+  await writeBrandingAssetsManifest(projectPath, publicDir, brandingPath, brandingHtmlRelPath)
 
   // Placeholder bonds/index.ts (SvelteKit uses src/lib/bonds/)
   await writeFile(

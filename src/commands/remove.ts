@@ -5,7 +5,7 @@ import { Args, Command, Flags } from '@oclif/core'
 import { CLI_COMMAND } from '#cli-command'
 import chalk from 'chalk'
 
-import { refreshAgentsCapabilityMap } from '../lib/capability-map.js'
+import { refreshAgentsCapabilityMap, stampCapabilitySourceHeaders } from '../lib/capability-map.js'
 import { formatGeneratedFiles } from '../lib/format.js'
 import { npmFailureDetail, npmInstall } from '../lib/npm-install.js'
 import { npmInstallRoot } from '../lib/npm-install-root.js'
@@ -139,7 +139,7 @@ export default class Remove extends Command {
             JSON.stringify({ ok: false, dryRun: flags['dry-run'], blockers, plans }, null, 2),
           )
         } else {
-          this.log(chalk.red('\nCannot remove — packages are still in use:'))
+          this.log(chalk.red('\nCannot remove: packages are still in use:'))
           for (const blocker of blockers) {
             const detail =
               blocker.kind === 'peer-required'
@@ -197,11 +197,16 @@ export default class Remove extends Command {
         results.push(result)
       }
 
-      // Refresh AGENTS.md capability maps across affected project roots.
+      // Refresh AGENTS.md capability maps and source capability headers across affected project roots.
       const capabilityRoots = new Set(installRoots)
       for (const capRoot of capabilityRoots) {
         try {
           await refreshAgentsCapabilityMap(capRoot)
+        } catch (_error) {
+          // Best-effort refresh.
+        }
+        try {
+          await stampCapabilitySourceHeaders(capRoot)
         } catch (_error) {
           // Best-effort refresh.
         }
@@ -331,6 +336,7 @@ export default class Remove extends Command {
         plan.bondsIndexPath,
         plan.apiLocalesPath,
         plan.apiRouterPath,
+        plan.apiContractsPath,
         plan.siblingAppLintPath,
         ...plan.appLocaleFilesToRefresh,
       ]
@@ -375,6 +381,7 @@ export default class Remove extends Command {
         plan.bondsIndexPath,
         plan.apiLocalesPath,
         plan.apiRouterPath,
+        plan.apiContractsPath,
         plan.siblingAppLintPath,
         ...plan.appLocaleFilesToRefresh,
       ].filter((f): f is string => Boolean(f))) {
@@ -382,7 +389,7 @@ export default class Remove extends Command {
       }
     }
     if (dryRun) {
-      this.log(ui.dim(`\nDry run — no files changed. Apply by re-running without --dry-run.`))
+      this.log(ui.dim(`\nDry run: no files changed. Apply by re-running without --dry-run.`))
     }
   }
 }

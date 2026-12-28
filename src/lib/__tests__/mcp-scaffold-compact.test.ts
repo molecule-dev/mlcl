@@ -5,7 +5,11 @@ import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { compactScaffoldResult, scaffoldProjectCliArgs } from '../../../mcp/src/scaffold-args.js'
+import {
+  compactScaffoldResult,
+  findSupersededPackageOverlaps,
+  scaffoldProjectCliArgs,
+} from '../../../mcp/src/scaffold-args.js'
 import type { Registry } from '../schema.js'
 
 describe('scaffoldProjectCliArgs', () => {
@@ -5065,6 +5069,138 @@ describe('compactScaffoldResult', () => {
       ) as { trust: string }
       expect(sessionRegisterNoAuthOut.trust).toContain('no auth scaffolded')
       expect(sessionRegisterNoAuthOut.trust).not.toContain('/sessions/:id/register')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('surfaces registry supersedes overlap hints without blocking explicit package requests and reports brandingCommand when applicable', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'scaffold-compact-overlaps-branding-'))
+    try {
+      // Explicit overlapping packages pass through scaffoldProjectCliArgs untouched.
+      const explicitArgs = scaffoldProjectCliArgs({
+        name: '.',
+        type: 'full-stack',
+        packages: '@molecule/api-resource-article,@molecule/api-resource-tag',
+      })
+      expect(explicitArgs).toContain('--packages')
+      expect(explicitArgs).toContain('@molecule/api-resource-article,@molecule/api-resource-tag')
+
+      // Unit check on an unrelated custom supersedes pair (zero hardcoded package names).
+      expect(
+        findSupersededPackageOverlaps(
+          ['@molecule/api-uploads-s3', '@molecule/api-uploads-filesystem'],
+          {
+            '@molecule/api-uploads-s3': { supersedes: ['@molecule/api-uploads-filesystem'] },
+            '@molecule/api-uploads-filesystem': {},
+          },
+        ),
+      ).toEqual([
+        {
+          package: '@molecule/api-uploads-s3',
+          supersedes: ['@molecule/api-uploads-filesystem'],
+          removeCommand: expect.stringContaining('remove @molecule/api-uploads-filesystem'),
+        },
+      ])
+
+      // Full-stack scaffold with real registry supersedes overlap + root generate-icons script.
+      mkdirSync(join(dir, 'full', 'api', 'src'), { recursive: true })
+      mkdirSync(join(dir, 'full', 'app', 'scripts'), { recursive: true })
+      writeFileSync(
+        join(dir, 'full', 'package.json'),
+        JSON.stringify({
+          name: 'demo',
+          workspaces: ['api', 'app'],
+          scripts: { 'generate-icons': 'npm run generate-icons --workspace=app' },
+        }),
+      )
+      writeFileSync(
+        join(dir, 'full', 'app', 'scripts', 'generate-icons.mjs'),
+        'console.log("icons")\n',
+      )
+      const fullOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'demo',
+            path: join(dir, 'full'),
+            type: 'full-stack',
+            framework: 'react',
+            packages: [
+              '@molecule/api-database-sqlite',
+              '@molecule/api-resource-article',
+              '@molecule/api-resource-tag',
+            ],
+          }),
+        ),
+      ) as {
+        packageOverlaps?: Array<{ package: string; supersedes: string[]; removeCommand: string }>
+        brandingCommand?: string
+      }
+      expect(fullOut.packageOverlaps).toEqual([
+        {
+          package: '@molecule/api-resource-article',
+          supersedes: ['@molecule/api-resource-tag'],
+          removeCommand: expect.stringContaining('remove @molecule/api-resource-tag'),
+        },
+      ])
+      expect(fullOut.brandingCommand).toBe('npm run generate-icons')
+
+      // Full-stack project without root generate-icons forwarder reports workspace command.
+      mkdirSync(join(dir, 'legacy-full', 'api', 'src'), { recursive: true })
+      mkdirSync(join(dir, 'legacy-full', 'app', 'scripts'), { recursive: true })
+      writeFileSync(
+        join(dir, 'legacy-full', 'package.json'),
+        JSON.stringify({ name: 'legacy', workspaces: ['api', 'app'], scripts: {} }),
+      )
+      writeFileSync(
+        join(dir, 'legacy-full', 'app', 'scripts', 'generate-icons.mjs'),
+        'console.log("icons")\n',
+      )
+      const legacyOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'legacy',
+            path: join(dir, 'legacy-full'),
+            type: 'full-stack',
+            framework: 'react',
+            packages: ['@molecule/api-database-sqlite'],
+          }),
+        ),
+      ) as { brandingCommand?: string; packageOverlaps?: unknown }
+      expect(legacyOut.brandingCommand).toBe('npm run generate-icons --workspace=app')
+      expect(legacyOut.packageOverlaps).toBeUndefined()
+
+      // API-only and static-node projects omit brandingCommand.
+      mkdirSync(join(dir, 'api-only', 'src'), { recursive: true })
+      const apiOnlyOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'svc',
+            path: join(dir, 'api-only'),
+            type: 'api',
+            packages: ['@molecule/api-database-sqlite'],
+          }),
+        ),
+      ) as { brandingCommand?: string }
+      expect(apiOnlyOut.brandingCommand).toBeUndefined()
+
+      mkdirSync(join(dir, 'static-node', 'src'), { recursive: true })
+      const staticNodeOut = JSON.parse(
+        compactScaffoldResult(
+          JSON.stringify({
+            ok: true,
+            project: 'notes',
+            path: join(dir, 'static-node'),
+            type: 'static',
+            framework: 'none',
+            packages: ['@molecule/api-content-markdown'],
+          }),
+        ),
+      ) as { brandingCommand?: string }
+      expect(staticNodeOut.brandingCommand).toBeUndefined()
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

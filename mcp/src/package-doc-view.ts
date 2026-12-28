@@ -575,12 +575,14 @@ function sectionIndex(headings: DocHeading[], maxChars: number = INDEX_MAX_CHARS
  */
 export function packageDocView(
   readme: string,
-  options: { section?: string; sectionHint: string },
+  options: { section?: string; sectionHint: string; maxChars?: number },
 ): { text: string; found: boolean } {
   // The generated READMEs open with a comment telling people not to edit the file by hand.
   readme = readme.replace(/^\s*<!--[\s\S]*?-->\s*/, '')
   const headings = docHeadings(readme)
   const section = options.section?.trim()
+  const sectionMax = options.maxChars ?? DOC_VIEW_MAX_CHARS
+  const overviewMax = options.maxChars ?? OVERVIEW_VIEW_MAX_CHARS
   if (section) {
     const matches = [
       (title: string, want: string) => plain(title) === want,
@@ -603,13 +605,21 @@ export function packageDocView(
       if (named)
         return {
           found: true,
-          text: `No section is named "${section}". The sections whose names contain it:\n\n${named}`,
+          text: bounded(
+            `No section is named "${section}". The sections whose names contain it:\n\n${named}`,
+            sectionMax,
+            `ask for a narrower section: ${options.sectionHint}`,
+          ),
         }
       const mentioned = mentioningPassages(readme, wants)
       if (mentioned)
         return {
           found: true,
-          text: `No section is named "${section}". The README mentions it here (read a whole section with ${options.sectionHint}):\n\n${mentioned}`,
+          text: bounded(
+            `No section is named "${section}". The README mentions it here (read a whole section with ${options.sectionHint}):\n\n${mentioned}`,
+            sectionMax,
+            `ask for a narrower section: ${options.sectionHint}`,
+          ),
         }
       // A hook or factory guessed from what it acts on (`useLogout`, where `useAuth()` returns
       // `logout`): the passages that mention that word.
@@ -618,14 +628,18 @@ export function packageDocView(
       if (noun && nounMentioned)
         return {
           found: true,
-          text: `No section or mention of "${section}". The README mentions "${noun}" here (read a whole section with ${options.sectionHint}):\n\n${nounMentioned}`,
+          text: bounded(
+            `No section or mention of "${section}". The README mentions "${noun}" here (read a whole section with ${options.sectionHint}):\n\n${nounMentioned}`,
+            sectionMax,
+            `ask for a narrower section: ${options.sectionHint}`,
+          ),
         }
       return {
         found: false,
         text: [
           `No section "${section}" in this README. Its sections:`,
           '',
-          sectionIndex(headings),
+          sectionIndex(headings, Math.min(INDEX_MAX_CHARS, Math.max(180, sectionMax - 80))),
         ].join('\n'),
       }
     }
@@ -633,22 +647,32 @@ export function packageDocView(
       found: true,
       text: bounded(
         sectionText(readme, headings, index),
-        DOC_VIEW_MAX_CHARS,
+        sectionMax,
         `ask for a narrower section: ${options.sectionHint}`,
       ),
     }
   }
-  if (readme.length <= OVERVIEW_VIEW_MAX_CHARS) return { found: true, text: readme }
+  if (readme.length <= overviewMax) return { found: true, text: readme }
   const firstSection = headings.find((heading) => heading.level >= 2)
   const rawOverview = readme.slice(0, firstSection?.start ?? readme.length).trimEnd()
   const cleanedOverview = rawOverview
     .replace(/\n?>\s*\*\*Auto-generated, AI-first package reference\*\*[\s\S]*?(?:\n(?!>)|$)/, '\n')
     .trimEnd()
-  const overview = bounded(cleanedOverview, OVERVIEW_MAX_CHARS, 'the index below lists the rest')
-  const footer = `This README is ${Math.max(1, Math.round(readme.length / 1000))} KB. Read one section, a heading or an exported name below, with ${options.sectionHint}:`
+  const overview = bounded(
+    cleanedOverview,
+    Math.min(OVERVIEW_MAX_CHARS, Math.max(120, Math.floor(overviewMax * 0.35))),
+    'the index below lists the rest',
+  )
+  const batchTrimTag =
+    options.maxChars !== undefined &&
+    options.maxChars < OVERVIEW_VIEW_MAX_CHARS &&
+    readme.length <= OVERVIEW_VIEW_MAX_CHARS
+      ? ' (trimmed for batch budget)'
+      : ''
+  const footer = `This README is ${Math.max(1, Math.round(readme.length / 1000))} KB${batchTrimTag}. Read one section, a heading or an exported name below, with ${options.sectionHint}:`
   const fullIndex = sectionIndexLines(headings).join('\n')
   const baseUsed = overview.length + 2 + footer.length + 2
-  const remaining = Math.max(0, OVERVIEW_VIEW_MAX_CHARS - baseUsed)
+  const remaining = Math.max(0, overviewMax - baseUsed)
 
   // Include a concise Quick Start only if it fits completely (or cleanly before a second overflowing
   // fenced block) without ever cutting inside a fenced code block mid-statement.
@@ -659,7 +683,7 @@ export function packageDocView(
   if (quick !== -1) {
     const qsRaw = sectionText(readme, headings, quick)
     const qsHint = options.sectionHint.split('<heading>').join('Quick Start')
-    const minIndexRoom = Math.min(fullIndex.length, 650)
+    const minIndexRoom = Math.min(fullIndex.length, Math.min(650, Math.floor(overviewMax * 0.35)))
     const qsRoom = remaining - minIndexRoom - 2
     const hasFence = /^\s*(```+|~~~+)/m.test(qsRaw)
     if (qsRoom >= 200) {
@@ -679,7 +703,7 @@ export function packageDocView(
 
   const indexRoom = Math.max(
     180,
-    OVERVIEW_VIEW_MAX_CHARS -
+    overviewMax -
       (overview.length + 2 + (quickStartPart ? quickStartPart.length + 2 : 0) + footer.length + 2),
   )
   const index = sectionIndex(headings, indexRoom)
@@ -735,4 +759,73 @@ export function formatBatchPackageDocs(
     remainingBudget = Math.max(0, remainingBudget - boundedBody.length)
   }
   return render(trimmed)
+}
+
+/** One structured entry for single-pass multi-package batch rendering. */
+export interface SinglePassBatchDocEntry {
+  /** Package short name (or full specifier) shown in the `##` heading. */
+  short: string
+  /** Optional custom heading (defaults to `## @molecule/${short}`). */
+  heading?: string
+  /** Callback that renders this entry directly to its allocated character budget. */
+  renderToBudget: (budget: number) => string
+  /** Estimated natural length (used for fair water-fill ordering without pre-truncating). */
+  estimatedChars?: number
+}
+
+/**
+ * Budget a multi-package `read_package_doc` batch ONCE instead of formatting each document
+ * at full length and post-truncating afterward. Computes exact per-entry budgets up front
+ * (water-filling surplus from shorter entries to later entries) and renders each entry
+ * directly to its allocated budget.
+ */
+export function renderSinglePassBatchDocs(
+  entries: ReadonlyArray<SinglePassBatchDocEntry>,
+  maxTotalChars: number = BATCH_DOC_DEFAULT_MAX_CHARS,
+): string {
+  if (entries.length === 0) return ''
+  const sep = '\n\n===\n\n'
+  const headerOf = (entry: SinglePassBatchDocEntry): string =>
+    entry.heading ? `${entry.heading}\n\n` : `## @molecule/${entry.short}\n\n`
+  if (entries.length === 1) {
+    const only = entries[0]!
+    const header = headerOf(only)
+    const avail = Math.max(120, maxTotalChars - header.length)
+    return `${header}${only.renderToBudget(avail)}`
+  }
+
+  const overhead =
+    entries.reduce((sum, entry) => sum + headerOf(entry).length, 0) +
+    Math.max(0, entries.length - 1) * sep.length
+  const totalBodyBudget = Math.max(entries.length * 120, maxTotalChars - overhead)
+
+  const order = entries
+    .map((entry, index) => ({
+      index,
+      est: entry.estimatedChars ?? Math.floor(totalBodyBudget / entries.length),
+    }))
+    .sort((a, b) => a.est - b.est)
+
+  const renderedBodies = new Array<string>(entries.length).fill('')
+  let remainingBudget = totalBodyBudget
+
+  for (let i = 0; i < order.length; i++) {
+    const { index } = order[i]!
+    const entry = entries[index]!
+    const remainingCount = order.length - i
+    const share = Math.max(120, Math.floor(remainingBudget / remainingCount))
+    const raw = entry.renderToBudget(share)
+    const body =
+      raw.length <= share
+        ? raw
+        : boundedAtCleanBoundary(
+            raw,
+            share,
+            `trimmed for batch budget: call read_package_doc({ name: "@molecule/${entry.short}", view: "contract", symbols: ["<symbol>"] }) for the rest`,
+          )
+    renderedBodies[index] = body
+    remainingBudget = Math.max(0, remainingBudget - body.length)
+  }
+
+  return entries.map((entry, idx) => `${headerOf(entry)}${renderedBodies[idx]}`).join(sep)
 }

@@ -8,11 +8,14 @@ import {
   buildCapabilityMap,
   CAPABILITY_MAP_PATH,
   findUnbondedCores,
+  MAX_CAPABILITY_SOURCE_HEADER_CHARS,
   readProjectCapabilityMap,
   refreshAgentsCapabilityMap,
+  renderCapabilityBondHeader,
   renderCapabilityMap,
   renderProjectCapabilityMap,
   stampCapabilityBondHeaders,
+  stampCapabilitySourceHeaders,
 } from '../capability-map.js'
 import { synthesizeAppProjectFiles } from '../injector.js'
 import { getRawRegistry, loadRegistry } from '../registry.js'
@@ -310,5 +313,65 @@ describe('installed packages summary and unbonded core detection', () => {
     expect(installedSection).not.toContain('`@molecule/app-locales-common`')
     expect(installedSection).not.toContain('`@molecule/app-bond`')
     expect(installedSection).not.toContain('`@molecule/app-react`')
+  })
+
+  it('refreshes compact source headers alongside declared-capabilities.md on add/remove/swap with zero em-dashes', async () => {
+    await writeFile(
+      join(dir, 'package.json'),
+      JSON.stringify({ private: true, workspaces: ['app'] }),
+    )
+    await mkdir(join(dir, 'app', 'src'), { recursive: true })
+    await writeFile(
+      join(dir, 'app', 'package.json'),
+      JSON.stringify({
+        dependencies: {
+          '@molecule/app-query-react': '1.0.0',
+          '@molecule/app-routing-react-router': '1.0.0',
+        },
+      }),
+    )
+    const appBody = 'export function App() { return null }\n'
+    await writeFile(join(dir, 'app', 'src', 'App.tsx'), appBody)
+    await ensureAgentsMd(dir)
+
+    const initialApp = await readFile(join(dir, 'app', 'src', 'App.tsx'), 'utf8')
+    const initialHeader = initialApp.slice(0, initialApp.length - appBody.length)
+    expect(initialHeader.length).toBeLessThanOrEqual(MAX_CAPABILITY_SOURCE_HEADER_CHARS)
+    expect(initialHeader).not.toContain('\u2014')
+    expect(initialHeader).toContain('@molecule/app-query-react')
+    expect(initialHeader).toContain('@molecule/app-routing-react-router')
+    expect(initialHeader).toContain(CAPABILITY_MAP_PATH)
+
+    const mapBefore = await readFile(join(dir, CAPABILITY_MAP_PATH), 'utf8')
+    expect(mapBefore).not.toContain('\u2014')
+    const entries = await readProjectCapabilityMap(dir, registry)
+    for (const entry of entries) {
+      expect(renderCapabilityBondHeader(entry)).not.toContain('\u2014')
+    }
+
+    // Remove routing and add tag-input, then refresh via refreshAgentsCapabilityMap (used by add/remove/swap).
+    await writeFile(
+      join(dir, 'app', 'package.json'),
+      JSON.stringify({
+        dependencies: {
+          '@molecule/app-query-react': '1.0.0',
+          '@molecule/app-tag-input-react': '1.0.0',
+        },
+      }),
+    )
+    expect(await refreshAgentsCapabilityMap(dir)).toBe(true)
+
+    const afterApp = await readFile(join(dir, 'app', 'src', 'App.tsx'), 'utf8')
+    expect(afterApp).toContain('@molecule/app-tag-input-react')
+    expect(afterApp).not.toContain('@molecule/app-routing-react-router')
+    expect(afterApp.endsWith(appBody)).toBe(true)
+    const mapAfter = await readFile(join(dir, CAPABILITY_MAP_PATH), 'utf8')
+    expect(mapAfter).toContain('@molecule/app-tag-input-react')
+    expect(mapAfter).not.toContain('@molecule/app-routing-react-router')
+
+    // Removing all guided packages strips the compact header cleanly.
+    await writeFile(join(dir, 'app', 'package.json'), JSON.stringify({ dependencies: {} }))
+    await stampCapabilitySourceHeaders(dir, registry)
+    expect(await readFile(join(dir, 'app', 'src', 'App.tsx'), 'utf8')).toBe(appBody)
   })
 })

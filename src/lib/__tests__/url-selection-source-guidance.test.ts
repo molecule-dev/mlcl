@@ -20,13 +20,18 @@ import {
   useListRoute,
 } from '@molecule/app-routing-react-router'
 
-import { stampCapabilitySourceHeaders } from '../capability-map.js'
+import {
+  CAPABILITY_MAP_PATH,
+  MAX_CAPABILITY_SOURCE_HEADER_CHARS,
+  stampCapabilitySourceHeaders,
+} from '../capability-map.js'
 import { addPackages, createAppProject, ensureAgentsMd } from '../scaffold.js'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
 let directory: string
 let header: string
+let capabilityMap: string
 let root: Root | undefined
 let host: HTMLDivElement | undefined
 const binding = '@molecule/app-routing-react-router'
@@ -39,6 +44,7 @@ beforeAll(async () => {
   await addPackages(custom, [binding, '@molecule/app-query-react'])
   await ensureAgentsMd(custom)
   header = await readFile(join(custom, 'src/App.tsx'), 'utf8')
+  capabilityMap = await readFile(join(custom, CAPABILITY_MAP_PATH), 'utf8')
 }, 30000)
 
 afterAll(async () => {
@@ -54,14 +60,26 @@ afterEach(() => {
   configureQueryClient(undefined)
 })
 
-/** Execute the actual source recipe, rather than a hand-written equivalent of it. */
-function protectedRecipe(source = header): string {
+/** Execute the actual delivered capability recipe, rather than a hand-written equivalent of it. */
+function protectedRecipe(source = capabilityMap): string {
   const recipe = source.match(/`(const list = useListRoute\([^`]+)`/)?.[1]
   expect(
     recipe,
-    'editable app source must deliver the protected URL-selection recipe',
+    'declared capability map must deliver the protected URL-selection recipe',
   ).toBeDefined()
   return recipe!
+}
+
+function assertCompactRoutingHeader(source: string): void {
+  const endMarker = '@molecule/capability-recipes:end'
+  const start = source.indexOf(marker)
+  const end = source.indexOf(endMarker)
+  expect(start).toBeGreaterThanOrEqual(0)
+  expect(end).toBeGreaterThan(start)
+  const block = source.slice(0, end + endMarker.length + 5)
+  expect(block.length).toBeLessThanOrEqual(MAX_CAPABILITY_SOURCE_HEADER_CHARS)
+  expect(block).toContain(CAPABILITY_MAP_PATH)
+  expect(block).toContain(binding)
 }
 
 /** A real query and router consuming the recipe delivered by the scaffold. */
@@ -167,7 +185,9 @@ describe('URL selections delivered beside editable React source', () => {
     await writeFile(join(app, 'src/App.tsx'), body)
     await ensureAgentsMd(app)
     const source = await readFile(join(app, 'src/App.tsx'), 'utf8')
-    protectedRecipe(source)
+    const map = await readFile(join(app, CAPABILITY_MAP_PATH), 'utf8')
+    assertCompactRoutingHeader(source)
+    protectedRecipe(map)
     expect(source.endsWith(body)).toBe(true)
     expect(source.split(marker)).toHaveLength(2)
     await ensureAgentsMd(app)
@@ -184,9 +204,12 @@ describe('URL selections delivered beside editable React source', () => {
     await copyFile(join(flagship, 'package.json'), join(app, 'package.json'))
     await copyFile(join(flagship, 'src/App.tsx'), join(app, 'src/App.tsx'))
     const before = await readFile(join(app, 'src/App.tsx'), 'utf8')
-    await stampCapabilitySourceHeaders(app)
+    await ensureAgentsMd(app)
     const source = await readFile(join(app, 'src/App.tsx'), 'utf8')
-    protectedRecipe(source)
+    const map = await readFile(join(app, CAPABILITY_MAP_PATH), 'utf8')
+    assertCompactRoutingHeader(source)
+    protectedRecipe(map)
+    expect(header).toContain(CAPABILITY_MAP_PATH)
     expect(source.endsWith(before)).toBe(true)
     await stampCapabilitySourceHeaders(app)
     expect(await readFile(join(app, 'src/App.tsx'), 'utf8')).toBe(source)

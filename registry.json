@@ -108225,7 +108225,9 @@
         "MarkdownBlock",
         "ParsedMarkdownBlocks",
         "provider",
-        "MarkedConfig"
+        "MarkedConfig",
+        "MarkedRenderOptions",
+        "MarkedProvider"
       ],
       "secrets": [],
       "runtimeDependencies": [

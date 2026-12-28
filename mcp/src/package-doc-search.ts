@@ -16,10 +16,12 @@ export interface DocDeclaration {
   text: string
 }
 
-/** Caller surface selecting the doc tool name emitted in truncation hints. */
+/** Caller surface selecting the doc tool name emitted in truncation hints and optional budget. */
 export interface SearchPackageDocOptions {
   /** `'mcp'` (default) emits `read_package_doc`; `'ide'` emits `read_molecule_doc`. */
   toolStyle?: 'mcp' | 'ide'
+  /** Optional total character cap overriding {@link DOC_SEARCH_TOTAL_CHARS} for single-pass batch budgeting. */
+  maxTotalChars?: number
 }
 
 /** Search output fits beneath a compact token budget so callers do not replay huge doc blocks. */
@@ -36,9 +38,9 @@ const COMPACT_SECTION_MAX_CHARS = 1_500
 /** Maximum distinct README sections emitted per term in multi-term searches to avoid noisy tails. */
 const MAX_README_SECTIONS_MULTI_TERM = 3
 const TRUNCATED_DECL_HINT_MCP =
-  '…(declaration truncated; call read_package_doc({ name, section: "<symbol>" }) or read_package_doc({ name, sections: [...] }) for the complete API)'
+  '…(declaration truncated; call read_package_doc({ name, view: "contract", symbols: ["<symbol>"] }), read_package_doc({ name, section: "<symbol>" }), or read_package_doc({ name, sections: [...] }) for the complete API)'
 const TRUNCATED_DECL_HINT_IDE =
-  '…(declaration truncated; call read_molecule_doc({ name, section: "<symbol>" }) or read_molecule_doc({ requests: [...] }) for the complete API)'
+  '…(declaration truncated; call read_molecule_doc({ name, view: "contract", symbols: ["<symbol>"] }), read_molecule_doc({ name, section: "<symbol>" }), or read_molecule_doc({ requests: [...] }) for the complete API)'
 
 /** Headings holding package install/dependency/license boilerplate skipped for plain-word queries. */
 const BOILERPLATE_HEADINGS = new Set([
@@ -472,10 +474,13 @@ export function searchPackageDoc(
     return len + JSON.stringify(terms[idx]).length + 32
   })
   const totalReservedExact = reservedExactPerTerm.reduce((sum, n) => sum + n, 0)
-  const totalCap =
-    terms.length > 1 && totalReservedExact > 0
-      ? Math.min(8_200, Math.max(DOC_SEARCH_TOTAL_CHARS, totalReservedExact + 600))
-      : DOC_SEARCH_TOTAL_CHARS
+  const baseTotalCap =
+    options?.maxTotalChars !== undefined
+      ? Math.max(300, options.maxTotalChars)
+      : terms.length > 1 && totalReservedExact > 0
+        ? Math.min(8_200, Math.max(DOC_SEARCH_TOTAL_CHARS, totalReservedExact + 600))
+        : DOC_SEARCH_TOTAL_CHARS
+  const totalCap = baseTotalCap
   const note = [
     !declarations.length ? 'No installed dist/**/*.d.ts declarations available.' : '',
     sourceNote?.slice(0, 500),

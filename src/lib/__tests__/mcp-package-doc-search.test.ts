@@ -695,4 +695,105 @@ describe('read_package_doc MCP search consumers', () => {
       expect(result.doc).toContain(`export declare function ${term}(`)
     }
   })
+
+  it('resolves batched view:"contract" with per-package symbols and members in ONE single-pass call on real installed packages', async () => {
+    const workspaceRoot = resolve(import.meta.dirname, '../../../..')
+    const result = await call({
+      directory: workspaceRoot,
+      view: 'contract',
+      packages: [
+        { name: '@molecule/app-ui-react', symbols: ['Form', 'Pagination'] },
+        { name: '@molecule/app-routing-react-router', symbols: ['useListRoute', 'defineRoute'] },
+        {
+          name: '@molecule/app-react',
+          symbols: ['useTranslation'],
+          members: ['locale', 'formatDate'],
+        },
+      ],
+    })
+    expect(result.isError).not.toBe(true)
+    const out = text(result)
+    expect(out.length).toBeLessThanOrEqual(5_500)
+    expect(out).not.toContain('\u2014')
+    expect(out).toContain('## @molecule/app-ui-react@')
+    expect(out).toContain('submitError?: unknown;')
+    expect(out).toContain('page: number;')
+    expect(out).toContain('totalPages: number;')
+    expect(out).toContain('## @molecule/app-routing-react-router@')
+    expect(out).toContain('interface ListRouteResult')
+    expect(out).toContain('## @molecule/app-react@')
+    expect(out).toContain('interface DateFormatOptions')
+    expect(out).toContain("dateStyle?: 'full' | 'long' | 'medium' | 'short';")
+  })
+
+  it('supports view:"contract" single-package, missing subpath disclosure, containment refusal, and hosted prospective fallback', async () => {
+    const root = project()
+    install(root, 'api-booking-fixture', {
+      'package.json': JSON.stringify({
+        name: '@molecule/api-booking-fixture',
+        version: '2.3.4',
+        exports: {
+          '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+          './helpers': { types: './dist/helpers.d.ts', import: './dist/helpers.js' },
+        },
+      }),
+      'README.md': '# Booking Fixture\n',
+      'dist/index.d.ts': [
+        'export interface SlotRequest { roomId: string; minutes: number }',
+        'export interface SlotBooking { bookingId: string; confirmed: boolean }',
+        'export declare function reserveSlot(req: SlotRequest): Promise<SlotBooking>;',
+      ].join('\n'),
+      'dist/helpers.d.ts': 'export declare function formatBookingCode(id: string): string;\n',
+    })
+
+    // Implicit contract mode when `symbols` is provided without `section`/`search`.
+    const implicit = text(
+      await call({
+        name: '@molecule/api-booking-fixture',
+        directory: root,
+        symbols: ['reserveSlot'],
+      }),
+    )
+    expect(implicit).toContain('## @molecule/api-booking-fixture@2.3.4')
+    expect(implicit).toContain('function reserveSlot(req: SlotRequest): Promise<SlotBooking>;')
+    expect(implicit).toContain('interface SlotRequest')
+    expect(implicit).toContain('interface SlotBooking')
+    expect(implicit).not.toContain('\u2014')
+
+    // Missing subpath reports available subpaths explicitly.
+    const missingSub = text(
+      await call({
+        name: '@molecule/api-booking-fixture',
+        subpath: './nonexistent',
+        view: 'contract',
+        directory: root,
+      }),
+    )
+    expect(missingSub).toContain('not exported')
+    expect(missingSub).toContain('./helpers')
+
+    // Containment: traversal names and traversal subpaths are rejected cleanly.
+    const badName = text(await call({ name: '..', view: 'contract', directory: root }))
+    expect(badName).toContain('Invalid package name')
+    const badSub = text(
+      await call({
+        name: '@molecule/api-booking-fixture',
+        subpath: '../outside',
+        view: 'contract',
+        directory: root,
+      }),
+    )
+    expect(badSub).toContain('Invalid package name')
+
+    // Hosted remote falls back gracefully to prospective published README when not installed locally.
+    const remoteOut = text(
+      await remoteCall({
+        name: 'api-remote-contract-uninstalled',
+        view: 'contract',
+        symbols: ['Token'],
+      }),
+    )
+    expect(remoteOut).toContain('prospective')
+    expect(remoteOut).toContain('Token')
+  })
 })

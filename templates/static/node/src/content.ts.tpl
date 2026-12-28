@@ -11,7 +11,9 @@ import {
   type TocEntry,
 } from '@molecule/app-markdown'
 import {
+  createProvider as createMarkedProvider,
   type MarkdownBlock,
+  type MarkedConfig,
   parseMarkdownBlocks,
   provider as markedProvider,
 } from '@molecule/app-markdown-marked'
@@ -33,14 +35,35 @@ export interface Post {
   frontMatter: Record<string, unknown>
 }
 
-let bondsReady = false
+/** Options for {@link loadPosts}. */
+export interface LoadPostsOptions {
+  /**
+   * Optional deployment base path (for example `/blog/` or `/team/docs/`) applied
+   * to root-relative Markdown links and images without double-prefixing.
+   */
+  basePath?: string
+}
 
-/** Wire the `@molecule/api-content` and `@molecule/app-markdown` providers once. */
-export function initContentBonds(): void {
-  if (bondsReady) return
-  setContentProvider(markdownContentProvider)
-  setMarkdownProvider(markedProvider)
-  bondsReady = true
+let contentBondReady = false
+let configuredMarkdownBasePath: string | undefined
+
+function buildMarkedConfig(basePath?: string): MarkedConfig & { basePath?: string } {
+  const trimmed = basePath?.trim()
+  return trimmed && trimmed !== '/' ? { basePath: trimmed } : {}
+}
+
+/** Wire the `@molecule/api-content` and `@molecule/app-markdown` providers. */
+export function initContentBonds(basePath?: string): void {
+  if (!contentBondReady) {
+    setContentProvider(markdownContentProvider)
+    contentBondReady = true
+  }
+  const normalized = basePath?.trim() || '/'
+  if (configuredMarkdownBasePath !== normalized) {
+    const config = buildMarkedConfig(normalized)
+    setMarkdownProvider(config.basePath ? createMarkedProvider(config) : markedProvider)
+    configuredMarkdownBasePath = normalized
+  }
 }
 
 function extractTags(raw: unknown): string[] {
@@ -64,8 +87,8 @@ function estimateReadingMinutes(body: string): number {
   return Math.max(1, Math.round(words / 220))
 }
 
-async function toPost(record: ContentRecord): Promise<Post> {
-  const rendered = parseMarkdownBlocks(record.body, { gfm: true })
+async function toPost(record: ContentRecord, basePath?: string): Promise<Post> {
+  const rendered = parseMarkdownBlocks(record.body, { gfm: true }, buildMarkedConfig(basePath))
   const rawMarkdown = await readFile(record.path, 'utf8')
   const fmDescription =
     typeof record.frontMatter.description === 'string' && record.frontMatter.description.trim()
@@ -92,12 +115,15 @@ async function toPost(record: ContentRecord): Promise<Post> {
  * Load all published Markdown posts from `postsDir`, sorted newest first.
  * Drafts (`draft: true`) are automatically excluded by `@molecule/api-content`.
  */
-export async function loadPosts(postsDir: string): Promise<Post[]> {
-  initContentBonds()
+export async function loadPosts(
+  postsDir: string,
+  options: LoadPostsOptions = {},
+): Promise<Post[]> {
+  initContentBonds(options.basePath)
   const records = await readContentDirectory(postsDir, {
     requiredFields: ['title', 'date'],
   })
-  return Promise.all(records.map(toPost))
+  return Promise.all(records.map((record) => toPost(record, options.basePath)))
 }
 
 /** Group posts by tag name (sorted alphabetically). */

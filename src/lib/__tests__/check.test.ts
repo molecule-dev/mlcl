@@ -23,10 +23,12 @@ import {
   discoverPackages,
   extractStepErrors,
   formatCheckReport,
+  formatPlaywrightReadinessDiagnostic,
   missingPlaywrightBrowsers,
   missingPlaywrightSystemLibs,
   mutatingLintDirs,
   planCheckSteps,
+  preflightPlaywrightReadiness,
   resolveEffectiveE2EProvider,
   runCheckLocal,
   selectRepresentativeErrors,
@@ -2380,6 +2382,279 @@ describe('e2e pre-launch Playwright readiness check', () => {
     expect(res.results[0].errors[0]).toContain('custom readiness boom')
     expect(res.results[0].errors[0]).not.toContain('still running when the check budget ran out')
     expect(existsSync(join(root, 'ran.txt'))).toBe(false)
+  })
+
+  it('bounds 26 KB apt/error output, returns an exact bounded remediation command, and preserves explicit authorization for privileged installs', async () => {
+    const hugeAptNoise = Array.from(
+      { length: 450 },
+      (_, idx) =>
+        `Get:${idx + 1} http://archive.ubuntu.com/ubuntu noble/main amd64 pkg-${idx} [64.2 kB]`,
+    ).join('\n')
+    expect(hugeAptNoise.length).toBeGreaterThan(26_000)
+
+    const root = bondFixture(`
+      import { writeFileSync } from 'node:fs'
+      import { join } from 'node:path'
+      export async function checkBrowserReady() {
+        return {
+          ready: false,
+          browser: 'chromium',
+          missingLibs: ['libnspr4.so', 'libnss3.so'],
+          fixCommand: 'sudo npx playwright install-deps chromium',
+          error: ${JSON.stringify(`${hugeAptNoise}\nchrome-headless-shell: error while loading shared libraries: libnspr4.so: cannot open shared object file`)},
+          summary: 'Playwright chromium cannot launch: missing shared libraries (libnspr4.so, libnss3.so).',
+        }
+      }
+      export async function ensureBrowserReady(opts) {
+        writeFileSync(join(opts.cwd, 'unexpected-priv-install.txt'), JSON.stringify(opts))
+        return { ready: true, browser: 'chromium', summary: 'should never run' }
+      }
+    `)
+
+    const preflight = await preflightPlaywrightReadiness(
+      root,
+      { dir: root, extraEnv: {} },
+      new AbortController().signal,
+    )
+    expect(preflight).not.toBeNull()
+    expect(preflight!.ok).toBe(false)
+    if (preflight && !preflight.ok) {
+      expect(preflight.reason).toBe('missing-libs')
+      expect(preflight.browser).toBe('chromium')
+      expect(preflight.missingLibs).toEqual(['libnspr4.so', 'libnss3.so'])
+      expect(preflight.requiresPrivilegedInstall).toBe(true)
+      expect(preflight.fixCommand).toBe(
+        "bash -o pipefail -c 'sudo npx playwright install-deps chromium 2>&1 | tail -n 20'",
+      )
+      expect(preflight.diagnostic).toContain(preflight.fixCommand!)
+      expect(preflight.diagnostic.length).toBeLessThanOrEqual(300)
+      expect(preflight.detail.length).toBeLessThan(1800)
+      expect(preflight.detail).toContain('truncated')
+      expect(preflight.detail).toContain('libnspr4.so')
+      expect(preflight.diagnostic).not.toContain('\u2014')
+    }
+    expect(existsSync(join(root, 'unexpected-priv-install.txt'))).toBe(false)
+
+    // Missing libs surfaced only in raw error (no missingLibs/fixCommand fields) still extracts
+    // the library, keeps the target browser, and emits a bounded command and detail.
+    const rawErrorRoot = bondFixture(`
+      export async function checkBrowserReady() {
+        return {
+          ready: false,
+          browser: 'firefox',
+          error: ${JSON.stringify(`${hugeAptNoise}\nerror while loading shared libraries: libgtk-3.so.0: cannot open shared object file`)},
+          summary: 'Playwright firefox failed launch.',
+        }
+      }
+    `)
+    const rawRes = await preflightPlaywrightReadiness(
+      rawErrorRoot,
+      { dir: rawErrorRoot, extraEnv: { MOL_E2E_BROWSER: 'firefox' } },
+      new AbortController().signal,
+    )
+    expect(rawRes).not.toBeNull()
+    expect(rawRes!.ok).toBe(false)
+    if (rawRes && !rawRes.ok) {
+      expect(rawRes.reason).toBe('missing-libs')
+      expect(rawRes.browser).toBe('firefox')
+      expect(rawRes.missingLibs).toEqual(['libgtk-3.so.0'])
+      expect(rawRes.requiresPrivilegedInstall).toBe(true)
+      expect(rawRes.fixCommand).toBe(
+        "bash -o pipefail -c 'npx playwright install-deps firefox 2>&1 | tail -n 20'",
+      )
+      expect(rawRes.detail.length).toBeLessThan(1800)
+    }
+
+    // Generic launch failure and already-bounded install-deps commands stay bounded without double-wrapping.
+    const alreadyBounded = formatPlaywrightReadinessDiagnostic({
+      ready: false,
+      browser: 'chromium',
+      missingLibs: ['libnspr4.so'],
+      fixCommand:
+        "bash -o pipefail -c 'sudo npx playwright install-deps chromium 2>&1 | tail -n 20'",
+      summary: 'missing libs',
+    })
+    expect(alreadyBounded.match(/pipefail/g)).toHaveLength(1)
+
+    const genericHuge = formatPlaywrightReadinessDiagnostic({
+      ready: false,
+      browser: 'chromium',
+      error: `${hugeAptNoise}\nFatal: crashpad handler failed`,
+      summary: 'Playwright chromium failed headless launch check.',
+    })
+    expect(genericHuge.length).toBeLessThanOrEqual(300)
+    expect(genericHuge).toContain('Fatal: crashpad handler failed')
+  })
+
+  it('supports probe-only missing-binary checks (autoInstall: false), ready controls, and missing-libs after binary install', async () => {
+    // 1. Read-only preflight (`autoInstall: false`) reports missing-binary without installing.
+    const missingBinRoot = bondFixture(`
+      import { writeFileSync } from 'node:fs'
+      import { join } from 'node:path'
+      export async function checkBrowserReady() {
+        return {
+          ready: false,
+          browser: 'chromium',
+          fixCommand: 'npx playwright install chromium',
+          summary: 'Playwright chromium executable is not installed.',
+        }
+      }
+      export async function ensureBrowserReady(opts) {
+        writeFileSync(join(opts.cwd, 'should-not-install.txt'), 'nope')
+        return { ready: true, installed: true, browser: 'chromium', summary: 'ok' }
+      }
+    `)
+    const readOnlyRes = await preflightPlaywrightReadiness(
+      missingBinRoot,
+      { dir: missingBinRoot, extraEnv: {} },
+      new AbortController().signal,
+      () => {},
+      { autoInstall: false },
+    )
+    expect(readOnlyRes).not.toBeNull()
+    expect(readOnlyRes!.ok).toBe(false)
+    if (readOnlyRes && !readOnlyRes.ok) {
+      expect(readOnlyRes.reason).toBe('missing-binary')
+      expect(readOnlyRes.requiresPrivilegedInstall).toBe(false)
+      expect(readOnlyRes.fixCommand).toBe('npx playwright install chromium')
+    }
+    expect(existsSync(join(missingBinRoot, 'should-not-install.txt'))).toBe(false)
+
+    // 2. When autoInstall installs the binary (`installDeps: false`) and then hits missing libs,
+    //    it never escalates privileges and returns the bounded install-deps command.
+    const binThenLibsRoot = bondFixture(`
+      import { writeFileSync } from 'node:fs'
+      import { join } from 'node:path'
+      export async function checkBrowserReady() {
+        return {
+          ready: false,
+          browser: 'chromium',
+          fixCommand: 'npx playwright install chromium',
+          summary: 'Playwright chromium executable is not installed.',
+        }
+      }
+      export async function ensureBrowserReady(opts) {
+        writeFileSync(join(opts.cwd, 'ensure-call.json'), JSON.stringify(opts))
+        return {
+          ready: false,
+          installed: true,
+          browser: 'chromium',
+          missingLibs: ['libnspr4.so'],
+          fixCommand: 'sudo npx playwright install-deps chromium',
+          error: 'x'.repeat(28000) + '\\nlibnspr4.so: cannot open shared object file',
+          summary: 'Playwright chromium cannot launch: missing shared libraries (libnspr4.so).',
+        }
+      }
+    `)
+    const binThenLibsRes = await preflightPlaywrightReadiness(
+      binThenLibsRoot,
+      { dir: binThenLibsRoot, extraEnv: {} },
+      new AbortController().signal,
+    )
+    expect(binThenLibsRes).not.toBeNull()
+    expect(binThenLibsRes!.ok).toBe(false)
+    if (binThenLibsRes && !binThenLibsRes.ok) {
+      expect(binThenLibsRes.reason).toBe('missing-libs')
+      expect(binThenLibsRes.requiresPrivilegedInstall).toBe(true)
+      expect(binThenLibsRes.fixCommand).toContain('sudo npx playwright install-deps chromium')
+      expect(binThenLibsRes.fixCommand).toContain('tail -n 20')
+      expect(binThenLibsRes.detail.length).toBeLessThan(1800)
+    }
+    const ensureOpts = JSON.parse(
+      readFileSync(join(binThenLibsRoot, 'ensure-call.json'), 'utf8'),
+    ) as { installDeps: boolean }
+    expect(ensureOpts.installDeps).toBe(false)
+
+    // 3. Ready-browser control returns `{ ok: true, installed: false, browser: 'chromium' }`.
+    const readyRoot = bondFixture(`
+      export async function checkBrowserReady() {
+        return { ready: true, browser: 'chromium', summary: 'Chromium ready.' }
+      }
+    `)
+    const readyRes = await preflightPlaywrightReadiness(
+      readyRoot,
+      { dir: readyRoot, extraEnv: {} },
+      new AbortController().signal,
+    )
+    expect(readyRes).toEqual({ ok: true, installed: false, browser: 'chromium' })
+  })
+
+  it('skips browser preflight for explicit preview env and preview-only projects even when Playwright is hoisted', async () => {
+    // 1. Explicit MOL_E2E_PROVIDER=preview skips checkBrowserReady completely.
+    const explicitPreviewRoot = bondFixture(`
+      import { writeFileSync } from 'node:fs'
+      import { join } from 'node:path'
+      export async function checkBrowserReady(opts) {
+        writeFileSync(join(opts.cwd, 'unexpected-probe.txt'), 'probed')
+        return { ready: false, browser: 'chromium', summary: 'missing' }
+      }
+    `)
+    const explicitRes = await preflightPlaywrightReadiness(
+      explicitPreviewRoot,
+      { dir: explicitPreviewRoot, extraEnv: { MOL_E2E_PROVIDER: 'preview' } },
+      new AbortController().signal,
+    )
+    expect(explicitRes).toBeNull()
+    expect(existsSync(join(explicitPreviewRoot, 'unexpected-probe.txt'))).toBe(false)
+
+    // 2. Preview-only project (`@molecule/app-e2e-preview` declared, `@molecule/app-e2e-playwright` NOT declared)
+    //    skips Playwright preflight even if `@molecule/app-e2e-playwright` is hoisted in workspace node_modules.
+    const previewOnlyRoot = fixtureDir({
+      'package.json': JSON.stringify({
+        name: 'preview-only-workspace',
+        workspaces: ['app'],
+      }),
+      'app/package.json': JSON.stringify({
+        name: 'app',
+        devDependencies: { '@molecule/app-e2e-preview': '1.0.0' },
+        scripts: { 'test:e2e': 'touch ran.txt' },
+      }),
+      'node_modules/@molecule/app-e2e-playwright/package.json': esmBondPkgJson,
+      'node_modules/@molecule/app-e2e-playwright/dist/index.js': `
+        import { writeFileSync } from 'node:fs'
+        import { join } from 'node:path'
+        export async function checkBrowserReady(opts) {
+          writeFileSync(join(opts.cwd, 'unexpected-hoisted-probe.txt'), 'probed')
+          return { ready: false, browser: 'chromium', summary: 'missing' }
+        }
+      `,
+    })
+    const prevProvider = process.env.MOL_E2E_PROVIDER
+    delete process.env.MOL_E2E_PROVIDER
+    try {
+      const previewOnlyRes = await preflightPlaywrightReadiness(
+        previewOnlyRoot,
+        { dir: join(previewOnlyRoot, 'app'), extraEnv: {} },
+        new AbortController().signal,
+      )
+      expect(previewOnlyRes).toBeNull()
+      expect(existsSync(join(previewOnlyRoot, 'app', 'unexpected-hoisted-probe.txt'))).toBe(false)
+    } finally {
+      if (prevProvider === undefined) delete process.env.MOL_E2E_PROVIDER
+      else process.env.MOL_E2E_PROVIDER = prevProvider
+    }
+  })
+
+  it('bounds thrown readiness probe errors so huge error stacks never dump 26 KB into diagnostics', async () => {
+    const hugeThrown = `${'apt-get line output '.repeat(1400)}\nFinal fatal error line`
+    const root = bondFixture(`
+      export async function checkBrowserReady() {
+        throw new Error(${JSON.stringify(hugeThrown)})
+      }
+    `)
+    const res = await preflightPlaywrightReadiness(
+      root,
+      { dir: root, extraEnv: {} },
+      new AbortController().signal,
+    )
+    expect(res).not.toBeNull()
+    expect(res!.ok).toBe(false)
+    if (res && !res.ok) {
+      expect(res.reason).toBe('probe-error')
+      expect(res.requiresPrivilegedInstall).toBe(false)
+      expect(res.diagnostic.length).toBeLessThanOrEqual(300)
+      expect(res.detail.length).toBeLessThan(1800)
+    }
   })
 })
 

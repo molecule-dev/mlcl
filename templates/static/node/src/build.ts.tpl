@@ -1140,7 +1140,7 @@ function parseSrcsetUrls(srcset: string): string[] {
 
 interface HtmlRef {
   kind: string
-  targetType: 'navigation' | 'asset'
+  targetType: 'anchor' | 'embedded' | 'asset'
   rawUrl: string
 }
 
@@ -1187,7 +1187,7 @@ function collectHtmlInfo(html: string): {
       const name = attrs.get('name')
       if (name) anchors.add(name)
       const href = trimAsciiC0AndSpace(attrs.get('href') ?? '')
-      if (href) refs.push({ kind: 'internal link', targetType: 'navigation', rawUrl: href })
+      if (href) refs.push({ kind: 'internal link', targetType: 'anchor', rawUrl: href })
     } else if (tagName === 'img') {
       const src = trimAsciiC0AndSpace(attrs.get('src') ?? '')
       if (src) refs.push({ kind: 'image', targetType: 'asset', rawUrl: src })
@@ -1222,10 +1222,10 @@ function collectHtmlInfo(html: string): {
       if (src) refs.push({ kind: 'embedded asset', targetType: 'asset', rawUrl: src })
     } else if (tagName === 'iframe') {
       const src = trimAsciiC0AndSpace(attrs.get('src') ?? '')
-      if (src) refs.push({ kind: 'iframe', targetType: 'navigation', rawUrl: src })
+      if (src) refs.push({ kind: 'iframe', targetType: 'embedded', rawUrl: src })
     } else if (tagName === 'object') {
       const data = trimAsciiC0AndSpace(attrs.get('data') ?? '')
-      if (data) refs.push({ kind: 'object data', targetType: 'navigation', rawUrl: data })
+      if (data) refs.push({ kind: 'object data', targetType: 'embedded', rawUrl: data })
     } else if (tagName === 'input') {
       if ((attrs.get('type') ?? '').toLowerCase() === 'image') {
         const src = trimAsciiC0AndSpace(attrs.get('src') ?? '')
@@ -1233,7 +1233,7 @@ function collectHtmlInfo(html: string): {
       }
     } else if (tagName === 'area') {
       const href = trimAsciiC0AndSpace(attrs.get('href') ?? '')
-      if (href) refs.push({ kind: 'image map area', targetType: 'navigation', rawUrl: href })
+      if (href) refs.push({ kind: 'image map area', targetType: 'anchor', rawUrl: href })
     } else if (tagName === 'script') {
       const src = trimAsciiC0AndSpace(attrs.get('src') ?? '')
       if (src) refs.push({ kind: 'script', targetType: 'asset', rawUrl: src })
@@ -1268,6 +1268,74 @@ function isBuiltInHtmlFragment(rawFragment: string): boolean {
   return rawFragment === '' || rawFragment.toLowerCase() === 'top'
 }
 
+function isExplicitHttpUrl(rawUrl: string): boolean {
+  if (!/^https?:\/\/[^/\\]/i.test(rawUrl)) return false
+  try {
+    const parsed = new URL(rawUrl)
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:'
+  } catch (_error) {
+    return false
+  }
+}
+
+function decodePathSegmentStrict(segment: string): string | null {
+  try {
+    const decoded = decodeURIComponent(segment)
+    if (decoded.includes('/') || decoded.includes('\\')) return null
+    return decoded
+  } catch (_error) {
+    return null
+  }
+}
+
+function matchMountedSubpath(
+  resolvedPathname: string,
+  canonicalBasePath: string,
+  allowBaseNoSlash: boolean,
+): { matched: boolean; exact: boolean; subPath: string } {
+  const baseNoSlash = canonicalBasePath.replace(/\/+$/, '')
+  if (resolvedPathname.startsWith(canonicalBasePath)) {
+    return {
+      matched: true,
+      exact: true,
+      subPath: resolvedPathname.slice(canonicalBasePath.length),
+    }
+  }
+  if (allowBaseNoSlash && resolvedPathname === baseNoSlash) {
+    return { matched: true, exact: true, subPath: '' }
+  }
+  // Also recognize alternate percent-encodings of the mounted subtree itself (for example
+  // lowercase `%c3%a9` vs uppercase `%C3%A9` or `%64ocs`) so an absolute anchor cannot bypass
+  // subtree verification.
+  const baseSegments = baseNoSlash
+    .replace(/^\/+/, '')
+    .split('/')
+    .map((seg) => decodePathSegmentStrict(seg))
+  if (baseSegments.some((seg) => seg === null)) {
+    return { matched: false, exact: false, subPath: '' }
+  }
+  const rawPathSegments = (
+    resolvedPathname.startsWith('/') ? resolvedPathname.slice(1) : resolvedPathname
+  ).split('/')
+  if (rawPathSegments.length < baseSegments.length) {
+    return { matched: false, exact: false, subPath: '' }
+  }
+  if (rawPathSegments.length === baseSegments.length && !allowBaseNoSlash) {
+    return { matched: false, exact: false, subPath: '' }
+  }
+  for (let i = 0; i < baseSegments.length; i++) {
+    const decoded = decodePathSegmentStrict(rawPathSegments[i]!)
+    if (decoded === null || decoded !== baseSegments[i]) {
+      return { matched: false, exact: false, subPath: '' }
+    }
+  }
+  return {
+    matched: true,
+    exact: false,
+    subPath: rawPathSegments.slice(baseSegments.length).join('/'),
+  }
+}
+
 function verifyHtmlLocalRefs(
   canonicalRoot: string,
   htmlFullPath: string,
@@ -1284,7 +1352,6 @@ function verifyHtmlLocalRefs(
   const relHtml = sanitizePathForError(relHtmlRaw, secrets)
   const localOriginUrl = siteOrigin ?? new URL(SYNTHETIC_LOCAL_ORIGIN)
   const canonicalBasePath = new URL(basePath, localOriginUrl).pathname
-  const baseNoSlash = canonicalBasePath === '/' ? '' : canonicalBasePath.replace(/\/+$/, '')
   const encodedRelHtml = relHtmlRaw
     .split('/')
     .map((segment) => encodeURIComponent(segment))
@@ -1312,6 +1379,7 @@ function verifyHtmlLocalRefs(
     if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') continue
     if (resolved.origin !== localOriginUrl.origin) continue
 
+    const isDocumentTarget = targetType === 'anchor' || targetType === 'embedded'
     const safeUrl = sanitizeUrlForError(rawUrl, secrets, { resolvedUrl: resolved })
     const rawFragment = resolved.hash ? resolved.hash.slice(1) : undefined
     const resolvedPathname = resolved.pathname
@@ -1322,19 +1390,20 @@ function verifyHtmlLocalRefs(
 
     let candidate: string
     if (canonicalBasePath !== '/') {
-      const withinBase =
-        resolvedPathname.startsWith(canonicalBasePath) ||
-        (targetType === 'navigation' && resolvedPathname === baseNoSlash)
-      if (!withinBase) {
-        fail(
-          `Broken local ${kind} in ${relHtml}: "${safeUrl}" is outside configured basePath "${basePath}"`,
-        )
+      const subpathMatch = matchMountedSubpath(resolvedPathname, canonicalBasePath, isDocumentTarget)
+      if (!subpathMatch.exact) {
+        if (siteOrigin !== null && targetType === 'anchor' && isExplicitHttpUrl(rawUrl)) {
+          // A mounted deployment owns only its configured basePath subtree; allow explicit
+          // absolute HTTP(S) anchors targeting paths outside that subtree on the parent
+          // domain as external navigation while still verifying targets inside the subtree.
+          if (!subpathMatch.matched) continue
+        } else {
+          fail(
+            `Broken local ${kind} in ${relHtml}: "${safeUrl}" is outside configured basePath "${basePath}"`,
+          )
+        }
       }
-      const rawSub =
-        resolvedPathname.length <= canonicalBasePath.length
-          ? ''
-          : resolvedPathname.slice(canonicalBasePath.length)
-      candidate = resolve(canonicalRoot, safeDecodeUri(rawSub).replace(/^\/+/, ''))
+      candidate = resolve(canonicalRoot, safeDecodeUri(subpathMatch.subPath).replace(/^\/+/, ''))
     } else {
       candidate = resolve(canonicalRoot, safeDecodeUri(resolvedPathname).replace(/^\/+/, ''))
     }
@@ -1697,7 +1766,7 @@ export async function buildSite(
   const effectiveHooks = mergeBuildSiteHooks(siteHooks, hooks)
   const site = resolveSiteConfig(overrides)
   const routes: SiteRoutePolicy = { ...DEFAULT_SITE_ROUTES, ...effectiveHooks.routes }
-  const loadedPosts = await loadPosts(site.postsDir)
+  const loadedPosts = await loadPosts(site.postsDir, { basePath: site.basePath })
   const posts = effectiveHooks.enrichPosts
     ? await effectiveHooks.enrichPosts(loadedPosts, site)
     : loadedPosts

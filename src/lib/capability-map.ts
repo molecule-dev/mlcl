@@ -629,6 +629,10 @@ function prefixed(workspace: string, path: string): string {
   return workspace ? `${workspace}/${path}` : path
 }
 
+function stripEmDashes(text: string): string {
+  return text.replace(/\s*\u2014\s*/g, ': ')
+}
+
 /** Render the package detail for the on-demand reference and MCP tool results. */
 export function renderCapabilityMap(entries: readonly CapabilityMapEntry[]): string {
   if (entries.length === 0) return ''
@@ -639,7 +643,7 @@ export function renderCapabilityMap(entries: readonly CapabilityMapEntry[]): str
     '',
   ]
   for (const entry of entries) {
-    lines.push(`### ${entry.label} — \`${entry.name}\``)
+    lines.push(`### ${stripEmDashes(entry.label)}: \`${entry.name}\``)
     for (const path of entry.wiredBonds ?? []) lines.push(`- Wired bond: \`${path}\`.`)
     if (entry.configNames.length > 0) {
       const exports = (names: string[]): string => names.map((name) => `\`${name}\``).join(', ')
@@ -649,16 +653,17 @@ export function renderCapabilityMap(entries: readonly CapabilityMapEntry[]): str
         lines.push(`- Configuration exports: ${exports(entry.configNames)}.`)
     }
     for (const path of entry.resourceModules ?? [])
-      lines.push(`- Resource module, already written — build pages on it: \`${path}\`.`)
+      lines.push(`- Resource module, already written (build pages on it): \`${path}\`.`)
     for (const module of entry.resourceModuleCalls ?? [])
       lines.push(
         `- Page imports from \`${module.path}\`: ${module.names.map((name) => `\`${name}\``).join(', ')}.`,
       )
     for (const path of entry.recipeModules ?? [])
       lines.push(`- Executable framework recipe: \`${path}\`.`)
-    for (const guidance of entry.guidance) lines.push(`- ${guidance}`)
+    for (const guidance of entry.guidance) lines.push(`- ${stripEmDashes(guidance)}`)
     lines.push('- Configuration by API shape:')
-    for (const configuration of entry.configuration) lines.push(`  - ${configuration}`)
+    for (const configuration of entry.configuration)
+      lines.push(`  - ${stripEmDashes(configuration)}`)
     lines.push('')
   }
   return lines.join('\n').trimEnd()
@@ -702,14 +707,14 @@ export function renderPackageDeclarationsComment(
 /** Render the in-file header shared by injected and copied bond files. */
 export function renderCapabilityBondHeader(entry: CapabilityMapEntry, title?: string): string {
   const lines = [
-    `Declared capability: ${entry.name} — ${entry.label}.`,
-    ...entry.guidance,
+    `Declared capability: ${entry.name} (${stripEmDashes(entry.label)}).`,
+    ...entry.guidance.map(stripEmDashes),
     'Configuration by API shape:',
-    ...entry.configuration,
+    ...entry.configuration.map(stripEmDashes),
     ...renderBondDeclarations(entry.declarations ?? []),
     `Read the package documentation before replacing this client; if you choose not to use ${entry.name}, record the reason after that read.`,
   ]
-  return `/**\n${title ? ` * ${title}\n *\n` : ''}${lines
+  return `/**\n${title ? ` * ${stripEmDashes(title)}\n *\n` : ''}${lines
     .map((line) => ` * ${line}`)
     .join('\n')}\n */\n\n`
 }
@@ -717,9 +722,105 @@ export function renderCapabilityBondHeader(entry: CapabilityMapEntry, title?: st
 const SOURCE_HEADER_START = '/* @molecule/capability-recipes:start\n'
 const SOURCE_HEADER_END = ' * @molecule/capability-recipes:end */\n\n'
 
+/** Maximum serialized length of a generated capability header in an editable source file. */
+export const MAX_CAPABILITY_SOURCE_HEADER_CHARS = 600
+
+function describeCapabilitySourcePurpose(relativeFile: string): string {
+  const normalized = relativeFile.replace(/\\/g, '/')
+  if (/(?:^|\/)src\/App\.tsx$/i.test(normalized)) return 'App entry point and routes'
+  if (/(?:^|\/)src\/main\.ts$/i.test(normalized)) return 'App bootstrap and framework providers'
+  if (/(?:^|\/)src\/(?:app\/providers|components\/Providers)\.tsx$/i.test(normalized))
+    return 'Framework providers'
+  if (/(?:^|\/)src\/routes\/\+layout\.ts$/i.test(normalized)) return 'Root layout and route loaders'
+  if (/(?:^|\/)src\/(?:lib\/)?config\.ts$/i.test(normalized)) return 'Client and auth configuration'
+  if (/(?:^|\/)src\/App\/router\.ts$/i.test(normalized)) return 'API router and mounted resources'
+  if (/(?:^|\/)src\/handlers\/[^/]+\.ts$/i.test(normalized)) return 'API resource handlers'
+  return 'Editable capability entry point'
+}
+
+function formatBoundedHeaderList(
+  label: string,
+  items: readonly string[],
+  maxChars: number,
+): string | null {
+  if (items.length === 0 || maxChars <= label.length + 4) return null
+  const prefix = `${label}: `
+  const full = `${prefix}${items.join(', ')}`
+  if (full.length <= maxChars) return full
+  const kept: string[] = []
+  for (let i = 0; i < items.length; i++) {
+    const remaining = items.length - (i + 1)
+    const suffix = remaining > 0 ? `, +${remaining} more` : ''
+    const candidate = `${prefix}${[...kept, items[i]].join(', ')}${suffix}`
+    if (candidate.length <= maxChars) {
+      kept.push(items[i]!)
+    } else {
+      break
+    }
+  }
+  if (kept.length > 0) {
+    const omitted = items.length - kept.length
+    return omitted > 0
+      ? `${prefix}${kept.join(', ')}, +${omitted} more`
+      : `${prefix}${kept.join(', ')}`
+  }
+  const fallback = `${prefix}+${items.length} item${items.length === 1 ? '' : 's'}`
+  return fallback.length <= maxChars ? fallback : null
+}
+
+function renderCompactCapabilitySourceHeader(
+  relativeFile: string,
+  recipes: readonly CapabilityMapEntry[],
+  referencePath: string,
+): string {
+  if (recipes.length === 0) return ''
+  const sanitize = (line: string): string => line.replace(/\*\//g, '* /').replace(/\u2014/g, '-')
+  const purposeLine = sanitize(`Purpose: ${describeCapabilitySourcePurpose(relativeFile)}.`)
+  const refLine = sanitize(`Full recipes: ${referencePath}`)
+
+  const fixedChars =
+    SOURCE_HEADER_START.length +
+    SOURCE_HEADER_END.length +
+    ` * ${purposeLine}\n`.length +
+    ` * ${refLine}\n`.length
+  let budget = MAX_CAPABILITY_SOURCE_HEADER_CHARS - fixedChars
+
+  const middleLines: string[] = []
+  const addBounded = (label: string, items: readonly string[]): void => {
+    if (items.length === 0 || budget <= 12) return
+    // Reserve 4 chars per rendered comment line (` * ` + `\n`).
+    const rendered = formatBoundedHeaderList(label, items, budget - 4)
+    if (!rendered) return
+    const safe = sanitize(rendered)
+    const cost = ` * ${safe}\n`.length
+    if (cost <= budget) {
+      middleLines.push(safe)
+      budget -= cost
+    }
+  }
+
+  const packages = [...new Set(recipes.map((entry) => entry.name))]
+  const resourceModules = [...new Set(recipes.flatMap((entry) => entry.resourceModules ?? []))]
+  const recipeModules = [...new Set(recipes.flatMap((entry) => entry.recipeModules ?? []))]
+  const isConfigFile = /(?:^|\/)config\.ts$/i.test(relativeFile.replace(/\\/g, '/'))
+  const configExports = isConfigFile
+    ? [...new Set(recipes.flatMap((entry) => entry.configNames ?? []))]
+    : []
+
+  addBounded('Capabilities', packages)
+  addBounded('Config exports', configExports)
+  addBounded('Resources', resourceModules)
+  addBounded('Recipes', recipeModules)
+
+  const lines = [purposeLine, ...middleLines, refLine]
+  return (
+    SOURCE_HEADER_START + lines.map((line) => ` * ${line}`).join('\n') + '\n' + SOURCE_HEADER_END
+  )
+}
+
 /**
- * Put the declared recipes beside the code an app author edits. This uses the
- * existing registry guide, rather than a second package list or prompt rule.
+ * Stamp compact capability headers beside the code an app author edits, keeping
+ * full recipes in `.agents/skills/capability-first/references/declared-capabilities.md`.
  * Only an exact generated prefix is replaced; the rest of the module is unchanged.
  * Missing sources are normal (another framework or a static app).
  *
@@ -735,6 +836,7 @@ export async function stampCapabilitySourceHeaders(
   declared?: Iterable<DeclaredPackage | string>,
 ): Promise<string[]> {
   const entries = await readProjectCapabilityMap(projectRoot, registry, declared)
+  const referencePath = await capabilityMapPath(projectRoot)
   const byPath = new Map<string, CapabilityMapEntry[]>()
   for (const entry of entries)
     for (const workspace of entry.workspaces)
@@ -773,25 +875,7 @@ export async function stampCapabilitySourceHeaders(
       if (end !== -1) body = body.slice(end + SOURCE_HEADER_END.length)
     }
     const recipes = byPath.get(relative) ?? []
-    const lines = recipes.flatMap((entry) => [
-      `Installed: ${entry.name}`,
-      ...(entry.resourceModules ?? []).map(
-        (module) =>
-          `Resource module, already written — build pages on it instead of fetching in an effect: ${module}`,
-      ),
-      ...(entry.resourceModuleCalls ?? []).map(
-        (module) => `Page imports from ${module.path}: ${module.names.join(', ')}`,
-      ),
-      ...(entry.recipeModules ?? []).map((module) => `Executable framework recipe: ${module}`),
-      ...entry.guidance,
-      ...entry.configuration,
-    ])
-    const header = lines.length
-      ? SOURCE_HEADER_START +
-        lines.map((line) => ` * ${line.replace(/\*\//g, '* /')}`).join('\n') +
-        '\n' +
-        SOURCE_HEADER_END
-      : ''
+    const header = renderCompactCapabilitySourceHeader(relative, recipes, referencePath)
     const next = prefix + header + body
     if (next === source) continue
     const ownedPath = relativePath(ownedRoot, await realpath(path))
@@ -973,7 +1057,9 @@ export function renderInstalledPackagesSummary(
     }
     const ws = [...(workspacesByPkg.get(name) ?? [])].filter(Boolean).sort()
     const scope = ws.length > 0 ? ` (\`${ws.join(', ')}\`)` : ''
-    const desc = entry.description ? `: ${entry.description.replace(/\.$/, '')}.` : '.'
+    const desc = entry.description
+      ? `: ${stripEmDashes(entry.description.replace(/\.$/, ''))}.`
+      : '.'
     const missingProviders = unbondedByCore.get(name)
     const bondNote = missingProviders
       ? ` *(Needs provider: \`${CLI_COMMAND} add ${missingProviders[0]} --inject\`)*`
@@ -984,7 +1070,7 @@ export function renderInstalledPackagesSummary(
   return [
     '## Installed packages',
     '',
-    'Other `@molecule/*` packages already installed in this project — reuse them before writing custom equivalents:',
+    'Other `@molecule/*` packages already installed in this project (reuse them before writing custom equivalents):',
     '',
     ...items,
   ].join('\n')
@@ -1086,7 +1172,7 @@ export async function writeAgentsCapabilityMap(
   return true
 }
 
-/** Refresh the reference for a scaffold or an AGENTS.md with a generated map section. */
+/** Refresh the reference and compact source headers for a scaffold or an AGENTS.md with a generated map section. */
 export async function refreshAgentsCapabilityMap(projectRoot: string): Promise<boolean> {
   let existing: string
   try {
@@ -1100,9 +1186,16 @@ export async function refreshAgentsCapabilityMap(projectRoot: string): Promise<b
     !new RegExp(`^${CAPABILITY_MAP_MARKER}[\t ]*\r?$`, 'm').test(existing)
   )
     return false
-  return writeAgentsCapabilityMap(
+  const mapChanged = await writeAgentsCapabilityMap(
     projectRoot,
     await renderProjectCapabilityMap(projectRoot),
     existing,
   )
+  let headersChanged = false
+  try {
+    headersChanged = (await stampCapabilitySourceHeaders(projectRoot)).length > 0
+  } catch (_error) {
+    // Source header refresh is best-effort alongside AGENTS.md refresh.
+  }
+  return mapChanged || headersChanged
 }

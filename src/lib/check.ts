@@ -1344,16 +1344,10 @@ function browserSetupFailure(log: string): string | undefined {
   return /MOL_E2E_BROWSER_SETUP_FAILED[^\r\n]*/.exec(stripVTControlCharacters(log))?.[0]
 }
 
-/**
- * Actionable diagnostic when Playwright failed to launch because the host OS is missing shared
- * libraries (common on minimal Linux containers where `playwright install` ran without
- * `install-deps`), or null for any other failure. Never runs `sudo` silently.
- *
- * @param log - The run's output.
- * @returns One-line diagnostic naming the exact `playwright install-deps` command, or null.
- */
-export function missingPlaywrightSystemLibs(log: string): string | null {
-  const clean = stripVTControlCharacters(log)
+const MAX_PREFLIGHT_DETAIL_ERROR_CHARS = 1200
+const MAX_PREFLIGHT_DETAIL_ERROR_LINES = 12
+
+function extractMissingSharedLibs(clean: string): string[] {
   const libs: string[] = []
   const add = (lib: string): void => {
     const trimmed = lib.trim()
@@ -1380,6 +1374,65 @@ export function missingPlaywrightSystemLibs(log: string): string | null {
       else if (line.trim()) inMissingBlock = false
     }
   }
+  return libs
+}
+
+/**
+ * Wrap a Linux `playwright install-deps` remediation command so running it bounds verbose
+ * apt/dnf output to the last 20 lines while preserving the real exit status via `pipefail`.
+ *
+ * @param rawCommand - Raw remediation command (for example `sudo npx playwright install-deps chromium`).
+ * @returns Exact bounded remediation command.
+ */
+function formatBoundedInstallDepsCommand(rawCommand: string): string {
+  const trimmed = rawCommand.replace(/\s+/g, ' ').trim()
+  if (!trimmed) return trimmed
+  if (/(?:\|\s*tail\b|>\s*\/dev\/null|pipefail)/i.test(trimmed)) return trimmed
+  const escaped = trimmed.replace(/'/g, "'\\''")
+  return `bash -o pipefail -c '${escaped} 2>&1 | tail -n 20'`
+}
+
+function cleanPreflightOutputLines(rawError: string): string[] {
+  return stripVTControlCharacters(rawError)
+    .split('\n')
+    .map((line) => {
+      const segments = line.split('\r')
+      return (segments[segments.length - 1] ?? '').trim()
+    })
+    .filter((line) => line.length > 0 && !/^\|[■\s]+\|\s*\d+%/.test(line))
+}
+
+function boundPreflightErrorDetail(diagnostic: string, rawError?: string): string {
+  if (!rawError) return diagnostic
+  const cleanedLines = cleanPreflightOutputLines(rawError)
+  if (cleanedLines.length === 0) return diagnostic
+  const totalChars = cleanedLines.reduce((sum, line) => sum + line.length + 1, 0)
+  const slicedLines = cleanedLines.slice(-MAX_PREFLIGHT_DETAIL_ERROR_LINES)
+  let tail = slicedLines.join('\n')
+  const truncatedByLines = cleanedLines.length > slicedLines.length
+  let truncatedByChars = false
+  if (tail.length > MAX_PREFLIGHT_DETAIL_ERROR_CHARS) {
+    tail = tail.slice(tail.length - MAX_PREFLIGHT_DETAIL_ERROR_CHARS)
+    truncatedByChars = true
+  }
+  if (truncatedByLines || truncatedByChars) {
+    const omitted = Math.max(0, totalChars - tail.length)
+    return `${diagnostic}\n[... truncated ${omitted} chars of output ...]\n${tail}`
+  }
+  return `${diagnostic}\n${tail}`
+}
+
+/**
+ * Actionable diagnostic when Playwright failed to launch because the host OS is missing shared
+ * libraries (common on minimal Linux containers where `playwright install` ran without
+ * `install-deps`), or null for any other failure. Never runs `sudo` silently.
+ *
+ * @param log - The run's output.
+ * @returns One-line diagnostic naming the exact bounded `playwright install-deps` command, or null.
+ */
+export function missingPlaywrightSystemLibs(log: string): string | null {
+  const clean = stripVTControlCharacters(log)
+  const libs = extractMissingSharedLibs(clean)
   const hostDepsMsg = /Host system is missing dependencies to run browsers/i.test(clean)
   if (libs.length === 0 && !hostDepsMsg) return null
   const browser = /\bwebkit\b/i.test(clean)
@@ -1388,7 +1441,8 @@ export function missingPlaywrightSystemLibs(log: string): string | null {
       ? 'firefox'
       : 'chromium'
   const detail = libs.length > 0 ? ` (${libs.slice(0, 4).join(', ')})` : ''
-  return `Playwright browser launch failed due to missing Linux shared libraries${detail}. Run \`npx playwright install-deps ${browser}\` and re-run e2e.`
+  const fix = formatBoundedInstallDepsCommand(`npx playwright install-deps ${browser}`)
+  return `Playwright browser launch failed due to missing Linux shared libraries${detail}. Run \`${fix}\` and re-run e2e.`
 }
 
 /** Structured readiness result returned by `@molecule/app-e2e-playwright`. */
@@ -1403,6 +1457,25 @@ export interface PlaywrightReadinessProbeResult {
   installed?: boolean
 }
 
+/** Classification of why Playwright browser readiness preflight failed. */
+export type PlaywrightPreflightFailureReason =
+  'missing-libs' | 'missing-binary' | 'launch-failed' | 'probe-error' | 'aborted'
+
+/** Structured result returned by {@link preflightPlaywrightReadiness}. */
+export type PlaywrightPreflightResult =
+  | { ok: true; installed: boolean; browser: string }
+  | {
+      ok: false
+      aborted?: boolean
+      reason: PlaywrightPreflightFailureReason
+      browser?: string
+      missingLibs?: string[]
+      fixCommand?: string
+      requiresPrivilegedInstall: boolean
+      diagnostic: string
+      detail: string
+    }
+
 interface PlaywrightReadinessModule {
   checkBrowserReady?: (options?: {
     browser?: string
@@ -1415,37 +1488,98 @@ interface PlaywrightReadinessModule {
   }) => Promise<PlaywrightReadinessProbeResult>
 }
 
+function classifyPlaywrightReadinessFailure(probe: PlaywrightReadinessProbeResult): {
+  reason: Exclude<PlaywrightPreflightFailureReason, 'probe-error' | 'aborted'>
+  browser: string
+  missingLibs: string[]
+  fixCommand?: string
+  requiresPrivilegedInstall: boolean
+  diagnostic: string
+} {
+  const browser = probe.browser || 'chromium'
+  const missingLibs: string[] = []
+  const addLib = (lib: string): void => {
+    const trimmed = lib.trim()
+    if (trimmed && !missingLibs.includes(trimmed)) missingLibs.push(trimmed)
+  }
+  for (const lib of probe.missingLibs ?? []) addLib(lib)
+  const cleanError = probe.error ? stripVTControlCharacters(probe.error) : ''
+  if (cleanError) {
+    for (const lib of extractMissingSharedLibs(cleanError)) addLib(lib)
+  }
+  const rawFix = probe.fixCommand?.replace(/\s+/g, ' ').trim()
+  const isMissingDeps =
+    missingLibs.length > 0 ||
+    Boolean(rawFix?.includes('install-deps')) ||
+    Boolean(cleanError && missingPlaywrightSystemLibs(cleanError))
+  if (isMissingDeps) {
+    const detail = missingLibs.length > 0 ? ` (${missingLibs.slice(0, 4).join(', ')})` : ''
+    const fixCommand = formatBoundedInstallDepsCommand(
+      rawFix || `npx playwright install-deps ${browser}`,
+    )
+    const diagnostic = clip(
+      `Playwright ${browser} cannot launch due to missing Linux shared libraries${detail}. Run \`${fixCommand}\` and re-run e2e.`,
+    )
+    return {
+      reason: 'missing-libs',
+      browser,
+      missingLibs,
+      fixCommand,
+      requiresPrivilegedInstall: true,
+      diagnostic,
+    }
+  }
+
+  const isMissingBinary =
+    Boolean(rawFix?.includes('playwright install')) || /Executable doesn't exist/i.test(cleanError)
+  if (isMissingBinary) {
+    const fixCommand = rawFix || `npx playwright install ${browser}`
+    const diagnostic = clip(
+      `Playwright ${browser} executable is not installed. Run \`${fixCommand}\` and re-run e2e.`,
+    )
+    return {
+      reason: 'missing-binary',
+      browser,
+      missingLibs: [],
+      fixCommand,
+      requiresPrivilegedInstall: false,
+      diagnostic,
+    }
+  }
+
+  const base =
+    probe.summary?.replace(/\s+/g, ' ').trim() ||
+    `Playwright ${browser} failed headless launch check.`
+  const fixCommand = rawFix || undefined
+  const fixSuffix = fixCommand ? ` Run \`${fixCommand}\` and re-run e2e.` : ''
+  let errDetail = ''
+  if (!fixSuffix && cleanError) {
+    const lastLine = cleanPreflightOutputLines(cleanError).at(-1) ?? ''
+    if (lastLine && !base.includes(lastLine)) {
+      errDetail = ` ${lastLine}`
+    }
+  }
+  return {
+    reason: 'launch-failed',
+    browser,
+    missingLibs: [],
+    ...(fixCommand ? { fixCommand } : {}),
+    requiresPrivilegedInstall: false,
+    diagnostic: clip(`${base}${fixSuffix}${errDetail}`),
+  }
+}
+
 /**
  * Format a concise 1-line actionable diagnostic from a failed Playwright readiness probe.
  *
  * @param probe - Failed readiness result from `@molecule/app-e2e-playwright`.
- * @returns One-line actionable diagnostic without verbose stack or download logs.
+ * @returns One-line bounded actionable diagnostic without verbose stack or apt logs.
  */
 export function formatPlaywrightReadinessDiagnostic(probe: PlaywrightReadinessProbeResult): string {
-  const browser = probe.browser || 'chromium'
-  const missingLibs = probe.missingLibs?.filter(Boolean) ?? []
-  if (missingLibs.length > 0 || probe.fixCommand?.includes('install-deps')) {
-    const detail = missingLibs.length > 0 ? ` (${missingLibs.slice(0, 4).join(', ')})` : ''
-    const fix = probe.fixCommand ?? `npx playwright install-deps ${browser}`
-    return `Playwright ${browser} cannot launch due to missing Linux shared libraries${detail}. Run \`${fix}\` and re-run e2e.`
-  }
-  if (
-    probe.fixCommand?.includes('playwright install') ||
-    /Executable doesn't exist/i.test(probe.error ?? '')
-  ) {
-    const fix = probe.fixCommand ?? `npx playwright install ${browser}`
-    return `Playwright ${browser} executable is not installed. Run \`${fix}\` and re-run e2e.`
-  }
-  const fromError = probe.error ? missingPlaywrightSystemLibs(probe.error) : null
-  if (fromError) return fromError
-  const base = probe.summary?.trim() || `Playwright ${browser} failed headless launch check.`
-  const fix = probe.fixCommand ? ` Run \`${probe.fixCommand}\` and re-run e2e.` : ''
-  const errDetail =
-    !fix && probe.error && !base.includes(probe.error) ? ` ${probe.error.trim()}` : ''
-  return `${base}${fix}${errDetail}`.replace(/\s+/g, ' ').trim()
+  return classifyPlaywrightReadinessFailure(probe).diagnostic
 }
 
-function declaresPlaywrightBond(dir: string): boolean {
+function declaresDependency(dir: string, pkgName: string): boolean {
   const pkgPath = join(dir, 'package.json')
   if (!existsSync(pkgPath)) return false
   try {
@@ -1455,13 +1589,27 @@ function declaresPlaywrightBond(dir: string): boolean {
       optionalDependencies?: Record<string, string>
     }
     return Boolean(
-      pkg.dependencies?.['@molecule/app-e2e-playwright'] ||
-      pkg.devDependencies?.['@molecule/app-e2e-playwright'] ||
-      pkg.optionalDependencies?.['@molecule/app-e2e-playwright'],
+      pkg.dependencies?.[pkgName] ||
+      pkg.devDependencies?.[pkgName] ||
+      pkg.optionalDependencies?.[pkgName],
     )
   } catch (_error) {
     return false
   }
+}
+
+function declaresPlaywrightBond(dir: string): boolean {
+  return declaresDependency(dir, '@molecule/app-e2e-playwright')
+}
+
+function declaresPreviewOnlyProject(root: string, stepDir: string): boolean {
+  const candidateDirs = [...new Set([resolve(stepDir), resolve(root)])]
+  const hasPreview = candidateDirs.some((dir) =>
+    declaresDependency(dir, '@molecule/app-e2e-preview'),
+  )
+  if (!hasPreview) return false
+  const hasPlaywright = candidateDirs.some((dir) => declaresPlaywrightBond(dir))
+  return !hasPlaywright
 }
 
 function resolveEsmExportTarget(target: unknown): string | null {
@@ -3046,25 +3194,44 @@ function raceWithAbort<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> 
  * Fast pre-launch Playwright readiness probe for e2e steps when `@molecule/app-e2e-playwright`
  * is installed in the project. Verifies the browser binary and host OS shared libraries before
  * spawning Playwright: skips automatically when the preview provider is selected (including
- * sandbox auto-selection), probes only the browser(s) configured in `playwright.config.*` or
- * `MOL_E2E_BROWSER`, installs a missing browser quietly when permitted, and fails immediately
- * with a concise 1-line actionable diagnostic when the browser or Linux shared libraries are
- * unavailable (never running `sudo` or `install-deps` automatically).
+ * sandbox auto-selection or preview-only projects), probes only the browser(s) configured in
+ * `playwright.config.*` or `MOL_E2E_BROWSER`, installs a missing browser quietly when permitted
+ * (`autoInstall !== false`), and fails immediately with a concise bounded 1-line actionable
+ * diagnostic and exact bounded remediation command when the browser or Linux shared libraries
+ * are unavailable (never running `sudo` or `install-deps` automatically).
  */
 export async function preflightPlaywrightReadiness(
   root: string,
   step: Pick<ScriptCheckStep, 'dir' | 'extraEnv'> & Partial<Pick<ScriptCheckStep, 'command'>>,
   signal: AbortSignal,
   note: (text: string) => void = () => {},
-  options?: { sandboxMarkerPath?: string },
-): Promise<
-  | null
-  | { ok: true; installed: boolean; browser: string }
-  | { ok: false; aborted?: boolean; diagnostic: string; detail: string }
-> {
-  const abortedResult = (): { ok: false; aborted: true; diagnostic: string; detail: string } => {
-    const msg = abortReasonMessage(signal)
-    return { ok: false, aborted: true, diagnostic: msg, detail: msg }
+  options?: { sandboxMarkerPath?: string; autoInstall?: boolean },
+): Promise<null | PlaywrightPreflightResult> {
+  const abortedResult = (): Extract<PlaywrightPreflightResult, { ok: false }> => {
+    const msg = clip(abortReasonMessage(signal))
+    return {
+      ok: false,
+      aborted: true,
+      reason: 'aborted',
+      requiresPrivilegedInstall: false,
+      diagnostic: msg,
+      detail: msg,
+    }
+  }
+  const failureFromProbe = (
+    probe: PlaywrightReadinessProbeResult,
+  ): Extract<PlaywrightPreflightResult, { ok: false }> => {
+    const classified = classifyPlaywrightReadinessFailure(probe)
+    return {
+      ok: false,
+      reason: classified.reason,
+      browser: classified.browser,
+      ...(classified.missingLibs.length > 0 ? { missingLibs: classified.missingLibs } : {}),
+      ...(classified.fixCommand ? { fixCommand: classified.fixCommand } : {}),
+      requiresPrivilegedInstall: classified.requiresPrivilegedInstall,
+      diagnostic: classified.diagnostic,
+      detail: boundPreflightErrorDetail(classified.diagnostic, probe.error),
+    }
   }
   if (signal.aborted) return abortedResult()
   const env = { ...process.env, ...step.extraEnv }
@@ -3072,7 +3239,8 @@ export async function preflightPlaywrightReadiness(
     env.MOL_E2E_SKIP_BROWSER_PREFLIGHT === '1' ||
     env.PW_TEST_CONNECT_WS_ENDPOINT ||
     env.SELENIUM_REMOTE_URL ||
-    resolveEffectiveE2EProvider(env, options?.sandboxMarkerPath) !== 'playwright'
+    resolveEffectiveE2EProvider(env, options?.sandboxMarkerPath) !== 'playwright' ||
+    (!env.MOL_E2E_PROVIDER?.trim() && declaresPreviewOnlyProject(root, step.dir))
   ) {
     return null
   }
@@ -3118,12 +3286,22 @@ export async function preflightPlaywrightReadiness(
       initial = await raceWithAbort(mod.checkBrowserReady(probeOptions), signal)
     } catch (error) {
       if (signal.aborted) return abortedResult()
-      const msg = error instanceof Error ? error.message : String(error)
+      const rawMsg = error instanceof Error ? error.message : String(error)
+      const firstLine = cleanPreflightOutputLines(rawMsg)[0] ?? rawMsg
       const targetName = browser ?? 'chromium'
-      const diagnostic = `Playwright ${targetName} readiness probe failed: ${msg}`
-      const detail =
-        error instanceof Error && error.stack ? `${diagnostic}\n${error.stack}` : diagnostic
-      return { ok: false, diagnostic, detail }
+      const diagnostic = clip(`Playwright ${targetName} readiness probe failed: ${firstLine}`)
+      const detail = boundPreflightErrorDetail(
+        diagnostic,
+        error instanceof Error && error.stack ? error.stack : rawMsg,
+      )
+      return {
+        ok: false,
+        reason: 'probe-error',
+        browser: targetName,
+        requiresPrivilegedInstall: false,
+        diagnostic,
+        detail,
+      }
     }
     if (signal.aborted) return abortedResult()
     if (initial.ready) {
@@ -3131,17 +3309,10 @@ export async function preflightPlaywrightReadiness(
       continue
     }
 
-    const isMissingDeps =
-      Boolean(initial.missingLibs?.length) ||
-      Boolean(initial.fixCommand?.includes('install-deps')) ||
-      Boolean(initial.error && missingPlaywrightSystemLibs(initial.error))
-    const isMissingBinary =
-      !isMissingDeps &&
-      (Boolean(initial.fixCommand?.includes('playwright install')) ||
-        /Executable doesn't exist/i.test(initial.error ?? ''))
-
+    const initialClassified = classifyPlaywrightReadinessFailure(initial)
     if (
-      isMissingBinary &&
+      initialClassified.reason === 'missing-binary' &&
+      options?.autoInstall !== false &&
       typeof mod.ensureBrowserReady === 'function' &&
       env.MOL_E2E_SKIP_BROWSER_INSTALL !== '1'
     ) {
@@ -3156,11 +3327,21 @@ export async function preflightPlaywrightReadiness(
         )
       } catch (error) {
         if (signal.aborted) return abortedResult()
-        const msg = error instanceof Error ? error.message : String(error)
-        const diagnostic = `Playwright ${initial.browser} install failed: ${msg}`
-        const detail =
-          error instanceof Error && error.stack ? `${diagnostic}\n${error.stack}` : diagnostic
-        return { ok: false, diagnostic, detail }
+        const rawMsg = error instanceof Error ? error.message : String(error)
+        const firstLine = cleanPreflightOutputLines(rawMsg)[0] ?? rawMsg
+        const diagnostic = clip(`Playwright ${initial.browser} install failed: ${firstLine}`)
+        const detail = boundPreflightErrorDetail(
+          diagnostic,
+          error instanceof Error && error.stack ? error.stack : rawMsg,
+        )
+        return {
+          ok: false,
+          reason: 'probe-error',
+          browser: initial.browser,
+          requiresPrivilegedInstall: false,
+          diagnostic,
+          detail,
+        }
       }
       if (signal.aborted) return abortedResult()
       if (ensured.ready) {
@@ -3168,20 +3349,10 @@ export async function preflightPlaywrightReadiness(
         if (ensured.installed) installedBrowsers.push(ensured.browser)
         continue
       }
-      const diagnostic = formatPlaywrightReadinessDiagnostic(ensured)
-      return {
-        ok: false,
-        diagnostic,
-        detail: ensured.error ? `${diagnostic}\n${ensured.error}` : diagnostic,
-      }
+      return failureFromProbe(ensured)
     }
 
-    const diagnostic = formatPlaywrightReadinessDiagnostic(initial)
-    return {
-      ok: false,
-      diagnostic,
-      detail: initial.error ? `${diagnostic}\n${initial.error}` : diagnostic,
-    }
+    return failureFromProbe(initial)
   }
 
   return {

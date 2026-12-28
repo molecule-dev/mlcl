@@ -14,6 +14,7 @@ import { pathToFileURL } from 'node:url'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { preflightPlaywrightReadiness } from '../check.js'
 import {
   createStaticNodeProject,
   ensureAgentsMd,
@@ -439,7 +440,38 @@ export const provider = {
       )
       writeStub(
         'app-markdown-marked',
-        'export const escapeHtml = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); export const provider = { render: (s) => ({ html: `<p>${s}</p>`, toc: [] }) }; export const parseMarkdownBlocks = (s) => ({ html: `<p>${s}</p>`, toc: [], blocks: [{ id: "block-0", kind: "paragraph", markdown: s, text: s, proseText: s, html: `<p>${s}</p>`, pieces: [{ id: "block-0", kind: "paragraph", html: `<p>${s}</p>`, text: s, proseText: s }] }] });\n',
+        `const normBase = (raw) => {
+  const t = String(raw ?? '').trim().replace(/^\\/+|\\/+$/g, '')
+  if (!t) return ''
+  return '/' + t.split('/').map((s) => encodeURIComponent(decodeURIComponent(s))).join('/')
+}
+const applyBase = (url, base) => {
+  if (!base || !url.startsWith('/') || url.startsWith('//')) return url
+  const pathOnly = url.split(/[?#]/, 1)[0]
+  if (pathOnly === base || pathOnly.startsWith(base + '/')) return url
+  return base + url
+}
+const renderInline = (s, base) => {
+  let out = String(s ?? '')
+  out = out.replace(/!\\[([^\\]]*)\\]\\(([^)]+)\\)/g, (_m, alt, href) => '<img src="' + applyBase(href.trim(), base) + '" alt="' + alt + '">')
+  out = out.replace(/\\[([^\\]]+)\\]\\(([^)]+)\\)/g, (_m, text, href) => '<a href="' + applyBase(href.trim(), base) + '">' + text + '</a>')
+  return '<p>' + out + '</p>'
+}
+export const escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+export const createProvider = (config = {}) => ({
+  name: 'marked',
+  render: (s, opts = {}) => ({ html: renderInline(s, normBase(opts.basePath !== undefined ? opts.basePath : config.basePath)), toc: [] }),
+})
+export const provider = createProvider()
+export const parseMarkdownBlocks = (s, opts = {}, config = {}) => {
+  const html = renderInline(s, normBase(opts.basePath !== undefined ? opts.basePath : config.basePath))
+  return {
+    html,
+    toc: [],
+    blocks: [{ id: 'block-0', kind: 'paragraph', markdown: s, text: s, proseText: s, html, pieces: [{ id: 'block-0', kind: 'paragraph', html, text: s, proseText: s }] }],
+  }
+}
+`,
       )
     }
 
@@ -2125,5 +2157,323 @@ export const provider = {
     } finally {
       await new Promise<void>((resolveClose) => previewServer.close(() => resolveClose()))
     }
+
+    // Wave 19 P0.6: mounted subtree URL ownership (anchors vs embedded resources, nested mounts,
+    // encoded paths, parent-domain navigation, traversal rejection) and base-path-aware Markdown links.
+    const nestedPostsDir = join(dir, 'posts-w19')
+    mkdirSync(nestedPostsDir, { recursive: true })
+    writeFileSync(
+      join(nestedPostsDir, 'alpha.md'),
+      [
+        '---',
+        'title: Alpha Subtree',
+        'date: 2026-06-02',
+        'description: Ownership and base-path links',
+        'tags: [notes]',
+        '---',
+        '',
+        'See [about](/about/), [already](/team/docs/about/), [parent home](https://notes.example.com/), [pricing](https://notes.example.com/pricing), [sibling](https://notes.example.com/team/docs-other/), [mail](mailto:hi@example.com), [tel](tel:+15551234567), and ![ok](/ok.png) ![done](/team/docs/ok.png).',
+        '',
+      ].join('\n'),
+    )
+    const w19OutNested = join(dir, 'dist-w19-nested-ok')
+    await buildMod.buildSite({
+      rootDir: dir,
+      postsDir: nestedPostsDir,
+      publicDir: okPublicDir,
+      outDir: w19OutNested,
+      siteUrl: 'https://notes.example.com',
+      basePath: '/team/docs/',
+    })
+    const w19PostHtml = readFileSync(join(w19OutNested, 'posts', 'alpha', 'index.html'), 'utf8')
+    expect(w19PostHtml).toContain('href="/team/docs/about/"')
+    expect(w19PostHtml).not.toContain('/team/docs/team/docs/')
+    expect(w19PostHtml).toContain('href="https://notes.example.com/"')
+    expect(w19PostHtml).toContain('href="https://notes.example.com/pricing"')
+    expect(w19PostHtml).toContain('href="https://notes.example.com/team/docs-other/"')
+    expect(w19PostHtml).toContain('href="mailto:hi@example.com"')
+    expect(w19PostHtml).toContain('href="tel:+15551234567"')
+    expect(w19PostHtml).toContain('src="/team/docs/ok.png"')
+
+    // Verify content.ts loadPosts applies basePath across html, blocks, and pieces without double-prefixing.
+    const contentMod = (await import(
+      `${pathToFileURL(join(dir, 'src', 'content.ts')).href}?w19=1`
+    )) as {
+      loadPosts: (
+        postsDir: string,
+        options?: { basePath?: string },
+      ) => Promise<
+        Array<{
+          html: string
+          blocks: Array<{ html: string; pieces: Array<{ html: string }> }>
+        }>
+      >
+    }
+    const loadedNested = await contentMod.loadPosts(nestedPostsDir, { basePath: '/team/docs/' })
+    expect(loadedNested).toHaveLength(1)
+    expect(loadedNested[0]!.html).toContain('href="/team/docs/about/"')
+    expect(loadedNested[0]!.html).not.toContain('/team/docs/team/docs/')
+    expect(loadedNested[0]!.blocks.some((b) => b.html.includes('href="/team/docs/about/"'))).toBe(
+      true,
+    )
+    expect(
+      loadedNested[0]!.blocks.some((b) =>
+        b.pieces.some((p) => p.html.includes('href="/team/docs/about/"')),
+      ),
+    ).toBe(true)
+
+    // Encoded basePath (`/my docs/` and `/café/`): parent-domain anchors pass, same-origin inside
+    // subtree (including lowercase `%c3%a9` alternate encoding) is still verified!
+    await buildMod.buildSite(
+      {
+        ...baseOpts('dist-w19-encoded-parent-ok'),
+        basePath: '/my docs/',
+        publicDir: okPublicDir,
+      },
+      {
+        renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+          defaultRender().replace(
+            '</body>',
+            '<section id="sec">Sec</section><a href="https://notes.example.com/pricing">Parent</a><a href="https://notes.example.com/my%20docs/posts/alpha/#sec">InSubtree</a></body>',
+          ),
+      },
+    )
+    await expect(
+      buildMod.buildSite(
+        {
+          ...baseOpts('dist-w19-encoded-inside-missing'),
+          basePath: '/café/',
+          publicDir: okPublicDir,
+        },
+        {
+          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+            defaultRender().replace(
+              '</body>',
+              '<a href="https://notes.example.com/caf%c3%a9/missing/">Lowercase encoded inside</a></body>',
+            ),
+        },
+      ),
+    ).rejects.toThrow(/target not found/)
+
+    // Same-origin inside nested mount rejects missing targets & missing fragments; root-relative
+    // missing prefix and relative traversal escaping mount are rejected.
+    for (const [label, snippet, pattern] of [
+      [
+        'inside-missing-target',
+        '<a href="https://notes.example.com/team/docs/no-such-page/">Missing</a>',
+        /target not found/,
+      ],
+      [
+        'inside-missing-fragment',
+        '<a href="https://notes.example.com/team/docs/about/#missing-frag">BadFrag</a>',
+        /target anchor not found/,
+      ],
+      [
+        'root-relative-missing-prefix',
+        '<a href="/pricing">RootRel</a>',
+        /outside configured basePath/,
+      ],
+      [
+        'relative-escape',
+        '<a href="../../../../outside">Escape</a>',
+        /outside configured basePath/,
+      ],
+      [
+        'same-origin-iframe-outside',
+        '<iframe src="https://notes.example.com/embed/"></iframe>',
+        /outside configured basePath/,
+      ],
+      [
+        'same-origin-object-outside',
+        '<object data="https://notes.example.com/widget.html"></object>',
+        /outside configured basePath/,
+      ],
+      [
+        'same-origin-embed-outside',
+        '<embed src="https://notes.example.com/doc.pdf" />',
+        /outside configured basePath/,
+      ],
+      [
+        'same-origin-img-outside',
+        '<img src="https://notes.example.com/logo.png" />',
+        /outside configured basePath/,
+      ],
+      [
+        'same-origin-script-outside',
+        '<script src="https://notes.example.com/app.js"></script>',
+        /outside configured basePath/,
+      ],
+      [
+        'same-origin-link-outside',
+        '<link rel="stylesheet" href="https://notes.example.com/global.css" />',
+        /outside configured basePath/,
+      ],
+      [
+        'same-origin-source-outside',
+        '<picture><source srcset="https://notes.example.com/hero.webp 1x" /></picture>',
+        /outside configured basePath/,
+      ],
+    ] as const) {
+      await expect(
+        buildMod.buildSite(
+          {
+            ...baseOpts(`dist-w19-${label}`),
+            basePath: '/team/docs/',
+            publicDir: okPublicDir,
+          },
+          {
+            renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+              defaultRender().replace('</body>', `${snippet}</body>`),
+          },
+        ),
+      ).rejects.toThrow(pattern)
+    }
+
+    // Valid same-origin iframe/object INSIDE the nested mount passes cleanly.
+    await buildMod.buildSite(
+      {
+        ...baseOpts('dist-w19-embedded-inside-ok'),
+        basePath: '/team/docs/',
+        publicDir: okPublicDir,
+      },
+      {
+        renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
+          defaultRender().replace(
+            '</body>',
+            '<iframe src="https://notes.example.com/team/docs/about/"></iframe><object data="https://notes.example.com/team/docs/about/"></object></body>',
+          ),
+      },
+    )
+  })
+
+  it('surfaces bounded Playwright readiness on E2E-enabled static-node scaffolds across missing-lib, missing-binary, ready, and preview controls', async () => {
+    const esmBondPkg = JSON.stringify({
+      name: '@molecule/app-e2e-playwright',
+      version: '1.1.2',
+      type: 'module',
+      main: 'dist/index.js',
+      exports: { '.': { import: './dist/index.js' } },
+    })
+
+    const scaffoldE2EWithBond = async (bondCode: string): Promise<string> => {
+      const projDir = makeTempDir()
+      await createStaticNodeProject(projDir, 'static-e2e-readiness')
+      await ensureE2EManifest(projDir)
+      await ensureStaticNodeE2EFiles(projDir)
+      const bondDir = join(projDir, 'node_modules', '@molecule', 'app-e2e-playwright', 'dist')
+      mkdirSync(bondDir, { recursive: true })
+      writeFileSync(
+        join(projDir, 'node_modules', '@molecule', 'app-e2e-playwright', 'package.json'),
+        esmBondPkg,
+      )
+      writeFileSync(join(bondDir, 'index.js'), bondCode)
+      return projDir
+    }
+
+    const hugeApt = Array.from(
+      { length: 450 },
+      (_, i) => `Unpacking libpkg-${i} (1.0.${i}) over (1.0.0) ... ${'x'.repeat(24)}`,
+    ).join('\n')
+    expect(hugeApt.length).toBeGreaterThan(26_000)
+
+    // 1. Missing Linux shared library control (libnspr4.so + 26 KB apt noise): bounded command & detail, no auto privileged install.
+    const missingLibDir = await scaffoldE2EWithBond(`
+      import { writeFileSync } from 'node:fs'
+      import { join } from 'node:path'
+      export async function checkBrowserReady() {
+        return {
+          ready: false,
+          browser: 'chromium',
+          missingLibs: ['libnspr4.so'],
+          fixCommand: 'sudo npx playwright install-deps chromium',
+          error: ${JSON.stringify(`${hugeApt}\nlibnspr4.so: cannot open shared object file`)},
+          summary: 'Playwright chromium cannot launch: missing shared libraries (libnspr4.so).',
+        }
+      }
+      export async function ensureBrowserReady(opts) {
+        writeFileSync(join(opts.cwd, 'bad-priv.txt'), 'ran')
+        return { ready: true, browser: 'chromium', summary: 'nope' }
+      }
+    `)
+    const missingLibRes = await preflightPlaywrightReadiness(
+      missingLibDir,
+      { dir: missingLibDir, extraEnv: {} },
+      new AbortController().signal,
+      () => {},
+      { autoInstall: false },
+    )
+    expect(missingLibRes).not.toBeNull()
+    expect(missingLibRes!.ok).toBe(false)
+    if (missingLibRes && !missingLibRes.ok) {
+      expect(missingLibRes.reason).toBe('missing-libs')
+      expect(missingLibRes.requiresPrivilegedInstall).toBe(true)
+      expect(missingLibRes.missingLibs).toEqual(['libnspr4.so'])
+      expect(missingLibRes.fixCommand).toBe(
+        "bash -o pipefail -c 'sudo npx playwright install-deps chromium 2>&1 | tail -n 20'",
+      )
+      expect(missingLibRes.diagnostic.length).toBeLessThanOrEqual(300)
+      expect(missingLibRes.detail.length).toBeLessThan(1800)
+    }
+    expect(existsSync(join(missingLibDir, 'bad-priv.txt'))).toBe(false)
+
+    // 2. Missing binary control with autoInstall: false returns exact install command cleanly.
+    const missingBinDir = await scaffoldE2EWithBond(`
+      export async function checkBrowserReady() {
+        return {
+          ready: false,
+          browser: 'chromium',
+          fixCommand: 'npx playwright install chromium',
+          summary: 'Playwright chromium executable is not installed.',
+        }
+      }
+    `)
+    const missingBinRes = await preflightPlaywrightReadiness(
+      missingBinDir,
+      { dir: missingBinDir, extraEnv: {} },
+      new AbortController().signal,
+      () => {},
+      { autoInstall: false },
+    )
+    expect(missingBinRes).not.toBeNull()
+    expect(missingBinRes!.ok).toBe(false)
+    if (missingBinRes && !missingBinRes.ok) {
+      expect(missingBinRes.reason).toBe('missing-binary')
+      expect(missingBinRes.requiresPrivilegedInstall).toBe(false)
+      expect(missingBinRes.fixCommand).toBe('npx playwright install chromium')
+    }
+
+    // 3. Ready browser control returns ok: true.
+    const readyDir = await scaffoldE2EWithBond(`
+      export async function checkBrowserReady() {
+        return { ready: true, browser: 'chromium', summary: 'Chromium ready.' }
+      }
+    `)
+    const readyRes = await preflightPlaywrightReadiness(
+      readyDir,
+      { dir: readyDir, extraEnv: {} },
+      new AbortController().signal,
+      () => {},
+      { autoInstall: false },
+    )
+    expect(readyRes).toEqual({ ok: true, installed: false, browser: 'chromium' })
+
+    // 4. Preview-provider control skips browser readiness probe completely.
+    const previewDir = await scaffoldE2EWithBond(`
+      import { writeFileSync } from 'node:fs'
+      import { join } from 'node:path'
+      export async function checkBrowserReady(opts) {
+        writeFileSync(join(opts.cwd, 'unexpected-preview-probe.txt'), 'probed')
+        return { ready: false, browser: 'chromium', summary: 'missing' }
+      }
+    `)
+    const previewRes = await preflightPlaywrightReadiness(
+      previewDir,
+      { dir: previewDir, extraEnv: { MOL_E2E_PROVIDER: 'preview' } },
+      new AbortController().signal,
+      () => {},
+      { autoInstall: false },
+    )
+    expect(previewRes).toBeNull()
+    expect(existsSync(join(previewDir, 'unexpected-preview-probe.txt'))).toBe(false)
   })
 })

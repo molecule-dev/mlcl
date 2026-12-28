@@ -26,6 +26,11 @@ import {
   planResourceClientLintRemovalSync,
   removeResourceClientLint,
 } from './resource-client-lint.js'
+import {
+  findContractSymbolConsumers,
+  nonGeneratedContractsSource,
+  pruneResourceContracts,
+} from './resource-contracts.js'
 import type { InferredPackage, Registry } from './schema.js'
 
 const SOURCE_EXTENSIONS = new Set([
@@ -93,6 +98,9 @@ export interface PackageRemovalPlan {
   /** Whether `src/App/router.*` will be updated to remove generated resource mounts. */
   apiRouterPath: string | null
   apiRouterNextContent: string | null
+  /** Whether `src/types/contracts.*` will be updated to prune generated resource type exports. */
+  apiContractsPath: string | null
+  apiContractsNextContent: string | null
   /** Whether sibling `app/eslint.config.{js,mjs}` will be updated to prune stale resource clients. */
   siblingAppLintPath: string | null
   siblingAppLintNextContent: string | null
@@ -192,10 +200,69 @@ export function findUnusedMoleculePackages(
 
   const allWorkspaceCode = collectSourceFiles(workspaceDir, true)
   const importedMolecules = new Set<string>()
+  let apiContractsFilePath: string | null = null
+  let apiContractsRawSource: string | null = null
   for (const file of allWorkspaceCode) {
-    const stripped = stripCommentsPreservingLines(readFileSync(file, 'utf8'))
+    const relFile = relative(workspaceDir, file).split(sep).join('/')
+    const rawFile = readFileSync(file, 'utf8')
+    const isApiContracts = /^src\/types\/contracts\.[cm]?[jt]s$/i.test(relFile)
+    if (isApiContracts) {
+      apiContractsFilePath = file
+      apiContractsRawSource = rawFile
+    }
+    const effective = isApiContracts
+      ? nonGeneratedContractsSource(rawFile, rawRegistry.packages)
+      : rawFile
+    const stripped = stripCommentsPreservingLines(effective)
     for (const pkg of importedMoleculePackages(stripped)) {
       importedMolecules.add(pkg)
+    }
+  }
+
+  // If `src/types/contracts.ts` contains verified generated re-exports for an `@molecule/api-resource-*`
+  // package, treat that package as used whenever any projected remaining file in this workspace or
+  // sibling `app/` consumes one of its re-exported DTO symbols (e.g. via `app/src/types/api.d.ts`).
+  if (apiContractsFilePath && apiContractsRawSource !== null) {
+    const candidateContractResources = new Set(
+      [...runtimeDeps].filter(
+        (pkg) => pkg.startsWith('@molecule/api-resource-') && !importedMolecules.has(pkg),
+      ),
+    )
+    if (candidateContractResources.size > 0) {
+      const pruned = pruneResourceContracts(
+        apiContractsRawSource,
+        candidateContractResources,
+        rawRegistry.packages,
+      )
+      if (pruned.removedSymbolsByPackage.size > 0) {
+        const srcDir = join(workspaceDir, 'src')
+        const siblingAppDir =
+          basename(workspaceDir) === 'api' ? join(dirname(workspaceDir), 'app') : null
+        const projectRoot = basename(workspaceDir) === 'api' ? dirname(workspaceDir) : workspaceDir
+        const siblingPlan = planResourceClientLintRemovalSync(projectRoot, 'app', [
+          ...pruned.removedSymbolsByPackage.keys(),
+        ])
+        const consumers = findContractSymbolConsumers(
+          apiContractsFilePath,
+          pruned.content,
+          pruned.removedSymbolsByPackage,
+          [
+            { workspaceDir, srcDir },
+            ...(siblingAppDir && existsSync(join(siblingAppDir, 'src'))
+              ? [
+                  {
+                    workspaceDir: siblingAppDir,
+                    srcDir: join(siblingAppDir, 'src'),
+                    excludedFiles: new Set(siblingPlan.filesToDelete),
+                  },
+                ]
+              : []),
+          ],
+        )
+        for (const [pkg, files] of consumers) {
+          if (files.size > 0) importedMolecules.add(pkg)
+        }
+      }
     }
   }
 
@@ -1123,6 +1190,75 @@ export function planPackageRemoval(
     }
   }
 
+  // Compute sibling app resource client removals BEFORE scanning projected remaining source for
+  // contract consumers so untouched, unimported generated app clients slated for deletion do not
+  // falsely block removal of their resource's generated contract exports.
+  let siblingAppLintPath: string | null = null
+  let siblingAppLintNextContent: string | null = null
+  let siblingAppResourceFilesToDelete: string[] = []
+  const siblingAppDir =
+    !isApp && basename(workspaceDir) === 'api' ? join(dirname(workspaceDir), 'app') : null
+  if (!isApp && removedResourcePkgs.size > 0) {
+    const projectRoot = basename(workspaceDir) === 'api' ? dirname(workspaceDir) : workspaceDir
+    const siblingPlan = planResourceClientLintRemovalSync(projectRoot, 'app', [
+      ...removedResourcePkgs,
+    ])
+    siblingAppLintPath = siblingPlan.configPath
+    siblingAppLintNextContent = siblingPlan.nextConfigContent
+    siblingAppResourceFilesToDelete = siblingPlan.filesToDelete
+  }
+
+  // Prune ONLY verified generated resource DTO re-exports inside owned markers of
+  // `src/types/contracts.ts`, then scan projected remaining `api/` + sibling `app/` sources
+  // (including transitive frontend type barrels like `app/src/types/api.d.ts`) for real consumers.
+  const apiContractsPath = !isApp ? findExistingFile(join(srcDir, 'types'), ['contracts']) : null
+  let apiContractsNextContent: string | null = null
+  let apiContractsEffectiveContent: string | null = null
+  let removedContractSymbolsByPkg = new Map<string, string[]>()
+  if (apiContractsPath && removedResourcePkgs.size > 0) {
+    const currentContracts = readFileSync(apiContractsPath, 'utf8')
+    const prunedContracts = pruneResourceContracts(
+      currentContracts,
+      removedResourcePkgs,
+      rawRegistry,
+    )
+    if (prunedContracts.changed) {
+      apiContractsEffectiveContent = prunedContracts.content
+      apiContractsNextContent = prunedContracts.content
+      removedContractSymbolsByPkg = prunedContracts.removedSymbolsByPackage
+    }
+  }
+
+  const contractConsumersByPkg =
+    apiContractsPath && removedContractSymbolsByPkg.size > 0
+      ? findContractSymbolConsumers(
+          apiContractsPath,
+          apiContractsEffectiveContent ?? readFileSync(apiContractsPath, 'utf8'),
+          removedContractSymbolsByPkg,
+          [
+            {
+              workspaceDir,
+              srcDir,
+              excludedFiles: new Set([...deletedBondSet, ...deletedResourceSet]),
+              projectedOverrides: new Map(
+                apiRouterPath && apiRouterEffectiveContent !== null
+                  ? [[apiRouterPath, apiRouterEffectiveContent]]
+                  : [],
+              ),
+            },
+            ...(siblingAppDir && existsSync(join(siblingAppDir, 'src'))
+              ? [
+                  {
+                    workspaceDir: siblingAppDir,
+                    srcDir: join(siblingAppDir, 'src'),
+                    excludedFiles: new Set(siblingAppResourceFilesToDelete),
+                  },
+                ]
+              : []),
+          ],
+        )
+      : new Map<string, Set<string>>()
+
   // Scan non-generated source files for remaining imports of removed packages (and candidate locales).
   const isGeneratedWiringFile = (filePath: string): boolean => {
     if (deletedBondSet.has(filePath)) return true
@@ -1141,7 +1277,9 @@ export function planPackageRemoval(
       const rawContent =
         filePath === apiRouterPath && apiRouterEffectiveContent !== null
           ? apiRouterEffectiveContent
-          : readFileSync(filePath, 'utf8')
+          : filePath === apiContractsPath && apiContractsEffectiveContent !== null
+            ? apiContractsEffectiveContent
+            : readFileSync(filePath, 'utf8')
       return {
         filePath,
         relPath: relative(workspaceDir, filePath).split(sep).join('/'),
@@ -1156,6 +1294,11 @@ export function planPackageRemoval(
         .filter((entry) => fileImportsPackage(entry.content, pkg))
         .map((entry) => entry.relPath),
     )
+    // Flag genuine remaining consumers of contract symbols removed from `src/types/contracts.ts`
+    // (including consumers importing via `app/src/types/api.d.ts` or other wildcard barrels).
+    for (const consumerPath of contractConsumersByPkg.get(pkg) ?? []) {
+      importers.add(relative(workspaceDir, consumerPath).split(sep).join('/'))
+    }
     // Also flag non-generated source files that directly import a bond file slated for deletion.
     for (const [bondPath, touchedPkgs] of bondFileRemovedPackages) {
       if (!touchedPkgs.includes(pkg)) continue
@@ -1262,19 +1405,6 @@ export function planPackageRemoval(
     }
   }
 
-  let siblingAppLintPath: string | null = null
-  let siblingAppLintNextContent: string | null = null
-  let siblingAppResourceFilesToDelete: string[] = []
-  if (!isApp && removedResourcePkgs.size > 0) {
-    const projectRoot = basename(workspaceDir) === 'api' ? dirname(workspaceDir) : workspaceDir
-    const siblingPlan = planResourceClientLintRemovalSync(projectRoot, 'app', [
-      ...removedResourcePkgs,
-    ])
-    siblingAppLintPath = siblingPlan.configPath
-    siblingAppLintNextContent = siblingPlan.nextConfigContent
-    siblingAppResourceFilesToDelete = siblingPlan.filesToDelete
-  }
-
   return {
     workspaceDir,
     isApp,
@@ -1291,6 +1421,8 @@ export function planPackageRemoval(
     apiLocalesNextContent,
     apiRouterPath: apiRouterNextContent !== null ? apiRouterPath : null,
     apiRouterNextContent,
+    apiContractsPath: apiContractsNextContent !== null ? apiContractsPath : null,
+    apiContractsNextContent,
     siblingAppLintPath,
     siblingAppLintNextContent,
     siblingAppResourceFilesToDelete,
@@ -1347,6 +1479,10 @@ export async function applyPackageRemoval(plan: PackageRemovalPlan): Promise<Pac
   if (plan.apiRouterPath && plan.apiRouterNextContent !== null) {
     writeFileSync(plan.apiRouterPath, plan.apiRouterNextContent, 'utf8')
     modifiedFiles.push(plan.apiRouterPath)
+  }
+  if (plan.apiContractsPath && plan.apiContractsNextContent !== null) {
+    writeFileSync(plan.apiContractsPath, plan.apiContractsNextContent, 'utf8')
+    modifiedFiles.push(plan.apiContractsPath)
   }
 
   // 3. Delete obsolete generated bond files and untouched generated resource facades

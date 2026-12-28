@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import ts from 'typescript'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { runCheckLocal } from '../check.js'
@@ -3910,5 +3911,151 @@ describe('envExampleLines & server log path', () => {
     ]) {
       expect(checkPaginationGated(unsafeSibling), unsafeSibling).toBe(true)
     }
+  })
+
+  it('delivers the complete URL-backed useListRoute + Pagination composition in the first pagination diagnostic and compiles cleanly (P0.2)', () => {
+    // 1. Hand-rolled Previous/Next + local useState(1) gets complete URL-backed fix in ONE pass.
+    const badRoot = makeWorkspace({
+      'app/package.json': JSON.stringify({
+        dependencies: {
+          '@molecule/app-ui': '1.0.0',
+          '@molecule/app-ui-react': '1.0.0',
+          '@molecule/app-routing-react-router': '1.0.0',
+          '@molecule/app-react': '1.0.0',
+        },
+      }),
+      'app/src/pages/EquipmentList.tsx': [
+        "import { useState } from 'react'",
+        "import { Button } from '@molecule/app-ui-react'",
+        'export function EquipmentList({ total }: { total: number }) {',
+        '  const [page, setPage] = useState(1)',
+        '  return (',
+        '    <div>',
+        '      <Button onClick={() => setPage(page - 1)}>Prev</Button>',
+        '      <span>{page} / {total}</span>',
+        '      <Button onClick={() => setPage(page + 1)}>Next</Button>',
+        '    </div>',
+        '  )',
+        '}',
+      ].join('\n'),
+    })
+    const firstPass = runStaticQualityChecks(badRoot, join(badRoot, 'app'))
+    const handRolledDiag = firstPass.errors.find((m) =>
+      m.includes('hand-rolls Previous/Next pagination controls'),
+    )
+    expect(handRolledDiag).toBeDefined()
+    expect(handRolledDiag).toContain("useListRoute({ pageSize: 20, pageParam: 'page' })")
+    expect(handRolledDiag).toContain('@molecule/app-routing-react-router')
+    expect(handRolledDiag).toContain(
+      '<Pagination page={list.page} totalPages={Math.ceil(total / list.pageSize)} onChange={list.setPage} />',
+    )
+    expect(handRolledDiag).not.toContain('\u2014')
+
+    // 2. Applying the exact recommended composition passes BOTH pagination rules immediately.
+    const fixedRoot = makeWorkspace({
+      'app/package.json': JSON.stringify({
+        dependencies: {
+          '@molecule/app-ui': '1.0.0',
+          '@molecule/app-ui-react': '1.0.0',
+          '@molecule/app-routing-react-router': '1.0.0',
+          '@molecule/app-react': '1.0.0',
+        },
+      }),
+      'app/src/pages/EquipmentList.tsx': [
+        "import { useListRoute } from '@molecule/app-routing-react-router'",
+        "import { Pagination } from '@molecule/app-ui-react'",
+        'export function EquipmentList({ total }: { total: number }) {',
+        "  const list = useListRoute({ pageSize: 20, pageParam: 'page' })",
+        '  return (',
+        '    <Pagination',
+        '      page={list.page}',
+        '      totalPages={Math.ceil(total / list.pageSize)}',
+        '      onChange={list.setPage}',
+        '    />',
+        '  )',
+        '}',
+      ].join('\n'),
+    })
+    const secondPass = runStaticQualityChecks(fixedRoot, join(fixedRoot, 'app'))
+    expect(
+      secondPass.errors.filter((m) => /Pagination|useState\(1\)|useListRoute/.test(m)),
+    ).toEqual([])
+
+    // 3. When @molecule/app-ui-react is absent, hand-rolled pagination + useState(1) still flags URL state on pass 1.
+    const routerOnlyRoot = makeWorkspace({
+      'app/package.json': JSON.stringify({
+        dependencies: {
+          '@molecule/app-ui': '1.0.0',
+          '@molecule/app-routing-react-router': '1.0.0',
+        },
+      }),
+      'app/src/pages/EquipmentList.tsx': [
+        "import { useState } from 'react'",
+        'export function EquipmentList() {',
+        '  const [page, setPage] = useState(1)',
+        '  return <div><button onClick={() => setPage(page - 1)}>Prev</button><button onClick={() => setPage(page + 1)}>Next</button></div>',
+        '}',
+      ].join('\n'),
+    })
+    const routerOnlyPass = runStaticQualityChecks(routerOnlyRoot, join(routerOnlyRoot, 'app'))
+    const urlStateDiag = routerOnlyPass.errors.find((m) =>
+      m.includes('stores page number in local useState(1)'),
+    )
+    expect(urlStateDiag).toBeDefined()
+    expect(urlStateDiag).toContain("useListRoute({ pageSize: 20, pageParam: 'page' })")
+    expect(urlStateDiag).not.toContain('\u2014')
+
+    // 4. AGENTS.md.tpl has zero em-dashes, no invalid <Form initial={record} />, and accurate conditional principal contract.
+    const agentsTpl = readFileSync(
+      new URL('../../../templates/shared/AGENTS.md.tpl', import.meta.url),
+      'utf8',
+    )
+    expect(agentsTpl).not.toContain('\u2014')
+    expect(agentsTpl).not.toContain('<Form key={record.id} initial={record}')
+    expect(agentsTpl).not.toContain('initial={record}')
+    expect(agentsTpl).toContain('<RecordEditor key={record.id} record={record} />')
+    expect(agentsTpl).toContain('<Form noValidate onFormSubmit={...}>')
+    expect(agentsTpl).not.toContain('`principal` is ALWAYS required')
+    expect(agentsTpl).toContain('requires `principal` whenever `keepPreviousData` can be `true`')
+    expect(agentsTpl).toContain("'anonymous'")
+
+    // 5. Compile the exact recommended useListRoute + Pagination composition against installed packages.
+    const recipeFile = join(import.meta.dirname, '__pagination-recipe__.tsx')
+    const recipeSource = [
+      "import { useListRoute } from '@molecule/app-routing-react-router'",
+      "import { Pagination } from '@molecule/app-ui-react'",
+      'export function EquipmentList({ total }: { total: number }) {',
+      "  const list = useListRoute({ pageSize: 20, pageParam: 'page' })",
+      '  return (',
+      '    <Pagination',
+      '      page={list.page}',
+      '      totalPages={Math.ceil(total / list.pageSize)}',
+      '      onChange={list.setPage}',
+      '    />',
+      '  )',
+      '}',
+      '',
+    ].join('\n')
+    const compilerOpts: ts.CompilerOptions = {
+      strict: true,
+      noEmit: true,
+      skipLibCheck: true,
+      jsx: ts.JsxEmit.ReactJSX,
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.NodeNext,
+      moduleResolution: ts.ModuleResolutionKind.NodeNext,
+      types: [],
+    }
+    const host = ts.createCompilerHost(compilerOpts)
+    const origGetSourceFile = host.getSourceFile.bind(host)
+    host.getSourceFile = (fileName, languageVersion, onError, shouldCreateNew) =>
+      fileName === recipeFile
+        ? ts.createSourceFile(fileName, recipeSource, languageVersion, true, ts.ScriptKind.TSX)
+        : origGetSourceFile(fileName, languageVersion, onError, shouldCreateNew)
+    const recipeErrors = ts
+      .getPreEmitDiagnostics(ts.createProgram([recipeFile], compilerOpts, host))
+      .filter((d) => d.file?.fileName === recipeFile)
+      .map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n'))
+    expect(recipeErrors).toEqual([])
   })
 })

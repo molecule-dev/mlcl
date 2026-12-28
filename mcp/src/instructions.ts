@@ -38,7 +38,7 @@ export const LIST_TEMPLATES_SLUG_DESCRIPTION =
   'Template slug: return its catalog (data model, API handlers, screens) to judge whether it fits'
 
 const WHEN = [
-  'Molecule (molecule.dev) provides snap-together @molecule/* packages for JS/TS projects: new or existing, built with Molecule or not. Every bond follows `setProvider(provider)` or `createProvider(config)` -> call the core interface. Trust `search_packages` (`exports` + `quickStart`) and compose directly; batch `read_package_doc` (`packages`/`sections`/`search`) for options, defaults, tokens, examples, or signatures instead of reading node_modules/@molecule/*.',
+  'Molecule (molecule.dev) provides snap-together @molecule/* packages for JS/TS projects: new or existing, built with Molecule or not. Every bond follows `setProvider(provider)` or `createProvider(config)` -> call the core interface. Trust `search_packages` (`exports` + `quickStart`) and compose directly; batch `read_package_doc` with `view: "contract"` and `symbols`/`members` in one call for installed signatures and followed types (or `sections`/`search` for prose) instead of reading node_modules/@molecule/*.',
 ]
 
 const ADD =
@@ -48,8 +48,8 @@ const GAPS = `- Gaps: when \`search_packages\` has no fit for a reusable package
 
 const LOCAL_BASE = [
   ...WHEN,
-  `- Packages: \`search_packages\` (\`queries\` batch <=6 or \`query\`, \`limit: 6\`); \`add_package\` (\`names\`/\`name\`/\`query\`) installs, wires & prints Quick Starts; \`swap_provider\`; \`remove_package\`; \`read_package_doc\` (\`packages\`/\`sections\`/\`search\`). ${ADD}`,
-  '- New app: call `scaffold_project` (`name: "."`) right away. Static sites: `type: "static", framework: "none"` (lean Node generator; `e2e: true` only if requested) or `template: "static-site"` (React SPA). SQLite full-stack: pass `@molecule/api-database-sqlite`, `@molecule/api-resource-user` (scaffolds Login/Signup; skip `@molecule/app-auth-ui-*` unless OAuth/custom auth), `@molecule/api-search-sqlite`, plus matching `@molecule/*` (`framework: "react"`). Use `list_templates` only when a flagship template covers the core of the request. Trust `scaffold_project` (`editMap`, `mountedRoutes`, `resourceModels`, `editPoints`) without auditing untouched boilerplate; verify ONCE with `check_project`.',
+  `- Packages: \`search_packages\` (\`queries\` <=6 or \`query\`, \`limit: 6\`); \`add_package\` (\`names\`/\`name\`/\`query\`) installs, wires & prints contracts; \`swap_provider\`; \`remove_package\`; \`read_package_doc\` (\`packages\` + \`view: "contract"\` + \`symbols\`/\`members\`). ${ADD}`,
+  '- New app: call `scaffold_project` (`name: "."`) right away. Static sites: `type: "static", framework: "none"` (lean Node generator; `e2e: true` only if requested) or `template: "static-site"` (React SPA). SQLite full-stack: pass `@molecule/api-database-sqlite`, `@molecule/api-resource-user` (scaffolds Login/Signup; skip `@molecule/app-auth-ui-*` unless OAuth/custom auth), `@molecule/api-search-sqlite`, plus matching `@molecule/*` (`framework: "react"`). Use `list_templates` only when a flagship template covers the core. Trust `scaffold_project` (`editMap`, `mountedRoutes`, `resourceModels`, `editPoints`); verify ONCE with `check_project`.',
   '- Long tools: scaffold_project, add_package, remove_package, and check_project take 10 to 60 seconds; let the call block to completion instead of polling.',
   GAPS,
 ]
@@ -61,7 +61,7 @@ const LOCAL_COMPACT = [
 
 const HOSTED = [
   ...WHEN,
-  `- Packages: \`search_packages\` compares (\`queries\` batch up to 6 or \`query\`; top hits include \`exports\`, Quick Starts, env vars); \`read_package_doc\` (batch with \`packages\`/\`sections\`, or \`search\`) for missing options, behavior, defaults, tokens, examples, or signatures. Install via \`${CLI_COMMAND} add @molecule/<name> --inject\`, swap via \`${CLI_COMMAND} swap\`, remove unused via \`${CLI_COMMAND} remove --unused\`. ${ADD}`,
+  `- Packages: \`search_packages\` compares (\`queries\` batch up to 6 or \`query\`; top hits include \`exports\`, Quick Starts, env vars); \`read_package_doc\` (batch \`packages\` with \`view: "contract"\` + \`symbols\`/\`members\`, or \`sections\`/\`search\`) for signatures, options, defaults, tokens, or examples. Install via \`${CLI_COMMAND} add @molecule/<name> --inject\`, swap via \`${CLI_COMMAND} swap\`, remove unused via \`${CLI_COMMAND} remove --unused\`. ${ADD}`,
   `- New app: \`list_templates\` with \`query\` (at most 1-2 \`slug\`s); use a template only when it covers the core of the request, else \`${CLI_COMMAND} create <name> --type full-stack --framework react --packages <list> --no-interactive\` (\`@molecule/api-resource-user\` already scaffolds Login/Signup pages; add \`@molecule/app-auth-ui-*\` only for OAuth/custom auth). Full rules: \`molecule://conventions\`.`,
   GAPS,
 ]

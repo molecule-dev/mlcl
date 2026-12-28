@@ -28,11 +28,11 @@ import { dirname, join } from 'node:path'
 
 import { CLI_COMMAND } from '#cli-command'
 import chalk from 'chalk'
-import { ts } from 'ts-morph'
 
 import { t } from './i18n.js'
+import { resolvePackageContract } from './package-contract-resolver.js'
 import { readDocDeclarations } from './package-doc-files.js'
-import { isOfferedPackage, trimQuickStart } from './package-search.js'
+import { isOfferedPackage } from './package-search.js'
 import { getRawRegistry, packageSupersedes } from './registry.js'
 import { declarationsIn } from './scanner.js'
 import type { Registry } from './schema.js'
@@ -59,9 +59,48 @@ export function installedPackageDir(name: string, from: string): string | null {
 }
 
 /**
+ * Flatten a resolved {@link PackageContract}'s symbol declarations, expanded shapes,
+ * and followed input/output types into bounded whole declarations without slicing.
+ */
+function flattenContractDeclarations(
+  contract: ReturnType<typeof resolvePackageContract>,
+  maxChars: number,
+  skipNames: ReadonlySet<string> = new Set(),
+): string[] {
+  const out: string[] = []
+  let used = 0
+  const push = (text: string): boolean => {
+    const clean = text.trim()
+    if (!clean || out.includes(clean)) return false
+    if (used + clean.length > maxChars) return false
+    out.push(clean)
+    used += clean.length
+    return true
+  }
+
+  for (const sym of contract.symbols) {
+    if (skipNames.has(sym.name)) continue
+    const combined = sym.declarations.join('\n').trim()
+    if (!combined) continue
+    if (!push(combined)) continue
+    if (sym.expanded?.declaration) {
+      push(`// ${sym.expanded.label} for ${sym.name}:\n${sym.expanded.declaration}`)
+    }
+  }
+
+  for (const refType of contract.referencedTypes) {
+    if (skipNames.has(refType.name)) continue
+    push(refType.declaration)
+  }
+
+  return out
+}
+
+/**
  * The declarations a Quick Start's code relies on: each name it imports from its package, then
- * the package's own exported types those declarations name, up to {@link DECLARATION_DEPTH} steps
- * away, read from the installed `.d.ts` files and kept under {@link DECLARATIONS_MAX_CHARS}.
+ * the types those declarations name (including cross-package types, aliases, overloads, and
+ * mapped types), up to {@link DECLARATION_DEPTH} steps away, resolved via the shared TypeScript
+ * contract engine and kept under {@link DECLARATIONS_MAX_CHARS}.
  *
  * @param quickStart - The Quick Start's code.
  * @param api - The package it imports from.
@@ -90,10 +129,25 @@ export function quickStartDeclarations(
       .filter(Boolean),
   )
   if (imported.length === 0) return []
+  const uniqueImported = [...new Set(imported)]
+  try {
+    const contract = resolvePackageContract(
+      {
+        name: api,
+        symbols: uniqueImported,
+        maxDepth: DECLARATION_DEPTH,
+      },
+      { packageDir, fromDir: packageDir },
+    )
+    const fromContract = flattenContractDeclarations(contract, DECLARATIONS_MAX_CHARS)
+    if (fromContract.length > 0) return fromContract
+  } catch (_error) {
+    // Fall back to direct file scan when an incomplete fixture has no resolvable entry point.
+  }
   const sources = readDocDeclarations(packageDir, fs).declarations
   const known = new Set(exported)
   const shown = new Map<string, string>()
-  let next = [...new Set(imported)]
+  let next = uniqueImported
   let used = 0
   for (let depth = 0; depth < DECLARATION_DEPTH && next.length > 0; depth++) {
     const found = declarationsIn(sources, next)
@@ -117,7 +171,8 @@ export const PROVIDER_DECLARATIONS_MAX_CHARS = 1_200
 /**
  * Extract a provider package's own factory (`createProvider`, `createReader`, etc.), helper
  * functions, config/options types, and referenced helper return/parameter types (such as
- * `LoadedTranscriptFile`) so adding providers surfaces exact callable signatures and shapes.
+ * `LoadedTranscriptFile`) using the shared installed-version contract resolver so adding
+ * providers surfaces exact callable signatures and shapes.
  */
 export function providerDeclarations(
   name: string,
@@ -130,14 +185,45 @@ export function providerDeclarations(
   try {
     const providerDir = installedPackageDir(name, from)
     const providerEntry = registry.packages[name]
+    if (providerDir) {
+      const priority = (providerEntry?.exports ?? []).filter(
+        (sym) => /^create[A-Z]/.test(sym) && !/Cache$/.test(sym),
+      )
+      const configTypes = (providerEntry?.exports ?? []).filter((sym) =>
+        /(?:Config|Options)$/.test(sym),
+      )
+      const helpers = (providerEntry?.exports ?? []).filter(
+        (sym) =>
+          sym !== 'provider' &&
+          sym !== 'default' &&
+          !priority.includes(sym) &&
+          !configTypes.includes(sym) &&
+          /^[a-z][A-Za-z0-9]*$/.test(sym),
+      )
+      const requestedSymbols = [...priority, ...configTypes, ...helpers]
+      const contract = resolvePackageContract(
+        {
+          name,
+          ...(requestedSymbols.length > 0
+            ? { symbols: requestedSymbols.slice(0, 10) }
+            : { maxAutoSymbols: 6 }),
+          maxDepth: 2,
+        },
+        { packageDir: providerDir, fromDir: from },
+      )
+      const fromContract = flattenContractDeclarations(
+        contract,
+        PROVIDER_DECLARATIONS_MAX_CHARS,
+        new Set(['provider', 'default']),
+      )
+      if (fromContract.length > 0) return fromContract
+    }
     if (providerDir && providerEntry?.exports?.length) {
       const providerSources = readDocDeclarations(providerDir, fs).declarations
       const known = new Set(providerEntry.exports)
       const priority = providerEntry.exports.filter(
         (sym) => /^create[A-Z]/.test(sym) || /(?:Config|Options)$/.test(sym),
       )
-      // Include exported helper functions (camelCase verbs/readers/builders, excluding generic
-      // `provider` singleton re-exports) after config/factory types so callers know exact signatures.
       const helpers = providerEntry.exports.filter(
         (sym) =>
           sym !== 'provider' &&
@@ -281,13 +367,33 @@ export function addedDeclarations(
 ): string[] {
   const api = registry.packages[name]?.implements ?? name
   const entry = registry.packages[api]
+  const providerQs = name !== api ? registry.packages[name]?.quickStart : undefined
+  const providerSelfContained = Boolean(providerQs && moleculeImportsIn(providerQs).includes(name))
   const out: string[] = []
-  if (options.includeCore !== false && entry?.quickStart) {
-    try {
-      const dir = installedPackageDir(api, from)
-      if (dir) out.push(...quickStartDeclarations(entry.quickStart, api, entry.exports ?? [], dir))
-    } catch (_error) {
-      // Unreadable types: the guidance points at the doc instead.
+  if (options.includeCore !== false) {
+    if (entry?.quickStart) {
+      try {
+        const dir = installedPackageDir(api, from)
+        if (dir)
+          out.push(...quickStartDeclarations(entry.quickStart, api, entry.exports ?? [], dir))
+      } catch (_error) {
+        // Unreadable types: the guidance points at the doc instead.
+      }
+    } else if (name === api || !providerSelfContained) {
+      // Even when a package has no registry Quick Start, resolve its primary installed callables
+      // and input/output types via the shared contract engine so callers do not need a follow-up doc read.
+      try {
+        const dir = installedPackageDir(api, from)
+        if (dir) {
+          const contract = resolvePackageContract(
+            { name: api, maxAutoSymbols: 5, maxDepth: 3 },
+            { packageDir: dir, fromDir: from },
+          )
+          out.push(...flattenContractDeclarations(contract, DECLARATIONS_MAX_CHARS))
+        }
+      } catch (_error) {
+        // Non-fatal: guidance falls back to doc pointer when declarations are unavailable.
+      }
     }
   }
   const providerDecls = providerDeclarations(name, from, registry)
@@ -536,56 +642,6 @@ export function afterAddGuidance(
   return lines
 }
 
-function isExecutableQuickStartStatement(stmt: ts.Statement): boolean {
-  if (
-    ts.isImportDeclaration(stmt) ||
-    ts.isImportEqualsDeclaration(stmt) ||
-    ts.isInterfaceDeclaration(stmt) ||
-    ts.isTypeAliasDeclaration(stmt) ||
-    ts.isExportDeclaration(stmt) ||
-    ts.isEmptyStatement(stmt)
-  ) {
-    return false
-  }
-  if (
-    ts.canHaveModifiers(stmt) &&
-    ts.getModifiers(stmt)?.some((m) => m.kind === ts.SyntaxKind.DeclareKeyword)
-  ) {
-    return false
-  }
-  if (ts.isModuleDeclaration(stmt)) {
-    if (!stmt.body) return false
-    if (ts.isModuleBlock(stmt.body)) {
-      return stmt.body.statements.some(isExecutableQuickStartStatement)
-    }
-    if (ts.isModuleDeclaration(stmt.body)) {
-      return isExecutableQuickStartStatement(stmt.body)
-    }
-    return false
-  }
-  if (ts.isFunctionDeclaration(stmt) && !stmt.body) return false
-  return true
-}
-
-function isValidTsQuickStart(code: string): boolean {
-  const parse = (kind: ts.ScriptKind): ts.SourceFile =>
-    ts.createSourceFile(
-      kind === ts.ScriptKind.TS ? 'qs.ts' : 'qs.tsx',
-      code,
-      ts.ScriptTarget.Latest,
-      true,
-      kind,
-    )
-  const tsSf = parse(ts.ScriptKind.TS)
-  const tsDiags = (tsSf as ts.SourceFile & { parseDiagnostics?: readonly ts.Diagnostic[] })
-    .parseDiagnostics
-  const sf = (tsDiags?.length ?? 0) === 0 ? tsSf : parse(ts.ScriptKind.TSX)
-  const diags = (sf as ts.SourceFile & { parseDiagnostics?: readonly ts.Diagnostic[] })
-    .parseDiagnostics
-  if ((diags?.length ?? 0) > 0) return false
-  return sf.statements.some(isExecutableQuickStartStatement)
-}
-
 /** Aggregate character budget for multi-package `batchAfterAddGuidance` output. */
 export const BATCH_ADD_GUIDANCE_MAX_CHARS = 7_200
 
@@ -627,7 +683,6 @@ interface BatchGuidanceItem {
   wiringLine?: string
   quickStart?: string
   quickStartOwner: string
-  qsCompacted: boolean
   qsDroppedForBudget: boolean
   coreDecls: string[]
   providerGroups: Array<{ pkg: string; items: string[] }>
@@ -764,7 +819,6 @@ export function batchAfterAddGuidance(
           : undefined,
       quickStart,
       quickStartOwner: source,
-      qsCompacted: false,
       qsDroppedForBudget: false,
       coreDecls,
       providerGroups,
@@ -802,7 +856,7 @@ export function batchAfterAddGuidance(
         }
       } else if (item.qsDroppedForBudget && item.showDocPointer) {
         out.push(
-          `Quick Start omitted for batch budget (${item.quickStartOwner}): call read_package_doc({ name: "${item.quickStartOwner}" }) or ${CLI_COMMAND} docs ${item.quickStartOwner}`,
+          `Quick Start omitted for budget (${item.quickStartOwner}): call read_package_doc({ name: "${item.quickStartOwner}", section: "Quick Start" }) or ${CLI_COMMAND} docs ${item.quickStartOwner} --section "Quick Start"`,
         )
       } else if (item.noQuickStartFallback) {
         out.push(item.noQuickStartFallback)
@@ -832,15 +886,16 @@ export function batchAfterAddGuidance(
   const measure = (ls: readonly string[]): number => ls.join('\n').length
   if (measure(lines) <= maxChars) return lines
 
-  // Step 1: trim trailing secondary/deeply-nested core declarations whole (largest list first),
-  // keeping at least the leading callable signature while any other core declaration list has > 1 item.
+  // Step 1: trim trailing deeply-nested/secondary core declarations whole (largest list first),
+  // preserving required callable signatures and primary input/output declarations (first 2 entries
+  // per package, e.g. callable + direct input/output contract) BEFORE touching any example.
   const totalLenOf = (list: readonly string[]): number =>
     list.reduce((sum, text) => sum + text.length, 0)
   while (measure(lines) > maxChars) {
     let pick: BatchGuidanceItem | null = null
     let bestSize = 0
     for (const item of items) {
-      if (item.coreDecls.length > 1) {
+      if (item.coreDecls.length > 2) {
         const size = totalLenOf(item.coreDecls)
         if (size > bestSize) {
           pick = item
@@ -854,14 +909,14 @@ export function batchAfterAddGuidance(
   }
   if (measure(lines) <= maxChars) return lines
 
-  // Step 2: trim trailing secondary provider declarations whole (largest group first), keeping at
-  // least the leading factory/config declaration while any provider group has > 1 item.
+  // Step 2: trim trailing secondary provider declarations whole (largest group first), preserving
+  // the leading factory and config/options declarations (first 2 entries per provider group).
   while (measure(lines) > maxChars) {
     let pickGroup: { pkg: string; items: string[] } | null = null
     let bestSize = 0
     for (const item of items) {
       for (const group of item.providerGroups) {
-        if (group.items.length > 1) {
+        if (group.items.length > 2) {
           const size = totalLenOf(group.items)
           if (size > bestSize) {
             pickGroup = group
@@ -876,8 +931,75 @@ export function batchAfterAddGuidance(
   }
   if (measure(lines) <= maxChars) return lines
 
-  // Step 3: drop remaining single declarations (core first, then provider, longest first) before
-  // touching any Quick Start, keeping wiring lines, env vars, needs-provider, and overlap notes.
+  // Step 3: allocate required callable signatures and input/output contracts BEFORE examples.
+  // Drop overflowing Quick Start examples WHOLE (longest first, NEVER slicing runnable code
+  // mid-statement or dropping primary declarations to keep an example), replacing each dropped
+  // example with a precise read_package_doc example reference.
+  while (measure(lines) > maxChars) {
+    let pick: BatchGuidanceItem | null = null
+    let bestLen = 0
+    for (const item of items) {
+      if (item.quickStart && item.quickStart.length > bestLen) {
+        pick = item
+        bestLen = item.quickStart.length
+      }
+    }
+    if (!pick) break
+    pick.quickStart = undefined
+    pick.qsDroppedForBudget = true
+    lines = renderLines()
+  }
+  if (measure(lines) <= maxChars) return lines
+
+  // Step 4: only after ALL examples have been replaced by 1-line references, trim secondary
+  // declarations down to 1 primary callable per package, and only under extreme budgets shed
+  // remaining declarations whole (longest first) while keeping wiring and env vars.
+  while (measure(lines) > maxChars) {
+    let pickCore: BatchGuidanceItem | null = null
+    let bestCore = 0
+    for (const item of items) {
+      if (item.coreDecls.length > 1) {
+        const size = totalLenOf(item.coreDecls)
+        if (size > bestCore) {
+          pickCore = item
+          bestCore = size
+        }
+      }
+    }
+    if (pickCore) {
+      pickCore.coreDecls.pop()
+      lines = renderLines()
+      continue
+    }
+    let pickGroup: { pkg: string; items: string[] } | null = null
+    let bestGroup = 0
+    for (const item of items) {
+      for (const group of item.providerGroups) {
+        if (group.items.length > 1) {
+          const size = totalLenOf(group.items)
+          if (size > bestGroup) {
+            pickGroup = group
+            bestGroup = size
+          }
+        }
+      }
+    }
+    if (!pickGroup) break
+    pickGroup.items.pop()
+    lines = renderLines()
+  }
+  if (measure(lines) <= maxChars) return lines
+
+  // Step 5: drop optional example-omitted pointer lines before ever dropping the last callable
+  // declaration of any capability.
+  for (let i = items.length - 1; i >= 0 && measure(lines) > maxChars; i--) {
+    items[i]!.showDocPointer = false
+    lines = renderLines()
+  }
+  if (measure(lines) <= maxChars) return lines
+
+  // Step 6: under very tight budgets (e.g. 500 or 1,200 chars), drop remaining single declarations
+  // whole (longest first) before shedding prose and wiring.
   while (measure(lines) > maxChars) {
     let pickCore: BatchGuidanceItem | null = null
     let bestCore = 0
@@ -910,63 +1032,6 @@ export function batchAfterAddGuidance(
     }
     if (!pickGroup) break
     pickGroup.items.pop()
-    lines = renderLines()
-  }
-  if (measure(lines) <= maxChars) return lines
-
-  // Step 4: compact overflowing Quick Starts cleanly to a minimal runnable example at a top-level
-  // statement boundary (preserving at least one executable statement per capability) before dropping.
-  while (measure(lines) > maxChars) {
-    let pick: BatchGuidanceItem | null = null
-    let bestLen = 0
-    for (const item of items) {
-      if (item.quickStart && !item.qsCompacted && item.quickStart.length > bestLen) {
-        pick = item
-        bestLen = item.quickStart.length
-      }
-    }
-    if (!pick || !pick.quickStart) break
-    const overage = measure(lines) - maxChars
-    const targetCap = Math.max(220, pick.quickStart.length - overage - 80)
-    let compacted = trimQuickStart(pick.quickStart, targetCap, isValidTsQuickStart)
-    if (!compacted || compacted.length >= pick.quickStart.length) {
-      compacted = trimQuickStart(
-        pick.quickStart,
-        Math.min(360, Math.floor(pick.quickStart.length * 0.5)),
-        isValidTsQuickStart,
-      )
-    }
-    pick.qsCompacted = true
-    if (compacted && compacted.length < pick.quickStart.length) {
-      pick.quickStart = compacted
-      lines = renderLines()
-    }
-  }
-  if (measure(lines) <= maxChars) return lines
-
-  // Step 5 (last resort): drop overflowing Quick Starts WHOLE (longest first) only after all
-  // declarations are trimmed and statement-boundary compaction cannot fit, replacing each with a
-  // 1-line read_package_doc pointer naming the explicit owning package.
-  while (measure(lines) > maxChars) {
-    let pick: BatchGuidanceItem | null = null
-    let bestLen = 0
-    for (const item of items) {
-      if (item.quickStart && item.quickStart.length > bestLen) {
-        pick = item
-        bestLen = item.quickStart.length
-      }
-    }
-    if (!pick) break
-    pick.quickStart = undefined
-    pick.qsDroppedForBudget = true
-    lines = renderLines()
-  }
-  if (measure(lines) <= maxChars) return lines
-
-  // Step 6: for huge batches (e.g. 15+ packages), drop optional doc-pointer lines while still
-  // preserving every package's wiring line and env vars.
-  for (let i = items.length - 1; i >= 0 && measure(lines) > maxChars; i--) {
-    items[i]!.showDocPointer = false
     lines = renderLines()
   }
   if (measure(lines) <= maxChars) return lines
