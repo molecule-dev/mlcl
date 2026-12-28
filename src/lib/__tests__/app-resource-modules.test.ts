@@ -104,6 +104,29 @@ function reactCompilePaths(): Record<string, string[]> {
     react: [resolveAppDecl('react', '../../node_modules/@types/react/index.d.ts')],
   }
 }
+
+const dtsSourceCache = new Map<string, ts.SourceFile | undefined>()
+
+function createCachedProgram(
+  rootNames: readonly string[],
+  options: ts.CompilerOptions,
+): ts.Program {
+  const host = ts.createCompilerHost(options)
+  const origGetSourceFile = host.getSourceFile.bind(host)
+  host.getSourceFile = (fileName, languageVersion, onError, shouldCreateNewSourceFile) => {
+    if (fileName.endsWith('.d.ts') && (!root || !fileName.startsWith(root))) {
+      const ver =
+        typeof languageVersion === 'number' ? languageVersion : languageVersion.languageVersion
+      const key = `${fileName}:${ver}`
+      if (dtsSourceCache.has(key)) return dtsSourceCache.get(key)
+      const sf = origGetSourceFile(fileName, languageVersion, onError, shouldCreateNewSourceFile)
+      dtsSourceCache.set(key, sf)
+      return sf
+    }
+    return origGetSourceFile(fileName, languageVersion, onError, shouldCreateNewSourceFile)
+  }
+  return ts.createProgram(rootNames, options, host)
+}
 let root: string
 
 beforeEach(async () => {
@@ -939,7 +962,7 @@ describe('on-demand app clients for declared API resources', () => {
           .every((p) => existsSync(p))
       )
         return
-      const prog = ts.createProgram(
+      const prog = createCachedProgram(
         [join(root, runtimeRelPath), join(root, 'app/src/resources/articles.ts')],
         {
           target: ts.ScriptTarget.ES2022,
@@ -1380,7 +1403,7 @@ describe('on-demand app clients for declared API resources', () => {
             .flat()
             .every((p) => existsSync(p))
         ) {
-          const prog = ts.createProgram(
+          const prog = createCachedProgram(
             [
               join(root, 'app/src/resources/_runtime.ts'),
               join(root, 'app/src/resources/articles.ts'),
@@ -1440,7 +1463,7 @@ describe('on-demand app clients for declared API resources', () => {
         'app/src/resources/_runtime.managed.102.ts',
         'app/src/resources/articles.ts',
       )
-    })
+    }, 90_000)
 
     it('migrates aliased/shorthand/exported/customized helpers and symlink/EEXIST races cleanly', async () => {
       // (k) Round-14 HIGH 1: `import { getClient as http }` with `{ http }` shorthand AND
@@ -1711,7 +1734,7 @@ describe('on-demand app clients for declared API resources', () => {
           'app/src/resources/articles.ts',
         )
       }
-    })
+    }, 90_000)
 
     it('guards typed/computed/method http forms, aliased runtimes, and concurrent planning writes', async () => {
       // (r) Round-15 HIGH 1: `http: getClient satisfies typeof getClient`, type assertions, and
@@ -1925,7 +1948,7 @@ describe('on-demand app clients for declared API resources', () => {
             consumerFile,
             "import getViewer from './articles.js'\nexport const v: string | null = getViewer()\n",
           )
-          const prog = ts.createProgram(
+          const prog = createCachedProgram(
             [
               join(root, 'app/src/resources/_runtime.ts'),
               join(root, 'app/src/resources/articles.ts'),
@@ -2093,7 +2116,7 @@ describe('on-demand app clients for declared API resources', () => {
           'app/src/resources/articles.ts',
         )
       }
-    })
+    }, 90_000)
   })
 
   it('records the exact written digest in eslint.config.js so concurrent edits during ESLint registration survive pass 2 across all 3 paths', async () => {
@@ -2176,7 +2199,7 @@ describe('on-demand app clients for declared API resources', () => {
           .every((p) => existsSync(p))
       )
         return
-      const prog = ts.createProgram(
+      const prog = createCachedProgram(
         [join(root, runtimeRelPath), join(root, 'app/src/resources/articles.ts')],
         {
           target: ts.ScriptTarget.ES2022,
@@ -3794,7 +3817,7 @@ describe('on-demand app clients for declared API resources', () => {
     const noHttpOut = await read('app/src/resources/articles.ts')
     expect(noHttpOut).not.toContain('resourceHttp')
     compileWithRuntime('app/src/resources/_runtime.managed.ts', 'r28-no-unused-resource-http', true)
-  })
+  }, 90_000)
 
   it('preserves all declared fields (such as author and publishedAt) on explicit Create*Input request DTOs', async () => {
     const bookEntry = {
