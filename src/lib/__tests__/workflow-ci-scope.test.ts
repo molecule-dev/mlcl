@@ -23,6 +23,7 @@ interface ParsedWorkflow {
     {
       needs?: string | string[]
       if?: string
+      'runs-on'?: string
       outputs?: Record<string, string>
       'timeout-minutes'?: number
     }
@@ -65,6 +66,43 @@ describe('mlcl ci-scope workflow gating', () => {
       const job = workflow.jobs[coreJob]
       expect(job, `missing core job ${coreJob}`).toBeDefined()
       expect(job.needs).toBeUndefined()
+    }
+  })
+
+  it('pairs every Apple Silicon macOS job in ci.yml with a macos-15-intel fallback job', () => {
+    const appleSiliconJobs = Object.entries(workflow.jobs).filter(
+      ([, job]) =>
+        typeof job['runs-on'] === 'string' && /^macos-(?!.*-intel$)/.test(job['runs-on']),
+    )
+    expect(appleSiliconJobs.length).toBeGreaterThan(0)
+    for (const [jobName, job] of appleSiliconJobs) {
+      expect(job['runs-on'], `${jobName} must pin macos-15`).toBe('macos-15')
+      const fallbackName = `${jobName}-intel`
+      const fallback = workflow.jobs[fallbackName]
+      expect(fallback, `${jobName} must define paired fallback job ${fallbackName}`).toBeDefined()
+      expect(fallback['runs-on'], `${fallbackName} must target macos-15-intel`).toBe(
+        'macos-15-intel',
+      )
+      expect(
+        fallback['timeout-minutes'],
+        `${fallbackName} must set timeout-minutes`,
+      ).toBeGreaterThan(0)
+      const needs = Array.isArray(fallback.needs)
+        ? fallback.needs
+        : fallback.needs
+          ? [fallback.needs]
+          : []
+      expect(needs, `${fallbackName} must depend on ${jobName}`).toContain(jobName)
+      expect(needs, `${fallbackName} must depend on changes`).toContain('changes')
+      expect(fallback.if, `${fallbackName} must guard against workflow cancel`).toContain(
+        '!cancelled()',
+      )
+      expect(fallback.if, `${fallbackName} must trigger when ${jobName} fails`).toContain(
+        `needs.${jobName}.result == 'failure'`,
+      )
+      expect(fallback.if, `${fallbackName} must trigger when ${jobName} is cancelled`).toContain(
+        `needs.${jobName}.result == 'cancelled'`,
+      )
     }
   })
 

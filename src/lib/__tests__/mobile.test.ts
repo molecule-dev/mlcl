@@ -156,6 +156,9 @@ describe('scaffoldMobileProject', () => {
       "trap 'rm -f android/release.keystore play-service-account.json' EXIT",
     )
     expect(workflow).toContain('runs-on: macos-15')
+    expect(workflow).toContain('ios-intel:')
+    expect(workflow).toContain('runs-on: macos-15-intel')
+    expect(workflow).toContain("needs.ios.outputs.runner_acquired != 'true'")
     expect(workflow).toContain(
       'if [ -f ios/App/Podfile ]; then (cd ios/App && pod install --repo-update); fi',
     )
