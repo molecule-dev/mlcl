@@ -47,7 +47,7 @@
     "@molecule/app-styling-tailwind": "1.1.1",
     "@molecule/app-theme": "1.0.4",
     "@molecule/app-theme-css-variables": "1.0.9",
-    "@molecule/app-ui": "1.26.0",
+    "@molecule/app-ui": "1.26.1",
     "@molecule/app-ui-react": "4.20.0",
     "@molecule/app-ui-tailwind": "1.9.2",
     "react": "19.3.1",
