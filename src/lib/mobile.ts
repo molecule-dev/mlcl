@@ -645,7 +645,7 @@ ${iosSteps}
   ios-intel:
     name: Build & Upload iOS (TestFlight, Mac Intel fallback)
     needs: ios
-    if: \${{ !cancelled() && (needs.ios.result == 'failure' || needs.ios.result == 'cancelled') && needs.ios.outputs.runner_acquired != 'true' }}
+    if: \${{ always() && (needs.ios.result == 'failure' || needs.ios.result == 'cancelled') && needs.ios.outputs.runner_acquired != 'true' }}
     runs-on: macos-15-intel${workDirLine}
     steps:
 ${iosSteps}

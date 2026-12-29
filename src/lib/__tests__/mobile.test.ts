@@ -158,6 +158,8 @@ describe('scaffoldMobileProject', () => {
     expect(workflow).toContain('runs-on: macos-15')
     expect(workflow).toContain('ios-intel:')
     expect(workflow).toContain('runs-on: macos-15-intel')
+    expect(workflow).toContain('always() && (needs.ios.result ==')
+    expect(workflow).not.toContain('!cancelled()')
     expect(workflow).toContain("needs.ios.outputs.runner_acquired != 'true'")
     expect(workflow).toContain(
       'if [ -f ios/App/Podfile ]; then (cd ios/App && pod install --repo-update); fi',
