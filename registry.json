@@ -144783,7 +144783,7 @@
       "nativewind@4.2.7": ">=16",
       "next@16.5.1": ">=20.9.0",
       "node-cron@4.6.0": ">=20",
-      "node-forge@1.4.3": ">= 6.13.0",
+      "node-forge@1.6.0": ">= 6.13.0",
       "nodemailer-mailgun-transport@2.1.5": null,
       "nodemailer@10.2.1": ">=20.0.0",
       "nuxt@4.7.1": "^22.22.3 || ^24.15.0 || >=26.0.0",
