@@ -177,11 +177,11 @@ function buildStaticNodeContractsNote(projectPath: string | undefined): string {
     `Contracts (from src/): ` +
     `src/site.ts: ${siteList} (mountBasePath mounts dist/<basePath>/); ` +
     `src/content.ts: ${contentList} (Post fields: ${postList}; @molecule/api-content-markdown [slugFrom: 'frontMatter'|'filename' default 'frontMatter', includeDrafts: false, date-desc then slug-asc] + @molecule/app-markdown-marked); ` +
-    `src/render.ts: ${renderList} (renderLayout accepts headStyles [BEFORE site.css; always pass base CSS like marginNotesStyleTag() on both noted and note-free pages], headExtra, bodyEndExtra); ` +
+    `src/render.ts: ${renderList} (renderLayout accepts headStyles [loaded BEFORE site.css], headExtra, bodyEndExtra); ` +
     `src/site-hooks.ts: ${hooksList} via defineSiteHooks (routes?: Partial<SiteRoutePolicy>; enrichPosts(posts,site)=>Post[]; renderPost({site,post,neighbors,routes,defaultRender})=>string; extraFiles({site,posts,tags,routes})=>Record<string,string>; watchDirs(site)=>string[]; validateDist(emitRoot,ctx)=>void); ` +
     `src/build.ts: ${buildList} (atomic staging -> emitRoot + @molecule/api-sitemap-xml RSS/Atom/sitemap + llms.txt + posts.json + secret/asset checks); ` +
     `src/dev.ts, public/site.css, posts/*.md, vitest.config.ts (excludes dist/ and e2e/), src/__tests__/build.test.ts. ` +
-    `Margin-note HTML layouts: @molecule/app-margin-notes-html. Batch search_packages({ queries }) and add_package({ names }).`
+    `Batch search_packages({ queries }) and add_package({ names }).`
   )
 }
 
@@ -3684,12 +3684,74 @@ const DIAGNOSTIC_BOUND_KEYS = [
 ] as const
 
 /**
+ * Ensure `compact.trust` never instructs the caller to trust a field (`alreadyWired`,
+ * `editMap`, `editPoints`) that was omitted or dropped from the same compacted response.
+ */
+function syncTrustFieldReferences(compact: Record<string, unknown>): void {
+  if (typeof compact.trust !== 'string') return
+  const hasAlreadyWired =
+    compact.alreadyWired !== undefined &&
+    (Array.isArray(compact.alreadyWired)
+      ? compact.alreadyWired.length > 0
+      : typeof compact.alreadyWired === 'object' &&
+        compact.alreadyWired !== null &&
+        Object.keys(compact.alreadyWired as Record<string, unknown>).length > 0)
+  const hasEditMap =
+    compact.editMap !== undefined &&
+    typeof compact.editMap === 'object' &&
+    compact.editMap !== null &&
+    Object.keys(compact.editMap as Record<string, unknown>).length > 0
+  const hasEditPoints =
+    compact.editPoints !== undefined &&
+    typeof compact.editPoints === 'object' &&
+    compact.editPoints !== null &&
+    Object.keys(compact.editPoints as Record<string, unknown>).length > 0
+
+  let trust = compact.trust
+  if (!hasAlreadyWired && !hasEditMap) {
+    trust = trust
+      .replace(/\s*Trust alreadyWired\+editMap;\s*/g, ' ')
+      .replace(
+        /\s*Trust already-wired scaffold files and editMap contracts; only open files you are about to edit \(never bulk-cat boilerplate files\)\./g,
+        ' Only open edited files.',
+      )
+      .replace(/\s*Trust already-wired scaffold files and editMap contracts;\s*/g, ' ')
+      .replace(/\s*Trust editMap;\s*/g, ' ')
+      .replace(/\s*Trust alreadyWired;\s*/g, ' ')
+  } else if (!hasAlreadyWired) {
+    trust = trust
+      .replace(/Trust alreadyWired\+editMap;/g, 'Trust editMap;')
+      .replace(
+        /Trust already-wired scaffold files and editMap contracts;/g,
+        'Trust editMap contracts;',
+      )
+      .replace(/\s*Trust alreadyWired;\s*/g, ' ')
+  } else if (!hasEditMap) {
+    trust = trust
+      .replace(/Trust alreadyWired\+editMap;/g, 'Trust alreadyWired;')
+      .replace(
+        /Trust already-wired scaffold files and editMap contracts;/g,
+        'Trust already-wired scaffold files;',
+      )
+      .replace(/\s*Trust editMap;\s*/g, ' ')
+  }
+  if (!hasEditMap && !hasEditPoints) {
+    trust = trust.replace(/Trust editMap \+ editPoints below and /g, 'Edit ')
+  } else if (!hasEditMap) {
+    trust = trust.replace(/Trust editMap \+ editPoints below/g, 'Trust editPoints below')
+  } else if (!hasEditPoints) {
+    trust = trust.replace(/Trust editMap \+ editPoints below/g, 'Trust editMap below')
+  }
+  compact.trust = trust.replace(/\s{2,}/g, ' ').trim()
+}
+
+/**
  * Enforce a hard serialized JSON budget (`<= maxChars`) on `compactScaffoldResult` using
  * prioritized structured trimming: ALWAYS preserve actionable status/errors, `ports`,
  * `envToSet`, `installSkipped`/`pendingSetup`/`unbondedCores`, `mountedRoutes`, primary
- * callable `appResources` signatures, `editMap`, mandatory `contracts` (`forms`, `pagination`,
- * `tests`), auth/viewer-scoping defaults, and the verification command while shedding
- * directory inventories, secondary catalogs, and verbose `editPoints` prose FIRST.
+ * callable `appResources` signatures, `editMap`, mandatory `contracts` (`ui`, `forms`,
+ * `pagination`, `tests`), auth/viewer-scoping defaults, and the verification command while
+ * shedding directory inventories, secondary catalogs, and verbose `editPoints` prose FIRST.
  */
 function enforceScaffoldBudget(
   compact: Record<string, unknown>,
@@ -3704,6 +3766,13 @@ function enforceScaffoldBudget(
   },
   continuationHint?: string,
 ): string {
+  const savedUiContract =
+    compact.contracts &&
+    typeof compact.contracts === 'object' &&
+    typeof (compact.contracts as Record<string, unknown>).ui === 'string'
+      ? String((compact.contracts as Record<string, unknown>).ui)
+      : undefined
+  syncTrustFieldReferences(compact)
   let serialized = safeJsonStringify(compact)
   if (serialized === null) {
     // Deeply nested values (e.g. >5,000-level error objects) can throw RangeError in JSON.stringify;
@@ -3711,6 +3780,7 @@ function enforceScaffoldBudget(
     for (const key of Object.keys(compact)) {
       compact[key] = boundJsonValue(compact[key], 1_200, 16)
     }
+    syncTrustFieldReferences(compact)
     serialized =
       safeJsonStringify(compact) ?? JSON.stringify({ ok: Boolean(compact.ok), truncated: true })
   }
@@ -3729,6 +3799,7 @@ function enforceScaffoldBudget(
 
   const tryStep = (fn: () => void, marksShed = false): boolean => {
     fn()
+    syncTrustFieldReferences(compact)
     if (marksShed) shedDetail = true
     const next = safeJsonStringify(compact)
     if (next === null) return false
@@ -3936,7 +4007,10 @@ function enforceScaffoldBudget(
         const tight = v
           .replace(/\s*\|\s*/g, '|')
           .replace(/,\s+/g, ',')
+          .replace(/;\s+/g, ';')
           .replace(/:\s+/g, ':')
+          .replace(/\{\s+/g, '{')
+          .replace(/\s+\}/g, '}')
         if (tight !== v) {
           rm[k] = tight
           changed = true
@@ -3946,7 +4020,66 @@ function enforceScaffoldBudget(
     }, true)
   )
     return out
-  if (ep && typeof ep === 'object') {
+  if (
+    tryStep(() => {
+      const ar = compact.appResources as Record<string, string[]> | undefined
+      if (!ar || typeof ar !== 'object') return
+      let changed = false
+      for (const [file, items] of Object.entries(ar)) {
+        const tight = items.map((s) =>
+          s
+            .replace(/:\s+/g, ':')
+            .replace(/,\s+/g, ',')
+            .replace(/;\s+/g, ';')
+            .replace(/\s*\|\s*/g, '|'),
+        )
+        if (tight.some((t, i) => t !== items[i])) {
+          ar[file] = tight
+          changed = true
+        }
+      }
+      if (!changed) return
+    })
+  )
+    return out
+  if (
+    tryStep(() => {
+      const c = compact.contracts as Record<string, unknown> | undefined
+      if (c && typeof c === 'object' && typeof c.tests === 'string') {
+        // Shed only optional trailing cleanup hints; NEVER rewrite valid ESM import
+        // statements or call signatures into invalid path-as-argument syntax.
+        const tighter = c.tests
+          .replace(/,getQueryClient\(\)\.clear\(\) \('@molecule\/app-query'\)/g, '')
+          .replace(/,authClient\.logout\(\)/g, '')
+        if (tighter !== c.tests) c.tests = tighter
+      }
+    }, true)
+  )
+    return out
+  if (
+    tryStep(() => {
+      const em = compact.editMap as { api?: string[]; app?: string[] } | undefined
+      if (!em || typeof em !== 'object' || !Array.isArray(em.app) || em.app.length <= 3) return
+      // Shed secondary styling/brand paths already referenced in contracts.ui while keeping
+      // primary entry points (App, Home, locale table).
+      const primary = em.app.filter((p) =>
+        /(?:^|\/)(?:App\.(?:tsx|vue|svelte)|app\.component\.ts|pages\/Home\.tsx|locales\/[^/]+\/ui\.ts)$/.test(
+          p,
+        ),
+      )
+      if (primary.length > 0 && primary.length < em.app.length) {
+        em.app = primary
+      }
+    }, true)
+  )
+    return out
+  const hasResourceApiContract = Boolean(
+    ep &&
+    typeof ep === 'object' &&
+    typeof ep.api === 'string' &&
+    ep.api !== 'handlers/index.ts. DB:$1,$2,"camelCase",ISO.',
+  )
+  if (!hasResourceApiContract && ep && typeof ep === 'object') {
     if (
       tryStep(() => {
         delete ep.api
@@ -3955,6 +4088,14 @@ function enforceScaffoldBudget(
       return out
   }
   if (tryStep(() => delete compact.resourceModels, true)) return out
+  if (ep && typeof ep === 'object') {
+    if (
+      tryStep(() => {
+        delete ep.api
+      }, true)
+    )
+      return out
+  }
 
   // 5. Tightly bound remaining oversized diagnostic fields (preserving diagnostic prefixes + counts)
   // and cap pathological resource/route maps while preserving `contracts` and continuation hints.
@@ -4001,8 +4142,8 @@ function enforceScaffoldBudget(
       return out
   }
 
-  // 6. Under extreme pressure, shed secondary contract/trust keys while keeping `contracts.forms`
-  // and `contracts.pagination` as long as possible.
+  // 6. Under extreme pressure, shed secondary contract/trust keys while keeping `contracts.ui`,
+  // `contracts.forms`, and `contracts.pagination` protected across all of Steps 1-6.
   if (
     tryStep(() => {
       const c = compact.contracts as Record<string, unknown> | undefined
@@ -4019,30 +4160,74 @@ function enforceScaffoldBudget(
   )
     return out
 
-  // 7. Final hard mathematical ceiling (after Step 6 has already dropped `trust`): drop remaining
-  // lower-priority keys and tighten all remaining values/keys until serialized JSON <= maxChars.
+  // 7. Final hard mathematical ceiling (after Step 6 has already dropped `trust`): shed lower-priority
+  // structures and tighten diagnostics BEFORE ever touching mandatory `contracts.ui`.
   for (const key of [
     'continuation',
     'verification',
     'packages',
-    'editPoints',
-    'contracts',
     'alreadyWired',
     'editMap',
+    'editPoints',
     'appResources',
     'mountedRoutes',
   ]) {
     if (tryStep(() => delete compact[key])) return out
   }
+  if (
+    tryStep(() => {
+      const c = compact.contracts as Record<string, unknown> | undefined
+      if (c && typeof c === 'object') {
+        delete c.pagination
+        delete c.forms
+      }
+    })
+  )
+    return out
+  // Reserve `contracts.ui` budget BEFORE optional metadata or diagnostic overflow:
+  // shed non-essential metadata and tighten diagnostics before ever dropping `contracts.ui`.
+  for (const key of [
+    'project',
+    'template',
+    'type',
+    'framework',
+    'packageCount',
+    'brandingCommand',
+  ]) {
+    if (tryStep(() => delete compact[key])) return out
+  }
+  for (const [strCap, listCap, keyCap] of [
+    [48, 2, 32],
+    [32, 1, 20],
+  ] as const) {
+    if (
+      tryStep(() => {
+        if (compact.path !== undefined) {
+          compact.path = boundJsonValue(compact.path, strCap, 1, 0, keyCap)
+        }
+        for (const key of DIAGNOSTIC_BOUND_KEYS) {
+          if (compact[key] !== undefined) {
+            compact[key] = boundJsonValue(compact[key], strCap, listCap, 0, keyCap)
+          }
+        }
+      })
+    )
+      return out
+  }
   if (out.length > maxChars) {
+    const uiReserve = savedUiContract
+      ? JSON.stringify({ contracts: { ui: savedUiContract } }).length
+      : 0
     for (const [strCap, listCap, keyCap] of [
       [200, 3, 64],
       [120, 2, 40],
       [60, 1, 24],
+      [32, 1, 16],
     ] as const) {
       const minimal: Record<string, unknown> = {
         ok: compact.ok,
         ...(compact.backend !== undefined ? { backend: compact.backend } : {}),
+        ...(savedUiContract ? { contracts: { ui: savedUiContract } } : {}),
         path: boundJsonValue(compact.path, strCap, 1, 0, keyCap),
         ports: compact.ports,
         ...(compact.installFailure !== undefined
@@ -4071,36 +4256,40 @@ function enforceScaffoldBudget(
       if (next !== null && next.length <= maxChars) return next
       if (next !== null) out = next
     }
+    const diagBudget = Math.max(24, Math.floor((maxChars - uiReserve - 180) / 4))
     const safeInstallFailure =
       compact.installFailure !== undefined
         ? boundString(
             typeof compact.installFailure === 'string'
               ? compact.installFailure
-              : (safeJsonStringify(boundJsonValue(compact.installFailure, 80, 2, 0, 24)) ??
+              : (safeJsonStringify(boundJsonValue(compact.installFailure, 60, 2, 0, 20)) ??
                   String(compact.installFailure)),
-            Math.max(32, Math.floor((maxChars - 160) / 4)),
+            diagBudget,
           )
         : undefined
     const safeInjectFailure =
       compact.injectFailure !== undefined
-        ? boundJsonValue(compact.injectFailure, 60, 2, 0, 24)
+        ? boundJsonValue(compact.injectFailure, Math.min(48, diagBudget), 1, 0, 20)
         : undefined
     const safePendingSetup =
       compact.pendingSetup !== undefined
-        ? boundJsonValue(compact.pendingSetup, 60, 2, 0, 24)
+        ? boundJsonValue(compact.pendingSetup, Math.min(48, diagBudget), 1, 0, 20)
         : undefined
     const safeErrSummary =
       compact.error !== undefined
         ? boundString(
-            safeJsonStringify(boundJsonValue(compact.error, 80, 2, 0, 24)) ?? String(compact.error),
-            Math.max(32, Math.floor((maxChars - 160) / 4)),
+            safeJsonStringify(boundJsonValue(compact.error, 60, 1, 0, 20)) ?? String(compact.error),
+            diagBudget,
           )
         : undefined
     const safeWarnSummary =
-      compact.warnings !== undefined ? boundJsonValue(compact.warnings, 60, 2, 0, 24) : undefined
+      compact.warnings !== undefined
+        ? boundJsonValue(compact.warnings, Math.min(48, diagBudget), 1, 0, 20)
+        : undefined
     const bare: Record<string, unknown> = {
       ok: Boolean(compact.ok),
       ...(compact.backend !== undefined ? { backend: compact.backend } : {}),
+      ...(savedUiContract ? { contracts: { ui: savedUiContract } } : {}),
       ...(safeInstallFailure !== undefined ? { installFailure: safeInstallFailure } : {}),
       ...(safeInjectFailure !== undefined ? { injectFailure: safeInjectFailure } : {}),
       ...(safePendingSetup !== undefined ? { pendingSetup: safePendingSetup } : {}),
@@ -4110,7 +4299,17 @@ function enforceScaffoldBudget(
     }
     out = safeJsonStringify(bare) ?? JSON.stringify({ ok: Boolean(compact.ok), truncated: true })
     if (out.length > maxChars) {
-      out = JSON.stringify({ ok: Boolean(compact.ok), truncated: true })
+      const uiOnly = savedUiContract
+        ? safeJsonStringify({
+            ok: Boolean(compact.ok),
+            contracts: { ui: savedUiContract },
+            truncated: true,
+          })
+        : null
+      out =
+        uiOnly !== null && uiOnly.length <= maxChars
+          ? uiOnly
+          : JSON.stringify({ ok: Boolean(compact.ok), truncated: true })
     }
   }
   return out
@@ -4687,10 +4886,10 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
           ? ` Tests:Vitest via the ${detectedRuntimeKey ?? 'runtime'} server factory in src/server.ts (env from ${detectedRuntimeMeta?.settingsFile ?? '.env.local'});>=4 tests,exact status codes.`
           : hasTestServer
             ? !hasAuth
-              ? " Tests:import { startTestApi } from '../test-utils/testServer.js' (await startTestApi();TestResponse<T>{status,ok,body,headers,text,setCookies};createClient({headers?,cookies?});restart();cleanup();restart->new port:re-acquire client);>=4 tests,exact status codes."
+              ? " Tests:import { startTestApi } from '../test-utils/testServer.js' (await startTestApi();TestResponse<T>{status,ok,body,headers,text,setCookies};createClient({headers?,cookies?});restart();cleanup());>=4 tests,exact status codes."
               : authContractInfo.isCustom
-                ? ` Tests:import { startTestApi } from '../test-utils/testServer.js' (await startTestApi();TestResponse<T>{status,ok,body,headers,text,setCookies};call contract auth routes${authContractInfo.signupHint ? ` (${authContractInfo.signupHint})` : ''} via client;createClient({headers?,cookies?});restart();cleanup();restart->new port:re-acquire client);>=4 tests,exact status codes.`
-                : " Tests:import { startTestApi } from '../test-utils/testServer.js' (await startTestApi();TestResponse<T>{status,ok,body,headers,text,setCookies};signupUser(input,client?)->{response,user,accessToken};createClient({headers?,cookies?});restart();cleanup();restart->new port:re-acquire client);>=4 tests,exact status codes."
+                ? ` Tests:import { startTestApi } from '../test-utils/testServer.js' (await startTestApi();TestResponse<T>{status,ok,body,headers,text,setCookies};call contract auth routes${authContractInfo.signupHint ? ` (${authContractInfo.signupHint})` : ''} via client;createClient({headers?,cookies?});restart();cleanup());>=4 tests,exact status codes.`
+                : " Tests:import { startTestApi } from '../test-utils/testServer.js' (await startTestApi();TestResponse<T>{status,ok,body,headers,text,setCookies};signupUser(input,client?)->{response,user,accessToken};createClient({headers?,cookies?});restart();cleanup());>=4 tests,exact status codes."
             : isSqlite
               ? " Tests:tmpdir SQLITE_PATH;import { create } from '../server.js' (await create(0), returns http.Server);closeDefaultPool() '@molecule/api-database-sqlite';>=4 tests,exact status codes."
               : " Tests:DATABASE_URL;import { create } from '../server.js' (await create(0), returns http.Server);>=4 tests,exact status codes."
@@ -4758,12 +4957,13 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
     const uiApiCheatSheet =
       "cm.flex({direction:'row'|'col',align,justify,wrap})/cm.container({size})/sp/textSize;Icon('pencil'|'trash'|'plus'|'search'|'x-mark'|'check'|'user',NOT 'edit');Input(leftElement,rightElement)/Textarea/Select(onValueChange;Textarea supports rows,maxLength)/Badge(color,variant:'solid'|'outline'|'subtle')/Alert(status)."
     const e2ePolicyNote = hasE2E
-      ? 'Playwright E2E is configured: run via check_project({ steps: "e2e" }).'
+      ? 'Playwright E2E is configured (check_project e2e).'
       : 'No Playwright/dev-server curls.'
     const uiKitPkg = resolveFrameworkUiPackage(framework, effectiveCatalogForUi, appFrameworks)
+    const reactUiKitPkg = uiKitPkg === '@molecule/app-ui' ? '@molecule/app-ui-react' : uiKitPkg
     const apiTestsContractPart = hasApi
       ? hasTestServer
-        ? "API:import { startTestApi } from '../test-utils/testServer.js' (startTestApi());restart():new port,re-acquire createClient; "
+        ? "API:import { startTestApi } from '../test-utils/testServer.js' (startTestApi());createClient() per actor;restart():new port,re-acquire createClient; "
         : isCloudflareApi
           ? 'API:Vitest(Workers/D1); '
           : "API:import { create } from '../server.js' (create(0)); "
@@ -4774,6 +4974,7 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
       !isStatic && hasApp
         ? isReact
           ? {
+              ui: `Use ${reactUiKitPkg} + getClassMap() inside components; no custom page/component .css files or raw Tailwind; palette vars in theme.css; custom effects via @utility in index.css + AppStyles + cm.appStyle(); lists use useListRoute().`,
               header: hasAppAuthUi
                 ? "<AppHeader appName={APP_NAME} navigation={{label,links}} userMenu={<UserMenu />} />('@molecule/app-header-react';no custom <nav>;omit themeToggle,not themeToggle={null})."
                 : "<AppHeader appName={APP_NAME} navigation={{label,links}} />('@molecule/app-header-react';no custom <nav>;omit themeToggle,not themeToggle={null}).",
@@ -4784,7 +4985,7 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
               tests: reactTestsContract,
             }
           : {
-              ui: `Use ${uiKitPkg} + getClassMap() (no raw Tailwind classes; theme.css CSS variables only).`,
+              ui: `Use ${uiKitPkg} + getClassMap() inside components; no custom page/component .css files or raw Tailwind; palette vars in theme.css; custom effects via @utility in index.css + AppStyles + cm.appStyle().`,
               forms: `Use ${uiKitPkg} form controls and ${appLocalePath} for i18n keys.`,
               tests: otherFwTestsContract,
             }
@@ -4839,8 +5040,8 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
                 ? `${readmeNote};check_project({steps:"${verifySteps}",fix: true}). ${e2ePolicyNote}`
                 : isReact
                   ? hasAppAuthUi
-                    ? `${readmeNote};check_project({steps:"typecheck,lint,build,unit",fix: true}). UI(jsdom):import { renderRoute, renderApp } from "../test-utils/renderApp.js" (routed:renderRoute(initialPath,{session?});isolated:renderApp(el)+MemoryRouter ("@molecule/app-routing-react-router"));setupProviders(),getQueryClient().clear() ('@molecule/app-query'),authClient.logout()+stub fetch(503 retries x2;no @testing-library/react). ${e2ePolicyNote}`
-                    : `${readmeNote};check_project({steps:"typecheck,lint,build,unit",fix: true}). UI(jsdom):import { renderRoute, renderApp } from "../test-utils/renderApp.js" (routed:renderRoute(initialPath);isolated:renderApp(el)+MemoryRouter signInPath={false} ("@molecule/app-routing-react-router"));setupProviders(),getQueryClient().clear() ('@molecule/app-query')+stub fetch(503 retries x2;no @testing-library/react). ${e2ePolicyNote}`
+                    ? `${readmeNote};check_project({steps:"typecheck,lint,build,unit",fix: true}). UI(jsdom):import { renderRoute, renderApp } from "../test-utils/renderApp.js" (renderRoute(initialPath,{session?});renderApp(el)+MemoryRouter ("@molecule/app-routing-react-router"));setupProviders(),getQueryClient().clear(),authClient.logout(),fetch(503 retries x2;no @testing-library/react). ${e2ePolicyNote}`
+                    : `${readmeNote};check_project({steps:"typecheck,lint,build,unit",fix: true}). UI(jsdom):import { renderRoute, renderApp } from "../test-utils/renderApp.js" (renderRoute(initialPath);renderApp(el)+MemoryRouter signInPath={false} ("@molecule/app-routing-react-router"));setupProviders(),getQueryClient().clear(),fetch(503 retries x2;no @testing-library/react). ${e2ePolicyNote}`
                   : hasAppAuthUi
                     ? `${readmeNote};check_project({steps:"typecheck,lint,build,unit",fix: true}). UI tests: setupProviders(), getQueryClient().clear() ('@molecule/app-query'), await authClient.logout(). ${e2ePolicyNote}`
                     : `${readmeNote};check_project({steps:"typecheck,lint,build,unit",fix: true}). UI tests: setupProviders(), getQueryClient().clear() ('@molecule/app-query'). ${e2ePolicyNote}`,
@@ -5125,7 +5326,9 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
         ...(hasApi
           ? {
               migrations: `${apiPrefix}migrations/${nextMigrationPrefix}_<name>.sql`,
-              api: `handlers/index.ts.${resourceContracts} DB:$1,$2,"camelCase",ISO.`,
+              api: resourceContracts
+                ? resourceContracts.trim()
+                : 'handlers/index.ts. DB:$1,$2,"camelCase",ISO.',
             }
           : {}),
         ...(hasApp

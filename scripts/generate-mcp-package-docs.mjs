@@ -22,6 +22,7 @@ export const SHARED_MODULES = [
   'package-contract.ts',
   'package-contract-resolver.ts',
   'package-contract-renderer.ts',
+  'package-wiring-plan.ts',
   'package-doc-files.ts',
   'package-doc-search.ts',
   'package-doc-view.ts',

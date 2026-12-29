@@ -4692,7 +4692,7 @@
         "accounting service",
         "api accounting"
       ],
-      "quickStart": "import {\n  createInvoice,\n  getInvoice,\n  listAccounts,\n  listInvoices,\n  setProvider,\n  upsertContact,\n} from '@molecule/api-accounting'\nimport { provider } from '@molecule/api-accounting-xero'\n\n// Bond a provider once at startup.\nsetProvider(provider)\n\n// Create or update the customer. Without an id, Xero matches on the name;\n// store contact.id next to your customer and pass it on later calls.\nconst contact = await upsertContact({\n  name: 'Ada Lovelace Ltd',\n  email: 'billing@ada.example',\n})\n\n// Pick the revenue account lines post to (codes differ per organisation).\nconst accounts = await listAccounts()\nconst sales = accounts.find((a) => a.type === 'REVENUE' && a.status === 'ACTIVE')\n\n// Amounts are decimal currency units, before tax; dates are YYYY-MM-DD.\nconst invoice = await createInvoice({\n  type: 'receivable',\n  contactId: contact.id,\n  lineItems: [\n    {\n      description: 'Pro plan — December',\n      quantity: 1,\n      unitAmount: 49.95,\n      accountCode: sales?.code,\n    },\n  ],\n  dueDate: '2026-12-31',\n  currencyCode: 'USD',\n  reference: 'order_1234',\n  status: 'authorised', // British spelling; omit for a draft\n})\n\n// A missing record is null, not an error.\nconst stored = await getInvoice(invoice.id)\nconsole.log(stored?.total, stored?.amountDue)\n\n// Page through what this customer still owes.\nfor (let page = 1; ; page++) {\n  const open = await listInvoices({ status: 'authorised', contactId: contact.id, page })\n  if (open.length === 0) break\n  for (const due of open) console.log(due.invoiceNumber, due.amountDue, due.dueDate)\n}"
+      "quickStart": "import {\n  createInvoice,\n  getInvoice,\n  listAccounts,\n  setProvider,\n  upsertContact,\n} from '@molecule/api-accounting'\nimport { provider } from '@molecule/api-accounting-xero'\n\nsetProvider(provider)\n\nconst contact = await upsertContact({ name: 'Ada Lovelace Ltd', email: 'billing@ada.example' })\nconst accounts = await listAccounts()\nconst sales = accounts.find((a) => a.type === 'REVENUE' && a.status === 'ACTIVE')\n\nconst invoice = await createInvoice({\n  type: 'receivable',\n  contactId: contact.id,\n  lineItems: [\n    { description: 'Pro plan', quantity: 1, unitAmount: 49.95, accountCode: sales?.code },\n  ],\n  dueDate: '2026-12-31',\n  currencyCode: 'USD',\n  status: 'authorised',\n})\nconst stored = await getInvoice(invoice.id)\nconsole.log(stored?.total, stored?.amountDue)"
     },
     "@molecule/api-accounting-quickbooks": {
       "language": "typescript",
@@ -4791,7 +4791,7 @@
         "accounting quickbooks",
         "api accounting quickbooks"
       ],
-      "quickStart": "import { createInvoice, listAccounts, setProvider, upsertContact } from '@molecule/api-accounting'\nimport {\n  createProvider,\n  provider,\n  verifyWebhookSignature,\n} from '@molecule/api-accounting-quickbooks'\n\n// Bond QuickBooks once at startup (reads QUICKBOOKS_ACCESS_TOKEN / QUICKBOOKS_REALM_ID on each call).\nsetProvider(provider)\n// …or, when your app refreshes QuickBooks tokens itself (they expire after one hour):\n// setProvider(createProvider({ accessToken: () => tokenStore.currentAccessToken() }))\n\n// After checkout: book the sale. Wrap it so a QuickBooks outage never\n// fails the checkout itself.\ntry {\n  // A customer by default; pass isSupplier: true for a vendor (bills).\n  const contact = await upsertContact({ name: 'Ada Lovelace Ltd', email: 'billing@ada.example' })\n  // contact.id is 'customer:58' — store it and pass it on later calls.\n\n  // Every line names the account it posts to, by the code listAccounts()\n  // returns. Let an admin pick the Income account once and store its code;\n  // the first active one stands in for that choice here.\n  const accounts = await listAccounts()\n  const sales = accounts.find((a) => a.type === 'Income' && a.status === 'ACTIVE')\n  if (!sales) throw new Error('QuickBooks has no active Income account')\n\n  await createInvoice({\n    type: 'receivable',\n    contactId: contact.id,\n    lineItems: [\n      { description: 'Pro plan', quantity: 1, unitAmount: 49.95, accountCode: sales.code },\n    ],\n    dueDate: '2026-12-31',\n    reference: 'order_1234',\n    status: 'authorised', // QuickBooks has no drafts: 'draft' throws\n  })\n} catch (error) {\n  console.error('QuickBooks sync failed; retry later', error)\n}\n\n// Webhook route: verify the RAW body, then answer 200 (valid) or 401 (invalid).\n// app.post('/webhooks/quickbooks', express.raw({ type: 'application/json' }), (req, res) => {\nconst rawBody = '{\"eventNotifications\":[]}'\nconst valid = verifyWebhookSignature(rawBody, 'value of req.headers[\"intuit-signature\"]')\nif (!valid) {\n  // res.status(401).end(); return\n}\n// res.status(200).end(); then re-read what changed with getInvoice() / getContact()",
+      "quickStart": "import { createInvoice, listAccounts, setProvider, upsertContact } from '@molecule/api-accounting'\nimport { provider } from '@molecule/api-accounting-quickbooks'\n\nsetProvider(provider) // reads QUICKBOOKS_ACCESS_TOKEN and QUICKBOOKS_REALM_ID\n\nconst contact = await upsertContact({ name: 'Ada Lovelace Ltd', email: 'billing@ada.example' })\nconst accounts = await listAccounts()\nconst sales = accounts.find((a) => a.type === 'Income' && a.status === 'ACTIVE')\nif (!sales) throw new Error('QuickBooks has no active Income account')\n\nawait createInvoice({\n  type: 'receivable',\n  contactId: contact.id,\n  lineItems: [{ description: 'Pro plan', quantity: 1, unitAmount: 49.95, accountCode: sales.code }],\n  dueDate: '2026-12-31',\n  status: 'authorised',\n})",
       "egressHosts": [
         "quickbooks.api.intuit.com",
         "sandbox-quickbooks.api.intuit.com"
@@ -4952,7 +4952,8 @@
         "capture sent emails",
         "record outgoing messages",
         "sandbox email capture"
-      ]
+      ],
+      "quickStart": "import { setupActivityCapture } from '@molecule/api-activity-capture'\n\nimport { setupEmailsMailgun } from './emails-mailgun.js'\n\nexport async function setupBonds(): Promise<void> {\n  await setupEmailsMailgun()\n  await setupActivityCapture()\n}"
     },
     "@molecule/api-activity-console": {
       "language": "typescript",
@@ -5098,7 +5099,8 @@
         "claude code agent runtime",
         "run claude unattended",
         "ephemeral sandbox agent"
-      ]
+      ],
+      "quickStart": "import { setProvider, requireProvider } from '@molecule/api-agent-run'\nimport { provider as claudeCode } from '@molecule/api-agent-runtime-claude-code'\n\nsetProvider(claudeCode)\n\nconst artifact = await requireProvider().run(\n  {\n    repoUrl: 'https://github.com/acme/widgets',\n    instructions: 'Fix the failing test in src/math.test.ts.',\n    timeoutMs: 600_000,\n  },\n  {\n    env: {\n      GITHUB_TOKEN: process.env.GITHUB_TOKEN!, // ONE repo, contents:read/write, TTL ~= timeout\n      ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY!,\n    },\n    onLog: (line) => process.stdout.write(line + '\\n'),\n  },\n)\nif (artifact.patch) {\n  // HOST-side apply: scan, review, then git apply (never trust the sandbox).\n}"
     },
     "@molecule/api-agent-runtime-pi": {
       "language": "typescript",
@@ -5951,7 +5953,7 @@
         "ai bedrock",
         "api ai bedrock"
       ],
-      "quickStart": "// npm install @molecule/api-ai-bedrock --workspace=api\nimport { requireProvider, setProvider } from '@molecule/api-ai'\nimport { createProvider, provider } from '@molecule/api-ai-bedrock'\n\n// Named registration — several AI providers can be bonded side by side\n// (getProviderByName('bedrock') targets this one); the FIRST one\n// registered also answers requireProvider() (see @molecule/api-ai).\nsetProvider('bedrock', provider) // reads the AWS_* / BEDROCK_* env vars on each request\n\nlet reply = ''\nfor await (const event of requireProvider().chat({\n  messages: [{ role: 'user', content: 'Hello!' }],\n})) {\n  if (event.type === 'text') reply += event.content // or forward the chunk to the client (SSE)\n  if (event.type === 'error') throw new Error(event.message)\n}\n\n// A specific region and model (an inference profile id), with a tool.\nconst regional = createProvider({ region: 'eu-west-1', defaultModel: 'eu.amazon.nova-pro-v1:0' })\nfor await (const event of regional.chat({\n  messages: [{ role: 'user', content: 'What is the weather in Paris?' }],\n  tools: [\n    {\n      name: 'get_weather',\n      description: 'Current weather for a city',\n      parameters: { type: 'object', properties: { city: { type: 'string' } }, required: ['city'] },\n      execute: async (input) => ({ input, forecast: 'sunny' }),\n    },\n  ],\n})) {\n  if (event.type === 'tool_use') console.log(event.name, event.input)\n  if (event.type === 'done') console.log(event.usage.inputTokens, event.provider?.traceId)\n}\nconsole.log(reply)",
+      "quickStart": "import { requireProvider, setProvider } from '@molecule/api-ai'\nimport { provider } from '@molecule/api-ai-bedrock'\n\nsetProvider('bedrock', provider) // reads AWS_* / BEDROCK_* env vars per request\n\nlet reply = ''\nfor await (const event of requireProvider().chat({\n  messages: [{ role: 'user', content: 'Hello!' }],\n})) {\n  if (event.type === 'text') reply += event.content\n  if (event.type === 'error') throw new Error(event.message)\n}\nconsole.log(reply)",
       "egressHosts": [
         "*.amazonaws.com"
       ]
@@ -6539,6 +6541,7 @@
         "classify text without an api key",
         "typed ai answers without a vendor account"
       ],
+      "quickStart": "import { requireProvider, setProvider } from '@molecule/api-ai-decisions'\nimport { provider as decisions } from '@molecule/api-ai-decisions-molecule'\n\nsetProvider(decisions) // reads MOLECULE_API_KEY from the environment\n\nconst { answers } = await requireProvider().decide({\n  state: 'My card was charged twice for invoice #42.',\n  questions: {\n    department: {\n      type: 'choice',\n      instructions: 'Which team should handle this ticket?',\n      criteria: { billing: 'invoices, refunds', tech: 'bugs, outages' },\n    },\n    urgent: { type: 'yesNo', instructions: 'Is the customer angry?' },\n  },\n  minConfidence: 0.6,\n})",
       "egressHosts": [
         "api.molecule.dev"
       ]
@@ -7354,6 +7357,7 @@
         "ai images billed to my project",
         "text to image without a vendor account"
       ],
+      "quickStart": "import { setProvider, requireProvider } from '@molecule/api-ai-image-generation'\nimport { provider as images } from '@molecule/api-ai-image-generation-molecule'\n\nsetProvider(images) // reads MOLECULE_API_KEY from the environment\n\nconst { images: results } = await requireProvider().generate({\n  prompt: 'A flat vector logo of a molecule, teal on white',\n  size: '1024x1024',\n  quality: 'high',\n})\n// results[i].base64 is png bytes; save it (uploads bond) before serving\n// (there is no URL field to hotlink).",
       "egressHosts": [
         "api.molecule.dev"
       ]
@@ -7823,7 +7827,7 @@
         "ai mistral",
         "api ai mistral"
       ],
-      "quickStart": "// npm install @molecule/api-ai-mistral --workspace=api\nimport { requireProvider, setProvider } from '@molecule/api-ai'\nimport { jsonResponseFormat, listModels, provider } from '@molecule/api-ai-mistral'\n\n// Named registration — several AI providers can be bonded side by side\n// (getProviderByName('mistral') targets this one); the FIRST one\n// registered also answers requireProvider() (see @molecule/api-ai).\nsetProvider('mistral', provider) // reads MISTRAL_API_KEY on each call\n\nlet reply = ''\nfor await (const event of requireProvider().chat({\n  messages: [{ role: 'user', content: 'Hello!' }],\n})) {\n  if (event.type === 'text') reply += event.content // or forward the chunk to the client (SSE)\n  if (event.type === 'error') throw new Error(event.message)\n}\n\n// JSON that follows a schema: pass jsonResponseFormat() as extraBody, then parse the text.\nlet json = ''\nfor await (const event of provider.chat({\n  messages: [{ role: 'user', content: 'Name one French painter and the year they were born.' }],\n  extraBody: jsonResponseFormat({\n    name: 'painter',\n    schema: {\n      type: 'object',\n      properties: { name: { type: 'string' }, born: { type: 'integer' } },\n      required: ['name', 'born'],\n      additionalProperties: false,\n    },\n  }),\n})) {\n  if (event.type === 'text') json += event.content\n}\nconst painter: unknown = JSON.parse(json)\n\n// The models this key can chat with.\nconst chatModels = (await listModels()).filter((model) => model.capabilities.chat)\nconsole.log(\n  reply,\n  painter,\n  chatModels.map((model) => model.id),\n)",
+      "quickStart": "import { requireProvider, setProvider } from '@molecule/api-ai'\nimport { provider } from '@molecule/api-ai-mistral'\n\nsetProvider('mistral', provider) // reads MISTRAL_API_KEY on each call\n\nlet reply = ''\nfor await (const event of requireProvider().chat({\n  messages: [{ role: 'user', content: 'Hello!' }],\n})) {\n  if (event.type === 'text') reply += event.content\n  if (event.type === 'error') throw new Error(event.message)\n}\nconsole.log(reply)",
       "egressHosts": [
         "api.mistral.ai"
       ]
@@ -8096,7 +8100,7 @@
         "ai openrouter",
         "api ai openrouter"
       ],
-      "quickStart": "// npm install @molecule/api-ai-openrouter --workspace=api\nimport { requireProvider, setProvider } from '@molecule/api-ai'\nimport { createProvider, listModels, provider } from '@molecule/api-ai-openrouter'\n\n// Named registration — several AI providers can be bonded side by side\n// (getProviderByName('openrouter') targets this one); the FIRST one\n// registered also answers requireProvider() (see @molecule/api-ai).\nsetProvider('openrouter', provider) // reads OPENROUTER_API_KEY on each request\n\nlet reply = ''\nfor await (const event of requireProvider().chat({\n  model: 'openai/gpt-4o-mini',\n  messages: [{ role: 'user', content: 'Hello!' }],\n})) {\n  if (event.type === 'text') reply += event.content // or forward the chunk to the client (SSE)\n  if (event.type === 'error') throw new Error(event.message)\n}\n\n// Fallbacks, routing and cost: OpenRouter tries the next model when the\n// first one fails, and reports what each call cost.\nconst routed = createProvider({\n  defaultModel: 'openai/gpt-4o-mini',\n  fallbackModels: ['mistralai/mistral-small-3.2-24b-instruct'],\n  providerPreferences: { data_collection: 'deny', sort: 'price' },\n  onUsage: (report) => console.log(report.model, report.cost, report.usage.outputTokens),\n})\nfor await (const event of routed.chat({ messages: [{ role: 'user', content: 'Hi' }] })) {\n  if (event.type === 'done') console.log(event.provider?.model) // the model that answered\n}\n\n// The model ids OpenRouter serves, with prices and supported parameters.\nconst models = await listModels()\nconsole.log(reply, models.filter((model) => model.supportedParameters.includes('tools')).length)",
+      "quickStart": "import { requireProvider, setProvider } from '@molecule/api-ai'\nimport { provider } from '@molecule/api-ai-openrouter'\n\nsetProvider('openrouter', provider) // reads OPENROUTER_API_KEY on each request\n\nlet reply = ''\nfor await (const event of requireProvider().chat({\n  model: 'openai/gpt-4o-mini',\n  messages: [{ role: 'user', content: 'Hello!' }],\n})) {\n  if (event.type === 'text') reply += event.content\n  if (event.type === 'error') throw new Error(event.message)\n}\nconsole.log(reply)",
       "egressHosts": [
         "openrouter.ai"
       ]
@@ -9129,6 +9133,7 @@
         "tldr without a vendor account",
         "shorten text with a word cap"
       ],
+      "quickStart": "import { requireProvider, setProvider } from '@molecule/api-ai-summarization'\nimport { provider as summarization } from '@molecule/api-ai-summarization-molecule'\n\nsetProvider(summarization) // reads MOLECULE_API_KEY from the environment\n\nconst { summary, withinCap } = await requireProvider().summarize({\n  text: 'Full article text to summarize...',\n  format: 'tldr',\n  maxWords: 25,\n})",
       "egressHosts": [
         "api.molecule.dev"
       ]
@@ -11761,7 +11766,7 @@
         "bank connections plaid",
         "api bank connections plaid"
       ],
-      "quickStart": "import {\n  createLinkToken,\n  exchangePublicToken,\n  setProvider,\n  syncTransactions,\n} from '@molecule/api-bank-connections'\nimport {\n  PLAID_VERIFICATION_HEADER,\n  PlaidWebhookVerificationError,\n  provider,\n  verifyWebhookJwt,\n} from '@molecule/api-bank-connections-plaid'\n\n// Bond Plaid once at startup (reads PLAID_CLIENT_ID / PLAID_SECRET / PLAID_ENV per call).\nsetProvider(provider)\n\n// POST /bank/link-token — userId from the session; send linkToken to Plaid Link.\nconst { linkToken } = await createLinkToken({\n  userId: 'user-123',\n  clientName: 'Budgetly',\n  webhookUrl: 'https://api.example.com/webhooks/plaid',\n})\n\n// POST /bank/exchange — Link's onSuccess public token; store, never return, the access token.\nconst { accessToken, itemId } = await exchangePublicToken('public-sandbox-from-link')\n// await db.bankConnections.insert({ userId: 'user-123', itemId, accessToken, cursor: '' })\n\n// POST /webhooks/plaid — verify BEFORE acting; pass the RAW body, never req.body.\n// Call it as plaidWebhook(req.rawBody, req.headers[PLAID_VERIFICATION_HEADER]).\nasync function plaidWebhook(\n  rawBody: string,\n  verificationHeader: string | string[] | undefined,\n): Promise<number> {\n  let event\n  try {\n    event = await verifyWebhookJwt(rawBody, verificationHeader)\n  } catch (error) {\n    if (error instanceof PlaidWebhookVerificationError) return 401 // forged, stale or tampered\n    throw error // PlaidApiError (the key fetch failed): let it 500 so Plaid retries\n  }\n  if (event.webhook_type === 'TRANSACTIONS' && event.webhook_code === 'SYNC_UPDATES_AVAILABLE') {\n    // Load the connection by event.item_id, then page from its stored cursor:\n    // const page = await syncTransactions(connection.accessToken, { cursor: connection.cursor })\n  }\n  return 200\n}",
+      "quickStart": "import { createLinkToken, exchangePublicToken, setProvider } from '@molecule/api-bank-connections'\nimport { provider } from '@molecule/api-bank-connections-plaid'\n\nsetProvider(provider) // reads PLAID_CLIENT_ID / PLAID_SECRET / PLAID_ENV per call\n\nconst { linkToken } = await createLinkToken({\n  userId: 'user-123',\n  clientName: 'Budgetly',\n  webhookUrl: 'https://api.example.com/webhooks/plaid',\n})\n// After Plaid Link completes, exchange and persist accessToken server-side only:\nconst { accessToken, itemId } = await exchangePublicToken('public-sandbox-from-link')\nconsole.log(linkToken, itemId, Boolean(accessToken))",
       "egressHosts": [
         "sandbox.plaid.com",
         "production.plaid.com"
@@ -11902,7 +11907,7 @@
       "runtimeDependencies": [],
       "moleculePeers": [],
       "path": "packages/api/infrastructure/bond",
-      "quickStart": "import { bond, require as bondRequire, get, isBonded, getLogger } from '@molecule/api-bond'\nimport { provider as sendgrid } from '@molecule/api-emails-sendgrid'\nimport { paymentProvider } from '@molecule/api-payments-stripe'\nimport { serverName as githubServerName, verify as githubVerify } from '@molecule/api-oauth-github'\n\n// Wire providers at app startup (string-based categories)\nbond('email', sendgrid)                                                          // singleton\nbond('payments', 'stripe', paymentProvider)                                      // named\nbond('oauth', 'github', { serverName: githubServerName, verify: githubVerify })  // named\n\n// Use anywhere in the app\nconst email = bondRequire<EmailTransport>('email')  // throws if not bonded\nawait email.sendMail({ ... })\n\n// Or check first\nif (isBonded('email')) {\n  const email = get<EmailTransport>('email')  // returns undefined if not bonded\n}\n\n// Named providers\nconst stripePayments = get<PaymentProvider>('payments', 'stripe')\n\n// Safe logging (falls back to console if no logger bonded, printing LOG_LEVEL and up: info by default)\nconst logger = getLogger()\nlogger.info('Server started')"
+      "quickStart": "import { bond, get, getLogger, isBonded, require as bondRequire } from '@molecule/api-bond'\nimport { provider as sendgrid } from '@molecule/api-emails-sendgrid'\nimport { paymentProvider } from '@molecule/api-payments-stripe'\n\ninterface EmailTransport {\n  sendMail(msg: { to: string; subject: string; text: string }): Promise<void>\n}\ninterface PaymentProvider {\n  charge(cents: number): Promise<void>\n}\n\n// Wire providers at app startup (singleton or named)\nbond('email', sendgrid)\nbond('payments', 'stripe', paymentProvider)\n\n// Resolve anywhere after startup wiring\nconst email = bondRequire<EmailTransport>('email')\nawait email.sendMail({ to: 'user@example.com', subject: 'Welcome', text: 'Hello' })\n\nif (isBonded('payments')) {\n  const stripe = get<PaymentProvider>('payments', 'stripe')\n  getLogger().info('Stripe bonded', { ready: Boolean(stripe) })\n}"
     },
     "@molecule/api-bonds-default-express": {
       "language": "typescript",
@@ -13749,7 +13754,7 @@
         "gitlab-ci yml",
         "gitlab runner ci"
       ],
-      "quickStart": "import { writeFileSync } from 'node:fs'\n\nimport {\n  commonRules,\n  commonScripts,\n  generatePipeline,\n  mergePipelines,\n  NODE_TEMPLATE_JOB,\n  nodeJobTemplate,\n  pipelinePath,\n  pipelines,\n} from '@molecule/api-ci-gitlab'\nimport type { PipelineConfig } from '@molecule/api-ci-gitlab'\n\n// Full-stack API + app: lint, typecheck, unit tests against Postgres and\n// Redis (DATABASE_URL / REDIS_URL are set, `db:setup` runs first), Playwright\n// E2E, build, then deploys: staging on every default-branch push,\n// production on version tags behind a manual gate.\nconst ci = pipelines.projectCi({\n  database: true,\n  redis: true,\n  e2e: true,\n  test: { junit: 'junit.xml' },\n  deploy: [\n    { target: 'fly', environment: 'staging', app: 'my-app-staging' },\n    {\n      target: 'fly',\n      environment: 'production',\n      app: 'my-app',\n      url: 'https://my-app.fly.dev',\n      on: 'tags',\n      tagRegex: '^v\\\\d+\\\\.\\\\d+\\\\.\\\\d+$',\n      manual: true,\n    },\n  ],\n})\n\n// GitLab runs one root file: merge more pipelines into it.\nwriteFileSync(pipelinePath(), generatePipeline(mergePipelines(ci, pipelines.integrationTests())))\n\n// Static app published with GitLab Pages (build output `dist/`):\nconst site = generatePipeline(pipelines.projectCi({ deploy: { target: 'pages' } }))\n\n// A container image pushed to the project's GitLab registry with kaniko:\nconst image = generatePipeline(\n  pipelines.projectCi({ deploy: { target: 'kaniko', environment: 'production' } }),\n)\n\n// A custom pipeline from the same building blocks:\nconst custom: PipelineConfig = {\n  workflow: commonRules.standardWorkflow(),\n  stages: ['test'],\n  jobs: {\n    [NODE_TEMPLATE_JOB]: nodeJobTemplate({ nodeVersion: '24' }),\n    audit: {\n      stage: 'test',\n      extends: NODE_TEMPLATE_JOB,\n      script: [commonScripts.run('lint'), 'npm audit --omit=dev'],\n    },\n  },\n}\nconsole.log(site.length, image.length, generatePipeline(custom))"
+      "quickStart": "import { writeFileSync } from 'node:fs'\nimport { generatePipeline, pipelinePath, pipelines } from '@molecule/api-ci-gitlab'\n\nconst ci = pipelines.projectCi({\n  database: true,\n  redis: true,\n  e2e: true,\n  deploy: [{ target: 'fly', environment: 'staging', app: 'my-app-staging' }],\n})\n\nwriteFileSync(pipelinePath(), generatePipeline(ci))"
     },
     "@molecule/api-cms": {
       "language": "typescript",
@@ -17266,6 +17271,7 @@
         "read a pdf billed to my project",
         "turn a pdf into text without a vendor account"
       ],
+      "quickStart": "import { readFileSync } from 'node:fs'\nimport { setProvider, extractDocumentText } from '@molecule/api-document-text'\nimport { provider as documentText } from '@molecule/api-document-text-molecule'\n\nsetProvider(documentText) // reads MOLECULE_API_KEY from the environment\n\nconst bytes = new Uint8Array(readFileSync('invoice.pdf'))\nconst doc = await extractDocumentText({ data: bytes })\nconst first10 = await extractDocumentText({ data: bytes }, { maxPages: 10 })",
       "egressHosts": [
         "api.molecule.dev"
       ]
@@ -17362,7 +17368,7 @@
         "documents service",
         "api documents"
       ],
-      "quickStart": "import {\n  appendBlocks,\n  archivePage,\n  createPage,\n  getBlocks,\n  getPage,\n  queryDatabase,\n  search,\n  setProvider,\n  updatePage,\n} from '@molecule/api-documents'\nimport type { DocumentBlock } from '@molecule/api-documents'\nimport { provider } from '@molecule/api-documents-notion'\n\n// Bond a provider once at startup.\nsetProvider(provider)\n\n// Create a page under a parent page your server chose (never a client-sent id).\nconst page = await createPage({\n  parentId: process.env.REPORTS_PAGE_ID!,\n  title: 'Weekly report',\n  blocks: [\n    { type: 'heading_2', text: 'Summary' },\n    { type: 'paragraph', text: 'Signups are up 12%.' },\n    { type: 'bulleted_list_item', text: 'Checkout fixed on Safari' },\n    { type: 'code', language: 'typescript', text: 'const ok = true' },\n    { type: 'divider' },\n  ],\n})\nconsole.log(page.id, page.url)\n\n// Add more content later, then rename it.\nawait appendBlocks(page.id, [{ type: 'paragraph', text: 'Update: shipped.' }])\nawait updatePage(page.id, { title: 'Weekly report (final)' })\n\n// A missing page is null, not an error: answer 404.\nconst found = await getPage(page.id)\n\n// Read every top-level block, page by page.\nconst content: DocumentBlock[] = []\nlet cursor: string | undefined\ndo {\n  const result = await getBlocks(page.id, { limit: 100, cursor })\n  content.push(...result.blocks)\n  cursor = result.nextCursor\n} while (cursor)\nconst text = content.map((block) => block.text ?? '').join('\\n')\n\n// Find pages by title.\nconst { items } = await search('Weekly report', { filter: 'page', limit: 10 })\n\n// Rows of a database, filtered and sorted in the provider's own shape (Notion here).\nconst rows = await queryDatabase(process.env.TASKS_DATABASE_ID!, {\n  filter: { property: 'Status', status: { equals: 'Done' } },\n  sorts: [{ timestamp: 'last_edited_time', direction: 'descending' }],\n  limit: 50,\n})\n\nawait archivePage(page.id)"
+      "quickStart": "import { createPage, getBlocks, getPage, setProvider } from '@molecule/api-documents'\nimport { provider } from '@molecule/api-documents-notion'\n\nsetProvider(provider)\n\nconst page = await createPage({\n  parentId: process.env.REPORTS_PAGE_ID!,\n  title: 'Weekly report',\n  blocks: [\n    { type: 'heading_2', text: 'Summary' },\n    { type: 'paragraph', text: 'Signups are up 12%.' },\n  ],\n})\nconst found = await getPage(page.id)\nconst { blocks } = await getBlocks(page.id, { limit: 50 })\nconsole.log(found?.url, blocks.length)"
     },
     "@molecule/api-documents-confluence": {
       "language": "typescript",
@@ -17502,7 +17508,7 @@
         "documents confluence",
         "api documents confluence"
       ],
-      "quickStart": "import {\n  appendBlocks,\n  createPage,\n  getBlocks,\n  getPage,\n  search,\n  setProvider,\n  updatePage,\n} from '@molecule/api-documents'\nimport { provider } from '@molecule/api-documents-confluence'\n\n// Bond Confluence once at startup (reads CONFLUENCE_* on each call).\nsetProvider(provider)\n\n// A page under a parent page your server chose. Ids are the number after\n// /pages/ in a page's URL.\nconst page = await createPage({\n  parentId: process.env.CONFLUENCE_REPORTS_PAGE_ID!,\n  title: 'Weekly report 2026-12-14', // unique within the space\n  blocks: [\n    { type: 'heading_2', text: 'Summary' },\n    { type: 'paragraph', text: 'Signups <b>up</b> & rising' }, // escaped: shown as typed\n    { type: 'numbered_list_item', text: 'Checkout fixed on Safari' },\n    { type: 'numbered_list_item', text: 'Signups up 12%' }, // same list as the item before\n    { type: 'code', language: 'typescript', text: 'const ok = true' },\n    { type: 'callout', text: 'Numbers are preliminary.' }, // an info panel\n  ],\n})\n\n// Blocks beyond the text types are written from their storage format.\nawait appendBlocks(page.id, [\n  {\n    type: 'table',\n    raw: { storage: '<table><tbody><tr><td>Q4</td><td>12%</td></tr></tbody></table>' },\n  },\n])\n\nconst found = await getPage(page.id) // null when missing or not visible\nconst { blocks, nextCursor } = await getBlocks(page.id, { limit: 100 })\nconst { items } = await search('weekly report', { filter: 'page' })\nawait updatePage(page.id, { title: 'Weekly report 2026-12-14 (final)' })",
+      "quickStart": "import { createPage, getBlocks, getPage, setProvider } from '@molecule/api-documents'\nimport { provider } from '@molecule/api-documents-confluence'\n\nsetProvider(provider) // reads CONFLUENCE_* env vars on each call\n\nconst page = await createPage({\n  parentId: process.env.CONFLUENCE_REPORTS_PAGE_ID!,\n  title: 'Weekly report 2026-12-14',\n  blocks: [\n    { type: 'heading_2', text: 'Summary' },\n    { type: 'paragraph', text: 'Signups are up 12%.' },\n  ],\n})\nconst found = await getPage(page.id)\nconst { blocks } = await getBlocks(page.id, { limit: 50 })\nconsole.log(found?.id, blocks.length)",
       "egressHosts": [
         "*.atlassian.net"
       ]
@@ -17590,7 +17596,7 @@
         "documents notion",
         "api documents notion"
       ],
-      "quickStart": "import {\n  appendBlocks,\n  createPage,\n  getBlocks,\n  getPage,\n  queryDatabase,\n  search,\n  setProvider,\n} from '@molecule/api-documents'\nimport { provider } from '@molecule/api-documents-notion'\n\n// Bond Notion once at startup (reads NOTION_API_KEY on each request).\nsetProvider(provider)\n\n// A page under a parent page shared with the integration. Ids may be\n// dashed, undashed, or the page's notion.so URL.\nconst page = await createPage({\n  parentId: process.env.NOTION_REPORTS_PAGE_ID!,\n  title: 'Weekly report',\n  blocks: [\n    { type: 'heading_2', text: 'Summary' },\n    { type: 'paragraph', text: 'Signups are up 12%.' },\n    { type: 'code', language: 'ts', text: 'const ok = true' }, // → typescript\n  ],\n})\n\n// A row in a database: properties use Notion's property-value shapes.\nawait createPage({\n  parentId: process.env.NOTION_TASKS_DATABASE_ID!,\n  parentType: 'database',\n  title: 'Fix Safari checkout', // fills the database's title column, whatever its name\n  properties: {\n    Status: { status: { name: 'In progress' } },\n    Due: { date: { start: '2026-12-20' } },\n  },\n})\n\n// Block types beyond the text ones are written from Notion's own object.\nawait appendBlocks(page.id, [\n  {\n    type: 'to_do',\n    raw: { to_do: { rich_text: [{ type: 'text', text: { content: 'Ship it' } }], checked: false } },\n  },\n])\n\nconst found = await getPage(page.id) // null when missing or not shared\nconst { blocks } = await getBlocks(page.id, { limit: 100 })\nconst { items } = await search('Weekly', { filter: 'page' })\nconst done = await queryDatabase(process.env.NOTION_TASKS_DATABASE_ID!, {\n  filter: { property: 'Status', status: { equals: 'Done' } },\n})",
+      "quickStart": "import { createPage, getBlocks, getPage, setProvider } from '@molecule/api-documents'\nimport { provider } from '@molecule/api-documents-notion'\n\nsetProvider(provider) // reads NOTION_API_KEY on each request\n\nconst page = await createPage({\n  parentId: process.env.NOTION_REPORTS_PAGE_ID!,\n  title: 'Weekly report',\n  blocks: [\n    { type: 'heading_2', text: 'Summary' },\n    { type: 'paragraph', text: 'Signups are up 12%.' },\n  ],\n})\nconst found = await getPage(page.id)\nconst { blocks } = await getBlocks(page.id, { limit: 50 })\nconsole.log(found?.id, blocks.length)",
       "egressHosts": [
         "api.notion.com"
       ]
@@ -18024,7 +18030,7 @@
         "email verification service",
         "api email verification"
       ],
-      "quickStart": "import { Router } from 'express'\nimport { sendMail } from '@molecule/api-emails'\nimport {\n  issueEmailVerification,\n  revokeEmailVerifications,\n  verifyEmail,\n} from '@molecule/api-email-verification'\n\nconst router = Router()\n\n// Signup (or \"resend verification email\"): issue, then email the link.\nasync function sendVerificationLink(user: { id: string; email: string }) {\n  const { token } = await issueEmailVerification({ userId: user.id, email: user.email })\n  const link = `${process.env.APP_ORIGIN}/verify-email#token=${encodeURIComponent(token)}`\n  await sendMail({\n    from: 'no-reply@example.com',\n    to: user.email,\n    subject: 'Confirm your email',\n    text: link,\n  })\n}\n\n// Email change: verify the NEW address before switching to it.\nrouter.post('/me/email', async (req, res) => {\n  const { token } = await issueEmailVerification({\n    userId: req.user.id,\n    email: req.body.newEmail,\n    purpose: 'email_change',\n  })\n  const link = `${process.env.APP_ORIGIN}/verify-email#token=${encodeURIComponent(token)}`\n  await sendMail({\n    from: 'no-reply@example.com',\n    to: req.body.newEmail,\n    subject: 'Confirm your new email',\n    text: link,\n  })\n  res.status(202).json({ ok: true }) // never put `token` in the response\n})\n\n// The /verify-email page POSTs the token here (never consume on GET).\nrouter.post('/verify-email', async (req, res) => {\n  const result = await verifyEmail(String(req.body.token ?? ''))\n  if (!result.valid) return res.status(400).json({ error: result.reason })\n  const user = await findUserById(result.userId)\n  if (result.purpose === 'signup') {\n    if (user.email !== result.email) return res.status(400).json({ error: 'superseded' })\n    await markEmailVerified(user.id)\n  } else {\n    if (await emailBelongsToAnotherUser(result.email, user.id)) return res.status(409).end()\n    await setVerifiedEmail(user.id, result.email) // then notify the OLD address\n    await revokeEmailVerifications(user.id, 'signup')\n  }\n  res.json({ verified: true })\n})"
+      "quickStart": "import { sendMail } from '@molecule/api-emails'\nimport { issueEmailVerification, verifyEmail } from '@molecule/api-email-verification'\n\n// 1. Issue a verification token and email it in a URL fragment (never in API responses).\nconst { token } = await issueEmailVerification({ userId: 'u1', email: 'ada@example.com' })\nconst link = `${process.env.APP_ORIGIN}/verify-email#token=${encodeURIComponent(token)}`\nawait sendMail({\n  from: 'no-reply@example.com',\n  to: 'ada@example.com',\n  subject: 'Confirm email',\n  text: link,\n})\n\n// 2. Consume the token via POST (never GET) and check result.email before updating the user.\nconst result = await verifyEmail(token)\nif (result.valid && result.purpose === 'signup') {\n  console.log('Verified', result.userId, result.email)\n}"
     },
     "@molecule/api-email-verification-default": {
       "language": "typescript",
@@ -19097,7 +19103,8 @@
         "web crypto aes",
         "portable field encryption",
         "aes-gcm on workers"
-      ]
+      ],
+      "quickStart": "import { decrypt, encrypt, setProvider } from '@molecule/api-encryption'\nimport { createProvider } from '@molecule/api-encryption-webcrypto'\n\nconst provider = createProvider({\n  key: process.env.ENCRYPTION_KEY!, // 64-char hex string (256-bit key)\n  keyVersion: 1,\n})\nsetProvider(provider)\n\nconst sealed = await encrypt('sensitive-value', 'user:123')\nconst plain = await decrypt(sealed, 'user:123')\nconsole.log(plain)"
     },
     "@molecule/api-entitlements": {
       "language": "typescript",
@@ -21162,6 +21169,7 @@
         "geocode without an api key",
         "address lookup without a vendor account"
       ],
+      "quickStart": "import { setProvider, geocode, reverseGeocode } from '@molecule/api-geolocation'\nimport { provider as geocoding } from '@molecule/api-geolocation-molecule'\n\nsetProvider(geocoding) // reads MOLECULE_API_KEY from the environment\n\nconst results = await geocode('Bahnhofstrasse, Vaduz')\nconst addresses = await reverseGeocode(47.1411, 9.5215)",
       "egressHosts": [
         "api.molecule.dev"
       ]
@@ -21443,7 +21451,7 @@
         "polyrepo backup",
         "verify git archive"
       ],
-      "quickStart": "import {\n  type ArchivedRepo,\n  bundleRepo,\n  checkpointRepo,\n  discoverRepos,\n  restoreRepo,\n  verifyBundleRestorable,\n  verifyWorkspaceReconstruction,\n  type GitExec,\n} from '@molecule/api-git-workspace'\n\n// Inject however you run git — a sandbox exec here; a local spawn elsewhere.\nconst exec: GitExec = async (args, options) => sandbox.exec('git', args, options)\n\n// 1. DISCOVER. `unreadable` is not advisory: each entry is a place user work\n//    may exist that will NOT be archived. Fix the cause and re-run — this is\n//    the cheap check that stops the expensive one from failing later.\nconst { repos, unreadable } = await discoverRepos(exec, '/workspace')\n\nif (unreadable.length > 0) {\n  throw new Error(\n    `workspace not fully readable, refusing to archive: ` +\n      unreadable.map((entry) => `${entry.path} (${entry.reason})`).join('; '),\n  )\n}\n\n// Bundle filenames derive from the repo's WORKSPACE PATH, so 'api' and\n// 'services/api' cannot overwrite each other's archive.\nconst bundleFor = (path: string) => `/archive/${encodeURIComponent(path)}.bundle`\nconst dirOf = (path: string) => (path === '.' ? '/workspace' : `/workspace/${path}`)\nconst archived: ArchivedRepo[] = []\n\n// 2. CHECKPOINT EVERY REPO FIRST, DEEPEST FIRST — then bundle in a SECOND\n//    pass. Checkpointing and bundling one repo at a time looks tidier and\n//    cannot work for a workspace with submodules or linked worktrees: a child\n//    shares state with its parent, so committing the child AFTER the parent\n//    was bundled either dirties the parent (its gitlink moves) or advances a\n//    ref the parent's bundle predates — the gate reports it, correctly, and\n//    the archive can never go green. Deepest-first means a parent is\n//    checkpointed after every child that can move under it.\n//\n//    checkpointRepo is skipped for a BARE repo (no working tree — it throws),\n//    and it throws if the repo is mid-merge/rebase/cherry-pick, which is\n//    unfinished user work: resolve that and re-run rather than archiving.\n//    Neither a hook nor a content filter nor a config knob can veto it.\nconst deepestFirst = [...repos].sort((a, b) => b.path.split('/').length - a.path.split('/').length)\n\nfor (const repo of deepestFirst) {\n  if (!repo.bare) {\n    await checkpointRepo(exec, dirOf(repo.path), 'chore: archive checkpoint')\n  }\n}\n\nfor (const repo of repos) {\n  const dir = dirOf(repo.path)\n\n  // 3. BUNDLE — every repo, unconditionally. Do NOT skip on\n  //    `repo.headSha === null` (an unborn HEAD still carries branches, tags,\n  //    notes and stashes) and do NOT skip on `repo.headOnRemoteTrackingRef`\n  //    (cached local state; the remote may no longer have the commit).\n  //    bundleRepo throws only for a repo with no refs at all AND an unborn\n  //    HEAD — the one case where there is genuinely nothing to archive, and\n  //    the one a caller must skip: an EMPTY bare mirror (a `git init --bare`\n  //    nothing has been pushed to yet) cannot be bundled at all, because git\n  //    refuses to write an empty bundle. The gate accepts a provably empty\n  //    repository, so skipping it here does not block the release.\n  const refs = await exec(['for-each-ref', '--count=1'], { cwd: dir })\n\n  if (repo.bare && refs.stdout.trim() === '') {\n    continue\n  }\n\n  await bundleRepo(exec, dir, bundleFor(repo.path))\n  archived.push({ repoPath: repo.path, bundlePath: bundleFor(repo.path) })\n\n  // 4. PROVE EACH BUNDLE RESTORES. `verifyBundle` reads the header only and\n  //    says \"okay\" for a truncated, bit-flipped bundle; this restores for\n  //    real, and fails fast on the one bundle that is broken.\n  const scratch = `/tmp/verify/${encodeURIComponent(repo.path)}`\n\n  if (!(await verifyBundleRestorable(exec, bundleFor(repo.path), scratch))) {\n    throw new Error(`bundle is not restorable: ${bundleFor(repo.path)}`)\n  }\n}\n\n// 5. THE GATE. Everything above trusted discovery to have understood the\n//    workspace. This does not: it enumerates the workspace again with `find`\n//    (and proves that walk arrived whole) and compares every bundle, restored\n//    for real, against the repo it claims to hold — HEAD, HEAD state, every\n//    ref, every tracked file, plus the state no bundle carries (uncommitted\n//    work, files hidden behind a skip-worktree bit, an executable bit the\n//    index does not record). A repo shape nobody anticipated shows up here as\n//    `unarchived-repo` instead of as a silent deletion.\nconst report = await verifyWorkspaceReconstruction(exec, '/workspace', archived, '/tmp/reconstruct')\n\nif (!report.ok || report.mismatches.length > 0) {\n  throw new Error(\n    `archive does not reconstruct the workspace, refusing to release: ` +\n      report.mismatches.map((m) => `${m.path} [${m.kind}] ${m.detail}`).join('; '),\n  )\n}\n\n// 6. ONLY NOW may the source be released.\nawait releaseWorkspace('/workspace')\n\n// RESTORE: parents before children, then re-point each remote (a restored\n// repo has none — the bundle is not a remote). `headBranch`/`detachedHead`\n// come from discovery: no bundle records which branch HEAD was on, so without\n// them a repo whose commit is shared by several branches comes back on the\n// wrong one.\nfor (const repo of repos) {\n  const destination = repo.path === '.' ? '/workspace' : `/workspace/${repo.path}`\n\n  await restoreRepo(exec, bundleFor(repo.path), destination, {\n    ...(repo.branch === null\n      ? repo.headSha === null\n        ? {}\n        : { detachedHead: true }\n      : { headBranch: repo.branch }),\n  })\n}"
+      "quickStart": "import {\n  bundleRepo,\n  checkpointRepo,\n  discoverRepos,\n  type GitExec,\n  verifyBundleRestorable,\n} from '@molecule/api-git-workspace'\n\nexport async function archiveWorkspace(exec: GitExec): Promise<void> {\n  const { repos, unreadable } = await discoverRepos(exec, '/workspace')\n  if (unreadable.length > 0) throw new Error('Workspace has unreadable entries.')\n\n  for (const repo of repos) {\n    const dir = repo.path === '.' ? '/workspace' : `/workspace/${repo.path}`\n    if (!repo.bare) await checkpointRepo(exec, dir, 'chore: archive checkpoint')\n    const slug = encodeURIComponent(repo.path)\n    const bundlePath = `/archive/${slug}.bundle`\n    await bundleRepo(exec, dir, bundlePath)\n    if (!(await verifyBundleRestorable(exec, bundlePath, `/tmp/verify/${slug}`))) {\n      throw new Error(`Bundle is not restorable: ${bundlePath}`)\n    }\n  }\n}"
     },
     "@molecule/api-hotels": {
       "language": "typescript",
@@ -22202,6 +22210,7 @@
         "resize images without a server",
         "optimize images without a vendor account"
       ],
+      "quickStart": "import { readFileSync } from 'node:fs'\nimport { setProvider, thumbnail, optimize } from '@molecule/api-image'\nimport { provider as image } from '@molecule/api-image-molecule'\n\nsetProvider(image) // reads MOLECULE_API_KEY from the environment\n\nconst buffer = readFileSync('photo.png')\nconst thumb = await thumbnail(buffer, 256)\nconst smaller = await optimize(buffer, { format: 'webp', quality: 80 })",
       "egressHosts": [
         "api.molecule.dev"
       ]
@@ -22353,7 +22362,7 @@
         "impersonation service",
         "api impersonation"
       ],
-      "quickStart": "import { Router } from 'express'\nimport {\n  endImpersonation,\n  isImpersonationError,\n  setProvider,\n  startImpersonation,\n  verifyImpersonation,\n} from '@molecule/api-impersonation'\nimport { provider } from '@molecule/api-impersonation-default'\n\nsetProvider(provider) // once, at startup\nconst router = Router()\nconst COOKIE = 'impersonation'\nconst cookieOptions = { httpOnly: true, secure: true, sameSite: 'strict' as const, path: '/' }\n\n// 1. Start: an admin-only route. `req.user` = the REAL signed-in user from YOUR auth\n//    session; `users` = YOUR user store. Roles come from the store, never the body.\nrouter.post('/admin/impersonations', requireAdmin, async (req, res) => {\n  const target = await users.findById(String(req.body.targetUserId ?? ''))\n  if (!target) return res.status(404).json({ error: 'User not found.' })\n  try {\n    const { session, token } = await startImpersonation({\n      actorId: req.user.id,\n      actorRoles: req.user.roles,\n      targetUserId: target.id,\n      targetRoles: target.roles,\n      reason: String(req.body.reason ?? ''),\n      ipAddress: req.ip,\n      userAgent: req.get('user-agent'),\n      currentImpersonationSessionId: req.impersonation?.id, // refuses nesting\n    })\n    res.cookie(COOKIE, token, { ...cookieOptions, expires: new Date(session.expiresAt) })\n    res.status(201).json({ session }) // never send or log the token anywhere else\n  } catch (error) {\n    if (isImpersonationError(error)) {\n      return res.status(error.httpStatus).json({ error: error.code })\n    }\n    throw error\n  }\n})\n\n// 2. Every request: run AFTER your auth middleware and BEFORE any route that reads req.user.\nrouter.use(async (req, res, next) => {\n  const token = req.cookies?.[COOKIE]\n  if (!token || !req.user) return next()\n  const session = await verifyImpersonation(token)\n  // Bind the token to the actor's own login: a copied cookie alone is not enough.\n  if (!session || session.actorId !== req.user.id) {\n    res.clearCookie(COOKIE, cookieOptions)\n    return next()\n  }\n  req.impersonation = session // { id, actorId, targetUserId, expiresAt, … }\n  req.impersonator = req.user\n  req.user = await users.findById(session.targetUserId)\n  next()\n})\n\n// 3. End: always available while impersonating (the UI banner's \"Stop\" button).\nrouter.delete('/impersonation', async (req, res) => {\n  if (req.impersonation) {\n    await endImpersonation(req.impersonation.id, req.impersonator.id)\n  }\n  res.clearCookie(COOKIE, cookieOptions)\n  res.status(204).end()\n})"
+      "quickStart": "import {\n  endImpersonation,\n  setProvider,\n  startImpersonation,\n  verifyImpersonation,\n} from '@molecule/api-impersonation'\nimport { provider } from '@molecule/api-impersonation-default'\n\nsetProvider(provider)\n\nconst { session, token } = await startImpersonation({\n  actorId: 'admin-1',\n  actorRoles: ['admin'],\n  targetUserId: 'user-42',\n  targetRoles: ['member'],\n  reason: 'Support ticket #104',\n})\nconst active = await verifyImpersonation(token)\nif (active) await endImpersonation(session.id, active.actorId)"
     },
     "@molecule/api-impersonation-default": {
       "language": "typescript",
@@ -22524,7 +22533,8 @@
       "intentHints": [
         "elect api leader",
         "singleton background jobs"
-      ]
+      ],
+      "quickStart": "import { acquireLeadership, isLeader, setProvider } from '@molecule/api-instance-leadership'\nimport { provider } from '@molecule/api-instance-leadership-postgresql'\n\nsetProvider(provider)\n\nacquireLeadership({\n  onAcquired: () => {\n    if (isLeader()) console.log('leader active')\n  },\n  onLost: () => console.log('leadership lost'),\n})"
     },
     "@molecule/api-instance-leadership-postgresql": {
       "language": "typescript",
@@ -22570,7 +22580,8 @@
       "intentHints": [
         "postgresql leader election",
         "postgres advisory leader lock"
-      ]
+      ],
+      "quickStart": "import { acquireLeadership, setProvider } from '@molecule/api-instance-leadership'\nimport { provider } from '@molecule/api-instance-leadership-postgresql'\n\nsetProvider(provider) // reads DATABASE_URL lazily; nothing connects here\nacquireLeadership({\n  onAcquired: () => console.log('leader acquired'),\n  onLost: () => console.log('leader lost'),\n})"
     },
     "@molecule/api-ip-geolocation": {
       "language": "typescript",
@@ -22943,7 +22954,8 @@
         "web crypto jwt",
         "workers session token",
         "hs256 signing"
-      ]
+      ],
+      "quickStart": "import { setAsyncProvider, sign, verify } from '@molecule/api-jwt/session.js'\nimport { createProvider } from '@molecule/api-jwt-webcrypto'\n\nsetAsyncProvider(\n  createProvider({\n    secret: process.env.JWT_SECRET!, // at least 32 UTF-8 bytes\n    expiresInSeconds: 60 * 60 * 24 * 7,\n  }),\n)\n\nconst token = await sign({ userId: 'u1', deviceId: 'd1' })\nconst claims = await verify(token)\nconsole.log(claims)"
     },
     "@molecule/api-kyc": {
       "language": "typescript",
@@ -28386,7 +28398,8 @@
         "fastify json parser",
         "fastify multipart uploads",
         "fastify form body parser"
-      ]
+      ],
+      "quickStart": "import {\n  setBodyParser,\n  setJsonParserFactory,\n  setUploadParserFactory,\n} from '@molecule/api-middleware-body-parser'\nimport {\n  jsonParserFactory,\n  provider,\n  uploadParserFactory,\n} from '@molecule/api-middleware-body-parser-fastify'\n\nsetBodyParser(provider)\nsetJsonParserFactory(jsonParserFactory)\nsetUploadParserFactory(uploadParserFactory)"
     },
     "@molecule/api-middleware-body-parser-hono": {
       "language": "typescript",
@@ -28419,7 +28432,8 @@
         "hono json parser",
         "fetch request body",
         "form parser for hono"
-      ]
+      ],
+      "quickStart": "import { setBodyParser, setJsonParserFactory } from '@molecule/api-middleware-body-parser'\nimport { jsonParserFactory, provider } from '@molecule/api-middleware-body-parser-hono'\n\nsetBodyParser(provider)\nsetJsonParserFactory(jsonParserFactory)"
     },
     "@molecule/api-middleware-body-parser-nestjs": {
       "language": "typescript",
@@ -28470,7 +28484,8 @@
         "nestjs json parser",
         "nestjs multipart uploads",
         "nestjs form body parser"
-      ]
+      ],
+      "quickStart": "import {\n  setBodyParser,\n  setJsonParserFactory,\n  setUploadParserFactory,\n} from '@molecule/api-middleware-body-parser'\nimport {\n  jsonParserFactory,\n  provider,\n  uploadParserFactory,\n} from '@molecule/api-middleware-body-parser-nestjs'\n\nsetBodyParser(provider)\nsetJsonParserFactory(jsonParserFactory)\nsetUploadParserFactory(uploadParserFactory)"
     },
     "@molecule/api-middleware-cookie-parser": {
       "language": "typescript",
@@ -28581,7 +28596,8 @@
         "fastify cookie parser",
         "fastify signed cookies",
         "fastify httponly session cookies"
-      ]
+      ],
+      "quickStart": "import { setCookieParser, setCookieParserFactory } from '@molecule/api-middleware-cookie-parser'\nimport { cookieParserFactory, provider } from '@molecule/api-middleware-cookie-parser-fastify'\n\nsetCookieParser(provider)\nsetCookieParserFactory(cookieParserFactory)"
     },
     "@molecule/api-middleware-cookie-parser-hono": {
       "language": "typescript",
@@ -28623,7 +28639,8 @@
         "hono cookie parser",
         "signed cookies in workers",
         "cookie hmac verification"
-      ]
+      ],
+      "quickStart": "import { setCookieParser, setCookieParserFactory } from '@molecule/api-middleware-cookie-parser'\nimport { cookieParserFactory, provider } from '@molecule/api-middleware-cookie-parser-hono'\n\nsetCookieParser(provider)\nsetCookieParserFactory(cookieParserFactory)"
     },
     "@molecule/api-middleware-cookie-parser-nestjs": {
       "language": "typescript",
@@ -28665,7 +28682,8 @@
         "nestjs cookie parser",
         "nestjs signed cookies",
         "nestjs httponly session cookies"
-      ]
+      ],
+      "quickStart": "import { setCookieParser, setCookieParserFactory } from '@molecule/api-middleware-cookie-parser'\nimport { cookieParserFactory, provider } from '@molecule/api-middleware-cookie-parser-nestjs'\n\nsetCookieParser(provider)\nsetCookieParserFactory(cookieParserFactory)"
     },
     "@molecule/api-middleware-cors": {
       "language": "typescript",
@@ -28797,7 +28815,8 @@
         "fastify cors",
         "fastify credentialed cors",
         "fastify cors preflight"
-      ]
+      ],
+      "quickStart": "import { setCors, setCorsFactory } from '@molecule/api-middleware-cors'\nimport { corsFactory, provider } from '@molecule/api-middleware-cors-fastify'\n\nsetCors(provider)\nsetCorsFactory(corsFactory)"
     },
     "@molecule/api-middleware-cors-hono": {
       "language": "typescript",
@@ -28835,7 +28854,8 @@
         "hono cors",
         "credentialed browser api",
         "cors preflight on workers"
-      ]
+      ],
+      "quickStart": "import { setCors, setCorsFactory } from '@molecule/api-middleware-cors'\nimport { corsFactory, provider } from '@molecule/api-middleware-cors-hono'\n\nsetCors(provider)\nsetCorsFactory(corsFactory)"
     },
     "@molecule/api-middleware-cors-nestjs": {
       "language": "typescript",
@@ -28873,7 +28893,8 @@
         "nestjs cors",
         "nestjs credentialed cors",
         "nestjs cors preflight"
-      ]
+      ],
+      "quickStart": "import { setCors, setCorsFactory } from '@molecule/api-middleware-cors'\nimport { corsFactory, provider } from '@molecule/api-middleware-cors-nestjs'\n\nsetCors(provider)\nsetCorsFactory(corsFactory)"
     },
     "@molecule/api-middleware-request-logging": {
       "language": "typescript",
@@ -30172,7 +30193,7 @@
         "notification settings",
         "delivery gate"
       ],
-      "quickStart": "import {\n  routes,\n  requestHandlerMap,\n  isEnabled,\n} from '@molecule/api-notifications-preferences'\n\n// Wire HTTP routes (mlcl inject does this automatically):\n//   GET /me/notification-preferences\n//   PUT /me/notification-preferences\n\n// Gate delivery in a notification dispatcher:\nif (await isEnabled(userId, 'order.shipped', 'email')) {\n  await sendEmail(...)\n}"
+      "quickStart": "import { isEnabled, requestHandlerMap, routes } from '@molecule/api-notifications-preferences'\n\n// Mount HTTP routes (mlcl inject wires GET/PUT /me/notification-preferences):\nvoid routes\nvoid requestHandlerMap\n\n// Gate delivery in a notification dispatcher:\nexport async function notifyOrderShipped(\n  userId: string,\n  to: string,\n  sendEmail: (msg: { to: string; subject: string }) => Promise<void>,\n): Promise<void> {\n  if (await isEnabled(userId, 'order.shipped', 'email')) {\n    await sendEmail({ to, subject: 'Your order shipped' })\n  }\n}"
     },
     "@molecule/api-notifications-slack": {
       "language": "typescript",
@@ -31335,7 +31356,8 @@
         "ocr with an ai model",
         "vision ocr",
         "image to text model"
-      ]
+      ],
+      "quickStart": "import { readFileSync } from 'node:fs'\nimport { setProvider as setAi } from '@molecule/api-ai'\nimport { provider as openai } from '@molecule/api-ai-openai'\nimport { setProvider, requireProvider } from '@molecule/api-ocr'\nimport { createProvider } from '@molecule/api-ocr-llm'\n\nsetAi(openai) // the app's AI provider\nsetProvider(createProvider()) // recognize with it, or createProvider({ ai, model }) for another\n\nconst imageBytes = readFileSync('receipt.png')\nconst result = await requireProvider().recognize(\n  { data: new Uint8Array(imageBytes), mimeType: 'image/png' },\n  { language: 'en' },\n)"
     },
     "@molecule/api-ocr-molecule": {
       "language": "typescript",
@@ -31473,6 +31495,7 @@
         "offline ocr",
         "tesseract ocr"
       ],
+      "quickStart": "import { readFileSync } from 'node:fs'\nimport { setProvider, requireProvider } from '@molecule/api-ocr'\nimport { createProvider } from '@molecule/api-ocr-tesseract'\n\nsetProvider(createProvider({ language: 'eng' }))\n\nconst scanBytes = readFileSync('scan.png')\nconst result = await requireProvider().recognize({\n  data: new Uint8Array(scanBytes),\n  mimeType: 'image/png',\n})\nconsole.log(result.pages[0].confidence) // Tesseract's own 0-1 mean score\nawait requireProvider().dispose?.() // end of the batch: free the workers",
       "egressHosts": [
         "tessdata.projectnaptha.com"
       ]
@@ -31804,7 +31827,7 @@
         "passkeys service",
         "api passkeys"
       ],
-      "quickStart": "import { Router } from 'express'\nimport {\n  generateAuthenticationOptions,\n  generateRegistrationOptions,\n  setProvider,\n  verifyAuthentication,\n  verifyRegistration,\n} from '@molecule/api-passkeys'\nimport { getRpConfig, provider } from '@molecule/api-passkeys-webauthn'\n\nsetProvider(provider) // once, at startup\nconst router = Router()\n// `store` = YOUR server-side persistence (challenges keyed by session, passkeys keyed by\n// credential id with a UNIQUE constraint). `req.user` = the signed-in user.\n\n// 1. Register: a signed-in user adds a passkey.\nrouter.post('/passkeys/register/options', async (req, res) => {\n  const { rpId, rpName } = getRpConfig() // server config — never from the request\n  const existing = await store.listPasskeys(req.user.id)\n  const { challenge, options } = await generateRegistrationOptions({\n    rpId,\n    rpName,\n    userId: req.user.id,\n    userName: req.user.email,\n    excludeCredentialIds: existing.map((p) => p.id),\n  })\n  await store.saveChallenge(req.sessionID, challenge)\n  res.json(options)\n})\n\nrouter.post('/passkeys/register/verify', async (req, res) => {\n  const { rpId, expectedOrigins } = getRpConfig()\n  const expectedChallenge = await store.takeChallenge(req.sessionID) // read AND delete\n  if (!expectedChallenge) return res.status(400).json({ error: 'Start again.' })\n  const result = await verifyRegistration({\n    response: req.body,\n    expectedChallenge,\n    expectedOrigin: expectedOrigins,\n    expectedRpId: rpId,\n  })\n  if (!result.verified || !result.credential) {\n    return res.status(400).json({ error: 'Could not add the passkey. Please try again.' })\n  }\n  await store.insertPasskey(req.user.id, result.credential) // all fields, unchanged\n  res.json({ verified: true })\n})\n\n// 2. Sign in: no username needed when allowCredentialIds is omitted.\nrouter.post('/passkeys/login/options', async (req, res) => {\n  const { challenge, options } = await generateAuthenticationOptions({ rpId: getRpConfig().rpId })\n  await store.saveChallenge(req.sessionID, challenge)\n  res.json(options)\n})\n\nrouter.post('/passkeys/login/verify', async (req, res) => {\n  const { rpId, expectedOrigins } = getRpConfig()\n  const expectedChallenge = await store.takeChallenge(req.sessionID)\n  const passkey = await store.findPasskeyById(String(req.body?.id ?? ''))\n  if (!expectedChallenge || !passkey) {\n    return res.status(400).json({ error: 'That passkey did not work. Please try again.' })\n  }\n  const result = await verifyAuthentication({\n    response: req.body,\n    credential: passkey.credential,\n    expectedChallenge,\n    expectedOrigin: expectedOrigins,\n    expectedRpId: rpId,\n  })\n  if (!result.verified) {\n    return res.status(400).json({ error: 'That passkey did not work. Please try again.' })\n  }\n  await store.updateCounter(passkey.credential.id, result.newCounter)\n  await signIn(req, passkey.userId) // the OWNER of the stored record — never userHandle\n  res.json({ verified: true })\n})"
+      "quickStart": "import {\n  generateRegistrationOptions,\n  setProvider,\n  verifyRegistration,\n} from '@molecule/api-passkeys'\nimport { getRpConfig, provider } from '@molecule/api-passkeys-webauthn'\n\nsetProvider(provider)\n\nconst { rpId, rpName, expectedOrigins } = getRpConfig()\nconst { challenge, options } = await generateRegistrationOptions({\n  rpId,\n  rpName,\n  userId: 'user-1',\n  userName: 'ada@example.com',\n})\n// Send `options` to navigator.credentials.create() and verify the returned response:\nexport async function finishRegistration(\n  clientResponse: Parameters<typeof verifyRegistration>[0]['response'],\n) {\n  const result = await verifyRegistration({\n    response: clientResponse,\n    expectedChallenge: challenge,\n    expectedOrigin: expectedOrigins,\n    expectedRpId: rpId,\n  })\n  return result.verified ? result.credential?.id : null\n}\nconsole.log(options)"
     },
     "@molecule/api-passkeys-webauthn": {
       "language": "typescript",
@@ -32001,7 +32024,8 @@
         "scrypt password hashing",
         "portable password hashing",
         "bcrypt migration"
-      ]
+      ],
+      "quickStart": "import { compare, hash, setProvider } from '@molecule/api-password'\nimport { provider } from '@molecule/api-password-scrypt'\n\nsetProvider(provider)\n\nconst digest = await hash('correct-horse-battery-staple')\nconst matches = await compare('correct-horse-battery-staple', digest)\nconsole.log(matches)"
     },
     "@molecule/api-payments": {
       "language": "typescript",
@@ -33093,6 +33117,7 @@
         "generate a pdf from html without a server",
         "merge pdf files without a vendor account"
       ],
+      "quickStart": "import { setProvider, fromHTML } from '@molecule/api-pdf'\nimport { provider as pdf } from '@molecule/api-pdf-molecule'\n\nsetProvider(pdf) // reads MOLECULE_API_KEY from the environment\n\nconst bytes = await fromHTML('<h1>Invoice</h1><p>Total: €42.00</p>')",
       "egressHosts": [
         "api.molecule.dev"
       ]
@@ -33696,7 +33721,7 @@
         "restore archived project",
         "reduce idle project cost"
       ],
-      "quickStart": "import { type ArchivePart, requireProvider, setProvider } from '@molecule/api-project-archive'\nimport { provider as objectStorageArchive } from '@molecule/api-project-archive-object-storage'\n\n// Wire at startup (equivalently: bond('project-archive', objectStorageArchive)).\nsetProvider(objectStorageArchive)\n\n// …later, reaping a project that has been dormant for 30 days.\nconst archiveStore = requireProvider()\nconst previousStorageId = project.archiveStorageId // whatever we persisted last time\n\n// WHICH files to archive is OUR call, and git already answers it: drop\n// everything .gitignore calls disposable, then list what is left. No exclude\n// list lives in the archive package.\nawait exec('git', ['clean', '-Xdf'], { cwd: dir })\nconst tracked = await exec('git', ['ls-files', '--cached', '--others', '--exclude-standard'], {\n  cwd: dir,\n})\n\n// ONE generic channel. Source, a database dump and a git bundle are all parts —\n// the archive stores their bytes verbatim and never interprets `kind`/`meta`.\n// (`git ls-files` does not list history: archive a bundle for that.)\nconst parts: ArchivePart[] = [\n  ...(await Promise.all(\n    tracked\n      .split('\\n')\n      .filter(Boolean)\n      .map(async (file) => ({\n        path: `source/${file}`,\n        content: await readFile(join(dir, file)),\n        kind: 'source',\n      })),\n  )),\n  {\n    path: 'database/main.dump',\n    content: await pgDumpCustom(projectId), // pg_dump -Fc bytes\n    kind: 'database',\n    meta: { engine: 'postgresql', format: 'pg_custom', database: 'main' },\n  },\n  {\n    path: 'repos/api.bundle',\n    content: await gitBundle(dir), // git bundle create - --all\n    kind: 'repo',\n    meta: { remote: 'origin', headSha: await gitHeadSha(dir) },\n  },\n]\n\nconst result = await archiveStore.archive({\n  projectId,\n  parts, // every one of these is archived — a dotenv part would THROW\n  // Guards against a silently-empty or partial walk: archive() THROWS rather\n  // than returning a verified archive of nothing.\n  minParts: 1,\n  requiredPaths: ['source/package.json', 'source/package-lock.json', 'database/main.dump'],\n  metadata: { reason: 'dormant-30d' },\n})\n\nif (!result.verified) {\n  // Not an archive. Keep the live project AND the previous artifact; retry later.\n  logger.error('project archive unverified — NOT releasing sandbox', {\n    projectId,\n    verification: result.verification, // downloaded/checksumMatched/manifestParsed/entriesMatched/digestMatched\n  })\n  return\n}\n\n// Verified: re-read from storage, sha256 matched, manifest parsed, parts\n// counted, and the unpacked parts digest matched the manifest.\n// 1. PERSIST the minted storageId FIRST — without it the artifact is an\n//    unreachable orphan (there is no lookup by projectId).\nawait db.projects.update(projectId, { archiveStorageId: result.storageId })\n\n// 2. Only now is it safe to release the live project…\nawait releaseSandboxAndDropDatabase(projectId)\n\n// 3. …and only now to delete the OLD archive: every archive() minted a NEW\n//    storageId, so the previous artifact was never overwritten and stayed\n//    intact as the fallback while the new one was being verified.\nif (previousStorageId && previousStorageId !== result.storageId) {\n  await archiveStore.remove(previousStorageId) // remove() takes a STORAGE ID\n}\n\n// Waking it back up: restore() REQUIRES the persisted storageId, validates the\n// payload against the manifest (throws on any mismatch), and returns BYTES —\n// the caller re-provisions and routes each part by the kind/meta it recorded.\nconst storageId = project.archiveStorageId\nconst summary = await archiveStore.status(storageId) // status() takes a STORAGE ID too\nconst restored = await archiveStore.restore({ projectId, storageId })\n\nconst sandbox = await provisionSandbox(projectId)\nfor (const part of restored.parts) {\n  if (part.kind === 'database') {\n    // The archive never interpreted this — meta.format is OUR label.\n    await pgRestore(await provisionDatabase(projectId), part.content, part.meta?.format)\n  } else if (part.kind === 'repo') {\n    await gitCloneFromBundle(sandbox, part.content)\n  } else {\n    await writeFile(sandbox, part.path.replace(/^source\\//, ''), part.content, part.mode)\n  }\n}\nawait writeSecretsFromVault(sandbox, projectId) // dotenv parts are REFUSED, never archived\nawait runInstallFromLockfile(sandbox) // node_modules was .gitignored, never walked"
+      "quickStart": "import { requireProvider, setProvider } from '@molecule/api-project-archive'\nimport { provider as objectStorageArchive } from '@molecule/api-project-archive-object-storage'\n\nsetProvider(objectStorageArchive)\n\nconst store = requireProvider()\nconst result = await store.archive({\n  projectId: 'proj_123',\n  parts: [{ path: 'source/package.json', content: Buffer.from('{}'), kind: 'source' }],\n  minParts: 1,\n  requiredPaths: ['source/package.json'],\n})\nif (!result.verified) throw new Error('Archive failed verification; keep live project.')\n\n// Persist result.storageId before releasing live resources.\nconst restored = await store.restore({ projectId: 'proj_123', storageId: result.storageId })\nconsole.log(restored.parts.length)"
     },
     "@molecule/api-project-archive-external-state-d1": {
       "language": "typescript",
@@ -34707,6 +34732,7 @@
         "send push without a vendor account",
         "web push without vapid keys"
       ],
+      "quickStart": "import { fetchPublicKey, send, setProvider } from '@molecule/api-push-notifications'\nimport { provider as push } from '@molecule/api-push-notifications-molecule'\n\nsetProvider(push) // reads MOLECULE_API_KEY from the environment\n\n// The browser subscribes with molecule.dev's public key; serve it from your\n// public-key route. The core's fetchPublicKey() asks the service once and caches it.\nconst applicationServerKey = await fetchPublicKey()\nconst subscription = {\n  endpoint: 'https://push.example/sub/1',\n  keys: { p256dh: 'base64url-p256dh', auth: 'base64url-auth' },\n}\n\nawait send(subscription, { title: 'Order shipped', options: { body: 'Track it here.' } })\nconsole.log(applicationServerKey)",
       "egressHosts": [
         "api.molecule.dev"
       ]
@@ -36248,7 +36274,7 @@
         "referral service",
         "api referral"
       ],
-      "quickStart": "import {\n  attributeReferralSignup,\n  createReferralCode,\n  getReferralAttribution,\n  getReferralStats,\n  isReferralError,\n  listReferralCodes,\n  markReferralQualified,\n  markReferralRewarded,\n  setProvider,\n} from '@molecule/api-referral'\nimport { provider } from '@molecule/api-referral-database'\n\n// Bond a provider once at startup.\nsetProvider(provider)\n\n// \"Invite friends\" page: show the signed-in user's code, creating one the first time.\nconst [existing] = await listReferralCodes(userId)\nconst mine = existing ?? (await createReferralCode({ userId }))\n// share `https://example.com/signup?ref=${mine.code}`\n\n// Signup handler, AFTER the account exists. The referee id is the new\n// account's id; the referrer comes from the code. Never fail the signup\n// because the code was bad.\nif (req.body.referralCode) {\n  try {\n    await attributeReferralSignup({ code: req.body.referralCode, refereeId: newUser.id })\n  } catch (error) {\n    if (!isReferralError(error)) throw error\n    // error.message is safe to show (\"This referral code has expired.\").\n  }\n}\n\n// When the referee does what earns the reward (e.g. their first paid order):\nconst referral = await getReferralAttribution(order.userId)\nif (referral?.status === 'pending') {\n  await markReferralQualified(referral.id, { amountCents: 1000, currency: 'USD' })\n}\n\n// Payout job: claim first, pay after. A second claim throws invalid_transition.\nconst claimed = await markReferralRewarded(job.attributionId)\nawait creditAccount(claimed.referrerId, claimed.rewardAmountCents ?? 0)\n\n// Dashboard.\nconst stats = await getReferralStats(userId)"
+      "quickStart": "import {\n  attributeReferralSignup,\n  createReferralCode,\n  getReferralStats,\n  setProvider,\n} from '@molecule/api-referral'\nimport { provider } from '@molecule/api-referral-database'\n\nsetProvider(provider)\n\nconst mine = await createReferralCode({ userId: 'user-1' })\nawait attributeReferralSignup({ code: mine.code, refereeId: 'user-2' })\nconst stats = await getReferralStats('user-1')\nconsole.log(mine.code, stats)"
     },
     "@molecule/api-referral-database": {
       "language": "typescript",
@@ -43760,7 +43786,7 @@
         "custom signup response",
         "public author profiles"
       ],
-      "quickStart": "// The routes it mounts (under /api) answer:\n//   POST /users, POST /users/log-in -> { props, accessToken, user }; bad credentials -> 403, not 401\n//   GET /users/me -> { props, user }; signed out -> 401\n\n// Extend safely: a display field in Props, a secret in SecretProps.\n//   propsSchema:       { ..., timezone: z.string().optional() }           // safe -> client\n//   secretPropsSchema: { ..., passwordResetToken: z.string().optional() } // server-only, usersSecrets\n\n// A custom handler returns SAFE props (never the secrets row).\nrouter.get('/me/timezone', async (req, res) => {\n  const userId = getUserId(res)\n  if (!userId) return res.status(401).json({ error: 'Authentication required.' })\n  const user = await findById('users', userId) // the users table holds Props only\n  res.json({ timezone: user?.timezone }) // never spread a secrets-table row here\n})"
+      "quickStart": "import { Router } from 'express'\nimport { createAccount, signIn } from '@molecule/api-resource-user'\n\nconst router = Router()\n\n// Default routes (/api/users, /api/users/log-in, /api/users/me) handle standard auth.\n// Custom routes call createAccount / signIn directly (resource defaults to `users`):\nrouter.post('/signup', async (req, res) => {\n  const account = await createAccount(req.body, { req, res })\n  if (!account.ok) return res.status(account.statusCode).json({ error: account.message })\n  res.status(201).json({ user: account.user, token: account.token })\n})\n\nrouter.post('/login', async (req, res) => {\n  const account = await signIn(req.body, { req, res })\n  if (!account.ok) return res.status(account.statusCode).json({ error: account.message })\n  res.status(200).json({ user: account.user, token: account.token })\n})"
     },
     "@molecule/api-resource-version-history": {
       "language": "typescript",
@@ -44554,7 +44580,8 @@
       "intentHints": [
         "postgresql task scheduling",
         "coordinate scheduled tasks across instances"
-      ]
+      ],
+      "quickStart": "import { schedule, setProvider, start } from '@molecule/api-scheduler'\nimport { createProvider } from '@molecule/api-scheduler-postgresql'\n\nsetProvider(createProvider()) // reads DATABASE_URL lazily\nschedule({\n  name: 'nightly-sweep',\n  intervalMs: 3_600_000,\n  handler: async () => {\n    console.log('running nightly sweep')\n  },\n})\nstart()"
     },
     "@molecule/api-scheduling": {
       "language": "typescript",
@@ -44772,7 +44799,7 @@
         "scheduling calendly",
         "api scheduling calendly"
       ],
-      "quickStart": "import {\n  cancelBooking,\n  createBooking,\n  getAvailableSlots,\n  listEventTypes,\n  setProvider,\n} from '@molecule/api-scheduling'\nimport {\n  createSchedulingLink,\n  getInviteeLinks,\n  provider,\n  verifyWebhookSignature,\n} from '@molecule/api-scheduling-calendly'\n\n// Bond Calendly once at startup (reads CALENDLY_ACCESS_TOKEN on each call).\nsetProvider(provider)\n\n// Find the event type by slug, then use its id.\nconst intro = (await listEventTypes()).find((eventType) => eventType.slug === 'intro-call')\nif (!intro) throw new Error('Create the intro-call event type in Calendly first')\n\n// Free start times for two days, expressed in the visitor's time zone.\nconst slots = await getAvailableSlots({\n  eventTypeId: intro.id,\n  start: '2026-12-20',\n  end: '2026-12-21',\n  timeZone: 'Europe/Rome',\n})\n\n// Book the visitor's pick (paid Calendly plans); store booking.uid with your own record.\nconst booking = await createBooking({\n  eventTypeId: intro.id,\n  start: slots[0].start,\n  attendee: { name: 'Ada Lovelace', email: 'ada@example.com', timeZone: 'Europe/Rome' },\n  location: 'zoom_conference',\n  metadata: { utm_source: 'pricing-page' },\n})\n\n// Moving a booking: Calendly's API cannot — link the invitee to their own reschedule page.\nconst [links] = (await getInviteeLinks(booking.uid)) ?? []\nconst rescheduleHref = links?.rescheduleUrl // render as the \"Reschedule\" button's href\n\nawait cancelBooking(booking.uid, 'No longer needed')\n\n// Any plan: a single-use link the visitor books on Calendly's own page.\nconst { bookingUrl } = await createSchedulingLink(intro.id)\n\n// Webhook route: verify against the RAW body before trusting it.\n// app.post('/webhooks/calendly', express.raw({ type: 'application/json' }), (req, res) => {\nconst rawBody =\n  '{\"event\":\"invitee.created\",\"payload\":{\"uri\":\"https://api.calendly.com/scheduled_events/BBBB/invitees/CCCC\"}}'\nconst valid = verifyWebhookSignature(rawBody, 'value of req.headers[\"calendly-webhook-signature\"]')\nif (!valid) {\n  // res.status(401).end(); return\n}\n// const event = JSON.parse(rawBody) — dedupe on payload.uri + event (deliveries repeat).",
+      "quickStart": "import {\n  createBooking,\n  getAvailableSlots,\n  listEventTypes,\n  setProvider,\n} from '@molecule/api-scheduling'\nimport { provider } from '@molecule/api-scheduling-calendly'\n\nsetProvider(provider) // reads CALENDLY_ACCESS_TOKEN on each call\n\nconst intro = (await listEventTypes()).find((t) => t.slug === 'intro-call')\nif (!intro) throw new Error('Missing intro-call event type')\n\nconst slots = await getAvailableSlots({\n  eventTypeId: intro.id,\n  start: '2026-12-20',\n  end: '2026-12-21',\n  timeZone: 'Europe/Rome',\n})\nconst booking = await createBooking({\n  eventTypeId: intro.id,\n  start: slots[0].start,\n  attendee: { name: 'Ada Lovelace', email: 'ada@example.com', timeZone: 'Europe/Rome' },\n})\nconsole.log(booking.uid)",
       "egressHosts": [
         "api.calendly.com"
       ]
@@ -44859,6 +44886,7 @@
         "screenshot a website without a browser",
         "og image without a browser"
       ],
+      "quickStart": "import { setProvider, capture } from '@molecule/api-screenshots'\nimport { provider as screenshots } from '@molecule/api-screenshots-molecule'\n\nsetProvider(screenshots) // reads MOLECULE_API_KEY from the environment\n\nconst png = await capture({ url: 'https://example.com' }, { width: 1280, height: 800 })\nconst og = await capture({ html: '<h1>Hello</h1>' }, { width: 1200, height: 630, format: 'jpeg' })",
       "egressHosts": [
         "api.molecule.dev"
       ]
@@ -44900,6 +44928,7 @@
         "local screenshot capture",
         "screenshot without a service"
       ],
+      "quickStart": "import { setProvider, capture } from '@molecule/api-screenshots'\nimport { provider } from '@molecule/api-screenshots-puppeteer'\n\nsetProvider(provider) // launches headless Chrome on first use\n\nconst png = await capture({ url: 'https://example.com' }, { width: 1280, height: 800 })",
       "egressHosts": [
         "storage.googleapis.com"
       ]
@@ -46005,7 +46034,8 @@
         "bun server",
         "deno server",
         "workers api"
-      ]
+      ],
+      "quickStart": "import { createServer } from '@molecule/api-server-default-hono'\n\nconst app = await createServer({\n  setup: async () => {\n    // Bond database, middleware, and providers before routes handle requests.\n  },\n  mount: (router) => {\n    router.get('/ping', (_req, res) => {\n      res.status(200).json({ ok: true })\n    })\n  },\n})\n\nexport default { fetch: app.fetch }"
     },
     "@molecule/api-server-default-nestjs": {
       "language": "typescript",
@@ -47270,7 +47300,7 @@
         "sso service",
         "api sso"
       ],
-      "quickStart": "import { randomBytes, timingSafeEqual } from 'node:crypto'\n\nimport { exchangeCode, getAuthorizationUrl, setProvider } from '@molecule/api-sso'\nimport { provider } from '@molecule/api-sso-workos'\n\n// Bond a provider once at startup.\nsetProvider(provider)\n\n// 1. Start: GET /auth/sso?tenant=acme — look the tenant up in YOUR database.\napp.get('/auth/sso', async (req, res) => {\n  const tenant = await findTenantBySlug(String(req.query.tenant ?? ''))\n  if (!tenant?.ssoOrganizationId) {\n    return res.status(404).json({ error: 'Single sign-on is not set up for this workspace.' })\n  }\n  const state = randomBytes(32).toString('hex')\n  req.session.sso = { state, tenantId: tenant.id, organizationId: tenant.ssoOrganizationId }\n  res.redirect(\n    getAuthorizationUrl({\n      redirectUri: 'https://app.example.com/auth/sso/callback',\n      state,\n      organizationId: tenant.ssoOrganizationId,\n    }),\n  )\n})\n\n// 2. Finish: GET /auth/sso/callback?code=…&state=…\napp.get('/auth/sso/callback', async (req, res) => {\n  const { code, state, error } = req.query as Record<string, string | undefined>\n  const pending = req.session.sso\n  delete req.session.sso // single use\n  if (error || !code) return res.redirect('/login?sso=cancelled')\n  const given = Buffer.from(state ?? '')\n  const expected = Buffer.from(pending?.state ?? '')\n  if (\n    !pending ||\n    expected.length === 0 ||\n    given.length !== expected.length ||\n    !timingSafeEqual(given, expected)\n  ) {\n    return res.status(400).json({ error: 'Sign-in expired. Please try again.' })\n  }\n\n  const { profile } = await exchangeCode({ code })\n  // The IdP of ANY organization on your SSO account can produce a profile —\n  // accept only the organization this sign-in was started for.\n  if (profile.organizationId !== pending.organizationId) {\n    return res.status(403).json({ error: 'This account cannot sign in here.' })\n  }\n  // Link on the stable profile id, scoped to the tenant — never on email alone.\n  const user = await findOrCreateSsoUser({\n    tenantId: pending.tenantId,\n    ssoProfileId: profile.id,\n    email: profile.email,\n  })\n  await createSession(res, user) // your own session, not profile.accessToken\n  res.redirect('/')\n})"
+      "quickStart": "import { randomBytes } from 'node:crypto'\nimport { exchangeCode, getAuthorizationUrl, setProvider } from '@molecule/api-sso'\nimport { provider } from '@molecule/api-sso-workos'\n\nsetProvider(provider)\n\nconst state = randomBytes(32).toString('hex')\nconst url = getAuthorizationUrl({\n  redirectUri: 'https://app.example.com/auth/sso/callback',\n  state,\n  organizationId: 'org_123',\n})\n// Persist state and organizationId in the session, verify both on callback, then exchange:\nconst { profile } = await exchangeCode({ code: 'auth-code-from-callback' })\nconsole.log(url, profile.id, profile.email)"
     },
     "@molecule/api-sso-okta": {
       "language": "typescript",
@@ -47376,7 +47406,7 @@
         "sso okta",
         "api sso okta"
       ],
-      "quickStart": "import { randomBytes, timingSafeEqual } from 'node:crypto'\n\nimport { setProvider } from '@molecule/api-sso'\nimport {\n  createNonce,\n  createPkcePair,\n  exchangeCode,\n  getAuthorizationUrl,\n  OktaApiError,\n  provider,\n} from '@molecule/api-sso-okta'\n\n// Bond Okta once at startup (reads OKTA_DOMAIN / OKTA_CLIENT_ID / OKTA_CLIENT_SECRET on each call).\nsetProvider(provider)\n\nconst REDIRECT_URI = 'https://app.example.com/auth/sso/callback'\n\n// Start: `tenant.oktaIdp` is the `idp` value the tenant's users carry — your Okta org ID\n// (00o...) or the federated identity provider's ID (0oa...) — stored in YOUR database.\napp.get('/auth/sso', async (req, res) => {\n  const tenant = await findTenantBySlug(String(req.query.tenant ?? ''))\n  if (!tenant?.oktaIdp) return res.status(404).end()\n  const state = randomBytes(32).toString('hex')\n  const nonce = createNonce()\n  const { codeVerifier, codeChallenge } = createPkcePair()\n  req.session.sso = {\n    state,\n    nonce,\n    codeVerifier,\n    tenantId: tenant.id,\n    organizationId: tenant.oktaIdp,\n  }\n  res.redirect(\n    getAuthorizationUrl({\n      redirectUri: REDIRECT_URI,\n      state,\n      nonce,\n      codeChallenge,\n      organizationId: tenant.oktaIdp,\n    }),\n  )\n})\n\n// Constant-time check of the callback's `state` against the stored one.\nconst stateMatches = (given: unknown, stored: string): boolean => {\n  const a = Buffer.from(typeof given === 'string' ? given : '')\n  const b = Buffer.from(stored)\n  return b.length > 0 && a.length === b.length && timingSafeEqual(a, b)\n}\n\n// Callback: check `state`, exchange the code (same redirectUri, the stored verifier\n// and nonce), then check the organization.\napp.get('/auth/sso/callback', async (req, res) => {\n  const pending = req.session.sso\n  delete req.session.sso // single use\n  if (!pending || !stateMatches(req.query.state, pending.state) || !req.query.code) {\n    return res.redirect('/login?sso=failed')\n  }\n  try {\n    const { profile } = await exchangeCode({\n      code: String(req.query.code),\n      redirectUri: REDIRECT_URI,\n      codeVerifier: pending.codeVerifier,\n      nonce: pending.nonce,\n    })\n    if (profile.organizationId !== pending.organizationId) {\n      return res.status(403).json({ error: 'This account cannot sign in here.' })\n    }\n    // Find or create the user by profile.id within pending.tenantId, then start YOUR session.\n    res.redirect('/')\n  } catch (error) {\n    if (error instanceof OktaApiError && error.code === 'invalid_grant') {\n      return res.redirect('/login?sso=expired') // reused or expired code — start over\n    }\n    throw error\n  }\n})",
+      "quickStart": "import { randomBytes } from 'node:crypto'\nimport { setProvider } from '@molecule/api-sso'\nimport {\n  createNonce,\n  createPkcePair,\n  exchangeCode,\n  getAuthorizationUrl,\n  provider,\n} from '@molecule/api-sso-okta'\n\nsetProvider(provider) // reads OKTA_DOMAIN / OKTA_CLIENT_ID / OKTA_CLIENT_SECRET\n\nconst redirectUri = 'https://app.example.com/auth/sso/callback'\nconst state = randomBytes(32).toString('hex')\nconst nonce = createNonce()\nconst { codeVerifier, codeChallenge } = createPkcePair()\nconst authUrl = getAuthorizationUrl({\n  redirectUri,\n  state,\n  nonce,\n  codeChallenge,\n  organizationId: '00o123',\n})\nconst { profile } = await exchangeCode({\n  code: 'auth-code-from-callback',\n  redirectUri,\n  codeVerifier,\n  nonce,\n})\nconsole.log(authUrl, profile.id)",
       "egressHosts": [
         "*.okta.com"
       ]
@@ -47470,7 +47500,7 @@
         "sso workos",
         "api sso workos"
       ],
-      "quickStart": "import { randomBytes, timingSafeEqual } from 'node:crypto'\n\nimport express from 'express'\n\nimport { exchangeCode, getAuthorizationUrl, setProvider } from '@molecule/api-sso'\nimport { provider, verifyWebhookSignature, WorkOSApiError } from '@molecule/api-sso-workos'\n\n// Bond WorkOS once at startup (reads WORKOS_CLIENT_ID / WORKOS_API_KEY on each call).\nsetProvider(provider)\n\n// Start: send the browser to the tenant's IdP. `tenant.workosOrganizationId` is the\n// WorkOS org_… ID you stored for the tenant in YOUR database.\napp.get('/auth/sso', async (req, res) => {\n  const tenant = await findTenantBySlug(String(req.query.tenant ?? ''))\n  if (!tenant?.workosOrganizationId) return res.status(404).end()\n  const state = randomBytes(32).toString('hex')\n  req.session.sso = { state, tenantId: tenant.id, organizationId: tenant.workosOrganizationId }\n  res.redirect(\n    getAuthorizationUrl({\n      redirectUri: 'https://app.example.com/auth/sso/callback',\n      state,\n      organizationId: tenant.workosOrganizationId,\n    }),\n  )\n})\n\n// Constant-time check of the callback's `state` against the stored one.\nconst stateMatches = (given: unknown, stored: string): boolean => {\n  const a = Buffer.from(typeof given === 'string' ? given : '')\n  const b = Buffer.from(stored)\n  return b.length > 0 && a.length === b.length && timingSafeEqual(a, b)\n}\n\n// Callback: check `state`, exchange the code, then check the organization.\napp.get('/auth/sso/callback', async (req, res) => {\n  const pending = req.session.sso\n  delete req.session.sso\n  if (!pending || !stateMatches(req.query.state, pending.state) || !req.query.code) {\n    return res.redirect('/login?sso=failed')\n  }\n  try {\n    const { profile } = await exchangeCode({ code: String(req.query.code) })\n    if (profile.organizationId !== pending.organizationId) {\n      return res.status(403).json({ error: 'This account cannot sign in here.' })\n    }\n    // Find or create the user by profile.id within pending.tenantId, then start YOUR session.\n    res.redirect('/')\n  } catch (error) {\n    if (error instanceof WorkOSApiError && error.code === 'invalid_grant') {\n      return res.redirect('/login?sso=expired') // reused or expired code — start over\n    }\n    throw error\n  }\n})\n\n// Webhooks: verify the RAW body before trusting or parsing it.\napp.post('/webhooks/workos', express.raw({ type: 'application/json' }), (req, res) => {\n  if (\n    !verifyWebhookSignature({\n      rawBody: req.body,\n      signatureHeader: req.headers['workos-signature'],\n    })\n  ) {\n    return res.status(401).end()\n  }\n  const event = JSON.parse(req.body.toString('utf8'))\n  res.sendStatus(200) // answer fast; process `event` in the background\n})",
+      "quickStart": "import { randomBytes } from 'node:crypto'\nimport { exchangeCode, getAuthorizationUrl, setProvider } from '@molecule/api-sso'\nimport { provider } from '@molecule/api-sso-workos'\n\nsetProvider(provider) // reads WORKOS_CLIENT_ID / WORKOS_API_KEY on each call\n\nconst state = randomBytes(32).toString('hex')\nconst redirectUrl = getAuthorizationUrl({\n  redirectUri: 'https://app.example.com/auth/sso/callback',\n  state,\n  organizationId: 'org_01EXAMPLE',\n})\n// Store state + organizationId in session, verify both on callback, then exchange:\nconst { profile } = await exchangeCode({ code: 'auth-code-from-callback' })\nconsole.log(redirectUrl, profile.id, profile.organizationId)",
       "egressHosts": [
         "api.workos.com"
       ]
@@ -48896,7 +48926,7 @@
         "authenticator app code",
         "login verification code"
       ],
-      "quickStart": "import { Router } from 'express'\nimport { generateSecret, getUrls, verify } from '@molecule/api-two-factor'\n// `store` = YOUR server-side persistence: the datastore the environment provides (in\n// molecule, `DATABASE_URL` via `@molecule/api-database` or a `pg` pool) — NOT an imported\n// app's own hosted-DB admin client. Keyed by user id; the browser never touches it.\nconst router = Router()\n\nrouter.get('/status', async (_req, res) => {\n  const rec = await store.get(userId)\n  res.json({ enabled: !!rec?.enabled }) // a boolean — never the secret\n})\n\nrouter.post('/setup', async (_req, res) => {\n  const secret = generateSecret()\n  await store.upsert(userId, { secret, enabled: false }) // pending, server-side only\n  const { keyUrl, QRImageUrl } = await getUrls({ username, service: 'MyApp', secret })\n  res.json({ keyUrl, QRImageUrl }) // the QR carries the secret — never return it raw\n})\n\nrouter.post('/enable', async (req, res) => {\n  const rec = await store.get(userId)\n  try {\n    const { valid, timeStep, reason } = await verify({\n      secret: rec.secret,\n      token: req.body.token,\n      afterTimeStep: rec.last_time_step,\n    })\n    if (!valid) {\n      // reason === 'replay' means the code was ALREADY USED — tell the user to wait for\n      // the next one; anything else is a wrong/expired code.\n      return res.status(400).json({\n        error: reason === 'replay' ? 'Code already used — wait for the next one' : 'Invalid code',\n      })\n    }\n    await store.upsert(userId, { enabled: true, last_time_step: timeStep })\n    res.json({ enabled: true })\n  } catch (error) {\n    // The STORED secret itself is unusable (corrupted record) — not a wrong code.\n    // Tell the user to re-run setup rather than re-enter a code that can never verify.\n    logger.error('2FA verify failed — stored secret unusable', { error, userId })\n    res.status(500).json({ error: 'Two-factor setup is corrupted — please re-run setup' })\n  }\n})"
+      "quickStart": "import { generateSecret, getUrls, setProvider, verify } from '@molecule/api-two-factor'\nimport { provider } from '@molecule/api-two-factor-otplib'\n\nsetProvider(provider)\n\n// 1. Enroll: generate a server-only secret and return the QR image URL.\nconst secret = generateSecret()\nconst { keyUrl, QRImageUrl } = await getUrls({\n  username: 'ada@example.com',\n  service: 'MyApp',\n  secret,\n})\n\n// 2. Verify a user-entered TOTP code with replay protection (store returned timeStep).\nconst submittedCode = '123456'\nconst lastTimeStep = 0\nconst { valid, timeStep, reason } = await verify({\n  secret,\n  token: submittedCode,\n  afterTimeStep: lastTimeStep,\n})\nconsole.log(keyUrl, QRImageUrl, valid, timeStep, reason)"
     },
     "@molecule/api-two-factor-otplib": {
       "language": "typescript",
@@ -48997,7 +49027,7 @@
         "attachments",
         "profile picture upload"
       ],
-      "quickStart": "import { getProvider, getUploads, receiveUploads, sendUpload } from '@molecule/api-uploads'\n// a bond called setProvider() at startup; the default, `@molecule/api-uploads-filesystem`, stores\n// files under FILE_UPLOAD_PATH (./uploads), a folder that ignores itself in git: no .gitignore entry\n\nrouter.post(\n  '/files',\n  requireAuth, // refuse anonymous requests before anything is stored\n  receiveUploads({\n    field: 'file',\n    maxFileBytes: 5 * 1024 * 1024, // optional; 10 MiB when left out\n    types: ['image/png', 'image/jpeg', 'application/pdf', 'text/plain'],\n  }), // refuses: 415 not multipart or another type, 413 too large or too many, 400 no file or another field\n  async (req, res) => {\n    const [file] = getUploads(req, 'file') // fully stored; refusals never reach here\n    await saveFileRow({ id: file.id, userId: getUserId(res), name: file.filename }) // own it\n    res.status(201).json({ id: file.id }) // a throw or a 4xx/5xx answer removes the stored file\n  },\n)\n\nrouter.get('/files/:id', async (req, res) => {\n  const row = await getFileRow(req.params.id)\n  if (!row || row.userId !== getUserId(res)) return res.status(404).end() // ownership → no IDOR\n  const stream = await getProvider().getFile?.(row.id) // null for any id no stored file has, `../x` too\n  if (!stream) return res.status(404).end()\n  await sendUpload(res, stream, { filename: row.name }) // a download; { inline: true, type } shows an image\n})\n\n// Try it with the server running (curl builds the multipart body; add your auth header). A .txt\n// file goes up as text/plain, which `types` allows:\n//   echo hi > /tmp/a.txt\n//   id=$(curl -fsS -F file=@/tmp/a.txt localhost:$PORT/files | node -pe 'JSON.parse(fs.readFileSync(0)).id')\n//   curl -fsS localhost:$PORT/files/$id   → hi"
+      "quickStart": "import { type RequestHandler, Router } from 'express'\nimport { getProvider, getUploads, receiveUploads, sendUpload } from '@molecule/api-uploads'\n\nexport function createFilesRouter(auth: RequestHandler, ownerOf: (res: unknown) => string) {\n  const r = Router()\n  const rows = new Map<string, { owner: string; name: string }>()\n  r.post('/files', auth, receiveUploads({ field: 'file', types: ['image/png'] }), (req, res) => {\n    const [f] = getUploads(req, 'file')\n    rows.set(f.id, { owner: ownerOf(res), name: f.filename })\n    res.status(201).json({ id: f.id })\n  })\n  r.get('/files/:id', async (req, res) => {\n    const row = rows.get(req.params.id)\n    if (!row || row.owner !== ownerOf(res)) return res.status(404).end()\n    const s = await getProvider().getFile?.(req.params.id)\n    if (!s) return res.status(404).end()\n    await sendUpload(res, s, { filename: row.name })\n  })\n  return r\n}"
     },
     "@molecule/api-uploads-azure-blob": {
       "language": "typescript",
@@ -49646,7 +49676,8 @@
         "probe a url from my own server",
         "self-hosted uptime check",
         "check a url without a vendor account"
-      ]
+      ],
+      "quickStart": "import { setProvider, probe } from '@molecule/api-uptime'\nimport { provider as uptimeFetch } from '@molecule/api-uptime-fetch'\n\nsetProvider(uptimeFetch) // verified public dialing, no configuration\n\nconst result = await probe({\n  url: 'https://api.example.com/health',\n  expectText: '\"ok\"',\n  degradedLatencyMs: 1500,\n})\nif (result.status !== 'operational') console.error(result.message)"
     },
     "@molecule/api-uptime-molecule": {
       "language": "typescript",
@@ -49695,6 +49726,7 @@
         "check site availability billed to my project",
         "monitor a url from outside my network"
       ],
+      "quickStart": "import { setProvider, probe } from '@molecule/api-uptime'\nimport { provider as uptime } from '@molecule/api-uptime-molecule'\n\nsetProvider(uptime) // reads MOLECULE_API_KEY from the environment\n\nconst result = await probe({\n  url: 'https://api.example.com/health',\n  expectText: '\"ok\"',\n})\nconsole.log(result.status, result.latencyMs, result.tls?.daysRemaining)",
       "egressHosts": [
         "api.molecule.dev"
       ]
@@ -50674,6 +50706,7 @@
         "fetch a page as markdown without a vendor account",
         "extract article text billed to my project"
       ],
+      "quickStart": "import { setProvider, fetchContent } from '@molecule/api-web-content'\nimport { provider as webContent } from '@molecule/api-web-content-molecule'\n\nsetProvider(webContent) // reads MOLECULE_API_KEY from the environment\n\nconst page = await fetchContent({ url: 'https://example.com/post' })\nconst rendered = await fetchContent({ url: 'https://example.com/app' }, { mode: 'browser' })",
       "egressHosts": [
         "api.molecule.dev"
       ]
@@ -50725,7 +50758,8 @@
         "read pages locally without a service",
         "extract articles in-process",
         "readability without an api key"
-      ]
+      ],
+      "quickStart": "import { setProvider, fetchContent } from '@molecule/api-web-content'\nimport { provider as readability } from '@molecule/api-web-content-readability'\n\nsetProvider(readability)\nconst page = await fetchContent({ url: 'https://example.com/post' })"
     },
     "@molecule/api-web-search": {
       "language": "typescript",
@@ -50807,6 +50841,7 @@
         "search with brave",
         "web search with my own key"
       ],
+      "quickStart": "import { setProvider, requireProvider } from '@molecule/api-web-search'\nimport { provider as webSearch } from '@molecule/api-web-search-brave'\n\nsetProvider(webSearch) // reads BRAVE_SEARCH_API_KEY on first use\n\nconst { results } = await requireProvider().search('postgres row level security tutorial', {\n  count: 5,\n  country: 'us',\n  searchLang: 'en',\n})",
       "egressHosts": [
         "api.search.brave.com"
       ]
@@ -50984,6 +51019,7 @@
         "search the web without an api key",
         "web search billed to my project"
       ],
+      "quickStart": "import { setProvider, requireProvider } from '@molecule/api-web-search'\nimport { provider as webSearch } from '@molecule/api-web-search-molecule'\n\nsetProvider(webSearch) // reads MOLECULE_API_KEY from the environment\n\nconst { results } = await requireProvider().search('best lightweight stroller', { count: 5 })",
       "egressHosts": [
         "api.molecule.dev"
       ]
@@ -51543,7 +51579,7 @@
         "workflow trigger dev",
         "api workflow trigger dev"
       ],
-      "quickStart": "import { createWorkflow, setProvider, startInstance } from '@molecule/api-workflow'\nimport { provider as databaseWorkflow } from '@molecule/api-workflow-database'\nimport { cancelRun, createProvider, getRun } from '@molecule/api-workflow-trigger-dev'\n\n// State lives in the database bond. Entering `shipped` triggers the\n// `ship-order` task; every other start or transition triggers nothing.\nconst workflows = createProvider({\n  store: databaseWorkflow,\n  task: (event) =>\n    event.type === 'instance.transitioned' && event.toState === 'shipped' ? 'ship-order' : null,\n})\nsetProvider(workflows)\n\nconst workflow = await createWorkflow({\n  name: 'order-lifecycle',\n  initialState: 'paid',\n  states: {\n    paid: { transitions: { ship: { target: 'shipped' } } },\n    shipped: { final: true, transitions: {} },\n  },\n})\nconst instance = await startInstance(workflow.id, { orderId: '123' })\n\n// transitionWithDispatch() also returns the Trigger.dev runs it started;\n// store their ids with the order to follow them.\nconst { runs } = await workflows.transitionWithDispatch(instance.id, 'ship')\n\n// Later, e.g. when the customer withdraws the order before shipping finishes:\nfor (const { runId } of runs) {\n  const run = await getRun(runId)\n  console.log(run?.status) // 'QUEUED' | 'EXECUTING' | 'COMPLETED' | …\n  if (run && !run.isFinished) await cancelRun(runId)\n}\n\n// In the Trigger.dev project (trigger/ship-order.ts), the task receives the event:\n//   export const shipOrder = task({\n//     id: 'ship-order',\n//     run: async (event: { instanceId: string; toState: string; data: Record<string, unknown> }) => { … },\n//   })",
+      "quickStart": "import { createWorkflow, setProvider, startInstance } from '@molecule/api-workflow'\nimport { provider as databaseWorkflow } from '@molecule/api-workflow-database'\nimport { createProvider } from '@molecule/api-workflow-trigger-dev'\n\nconst workflows = createProvider({\n  store: databaseWorkflow,\n  task: (event) =>\n    event.type === 'instance.transitioned' && event.toState === 'shipped' ? 'ship-order' : null,\n})\nsetProvider(workflows)\n\nconst wf = await createWorkflow({\n  name: 'order-lifecycle',\n  initialState: 'paid',\n  states: {\n    paid: { transitions: { ship: { target: 'shipped' } } },\n    shipped: { final: true, transitions: {} },\n  },\n})\nconst instance = await startInstance(wf.id, { orderId: '123' })\nconst { runs } = await workflows.transitionWithDispatch(instance.id, 'ship')\nconsole.log(runs)",
       "egressHosts": [
         "api.trigger.dev"
       ]
@@ -52100,7 +52136,7 @@
         "news feed",
         "social feed"
       ],
-      "quickStart": "import { ActivityFeed, ActivityFeedGroup } from '@molecule/app-activity-feed-react'\n\nconst items = [\n  { id: '1', actor: 'Alice', verb: 'commented on', target: 'PR #42', timestamp: '2m ago' },\n  { id: '2', actor: 'Bob', verb: 'closed', target: 'Issue #7', timestamp: '1h ago' },\n]\n\n// Flat feed\n<ActivityFeed items={items} emptyState={<p>No activity yet.</p>} />\n\n// Grouped by date\n<ActivityFeedGroup heading=\"Today\" items={items} />"
+      "quickStart": "import { ActivityFeed, ActivityFeedGroup } from '@molecule/app-activity-feed-react'\n\nconst items = [\n  { id: '1', actor: 'Alice', verb: 'commented on', target: 'PR #42', timestamp: '2m ago' },\n  { id: '2', actor: 'Bob', verb: 'closed', target: 'Issue #7', timestamp: '1h ago' },\n]\n\nexport function Example() {\n  return (\n    <>\n      <ActivityFeed items={items} emptyState={<p>No activity yet.</p>} />\n      <ActivityFeedGroup heading=\"Today\" items={items} />\n    </>\n  )\n}"
     },
     "@molecule/app-activity-feed-solid": {
       "language": "typescript",
@@ -53012,7 +53048,7 @@
         "selectable rows",
         "row actions"
       ],
-      "quickStart": "import { AdminTable, type AdminTableColumn } from '@molecule/app-admin-table-react'\n\nconst columns: AdminTableColumn<Product>[] = [\n  { id: 'name', header: 'Product', render: (p) => <Product p={p} /> },\n  { id: 'price', header: 'Price', render: (p) => `$${(p.price / 100).toFixed(2)}`, align: 'right' },\n  { id: 'stock', header: 'Stock', render: (p) => <StockBadge stock={p.stock} /> },\n]\n\n<AdminTable\n  rows={products}\n  columns={columns}\n  rowKey={(p) => p.id}\n  loading={loading}\n  onRowClick={(p) => navigate(`/product/${p.id}`)}\n  bulkSelect\n  rowActions={[\n    { label: 'Edit', hrefFor: (p) => `/product/${p.id}`, onSelect: () => {} },\n    { label: 'Delete', destructive: true, onSelect: (p) => http.delete(`/api/products/${p.id}`) },\n  ]}\n  footer={pagination}\n/>"
+      "quickStart": "import { AdminTable, type AdminTableColumn } from '@molecule/app-admin-table-react'\n\ninterface Product {\n  id: string\n  name: string\n  price: number\n  stock: number\n}\n\nconst columns: AdminTableColumn<Product>[] = [\n  { id: 'name', header: 'Product', render: (p) => <span>{p.name}</span> },\n  { id: 'price', header: 'Price', render: (p) => `$${(p.price / 100).toFixed(2)}`, align: 'right' },\n  { id: 'stock', header: 'Stock', render: (p) => <span>{p.stock} in stock</span> },\n]\n\nexport function ProductsTable({ products, loading }: { products: Product[]; loading: boolean }) {\n  return (\n    <AdminTable\n      rows={products}\n      columns={columns}\n      rowKey={(p) => p.id}\n      loading={loading}\n      bulkSelect\n      rowActions={[{ label: 'Edit', onSelect: (p) => console.log(p.id) }]}\n    />\n  )\n}"
     },
     "@molecule/app-admin-table-solid": {
       "language": "typescript",
@@ -53847,7 +53883,7 @@
         "currency input",
         "money input"
       ],
-      "quickStart": "import { AmountInput } from '@molecule/app-amount-input-react'\n\nconst [amount, setAmount] = useState<number | ''>(0)\nconst [type, setType] = useState<'income' | 'expense'>('expense')\n\n<AmountInput\n  amount={amount}\n  onAmountChange={setAmount}\n  type={type}\n  onTypeChange={(t) => setType(t as 'income' | 'expense')}\n  currencySymbol=\"$\"\n  size=\"lg\"\n/>"
+      "quickStart": "import { useState } from 'react'\nimport { AmountInput } from '@molecule/app-amount-input-react'\n\nexport function Example() {\n  const [amount, setAmount] = useState<number | ''>(0)\n  const [type, setType] = useState<'income' | 'expense'>('expense')\n\n  return (\n    <AmountInput\n      amount={amount}\n      onAmountChange={setAmount}\n      type={type}\n      onTypeChange={(t) => setType(t as 'income' | 'expense')}\n      currencySymbol=\"$\"\n      size=\"lg\"\n    />\n  )\n}"
     },
     "@molecule/app-amount-input-solid": {
       "language": "typescript",
@@ -54734,7 +54770,7 @@
         "UseAuthResult": "interface UseAuthResult<T = UserProfile, TRegister extends RegisterExtraShape<TRegister> = Record<never, never>> {\n  readonly status: Signal<AuthState<T>['status']>;\n  readonly state: Signal<AuthState<T>>;\n  readonly user: Signal<T | null>;\n  readonly isAuthenticated: Signal<boolean>;\n  readonly isLoading: Signal<boolean>;\n  login: (credentials: LoginCredentials) => Promise<AuthResult<T>>;\n  logout: () => Promise<void>;\n  register: (data: RegisterData<TRegister>) => Promise<AuthResult<T>>;\n  refresh: () => Promise<AuthResult<T>>;\n  updateProfile: (data: Partial<T>) => Promise<T>;\n  setUser: (user: T | null) => void;\n  setSession: (session: AuthSessionSeed<T>) => void;\n}",
         "useAuth": "function useAuth<T = UserProfile, TRegister extends RegisterExtraShape<TRegister> = Record<never, never>>(options?: MaybeSignal<UseAuthOptions>): UseAuthResult<T, TRegister>;"
       },
-      "quickStart": "// main.ts — wire concrete providers into Angular DI:\nimport { Component, inject } from '@angular/core'\nimport { bootstrapApplication } from '@angular/platform-browser'\nimport {\n  MoleculeAuthService,\n  MoleculeThemeService,\n  provideMolecule,\n  t,\n} from '@molecule/app-angular'\nimport { createJWTAuthClient } from '@molecule/app-auth'\nimport { provider as stateProvider } from '@molecule/app-state-zustand'\nimport { provider as themeProvider } from '@molecule/app-theme-css-variables'\n\nconst authClient = createJWTAuthClient({ baseURL: '/api' })\n\n// dashboard.component.ts — inject the Molecule services:\n@Component({\n  selector: 'app-dashboard',\n  template: `\n    <div [style.background]=\"(theme$ | async)?.colors.background\">\n      <h1>{{ t('dashboard.welcome', {}, { defaultValue: 'Welcome!' }) }}</h1>\n      <p>{{ (user$ | async)?.name }}</p>\n      <button (click)=\"logout()\">\n        {{ t('auth.logout', {}, { defaultValue: 'Log out' }) }}\n      </button>\n    </div>\n  `,\n})\nexport class DashboardComponent {\n  // Expose the reactive t() so template bindings re-evaluate on locale change.\n  protected readonly t = t\n\n  private authService = inject(MoleculeAuthService)\n  private themeService = inject(MoleculeThemeService)\n\n  user$ = this.authService.user$ // Observable<UserProfile | null>\n  theme$ = this.themeService.theme$ // Observable<Theme>\n\n  logout(): void {\n    void this.authService.logout()\n  }\n}\n\n// app.component.ts — the root that mounts the dashboard:\n@Component({\n  selector: 'app-root',\n  imports: [DashboardComponent],\n  template: '<app-dashboard />',\n})\nexport class AppComponent {}\n\nbootstrapApplication(AppComponent, {\n  providers: [\n    provideMolecule({\n      state: stateProvider,\n      auth: authClient,\n      theme: themeProvider,\n    }),\n  ],\n})",
+      "quickStart": "import { Component, inject } from '@angular/core'\nimport { bootstrapApplication } from '@angular/platform-browser'\nimport { MoleculeAuthService, provideMolecule, t } from '@molecule/app-angular'\nimport { createJWTAuthClient } from '@molecule/app-auth'\n\n@Component({\n  selector: 'app-root',\n  template: `<h1>{{ t('home.title', {}, { defaultValue: 'Welcome' }) }}</h1>`,\n})\nexport class AppComponent {\n  protected readonly t = t\n  protected readonly auth = inject(MoleculeAuthService)\n}\n\nbootstrapApplication(AppComponent, {\n  providers: [provideMolecule({ auth: createJWTAuthClient({ baseURL: '/api' }) })],\n})",
       "subpathExports": {
         "./chat": [
           "AgentIdentity",
@@ -56285,7 +56321,7 @@
         "login session",
         "register account"
       ],
-      "quickStart": "import { createJWTAuthClient, setClient } from '@molecule/app-auth'\n\nconst client = createJWTAuthClient({ baseURL: '/api' })\nsetClient(client)\nawait client.initialize() // restore the session from the httpOnly cookie\n\n// anywhere in the app\nimport { getUser, isAuthenticated, login, logout } from '@molecule/app-auth'\nawait login({ email, password })\nif (isAuthenticated()) console.log(getUser()?.email)"
+      "quickStart": "import {\n  createJWTAuthClient,\n  getUser,\n  isAuthenticated,\n  login,\n  logout,\n  setClient,\n} from '@molecule/app-auth'\n\nconst client = createJWTAuthClient({ baseURL: '/api' })\nsetClient(client)\nawait client.initialize() // restores stored session (or cookie via GET /users/me)\n\nawait login({ email: 'ada@example.com', password: 'correct-horse-battery-staple' })\nif (isAuthenticated()) console.log(getUser()?.email)\n\n// Always await logout() before navigating so server revocation and local clear settle first.\nawait logout()"
     },
     "@molecule/app-auth-brand-header-angular": {
       "language": "typescript",
@@ -57760,7 +57796,7 @@
         "profile identity row",
         "assignee profile link"
       ],
-      "quickStart": "import { AvatarStack, UserChip } from '@molecule/app-avatar-stack-react'\n\n// Overlapping avatar row for assignees\n<AvatarStack\n  people={[\n    { name: 'Alice Kim', src: '/avatars/alice.jpg' },\n    { name: 'Bob Lee' },\n    { name: 'Carol Díaz', src: '/avatars/carol.jpg' },\n  ]}\n  max={3}\n  size=\"sm\"\n/>\n\n// Single user row in a dropdown\n<UserChip name=\"Alice Kim\" src=\"/avatars/alice.jpg\" subtitle=\"Admin\" />\n\n// A byline or assignment row has one canonical profile link, on the name.\n// The adjacent avatar stays outside that link; actions stay in the trailing slot.\n<UserChip\n  name=\"Alice Kim\"\n  src=\"/avatars/alice.jpg\"\n  href=\"/people/alice\"\n  nameLinkProps={{ className: 'person-name' }}\n  subtitle=\"Maintenance lead\"\n/>"
+      "quickStart": "import { AvatarStack, UserChip } from '@molecule/app-avatar-stack-react'\n\nexport function Example() {\n  return (\n    <>\n      <AvatarStack\n        people={[\n          { name: 'Alice Kim', src: '/avatars/alice.jpg' },\n          { name: 'Bob Lee' },\n          { name: 'Carol Diaz', src: '/avatars/carol.jpg' },\n        ]}\n        max={3}\n        size=\"sm\"\n      />\n      <UserChip\n        name=\"Alice Kim\"\n        src=\"/avatars/alice.jpg\"\n        href=\"/people/alice\"\n        subtitle=\"Maintenance lead\"\n      />\n    </>\n  )\n}"
     },
     "@molecule/app-avatar-stack-solid": {
       "language": "typescript",
@@ -59464,7 +59500,7 @@
         "navigation trail",
         "where am i"
       ],
-      "quickStart": "import { Breadcrumb } from '@molecule/app-breadcrumb-react'\nimport { useNavigate } from '@molecule/app-react'\n\nconst navigate = useNavigate()\n\n<Breadcrumb\n  items={[\n    { label: 'Home', to: '/' },\n    { label: 'Projects', to: '/projects' },\n    { label: 'Apollo Redesign' },\n  ]}\n  onNavigate={(to) => navigate(to)}\n/>"
+      "quickStart": "import { Breadcrumb } from '@molecule/app-breadcrumb-react'\nimport { useNavigate } from '@molecule/app-react'\n\nexport function Example() {\n  const navigate = useNavigate()\n\n  return (\n    <Breadcrumb\n      items={[\n        { label: 'Home', to: '/' },\n        { label: 'Projects', to: '/projects' },\n        { label: 'Apollo Redesign' },\n      ]}\n      onNavigate={(to) => navigate(to)}\n    />\n  )\n}"
     },
     "@molecule/app-breadcrumb-solid": {
       "language": "typescript",
@@ -60500,7 +60536,7 @@
         "grid of cards",
         "responsive card layout"
       ],
-      "quickStart": "import { CardGrid, BentoGrid } from '@molecule/app-card-grid-react'\n\n<CardGrid columns={3} gap=\"md\">\n  <ProductCard product={products[0]} />\n  <ProductCard product={products[1]} />\n  <ProductCard product={products[2]} />\n</CardGrid>\n\n<BentoGrid\n  items={[\n    { id: 'hero', content: <HeroCard />, colSpan: 8, rowSpan: 2 },\n    { id: 'stats', content: <StatsCard />, colSpan: 4 },\n  ]}\n/>"
+      "quickStart": "import { BentoGrid, CardGrid } from '@molecule/app-card-grid-react'\n\nexport function Example() {\n  return (\n    <>\n      <CardGrid columns={3} gap=\"md\">\n        <div>Card 1</div>\n        <div>Card 2</div>\n        <div>Card 3</div>\n      </CardGrid>\n      <BentoGrid\n        items={[\n          { id: 'hero', content: <div>Hero</div>, colSpan: 8, rowSpan: 2 },\n          { id: 'stats', content: <div>Stats</div>, colSpan: 4 },\n        ]}\n      />\n    </>\n  )\n}"
     },
     "@molecule/app-card-grid-solid": {
       "language": "typescript",
@@ -62748,7 +62784,7 @@
         "accordion",
         "expand collapse panel"
       ],
-      "quickStart": "import { CollapsibleSection, ShowMore } from '@molecule/app-collapsible-section-react'\n\n<CollapsibleSection title=\"Key concepts\" defaultExpanded={true}>\n  <p>Content revealed when expanded.</p>\n</CollapsibleSection>\n\n<ShowMore initialCount={3}>\n  {items.map((item) => <div key={item.id}>{item.label}</div>)}\n</ShowMore>"
+      "quickStart": "import { CollapsibleSection, ShowMore } from '@molecule/app-collapsible-section-react'\n\nexport function Example({ items }: { items: Array<{ id: string; label: string }> }) {\n  return (\n    <>\n      <CollapsibleSection title=\"Key concepts\" defaultExpanded={true}>\n        <p>Content revealed when expanded.</p>\n      </CollapsibleSection>\n      <ShowMore initialCount={3}>\n        {items.map((item) => (\n          <div key={item.id}>{item.label}</div>\n        ))}\n      </ShowMore>\n    </>\n  )\n}"
     },
     "@molecule/app-collapsible-section-solid": {
       "language": "typescript",
@@ -63287,7 +63323,7 @@
         "palette picker",
         "preset colors"
       ],
-      "quickStart": "import { ColorSwatchPicker } from '@molecule/app-color-swatch-picker-react'\n\nconst swatches = [\n  { value: 'red', color: '#ef4444', label: 'Red' },\n  { value: 'blue', color: '#3b82f6', label: 'Blue' },\n  { value: 'green', color: '#22c55e', label: 'Green' },\n]\n\n<ColorSwatchPicker\n  swatches={swatches}\n  value={selected}\n  onChange={(value) => setSelected(value)}\n  ariaLabel=\"Tag color\"\n/>"
+      "quickStart": "import { useState } from 'react'\nimport { ColorSwatchPicker } from '@molecule/app-color-swatch-picker-react'\n\nconst swatches = [\n  { value: 'red', color: '#ef4444', label: 'Red' },\n  { value: 'blue', color: '#3b82f6', label: 'Blue' },\n  { value: 'green', color: '#22c55e', label: 'Green' },\n]\n\nexport function Example() {\n  const [selected, setSelected] = useState('blue')\n  return (\n    <ColorSwatchPicker\n      swatches={swatches}\n      value={selected}\n      onChange={setSelected}\n      ariaLabel=\"Tag color\"\n    />\n  )\n}"
     },
     "@molecule/app-color-swatch-picker-solid": {
       "language": "typescript",
@@ -64710,7 +64746,7 @@
         "time remaining",
         "expires in"
       ],
-      "quickStart": "import { Countdown } from '@molecule/app-countdown-react'\n\n// Compact default: \"3d 4h 12m 5s\"\n<Countdown target=\"2026-12-31T23:59:59Z\" expired={<span>Sale ended!</span>} />\n\n// Colon format: \"03:04:12:05\"\n<Countdown target={new Date('2026-12-31')} format=\"colon\" />\n\n// Long format: \"3 days 4 hours 12 minutes 5 seconds\"\n<Countdown target={Date.now() + 3_600_000} format=\"long\" />"
+      "quickStart": "import { Countdown } from '@molecule/app-countdown-react'\n\nexport function Example() {\n  return (\n    <>\n      <Countdown target=\"2026-12-31T23:59:59Z\" expired={<span>Sale ended!</span>} />\n      <Countdown target={new Date('2026-12-31')} format=\"colon\" />\n      <Countdown target={Date.now() + 3_600_000} format=\"long\" />\n    </>\n  )\n}"
     },
     "@molecule/app-countdown-solid": {
       "language": "typescript",
@@ -64985,7 +65021,7 @@
         "multi currency display",
         "localized price"
       ],
-      "quickStart": "import { CurrencyDisplay, formatCurrency } from '@molecule/app-currency-display-react'\n\n// Basic amount\n<CurrencyDisplay amount={49.99} currency=\"USD\" size=\"lg\" />\n\n// With original price and savings chip\n<CurrencyDisplay amount={29.99} originalAmount={49.99} currency=\"USD\" showSavings />\n\n// Compact notation: \"$29.99K\"\n<CurrencyDisplay amount={29990} currency=\"USD\" compact size=\"xl\" />\n\n// Plain string utility\nconst label = formatCurrency(1234.56, 'EUR', 'de-DE') // \"1.234,56 €\""
+      "quickStart": "import { CurrencyDisplay, formatCurrency } from '@molecule/app-currency-display-react'\n\nconst label = formatCurrency(1234.56, 'EUR', 'de-DE')\n\nexport function Example() {\n  return (\n    <>\n      <CurrencyDisplay amount={49.99} currency=\"USD\" size=\"lg\" />\n      <CurrencyDisplay amount={29.99} originalAmount={49.99} currency=\"USD\" showSavings />\n      <CurrencyDisplay amount={29990} currency=\"USD\" compact size=\"xl\" />\n      <span>{label}</span>\n    </>\n  )\n}"
     },
     "@molecule/app-currency-display-solid": {
       "language": "typescript",
@@ -65210,7 +65246,7 @@
         "destructive actions",
         "delete account section"
       ],
-      "quickStart": "import { ConfirmDialog, DangerZoneSection } from '@molecule/app-danger-zone-react'\n\n<DangerZoneSection\n  title=\"Delete account\"\n  description=\"This permanently removes your account and all data.\"\n  actionLabel=\"Delete account\"\n  onAction={() => setConfirmOpen(true)}\n/>\n\n<ConfirmDialog\n  open={confirmOpen}\n  onClose={() => setConfirmOpen(false)}\n  title=\"Delete account?\"\n  description=\"This action cannot be undone.\"\n  confirmLabel=\"Delete\"\n  onConfirm={handleDelete}\n/>"
+      "quickStart": "import { useState } from 'react'\nimport { ConfirmDialog, DangerZoneSection } from '@molecule/app-danger-zone-react'\n\nexport function Example({ onDelete }: { onDelete: () => Promise<void> }) {\n  const [confirmOpen, setConfirmOpen] = useState(false)\n  return (\n    <>\n      <DangerZoneSection\n        title=\"Delete account\"\n        description=\"This permanently removes your account and all data.\"\n        actionLabel=\"Delete account\"\n        onAction={() => setConfirmOpen(true)}\n      />\n      <ConfirmDialog\n        open={confirmOpen}\n        onClose={() => setConfirmOpen(false)}\n        title=\"Delete account?\"\n        description=\"This action cannot be undone.\"\n        confirmLabel=\"Delete\"\n        onConfirm={onDelete}\n      />\n    </>\n  )\n}"
     },
     "@molecule/app-danger-zone-solid": {
       "language": "typescript",
@@ -65556,7 +65592,7 @@
         "list view",
         "user table"
       ],
-      "quickStart": "import { DataTableCard } from '@molecule/app-data-table-ui-react'\n\nconst columns = [\n  { key: 'name', header: t('members.name', {}, { defaultValue: 'Name' }), cell: (row) => row.name },\n  { key: 'email', header: t('members.email', {}, { defaultValue: 'Email' }), cell: (row) => row.email },\n]\n\n<DataTableCard\n  title={t('members.title', {}, { defaultValue: 'Team members' })}\n  columns={columns}\n  rows={members}\n  rowKey={(row) => row.id}\n  onRowClick={(row) => navigate(`/members/${row.id}`)}\n  emptyMessage={t('members.empty', {}, { defaultValue: 'No members yet.' })}\n/>"
+      "quickStart": "import { DataTableCard } from '@molecule/app-data-table-ui-react'\nimport { useNavigate, useTranslation } from '@molecule/app-react'\n\ntype Member = { id: string; name: string; email: string }\n\nexport function MembersTable({ members }: { members: Member[] }) {\n  const { t } = useTranslation()\n  const navigate = useNavigate()\n  const columns = [\n    {\n      key: 'name',\n      header: t('members.name', {}, { defaultValue: 'Name' }),\n      cell: (r: Member) => r.name,\n    },\n    {\n      key: 'email',\n      header: t('members.email', {}, { defaultValue: 'Email' }),\n      cell: (r: Member) => r.email,\n    },\n  ]\n  return (\n    <DataTableCard\n      title={t('members.title', {}, { defaultValue: 'Team' })}\n      columns={columns}\n      rows={members}\n      rowKey={(r) => r.id}\n      onRowClick={(r) => navigate(`/members/${r.id}`)}\n    />\n  )\n}"
     },
     "@molecule/app-data-table-ui-solid": {
       "language": "typescript",
@@ -67219,7 +67255,7 @@
         "canvas tools",
         "paint tools"
       ],
-      "quickStart": "import { useState } from 'react'\nimport { DrawingToolbar } from '@molecule/app-drawing-toolbar-react'\n\nconst [tool, setTool] = useState('select')\n\n<DrawingToolbar\n  tools={[\n    { id: 'select', label: 'Select', icon: '↖' },\n    { id: 'pen', label: 'Pen', icon: '✎' },\n    { id: 'rectangle', label: 'Rectangle', icon: '▭' },\n  ]}\n  selectedId={tool}\n  onSelect={setTool}\n  orientation=\"horizontal\"\n/>"
+      "quickStart": "import { useState } from 'react'\nimport { DrawingToolbar } from '@molecule/app-drawing-toolbar-react'\n\nexport function Example() {\n  const [tool, setTool] = useState('select')\n\n  return (\n    <DrawingToolbar\n      tools={[\n        { id: 'select', label: 'Select', icon: '↖' },\n        { id: 'pen', label: 'Pen', icon: '✎' },\n        { id: 'rectangle', label: 'Rectangle', icon: '▭' },\n      ]}\n      selectedId={tool}\n      onSelect={setTool}\n      orientation=\"horizontal\"\n    />\n  )\n}"
     },
     "@molecule/app-drawing-toolbar-solid": {
       "language": "typescript",
@@ -68943,7 +68979,7 @@
         "zero state",
         "nothing here"
       ],
-      "quickStart": "import { EmptyState, CtaCard } from '@molecule/app-empty-state-react'\nimport { Button, Icon } from '@molecule/app-ui-react'\n\n// Centred empty-state for a list with no items\n<EmptyState\n  icon={<Icon name=\"mail\" size={40} />}\n  title={t('messages.empty.title', {}, { defaultValue: 'No messages yet' })}\n  description={t('messages.empty.description', {}, { defaultValue: 'When you receive messages they will appear here.' })}\n  action={<Button onClick={() => openCompose()}>Send one</Button>}\n/>\n\n// Inline promotional card\n<CtaCard\n  title=\"Connect your bank\"\n  description=\"Link an account to start tracking transactions.\"\n  action={<Button variant=\"solid\">Connect</Button>}\n/>"
+      "quickStart": "import { CtaCard, EmptyState } from '@molecule/app-empty-state-react'\nimport { useTranslation } from '@molecule/app-react'\nimport { Button, Icon } from '@molecule/app-ui-react'\n\nexport function Example({ onCompose }: { onCompose: () => void }) {\n  const { t } = useTranslation()\n  return (\n    <>\n      <EmptyState\n        icon={<Icon name=\"mail\" size={40} />}\n        title={t('messages.empty.title', {}, { defaultValue: 'No messages yet' })}\n        description={t('messages.empty.description', {}, { defaultValue: 'Messages appear here.' })}\n        action={<Button onClick={onCompose}>Send one</Button>}\n      />\n      <CtaCard\n        title=\"Connect your bank\"\n        description=\"Link an account to start tracking transactions.\"\n        action={<Button variant=\"solid\">Connect</Button>}\n      />\n    </>\n  )\n}"
     },
     "@molecule/app-empty-state-solid": {
       "language": "typescript",
@@ -70178,7 +70214,7 @@
         "effects pedalboard",
         "mastering chain"
       ],
-      "quickStart": "import {\n  AudioEffectsRack,\n  type Effect,\n} from '@molecule/app-feature-audio-effects-rack-react'\n\nconst effects: Effect[] = [\n  { id: 'eq-1', kind: 'eq', enabled: true, params: { low: 2, mid: 0, high: -1 } },\n  { id: 'rev-1', kind: 'reverb', enabled: true, params: { mix: 0.4, decay: 3 } },\n]\n\n<AudioEffectsRack\n  effects={effects}\n  onChange={(patch) => engine.applyEffectPatch(patch)}\n  onReorder={(next) => engine.applyEffectOrder(next)}\n  onAdd={(kind) => engine.addEffect(kind)}\n  onRemove={(id) => engine.removeEffect(id)}\n/>"
+      "quickStart": "import { AudioEffectsRack, type Effect } from '@molecule/app-feature-audio-effects-rack-react'\n\nconst effects: Effect[] = [\n  { id: 'eq-1', kind: 'eq', enabled: true, params: { low: 2, mid: 0, high: -1 } },\n  { id: 'rev-1', kind: 'reverb', enabled: true, params: { mix: 0.4, decay: 3 } },\n]\n\nexport function Example() {\n  return (\n    <AudioEffectsRack\n      effects={effects}\n      onChange={(patch) => console.log('patch', patch)}\n      onReorder={(next) => console.log('reorder', next)}\n      onAdd={(kind) => console.log('add', kind)}\n      onRemove={(id) => console.log('remove', id)}\n    />\n  )\n}"
     },
     "@molecule/app-feature-audio-effects-rack-solid": {
       "language": "typescript",
@@ -72538,7 +72574,7 @@
         "step sequencer grid",
         "draw midi notes"
       ],
-      "quickStart": "import { PianoRoll, type MidiNote } from '@molecule/app-feature-piano-roll-react'\n\nconst [notes, setNotes] = useState<MidiNote[]>([])\n\n<PianoRoll\n  notes={notes}\n  onNoteAdd={(n) => setNotes((all) => [...all, n])}\n  onNoteMove={(id, startBeat, pitch) =>\n    setNotes((all) => all.map((n) => (n.id === id ? { ...n, startBeat, pitch } : n)))\n  }\n  onNoteResize={(id, durationBeats) =>\n    setNotes((all) => all.map((n) => (n.id === id ? { ...n, durationBeats } : n)))\n  }\n  onNoteDelete={(id) => setNotes((all) => all.filter((n) => n.id !== id))}\n  snap=\"1/16\"\n/>"
+      "quickStart": "import { useState } from 'react'\nimport { PianoRoll, type MidiNote } from '@molecule/app-feature-piano-roll-react'\n\nexport function Example() {\n  const [notes, setNotes] = useState<MidiNote[]>([])\n\n  return (\n    <PianoRoll\n      notes={notes}\n      onNoteAdd={(n) => setNotes((all) => [...all, n])}\n      onNoteMove={(id, startBeat, pitch) =>\n        setNotes((all) => all.map((n) => (n.id === id ? { ...n, startBeat, pitch } : n)))\n      }\n      onNoteResize={(id, durationBeats) =>\n        setNotes((all) => all.map((n) => (n.id === id ? { ...n, durationBeats } : n)))\n      }\n      onNoteDelete={(id) => setNotes((all) => all.filter((n) => n.id !== id))}\n      snap=\"1/16\"\n    />\n  )\n}"
     },
     "@molecule/app-feature-piano-roll-solid": {
       "language": "typescript",
@@ -74046,7 +74082,7 @@
         "cloud file",
         "document tile"
       ],
-      "quickStart": "import { FileCard, type FileSummary } from '@molecule/app-file-card-react'\n\nconst file: FileSummary = {\n  id: 'f-1',\n  name: 'Q3-report.pdf',\n  size: 482_137,\n  kind: 'document',\n  modifiedAt: '2026-04-30T18:23:00Z',\n}\n\n<FileCard\n  file={file}\n  layout=\"grid\"\n  onClick={(f) => openFile(f.id)}\n  actions={<KebabMenu fileId={file.id} />}\n/>"
+      "quickStart": "import { FileCard, type FileSummary } from '@molecule/app-file-card-react'\n\nconst file: FileSummary = {\n  id: 'f-1',\n  name: 'Q3-report.pdf',\n  size: 482_137,\n  kind: 'document',\n  modifiedAt: '2026-04-30T18:23:00Z',\n}\n\nexport function Example() {\n  return <FileCard file={file} layout=\"grid\" onClick={(f) => console.log('open', f.id)} />\n}"
     },
     "@molecule/app-file-card-solid": {
       "language": "typescript",
@@ -77505,7 +77541,7 @@
         "discussion row",
         "post row"
       ],
-      "quickStart": "import { ForumThreadRow } from '@molecule/app-forum-thread-row-react'\n\nconst thread = { id: 't1', title: 'How do I reset my password?' }\n\n<ForumThreadRow\n  title={thread.title}\n  excerpt=\"I tried the forgot-password link but never received an email.\"\n  voteScore={42}\n  replyCount={7}\n  viewCount={320}\n  author=\"alice\"\n  createdAt=\"2 hours ago\"\n  onClick={() => console.log('open thread', thread.id)}\n/>"
+      "quickStart": "import { ForumThreadRow } from '@molecule/app-forum-thread-row-react'\n\nconst thread = { id: 't1', title: 'How do I reset my password?' }\n\nexport function Example() {\n  return (\n    <ForumThreadRow\n      title={thread.title}\n      excerpt=\"I tried the forgot-password link but never received an email.\"\n      voteScore={42}\n      replyCount={7}\n      viewCount={320}\n      author=\"alice\"\n      createdAt=\"2 hours ago\"\n      onClick={() => console.log('open thread', thread.id)}\n    />\n  )\n}"
     },
     "@molecule/app-forum-thread-row-solid": {
       "language": "typescript",
@@ -78115,7 +78151,7 @@
         "habit tracker card",
         "streak flame badge"
       ],
-      "quickStart": "import type { StreakDay } from '@molecule/app-habit-streak-card-react'\nimport { HabitStreakCard } from '@molecule/app-habit-streak-card-react'\n\nconst recentDays: StreakDay[] = [\n  { date: '2026-07-01', count: 1 },\n  { date: '2026-07-02', count: 3 },\n]\n\n<HabitStreakCard\n  name=\"Morning Run\"\n  icon={<span>🏃</span>}\n  currentStreak={14}\n  bestStreak={30}\n  totalCompletions={87}\n  heatmap={recentDays}\n/>"
+      "quickStart": "import type { StreakDay } from '@molecule/app-habit-streak-card-react'\nimport { HabitStreakCard } from '@molecule/app-habit-streak-card-react'\n\nconst recentDays: StreakDay[] = [\n  { date: '2026-07-01', count: 1 },\n  { date: '2026-07-02', count: 3 },\n]\n\nexport function Example() {\n  return (\n    <HabitStreakCard\n      name=\"Morning Run\"\n      icon={<span>🏃</span>}\n      currentStreak={14}\n      bestStreak={30}\n      totalCompletions={87}\n      heatmap={recentDays}\n    />\n  )\n}"
     },
     "@molecule/app-habit-streak-card-solid": {
       "language": "typescript",
@@ -78697,7 +78733,7 @@
         "xp by day",
         "review by day"
       ],
-      "quickStart": "import { Heatmap } from '@molecule/app-heatmap-react'\n\nconst start = new Date(2025, 0, 1)\nconst end = new Date(2025, 11, 31)\n\n<Heatmap\n  data={[{ date: '2025-01-15', value: 3 }, { date: '2025-02-04', value: 8 }]}\n  range={{ start, end }}\n  onCellClick={(c) => console.log(c.date, c.value)}\n/>"
+      "quickStart": "import { Heatmap } from '@molecule/app-heatmap-react'\n\nconst start = new Date(2025, 0, 1)\nconst end = new Date(2025, 11, 31)\n\nexport function Example() {\n  return (\n    <Heatmap\n      data={[\n        { date: '2025-01-15', value: 3 },\n        { date: '2025-02-04', value: 8 },\n      ]}\n      range={{ start, end }}\n      onCellClick={(c) => console.log(c.date, c.value)}\n    />\n  )\n}"
     },
     "@molecule/app-heatmap-solid": {
       "language": "typescript",
@@ -79822,7 +79858,7 @@
         "api explorer",
         "endpoint testing"
       ],
-      "quickStart": "import { useState } from 'react'\nimport { HttpInspector } from '@molecule/app-http-inspector-react'\nimport type { HttpMethod, HttpHeader, HttpResponse } from '@molecule/app-http-inspector-react'\n\nconst [method, setMethod] = useState<HttpMethod>('GET')\nconst [url, setUrl] = useState('https://api.example.com/v1/users')\nconst [headers, setHeaders] = useState<HttpHeader[]>([])\nconst [body, setBody] = useState('')\nconst [sending, setSending] = useState(false)\nconst [response, setResponse] = useState<HttpResponse | null>(null)\n\n<HttpInspector\n  method={method} onMethodChange={setMethod}\n  url={url} onUrlChange={setUrl}\n  headers={headers} onHeadersChange={setHeaders}\n  body={body} onBodyChange={setBody}\n  onSend={handleSend} sending={sending} response={response}\n/>"
+      "quickStart": "import { useState } from 'react'\nimport {\n  HttpInspector,\n  type HttpHeader,\n  type HttpMethod,\n  type HttpResponse,\n} from '@molecule/app-http-inspector-react'\n\nexport function Example({ onSend }: { onSend: () => Promise<void> }) {\n  const [method, setMethod] = useState<HttpMethod>('GET')\n  const [url, setUrl] = useState('https://api.example.com/v1/users')\n  const [headers, setHeaders] = useState<HttpHeader[]>([])\n  const [body, setBody] = useState('')\n  const [response] = useState<HttpResponse | null>(null)\n  return (\n    <HttpInspector\n      method={method}\n      onMethodChange={setMethod}\n      url={url}\n      onUrlChange={setUrl}\n      headers={headers}\n      onHeadersChange={setHeaders}\n      body={body}\n      onBodyChange={setBody}\n      onSend={onSend}\n      sending={false}\n      response={response}\n    />\n  )\n}"
     },
     "@molecule/app-http-inspector-solid": {
       "language": "typescript",
@@ -80165,7 +80201,7 @@
         "internationalization i18next",
         "translate strings"
       ],
-      "quickStart": "import { setProvider } from '@molecule/app-i18n'\nimport { createI18nextProvider } from '@molecule/app-i18n-i18next'\n\nconst provider = createI18nextProvider({\n  defaultLocale: 'en',\n  locales: [\n    { code: 'en', name: 'English', translations: { ... } },\n    { code: 'fr', name: 'French', translations: { ... } },\n  ],\n})\n\nsetProvider(provider)"
+      "quickStart": "import { setProvider } from '@molecule/app-i18n'\nimport { createI18nextProvider } from '@molecule/app-i18n-i18next'\n\nconst provider = createI18nextProvider({\n  defaultLocale: 'en',\n  locales: [\n    { code: 'en', name: 'English', translations: { greeting: 'Hello' } },\n    { code: 'fr', name: 'French', translations: { greeting: 'Bonjour' } },\n  ],\n})\n\nsetProvider(provider)"
     },
     "@molecule/app-i18n-react-i18next": {
       "language": "typescript",
@@ -80227,7 +80263,7 @@
         "localize react app",
         "multi-language react ui"
       ],
-      "quickStart": "import { setProvider } from '@molecule/app-i18n'\nimport { createReactI18nextProvider } from '@molecule/app-i18n-react-i18next'\n\nconst provider = createReactI18nextProvider({\n  defaultLocale: 'en',\n  locales: [\n    { code: 'en', name: 'English', translations: { ... } },\n    { code: 'fr', name: 'French', translations: { ... } },\n  ],\n})\n\nsetProvider(provider)"
+      "quickStart": "import { setProvider } from '@molecule/app-i18n'\nimport { createReactI18nextProvider } from '@molecule/app-i18n-react-i18next'\n\nconst provider = createReactI18nextProvider({\n  defaultLocale: 'en',\n  locales: [\n    { code: 'en', name: 'English', translations: { greeting: 'Hello' } },\n    { code: 'fr', name: 'French', translations: { greeting: 'Bonjour' } },\n  ],\n})\n\nsetProvider(provider)"
     },
     "@molecule/app-iap": {
       "language": "typescript",
@@ -82882,7 +82918,7 @@
         "photo grid",
         "gallery of photos"
       ],
-      "quickStart": "import { ImageGallery } from '@molecule/app-image-gallery-react'\n\nconst images = [\n  'https://example.com/photo-1.jpg',\n  'https://example.com/photo-2.jpg',\n  'https://example.com/photo-3.jpg',\n]\n\n// Uncontrolled — manages its own selected index\n<ImageGallery images={images} maxThumbnails={4} />\n\n// Controlled — caller drives selected index\n<ImageGallery images={images} selectedIndex={activeIdx} onSelect={setActiveIdx} />"
+      "quickStart": "import { useState } from 'react'\nimport { ImageGallery } from '@molecule/app-image-gallery-react'\n\nconst images = [\n  'https://example.com/photo-1.jpg',\n  'https://example.com/photo-2.jpg',\n  'https://example.com/photo-3.jpg',\n]\n\nexport function Example() {\n  const [activeIdx, setActiveIdx] = useState(0)\n  return (\n    <>\n      <ImageGallery images={images} maxThumbnails={4} />\n      <ImageGallery images={images} selectedIndex={activeIdx} onSelect={setActiveIdx} />\n    </>\n  )\n}"
     },
     "@molecule/app-image-gallery-solid": {
       "language": "typescript",
@@ -83592,7 +83628,7 @@
         "click to edit",
         "editable text field"
       ],
-      "quickStart": "import { InlineEdit } from '@molecule/app-inline-edit-react'\n\nconst deal = { title: 'Acme renewal' }\n\n<InlineEdit\n  value={deal.title}\n  onSubmit={async (next) => { console.log('save', next) }}\n  placeholder=\"Enter deal title\"\n/>"
+      "quickStart": "import { InlineEdit } from '@molecule/app-inline-edit-react'\n\nconst deal = { title: 'Acme renewal' }\n\nexport function Example() {\n  return (\n    <InlineEdit\n      value={deal.title}\n      onSubmit={async (next) => {\n        console.log('save', next)\n      }}\n      placeholder=\"Enter deal title\"\n    />\n  )\n}"
     },
     "@molecule/app-inline-edit-solid": {
       "language": "typescript",
@@ -85888,7 +85924,7 @@
         "ranked list",
         "top users"
       ],
-      "quickStart": "import { LeaderboardList } from '@molecule/app-leaderboard-list-react'\nimport { LeaderboardRow } from '@molecule/app-leaderboard-row-react'\n\nconst entries = [\n  { id: 'u1', rank: 1, name: 'Alice Chen', score: 4820 },\n  { id: 'u2', rank: 2, name: 'Bo Diaz', score: 4515 },\n]\n\n<LeaderboardList title=\"Top Contributors\">\n  {entries.map((e) => (\n    <LeaderboardRow key={e.id} rank={e.rank} name={e.name} score={e.score} />\n  ))}\n</LeaderboardList>"
+      "quickStart": "import { LeaderboardList } from '@molecule/app-leaderboard-list-react'\nimport { LeaderboardRow } from '@molecule/app-leaderboard-row-react'\n\nconst entries = [\n  { id: 'u1', rank: 1, name: 'Alice Chen', score: 4820 },\n  { id: 'u2', rank: 2, name: 'Bo Diaz', score: 4515 },\n]\n\nexport function Example() {\n  return (\n    <LeaderboardList title=\"Top Contributors\">\n      {entries.map((e) => (\n        <LeaderboardRow key={e.id} rank={e.rank} name={e.name} score={e.score} />\n      ))}\n    </LeaderboardList>\n  )\n}"
     },
     "@molecule/app-leaderboard-list-solid": {
       "language": "typescript",
@@ -86404,7 +86440,7 @@
         "terms privacy",
         "tos shell"
       ],
-      "quickStart": "import { ContentPageShell, LegalPageLayout, LegalPageSection, TermsPage } from '@molecule/app-legal-pages-react'\n\n// Drop-in Terms page (boilerplate body):\n<TermsPage />\n\n// Custom Terms page with structured sections:\n<ContentPageShell eyebrow=\"Legal\" title=\"Terms of Service\" subtitle=\"Last updated June 2025\">\n  <LegalPageLayout title=\"Terms of Service\">\n    <LegalPageSection title=\"Acceptance\">\n      <p>By using this service you agree to these terms.</p>\n    </LegalPageSection>\n  </LegalPageLayout>\n</ContentPageShell>"
+      "quickStart": "import {\n  ContentPageShell,\n  LegalPageLayout,\n  LegalPageSection,\n  TermsPage,\n} from '@molecule/app-legal-pages-react'\n\nexport function Example() {\n  return (\n    <>\n      <TermsPage />\n      <ContentPageShell eyebrow=\"Legal\" title=\"Terms of Service\" subtitle=\"Last updated June 2025\">\n        <LegalPageLayout title=\"Terms of Service\">\n          <LegalPageSection title=\"Acceptance\">\n            <p>By using this service you agree to these terms.</p>\n          </LegalPageSection>\n        </LegalPageLayout>\n      </ContentPageShell>\n    </>\n  )\n}"
     },
     "@molecule/app-legal-pages-solid": {
       "language": "typescript",
@@ -107132,7 +107168,7 @@
         "log tailer",
         "application logs ui"
       ],
-      "quickStart": "import { LogViewer } from '@molecule/app-log-viewer-react'\nimport type { LogEntry } from '@molecule/app-log-viewer-react'\n\nconst entries: LogEntry[] = [\n  { id: '1', timestamp: '12:00:01', level: 'info', message: 'Server started', service: 'api' },\n  { id: '2', timestamp: '12:00:05', level: 'error', message: 'DB connect failed', service: 'db', data: { code: 'ECONNREFUSED' } },\n]\n\n<LogViewer entries={entries} onToggle={(id, open) => console.log(id, open)} />"
+      "quickStart": "import { LogViewer, type LogEntry } from '@molecule/app-log-viewer-react'\n\nconst entries: LogEntry[] = [\n  { id: '1', timestamp: '12:00:01', level: 'info', message: 'Server started', service: 'api' },\n  {\n    id: '2',\n    timestamp: '12:00:05',\n    level: 'error',\n    message: 'DB connect failed',\n    service: 'db',\n    data: { code: 'ECONNREFUSED' },\n  },\n]\n\nexport function Example() {\n  return <LogViewer entries={entries} onToggle={(id, open) => console.log(id, open)} />\n}"
     },
     "@molecule/app-log-viewer-solid": {
       "language": "typescript",
@@ -107658,7 +107694,7 @@
         "property boundary editor",
         "venue footprint editor"
       ],
-      "quickStart": "import { MapDrawing, haversineDistanceMeters } from '@molecule/app-map-drawing-react'\nimport type { MapDrawingBackend, MapShape } from '@molecule/app-map-drawing-react'\nimport type { MapInstance } from '@molecule/app-maps'\n\n// Adapt an app-maps MapInstance into a drawing backend:\nconst backendFor = (map: MapInstance): MapDrawingBackend => ({\n  project: ([lng, lat]) => map.project({ lat, lng }),\n  unproject: (p) => { const c = map.unproject(p); return [c.lng, c.lat] },\n  distanceMeters: haversineDistanceMeters,\n})\n\n<MapDrawing\n  tools={['polygon', 'circle', 'pin']}\n  height={500}\n  mapBackend={backendFor(mapInstance)}\n  onChange={(shapes: MapShape[]) => saveZones(shapes)}\n/>"
+      "quickStart": "import {\n  haversineDistanceMeters,\n  MapDrawing,\n  type MapDrawingBackend,\n  type MapShape,\n} from '@molecule/app-map-drawing-react'\nimport type { MapInstance } from '@molecule/app-maps'\n\nconst backendFor = (map: MapInstance): MapDrawingBackend => ({\n  project: ([lng, lat]) => map.project({ lat, lng }),\n  unproject: (p) => {\n    const c = map.unproject(p)\n    return [c.lng, c.lat]\n  },\n  distanceMeters: haversineDistanceMeters,\n})\n\nexport function Example({ mapInstance }: { mapInstance: MapInstance }) {\n  return (\n    <MapDrawing\n      tools={['polygon', 'circle', 'pin']}\n      height={500}\n      mapBackend={backendFor(mapInstance)}\n      onChange={(shapes: MapShape[]) => console.log(shapes)}\n    />\n  )\n}"
     },
     "@molecule/app-map-drawing-solid": {
       "language": "typescript",
@@ -108034,7 +108070,7 @@
         "sticky section notes in vanilla html",
         "web annotations that follow the reader on scroll"
       ],
-      "quickStart": "// Follow + tap kinds together: summaries follow reading position while prompts\n// start off, open on paragraph tap, follow when switched on, and dismiss on second tap.\nimport {\n  escapeHtml,\n  marginNotesCss,\n  marginNotesScriptTag,\n  marginNotesStyleTag,\n  renderMarginNotes,\n} from '@molecule/app-margin-notes-html'\n\nconst layout = renderMarginNotes({\n  align: 'first-target',\n  blocks: [\n    { id: 'b0', section: 'intro', html: '<h2>Overview</h2>', noteIds: ['s0'] },\n    {\n      id: 'b1',\n      section: 'intro',\n      html: '<p>Drafted paragraph.</p>',\n      noteIds: ['s0', 'p0'],\n      marked: true,\n    },\n    { id: 'b2', section: 'plain', html: '<h2>Plain section</h2><p>No notes here.</p>' },\n  ],\n  notes: [\n    {\n      id: 's0',\n      kind: 'summary',\n      label: 'TL;DR',\n      html: `<p>${escapeHtml('Section summary.')}</p>`,\n      groupKey: 's0',\n    },\n    {\n      id: 'p0',\n      kind: 'prompt',\n      label: 'Prompt',\n      html: `<p>${escapeHtml('Draft the opening paragraph.')}</p>`,\n      merge: false,\n    },\n  ],\n  kinds: [\n    { id: 'summary', label: 'Summaries', barLabel: 'Summary', defaultOn: true, panel: 'follow' },\n    { id: 'prompt', label: 'Prompts', barLabel: 'Prompt', defaultOn: false, panel: 'tap' },\n  ],\n  markLabel: 'Written with AI',\n})\n// Always include marginNotesStyleTag() (or external marginNotesCss) on EVERY layout\n// page so annotated and note-free pages share one type scale; gate only the script on hasNotes.\n// Site CSS can set `--mn-sticky-top: calc(var(--header-height) + 1.25rem)` for a sticky header.\nconst headExtra = marginNotesStyleTag()\nconst bodyEndExtra = layout.hasNotes ? marginNotesScriptTag() : ''\nconst doc = `${headExtra}${layout.switchesHtml}${layout.html}${bodyEndExtra}`\nvoid marginNotesCss\nvoid doc"
+      "quickStart": "import {\n  escapeHtml,\n  marginNotesScriptTag,\n  marginNotesStyleTag,\n  renderMarginNotes,\n} from '@molecule/app-margin-notes-html'\n\nconst layout = renderMarginNotes({\n  align: 'first-target',\n  blocks: [\n    { id: 'b0', section: 'intro', html: '<h2>Overview</h2>', noteIds: ['s0'] },\n    {\n      id: 'b1',\n      section: 'intro',\n      html: '<p>Drafted text.</p>',\n      noteIds: ['s0', 'p0'],\n      marked: true,\n    },\n  ],\n  notes: [\n    { id: 's0', kind: 'summary', label: 'TL;DR', html: `<p>${escapeHtml('Summary.')}</p>` },\n    { id: 'p0', kind: 'prompt', label: 'Prompt', html: `<p>${escapeHtml('Draft intro.')}</p>` },\n  ],\n  kinds: [\n    { id: 'summary', label: 'Summaries', defaultOn: true, panel: 'follow' },\n    { id: 'prompt', label: 'Prompts', defaultOn: false, panel: 'tap' },\n  ],\n})\n\nconst head = marginNotesStyleTag()\nconst body = `${layout.switchesHtml}${layout.html}${layout.hasNotes ? marginNotesScriptTag() : ''}`"
     },
     "@molecule/app-margin-notes-react": {
       "language": "typescript",
@@ -108773,7 +108809,7 @@
         "conversation line",
         "chat ui"
       ],
-      "quickStart": "import { MessageComposer, MessageList } from '@molecule/app-message-bubble-react'\nimport type { MessageData } from '@molecule/app-message-bubble-react'\n\nconst messages: MessageData[] = [\n  { id: '1', author: { id: 'u1', name: 'Alice', avatarSrc: '/alice.png' }, body: 'Hey there!', timestamp: '10:00' },\n  { id: '2', author: { id: 'u2', name: 'Bob' }, body: 'Hi Alice!', timestamp: '10:01' },\n]\n\n<MessageList messages={messages} selfAuthorId=\"u1\" />\n<MessageComposer onSubmit={(text) => sendMessage(text)} />"
+      "quickStart": "import { MessageComposer, MessageList, type MessageData } from '@molecule/app-message-bubble-react'\n\nconst messages: MessageData[] = [\n  {\n    id: '1',\n    author: { id: 'u1', name: 'Alice', avatarSrc: '/alice.png' },\n    body: 'Hey there!',\n    timestamp: '10:00',\n  },\n  { id: '2', author: { id: 'u2', name: 'Bob' }, body: 'Hi Alice!', timestamp: '10:01' },\n]\n\nexport function Example() {\n  return (\n    <>\n      <MessageList messages={messages} selfAuthorId=\"u1\" />\n      <MessageComposer onSubmit={(text) => console.log('send', text)} />\n    </>\n  )\n}"
     },
     "@molecule/app-message-bubble-solid": {
       "language": "typescript",
@@ -109783,7 +109819,7 @@
         "report queue",
         "review queue"
       ],
-      "quickStart": "import { ModerationQueue, type ModerationItem } from '@molecule/app-moderation-queue-react'\n\nconst items: ModerationItem[] = [\n  {\n    id: 'r-1',\n    kind: 'comment',\n    preview: <p>Some flagged comment</p>,\n    reason: 'Hate speech',\n    reportedBy: '@alice',\n    reportedAt: '2 min ago',\n    severity: 'high',\n  },\n]\n\n<ModerationQueue\n  items={items}\n  onApprove={(id) => api.approve(id)}\n  onReject={(id) => api.reject(id)}\n  onEscalate={(id) => api.escalate(id)}\n  onMute={(id) => api.mute(id)}\n  onBulkAction={(action, ids) => api.bulk(action, ids)}\n/>"
+      "quickStart": "import { ModerationQueue, type ModerationItem } from '@molecule/app-moderation-queue-react'\n\nconst items: ModerationItem[] = [\n  {\n    id: 'r-1',\n    kind: 'comment',\n    preview: <p>Some flagged comment</p>,\n    reason: 'Spam',\n    reportedBy: '@alice',\n    reportedAt: '2 min ago',\n    severity: 'high',\n  },\n]\n\nexport function Example() {\n  return (\n    <ModerationQueue\n      items={items}\n      onApprove={(id) => console.log('approve', id)}\n      onReject={(id) => console.log('reject', id)}\n      onEscalate={(id) => console.log('escalate', id)}\n      onMute={(id) => console.log('mute', id)}\n      onBulkAction={(action, ids) => console.log(action, ids)}\n    />\n  )\n}"
     },
     "@molecule/app-moderation-queue-solid": {
       "language": "typescript",
@@ -110069,7 +110105,7 @@
         "exercise target",
         "workout tag"
       ],
-      "quickStart": "import { MuscleGroupBadge } from '@molecule/app-muscle-group-badge-react'\n\n<MuscleGroupBadge group=\"chest\" />\n<MuscleGroupBadge group=\"quads\" variant=\"compact\" size=\"sm\" />"
+      "quickStart": "import { MuscleGroupBadge } from '@molecule/app-muscle-group-badge-react'\n\nexport function Example() {\n  return (\n    <>\n      <MuscleGroupBadge group=\"chest\" />\n      <MuscleGroupBadge group=\"quads\" variant=\"compact\" size=\"sm\" />\n    </>\n  )\n}"
     },
     "@molecule/app-muscle-group-badge-solid": {
       "language": "typescript",
@@ -111432,7 +111468,7 @@
         "notification dot",
         "count badge"
       ],
-      "quickStart": "import { NotificationBadge, NotificationDot, NotificationWrapper } from '@molecule/app-notification-badge-react'\n\n<NotificationBadge count={5} variant=\"error\" />\n\n<NotificationDot visible variant=\"info\" position=\"corner\" />\n\n<NotificationWrapper count={12} placement=\"top-right\">\n  <span aria-hidden>notifications</span>\n</NotificationWrapper>"
+      "quickStart": "import {\n  NotificationBadge,\n  NotificationDot,\n  NotificationWrapper,\n} from '@molecule/app-notification-badge-react'\n\nexport function Example() {\n  return (\n    <>\n      <NotificationBadge count={5} variant=\"error\" />\n      <NotificationDot visible variant=\"info\" position=\"corner\" />\n      <NotificationWrapper count={12} placement=\"top-right\">\n        <span aria-hidden>notifications</span>\n      </NotificationWrapper>\n    </>\n  )\n}"
     },
     "@molecule/app-notification-badge-solid": {
       "language": "typescript",
@@ -111905,7 +111941,7 @@
         "alerts list",
         "in-app notifications"
       ],
-      "quickStart": "import { NotificationFeed } from '@molecule/app-notification-feed-react'\n\nconst items = [\n  { id: '1', icon: 'check_circle', title: 'Build succeeded', body: 'main branch deployed to prod', createdAt: '2024-06-01T09:00:00Z', unread: true, href: '/deployments/42' },\n  { id: '2', icon: 'chat', title: 'New comment', body: 'Alice left a comment on PR #17', createdAt: '2024-06-01T08:30:00Z' },\n]\n\n<NotificationFeed items={items} ariaLabel=\"Notifications\" dataMolId=\"notification-feed\" />"
+      "quickStart": "import { NotificationFeed } from '@molecule/app-notification-feed-react'\n\nconst items = [\n  {\n    id: '1',\n    icon: 'check_circle',\n    title: 'Build succeeded',\n    body: 'main branch deployed',\n    createdAt: '2024-06-01T09:00:00Z',\n    unread: true,\n    href: '/deployments/42',\n  },\n  {\n    id: '2',\n    icon: 'chat',\n    title: 'New comment',\n    body: 'Alice commented on PR #17',\n    createdAt: '2024-06-01T08:30:00Z',\n  },\n]\n\nexport function Example() {\n  return <NotificationFeed items={items} ariaLabel=\"Notifications\" dataMolId=\"notification-feed\" />\n}"
     },
     "@molecule/app-notification-feed-solid": {
       "language": "typescript",
@@ -113510,7 +113546,7 @@
         "order timeline",
         "shipment tracking"
       ],
-      "quickStart": "import { OrderTimeline, type OrderMilestone } from '@molecule/app-order-timeline-react'\n\nconst milestones: OrderMilestone[] = [\n  { id: 'placed', label: 'Order placed', completed: true },\n  { id: 'shipped', label: 'Shipped', completed: true, detail: 'Jun 3 via FedEx' },\n  { id: 'delivery', label: 'Out for delivery', current: true },\n  { id: 'delivered', label: 'Delivered' },\n]\n\n<OrderTimeline milestones={milestones} eta=\"Estimated arrival: today by 8 pm\" />"
+      "quickStart": "import { OrderTimeline, type OrderMilestone } from '@molecule/app-order-timeline-react'\n\nconst milestones: OrderMilestone[] = [\n  { id: 'placed', label: 'Order placed', completed: true },\n  { id: 'shipped', label: 'Shipped', completed: true, detail: 'Jun 3 via FedEx' },\n  { id: 'delivery', label: 'Out for delivery', current: true },\n  { id: 'delivered', label: 'Delivered' },\n]\n\nexport function Example() {\n  return <OrderTimeline milestones={milestones} eta=\"Estimated arrival: today by 8 pm\" />\n}"
     },
     "@molecule/app-order-timeline-solid": {
       "language": "typescript",
@@ -113660,7 +113696,8 @@
         "scroll lock",
         "dismiss overlay on outside click",
         "dropdown positioning"
-      ]
+      ],
+      "quickStart": "import { OverlayLayer } from '@molecule/app-overlay-dom'\n\nconst layer = new OverlayLayer((focus) => queueMicrotask(focus))\nconst surface = document.createElement('div')\n\nlayer.sync({\n  kind: 'modal',\n  open: true,\n  surface: { current: surface },\n  dismissKey: true,\n  dismissBackdrop: true,\n  onDismiss: () => layer.release(),\n})"
     },
     "@molecule/app-page-chrome-angular": {
       "language": "typescript",
@@ -115471,7 +115508,7 @@
         "online status",
         "user availability"
       ],
-      "quickStart": "import { PresenceDot, AvatarWithPresence } from '@molecule/app-presence-indicator-react'\n\nconst user = { avatarUrl: '/avatar.png', name: 'Ada' }\n\n// Inline dot next to a user name\n<PresenceDot status=\"online\" />\n\n// Dot overlaid on an avatar image\n<AvatarWithPresence status=\"away\" corner=\"bottom-right\">\n  <img src={user.avatarUrl} alt={user.name} width={40} height={40} />\n</AvatarWithPresence>"
+      "quickStart": "import { AvatarWithPresence, PresenceDot } from '@molecule/app-presence-indicator-react'\n\nconst user = { avatarUrl: '/avatar.png', name: 'Ada' }\n\nexport function Example() {\n  return (\n    <>\n      <PresenceDot status=\"online\" />\n      <AvatarWithPresence status=\"away\" corner=\"bottom-right\">\n        <img src={user.avatarUrl} alt={user.name} width={40} height={40} />\n      </AvatarWithPresence>\n    </>\n  )\n}"
     },
     "@molecule/app-presence-indicator-solid": {
       "language": "typescript",
@@ -116324,7 +116361,7 @@
         "percent complete",
         "linear progress"
       ],
-      "quickStart": "import { ProgressBar, ProgressCard } from '@molecule/app-progress-bar-react'\n\n<ProgressBar value={65} label=\"Upload progress\" valueLabel=\"65%\" color=\"primary\" />\n\n<ProgressCard\n  title=\"Storage used\"\n  description=\"8.5 GB of 10 GB\"\n  value={85}\n  valueLabel=\"85%\"\n  color=\"warning\"\n/>"
+      "quickStart": "import { ProgressBar, ProgressCard } from '@molecule/app-progress-bar-react'\n\nexport function Example() {\n  return (\n    <>\n      <ProgressBar value={65} label=\"Upload progress\" valueLabel=\"65%\" color=\"primary\" />\n      <ProgressCard\n        title=\"Storage used\"\n        description=\"8.5 GB of 10 GB\"\n        value={85}\n        valueLabel=\"85%\"\n        color=\"warning\"\n      />\n    </>\n  )\n}"
     },
     "@molecule/app-progress-bar-solid": {
       "language": "typescript",
@@ -117226,7 +117263,7 @@
         "qr code display",
         "scannable code widget"
       ],
-      "quickStart": "import { QrCode } from '@molecule/app-qr-code-react'\n\n// Simple link\n<QrCode value=\"https://example.com/redeem/ABC123\" />\n\n// Larger code with high error-correction and a center logo\n<QrCode\n  value=\"https://example.com/ticket/42\"\n  size={320}\n  errorCorrection=\"H\"\n  logo={{ src: '/logo.png', alt: 'Brand' }}\n/>"
+      "quickStart": "import { QrCode } from '@molecule/app-qr-code-react'\n\nexport function Example() {\n  return (\n    <>\n      <QrCode value=\"https://example.com/redeem/ABC123\" />\n      <QrCode\n        value=\"https://example.com/ticket/42\"\n        size={320}\n        errorCorrection=\"H\"\n        logo={{ src: '/logo.png', alt: 'Brand' }}\n      />\n    </>\n  )\n}"
     },
     "@molecule/app-qr-code-solid": {
       "language": "typescript",
@@ -117660,7 +117697,7 @@
         "query record form",
         "record action waits for a loaded id"
       ],
-      "quickStart": "import { getClient, isHttpError } from '@molecule/app-http'\nimport { intentPrefetchProps, useQuery } from '@molecule/app-query-react'\nimport { useTranslation } from '@molecule/app-react'\nimport { Link } from '@molecule/app-react/link'\n\ninterface PackageDocument {\n  name: string\n  description: string\n}\n\nconst packageQuery = (name: string) => ({\n  key: ['package', name],\n  fetch: async (signal: AbortSignal): Promise<PackageDocument | null> => {\n    try {\n      const response = await getClient().get<PackageDocument | null>(\n        `/data/packages/${encodeURIComponent(name)}.json`,\n        { signal },\n      )\n      return response.data\n    } catch (error) {\n      if (isHttpError(error) && error.status === 404) return null\n      throw error\n    }\n  },\n})\n\nfunction PackageLink({ name }: { name: string }) {\n  return (\n    <Link to={`/packages/${name}`} {...intentPrefetchProps(packageQuery(name))}>\n      {name}\n    </Link>\n  )\n}\n\nfunction PackagePage({ name }: { name: string }) {\n  const { t } = useTranslation()\n  const { data, status } = useQuery(packageQuery(name))\n  if (status === 'error') {\n    return (\n      <p role=\"alert\">\n        {t('packages.loadFailed', undefined, { defaultValue: 'Unable to load package.' })}\n      </p>\n    )\n  }\n  if (status === 'idle' || status === 'loading') {\n    return <p role=\"status\">{t('common.loading', undefined, { defaultValue: 'Loading…' })}</p>\n  }\n  if (data == null) {\n    return <p>{t('packages.notFound', undefined, { defaultValue: 'Package not found.' })}</p>\n  }\n  return (\n    <article>\n      <h1>{data.name}</h1>\n      <p>{data.description}</p>\n    </article>\n  )\n}"
+      "quickStart": "import { getClient } from '@molecule/app-http'\nimport { useQuery } from '@molecule/app-query-react'\n\nexport function PackageCard({ name }: { name: string }) {\n  const { data, status } = useQuery<{ name: string; description: string }>({\n    key: ['package', name],\n    fetch: async (signal: AbortSignal) =>\n      (\n        await getClient().get<{ name: string; description: string }>(`/api/packages/${name}`, {\n          signal,\n        })\n      ).data,\n  })\n  if (status === 'error') return <p role=\"alert\">Unable to load package.</p>\n  if (status === 'idle' || status === 'loading') return <p role=\"status\">Loading...</p>\n  if (!data) return <p>Package not found.</p>\n  return (\n    <article>\n      <h1>{data.name}</h1>\n      <p>{data.description}</p>\n    </article>\n  )\n}"
     },
     "@molecule/app-query-solid": {
       "language": "typescript",
@@ -119226,7 +119263,8 @@
       "ui": {
         "hidden": true
       },
-      "path": "packages/app/utilities/react-ui-kit-components"
+      "path": "packages/app/utilities/react-ui-kit-components",
+      "quickStart": "import { createKit, type KitHosts } from '@molecule/app-react-ui-kit-components'\n\nexport function buildUiKit(hosts: KitHosts) {\n  const { Alert, Avatar, Checkbox, Select, Switch, Tabs, Toast } = createKit(hosts)\n  return { Alert, Avatar, Checkbox, Select, Switch, Tabs, Toast }\n}"
     },
     "@molecule/app-reading-progress-bar-angular": {
       "language": "typescript",
@@ -119309,7 +119347,7 @@
         "scroll progress indicator",
         "article scroll bar"
       ],
-      "quickStart": "import { useRef } from 'react'\nimport { ReadingProgressBar } from '@molecule/app-reading-progress-bar-react'\n\nconst articleRef = useRef<HTMLElement>(null)\n\n// Pin to top, track a specific article element\n<ReadingProgressBar containerRef={articleRef} color=\"var(--brand)\" thickness={4} />\n\n// Simpler: track whole-page scroll\n<ReadingProgressBar position=\"top\" />"
+      "quickStart": "import { useRef } from 'react'\nimport { ReadingProgressBar } from '@molecule/app-reading-progress-bar-react'\n\nexport function Example() {\n  const articleRef = useRef<HTMLElement>(null)\n  return (\n    <>\n      <ReadingProgressBar containerRef={articleRef} color=\"var(--brand)\" thickness={4} />\n      <article ref={articleRef}>Long-form content</article>\n    </>\n  )\n}"
     },
     "@molecule/app-reading-progress-bar-solid": {
       "language": "typescript",
@@ -122500,7 +122538,7 @@
         "cmd k search dialog",
         "search results with highlighted matches"
       ],
-      "quickStart": "import { useSearchSession } from '@molecule/app-client-search-react'\nimport { SearchBox, SearchResults } from '@molecule/app-search-ui-react'\nimport { useTranslation } from '@molecule/app-react'\n\nfunction Catalog({ packages }: { packages: Pkg[] }) {\n  const navigate = useNavigate()\n  const { t } = useTranslation()\n  const session = useSearchSession({\n    docs: packages,\n    options: PACKAGE_INDEX_OPTIONS,\n    legacyHashField: 'category',\n    rememberKey: 'catalog.search',\n    onOpen: (p) => navigate(`/packages/${p.name}`),\n  })\n  return (\n    <>\n      <SearchBox\n        value={session.query}\n        onChange={session.setQuery}\n        onKeyDown={session.onKeyDown}\n        inputRef={session.inputRef}\n        placeholder={t('catalog.search', undefined, { defaultValue: 'Search packages' })}\n        count={session.hits.length}\n        filters={session.parsed.filters}\n        onRemoveFilter={session.removeFilter}\n        onClear={session.clear}\n        examples={['category:auth', 'type:bond']}\n      />\n      <SearchResults\n        hits={session.hits}\n        view={(p) => ({\n          href: `/packages/${p.name}`,\n          title: `@molecule/${p.name}`,\n          description: p.description,\n          meta: [p.type, p.category],\n          mono: true,\n        })}\n        activeIndex={session.activeIndex}\n        onActivate={session.setActiveIndex}\n        onOpen={session.open}\n        onPrefetch={session.prefetch}\n        renderLink={(p) => (\n          <Link\n            to={p.href}\n            state={p.state}\n            className={p.className}\n            onClick={p.onClick}\n            data-mol-id={p['data-mol-id']}\n          >\n            {p.children}\n          </Link>\n        )}\n        emptyText={t('catalog.empty', undefined, { defaultValue: 'Nothing matches' })}\n      />\n    </>\n  )\n}"
+      "quickStart": "import { useSearchSession } from '@molecule/app-client-search-react'\nimport { SearchBox, SearchResults } from '@molecule/app-search-ui-react'\n\ntype Item = { name: string; description: string }\nconst indexOptions = { idField: 'name', fields: ['name', 'description'] }\n\nexport function Catalog({ items }: { items: Item[] }) {\n  const session = useSearchSession({ docs: items, options: indexOptions, onOpen: console.log })\n  return (\n    <>\n      <SearchBox\n        value={session.query}\n        onChange={session.setQuery}\n        onClear={session.clear}\n        placeholder=\"Search\"\n      />\n      <SearchResults\n        hits={session.hits}\n        view={(p) => ({ href: `/items/${p.name}`, title: p.name, description: p.description })}\n        activeIndex={session.activeIndex}\n        onOpen={session.open}\n        emptyText=\"Nothing matches\"\n      />\n    </>\n  )\n}"
     },
     "@molecule/app-search-ui-solid": {
       "language": "typescript",
@@ -122968,7 +123006,7 @@
         "horizontal divider",
         "separator line"
       ],
-      "quickStart": "import { SectionDivider } from '@molecule/app-section-divider-react'\n\n<SectionDivider>OR</SectionDivider>\n\n<SectionDivider align=\"start\">Today</SectionDivider>"
+      "quickStart": "import { SectionDivider } from '@molecule/app-section-divider-react'\n\nexport function Example() {\n  return (\n    <>\n      <SectionDivider>OR</SectionDivider>\n      <SectionDivider align=\"start\">Today</SectionDivider>\n    </>\n  )\n}"
     },
     "@molecule/app-section-divider-solid": {
       "language": "typescript",
@@ -126992,7 +127030,7 @@
         "status badges",
         "badge component"
       ],
-      "quickStart": "import { StatusBadge, StatusPill } from '@molecule/app-status-badge-react'\n\n<StatusBadge kind=\"success\">Open</StatusBadge>\n\n<StatusBadge kind=\"warning\" icon={<span aria-hidden>!</span>}>Pending</StatusBadge>\n\n<StatusPill kind=\"error\">Overdue</StatusPill>"
+      "quickStart": "import { StatusBadge, StatusPill } from '@molecule/app-status-badge-react'\n\nexport function Example() {\n  return (\n    <>\n      <StatusBadge kind=\"success\">Open</StatusBadge>\n      <StatusBadge kind=\"warning\" icon={<span aria-hidden>!</span>}>\n        Pending\n      </StatusBadge>\n      <StatusPill kind=\"error\">Overdue</StatusPill>\n    </>\n  )\n}"
     },
     "@molecule/app-status-badge-solid": {
       "language": "typescript",
@@ -127889,7 +127927,7 @@
         "wizard steps",
         "progress stepper"
       ],
-      "quickStart": "import { Stepper } from '@molecule/app-stepper-react'\n\nconst steps = [\n  { id: 'account', label: 'Account' },\n  { id: 'plan', label: 'Choose plan' },\n  { id: 'payment', label: 'Payment' },\n]\n\n<Stepper steps={steps} currentStep={1} variant=\"dots\" />"
+      "quickStart": "import { Stepper } from '@molecule/app-stepper-react'\n\nconst steps = [\n  { id: 'account', label: 'Account' },\n  { id: 'plan', label: 'Choose plan' },\n  { id: 'payment', label: 'Payment' },\n]\n\nexport function Example() {\n  return <Stepper steps={steps} currentStep={1} variant=\"dots\" />\n}"
     },
     "@molecule/app-stepper-solid": {
       "language": "typescript",
@@ -131345,7 +131383,7 @@
         "header with nav items",
         "consumer app shell"
       ],
-      "quickStart": "import { TopNavLayout, type TopNavItem } from '@molecule/app-top-nav-layout-react'\n\nconst NAV: TopNavItem[] = [\n  { key: 'dashboard', to: '/dashboard', icon: 'dashboard', label: 'Dashboard' },\n  { key: 'reports', to: '/reports', icon: 'bar_chart', label: 'Reports' },\n]\n\nconst userMenu = <button type=\"button\">Account</button>\n\n<TopNavLayout appName=\"Acme\" navItems={NAV} userMenu={userMenu} />"
+      "quickStart": "import { TopNavLayout, type TopNavItem } from '@molecule/app-top-nav-layout-react'\n\nconst NAV: TopNavItem[] = [\n  { key: 'dashboard', to: '/dashboard', icon: 'dashboard', label: 'Dashboard' },\n  { key: 'reports', to: '/reports', icon: 'bar_chart', label: 'Reports' },\n]\n\nexport function Example() {\n  const userMenu = <button type=\"button\">Account</button>\n  return <TopNavLayout appName=\"Acme\" navItems={NAV} userMenu={userMenu} />\n}"
     },
     "@molecule/app-top-nav-layout-solid": {
       "language": "typescript",
@@ -131911,7 +131949,7 @@
         "expense list",
         "income expense"
       ],
-      "quickStart": "import {\n  TransactionsTable,\n  type CategoryStyle,\n  type TransactionRowData,\n} from '@molecule/app-transactions-table-react'\n\n// Category colours are the caller's data (a category palette it picked):\n// the prop takes raw CSS colours by design; the component's own chrome is\n// ClassMap-styled.\nconst categoryStyles: Record<string, CategoryStyle> = {\n  groceries: { bg: '#d1fae5', color: '#059669', icon: 'shopping_cart' },\n  rent: { bg: '#ffe4e6', color: '#e11d48', icon: 'home' },\n}\n\nconst rows: TransactionRowData[] = [\n  {\n    id: 't1',\n    date: '2026-03-01',\n    description: 'Groceries',\n    categoryKey: 'groceries',\n    categoryLabel: 'Groceries',\n    account: 'Checking',\n    amount: -54.2,\n  },\n]\n\n<TransactionsTable\n  transactions={rows}\n  categoryStyles={categoryStyles}\n  onRowClick={(tx) => console.log('open', tx.id)}\n/>"
+      "quickStart": "import {\n  TransactionsTable,\n  type CategoryStyle,\n  type TransactionRowData,\n} from '@molecule/app-transactions-table-react'\n\nconst categoryStyles: Record<string, CategoryStyle> = {\n  groceries: { bg: '#d1fae5', color: '#059669', icon: 'shopping_cart' },\n  rent: { bg: '#ffe4e6', color: '#e11d48', icon: 'home' },\n}\n\nconst rows: TransactionRowData[] = [\n  {\n    id: 't1',\n    date: '2026-03-01',\n    description: 'Groceries',\n    categoryKey: 'groceries',\n    categoryLabel: 'Groceries',\n    account: 'Checking',\n    amount: -54.2,\n  },\n]\n\nexport function Example() {\n  return (\n    <TransactionsTable\n      transactions={rows}\n      categoryStyles={categoryStyles}\n      onRowClick={(tx) => console.log('open', tx.id)}\n    />\n  )\n}"
     },
     "@molecule/app-transactions-table-solid": {
       "language": "typescript",
@@ -132215,7 +132253,7 @@
         "up down indicator",
         "delta chip"
       ],
-      "quickStart": "import { TrendChip } from '@molecule/app-trend-chip-react'\n\n// Subtle inline (default)\n<TrendChip delta={12} />\n\n// Colored pill, negative delta\n<TrendChip delta={-4.5} suffix=\"%\" variant=\"pill\" />"
+      "quickStart": "import { TrendChip } from '@molecule/app-trend-chip-react'\n\nexport function Example() {\n  return (\n    <>\n      <TrendChip delta={12} />\n      <TrendChip delta={-4.5} suffix=\"%\" variant=\"pill\" />\n    </>\n  )\n}"
     },
     "@molecule/app-trend-chip-solid": {
       "language": "typescript",
@@ -132405,7 +132443,7 @@
         "is typing",
         "chat typing dots"
       ],
-      "quickStart": "import { TypingIndicator } from '@molecule/app-typing-indicator-react'\n\nconst isTyping = true\n\n<TypingIndicator visible={isTyping} ariaLabel=\"Alice is typing…\" />"
+      "quickStart": "import { TypingIndicator } from '@molecule/app-typing-indicator-react'\n\nexport function Example() {\n  const isTyping = true\n  return <TypingIndicator visible={isTyping} ariaLabel=\"Alice is typing...\" />\n}"
     },
     "@molecule/app-typing-indicator-solid": {
       "language": "typescript",
@@ -132845,7 +132883,7 @@
         "buttons modals forms",
         "prebuilt ui elements"
       ],
-      "quickStart": "import { getClassMap, molIdProps } from '@molecule/app-ui'\nconst cm = getClassMap()\n\n<button\n  className={cm.cn(cm.button({ color: 'primary' }), cm.hiddenBelow('md'))}\n  {...molIdProps('save-button')} // data-mol-id for agents and tests\n>…</button>\n\n<aside className={cm.cn(cm.surface, cm.sp('p', 4), cm.cornerRadius('lg'), cm.gap(2))}>\n  <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>…</h2>\n  <a className={cm.when({ on: 'hover' }).textColor('primary')}>…</a>\n</aside>"
+      "quickStart": "import { getClassMap, molIdProps } from '@molecule/app-ui'\n\nexport function SavePanel() {\n  const cm = getClassMap()\n  return (\n    <aside\n      className={cm.cn(\n        cm.surface,\n        cm.flex({ direction: 'row', align: 'center', wrap: 'wrap', gap: 'sm' }),\n        cm.sp('p', 4),\n        cm.cornerRadius('lg'),\n      )}\n    >\n      <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>Settings</h2>\n      <button\n        type=\"button\"\n        className={cm.cn(cm.button({ color: 'primary' }), cm.hiddenBelow('md'))}\n        {...molIdProps('save-button')}\n      >\n        Save\n      </button>\n    </aside>\n  )\n}"
     },
     "@molecule/app-ui-angular": {
       "language": "typescript",
@@ -136634,7 +136672,7 @@
         "temperature card",
         "forecast card"
       ],
-      "quickStart": "import { WeatherCard, type WeatherTracePoint } from '@molecule/app-weather-card-react'\n\nconst hourly: WeatherTracePoint[] = [\n  { hour: '09:00', temperature: 58 },\n  { hour: '12:00', temperature: 64 },\n  { hour: '15:00', temperature: 66 },\n]\n\n<WeatherCard\n  locationName=\"San Francisco\"\n  region=\"California, USA\"\n  temperature={62}\n  condition=\"Partly cloudy\"\n  conditionIcon=\"partly_cloudy_day\"\n  eyebrow=\"Right now\"\n  feelsLikeLabel=\"Feels like 60°\"\n  highLowLabel=\"H 68° · L 54°\"\n  updatedLabel=\"Updated 5m ago\"\n  alertLevel=\"watch\"\n  alertLabel=\"Heat watch\"\n  trace={hourly}\n/>"
+      "quickStart": "import { WeatherCard, type WeatherTracePoint } from '@molecule/app-weather-card-react'\n\nconst hourly: WeatherTracePoint[] = [\n  { hour: '09:00', temperature: 58 },\n  { hour: '12:00', temperature: 64 },\n  { hour: '15:00', temperature: 66 },\n]\n\nexport function Example() {\n  return (\n    <WeatherCard\n      locationName=\"San Francisco\"\n      region=\"California, USA\"\n      temperature={62}\n      condition=\"Partly cloudy\"\n      conditionIcon=\"partly_cloudy_day\"\n      eyebrow=\"Right now\"\n      feelsLikeLabel=\"Feels like 60\"\n      highLowLabel=\"H 68 / L 54\"\n      updatedLabel=\"Updated 5m ago\"\n      alertLevel=\"watch\"\n      alertLabel=\"Heat watch\"\n      trace={hourly}\n    />\n  )\n}"
     },
     "@molecule/app-weather-card-solid": {
       "language": "typescript",
@@ -136878,7 +136916,7 @@
         "debug webhooks",
         "webhook logs ui"
       ],
-      "quickStart": "import { WebhookInspector } from '@molecule/app-webhook-inspector-react'\nimport type { WebhookDelivery } from '@molecule/app-webhook-inspector-react'\n\nconst deliveries: WebhookDelivery[] = [\n  { id: '1', eventType: 'payment.succeeded', timestamp: '2 min ago', statusCode: 200, status: 'success', durationMs: 142 },\n  { id: '2', eventType: 'invoice.failed', timestamp: '5 min ago', statusCode: 500, status: 'failure', attempt: 2 },\n]\n\n<WebhookInspector\n  deliveries={deliveries}\n  selectedId=\"1\"\n  onSelect={(d) => console.log('selected', d.id)}\n  onRetry={(d) => console.log('retry', d.id)}\n/>"
+      "quickStart": "import { WebhookInspector, type WebhookDelivery } from '@molecule/app-webhook-inspector-react'\n\nconst deliveries: WebhookDelivery[] = [\n  {\n    id: '1',\n    eventType: 'payment.succeeded',\n    timestamp: '2 min ago',\n    statusCode: 200,\n    status: 'success',\n    durationMs: 142,\n  },\n  {\n    id: '2',\n    eventType: 'invoice.failed',\n    timestamp: '5 min ago',\n    statusCode: 500,\n    status: 'failure',\n    attempt: 2,\n  },\n]\n\nexport function Example() {\n  return (\n    <WebhookInspector\n      deliveries={deliveries}\n      selectedId=\"1\"\n      onSelect={(d) => console.log('selected', d.id)}\n      onRetry={(d) => console.log('retry', d.id)}\n    />\n  )\n}"
     },
     "@molecule/app-webhook-inspector-solid": {
       "language": "typescript",

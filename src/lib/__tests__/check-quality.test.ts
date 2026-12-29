@@ -4599,6 +4599,307 @@ describe('envExampleLines & server log path', () => {
     expect(commentedRes.warnings.join('\n')).toContain('@molecule/app-fonts-newsreader')
   })
 
+  it('M1 CSS parity: enforces CSS policy whenever any @molecule/app-ui*, @molecule/app-styling*, or UI bond package is installed', () => {
+    for (const dep of [
+      '@molecule/app-ui-react',
+      '@molecule/app-ui-vue',
+      '@molecule/app-styling-tailwind',
+      '@molecule/app-bonds-default-react',
+    ]) {
+      const badRoot = makeWorkspace({
+        'app/package.json': JSON.stringify({
+          name: 'ui-parity-app',
+          dependencies: { [dep]: '1.0.0' },
+        }),
+        'app/src/index.css': '[data-card]{display:grid}\n',
+      })
+      const badRes = runStaticQualityChecks(badRoot, join(badRoot, 'app'))
+      expect(
+        badRes.errors.some((e) => e.includes('[data-card]')),
+        `expected ${dep} to reject [data-card]`,
+      ).toBe(true)
+    }
+
+    // Also applies when a UI bond file wires @molecule/app-ui-* in app/src/bonds/.
+    const bondRoot = makeWorkspace({
+      'app/package.json': JSON.stringify({ name: 'ui-bond-app', dependencies: {} }),
+      'app/src/bonds/ui.ts':
+        "import { classMap } from '@molecule/app-ui-tailwind'\nexport { classMap }\n",
+      'app/src/index.css': '[data-card]{display:grid}\n',
+    })
+    const bondRes = runStaticQualityChecks(bondRoot, join(bondRoot, 'app'))
+    expect(bondRes.errors.some((e) => e.includes('[data-card]'))).toBe(true)
+
+    // Positive control: clean theme.css tokens with only @molecule/app-ui-react pass cleanly.
+    const cleanRoot = makeWorkspace({
+      'app/package.json': JSON.stringify({
+        name: 'ui-parity-clean',
+        dependencies: { '@molecule/app-ui-react': '1.0.0' },
+      }),
+      'app/src/theme.css': ':root {\n  --color-primary: #2563eb;\n}\n',
+    })
+    const cleanRes = runStaticQualityChecks(cleanRoot, join(cleanRoot, 'app'))
+    expect(cleanRes.errors).toEqual([])
+  })
+
+  it('M8/L1: performs true per-handler search usage analysis and derives resource ownership dynamically', () => {
+    const baseSearchApiPkg = (extraDeps: Record<string, string> = {}): string =>
+      JSON.stringify({
+        name: 'search-parity-api',
+        dependencies: {
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+          '@molecule/api-search-sqlite': '1.0.0',
+          ...extraDeps,
+        },
+      })
+    const searchBondFile =
+      "import { setProvider } from '@molecule/api-search'\nexport const wire = setProvider\n"
+
+    // (a1) Unrelated handler in another file using @molecule/api-search does NOT excuse
+    //      another handler doing raw SQL LIKE search (even with unrelated @molecule/api-resource-* installed).
+    const crossFileRoot = makeWorkspace({
+      'api/package.json': baseSearchApiPkg({
+        '@molecule/api-resource-device': '1.0.0',
+        '@molecule/api-resource-comment': '1.0.0',
+      }),
+      'api/src/bonds/api-search-sqlite.ts': searchBondFile,
+      'api/src/handlers/comments.ts':
+        "import { createCommentRouter } from '@molecule/api-resource-comment/express'\nexport default createCommentRouter()\n",
+      'api/src/handlers/catalog.ts': [
+        "import { Router } from 'express'",
+        "import { search } from '@molecule/api-search'",
+        'const r = Router()',
+        "r.get('/search', async (req, res) => {",
+        "  const q = String(req.query.q ?? '')",
+        "  res.json(await search('catalog', { text: q }))",
+        '})',
+        'export default r',
+      ].join('\n'),
+      'api/src/handlers/inventory.ts': [
+        "import { Router } from 'express'",
+        "import { query } from '@molecule/api-database'",
+        'const r = Router()',
+        "r.get('/', async (req, res) => {",
+        "  const q = String(req.query.q ?? '')",
+        "  const rows = await query('SELECT * FROM inventory WHERE LOWER(name) LIKE ?', ['%' + q + '%'])",
+        '  res.json(rows)',
+        '})',
+        'export default r',
+      ].join('\n'),
+    })
+    const crossFileRes = runStaticQualityChecks(crossFileRoot, join(crossFileRoot, 'api'))
+    expect(
+      crossFileRes.errors.some(
+        (e) => e.includes('Search provider bond') && e.includes('handlers/inventory.ts'),
+      ),
+    ).toBe(true)
+    expect(
+      crossFileRes.errors.some(
+        (e) => e.includes('Search provider bond') && e.includes('handlers/catalog.ts'),
+      ),
+    ).toBe(false)
+
+    // (a2) Unrelated route or dead helper inside the SAME handler file calling @molecule/api-search
+    //      does NOT excuse another route doing raw SQL LIKE search.
+    const sameFileRoot = makeWorkspace({
+      'api/package.json': baseSearchApiPkg(),
+      'api/src/bonds/api-search-sqlite.ts': searchBondFile,
+      'api/src/handlers/items.ts': [
+        "import { Router } from 'express'",
+        "import { query } from '@molecule/api-database'",
+        "import { search } from '@molecule/api-search'",
+        'const r = Router()',
+        "function deadHelper(q: string) { return search('items', { text: q }) }",
+        'void deadHelper',
+        "r.get('/indexed', async (req, res) => {",
+        "  res.json(await search('items', { text: String(req.query.q ?? '') }))",
+        '})',
+        "r.get('/raw', async (req, res) => {",
+        "  const q = String(req.query.q ?? '')",
+        "  res.json(await query('SELECT * FROM items WHERE title LIKE ?', ['%' + q + '%']))",
+        '})',
+        'export default r',
+      ].join('\n'),
+    })
+    const sameFileRes = runStaticQualityChecks(sameFileRoot, join(sameFileRoot, 'api'))
+    const rawSearchErrs = sameFileRes.errors.filter((e) => e.includes('Search provider bond'))
+    expect(rawSearchErrs).toHaveLength(1)
+    expect(rawSearchErrs[0]).toContain('GET /raw')
+
+    // (b) Unused named/aliased/namespace imports, String.prototype.search(), shadowed local
+    //     search functions, comments, and @molecule/api-resource-user helper imports NEVER excuse a search handler.
+    const unusedImportRoot = makeWorkspace({
+      'api/package.json': baseSearchApiPkg(),
+      'api/src/bonds/api-search-sqlite.ts': searchBondFile,
+      'api/src/handlers/inventory.ts': [
+        "import { Router } from 'express'",
+        "import { query } from '@molecule/api-database'",
+        "import { getPublicProfiles } from '@molecule/api-resource-user'",
+        "import { search as ftsSearch } from '@molecule/api-search'",
+        "import * as searchNs from '@molecule/api-search'",
+        "// unrelated comment: from '@molecule/api-resource-article'",
+        'void ftsSearch',
+        'void searchNs',
+        'const r = Router()',
+        "r.get('/search', async (req, res) => {",
+        "  const q = String(req.query.q ?? '')",
+        '  // await ftsSearch("inventory", { text: q })',
+        '  const idx = q.search(/abc/)',
+        '  const search = (term: string) => query("SELECT * FROM inventory WHERE name LIKE ?", [term])',
+        '  const profiles = await getPublicProfiles([])',
+        '  res.json({ rows: await search(q), idx, profiles })',
+        '})',
+        'export default r',
+      ].join('\n'),
+    })
+    const unusedImportRes = runStaticQualityChecks(unusedImportRoot, join(unusedImportRoot, 'api'))
+    expect(unusedImportRes.errors.some((e) => e.includes('Search provider bond'))).toBe(true)
+
+    // (c) Summary-only / aggregate / non-search handlers are NEVER falsely flagged
+    //     (both on /summary and mounted at /, with or without resource packages).
+    const summaryOnlyRoot = makeWorkspace({
+      'api/package.json': baseSearchApiPkg({ '@molecule/api-resource-article': '1.0.0' }),
+      'api/src/bonds/api-search-sqlite.ts': searchBondFile,
+      'api/src/handlers/articles.ts':
+        "import { createArticleRouter } from '@molecule/api-resource-article/express'\nexport default createArticleRouter()\n",
+      'api/src/handlers/summary.ts': [
+        "import { Router } from 'express'",
+        "import { query } from '@molecule/api-database'",
+        'const r = Router()',
+        "r.get('/summary', async (_req, res) => {",
+        "  const rows = await query('SELECT COUNT(*) AS total, SUM(views) AS views FROM articles')",
+        '  res.json(rows[0] ?? { total: 0, views: 0 })',
+        '})',
+        "r.get('/', async (_req, res) => {",
+        "  const rows = await query('SELECT COUNT(*) AS active FROM articles WHERE status = ?', ['published'])",
+        '  res.json({ active: rows[0]?.active ?? 0 })',
+        '})',
+        'export default r',
+      ].join('\n'),
+    })
+    const summaryOnlyRes = runStaticQualityChecks(summaryOnlyRoot, join(summaryOnlyRoot, 'api'))
+    expect(summaryOnlyRes.errors.some((e) => e.includes('Search provider bond'))).toBe(false)
+
+    // Also summary-only WITHOUT any @molecule/api-resource-* domain packages installed.
+    const standaloneSummaryRoot = makeWorkspace({
+      'api/package.json': baseSearchApiPkg(),
+      'api/src/bonds/api-search-sqlite.ts': searchBondFile,
+      'api/src/handlers/metrics.ts': [
+        "import { Router } from 'express'",
+        "import { query } from '@molecule/api-database'",
+        'const r = Router()',
+        "r.get('/counts', async (_req, res) => {",
+        "  const rows = await query('SELECT COUNT(*) AS count FROM events')",
+        '  res.json(rows[0])',
+        '})',
+        'export default r',
+      ].join('\n'),
+    })
+    const standaloneSummaryRes = runStaticQualityChecks(
+      standaloneSummaryRoot,
+      join(standaloneSummaryRoot, 'api'),
+    )
+    expect(standaloneSummaryRes.errors.some((e) => e.includes('Search provider bond'))).toBe(false)
+
+    // (d) Handlers actually invoking imported @molecule/api-search (named, namespace, local helper,
+    //     or imported repository helper, including with a LIKE degradation fallback) PASS cleanly.
+    const validSearchRoot = makeWorkspace({
+      'api/package.json': baseSearchApiPkg(),
+      'api/src/bonds/api-search-sqlite.ts': searchBondFile,
+      'api/src/repositories/inventory.ts': [
+        "import * as searchApi from '@molecule/api-search'",
+        "export const findInventory = (text: string) => searchApi.search('inventory', { text })",
+      ].join('\n'),
+      'api/src/handlers/inventory.ts': [
+        "import { Router } from 'express'",
+        "import { query } from '@molecule/api-database'",
+        "import { hasProvider, search as ftsSearch } from '@molecule/api-search'",
+        "import { findInventory } from '../repositories/inventory.js'",
+        'const r = Router()',
+        "async function runLocalSearch(q: string) { return ftsSearch('inventory', { text: q }) }",
+        "r.get('/direct', async (req, res) => {",
+        "  const q = String(req.query.q ?? '')",
+        '  if (hasProvider()) {',
+        "    return res.json(await ftsSearch('inventory', { text: q }))",
+        '  }',
+        "  res.json(await query('SELECT * FROM inventory WHERE name LIKE ?', ['%' + q + '%']))",
+        '})',
+        "r.get('/via-helper', async (req, res) => {",
+        "  res.json(await runLocalSearch(String(req.query.q ?? '')))",
+        '})',
+        "r.get('/via-repo', async (req, res) => {",
+        "  res.json(await findInventory(String(req.query.q ?? '')))",
+        '})',
+        'export default r',
+      ].join('\n'),
+    })
+    const validSearchRes = runStaticQualityChecks(validSearchRoot, join(validSearchRoot, 'api'))
+    expect(validSearchRes.errors.some((e) => e.includes('Search provider bond'))).toBe(false)
+
+    // (e) L1: resource-wrapper exemption in UI PUT/PATCH/DELETE coverage is derived dynamically
+    //     from installed @molecule/api-resource-* packages + AST imports (zero hardcoded filenames).
+    const genericUiRoot = makeWorkspace({
+      'api/package.json': JSON.stringify({
+        name: 'generic-api',
+        dependencies: { '@molecule/api-resource-booking': '1.0.0' },
+      }),
+      'api/src/handlers/bookings.ts':
+        "import { createBookingRouter } from '@molecule/api-resource-booking/express'\nexport default createBookingRouter()\n",
+      'api/src/handlers/articles.ts':
+        "import { Router } from 'express'\nconst r = Router()\nr.patch('/:id', (_req, res) => res.json({}))\nexport default r\n",
+      'app/package.json': JSON.stringify({
+        name: 'generic-app',
+        dependencies: { '@molecule/app-ui-react': '1.0.0', '@molecule/app-react': '5.0.0' },
+      }),
+      'app/src/App.tsx':
+        "export const routes = [{ path: '/', element: null }, { path: '*', element: null }]\n",
+    })
+    const genericUiRes = runStaticQualityChecks(genericUiRoot, join(genericUiRoot, 'app'))
+    expect(
+      genericUiRes.errors.some((e) => e.includes('API handler articles.ts exposes PUT/PATCH')),
+    ).toBe(true)
+    expect(genericUiRes.errors.some((e) => e.includes('API handler bookings.ts'))).toBe(false)
+
+    // (f) Round 5/6 parity: exported raw SQL search handler (direct export OR separate `export { fn }`)
+    //     registered in server.ts MUST still be flagged even when it imports a used OR unused @molecule/api-resource-* helper!
+    for (const exportStyle of ['direct', 'named'] as const) {
+      for (const useHelper of [false, true]) {
+        const exportedHandlerRoot = makeWorkspace({
+          'api/package.json': baseSearchApiPkg({ '@molecule/api-resource-article': '1.0.0' }),
+          'api/src/bonds/api-search-sqlite.ts': searchBondFile,
+          'api/src/server.ts': [
+            "import express from 'express'",
+            "import { searchCatalog } from './handlers/catalog.js'",
+            'const app = express()',
+            "app.get('/api/catalog', searchCatalog)",
+          ].join('\n'),
+          'api/src/handlers/catalog.ts': [
+            "import { query } from '@molecule/api-database'",
+            "import { getArticleBySlug } from '@molecule/api-resource-article'",
+            `${exportStyle === 'direct' ? 'export ' : ''}async function searchCatalog(req: { query: { q?: string } }, res: { json: (v: unknown) => void }) {`,
+            "  const q = String(req.query.q ?? '')",
+            useHelper ? '  const meta = await getArticleBySlug(q)' : '',
+            "  const rows = await query('SELECT * FROM catalog WHERE title LIKE ?', ['%' + q + '%'])",
+            useHelper ? '  res.json({ meta, rows })' : '  res.json({ rows })',
+            '}',
+            exportStyle === 'named' ? 'export { searchCatalog }' : '',
+          ]
+            .filter(Boolean)
+            .join('\n'),
+        })
+        const exportedRes = runStaticQualityChecks(
+          exportedHandlerRoot,
+          join(exportedHandlerRoot, 'api'),
+        )
+        expect(
+          exportedRes.errors.some((e) => e.includes('Search provider bond')),
+          `exportStyle=${exportStyle} useHelper=${String(useHelper)}`,
+        ).toBe(true)
+      }
+    }
+  })
+
   it('emits zero em-dashes across check-quality.ts diagnostics', () => {
     const src = readFileSync(join(import.meta.dirname, '..', 'check-quality.ts'), 'utf8')
     expect(src).not.toContain('\u2014')

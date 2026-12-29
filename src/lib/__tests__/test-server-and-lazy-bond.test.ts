@@ -44,6 +44,10 @@ describe('API scaffold testServer helper and lazy component bond metadata', () =
     expect(helperSource).toContain("from '@molecule/api-testing'")
     expect(helperSource).toContain('export async function startTestApi')
     expect(helperSource).toContain('closeDefaultPool')
+    expect(helperSource).toContain("import type { TestHttpClient } from '@molecule/api-testing'")
+    expect(helperSource).toContain('cookie jar')
+    expect(helperSource).toContain('api.createClient()')
+    expect(helperSource).not.toContain('\u2014')
 
     const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as {
       devDependencies?: Record<string, string>

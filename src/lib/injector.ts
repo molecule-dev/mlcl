@@ -132,6 +132,7 @@ import { migrationDialectHeader, projectDatabasePackage } from './migration-dial
 import { npmInstall } from './npm-install.js'
 import { npmInstallRoot } from './npm-install-root.js'
 import { deriveOptionalFeatures, requiredFeatureForPackage } from './optional-features.js'
+import { planPackageWiring } from './package-wiring-plan.js'
 import {
   findRegistryPackage,
   getMoleculeVersion,
@@ -3483,6 +3484,87 @@ export function setup${pascal}(): void {
 `
   }
 
+  const bondReExports: string[] = []
+  if (
+    reExportSetup?.reExport &&
+    reExportSetup.exportName &&
+    bondExports.includes(reExportSetup.exportName)
+  ) {
+    bondReExports.push(`export { ${reExportSetup.exportName} } from '${reExportFrom}'`)
+    const propsName = `${reExportSetup.exportName}Props`
+    if (bondExports.includes(propsName)) {
+      bondReExports.push(`export type { ${propsName} } from '${reExportFrom}'`)
+    }
+  }
+  const bondReExportBlock = bondReExports.length > 0 ? `\n${bondReExports.join('\n')}\n` : ''
+
+  // Consult the canonical shared wiring planner (`planPackageWiring`) so scaffolded bond setup
+  // matches contract docs and README Bond Wiring: preserving multi-arg keyed setters such as
+  // `setNativeProvider('apn', provider)` and self-contained factory config like
+  // `setNativeProvider('apn', createProvider({ platform: 'apn' }))` instead of broken `setProvider(provider)`.
+  const isSpecialFontBasePath = setter === 'setFont' && interfacePackage === '@molecule/app-fonts'
+  if (!isSpecialFontBasePath) {
+    const rawPkgEntry = getRawRegistry().packages[pkg.name]
+    const rawCoreEntry = getRawRegistry().packages[interfacePackage]
+    let quickStartCode = rawPkgEntry?.quickStart
+    if (!quickStartCode) {
+      try {
+        const readmePath = join(pkg.path, 'README.md')
+        if (existsSync(readmePath)) {
+          const readmeText = readFileSync(readmePath, 'utf8')
+          const qsMatch = readmeText.match(/##\s+Quick\s+Start[\s\S]*?```[^\n]*\n([\s\S]*?)```/i)
+          if (qsMatch?.[1]) quickStartCode = qsMatch[1]
+        }
+      } catch (_error) {
+        // Optional README read fallback; planner still runs from exports metadata.
+      }
+    }
+    const planned = planPackageWiring(
+      pkg.name,
+      {
+        implements: interfacePackage,
+        type: 'provider',
+        category: providerCategory,
+        stack: pkg.molecule?.stack ?? rawPkgEntry?.stack,
+        bondWiring: pkg.molecule?.bondWiring ?? rawPkgEntry?.bondWiring,
+        bondSetter: providerSetter,
+        providerExportName: pkg.molecule?.providerExportName ?? rawPkgEntry?.providerExportName,
+        exports: bondExports,
+        secrets: rawPkgEntry?.secrets,
+        ...(quickStartCode ? { quickStart: quickStartCode } : {}),
+      },
+      {
+        category: interfaceCategory,
+        bondSetter: interfaceEntry?.molecule?.bondSetter ?? rawCoreEntry?.bondSetter,
+        exports: interfaceExports,
+      },
+    )
+    if (
+      planned.kind !== 'named_bond' &&
+      planned.imports.length > 0 &&
+      planned.calls &&
+      planned.calls.length > 0 &&
+      !planned.requiresRuntimeOptions
+    ) {
+      const plannedImports = planned.imports
+        .map((imp) => importStatement(imp.names, imp.from))
+        .join('\n')
+      const plannedCalls = planned.calls.map((call) => `  ${call}`).join('\n')
+      return `/**
+ * ${pascal} bond setup
+ *
+ * Wires ${pkg.name} to ${interfacePackage}
+ */
+
+${plannedImports}
+${bondReExportBlock}
+export function setup${pascal}(): void {
+${plannedCalls}
+}
+`
+    }
+  }
+
   // Wrapped as prettier wraps them: three body-parser setters overran the print width.
   const setterImports = importStatement(
     [setter, ...additionalPairs.map((p) => p.setter)],
@@ -3511,20 +3593,6 @@ export function setup${pascal}(): void {
   const allSetupCalls = [setterCall, ...additionalPairs.map((p) => `${p.setter}(${p.provider})`)]
     .map((call) => `  ${call}`)
     .join('\n')
-
-  const bondReExports: string[] = []
-  if (
-    reExportSetup?.reExport &&
-    reExportSetup.exportName &&
-    bondExports.includes(reExportSetup.exportName)
-  ) {
-    bondReExports.push(`export { ${reExportSetup.exportName} } from '${reExportFrom}'`)
-    const propsName = `${reExportSetup.exportName}Props`
-    if (bondExports.includes(propsName)) {
-      bondReExports.push(`export type { ${propsName} } from '${reExportFrom}'`)
-    }
-  }
-  const bondReExportBlock = bondReExports.length > 0 ? `\n${bondReExports.join('\n')}\n` : ''
 
   return `/**
  * ${pascal} bond setup

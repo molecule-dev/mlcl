@@ -16,14 +16,17 @@
  */
 
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { builtinModules } from 'node:module'
 import { basename, dirname, join, relative, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import { CLI_COMMAND } from '#cli-command'
 import { ts } from 'ts-morph'
 
 import { findUnbondedCores } from './capability-map.js'
+import { analyzeAppCssPolicy, type CssPolicyFileInput } from './check-css-policy.js'
 import { getRawRegistry } from './registry.js'
 import { findUnusedMoleculePackages } from './remove-package.js'
 
@@ -190,22 +193,1233 @@ function barePackageName(specifier: string): string | null {
   return name
 }
 
+interface GitScopeContext {
+  scoped: Set<string> | null
+  top: string | null
+  /** Git ref for baseline comparisons (`<sha>`, `'HEAD'`, or `''` for staged index), or `null`. */
+  baselineRef: string | null
+}
+
 /**
- * Resolve git-changed file paths under `dir`, or `null` when not in a git repo or
- * when the full directory should be scanned.
+ * Resolve both the changed-file scope and the baseline git ref (when inside a git repo).
  *
  * When a repo has an uncommitted staged baseline (`git init && git add .`) plus
  * newer working-tree edits, scopes to the working-tree edits so untouched baseline
  * files are not re-flagged.
  */
-function gitScopedFiles(dir: string): Set<string> | null {
+const MOLECULE_SEARCH_QUERY_OPS = new Set(['search', 'suggest'])
+const MOLECULE_SEARCH_PROVIDER_QUERY_METHODS = new Set(['search', 'suggest'])
+const HTTP_ROUTE_METHODS = new Set(['get', 'post', 'put', 'patch', 'delete'])
+const SEARCH_ROUTE_SEGMENT_RE = /(?:^|\/)(?:search|suggest|autocomplete|typeahead)(?:\/|$)/i
+const SEARCH_FN_NAME_RE = /^(?:search|suggest|autocomplete|typeahead)/i
+const SEARCH_QUERY_PARAM_NAMES = new Set(['q', 'search', 'query', 'keyword', 'term'])
+const SQL_LIKE_RE =
+  /\b(?:WHERE|AND|OR)\b[\s\S]{0,240}\bI?LIKE\b|\bLOWER\s*\([^)]+\)\s+(?:NOT\s+)?I?LIKE\b|\bI?LIKE\s+(?:\?|\$\d+|:\w+|['"]?\s*%)/i
+
+interface LocalImportTarget {
+  targetKey: string
+  /** Exported symbol name, `'default'`, or `'*'` for namespace imports. */
+  exportedName: string
+}
+
+interface ModuleSearchBindings {
+  /** Local identifiers bound to `search` or `suggest` from `@molecule/api-search`. */
+  queryOps: Set<string>
+  /** Local identifiers bound to `getProvider` from `@molecule/api-search`. */
+  providerGetters: Set<string>
+  /** Local namespace/default identifiers bound to `@molecule/api-search`. */
+  namespaces: Set<string>
+}
+
+interface ParsedApiModule {
+  file: string
+  key: string
+  sf: ts.SourceFile
+  searchBindings: ModuleSearchBindings
+  functions: Map<string, ts.FunctionLikeDeclarationBase>
+  objectMethods: Map<string, Map<string, ts.FunctionLikeDeclarationBase>>
+  exportedLocals: Map<string, string>
+  reExports: Map<string, LocalImportTarget>
+  starReExports: string[]
+  localImports: Map<string, LocalImportTarget>
+  varInitializers: Map<string, ts.Expression>
+}
+
+type OutgoingCallRef =
+  { kind: 'ident'; name: string } | { kind: 'member'; object: string; property: string }
+
+interface ApiHandlerUnit {
+  label: string
+  line: number
+  hasRouteSearchSignal: boolean
+  inlineFns: ts.FunctionLikeDeclarationBase[]
+  calleeRefs: OutgoingCallRef[]
+}
+
+interface FunctionSearchAnalysis {
+  callsMoleculeSearch: boolean
+  hasSearchSignal: boolean
+  outgoingCalls: OutgoingCallRef[]
+}
+
+function parseCodeSourceFile(file: string, source: string): ts.SourceFile {
+  const kind = /\.tsx$/i.test(file)
+    ? ts.ScriptKind.TSX
+    : /\.jsx$/i.test(file)
+      ? ts.ScriptKind.JSX
+      : /\.[cm]?js$/i.test(file)
+        ? ts.ScriptKind.JS
+        : ts.ScriptKind.TS
+  return ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, kind)
+}
+
+function normalizeApiModuleKey(filePath: string): string {
+  return resolve(filePath).replace(/\.[cm]?[jt]sx?$/i, '')
+}
+
+function hasExportModifier(node: ts.Node): boolean {
+  if (!ts.canHaveModifiers(node)) return false
+  const mods = ts.getModifiers(node)
+  return Boolean(mods?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword))
+}
+
+function hasDefaultModifier(node: ts.Node): boolean {
+  if (!ts.canHaveModifiers(node)) return false
+  const mods = ts.getModifiers(node)
+  return Boolean(mods?.some((m) => m.kind === ts.SyntaxKind.DefaultKeyword))
+}
+
+function stringLiteralValue(expr: ts.Expression): string | null {
+  const unwrapped = unwrapParens(expr)
+  if (ts.isStringLiteral(unwrapped) || ts.isNoSubstitutionTemplateLiteral(unwrapped)) {
+    return unwrapped.text
+  }
+  return null
+}
+
+function extractObjectLiteralMethods(
+  obj: ts.ObjectLiteralExpression,
+): Map<string, ts.FunctionLikeDeclarationBase> {
+  const methods = new Map<string, ts.FunctionLikeDeclarationBase>()
+  for (const prop of obj.properties) {
+    if (ts.isMethodDeclaration(prop)) {
+      const name =
+        ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name) ? prop.name.text : null
+      if (name) methods.set(name, prop)
+    } else if (ts.isPropertyAssignment(prop)) {
+      const name =
+        ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name) ? prop.name.text : null
+      if (!name) continue
+      const init = unwrapParens(prop.initializer)
+      if (ts.isArrowFunction(init) || ts.isFunctionExpression(init)) {
+        methods.set(name, init)
+      }
+    }
+  }
+  return methods
+}
+
+function getInstalledNonUserResourcePackages(deps?: ReadonlySet<string>): Set<string> {
+  const out = new Set<string>()
+  if (!deps) return out
+  for (const d of deps) {
+    if (d.startsWith('@molecule/api-resource-') && d !== '@molecule/api-resource-user') {
+      out.add(d)
+    }
+  }
+  return out
+}
+
+function isCustomHttpRouteRegistration(node: ts.CallExpression): boolean {
+  // Route registrations (`router.get(...)`) are synchronous setup calls, never `await`ed HTTP client calls.
+  if (node.parent && ts.isAwaitExpression(node.parent)) return false
+  const callee = unwrapParens(node.expression)
+  if (!ts.isPropertyAccessExpression(callee)) return false
+  const methodName = callee.name.text.toLowerCase()
+  if (!HTTP_ROUTE_METHODS.has(methodName)) return false
+
+  const hasValidRouteHandlerArg = (args: readonly ts.Expression[]): boolean =>
+    args.some((rawArg) => {
+      const arg = unwrapParens(rawArg)
+      return (
+        ts.isArrowFunction(arg) ||
+        ts.isFunctionExpression(arg) ||
+        ts.isIdentifier(arg) ||
+        ts.isPropertyAccessExpression(arg) ||
+        ts.isCallExpression(arg)
+      )
+    })
+
+  // Chained `router.route('/path').get(handler)`
+  const recv = unwrapParens(callee.expression)
+  if (
+    ts.isCallExpression(recv) &&
+    ts.isPropertyAccessExpression(recv.expression) &&
+    recv.expression.name.text === 'route' &&
+    recv.arguments.length >= 1
+  ) {
+    const routeArg = stringLiteralValue(recv.arguments[0]!)
+    if (
+      routeArg !== null &&
+      routeArg.startsWith('/') &&
+      node.arguments.length >= 1 &&
+      hasValidRouteHandlerArg(node.arguments)
+    ) {
+      return true
+    }
+  }
+
+  // Standard `router.get('/path', ...handlers)`
+  if (node.arguments.length < 2) return false
+  const pathArg = stringLiteralValue(node.arguments[0]!)
+  return (
+    pathArg !== null &&
+    (pathArg.startsWith('/') || pathArg === '*') &&
+    hasValidRouteHandlerArg(node.arguments.slice(1))
+  )
+}
+
+/**
+ * Return `true` only when a handler file genuinely wraps/delegates to an installed
+ * non-user `@molecule/api-resource-*` package without defining custom HTTP routes.
+ *
+ * Uses the TypeScript AST so comments, string literals, type-only imports, and
+ * `@molecule/api-resource-user` helper imports (`getPublicProfiles`, `authorizers`)
+ * never falsely classify a custom domain handler as package-backed. When
+ * `installedDeps` is provided, also verifies the imported resource package is
+ * declared in `package.json`.
+ */
+const RESOURCE_MOUNT_NAME_RE =
+  /^(?:create[A-Z]\w*(?:Router|Handlers?)|[a-z]\w*(?:Router|Routes|Handlers?)|router|routes|handlers)$/
+
+function isResourcePackageWrapperHandler(
+  file: string,
+  installedDeps?: ReadonlySet<string>,
+): boolean {
+  const raw = readFileSync(file, 'utf8')
+  const sf = parseCodeSourceFile(file, raw)
+  const installed =
+    installedDeps && installedDeps.size > 0
+      ? getInstalledNonUserResourcePackages(installedDeps)
+      : null
+  let hasReExportFromResource = false
+  const resourceBindings = new Set<string>()
+  const mountBindings = new Set<string>()
+  for (const stmt of sf.statements) {
+    if (ts.isImportDeclaration(stmt)) {
+      if (stmt.importClause?.isTypeOnly) continue
+      if (!ts.isStringLiteral(stmt.moduleSpecifier)) continue
+      const spec = stmt.moduleSpecifier.text
+      const match = /^(@molecule\/api-resource-(?!user\b)[a-z0-9-]+)(?:\/|$)/.exec(spec)
+      if (!match) continue
+      if (installed && !installed.has(match[1]!)) continue
+      const isExpressSubpath = /\/express(?:\.js)?$/.test(spec)
+      if (stmt.importClause?.name) {
+        resourceBindings.add(stmt.importClause.name.text)
+        mountBindings.add(stmt.importClause.name.text)
+      }
+      const nb = stmt.importClause?.namedBindings
+      if (nb && ts.isNamespaceImport(nb)) {
+        resourceBindings.add(nb.name.text)
+        if (isExpressSubpath) mountBindings.add(nb.name.text)
+      } else if (nb && ts.isNamedImports(nb)) {
+        for (const el of nb.elements) {
+          if (el.isTypeOnly) continue
+          resourceBindings.add(el.name.text)
+          const importedName = el.propertyName ? el.propertyName.text : el.name.text
+          if (isExpressSubpath || RESOURCE_MOUNT_NAME_RE.test(importedName)) {
+            mountBindings.add(el.name.text)
+          }
+        }
+      }
+    } else if (ts.isExportDeclaration(stmt)) {
+      if (stmt.isTypeOnly) continue
+      if (!stmt.moduleSpecifier || !ts.isStringLiteral(stmt.moduleSpecifier)) continue
+      const match = /^(@molecule\/api-resource-(?!user\b)[a-z0-9-]+)(?:\/|$)/.exec(
+        stmt.moduleSpecifier.text,
+      )
+      if (!match) continue
+      if (installed && !installed.has(match[1]!)) continue
+      hasReExportFromResource = true
+    }
+  }
+  if (!hasReExportFromResource && resourceBindings.size === 0) return false
+
+  let definesOwnHttpRoutes = false
+  let hasRawSearch = false
+  let usesResourceBinding = hasReExportFromResource
+  const localFnDecls = new Map<string, ts.Node>()
+  const exportedFnNodes: ts.Node[] = []
+  const separatelyExportedNames = new Set<string>()
+  const hasExportModifier = (node: ts.Node): boolean =>
+    ts.canHaveModifiers(node) &&
+    (ts.getModifiers(node) ?? []).some((m) => m.kind === ts.SyntaxKind.ExportKeyword)
+
+  const fnRefsMountBinding = (fnNode: ts.Node): boolean => {
+    let found = false
+    const scan = (n: ts.Node): void => {
+      if (found) return
+      if (ts.isIdentifier(n) && mountBindings.has(n.text)) {
+        found = true
+        return
+      }
+      ts.forEachChild(n, scan)
+    }
+    scan(fnNode)
+    return found
+  }
+
+  for (const stmt of sf.statements) {
+    if (ts.isFunctionDeclaration(stmt) && stmt.body) {
+      if (stmt.name) localFnDecls.set(stmt.name.text, stmt.body)
+      if (hasExportModifier(stmt)) exportedFnNodes.push(stmt.body)
+    } else if (ts.isVariableStatement(stmt)) {
+      const isExp = hasExportModifier(stmt)
+      for (const decl of stmt.declarationList.declarations) {
+        if (!decl.initializer) continue
+        const init = unwrapParens(decl.initializer)
+        if (ts.isArrowFunction(init) || ts.isFunctionExpression(init)) {
+          if (ts.isIdentifier(decl.name)) localFnDecls.set(decl.name.text, init.body)
+          if (isExp) exportedFnNodes.push(init.body)
+        }
+      }
+    } else if (ts.isExportDeclaration(stmt) && !stmt.moduleSpecifier && stmt.exportClause) {
+      if (ts.isNamedExports(stmt.exportClause)) {
+        for (const el of stmt.exportClause.elements) {
+          if (el.isTypeOnly) continue
+          const localName = el.propertyName ? el.propertyName.text : el.name.text
+          separatelyExportedNames.add(localName)
+        }
+      }
+    } else if (ts.isExportAssignment(stmt)) {
+      const expr = unwrapParens(stmt.expression)
+      if (ts.isArrowFunction(expr) || ts.isFunctionExpression(expr)) {
+        exportedFnNodes.push(expr.body)
+      } else if (ts.isIdentifier(expr)) {
+        separatelyExportedNames.add(expr.text)
+      }
+    }
+  }
+  for (const name of separatelyExportedNames) {
+    const body = localFnDecls.get(name)
+    if (body) exportedFnNodes.push(body)
+  }
+
+  const visit = (node: ts.Node): void => {
+    if (definesOwnHttpRoutes || hasRawSearch) return
+    if (ts.isImportDeclaration(node)) return
+    if (ts.isIdentifier(node) && resourceBindings.has(node.text)) {
+      usesResourceBinding = true
+    }
+    if (ts.isCallExpression(node)) {
+      if (isCustomHttpRouteRegistration(node)) {
+        definesOwnHttpRoutes = true
+        return
+      }
+      const callee = unwrapParens(node.expression)
+      if (
+        (ts.isIdentifier(callee) && /^i?like$/i.test(callee.text)) ||
+        (ts.isPropertyAccessExpression(callee) && /^i?like$/i.test(callee.name.text))
+      ) {
+        hasRawSearch = true
+        return
+      }
+    }
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+      if (SQL_LIKE_RE.test(node.text)) {
+        hasRawSearch = true
+        return
+      }
+    } else if (ts.isTemplateExpression(node)) {
+      let txt = node.head.text
+      for (const sp of node.templateSpans) txt += ` ? ${sp.literal.text}`
+      if (SQL_LIKE_RE.test(txt)) {
+        hasRawSearch = true
+        return
+      }
+    } else if (ts.isPropertyAssignment(node)) {
+      const pn = ts.isIdentifier(node.name) || ts.isStringLiteral(node.name) ? node.name.text : null
+      if (pn === 'operator') {
+        const ov = stringLiteralValue(node.initializer)
+        if (ov && /^i?like$/i.test(ov)) {
+          hasRawSearch = true
+          return
+        }
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  if (definesOwnHttpRoutes || hasRawSearch || !usesResourceBinding) return false
+  for (const fnBody of exportedFnNodes) {
+    if (!fnRefsMountBinding(fnBody)) return false
+  }
+  return true
+}
+
+function parseApiModule(file: string): ParsedApiModule {
+  const raw = readFileSync(file, 'utf8')
+  const sf = parseCodeSourceFile(file, raw)
+  const searchBindings: ModuleSearchBindings = {
+    queryOps: new Set(),
+    providerGetters: new Set(),
+    namespaces: new Set(),
+  }
+  const functions = new Map<string, ts.FunctionLikeDeclarationBase>()
+  const objectMethods = new Map<string, Map<string, ts.FunctionLikeDeclarationBase>>()
+  const exportedLocals = new Map<string, string>()
+  const reExports = new Map<string, LocalImportTarget>()
+  const starReExports: string[] = []
+  const localImports = new Map<string, LocalImportTarget>()
+  const varInitializers = new Map<string, ts.Expression>()
+
+  for (const stmt of sf.statements) {
+    if (ts.isImportDeclaration(stmt)) {
+      if (stmt.importClause?.isTypeOnly) continue
+      if (!ts.isStringLiteral(stmt.moduleSpecifier)) continue
+      const spec = stmt.moduleSpecifier.text
+      const clause = stmt.importClause
+      if (!clause) continue
+
+      if (spec === '@molecule/api-search' || spec.startsWith('@molecule/api-search/')) {
+        if (clause.name) searchBindings.namespaces.add(clause.name.text)
+        const nb = clause.namedBindings
+        if (nb) {
+          if (ts.isNamespaceImport(nb)) {
+            searchBindings.namespaces.add(nb.name.text)
+          } else if (ts.isNamedImports(nb)) {
+            for (const el of nb.elements) {
+              if (el.isTypeOnly) continue
+              const orig = (el.propertyName ?? el.name).text
+              const local = el.name.text
+              if (MOLECULE_SEARCH_QUERY_OPS.has(orig)) {
+                searchBindings.queryOps.add(local)
+              } else if (orig === 'getProvider') {
+                searchBindings.providerGetters.add(local)
+              }
+            }
+          }
+        }
+      } else if (spec.startsWith('./') || spec.startsWith('../')) {
+        const targetKey = normalizeApiModuleKey(resolve(dirname(file), spec))
+        if (clause.name) {
+          localImports.set(clause.name.text, { targetKey, exportedName: 'default' })
+        }
+        const nb = clause.namedBindings
+        if (nb) {
+          if (ts.isNamespaceImport(nb)) {
+            localImports.set(nb.name.text, { targetKey, exportedName: '*' })
+          } else if (ts.isNamedImports(nb)) {
+            for (const el of nb.elements) {
+              if (el.isTypeOnly) continue
+              const orig = (el.propertyName ?? el.name).text
+              localImports.set(el.name.text, { targetKey, exportedName: orig })
+            }
+          }
+        }
+      }
+      continue
+    }
+
+    if (ts.isExportDeclaration(stmt)) {
+      if (stmt.isTypeOnly) continue
+      if (stmt.moduleSpecifier && ts.isStringLiteral(stmt.moduleSpecifier)) {
+        const spec = stmt.moduleSpecifier.text
+        if (spec.startsWith('./') || spec.startsWith('../')) {
+          const targetKey = normalizeApiModuleKey(resolve(dirname(file), spec))
+          if (!stmt.exportClause) {
+            starReExports.push(targetKey)
+          } else if (ts.isNamedExports(stmt.exportClause)) {
+            for (const el of stmt.exportClause.elements) {
+              if (el.isTypeOnly) continue
+              const orig = (el.propertyName ?? el.name).text
+              reExports.set(el.name.text, { targetKey, exportedName: orig })
+            }
+          }
+        }
+      } else if (stmt.exportClause && ts.isNamedExports(stmt.exportClause)) {
+        for (const el of stmt.exportClause.elements) {
+          if (el.isTypeOnly) continue
+          const orig = (el.propertyName ?? el.name).text
+          exportedLocals.set(el.name.text, orig)
+        }
+      }
+      continue
+    }
+
+    if (ts.isExportAssignment(stmt) && !stmt.isExportEquals) {
+      const expr = unwrapParens(stmt.expression)
+      if (ts.isIdentifier(expr)) {
+        exportedLocals.set('default', expr.text)
+      } else if (ts.isArrowFunction(expr) || ts.isFunctionExpression(expr)) {
+        functions.set('__default__', expr)
+        exportedLocals.set('default', '__default__')
+      } else if (ts.isObjectLiteralExpression(expr)) {
+        const methods = extractObjectLiteralMethods(expr)
+        if (methods.size > 0) {
+          objectMethods.set('__default__', methods)
+          exportedLocals.set('default', '__default__')
+        }
+      }
+      continue
+    }
+
+    if (ts.isFunctionDeclaration(stmt) && stmt.body) {
+      const name = stmt.name?.text ?? '__default__'
+      functions.set(name, stmt)
+      if (hasExportModifier(stmt)) {
+        exportedLocals.set(hasDefaultModifier(stmt) ? 'default' : name, name)
+      }
+      continue
+    }
+
+    if (ts.isVariableStatement(stmt)) {
+      const isExported = hasExportModifier(stmt)
+      for (const decl of stmt.declarationList.declarations) {
+        if (!ts.isIdentifier(decl.name) || !decl.initializer) continue
+        const init = unwrapParens(decl.initializer)
+        varInitializers.set(decl.name.text, init)
+        if (ts.isArrowFunction(init) || ts.isFunctionExpression(init)) {
+          functions.set(decl.name.text, init)
+          if (isExported) exportedLocals.set(decl.name.text, decl.name.text)
+        } else if (ts.isObjectLiteralExpression(init)) {
+          const methods = extractObjectLiteralMethods(init)
+          if (methods.size > 0) {
+            objectMethods.set(decl.name.text, methods)
+            if (isExported) exportedLocals.set(decl.name.text, decl.name.text)
+          }
+        }
+      }
+    }
+  }
+
+  return {
+    file,
+    key: normalizeApiModuleKey(file),
+    sf,
+    searchBindings,
+    functions,
+    objectMethods,
+    exportedLocals,
+    reExports,
+    starReExports,
+    localImports,
+    varInitializers,
+  }
+}
+
+function isDynamicSearchImportExpr(expr: ts.Expression): boolean {
+  const unwrapped = unwrapParens(expr)
+  if (
+    ts.isCallExpression(unwrapped) &&
+    unwrapped.expression.kind === ts.SyntaxKind.ImportKeyword &&
+    unwrapped.arguments.length >= 1
+  ) {
+    const spec = stringLiteralValue(unwrapped.arguments[0]!)
+    return Boolean(
+      spec && (spec === '@molecule/api-search' || spec.startsWith('@molecule/api-search/')),
+    )
+  }
+  return false
+}
+
+function isSearchProviderGetterCall(
+  call: ts.CallExpression,
+  mod: ParsedApiModule,
+  shadowed: ReadonlySet<string>,
+  dynamicNamespaces: ReadonlySet<string>,
+): boolean {
+  const callee = unwrapParens(call.expression)
+  if (ts.isIdentifier(callee)) {
+    return mod.searchBindings.providerGetters.has(callee.text) && !shadowed.has(callee.text)
+  }
+  if (ts.isPropertyAccessExpression(callee) && callee.name.text === 'getProvider') {
+    const recv = unwrapParens(callee.expression)
+    if (ts.isIdentifier(recv)) {
+      return (
+        (mod.searchBindings.namespaces.has(recv.text) && !shadowed.has(recv.text)) ||
+        dynamicNamespaces.has(recv.text)
+      )
+    }
+    if (ts.isAwaitExpression(recv) && isDynamicSearchImportExpr(recv.expression)) {
+      return true
+    }
+  }
+  return false
+}
+
+function exprDefinesSearchQueryField(
+  expr: ts.Expression,
+  mod: ParsedApiModule,
+  depth = 0,
+): boolean {
+  if (depth > 4) return false
+  const unwrapped = unwrapParens(expr)
+  if (ts.isIdentifier(unwrapped)) {
+    const init = mod.varInitializers.get(unwrapped.text)
+    return init ? exprDefinesSearchQueryField(init, mod, depth + 1) : false
+  }
+  if (ts.isObjectLiteralExpression(unwrapped)) {
+    for (const prop of unwrapped.properties) {
+      if (ts.isPropertyAssignment(prop) || ts.isShorthandPropertyAssignment(prop)) {
+        const name =
+          ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name) ? prop.name.text : null
+        if (name && SEARCH_QUERY_PARAM_NAMES.has(name)) return true
+      }
+    }
+    return false
+  }
+  if (ts.isCallExpression(unwrapped)) {
+    for (const arg of unwrapped.arguments) {
+      if (exprDefinesSearchQueryField(arg, mod, depth + 1)) return true
+    }
+    if (ts.isPropertyAccessExpression(unwrapped.expression)) {
+      return exprDefinesSearchQueryField(unwrapped.expression.expression, mod, depth + 1)
+    }
+  }
+  return false
+}
+
+function isRequestQueryExpr(expr: ts.Expression): boolean {
+  const unwrapped = unwrapParens(expr)
+  return ts.isPropertyAccessExpression(unwrapped) && unwrapped.name.text === 'query'
+}
+
+function sqlTemplateText(node: ts.TemplateExpression): string {
+  let out = node.head.text
+  for (const span of node.templateSpans) {
+    out += ' ? ' + span.literal.text
+  }
+  return out
+}
+
+/**
+ * Analyze a single function body with lexical scope tracking:
+ * - detects calls to actually imported `@molecule/api-search` query bindings
+ *   (named, aliased, namespace, `getProvider().search()`, and dynamic imports)
+ *   while rejecting unused imports, shadowed locals, and unrelated `.search()` calls
+ * - detects search signals (`req.query.q`, `validateQuery`, SQL `LIKE`/`ILIKE`, DataStore `ilike`)
+ * - collects outgoing helper/service/repository calls invoked by this function
+ */
+function analyzeFunctionSearchBody(
+  mod: ParsedApiModule,
+  fnNode: ts.FunctionLikeDeclarationBase,
+): FunctionSearchAnalysis {
+  let callsMoleculeSearch = false
+  let hasSearchSignal = false
+  const outgoingCalls: OutgoingCallRef[] = []
+
+  const rootShadowed = new Set<string>()
+  for (const param of fnNode.parameters) {
+    for (const b of bindingNamesInPattern(param.name)) rootShadowed.add(b.name)
+  }
+
+  interface ScopeState {
+    shadowed: Set<string>
+    providerVars: Set<string>
+    destructuredQueryOps: Set<string>
+    dynamicNamespaces: Set<string>
+    queryVars: Set<string>
+    innerFns: Map<string, ts.FunctionLikeDeclarationBase>
+  }
+
+  const cloneScope = (parent: ScopeState): ScopeState => ({
+    shadowed: new Set(parent.shadowed),
+    providerVars: new Set(parent.providerVars),
+    destructuredQueryOps: new Set(parent.destructuredQueryOps),
+    dynamicNamespaces: new Set(parent.dynamicNamespaces),
+    queryVars: new Set(parent.queryVars),
+    innerFns: new Map(parent.innerFns),
+  })
+
+  const isQueryObjectExpr = (expr: ts.Expression, scope: ScopeState): boolean => {
+    const unwrapped = unwrapParens(expr)
+    return (
+      isRequestQueryExpr(unwrapped) ||
+      (ts.isIdentifier(unwrapped) && scope.queryVars.has(unwrapped.text))
+    )
+  }
+
+  const visitedInnerFns = new Set<ts.FunctionLikeDeclarationBase>()
+
+  const checkDirectSearchCall = (call: ts.CallExpression, scope: ScopeState): boolean => {
+    const callee = unwrapParens(call.expression)
+    if (ts.isIdentifier(callee)) {
+      if (
+        (mod.searchBindings.queryOps.has(callee.text) && !scope.shadowed.has(callee.text)) ||
+        scope.destructuredQueryOps.has(callee.text)
+      ) {
+        return true
+      }
+      return false
+    }
+    if (ts.isPropertyAccessExpression(callee)) {
+      const prop = callee.name.text
+      const recv = unwrapParens(callee.expression)
+      if (ts.isIdentifier(recv)) {
+        const isNs =
+          (mod.searchBindings.namespaces.has(recv.text) && !scope.shadowed.has(recv.text)) ||
+          scope.dynamicNamespaces.has(recv.text)
+        if (isNs && MOLECULE_SEARCH_QUERY_OPS.has(prop)) return true
+        if (scope.providerVars.has(recv.text) && MOLECULE_SEARCH_PROVIDER_QUERY_METHODS.has(prop)) {
+          return true
+        }
+      } else if (ts.isCallExpression(recv)) {
+        if (
+          isSearchProviderGetterCall(recv, mod, scope.shadowed, scope.dynamicNamespaces) &&
+          MOLECULE_SEARCH_PROVIDER_QUERY_METHODS.has(prop)
+        ) {
+          return true
+        }
+      } else if (ts.isAwaitExpression(recv) && isDynamicSearchImportExpr(recv.expression)) {
+        if (MOLECULE_SEARCH_QUERY_OPS.has(prop)) return true
+      }
+      return false
+    }
+    if (ts.isElementAccessExpression(callee) && callee.argumentExpression) {
+      const prop = stringLiteralValue(callee.argumentExpression)
+      if (!prop) return false
+      const recv = unwrapParens(callee.expression)
+      if (ts.isIdentifier(recv)) {
+        const isNs =
+          (mod.searchBindings.namespaces.has(recv.text) && !scope.shadowed.has(recv.text)) ||
+          scope.dynamicNamespaces.has(recv.text)
+        if (isNs && MOLECULE_SEARCH_QUERY_OPS.has(prop)) return true
+        if (scope.providerVars.has(recv.text) && MOLECULE_SEARCH_PROVIDER_QUERY_METHODS.has(prop)) {
+          return true
+        }
+      }
+    }
+    return false
+  }
+
+  const walkNode = (node: ts.Node, scope: ScopeState): void => {
+    if (ts.isBlock(node)) {
+      const blockScope = cloneScope(scope)
+      for (const stmt of node.statements) {
+        if (ts.isFunctionDeclaration(stmt) && stmt.name && stmt.body) {
+          blockScope.shadowed.add(stmt.name.text)
+          blockScope.destructuredQueryOps.delete(stmt.name.text)
+          blockScope.providerVars.delete(stmt.name.text)
+          blockScope.dynamicNamespaces.delete(stmt.name.text)
+          blockScope.queryVars.delete(stmt.name.text)
+          blockScope.innerFns.set(stmt.name.text, stmt)
+        } else if (ts.isVariableStatement(stmt)) {
+          for (const decl of stmt.declarationList.declarations) {
+            for (const b of bindingNamesInPattern(decl.name)) {
+              blockScope.shadowed.add(b.name)
+              blockScope.destructuredQueryOps.delete(b.name)
+              blockScope.providerVars.delete(b.name)
+              blockScope.dynamicNamespaces.delete(b.name)
+              blockScope.queryVars.delete(b.name)
+            }
+            if (ts.isIdentifier(decl.name) && decl.initializer) {
+              const init = unwrapParens(decl.initializer)
+              if (ts.isArrowFunction(init) || ts.isFunctionExpression(init)) {
+                blockScope.innerFns.set(decl.name.text, init)
+              }
+            }
+          }
+        }
+      }
+      for (const stmt of node.statements) {
+        // Defer walking named inner function declarations until they are actually called.
+        if (ts.isFunctionDeclaration(stmt) && stmt.name && stmt.body) continue
+        walkNode(stmt, blockScope)
+      }
+      return
+    }
+
+    if (ts.isVariableDeclaration(node) && node.initializer) {
+      const init = unwrapParens(node.initializer)
+      // Defer walking named inner arrow/function expressions until actually called.
+      if (
+        ts.isIdentifier(node.name) &&
+        (ts.isArrowFunction(init) || ts.isFunctionExpression(init))
+      ) {
+        return
+      }
+      // Track `const { q } = req.query` (or aliased `const params = req.query; const { q } = params`)
+      if (ts.isObjectBindingPattern(node.name) && isQueryObjectExpr(init, scope)) {
+        for (const el of node.name.elements) {
+          const propName = el.propertyName
+            ? ts.isIdentifier(el.propertyName) || ts.isStringLiteral(el.propertyName)
+              ? el.propertyName.text
+              : null
+            : ts.isIdentifier(el.name)
+              ? el.name.text
+              : null
+          if (propName && SEARCH_QUERY_PARAM_NAMES.has(propName)) {
+            hasSearchSignal = true
+          }
+        }
+      }
+      // Track `const provider = getProvider()`, dynamic imports, `req.query` aliases, and `const fn = search`
+      if (ts.isIdentifier(node.name)) {
+        if (isQueryObjectExpr(init, scope)) {
+          scope.queryVars.add(node.name.text)
+        } else if (
+          ts.isCallExpression(init) &&
+          isSearchProviderGetterCall(init, mod, scope.shadowed, scope.dynamicNamespaces)
+        ) {
+          scope.providerVars.add(node.name.text)
+        } else if (ts.isAwaitExpression(init) && isDynamicSearchImportExpr(init.expression)) {
+          scope.dynamicNamespaces.add(node.name.text)
+        } else if (ts.isIdentifier(init)) {
+          if (
+            (mod.searchBindings.queryOps.has(init.text) && !scope.shadowed.has(init.text)) ||
+            scope.destructuredQueryOps.has(init.text)
+          ) {
+            scope.destructuredQueryOps.add(node.name.text)
+          } else if (
+            (mod.searchBindings.namespaces.has(init.text) && !scope.shadowed.has(init.text)) ||
+            scope.dynamicNamespaces.has(init.text)
+          ) {
+            scope.dynamicNamespaces.add(node.name.text)
+          } else if (scope.providerVars.has(init.text)) {
+            scope.providerVars.add(node.name.text)
+          }
+        }
+      }
+      // Track `const { search: run } = searchApi` or `const { search: run } = await import('@molecule/api-search')`
+      if (ts.isObjectBindingPattern(node.name)) {
+        const isFromSearchNs =
+          (ts.isIdentifier(init) &&
+            ((mod.searchBindings.namespaces.has(init.text) && !scope.shadowed.has(init.text)) ||
+              scope.dynamicNamespaces.has(init.text))) ||
+          (ts.isAwaitExpression(init) && isDynamicSearchImportExpr(init.expression))
+        if (isFromSearchNs) {
+          for (const el of node.name.elements) {
+            if (!ts.isIdentifier(el.name)) continue
+            const orig = el.propertyName
+              ? ts.isIdentifier(el.propertyName) || ts.isStringLiteral(el.propertyName)
+                ? el.propertyName.text
+                : null
+              : el.name.text
+            if (orig && MOLECULE_SEARCH_QUERY_OPS.has(orig)) {
+              scope.destructuredQueryOps.add(el.name.text)
+            }
+          }
+        }
+      }
+      walkNode(node.initializer, scope)
+      return
+    }
+
+    if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) {
+      const fnScope = cloneScope(scope)
+      for (const param of node.parameters) {
+        for (const b of bindingNamesInPattern(param.name)) fnScope.shadowed.add(b.name)
+      }
+      walkNode(node.body, fnScope)
+      return
+    }
+
+    if (ts.isCatchClause(node)) {
+      const catchScope = cloneScope(scope)
+      if (node.variableDeclaration) {
+        for (const b of bindingNamesInPattern(node.variableDeclaration.name)) {
+          catchScope.shadowed.add(b.name)
+        }
+      }
+      walkNode(node.block, catchScope)
+      return
+    }
+
+    // Search query parameter reads: `req.query.q`, `req.query['search']`
+    if (ts.isPropertyAccessExpression(node)) {
+      if (
+        SEARCH_QUERY_PARAM_NAMES.has(node.name.text) &&
+        isQueryObjectExpr(node.expression, scope)
+      ) {
+        hasSearchSignal = true
+      }
+    } else if (ts.isElementAccessExpression(node) && node.argumentExpression) {
+      const prop = stringLiteralValue(node.argumentExpression)
+      if (prop && SEARCH_QUERY_PARAM_NAMES.has(prop) && isQueryObjectExpr(node.expression, scope)) {
+        hasSearchSignal = true
+      }
+    }
+
+    // SQL `LIKE` / `ILIKE` inside strings or template literals
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+      if (SQL_LIKE_RE.test(node.text)) hasSearchSignal = true
+    } else if (ts.isTemplateExpression(node)) {
+      if (SQL_LIKE_RE.test(sqlTemplateText(node))) hasSearchSignal = true
+    }
+
+    // DataStore `{ operator: 'ilike' | 'like' }`
+    if (ts.isPropertyAssignment(node)) {
+      const propName =
+        ts.isIdentifier(node.name) || ts.isStringLiteral(node.name) ? node.name.text : null
+      if (propName === 'operator') {
+        const val = stringLiteralValue(node.initializer)
+        if (val && /^i?like$/i.test(val)) hasSearchSignal = true
+      }
+    }
+
+    if (ts.isCallExpression(node)) {
+      if (checkDirectSearchCall(node, scope)) {
+        callsMoleculeSearch = true
+      }
+      const callee = unwrapParens(node.expression)
+      // `url.searchParams.get('q')`
+      if (
+        ts.isPropertyAccessExpression(callee) &&
+        callee.name.text === 'get' &&
+        ts.isPropertyAccessExpression(callee.expression) &&
+        callee.expression.name.text === 'searchParams' &&
+        node.arguments.length >= 1
+      ) {
+        const argVal = stringLiteralValue(node.arguments[0]!)
+        if (argVal && SEARCH_QUERY_PARAM_NAMES.has(argVal)) hasSearchSignal = true
+      }
+      // `schema.safeParse(req.query)` / `schema.parse(req.query)`
+      if (
+        ts.isPropertyAccessExpression(callee) &&
+        (callee.name.text === 'safeParse' || callee.name.text === 'parse') &&
+        node.arguments.length >= 1 &&
+        isQueryObjectExpr(node.arguments[0]!, scope)
+      ) {
+        if (exprDefinesSearchQueryField(callee.expression, mod)) {
+          hasSearchSignal = true
+        }
+      }
+      // Follow called inner functions or record outgoing module/imported calls
+      if (ts.isIdentifier(callee)) {
+        const inner = scope.innerFns.get(callee.text)
+        if (inner && !visitedInnerFns.has(inner)) {
+          visitedInnerFns.add(inner)
+          const innerScope = cloneScope(scope)
+          for (const p of inner.parameters) {
+            for (const b of bindingNamesInPattern(p.name)) innerScope.shadowed.add(b.name)
+          }
+          if (inner.body) walkNode(inner.body, innerScope)
+        } else if (!scope.shadowed.has(callee.text)) {
+          outgoingCalls.push({ kind: 'ident', name: callee.text })
+        }
+      } else if (
+        ts.isPropertyAccessExpression(callee) &&
+        ts.isIdentifier(callee.expression) &&
+        !scope.shadowed.has(callee.expression.text)
+      ) {
+        outgoingCalls.push({
+          kind: 'member',
+          object: callee.expression.text,
+          property: callee.name.text,
+        })
+      }
+    }
+
+    ts.forEachChild(node, (child) => walkNode(child, scope))
+  }
+
+  if (fnNode.body) {
+    walkNode(fnNode.body, {
+      shadowed: rootShadowed,
+      providerVars: new Set(),
+      destructuredQueryOps: new Set(),
+      dynamicNamespaces: new Set(),
+      queryVars: new Set(),
+      innerFns: new Map(),
+    })
+  }
+
+  return { callsMoleculeSearch, hasSearchSignal, outgoingCalls }
+}
+
+function extractHandlerUnits(mod: ParsedApiModule): ApiHandlerUnit[] {
+  const units: ApiHandlerUnit[] = []
+  const fileStem = basename(mod.file).replace(/\.[cm]?[jt]s$/i, '')
+  const isSearchNamedFile = /^(?:search|suggest|autocomplete|typeahead)$/i.test(fileStem)
+
+  const collectRouteArg = (
+    rawArg: ts.Expression,
+    inlineFns: ts.FunctionLikeDeclarationBase[],
+    calleeRefs: OutgoingCallRef[],
+    onQuerySchema: (expr: ts.Expression) => void,
+  ): void => {
+    const arg = unwrapParens(rawArg)
+    if (ts.isArrowFunction(arg) || ts.isFunctionExpression(arg)) {
+      inlineFns.push(arg)
+      return
+    }
+    if (ts.isIdentifier(arg)) {
+      calleeRefs.push({ kind: 'ident', name: arg.text })
+      return
+    }
+    if (ts.isPropertyAccessExpression(arg) && ts.isIdentifier(arg.expression)) {
+      calleeRefs.push({ kind: 'member', object: arg.expression.text, property: arg.name.text })
+      return
+    }
+    if (ts.isCallExpression(arg)) {
+      const callee = unwrapParens(arg.expression)
+      const calleeName = ts.isIdentifier(callee)
+        ? callee.text
+        : ts.isPropertyAccessExpression(callee)
+          ? callee.name.text
+          : ''
+      if (calleeName === 'validateQuery' && arg.arguments.length >= 1) {
+        onQuerySchema(arg.arguments[0]!)
+        return
+      }
+      // Support wrapper middlewares like `asyncHandler(async (req, res) => ...)`
+      for (const innerArg of arg.arguments) {
+        const unwrappedInner = unwrapParens(innerArg)
+        if (ts.isArrowFunction(unwrappedInner) || ts.isFunctionExpression(unwrappedInner)) {
+          inlineFns.push(unwrappedInner)
+        } else if (ts.isIdentifier(unwrappedInner) && /^(?:async|catch|wrap)/i.test(calleeName)) {
+          calleeRefs.push({ kind: 'ident', name: unwrappedInner.text })
+        }
+      }
+    }
+  }
+
+  const visit = (node: ts.Node): void => {
+    if (ts.isCallExpression(node) && isCustomHttpRouteRegistration(node)) {
+      const callee = unwrapParens(node.expression) as ts.PropertyAccessExpression
+      const method = callee.name.text.toUpperCase()
+      const recv = unwrapParens(callee.expression)
+      let routePath: string
+      let handlerArgs: readonly ts.Expression[]
+      if (
+        ts.isCallExpression(recv) &&
+        ts.isPropertyAccessExpression(recv.expression) &&
+        recv.expression.name.text === 'route' &&
+        recv.arguments.length >= 1
+      ) {
+        routePath = stringLiteralValue(recv.arguments[0]!) ?? ''
+        handlerArgs = node.arguments
+      } else {
+        routePath = stringLiteralValue(node.arguments[0]!) ?? ''
+        handlerArgs = node.arguments.slice(1)
+      }
+      const inlineFns: ts.FunctionLikeDeclarationBase[] = []
+      const calleeRefs: OutgoingCallRef[] = []
+      let hasSchemaSearchField = false
+      for (const arg of handlerArgs) {
+        collectRouteArg(arg, inlineFns, calleeRefs, (schemaExpr) => {
+          if (exprDefinesSearchQueryField(schemaExpr, mod)) {
+            hasSchemaSearchField = true
+          }
+        })
+      }
+      const line = mod.sf.getLineAndCharacterOfPosition(node.getStart(mod.sf)).line + 1
+      const hasRouteSearchSignal =
+        SEARCH_ROUTE_SEGMENT_RE.test(routePath) ||
+        (isSearchNamedFile && method === 'GET' && routePath === '/') ||
+        hasSchemaSearchField
+      units.push({
+        label: `${method} ${routePath}`,
+        line,
+        hasRouteSearchSignal,
+        inlineFns,
+        calleeRefs,
+      })
+      return
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(mod.sf)
+
+  // Standalone exported handler files without explicit Express router registrations.
+  if (units.length === 0) {
+    for (const [exportName, localName] of mod.exportedLocals) {
+      const fn = mod.functions.get(localName)
+      if (!fn) continue
+      const line = mod.sf.getLineAndCharacterOfPosition(fn.getStart(mod.sf)).line + 1
+      units.push({
+        label: exportName === 'default' ? 'default handler' : `handler ${exportName}`,
+        line,
+        hasRouteSearchSignal: SEARCH_FN_NAME_RE.test(exportName) || isSearchNamedFile,
+        inlineFns: [fn],
+        calleeRefs: [],
+      })
+    }
+  }
+
+  return units
+}
+
+function resolveExportedFunctionFromModule(
+  targetMod: ParsedApiModule,
+  exportedName: string,
+  moduleMap: ReadonlyMap<string, ParsedApiModule>,
+  visitedModules = new Set<string>(),
+): { mod: ParsedApiModule; fn: ts.FunctionLikeDeclarationBase; fnKey: string } | null {
+  const visitKey = `${targetMod.key}#${exportedName}`
+  if (visitedModules.has(visitKey)) return null
+  visitedModules.add(visitKey)
+
+  const localName = targetMod.exportedLocals.get(exportedName)
+  if (localName) {
+    const fn = targetMod.functions.get(localName)
+    if (fn) return { mod: targetMod, fn, fnKey: `${targetMod.key}#${localName}` }
+  }
+  const reExp = targetMod.reExports.get(exportedName)
+  if (reExp) {
+    const nextMod = moduleMap.get(reExp.targetKey) ?? moduleMap.get(`${reExp.targetKey}/index`)
+    if (nextMod) {
+      return resolveExportedFunctionFromModule(
+        nextMod,
+        reExp.exportedName,
+        moduleMap,
+        visitedModules,
+      )
+    }
+  }
+  for (const starKey of targetMod.starReExports) {
+    const nextMod = moduleMap.get(starKey) ?? moduleMap.get(`${starKey}/index`)
+    if (!nextMod) continue
+    const found = resolveExportedFunctionFromModule(
+      nextMod,
+      exportedName,
+      moduleMap,
+      visitedModules,
+    )
+    if (found) return found
+  }
+  return null
+}
+
+function resolveExportedObjectMethodFromModule(
+  targetMod: ParsedApiModule,
+  exportedObjName: string,
+  methodName: string,
+  moduleMap: ReadonlyMap<string, ParsedApiModule>,
+  visitedModules = new Set<string>(),
+): { mod: ParsedApiModule; fn: ts.FunctionLikeDeclarationBase; fnKey: string } | null {
+  const visitKey = `${targetMod.key}#${exportedObjName}.${methodName}`
+  if (visitedModules.has(visitKey)) return null
+  visitedModules.add(visitKey)
+
+  if (exportedObjName === '*') {
+    return resolveExportedFunctionFromModule(targetMod, methodName, moduleMap)
+  }
+  const localObj = targetMod.exportedLocals.get(exportedObjName)
+  if (localObj) {
+    const fn = targetMod.objectMethods.get(localObj)?.get(methodName)
+    if (fn) return { mod: targetMod, fn, fnKey: `${targetMod.key}#${localObj}.${methodName}` }
+  }
+  const reExp = targetMod.reExports.get(exportedObjName)
+  if (reExp) {
+    const nextMod = moduleMap.get(reExp.targetKey) ?? moduleMap.get(`${reExp.targetKey}/index`)
+    if (nextMod) {
+      return resolveExportedObjectMethodFromModule(
+        nextMod,
+        reExp.exportedName,
+        methodName,
+        moduleMap,
+        visitedModules,
+      )
+    }
+  }
+  for (const starKey of targetMod.starReExports) {
+    const nextMod = moduleMap.get(starKey) ?? moduleMap.get(`${starKey}/index`)
+    if (!nextMod) continue
+    const found = resolveExportedObjectMethodFromModule(
+      nextMod,
+      exportedObjName,
+      methodName,
+      moduleMap,
+      visitedModules,
+    )
+    if (found) return found
+  }
+  return null
+}
+
+function evaluateHandlerUnitSearchUsage(
+  rootMod: ParsedApiModule,
+  unit: ApiHandlerUnit,
+  moduleMap: ReadonlyMap<string, ParsedApiModule>,
+): { isSearchHandler: boolean; usesMoleculeSearch: boolean } {
+  let isSearchHandler = unit.hasRouteSearchSignal
+  let usesMoleculeSearch = false
+  const visitedFns = new Set<string>()
+  const queue: Array<{ mod: ParsedApiModule; fn: ts.FunctionLikeDeclarationBase; depth: number }> =
+    []
+
+  const enqueueRef = (mod: ParsedApiModule, ref: OutgoingCallRef, depth: number): void => {
+    if (depth > 12) return
+    if (ref.kind === 'ident') {
+      const localFn = mod.functions.get(ref.name)
+      if (localFn) {
+        const fnKey = `${mod.key}#${ref.name}`
+        if (!visitedFns.has(fnKey)) {
+          visitedFns.add(fnKey)
+          queue.push({ mod, fn: localFn, depth })
+        }
+        return
+      }
+      const imp = mod.localImports.get(ref.name)
+      if (imp) {
+        const targetMod = moduleMap.get(imp.targetKey) ?? moduleMap.get(`${imp.targetKey}/index`)
+        if (targetMod) {
+          const resolved = resolveExportedFunctionFromModule(targetMod, imp.exportedName, moduleMap)
+          if (resolved && !visitedFns.has(resolved.fnKey)) {
+            visitedFns.add(resolved.fnKey)
+            queue.push({ mod: resolved.mod, fn: resolved.fn, depth })
+          }
+        }
+      }
+    } else {
+      const localMethod = mod.objectMethods.get(ref.object)?.get(ref.property)
+      if (localMethod) {
+        const fnKey = `${mod.key}#${ref.object}.${ref.property}`
+        if (!visitedFns.has(fnKey)) {
+          visitedFns.add(fnKey)
+          queue.push({ mod, fn: localMethod, depth })
+        }
+        return
+      }
+      const imp = mod.localImports.get(ref.object)
+      if (imp) {
+        const targetMod = moduleMap.get(imp.targetKey) ?? moduleMap.get(`${imp.targetKey}/index`)
+        if (targetMod) {
+          const resolved = resolveExportedObjectMethodFromModule(
+            targetMod,
+            imp.exportedName,
+            ref.property,
+            moduleMap,
+          )
+          if (resolved && !visitedFns.has(resolved.fnKey)) {
+            visitedFns.add(resolved.fnKey)
+            queue.push({ mod: resolved.mod, fn: resolved.fn, depth })
+          }
+        }
+      }
+    }
+  }
+
+  for (const fn of unit.inlineFns) {
+    queue.push({ mod: rootMod, fn, depth: 0 })
+  }
+  for (const ref of unit.calleeRefs) {
+    enqueueRef(rootMod, ref, 1)
+  }
+
+  while (queue.length > 0) {
+    const { mod, fn, depth } = queue.shift()!
+    const analysis = analyzeFunctionSearchBody(mod, fn)
+    if (analysis.hasSearchSignal) isSearchHandler = true
+    if (analysis.callsMoleculeSearch) usesMoleculeSearch = true
+    for (const ref of analysis.outgoingCalls) {
+      enqueueRef(mod, ref, depth + 1)
+    }
+  }
+
+  return { isSearchHandler, usesMoleculeSearch }
+}
+
+function resolveGitScopeContext(dir: string): GitScopeContext {
   try {
     const top = execFileSync('git', ['rev-parse', '--show-toplevel'], {
       cwd: dir,
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
     }).trim()
-    if (!top) return null
+    if (!top) return { scoped: null, top: null, baselineRef: null }
     let hasHead = false
     try {
       execFileSync('git', ['rev-parse', '--verify', 'HEAD'], {
@@ -263,7 +1477,7 @@ function gitScopedFiles(dir: string): Set<string> | null {
         for (const relPath of untrackedRaw.split('\0').filter(Boolean)) {
           changedSinceBase.add(resolve(top, relPath))
         }
-        return changedSinceBase
+        return { scoped: changedSinceBase, top, baselineRef: scaffoldBase }
       }
     }
     const raw = execFileSync(
@@ -275,7 +1489,7 @@ function gitScopedFiles(dir: string): Set<string> | null {
         stdio: ['ignore', 'pipe', 'ignore'],
       },
     )
-    if (!raw) return null
+    if (!raw) return { scoped: null, top, baselineRef: hasHead ? 'HEAD' : null }
     const entries = raw.split('\0').filter(Boolean)
     const allChanged = new Set<string>()
     const worktreeChanged = new Set<string>()
@@ -291,11 +1505,81 @@ function gitScopedFiles(dir: string): Set<string> | null {
       if (y !== ' ') worktreeChanged.add(abs)
       else if (x !== ' ' && x !== '?') hasStagedOnly = true
     }
-    if (!hasHead && hasStagedOnly && worktreeChanged.size > 0) return worktreeChanged
-    return allChanged
+    if (!hasHead && hasStagedOnly && worktreeChanged.size > 0) {
+      return { scoped: worktreeChanged, top, baselineRef: '' }
+    }
+    return { scoped: allChanged, top, baselineRef: hasHead ? 'HEAD' : null }
   } catch (_error) {
-    return null
+    return { scoped: null, top: null, baselineRef: null }
   }
+}
+
+function gitScopedFiles(dir: string): Set<string> | null {
+  return resolveGitScopeContext(dir).scoped
+}
+
+function readGitBaselineFile(ctx: GitScopeContext, file: string): string | undefined {
+  if (!ctx.top || ctx.baselineRef === null) return undefined
+  const rel = relative(ctx.top, resolve(file)).replace(/\\/g, '/')
+  if (!rel || rel.startsWith('..')) return undefined
+  try {
+    return execFileSync('git', ['show', `${ctx.baselineRef}:${rel}`], {
+      cwd: ctx.top,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    })
+  } catch (_error) {
+    return undefined
+  }
+}
+
+let cachedShippedTemplateCssHashes: Set<string> | null = null
+
+/**
+ * Exact SHA-256 digests of unmodified shipped flagship template `index.css` / `theme.css` files.
+ * Prevents false positives when `mlcl check` runs on an untouched `--template <slug>` scaffold
+ * before `git init`, while immediately catching any newly appended or edited custom CSS.
+ */
+function canonicalTemplateCssDigest(relPath: string, content: string): string {
+  // Normalize scaffold-injected header comments, relocated `@source` node_modules paths,
+  // and the scaffolded `@import './supplied-styles/entry.css';` slot so an untouched
+  // `--template <slug>` copy matches its shipped template digest verbatim while any
+  // added or edited CSS rule produces a completely different SHA-256.
+  const normalized = content
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/^\s*@source\s+['"][^'"]*node_modules\/[^'"]*['"]\s*;/gm, '')
+    .replace(/^\s*@import\s+['"]\.\/supplied-styles\/entry\.css['"]\s*;/gm, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return `${relPath}:${createHash('sha256').update(normalized).digest('hex')}`
+}
+
+function getShippedTemplateCssHashes(): Set<string> {
+  if (cachedShippedTemplateCssHashes) return cachedShippedTemplateCssHashes
+  const hashes = new Set<string>()
+  try {
+    const appsDir = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'templates', 'apps')
+    if (existsSync(appsDir)) {
+      for (const entry of readdirSync(appsDir, { withFileTypes: true })) {
+        if (!entry.isDirectory()) continue
+        for (const name of ['index.css', 'theme.css']) {
+          const cssPath = join(appsDir, entry.name, 'app', 'src', name)
+          if (!existsSync(cssPath)) continue
+          const content = readFileSync(cssPath, 'utf8')
+          hashes.add(canonicalTemplateCssDigest(name, content))
+        }
+      }
+    }
+  } catch (_error) {
+    // Non-fatal: fall back to empty digest set when templates directory is absent.
+  }
+  cachedShippedTemplateCssHashes = hashes
+  return hashes
+}
+
+function isExactShippedTemplateCss(relPath: string, content: string): boolean {
+  if (relPath !== 'index.css' && relPath !== 'theme.css') return false
+  return getShippedTemplateCssHashes().has(canonicalTemplateCssDigest(relPath, content))
 }
 
 /** Recursively list files under `dir` matching `predicate`. */
@@ -3687,7 +4971,6 @@ const SEARCH_CACHE_LATCH_RE =
   /\blet\s+\w*(?:indexReady|searchReady|searchAvailable|searchInitialized|indexedPool|initializedPool|searchPoolKey|indexedDbPath|searchIndexPool)\b|\bfunction\s+resetSearchIndex\w*/
 const FINALLY_AWAIT_BEFORE_SET_RE =
   /finally\s*\{[^}]*\bawait\b[^}]*\bset(?:Pending|Busy|Submitting|Loading|Saving|Deleting|Working|Action\w*)\w*\s*\(/i
-const HARDCODED_CSS_COLOR_RE = /:[^{};]*?(?:\brgba?\s*\(\s*\d|#[0-9a-fA-F]{3,8}\b)/
 const HARDCODED_LARGE_LIMIT_RE =
   /(?:\b(?:[A-Z_]*LIMIT|limit|perPage|pageSize|PAGE_SIZE)\s*[:=]\s*(?:[5-9]\d|[1-9]\d{2,})\b|[?&](?:limit|perPage|pageSize)=(?:[5-9]\d|[1-9]\d{2,})\b)/
 const PAGE_FIXED_LIMIT_RE =
@@ -3724,7 +5007,25 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
   } = readPackageManifest(dir)
   const rootManifest = dir !== root ? readPackageManifest(root) : null
   const isStatic = dirIsStatic || Boolean(rootManifest?.isStatic)
-  const hasMoleculeUi = deps.has('@molecule/app-ui')
+  const hasUiBondFile = walkFiles(join(dir, 'src', 'bonds'), (_, name) =>
+    /\.[cm]?[jt]sx?$/.test(name),
+  ).some((f) =>
+    /\bfrom\s+['"]@molecule\/app-(?:ui|styling|bonds-default)(?:[/-][^'"]*)?['"]/.test(
+      stripCommentsPreservingLines(readFileSync(f, 'utf8')),
+    ),
+  )
+  const hasMoleculeUi =
+    hasUiBondFile ||
+    [...deps].some(
+      (d) =>
+        d === '@molecule/app-ui' ||
+        d.startsWith('@molecule/app-ui-') ||
+        d === '@molecule/app-styling' ||
+        d.startsWith('@molecule/app-styling-') ||
+        d === '@molecule/app-bonds-default' ||
+        d.startsWith('@molecule/app-bonds-default-') ||
+        /^@molecule\/app-[a-z0-9-]+-ui(?:$|-)/.test(d),
+    )
   const hasMoleculeReact = deps.has('@molecule/app-react')
   const hasMoleculeApi = [...deps].some((d) => d.startsWith('@molecule/api-'))
   const hasUserResource = deps.has('@molecule/api-resource-user')
@@ -3741,7 +5042,8 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
     warnings.push(`${rel}:${line}: ${message}`)
   }
 
-  const scoped = gitScopedFiles(dir)
+  const gitScope = resolveGitScopeContext(dir)
+  const scoped = gitScope.scoped
   const inScope = (file: string): boolean => !scoped || scoped.has(resolve(file))
 
   const srcDir = join(dir, 'src')
@@ -4077,7 +5379,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           )
         }
         const statusRoleError =
-          /role\s*=\s*\{?['"]status['"]\}?[^>]*>\s*\{[^}\n]{0,60}\b(?:error|Error|formError|submitError|saveError|actionError|deleteError|borrowError|requestError)\b/.exec(
+          /role\s*=\s*\{?['"]status['"]\}?[^>]*>\s*\{[^}\n]{0,60}\b(?:error|[a-zA-Z_$][\w$]*Error)\b/.exec(
             stripped,
           )
         if (statusRoleError) {
@@ -5535,7 +6837,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         .filter(inScope)
         // Scaffolded wrappers around @molecule/api-resource-* packages use those
         // packages' own exported types rather than custom DTOs in contracts.ts.
-        .filter((f) => !/from\s+['"]@molecule\/api-resource-/.test(readFileSync(f, 'utf8')))
+        .filter((f) => !isResourcePackageWrapperHandler(f, deps))
       if (customHandlers.length > 0) {
         const apiDomainFiles = walkFiles(
           srcDir,
@@ -5547,7 +6849,9 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
               rel.startsWith('repositories/')),
         )
         const usesContracts = apiDomainFiles.some((f) =>
-          /from\s+['"][^'"]*types\/contracts(?:\.js)?['"]/.test(readFileSync(f, 'utf8')),
+          /from\s+['"][^'"]*types\/contracts(?:\.js)?['"]/.test(
+            stripCommentsPreservingLines(readFileSync(f, 'utf8')),
+          ),
         )
         if (!usesContracts) {
           reportError(
@@ -5565,7 +6869,12 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
       searchBonds.length > 0 ||
       deps.has('@molecule/api-search-sqlite') ||
       deps.has('@molecule/api-search')
-    if (hasSearchCap && !deps.has('@molecule/api-resource-article')) {
+    if (hasSearchCap) {
+      // True per-handler search usage analysis: skip only pure wrappers around
+      // installed non-user `@molecule/api-resource-*` packages, and for every
+      // custom search handler verify that THIS handler's own body (or a local /
+      // imported helper it invokes) actually calls an imported `@molecule/api-search`
+      // symbol. Summary-only / non-search handlers are never falsely flagged.
       const customHandlers = walkFiles(
         join(srcDir, 'handlers'),
         (_, name) =>
@@ -5575,28 +6884,36 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           name !== 'auth.ts',
       )
         .filter(inScope)
-        // Scaffolded wrappers around @molecule/api-resource-* packages use those
-        // packages' own exported types rather than custom DTOs in contracts.ts.
-        .filter((f) => !/from\s+['"]@molecule\/api-resource-/.test(readFileSync(f, 'utf8')))
+        .filter((f) => !isResourcePackageWrapperHandler(f, deps))
       if (customHandlers.length > 0) {
-        const apiDomainFiles = walkFiles(
+        const allApiModules = walkFiles(
           srcDir,
-          (rel, name) =>
-            /\.[cm]?[jt]s$/.test(name) &&
-            !TEST_FILE_RE.test(name) &&
-            (rel.startsWith('handlers/') ||
-              rel.startsWith('services/') ||
-              rel.startsWith('repositories/')),
+          (_, name) => /\.[cm]?[jt]sx?$/.test(name) && !TEST_FILE_RE.test(name),
         )
-        const usesSearch = apiDomainFiles.some((f) =>
-          /@molecule\/api-search\b/.test(readFileSync(f, 'utf8')),
-        )
-        if (!usesSearch) {
-          reportError(
-            searchBonds[0] ?? join(dir, 'package.json'),
-            1,
-            'Search provider bond (@molecule/api-search-sqlite) is installed/wired in api/src/bonds/ but never used: call search/indexDocument/deleteDocument from @molecule/api-search in your repository/service instead of unindexed LIKE table scans.',
-          )
+        const moduleMap = new Map<string, ParsedApiModule>()
+        for (const modFile of allApiModules) {
+          const parsed = parseApiModule(modFile)
+          moduleMap.set(parsed.key, parsed)
+        }
+        for (const handlerFile of customHandlers) {
+          const mod = moduleMap.get(normalizeApiModuleKey(handlerFile))
+          if (!mod) continue
+          const units = extractHandlerUnits(mod)
+          for (const unit of units) {
+            const { isSearchHandler, usesMoleculeSearch } = evaluateHandlerUnitSearchUsage(
+              mod,
+              unit,
+              moduleMap,
+            )
+            if (isSearchHandler && !usesMoleculeSearch) {
+              const relHandler = relative(root, handlerFile).replace(/\\/g, '/')
+              reportError(
+                handlerFile,
+                unit.line,
+                `Search provider bond (@molecule/api-search-sqlite) is installed/wired, but search handler ${relHandler} (${unit.label}) does not call @molecule/api-search: call search/suggest from @molecule/api-search in this handler (or a helper/service it invokes) instead of unindexed LIKE table scans.`,
+              )
+            }
+          }
         }
       }
     }
@@ -5883,44 +7200,43 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
   }
 
   if (hasMoleculeUi && !isStatic) {
-    const cssFiles = walkFiles(
-      srcDir,
-      (rel, name) =>
-        name.endsWith('.css') &&
-        name !== 'index.css' &&
-        name !== 'theme.css' &&
-        !name.startsWith('generated-') &&
-        !rel.startsWith('supplied-styles/'),
-    ).filter(inScope)
-    for (const file of cssFiles) {
-      const css = readFileSync(file, 'utf8')
-      const lines = css.split('\n').length
-      if (lines > 150) {
-        reportError(
-          file,
-          1,
-          `Large custom stylesheet (${lines} lines) bypasses ClassMap/UI kit: use @molecule/app-ui-react components and getClassMap() tokens.`,
-        )
-      } else {
-        const strippedCss = css.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
-        const colorMatch = HARDCODED_CSS_COLOR_RE.exec(strippedCss)
-        if (colorMatch) {
-          reportError(
-            file,
-            lineAt(strippedCss, colorMatch.index),
-            'Custom stylesheet hardcodes raw RGB/hex colors that break dark mode: style with @molecule/app-ui-react components, getClassMap(), or CSS variables in theme.css.',
-          )
-        } else {
-          const customClassMatch = /\.[a-zA-Z_-][\w-]*\s*[,{]/.exec(strippedCss)
-          if (customClassMatch) {
-            reportError(
-              file,
-              lineAt(strippedCss, customClassMatch.index),
-              'Custom page/component stylesheet defines bespoke CSS classes outside theme.css: style with @molecule/app-ui-react components and getClassMap() tokens (theme.css holds only design-token variables).',
-            )
-          }
+    const allCssFiles = walkFiles(srcDir, (_rel, name) => name.endsWith('.css'))
+    const uiKitPackage =
+      [...deps].find(
+        (d) =>
+          d.startsWith('@molecule/app-ui-') &&
+          d !== '@molecule/app-ui-tailwind' &&
+          !d.startsWith('@molecule/app-ui-tailwind-'),
+      ) ?? '@molecule/app-ui-react'
+    const cssInputs: CssPolicyFileInput[] = allCssFiles.map((file) => {
+      const relPath = relative(srcDir, file).replace(/\\/g, '/')
+      const content = readFileSync(file, 'utf8')
+      const fileInScope = inScope(file)
+      let baselineContent: string | undefined
+      if (fileInScope) {
+        baselineContent = readGitBaselineFile(gitScope, file)
+        if (baselineContent === undefined && isExactShippedTemplateCss(relPath, content)) {
+          baselineContent = content
         }
       }
+      return {
+        relPath,
+        filePath: file,
+        content,
+        baselineContent,
+        inScope: fileInScope,
+      }
+    })
+    const cssPolicy = analyzeAppCssPolicy({
+      files: cssInputs,
+      isStatic,
+      uiKitPackage,
+      hasGeneratedVisualClassMap:
+        existsSync(join(dir, 'generatedVisualClassMap.ts')) ||
+        existsSync(join(srcDir, 'generatedVisualClassMap.ts')),
+    })
+    for (const diagnostic of cssPolicy.diagnostics) {
+      reportError(diagnostic.filePath, diagnostic.line, diagnostic.message)
     }
   }
 
@@ -6257,13 +7573,18 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
   }
 
   if (hasMoleculeUi && existsSync(join(root, 'api', 'src', 'handlers'))) {
+    // Exclude only core plumbing (`index.ts`, `auth.ts`) and handlers that wrap installed
+    // `@molecule/api-resource-*` packages (detected dynamically from manifest + AST imports, never hardcoded filenames).
+    const apiManifest = readPackageManifest(join(root, 'api'))
+    const apiInstalledDeps = apiManifest.hasManifest ? apiManifest.all : undefined
     const apiDomainHandlers = walkFiles(
       join(root, 'api', 'src', 'handlers'),
       (_, name) =>
         /\.[cm]?[jt]s$/.test(name) &&
         !TEST_FILE_RE.test(name) &&
-        !['index.ts', 'auth.ts', 'comments.ts', 'devices.ts', 'articles.ts'].includes(name),
-    )
+        name !== 'index.ts' &&
+        name !== 'auth.ts',
+    ).filter((hf) => !isResourcePackageWrapperHandler(hf, apiInstalledDeps))
     if (apiDomainHandlers.length > 0) {
       const appProdFiles = walkFiles(
         srcDir,
@@ -6955,12 +8276,17 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         )
       }
       if (hasUserResource) {
-        if (
-          !raw.includes("package's own setup SQL") &&
-          !/create_(?:users|devices|articles|comments)\b/i.test(mbase)
-        ) {
+        const installedResourceStems = [...deps]
+          .filter((d) => d.startsWith('@molecule/api-resource-'))
+          .map((d) => d.slice('@molecule/api-resource-'.length).replace(/-/g, '_'))
+          .filter(Boolean)
+        const isInstalledResourceMigration =
+          raw.includes("package's own setup SQL") ||
+          /create_users\b/i.test(mbase) ||
+          installedResourceStems.some((stem) => new RegExp(`create_${stem}s?\\b`, 'i').test(mbase))
+        if (!isInstalledResourceMigration) {
           const userColRe =
-            /^\s*["'`]?(ownerId|authorId|userId|borrowerId|creatorId|memberId|requesterId|owner_id|author_id|user_id|borrower_id)["'`]?\s+(?:uuid|text|varchar\([^)]*\))\s+NOT\s+NULL\b([^\n]*)$/gim
+            /^\s*["'`]?(ownerId|authorId|userId|creatorId|memberId|requesterId|assigneeId|reviewerId|owner_id|author_id|user_id|creator_id|member_id|requester_id|assignee_id|reviewer_id)["'`]?\s+(?:uuid|text|varchar\([^)]*\))\s+NOT\s+NULL\b([^\n]*)$/gim
           let ucm = userColRe.exec(raw)
           while (ucm) {
             const colName = ucm[1]

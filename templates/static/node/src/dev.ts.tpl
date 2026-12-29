@@ -209,28 +209,119 @@ export function createStaticPreviewServer(site: SiteConfig): Server {
 async function main(): Promise<void> {
   const noWatch = process.argv.includes('--no-watch')
   const site = resolveSiteConfig()
-  if (!noWatch || !existsSync(site.outDir)) {
-    await buildSite({}, siteHooks)
-  }
 
+  let shuttingDown = false
   let rebuildTimer: ReturnType<typeof setTimeout> | null = null
   let building = false
   let pendingRebuild = false
+  let activeBuildPromise: Promise<unknown> | null = null
+  let server: Server | null = null
+  let serverStarted = false
+  const watchers = new Set<FSWatcher>()
+
+  const trackBuild = <T>(promise: Promise<T>): Promise<T> => {
+    const tracked = promise.finally(() => {
+      if (activeBuildPromise === tracked) {
+        activeBuildPromise = null
+      }
+    })
+    activeBuildPromise = tracked
+    return tracked
+  }
+
+  const closeServerGracefully = (activeServer: Server): Promise<void> =>
+    new Promise((resolveClose) => {
+      let finished = false
+      const finish = (): void => {
+        if (finished) return
+        finished = true
+        clearTimeout(forceCloseTimer)
+        resolveClose()
+      }
+      activeServer.close(() => {
+        finish()
+      })
+      activeServer.closeIdleConnections?.()
+      const forceCloseTimer = setTimeout(() => {
+        activeServer.closeAllConnections?.()
+        finish()
+      }, 250)
+      forceCloseTimer.unref()
+    })
+
+  const BUILD_SHUTDOWN_DRAIN_MS = 6_000
+
+  const waitForActiveBuild = async (): Promise<void> => {
+    const inFlight = activeBuildPromise
+    if (!inFlight) return
+    // Let an in-flight build/staging publication settle or roll back cleanly
+    // before exiting, bounded by a 6s build-drain deadline (aligned with preview supervision).
+    let deadlineTimer: ReturnType<typeof setTimeout> | null = null
+    await Promise.race([
+      inFlight.catch(() => undefined),
+      new Promise<void>((resolveDeadline) => {
+        deadlineTimer = setTimeout(resolveDeadline, BUILD_SHUTDOWN_DRAIN_MS)
+        deadlineTimer.unref()
+      }),
+    ])
+    if (deadlineTimer) clearTimeout(deadlineTimer)
+  }
+
+  const shutdown = (): void => {
+    if (shuttingDown) return
+    shuttingDown = true
+    pendingRebuild = false
+    if (rebuildTimer) {
+      clearTimeout(rebuildTimer)
+      rebuildTimer = null
+    }
+    for (const watcher of watchers) {
+      try {
+        watcher.close()
+      } catch (_closeErr) {
+        // Ignore close errors during shutdown.
+      }
+    }
+    watchers.clear()
+
+    const activeServer = server
+    const serverClosed =
+      activeServer && serverStarted ? closeServerGracefully(activeServer) : Promise.resolve()
+
+    void Promise.all([serverClosed, waitForActiveBuild()]).finally(() => {
+      process.exit(0)
+    })
+  }
+
+  // Register idempotent shutdown handlers before the initial build starts so signals
+  // arriving during buildSite() or with open keep-alive sockets always drain cleanly.
+  process.on('SIGTERM', shutdown)
+  process.on('SIGINT', shutdown)
+
+  if (!noWatch || !existsSync(site.outDir)) {
+    await trackBuild(buildSite({}, siteHooks))
+  }
+  if (shuttingDown) return
 
   const runSerializedRebuild = async (): Promise<void> => {
+    if (shuttingDown) return
     if (building) {
       pendingRebuild = true
       return
     }
     building = true
     try {
-      const s = await buildSite({}, siteHooks)
-      console.log(`[rebuild] ${s.fileCount} files (${s.postCount} posts)`)
+      const s = await trackBuild(buildSite({}, siteHooks))
+      if (!shuttingDown) {
+        console.log(`[rebuild] ${s.fileCount} files (${s.postCount} posts)`)
+      }
     } catch (err: unknown) {
-      console.error('[rebuild failed]', err instanceof Error ? err.message : String(err))
+      if (!shuttingDown) {
+        console.error('[rebuild failed]', err instanceof Error ? err.message : String(err))
+      }
     } finally {
       building = false
-      if (pendingRebuild) {
+      if (pendingRebuild && !shuttingDown) {
         pendingRebuild = false
         void runSerializedRebuild()
       }
@@ -238,18 +329,21 @@ async function main(): Promise<void> {
   }
 
   const scheduleRebuild = (): void => {
+    if (shuttingDown) return
     if (rebuildTimer) clearTimeout(rebuildTimer)
     rebuildTimer = setTimeout(() => {
+      rebuildTimer = null
+      if (shuttingDown) return
       void runSerializedRebuild()
     }, 120)
   }
 
-  const watchers = new Set<FSWatcher>()
   const attachDirectoryWatcher = (dir: string, outDirAbs: string): void => {
-    if (!existsSync(dir)) return
+    if (shuttingDown || !existsSync(dir)) return
     const watchedRoot = resolve(dir)
     try {
       const watcher = watch(dir, { recursive: true }, (_event, filename) => {
+        if (shuttingDown) return
         if (filename) {
           const changed = resolve(watchedRoot, String(filename))
           if (isIgnoredWatchPath(changed, outDirAbs)) {
@@ -266,13 +360,13 @@ async function main(): Promise<void> {
         } catch (_closeErr) {
           // Ignore close failures on already-invalidated descriptors.
         }
-        if (!isTransientFsError(error)) {
+        if (!shuttingDown && !isTransientFsError(error)) {
           console.warn(`[watch] ${dir}: ${error.message}`)
         }
       })
       watchers.add(watcher)
     } catch (error: unknown) {
-      if (!isTransientFsError(error)) {
+      if (!shuttingDown && !isTransientFsError(error)) {
         console.warn(`[watch] skipped ${dir}: ${error instanceof Error ? error.message : String(error)}`)
       }
     }
@@ -286,30 +380,17 @@ async function main(): Promise<void> {
     }
   }
 
+  if (shuttingDown) return
+
   const port = Number(process.env.PORT ?? 4173) || 4173
   const host = process.env.HOST ?? '127.0.0.1'
-  const server = createStaticPreviewServer(site)
+  server = createStaticPreviewServer(site)
+  serverStarted = true
 
   server.listen(port, host, () => {
+    if (shuttingDown) return
     console.log(`Serving ${site.outDir} at http://${host}:${port}${site.basePath}`)
   })
-
-  const shutdown = (): void => {
-    if (rebuildTimer) clearTimeout(rebuildTimer)
-    for (const watcher of watchers) {
-      try {
-        watcher.close()
-      } catch (_closeErr) {
-        // Ignore close errors during shutdown.
-      }
-    }
-    watchers.clear()
-    server.close(() => {
-      process.exit(0)
-    })
-  }
-  process.once('SIGTERM', shutdown)
-  process.once('SIGINT', shutdown)
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

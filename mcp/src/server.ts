@@ -37,6 +37,7 @@ import {
   docMaxCharsSchema,
   docMembersSchema,
   docPackagesBatchSchema,
+  docPageSchema,
   docSearchSchema,
   docSectionSchema,
   docSectionsSchema,
@@ -58,7 +59,10 @@ import {
   validateQuickStartSyntax,
 } from './local-search.js'
 import {
+  clampDocMaxChars,
+  CONTRACT_BATCH_HARD_MAX_CHARS,
   CONTRACT_BATCH_MAX_CHARS,
+  CONTRACT_SINGLE_HARD_MAX_CHARS,
   CONTRACT_SINGLE_MAX_CHARS,
   extractQuickStartImportSymbols,
   findClosestReadmeHeadings,
@@ -82,11 +86,19 @@ import {
   BATCH_DOC_EXPLICIT_MAX_CHARS,
   boundedAtCleanBoundary,
   DOC_VIEW_MAX_CHARS,
+  formatCompactMissingSectionResponse,
+  OVERVIEW_VIEW_MAX_CHARS,
   packageDocView,
+  paginateDocAtCleanBoundary,
   renderSinglePassBatchDocs,
   type SinglePassBatchDocEntry,
 } from './package-doc-view.js'
 import { formatBatchSearchResults, isOfferedPackage } from './package-search.js'
+import {
+  planPackageWiring,
+  wiringInfoFromPlan,
+  type WiringRegistryEntry,
+} from './package-wiring-plan.js'
 import {
   DEPLOY_STATUS_LOGIN_EXIT,
   LOGIN_REQUIRED_EXIT,
@@ -779,6 +791,44 @@ const text = (t: string): { content: Array<{ type: 'text'; text: string }> } => 
 })
 
 /**
+ * Guarantee that the FINAL serialized MCP tool JSON (`{"content":[{"type":"text","text":"..."}]}`)
+ * strictly obeys `serialized.length <= maxChars` when `maxChars` is provided, accounting for JSON
+ * envelope + `\n`/`\"` escaping. When a `rerender` callback is supplied (e.g. contract renderer),
+ * re-budgets cleanly at the exact raw text allowance instead of post-truncating.
+ */
+function mcpTextWithinBudget(
+  rawText: string,
+  maxChars: number | undefined,
+  rerender?: (textBudget: number) => string,
+): { content: Array<{ type: 'text'; text: string }> } {
+  if (maxChars === undefined) return text(rawText)
+  const serializedLen = (s: string): number => JSON.stringify(text(s)).length
+  let cur = rawText
+  if (serializedLen(cur) <= maxChars) return text(cur)
+  for (let pass = 0; pass < 4 && serializedLen(cur) > maxChars; pass++) {
+    const overflow = serializedLen(cur) - maxChars
+    const nextBudget = Math.max(80, cur.length - overflow)
+    if (rerender && nextBudget >= 200) {
+      const next = rerender(nextBudget)
+      if (next.length < cur.length) {
+        cur = next
+        continue
+      }
+    }
+    const bounded =
+      nextBudget >= 100
+        ? boundedAtCleanBoundary(cur, nextBudget, 'narrow selector')
+        : cur.slice(0, nextBudget)
+    cur = bounded.length < cur.length ? bounded : cur.slice(0, nextBudget)
+  }
+  while (cur.length > 0 && serializedLen(cur) > maxChars) {
+    const overflow = serializedLen(cur) - maxChars
+    cur = cur.slice(0, Math.max(0, cur.length - Math.max(1, overflow)))
+  }
+  return text(cur)
+}
+
+/**
  * Create a tool's output file, refusing a name that already exists.
  *
  * The tools whose description promises the output "never overwritten"
@@ -1242,12 +1292,7 @@ server.registerTool(
   }),
 )
 
-interface LocalRegistryMetaEntry {
-  implements?: string
-  exports?: string[]
-  quickStart?: string
-  secrets?: Array<{ name?: string; required?: boolean }>
-  stack?: string
+interface LocalRegistryMetaEntry extends WiringRegistryEntry {
   replacedBy?: string
   selection?: string
 }
@@ -1285,30 +1330,15 @@ function wiringInfoFromRegistry(
 } {
   const entry = packages?.[pkgName]
   if (!entry) return {}
-  const envVars = (entry.secrets ?? [])
-    .filter(
-      (s): s is { name: string; required?: boolean } => typeof s.name === 'string' && !!s.name,
-    )
-    .map((s) => ({ name: s.name, required: s.required !== false }))
   const core = entry.implements
+  const coreEntry = core ? packages?.[core] : undefined
+  const plan = planPackageWiring(pkgName, entry, coreEntry)
+  const wiring = wiringInfoFromPlan(plan)
   const providerExports = entry.exports ?? []
   const factory =
     providerExports.find((sym) => sym === 'createProvider') ??
     providerExports.find((sym) => /^create[A-Z].*(?:Router|Handlers|Provider|Client)$/.test(sym)) ??
     providerExports.find((sym) => /^create[A-Z]/.test(sym))
-  const snippet =
-    core && core !== pkgName
-      ? `import { setProvider } from '${core}'; import { provider } from '${pkgName}'; setProvider(provider)${factory ? ` (or ${factory}(...))` : ''}`
-      : undefined
-  const wiring: PackageWiringInfo | undefined =
-    core || envVars.length > 0 || snippet
-      ? {
-          ...(core ? { implements: core } : {}),
-          ...(snippet ? { snippet } : {}),
-          ...(envVars.length > 0 ? { envVars } : {}),
-        }
-      : undefined
-  const coreEntry = core ? packages?.[core] : undefined
   const qsSource = entry.quickStart ? pkgName : coreEntry?.quickStart ? core! : undefined
   const qsCode = entry.quickStart ?? coreEntry?.quickStart
   let example: { sourcePackage: string; code: string } | undefined
@@ -1462,22 +1492,8 @@ function attachClosestHeadingsNote(
   readme: string,
   view: { found: boolean; text: string },
 ): string {
-  const closest = findClosestReadmeHeadings(section, readme, 4)
-  if (closest.length === 0) return view.text
-  const formatted = closest.map((h) => JSON.stringify(h)).join(', ')
-  if (!view.found) {
-    const nl = view.text.indexOf('\n')
-    const rest = nl >= 0 ? view.text.slice(nl) : ''
-    return `No section ${JSON.stringify(section)} in this README. Closest sections: ${formatted}. Its sections:${rest}`
-  }
-  if (view.text.startsWith('No section is named ')) {
-    const nl = view.text.indexOf('\n')
-    if (nl >= 0) {
-      return `${view.text.slice(0, nl)}\nClosest sections: ${formatted}.${view.text.slice(nl)}`
-    }
-    return `${view.text}\nClosest sections: ${formatted}.`
-  }
-  return view.text
+  const closest = findClosestReadmeHeadings(section, readme, 3)
+  return formatCompactMissingSectionResponse(section, view, closest)
 }
 
 function renderLoadedDocSectionsAndSearch(
@@ -1485,11 +1501,104 @@ function renderLoadedDocSectionsAndSearch(
   sections: readonly string[],
   search: readonly string[],
   maxChars?: number,
-  options: { preserveOverviewCap?: boolean } = {},
+  options: {
+    preserveOverviewCap?: boolean
+    fullPaginate?: boolean
+    page?: number
+    pageHint?: (nextPage: number) => string
+  } = {},
 ): string {
   const hasSection = sections.length > 0
   const hasSearch = search.length > 0
-  const capHint = 'narrow sections/search or pass view: "full" / max_chars'
+  const capHint = 'narrow sections/search or pass view: "full" with page: 2'
+  const fullPaginate = options.fullPaginate === true
+  const rawPageCap = clampDocMaxChars(
+    maxChars,
+    SCALAR_DOC_FULL_MAX_CHARS,
+    SCALAR_DOC_FULL_MAX_CHARS,
+  )
+  // Reserve exact MCP JSON envelope + escaping headroom BEFORE paginating when `maxChars` is set
+  // so every serialized MCP page stays <= maxChars AND 100% of pages recover with zero post-clipping.
+  const pageCap =
+    maxChars !== undefined
+      ? Math.max(240, rawPageCap - Math.min(220, Math.max(56, Math.ceil(rawPageCap * 0.04) + 48)))
+      : rawPageCap
+
+  if (fullPaginate) {
+    // Render the full requested sections/search (or full README) without premature clipping,
+    // then deliver deterministic bounded pages (`<= 7,800` chars) with complete recoverability.
+    let fullText: string
+    if (hasSearch && !hasSection) {
+      fullText = searchPackageDoc(
+        loaded.readme,
+        search.slice(0, 6),
+        loaded.declarations,
+        loaded.note,
+        { maxTotalChars: 256_000 },
+      ).doc
+    } else if (!hasSection && !hasSearch) {
+      const cleaned = loaded.readme.replace(/^\s*<!--[\s\S]*?-->\s*/, '').trimEnd()
+      fullText = loaded.isLocal ? cleaned : `${loaded.note}\n\n${cleaned}`
+    } else {
+      const parts: string[] = []
+      const missingSections: string[] = []
+      let firstMissingText = ''
+      for (const sec of sections) {
+        // Do NOT prematurely clip large sections (e.g. Angular UI's 498 KB API section) before
+        // pagination: pass Number.MAX_SAFE_INTEGER so paginateDocAtCleanBoundary keeps 100% reachable.
+        const view = packageDocView(loaded.readme, {
+          section: sec,
+          sectionHint: `read_package_doc with sections: ["<heading>"]`,
+          maxChars: Number.MAX_SAFE_INTEGER,
+        })
+        if (view.found) {
+          parts.push(attachClosestHeadingsNote(sec, loaded.readme, view))
+        } else {
+          missingSections.push(sec)
+          if (!firstMissingText) firstMissingText = view.text
+        }
+      }
+      if (missingSections.length > 0) {
+        const missingList = missingSections.map((s) => JSON.stringify(s)).join(', ')
+        const closestNotes = missingSections
+          .map((sec) => {
+            const closest = findClosestReadmeHeadings(sec, loaded.readme, 3)
+            return closest.length > 0
+              ? `${JSON.stringify(sec)} -> ${closest.map((h) => JSON.stringify(h)).join(', ')}`
+              : null
+          })
+          .filter((x): x is string => x !== null)
+        if (closestNotes.length > 0) {
+          parts.push(
+            `No section ${missingList} in this README. Closest: ${closestNotes.join('; ')}.`,
+          )
+        } else {
+          const nl = firstMissingText.indexOf('\n')
+          const indexBody = nl >= 0 ? firstMissingText.slice(nl + 1).trim() : ''
+          parts.push(
+            indexBody
+              ? `No section ${missingList} in this README. Its sections:\n\n${boundedAtCleanBoundary(indexBody, 500, 'request a heading listed above')}`
+              : `No section ${missingList} in this README.`,
+          )
+        }
+      }
+      const joined = parts.join('\n\n---\n\n')
+      let combinedFull = loaded.isLocal ? joined : `${loaded.note}\n\n${joined}`
+      if (hasSearch) {
+        const searchOut = searchPackageDoc(
+          loaded.readme,
+          search.slice(0, 6),
+          loaded.declarations,
+          loaded.isLocal ? undefined : loaded.note,
+          { maxTotalChars: 256_000 },
+        ).doc
+        combinedFull = `${combinedFull}\n\n---\n\n${searchOut}`
+      }
+      fullText = combinedFull
+    }
+    return paginateDocAtCleanBoundary(fullText, pageCap, options.page ?? 1, options.pageHint).text
+  }
+
   if (hasSearch && !hasSection) {
     const res = searchPackageDoc(
       loaded.readme,
@@ -1511,7 +1620,7 @@ function renderLoadedDocSectionsAndSearch(
         ? Math.max(
             180,
             availableAfterNote -
-              Math.min(2_800, Math.max(400, Math.floor(availableAfterNote * 0.35))) -
+              Math.min(2_000, Math.max(400, Math.floor(availableAfterNote * 0.35))) -
               7,
           )
         : availableAfterNote
@@ -1556,20 +1665,27 @@ function renderLoadedDocSectionsAndSearch(
             : null
         })
         .filter((x): x is string => x !== null)
-      const closestSuffix = closestNotes.length > 0 ? ` Closest: ${closestNotes.join('; ')}.` : ''
-      const nl = firstMissingText.indexOf('\n')
-      const indexBody = nl >= 0 ? firstMissingText.slice(nl + 1).trim() : ''
-      const header = `No section ${missingList} in this README.${closestSuffix}`
-      if (indexBody) {
-        const indexBudget =
-          remainingBudget !== undefined ? Math.max(160, remainingBudget - header.length - 20) : 900
-        const boundedIndex =
-          indexBody.length > indexBudget
-            ? boundedAtCleanBoundary(indexBody, indexBudget, 'request a heading listed above')
-            : indexBody
-        foundParts.push(`${header} Its sections:\n\n${boundedIndex}`)
+      if (closestNotes.length > 0) {
+        foundParts.push(
+          `No section ${missingList} in this README. Closest: ${closestNotes.join('; ')}.`,
+        )
       } else {
-        foundParts.push(header)
+        const nl = firstMissingText.indexOf('\n')
+        const indexBody = nl >= 0 ? firstMissingText.slice(nl + 1).trim() : ''
+        const header = `No section ${missingList} in this README.`
+        if (indexBody) {
+          const indexBudget =
+            remainingBudget !== undefined
+              ? Math.min(500, Math.max(160, remainingBudget - header.length - 20))
+              : 500
+          const boundedIndex =
+            indexBody.length > indexBudget
+              ? boundedAtCleanBoundary(indexBody, indexBudget, 'request a heading listed above')
+              : indexBody
+          foundParts.push(`${header} Its sections:\n\n${boundedIndex}`)
+        } else {
+          foundParts.push(header)
+        }
       }
     }
     const joined = foundParts.join('\n\n---\n\n')
@@ -1577,7 +1693,9 @@ function renderLoadedDocSectionsAndSearch(
   } else {
     const singleSectionCap =
       sections.length === 0 && options.preserveOverviewCap
-        ? undefined
+        ? availableAfterNote !== undefined
+          ? Math.min(OVERVIEW_VIEW_MAX_CHARS, availableAfterNote)
+          : undefined
         : sectionBudget !== undefined
           ? sections.length === 1 && !hasSearch && options.preserveOverviewCap
             ? Math.min(DOC_VIEW_MAX_CHARS, sectionBudget)
@@ -1598,7 +1716,7 @@ function renderLoadedDocSectionsAndSearch(
   if (hasSearch) {
     const searchBudget = maxChars !== undefined ? maxChars - sectionOutput.length - 7 : undefined
     if (searchBudget !== undefined && searchBudget < 160) {
-      combined = `${sectionOutput}\n\n---\n\nSearch omitted for ${maxChars}-char budget: re-run with search alone, view: "full", or max_chars.`
+      combined = `${sectionOutput}\n\n---\n\nSearch omitted for ${maxChars}-char budget: re-run with search alone or view: "full".`
     } else {
       const searchOutput = searchPackageDoc(
         loaded.readme,
@@ -1701,6 +1819,7 @@ async function resolveContractOrFallback(
       const view = packageDocView(publishedReadme, {
         sectionHint: `read_package_doc with section: "<heading>"`,
         maxChars: avail,
+        omitSectionIndex: true,
       }).text
       return `${prospectiveNote}\n\n${view}`
     },
@@ -1711,11 +1830,11 @@ server.registerTool(
   'read_package_doc',
   {
     _meta: LOAD_UP_FRONT,
-    title: 'Read package contract or README',
+    title: 'Read package doc',
     description:
       'Read @molecule/* options, behavior, defaults, styling tokens, examples, or signatures via `view: "contract"` + `symbols`/`members` (or `section`/`search`) instead of reading node_modules/@molecule/*.',
     inputSchema: {
-      name: z.string().max(200).optional().describe('Package name'),
+      name: z.string().max(200).optional().describe('Package'),
       subpath: docSubpathSchema.optional(),
       view: docViewSchema.optional(),
       symbols: docSymbolsSchema.optional(),
@@ -1725,7 +1844,8 @@ server.registerTool(
       sections: docSectionsSchema.optional(),
       packages: docPackagesBatchSchema.optional(),
       max_chars: docMaxCharsSchema.optional(),
-      directory: z.string().optional().describe('Project root'),
+      page: docPageSchema.optional(),
+      directory: z.string().optional().describe('Project dir'),
     },
   },
   tracked(
@@ -1741,7 +1861,8 @@ server.registerTool(
       section,
       sections,
       packages,
-      max_chars,
+      max_chars: maxChars,
+      page,
     }) => {
       const base = directory ?? process.cwd()
       const isBatchCall = packages !== undefined
@@ -1810,61 +1931,87 @@ server.registerTool(
         const contracts = prepared.map(
           (item) => (item.contractRes as { kind: 'contract'; contract: PackageContract }).contract,
         )
-        const defaultCap =
-          contracts.length === 1 ? CONTRACT_SINGLE_MAX_CHARS : CONTRACT_BATCH_MAX_CHARS
-        return text(
+        const contractCap =
+          contracts.length === 1
+            ? clampDocMaxChars(maxChars, CONTRACT_SINGLE_MAX_CHARS, CONTRACT_SINGLE_HARD_MAX_CHARS)
+            : clampDocMaxChars(maxChars, CONTRACT_BATCH_MAX_CHARS, CONTRACT_BATCH_HARD_MAX_CHARS)
+        const renderContracts = (budget: number): string =>
           renderPackageContractsBatch(contracts, {
-            maxChars: max_chars ?? defaultCap,
+            maxChars: budget,
             toolStyle: 'mcp',
-          }),
+          })
+        return mcpTextWithinBudget(
+          renderContracts(contractCap),
+          maxChars !== undefined ? contractCap : undefined,
+          renderContracts,
         )
       }
 
       // 2. Scalar single-entry path (doc-only, invalid/prospective contract, or contract + sections/search).
       if (!isBatchCall && prepared.length === 1) {
         const only = prepared[0]!
+        const pageHint = (nextPage: number): string => {
+          const fields: string[] = [
+            `name: ${JSON.stringify(only.req.packageName)}`,
+            ...(only.req.subpath !== '.' ? [`subpath: ${JSON.stringify(only.req.subpath)}`] : []),
+            ...(only.req.sections.length === 1
+              ? [`section: ${JSON.stringify(only.req.sections[0])}`]
+              : only.req.sections.length > 1
+                ? [`sections: ${JSON.stringify(only.req.sections)}`]
+                : []),
+            ...(only.req.search.length > 0 ? [`search: ${JSON.stringify(only.req.search)}`] : []),
+            `view: "full"`,
+            ...(maxChars !== undefined ? [`max_chars: ${maxChars}`] : []),
+            `page: ${nextPage}`,
+          ]
+          return `read_package_doc({ ${fields.join(', ')} })`
+        }
         if (!only.req.includeContract) {
           const doc = only.docRes!
+          const hasExplicitDocSelector = only.req.sections.length > 0 || only.req.search.length > 0
           const scalarCap =
-            max_chars !== undefined
-              ? max_chars
-              : view === 'full'
-                ? SCALAR_DOC_FULL_MAX_CHARS
-                : SCALAR_DOC_DEFAULT_MAX_CHARS
-          return text(
-            doc.ok
-              ? renderLoadedDocSectionsAndSearch(
-                  doc,
-                  only.req.sections,
-                  only.req.search,
-                  scalarCap,
-                  { preserveOverviewCap: max_chars === undefined && view !== 'full' },
-                )
-              : doc.message,
-          )
+            view === 'full'
+              ? clampDocMaxChars(maxChars, SCALAR_DOC_FULL_MAX_CHARS, SCALAR_DOC_FULL_MAX_CHARS)
+              : hasExplicitDocSelector
+                ? clampDocMaxChars(
+                    maxChars,
+                    SCALAR_DOC_DEFAULT_MAX_CHARS,
+                    CONTRACT_BATCH_HARD_MAX_CHARS,
+                  )
+                : clampDocMaxChars(maxChars, OVERVIEW_VIEW_MAX_CHARS, OVERVIEW_VIEW_MAX_CHARS)
+          const rawDocOut = doc.ok
+            ? renderLoadedDocSectionsAndSearch(doc, only.req.sections, only.req.search, scalarCap, {
+                preserveOverviewCap: view !== 'full',
+                fullPaginate: view === 'full',
+                page,
+                pageHint,
+              })
+            : doc.message
+          return mcpTextWithinBudget(rawDocOut, maxChars !== undefined ? scalarCap : undefined)
         }
         const cRes = only.contractRes!
         if (cRes.kind === 'invalid') return text(cRes.message)
         const wantsDocToo = only.req.sections.length > 0 || only.req.search.length > 0
-        const combinedCap =
-          max_chars ??
-          (wantsDocToo
-            ? view === 'full'
-              ? SCALAR_DOC_FULL_MAX_CHARS
-              : SCALAR_DOC_DEFAULT_MAX_CHARS
-            : CONTRACT_SINGLE_MAX_CHARS)
+        const combinedCap = wantsDocToo
+          ? clampDocMaxChars(
+              maxChars,
+              view === 'full' ? SCALAR_DOC_FULL_MAX_CHARS : SCALAR_DOC_DEFAULT_MAX_CHARS,
+              CONTRACT_BATCH_HARD_MAX_CHARS,
+            )
+          : clampDocMaxChars(maxChars, CONTRACT_SINGLE_MAX_CHARS, CONTRACT_SINGLE_HARD_MAX_CHARS)
         const contractCap = wantsDocToo
-          ? Math.min(CONTRACT_SINGLE_MAX_CHARS, Math.floor(combinedCap * 0.65))
+          ? Math.min(CONTRACT_SINGLE_MAX_CHARS, Math.floor(combinedCap * 0.6))
           : combinedCap
-        const contractText =
+        const renderSingle = (budget: number): string =>
           cRes.kind === 'contract'
             ? renderPackageContractsBatch([cRes.contract], {
-                maxChars: contractCap,
+                maxChars: budget,
                 toolStyle: 'mcp',
               })
-            : cRes.renderToBudget(contractCap)
+            : cRes.renderToBudget(budget)
+        const contractText = renderSingle(contractCap)
         if (wantsDocToo && only.docRes) {
-          const docBudget = Math.max(400, combinedCap - contractText.length - 7)
+          const docBudget = Math.max(120, combinedCap - contractText.length - 7)
           const docText = only.docRes.ok
             ? renderLoadedDocSectionsAndSearch(
                 only.docRes,
@@ -1874,17 +2021,22 @@ server.registerTool(
               )
             : only.docRes.message
           const merged = `${contractText}\n\n---\n\n${docText}`
-          return text(
+          return mcpTextWithinBudget(
             merged.length > combinedCap
               ? boundedAtCleanBoundary(
                   merged,
                   combinedCap,
-                  'narrow sections/search or pass view: "full" / max_chars',
+                  'narrow sections/search or pass view: "full" with page: 2',
                 )
               : merged,
+            maxChars !== undefined ? combinedCap : undefined,
           )
         }
-        return text(contractText)
+        return mcpTextWithinBudget(
+          contractText,
+          maxChars !== undefined ? combinedCap : undefined,
+          renderSingle,
+        )
       }
 
       // 3. Multi-entry mixed or doc batch (or coalesced batch): single-pass water-filling budget
@@ -1899,13 +2051,15 @@ server.registerTool(
         (item) =>
           item.req.includeContract || item.req.sections.length > 0 || item.req.search.length > 0,
       )
-      const totalBudget =
-        max_chars ??
-        (allContractOnly
+      const totalBudget = clampDocMaxChars(
+        maxChars,
+        allContractOnly
           ? CONTRACT_BATCH_MAX_CHARS
           : hasExplicitSelector
             ? BATCH_DOC_EXPLICIT_MAX_CHARS
-            : BATCH_DOC_DEFAULT_MAX_CHARS)
+            : BATCH_DOC_DEFAULT_MAX_CHARS,
+        CONTRACT_BATCH_HARD_MAX_CHARS,
+      )
 
       const batchEntries: SinglePassBatchDocEntry[] = prepared.map(
         ({ req, contractRes, docRes }) => {
@@ -1975,7 +2129,11 @@ server.registerTool(
         },
       )
 
-      return text(renderSinglePassBatchDocs(batchEntries, totalBudget, 'mcp'))
+      return mcpTextWithinBudget(
+        renderSinglePassBatchDocs(batchEntries, totalBudget, 'mcp'),
+        maxChars !== undefined ? totalBudget : undefined,
+        (budget) => renderSinglePassBatchDocs(batchEntries, budget, 'mcp'),
+      )
     },
   ),
 )

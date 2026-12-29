@@ -24,6 +24,7 @@ import {
   docMaxCharsSchema,
   docMembersSchema,
   docPackagesBatchSchema,
+  docPageSchema,
   docSearchSchema,
   docSectionSchema,
   docSectionsSchema,
@@ -39,7 +40,10 @@ import {
 } from './instructions.js'
 import { sanitizeSearchJsonQuickStarts, validateQuickStartSyntax } from './local-search.js'
 import {
+  clampDocMaxChars,
+  CONTRACT_BATCH_HARD_MAX_CHARS,
   CONTRACT_BATCH_MAX_CHARS,
+  CONTRACT_SINGLE_HARD_MAX_CHARS,
   CONTRACT_SINGLE_MAX_CHARS,
   findClosestReadmeHeadings,
   type NormalizedPackageDocRequest,
@@ -58,7 +62,10 @@ import {
   BATCH_DOC_EXPLICIT_MAX_CHARS,
   boundedAtCleanBoundary,
   DOC_VIEW_MAX_CHARS,
+  formatCompactMissingSectionResponse,
+  OVERVIEW_VIEW_MAX_CHARS,
   packageDocView,
+  paginateDocAtCleanBoundary,
   renderSinglePassBatchDocs,
   type SinglePassBatchDocEntry,
 } from './package-doc-view.js'
@@ -505,6 +512,42 @@ const text = (t: string): { content: Array<{ type: 'text'; text: string }> } => 
   content: [{ type: 'text' as const, text: t }],
 })
 
+/**
+ * Guarantee that the FINAL serialized hosted MCP tool JSON strictly obeys
+ * `JSON.stringify(result).length <= maxChars` when `maxChars` is provided.
+ */
+function mcpRemoteTextWithinBudget(
+  rawText: string,
+  maxChars: number | undefined,
+  rerender?: (textBudget: number) => string,
+): { content: Array<{ type: 'text'; text: string }> } {
+  if (maxChars === undefined) return text(rawText)
+  const serializedLen = (s: string): number => JSON.stringify(text(s)).length
+  let cur = rawText
+  if (serializedLen(cur) <= maxChars) return text(cur)
+  for (let pass = 0; pass < 4 && serializedLen(cur) > maxChars; pass++) {
+    const overflow = serializedLen(cur) - maxChars
+    const nextBudget = Math.max(80, cur.length - overflow)
+    if (rerender && nextBudget >= 200) {
+      const next = rerender(nextBudget)
+      if (next.length < cur.length) {
+        cur = next
+        continue
+      }
+    }
+    const bounded =
+      nextBudget >= 100
+        ? boundedAtCleanBoundary(cur, nextBudget, 'narrow selector')
+        : cur.slice(0, nextBudget)
+    cur = bounded.length < cur.length ? bounded : cur.slice(0, nextBudget)
+  }
+  while (cur.length > 0 && serializedLen(cur) > maxChars) {
+    const overflow = serializedLen(cur) - maxChars
+    cur = cur.slice(0, Math.max(0, cur.length - Math.max(1, overflow)))
+  }
+  return text(cur)
+}
+
 export function buildRemoteServer(): McpServer {
   // The package.json version, not a hardcoded copy — the literal here went
   // stale on the first package bump and every client's initialize response
@@ -721,11 +764,17 @@ export function buildRemoteServer(): McpServer {
       { fromDir: import.meta.dirname },
     )
     if (localContract.source === 'installed') {
-      const naturalChars = renderPackageContractsBatch([localContract], {
+      // Hosted MCP resolves declarations from the hosted server catalog, NOT the caller's project.
+      // Explicitly mark provenance as `catalog` so callers never mistake it for a verified local install.
+      const catalogContract: PackageContract = {
+        ...localContract,
+        source: 'catalog',
+      }
+      const naturalChars = renderPackageContractsBatch([catalogContract], {
         maxChars: CONTRACT_SINGLE_MAX_CHARS,
         toolStyle: 'mcp',
       }).length
-      return { kind: 'contract', contract: localContract, naturalChars }
+      return { kind: 'contract', contract: catalogContract, naturalChars }
     }
     const short = entry.packageName.replace(/^@molecule\//, '')
     try {
@@ -748,6 +797,7 @@ export function buildRemoteServer(): McpServer {
             const view = packageDocView(doc, {
               sectionHint: `read_package_doc with section: "<heading>"`,
               maxChars: avail,
+              omitSectionIndex: true,
             }).text
             return `${note}\n\n${view}`
           },
@@ -777,7 +827,12 @@ export function buildRemoteServer(): McpServer {
       search?: readonly string[]
     },
     maxChars?: number,
-    options: { preserveOverviewCap?: boolean } = {},
+    options: {
+      preserveOverviewCap?: boolean
+      fullPaginate?: boolean
+      page?: number
+      pageHint?: (nextPage: number) => string
+    } = {},
   ): Promise<string> {
     const short = req.name.replace(/^@molecule\//, '')
     if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(short)) {
@@ -787,29 +842,13 @@ export function buildRemoteServer(): McpServer {
     const hasSection = sectionList.length > 0
     const terms = req.search && req.search.length > 0 ? req.search.slice(0, 6) : undefined
     const local = terms ? localPackageDoc(short, import.meta.dirname) : null
-    const capHint = 'narrow sections/search or pass view: "full" / max_chars'
+    const capHint = 'narrow sections/search or pass view: "full" with page: 2'
     const attachClosest = (
       sec: string,
       doc: string,
       view: { found: boolean; text: string },
-    ): string => {
-      const closest = findClosestReadmeHeadings(sec, doc, 4)
-      if (closest.length === 0) return view.text
-      const formatted = closest.map((h) => JSON.stringify(h)).join(', ')
-      if (!view.found) {
-        const nl = view.text.indexOf('\n')
-        const rest = nl >= 0 ? view.text.slice(nl) : ''
-        return `No section ${JSON.stringify(sec)} in this README. Closest sections: ${formatted}. Its sections:${rest}`
-      }
-      if (view.text.startsWith('No section is named ')) {
-        const nl = view.text.indexOf('\n')
-        if (nl >= 0) {
-          return `${view.text.slice(0, nl)}\nClosest sections: ${formatted}.${view.text.slice(nl)}`
-        }
-        return `${view.text}\nClosest sections: ${formatted}.`
-      }
-      return view.text
-    }
+    ): string =>
+      formatCompactMissingSectionResponse(sec, view, findClosestReadmeHeadings(sec, doc, 3))
     const renderSections = (doc: string, budget?: number): string => {
       if (sectionList.length > 1) {
         const foundParts: string[] = []
@@ -850,30 +889,36 @@ export function buildRemoteServer(): McpServer {
                 : null
             })
             .filter((x): x is string => x !== null)
-          const closestSuffix =
-            closestNotes.length > 0 ? ` Closest: ${closestNotes.join('; ')}.` : ''
-          const nl = firstMissingText.indexOf('\n')
-          const indexBody = nl >= 0 ? firstMissingText.slice(nl + 1).trim() : ''
-          const header = `No section ${missingList} in this README.${closestSuffix}`
-          if (indexBody) {
-            const indexBudget =
-              remainingBudget !== undefined
-                ? Math.max(160, remainingBudget - header.length - 20)
-                : 900
-            const boundedIndex =
-              indexBody.length > indexBudget
-                ? boundedAtCleanBoundary(indexBody, indexBudget, 'request a heading listed above')
-                : indexBody
-            foundParts.push(`${header} Its sections:\n\n${boundedIndex}`)
+          if (closestNotes.length > 0) {
+            foundParts.push(
+              `No section ${missingList} in this README. Closest: ${closestNotes.join('; ')}.`,
+            )
           } else {
-            foundParts.push(header)
+            const nl = firstMissingText.indexOf('\n')
+            const indexBody = nl >= 0 ? firstMissingText.slice(nl + 1).trim() : ''
+            const header = `No section ${missingList} in this README.`
+            if (indexBody) {
+              const indexBudget =
+                remainingBudget !== undefined
+                  ? Math.min(500, Math.max(160, remainingBudget - header.length - 20))
+                  : 500
+              const boundedIndex =
+                indexBody.length > indexBudget
+                  ? boundedAtCleanBoundary(indexBody, indexBudget, 'request a heading listed above')
+                  : indexBody
+              foundParts.push(`${header} Its sections:\n\n${boundedIndex}`)
+            } else {
+              foundParts.push(header)
+            }
           }
         }
         return foundParts.join('\n\n---\n\n')
       }
       const singleCap =
         sectionList.length === 0 && options.preserveOverviewCap
-          ? undefined
+          ? budget !== undefined
+            ? Math.min(OVERVIEW_VIEW_MAX_CHARS, budget)
+            : undefined
           : budget !== undefined
             ? sectionList.length === 1 && !terms && options.preserveOverviewCap
               ? Math.min(DOC_VIEW_MAX_CHARS, budget)
@@ -891,6 +936,34 @@ export function buildRemoteServer(): McpServer {
       decls: Array<{ path: string; text: string }>,
       note?: string,
     ): string => {
+      if (options.fullPaginate) {
+        const rawPageCap = clampDocMaxChars(
+          maxChars,
+          SCALAR_DOC_FULL_MAX_CHARS,
+          SCALAR_DOC_FULL_MAX_CHARS,
+        )
+        const pageCap =
+          maxChars !== undefined
+            ? Math.max(
+                240,
+                rawPageCap - Math.min(220, Math.max(56, Math.ceil(rawPageCap * 0.04) + 48)),
+              )
+            : rawPageCap
+        let fullText: string
+        if (terms && !hasSection) {
+          fullText = searchPackageDoc(doc, terms, decls, note, { maxTotalChars: 256_000 }).doc
+        } else if (!hasSection && !terms) {
+          fullText = doc.replace(/^\s*<!--[\s\S]*?-->\s*/, '').trimEnd()
+        } else {
+          // Do NOT prematurely clip large sections before pagination: pass Number.MAX_SAFE_INTEGER.
+          const sectionOut = renderSections(doc, Number.MAX_SAFE_INTEGER)
+          fullText = terms
+            ? `${sectionOut}\n\n---\n\n${searchPackageDoc(doc, terms, decls, note, { maxTotalChars: 256_000 }).doc}`
+            : sectionOut
+        }
+        return paginateDocAtCleanBoundary(fullText, pageCap, options.page ?? 1, options.pageHint)
+          .text
+      }
       if (terms && !hasSection) {
         const res = searchPackageDoc(
           doc,
@@ -908,7 +981,7 @@ export function buildRemoteServer(): McpServer {
           ? terms
             ? Math.max(
                 180,
-                maxChars - Math.min(2_800, Math.max(400, Math.floor(maxChars * 0.35))) - 7,
+                maxChars - Math.min(2_000, Math.max(400, Math.floor(maxChars * 0.35))) - 7,
               )
             : maxChars
           : undefined
@@ -917,7 +990,7 @@ export function buildRemoteServer(): McpServer {
       if (terms) {
         const searchBudget = maxChars !== undefined ? maxChars - sectionOut.length - 7 : undefined
         if (searchBudget !== undefined && searchBudget < 160) {
-          combined = `${sectionOut}\n\n---\n\nSearch omitted for ${maxChars}-char budget: re-run with search alone, view: "full", or max_chars.`
+          combined = `${sectionOut}\n\n---\n\nSearch omitted for ${maxChars}-char budget: re-run with search alone or view: "full".`
         } else {
           const searched = searchPackageDoc(
             doc,
@@ -934,7 +1007,11 @@ export function buildRemoteServer(): McpServer {
         : combined
     }
     if (local && terms) {
-      return combineDoc(local.readme, local.declarations, local.note)
+      return combineDoc(
+        local.readme,
+        local.declarations,
+        'Hosted catalog copy (prospective: project installation is unverified on this host).',
+      )
     }
     try {
       const doc = await fetchPackageReadme(short)
@@ -974,6 +1051,7 @@ export function buildRemoteServer(): McpServer {
         sections: docSectionsSchema.optional(),
         packages: docPackagesBatchSchema.optional(),
         max_chars: docMaxCharsSchema.optional(),
+        page: docPageSchema.optional(),
       },
     },
     tracked(
@@ -988,7 +1066,8 @@ export function buildRemoteServer(): McpServer {
         section,
         sections,
         packages,
-        max_chars,
+        max_chars: maxChars,
+        page,
       }) => {
         const isBatchCall = packages !== undefined
         if (isBatchCall && name !== undefined) {
@@ -1021,12 +1100,20 @@ export function buildRemoteServer(): McpServer {
         }> = new Array(normalized.length)
 
         let nextIdx = 0
+        const firstReq = normalized[0]
+        const firstHasExplicitDoc = Boolean(
+          firstReq && (firstReq.sections.length > 0 || firstReq.search.length > 0),
+        )
         const scalarCap =
-          max_chars !== undefined
-            ? max_chars
-            : view === 'full'
-              ? SCALAR_DOC_FULL_MAX_CHARS
-              : SCALAR_DOC_DEFAULT_MAX_CHARS
+          view === 'full'
+            ? clampDocMaxChars(maxChars, SCALAR_DOC_FULL_MAX_CHARS, SCALAR_DOC_FULL_MAX_CHARS)
+            : firstHasExplicitDoc
+              ? clampDocMaxChars(
+                  maxChars,
+                  SCALAR_DOC_DEFAULT_MAX_CHARS,
+                  CONTRACT_BATCH_HARD_MAX_CHARS,
+                )
+              : clampDocMaxChars(maxChars, OVERVIEW_VIEW_MAX_CHARS, OVERVIEW_VIEW_MAX_CHARS)
 
         const worker = async (): Promise<void> => {
           while (nextIdx < normalized.length) {
@@ -1038,6 +1125,7 @@ export function buildRemoteServer(): McpServer {
             const needsDoc =
               (!req.includeContract || req.sections.length > 0 || req.search.length > 0) &&
               contractRes?.kind !== 'invalid'
+            const isScalarDocOnly = !isBatchCall && normalized.length === 1 && !req.includeContract
             const docBody = needsDoc
               ? await readOneRemotePackageDoc(
                   {
@@ -1045,10 +1133,28 @@ export function buildRemoteServer(): McpServer {
                     sections: req.sections,
                     search: req.search,
                   },
-                  !isBatchCall && normalized.length === 1 && !req.includeContract
-                    ? scalarCap
-                    : undefined,
-                  { preserveOverviewCap: max_chars === undefined && view !== 'full' },
+                  isScalarDocOnly ? scalarCap : undefined,
+                  {
+                    preserveOverviewCap: view !== 'full',
+                    fullPaginate: isScalarDocOnly && view === 'full',
+                    page,
+                    pageHint: (nextPage) => {
+                      const fields: string[] = [
+                        `name: ${JSON.stringify(req.packageName)}`,
+                        ...(req.subpath !== '.' ? [`subpath: ${JSON.stringify(req.subpath)}`] : []),
+                        ...(req.sections.length === 1
+                          ? [`section: ${JSON.stringify(req.sections[0])}`]
+                          : req.sections.length > 1
+                            ? [`sections: ${JSON.stringify(req.sections)}`]
+                            : []),
+                        ...(req.search.length > 0 ? [`search: ${JSON.stringify(req.search)}`] : []),
+                        `view: "full"`,
+                        ...(maxChars !== undefined ? [`max_chars: ${maxChars}`] : []),
+                        `page: ${nextPage}`,
+                      ]
+                      return `read_package_doc({ ${fields.join(', ')} })`
+                    },
+                  },
                 )
               : undefined
             prepared[i] = { req, contractRes, docBody }
@@ -1068,37 +1174,57 @@ export function buildRemoteServer(): McpServer {
             (item) =>
               (item.contractRes as { kind: 'contract'; contract: PackageContract }).contract,
           )
-          const defaultCap =
-            contracts.length === 1 ? CONTRACT_SINGLE_MAX_CHARS : CONTRACT_BATCH_MAX_CHARS
-          return text(
+          const contractCap =
+            contracts.length === 1
+              ? clampDocMaxChars(
+                  maxChars,
+                  CONTRACT_SINGLE_MAX_CHARS,
+                  CONTRACT_SINGLE_HARD_MAX_CHARS,
+                )
+              : clampDocMaxChars(maxChars, CONTRACT_BATCH_MAX_CHARS, CONTRACT_BATCH_HARD_MAX_CHARS)
+          const renderContracts = (budget: number): string =>
             renderPackageContractsBatch(contracts, {
-              maxChars: max_chars ?? defaultCap,
+              maxChars: budget,
               toolStyle: 'mcp',
-            }),
+            })
+          return mcpRemoteTextWithinBudget(
+            renderContracts(contractCap),
+            maxChars !== undefined ? contractCap : undefined,
+            renderContracts,
           )
         }
 
         if (!isBatchCall && prepared.length === 1) {
           const only = prepared[0]!
           if (!only.req.includeContract) {
-            return text(only.docBody ?? '')
+            return mcpRemoteTextWithinBudget(
+              only.docBody ?? '',
+              maxChars !== undefined ? scalarCap : undefined,
+            )
           }
           const cRes = only.contractRes!
           if (cRes.kind === 'invalid') return text(cRes.message)
           const wantsDocToo = only.req.sections.length > 0 || only.req.search.length > 0
-          const combinedCap = max_chars ?? (wantsDocToo ? scalarCap : CONTRACT_SINGLE_MAX_CHARS)
+          const combinedCap = wantsDocToo
+            ? clampDocMaxChars(
+                maxChars,
+                view === 'full' ? SCALAR_DOC_FULL_MAX_CHARS : SCALAR_DOC_DEFAULT_MAX_CHARS,
+                CONTRACT_BATCH_HARD_MAX_CHARS,
+              )
+            : clampDocMaxChars(maxChars, CONTRACT_SINGLE_MAX_CHARS, CONTRACT_SINGLE_HARD_MAX_CHARS)
           const contractCap = wantsDocToo
-            ? Math.min(CONTRACT_SINGLE_MAX_CHARS, Math.floor(combinedCap * 0.65))
+            ? Math.min(CONTRACT_SINGLE_MAX_CHARS, Math.floor(combinedCap * 0.6))
             : combinedCap
-          const contractText =
+          const renderSingle = (budget: number): string =>
             cRes.kind === 'contract'
               ? renderPackageContractsBatch([cRes.contract], {
-                  maxChars: contractCap,
+                  maxChars: budget,
                   toolStyle: 'mcp',
                 })
-              : cRes.renderToBudget(contractCap)
+              : cRes.renderToBudget(budget)
+          const contractText = renderSingle(contractCap)
           if (wantsDocToo) {
-            const docBudget = Math.max(400, combinedCap - contractText.length - 7)
+            const docBudget = Math.max(120, combinedCap - contractText.length - 7)
             const docOut = await readOneRemotePackageDoc(
               {
                 name: only.req.packageName,
@@ -1108,17 +1234,22 @@ export function buildRemoteServer(): McpServer {
               docBudget,
             )
             const merged = `${contractText}\n\n---\n\n${docOut}`
-            return text(
+            return mcpRemoteTextWithinBudget(
               merged.length > combinedCap
                 ? boundedAtCleanBoundary(
                     merged,
                     combinedCap,
-                    'narrow sections/search or pass view: "full" / max_chars',
+                    'narrow sections/search or pass view: "full" with page: 2',
                   )
                 : merged,
+              maxChars !== undefined ? combinedCap : undefined,
             )
           }
-          return text(contractText)
+          return mcpRemoteTextWithinBudget(
+            contractText,
+            maxChars !== undefined ? combinedCap : undefined,
+            renderSingle,
+          )
         }
 
         const allContractOnly = prepared.every(
@@ -1131,13 +1262,15 @@ export function buildRemoteServer(): McpServer {
           (item) =>
             item.req.includeContract || item.req.sections.length > 0 || item.req.search.length > 0,
         )
-        const totalBudget =
-          max_chars ??
-          (allContractOnly
+        const totalBudget = clampDocMaxChars(
+          maxChars,
+          allContractOnly
             ? CONTRACT_BATCH_MAX_CHARS
             : hasExplicitSelector
               ? BATCH_DOC_EXPLICIT_MAX_CHARS
-              : BATCH_DOC_DEFAULT_MAX_CHARS)
+              : BATCH_DOC_DEFAULT_MAX_CHARS,
+          CONTRACT_BATCH_HARD_MAX_CHARS,
+        )
 
         const batchEntries: SinglePassBatchDocEntry[] = prepared.map(
           ({ req, contractRes, docBody }) => {
@@ -1151,10 +1284,14 @@ export function buildRemoteServer(): McpServer {
                   renderToBudget: () => contractRes.message,
                 }
               }
+              const sourceTag =
+                contractRes.kind === 'contract' && contractRes.contract.source === 'catalog'
+                  ? ' (prospective catalog: project installation unverified)'
+                  : ''
               const heading =
                 contractRes.kind === 'contract'
-                  ? `## ${contractRes.contract.importPath}${contractRes.contract.version ? `@${contractRes.contract.version}` : ''}`
-                  : `## ${contractRes.label}`
+                  ? `## ${contractRes.contract.importPath}${contractRes.contract.version ? `@${contractRes.contract.version}` : ''}${sourceTag}`
+                  : `## ${contractRes.label} (prospective catalog: project installation unverified)`
               const contractEst =
                 contractRes.kind === 'contract'
                   ? contractRes.naturalChars
@@ -1184,7 +1321,7 @@ export function buildRemoteServer(): McpServer {
                       ? boundedAtCleanBoundary(
                           docBody,
                           remainingForDoc,
-                          'narrow sections/search or pass view: "full" / max_chars',
+                          'narrow sections/search or pass view: "full" with page: 2',
                         )
                       : docBody
                   return `${contractBody}\n\n---\n\n${boundedDoc}`
@@ -1194,19 +1331,24 @@ export function buildRemoteServer(): McpServer {
             const body = docBody ?? ''
             return {
               short,
+              heading: `## @molecule/${short} (prospective catalog: project installation unverified)`,
               estimatedChars: Math.min(body.length, 2_500),
               renderToBudget: (entryBudget) =>
                 body.length > entryBudget
                   ? boundedAtCleanBoundary(
                       body,
                       entryBudget,
-                      'narrow sections/search or pass view: "full" / max_chars',
+                      'narrow sections/search or pass view: "full" with page: 2',
                     )
                   : body,
             }
           },
         )
-        return text(renderSinglePassBatchDocs(batchEntries, totalBudget, 'mcp'))
+        return mcpRemoteTextWithinBudget(
+          renderSinglePassBatchDocs(batchEntries, totalBudget, 'mcp'),
+          maxChars !== undefined ? totalBudget : undefined,
+          (budget) => renderSinglePassBatchDocs(batchEntries, budget, 'mcp'),
+        )
       },
     ),
   )

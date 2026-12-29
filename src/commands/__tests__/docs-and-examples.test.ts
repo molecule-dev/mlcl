@@ -377,7 +377,7 @@ describe('mlcl docs', () => {
     ])
     expect(cliCapped.exit).toBe(0)
     expect(cliCapped.out.length).toBeLessThanOrEqual(8_200)
-    const cliFull = await run(Docs, [
+    const cliFullP1 = await run(Docs, [
       '@molecule/app-long-demo',
       '--view',
       'full',
@@ -390,12 +390,349 @@ describe('mlcl docs', () => {
       '--search',
       'topmost',
     ])
-    expect(cliFull.exit).toBe(0)
-    expect(cliFull.out.length).toBeGreaterThan(8_200)
+    expect(cliFullP1.exit).toBe(0)
+    expect(cliFullP1.out.length).toBeLessThanOrEqual(8_000)
+    expect(cliFullP1.out).toContain('page 1/')
+    expect(cliFullP1.out).toContain('--page 2')
+    const cliFullP2 = await run(Docs, [
+      '@molecule/app-long-demo',
+      '--view',
+      'full',
+      '--page',
+      '2',
+      '--section',
+      'Runtime contract',
+      '--section',
+      'Styling & CSS variables',
+      '--section',
+      'Browser Behavior (Mobile Panel)',
+      '--search',
+      'topmost',
+    ])
+    expect(cliFullP2.exit).toBe(0)
+    expect(cliFullP2.out.length).toBeLessThanOrEqual(8_000)
+    const cliFullP3 = await run(Docs, [
+      '@molecule/app-long-demo',
+      '--view',
+      'full',
+      '--page',
+      '3',
+      '--section',
+      'Runtime contract',
+      '--section',
+      'Styling & CSS variables',
+      '--section',
+      'Browser Behavior (Mobile Panel)',
+      '--search',
+      'topmost',
+    ])
+    expect(cliFullP3.exit).toBe(0)
+    expect(cliFullP3.out.length).toBeLessThanOrEqual(8_000)
+    const cliRecovered = `${cliFullP1.out}\n${cliFullP2.out}\n${cliFullP3.out}`
+    expect(cliRecovered).toContain('### Runtime contract')
+    expect(cliRecovered).toContain('### Styling & CSS variables')
+    expect(cliRecovered).toContain('### Browser Behavior (Mobile Panel)')
+    expect(cliRecovered).toContain('### Search: "topmost"')
     const cliMissing = await run(Docs, ['@molecule/app-long-demo', '--section', 'Interactions'])
     expect(cliMissing.out).toContain('Closest sections:')
     expect(cliMissing.out).toContain('Browser Behavior (Mobile Panel)')
   })
+
+  it('M2 & M3 Round 2: paginates 200k+ char sections to page 20+ without premature 64k clipping and strictly obeys --max-chars 500 across fallback, doc, and batch paths', async () => {
+    const root = project(README)
+    process.chdir(root)
+    const hugePkgDir = join(root, 'node_modules', '@molecule', 'app-huge-cli')
+    mkdirSync(hugePkgDir, { recursive: true })
+    writeFileSync(
+      join(hugePkgDir, 'package.json'),
+      JSON.stringify({ name: '@molecule/app-huge-cli', version: '1.0.0' }),
+    )
+    const hugeApi = [
+      '# @molecule/app-huge-cli',
+      '',
+      'Short overview of the huge UI kit.',
+      '',
+      '## Quick Start',
+      '',
+      '```ts',
+      "import { Widget_0 } from '@molecule/app-huge-cli'",
+      '```',
+      '',
+      '## API',
+      '',
+      ...Array.from(
+        { length: 2_600 },
+        (_, i) =>
+          `### Widget_${i}\n\nWidget_${i} renders interactive surface element ${i} with full keyboard navigation and ARIA semantics.`,
+      ),
+    ].join('\n')
+    expect(hugeApi.length).toBeGreaterThan(220_000)
+    writeFileSync(join(hugePkgDir, 'README.md'), hugeApi)
+
+    // M2: page 20 of a 220 KB section returns real content <= 7,800 chars (never clipped at 64k / 9 pages).
+    const p20 = await run(Docs, [
+      '@molecule/app-huge-cli',
+      '--section',
+      'API',
+      '--view',
+      'full',
+      '--page',
+      '20',
+    ])
+    expect(p20.exit).toBe(0)
+    expect(p20.out.trimEnd().length).toBeLessThanOrEqual(7_900)
+    expect(p20.out).toContain('page 20/')
+    expect(p20.out).not.toContain('exceeds')
+    expect(p20.out).toMatch(/### Widget_\d+/)
+
+    // M3: `--max-chars 500` strictly bounds installed doc view, multi-package doc view, AND uninstalled npm fallback!
+    const doc500 = await run(Docs, [
+      '@molecule/app-huge-cli',
+      '--view',
+      'doc',
+      '--max-chars',
+      '500',
+    ])
+    expect(doc500.exit).toBe(0)
+    expect(doc500.out.trimEnd().length).toBeLessThanOrEqual(500)
+
+    const secondDir = join(root, 'node_modules', '@molecule', 'app-second-cli')
+    mkdirSync(secondDir, { recursive: true })
+    writeFileSync(
+      join(secondDir, 'package.json'),
+      JSON.stringify({ name: '@molecule/app-second-cli', version: '1.0.0' }),
+    )
+    writeFileSync(
+      join(secondDir, 'README.md'),
+      '# @molecule/app-second-cli\n\nSecond package overview with detailed usage notes and examples.\n',
+    )
+    const batchDoc500 = await run(Docs, [
+      '@molecule/app-huge-cli',
+      '@molecule/app-second-cli',
+      '--view',
+      'doc',
+      '--max-chars',
+      '500',
+    ])
+    expect(batchDoc500.exit).toBe(0)
+    expect(batchDoc500.out.trimEnd().length).toBeLessThanOrEqual(500)
+
+    // Uninstalled npm fallback under `--view contract --max-chars 500` MUST strictly obey 500 chars!
+    const fakeNpmReadme = [
+      '# @molecule/api-uninstalled-demo',
+      '',
+      'Prospective overview paragraph explaining installation and usage in rich detail. '.repeat(8),
+      '',
+      '## Quick Start',
+      '',
+      '```ts',
+      "import { demo } from '@molecule/api-uninstalled-demo'",
+      'demo()',
+      '```',
+    ].join('\n')
+    vi.stubGlobal('fetch', vi.fn(registryFetch({ readme: fakeNpmReadme })))
+    vi.stubEnv('npm_config_registry', '')
+    try {
+      const fallback500 = await run(Docs, [
+        '@molecule/api-uninstalled-demo',
+        '--view',
+        'contract',
+        '--max-chars',
+        '500',
+      ])
+      expect(fallback500.exit).toBe(0)
+      expect(fallback500.out.trimEnd().length).toBeLessThanOrEqual(500)
+      expect(fallback500.out).toContain('Prospective published README')
+    } finally {
+      vi.unstubAllEnvs()
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('Round 3 Defects 3 & 4: CLI --json strictly obeys --max-chars 500 serialized length and CLI --view full recovers 100% of a 450KB+ section with zero post-clipping loss', async () => {
+    const root = project(README)
+    process.chdir(root)
+    const hugePkgDir = join(root, 'node_modules', '@molecule', 'app-angular-scale')
+    mkdirSync(hugePkgDir, { recursive: true })
+    writeFileSync(
+      join(hugePkgDir, 'package.json'),
+      JSON.stringify({ name: '@molecule/app-angular-scale', version: '1.0.0' }),
+    )
+    const entryCount = 4_200
+    const apiEntries = Array.from(
+      { length: entryCount },
+      (_, i) =>
+        `### Component_${i}\n\nComponent_${i} renders accessible interactive surface ${i} with keyboard focus trapping and typed props.`,
+    )
+    const hugeReadme = ['# @molecule/app-angular-scale', '', '## API', '', ...apiEntries].join('\n')
+    expect(hugeReadme.length).toBeGreaterThan(450_000)
+    writeFileSync(join(hugePkgDir, 'README.md'), hugeReadme)
+
+    // Defect 3: CLI `--json --max-chars 500` MUST produce valid JSON with serialized length <= 500!
+    const jsonDoc500 = await run(Docs, [
+      '@molecule/app-angular-scale',
+      '--view',
+      'doc',
+      '--max-chars',
+      '500',
+      '--json',
+    ])
+    expect(jsonDoc500.exit).toBe(0)
+    const jsonDocTrimmed = jsonDoc500.out.trimEnd()
+    expect(jsonDocTrimmed.length).toBeLessThanOrEqual(500)
+    expect(() => JSON.parse(jsonDocTrimmed)).not.toThrow()
+
+    const contractPkgDir = join(root, 'node_modules', '@molecule', 'api-user-demo')
+    mkdirSync(join(contractPkgDir, 'dist'), { recursive: true })
+    writeFileSync(
+      join(contractPkgDir, 'package.json'),
+      JSON.stringify({
+        name: '@molecule/api-user-demo',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+    )
+    writeFileSync(
+      join(contractPkgDir, 'dist', 'index.d.ts'),
+      [
+        'export type FailureReason = "invalid" | "taken";',
+        'export interface AccountOk { ok: true; user: { id: string; email: string; name: string; role: string; bio: string; avatar: string; }; }',
+        'export interface AccountErr { ok: false; reason: FailureReason; }',
+        'export declare function createAccount(email: string): Promise<AccountOk | AccountErr>;',
+      ].join('\n'),
+    )
+    const jsonContract500 = await run(Docs, [
+      '@molecule/api-user-demo',
+      '--view',
+      'contract',
+      '--symbols',
+      'createAccount',
+      '--members',
+      'user,reason',
+      '--max-chars',
+      '500',
+      '--json',
+    ])
+    expect(jsonContract500.exit).toBe(0)
+    const jsonContractTrimmed = jsonContract500.out.trimEnd()
+    expect(jsonContractTrimmed.length).toBeLessThanOrEqual(500)
+    const parsedContract = JSON.parse(jsonContractTrimmed) as Array<{ text: string }>
+    expect(parsedContract[0]?.text).toContain('user:')
+    expect(parsedContract[0]?.text).toContain('reason: FailureReason')
+
+    // Defect 4 (M2): Iterating CLI `--section API --view full --max-chars 7800 --page N` across
+    // ALL pages of a 450 KB+ section MUST stay <= 7,800 chars/page AND recover 100% of every entry!
+    const page1 = await run(Docs, [
+      '@molecule/app-angular-scale',
+      '--section',
+      'API',
+      '--view',
+      'full',
+      '--max-chars',
+      '7800',
+      '--page',
+      '1',
+    ])
+    expect(page1.exit).toBe(0)
+    expect(page1.out.trimEnd().length).toBeLessThanOrEqual(7_800)
+    const totalMatch = page1.out.match(/page 1\/(\d+)/)
+    expect(totalMatch).toBeTruthy()
+    const totalPages = Number(totalMatch![1]!)
+    expect(totalPages).toBeGreaterThanOrEqual(60)
+
+    const recoveredPages: string[] = [page1.out]
+    for (let page = 2; page <= totalPages; page++) {
+      const res = await run(Docs, [
+        '@molecule/app-angular-scale',
+        '--section',
+        'API',
+        '--view',
+        'full',
+        '--max-chars',
+        '7800',
+        '--page',
+        String(page),
+      ])
+      expect(res.exit).toBe(0)
+      expect(res.out.trimEnd().length).toBeLessThanOrEqual(7_800)
+      recoveredPages.push(res.out)
+    }
+
+    const combined = recoveredPages.join('\n')
+    let missingCount = 0
+    for (let i = 0; i < entryCount; i++) {
+      if (!combined.includes(`### Component_${i}\n`)) missingCount++
+    }
+    expect(missingCount).toBe(0)
+  }, 30_000)
+
+  it('Round 4 M2: CLI --json pagination preserves --json in printed continuation commands and recovers 100% of normalized characters when followed', async () => {
+    const root = project(README)
+    process.chdir(root)
+    const hugePkgDir = join(root, 'node_modules', '@molecule', 'app-json-paging')
+    mkdirSync(hugePkgDir, { recursive: true })
+    writeFileSync(
+      join(hugePkgDir, 'package.json'),
+      JSON.stringify({ name: '@molecule/app-json-paging', version: '1.0.0' }),
+    )
+    const entryCount = 420
+    const apiEntries = Array.from(
+      { length: entryCount },
+      (_, i) =>
+        `### Widget_${i}\n\nWidget_${i} renders interactive surface ${i} with typed options and deterministic serialization.`,
+    )
+    const apiSection = ['## API', '', ...apiEntries].join('\n')
+    const hugeReadme = ['# @molecule/app-json-paging', '', apiSection].join('\n')
+    writeFileSync(join(hugePkgDir, 'README.md'), hugeReadme)
+
+    const parseContinuationArgs = (text: string): string[] | null => {
+      const m = text.match(/\.\.\.\(page \d+\/\d+; continue with ([^)]+)\)\s*$/)
+      if (!m) return null
+      const cmd = m[1]!.replace(/^npx\s+mlcl\s+docs\s+/, '').replace(/^mlcl\s+docs\s+/, '')
+      const tokens: string[] = []
+      const re = /"([^"]*)"|'([^']*)'|(\S+)/g
+      let tok: RegExpExecArray | null
+      while ((tok = re.exec(cmd)) !== null) {
+        tokens.push(tok[1] ?? tok[2] ?? tok[3]!)
+      }
+      return tokens
+    }
+
+    let args: string[] | null = [
+      '@molecule/app-json-paging',
+      '--section',
+      'API',
+      '--view',
+      'full',
+      '--max-chars',
+      '7800',
+      '--json',
+    ]
+    const bodies: string[] = []
+    let pages = 0
+    while (args && pages < 50) {
+      pages++
+      const res = await run(Docs, args)
+      expect(res.exit).toBe(0)
+      const trimmed = res.out.trimEnd()
+      expect(trimmed.length).toBeLessThanOrEqual(7_800)
+      const parsed = JSON.parse(trimmed) as Array<{ text: string }>
+      const text = parsed[0]?.text ?? ''
+      const nextArgs = parseContinuationArgs(text)
+      if (nextArgs) {
+        expect(nextArgs).toContain('--json')
+        expect(nextArgs).toContain('--max-chars')
+        expect(nextArgs).toContain('7800')
+      }
+      bodies.push(text.replace(/\n\n\.\.\.\(page \d+\/\d+;[^)]+\)\s*$/, ''))
+      args = nextArgs
+    }
+
+    expect(pages).toBeGreaterThanOrEqual(5)
+    expect(args).toBeNull()
+    const normalize = (s: string): string => s.replace(/\s+/g, ' ').trim()
+    expect(normalize(bodies.join('\n\n'))).toBe(normalize(apiSection))
+  }, 20_000)
 })
 
 describe('mlcl examples', () => {

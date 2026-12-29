@@ -109,6 +109,18 @@ describe('loadProjectSkills', () => {
     for (const name of Object.keys(PROJECT_SKILL_SCOPE)) expect(setup).not.toContain(name)
   })
 
+  it('api-patterns skill teaches zero-arg AsyncLocalStorage withTransaction and zero em-dashes', () => {
+    const apiPatterns = readFileSync(
+      join(TEMPLATES, PROJECT_SKILLS_DIR, 'api-patterns', 'SKILL.md'),
+      'utf8',
+    )
+    expect(apiPatterns).toContain('withTransaction(async () => ...)')
+    expect(apiPatterns).toContain('AsyncLocalStorage')
+    expect(apiPatterns).not.toContain('withTransaction(async (tx)')
+    expect(apiPatterns).not.toContain('tx.query(')
+    expect(apiPatterns).not.toContain('\u2014')
+  })
+
   it('fix-build skill aligns with ClassMap styling rules instead of prescribing raw Tailwind radii', () => {
     const fixBuild = readFileSync(
       join(TEMPLATES, PROJECT_SKILLS_DIR, 'fix-build', 'SKILL.md'),

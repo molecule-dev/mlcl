@@ -45,6 +45,12 @@ export interface AssertLogoutRevokesOptions {
  *
  * Every HTTP method (`get`, `post`, `put`, `patch`, `delete`, `request`) returns
  * a typed `TestResponse<T>` with `{ status, ok, body, headers, text, setCookies }`.
+ *
+ * IMPORTANT: `signupUser()` and `POST /api/users/log-in` mutate the cookie jar of
+ * whichever `TestHttpClient` sends the request (defaulting to this root handle).
+ * Whenever a test exercises anonymous vs authenticated actors or multiple users,
+ * call `api.createClient()` to create a separate `TestHttpClient` (imported from
+ * `@molecule/api-testing`) for each distinct actor instead of reusing the root handle.
  */
 export interface TestApiHandle extends TestHttpClient {
   /** Current running {@link TestApp} instance (reassigned on {@link restart}). */
@@ -55,13 +61,23 @@ export interface TestApiHandle extends TestHttpClient {
    */
   readonly dbPath: string
   /**
-   * Create an independent HTTP client against the active server.
-   * Pass `{ headers, cookies }` to isolate multi-user sessions (`cookies: true`,
-   * the default) or freeze captured credentials for revocation checks (`cookies: false`).
-   * Re-create clients after calling {@link restart}, which binds a new ephemeral port.
+   * Create an independent {@link TestHttpClient} (`import type { TestHttpClient } from '@molecule/api-testing'`)
+   * against the active server with its own isolated cookie jar.
+   * Call `api.createClient()` once per distinct actor (for example an anonymous visitor,
+   * an owner, and a second user) so signing up or logging in on one client never mutates
+   * another actor's session. Pass `{ cookies: false, headers }` to freeze captured
+   * credentials for revocation checks. Re-create clients after calling {@link restart},
+   * which binds a new ephemeral port.
    */
   createClient: TestApp['createClient']
-  /** Register a user via `POST /api/users` on the given client (defaults to the root client). */
+  /**
+   * Register a user via `POST /api/users` on the given {@link TestHttpClient}
+   * (defaults to the root client).
+   *
+   * Note: `signupUser()` (like `POST /api/users/log-in`) stores session cookies on
+   * `client`'s cookie jar. Pass a dedicated `api.createClient()` instance per actor
+   * when a test also performs anonymous or multi-user requests.
+   */
   signupUser(
     input: TestSignupInput,
     client?: TestHttpClient,
@@ -159,11 +175,26 @@ async function closeActiveDatabasePool(): Promise<void> {
  *
  * Designed for per-test isolation (`beforeEach` / `afterEach`):
  * - Every request returns `TestResponse<T>` (`{ status, ok, body, headers, text, setCookies }`)
- * - `api.signupUser(input, client?)` registers a user and returns `{ response, user, accessToken }`
- * - `api.createClient({ headers, cookies })` creates an isolated session or captured-credential client
+ * - `api.createClient({ headers, cookies })` creates an isolated `TestHttpClient` (`import type { TestHttpClient } from '@molecule/api-testing'`) per actor
+ * - `api.signupUser(input, client?)` registers a user and mutates `client`'s cookie jar (always pass a separate `api.createClient()` for each actor when testing anonymous vs authenticated or multi-user flows)
  * - `api.assertLogoutRevokes(accessToken)` verifies server-side token/session revocation (`401`)
  * - `api.restart()` reboots server + DB pool against the same `dbPath` (re-acquire clients afterward)
  * - `api.cleanup()` tears down server, pool, env vars, and temp directory (also runs on failed startup)
+ *
+ * @example
+ * ```ts
+ * import type { TestHttpClient } from '@molecule/api-testing'
+ * import { startTestApi } from '../test-utils/testServer.js'
+ *
+ * const api = await startTestApi()
+ * const anon: TestHttpClient = api.createClient()
+ * const author: TestHttpClient = api.createClient()
+ * const other: TestHttpClient = api.createClient()
+ * // signupUser / POST /api/users/log-in mutates that client's cookie jar only:
+ * await api.signupUser({ email: 'author@example.com', password: 'Password123!' }, author)
+ * await api.signupUser({ email: 'other@example.com', password: 'Password123!' }, other)
+ * // `anon` remains unauthenticated while `author` and `other` keep separate sessions.
+ * ```
  */
 export async function startTestApi(): Promise<TestApiHandle> {
   const tempDir = mkdtempSync(join(tmpdir(), 'molecule-api-test-'))
@@ -236,6 +267,8 @@ export async function startTestApi(): Promise<TestApiHandle> {
     clearCookies: () => activeApp.clearCookies(),
     createClient: (options) => activeApp.createClient(options),
     async signupUser(input, client = activeApp) {
+      // Mutates `client`'s cookie jar with the newly registered session (use `api.createClient()`
+      // per distinct actor to avoid leaking cookies onto anonymous or other-user requests).
       const response = await client.post<{
         user?: TestSignedUpUser
         props?: TestSignedUpUser

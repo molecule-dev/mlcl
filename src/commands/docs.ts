@@ -18,8 +18,12 @@ import { Args, Command, Flags } from '@oclif/core'
 import { CLI_COMMAND } from '#cli-command'
 
 import {
+  clampDocMaxChars,
+  CONTRACT_BATCH_HARD_MAX_CHARS,
   CONTRACT_BATCH_MAX_CHARS,
+  CONTRACT_SINGLE_HARD_MAX_CHARS,
   CONTRACT_SINGLE_MAX_CHARS,
+  DOC_MAX_CHARS_HARD_CAP,
   extractQuickStartImportSymbols,
   findClosestReadmeHeadings,
   type NormalizedPackageDocRequest,
@@ -39,13 +43,18 @@ import {
 import { fetchPublishedReadme, localPackageDoc, npmRegistryUrl } from '../lib/package-doc-files.js'
 import { parseDocSearch, searchPackageDoc } from '../lib/package-doc-search.js'
 import {
+  BATCH_DOC_DEFAULT_MAX_CHARS,
   BATCH_DOC_EXPLICIT_MAX_CHARS,
   boundedAtCleanBoundary,
   DOC_VIEW_MAX_CHARS,
+  formatCompactMissingSectionResponse,
+  OVERVIEW_VIEW_MAX_CHARS,
   packageDocView,
+  paginateDocAtCleanBoundary,
   renderSinglePassBatchDocs,
   type SinglePassBatchDocEntry,
 } from '../lib/package-doc-view.js'
+import { planPackageWiring, wiringInfoFromPlan } from '../lib/package-wiring-plan.js'
 import { getRawRegistry } from '../lib/registry.js'
 
 /** The most packages one call reads. */
@@ -181,10 +190,10 @@ function registryMetadataForContract(
     const registry = getRawRegistry()
     const entry = registry.packages[pkgName]
     if (!entry) return {}
-    const envVars = (entry.secrets ?? [])
-      .filter((s) => typeof s.name === 'string' && s.name.length > 0)
-      .map((s) => ({ name: s.name, required: s.required !== false }))
     const core = entry.implements
+    const coreEntry = core ? registry.packages[core] : undefined
+    const plan = planPackageWiring(pkgName, entry, coreEntry)
+    const wiring = wiringInfoFromPlan(plan)
     const providerExports = entry.exports ?? []
     const factory =
       providerExports.find((sym) => sym === 'createProvider') ??
@@ -192,19 +201,6 @@ function registryMetadataForContract(
         /^create[A-Z].*(?:Router|Handlers|Provider|Client)$/.test(sym),
       ) ??
       providerExports.find((sym) => /^create[A-Z]/.test(sym))
-    const snippet =
-      core && core !== pkgName
-        ? `import { setProvider } from '${core}'; import { provider } from '${pkgName}'; setProvider(provider)${factory ? ` (or ${factory}(...))` : ''}`
-        : undefined
-    const wiring: PackageWiringInfo | undefined =
-      core || envVars.length > 0 || snippet
-        ? {
-            ...(core ? { implements: core } : {}),
-            ...(snippet ? { snippet } : {}),
-            ...(envVars.length > 0 ? { envVars } : {}),
-          }
-        : undefined
-    const coreEntry = core ? registry.packages[core] : undefined
     const qsSource = entry.quickStart ? pkgName : coreEntry?.quickStart ? core! : undefined
     const qsCode = entry.quickStart ?? coreEntry?.quickStart
     const example =
@@ -266,9 +262,13 @@ export default class Docs extends Command {
       options: ['contract', 'doc', 'full'],
     }),
     'max-chars': Flags.integer({
-      description: 'Optional character budget cap for the response (500-40000)',
+      description: `Optional character budget ceiling (500-${DOC_MAX_CHARS_HARD_CAP})`,
       min: 500,
-      max: 40_000,
+      max: DOC_MAX_CHARS_HARD_CAP,
+    }),
+    page: Flags.integer({
+      description: '1-indexed page number for deterministic --view full pagination (1+)',
+      min: 1,
     }),
     symbols: Flags.string({
       description:
@@ -334,6 +334,7 @@ export default class Docs extends Command {
 
     const viewFlag = flags.view as 'contract' | 'doc' | 'full' | undefined
     const maxCharsFlag = flags['max-chars']
+    const pageFlag = flags.page
     const rawInputs: RawPackageDocRequest[] = rawNames.map((rawName) => ({
       name: rawName,
       subpath: flags.subpath,
@@ -359,14 +360,21 @@ export default class Docs extends Command {
     )
 
     if (allPureContract && !flags.json && normalized.length > 1) {
-      const resolvedList = await Promise.all(normalized.map((req) => this.resolveContract(req)))
+      const batchBudget = clampDocMaxChars(
+        maxCharsFlag,
+        CONTRACT_BATCH_MAX_CHARS,
+        CONTRACT_BATCH_HARD_MAX_CHARS,
+      )
+      const resolvedList = await Promise.all(
+        normalized.map((req) => this.resolveContract(req, batchBudget)),
+      )
       if (resolvedList.every((item) => item.kind === 'contract')) {
         const contracts = resolvedList.map(
           (item) =>
             (item as { kind: 'contract'; contract: PackageContract; found: boolean }).contract,
         )
         const rendered = renderPackageContractsBatch(contracts, {
-          maxChars: maxCharsFlag ?? CONTRACT_BATCH_MAX_CHARS,
+          maxChars: batchBudget,
           toolStyle: 'cli',
         })
         this.log(`${rendered.trimEnd()}\n`)
@@ -393,23 +401,77 @@ export default class Docs extends Command {
           short,
           heading: `## ${req.importPath}`,
           estimatedChars: res.text.length,
-          renderToBudget: () => res.text,
+          renderToBudget: (budget) =>
+            res.text.length > budget
+              ? boundedAtCleanBoundary(
+                  res.text,
+                  budget,
+                  `run ${CLI_COMMAND} docs ${req.importPath} --section "<heading>"`,
+                )
+              : res.text,
         }
       })
-      this.log(
-        `${renderSinglePassBatchDocs(batchEntries, maxCharsFlag ?? CONTRACT_BATCH_MAX_CHARS, 'cli').trimEnd()}\n`,
-      )
+      this.log(`${renderSinglePassBatchDocs(batchEntries, batchBudget, 'cli').trimEnd()}\n`)
       if (resolvedList.some((item) => !item.found)) this.exit(1)
       return
     }
 
     const results: PackageDocResult[] = []
+    // When `--json` + `--max-chars` are both set, reserve JSON envelope + escaping overhead
+    // BEFORE rendering contracts/pagination so the final serialized JSON string strictly obeys
+    // `serialized.length <= maxChars` without losing member-first priority or paginated bytes.
+    const jsonEnvelopeReserve = flags.json && maxCharsFlag !== undefined ? 185 : 0
     for (const req of normalized) {
-      results.push(await this.readOneNormalized(req, viewFlag, maxCharsFlag))
+      results.push(
+        await this.readOneNormalized(req, viewFlag, maxCharsFlag, pageFlag, {
+          jsonMode: flags.json,
+          jsonEnvelopeReserve,
+        }),
+      )
     }
 
     if (flags.json) {
-      this.log(JSON.stringify(results, null, 2))
+      if (maxCharsFlag !== undefined) {
+        const cap = Math.max(500, Math.min(maxCharsFlag, DOC_MAX_CHARS_HARD_CAP))
+        this.log(serializeDocsJsonWithinBudget(results, cap))
+      } else {
+        this.log(JSON.stringify(results, null, 2))
+      }
+    } else if (results.length > 1) {
+      // Multi-package non-JSON output (doc or mixed contract+doc): enforce one aggregate budget
+      // so `--max-chars 500` across multiple packages NEVER exceeds 500 chars!
+      const hasExplicitSelector = normalized.some(
+        (req) => req.includeContract || req.sections.length > 0 || req.search.length > 0,
+      )
+      const batchBudget = clampDocMaxChars(
+        maxCharsFlag,
+        hasExplicitSelector ? BATCH_DOC_EXPLICIT_MAX_CHARS : BATCH_DOC_DEFAULT_MAX_CHARS,
+        CONTRACT_BATCH_HARD_MAX_CHARS,
+      )
+      const batchEntries: SinglePassBatchDocEntry[] = results.map((result) => {
+        const from =
+          result.source === 'installed'
+            ? 'installed copy'
+            : result.source === 'npm'
+              ? `npm${result.version ? `, ${result.version}` : ''}`
+              : 'not found'
+        const title = result.importPath ?? `@molecule/${result.package}`
+        const body = result.text.trimEnd()
+        return {
+          short: result.package,
+          heading: `## ${title} (${from})`,
+          estimatedChars: body.length,
+          renderToBudget: (budget) =>
+            body.length > budget
+              ? boundedAtCleanBoundary(
+                  body,
+                  budget,
+                  `run ${CLI_COMMAND} docs ${title} --section "<heading>"`,
+                )
+              : body,
+        }
+      })
+      this.log(`${renderSinglePassBatchDocs(batchEntries, batchBudget, 'cli').trimEnd()}\n`)
     } else {
       for (const result of results) {
         if (result.view === 'contract' && result.source === 'installed') {
@@ -422,7 +484,27 @@ export default class Docs extends Command {
                 ? `npm${result.version ? `, ${result.version}` : ''}`
                 : 'not found'
           const title = result.importPath ?? `@molecule/${result.package}`
-          this.log(`# ${title} (${from})\n\n${result.text.trimEnd()}\n`)
+          const header = `# ${title} (${from})\n\n`
+          let body = result.text.trimEnd()
+          // When `view === 'full'`, pagination already subtracted `header.length` BEFORE slicing
+          // pages so EVERY page recovers 100% of the section without post-clipping data loss!
+          if (maxCharsFlag !== undefined && viewFlag !== 'full') {
+            const cap = Math.max(500, Math.min(maxCharsFlag, DOC_MAX_CHARS_HARD_CAP))
+            const avail = cap - header.length
+            if (avail > 80 && body.length > avail) {
+              body = boundedAtCleanBoundary(
+                body,
+                avail,
+                `narrow --section/--search or pass --view full --page 2`,
+              )
+            }
+            const combined = `${header}${body}`
+            this.log(
+              `${(combined.length <= cap ? combined : boundedAtCleanBoundary(combined, cap, `pass --view full --page 2`)).trimEnd()}\n`,
+            )
+          } else {
+            this.log(`${header}${body}\n`)
+          }
         }
       }
     }
@@ -431,6 +513,7 @@ export default class Docs extends Command {
 
   private async resolveContract(
     req: NormalizedPackageDocRequest,
+    maxChars?: number,
   ): Promise<
     | { kind: 'contract'; contract: PackageContract; naturalChars: number; found: boolean }
     | { kind: 'fallback'; source: 'npm' | null; version?: string; found: boolean; text: string }
@@ -493,17 +576,35 @@ export default class Docs extends Command {
       }
     }
     const note = `Prospective published README from npm (${req.packageName} is not installed here; install it to resolve exact TypeScript contracts).`
+    const bodyCap = maxChars !== undefined ? Math.max(120, maxChars - note.length - 2) : undefined
     const body = req.symbols?.length
-      ? searchPackageDoc(published.readme, req.symbols.slice(0, 6), []).doc
+      ? searchPackageDoc(
+          published.readme,
+          req.symbols.slice(0, 6),
+          [],
+          undefined,
+          bodyCap !== undefined ? { maxTotalChars: bodyCap } : undefined,
+        ).doc
       : packageDocView(published.readme, {
           sectionHint: `${CLI_COMMAND} docs ${req.packageName} --section "<heading>"`,
+          omitSectionIndex: true,
+          ...(bodyCap !== undefined ? { maxChars: bodyCap } : {}),
         }).text
+    const combinedFallback = `${note}\n\n${body}`
+    const boundedFallback =
+      maxChars !== undefined && combinedFallback.length > maxChars
+        ? boundedAtCleanBoundary(
+            combinedFallback,
+            maxChars,
+            `run ${CLI_COMMAND} docs ${req.packageName} --section "<heading>"`,
+          )
+        : combinedFallback
     return {
       kind: 'fallback',
       source: 'npm',
       version: published.version,
       found: true,
-      text: `${note}\n\n${body}`,
+      text: boundedFallback,
     }
   }
 
@@ -512,7 +613,14 @@ export default class Docs extends Command {
     sections: readonly string[],
     search: readonly string[],
     maxChars?: number,
-    options: { preserveOverviewCap?: boolean } = {},
+    options: {
+      preserveOverviewCap?: boolean
+      fullPaginate?: boolean
+      page?: number
+      pageHint?: (nextPage: number) => string
+      outerOverhead?: number
+      jsonMode?: boolean
+    } = {},
   ): Promise<{
     source: 'installed' | 'npm' | null
     version?: string
@@ -556,25 +664,108 @@ export default class Docs extends Command {
     const source = local ? 'installed' : 'npm'
     const hasSections = sections.length > 0
     const hasSearch = search.length > 0
-    const capHint = `narrow --section/--search or pass --view full / --max-chars`
-    const attachClosest = (sec: string, view: { found: boolean; text: string }): string => {
-      const closest = findClosestReadmeHeadings(sec, readme!, 4)
-      if (closest.length === 0) return view.text
-      const formatted = closest.map((h) => JSON.stringify(h)).join(', ')
-      if (!view.found) {
-        const nl = view.text.indexOf('\n')
-        const rest = nl >= 0 ? view.text.slice(nl) : ''
-        return `No section ${JSON.stringify(sec)} in this README. Closest sections: ${formatted}. Its sections:${rest}`
-      }
-      if (view.text.startsWith('No section is named ')) {
-        const nl = view.text.indexOf('\n')
-        if (nl >= 0) {
-          return `${view.text.slice(0, nl)}\nClosest sections: ${formatted}.${view.text.slice(nl)}`
+    const capHint = options.jsonMode
+      ? `narrow --section/--search or pass --view full --json --page 2`
+      : `narrow --section/--search or pass --view full --page 2`
+    const attachClosest = (sec: string, view: { found: boolean; text: string }): string =>
+      formatCompactMissingSectionResponse(sec, view, findClosestReadmeHeadings(sec, readme!, 3))
+
+    if (options.fullPaginate) {
+      const basePageCap = clampDocMaxChars(
+        maxChars,
+        SCALAR_DOC_FULL_MAX_CHARS,
+        SCALAR_DOC_FULL_MAX_CHARS,
+      )
+      // Account for the CLI `# @molecule/<pkg> (<source>)\n\n` header (or JSON envelope + escaping)
+      // BEFORE paginating so EVERY page stays strictly <= maxChars AND 100% of every character is
+      // recovered across pages with zero post-clipping loss.
+      const fromLabel =
+        source === 'installed' ? 'installed copy' : `npm${version ? `, ${version}` : ''}`
+      const textHeaderLen = `# @molecule/${short} (${fromLabel})\n\n`.length
+      const outerReserve = options.jsonMode
+        ? Math.min(
+            Math.floor(basePageCap * 0.4),
+            Math.max(185, Math.ceil(basePageCap * 0.06) + 170),
+          )
+        : (options.outerOverhead ?? textHeaderLen)
+      const pageCap = Math.max(240, basePageCap - outerReserve)
+      let found = true
+      let fullText: string
+      if (hasSearch && !hasSections) {
+        fullText = searchPackageDoc(
+          readme,
+          search.slice(0, 6),
+          local?.declarations ?? [],
+          local?.note,
+          { maxTotalChars: 256_000 },
+        ).doc
+      } else if (!hasSections && !hasSearch) {
+        fullText = readme.replace(/^\s*<!--[\s\S]*?-->\s*/, '').trimEnd()
+      } else {
+        const parts: string[] = []
+        const missing: string[] = []
+        let firstMissing = ''
+        for (const sec of sections) {
+          // Do NOT prematurely clip large sections (e.g. Angular UI's 498 KB API section) before
+          // pagination: pass Number.MAX_SAFE_INTEGER so paginateDocAtCleanBoundary keeps 100% reachable.
+          const view = packageDocView(readme, {
+            section: sec,
+            sectionHint: `${CLI_COMMAND} docs @molecule/${short} --section "<heading>"`,
+            maxChars: Number.MAX_SAFE_INTEGER,
+          })
+          if (view.found) {
+            parts.push(attachClosest(sec, view))
+          } else {
+            found = false
+            missing.push(sec)
+            if (!firstMissing) firstMissing = view.text
+          }
         }
-        return `${view.text}\nClosest sections: ${formatted}.`
+        if (missing.length > 0) {
+          const missingList = missing.map((s) => JSON.stringify(s)).join(', ')
+          const closestNotes = missing
+            .map((sec) => {
+              const closest = findClosestReadmeHeadings(sec, readme!, 3)
+              return closest.length > 0
+                ? `${JSON.stringify(sec)} -> ${closest.map((h) => JSON.stringify(h)).join(', ')}`
+                : null
+            })
+            .filter((x): x is string => x !== null)
+          if (closestNotes.length > 0) {
+            parts.push(
+              `No section ${missingList} in this README. Closest: ${closestNotes.join('; ')}.`,
+            )
+          } else {
+            const nl = firstMissing.indexOf('\n')
+            const idxBody = nl >= 0 ? firstMissing.slice(nl + 1).trim() : ''
+            parts.push(
+              idxBody
+                ? `No section ${missingList} in this README. Its sections:\n\n${boundedAtCleanBoundary(idxBody, 500, 'request a heading listed above')}`
+                : `No section ${missingList} in this README.`,
+            )
+          }
+        }
+        fullText = parts.join('\n\n---\n\n')
+        if (hasSearch) {
+          const searchRes = searchPackageDoc(
+            readme,
+            search.slice(0, 6),
+            local?.declarations ?? [],
+            local?.note,
+            { maxTotalChars: 256_000 },
+          )
+          fullText = `${fullText}\n\n---\n\n${searchRes.doc}`
+        }
       }
-      return view.text
+      const paged = paginateDocAtCleanBoundary(
+        fullText,
+        pageCap,
+        options.page ?? 1,
+        options.pageHint,
+      )
+      return { source, ...(version ? { version } : {}), found, text: paged.text }
     }
+
     if (hasSearch && !hasSections) {
       const res = searchPackageDoc(
         readme,
@@ -595,7 +786,7 @@ export default class Docs extends Command {
         ? hasSearch
           ? Math.max(
               180,
-              maxChars - Math.min(2_800, Math.max(400, Math.floor(maxChars * 0.35))) - 7,
+              maxChars - Math.min(2_000, Math.max(400, Math.floor(maxChars * 0.35))) - 7,
             )
           : maxChars
         : undefined
@@ -641,29 +832,36 @@ export default class Docs extends Command {
               : null
           })
           .filter((x): x is string => x !== null)
-        const closestSuffix = closestNotes.length > 0 ? ` Closest: ${closestNotes.join('; ')}.` : ''
-        const nl = firstMissing.indexOf('\n')
-        const idxBody = nl >= 0 ? firstMissing.slice(nl + 1).trim() : ''
-        const header = `No section ${missingList} in this README.${closestSuffix}`
-        if (idxBody) {
-          const idxBudget =
-            remainingBudget !== undefined
-              ? Math.max(160, remainingBudget - header.length - 20)
-              : 900
-          const boundedIdx =
-            idxBody.length > idxBudget
-              ? boundedAtCleanBoundary(idxBody, idxBudget, 'request a heading listed above')
-              : idxBody
-          parts.push(`${header} Its sections:\n\n${boundedIdx}`)
+        if (closestNotes.length > 0) {
+          parts.push(
+            `No section ${missingList} in this README. Closest: ${closestNotes.join('; ')}.`,
+          )
         } else {
-          parts.push(header)
+          const nl = firstMissing.indexOf('\n')
+          const idxBody = nl >= 0 ? firstMissing.slice(nl + 1).trim() : ''
+          const header = `No section ${missingList} in this README.`
+          if (idxBody) {
+            const idxBudget =
+              remainingBudget !== undefined
+                ? Math.min(500, Math.max(160, remainingBudget - header.length - 20))
+                : 500
+            const boundedIdx =
+              idxBody.length > idxBudget
+                ? boundedAtCleanBoundary(idxBody, idxBudget, 'request a heading listed above')
+                : idxBody
+            parts.push(`${header} Its sections:\n\n${boundedIdx}`)
+          } else {
+            parts.push(header)
+          }
         }
       }
       sectionTextOut = parts.join('\n\n---\n\n')
     } else {
       const singleCap =
         sections.length === 0 && options.preserveOverviewCap
-          ? undefined
+          ? sectionBudget !== undefined
+            ? Math.min(OVERVIEW_VIEW_MAX_CHARS, sectionBudget)
+            : undefined
           : sectionBudget !== undefined
             ? sections.length === 1 && !hasSearch && options.preserveOverviewCap
               ? Math.min(DOC_VIEW_MAX_CHARS, sectionBudget)
@@ -682,7 +880,7 @@ export default class Docs extends Command {
     if (hasSearch) {
       const searchBudget = maxChars !== undefined ? maxChars - sectionTextOut.length - 7 : undefined
       if (searchBudget !== undefined && searchBudget < 160) {
-        combined = `${sectionTextOut}\n\n---\n\nSearch omitted for ${maxChars}-char budget: re-run with --search alone, --view full, or --max-chars.`
+        combined = `${sectionTextOut}\n\n---\n\nSearch omitted for ${maxChars}-char budget: re-run with --search alone or --view full.`
       } else {
         const searchRes = searchPackageDoc(
           readme,
@@ -704,44 +902,74 @@ export default class Docs extends Command {
     req: NormalizedPackageDocRequest,
     viewFlag?: 'contract' | 'doc' | 'full',
     maxCharsFlag?: number,
+    pageFlag?: number,
+    outputMode: { jsonMode?: boolean; jsonEnvelopeReserve?: number } = {},
   ): Promise<PackageDocResult> {
     const short = req.packageName.replace(/^@molecule\//, '')
+    const hasExplicitDocSelector = req.sections.length > 0 || req.search.length > 0
+    const jsonReserve = outputMode.jsonEnvelopeReserve ?? 0
     const scalarCap =
-      maxCharsFlag ??
-      (viewFlag === 'full' ? SCALAR_DOC_FULL_MAX_CHARS : SCALAR_DOC_DEFAULT_MAX_CHARS)
+      viewFlag === 'full'
+        ? clampDocMaxChars(maxCharsFlag, SCALAR_DOC_FULL_MAX_CHARS, SCALAR_DOC_FULL_MAX_CHARS)
+        : hasExplicitDocSelector
+          ? clampDocMaxChars(
+              maxCharsFlag,
+              SCALAR_DOC_DEFAULT_MAX_CHARS,
+              CONTRACT_BATCH_HARD_MAX_CHARS,
+            )
+          : clampDocMaxChars(maxCharsFlag, OVERVIEW_VIEW_MAX_CHARS, OVERVIEW_VIEW_MAX_CHARS)
+    const pageHint = (nextPage: number): string => {
+      const parts: string[] = [`${CLI_COMMAND} docs ${req.importPath}`]
+      for (const sec of req.sections) parts.push(`--section ${JSON.stringify(sec)}`)
+      for (const term of req.search) parts.push(`--search ${JSON.stringify(term)}`)
+      parts.push('--view full')
+      if (maxCharsFlag !== undefined) parts.push(`--max-chars ${maxCharsFlag}`)
+      if (outputMode.jsonMode) parts.push('--json')
+      parts.push(`--page ${nextPage}`)
+      return parts.join(' ')
+    }
     if (req.includeContract) {
-      const res = await this.resolveContract(req)
       const wantsDocToo = req.sections.length > 0 || req.search.length > 0
+      const baseCombinedCap = wantsDocToo
+        ? clampDocMaxChars(
+            maxCharsFlag,
+            viewFlag === 'full' ? SCALAR_DOC_FULL_MAX_CHARS : SCALAR_DOC_DEFAULT_MAX_CHARS,
+            CONTRACT_BATCH_HARD_MAX_CHARS,
+          )
+        : clampDocMaxChars(maxCharsFlag, CONTRACT_SINGLE_MAX_CHARS, CONTRACT_SINGLE_HARD_MAX_CHARS)
       const combinedCap =
-        maxCharsFlag ??
-        (wantsDocToo
-          ? Math.max(BATCH_DOC_EXPLICIT_MAX_CHARS, scalarCap)
-          : CONTRACT_SINGLE_MAX_CHARS)
+        jsonReserve > 0 ? Math.max(200, baseCombinedCap - jsonReserve) : baseCombinedCap
       const contractCap = wantsDocToo
-        ? Math.min(CONTRACT_SINGLE_MAX_CHARS, Math.floor(combinedCap * 0.65))
+        ? Math.min(CONTRACT_SINGLE_MAX_CHARS, Math.floor(combinedCap * 0.6))
         : combinedCap
-      const contractText =
+      const res = await this.resolveContract(req, contractCap)
+      const rawContractText =
         res.kind === 'contract'
           ? renderPackageContractsBatch([res.contract], {
               maxChars: contractCap,
               toolStyle: 'cli',
             })
           : res.text
+      const contractCapHint = outputMode.jsonMode
+        ? 'narrow --section/--search or pass --view full --json --page 2'
+        : 'narrow --section/--search or pass --view full --page 2'
+      const contractText =
+        rawContractText.length > contractCap
+          ? boundedAtCleanBoundary(rawContractText, contractCap, contractCapHint)
+          : rawContractText
       const source = res.kind === 'contract' ? 'installed' : res.source
       const version = res.kind === 'contract' ? res.contract.version : res.version
       let found = res.found
       let fullText = contractText
       if (wantsDocToo && source !== null) {
-        const docBudget = Math.max(400, combinedCap - contractText.length - 7)
-        const docPart = await this.readDocPart(short, req.sections, req.search, docBudget)
+        const docBudget = Math.max(120, combinedCap - contractText.length - 7)
+        const docPart = await this.readDocPart(short, req.sections, req.search, docBudget, {
+          jsonMode: outputMode.jsonMode,
+        })
         if (!docPart.found) found = false
         fullText = `${contractText}\n\n---\n\n${docPart.text}`
         if (fullText.length > combinedCap) {
-          fullText = boundedAtCleanBoundary(
-            fullText,
-            combinedCap,
-            'narrow --section/--search or pass --view full / --max-chars',
-          )
+          fullText = boundedAtCleanBoundary(fullText, combinedCap, contractCapHint)
         }
       }
       return {
@@ -757,7 +985,11 @@ export default class Docs extends Command {
     }
 
     const docPart = await this.readDocPart(short, req.sections, req.search, scalarCap, {
-      preserveOverviewCap: maxCharsFlag === undefined && viewFlag !== 'full',
+      preserveOverviewCap: viewFlag !== 'full',
+      fullPaginate: viewFlag === 'full',
+      page: pageFlag,
+      pageHint,
+      jsonMode: outputMode.jsonMode,
     })
     return {
       package: short,
@@ -768,4 +1000,57 @@ export default class Docs extends Command {
       text: docPart.text,
     }
   }
+}
+
+/**
+ * Serialize CLI `--json` results strictly within `maxChars` (accounting for JSON keys,
+ * whitespace, and string-escape expansion) while preserving valid JSON output.
+ */
+function serializeDocsJsonWithinBudget(results: PackageDocResult[], maxChars: number): string {
+  const pretty = JSON.stringify(results, null, 2)
+  if (pretty.length <= maxChars) return pretty
+  const compact = JSON.stringify(results)
+  if (compact.length <= maxChars) return compact
+
+  const working: PackageDocResult[] = results.map((r) => ({ ...r }))
+  // Drop trailing packages cleanly if multi-package envelopes alone exceed `maxChars`.
+  while (working.length > 1) {
+    const emptyOverhead = JSON.stringify(working.map((r) => ({ ...r, text: '' }))).length
+    if (emptyOverhead + 80 <= maxChars) break
+    working.pop()
+  }
+
+  for (let pass = 0; pass < 6; pass++) {
+    const serialized = JSON.stringify(working)
+    if (serialized.length <= maxChars) return serialized
+    const overflow = serialized.length - maxChars
+    const perEntryTrim = Math.max(12, Math.ceil(overflow / working.length) + 8)
+    let changed = false
+    for (const item of working) {
+      if (item.text.length <= 24) continue
+      const nextTarget = Math.max(16, item.text.length - perEntryTrim)
+      const trimmed =
+        nextTarget >= 64
+          ? boundedAtCleanBoundary(item.text, nextTarget, 'narrow selector')
+          : `${item.text.slice(0, Math.max(8, nextTarget - 3)).trimEnd()}...`
+      item.text = trimmed.length < item.text.length ? trimmed : item.text.slice(0, nextTarget)
+      changed = true
+    }
+    if (!changed) break
+  }
+
+  // Final hard backstop on `working[0].text` if string escaping pushed 1-20 chars over.
+  while (working.length > 0 && JSON.stringify(working).length > maxChars) {
+    const overflow = JSON.stringify(working).length - maxChars
+    const target = working[working.length - 1]!
+    if (target.text.length === 0) {
+      if (working.length > 1) {
+        working.pop()
+        continue
+      }
+      break
+    }
+    target.text = target.text.slice(0, Math.max(0, target.text.length - Math.max(1, overflow)))
+  }
+  return JSON.stringify(working)
 }

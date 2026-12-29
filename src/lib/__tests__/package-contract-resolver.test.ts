@@ -20,7 +20,13 @@ import { dirname, join } from 'node:path'
 import ts from 'typescript'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { CONTRACT_BATCH_MAX_CHARS, normalizePackageDocRequests } from '../package-contract.js'
+import {
+  clampDocMaxChars,
+  CONTRACT_BATCH_MAX_CHARS,
+  CONTRACT_SINGLE_HARD_MAX_CHARS,
+  CONTRACT_SINGLE_MAX_CHARS,
+  normalizePackageDocRequests,
+} from '../package-contract.js'
 import { renderPackageContract, renderPackageContractsBatch } from '../package-contract-renderer.js'
 import {
   clearPackageContractCache,
@@ -1657,5 +1663,781 @@ describe('package contract resolver & renderer', () => {
       ].join('\n'),
     )
     expect(compileErrors).toEqual([])
+  })
+
+  it('Wave 23: renders Button, Input, and Textarea in ONE compact projection <= 2,000 chars with callbacks retained and declaration-origin DOM filtering', () => {
+    const ws = makeWorkspace()
+    // Fixture proving declaration-origin filtering: a component that owns `role` and `title`
+    // directly on its own interface retains them, while props inherited from React HTMLAttributes collapse.
+    installFixturePkg(ws, '@acme/owned-dom-ui', {
+      'package.json': JSON.stringify({
+        name: '@acme/owned-dom-ui',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        "import type * as React from 'react';",
+        'export interface StatusBannerProps extends React.HTMLAttributes<HTMLDivElement> {',
+        '  /** Banner heading text. */',
+        '  title: string;',
+        '  /** Explicit ARIA landmark owned by this banner. */',
+        "  role: 'status' | 'alert';",
+        '  onDismiss?: () => void;',
+        '}',
+        'export declare const StatusBanner: React.ForwardRefExoticComponent<StatusBannerProps & React.RefAttributes<HTMLDivElement>>;',
+      ].join('\n'),
+    })
+
+    const ownedContract = resolvePackageContract(
+      { name: '@acme/owned-dom-ui', symbols: ['StatusBanner'] },
+      { fromDir: ws },
+    )
+    const ownedRendered = renderPackageContract(ownedContract, { maxChars: 2_000 })
+    expect(ownedRendered).toContain('title: string;')
+    expect(ownedRendered).toContain('role: "status" | "alert";')
+    expect(ownedRendered).toContain('onDismiss?: (() => void);')
+    expect(ownedRendered).toContain('inherited HTML/ARIA props')
+    expect(ownedRendered).not.toContain('tabIndex?:')
+    expect(ownedRendered).not.toContain('\u2014')
+
+    // Real installed `@molecule/app-ui-react`: Button + Input + Textarea together <= 2,000 chars,
+    // no double-rendering, useful callbacks retained, and explicit `members` recovers DOM/ARIA props.
+    const workspaceRoot = join(import.meta.dirname, '..', '..', '..', '..')
+    if (fs.existsSync(join(workspaceRoot, 'node_modules/@molecule/app-ui-react/package.json'))) {
+      const uiContract = resolvePackageContract(
+        {
+          name: '@molecule/app-ui-react',
+          symbols: ['Button', 'Input', 'Textarea'],
+          wiring: {
+            implements: '@molecule/app-ui',
+            kind: 'framework_binding',
+            snippet:
+              'Framework binding for @molecule/app-ui: import directly; initialize setClassMap(...) via a styling bond.',
+          },
+        },
+        { fromDir: workspaceRoot },
+      )
+      const rendered = renderPackageContract(uiContract, { maxChars: CONTRACT_SINGLE_MAX_CHARS })
+      expect(rendered.length).toBeLessThanOrEqual(2_000)
+      expect(rendered).not.toContain('\u2014')
+      expect(rendered).not.toContain('import { provider }')
+      expect(rendered).toContain('const Button: ForwardRefExoticComponent<')
+      expect(rendered).toContain('const Input: ForwardRefExoticComponent<')
+      expect(rendered).toContain('const Textarea: ForwardRefExoticComponent<')
+      expect(rendered).toContain('// Resolved props for Button:')
+      expect(rendered).toContain('// Resolved props for Input:')
+      expect(rendered).toContain('// Resolved props for Textarea:')
+      expect(rendered).toContain('onClick?:')
+      expect(rendered).toContain('onChange?:')
+      expect(rendered).toContain('onValueChange?:')
+      expect(rendered).toContain('inherited HTML/ARIA props')
+      expect(rendered).not.toContain("'aria-labelledby'")
+
+      // Explicit `members` still recovers collapsed inherited HTML/ARIA props on demand.
+      const ariaMember = resolvePackageContract(
+        {
+          name: '@molecule/app-ui-react',
+          symbols: ['Button'],
+          members: ['aria-label', 'tabIndex'],
+        },
+        { fromDir: workspaceRoot },
+      )
+      const ariaRendered = renderPackageContract(ariaMember, { maxChars: 2_000 })
+      expect(ariaRendered).toContain('aria-label?: string')
+      expect(ariaRendered).toContain('tabIndex?: number')
+    }
+  })
+
+  it('Wave 23: renders selectedMembers independently when parent declaration is oversized (UIClassMap.searchFieldClear at 2,000 chars)', () => {
+    const ws = makeWorkspace()
+    installFixturePkg(ws, '@acme/huge-classmap', {
+      'package.json': JSON.stringify({
+        name: '@acme/huge-classmap',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        'export interface BigClassMap {',
+        ...Array.from(
+          { length: 260 },
+          (_, i) => `  tokenSlot_${i}(opts?: { size?: string }): string;`,
+        ),
+        '  /** SearchBox icon-only clear button. */',
+        '  searchFieldClear: string;',
+        '}',
+      ].join('\n'),
+    })
+
+    const fixtureContract = resolvePackageContract(
+      { name: '@acme/huge-classmap', symbols: ['BigClassMap'], members: ['searchFieldClear'] },
+      { fromDir: ws },
+    )
+    expect(fixtureContract.symbols[0]?.declarations[0]?.length).toBeGreaterThan(10_000)
+    const fixtureRendered = renderPackageContract(fixtureContract, { maxChars: 2_000 })
+    expect(fixtureRendered.length).toBeLessThanOrEqual(2_000)
+    expect(fixtureRendered).toContain('searchFieldClear: string')
+    expect(fixtureRendered).toContain('SearchBox icon-only clear button.')
+    expect(fixtureRendered).not.toContain('Omitted symbols (budget): BigClassMap')
+    expect(fixtureRendered).not.toContain('\u2014')
+
+    // Real installed `@molecule/app-ui` UIClassMap + members: ['searchFieldClear'] at maxChars: 2000.
+    const workspaceRoot = join(import.meta.dirname, '..', '..', '..', '..')
+    if (fs.existsSync(join(workspaceRoot, 'node_modules/@molecule/app-ui/package.json'))) {
+      const realCm = resolvePackageContract(
+        { name: '@molecule/app-ui', symbols: ['UIClassMap'], members: ['searchFieldClear'] },
+        { fromDir: workspaceRoot },
+      )
+      const realRendered = renderPackageContract(realCm, { maxChars: 2_000 })
+      expect(realRendered.length).toBeLessThanOrEqual(2_000)
+      expect(realRendered).toContain('searchFieldClear: string')
+      expect(realRendered).not.toContain('Omitted symbols (budget): UIClassMap')
+      expect(realRendered).not.toContain('\u2014')
+    }
+  })
+
+  it('Wave 23: bounds transitive type expansion on optional callback/hook graphs while keeping required inputs, discriminated results, optional-only APIs, and missing symbols accurate', () => {
+    const ws = makeWorkspace()
+    installFixturePkg(ws, '@acme/accounts', {
+      'package.json': JSON.stringify({
+        name: '@acme/accounts',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        'export interface HookCtxA { a: string; }',
+        'export interface HookCtxB { b: string; }',
+        'export interface HookCtxC { c: string; }',
+        'export interface AccountResourceHooks {',
+        '  onBeforeCreate?: (ctx: HookCtxA) => Promise<void>;',
+        '  onAfterCreate?: (ctx: HookCtxB) => Promise<void>;',
+        '  onBeforeDelete?: (ctx: HookCtxC) => Promise<void>;',
+        '}',
+        'export interface HandlerResource {',
+        '  name: string;',
+        '  hooks?: AccountResourceHooks;',
+        '}',
+        'export interface CreateAccountInput { email: string; password: string; }',
+        'export interface SessionContext { requestId: string; }',
+        "export type AccountFailureReason = 'email-taken' | 'password-too-short';",
+        'export type AccountResult = { ok: true; token: string } | { ok: false; reason: AccountFailureReason; message: string };',
+        'export declare function createAccount(input: CreateAccountInput, context: SessionContext, resource?: HandlerResource): Promise<AccountResult>;',
+        'export declare function signIn(email: string, password: string): Promise<AccountResult>;',
+        'export interface RouterOptions { rateLimit?: boolean; prefix?: string; }',
+        'export declare function createRouter(options?: RouterOptions): { mount(): void };',
+      ].join('\n'),
+    })
+
+    const contract = resolvePackageContract(
+      { name: '@acme/accounts', symbols: ['createAccount', 'signUp', 'AccountSignUpInput'] },
+      { fromDir: ws },
+    )
+    const refNames = contract.referencedTypes.map((r) => r.name)
+    expect(refNames).toContain('CreateAccountInput')
+    expect(refNames).toContain('SessionContext')
+    expect(refNames).toContain('AccountResult')
+    expect(refNames).toContain('AccountFailureReason')
+    expect(refNames).toContain('HandlerResource')
+    // Optional parameter's nested hook graph MUST NOT auto-expand!
+    expect(refNames).not.toContain('AccountResourceHooks')
+    expect(refNames).not.toContain('HookCtxA')
+    expect(refNames).not.toContain('HookCtxB')
+
+    const rendered = renderPackageContract(contract, { maxChars: 2_000 })
+    expect(rendered.length).toBeLessThanOrEqual(2_000)
+    expect(rendered).toContain('interface CreateAccountInput')
+    expect(rendered).toContain('type AccountResult')
+    expect(rendered).toContain('type AccountFailureReason')
+    expect(rendered).toContain('Missing exports: "signUp", "AccountSignUpInput"')
+    expect(rendered).toContain('closest:')
+    expect(rendered).not.toContain('interface AccountResourceHooks')
+
+    // Optional-only API control: `createRouter(options?: RouterOptions)` still expands `RouterOptions`!
+    const optOnly = resolvePackageContract(
+      { name: '@acme/accounts', symbols: ['createRouter'] },
+      { fromDir: ws },
+    )
+    expect(optOnly.referencedTypes.map((r) => r.name)).toContain('RouterOptions')
+
+    // Real `@molecule/api-resource-user`: createAccount + 2 missing names fits cleanly <= 2,000 chars!
+    const workspaceRoot = join(import.meta.dirname, '..', '..', '..', '..')
+    if (
+      fs.existsSync(join(workspaceRoot, 'node_modules/@molecule/api-resource-user/package.json'))
+    ) {
+      const realUser = resolvePackageContract(
+        {
+          name: '@molecule/api-resource-user',
+          symbols: ['createAccount', 'signUp', 'AccountSignUpInput'],
+        },
+        { fromDir: workspaceRoot },
+      )
+      const realRefNames = realUser.referencedTypes.map((r) => r.name)
+      expect(realRefNames).not.toContain('UserResourceHooks')
+      expect(realRefNames).not.toContain('ForgotPasswordRequest')
+      const realRendered = renderPackageContract(realUser, { maxChars: 2_000 })
+      expect(realRendered.length).toBeLessThanOrEqual(2_000)
+      expect(realRendered).toContain('interface CreateAccountInput')
+      expect(realRendered).toContain('interface AccountFailure')
+      expect(realRendered).toContain('type AccountFailureReason')
+      expect(realRendered).toContain('Missing exports: "signUp", "AccountSignUpInput"')
+      expect(realRendered).toContain('closest:')
+      expect(realRendered).not.toContain('interface UserResourceHooks')
+      expect(realRendered).not.toContain('\u2014')
+    }
+  })
+
+  it('Wave 23: never scrapes HTTP verbs or prose words (?POST=, ?GET=, ?PUT=, ?PATCH=, ?DELETE=, ?Optional=) as query params on api-resource-* packages', () => {
+    const ws = makeWorkspace()
+    installFixturePkg(ws, '@molecule/api-resource-notes', {
+      'package.json': JSON.stringify({
+        name: '@molecule/api-resource-notes',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'README.md': [
+        '# @molecule/api-resource-notes',
+        '',
+        '## HTTP Routes & Query Parameters',
+        '',
+        '- `POST /notes` (auth): create a note.',
+        '- `GET /notes` (public): query params `?q=`, `?limit=`, `?offset=`, `?order=asc|desc`.',
+        '- `PATCH /notes/:id` (auth): update a note.',
+        '- `PUT /notes/:id` (auth): replace a note.',
+        '- `DELETE /notes/:id` (auth): delete a note.',
+        '- Optional features return 503 when disabled.',
+      ].join('\n'),
+      'dist/index.d.ts': 'export declare function listNotes(): Promise<unknown>;\n',
+    })
+
+    const notesContract = resolvePackageContract(
+      { name: '@molecule/api-resource-notes', symbols: ['listNotes'] },
+      { fromDir: ws },
+    )
+    const notesBehavior = (notesContract.behaviorNotes ?? []).join('\n')
+    expect(notesBehavior).toContain('?q=')
+    expect(notesBehavior).toContain('?limit=')
+    expect(notesBehavior).toContain('?offset=')
+    expect(notesBehavior).toContain('?order=')
+    for (const bad of ['?POST=', '?GET=', '?PUT=', '?PATCH=', '?DELETE=', '?Optional=']) {
+      expect(notesBehavior).not.toContain(bad)
+    }
+
+    const workspaceRoot = join(import.meta.dirname, '..', '..', '..', '..')
+    for (const pkgName of ['@molecule/api-resource-article', '@molecule/api-resource-comment']) {
+      if (!fs.existsSync(join(workspaceRoot, 'node_modules', pkgName, 'package.json'))) continue
+      const c = resolvePackageContract({ name: pkgName }, { fromDir: workspaceRoot })
+      const behavior = (c.behaviorNotes ?? []).join('\n')
+      expect(behavior).toContain('Query params:')
+      for (const bad of ['?POST=', '?GET=', '?PUT=', '?PATCH=', '?DELETE=', '?Optional=']) {
+        expect(behavior, `${pkgName} must not invent ${bad}`).not.toContain(bad)
+      }
+    }
+  })
+
+  it('Wave 23: finds Quick Start / Usage headings past 4,500 chars, fixes mixed symbols+section normalization, and clamps oversized maxChars', () => {
+    const ws = makeWorkspace()
+    const longPreamble = `${'Long introductory architectural note explaining domain semantics.\n'.repeat(120)}\n`
+    expect(longPreamble.length).toBeGreaterThan(7_500)
+    installFixturePkg(ws, '@acme/long-readme-pkg', {
+      'package.json': JSON.stringify({
+        name: '@acme/long-readme-pkg',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'README.md': [
+        '# @acme/long-readme-pkg',
+        '',
+        longPreamble,
+        '```md',
+        '## Quick Start',
+        'import { aaaDecoy } from "@acme/long-readme-pkg"',
+        '```',
+        '',
+        '## Quick Start',
+        '',
+        '```ts',
+        "import { zzzPrimaryRender, type HelperType } from '@acme/long-readme-pkg'",
+        "const html = zzzPrimaryRender({ text: 'hello' })",
+        '```',
+      ].join('\n'),
+      'dist/index.d.ts': [
+        'export interface HelperType { text: string; }',
+        'export declare function aaaDecoy(): void;',
+        'export declare function aaaFirstAlpha(): void;',
+        'export declare function bbbSecondAlpha(): void;',
+        'export declare function zzzPrimaryRender(input: HelperType): string;',
+      ].join('\n'),
+    })
+
+    const contract = resolvePackageContract(
+      { name: '@acme/long-readme-pkg', maxAutoSymbols: 2 },
+      { fromDir: ws },
+    )
+    expect(contract.symbols[0]?.name).toBe('zzzPrimaryRender')
+
+    // Mixed symbols + section/search normalization is order-independent and preserves BOTH selectors.
+    const singleMixed = normalizePackageDocRequests(
+      [{ name: '@acme/long-readme-pkg', symbols: ['zzzPrimaryRender'], section: 'Quick Start' }],
+      { defaultScope: '@molecule' },
+    )
+    const pairAB = normalizePackageDocRequests(
+      [
+        { name: '@acme/long-readme-pkg', symbols: ['zzzPrimaryRender'] },
+        { name: '@acme/long-readme-pkg', section: 'Quick Start' },
+      ],
+      { defaultScope: '@molecule' },
+    )
+    const pairBA = normalizePackageDocRequests(
+      [
+        { name: '@acme/long-readme-pkg', section: 'Quick Start' },
+        { name: '@acme/long-readme-pkg', symbols: ['zzzPrimaryRender'] },
+      ],
+      { defaultScope: '@molecule' },
+    )
+    for (const res of [singleMixed, pairAB, pairBA]) {
+      expect(res).toHaveLength(1)
+      expect(res[0]!.includeContract).toBe(true)
+      expect(res[0]!.symbols).toEqual(['zzzPrimaryRender'])
+      expect(res[0]!.sections).toEqual(['Quick Start'])
+      expect(res[0]!.autoSelectSymbols).toBe(false)
+    }
+
+    // Hard ceiling enforcement: passing maxChars: 33_000 on a large single contract still clamps <= 4,000.
+    installFixturePkg(ws, '@acme/large-api', {
+      'package.json': JSON.stringify({
+        name: '@acme/large-api',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': Array.from(
+        { length: 20 },
+        (_, i) =>
+          `export interface LargePayload_${i} { ${Array.from({ length: 12 }, (_, j) => `field_${i}_${j}: string;`).join(' ')} }\nexport declare function action_${i}(p: LargePayload_${i}): Promise<LargePayload_${i}>;`,
+      ).join('\n'),
+    })
+    const largeContract = resolvePackageContract(
+      {
+        name: '@acme/large-api',
+        symbols: Array.from({ length: 16 }, (_, i) => `action_${i}`),
+      },
+      { fromDir: ws },
+    )
+    const clamped = renderPackageContract(largeContract, { maxChars: 33_000 })
+    expect(clamped.length).toBeLessThanOrEqual(CONTRACT_SINGLE_HARD_MAX_CHARS)
+  })
+
+  it('H11: resolves requested members across discriminated union arms and call overloads without losing literals or arm-only properties', () => {
+    const ws = makeWorkspace()
+    installFixturePkg(ws, '@acme/union-api', {
+      'package.json': JSON.stringify({
+        name: '@acme/union-api',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        'export type FailureCode = "invalid" | "taken";',
+        'export interface SuccessArm { ok: true; user: { id: string }; token: string; }',
+        'export interface FailureArm { ok: false; /** Cause for switching. */ reason: FailureCode; statusCode: number; }',
+        'export type ActionResult = SuccessArm | FailureArm;',
+        'export declare function performAction(id: string): Promise<ActionResult>;',
+        'export declare function overloadedOp(mode: "a"): { alpha: string };',
+        'export declare function overloadedOp(mode: "b"): { beta: number };',
+      ].join('\n'),
+    })
+
+    const fnContract = resolvePackageContract(
+      { name: '@acme/union-api', symbols: ['performAction'], members: ['ok', 'user', 'reason'] },
+      { fromDir: ws },
+    )
+    expect(fnContract.symbols[0]?.missingMembers).toBeUndefined()
+    const okMem = fnContract.symbols[0]?.selectedMembers?.find((m) => m.name === 'ok')
+    const userMem = fnContract.symbols[0]?.selectedMembers?.find((m) => m.name === 'user')
+    const reasonMem = fnContract.symbols[0]?.selectedMembers?.find((m) => m.name === 'reason')
+    expect(okMem?.type).toBe('true | false')
+    expect(okMem?.doc).toContain('discriminant')
+    expect(okMem?.doc).toContain('SuccessArm')
+    expect(okMem?.doc).toContain('FailureArm')
+    expect(userMem?.doc).toContain('SuccessArm (ok: true)')
+    expect(reasonMem?.type).toBe('FailureCode')
+    expect(reasonMem?.doc).toContain('FailureArm (ok: false)')
+    expect(fnContract.referencedTypes.map((t) => t.name)).toContain('FailureCode')
+
+    // Multi-overload return traversal finds members from BOTH overloads.
+    const overloadContract = resolvePackageContract(
+      { name: '@acme/union-api', symbols: ['overloadedOp'], members: ['alpha', 'beta'] },
+      { fromDir: ws },
+    )
+    expect(overloadContract.symbols[0]?.missingMembers).toBeUndefined()
+    expect(overloadContract.symbols[0]?.selectedMembers?.map((m) => m.name)).toEqual([
+      'alpha',
+      'beta',
+    ])
+
+    // Real workspace check on `@molecule/api-resource-user` `createAccount` with `['ok', 'user', 'reason']`.
+    const workspaceRoot = join(import.meta.dirname, '..', '..', '..', '..')
+    if (
+      fs.existsSync(
+        join(workspaceRoot, 'node_modules', '@molecule/api-resource-user', 'package.json'),
+      )
+    ) {
+      const acct = resolvePackageContract(
+        {
+          name: '@molecule/api-resource-user',
+          symbols: ['createAccount'],
+          members: ['ok', 'user', 'reason'],
+        },
+        { fromDir: workspaceRoot },
+      )
+      expect(acct.symbols[0]?.missingMembers).toBeUndefined()
+      expect(acct.symbols[0]?.selectedMembers?.map((m) => m.name)).toEqual(['ok', 'user', 'reason'])
+      expect(acct.symbols[0]?.selectedMembers?.[0]?.type).toBe('true | false')
+      expect(acct.symbols[0]?.selectedMembers?.[0]?.doc).toContain('AccountSession')
+      expect(acct.symbols[0]?.selectedMembers?.[0]?.doc).toContain('AccountFailure')
+      expect(acct.symbols[0]?.selectedMembers?.[1]?.doc).toContain('AccountSession (ok: true)')
+      expect(acct.symbols[0]?.selectedMembers?.[2]?.doc).toContain('AccountFailure (ok: false)')
+    }
+  })
+
+  it('H11: allocates requested members FIRST at 500 chars with omitted-member continuation, and never mislabels own props as inherited HTML/ARIA props', () => {
+    const ws = makeWorkspace()
+    installFixturePkg(ws, '@acme/custom-ui', {
+      'package.json': JSON.stringify({
+        name: '@acme/custom-ui',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        'export interface CustomWidgetProps {',
+        '  onChange?: (val: string) => void;',
+        ...Array.from({ length: 16 }, (_, i) => `  customProp${i}?: string;`),
+        '}',
+        "export declare const CustomWidget: import('react').FC<CustomWidgetProps>;",
+      ].join('\n'),
+    })
+
+    // Package with ONLY package-owned props (zero inherited HTML/ARIA props) MUST NOT label omitted props as inherited HTML/ARIA props.
+    const ownOnly = resolvePackageContract(
+      { name: '@acme/custom-ui', symbols: ['CustomWidget'] },
+      { fromDir: ws },
+    )
+    expect(ownOnly.symbols[0]?.expanded?.omittedOwnMembers?.length).toBeGreaterThan(0)
+    expect(ownOnly.symbols[0]?.expanded?.omittedInheritedDomCount).toBeUndefined()
+    expect(ownOnly.symbols[0]?.expanded?.declaration).toContain('more props (')
+    expect(ownOnly.symbols[0]?.expanded?.declaration).not.toContain('inherited HTML/ARIA props')
+
+    // Tight 500-char request with 15 explicit members delivers member-first subset + explicit omitted-members continuation strictly <= 500 chars.
+    const allReqMembers = Array.from({ length: 15 }, (_, i) => `customProp${i}`)
+    const mem15 = resolvePackageContract(
+      { name: '@acme/custom-ui', symbols: ['CustomWidget'], members: allReqMembers },
+      { fromDir: ws },
+    )
+    const rendered500 = renderPackageContract(mem15, { maxChars: 500 })
+    expect(rendered500.length).toBeLessThanOrEqual(500)
+    expect(rendered500).toContain('// Selected members on CustomWidget')
+    expect(rendered500).toContain('customProp0?: string')
+    expect(rendered500).toContain('// Omitted members (budget):')
+    expect(rendered500).toContain('request members: [')
+    expect(rendered500).not.toContain('\u2014')
+
+    // Real workspace check: `@molecule/app-ui-react` Button/Input/Textarea separates own props from inherited DOM props,
+    // and 500-char Button with 9 requested members renders member-first <= 500 chars.
+    const workspaceRoot = join(import.meta.dirname, '..', '..', '..', '..')
+    if (
+      fs.existsSync(join(workspaceRoot, 'node_modules', '@molecule/app-ui-react', 'package.json'))
+    ) {
+      const ui3 = resolvePackageContract(
+        { name: '@molecule/app-ui-react', symbols: ['Button', 'Input', 'Textarea'] },
+        { fromDir: workspaceRoot },
+      )
+      const inputSym = ui3.symbols.find((s) => s.name === 'Input')
+      expect(inputSym?.expanded?.omittedOwnMembers?.length).toBeGreaterThan(0)
+      expect(inputSym?.expanded?.omittedOwnMembers).toContain('clearable')
+      expect(inputSym?.expanded?.omittedInheritedDomCount).toBeGreaterThan(0)
+      expect(inputSym?.expanded?.declaration).toContain('more props (')
+      expect(inputSym?.expanded?.declaration).toContain('inherited HTML/ARIA props')
+
+      const renderedUi3 = renderPackageContract(ui3, { maxChars: 2_000 })
+      expect(renderedUi3.length).toBeLessThanOrEqual(2_000)
+
+      const btn9 = resolvePackageContract(
+        {
+          name: '@molecule/app-ui-react',
+          symbols: ['Button'],
+          members: [
+            'variant',
+            'color',
+            'size',
+            'loading',
+            'loadingText',
+            'fullWidth',
+            'disabled',
+            'onClick',
+            'children',
+          ],
+        },
+        { fromDir: workspaceRoot },
+      )
+      const btn500 = renderPackageContract(btn9, { maxChars: 500 })
+      expect(btn500.length).toBeLessThanOrEqual(500)
+      expect(btn500).toContain('// Selected members on Button')
+      expect(btn500).toContain('variant?: ButtonVariant')
+    }
+  })
+
+  it('M3 & H10: max_chars is strictly a ceiling, 500-char batches strictly <= 500 with declarations, and catalog provenance is labeled prospective', () => {
+    // M3: `clampDocMaxChars` NEVER expands detail above defaultMax even when max_chars=7800 is passed.
+    expect(clampDocMaxChars(7_800, CONTRACT_SINGLE_MAX_CHARS, CONTRACT_SINGLE_HARD_MAX_CHARS)).toBe(
+      CONTRACT_SINGLE_MAX_CHARS,
+    )
+    expect(clampDocMaxChars(500, CONTRACT_SINGLE_MAX_CHARS, CONTRACT_SINGLE_HARD_MAX_CHARS)).toBe(
+      500,
+    )
+    expect(clampDocMaxChars(1_200, CONTRACT_SINGLE_MAX_CHARS, CONTRACT_SINGLE_HARD_MAX_CHARS)).toBe(
+      1_200,
+    )
+
+    const ws = makeWorkspace()
+    const contracts = Array.from({ length: 10 }, (_, idx) => {
+      const name = `@acme/batch-pkg-${idx}`
+      installFixturePkg(ws, name, {
+        'package.json': JSON.stringify({
+          name,
+          version: '1.0.0',
+          exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+        }),
+        'dist/index.d.ts': [
+          `export interface BatchOpts_${idx} { flag: boolean; label: string; }`,
+          `export declare function runBatch_${idx}(opts: BatchOpts_${idx}): Promise<void>;`,
+        ].join('\n'),
+      })
+      return resolvePackageContract({ name, symbols: [`runBatch_${idx}`] }, { fromDir: ws })
+    })
+
+    // 4 compact packages all fit real declarations cleanly <= 500 chars; 6 packages render inline
+    // per-package budget omissions; 10 packages fold trailing packages into the aggregate marker.
+    const batch4 = renderPackageContractsBatch(contracts.slice(0, 4), { maxChars: 500 })
+    expect(batch4.length).toBeLessThanOrEqual(500)
+    expect(batch4).toContain('function runBatch_0(opts: BatchOpts_0): Promise<void>;')
+    expect(batch4).not.toContain('\u2014')
+
+    const batch6 = renderPackageContractsBatch(contracts.slice(0, 6), { maxChars: 500 })
+    expect(batch6.length).toBeLessThanOrEqual(500)
+    expect(batch6).toContain('function runBatch_0(opts: BatchOpts_0): Promise<void>;')
+    expect(batch6).toContain('Omitted (budget): symbols: runBatch_2.')
+    expect(batch6).not.toContain('\u2014')
+
+    const batch500 = renderPackageContractsBatch(contracts, { maxChars: 500 })
+    expect(batch500.length).toBeLessThanOrEqual(500)
+    expect(batch500).toContain('function runBatch_0(opts: BatchOpts_0): Promise<void>;')
+    expect(batch500).toContain('Omitted packages (budget 500 chars):')
+    expect(batch500).not.toContain('\u2014')
+
+    // H10: Hosted catalog contracts MUST clearly label prospective provenance (never claim local install).
+    const catalogRendered = renderPackageContract({ ...contracts[0]!, source: 'catalog' })
+    expect(catalogRendered).toContain(
+      '## @acme/batch-pkg-0@1.0.0 (prospective catalog: project installation unverified)',
+    )
+    expect(catalogRendered).toContain("Import: `from '@acme/batch-pkg-0'`")
+  })
+
+  it('M5: preserves legitimate declared query fields (type, query, from) while rejecting HTTP verbs and prose words from README scraping', () => {
+    const ws = makeWorkspace()
+    installFixturePkg(ws, '@molecule/api-resource-search', {
+      'package.json': JSON.stringify({
+        name: '@molecule/api-resource-search',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'README.md': [
+        '# @molecule/api-resource-search',
+        '',
+        '## HTTP Routes',
+        '',
+        '| Method | Path | Notes |',
+        '| --- | --- | --- |',
+        '| GET | /search | Supports ?POST=bad ?GET=bad ?Optional=bad and ?tag=news |',
+        '| Optional | /extra | Prose word row |',
+      ].join('\n'),
+      'dist/index.d.ts': [
+        'export interface SearchListQuery {',
+        '  type?: string;',
+        '  query?: string;',
+        '  from?: string;',
+        '  limit?: number;',
+        '  viewerId?: string;',
+        '}',
+        'export declare function listSearch(q?: SearchListQuery): Promise<string[]>;',
+      ].join('\n'),
+    })
+
+    const contract = resolvePackageContract(
+      { name: '@molecule/api-resource-search' },
+      { fromDir: ws },
+    )
+    const behavior = (contract.behaviorNotes ?? []).join('\n')
+    expect(behavior).toContain('?tag=')
+    expect(behavior).toContain('?type=')
+    expect(behavior).toContain('?query=')
+    expect(behavior).toContain('?from=')
+    expect(behavior).toContain('?limit=')
+    expect(behavior).not.toContain('?POST=')
+    expect(behavior).not.toContain('?GET=')
+    expect(behavior).not.toContain('?Optional=')
+    expect(behavior).not.toContain('?viewerId=')
+  })
+
+  it('H11 & M5 Round 2: declaration-origin preserves package-owned Modal.title as own prop and ignores ?utm_source=guide in prose links', () => {
+    const ws = makeWorkspace()
+    // Synthetic component extending DOM base interface while declaring its OWN `title` prop.
+    installFixturePkg(ws, '@acme/modal-kit', {
+      'package.json': JSON.stringify({
+        name: '@acme/modal-kit',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        'export interface HTMLElementProps {',
+        '  id?: string;',
+        '  title?: string;',
+        '  tabIndex?: number;',
+        '  role?: string;',
+        '  "aria-label"?: string;',
+        ...Array.from({ length: 16 }, (_, i) => `  "aria-prop-${i}"?: string;`),
+        '}',
+        'export interface DialogProps extends HTMLElementProps {',
+        '  open: boolean;',
+        '  onClose: () => void;',
+        '  title?: string;',
+        '  maxWidth?: string;',
+        '}',
+        "export declare const Dialog: import('react').FC<DialogProps>;",
+      ].join('\n'),
+    })
+    const dialogContract = resolvePackageContract(
+      { name: '@acme/modal-kit', symbols: ['Dialog'] },
+      { fromDir: ws },
+    )
+    expect(dialogContract.symbols[0]?.expanded?.declaration).toContain('title?: string;')
+    expect(dialogContract.symbols[0]?.expanded?.omittedMembers ?? []).not.toContain('title')
+
+    // Real workspace check: `@molecule/app-ui-react` `Modal` preserves `ModalProps.title` as an own prop,
+    // while `Button` still collapses inherited `HTMLElementProps.title` into inherited HTML/ARIA props.
+    const workspaceRoot = join(import.meta.dirname, '..', '..', '..', '..')
+    if (
+      fs.existsSync(join(workspaceRoot, 'node_modules', '@molecule/app-ui-react', 'package.json'))
+    ) {
+      const modalContract = resolvePackageContract(
+        { name: '@molecule/app-ui-react', symbols: ['Modal'] },
+        { fromDir: workspaceRoot },
+      )
+      expect(modalContract.symbols[0]?.expanded?.declaration).toContain('title?: string;')
+      expect(modalContract.symbols[0]?.expanded?.omittedMembers ?? []).not.toContain('title')
+    }
+
+    // M5 Round 2: `?utm_source=guide` and tracking/doc links in installation/overview prose MUST NOT
+    // be extracted as route query parameters, while documented HTTP endpoints (`GET /items?tag=a`)
+    // and declared `*ListQuery` fields survive cleanly.
+    installFixturePkg(ws, '@molecule/api-resource-catalog', {
+      'package.json': JSON.stringify({
+        name: '@molecule/api-resource-catalog',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'README.md': [
+        '# @molecule/api-resource-catalog',
+        '',
+        '## Installation',
+        '',
+        'See the [setup guide](https://docs.molecule.dev/install?utm_source=guide&utm_medium=docs) or [local guide](/docs/setup?utm_source=guide&promo=1).',
+        'For bare references visit //example.com/start?ref=abc&track=1.',
+        'Example call: `GET /catalog?category=books&page=1`.',
+        '',
+        '## HTTP Routes',
+        '',
+        '| Method | Path | Notes |',
+        '| --- | --- | --- |',
+        '| GET | /catalog | See [docs](https://docs.molecule.dev/api?utm_source=guide) for `?sort=recent` |',
+      ].join('\n'),
+      'dist/index.d.ts': [
+        'export interface CatalogListQuery { type?: string; query?: string; from?: string; }',
+        'export declare function listCatalog(q?: CatalogListQuery): Promise<string[]>;',
+      ].join('\n'),
+    })
+    const catalogContract = resolvePackageContract(
+      { name: '@molecule/api-resource-catalog' },
+      { fromDir: ws },
+    )
+    const behavior = (catalogContract.behaviorNotes ?? []).join('\n')
+    expect(behavior).toContain('?category=')
+    expect(behavior).toContain('?page=')
+    expect(behavior).toContain('?sort=')
+    expect(behavior).toContain('?type=')
+    expect(behavior).toContain('?query=')
+    expect(behavior).toContain('?from=')
+    expect(behavior).not.toContain('utm_source')
+    expect(behavior).not.toContain('utm_medium')
+    expect(behavior).not.toContain('promo')
+    expect(behavior).not.toContain('track')
+    expect(behavior).not.toContain('?ref=')
+  })
+
+  it('Round 3 Defect 2: 500-char member priority renders BOTH user and reason (compacting oversized inline object types instead of dropping both)', () => {
+    const ws = makeWorkspace()
+    installFixturePkg(ws, '@acme/verbose-union', {
+      'package.json': JSON.stringify({
+        name: '@acme/verbose-union',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        'export type FailReason = "invalid" | "taken";',
+        'export interface BigSuccess {',
+        '  ok: true;',
+        '  /** Very detailed user profile record with every secret field stripped before sending to clients. */',
+        '  user: {',
+        ...Array.from({ length: 16 }, (_, i) => `    field_${i}?: string | null;`),
+        '  };',
+        '}',
+        'export interface SmallFailure {',
+        '  ok: false;',
+        '  /** Cause for switching. */',
+        '  reason: FailReason;',
+        '}',
+        'export type CreateResult = BigSuccess | SmallFailure;',
+        'export declare function createRecord(input: { name: string }): Promise<CreateResult>;',
+      ].join('\n'),
+    })
+    const synthetic = resolvePackageContract(
+      { name: '@acme/verbose-union', symbols: ['createRecord'], members: ['user', 'reason'] },
+      { fromDir: ws },
+    )
+    const renderedSyn = renderPackageContract(synthetic, { maxChars: 500 })
+    expect(renderedSyn.length).toBeLessThanOrEqual(500)
+    expect(renderedSyn).toContain('//   user:')
+    expect(renderedSyn).toContain('//   reason: FailReason')
+    expect(renderedSyn).not.toContain('Omitted members (budget): user, reason')
+
+    // Real workspace check: `createAccount` + `members: ['user', 'reason']` at `maxChars: 500`.
+    const workspaceRoot = join(import.meta.dirname, '..', '..', '..', '..')
+    if (
+      fs.existsSync(
+        join(workspaceRoot, 'node_modules', '@molecule/api-resource-user', 'package.json'),
+      )
+    ) {
+      const acct = resolvePackageContract(
+        {
+          name: '@molecule/api-resource-user',
+          symbols: ['createAccount'],
+          members: ['user', 'reason'],
+        },
+        { fromDir: workspaceRoot },
+      )
+      const renderedAcct = renderPackageContract(acct, { maxChars: 500 })
+      expect(renderedAcct.length).toBeLessThanOrEqual(500)
+      expect(renderedAcct).toContain('//   user:')
+      expect(renderedAcct).toContain('//   reason: AccountFailureReason')
+      expect(renderedAcct).toContain('on AccountSession (ok: true)')
+      expect(renderedAcct).toContain('on AccountFailure (ok: false)')
+      expect(renderedAcct).not.toContain('Omitted members (budget)')
+    }
   })
 })

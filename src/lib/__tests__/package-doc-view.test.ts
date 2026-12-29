@@ -11,8 +11,10 @@ import {
   DOC_VIEW_MAX_CHARS,
   docHeadings,
   formatBatchPackageDocs,
+  formatCompactMissingSectionResponse,
   OVERVIEW_VIEW_MAX_CHARS,
   packageDocView,
+  paginateDocAtCleanBoundary,
   renderSinglePassBatchDocs,
 } from '../package-doc-view.js'
 
@@ -437,5 +439,111 @@ describe('renderSinglePassBatchDocs', () => {
     expect(out).not.toContain('@molecule/@acme/rich')
     expect(out).toContain('mlcl docs @acme/rich --view contract')
     expect(out).not.toContain('\u2014')
+  })
+})
+
+describe('Wave 23: deterministic pagination, compact missing sections, and omitSectionIndex', () => {
+  it('paginates oversized docs and fenced code blocks into <= 7,800-char pages with balanced fences and 100% recoverability', () => {
+    const hugeFence = [
+      '```ts',
+      ...Array.from(
+        { length: 220 },
+        (_, i) => `  member_${i}: (input: string) => Promise<{ ok: true; index: ${i} }>;`,
+      ),
+      '```',
+    ].join('\n')
+    const fullDoc = `# Reference\n\n## Section A\n\nIntro paragraph A.\n\n${hugeFence}\n\n## Section B\n\nClosing marker FINAL_SECTION_B.`
+    expect(fullDoc.length).toBeGreaterThan(14_000)
+
+    const p1 = paginateDocAtCleanBoundary(fullDoc, 7_800, 1, (n) => `page: ${n}`)
+    expect(p1.page).toBe(1)
+    expect(p1.totalPages).toBeGreaterThanOrEqual(2)
+    expect(p1.hasMore).toBe(true)
+    expect(p1.text.length).toBeLessThanOrEqual(7_800)
+    expect(p1.text).toContain('page 1/')
+    expect(p1.text).toContain('page: 2')
+    expect((p1.text.match(/^\s*```/gm)?.length ?? 0) % 2).toBe(0)
+    expect(p1.text).not.toContain('\u2014')
+
+    const pages: string[] = [p1.text]
+    for (let page = 2; page <= p1.totalPages; page++) {
+      const next = paginateDocAtCleanBoundary(fullDoc, 7_800, page, (n) => `page: ${n}`)
+      expect(next.text.length).toBeLessThanOrEqual(7_800)
+      expect((next.text.match(/^\s*```/gm)?.length ?? 0) % 2).toBe(0)
+      expect(next.text).not.toContain('\u2014')
+      pages.push(next.text)
+    }
+
+    const combined = pages.join('\n')
+    expect(combined).toContain('member_0:')
+    expect(combined).toContain('member_110:')
+    expect(combined).toContain('member_219:')
+    expect(combined).toContain('FINAL_SECTION_B')
+
+    const pastEnd = paginateDocAtCleanBoundary(fullDoc, 7_800, p1.totalPages + 1)
+    expect(pastEnd.hasMore).toBe(false)
+    expect(pastEnd.text).toContain(`Request page 1..${p1.totalPages}`)
+  })
+
+  it('keeps missing-section responses compact when closest headings match and omits unsolicited heading TOC when omitSectionIndex is true', () => {
+    const compact = formatCompactMissingSectionResponse(
+      'Styling & DOM Hooks',
+      {
+        found: false,
+        text: 'No section "Styling & DOM Hooks" in this README. Its sections:\n\n- A\n- B\n- C',
+      },
+      ['Styling & CSS variables', 'Selectors for tests', 'Browser Behavior', 'Extra Fourth'],
+    )
+    expect(compact).toBe(
+      'No section "Styling & DOM Hooks" in this README. Closest sections: "Styling & CSS variables", "Selectors for tests", "Browser Behavior".',
+    )
+    expect(compact).not.toContain('Its sections:')
+    expect(compact).not.toContain('Extra Fourth')
+
+    const longDoc = readme(DOC_VIEW_MAX_CHARS * 3)
+    const noToc = packageDocView(longDoc, { sectionHint: HINT, omitSectionIndex: true })
+    expect(noToc.found).toBe(true)
+    expect(noToc.text).toContain('The demo package overview.')
+    expect(noToc.text).toContain('## Quick Start')
+    expect(noToc.text).not.toContain('This README is')
+    expect(noToc.text).not.toContain('- API')
+  })
+
+  it('M2 & M3: supports 85+ page pagination preserving continuation parameters and enforces strict 500-char single-pass batch cap', () => {
+    // 85+ page synthetic Angular-scale README (~660 KB): page 85 must be cleanly reachable <= 7,800 chars.
+    const bigSections = Array.from(
+      { length: 180 },
+      (_, idx) =>
+        `## Component ${idx}\n\n${`Detailed API documentation line for component ${idx} with typed props and examples. `.repeat(45)}`,
+    ).join('\n\n')
+    expect(bigSections.length).toBeGreaterThan(640_000)
+    const hint = (nextPage: number): string =>
+      `read_package_doc({ name: "@molecule/app-ui-angular", section: "API", view: "full", max_chars: 7800, page: ${nextPage} })`
+    const p1 = paginateDocAtCleanBoundary(bigSections, 7_800, 1, hint)
+    expect(p1.totalPages).toBeGreaterThanOrEqual(85)
+    expect(p1.text.length).toBeLessThanOrEqual(7_800)
+    expect(p1.text).toContain('section: "API"')
+    expect(p1.text).toContain('max_chars: 7800')
+    expect(p1.text).toContain('page: 2')
+
+    const p85 = paginateDocAtCleanBoundary(bigSections, 7_800, 85, hint)
+    expect(p85.page).toBe(85)
+    expect(p85.text.length).toBeLessThanOrEqual(7_800)
+    expect(p85.text).toContain('page 85/')
+    expect(p85.text).not.toContain('exceeds')
+
+    // M3: 8-package batch at 500 chars MUST stay strictly <= 500 chars with explicit Omitted packages line.
+    const batch500 = renderSinglePassBatchDocs(
+      Array.from({ length: 8 }, (_, idx) => ({
+        short: `pkg-tight-${idx}`,
+        estimatedChars: 400,
+        renderToBudget: () => `Body for package ${idx} with usage instructions and symbols.`,
+      })),
+      500,
+      'mcp',
+    )
+    expect(batch500.length).toBeLessThanOrEqual(500)
+    expect(batch500).toContain('Omitted packages (budget 500 chars):')
+    expect(batch500).not.toContain('\u2014')
   })
 })

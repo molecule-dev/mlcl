@@ -144,6 +144,8 @@ describe('generateMoleculeMd — standard packages', () => {
     expect(note).toBeGreaterThan(title + 2)
     // The whole point: a 600-character head of this README carries the summary.
     expect(result.indexOf(description)).toBeLessThan(600)
+    // L2: Generated banner and reader note emit zero U+2014 em-dashes.
+    expect(result).not.toContain('\u2014')
   })
 
   it('generates Type section', () => {
@@ -367,7 +369,7 @@ describe('generateMoleculeMd — standard packages', () => {
     expect(result).not.toContain('ToastProvider(props, props.children')
     expect(result).not.toContain('root0')
     // The members still appear in the param list below, described.
-    expect(result).toContain('`props.children` — The children to render.')
+    expect(result).toContain('`props.children`: The children to render.')
   })
 
   it('generates Available Providers table for core packages', () => {
@@ -447,7 +449,7 @@ describe('generateMoleculeMd — standard packages', () => {
     )
     expect(result).toContain('### Environment Variables')
     expect(result).toContain('`DATABASE_URL` *(required)*')
-    expect(result).toContain('`DB_POOL_SIZE` *(optional)* — default: `10`')
+    expect(result).toContain('`DB_POOL_SIZE` *(optional)* (default: `10`)')
   })
 
   it('renders enriched secret metadata (label, instructions, setup link, example)', () => {
@@ -468,7 +470,7 @@ describe('generateMoleculeMd — standard packages', () => {
       makePackageJson(),
       makeOptions(),
     )
-    expect(result).toContain('- `STRIPE_SECRET_KEY` *(required)* — Stripe secret key')
+    expect(result).toContain('- `STRIPE_SECRET_KEY` *(required)*: Stripe secret key')
     expect(result).toContain(
       '  - Setup: Stripe Dashboard → Developers → API keys; use the sk_test_ key.',
     )
@@ -495,8 +497,8 @@ describe('generateMoleculeMd — standard packages', () => {
       makePackageJson(),
       makeOptions(),
     )
-    expect(result).toContain('- `VAPID_PUBLIC_KEY` *(required)* — Web Push VAPID public key')
-    expect(result).toContain('  - **Auto-generated at scaffold — no manual setup.**')
+    expect(result).toContain('- `VAPID_PUBLIC_KEY` *(required)*: Web Push VAPID public key')
+    expect(result).toContain('  - **Auto-generated at scaffold: no manual setup.**')
     // No credential hunt for auto-generated values
     expect(result).not.toContain('Get it here:')
     expect(result).not.toContain('  - Setup:')
@@ -522,10 +524,10 @@ describe('generateMoleculeMd — standard packages', () => {
       makeOptions(),
     )
     expect(result).toContain(
-      '- `DATABASE_URL` *(required)* — PostgreSQL connection URL — default: `postgres://molecule:molecule@127.0.0.1:5432/myapp`',
+      '- `DATABASE_URL` *(required)*: PostgreSQL connection URL (default: `postgres://molecule:molecule@127.0.0.1:5432/myapp`)',
     )
     expect(result).toContain(
-      '  - **Provisioned automatically in molecule.dev sandboxes** — manual setup only needed outside the platform.',
+      '  - **Provisioned automatically in molecule.dev sandboxes:** manual setup only needed outside the platform.',
     )
     expect(result).toContain('  - Setup: Postgres connection string.')
     expect(result).toContain('  - Example: `postgres://user:pass@localhost:5432/myapp`')
@@ -887,7 +889,7 @@ describe('generateMoleculeMd — function formatting', () => {
       makePackageJson(),
       makeOptions(),
     )
-    expect(result).toContain('`url` — Connection string')
+    expect(result).toContain('`url`: Connection string')
   })
 
   it('includes return description when present', () => {
@@ -983,7 +985,7 @@ describe('generateMoleculeMd — namespace members', () => {
     expect(result).toContain('Evict a single device’s positive entry from the cache.')
     // The TypeScript signature, the @param line, and the @returns line.
     expect(result).toContain('function invalidateDeviceExistsCache(deviceId: string): void')
-    expect(result).toContain('- `deviceId` — The device id to drop.')
+    expect(result).toContain('- `deviceId`: The device id to drop.')
     expect(result).toContain('**Returns:** Nothing.')
     // The old one-line form is gone.
     expect(result).not.toContain('— function:')
@@ -1065,7 +1067,7 @@ describe('generateMoleculeMd — class exports', () => {
     )
     expect(result).toContain('#### `DatabaseClient`')
     expect(result).toContain('```typescript\nclass DatabaseClient {')
-    expect(result).toContain('- `config` — Connection options.')
+    expect(result).toContain('- `config`: Connection options.')
     expect(result).toContain('**Returns:** A new client.')
   })
 })
@@ -1179,7 +1181,7 @@ describe('generateMoleculeMd — size bounds', () => {
     expect(result).toContain('node_modules/@molecule/api-e2e/dist/page.d.ts')
     // The left-out members are named up to a bound, then counted.
     expect(result).toMatch(
-      /\/\/ … truncated — \d+ more members: member\d+, .* and \d+ more; the full declaration is in /,
+      /\/\/ … truncated: \d+ more members: member\d+, .* and \d+ more; the full declaration is in /,
     )
     expect(result).not.toContain('member3999')
   })
@@ -1280,7 +1282,7 @@ describe('generateMoleculeMd — size bounds', () => {
     )
     const block = /```typescript\n(interface Wide[\s\S]*?)\n```/.exec(result)?.[1] ?? ''
     const note =
-      /\/\/ … truncated — (\d+) more members: (.*); the full declaration is in node_modules\/@molecule\/app-client\/dist\/types\.d\.ts$/m.exec(
+      /\/\/ … truncated: (\d+) more members: (.*); the full declaration is in node_modules\/@molecule\/app-client\/dist\/types\.d\.ts$/m.exec(
         block,
       )
     expect(note).not.toBeNull()
@@ -1332,5 +1334,75 @@ describe('generateMoleculeMd — size bounds', () => {
     )
     expect(result).not.toContain('truncated')
     expect(result).toContain('Executes a parameterized SQL query.')
+  })
+
+  it('emits zero generator-owned em-dashes across standard, secret, namespace, truncation, bond-wiring, and locale outputs', () => {
+    const standard = generateMoleculeMd(
+      makeExtracted({
+        description: 'Plain summary.',
+        exports: [
+          {
+            name: 'run',
+            kind: 'function',
+            description: 'A '.repeat(1200),
+            params: [{ name: 'input', type: 'string', description: 'Plain input.' }],
+            declaration: `function run(input: string): void`,
+          },
+          {
+            name: 'Big',
+            kind: 'interface',
+            sourceFile: 'types.ts',
+            declaration: `interface Big {\n${Array.from({ length: 1200 }, (_, i) => `  f${i}: string`).join('\n')}\n}`,
+          },
+          {
+            name: 'ext',
+            kind: 'namespace',
+            externalModule: 'zod',
+          },
+          {
+            name: 'localNs',
+            kind: 'namespace',
+            members: [{ name: 'helper', kind: 'function', signature: 'function helper(): void' }],
+          },
+        ],
+      }),
+      makeRegistryEntry({
+        type: 'provider',
+        stack: 'app',
+        implements: '@molecule/app-analytics',
+        exports: ['createProvider', 'provider'],
+        secrets: [
+          {
+            name: 'PUBLIC_KEY',
+            required: true,
+            label: 'Analytics public key',
+            default: 'demo',
+            provisioned: true,
+          },
+          {
+            name: 'AUTO_TOKEN',
+            required: true,
+            label: 'Auto token',
+            generate: 'hex',
+          },
+        ],
+      }),
+      makePackageJson({ name: '@molecule/app-analytics-demo' }),
+      makeOptions({
+        coreInterfaceName: '@molecule/app-analytics',
+        coreInterfaceEntry: makeRegistryEntry({ exports: ['setProvider'] }),
+      }),
+    )
+    const locale = generateMoleculeMd(
+      makeExtracted({
+        description: 'Locale translations.',
+        translationKeys: { 'auth.signIn': 'Sign in' },
+      }),
+      makeRegistryEntry({ type: 'locale', category: 'i18n', stack: 'app' }),
+      makePackageJson({ name: '@molecule/app-locales-auth' }),
+      makeOptions(),
+    )
+    expect(standard).not.toContain('\u2014')
+    expect(locale).not.toContain('\u2014')
   })
 })

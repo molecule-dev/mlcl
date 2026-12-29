@@ -49,6 +49,10 @@ import {
   type PackageContractRequest,
   stripEmDashes,
 } from './package-contract.js'
+import {
+  type InstalledWiringVerificationOptions,
+  verifyWiringInfoAgainstInstalledExports,
+} from './package-wiring-plan.js'
 
 type TS = typeof tsTypes
 
@@ -1598,12 +1602,100 @@ function printInterfaceDeclarationWithBehavioralDocs(
   return lines.join('\n')
 }
 
-/** Standard DOM/ARIA/event prop names omitted only when a component props object is very large (> 24 props). */
+/** Declaration source files belonging to external React/DOM/lib type definitions. */
+function isExternalPlatformDeclarationFile(fileName: string): boolean {
+  if (fileName === VIRTUAL_REACT_PATH || fileName === VIRTUAL_LIB_PATH) return true
+  const norm = fileName.replace(/\\/g, '/')
+  return (
+    /(?:^|\/)node_modules\/@types\/react(?:-dom|-native)?\//.test(norm) ||
+    /(?:^|\/)lib\.[^/]+\.d\.ts$/.test(norm)
+  )
+}
+
+/** Shared DOM/ARIA/HTML base interface names inherited by UI primitives. */
+const DOM_PLUMBING_INTERFACE_NAMES: ReadonlySet<string> = new Set([
+  'HTMLAttributes',
+  'AllHTMLAttributes',
+  'AriaAttributes',
+  'DOMAttributes',
+  'RefAttributes',
+  'Attributes',
+  'HTMLElementProps',
+  'AriaProps',
+  'DOMEventProps',
+  'GlobalHTMLAttributes',
+  'BaseProps',
+  'ButtonHTMLAttributes',
+  'InputHTMLAttributes',
+  'TextareaHTMLAttributes',
+  'LabelHTMLAttributes',
+  'FormHTMLAttributes',
+  'SelectHTMLAttributes',
+  'AnchorHTMLAttributes',
+])
+
+/** Primary interactive, value, composition, and styling seams never collapsed as DOM boilerplate. */
+const PRIMARY_COMPONENT_SEAM_PROPS: ReadonlySet<string> = new Set([
+  'children',
+  'disabled',
+  'className',
+  'onClick',
+  'onChange',
+  'onValueChange',
+  'onSubmit',
+  'onFormSubmit',
+  'onClear',
+  'onClose',
+  'onOpen',
+  'onToggle',
+  'onSelect',
+  'onCancel',
+  'onConfirm',
+  'onDismiss',
+  'type',
+  'value',
+  'defaultValue',
+  'placeholder',
+  'required',
+  'readOnly',
+  'name',
+  'rows',
+  'htmlFor',
+  'noValidate',
+  'action',
+  'method',
+])
+
+/** Secondary native HTML element attributes ranked below primary component options and callbacks. */
+const SECONDARY_NATIVE_HTML_PROPS: ReadonlySet<string> = new Set([
+  'autoFocus',
+  'autoComplete',
+  'inputMode',
+  'pattern',
+  'minLength',
+  'maxLength',
+  'cols',
+  'form',
+  'onInput',
+  'wrap',
+  'multiple',
+  'accept',
+  'step',
+  'min',
+  'max',
+  'autoCapitalize',
+  'autoCorrect',
+  'enterKeyHint',
+])
+
+/** Low-level DOM/ARIA/event plumbing names (used when tsc flattened an inherited interface inline). */
 function isVerboseDomBoilerplateProp(name: string): boolean {
+  if (PRIMARY_COMPONENT_SEAM_PROPS.has(name)) return false
   if (name.startsWith('aria-') || name.startsWith('data-')) return true
   if (
     name === 'key' ||
     name === 'ref' ||
+    name === 'id' ||
     name === 'tabIndex' ||
     name === 'role' ||
     name === 'title' ||
@@ -1612,19 +1704,86 @@ function isVerboseDomBoilerplateProp(name: string): boolean {
     name === 'draggable' ||
     name === 'spellCheck' ||
     name === 'slot' ||
+    name === 'style' ||
     name === 'testId' ||
     name === 'automationId'
   ) {
     return true
   }
   if (
-    /^on(?:Mouse|Key|Focus|Blur|Pointer|Touch|Drag|Animation|Transition|DoubleClick|Click|ContextMenu|Wheel|Scroll|Copy|Cut|Paste)/.test(
+    /^on(?:Mouse|Key|Focus|Blur|Pointer|Touch|Drag|Animation|Transition|DoubleClick|ContextMenu|Wheel|Scroll|Copy|Cut|Paste)/.test(
       name,
     )
   ) {
     return true
   }
   return false
+}
+
+function isDeclaredOnDomBaseInterface(ts: TS, decl: tsTypes.Declaration): boolean {
+  const parent = decl.parent
+  if (!parent || !ts.isInterfaceDeclaration(parent)) return false
+  return DOM_PLUMBING_INTERFACE_NAMES.has(parent.name.text)
+}
+
+/**
+ * True when a property declaration lives directly on a package-owned interface/type (NOT an
+ * external platform/React lib file, NOT a DOM/ARIA base interface, and NOT a tsc-flattened
+ * anonymous `{ ... }` type literal). Package-owned declaration origin ALWAYS overrides prop-name
+ * heuristics so props like `ModalProps.title` are never misclassified as inherited HTML attributes.
+ */
+function isPackageOwnedNonDomDecl(ts: TS, decl: tsTypes.Declaration): boolean {
+  if (isExternalPlatformDeclarationFile(decl.getSourceFile().fileName)) return false
+  if (isDeclaredOnDomBaseInterface(ts, decl)) return false
+  if (decl.parent && ts.isTypeLiteralNode(decl.parent)) return false
+  return true
+}
+
+/**
+ * Classify whether an optional component prop is genuinely inherited DOM/ARIA/React plumbing
+ * using declaration-origin inspection first (`@types/react`, `VIRTUAL_REACT_PATH`, `lib.*.d.ts`,
+ * inherited DOM/ARIA base interfaces), with fallback ONLY for tsc-flattened inline object literals.
+ */
+function isInheritedDomPlumbingProp(
+  ts: TS,
+  prop: tsTypes.Symbol,
+  forceInclude: ReadonlySet<string>,
+): boolean {
+  const name = prop.getName()
+  if (forceInclude.has(name)) return false
+  if (name === 'key') return true
+  const decls = prop.getDeclarations() ?? []
+  // Declaration-origin override: if ANY declaration belongs to a package-owned non-DOM interface
+  // (e.g. `ModalProps.title`), NEVER classify it as inherited DOM boilerplate.
+  if (decls.some((d) => isPackageOwnedNonDomDecl(ts, d))) {
+    return false
+  }
+  if (
+    decls.length > 0 &&
+    decls.every((d) => isExternalPlatformDeclarationFile(d.getSourceFile().fileName))
+  ) {
+    return !PRIMARY_COMPONENT_SEAM_PROPS.has(name)
+  }
+  if (decls.length > 0 && decls.every((d) => isDeclaredOnDomBaseInterface(ts, d))) {
+    return !PRIMARY_COMPONENT_SEAM_PROPS.has(name)
+  }
+  // ONLY when tsc flattened an inline object literal (erasing interface origin) or no decl exists,
+  // collapse low-level DOM/ARIA/event plumbing while retaining primary callbacks and options.
+  const isFlattenedInline =
+    decls.length === 0 || decls.every((d) => d.parent && ts.isTypeLiteralNode(d.parent))
+  if (isFlattenedInline && isVerboseDomBoilerplateProp(name)) {
+    return true
+  }
+  return false
+}
+
+function propHasCallbackType(ts: TS, type: tsTypes.Type): boolean {
+  const arms = type.isUnion() ? type.types : [type]
+  return arms.some(
+    (arm) =>
+      (arm.flags & (ts.TypeFlags.Undefined | ts.TypeFlags.Null)) === 0 &&
+      arm.getCallSignatures().length > 0,
+  )
 }
 
 /** Summarize an interface/object type's members cleanly at a member boundary (never mid-member). */
@@ -1639,41 +1798,122 @@ function formatObjectMembersDeclaration(
     maxMembers?: number
     maxChars?: number
     filterDomBoilerplate?: boolean
+    compactComponentProps?: boolean
   } = {},
 ): {
   declaration: string
   omittedMembers: string[]
   omittedMemberCount: number
+  omittedOwnMembers: string[]
+  omittedInheritedDomCount: number
   keptProps: tsTypes.Symbol[]
+  summarizedInheritedDom?: boolean
 } {
   const maxMembers = options.maxMembers ?? MAX_DECL_MEMBERS_FULL
   const maxChars = options.maxChars ?? MAX_DECL_CHARS_FULL
   const forceInclude = options.forceInclude ?? new Set<string>()
-  const shouldFilterDom = Boolean(options.filterDomBoilerplate && props.length > maxMembers)
+  const filterDom = Boolean(options.filterDomBoilerplate)
+  const compactComponent = Boolean(options.compactComponentProps)
 
   const required: tsTypes.Symbol[] = []
+  const callbackOptional: tsTypes.Symbol[] = []
+  const coreOptional: tsTypes.Symbol[] = []
   const domainOptional: tsTypes.Symbol[] = []
+  const secondaryHtmlOptional: tsTypes.Symbol[] = []
   const boilerplateOptional: tsTypes.Symbol[] = []
+
+  const CORE_CONTROL_PROPS: ReadonlySet<string> = new Set([
+    'title',
+    'variant',
+    'color',
+    'size',
+    'type',
+    'loading',
+    'loadingText',
+    'disabled',
+    'label',
+    'labelPosition',
+    'error',
+    'hint',
+    'value',
+    'placeholder',
+    'required',
+    'children',
+    'className',
+    'fullWidth',
+    'clearable',
+    'autoResize',
+    'rows',
+    'noValidate',
+    'submitError',
+  ])
 
   for (const prop of props) {
     const name = prop.getName()
     // Omit JSX runtime's synthetic `key` attribute from component prop summaries unless requested.
-    if (options.filterDomBoilerplate && name === 'key' && !forceInclude.has(name)) continue
+    if (filterDom && name === 'key' && !forceInclude.has(name)) continue
     const isOpt = (prop.flags & ts.SymbolFlags.Optional) !== 0
     if (forceInclude.has(name) || !isOpt) {
       required.push(prop)
-    } else if (shouldFilterDom && isVerboseDomBoilerplateProp(name)) {
+      continue
+    }
+    if (filterDom && isInheritedDomPlumbingProp(ts, prop, forceInclude)) {
       boilerplateOptional.push(prop)
+      continue
+    }
+    const decls = prop.getDeclarations() ?? []
+    const hasOwnInterfaceDecl = decls.some((d) => isPackageOwnedNonDomDecl(ts, d))
+    if (filterDom && !hasOwnInterfaceDecl && SECONDARY_NATIVE_HTML_PROPS.has(name)) {
+      secondaryHtmlOptional.push(prop)
+      continue
+    }
+    if (compactComponent) {
+      const pType = checker.getTypeOfSymbolAtLocation(prop, enclosingNode)
+      const isCallback = propHasCallbackType(ts, pType)
+      const isUnion = collectLiteralUnionInfo(ts, pType).isDiscriminatedUnion
+      if (isCallback) {
+        // Put domain-specific callbacks (onChange, onValueChange, onClear, onSubmit) ahead of generic onClick.
+        if (name === 'onClick') callbackOptional.push(prop)
+        else callbackOptional.unshift(prop)
+      } else if (isUnion || CORE_CONTROL_PROPS.has(name)) {
+        coreOptional.push(prop)
+      } else {
+        domainOptional.push(prop)
+      }
     } else {
       domainOptional.push(prop)
     }
   }
 
-  const ordered = [...required, ...domainOptional, ...(shouldFilterDom ? [] : boilerplateOptional)]
+  // Keep domain-specific callbacks in original declaration order ahead of generic `onClick`.
+  const specificCallbacks = callbackOptional.filter((p) => p.getName() !== 'onClick').reverse()
+  const clickCallbacks = callbackOptional.filter((p) => p.getName() === 'onClick')
+  // Only include generic `onClick` in the high-priority callback slot when the component has no
+  // specialized change/submit callback (e.g. Button keeps onClick; Input/Textarea prioritize onChange/onValueChange).
+  const highCallbacks =
+    specificCallbacks.length > 0 ? specificCallbacks : [...specificCallbacks, ...clickCallbacks]
+  const lowCallbacks = specificCallbacks.length > 0 ? clickCallbacks : []
+
+  const shouldCollapseDom = filterDom && boilerplateOptional.length > 0
+  const inheritedDomPropNames = new Set<string>([
+    ...boilerplateOptional.map((p) => p.getName()),
+    ...secondaryHtmlOptional.map((p) => p.getName()),
+  ])
+  const ordered = [
+    ...required,
+    ...highCallbacks,
+    ...coreOptional,
+    ...domainOptional,
+    ...lowCallbacks,
+    ...secondaryHtmlOptional,
+    ...(shouldCollapseDom ? [] : boilerplateOptional),
+  ]
   const keptLines: string[] = []
   const keptProps: tsTypes.Symbol[] = []
-  const omittedMembers: string[] = []
-  let usedChars = typeName ? `interface ${typeName} {\n}`.length : 4
+  const omittedOwnMembers: string[] = []
+  const omittedInheritedDomMembers: string[] = []
+  const summaryReserve = shouldCollapseDom || compactComponent ? 84 : 0
+  let usedChars = (typeName ? `interface ${typeName} {\n}`.length : 4) + summaryReserve
 
   for (const prop of ordered) {
     const name = prop.getName()
@@ -1690,7 +1930,9 @@ function formatObjectMembersDeclaration(
     if (isOpt && typeStr.endsWith(' | undefined')) {
       typeStr = typeStr.slice(0, -' | undefined'.length)
     }
-    const behavioralDoc = extractPropertyBehavioralDoc(ts, checker, prop, propType, isOpt)
+    const behavioralDoc = compactComponent
+      ? undefined
+      : extractPropertyBehavioralDoc(ts, checker, prop, propType, isOpt)
     const baseLine = `  ${isRo ? 'readonly ' : ''}${renderedKey}${isOpt ? '?' : ''}: ${typeStr};`
     const annotatedLine = behavioralDoc ? `${baseLine} // ${behavioralDoc}` : baseLine
     const line =
@@ -1701,7 +1943,8 @@ function formatObjectMembersDeclaration(
       keptProps.length > 0 &&
       (keptProps.length >= maxMembers || usedChars + line.length + 1 > maxChars)
     ) {
-      omittedMembers.push(name)
+      if (inheritedDomPropNames.has(name)) omittedInheritedDomMembers.push(name)
+      else omittedOwnMembers.push(name)
       continue
     }
     keptLines.push(line)
@@ -1709,9 +1952,36 @@ function formatObjectMembersDeclaration(
     usedChars += line.length + 1
   }
 
-  if (shouldFilterDom) {
+  if (shouldCollapseDom) {
     for (const prop of boilerplateOptional) {
-      omittedMembers.push(prop.getName())
+      omittedInheritedDomMembers.push(prop.getName())
+    }
+  }
+
+  const omittedMembers = [...omittedOwnMembers, ...omittedInheritedDomMembers]
+  let summarizedInline = false
+  if (filterDom || compactComponent) {
+    if (omittedOwnMembers.length > 0 && omittedInheritedDomMembers.length > 0) {
+      const previewCount = omittedOwnMembers.length <= 4 ? omittedOwnMembers.length : 3
+      const preview = omittedOwnMembers.slice(0, previewCount).join(', ')
+      const more = omittedOwnMembers.length > previewCount ? ', ...' : ''
+      keptLines.push(
+        `  /* +${omittedOwnMembers.length} more props (${preview}${more}); +${omittedInheritedDomMembers.length} inherited HTML/ARIA props */`,
+      )
+      summarizedInline = true
+    } else if (omittedInheritedDomMembers.length > 0) {
+      keptLines.push(
+        `  /* +${omittedInheritedDomMembers.length} inherited HTML/ARIA props; request members: [...] */`,
+      )
+      summarizedInline = true
+    } else if (compactComponent && omittedOwnMembers.length > 0) {
+      const previewCount = omittedOwnMembers.length <= 5 ? omittedOwnMembers.length : 4
+      const preview = omittedOwnMembers.slice(0, previewCount).join(', ')
+      const more = omittedOwnMembers.length > previewCount ? ', ...' : ''
+      keptLines.push(
+        `  /* +${omittedOwnMembers.length} more props (${preview}${more}); request members: [...] */`,
+      )
+      summarizedInline = true
     }
   }
 
@@ -1721,8 +1991,65 @@ function formatObjectMembersDeclaration(
     declaration,
     omittedMembers,
     omittedMemberCount: omittedMembers.length,
+    omittedOwnMembers,
+    omittedInheritedDomCount: omittedInheritedDomMembers.length,
     keptProps,
+    ...(summarizedInline ? { summarizedInheritedDom: true } : {}),
   }
+}
+
+/**
+ * Rewrite an oversized inline object type literal inside a React/framework component wrapper
+ * (e.g. `ForwardRefExoticComponent<{ ...46 fields... } & {} & RefAttributes<HTMLButtonElement>>`)
+ * into a concise named props reference so components emit ONE compact props projection instead
+ * of double-rendering both a 2 KB raw declaration and resolved props.
+ */
+function compactInlineComponentTypeNode(
+  ts: TS,
+  typeNode: tsTypes.TypeNode,
+  propsTypeName: string,
+): { node: tsTypes.TypeNode; compacted: boolean } {
+  const f = ts.factory
+  let compacted = false
+
+  const transform = (node: tsTypes.TypeNode): tsTypes.TypeNode => {
+    if (ts.isTypeLiteralNode(node) && node.members.length > 6) {
+      compacted = true
+      return f.createTypeReferenceNode(propsTypeName)
+    }
+    if (ts.isIntersectionTypeNode(node)) {
+      const nextParts: tsTypes.TypeNode[] = []
+      for (const part of node.types) {
+        if (ts.isTypeLiteralNode(part) && part.members.length === 0) continue
+        nextParts.push(transform(part))
+      }
+      if (nextParts.length === 1) return nextParts[0]!
+      if (nextParts.length > 1) return f.createIntersectionTypeNode(nextParts)
+      return node
+    }
+    if (ts.isParenthesizedTypeNode(node)) {
+      return transform(node.type)
+    }
+    if (ts.isImportTypeNode(node) && node.typeArguments && node.typeArguments.length > 0) {
+      const nextArgs = f.createNodeArray(node.typeArguments.map((arg) => transform(arg)))
+      return f.updateImportTypeNode(
+        node,
+        node.argument,
+        node.attributes,
+        node.qualifier,
+        nextArgs,
+        node.isTypeOf,
+      )
+    }
+    if (ts.isTypeReferenceNode(node) && node.typeArguments && node.typeArguments.length > 0) {
+      const nextArgs = f.createNodeArray(node.typeArguments.map((arg) => transform(arg)))
+      return f.updateTypeReferenceNode(node, node.typeName, nextArgs)
+    }
+    return node
+  }
+
+  const next = transform(typeNode)
+  return { node: next, compacted }
 }
 
 /** Print complete declaration(s) for a resolved symbol, preserving overloads and exported alias name. */
@@ -1794,10 +2121,14 @@ function printSymbolDeclarations(
       if (isLongLiteralType) {
         printed.push(`const ${exportName}: string;`)
       } else {
+        const effectiveType =
+          kind === 'component'
+            ? compactInlineComponentTypeNode(ts, varDecl.type, `${exportName}Props`).node
+            : varDecl.type
         const stmt = f.createVariableStatement(
           undefined,
           f.createVariableDeclarationList(
-            [f.createVariableDeclaration(f.createIdentifier(exportName), undefined, varDecl.type)],
+            [f.createVariableDeclaration(f.createIdentifier(exportName), undefined, effectiveType)],
             ts.NodeFlags.Const,
           ),
         )
@@ -2479,22 +2810,65 @@ function extractZodSchemaShape(
   return undefined
 }
 
-/** Extract fenced code blocks from `## Quick Start` in an installed README and `@example` blocks in entry `.d.ts`. */
-function extractInstalledQuickStartPriority(
+/**
+ * Extract fenced code blocks from `## Quick Start` (or `## Usage`) across the ENTIRE installed
+ * README (by parsed heading, fence-aware, never truncated at 4,500 chars) and `@example` blocks
+ * in the entry `.d.ts`.
+ */
+function extractInstalledExampleSnippets(
   entryFileText: string,
   readmeText: string | null,
-  importPath: string,
-): { values: string[]; types: string[] } {
+): string[] {
   const snippets: string[] = []
   if (readmeText) {
-    const qsSection = /^## Quick Start\b[^\n]*\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(
-      readmeText,
-    )?.[1]
-    if (qsSection) {
-      const fenceRe = /```[^\n]*\n([\s\S]*?)```/g
-      let m: RegExpExecArray | null
-      while ((m = fenceRe.exec(qsSection)) !== null) {
-        if (m[1]) snippets.push(m[1])
+    const cleanReadme = readmeText.replace(/^\s*<!--[\s\S]*?-->\s*/, '')
+    const lines = cleanReadme.split('\n')
+    let fenceChar: string | null = null
+    const headings: Array<{ level: number; title: string; line: number }> = []
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i]!
+      const marker = line.match(/^\s*(```+|~~~+)/)?.[1]
+      if (marker) {
+        if (fenceChar === null) fenceChar = marker[0]!
+        else if (marker[0] === fenceChar) fenceChar = null
+        continue
+      }
+      if (fenceChar !== null) continue
+      const h = line.match(/^(#{2,3})\s+(.+?)\s*#*\s*$/)
+      if (h) {
+        headings.push({
+          level: h[1]!.length,
+          title: h[2]!.replace(/[`*_]+/g, '').trim(),
+          line: i,
+        })
+      }
+    }
+    const qsHeadingIdx =
+      headings.findIndex((h) => /^quick\s+start\b/i.test(h.title)) !== -1
+        ? headings.findIndex((h) => /^quick\s+start\b/i.test(h.title))
+        : headings.findIndex((h) => /^usage\b/i.test(h.title))
+    if (qsHeadingIdx !== -1) {
+      const sec = headings[qsHeadingIdx]!
+      const endLine =
+        headings.slice(qsHeadingIdx + 1).find((later) => later.level <= sec.level)?.line ??
+        lines.length
+      let openMarker: string | null = null
+      let buf: string[] = []
+      for (let i = sec.line + 1; i < endLine; i++) {
+        const line = lines[i]!
+        const marker = line.match(/^\s*(```+|~~~+)/)?.[1]
+        if (marker) {
+          if (openMarker === null) {
+            openMarker = marker[0]!
+            buf = []
+          } else if (marker[0] === openMarker) {
+            if (buf.length > 0) snippets.push(buf.join('\n'))
+            openMarker = null
+            buf = []
+          }
+          continue
+        }
+        if (openMarker !== null) buf.push(line)
       }
     }
   }
@@ -2508,14 +2882,40 @@ function extractInstalledQuickStartPriority(
       if (m[1]) snippets.push(m[1])
     }
   }
+  return snippets
+}
 
-  const values: string[] = []
+/**
+ * Rank symbols actually invoked or rendered in installed Quick Start / `@example` snippets first,
+ * keeping value exports ahead of type-only imports.
+ */
+function extractInstalledQuickStartPriority(
+  entryFileText: string,
+  readmeText: string | null,
+  importPath: string,
+): { values: string[]; types: string[] } {
+  const snippets = extractInstalledExampleSnippets(entryFileText, readmeText)
+
+  const invokedValues: string[] = []
+  const otherValues: string[] = []
   const types: string[] = []
   for (const snippet of snippets) {
     const extracted = extractQuickStartImportSymbols(snippet, importPath)
-    for (const v of extracted.values) if (!values.includes(v)) values.push(v)
+    const bodyWithoutImports = snippet.replace(/^\s*import\b[\s\S]*?from\s+['"][^'"]+['"];?/gm, '')
+    for (const v of extracted.values) {
+      const esc = v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      const isInvokedOrRendered = new RegExp(
+        `(?:\\b${esc}\\s*\\(|<${esc}(?:\\s|/|\\>)|\\bnew\\s+${esc}\\b)`,
+      ).test(bodyWithoutImports)
+      if (isInvokedOrRendered) {
+        if (!invokedValues.includes(v)) invokedValues.push(v)
+      } else if (!invokedValues.includes(v) && !otherValues.includes(v)) {
+        otherValues.push(v)
+      }
+    }
     for (const t of extracted.types) if (!types.includes(t)) types.push(t)
   }
+  const values = [...invokedValues, ...otherValues.filter((v) => !invokedValues.includes(v))]
   return { values, types }
 }
 
@@ -2572,16 +2972,40 @@ function extractResourceHttpSummary(
     else requiredRoutes.push(entry)
   }
 
+  const stripExternalUrlsAndLinks = (text: string): string =>
+    text
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/https?:\/\/\S+/gi, ' ')
+      .replace(/(?:^|[\s(`"'])\/\/[^\s)`"']+/g, ' ')
+
   const queryParams: string[] = []
-  const addQueryParam = (raw: string): void => {
+  const addQueryParam = (
+    raw: string,
+    source: 'declared' | 'explicit_query' | 'prose_bullet',
+  ): void => {
     const name = raw.replace(/^[?&`]+|[=`.,;:?]+$/g, '').trim()
     if (!/^[a-zA-Z][a-zA-Z0-9_]{0,24}$/.test(name)) return
-    if (
-      /^(?:param|parameter|params|name|query|type|default|description|method|path|route|endpoint|viewerId)$/i.test(
-        name,
-      )
-    ) {
-      return
+    if (name === 'viewerId') return
+    if (source !== 'declared') {
+      // Confine HTTP-verb / ALL-CAPS / tracking / prose-word rejection strictly to prose scraping so
+      // legitimate declared query fields (`type`, `query`, `from`, `name`, `default`, `all`) survive.
+      if (/^[A-Z]{2,}$/.test(name)) return
+      if (/^(?:utm_[a-z0-9_]+|fbclid|gclid|mc_cid|mc_eid)$/i.test(name)) return
+      if (
+        /^(?:get|post|put|patch|delete|head|options|param|parameter|params|optional|required)$/i.test(
+          name,
+        )
+      ) {
+        return
+      }
+      if (
+        source === 'prose_bullet' &&
+        /^(?:name|query|type|default|description|method|path|route|endpoint|returns|responds|response|request|body|header|headers|note|notes|see|mounted|example|auth|public|private|the|when|if|for|with|from|all|any|none)$/i.test(
+          name,
+        )
+      ) {
+        return
+      }
     }
     if (!queryParams.includes(name)) queryParams.push(name)
   }
@@ -2621,6 +3045,8 @@ function extractResourceHttpSummary(
         sections.slice(s + 1).find((later) => later.level <= sec.level)?.line ?? lines.length
       const bodyLines = lines.slice(sec.line + 1, nextLine)
       const isQuerySection = /query\s+param/i.test(sec.title)
+      const isDedicatedQuerySection =
+        isQuerySection && !/routes?|endpoints?|http\s+api/i.test(sec.title)
       for (const rawLine of bodyLines) {
         const line = rawLine.trim()
         if (!line || /^\|?\s*:?-{3,}/.test(line)) continue
@@ -2637,29 +3063,43 @@ function extractResourceHttpSummary(
             const combinedMatch = /^(GET|POST|PUT|PATCH|DELETE)\s+(\/[^\s`|]+)/i.exec(cells[0]!)
             if (combinedMatch) {
               addRoute(combinedMatch[1]!, combinedMatch[2]!, /\boptional\b/i.test(line))
-            } else if (isQuerySection && cells[0]) {
-              addQueryParam(cells[0])
+            } else if (
+              cells[0] &&
+              (isDedicatedQuerySection || /^\?[a-zA-Z]/.test(cells[0])) &&
+              /^\??[a-z][a-zA-Z0-9_]{0,24}=?$/.test(cells[0])
+            ) {
+              addQueryParam(cells[0], 'prose_bullet')
             }
           }
         } else {
           // Inline or bulleted route: `- GET /articles` or `GET /articles`
           const routeRe = /\b(GET|POST|PUT|PATCH|DELETE)\s+(\/[a-zA-Z0-9/:_.-]+)/g
           let rm: RegExpExecArray | null
+          let matchedRoute = false
           while ((rm = routeRe.exec(line)) !== null) {
+            matchedRoute = true
             addRoute(rm[1]!, rm[2]!, /\boptional\b/i.test(line))
           }
-          if (isQuerySection) {
-            const bulletParam = /^[-*•]\s+`?\??([a-zA-Z][a-zA-Z0-9_]{0,24})=?`?(?:\s|[:(-]|$)/.exec(
-              line,
-            )
-            if (bulletParam?.[1]) addQueryParam(bulletParam[1])
+          if (isQuerySection && !matchedRoute) {
+            const explicitQuestionBullet =
+              /^[-*•]\s+`?\?([a-zA-Z][a-zA-Z0-9_]{0,24})=?`?(?:\s|[:(-]|$)/.exec(line)
+            if (explicitQuestionBullet?.[1]) {
+              addQueryParam(explicitQuestionBullet[1], 'explicit_query')
+            } else if (isDedicatedQuerySection) {
+              const bareCodeBullet = /^[-*•]\s+`([a-z][a-zA-Z0-9_]{0,24})=?`(?:\s*[:(-]|$)/.exec(
+                line,
+              )
+              if (bareCodeBullet?.[1]) addQueryParam(bareCodeBullet[1], 'prose_bullet')
+            }
           }
         }
-        // Any `?param=` mentions inside HTTP Routes / HTTP API / Query Parameters sections.
+        // Any `?param=` mentions inside HTTP Routes / HTTP API / Query Parameters sections
+        // (after stripping external URLs and markdown links so `?utm_source=...` never leaks).
+        const sanitizedLine = stripExternalUrlsAndLinks(line)
         const qRe = /(?:\?|&)([a-zA-Z][a-zA-Z0-9_]{0,24})=/g
         let qm: RegExpExecArray | null
-        while ((qm = qRe.exec(line)) !== null) {
-          addQueryParam(qm[1]!)
+        while ((qm = qRe.exec(sanitizedLine)) !== null) {
+          addQueryParam(qm[1]!, 'explicit_query')
         }
       }
     }
@@ -2701,14 +3141,22 @@ function extractResourceHttpSummary(
     }
   }
 
-  // 3. Collect explicit `?param=` tokens documented anywhere in README / module JSDoc (excluding URLs).
+  // 3. Collect explicit query strings ONLY on documented HTTP endpoint paths
+  //    (e.g. `GET /articles?tag=news&limit=20`), NEVER scanning arbitrary installation/overview prose
+  //    or markdown links (which can carry tracking query params like `?utm_source=guide`).
   for (const docSrc of docSources) {
     if (!docSrc) continue
-    const noUrls = docSrc.replace(/https?:\/\/\S+/g, '')
-    const qRe = /(?:^|[\s`(["'/])(?:\?|&)([a-zA-Z][a-zA-Z0-9_]{0,24})=/gm
-    let qm: RegExpExecArray | null
-    while ((qm = qRe.exec(noUrls)) !== null) {
-      addQueryParam(qm[1]!)
+    const cleanDoc = stripExternalUrlsAndLinks(docSrc)
+    const endpointQueryRe =
+      /\b(?:GET|POST|PUT|PATCH|DELETE)\s+\/[a-zA-Z0-9/:_.-]+\?([a-zA-Z0-9_=&%-]+)/g
+    let em: RegExpExecArray | null
+    while ((em = endpointQueryRe.exec(cleanDoc)) !== null) {
+      const qs = em[1] ?? ''
+      const paramRe = /(?:^|&)([a-zA-Z][a-zA-Z0-9_]{0,24})=/g
+      let pm: RegExpExecArray | null
+      while ((pm = paramRe.exec(qs)) !== null) {
+        addQueryParam(pm[1]!, 'explicit_query')
+      }
     }
   }
 
@@ -2723,13 +3171,13 @@ function extractResourceHttpSummary(
     const qTarget = resolveAliasSafe(ts, checker, qSym)
     const qType = checker.getDeclaredTypeOfSymbol(qTarget)
     for (const prop of checker.getPropertiesOfType(qType).slice(0, 16)) {
-      addQueryParam(prop.getName())
+      addQueryParam(prop.getName(), 'declared')
     }
   }
 
   const summaryLines: string[] = []
   if (requiredRoutes.length > 0 || optionalRoutes.length > 0) {
-    const shown = requiredRoutes.slice(0, 8)
+    const shown = requiredRoutes.slice(0, 6)
     const extraReq = requiredRoutes.length - shown.length
     const extraParts: string[] = []
     if (extraReq > 0) extraParts.push(`+${extraReq} more`)
@@ -2887,7 +3335,7 @@ function extractInstalledBehaviorNotes(
     .filter((l) => l.length > 0 && !l.startsWith('|') && !l.startsWith('#'))
   const statusText = cleanDocProse(proseLines.join(' '))
   const httpStatusRe =
-    /(?:HTTP\s+(400|401|403|404|409|422|429|500|503)\b|(?:returns?|rejects?|answers?|with|status(?:\s+code)?)\s+[^.;]{0,36}?\b(400|401|403|404|409|422|429|500|503)\b|\(\s*(400|401|403|404|409|422|429|500|503)(?:,\s*not\s+\d{3})?[^)]{0,32}\))/gi
+    /(?:HTTP\s+(400|401|403|404|409|422|429|500|503)\b|(?:returns?|rejects?|answers?|responds?|gets?|receives?|yields?|with|status(?:\s+code)?)\s+[^.;]{0,36}?\b(400|401|403|404|409|422|429|500|503)\b|\(\s*(400|401|403|404|409|422|429|500|503)(?:,\s*not\s+\d{3})?[^)]{0,32}\))/gi
   let sm: RegExpExecArray | null
   while ((sm = httpStatusRe.exec(statusText)) !== null) {
     const code = sm[1] ?? sm[2] ?? sm[3]
@@ -2960,25 +3408,28 @@ function extractInstalledBehaviorNotes(
     }
     let score = 0
     if (
-      /\b(?:synchronizes?|hover|focus|keyboard|escape|mobile|panel|switch|pin|dismiss|resize|align|stack|collision|single-node|no-js|without js|observer|intersection|clearance|scroll|sticky|topmost|anchor|bar-space|bottom\s+bar|viewport|restore|canonical)\b/i.test(
-        cleaned,
-      )
-    ) {
-      score += 4
-    }
-    if (
-      /\b(?:defaults?\s+to|private\s+to|author|draft|preserveSlug|metadataSchema|rate\s+limit|beforeSlugRoutes|built-in\s+tags|access\s+policy|omits?\s+metadata|escape|sanitiz|allowGuest|guest\s+comment|order=|pagination|cursor|csrf|revok|session|http\s+route|endpoint|idempotent)\b/i.test(
+      /\b(?:synchronizes?|hover|focus|keyboard|escape|mobile|panel|dismiss|resize|align|stack|collision|no-js|without js|observer|intersection|scroll|sticky|anchor|viewport|restore|canonical)\b/i.test(
         cleaned,
       )
     ) {
       score += 3
     }
     if (
-      /\b(?:do NOT|never|always include|mandatory|must|opt-in|fail\s+closed|author-only)\b/i.test(
+      /\b(?:defaults?\s+to|private\s+to|rate\s+limit|access\s+policy|omits?\s+|escape|sanitiz|pagination|cursor|csrf|revok|session|http\s+route|endpoint|idempotent|validat|schema|lifecycle|fallback|retry|timeout|cache|persists?|truncat|quota|permission|visibility)\b/i.test(
+        cleaned,
+      )
+    ) {
+      score += 3
+    }
+    if (
+      /\b(?:do NOT|never|always|mandatory|must|opt-in|fail\s+closed|read-only|required)\b/i.test(
         cleaned,
       )
     ) {
       score += 2
+    }
+    if (/\b[45]\d\d\b/.test(cleaned) || /`[^`]+`/.test(trimmed)) {
+      score += 1
     }
     if (score >= 3) {
       const text = truncateCleanSentence(cleaned, 210)
@@ -3188,6 +3639,477 @@ function orderFallbackSubpaths(subpaths: readonly string[], currentSubpath: stri
     return a.localeCompare(b)
   })
   return candidates.slice(0, MAX_CROSS_SUBPATH_SCANS)
+}
+
+/** Flatten union arms across one or more target types (e.g. overload return types), skipping nullish arms. */
+function collectFlatMemberArms(ts: TS, targetTypes: readonly tsTypes.Type[]): tsTypes.Type[] {
+  const arms: tsTypes.Type[] = []
+  const seen = new Set<tsTypes.Type>()
+  const visit = (t: tsTypes.Type): void => {
+    if ((t.flags & (ts.TypeFlags.Undefined | ts.TypeFlags.Null | ts.TypeFlags.Void)) !== 0) {
+      return
+    }
+    if (t.isUnion()) {
+      for (const sub of t.types) visit(sub)
+      return
+    }
+    if (seen.has(t)) return
+    seen.add(t)
+    arms.push(t)
+  }
+  for (const t of targetTypes) visit(t)
+  return arms
+}
+
+function isLiteralMemberType(ts: TS, type: tsTypes.Type): boolean {
+  return (
+    (type.flags &
+      (ts.TypeFlags.BooleanLiteral |
+        ts.TypeFlags.StringLiteral |
+        ts.TypeFlags.NumberLiteral |
+        ts.TypeFlags.BigIntLiteral |
+        ts.TypeFlags.EnumLiteral)) !==
+    0
+  )
+}
+
+function describeMemberArmName(
+  ts: TS,
+  checker: tsTypes.TypeChecker,
+  arm: tsTypes.Type,
+  enclosingNode: tsTypes.Node,
+): string | undefined {
+  const aliasName = arm.aliasSymbol?.getName()
+  if (aliasName && !aliasName.startsWith('__')) return aliasName
+  const symName = arm.getSymbol()?.getName()
+  if (symName && !symName.startsWith('__') && symName !== 'Object') return symName
+  const rendered = formatTypeClean(ts, checker, arm, enclosingNode)
+  if (rendered.length <= 32 && !rendered.includes('\n')) return rendered
+  return undefined
+}
+
+/**
+ * Resolve explicitly requested `members` across ALL union arms and ALL call overloads without
+ * collapsing discriminated union literals (e.g. `ok: true` / `ok: false`) or dropping
+ * branch-specific members (e.g. `user` on `AccountSession`, `reason` on `AccountFailure`).
+ */
+function resolveRequestedMembersAcrossTypes(
+  ts: TS,
+  checker: tsTypes.TypeChecker,
+  targetTypes: readonly tsTypes.Type[],
+  requestedMembers: readonly string[],
+  entryFile: tsTypes.SourceFile,
+  packageRoots: ReadonlyMap<string, AllowedPackage>,
+  discoveredRefs: tsTypes.Symbol[],
+  seenTypes: Set<tsTypes.Type>,
+): {
+  selected: ContractMemberSummary[]
+  missing: string[]
+  allPropNames: string[]
+} {
+  const arms = collectFlatMemberArms(ts, targetTypes)
+  const allPropNameSet = new Set<string>()
+  for (const arm of arms) {
+    for (const prop of checker.getPropertiesOfType(arm)) {
+      allPropNameSet.add(prop.getName())
+    }
+  }
+  const allPropNames = [...allPropNameSet]
+
+  // Identify a literal discriminant property across union arms (e.g. `ok: true` vs `ok: false`)
+  // so branch-specific properties carry exact narrowing context.
+  const armNames = arms.map((arm) => describeMemberArmName(ts, checker, arm, entryFile))
+  let discriminantKey: string | undefined
+  if (arms.length > 1) {
+    for (const candidateName of allPropNames.slice(0, 16)) {
+      const litValues = new Set<string>()
+      let literalArms = 0
+      for (const arm of arms) {
+        const prop = arm.getProperty(candidateName)
+        if (!prop || (prop.flags & ts.SymbolFlags.Optional) !== 0) continue
+        const pType = checker.getTypeOfSymbolAtLocation(prop, entryFile)
+        if (!isLiteralMemberType(ts, pType)) continue
+        literalArms++
+        litValues.add(formatTypeClean(ts, checker, pType, entryFile))
+      }
+      if (literalArms >= 2 && litValues.size >= 2) {
+        discriminantKey = candidateName
+        break
+      }
+    }
+  }
+
+  const armTags = arms.map((arm, idx) => {
+    const baseName = armNames[idx]
+    let discPart: string | undefined
+    if (discriminantKey) {
+      const dProp = arm.getProperty(discriminantKey)
+      if (dProp) {
+        const dType = checker.getTypeOfSymbolAtLocation(dProp, entryFile)
+        if (isLiteralMemberType(ts, dType)) {
+          discPart = `${discriminantKey}: ${formatTypeClean(ts, checker, dType, entryFile)}`
+        }
+      }
+    }
+    if (baseName && discPart) return `${baseName} (${discPart})`
+    if (baseName) return baseName
+    if (discPart) return discPart
+    return undefined
+  })
+
+  const selected: ContractMemberSummary[] = []
+  const missing: string[] = []
+
+  for (const memberName of requestedMembers) {
+    const hits: Array<{
+      prop: tsTypes.Symbol
+      pType: tsTypes.Type
+      typeStr: string
+      optional: boolean
+      readonly: boolean
+      isLiteral: boolean
+      armName?: string
+      armTag?: string
+      doc?: string
+    }> = []
+
+    for (let armIdx = 0; armIdx < arms.length; armIdx++) {
+      const arm = arms[armIdx]!
+      const prop = arm.getProperty(memberName)
+      if (!prop) continue
+      const pType = checker.getTypeOfSymbolAtLocation(prop, entryFile)
+      const isOpt = (prop.flags & ts.SymbolFlags.Optional) !== 0
+      const isRo =
+        prop.valueDeclaration !== undefined &&
+        ts.canHaveModifiers(prop.valueDeclaration) &&
+        (ts.getModifiers(prop.valueDeclaration) ?? []).some(
+          (m) => m.kind === ts.SyntaxKind.ReadonlyKeyword,
+        )
+      let typeStr = formatTypeClean(ts, checker, pType, entryFile)
+      if (isOpt && typeStr.endsWith(' | undefined')) {
+        typeStr = typeStr.slice(0, -' | undefined'.length)
+      }
+      // Prefer a concise named type/alias (e.g. `Props` on `AccountSession.user`) when TS expands
+      // an Omit/Pick alias into a huge >100-char anonymous object literal; `collectTypeReferences`
+      // still follows the full definition into `referencedTypes`.
+      if (typeStr.length > 100 && typeStr.startsWith('{')) {
+        const aliasName = pType.aliasSymbol?.getName()
+        const symName = pType.getSymbol()?.getName()
+        const cleanNamed =
+          aliasName &&
+          !aliasName.startsWith('__') &&
+          !['Omit', 'Pick', 'Partial', 'Required', 'Readonly', 'Record'].includes(aliasName)
+            ? aliasName
+            : symName && !symName.startsWith('__') && symName !== 'Object'
+              ? symName
+              : undefined
+        if (cleanNamed) typeStr = cleanNamed
+      }
+      hits.push({
+        prop,
+        pType,
+        typeStr,
+        optional: isOpt,
+        readonly: isRo,
+        isLiteral: isLiteralMemberType(ts, pType),
+        armName: armNames[armIdx],
+        armTag: armTags[armIdx],
+        doc: extractConciseNotes(ts, checker, prop)[0],
+      })
+      collectTypeReferences(ts, checker, pType, entryFile, packageRoots, discoveredRefs, seenTypes)
+    }
+
+    if (hits.length === 0) {
+      missing.push(memberName)
+      continue
+    }
+
+    if (arms.length === 1) {
+      const only = hits[0]!
+      selected.push({
+        name: memberName,
+        optional: only.optional,
+        ...(only.readonly ? { readonly: true } : {}),
+        type: only.typeStr,
+        ...(only.doc ? { doc: only.doc } : {}),
+      })
+      continue
+    }
+
+    // Multiple union/overload arms: preserve literal discriminants and branch provenance.
+    const uniqueTypes: string[] = []
+    for (const hit of hits) {
+      if (!uniqueTypes.includes(hit.typeStr)) uniqueTypes.push(hit.typeStr)
+    }
+    const combinedType = uniqueTypes.join(' | ')
+    const allLiteralDistinct =
+      hits.length > 1 && hits.every((h) => h.isLiteral) && uniqueTypes.length > 1
+    const isBranchSpecific = hits.length < arms.length
+    const firstDoc = hits.map((h) => h.doc).find((d): d is string => Boolean(d))
+
+    let doc: string | undefined = firstDoc
+    if (allLiteralDistinct) {
+      const branchSummary = hits
+        .map((h) => (h.armName ? `${h.typeStr} on ${h.armName}` : h.typeStr))
+        .join('; ')
+      doc = `discriminant: ${branchSummary}`
+    } else if (isBranchSpecific) {
+      const armDesc = [
+        ...new Set(hits.map((h) => h.armTag).filter((t): t is string => Boolean(t))),
+      ].join(' | ')
+      if (armDesc) {
+        doc = firstDoc ? `on ${armDesc}; ${firstDoc}` : `on ${armDesc}`
+      }
+    } else if (uniqueTypes.length > 1) {
+      const branchSummary = hits
+        .map((h) => (h.armTag ? `${h.typeStr} on ${h.armTag}` : h.typeStr))
+        .join('; ')
+      doc = firstDoc ? `${branchSummary}; ${firstDoc}` : branchSummary
+    }
+
+    const optional =
+      hits.length === arms.length ? hits.some((h) => h.optional) : hits.every((h) => h.optional)
+    const readonly = hits.every((h) => h.readonly)
+
+    selected.push({
+      name: memberName,
+      optional,
+      ...(readonly ? { readonly: true } : {}),
+      type: combinedType,
+      ...(doc ? { doc } : {}),
+    })
+  }
+
+  return { selected, missing, allPropNames }
+}
+
+/**
+ * Resolve installed exports for an external module specifier (core package root or subpath such as
+ * `@molecule/api-jwt/session.js`) to verify wiring snippets against actual installed declarations.
+ *
+ * Returns `undefined` when the referenced package is not installed on disk, or `[]` when the
+ * package IS installed but the requested subpath is absent or exports nothing.
+ */
+function resolveInstalledModuleExportsForWiring(
+  ts: TS,
+  specifier: string,
+  realPkgRoot: string,
+  fromDir: string,
+  conditions: readonly string[],
+  io: typeof fs,
+): readonly string[] | undefined {
+  const modSpec = normalizePackageSpecifier(specifier)
+  if (!modSpec.valid) return undefined
+  const modRoot =
+    resolveInstalledPackageRoot(modSpec.packageName, realPkgRoot, io) ??
+    resolveInstalledPackageRoot(modSpec.packageName, fromDir, io)
+  if (!modRoot) return undefined
+  const modPkgJson = readConfinedPackageJson(modRoot, io)
+  if (!modPkgJson) return []
+  const modEntryRes = resolveSubpathDeclarationEntry(
+    modRoot,
+    modPkgJson,
+    modSpec.subpath,
+    conditions,
+    io,
+  )
+  if (modEntryRes.status !== 'found' || !modEntryRes.entryFile) return []
+  const modVersion = typeof modPkgJson.version === 'string' ? modPkgJson.version : undefined
+  const modLoaded = loadConfinedProgram(
+    ts,
+    modRoot,
+    modSpec.packageName,
+    modVersion,
+    modEntryRes.entryFile,
+    modSpec.subpath,
+    conditions,
+    fromDir,
+    io,
+    true,
+  )
+  const modFile = modLoaded.program.getSourceFile(modEntryRes.entryFile)
+  if (!modFile) return []
+  const modChecker = modLoaded.program.getTypeChecker()
+  const modSym = modChecker.getSymbolAtLocation(modFile)
+  if (!modSym) return []
+  return modChecker
+    .getExportsOfModule(modSym)
+    .map((s) => s.getName())
+    .filter((n) => n !== 'default')
+}
+
+/**
+ * Type-check a candidate wiring snippet (e.g. `setProvider(provider)` or
+ * `setNativeProvider('apn', provider)`) against actual installed `.d.ts` declarations of both the
+ * provider package and the core package(s), catching TS2345 (incompatible provider type),
+ * TS2554/TS2555 (wrong setter arity), TS2305 (missing export), and TS2769 (no matching overload).
+ *
+ * Skips silently (`ok: true`) when any non-bond core package is not installed on disk (e.g. minimal
+ * single-package fixtures) or for generic `bond(...)` calls whose value parameter is untyped.
+ */
+function verifyWiringSnippetTypeCompatibility(
+  ts: TS,
+  snippet: string,
+  realPkgRoot: string,
+  pkgName: string,
+  pkgEntryFile: string,
+  fromDir: string,
+  conditions: readonly string[],
+  io: typeof fs,
+): { ok: boolean; reason?: string } {
+  const importRe = /import\s*\{([^}]+)\}\s*from\s*['"]([^'"]+)['"]/g
+  const specifiers: string[] = []
+  let m: RegExpExecArray | null
+  while ((m = importRe.exec(snippet)) !== null) {
+    const spec = m[2]!
+    if (!specifiers.includes(spec)) specifiers.push(spec)
+  }
+  const nonBondCoreSpecs = specifiers.filter(
+    (s) => s !== pkgName && s !== '@molecule/api-bond' && s !== '@molecule/app-bond',
+  )
+  if (nonBondCoreSpecs.length === 0) return { ok: true }
+
+  const specToFile = new Map<string, string>()
+  const allowedRoots = new Map<string, string>()
+  specToFile.set(pkgName, pkgEntryFile)
+  allowedRoots.set(realPkgRoot, pkgName)
+
+  for (const spec of nonBondCoreSpecs) {
+    const parsed = normalizePackageSpecifier(spec)
+    if (!parsed.valid) return { ok: true }
+    const modRoot =
+      resolveInstalledPackageRoot(parsed.packageName, realPkgRoot, io) ??
+      resolveInstalledPackageRoot(parsed.packageName, fromDir, io)
+    if (!modRoot) return { ok: true }
+    const modPkgJson = readConfinedPackageJson(modRoot, io)
+    if (!modPkgJson) return { ok: false, reason: `installed ${spec} has no readable package.json` }
+    const modEntryRes = resolveSubpathDeclarationEntry(
+      modRoot,
+      modPkgJson,
+      parsed.subpath,
+      conditions,
+      io,
+    )
+    if (modEntryRes.status !== 'found' || !modEntryRes.entryFile) {
+      return { ok: false, reason: `installed ${spec} has no declaration entry` }
+    }
+    specToFile.set(spec, modEntryRes.entryFile)
+    allowedRoots.set(modRoot, parsed.packageName)
+  }
+
+  const checkVirtualPath = '/__molecule_contract_virtual__/wiring-check.ts'
+  const ambientDecls = [
+    'declare const process: { env: { [key: string]: string | undefined } };',
+    ...(/\boptions\b/.test(snippet) ? ['declare const options: any;'] : []),
+  ]
+  const checkSource = `${ambientDecls.join('\n')}\n${snippet}\n`
+
+  const ensureRoot = (depName: string, containingFile: string): string | undefined => {
+    const existing = [...allowedRoots.entries()].find(([, n]) => n === depName)?.[0]
+    if (existing) return existing
+    const found =
+      resolveInstalledPackageRoot(depName, dirname(containingFile), io) ??
+      resolveInstalledPackageRoot(depName, realPkgRoot, io) ??
+      resolveInstalledPackageRoot(depName, fromDir, io)
+    if (found) allowedRoots.set(found, depName)
+    return found ?? undefined
+  }
+
+  const isInsideAllowed = (filePath: string): boolean => {
+    const norm = resolve(filePath)
+    for (const root of allowedRoots.keys()) {
+      if (norm === root || norm.startsWith(root + sep)) return true
+    }
+    return false
+  }
+
+  const readFile = (filePath: string): string | undefined => {
+    if (filePath === checkVirtualPath) return checkSource
+    if (filePath === VIRTUAL_LIB_PATH) return VIRTUAL_MINIMAL_LIB
+    if (filePath === VIRTUAL_REACT_PATH) return VIRTUAL_REACT_FALLBACK
+    if (!isAllowedDeclarationOrManifest(filePath) || !isInsideAllowed(filePath)) return undefined
+    try {
+      const canonical = io.realpathSync(filePath)
+      if (!isInsideAllowed(canonical)) return undefined
+      return io.readFileSync(canonical, 'utf8')
+    } catch (_error) {
+      return undefined
+    }
+  }
+
+  const customConditions = conditions.filter(
+    (c) => c !== 'types' && c !== 'import' && c !== 'require' && c !== 'default' && c !== 'node',
+  )
+  const compilerOptions: tsTypes.CompilerOptions = {
+    target: ts.ScriptTarget.ESNext,
+    module: ts.ModuleKind.NodeNext,
+    moduleResolution: ts.ModuleResolutionKind.NodeNext,
+    ...(customConditions.length > 0 ? { customConditions } : {}),
+    strictNullChecks: true,
+    noLib: true,
+    skipLibCheck: true,
+    types: [],
+  }
+
+  const host = ts.createCompilerHost(compilerOptions)
+  host.getDefaultLibFileName = () => VIRTUAL_LIB_PATH
+  host.readFile = readFile
+  host.fileExists = (filePath) => {
+    if (
+      filePath === checkVirtualPath ||
+      filePath === VIRTUAL_LIB_PATH ||
+      filePath === VIRTUAL_REACT_PATH
+    ) {
+      return true
+    }
+    if (!isAllowedDeclarationOrManifest(filePath) || !isInsideAllowed(filePath)) return false
+    try {
+      return io.statSync(filePath).isFile()
+    } catch (_error) {
+      return false
+    }
+  }
+  host.directoryExists = (dirPath) => {
+    if (dirPath.startsWith('/__molecule_contract_virtual__')) return true
+    const norm = resolve(dirPath)
+    if (norm.endsWith(`${sep}node_modules`) || norm.includes(`${sep}node_modules${sep}`)) {
+      return io.existsSync(norm)
+    }
+    return isInsideAllowed(norm) && io.existsSync(norm)
+  }
+  host.getSourceFile = (fileName, languageVersion) => {
+    const content = readFile(fileName)
+    return content === undefined
+      ? undefined
+      : ts.createSourceFile(fileName, content, languageVersion, true)
+  }
+  host.resolveModuleNames = (moduleNames, containingFile) =>
+    moduleNames.map((modName) => {
+      const mapped = specToFile.get(modName)
+      if (mapped) {
+        return {
+          resolvedFileName: mapped,
+          extension: ts.Extension.Dts,
+          isExternalLibraryImport: true,
+        }
+      }
+      const barePkg = barePackageNameOf(modName)
+      if (barePkg) ensureRoot(barePkg, containingFile)
+      return ts.resolveModuleName(modName, containingFile, compilerOptions, host).resolvedModule
+    })
+
+  const checkProgram = ts.createProgram([checkVirtualPath], compilerOptions, host)
+  const checkSf = checkProgram.getSourceFile(checkVirtualPath)
+  if (!checkSf) return { ok: true }
+
+  const COMPAT_ERROR_CODES = new Set([2304, 2305, 2345, 2349, 2554, 2555, 2769])
+  for (const diag of checkProgram.getSemanticDiagnostics(checkSf)) {
+    if (COMPAT_ERROR_CODES.has(diag.code)) {
+      const msg = ts.flattenDiagnosticMessageText(diag.messageText, ' ').trim()
+      return { ok: false, reason: `TS${diag.code}: ${msg}` }
+    }
+  }
+  return { ok: true }
 }
 
 /**
@@ -3587,7 +4509,7 @@ function resolvePackageContractInternal(
         code: 'missing_symbol',
         target: reqName,
         message: `Export "${reqName}" was not found in ${spec.importPath}.`,
-        suggestions: findClosestSymbols(reqName, allExports, 5),
+        suggestions: findClosestSymbols(reqName, allExports, 3),
       })
     }
   } else {
@@ -3609,28 +4531,72 @@ function resolvePackageContractInternal(
 
   // Track BFS queue of referenced types & already-visited symbols.
   // Defer framework plumbing types to a lower-priority queue so they never steal domain slots.
+  // Distinguish required/return edges (`expandChildren: true`) from optional parameter/hook edges
+  // (`expandChildren: false`) so optional hook graphs stay compact by type identity unless requested.
   const rootTargets = new Set<tsTypes.Symbol>()
-  const visitedRefSymbols = new Set<tsTypes.Symbol>()
-  const refQueue: Array<{ symbol: tsTypes.Symbol; depth: number }> = []
-  const plumbingRefQueue: Array<{ symbol: tsTypes.Symbol; depth: number }> = []
+  const visitedRefSymbols = new Map<tsTypes.Symbol, { depth: number; expandChildren: boolean }>()
+  const refQueue: Array<{ symbol: tsTypes.Symbol; depth: number; expandChildren: boolean }> = []
+  const plumbingRefQueue: Array<{
+    symbol: tsTypes.Symbol
+    depth: number
+    expandChildren: boolean
+  }> = []
   const unresolvedTypes = new Set<string>(crossSubpathUnresolved)
   const depthStoppedTypes = new Set<string>()
+  const expandedChildSymbols = new Set<tsTypes.Symbol>()
 
-  const enqueueRef = (sym: tsTypes.Symbol, depth: number): string | null => {
+  const isOptionalParameterSymbol = (param: tsTypes.Symbol): boolean => {
+    if ((param.flags & ts.SymbolFlags.Optional) !== 0) return true
+    const decl = param.valueDeclaration ?? param.declarations?.[0]
+    return Boolean(decl && ts.isParameter(decl) && (decl.questionToken || decl.initializer))
+  }
+
+  const isCallbackOrHooksType = (type: tsTypes.Type): boolean => {
+    const arms = (type.isUnion() ? type.types : [type]).filter(
+      (t) => (t.flags & (ts.TypeFlags.Undefined | ts.TypeFlags.Null | ts.TypeFlags.Void)) === 0,
+    )
+    if (arms.length === 0) return false
+    if (arms.some((arm) => arm.getCallSignatures().length > 0)) return true
+    for (const arm of arms) {
+      const armProps = checker.getPropertiesOfType(arm)
+      if (armProps.length >= 2) {
+        let fnCount = 0
+        for (const p of armProps.slice(0, 20)) {
+          const pt = checker.getTypeOfSymbolAtLocation(p, entryFile)
+          if (propHasCallbackType(ts, pt)) fnCount++
+        }
+        if (fnCount / Math.min(armProps.length, 20) >= 0.6) return true
+      }
+    }
+    return false
+  }
+
+  const enqueueRef = (sym: tsTypes.Symbol, depth: number, expandChildren = true): string | null => {
     const resolved = resolveAliasSafe(ts, checker, sym)
     if (rootTargets.has(resolved)) return null
     if (isSkippedLibrarySymbol(ts, resolved, packageRoots, realPkgRoot)) return null
     const name = resolved.getName()
-    if (visitedRefSymbols.has(resolved)) return name
+    const existing = visitedRefSymbols.get(resolved)
+    if (existing) {
+      // Required edge arriving after an optional edge upgrades expansion so required info is never lost.
+      if (expandChildren && !existing.expandChildren && depth <= maxDepth) {
+        existing.expandChildren = true
+        existing.depth = Math.min(existing.depth, depth)
+        if (!expandedChildSymbols.has(resolved) && !FRAMEWORK_PLUMBING_TYPE_NAMES.has(name)) {
+          refQueue.push({ symbol: resolved, depth: existing.depth, expandChildren: true })
+        }
+      }
+      return name
+    }
     if (depth > maxDepth) {
-      depthStoppedTypes.add(name)
+      if (expandChildren) depthStoppedTypes.add(name)
       return null
     }
-    visitedRefSymbols.add(resolved)
+    visitedRefSymbols.set(resolved, { depth, expandChildren })
     if (FRAMEWORK_PLUMBING_TYPE_NAMES.has(name)) {
-      plumbingRefQueue.push({ symbol: resolved, depth })
+      plumbingRefQueue.push({ symbol: resolved, depth, expandChildren: false })
     } else {
-      refQueue.push({ symbol: resolved, depth })
+      refQueue.push({ symbol: resolved, depth, expandChildren })
     }
     return name
   }
@@ -3680,56 +4646,45 @@ function resolvePackageContractInternal(
       : checker.getTypeOfSymbolAtLocation(target, entryFile)
 
     const discoveredRefs: tsTypes.Symbol[] = []
+    const optionalOnlyRefs: tsTypes.Symbol[] = []
     const seenTypes = new Set<tsTypes.Type>()
+    const seenOptionalTypes = new Set<tsTypes.Type>()
 
     // 1. Component props expansion (resolves `WithNodes<Core.FormProps, 'children'>`, `#kit`, etc.)
     if (kind === 'component') {
       const propsType = extractComponentPropsType(ts, checker, symType, entryFile)
       if (propsType) {
-        const props = checker.getPropertiesOfType(propsType)
-        if (props.length > 0) {
-          if (requestedMembers) {
-            const selected: ContractMemberSummary[] = []
-            const missing: string[] = []
-            for (const memberName of requestedMembers) {
-              const prop = propsType.getProperty(memberName)
-              if (!prop) {
-                missing.push(memberName)
-                continue
-              }
-              const pType = checker.getTypeOfSymbolAtLocation(prop, entryFile)
-              selected.push({
-                name: memberName,
-                optional: (prop.flags & ts.SymbolFlags.Optional) !== 0,
-                type: formatTypeClean(ts, checker, pType, entryFile),
-                doc: extractConciseNotes(ts, checker, prop)[0],
+        if (requestedMembers) {
+          const { selected, missing, allPropNames } = resolveRequestedMembersAcrossTypes(
+            ts,
+            checker,
+            [propsType],
+            requestedMembers,
+            entryFile,
+            packageRoots,
+            discoveredRefs,
+            seenTypes,
+          )
+          if (selected.length > 0) symEntry.selectedMembers = selected
+          if (missing.length > 0) {
+            symEntry.missingMembers = missing
+            for (const m of missing) {
+              diagnostics.push({
+                code: 'missing_member',
+                target: `${exportName}.${m}`,
+                message: `Prop "${m}" was not found on ${exportName}.`,
+                suggestions: findClosestSymbols(m, allPropNames, 3),
               })
-              collectTypeReferences(
-                ts,
-                checker,
-                pType,
-                entryFile,
-                packageRoots,
-                discoveredRefs,
-                seenTypes,
-              )
             }
-            if (selected.length > 0) symEntry.selectedMembers = selected
-            if (missing.length > 0) {
-              symEntry.missingMembers = missing
-              const allPropNames = props.map((p) => p.getName())
-              for (const m of missing) {
-                diagnostics.push({
-                  code: 'missing_member',
-                  target: `${exportName}.${m}`,
-                  message: `Prop "${m}" was not found on ${exportName}.`,
-                  suggestions: findClosestSymbols(m, allPropNames, 4),
-                })
-              }
-            }
-          } else {
+          }
+        } else {
+          const props = checker.getPropertiesOfType(propsType)
+          if (props.length > 0) {
             const formatted = formatObjectMembersDeclaration(ts, checker, null, props, entryFile, {
               filterDomBoilerplate: true,
+              compactComponentProps: true,
+              maxMembers: 11,
+              maxChars: 360,
             })
             symEntry.expanded = {
               label: 'Resolved props',
@@ -3740,6 +4695,13 @@ function resolvePackageContractInternal(
                     omittedMemberCount: formatted.omittedMemberCount,
                   }
                 : {}),
+              ...(formatted.omittedOwnMembers.length > 0
+                ? { omittedOwnMembers: formatted.omittedOwnMembers }
+                : {}),
+              ...(formatted.omittedInheritedDomCount > 0
+                ? { omittedInheritedDomCount: formatted.omittedInheritedDomCount }
+                : {}),
+              ...(formatted.summarizedInheritedDom ? { summarizedInheritedDom: true } : {}),
             }
             for (const prop of formatted.keptProps) {
               const pType = checker.getTypeOfSymbolAtLocation(prop, entryFile)
@@ -3758,21 +4720,37 @@ function resolvePackageContractInternal(
       }
     } else if (kind === 'function' || kind === 'hook') {
       // 2. Callables & hooks: follow ALL overload parameters & return types, plus `members` filter.
+      //    Required params and return values expand normally; optional params on functions that also
+      //    have required params stay compact at depth 1 (so optional hook/resource graphs do not flood).
       const callSigs = symType.getCallSignatures()
       const memberTargetTypes: tsTypes.Type[] = []
 
       for (const sig of callSigs) {
+        const hasRequiredParam = sig.parameters.some((p) => !isOptionalParameterSymbol(p))
         for (const param of sig.parameters) {
           const pType = checker.getTypeOfSymbolAtLocation(param, entryFile)
-          collectTypeReferences(
-            ts,
-            checker,
-            pType,
-            entryFile,
-            packageRoots,
-            discoveredRefs,
-            seenTypes,
-          )
+          const isOptParam = isOptionalParameterSymbol(param)
+          if (isOptParam && hasRequiredParam) {
+            collectTypeReferences(
+              ts,
+              checker,
+              pType,
+              entryFile,
+              packageRoots,
+              optionalOnlyRefs,
+              seenOptionalTypes,
+            )
+          } else {
+            collectTypeReferences(
+              ts,
+              checker,
+              pType,
+              entryFile,
+              packageRoots,
+              discoveredRefs,
+              seenTypes,
+            )
+          }
         }
         const retType = unwrapPromiseType(checker, sig.getReturnType())
         memberTargetTypes.push(retType)
@@ -3790,104 +4768,72 @@ function resolvePackageContractInternal(
       }
 
       if (requestedMembers && memberTargetTypes.length > 0) {
-        const retType = memberTargetTypes[0]!
-        const allProps = checker.getPropertiesOfType(retType)
-        const selected: ContractMemberSummary[] = []
-        const missing: string[] = []
-        for (const memberName of requestedMembers) {
-          const prop = retType.getProperty(memberName)
-          if (!prop) {
-            missing.push(memberName)
-            continue
-          }
-          const pType = checker.getTypeOfSymbolAtLocation(prop, entryFile)
-          const isOpt = (prop.flags & ts.SymbolFlags.Optional) !== 0
-          const isRo =
-            prop.valueDeclaration !== undefined &&
-            ts.canHaveModifiers(prop.valueDeclaration) &&
-            (ts.getModifiers(prop.valueDeclaration) ?? []).some(
-              (m) => m.kind === ts.SyntaxKind.ReadonlyKeyword,
-            )
-          selected.push({
-            name: memberName,
-            optional: isOpt,
-            ...(isRo ? { readonly: true } : {}),
-            type: formatTypeClean(ts, checker, pType, entryFile),
-            doc: extractConciseNotes(ts, checker, prop)[0],
-          })
-          // Follow parameter & return types of the resolved member (e.g. `DateFormatOptions` for `formatDate`!).
-          collectTypeReferences(
-            ts,
-            checker,
-            pType,
-            entryFile,
-            packageRoots,
-            discoveredRefs,
-            seenTypes,
-          )
-        }
+        const { selected, missing, allPropNames } = resolveRequestedMembersAcrossTypes(
+          ts,
+          checker,
+          memberTargetTypes,
+          requestedMembers,
+          entryFile,
+          packageRoots,
+          discoveredRefs,
+          seenTypes,
+        )
         if (selected.length > 0) symEntry.selectedMembers = selected
         if (missing.length > 0) {
           symEntry.missingMembers = missing
-          const allPropNames = allProps.map((p) => p.getName())
           for (const m of missing) {
             diagnostics.push({
               code: 'missing_member',
               target: `${exportName}.${m}`,
               message: `Member "${m}" was not found on ${exportName}() return type.`,
-              suggestions: findClosestSymbols(m, allPropNames, 4),
+              suggestions: findClosestSymbols(m, allPropNames, 3),
             })
           }
         }
       } else if (!requestedMembers && target.declarations) {
+        const astRefs: tsTypes.Symbol[] = []
         collectAstTypeRefsAndUnresolved(
           ts,
           checker,
           target.declarations,
           packageRoots,
-          discoveredRefs,
+          astRefs,
           unresolvedTypes,
         )
+        const optOnlySet = new Set(optionalOnlyRefs.map((s) => resolveAliasSafe(ts, checker, s)))
+        const reqSet = new Set(discoveredRefs.map((s) => resolveAliasSafe(ts, checker, s)))
+        for (const refSym of astRefs) {
+          const resolved = resolveAliasSafe(ts, checker, refSym)
+          if (optOnlySet.has(resolved) && !reqSet.has(resolved)) continue
+          discoveredRefs.push(refSym)
+        }
       }
     } else if (kind === 'type' || kind === 'interface' || kind === 'class' || kind === 'const') {
-      // 3. Mapped/utility type aliases, interfaces with inheritance, classes, typed consts.
+      // 3. Mapped/utility type aliases, interfaces with inheritance, classes, typed consts, and unions.
       const props = checker.getPropertiesOfType(symType)
-      if (requestedMembers && props.length > 0) {
-        const selected: ContractMemberSummary[] = []
-        const missing: string[] = []
-        for (const memberName of requestedMembers) {
-          const prop = symType.getProperty(memberName)
-          if (!prop) {
-            missing.push(memberName)
-            continue
-          }
-          const pType = checker.getTypeOfSymbolAtLocation(prop, entryFile)
-          selected.push({
-            name: memberName,
-            optional: (prop.flags & ts.SymbolFlags.Optional) !== 0,
-            type: formatTypeClean(ts, checker, pType, entryFile),
-            doc: extractConciseNotes(ts, checker, prop)[0],
-          })
-          collectTypeReferences(
-            ts,
-            checker,
-            pType,
-            entryFile,
-            packageRoots,
-            discoveredRefs,
-            seenTypes,
-          )
-        }
+      const memberArms = collectFlatMemberArms(ts, [symType])
+      const hasAnyArmProps =
+        props.length > 0 || memberArms.some((arm) => checker.getPropertiesOfType(arm).length > 0)
+      if (requestedMembers && hasAnyArmProps) {
+        const { selected, missing, allPropNames } = resolveRequestedMembersAcrossTypes(
+          ts,
+          checker,
+          [symType],
+          requestedMembers,
+          entryFile,
+          packageRoots,
+          discoveredRefs,
+          seenTypes,
+        )
         if (selected.length > 0) symEntry.selectedMembers = selected
         if (missing.length > 0) {
           symEntry.missingMembers = missing
-          const allPropNames = props.map((p) => p.getName())
           for (const m of missing) {
             diagnostics.push({
               code: 'missing_member',
               target: `${exportName}.${m}`,
               message: `Member "${m}" was not found on ${exportName}.`,
-              suggestions: findClosestSymbols(m, allPropNames, 4),
+              suggestions: findClosestSymbols(m, allPropNames, 3),
             })
           }
         }
@@ -3977,7 +4923,11 @@ function resolvePackageContractInternal(
 
     const directRefNames: string[] = []
     for (const refSym of discoveredRefs) {
-      const refName = enqueueRef(refSym, 1)
+      const refName = enqueueRef(refSym, 1, true)
+      if (refName && !directRefNames.includes(refName)) directRefNames.push(refName)
+    }
+    for (const refSym of optionalOnlyRefs) {
+      const refName = enqueueRef(refSym, 1, false)
       if (refName && !directRefNames.includes(refName)) directRefNames.push(refName)
     }
     symEntry.directReferencedTypes = directRefNames
@@ -4001,85 +4951,107 @@ function resolvePackageContractInternal(
   // BFS transitive type-following (depth 1 -> maxDepth, bounded by maxReferencedTypes).
   // Process all domain types before framework plumbing types so plumbing never steals domain slots.
   const referencedTypes: ContractReferencedType[] = []
+  const emittedRefSymbols = new Set<tsTypes.Symbol>()
   const cappedTypes: string[] = []
 
   while (refQueue.length > 0 || plumbingRefQueue.length > 0) {
     const isPlumbing = refQueue.length === 0
     const next = isPlumbing ? plumbingRefQueue.shift()! : refQueue.shift()!
-    if (referencedTypes.length >= maxReferencedTypes) {
-      cappedTypes.push(next.symbol.getName())
-      continue
-    }
-
     const refSym = next.symbol
     const refName = refSym.getName()
     const decl = refSym.declarations?.[0]
     if (!decl) continue
-    const refOwner = ownerPackageOfFile(decl.getSourceFile().fileName, packageRoots)
-    const refPackageName = refOwner?.name ?? spec.packageName
-
-    const refType = checker.getDeclaredTypeOfSymbol(refSym)
-    const props = checker.getPropertiesOfType(refType)
-    const hasIndexedAccessInDecl = refSym.declarations?.some((d) =>
-      /\[\s*['"][^'"]+['"]\s*\]/.test(d.getText()),
-    )
-
-    let printedDecl: string
-    let omittedMembers: string[] | undefined
-    let omittedMemberCount: number | undefined
-
-    // If this referenced type is a large interface OR uses indexed access (e.g. `I18nProvider['formatDate']`)
-    // OR is a mapped/utility alias, render its concrete checker-resolved members cleanly!
-    const isIface = refSym.declarations?.some((d) => ts.isInterfaceDeclaration(d)) ?? false
-    if (
-      (isIface && (props.length > MAX_DECL_MEMBERS_FULL || hasIndexedAccessInDecl)) ||
-      (isExpandableTypeAlias(ts, refSym) && props.length > 0)
-    ) {
-      const formatted = formatObjectMembersDeclaration(ts, checker, refName, props, entryFile, {
-        filterDomBoilerplate: props.length > MAX_DECL_MEMBERS_FULL,
-      })
-      printedDecl = formatted.declaration
-      if (formatted.omittedMemberCount > 0) {
-        omittedMembers = formatted.omittedMembers
-        omittedMemberCount = formatted.omittedMemberCount
+    const alreadyEmitted = emittedRefSymbols.has(refSym)
+    if (!alreadyEmitted) {
+      if (referencedTypes.length >= maxReferencedTypes) {
+        cappedTypes.push(refName)
+        continue
       }
-    } else {
-      const rawPrinted = printSymbolDeclarations(ts, checker, refName, refSym, entryFile)
-      printedDecl = rawPrinted.declarations.join('\n')
-      const maxCharsForRef =
-        props.length <= MAX_DECL_MEMBERS_FULL ? MAX_DECL_CHARS_WITH_DOCS : MAX_DECL_CHARS_FULL
-      if (printedDecl.length > maxCharsForRef && props.length > 0) {
+      emittedRefSymbols.add(refSym)
+      const refOwner = ownerPackageOfFile(decl.getSourceFile().fileName, packageRoots)
+      const refPackageName = refOwner?.name ?? spec.packageName
+
+      const refType = checker.getDeclaredTypeOfSymbol(refSym)
+      const props = checker.getPropertiesOfType(refType)
+      const hasIndexedAccessInDecl = refSym.declarations?.some((d) =>
+        /\[\s*['"][^'"]+['"]\s*\]/.test(d.getText()),
+      )
+
+      let printedDecl: string
+      let omittedMembers: string[] | undefined
+      let omittedMemberCount: number | undefined
+
+      // If this referenced type is a large interface OR uses indexed access (e.g. `I18nProvider['formatDate']`)
+      // OR is a mapped/utility alias, render its concrete checker-resolved members cleanly!
+      const isIface = refSym.declarations?.some((d) => ts.isInterfaceDeclaration(d)) ?? false
+      if (
+        (isIface && (props.length > MAX_DECL_MEMBERS_FULL || hasIndexedAccessInDecl)) ||
+        (isExpandableTypeAlias(ts, refSym) && props.length > 0)
+      ) {
         const formatted = formatObjectMembersDeclaration(ts, checker, refName, props, entryFile, {
-          filterDomBoilerplate: true,
+          filterDomBoilerplate: props.length > MAX_DECL_MEMBERS_FULL,
         })
         printedDecl = formatted.declaration
         if (formatted.omittedMemberCount > 0) {
           omittedMembers = formatted.omittedMembers
           omittedMemberCount = formatted.omittedMemberCount
         }
+      } else {
+        const rawPrinted = printSymbolDeclarations(ts, checker, refName, refSym, entryFile)
+        printedDecl = rawPrinted.declarations.join('\n')
+        const maxCharsForRef =
+          props.length <= MAX_DECL_MEMBERS_FULL ? MAX_DECL_CHARS_WITH_DOCS : MAX_DECL_CHARS_FULL
+        if (printedDecl.length > maxCharsForRef && props.length > 0) {
+          const formatted = formatObjectMembersDeclaration(ts, checker, refName, props, entryFile, {
+            filterDomBoilerplate: true,
+          })
+          printedDecl = formatted.declaration
+          if (formatted.omittedMemberCount > 0) {
+            omittedMembers = formatted.omittedMembers
+            omittedMemberCount = formatted.omittedMemberCount
+          }
+        }
       }
+
+      const refNote = extractConciseNotes(ts, checker, refSym)[0]
+      referencedTypes.push({
+        name: refName,
+        packageName: refPackageName,
+        declaration: printedDecl,
+        depth: next.depth,
+        ...(omittedMemberCount ? { omittedMembers, omittedMemberCount } : {}),
+        ...(refNote ? { note: refNote } : {}),
+      })
     }
 
-    const refNote = extractConciseNotes(ts, checker, refSym)[0]
-    referencedTypes.push({
-      name: refName,
-      packageName: refPackageName,
-      declaration: printedDecl,
-      depth: next.depth,
-      ...(omittedMemberCount ? { omittedMembers, omittedMemberCount } : {}),
-      ...(refNote ? { note: refNote } : {}),
-    })
+    // Do not transitively expand children of deprioritized framework plumbing types or
+    // optional-only parameter/config edges.
+    if (isPlumbing || !next.expandChildren || expandedChildSymbols.has(refSym)) continue
+    expandedChildSymbols.add(refSym)
 
-    // Do not transitively expand children of deprioritized framework plumbing types.
-    if (isPlumbing) continue
+    const refType = checker.getDeclaredTypeOfSymbol(refSym)
+    const props = checker.getPropertiesOfType(refType)
 
-    // Queue next-depth references (base types, properties, type alias targets, call signatures).
-    const childRefs: tsTypes.Symbol[] = []
+    // Queue next-depth references (base types, required/discriminated properties, type alias targets).
+    // Optional callback/hook graph properties (e.g. `hooks?: UserResourceHooks`) stay compact by type identity.
+    const requiredChildRefs: tsTypes.Symbol[] = []
+    const optionalChildRefs: tsTypes.Symbol[] = []
+    const skippedHookChildRefs = new Set<tsTypes.Symbol>()
     const childSeen = new Set<tsTypes.Type>()
+    const optionalChildSeen = new Set<tsTypes.Type>()
+
     if ((refType.flags & ts.TypeFlags.Object) !== 0) {
       try {
         for (const base of checker.getBaseTypes(refType as tsTypes.InterfaceType)) {
-          collectTypeReferences(ts, checker, base, entryFile, packageRoots, childRefs, childSeen)
+          collectTypeReferences(
+            ts,
+            checker,
+            base,
+            entryFile,
+            packageRoots,
+            requiredChildRefs,
+            childSeen,
+          )
         }
       } catch (_error) {
         // Not an interface/class with base types.
@@ -4088,22 +5060,75 @@ function resolvePackageContractInternal(
     if (props.length > 0) {
       for (const prop of props.slice(0, 28)) {
         const pType = checker.getTypeOfSymbolAtLocation(prop, entryFile)
-        collectTypeReferences(ts, checker, pType, entryFile, packageRoots, childRefs, childSeen)
+        const isOpt = (prop.flags & ts.SymbolFlags.Optional) !== 0
+        if (isOpt && isCallbackOrHooksType(pType)) {
+          const skippedTmp: tsTypes.Symbol[] = []
+          collectTypeReferences(
+            ts,
+            checker,
+            pType,
+            entryFile,
+            packageRoots,
+            skippedTmp,
+            new Set<tsTypes.Type>(),
+          )
+          for (const s of skippedTmp) skippedHookChildRefs.add(resolveAliasSafe(ts, checker, s))
+          continue
+        }
+        if (isOpt && !collectLiteralUnionInfo(ts, pType).isDiscriminatedUnion) {
+          collectTypeReferences(
+            ts,
+            checker,
+            pType,
+            entryFile,
+            packageRoots,
+            optionalChildRefs,
+            optionalChildSeen,
+          )
+        } else {
+          collectTypeReferences(
+            ts,
+            checker,
+            pType,
+            entryFile,
+            packageRoots,
+            requiredChildRefs,
+            childSeen,
+          )
+        }
       }
     } else {
-      collectTypeReferences(ts, checker, refType, entryFile, packageRoots, childRefs, childSeen)
+      collectTypeReferences(
+        ts,
+        checker,
+        refType,
+        entryFile,
+        packageRoots,
+        requiredChildRefs,
+        childSeen,
+      )
     }
     if (refSym.declarations) {
+      const astChildRefs: tsTypes.Symbol[] = []
       collectAstTypeRefsAndUnresolved(
         ts,
         checker,
         refSym.declarations,
         packageRoots,
-        childRefs,
+        astChildRefs,
         unresolvedTypes,
       )
+      const optChildSet = new Set(optionalChildRefs.map((s) => resolveAliasSafe(ts, checker, s)))
+      const reqChildSet = new Set(requiredChildRefs.map((s) => resolveAliasSafe(ts, checker, s)))
+      for (const child of astChildRefs) {
+        const resolved = resolveAliasSafe(ts, checker, child)
+        if (skippedHookChildRefs.has(resolved)) continue
+        if (optChildSet.has(resolved) && !reqChildSet.has(resolved)) continue
+        requiredChildRefs.push(child)
+      }
     }
-    for (const child of childRefs) enqueueRef(child, next.depth + 1)
+    for (const child of requiredChildRefs) enqueueRef(child, next.depth + 1, true)
+    for (const child of optionalChildRefs) enqueueRef(child, next.depth + 1, false)
   }
 
   // Merge referenced types from cross-subpath auto-resolved symbols (domain first, deduplicated).
@@ -4170,6 +5195,48 @@ function resolvePackageContractInternal(
     resourceHttpSummary,
   )
 
+  const wiringVerifyOptions: InstalledWiringVerificationOptions = {}
+  if (request.wiring) {
+    const installedExampleSnippets = extractInstalledExampleSnippets(
+      entryFile.getFullText(),
+      installedReadme?.text ?? null,
+    )
+    if (installedExampleSnippets.length > 0) {
+      wiringVerifyOptions.installedExampleCode = installedExampleSnippets.join('\n\n')
+    }
+    const moduleExportsCache = new Map<string, readonly string[] | undefined>()
+    wiringVerifyOptions.resolveModuleExports = (specifier: string) => {
+      if (moduleExportsCache.has(specifier)) return moduleExportsCache.get(specifier)
+      const resolved = resolveInstalledModuleExportsForWiring(
+        ts,
+        specifier,
+        realPkgRoot,
+        fromDir,
+        conditions,
+        io,
+      )
+      moduleExportsCache.set(specifier, resolved)
+      return resolved
+    }
+    wiringVerifyOptions.verifySnippetTypeCompatibility = (snippet: string) =>
+      verifyWiringSnippetTypeCompatibility(
+        ts,
+        snippet,
+        realPkgRoot,
+        spec.packageName,
+        entryRes.entryFile!,
+        fromDir,
+        conditions,
+        io,
+      )
+  }
+  const verifiedWiring = verifyWiringInfoAgainstInstalledExports(
+    spec.packageName,
+    request.wiring,
+    allExports,
+    wiringVerifyOptions,
+  )
+
   const contract: PackageContract = {
     packageName: spec.packageName,
     importPath: spec.importPath,
@@ -4179,7 +5246,7 @@ function resolvePackageContractInternal(
     packageRoot: realPkgRoot,
     availableSubpaths: entryRes.availableSubpaths,
     allExports,
-    ...(request.wiring ? { wiring: request.wiring } : {}),
+    ...(verifiedWiring ? { wiring: verifiedWiring } : {}),
     symbols: finalSymbols,
     referencedTypes,
     ...(behaviorNotes.length > 0 ? { behaviorNotes } : {}),

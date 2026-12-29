@@ -671,7 +671,12 @@ describe('compactScaffoldResult', () => {
     expect(out.editPoints.static).toContain('posts/*.md')
     expect(out.editPoints.static).toContain("slugFrom: 'frontMatter'|'filename'")
     expect(out.editPoints.static).toContain('includeDrafts: false')
-    expect(out.editPoints.static).toContain('@molecule/app-margin-notes-html')
+    expect(out.editPoints.static).toContain('loaded BEFORE site.css')
+    expect(out.editPoints.static).toContain(
+      'Batch search_packages({ queries }) and add_package({ names }).',
+    )
+    expect(out.editPoints.static).not.toContain('@molecule/app-margin-notes-html')
+    expect(out.editPoints.static).not.toContain('marginNotesStyleTag')
     expect(out.editPoints.static).not.toContain('prerender.mjs')
   })
 
@@ -1220,12 +1225,24 @@ describe('compactScaffoldResult', () => {
         mountedRoutes?: Record<string, string[]>
         existingFiles?: { apiHandlers?: string[] }
         resourceModels?: Record<string, string>
-        contracts?: { header?: string; forms?: string; pagination?: string; tests?: string }
+        contracts?: {
+          ui?: string
+          header?: string
+          forms?: string
+          pagination?: string
+          tests?: string
+        }
         editMap?: { api?: string[]; app?: string[] }
         editPoints?: Record<string, string>
         appResources?: Record<string, string[]>
       }
-      // Mandatory form, pagination, and test contracts MUST survive budget enforcement.
+      // Mandatory UI, form, pagination, and test contracts MUST survive budget enforcement.
+      expect(parsed.contracts?.ui).toContain('@molecule/app-ui-react')
+      expect(parsed.contracts?.ui).toContain('getClassMap()')
+      expect(parsed.contracts?.ui).toContain('theme.css')
+      expect(parsed.contracts?.ui).toContain('@utility')
+      expect(parsed.contracts?.ui).toContain('cm.appStyle()')
+      expect(parsed.contracts?.ui).toContain('useListRoute()')
       expect(parsed.contracts?.forms).toContain('<Form noValidate onFormSubmit={...}>')
       expect(parsed.contracts?.pagination).toContain('<Pagination')
       expect(parsed.contracts?.pagination).toContain('useListRoute()')
@@ -1337,11 +1354,13 @@ describe('compactScaffoldResult', () => {
         ports?: { api?: number; app?: number }
         envToSet?: Record<string, string>
         unbondedCores?: unknown[]
-        contracts?: { forms?: string; pagination?: string }
+        contracts?: { ui?: string; forms?: string; pagination?: string }
         mountedRoutes?: Record<string, string[]>
         appResources?: Record<string, string[]>
         editMap?: { api?: string[]; app?: string[] }
       }
+      expect(crowded.contracts?.ui).toContain('@molecule/app-ui-react')
+      expect(crowded.contracts?.ui).toContain('getClassMap()')
       expect(crowded.contracts?.forms).toContain('<Form noValidate onFormSubmit={...}>')
       expect(crowded.contracts?.pagination).toContain('<Pagination')
       expect(crowded.ok).toBe(true)
@@ -5666,7 +5685,8 @@ describe('compactScaffoldResult', () => {
       expect(parsed.editPoints?.verify).toContain('.env.example')
       expect(parsed.editPoints?.verify).toContain('JWT_PRIVATE_KEY/JWT_PUBLIC_KEY')
 
-      // 4. Even under extreme diagnostic pressure forcing Step 6/7 ceiling, `trust` NEVER references an absent `alreadyWired`.
+      // 4. Even under extreme diagnostic pressure forcing Step 6/7 ceiling, `trust` NEVER references an absent `alreadyWired`
+      //    and `contracts.ui` survives compaction.
       const extremeRaw = compactScaffoldResult(
         JSON.stringify({
           ok: false,
@@ -5680,10 +5700,288 @@ describe('compactScaffoldResult', () => {
         }),
       )
       expect(extremeRaw.length).toBeLessThanOrEqual(4_500)
-      const extreme = JSON.parse(extremeRaw) as { trust?: string; alreadyWired?: unknown }
+      const extreme = JSON.parse(extremeRaw) as {
+        trust?: string
+        alreadyWired?: unknown
+        editMap?: unknown
+        contracts?: { ui?: string; forms?: string; pagination?: string }
+      }
+      expect(extreme.contracts?.ui).toContain('@molecule/app-ui-react')
+      expect(extreme.contracts?.ui).toContain('getClassMap()')
       if (!extreme.alreadyWired && extreme.trust) {
         expect(extreme.trust).not.toContain('alreadyWired')
       }
+      if (!extreme.editMap && extreme.trust) {
+        expect(extreme.trust).not.toContain('editMap')
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('Wave 23: emits mandatory React and cross-framework contracts.ui, preserves it through every compaction tier on heavy non-blog scaffolds, and keeps trust field references truthful', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'scaffold-compact-wave23-'))
+    try {
+      mkdirSync(join(dir, 'api', 'src', 'handlers'), { recursive: true })
+      mkdirSync(join(dir, 'api', 'src', 'types'), { recursive: true })
+      mkdirSync(join(dir, 'api', 'src', 'test-utils'), { recursive: true })
+      mkdirSync(join(dir, 'app', 'src', 'resources'), { recursive: true })
+      mkdirSync(join(dir, 'app', 'src', 'components'), { recursive: true })
+      mkdirSync(join(dir, 'app', 'src', 'pages'), { recursive: true })
+      mkdirSync(join(dir, 'app', 'src', 'test-utils'), { recursive: true })
+      mkdirSync(join(dir, 'app', 'src', 'locales', 'en'), { recursive: true })
+      for (const rel of [
+        'api/src/server.ts',
+        'api/src/handlers/index.ts',
+        'api/src/types/contracts.ts',
+        'api/src/test-utils/testServer.ts',
+        'app/src/App.tsx',
+        'app/src/routes.tsx',
+        'app/src/pages/Home.tsx',
+        'app/src/components/AppLayout.tsx',
+        'app/src/components/Header.tsx',
+        'app/src/theme.css',
+        'app/src/index.css',
+        'app/src/test-utils/renderApp.tsx',
+        'app/src/locales/en/ui.ts',
+      ]) {
+        writeFileSync(join(dir, rel), '')
+      }
+      // Heavy non-blog warehouse/booking domain with 6 resource handlers and 6 client modules.
+      for (const entity of ['warehouses', 'items', 'bookings', 'shipments', 'invoices', 'audits']) {
+        writeFileSync(
+          join(dir, 'api', 'src', 'handlers', `${entity}.ts`),
+          [
+            `router.get('/${entity}', h)`,
+            `router.post('/${entity}', h)`,
+            `router.get('/${entity}/:id', h)`,
+            `router.patch('/${entity}/:id', h)`,
+            `router.delete('/${entity}/:id', h)`,
+          ].join('\n') + '\n',
+        )
+        writeFileSync(
+          join(dir, 'app', 'src', 'resources', `${entity}.ts`),
+          Array.from(
+            { length: 8 },
+            (_, i) =>
+              `export async function ${entity}Op${i}(id: string, input: Record<string, unknown>): Promise<Record<string, unknown>> { return {} }`,
+          ).join('\n') + '\n',
+        )
+      }
+
+      const heavyRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'warehouse-ops',
+          path: dir,
+          type: 'full-stack',
+          framework: 'react',
+          packages: [
+            '@molecule/api-database-sqlite',
+            '@molecule/api-resource-user',
+            '@molecule/app-ui-react',
+            '@molecule/app-ui-tailwind',
+            '@molecule/app-query-react',
+            '@molecule/app-routing-react-router',
+            ...Array.from({ length: 24 }, (_, i) => `@molecule/api-extra-${i}`),
+          ],
+          capabilityMap: Array.from({ length: 24 }, (_, i) => ({
+            name: `@molecule/cap-${i}`,
+          })),
+        }),
+      )
+      expect(heavyRaw.length).toBeLessThanOrEqual(4_500)
+      expect(heavyRaw).not.toContain('\u2014')
+      const heavy = JSON.parse(heavyRaw) as {
+        contracts?: { ui?: string; forms?: string; pagination?: string; tests?: string }
+        trust?: string
+        alreadyWired?: unknown
+        editMap?: unknown
+        editPoints?: unknown
+      }
+      expect(heavy.contracts?.ui).toContain('@molecule/app-ui-react')
+      expect(heavy.contracts?.ui).toContain('getClassMap()')
+      expect(heavy.contracts?.ui).toContain('no custom page/component .css files or raw Tailwind')
+      expect(heavy.contracts?.ui).toContain('theme.css')
+      expect(heavy.contracts?.ui).toContain('@utility in index.css + AppStyles + cm.appStyle()')
+      expect(heavy.contracts?.ui).toContain('useListRoute()')
+      expect(heavy.contracts?.forms).toContain('<Form noValidate onFormSubmit={...}>')
+      expect(heavy.contracts?.pagination).toContain('<Pagination')
+      expect(heavy.contracts?.tests).toContain('createClient() per actor')
+      expect(heavy.contracts?.tests).toContain(
+        "import { startTestApi } from '../test-utils/testServer.js'",
+      )
+      expect(heavy.contracts?.tests).toContain(
+        "import { renderRoute, renderApp, waitForCondition } from '../test-utils/renderApp.js'",
+      )
+      expect(heavyRaw).not.toContain('startTestApi()(')
+      expect(heavyRaw).not.toContain("startTestApi('../test-utils/testServer.js'")
+      if (heavy.trust) {
+        if (!heavy.alreadyWired) expect(heavy.trust).not.toContain('alreadyWired')
+        if (!heavy.editMap) expect(heavy.trust).not.toContain('editMap')
+        if (!heavy.editPoints) expect(heavy.trust).not.toContain('editPoints')
+      }
+
+      // M4 regression: compaction NEVER mangles ESM imports/calls or strips `|null` nullable types
+      // across heavy multi-resource scaffolds.
+      const regFile = join(import.meta.dirname, '..', '..', '..', 'registry.json')
+      writeFileSync(
+        join(dir, 'api', 'src', 'handlers', 'articles.ts'),
+        "import { createArticleRouter } from '@molecule/api-resource-article'\nexport default createArticleRouter({ enableFeed: false })\n",
+      )
+      writeFileSync(
+        join(dir, 'api', 'src', 'handlers', 'comments.ts'),
+        "import { createCommentRouter } from '@molecule/api-resource-comment'\nexport default createCommentRouter({ allowGuestComments: false })\n",
+      )
+      const nullableRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'nullable-check',
+          path: dir,
+          type: 'full-stack',
+          framework: 'react',
+          packages: [
+            '@molecule/api-database-sqlite',
+            '@molecule/api-resource-user',
+            '@molecule/api-resource-article',
+            '@molecule/api-resource-comment',
+            '@molecule/app-ui-react',
+            '@molecule/app-query-react',
+            '@molecule/app-routing-react-router',
+          ],
+        }),
+        regFile,
+      )
+      expect(nullableRaw.length).toBeLessThanOrEqual(4_500)
+      expect(nullableRaw).not.toContain('startTestApi()(')
+      expect(nullableRaw).not.toContain("startTestApi('../test-utils/testServer.js'")
+      const nullableParsed = JSON.parse(nullableRaw) as {
+        contracts?: { ui?: string; tests?: string }
+        resourceModels?: Record<string, string>
+      }
+      expect(nullableParsed.contracts?.ui).toContain('@molecule/app-ui-react')
+      if (nullableParsed.contracts?.tests?.includes('startTestApi')) {
+        expect(nullableParsed.contracts.tests).toContain(
+          "import { startTestApi } from '../test-utils/testServer.js'",
+        )
+      }
+      if (nullableParsed.contracts?.tests?.includes('renderRoute')) {
+        expect(nullableParsed.contracts.tests).toContain(
+          "import { renderRoute, renderApp, waitForCondition } from '../test-utils/renderApp.js'",
+        )
+      }
+      if (nullableParsed.resourceModels?.Article?.includes('username')) {
+        expect(nullableParsed.resourceModels.Article).toContain('username:string|null')
+      }
+      if (nullableParsed.resourceModels?.Comment?.includes('authorName')) {
+        expect(nullableParsed.resourceModels.Comment).toContain('authorName?:string|null')
+      }
+
+      // Non-React (Vue) gets aligned contracts.ui referencing @molecule/app-ui-vue (no React leaks).
+      const vueRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'warehouse-vue',
+          path: dir,
+          type: 'full-stack',
+          framework: 'vue',
+          packages: ['@molecule/api-database-postgresql', '@molecule/app-ui-vue'],
+        }),
+      )
+      expect(vueRaw.length).toBeLessThanOrEqual(4_500)
+      const vue = JSON.parse(vueRaw) as { contracts?: { ui?: string } }
+      expect(vue.contracts?.ui).toContain('@molecule/app-ui-vue')
+      expect(vue.contracts?.ui).toContain('getClassMap()')
+      expect(vue.contracts?.ui).toContain('@utility in index.css + AppStyles + cm.appStyle()')
+      expect(vue.contracts?.ui).not.toContain('useListRoute')
+      expect(vue.contracts?.ui).not.toContain('@molecule/app-ui-react')
+
+      // Pathological oversized multi-diagnostic payload still stays <= 4,500 (<= 7,800 hard cap),
+      // keeps contracts.ui intact, and never tells caller to trust dropped fields.
+      const pathologicalRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: false,
+          project: 'warehouse-ops',
+          path: dir,
+          type: 'full-stack',
+          framework: 'react',
+          installFailure: 'INSTALL_ERR '.repeat(1_000),
+          injectFailure: 'INJECT_ERR '.repeat(1_000),
+          pendingSetup: Array.from({ length: 30 }, (_, i) => `pending-${i}: ${'P'.repeat(400)}`),
+          warnings: Array.from({ length: 30 }, (_, i) => `warn-${i}: ${'W'.repeat(400)}`),
+          errors: Array.from({ length: 30 }, (_, i) => `err-${i}: ${'E'.repeat(400)}`),
+          packages: ['@molecule/api-database-sqlite', '@molecule/app-ui-react'],
+        }),
+      )
+      expect(pathologicalRaw.length).toBeLessThanOrEqual(4_500)
+      expect(pathologicalRaw.length).toBeLessThanOrEqual(7_800)
+      const pathological = JSON.parse(pathologicalRaw) as {
+        contracts?: { ui?: string }
+        trust?: string
+        alreadyWired?: unknown
+        editMap?: unknown
+        editPoints?: unknown
+      }
+      expect(pathological.contracts?.ui).toContain('@molecule/app-ui-react')
+      expect(pathological.contracts?.ui).toContain('getClassMap()')
+      if (pathological.trust) {
+        if (!pathological.alreadyWired) expect(pathological.trust).not.toContain('alreadyWired')
+        if (!pathological.editMap) expect(pathological.trust).not.toContain('editMap')
+        if (!pathological.editPoints) expect(pathological.trust).not.toContain('editPoints')
+      }
+
+      // Extreme Step 7 ceiling (massive path + all diagnostic keys saturated):
+      // contracts.ui budget is reserved BEFORE optional metadata/diagnostics so no early
+      // Step 7 compaction return can drop contracts.ui.
+      const extremeCeilingRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: false,
+          project: 'x'.repeat(200),
+          path: '/tmp/' + 'deep-segment/'.repeat(350),
+          type: 'full-stack',
+          framework: 'react',
+          installFailure: 'INSTALL_FAIL '.repeat(500),
+          injectFailure: 'INJECT_FAIL '.repeat(500),
+          pendingSetup: Array.from({ length: 20 }, (_, i) => `pending-${i}-${'P'.repeat(200)}`),
+          unbondedCores: Array.from({ length: 20 }, (_, i) => ({
+            core: `@molecule/core-${i}`,
+            providers: [`@molecule/provider-${i}`],
+          })),
+          warnings: Array.from({ length: 20 }, (_, i) => `warn-${i}-${'W'.repeat(200)}`),
+          errors: Array.from({ length: 20 }, (_, i) => `err-${i}-${'E'.repeat(200)}`),
+          error: 'ROOT_ERROR '.repeat(500),
+          message: 'ROOT_MSG '.repeat(500),
+          envToSet: Object.fromEntries(
+            Array.from({ length: 20 }, (_, i) => [`KEY_${i}`, 'V'.repeat(200)]),
+          ),
+          packages: ['@molecule/api-database-sqlite', '@molecule/app-ui-react'],
+        }),
+      )
+      expect(extremeCeilingRaw.length).toBeLessThanOrEqual(4_500)
+      const extremeCeiling = JSON.parse(extremeCeilingRaw) as {
+        contracts?: { ui?: string }
+      }
+      expect(extremeCeiling.contracts?.ui).toContain('@molecule/app-ui-react')
+      expect(extremeCeiling.contracts?.ui).toContain('getClassMap()')
+      expect(extremeCeiling.contracts?.ui).toContain('theme.css')
+
+      // Absent path => editMap is omitted, so trust must NEVER instruct caller to trust editMap.
+      const noPathRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'no-path-app',
+          type: 'full-stack',
+          framework: 'react',
+          packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
+        }),
+      )
+      const noPath = JSON.parse(noPathRaw) as {
+        editMap?: unknown
+        alreadyWired?: unknown
+        trust?: string
+      }
+      expect(noPath.editMap).toBeUndefined()
+      expect(noPath.trust).not.toContain('editMap')
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

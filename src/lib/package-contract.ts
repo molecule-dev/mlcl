@@ -9,26 +9,51 @@
  */
 
 /** Default character budget for a single-package contract view. */
-export const CONTRACT_SINGLE_MAX_CHARS = 5_000
+export const CONTRACT_SINGLE_MAX_CHARS = 2_000
+
+/** Hard character ceiling for a single-package contract view. */
+export const CONTRACT_SINGLE_HARD_MAX_CHARS = 4_000
 
 /** Default character budget for a multi-package batched contract view. */
-export const CONTRACT_BATCH_MAX_CHARS = 5_500
+export const CONTRACT_BATCH_MAX_CHARS = 6_000
+
+/** Hard aggregate character ceiling for any multi-package batch or paged full-doc response. */
+export const CONTRACT_BATCH_HARD_MAX_CHARS = 7_800
 
 /** Default aggregate character budget for scalar `read_package_doc` section/search responses. */
-export const SCALAR_DOC_DEFAULT_MAX_CHARS = 8_000
+export const SCALAR_DOC_DEFAULT_MAX_CHARS = 3_500
 
-/** Opt-in aggregate character cap for `view: "full"` scalar doc responses. */
-export const SCALAR_DOC_FULL_MAX_CHARS = 24_000
+/** Hard per-page character cap for explicit `view: "full"` scalar doc responses (with continuation). */
+export const SCALAR_DOC_FULL_MAX_CHARS = 7_800
+
+/** Hard ceiling accepted for `max_chars` / `--max-chars` across CLI and MCP. */
+export const DOC_MAX_CHARS_HARD_CAP = 7_800
+
+/**
+ * Clamp a caller-supplied `max_chars` ceiling against a mode's default and hard limit.
+ * `max_chars` is strictly a ceiling: when omitted it uses `defaultMax`; when provided
+ * it can ONLY reduce the budget (`[500, defaultMax]`) and never expands the selected detail level.
+ */
+export function clampDocMaxChars(
+  requested: number | undefined,
+  defaultMax: number,
+  hardMax: number = defaultMax,
+): number {
+  const safeHard = Math.max(500, Math.min(hardMax, DOC_MAX_CHARS_HARD_CAP))
+  const safeDefault = Math.max(500, Math.min(defaultMax, safeHard))
+  if (requested === undefined || !Number.isFinite(requested)) return safeDefault
+  return Math.max(500, Math.min(Math.floor(requested), safeDefault))
+}
 
 /** Default maximum number of symbols auto-selected when callers omit `symbols`. */
 export const CONTRACT_DEFAULT_MAX_AUTO_SYMBOLS = 8
 
 /** Default and hard-capped transitive type-following depth. */
-export const CONTRACT_DEFAULT_MAX_DEPTH = 3
+export const CONTRACT_DEFAULT_MAX_DEPTH = 2
 export const CONTRACT_HARD_MAX_DEPTH = 5
 
 /** Default and hard-capped count of automatically followed referenced types. */
-export const CONTRACT_DEFAULT_MAX_REFERENCED_TYPES = 24
+export const CONTRACT_DEFAULT_MAX_REFERENCED_TYPES = 10
 export const CONTRACT_HARD_MAX_REFERENCED_TYPES = 48
 
 /**
@@ -47,16 +72,20 @@ export const FRAMEWORK_PLUMBING_TYPE_NAMES: ReadonlySet<string> = new Set([
 ])
 
 /** Resolution source of a package contract. */
-export type PackageContractSource = 'installed' | 'registry' | 'missing'
+export type PackageContractSource = 'installed' | 'catalog' | 'registry' | 'missing'
 
 /** Wiring metadata explaining how a package integrates into a project. */
 export interface PackageWiringInfo {
   /** Core package implemented by this provider, if any. */
   implements?: string
+  /** Canonical wiring kind from `package-wiring-plan.ts`. */
+  kind?: string
   /** Whether the scaffold or project has already wired this package, if known. */
   wired?: boolean
-  /** Startup wiring call when manual wiring is needed. */
+  /** Startup wiring call when manual wiring is needed (verified against exports). */
   snippet?: string
+  /** Optional concise wiring note (e.g. configuration requirement or unresolved explanation). */
+  note?: string
   /** Provider packages available when a core has no provider installed yet. */
   needsProvider?: string[]
   /** Environment variables read by this package. */
@@ -108,6 +137,12 @@ export interface ContractSymbol {
     declaration: string
     omittedMembers?: string[]
     omittedMemberCount?: number
+    /** Package-owned props omitted for budget (strictly separate from inherited HTML/ARIA props). */
+    omittedOwnMembers?: string[]
+    /** Count of genuinely inherited HTML/ARIA/DOM plumbing props collapsed from the summary. */
+    omittedInheritedDomCount?: number
+    /** True when `declaration` already includes an inline summary comment for omitted/inherited props. */
+    summarizedInheritedDom?: boolean
   }
   /** Focused member signatures when the caller requested specific `members`. */
   selectedMembers?: ContractMemberSummary[]
@@ -564,16 +599,13 @@ export interface NormalizedPackageDocRequest {
 
 /**
  * True when a raw `read_package_doc` / `mlcl docs` request should run contract resolution.
+ * Explicit `symbols`/`members` selectors always trigger contract resolution even when combined
+ * with `section`/`sections`/`search`, so selector coalescing is order-independent.
  */
 export function isContractModeDocRequest(req: RawPackageDocRequest): boolean {
   if (req.view === 'contract') return true
   if (req.view === 'doc' || req.view === 'full') return false
-  return (
-    ((req.symbols?.length ?? 0) > 0 || (req.members?.length ?? 0) > 0) &&
-    req.section === undefined &&
-    (req.sections?.length ?? 0) === 0 &&
-    req.search === undefined
-  )
+  return (req.symbols?.length ?? 0) > 0 || (req.members?.length ?? 0) > 0
 }
 
 function appendUniqueStrings(target: string[], items: readonly string[] | undefined): void {

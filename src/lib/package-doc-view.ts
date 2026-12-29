@@ -29,7 +29,7 @@ export const BATCH_DOC_EXPLICIT_MAX_CHARS = 7_800
 const OVERVIEW_MAX_CHARS = 600
 
 /** The longest section index printed for a missing-section fallback. */
-const INDEX_MAX_CHARS = 1_400
+const INDEX_MAX_CHARS = 500
 
 /**
  * The most a request that names no heading prints of the sections or passages found for it
@@ -560,17 +560,196 @@ function sectionIndex(headings: DocHeading[], maxChars: number = INDEX_MAX_CHARS
 }
 
 /**
+ * Format a missing-section response compactly: when close heading matches exist, return ONLY
+ * the concise missing-section diagnostic + up to 3 closest matches (without dumping the entire
+ * heading tree or repeating the README overview). When no close match exists, keep the bounded
+ * section index fallback.
+ */
+export function formatCompactMissingSectionResponse(
+  section: string,
+  view: { found: boolean; text: string },
+  closestHeadings: readonly string[],
+): string {
+  const topClosest = closestHeadings.slice(0, 3)
+  if (topClosest.length === 0) return view.text
+  const formatted = topClosest.map((h) => JSON.stringify(h)).join(', ')
+  if (!view.found) {
+    return `No section ${JSON.stringify(section)} in this README. Closest sections: ${formatted}.`
+  }
+  if (view.text.startsWith('No section is named ')) {
+    const nl = view.text.indexOf('\n')
+    if (nl >= 0) {
+      return `${view.text.slice(0, nl)}\nClosest sections: ${formatted}.${view.text.slice(nl)}`
+    }
+    return `${view.text}\nClosest sections: ${formatted}.`
+  }
+  return view.text
+}
+
+/**
+ * Split a Markdown document into deterministic, bounded pages (`<= maxChars` each) at clean
+ * block/line boundaries so explicit `view: "full"` responses never exceed the hard per-page
+ * ceiling while keeping 100% of every section, declaration, and fenced code block recoverable
+ * across advancing pages (`page: 1`, `page: 2`, ...).
+ */
+export function paginateDocAtCleanBoundary(
+  text: string,
+  maxChars: number,
+  page = 1,
+  nextPageHint?: (nextPage: number) => string,
+): { text: string; page: number; totalPages: number; hasMore: boolean } {
+  const safeMax = Math.max(400, maxChars)
+  const safePage = Number.isInteger(page) && page >= 1 ? page : 1
+  if (text.length <= safeMax && safePage === 1) {
+    return { text, page: 1, totalPages: 1, hasMore: false }
+  }
+
+  const sampleHint = nextPageHint ? nextPageHint(999) : 'pass page: 2 for the next page'
+  const footerReserve = Math.min(Math.floor(safeMax * 0.35), Math.max(120, sampleHint.length + 52))
+  const contentBudget = Math.max(200, safeMax - footerReserve - 2)
+
+  // Convert atomic blocks into page-sized chunks; split oversized individual blocks cleanly
+  // at complete line boundaries, reconstructing balanced fences if a single fence exceeds one page.
+  const rawBlocks = splitMarkdownBlocks(text)
+  const units: string[] = []
+  for (const block of rawBlocks) {
+    if (block.text.length <= contentBudget) {
+      units.push(block.text)
+      continue
+    }
+    const blockLines = block.text.split('\n')
+    if (block.isFence && blockLines.length >= 2) {
+      const openFence = blockLines[0]!
+      const closeFence = /^\s*(```+|~~~+)/.test(blockLines[blockLines.length - 1]!)
+        ? blockLines[blockLines.length - 1]!
+        : '```'
+      const innerLines =
+        closeFence === blockLines[blockLines.length - 1]
+          ? blockLines.slice(1, -1)
+          : blockLines.slice(1)
+      const fenceWrapLen = openFence.length + closeFence.length + 2
+      const innerLimit = Math.max(80, contentBudget - fenceWrapLen)
+      let current: string[] = []
+      let used = 0
+      for (const rawLine of innerLines) {
+        const pieces =
+          rawLine.length <= innerLimit
+            ? [rawLine]
+            : Array.from({ length: Math.ceil(rawLine.length / innerLimit) }, (_, idx) =>
+                rawLine.slice(idx * innerLimit, (idx + 1) * innerLimit),
+              )
+        for (const piece of pieces) {
+          const add = (current.length > 0 ? 1 : 0) + piece.length
+          if (current.length > 0 && used + add > innerLimit) {
+            units.push(`${openFence}\n${current.join('\n')}\n${closeFence}`)
+            current = [piece]
+            used = piece.length
+          } else {
+            current.push(piece)
+            used += add
+          }
+        }
+      }
+      if (current.length > 0) {
+        units.push(`${openFence}\n${current.join('\n')}\n${closeFence}`)
+      }
+      continue
+    }
+
+    // Non-fenced oversized prose block: split cleanly by lines (or word boundary if one huge line).
+    let current: string[] = []
+    let used = 0
+    for (const rawLine of blockLines) {
+      const pieces =
+        rawLine.length <= contentBudget
+          ? [rawLine]
+          : Array.from({ length: Math.ceil(rawLine.length / contentBudget) }, (_, idx) =>
+              rawLine.slice(idx * contentBudget, (idx + 1) * contentBudget),
+            )
+      for (const piece of pieces) {
+        const add = (current.length > 0 ? 1 : 0) + piece.length
+        if (current.length > 0 && used + add > contentBudget) {
+          units.push(current.join('\n'))
+          current = [piece]
+          used = piece.length
+        } else {
+          current.push(piece)
+          used += add
+        }
+      }
+    }
+    if (current.length > 0) units.push(current.join('\n'))
+  }
+
+  const pages: string[] = []
+  let cur: string[] = []
+  let curLen = 0
+  for (const unit of units) {
+    const sep = cur.length > 0 ? 2 : 0
+    if (cur.length > 0 && curLen + sep + unit.length > contentBudget) {
+      pages.push(cur.join('\n\n'))
+      cur = [unit]
+      curLen = unit.length
+    } else {
+      cur.push(unit)
+      curLen += sep + unit.length
+    }
+  }
+  if (cur.length > 0) pages.push(cur.join('\n\n'))
+  if (pages.length === 0) pages.push('')
+
+  const totalPages = pages.length
+  if (safePage > totalPages) {
+    return {
+      text: `Page ${safePage} exceeds the ${totalPages}-page document (${text.length} chars). Request page 1..${totalPages}.`,
+      page: safePage,
+      totalPages,
+      hasMore: false,
+    }
+  }
+
+  const body = pages[safePage - 1]!
+  const hasMore = safePage < totalPages
+  if (!hasMore) {
+    if (totalPages === 1) return { text: body, page: 1, totalPages: 1, hasMore: false }
+    const endNote = `...(page ${safePage}/${totalPages}; end of document)`
+    return {
+      text: body.length + 2 + endNote.length <= safeMax ? `${body}\n\n${endNote}` : body,
+      page: safePage,
+      totalPages,
+      hasMore: false,
+    }
+  }
+
+  const hint = nextPageHint ? nextPageHint(safePage + 1) : `request page ${safePage + 1}`
+  const rawFooter = `...(page ${safePage}/${totalPages}; continue with ${hint})`
+  const maxFooterLen = Math.max(48, safeMax - body.length - 2)
+  const footer =
+    rawFooter.length <= maxFooterLen
+      ? rawFooter
+      : `...(page ${safePage}/${totalPages}; request page ${safePage + 1})`
+  return {
+    text: `${body}\n\n${footer}`,
+    page: safePage,
+    totalPages,
+    hasMore: true,
+  }
+}
+
+/**
  * A view of a README.
  *
  * @param readme - The README text.
  * @param options.section - A heading, or an exported symbol that names one, to read in full.
  * @param options.sectionHint - How the reader asks for one section, with `<heading>` where the
  *   heading goes (`npx mlcl docs @molecule/api-database --section "<heading>"`).
+ * @param options.omitSectionIndex - When true (e.g. initial contract fallback), omit the
+ *   unsolicited heading table of contents.
  * @returns The text to show, and whether a requested section was found.
  */
 export function packageDocView(
   readme: string,
-  options: { section?: string; sectionHint: string; maxChars?: number },
+  options: { section?: string; sectionHint: string; maxChars?: number; omitSectionIndex?: boolean },
 ): { text: string; found: boolean } {
   // The generated READMEs open with a comment telling people not to edit the file by hand.
   readme = readme.replace(/^\s*<!--[\s\S]*?-->\s*/, '')
@@ -696,16 +875,46 @@ export function packageDocView(
     }
   }
 
-  const indexRoom = Math.max(
-    180,
-    overviewMax -
-      (overview.length + 2 + (quickStartPart ? quickStartPart.length + 2 : 0) + footer.length + 2),
-  )
-  const index = sectionIndex(headings, indexRoom)
-  const parts = [overview, ...(quickStartPart ? [quickStartPart] : []), footer, index]
+  if (options.omitSectionIndex) {
+    const qsOnly = quickStartPart ? [overview, quickStartPart] : [overview]
+    const joinedQs = qsOnly.join('\n\n')
+    if (joinedQs.length <= overviewMax) return { found: true, text: joinedQs }
+    return {
+      found: true,
+      text: boundedAtCleanBoundary(
+        joinedQs,
+        overviewMax,
+        `read a section with ${options.sectionHint}`,
+      ),
+    }
+  }
+
+  const fixedLen =
+    overview.length + 2 + (quickStartPart ? quickStartPart.length + 2 : 0) + footer.length + 2
+  let chosenQs = quickStartPart
+  let indexRoom = overviewMax - fixedLen
+  if (indexRoom < 80 && chosenQs) {
+    // At tight overview budgets (e.g. 500 chars), drop the Quick Start pointer so the overview +
+    // bounded section index fit strictly within `overviewMax`.
+    chosenQs = null
+    indexRoom = overviewMax - (overview.length + 2 + footer.length + 2)
+  }
+  const index = indexRoom >= 60 ? sectionIndex(headings, indexRoom) : ''
+  const parts = [overview, ...(chosenQs ? [chosenQs] : []), footer, ...(index ? [index] : [])]
+  const rendered = parts.join('\n\n')
+  if (rendered.length <= overviewMax) {
+    return {
+      found: true,
+      text: rendered,
+    }
+  }
   return {
     found: true,
-    text: parts.join('\n\n'),
+    text: boundedAtCleanBoundary(
+      rendered,
+      overviewMax,
+      `read a section with ${options.sectionHint}`,
+    ),
   }
 }
 
@@ -828,5 +1037,46 @@ export function renderSinglePassBatchDocs(
     remainingBudget = Math.max(0, remainingBudget - body.length)
   }
 
-  return entries.map((entry, idx) => `${headerOf(entry)}${renderedBodies[idx]}`).join(sep)
+  const joined = entries.map((entry, idx) => `${headerOf(entry)}${renderedBodies[idx]}`).join(sep)
+  if (joined.length <= maxTotalChars) return joined
+
+  // Hard aggregate budget guarantee: if multiple entries + headers exceed `maxTotalChars`
+  // (e.g. a 500-char multi-package batch), drop trailing entries cleanly and emit ONE aggregate
+  // omission line reserving its exact space upfront so output NEVER exceeds `maxTotalChars`.
+  const droppedNames: string[] = []
+  const keptIndices = entries.map((_, idx) => idx)
+  while (keptIndices.length > 1) {
+    const removedIdx = keptIndices.pop()!
+    const removed = entries[removedIdx]!
+    droppedNames.unshift(
+      removed.short.startsWith('@') ? removed.short : `@molecule/${removed.short}`,
+    )
+    const omissionLine = `Omitted packages (budget ${maxTotalChars} chars): ${droppedNames.join(', ')}.`
+    const keptText = keptIndices
+      .map((idx) => `${headerOf(entries[idx]!)}${renderedBodies[idx]}`)
+      .join(sep)
+    const candidate = `${keptText}\n\n${omissionLine}`
+    if (candidate.length <= maxTotalChars) return candidate
+  }
+
+  const omissionLine =
+    droppedNames.length > 0
+      ? `Omitted packages (budget ${maxTotalChars} chars): ${droppedNames.join(', ')}.`
+      : ''
+  const firstEntry = entries[0]!
+  const firstHeader = headerOf(firstEntry)
+  const firstBody = renderedBodies[0] ?? ''
+  const reserve = omissionLine ? omissionLine.length + 2 : 0
+  const availFirst = Math.max(0, maxTotalChars - reserve)
+  if (firstHeader.length + firstBody.length <= availFirst) {
+    return omissionLine
+      ? `${firstHeader}${firstBody}\n\n${omissionLine}`
+      : `${firstHeader}${firstBody}`
+  }
+  const availBody = Math.max(40, availFirst - firstHeader.length)
+  const trimmedFirst = boundedAtCleanBoundary(firstBody, availBody, `budget ${maxTotalChars} chars`)
+  const combined = omissionLine
+    ? `${firstHeader}${trimmedFirst}\n\n${omissionLine}`
+    : `${firstHeader}${trimmedFirst}`
+  return combined.length <= maxTotalChars ? combined : combined.slice(0, maxTotalChars)
 }

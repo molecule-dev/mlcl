@@ -9,10 +9,10 @@ Use `@molecule/api-database` DataStore methods (`findById`, `findOne`, `findMany
 
 ## Schema & Migrations
 
-Add a new timestamped SQL file in `api/migrations/` using `node -p 'Date.now()'` (always quote `Date.now()` in bash) so it sorts after the scaffold's `*_create_users_table.sql`. Do not copy `*_create_users_table.sql` as a template — put `REFERENCES`, `CHECK`, and partial unique indexes in the schema so every writer enforces them (the SQLite bond enables `PRAGMA foreign_keys = ON`).
+Add a new timestamped SQL file in `api/migrations/` using `node -p 'Date.now()'` (always quote `Date.now()` in bash) so it sorts after the scaffold's `*_create_users_table.sql`. Do not copy `*_create_users_table.sql` as a template: put `REFERENCES`, `CHECK`, and partial unique indexes in the schema so every writer enforces them (the SQLite bond enables `PRAGMA foreign_keys = ON`).
 
 ```sql
--- api/migrations/<node -p 'Date.now()'>_create_todos.sql (portable SQL — SQLite & Postgres)
+-- api/migrations/<node -p 'Date.now()'>_create_todos.sql (portable SQL: SQLite & Postgres)
 CREATE TABLE IF NOT EXISTS "todos" (
   "id" TEXT PRIMARY KEY,
   "userId" TEXT NOT NULL REFERENCES "users" ("id") ON DELETE CASCADE,
@@ -26,7 +26,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS "todos_one_open_title"
   ON "todos" ("userId", "title") WHERE "completed" = 0;
 ```
 
-Generate `"id"` in app code via `crypto.randomUUID()` (and avoid SQLite-only `randomblob()`, `strftime()`, `json_each()`, or `instr()` so migrations and queries stay portable across SQLite and PostgreSQL). Catch unique-constraint violations (`SQLITE_CONSTRAINT_UNIQUE` / code `23505`) and return `409 Conflict` instead of `500`. When enforcing a single active state with a partial unique index (e.g. an approved loan/booking), always include a release/completion transition (e.g. `returned` / `completed`) so items can be reused cleanly.
+Generate `"id"` in app code via `crypto.randomUUID()` (and avoid SQLite-only `randomblob()`, `strftime()`, `json_each()`, or `instr()` so migrations and queries stay portable across SQLite and PostgreSQL). Catch unique-constraint violations (`SQLITE_CONSTRAINT_UNIQUE` / code `23505`) and return `409 Conflict` instead of `500`. When enforcing a single active state with a partial unique index, always include a release or completion transition so records can be reused cleanly.
 
 ## Change state once
 
@@ -64,7 +64,7 @@ export async function completeTodo(id: string, userId: string, res: Response): P
 | `findOne`         | `findOne<T>(table, where)`             | Bare `where` array                                         |
 | `findMany`        | `findMany<T>(table, options?)`         | `{ where?, orderBy?, limit?, offset? }`                    |
 | `count`           | `count(table, where?)`                 | Bare `where` array                                         |
-| `create`          | `create<T>(table, data)`               | Returns `{ data, affected }` — use `.data`                 |
+| `create`          | `create<T>(table, data)`               | Returns `{ data, affected }` (use `.data`)                 |
 | `updateById`      | `updateById<T>(table, id, data)`       | Returns `{ data, affected }`                               |
 | `updateMany`      | `updateMany(table, where, data)`       | Returns `{ data: null, affected }`                         |
 | `deleteById`      | `deleteById(table, id)`                | Returns `{ affected }`                                     |
@@ -72,7 +72,7 @@ export async function completeTodo(id: string, userId: string, res: Response): P
 | `withTransaction` | `withTransaction(async () => { ... })` | Atomic multi-step check + write across all DataStore calls |
 | `query`           | `query<T>(sql, params?)`               | Raw SQL with `$1, $2`; returns `{ rows: T[], rowCount }`   |
 
-Operators: `=`, `!=`, `>`, `<`, `>=`, `<=`, `in`, `not_in`, `like` (raw pattern), `ilike` (case-insensitive literal contains, wildcards auto-escaped — prefer for user search), `is_null`, `is_not_null`.
+Operators: `=`, `!=`, `>`, `<`, `>=`, `<=`, `in`, `not_in`, `like` (raw pattern), `ilike` (case-insensitive literal contains, wildcards auto-escaped; prefer for user search), `is_null`, `is_not_null`.
 
 ```typescript
 const { data: created } = await create<Todo>('todos', {
@@ -88,5 +88,5 @@ For JOINs, OR-across-columns search, or aggregations, use `query<T>(sql, params)
 ## Dialect & Package Setup SQL
 
 - Portable timestamps: use `DEFAULT CURRENT_TIMESTAMP` in SQL migrations (or pass `new Date().toISOString()` from app code) so migrations run cleanly on both SQLite and PostgreSQL without SQLite-only `strftime()` calls.
-- **Never `ALTER` or write directly to a `@molecule/api-resource-*` package-owned table** (`users`, `articles`, `comments`, etc. — ESLint rejects writes to package tables). Use the package's exported functions (`@molecule/api-resource-article` already supports `status: 'draft' | 'published'`, `publishedAt`, and `q` search); only for extra app-specific fields not on the resource, create a sidecar table keyed by `<entity>Id`.
+- **Never `ALTER` or write directly to a `@molecule/api-resource-*` package-owned table** (ESLint rejects direct writes to package-owned tables). Check the package's exported functions and options via `read_package_doc`; only for extra app-specific fields not provided by the resource, create a sidecar table keyed by `<entity>Id`.
 - Packages selected at scaffold time already have their migrations in `api/migrations/`. Only for packages added _after_ scaffold whose docs list `__setup__/*.sql`, copy that file into a new timestamped `api/migrations/<ts>_<name>.sql` verbatim (bonds translate Postgres DDL automatically).

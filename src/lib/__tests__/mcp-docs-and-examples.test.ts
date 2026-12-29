@@ -935,7 +935,12 @@ describe('add_package batch budget and chatter stripping', () => {
     const regJson = JSON.parse(readFileSync(join(MLCL_ROOT, 'registry.json'), 'utf8')) as {
       packages: Record<string, { quickStart?: string }>
     }
-    const r9Packages = [
+    const r9Packages: Array<{
+      name: string
+      ifaceMarker: string
+      execMarker: string
+      syntheticQs?: string
+    }> = [
       {
         name: '@molecule/api-cache',
         ifaceMarker: 'interface Profile',
@@ -950,10 +955,21 @@ describe('add_package batch budget and chatter stripping', () => {
         name: '@molecule/app-query-react',
         ifaceMarker: 'interface PackageDocument',
         execMarker: 'const packageQuery =',
+        syntheticQs: [
+          "import { useQuery } from '@molecule/app-query-react'",
+          '',
+          'interface PackageDocument {',
+          '  name: string',
+          '  description: string',
+          '}',
+          '',
+          "const packageQuery = useQuery<PackageDocument>({ key: ['pkg'], fetch: async () => ({ name: 'a', description: 'b' }) })",
+          'console.log(packageQuery.status)',
+        ].join('\n'),
       },
     ]
     for (const entry of r9Packages) {
-      const qs = regJson.packages[entry.name]?.quickStart ?? ''
+      const qs = entry.syntheticQs ?? regJson.packages[entry.name]?.quickStart ?? ''
       expect(qs).toContain(entry.ifaceMarker)
       expect(qs).toContain(entry.execMarker)
       // Direct `trimQuickStart` budget cutting right after the interface (before the first executable call)
@@ -1096,8 +1112,9 @@ describe('add_package batch budget and chatter stripping', () => {
     expect(capped).toContain('Closest:')
     expect(capped).toContain('Selectors for tests')
 
-    // 2. Opt-in `view: "full"` expands beyond the 8,000-char default cap cleanly.
-    const full = textOf(
+    // 2. Opt-in `view: "full"` delivers bounded <= 7,800-char pages with deterministic continuation
+    //    so all requested sections and search hits remain 100% recoverable across advancing pages.
+    const fullPage1 = textOf(
       await call('read_package_doc', {
         name: '@molecule/app-notes-demo',
         directory: root,
@@ -1110,11 +1127,46 @@ describe('add_package batch budget and chatter stripping', () => {
         search: ['topmost', 'IntersectionObserver'],
       }),
     )
-    expect(full.length).toBeGreaterThan(8_000)
-    expect(full).toContain('### Runtime contract')
-    expect(full).toContain('### Styling & CSS variables')
-    expect(full).toContain('### Browser Behavior')
-    expect(full).toContain('### Search: "topmost"')
+    expect(fullPage1.length).toBeLessThanOrEqual(7_800)
+    expect(fullPage1).toContain('### Runtime contract')
+    expect(fullPage1).toContain('### Styling & CSS variables')
+    expect(fullPage1).toContain('page 1/')
+    expect(fullPage1).toContain('page: 2')
+    const fullPage2 = textOf(
+      await call('read_package_doc', {
+        name: '@molecule/app-notes-demo',
+        directory: root,
+        view: 'full',
+        page: 2,
+        sections: [
+          'Runtime contract',
+          'Styling & CSS variables',
+          'Browser Behavior (Switches, Alignment, and Mobile Panel)',
+        ],
+        search: ['topmost', 'IntersectionObserver'],
+      }),
+    )
+    expect(fullPage2.length).toBeLessThanOrEqual(7_800)
+    const recoveredFull = `${fullPage1}\n${fullPage2}`
+    expect(recoveredFull).toContain('### Browser Behavior')
+    expect(recoveredFull).toContain('### Search: "topmost"')
+
+    // 2b. Oversized `max_chars: 33000` is rejected cleanly (never dumps 28,000 chars), and
+    //     `max_chars: 7800` on a bare overview is strictly a ceiling (never expands past overview cap).
+    const hugeMaxRes = await call('read_package_doc', {
+      name: '@molecule/app-notes-demo',
+      directory: root,
+      max_chars: 33_000,
+    })
+    expect(hugeMaxRes.isError).toBe(true)
+    const bareWithMax = textOf(
+      await call('read_package_doc', {
+        name: '@molecule/app-notes-demo',
+        directory: root,
+        max_chars: 7_800,
+      }),
+    )
+    expect(bareWithMax.length).toBeLessThanOrEqual(2_500)
 
     // 3. Explicit `max_chars` strictly enforces caller-specified cap.
     const customCapped = textOf(
@@ -1174,6 +1226,144 @@ describe('add_package batch budget and chatter stripping', () => {
         expect(remoteCapped.length).toBeLessThanOrEqual(8_000)
         expect(remoteCapped).toContain('Closest:')
         expect(remoteCapped).toContain('Selectors for tests')
+
+        // M2: page > 50 (e.g. 85 for large Angular UI READMEs) is accepted by read_package_doc schema,
+        // and continuation preserves selection + max_chars budget.
+        const pagedFull = textOf(
+          await remoteClient.callTool({
+            name: 'read_package_doc',
+            arguments: {
+              name: '@molecule/api-demo',
+              view: 'full',
+              section: 'Styling & CSS variables',
+              max_chars: 1_200,
+              page: 1,
+            },
+          }),
+        )
+        expect(pagedFull.length).toBeLessThanOrEqual(1_200)
+        expect(pagedFull).toContain('section: "Styling & CSS variables"')
+        expect(pagedFull).toContain('max_chars: 1200')
+        expect(pagedFull).toContain('page: 2')
+
+        const page85 = await remoteClient.callTool({
+          name: 'read_package_doc',
+          arguments: {
+            name: '@molecule/api-demo',
+            view: 'full',
+            page: 85,
+          },
+        })
+        expect(page85.isError).not.toBe(true)
+        expect(textOf(page85)).toContain('Page 85 exceeds')
+
+        // M3: passing max_chars: 7800 on default contract NEVER expands above 2,000 chars.
+        const bareContractDefault = textOf(
+          await remoteClient.callTool({
+            name: 'read_package_doc',
+            arguments: { name: '@molecule/api-resource-user', view: 'contract' },
+          }),
+        )
+        const bareContract7800 = textOf(
+          await remoteClient.callTool({
+            name: 'read_package_doc',
+            arguments: { name: '@molecule/api-resource-user', view: 'contract', max_chars: 7_800 },
+          }),
+        )
+        expect(bareContractDefault.length).toBeLessThanOrEqual(2_000)
+        expect(bareContract7800.length).toBeLessThanOrEqual(2_000)
+        expect(bareContract7800.length).toBeLessThanOrEqual(bareContractDefault.length)
+
+        // H10: hosted MCP labels catalog-resolved contracts as prospective (never verified local install),
+        // on BOTH single-package AND mixed/batch responses!
+        expect(bareContractDefault).toContain(
+          'prospective catalog: project installation unverified',
+        )
+        const mixedBatchRemote = textOf(
+          await remoteClient.callTool({
+            name: 'read_package_doc',
+            arguments: {
+              packages: [
+                {
+                  name: '@molecule/api-resource-user',
+                  view: 'contract',
+                  symbols: ['createAccount'],
+                },
+                {
+                  name: '@molecule/api-demo',
+                  section: 'Runtime contract',
+                },
+              ],
+            },
+          }),
+        )
+        const prospectiveCount = (
+          mixedBatchRemote.match(/prospective catalog: project installation unverified/g) ?? []
+        ).length
+        expect(prospectiveCount).toBeGreaterThanOrEqual(2)
+
+        // M2 Round 2: a 200,000+ char section under view: "full" MUST NOT be prematurely clipped at
+        // 64 KB before pagination: page 20 must return real section content <= 7,800 chars!
+        const hugeApiSection = [
+          '# @molecule/app-huge-ui',
+          '',
+          '## API',
+          '',
+          ...Array.from(
+            { length: 2_600 },
+            (_, i) =>
+              `### Widget_${i}\n\nWidget_${i} renders interactive surface element ${i} with full keyboard navigation and ARIA semantics.`,
+          ),
+        ].join('\n')
+        expect(hugeApiSection.length).toBeGreaterThan(220_000)
+        vi.stubGlobal(
+          'fetch',
+          vi.fn(
+            async () => new Response(JSON.stringify({ readme: hugeApiSection }), { status: 200 }),
+          ),
+        )
+        const page20 = textOf(
+          await remoteClient.callTool({
+            name: 'read_package_doc',
+            arguments: {
+              name: '@molecule/app-huge-ui',
+              section: 'API',
+              view: 'full',
+              page: 20,
+            },
+          }),
+        )
+        expect(page20.length).toBeLessThanOrEqual(7_800)
+        expect(page20).toContain('page 20/')
+        expect(page20).not.toContain('exceeds')
+        expect(page20).toMatch(/### Widget_\d+/)
+
+        // Round 3 Defect 2 & 3: MCP serialized JSON (`JSON.stringify(result).length`) MUST strictly
+        // obey `max_chars: 500` AND prioritize requested members (`user`, `reason`) inside 500 chars!
+        const mcpContract500 = await remoteClient.callTool({
+          name: 'read_package_doc',
+          arguments: {
+            name: '@molecule/api-resource-user',
+            view: 'contract',
+            symbols: ['createAccount'],
+            members: ['user', 'reason'],
+            max_chars: 500,
+          },
+        })
+        expect(JSON.stringify(mcpContract500).length).toBeLessThanOrEqual(500)
+        const mcpContract500Text = textOf(mcpContract500)
+        expect(mcpContract500Text).toContain('user:')
+        expect(mcpContract500Text).toContain('reason: AccountFailureReason')
+
+        const mcpDoc500 = await remoteClient.callTool({
+          name: 'read_package_doc',
+          arguments: {
+            name: '@molecule/app-huge-ui',
+            view: 'doc',
+            max_chars: 500,
+          },
+        })
+        expect(JSON.stringify(mcpDoc500).length).toBeLessThanOrEqual(500)
       } finally {
         await remoteClient.close()
       }

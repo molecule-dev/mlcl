@@ -44,14 +44,14 @@ export interface BuildSiteHooks {
     routes: SiteRoutePolicy
     defaultRender: () => string
   }) => Promise<string> | string
-  /** Emit additional files into staging (`relPath -> content`, e.g. `posts/<slug>/provenance.json`). */
+  /** Emit additional files into staging (`relPath -> content`, e.g. `posts/<slug>/metadata.json`). */
   extraFiles?: (ctx: {
     site: SiteConfig
     posts: readonly Post[]
     tags: ReadonlyMap<string, Post[]>
     routes: SiteRoutePolicy
   }) => Promise<Record<string, string>> | Record<string, string>
-  /** Additional directories for `src/dev.ts` to watch for rebuilds (e.g. transcripts/data). */
+  /** Additional directories for `src/dev.ts` to watch for rebuilds (e.g. `data/` or `content/`). */
   watchDirs?: (site: SiteConfig) => string[]
   /** Optional custom validation run on the staging directory before atomic swap into `dist/`. */
   validateDist?: (

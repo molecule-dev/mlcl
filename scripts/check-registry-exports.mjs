@@ -83,6 +83,7 @@ import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { resourceRecordName } from '../src/lib/app-resource-modules.js'
+import { planPackageWiring, validateWiringPlanImports } from '../src/lib/package-wiring-plan.js'
 import { getRawRegistry, getRegistryPath } from '../src/lib/registry.js'
 import { expectedQuickStart } from '../src/lib/registry-quick-start.js'
 import { scanResponseRecord } from '../src/lib/response-record.js'
@@ -183,6 +184,7 @@ const thirdPartyDrifted = []
 const recordDrifted = []
 const quickStartDrifted = []
 const declarationsDrifted = []
+const wiringDrifted = []
 const bondSetterNames = bondSetterScope(entries)
 const packageSrc = registryPackageSrc(entries, moleculeDir)
 const declared = declarationScope(entries)
@@ -365,6 +367,17 @@ async function checkEntry(name, entry, sink) {
     if (unresolved.length || stale.length)
       sink.declarationsDrifted.push({ name, unresolved, stale })
   }
+  // wiring plan — every `implements` entry must resolve via the canonical wiring planner
+  // without fabricating any import name or setter absent from its own or core exports.
+  if (entry.implements && entry.implements !== name) {
+    const coreEntry = entries[entry.implements]
+    const plan = planPackageWiring(name, entry, coreEntry)
+    const wiringErrors = validateWiringPlanImports(plan, scanned, coreEntry?.exports ?? [])
+    if (wiringErrors.length > 0) {
+      sink.wiringDrifted.push({ name, errors: wiringErrors })
+    }
+  }
+
   return true
 }
 
@@ -379,6 +392,7 @@ const DRIFT_LISTS = [
   'recordDrifted',
   'declarationsDrifted',
   'quickStartDrifted',
+  'wiringDrifted',
 ]
 const newSink = () => Object.fromEntries(DRIFT_LISTS.map((list) => [list, []]))
 const drifts = (sink) => DRIFT_LISTS.some((list) => sink[list].length > 0)
@@ -393,6 +407,7 @@ const totals = {
   recordDrifted,
   declarationsDrifted,
   quickStartDrifted,
+  wiringDrifted,
 }
 // Packages whose entry only the fallback registry agrees with.
 const pairedWithFallback = []
@@ -569,6 +584,19 @@ if (quickStartDrifted.length > 0) {
   )
 }
 
+if (wiringDrifted.length > 0) {
+  console.error(
+    `\n✗ registry.json wiring plans reference nonexistent exports (${wiringDrifted.length} package(s)):\n`,
+  )
+  for (const { name, errors } of wiringDrifted) {
+    console.error(`  ${name}: ${errors.join('; ')}`)
+  }
+  console.error(
+    '\nFix: update bondWiring / providerExportName / bondSetter and run sync-registry --scan-exports' +
+      fixScope,
+  )
+}
+
 if (
   unregistered.length > 0 ||
   quickStartDrifted.length > 0 ||
@@ -580,7 +608,8 @@ if (
   peersDrifted.length > 0 ||
   descriptionsDrifted.length > 0 ||
   dependenciesDrifted.length > 0 ||
-  thirdPartyDrifted.length > 0
+  thirdPartyDrifted.length > 0 ||
+  wiringDrifted.length > 0
 ) {
   console.error(`Then commit ${registryPath}\n`)
   process.exit(1)

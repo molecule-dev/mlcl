@@ -23,6 +23,7 @@ describe('MCP copies of shared CLI modules', () => {
       'package-contract.ts',
       'package-contract-resolver.ts',
       'package-contract-renderer.ts',
+      'package-wiring-plan.ts',
       'package-doc-files.ts',
       'package-doc-search.ts',
       'package-doc-view.ts',
