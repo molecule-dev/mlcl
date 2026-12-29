@@ -1,6 +1,6 @@
 {
   "name": "mlcl",
-  "version": "2.5.36",
+  "version": "2.5.37",
   "description": "The Molecule.dev CLI — find, add, wire and swap composable @molecule/* packages in any JavaScript or TypeScript project, and manage its env, database and deploys",
   "author": "Molecule Dev, Inc. (https://molecule.dev)",
   "license": "Apache-2.0",
@@ -477,7 +477,7 @@
     "body-parser": "2.4.0",
     "ws": "8.23.1",
     "terser": "5.51.4",
-    "tar": "8.0.5",
+    "tar": "8.2.3",
     "fast-xml-parser": "5.12.1",
     "cross-spawn": "7.1.2",
     "shelljs": {

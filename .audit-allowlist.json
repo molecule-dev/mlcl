@@ -16,8 +16,8 @@
         "GHSA-c859-jr93-m5j4"
       ],
       "severity": "moderate",
-      "expires": "2026-12-29",
-      "reason": "Two moderate minimatch advisories in transitive minimatch 10 consumers: GHSA-g3hv-75wg-m249 (globparts DoS, fixed in 11.0.1+) and GHSA-c859-jr93-m5j4 (minimatch.escape() output mismatch, range 7.0.0–11.0.7, fixed in 11.0.8+). Re-checked 2026-12-16: @ts-morph/common and @typescript-eslint/typescript-estree still have no release accepting breaking major minimatch 11. MITIGATED BY REACHABILITY: for GHSA-g3hv-75wg-m249 the attacker must control the pattern, whereas ts-morph receives only constant source globs (<package src>/**/*.{ts,tsx}) and typescript-estree uses repo config globs; for GHSA-c859-jr93-m5j4 none of mlcl's runtime or build consumers call minimatch.escape() on untrusted input. Residual risk: a future command passing untrusted input as a glob pattern. Re-check at expiry for consumer releases on minimatch 11.0.8+, bump, and drop this entry."
+      "expires": "2027-01-12",
+      "reason": "Two moderate minimatch advisories in transitive minimatch 10 consumers: GHSA-g3hv-75wg-m249 (globparts DoS, fixed in 11.0.1+) and GHSA-c859-jr93-m5j4 (minimatch.escape() output mismatch, range 7.0.0–11.0.7, fixed in 11.0.8+). Re-checked 2026-12-29: mlcl pins ts-morph 28.0.0 and typescript-eslint 8.72.0 (major/minor upgrade deferred to dedicated dep sweep). MITIGATED BY REACHABILITY: for GHSA-g3hv-75wg-m249 the attacker must control the pattern, whereas ts-morph receives only constant source globs (<package src>/**/*.{ts,tsx}) and typescript-estree uses repo config globs; for GHSA-c859-jr93-m5j4 none of mlcl's runtime or build consumers call minimatch.escape() on untrusted input. Residual risk: a future command passing untrusted input as a glob pattern. Re-check at expiry, upgrade ts-morph/typescript-eslint to minimatch 11+, and drop this entry."
     },
     {
       "package": "picomatch (via oclif command discovery, ts-morph, and development tooling)",
@@ -25,8 +25,8 @@
         "GHSA-fc5q-39xc-vjpf"
       ],
       "severity": "high",
-      "expires": "2026-12-29",
-      "reason": "The advisory covers every published picomatch version through 4.0.7. Re-checked 2026-12-16: npm dist-tags.latest is still 4.0.7 with no patched release. The denial of service requires an untrusted glob pattern. Oclif gets its command-discovery globs from installed plugin configuration or its defaults. Documentation extraction uses the CLI's source-file glob under the local package directory. Development tools use repository configuration for patterns. Local plugin configuration and package paths containing glob syntax can still introduce a pattern. At expiry, check npm view picomatch versions --json and the advisory for a supported fixed release on each dependency range, update the lockfile, and remove this exception once node scripts/audit-gate.mjs passes without it."
+      "expires": "2027-01-12",
+      "reason": "The advisory covers every published picomatch version through 4.0.7. Re-checked 2026-12-16 and 2026-12-29: npm dist-tags.latest is still 4.0.7 with no patched release. The denial of service requires an untrusted glob pattern. Oclif gets its command-discovery globs from installed plugin configuration or its defaults. Documentation extraction uses the CLI's source-file glob under the local package directory. Development tools use repository configuration for patterns. Local plugin configuration and package paths containing glob syntax can still introduce a pattern. At expiry, check npm view picomatch versions --json and the advisory for a supported fixed release on each dependency range, update the lockfile, and remove this exception once node scripts/audit-gate.mjs passes without it."
     }
   ]
 }
