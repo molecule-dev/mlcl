@@ -1037,6 +1037,150 @@ describe('add_package batch budget and chatter stripping', () => {
       await remoteClient.close()
     }
   })
+
+  it('Wave 22: caps scalar sections+search responses <= 8,000 chars by default, honors opt-in view="full" and max_chars, and suggests closest headings on misses', async (ctx) => {
+    if (skipped(ctx)) return
+    const root = temp()
+    const pkg = join(root, 'node_modules', '@molecule', 'app-notes-demo')
+    mkdirSync(pkg, { recursive: true })
+    const longParagraph = (label: string): string =>
+      Array.from(
+        { length: 28 },
+        (_, i) =>
+          `${label} detail line ${i}: observer clearance topmost behavior token --mn-token-${i} and data-mn-attr-${i}.`,
+      ).join('\n')
+    writeFileSync(
+      join(pkg, 'README.md'),
+      [
+        '# @molecule/app-notes-demo',
+        '',
+        'Margin notes layout package for static HTML.',
+        '',
+        '### Runtime contract',
+        '',
+        '- Interactions: hover, focus, tap-to-pin, and Escape dismissal.',
+        longParagraph('Runtime'),
+        '',
+        '### Styling & CSS variables',
+        '',
+        longParagraph('Styling'),
+        '',
+        '### Browser Behavior (Switches, Alignment, and Mobile Panel)',
+        '',
+        'Tracks topmost section below --mn-sticky-top with IntersectionObserver and reserves --mn-bar-space.',
+        longParagraph('Behavior'),
+        '',
+        '### Selectors for tests',
+        '',
+        'DOM hooks: `[data-mn-root]`, `[data-mn-block]`, `[data-mn-panel]`, `[data-mn-dismiss]`.',
+        longParagraph('Selectors'),
+      ].join('\n'),
+    )
+
+    const call = await connect()
+
+    // 1. Default scalar multi-section + search request MUST stay strictly <= 8,000 chars (never a 17 KB dump!).
+    const capped = textOf(
+      await call('read_package_doc', {
+        name: '@molecule/app-notes-demo',
+        directory: root,
+        sections: ['Runtime contract', 'Styling & DOM Hooks', 'Styling & CSS variables'],
+        search: ['topmost', 'IntersectionObserver'],
+      }),
+    )
+    expect(capped.length).toBeLessThanOrEqual(8_000)
+    expect(capped.split('### Search:')[0]).not.toContain('\u2014')
+    expect(capped).toContain('### Runtime contract')
+    expect(capped).toContain('### Styling & CSS variables')
+    // Missed section "Styling & DOM Hooks" MUST include closest real headings!
+    expect(capped).toContain('Closest:')
+    expect(capped).toContain('Selectors for tests')
+
+    // 2. Opt-in `view: "full"` expands beyond the 8,000-char default cap cleanly.
+    const full = textOf(
+      await call('read_package_doc', {
+        name: '@molecule/app-notes-demo',
+        directory: root,
+        view: 'full',
+        sections: [
+          'Runtime contract',
+          'Styling & CSS variables',
+          'Browser Behavior (Switches, Alignment, and Mobile Panel)',
+        ],
+        search: ['topmost', 'IntersectionObserver'],
+      }),
+    )
+    expect(full.length).toBeGreaterThan(8_000)
+    expect(full).toContain('### Runtime contract')
+    expect(full).toContain('### Styling & CSS variables')
+    expect(full).toContain('### Browser Behavior')
+    expect(full).toContain('### Search: "topmost"')
+
+    // 3. Explicit `max_chars` strictly enforces caller-specified cap.
+    const customCapped = textOf(
+      await call('read_package_doc', {
+        name: '@molecule/app-notes-demo',
+        directory: root,
+        max_chars: 2_400,
+        sections: ['Runtime contract', 'Styling & CSS variables'],
+        search: ['topmost'],
+      }),
+    )
+    expect(customCapped.length).toBeLessThanOrEqual(2_400)
+    expect((customCapped.match(/^```/gm) ?? []).length % 2).toBe(0)
+
+    // 4. Missed single section heading like "Interactions" surfaces closest matching real headings
+    //    ("Runtime contract" and/or "Browser Behavior (Switches, Alignment, and Mobile Panel)").
+    const approx = textOf(
+      await call('read_package_doc', {
+        name: '@molecule/app-notes-demo',
+        directory: root,
+        section: 'Interactions',
+      }),
+    )
+    expect(approx).toContain('Closest sections:')
+    expect(approx).toContain('Browser Behavior (Switches, Alignment, and Mobile Panel)')
+
+    // 5. Remote hosted MCP server enforces the exact same 8,000-char scalar default cap and closest heading suggestions.
+    const readmeText = readFileSync(join(pkg, 'README.md'), 'utf8')
+    vi.stubGlobal(
+      'fetch',
+      async () =>
+        new Response(JSON.stringify({ readme: readmeText }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+    )
+    try {
+      vi.resetModules()
+      const { buildRemoteServer } = await import('../../../mcp/src/remote.js')
+      const { Client } = await import(join(SDK_ESM, 'client', 'index.js'))
+      const { InMemoryTransport } = await import(join(SDK_ESM, 'inMemory.js'))
+      const [rcTransport, rsTransport] = InMemoryTransport.createLinkedPair()
+      await buildRemoteServer().connect(rsTransport)
+      const remoteClient = new Client({ name: 'remote-cap-check', version: '0.0.0' })
+      await remoteClient.connect(rcTransport)
+      try {
+        const remoteCapped = textOf(
+          (await remoteClient.callTool({
+            name: 'read_package_doc',
+            arguments: {
+              name: '@molecule/app-notes-demo',
+              sections: ['Runtime contract', 'Styling & DOM Hooks', 'Styling & CSS variables'],
+              search: ['topmost', 'IntersectionObserver'],
+            },
+          })) as ToolResult,
+        )
+        expect(remoteCapped.length).toBeLessThanOrEqual(8_000)
+        expect(remoteCapped).toContain('Closest:')
+        expect(remoteCapped).toContain('Selectors for tests')
+      } finally {
+        await remoteClient.close()
+      }
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 })
 
 describe('remove_package singular name alias', () => {

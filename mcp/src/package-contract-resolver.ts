@@ -75,6 +75,7 @@ const MAX_PROGRAM_CACHE_ENTRIES = 64
 const MAX_CONTRACT_CACHE_ENTRIES = 128
 const MAX_DECL_MEMBERS_FULL = 24
 const MAX_DECL_CHARS_FULL = 1_500
+const MAX_DECL_CHARS_WITH_DOCS = 2_400
 
 const VIRTUAL_LIB_PATH = '/__molecule_contract_virtual__/lib.contract.d.ts'
 const VIRTUAL_REACT_PATH = '/__molecule_contract_virtual__/node_modules/@types/react/index.d.ts'
@@ -1409,6 +1410,194 @@ function printAstNode(ts: TS, node: tsTypes.Node, sf: tsTypes.SourceFile): strin
   return sanitizeTypeText(raw)
 }
 
+function collectLiteralUnionInfo(
+  ts: TS,
+  type: tsTypes.Type,
+): { literalStrings: string[]; isDiscriminatedUnion: boolean; isPureBoolean: boolean } {
+  const nonNullish = (type.isUnion() ? type.types : [type]).filter(
+    (t) => (t.flags & (ts.TypeFlags.Undefined | ts.TypeFlags.Null | ts.TypeFlags.Void)) === 0,
+  )
+  if (nonNullish.length === 0) {
+    return { literalStrings: [], isDiscriminatedUnion: false, isPureBoolean: false }
+  }
+  const literalStrings: string[] = []
+  let hasStringOrNumberLiteral = false
+  let allBoolean = true
+  for (const arm of nonNullish) {
+    if (arm.isStringLiteral()) {
+      hasStringOrNumberLiteral = true
+      allBoolean = false
+      if (!literalStrings.includes(arm.value)) literalStrings.push(arm.value)
+    } else if (arm.isNumberLiteral()) {
+      hasStringOrNumberLiteral = true
+      allBoolean = false
+      const str = String(arm.value)
+      if (!literalStrings.includes(str)) literalStrings.push(str)
+    } else if ((arm.flags & (ts.TypeFlags.Boolean | ts.TypeFlags.BooleanLiteral)) !== 0) {
+      // boolean / true / false
+    } else {
+      allBoolean = false
+    }
+  }
+  const isPureBoolean =
+    allBoolean &&
+    !hasStringOrNumberLiteral &&
+    nonNullish.every((t) => (t.flags & (ts.TypeFlags.Boolean | ts.TypeFlags.BooleanLiteral)) !== 0)
+  return {
+    literalStrings,
+    isDiscriminatedUnion: hasStringOrNumberLiteral && nonNullish.length >= 2,
+    isPureBoolean,
+  }
+}
+
+/**
+ * Extract compact per-member behavioral JSDoc for discriminated literal union properties
+ * (e.g. `panel?: 'follow' | 'tap'`, `align?: 'row' | 'first-target'`, `preserveSlug?: boolean | 'published'`)
+ * and optional boolean option properties with explicit defaults or toggle semantics.
+ *
+ * Returns `undefined` for mundane data fields so ordinary models stay compact.
+ */
+function extractPropertyBehavioralDoc(
+  ts: TS,
+  checker: tsTypes.TypeChecker,
+  propSym: tsTypes.Symbol,
+  propType: tsTypes.Type,
+  isOptional: boolean,
+): string | undefined {
+  const { literalStrings, isDiscriminatedUnion, isPureBoolean } = collectLiteralUnionInfo(
+    ts,
+    propType,
+  )
+  if (!isDiscriminatedUnion && !(isOptional && isPureBoolean)) return undefined
+
+  const rawDoc = ts.displayPartsToString(propSym.getDocumentationComment(checker)).trim()
+  const defaultTag = propSym
+    .getJsDocTags(checker)
+    .find((t) => t.name === 'default' || t.name === 'defaultValue')
+  const defaultVal = defaultTag
+    ? stripEmDashes(
+        (defaultTag.text?.map((p) => p.text).join('') ?? '').replace(/\s+/g, ' ').trim(),
+      )
+    : ''
+
+  if (!rawDoc && !defaultVal) return undefined
+
+  let cleaned = stripEmDashes(
+    rawDoc
+      .replace(/\{@link\s+([^|}]+?)(?:\s*\|\s*([^}]+))?\}/g, (_m, target: string, label?: string) =>
+        (label ?? target).trim(),
+      )
+      .replace(/`([^`]+)`/g, '$1')
+      .replace(/\n\s*[-•*]\s+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim(),
+  )
+  if (defaultVal && !/\bdefault\b/i.test(cleaned)) {
+    cleaned = cleaned ? `${cleaned} Default: ${defaultVal}.` : `Default: ${defaultVal}.`
+  }
+  if (!cleaned) return undefined
+
+  if (isDiscriminatedUnion) {
+    const mentionsVariantDef = (text: string): boolean =>
+      literalStrings.some((lit) => {
+        const esc = lit.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        return new RegExp(`['"\`]?${esc}['"\`]?(?:\\s*\\([^)]{1,24}\\))?\\s*:`, 'i').test(text)
+      })
+    // If a generic lead-in sentence precedes per-variant definitions (e.g.
+    // "How this kind reaches the phone panel. 'follow' (default): ... 'tap': ..."),
+    // start at the variant definitions so every option arm's behavior fits cleanly.
+    const firstSentenceEnd = cleaned.search(/[.!?]\s+/)
+    if (firstSentenceEnd > 0) {
+      const lead = cleaned.slice(0, firstSentenceEnd + 1)
+      const tail = cleaned.slice(firstSentenceEnd + 1).trim()
+      if (tail.length > 0 && !mentionsVariantDef(lead) && mentionsVariantDef(tail)) {
+        cleaned = tail
+      }
+    }
+    return truncateCleanSentence(cleaned, 320)
+  }
+
+  // Optional boolean option: only include when JSDoc states a default or concrete toggle effect.
+  if (
+    !/\b(?:default|when\s+(?:true|false)|set\s+['"]?(?:true|false)|enables?|disables?|prevents?|allows?|opt-in|before\s+the\s+reader|guest|preserve|omit|strip|skip|force|strict)\b/i.test(
+      cleaned,
+    )
+  ) {
+    return undefined
+  }
+  return truncateCleanSentence(cleaned, 120)
+}
+
+function printInterfaceDeclarationWithBehavioralDocs(
+  ts: TS,
+  checker: tsTypes.TypeChecker,
+  iface: tsTypes.InterfaceDeclaration,
+  exportName: string,
+  enclosingNode: tsTypes.Node,
+): string {
+  const sf = iface.getSourceFile()
+  const f = ts.factory
+  const makeName = (original: tsTypes.Identifier | undefined): tsTypes.Identifier =>
+    original && original.text === exportName ? original : f.createIdentifier(exportName)
+
+  const memberComments = new Map<tsTypes.TypeElement, string>()
+  for (const member of iface.members) {
+    if (!ts.isPropertySignature(member)) continue
+    const propSym = checker.getSymbolAtLocation(member.name)
+    if (!propSym) continue
+    const propType = checker.getTypeOfSymbolAtLocation(propSym, enclosingNode)
+    const isOpt = Boolean(member.questionToken) || (propSym.flags & ts.SymbolFlags.Optional) !== 0
+    const doc = extractPropertyBehavioralDoc(ts, checker, propSym, propType, isOpt)
+    if (doc) memberComments.set(member, doc)
+  }
+
+  const updated = f.updateInterfaceDeclaration(
+    iface,
+    cleanModifiers(ts, iface),
+    makeName(iface.name),
+    iface.typeParameters,
+    iface.heritageClauses,
+    iface.members,
+  )
+  if (memberComments.size === 0) {
+    return printAstNode(ts, updated, sf)
+  }
+
+  const emptyHeader = printAstNode(
+    ts,
+    f.updateInterfaceDeclaration(
+      iface,
+      cleanModifiers(ts, iface),
+      makeName(iface.name),
+      iface.typeParameters,
+      iface.heritageClauses,
+      [],
+    ),
+    sf,
+  )
+  const openIdx = emptyHeader.indexOf('{')
+  const headerPrefix =
+    openIdx >= 0 ? emptyHeader.slice(0, openIdx).trimEnd() : `interface ${exportName}`
+  const lines: string[] = [`${headerPrefix} {`]
+  for (const member of iface.members) {
+    const memberText = printAstNode(ts, member, sf)
+    const indented = memberText
+      .split('\n')
+      .map((l) => `  ${l}`)
+      .join('\n')
+    const comment = memberComments.get(member)
+    if (!comment) {
+      lines.push(indented)
+    } else if (indented.includes('\n')) {
+      lines.push(`  // ${comment}`, indented)
+    } else {
+      lines.push(`${indented} // ${comment}`)
+    }
+  }
+  lines.push('}')
+  return lines.join('\n')
+}
+
 /** Standard DOM/ARIA/event prop names omitted only when a component props object is very large (> 24 props). */
 function isVerboseDomBoilerplateProp(name: string): boolean {
   if (name.startsWith('aria-') || name.startsWith('data-')) return true
@@ -1501,7 +1690,13 @@ function formatObjectMembersDeclaration(
     if (isOpt && typeStr.endsWith(' | undefined')) {
       typeStr = typeStr.slice(0, -' | undefined'.length)
     }
-    const line = `  ${isRo ? 'readonly ' : ''}${renderedKey}${isOpt ? '?' : ''}: ${typeStr};`
+    const behavioralDoc = extractPropertyBehavioralDoc(ts, checker, prop, propType, isOpt)
+    const baseLine = `  ${isRo ? 'readonly ' : ''}${renderedKey}${isOpt ? '?' : ''}: ${typeStr};`
+    const annotatedLine = behavioralDoc ? `${baseLine} // ${behavioralDoc}` : baseLine
+    const line =
+      usedChars + annotatedLine.length + 1 <= maxChars || keptProps.length === 0
+        ? annotatedLine
+        : baseLine
     if (
       keptProps.length > 0 &&
       (keptProps.length >= maxMembers || usedChars + line.length + 1 > maxChars)
@@ -1623,22 +1818,16 @@ function printSymbolDeclarations(
     return { declarations: [...new Set(printed)], kind, typeOnly: false }
   }
 
-  // Interface declaration(s) (handle declaration merging cleanly).
+  // Interface declaration(s) (handle declaration merging cleanly, preserving behavioral option docs).
   const ifaceDecls = decls.filter((d): d is tsTypes.InterfaceDeclaration =>
     ts.isInterfaceDeclaration(d),
   )
   if (ifaceDecls.length > 0) {
     kind = 'interface'
     for (const iface of ifaceDecls) {
-      const updated = f.updateInterfaceDeclaration(
-        iface,
-        cleanModifiers(ts, iface),
-        makeName(iface.name),
-        iface.typeParameters,
-        iface.heritageClauses,
-        iface.members,
+      printed.push(
+        printInterfaceDeclarationWithBehavioralDocs(ts, checker, iface, exportName, entryFile),
       )
-      printed.push(printAstNode(ts, updated, iface.getSourceFile()))
     }
     return { declarations: [...new Set(printed)], kind, typeOnly: true }
   }
@@ -2613,7 +2802,7 @@ function extractInstalledBehaviorNotes(
       }
     }
     const behaviorHeadingRe =
-      /(?:styling|css\s+var|selector|browser\s+behavior|behavior|interaction|lifecycle|alignment|injection\s+notes|http\s+status|access\s+policy|validation\s+limit)/i
+      /(?:runtime\s+contract|styling|css\s+var|selector|browser\s+behavior|behavior|interaction|lifecycle|alignment|injection\s+notes|http\s+status|access\s+policy|validation\s+limit)/i
     for (let s = 0; s < sectionStarts.length; s++) {
       const sec = sectionStarts[s]!
       if (!behaviorHeadingRe.test(sec.title)) continue
@@ -2739,8 +2928,21 @@ function extractInstalledBehaviorNotes(
   }
 
   // 4. Concise built-in runtime interactions, constraints, and resource defaults/policies.
-  const bulletCandidates: Array<{ score: number; text: string }> = []
-  const rawBullets = behaviorCorpus.split(/\n(?=[-•*]\s+)/)
+  const bulletCandidates: Array<{
+    score: number
+    text: string
+    tokens: Set<string>
+    order: number
+  }> = []
+  const rawBullets = behaviorCorpus.split(/\n(?=[ \t]*[-•*]\s+)/)
+  const bulletTokenize = (text: string): Set<string> =>
+    new Set(
+      text
+        .toLowerCase()
+        .split(/[^a-z0-9-]+/)
+        .filter((w) => w.length >= 4),
+    )
+  let bulletOrder = 0
   for (const rawBullet of rawBullets) {
     const trimmed = rawBullet.trim()
     if (!/^[-•*]\s+/.test(trimmed)) continue
@@ -2749,57 +2951,96 @@ function extractInstalledBehaviorNotes(
     if (/^[-•*]\s+\[\s*\]/.test(trimmed)) continue // skip @e2e checklists
     const cleaned = cleanDocProse(trimmed.replace(/^[-•*]\s+/, ''))
     if (cleaned.length < 25) continue
+    // Skip bullets that merely duplicate CSS token or DOM selector inventories already emitted above.
+    if (
+      (hasStylingContext && /^(?:Styling\b|CSS\s+tokens?:)/i.test(cleaned)) ||
+      (dataAttrs.length > 0 && /^(?:Selectors\b|DOM\s+selectors?:)/i.test(cleaned))
+    ) {
+      continue
+    }
     let score = 0
     if (
-      /\b(?:synchronizes?|hover|focus|keyboard|escape|mobile|panel|switch|pin|dismiss|resize|align|stack|collision|single-node|no-js|without js)\b/i.test(
+      /\b(?:synchronizes?|hover|focus|keyboard|escape|mobile|panel|switch|pin|dismiss|resize|align|stack|collision|single-node|no-js|without js|observer|intersection|clearance|scroll|sticky|topmost|anchor|bar-space|bottom\s+bar|viewport|restore|canonical)\b/i.test(
         cleaned,
       )
     ) {
       score += 4
     }
     if (
-      /\b(?:defaults?\s+to|private\s+to|author|draft|preserveSlug|metadataSchema|rate\s+limit|beforeSlugRoutes|built-in\s+tags|access\s+policy|omits?\s+metadata|escape|sanitiz)\b/i.test(
+      /\b(?:defaults?\s+to|private\s+to|author|draft|preserveSlug|metadataSchema|rate\s+limit|beforeSlugRoutes|built-in\s+tags|access\s+policy|omits?\s+metadata|escape|sanitiz|allowGuest|guest\s+comment|order=|pagination|cursor|csrf|revok|session|http\s+route|endpoint|idempotent)\b/i.test(
         cleaned,
       )
     ) {
       score += 3
     }
-    if (/\b(?:do NOT|never|always include|mandatory|must)\b/i.test(cleaned)) {
+    if (
+      /\b(?:do NOT|never|always include|mandatory|must|opt-in|fail\s+closed|author-only)\b/i.test(
+        cleaned,
+      )
+    ) {
       score += 2
     }
     if (score >= 3) {
-      bulletCandidates.push({ score, text: truncateCleanSentence(cleaned, 190) })
+      const text = truncateCleanSentence(cleaned, 210)
+      bulletCandidates.push({
+        score,
+        text,
+        tokens: bulletTokenize(text),
+        order: bulletOrder++,
+      })
     }
   }
-  bulletCandidates.sort((a, b) => b.score - a.score)
-  const pickedBehaviors: string[] = []
+  bulletCandidates.sort((a, b) => b.score - a.score || a.order - b.order)
+  const pickedBehaviors: Array<{ text: string; tokens: Set<string> }> = []
   for (const cand of bulletCandidates) {
-    if (pickedBehaviors.length >= 2) break
-    // Avoid duplicating a bullet already covered by the HTTP statuses line.
-    if (pickedBehaviors.some((prev) => prev.slice(0, 40) === cand.text.slice(0, 40))) continue
-    pickedBehaviors.push(cand.text)
+    if (pickedBehaviors.length >= 5) break
+    const isDuplicate = pickedBehaviors.some((prev) => {
+      if (prev.text.slice(0, 40) === cand.text.slice(0, 40)) return true
+      const minSize = Math.min(prev.tokens.size, cand.tokens.size)
+      if (minSize === 0) return false
+      let overlap = 0
+      for (const tok of cand.tokens) {
+        if (prev.tokens.has(tok)) overlap++
+      }
+      return overlap / minSize >= 0.65
+    })
+    if (isDuplicate) continue
+    pickedBehaviors.push({ text: cand.text, tokens: cand.tokens })
   }
-  if (pickedBehaviors.length > 0) {
-    notes.push(`Behavior: ${pickedBehaviors.join(' ')}`)
+  for (let i = 0; i < pickedBehaviors.length; i++) {
+    const line = i === 0 ? `Behavior: ${pickedBehaviors[i]!.text}` : pickedBehaviors[i]!.text
+    notes.push(line)
   }
 
   // Only emit detail section hints when substantive behavioral signals were found.
   if (notes.length === 0) return []
 
-  // Enforce overall ~500-860 char ceiling cleanly across lines without ever slicing a JSON heading list.
+  // Reserve space for `Full tables: sections [...]` when detail headings exist so up to 4-5
+  // behavioral bullets and the detail pointer both survive cleanly within MAX_BEHAVIOR_NOTES_CHARS.
+  const tablesReserve =
+    detailHeadings.length > 0
+      ? Math.min(
+          110,
+          'Full tables: sections [].'.length +
+            detailHeadings.slice(0, 3).reduce((sum, h) => sum + stripEmDashes(h).length + 4, 0),
+        )
+      : 0
+  const bodyBudget = MAX_BEHAVIOR_NOTES_CHARS - tablesReserve
+
+  // Enforce overall ceiling cleanly across lines without ever slicing a JSON heading list.
   const bounded: string[] = []
   let total = 0
   for (const line of notes) {
     const cleanLine = stripEmDashes(line)
     const add = (bounded.length > 0 ? 1 : 0) + cleanLine.length
-    if (total + add <= MAX_BEHAVIOR_NOTES_CHARS) {
+    if (total + add <= bodyBudget) {
       bounded.push(cleanLine)
       total += add
     } else {
-      const avail = MAX_BEHAVIOR_NOTES_CHARS - total - (bounded.length > 0 ? 1 : 0)
+      const avail = bodyBudget - total - (bounded.length > 0 ? 1 : 0)
       if (avail >= 70) {
         bounded.push(truncateCleanSentence(cleanLine, avail))
-        total = MAX_BEHAVIOR_NOTES_CHARS
+        total = bodyBudget
       }
       break
     }
@@ -3430,6 +3671,7 @@ function resolvePackageContractInternal(
       declarations,
       ...(notes.length > 0 ? { notes } : {}),
       ...(definedInPackage ? { definedInPackage } : {}),
+      ...(requestedSymbols ? { requested: true } : {}),
     }
 
     // Collect referenced types & inspect callable/component/mapped shapes.
@@ -3804,7 +4046,9 @@ function resolvePackageContractInternal(
     } else {
       const rawPrinted = printSymbolDeclarations(ts, checker, refName, refSym, entryFile)
       printedDecl = rawPrinted.declarations.join('\n')
-      if (printedDecl.length > MAX_DECL_CHARS_FULL && props.length > 0) {
+      const maxCharsForRef =
+        props.length <= MAX_DECL_MEMBERS_FULL ? MAX_DECL_CHARS_WITH_DOCS : MAX_DECL_CHARS_FULL
+      if (printedDecl.length > maxCharsForRef && props.length > 0) {
         const formatted = formatObjectMembersDeclaration(ts, checker, refName, props, entryFile, {
           filterDomBoilerplate: true,
         })

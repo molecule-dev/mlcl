@@ -51,7 +51,7 @@ describe('API scaffold testServer helper and lazy component bond metadata', () =
     expect(pkg.devDependencies?.['@molecule/api-testing']).toMatch(/^\d+\.\d+\.\d+/)
   })
 
-  it('exposes api/src/test-utils/testServer.ts in compactScaffoldResult editMap and guidance', async () => {
+  it('exposes api/src/test-utils/testServer.ts in compactScaffoldResult alreadyWired (not editMap) and guidance', async () => {
     const root = makeTempDir('mlcl-fullstack-editmap-')
     await createApiProject(join(root, 'api'), 'blog-api')
 
@@ -65,10 +65,12 @@ describe('API scaffold testServer helper and lazy component bond metadata', () =
       ),
     ) as {
       editMap?: { api?: string[] }
+      alreadyWired?: Record<string, string>
       editPoints?: { api?: string }
     }
 
-    expect(out.editMap?.api).toContain('api/src/test-utils/testServer.ts')
+    expect(out.editMap?.api).not.toContain('api/src/test-utils/testServer.ts')
+    expect(out.alreadyWired?.['api/src/test-utils/testServer.ts']).toContain('startTestApi')
     expect(out.editPoints?.api).toContain('startTestApi')
     expect(out.editPoints?.api).toContain('../test-utils/testServer.js')
     expect(out.editPoints?.api).toContain('TestResponse<T>{status,ok,body,headers,text,setCookies}')

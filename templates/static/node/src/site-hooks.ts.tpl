@@ -15,6 +15,28 @@ export function defineSiteHooks(hooks: BuildSiteHooks = {}): BuildSiteHooks {
  * Customize URLs (`routes`), augment posts (`enrichPosts`), override post rendering
  * (`renderPost`), emit extra generated files (`extraFiles`), watch additional input
  * directories (`watchDirs`), or validate staged output (`validateDist`) without
- * rewriting `build.ts` or `dev.ts`.
+ * editing `src/build.ts` or `src/dev.ts`.
+ *
+ * @example
+ * ```ts
+ * import { existsSync } from 'node:fs'
+ * import { join } from 'node:path'
+ *
+ * import { defineSiteHooks } from './site-hooks.js'
+ *
+ * export const siteHooks = defineSiteHooks({
+ *   enrichPosts: (posts) => posts.map((post) => ({ ...post, title: post.title.trim() })),
+ *   renderPost: ({ defaultRender }) => defaultRender(),
+ *   extraFiles: ({ posts }) => ({
+ *     'manifest.json': JSON.stringify({ count: posts.length }, null, 2) + '\n',
+ *   }),
+ *   watchDirs: (site) => [join(site.rootDir, 'data')],
+ *   validateDist: (stagingDir) => {
+ *     if (!existsSync(join(stagingDir, 'index.html'))) {
+ *       throw new Error('Missing index.html in staged output')
+ *     }
+ *   },
+ * })
+ * ```
  */
 export const siteHooks: BuildSiteHooks = defineSiteHooks({})

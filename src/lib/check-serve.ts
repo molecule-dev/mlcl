@@ -1,7 +1,109 @@
 import { type ClientRequest, get } from 'node:http'
 import { createServer } from 'node:net'
+import { stripVTControlCharacters } from 'node:util'
 
 import { type CheckCommand, spawnCheckCommand, stopCheckCommand } from './check-process.js'
+
+/** Structured compact diagnostic for a Playwright browser launch failure. */
+export interface PlaywrightLaunchDiagnostic {
+  kind: 'missing-libs' | 'missing-binary'
+  browser: string
+  missingLibs?: string[]
+  fixCommand: string
+  diagnostic: string
+}
+
+function extractMissingLibs(clean: string): string[] {
+  const libs: string[] = []
+  const add = (lib: string): void => {
+    const trimmed = lib.trim()
+    if (trimmed && !libs.includes(trimmed)) libs.push(trimmed)
+  }
+  for (const m of clean.matchAll(/error while loading shared libraries:\s*([^\s:]+)/gi)) {
+    add(m[1]!)
+  }
+  for (const m of clean.matchAll(
+    /\b([A-Za-z0-9._+-]+\.so(?:\.[0-9A-Za-z._-]+)?):\s*cannot open shared object file/gi,
+  )) {
+    add(m[1]!)
+  }
+  let inMissingBlock = false
+  for (const rawLine of clean.split(/\r?\n/)) {
+    const line = rawLine.replace(/[║│]/g, ' ')
+    if (/Missing libraries:/i.test(line)) {
+      inMissingBlock = true
+      continue
+    }
+    if (inMissingBlock) {
+      const m = /^\s*([A-Za-z0-9._+-]+\.so(?:\.[0-9A-Za-z._-]+)?)\s*$/.exec(line)
+      if (m) add(m[1]!)
+      else if (line.trim()) inMissingBlock = false
+    }
+  }
+  return libs
+}
+
+function boundInstallDepsCommand(rawCommand: string): string {
+  const trimmed = rawCommand.replace(/\s+/g, ' ').trim()
+  if (!trimmed) return trimmed
+  if (/(?:\|\s*tail\b|>\s*\/dev\/null|pipefail)/i.test(trimmed)) return trimmed
+  const escaped = trimmed.replace(/'/g, "'\\''")
+  return `bash -o pipefail -c '${escaped} 2>&1 | tail -n 20'`
+}
+
+/**
+ * Detect Playwright browser launch failures caused by missing Linux shared libraries
+ * (e.g. `libnspr4.so`) or a missing browser binary (`Executable doesn't exist at ...`),
+ * returning a compact 1-line actionable diagnostic instead of multi-KB raw logs.
+ */
+export function diagnosePlaywrightLaunchFailure(rawLog: string): PlaywrightLaunchDiagnostic | null {
+  const clean = stripVTControlCharacters(rawLog)
+  const missingLibs = extractMissingLibs(clean)
+  const hostDepsMsg = /Host system is missing dependencies to run browsers/i.test(clean)
+  if (missingLibs.length > 0 || hostDepsMsg) {
+    const browser = /\bwebkit\b/i.test(clean)
+      ? 'webkit'
+      : /\bfirefox\b/i.test(clean)
+        ? 'firefox'
+        : 'chromium'
+    const detail = missingLibs.length > 0 ? ` (${missingLibs.slice(0, 4).join(', ')})` : ''
+    const fixCommand = boundInstallDepsCommand(`npx playwright install-deps ${browser}`)
+    return {
+      kind: 'missing-libs',
+      browser,
+      ...(missingLibs.length > 0 ? { missingLibs } : {}),
+      fixCommand,
+      diagnostic: `Playwright browser launch failed due to missing Linux shared libraries${detail}. Run \`${fixCommand}\` and re-run e2e.`,
+    }
+  }
+
+  const execMatches = [
+    ...clean.matchAll(
+      /Executable doesn't exist at [^\r\n]*?[\\/](chromium(?:_headless_shell)?|firefox|webkit|ffmpeg)-\d+[\\/]/gi,
+    ),
+  ]
+  const genericMissingExec =
+    /browserType\.launch:\s*Executable doesn't exist/i.test(clean) ||
+    (/Executable doesn't exist at\b/i.test(clean) && /playwright/i.test(clean))
+  if (execMatches.length > 0 || genericMissingExec) {
+    const found = new Set(execMatches.map((m) => m[1]!.toLowerCase()))
+    const browser = found.has('webkit') ? 'webkit' : found.has('firefox') ? 'firefox' : 'chromium'
+    const installArgs =
+      found.has('chromium_headless_shell') && !found.has('chromium')
+        ? '--only-shell chromium'
+        : found.has('chromium') && !found.has('chromium_headless_shell')
+          ? '--no-shell chromium'
+          : browser
+    const fixCommand = `npx playwright install ${installArgs}`
+    return {
+      kind: 'missing-binary',
+      browser,
+      fixCommand,
+      diagnostic: `Playwright ${browser} cannot launch (Executable doesn't exist). Run \`${fixCommand}\` and re-run.`,
+    }
+  }
+  return null
+}
 
 /** How long the start script has to produce an HTTP response. */
 export const SERVE_READY_TIMEOUT_MS = 15_000
@@ -158,12 +260,19 @@ export async function runServeCheck(
 
   const serverOutput = outputOf(server)
   const assertionOutput = outputOf(assertion)
+  const rawDiagnostic = assertion ? assertionOutput : serverOutput
+  const playwrightDiag = error ? diagnosePlaywrightLaunchFailure(rawDiagnostic) : null
   const log = [
     error?.message,
+    playwrightDiag && `Playwright diagnostic: ${playwrightDiag.diagnostic}`,
     serverOutput && `Start script output:\n${serverOutput}`,
     assertionOutput && `Assertion output:\n${assertionOutput}`,
   ]
     .filter(Boolean)
     .join('\n')
-  return { error, diagnostic: assertion ? assertionOutput : serverOutput, log }
+  return {
+    error,
+    diagnostic: playwrightDiag ? playwrightDiag.diagnostic : rawDiagnostic,
+    log,
+  }
 }

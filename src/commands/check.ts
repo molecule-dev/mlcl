@@ -6,6 +6,8 @@ import {
   CHECK_STEP_KINDS,
   type CheckProgress,
   DEFAULT_CHECK_STEPS,
+  formatRerunRecommendation,
+  recommendedRerunSteps,
   selectedCheckSteps,
 } from '../lib/check.js'
 import { SERVE_READY_TIMEOUT_MS } from '../lib/check-serve.js'
@@ -191,11 +193,15 @@ export default class Check extends Command {
           )
         : []
     if (flags.json) {
+      const rerunSteps = result.ok ? [] : recommendedRerunSteps(result.results)
+      const rerun = result.ok ? null : formatRerunRecommendation(result.results)
       this.log(
         JSON.stringify(
           {
             ok: result.ok,
             results: result.results,
+            ...(rerunSteps.length ? { rerunSteps } : {}),
+            ...(rerun ? { rerun } : {}),
             ...(notRun.length ? { notRun } : {}),
             ...(upgradeReport && upgradeReport.upgrades.length > 0
               ? {

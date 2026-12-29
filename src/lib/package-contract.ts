@@ -14,6 +14,12 @@ export const CONTRACT_SINGLE_MAX_CHARS = 5_000
 /** Default character budget for a multi-package batched contract view. */
 export const CONTRACT_BATCH_MAX_CHARS = 5_500
 
+/** Default aggregate character budget for scalar `read_package_doc` section/search responses. */
+export const SCALAR_DOC_DEFAULT_MAX_CHARS = 8_000
+
+/** Opt-in aggregate character cap for `view: "full"` scalar doc responses. */
+export const SCALAR_DOC_FULL_MAX_CHARS = 24_000
+
 /** Default maximum number of symbols auto-selected when callers omit `symbols`. */
 export const CONTRACT_DEFAULT_MAX_AUTO_SYMBOLS = 8
 
@@ -113,6 +119,8 @@ export interface ContractSymbol {
   directReferencedTypes?: string[]
   /** Owning package name when re-exported from another package. */
   definedInPackage?: string
+  /** True when the caller explicitly requested this symbol via `symbols`. */
+  requested?: boolean
 }
 
 /** A referenced input, output, or nested type followed automatically from selected symbols. */
@@ -525,7 +533,7 @@ export function extractQuickStartImportSymbols(
 export interface RawPackageDocRequest {
   name: string
   subpath?: string
-  view?: 'contract' | 'doc'
+  view?: 'contract' | 'doc' | 'full'
   symbols?: readonly string[]
   members?: readonly string[]
   search?: string | readonly string[]
@@ -559,7 +567,7 @@ export interface NormalizedPackageDocRequest {
  */
 export function isContractModeDocRequest(req: RawPackageDocRequest): boolean {
   if (req.view === 'contract') return true
-  if (req.view === 'doc') return false
+  if (req.view === 'doc' || req.view === 'full') return false
   return (
     ((req.symbols?.length ?? 0) > 0 || (req.members?.length ?? 0) > 0) &&
     req.section === undefined &&
@@ -657,4 +665,172 @@ export function normalizePackageDocRequests(
   }
 
   return out
+}
+
+const HEADING_SYNONYM_GROUPS: readonly (readonly string[])[] = [
+  ['interaction', 'interactions', 'behavior', 'behaviour', 'browser', 'runtime', 'event', 'events'],
+  ['hook', 'hooks', 'selector', 'selectors', 'dom', 'attribute', 'attributes', 'data'],
+  ['style', 'styles', 'styling', 'css', 'variable', 'variables', 'token', 'tokens', 'theme'],
+  ['route', 'routes', 'endpoint', 'endpoints', 'http', 'api', 'handler', 'handlers'],
+  ['schema', 'schemas', 'validation', 'validator', 'input', 'inputs', 'payload', 'limit', 'limits'],
+  ['option', 'options', 'config', 'configuration', 'setting', 'settings', 'param', 'params'],
+  ['search', 'query', 'queries', 'filter', 'filters', 'find', 'list'],
+  [
+    'auth',
+    'authentication',
+    'authorization',
+    'access',
+    'policy',
+    'policies',
+    'permission',
+    'security',
+  ],
+  ['example', 'examples', 'usage', 'quick', 'start', 'quickstart'],
+]
+
+function headingTokenExpansion(tokens: readonly string[]): Set<string> {
+  const expanded = new Set<string>()
+  for (const raw of tokens) {
+    const s = singularToken(raw)
+    expanded.add(raw)
+    expanded.add(s)
+    for (const group of HEADING_SYNONYM_GROUPS) {
+      if (group.includes(raw) || group.includes(s)) {
+        for (const alias of group) expanded.add(singularToken(alias))
+      }
+    }
+  }
+  return expanded
+}
+
+/**
+ * Find the closest Markdown section headings (`##`..`####`) in a README to a missed
+ * section request, combining lexical heading similarity, synonym families (e.g.
+ * `"Interactions"` <-> `"Browser Behavior"`, `"DOM Hooks"` <-> `"Selectors"`), and
+ * section-body mentions outside fenced code blocks.
+ */
+export function findClosestReadmeHeadings(query: string, readme: string, limit = 4): string[] {
+  const cleanQuery = query.replace(/`/g, '').trim()
+  if (!cleanQuery || !readme) return []
+  const cleanedReadme = readme.replace(/^\s*<!--[\s\S]*?-->\s*/, '')
+  const lines = cleanedReadme.split('\n')
+
+  interface ExtractedSection {
+    level: number
+    title: string
+    cleanTitle: string
+    lineIdx: number
+    bodyText: string
+  }
+
+  const sections: ExtractedSection[] = []
+  let fence: string | null = null
+  const nonFenceLineFlags: boolean[] = new Array(lines.length).fill(false)
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!
+    const marker = line.match(/^\s*(```+|~~~+)/)?.[1]
+    if (marker) {
+      if (fence === null) fence = marker[0]
+      else if (marker[0] === fence) fence = null
+      continue
+    }
+    if (fence !== null) continue
+    nonFenceLineFlags[i] = true
+    const m = line.match(/^(#{2,4})\s+(.+?)\s*#*\s*$/)
+    if (m) {
+      const title = m[2]!.trim()
+      const cleanTitle = title.replace(/`/g, '').replace(/[*_]+/g, '').trim()
+      sections.push({
+        level: m[1]!.length,
+        title,
+        cleanTitle,
+        lineIdx: i,
+        bodyText: '',
+      })
+    }
+  }
+  if (sections.length === 0) return []
+
+  for (let s = 0; s < sections.length; s++) {
+    const cur = sections[s]!
+    const nextStart =
+      sections.slice(s + 1).find((later) => later.level <= cur.level)?.lineIdx ?? lines.length
+    const bodyLines: string[] = []
+    for (let i = cur.lineIdx + 1; i < nextStart; i++) {
+      if (nonFenceLineFlags[i]) bodyLines.push(lines[i]!)
+    }
+    cur.bodyText = bodyLines.join(' ').toLowerCase()
+  }
+
+  const queryLower = cleanQuery.toLowerCase()
+  const queryTokens = splitIdentifierTokens(cleanQuery).filter((t) => t.length >= 2)
+  const queryExpanded = headingTokenExpansion(queryTokens)
+  const exactRegexes = queryTokens
+    .filter((t) => t.length >= 3)
+    .map((t) => new RegExp(`\\b${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i'))
+
+  const scored: Array<{ title: string; score: number; level: number; idx: number }> = []
+  const seen = new Set<string>()
+  for (let idx = 0; idx < sections.length; idx++) {
+    const sec = sections[idx]!
+    const display = stripEmDashes(sec.cleanTitle)
+    const key = display.toLowerCase()
+    if (!display || seen.has(key)) continue
+    seen.add(key)
+
+    const candLower = key
+    const candTokens = splitIdentifierTokens(display).filter((t) => t.length >= 2)
+    let score = 0
+
+    if (candLower === queryLower) {
+      score += 10
+    } else if (candLower.includes(queryLower) || queryLower.includes(candLower)) {
+      score += 5
+    }
+
+    // Direct lexical token similarity on heading title.
+    if (queryTokens.length > 0 && candTokens.length > 0) {
+      let qSum = 0
+      for (const qt of queryTokens) {
+        let best = 0
+        for (const ct of candTokens) best = Math.max(best, tokenSimilarity(qt, ct))
+        qSum += best
+      }
+      score += (qSum / queryTokens.length) * 4
+
+      // Synonym-family overlap between query and heading title.
+      let synHits = 0
+      for (const ct of candTokens) {
+        const sct = singularToken(ct)
+        if (queryExpanded.has(ct) || queryExpanded.has(sct)) synHits++
+      }
+      if (synHits > 0) {
+        score += Math.min(2.5, (synHits / Math.max(1, queryTokens.length)) * 1.8)
+      }
+    }
+
+    // Section-body mention signal (prefer H2/H3 sections whose own prose discusses the query).
+    if (sec.level <= 3 && sec.bodyText.length > 0) {
+      if (queryLower.length >= 4 && sec.bodyText.includes(queryLower)) {
+        score += 2.2
+      } else if (exactRegexes.length > 0) {
+        let bodyHits = 0
+        for (const re of exactRegexes) {
+          if (re.test(sec.bodyText)) bodyHits++
+        }
+        if (bodyHits > 0) {
+          score += (bodyHits / exactRegexes.length) * 1.4
+        }
+      }
+    }
+
+    // Slight preference for top-level H2/H3 headings over deep H4 member headings on ties.
+    if (score > 0.75) {
+      score += sec.level === 2 ? 0.25 : sec.level === 3 ? 0.15 : 0
+      scored.push({ title: display, score, level: sec.level, idx })
+    }
+  }
+
+  scored.sort((a, b) => b.score - a.score || a.level - b.level || a.idx - b.idx)
+  return scored.slice(0, limit).map((item) => item.title)
 }

@@ -20,15 +20,18 @@ import {
   type CheckPackage,
   type CheckStepResult,
   detectConfiguredPlaywrightBrowsers,
+  diagnosePlaywrightLaunchFailure,
   discoverPackages,
   extractStepErrors,
   formatCheckReport,
   formatPlaywrightReadinessDiagnostic,
+  formatRerunRecommendation,
   missingPlaywrightBrowsers,
   missingPlaywrightSystemLibs,
   mutatingLintDirs,
   planCheckSteps,
   preflightPlaywrightReadiness,
+  recommendedRerunSteps,
   resolveEffectiveE2EProvider,
   runCheckLocal,
   selectRepresentativeErrors,
@@ -3471,5 +3474,96 @@ describe('redundant tsc elimination and --fix lint ordering', () => {
     expect(res.results[0].kind).toBe('unit')
     expect(res.results[0].status).toBe('passed')
     expect(readFileSync(join(root, 'runner.log'), 'utf8').trim()).toBe('vitest:run')
+  })
+
+  it('includes a precise rerun recommendation derived strictly from failed steps without em-dashes', () => {
+    const mk = (
+      kind: CheckStepResult['kind'],
+      status: CheckStepResult['status'],
+      errors: string[] = [],
+    ): CheckStepResult => ({
+      kind,
+      name: `${kind} (app)`,
+      status,
+      durationMs: 500,
+      errors,
+      errorTotal: errors.length,
+      logPath: `/tmp/${kind}.log`,
+    })
+
+    const onlyLintFailed = [
+      mk('typecheck', 'passed'),
+      mk('lint', 'failed', ['src/App.tsx:1: quality issue']),
+      mk('build', 'passed'),
+      mk('unit', 'passed'),
+    ]
+    expect(recommendedRerunSteps(onlyLintFailed)).toEqual(['lint'])
+    const lintReport = formatCheckReport(onlyLintFailed, 2500)
+    expect(lintReport).toContain('Rerun only failed steps:')
+    expect(lintReport).toContain('--steps lint')
+    expect(lintReport).toContain('steps: "lint"')
+    expect(formatRerunRecommendation(onlyLintFailed)).not.toContain('\u2014')
+
+    const multiFailed = [
+      mk('typecheck', 'failed', ['src/a.ts:1: TS2322']),
+      mk('lint', 'passed'),
+      mk('build', 'failed', ['build error']),
+      mk('unit', 'passed'),
+    ]
+    expect(recommendedRerunSteps(multiFailed)).toEqual(['typecheck', 'build'])
+    const multiReport = formatCheckReport(multiFailed, 4000)
+    expect(multiReport).toContain('--steps typecheck,build')
+    expect(multiReport).toContain('steps: "typecheck,build"')
+
+    const allPassed = [mk('typecheck', 'passed'), mk('lint', 'passed'), mk('build', 'passed')]
+    expect(recommendedRerunSteps(allPassed)).toEqual([])
+    expect(formatRerunRecommendation(allPassed)).toBeNull()
+    expect(formatCheckReport(allPassed, 1200)).not.toContain('Rerun')
+  })
+
+  it('returns compact actionable Playwright launch diagnostics instead of dumping multi-KB raw logs', () => {
+    const multiKbMissingLibs = [
+      '  1) [chromium] › e2e/smoke.spec.ts:10:1 › renders',
+      '    Error: browserType.launch: Target page, context or browser has been closed',
+      '    Browser logs:',
+      '    <launching> /cache/ms-playwright/chromium_headless_shell-1248/chrome --flag ' +
+        'a'.repeat(3000),
+      '    chrome-headless-shell: error while loading shared libraries: libnspr4.so: cannot open shared object file: No such file or directory',
+      '    at /proj/e2e/smoke.spec.ts:10:1',
+      '  1 failed',
+    ].join('\n')
+
+    const libDiag = diagnosePlaywrightLaunchFailure(multiKbMissingLibs)
+    expect(libDiag?.kind).toBe('missing-libs')
+    expect(libDiag?.missingLibs).toEqual(['libnspr4.so'])
+    expect(libDiag?.diagnostic).not.toContain('\u2014')
+
+    const libExtracted = extractStepErrors('e2e', multiKbMissingLibs, '/proj', '/proj', true)
+    expect(libExtracted.errors).toHaveLength(1)
+    expect(libExtracted.errors[0]).toContain('libnspr4.so')
+    expect(libExtracted.errors[0]).toContain('npx playwright install-deps chromium')
+    expect(libExtracted.errors[0]!.length).toBeLessThan(320)
+    expect(libExtracted.summary).toBe('1 failed')
+
+    const multiKbMissingBinary = [
+      '  1) [chromium] › e2e/smoke.spec.ts:10:1 › renders',
+      "    Error: browserType.launch: Executable doesn't exist at /cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell",
+      '    ╔' + '═'.repeat(80) + '╗',
+      '    ║ Looks like Playwright Test or Playwright was just installed or updated. ' +
+        ' '.repeat(3000),
+      '    ╚' + '═'.repeat(80) + '╝',
+      '  1 failed',
+    ].join('\n')
+
+    const binDiag = diagnosePlaywrightLaunchFailure(multiKbMissingBinary)
+    expect(binDiag?.kind).toBe('missing-binary')
+    expect(binDiag?.fixCommand).toBe('npx playwright install --only-shell chromium')
+    expect(binDiag?.diagnostic).not.toContain('\u2014')
+
+    const binExtracted = extractStepErrors('e2e', multiKbMissingBinary, '/proj', '/proj', true)
+    expect(binExtracted.errors).toHaveLength(1)
+    expect(binExtracted.errors[0]).toContain("Executable doesn't exist")
+    expect(binExtracted.errors[0]).toContain('npx playwright install --only-shell chromium')
+    expect(binExtracted.errors[0]!.length).toBeLessThan(320)
   })
 })

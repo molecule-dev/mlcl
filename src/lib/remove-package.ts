@@ -15,7 +15,7 @@
  */
 
 import { existsSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs'
-import { basename, dirname, extname, join, relative, sep } from 'node:path'
+import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path'
 
 import { ts } from 'ts-morph'
 
@@ -45,6 +45,8 @@ const SOURCE_EXTENSIONS = new Set([
   '.vue',
   '.svelte',
 ])
+const STYLE_EXTENSIONS = new Set(['.css', '.scss', '.sass', '.less', '.pcss'])
+const LINE_COMMENT_STYLE_EXTENSIONS = new Set(['.scss', '.sass', '.less'])
 const SKIPPED_DIRS = new Set(['node_modules', 'dist', 'build', 'coverage', '.git', '.vite'])
 const BOND_WIRING_HELPERS = new Set([
   '@molecule/api-bond',
@@ -143,7 +145,11 @@ function importedMoleculePackages(source: string): Set<string> {
   return found
 }
 
-function collectSourceFiles(dir: string, stopAtNestedManifest = false): string[] {
+function collectSourceFiles(
+  dir: string,
+  stopAtNestedManifest = false,
+  includeStyles = false,
+): string[] {
   if (!existsSync(dir)) return []
   const files: string[] = []
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -151,10 +157,13 @@ function collectSourceFiles(dir: string, stopAtNestedManifest = false): string[]
       if (!SKIPPED_DIRS.has(entry.name) && !entry.name.startsWith('.')) {
         const subDir = join(dir, entry.name)
         if (stopAtNestedManifest && existsSync(join(subDir, 'package.json'))) continue
-        files.push(...collectSourceFiles(subDir, stopAtNestedManifest))
+        files.push(...collectSourceFiles(subDir, stopAtNestedManifest, includeStyles))
       }
-    } else if (SOURCE_EXTENSIONS.has(extname(entry.name))) {
-      files.push(join(dir, entry.name))
+    } else {
+      const ext = extname(entry.name).toLowerCase()
+      if (SOURCE_EXTENSIONS.has(ext) || (includeStyles && STYLE_EXTENSIONS.has(ext))) {
+        files.push(join(dir, entry.name))
+      }
     }
   }
   return files
@@ -165,6 +174,171 @@ function stripCommentsPreservingLines(source: string): string {
     /'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`|\/\*[\s\S]*?\*\/|(?<!:)\/\/[^\n]*/g,
     (match) => (match.startsWith('/') ? match.replace(/[^\n]/g, ' ') : match),
   )
+}
+
+function stripCssComments(source: string, allowLineComments = false): string {
+  const pattern = allowLineComments
+    ? /'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|\/\*[\s\S]*?\*\/|(?<![:(])\/\/[^\n]*/g
+    : /'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|\/\*[\s\S]*?\*\//g
+  return source.replace(pattern, (match) =>
+    match.startsWith('/') ? match.replace(/[^\n]/g, ' ') : match,
+  )
+}
+
+function findInstalledPackageDir(workspaceDir: string, pkgName: string): string | null {
+  const parts = pkgName.split('/')
+  let cur = resolve(workspaceDir)
+  for (let depth = 0; depth < 6; depth++) {
+    const candidate = join(cur, 'node_modules', ...parts)
+    if (existsSync(candidate)) return candidate
+    const parent = dirname(cur)
+    if (parent === cur) break
+    cur = parent
+  }
+  return null
+}
+
+function resolveExportTarget(target: unknown): string[] {
+  if (typeof target === 'string') return [target]
+  if (Array.isArray(target)) return target.flatMap(resolveExportTarget)
+  if (target && typeof target === 'object') {
+    const out: string[] = []
+    for (const val of Object.values(target as Record<string, unknown>)) {
+      out.push(...resolveExportTarget(val))
+    }
+    return out
+  }
+  return []
+}
+
+function isResolvablePackageSubpath(pkgDir: string, subpath: string): boolean {
+  if (subpath.split('/').some((seg) => seg === '..' || seg === '')) return false
+  const pkgJsonPath = join(pkgDir, 'package.json')
+  let pkgJson: { exports?: unknown; style?: string; main?: string } | null = null
+  if (existsSync(pkgJsonPath)) {
+    try {
+      pkgJson = JSON.parse(readFileSync(pkgJsonPath, 'utf8')) as {
+        exports?: unknown
+        style?: string
+        main?: string
+      }
+    } catch (_error) {
+      pkgJson = null
+    }
+  }
+  if (!subpath) {
+    return existsSync(pkgJsonPath) || existsSync(pkgDir)
+  }
+  const directCandidates = [join(pkgDir, subpath), join(pkgDir, `${subpath}.css`)]
+  if (pkgJson?.exports && typeof pkgJson.exports === 'object' && !Array.isArray(pkgJson.exports)) {
+    const exportsMap = pkgJson.exports as Record<string, unknown>
+    const key = `./${subpath}`
+    const cssKey = `./${subpath}.css`
+    for (const exactKey of [key, cssKey]) {
+      if (exactKey in exportsMap) {
+        const targets = resolveExportTarget(exportsMap[exactKey])
+        if (targets.some((t) => existsSync(resolve(pkgDir, t)))) return true
+      }
+    }
+    for (const [pattern, rawTarget] of Object.entries(exportsMap)) {
+      const starIdx = pattern.indexOf('*')
+      if (starIdx === -1) continue
+      const prefix = pattern.slice(0, starIdx)
+      const suffix = pattern.slice(starIdx + 1)
+      if (!key.startsWith(prefix) || !key.endsWith(suffix)) continue
+      const matched = key.slice(prefix.length, key.length - suffix.length)
+      const targets = resolveExportTarget(rawTarget)
+      for (const t of targets) {
+        const resolved = resolve(pkgDir, t.replace(/\*/g, matched))
+        if (resolved.startsWith(`${resolve(pkgDir)}${sep}`) && existsSync(resolved)) return true
+      }
+    }
+  }
+  const resolvedPkgDir = resolve(pkgDir)
+  return directCandidates.some((candidate) => {
+    const abs = resolve(candidate)
+    return abs.startsWith(`${resolvedPkgDir}${sep}`) && existsSync(abs)
+  })
+}
+
+/**
+ * Extract installed package names (`@molecule/*` and third-party) referenced by
+ * resolvable CSS `@import` rules and `url(...)` assets, ignoring comments and
+ * external/data/fragment URLs.
+ */
+export function extractCssPackageReferences(
+  source: string,
+  options: {
+    cssFilePath: string
+    workspaceDir: string
+    installedDeps: ReadonlySet<string>
+  },
+): Set<string> {
+  const found = new Set<string>()
+  const ext = extname(options.cssFilePath).toLowerCase()
+  const stripped = stripCssComments(source, LINE_COMMENT_STYLE_EXTENSIONS.has(ext))
+  const cssDir = dirname(options.cssFilePath)
+
+  const candidates: Array<{ spec: string; kind: 'import' | 'url' }> = []
+  const importRe = /@import\s+(?:url\(\s*)?(?:'([^'\n]+)'|"([^"\n]+)"|([^;\s)'"]+))(?:\s*\))?/gi
+  for (const match of stripped.matchAll(importRe)) {
+    const spec = (match[1] ?? match[2] ?? match[3] ?? '').trim()
+    if (spec) candidates.push({ spec, kind: 'import' })
+  }
+  const urlRe = /\burl\(\s*(?:'([^'\n]+)'|"([^"\n]+)"|([^)'"\s]+))\s*\)/gi
+  for (const match of stripped.matchAll(urlRe)) {
+    const spec = (match[1] ?? match[2] ?? match[3] ?? '').trim()
+    if (spec) candidates.push({ spec, kind: 'url' })
+  }
+
+  for (const { spec, kind } of candidates) {
+    const cleanSpec = spec.replace(/[?#].*$/, '').trim()
+    if (!cleanSpec) continue
+    if (/^(?:https?:|data:|blob:|about:|file:|#|\/\/)/i.test(cleanSpec)) continue
+
+    let bareSpec: string | null = null
+    let explicitPkgPrefix = false
+    if (cleanSpec.startsWith('~')) {
+      bareSpec = cleanSpec.slice(1)
+      explicitPkgPrefix = true
+    } else {
+      const nmMatch = /(?:^|\/)node_modules\/((?:@[^/]+\/[^/]+|[^/]+)(?:\/.*)?)$/.exec(cleanSpec)
+      if (nmMatch) {
+        bareSpec = nmMatch[1]!
+        explicitPkgPrefix = true
+      } else if (!cleanSpec.startsWith('.') && !cleanSpec.startsWith('/')) {
+        bareSpec = cleanSpec
+      }
+    }
+    if (!bareSpec) continue
+
+    const pkgMatch =
+      /^(@[a-z0-9-~][a-z0-9-._~]*\/[a-z0-9-~][a-z0-9-._~]*|[a-z0-9-~][a-z0-9-._~]*)(?:\/(.*))?$/i.exec(
+        bareSpec,
+      )
+    if (!pkgMatch) continue
+    const pkgName = pkgMatch[1]!
+    const subpath = pkgMatch[2] ?? ''
+    if (!options.installedDeps.has(pkgName)) continue
+    if (subpath && subpath.split('/').some((seg) => seg === '..')) continue
+
+    if (kind === 'url' && !explicitPkgPrefix && !pkgName.startsWith('@')) {
+      // If a matching local asset sits next to the stylesheet, it is a relative asset, not a package.
+      if (existsSync(resolve(cssDir, cleanSpec))) continue
+      if (!subpath) continue
+    }
+
+    const pkgDir = findInstalledPackageDir(options.workspaceDir, pkgName)
+    if (pkgDir) {
+      if (isResolvablePackageSubpath(pkgDir, subpath)) {
+        found.add(pkgName)
+      }
+    } else {
+      found.add(pkgName)
+    }
+  }
+
+  return found
 }
 
 /**
@@ -198,13 +372,23 @@ export function findUnusedMoleculePackages(
     return []
   }
 
-  const allWorkspaceCode = collectSourceFiles(workspaceDir, true)
+  const allWorkspaceCode = collectSourceFiles(workspaceDir, true, true)
   const importedMolecules = new Set<string>()
   let apiContractsFilePath: string | null = null
   let apiContractsRawSource: string | null = null
   for (const file of allWorkspaceCode) {
     const relFile = relative(workspaceDir, file).split(sep).join('/')
     const rawFile = readFileSync(file, 'utf8')
+    if (STYLE_EXTENSIONS.has(extname(file).toLowerCase())) {
+      for (const pkg of extractCssPackageReferences(rawFile, {
+        cssFilePath: file,
+        workspaceDir,
+        installedDeps: allDeps,
+      })) {
+        if (pkg.startsWith('@molecule/')) importedMolecules.add(pkg)
+      }
+      continue
+    }
     const isApiContracts = /^src\/types\/contracts\.[cm]?[jt]s$/i.test(relFile)
     if (isApiContracts) {
       apiContractsFilePath = file
@@ -1270,28 +1454,39 @@ export function planPackageRemoval(
     return false
   }
 
-  const allSourceFiles = collectSourceFiles(srcDir)
+  const allSourceFiles = collectSourceFiles(srcDir, false, true)
   const appSourceEntries = allSourceFiles
     .filter((filePath) => !isGeneratedWiringFile(filePath))
     .map((filePath) => {
+      const isStyle = STYLE_EXTENSIONS.has(extname(filePath).toLowerCase())
       const rawContent =
         filePath === apiRouterPath && apiRouterEffectiveContent !== null
           ? apiRouterEffectiveContent
           : filePath === apiContractsPath && apiContractsEffectiveContent !== null
             ? apiContractsEffectiveContent
             : readFileSync(filePath, 'utf8')
+      const cssPackages = isStyle
+        ? extractCssPackageReferences(rawContent, {
+            cssFilePath: filePath,
+            workspaceDir,
+            installedDeps: declaredSet,
+          })
+        : null
       return {
         filePath,
         relPath: relative(workspaceDir, filePath).split(sep).join('/'),
         // Strip comments so generated recipe/JSDoc comments naming a package do not falsely block removal.
-        content: stripCommentsPreservingLines(rawContent),
+        content: isStyle ? '' : stripCommentsPreservingLines(rawContent),
+        cssPackages,
       }
     })
+  const entryUsesPackage = (entry: (typeof appSourceEntries)[number], pkgName: string): boolean =>
+    entry.cssPackages ? entry.cssPackages.has(pkgName) : fileImportsPackage(entry.content, pkgName)
 
   for (const pkg of requested) {
     const importers = new Set(
       appSourceEntries
-        .filter((entry) => fileImportsPackage(entry.content, pkg))
+        .filter((entry) => entryUsesPackage(entry, pkg))
         .map((entry) => entry.relPath),
     )
     // Flag genuine remaining consumers of contract symbols removed from `src/types/contracts.ts`
@@ -1335,7 +1530,7 @@ export function planPackageRemoval(
         !initialRemovedSet.has(name) &&
         localesBefore.has(name) &&
         !localesAfter.has(name) &&
-        !appSourceEntries.some((entry) => fileImportsPackage(entry.content, name)),
+        !appSourceEntries.some((entry) => entryUsesPackage(entry, name)),
     )
     .sort()
 
@@ -1365,7 +1560,7 @@ export function planPackageRemoval(
         declaredSet.has(dep) &&
         !neededThirdParty.has(dep) &&
         !scriptRunsPackage(scriptsText, dep) &&
-        !appSourceEntries.some((entry) => fileImportsPackage(entry.content, dep)),
+        !appSourceEntries.some((entry) => entryUsesPackage(entry, dep)),
     )
     .sort()
 

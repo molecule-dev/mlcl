@@ -365,3 +365,52 @@ it('keeps serve opt-in even when readiness and assertion inputs are present', as
   })
   expect(existsSync(join(root, 'server.pid'))).toBe(false)
 })
+
+it('returns a compact actionable diagnostic when a serve assertion fails Playwright launch due to missing shared libraries or browser binary', async () => {
+  const missingLibsProject = await fixture()
+  const verboseLibBanner = [
+    'Error: browserType.launch: Target page, context or browser has been closed',
+    'Browser logs:',
+    '<launching> /home/u/.cache/ms-playwright/chromium_headless_shell-1248/chrome --disable-gpu ' +
+      'x'.repeat(2000),
+    '[pid=99][err] chrome-headless-shell: error while loading shared libraries: libnspr4.so: cannot open shared object file: No such file or directory',
+    'Call log:',
+    '  - launching browser with args...',
+  ].join('\n')
+  writeFileSync(
+    join(missingLibsProject.root, 'pw-fail-libs.cjs'),
+    `process.stderr.write(${JSON.stringify(verboseLibBanner)} + '\\n'); process.exit(1);\n`,
+  )
+  missingLibsProject.input.run = 'node pw-fail-libs.cjs'
+  const libsRes = await runServe(missingLibsProject)
+  expect(libsRes.ok).toBe(false)
+  expect(libsRes.serve.status).toBe('failed')
+  const libsErrors = libsRes.serve.errors.join('\n')
+  expect(libsErrors).toContain('libnspr4.so')
+  expect(libsErrors).toContain('npx playwright install-deps chromium')
+  expect(libsErrors.length).toBeLessThan(600)
+  expect(libsErrors).not.toContain('\u2014')
+  assertStopped(missingLibsProject.root)
+
+  const missingBinProject = await fixture()
+  const verboseBinBanner = [
+    "Error: browserType.launch: Executable doesn't exist at /home/u/.cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell-linux64/chrome-headless-shell",
+    '╔' + '═'.repeat(80) + '╗',
+    '║ Looks like Playwright Test or Playwright was just installed or updated. ' + ' '.repeat(2000),
+    '╚' + '═'.repeat(80) + '╝',
+  ].join('\n')
+  writeFileSync(
+    join(missingBinProject.root, 'pw-fail-bin.cjs'),
+    `process.stderr.write(${JSON.stringify(verboseBinBanner)} + '\\n'); process.exit(1);\n`,
+  )
+  missingBinProject.input.run = 'node pw-fail-bin.cjs'
+  const binRes = await runServe(missingBinProject)
+  expect(binRes.ok).toBe(false)
+  expect(binRes.serve.status).toBe('failed')
+  const binErrors = binRes.serve.errors.join('\n')
+  expect(binErrors).toContain("Executable doesn't exist")
+  expect(binErrors).toContain('npx playwright install --only-shell chromium')
+  expect(binErrors.length).toBeLessThan(600)
+  expect(binErrors).not.toContain('\u2014')
+  assertStopped(missingBinProject.root)
+})

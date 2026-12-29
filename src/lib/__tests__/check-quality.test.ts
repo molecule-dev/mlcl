@@ -4390,6 +4390,215 @@ describe('envExampleLines & server log path', () => {
     for (const err of emptyRes.errors) expect(err).not.toContain('\u2014')
   })
 
+  it('counts it.each/test.each suites, requires real query-client isolation, and recognizes renderRoute for routed <App /> coverage', () => {
+    const basePkg = JSON.stringify({
+      name: 'blog-app',
+      dependencies: {
+        '@molecule/app-ui': '1.0.0',
+        '@molecule/app-ui-react': '1.0.0',
+        '@molecule/app-react': '5.0.0',
+        '@molecule/app-query': '1.0.0',
+        react: '19.0.0',
+      },
+    })
+
+    // 1. One it() + one it.each() mounting <App> with only an unrelated map.clear() MUST fail query-cache isolation.
+    const unrelatedClearRoot = makeWorkspace({
+      'app/package.json': basePkg,
+      'app/src/App.tsx': 'export function App() { return null }\n',
+      'app/src/__tests__/routes.test.tsx': [
+        "import { MemoryRouter } from '@molecule/app-routing-react-router'",
+        "import { expect, it } from 'vitest'",
+        "import { App } from '../App.js'",
+        "import { renderApp } from '../test-utils/renderApp.js'",
+        'const seen = new Set<string>()',
+        "it('mounts home', async () => { seen.clear(); await renderApp(<MemoryRouter initialEntries={['/']}><App /></MemoryRouter>); document.body.click(); expect(1).toBe(1) })",
+        "it.each(['/a', '/b'])('mounts %s', async (p) => { await renderApp(<MemoryRouter initialEntries={[p]}><App /></MemoryRouter>); expect(1).toBe(1) })",
+      ].join('\n'),
+    })
+    const unrelatedRes = runStaticQualityChecks(unrelatedClearRoot, join(unrelatedClearRoot, 'app'))
+    expect(
+      unrelatedRes.errors.some((e) =>
+        e.includes('without clearing the shared @molecule/app-query cache'),
+      ),
+    ).toBe(true)
+
+    // 2. Standalone test.each(['/a', '/b']) with unrelated form.reset() MUST also fail query-cache isolation.
+    const standaloneEachRoot = makeWorkspace({
+      'app/package.json': basePkg,
+      'app/src/App.tsx': 'export function App() { return null }\n',
+      'app/src/__tests__/each.test.tsx': [
+        "import { MemoryRouter } from '@molecule/app-routing-react-router'",
+        "import { expect, test } from 'vitest'",
+        "import { App } from '../App.js'",
+        "import { renderApp } from '../test-utils/renderApp.js'",
+        "test.each(['/a', '/b'])('visits %s', async (p) => {",
+        '  const form = document.createElement("form"); form.reset()',
+        '  await renderApp(<MemoryRouter initialEntries={[p]}><App /></MemoryRouter>)',
+        '  document.body.click(); expect(1).toBe(1)',
+        '})',
+      ].join('\n'),
+    })
+    const standaloneRes = runStaticQualityChecks(
+      standaloneEachRoot,
+      join(standaloneEachRoot, 'app'),
+    )
+    expect(
+      standaloneRes.errors.some((e) =>
+        e.includes('without clearing the shared @molecule/app-query cache'),
+      ),
+    ).toBe(true)
+
+    // 3. Real query-client isolation (getQueryClient().clear()) passes cleanly.
+    const queryClearRoot = makeWorkspace({
+      'app/package.json': basePkg,
+      'app/src/App.tsx': 'export function App() { return null }\n',
+      'app/src/__tests__/clean.test.tsx': [
+        "import { getQueryClient } from '@molecule/app-query'",
+        "import { MemoryRouter } from '@molecule/app-routing-react-router'",
+        "import { beforeEach, expect, it } from 'vitest'",
+        "import { App } from '../App.js'",
+        "import { renderApp } from '../test-utils/renderApp.js'",
+        'beforeEach(() => { getQueryClient().clear() })',
+        "it.each(['/a', '/b'])('visits %s', async (p) => {",
+        '  await renderApp(<MemoryRouter initialEntries={[p]}><App /></MemoryRouter>)',
+        '  document.body.click(); expect(1).toBe(1)',
+        '})',
+      ].join('\n'),
+    })
+    const queryClearRes = runStaticQualityChecks(queryClearRoot, join(queryClearRoot, 'app'))
+    expect(
+      queryClearRes.errors.some((e) =>
+        e.includes('without clearing the shared @molecule/app-query cache'),
+      ),
+    ).toBe(false)
+
+    // 4. Calling renderRoute() from test-utils/renderApp.js satisfies routed <App />, AuthGuard/RouteAccess,
+    // Home.tsx coverage, domain route coverage, AND query-cache isolation.
+    const renderRouteHelper = [
+      "import { MemoryRouter } from '@molecule/app-routing-react-router'",
+      "import { createRoot } from 'react-dom/client'",
+      "import { App, AppRoot, routes } from '../App.js'",
+      "import { RouteAccess } from '../components/AuthGuard.js'",
+      "export async function renderRoute(initialPath = '/') {",
+      '  const root = createRoot(document.createElement("div"))',
+      '  root.render(<MemoryRouter initialEntries={[initialPath]}><AppRoot><RouteAccess routes={routes}><App /></RouteAccess></AppRoot></MemoryRouter>)',
+      '  return root',
+      '}',
+    ].join('\n')
+
+    const renderRoutePassRoot = makeWorkspace({
+      'app/package.json': basePkg,
+      'app/src/App.tsx': 'export const routes = []; export function App() { return null }\n',
+      'app/src/components/AuthGuard.tsx': 'export const RouteAccess = () => null\n',
+      'app/src/pages/Home.tsx':
+        "import { useQuery } from '@molecule/app-query-react'\nexport function Home() { useQuery({ key: ['h'], fetch: async () => [] }); return <main /> }\n",
+      'app/src/pages/Articles.tsx': 'export const Articles = () => <main />\n',
+      'app/src/pages/Editor.tsx': 'export const Editor = () => <main />\n',
+      'app/src/test-utils/renderApp.tsx': renderRouteHelper,
+      'app/src/__tests__/app.test.tsx': [
+        "import { expect, it } from 'vitest'",
+        "import { renderRoute } from '../test-utils/renderApp.js'",
+        "it('renders home and articles', async () => {",
+        "  await renderRoute('/')",
+        "  await renderRoute('/articles')",
+        '  document.body.click()',
+        '  expect(1).toBe(1)',
+        '})',
+        "it('renders editor', async () => {",
+        "  await renderRoute('/editor')",
+        '  expect(1).toBe(1)',
+        '})',
+      ].join('\n'),
+    })
+    const renderRoutePassRes = runStaticQualityChecks(
+      renderRoutePassRoot,
+      join(renderRoutePassRoot, 'app'),
+    )
+    expect(
+      renderRoutePassRes.errors.some((e) =>
+        e.includes('without clearing the shared @molecule/app-query cache'),
+      ),
+    ).toBe(false)
+    expect(
+      renderRoutePassRes.errors.some((e) => e.includes('Frontend unit tests mount isolated pages')),
+    ).toBe(false)
+    expect(
+      renderRoutePassRes.errors.some((e) => e.includes('Frontend unit tests cover only')),
+    ).toBe(false)
+    expect(renderRoutePassRes.errors.some((e) => e.includes('Home.tsx is a primary'))).toBe(false)
+
+    // 5. Counterexample: defining renderRoute in test-utils/renderApp.tsx WITHOUT calling it in any test
+    // MUST still fail the isolated-pages / AuthGuard gate.
+    const unusedHelperRoot = makeWorkspace({
+      'app/package.json': basePkg,
+      'app/src/App.tsx': 'export const routes = []; export function App() { return null }\n',
+      'app/src/components/AuthGuard.tsx': 'export const RouteAccess = () => null\n',
+      'app/src/pages/Articles.tsx': 'export const Articles = () => <main />\n',
+      'app/src/pages/Editor.tsx': 'export const Editor = () => <main />\n',
+      'app/src/test-utils/renderApp.tsx': renderRouteHelper,
+      'app/src/__tests__/isolated.test.tsx': [
+        "import { expect, it } from 'vitest'",
+        "import { Articles } from '../pages/Articles.js'",
+        "import { Editor } from '../pages/Editor.js'",
+        "import { renderApp } from '../test-utils/renderApp.js'",
+        "it('isolated pages only', async () => {",
+        '  await renderApp(<Articles />)',
+        '  await renderApp(<Editor />)',
+        '  document.body.click()',
+        '  expect(1).toBe(1)',
+        '})',
+      ].join('\n'),
+    })
+    const unusedHelperRes = runStaticQualityChecks(unusedHelperRoot, join(unusedHelperRoot, 'app'))
+    expect(
+      unusedHelperRes.errors.some((e) => e.includes('Frontend unit tests mount isolated pages')),
+    ).toBe(true)
+  })
+
+  it('recognizes CSS @import and url() package references so CSS-consumed font packages are not flagged unused', () => {
+    const usedCssRoot = makeWorkspace({
+      'app/package.json': JSON.stringify({
+        name: 'blog-app',
+        dependencies: {
+          '@molecule/app-ui': '1.0.0',
+          '@molecule/app-react': '5.0.0',
+          '@molecule/app-fonts': '1.0.0',
+          '@molecule/app-fonts-newsreader': '1.1.1',
+        },
+      }),
+      'app/src/App.tsx':
+        "import { getClassMap } from '@molecule/app-ui'\nimport { useTranslation } from '@molecule/app-react'\nexport function App() { const cm = getClassMap(); const { t } = useTranslation(); return <div className={cm.surface}>{t('a')}</div> }\n",
+      'app/src/theme.css':
+        "@font-face { font-family: 'Newsreader'; src: url('@molecule/app-fonts-newsreader/fonts/newsreader-latin.woff2?v=1') format('woff2'); }\n",
+    })
+    const usedRes = runStaticQualityChecks(usedCssRoot, join(usedCssRoot, 'app'))
+    expect(usedRes.warnings.join('\n')).not.toContain('@molecule/app-fonts-newsreader')
+
+    // Counterexample: commented-out CSS and external https:// / data: URLs still flag the font package as unused.
+    const commentedCssRoot = makeWorkspace({
+      'app/package.json': JSON.stringify({
+        name: 'blog-app',
+        dependencies: {
+          '@molecule/app-ui': '1.0.0',
+          '@molecule/app-react': '5.0.0',
+          '@molecule/app-fonts': '1.0.0',
+          '@molecule/app-fonts-newsreader': '1.1.1',
+        },
+      }),
+      'app/src/App.tsx':
+        "import { getClassMap } from '@molecule/app-ui'\nimport { useTranslation } from '@molecule/app-react'\nexport function App() { const cm = getClassMap(); const { t } = useTranslation(); return <div className={cm.surface}>{t('a')}</div> }\n",
+      'app/src/theme.css': [
+        "/* @import '@molecule/app-fonts-newsreader/fonts.css'; */",
+        "/* src: url('@molecule/app-fonts-newsreader/fonts/newsreader.woff2'); */",
+        "@font-face { font-family: 'Remote'; src: url('https://cdn.example.com/@molecule/app-fonts-newsreader/fonts/newsreader.woff2') format('woff2'); }",
+        "@font-face { font-family: 'Inline'; src: url('data:font/woff2;base64,AAA') format('woff2'); }",
+      ].join('\n'),
+    })
+    const commentedRes = runStaticQualityChecks(commentedCssRoot, join(commentedCssRoot, 'app'))
+    expect(commentedRes.warnings.join('\n')).toContain('@molecule/app-fonts-newsreader')
+  })
+
   it('emits zero em-dashes across check-quality.ts diagnostics', () => {
     const src = readFileSync(join(import.meta.dirname, '..', 'check-quality.ts'), 'utf8')
     expect(src).not.toContain('\u2014')

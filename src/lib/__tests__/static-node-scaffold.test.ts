@@ -8,6 +8,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs'
+import type { Server } from 'node:http'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -65,7 +66,7 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       devServer: 'script',
     })
     expect(pkg.scripts).toMatchObject({
-      dev: 'tsx watch --clear-screen=false --exclude dist --exclude ".dist-*" src/dev.ts',
+      dev: 'tsx watch --clear-screen=false --exclude dist --exclude ".dist-*" --exclude ".dist-staging-*" --exclude ".cache" --exclude ".*-cache" --exclude test-results --exclude playwright-report src/dev.ts',
       build: 'tsx src/build.ts',
       typecheck: 'tsc --noEmit',
       lint: 'eslint . --max-warnings 0',
@@ -2531,5 +2532,131 @@ export const parseMarkdownBlocks = (s, opts = {}, config = {}) => {
     )
     expect(previewRes).toBeNull()
     expect(existsSync(join(previewDir, 'unexpected-preview-probe.txt'))).toBe(false)
+  })
+
+  it('ships a type-checked site-hooks.ts composition example covering all five hooks', async () => {
+    const dir = makeTempDir()
+    await createStaticNodeProject(dir, 'hooks-example')
+    const siteHooksSrc = readFileSync(join(dir, 'src', 'site-hooks.ts'), 'utf8')
+    expect(siteHooksSrc).not.toContain('\u2014')
+    for (const hookName of [
+      'enrichPosts',
+      'renderPost',
+      'extraFiles',
+      'watchDirs',
+      'validateDist',
+    ]) {
+      expect(siteHooksSrc, hookName).toContain(hookName)
+    }
+
+    const exampleMatch = /```ts\n([\s\S]*?)```/.exec(siteHooksSrc)
+    expect(exampleMatch).not.toBeNull()
+    const exampleCode = exampleMatch![1]!
+      .split('\n')
+      .map((line) => line.replace(/^\s*\* ?/, ''))
+      .join('\n')
+    const exampleFile = join(dir, 'src', '__site-hooks-example__.ts')
+    writeFileSync(exampleFile, exampleCode)
+
+    const workspaceNodeModules = resolve(import.meta.dirname, '../../../../node_modules')
+    if (existsSync(join(workspaceNodeModules, '@molecule', 'api-static-verify'))) {
+      symlinkSync(workspaceNodeModules, join(dir, 'node_modules'))
+      const ts = await import('typescript')
+      const configPath = join(dir, 'tsconfig.json')
+      const parsed = ts.parseJsonConfigFileContent(
+        JSON.parse(readFileSync(configPath, 'utf8')),
+        ts.sys,
+        dir,
+      )
+      const program = ts.createProgram([exampleFile], {
+        ...parsed.options,
+        noEmit: true,
+        skipLibCheck: true,
+      })
+      const diags = ts
+        .getPreEmitDiagnostics(program)
+        .filter((d) => d.file?.fileName === exampleFile)
+        .map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n'))
+      expect(diags).toEqual([])
+    }
+  })
+
+  it('keeps static preview server resilient across concurrent dist/ swaps, transient ENOENT, and ignored cache/test watch paths', async () => {
+    const dir = makeTempDir()
+    await createStaticNodeProject(dir, 'swap-resilience')
+    const devSrc = readFileSync(join(dir, 'src', 'dev.ts'), 'utf8')
+    expect(devSrc).toContain("watcher.on('error'")
+    expect(devSrc).toContain('isIgnoredWatchPath')
+    expect(devSrc).not.toContain('\u2014')
+
+    const workspaceNodeModules = resolve(import.meta.dirname, '../../../../node_modules')
+    if (existsSync(join(workspaceNodeModules, '@molecule', 'api-static-verify'))) {
+      symlinkSync(workspaceNodeModules, join(dir, 'node_modules'))
+    } else {
+      return
+    }
+
+    const devMod = (await import(
+      `${pathToFileURL(join(dir, 'src', 'dev.ts')).href}?t=${Date.now()}`
+    )) as {
+      isIgnoredWatchPath: (changed: string, outDirAbs: string) => boolean
+      createStaticPreviewServer: (site: Record<string, unknown>) => Server
+    }
+    const siteMod = (await import(
+      `${pathToFileURL(join(dir, 'src', 'site.ts')).href}?t=${Date.now()}`
+    )) as {
+      resolveSiteConfig: (overrides?: Record<string, unknown>) => Record<string, unknown>
+    }
+
+    const outDir = join(dir, 'dist')
+    expect(devMod.isIgnoredWatchPath(join(dir, '.cache', 'a.json'), outDir)).toBe(true)
+    expect(devMod.isIgnoredWatchPath(join(dir, '.transcript-cache', 'b.json'), outDir)).toBe(true)
+    expect(devMod.isIgnoredWatchPath(join(dir, '.dist-staging-123', 'index.html'), outDir)).toBe(
+      true,
+    )
+    expect(devMod.isIgnoredWatchPath(join(dir, 'test-results', 'trace.zip'), outDir)).toBe(true)
+    expect(devMod.isIgnoredWatchPath(join(dir, 'playwright-report', 'index.html'), outDir)).toBe(
+      true,
+    )
+    expect(devMod.isIgnoredWatchPath(join(dir, 'posts', 'welcome.md'), outDir)).toBe(false)
+    expect(devMod.isIgnoredWatchPath(join(dir, 'public', 'site.css'), outDir)).toBe(false)
+
+    // Start preview server and simulate an atomic dist/ swap while a request is in flight.
+    const site = siteMod.resolveSiteConfig({ rootDir: dir, outDir })
+    const server = devMod.createStaticPreviewServer(site)
+    await new Promise<void>((res, rej) => {
+      server.once('error', rej)
+      server.listen(0, '127.0.0.1', () => res())
+    })
+    try {
+      const addr = server.address()
+      if (!addr || typeof addr === 'string') throw new Error('Expected TCP port')
+      const base = `http://127.0.0.1:${addr.port}`
+
+      // 1. When dist/ is absent briefly then appears during swap window, request retries and serves 200.
+      setTimeout(() => {
+        mkdirSync(outDir, { recursive: true })
+        writeFileSync(join(outDir, 'index.html'), '<!doctype html><h1>Recovered</h1>')
+      }, 40)
+      const recovered = await fetch(`${base}/`)
+      expect(recovered.status).toBe(200)
+      expect(await recovered.text()).toContain('Recovered')
+
+      // 2. When dist/ stays absent beyond retry window, server returns 503 with Retry-After (never 500 or crash).
+      rmSync(outDir, { recursive: true, force: true })
+      const rebuilding = await fetch(`${base}/`)
+      expect(rebuilding.status).toBe(503)
+      expect(rebuilding.headers.get('retry-after')).toBe('1')
+      expect(await rebuilding.text()).not.toContain('\u2014')
+
+      // 3. Server stays alive and immediately serves 200 once dist/ is restored.
+      mkdirSync(outDir, { recursive: true })
+      writeFileSync(join(outDir, 'index.html'), '<!doctype html><h1>Live Again</h1>')
+      const liveAgain = await fetch(`${base}/`)
+      expect(liveAgain.status).toBe(200)
+      expect(await liveAgain.text()).toContain('Live Again')
+    } finally {
+      await new Promise<void>((res) => server.close(() => res()))
+    }
   })
 })

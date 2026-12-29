@@ -21,6 +21,9 @@ import { synthesizeProjectFiles } from '../../lib/injector.js'
 import { getRawRegistry, loadRegistry } from '../../lib/registry.js'
 import {
   detectUntouchedResourceFacade,
+  extractCssPackageReferences,
+  findUnusedMoleculePackages,
+  planPackageRemoval,
   pruneApiLocalesFile,
   pruneApiRouter,
   pruneBondsIndex,
@@ -1484,4 +1487,111 @@ router.get('/private', secret)
       await rm(projectDir, { recursive: true, force: true })
     }
   }, 60_000)
+
+  it('recognizes resolvable CSS @import and url() package references while ignoring comments, external URLs, and missing subpaths', async () => {
+    const wsDir = await mkdtemp(join(tmpdir(), 'mlcl-css-asset-deps-'))
+    try {
+      mkdirSync(join(wsDir, 'src'), { recursive: true })
+      mkdirSync(join(wsDir, 'node_modules', '@molecule', 'app-fonts-newsreader', 'fonts'), {
+        recursive: true,
+      })
+      writeFileSync(
+        join(wsDir, 'node_modules', '@molecule', 'app-fonts-newsreader', 'package.json'),
+        JSON.stringify({
+          name: '@molecule/app-fonts-newsreader',
+          exports: { '.': './dist/index.js', './fonts/*': './fonts/*' },
+        }),
+      )
+      writeFileSync(
+        join(
+          wsDir,
+          'node_modules',
+          '@molecule',
+          'app-fonts-newsreader',
+          'fonts',
+          'newsreader-latin.woff2',
+        ),
+        'woff2-bytes',
+      )
+      mkdirSync(join(wsDir, 'node_modules', '@fontsource', 'inter'), { recursive: true })
+      writeFileSync(
+        join(wsDir, 'node_modules', '@fontsource', 'inter', 'package.json'),
+        JSON.stringify({ name: '@fontsource/inter', style: 'index.css' }),
+      )
+      writeFileSync(join(wsDir, 'node_modules', '@fontsource', 'inter', '400.css'), 'body{}\n')
+
+      writeFileSync(
+        join(wsDir, 'package.json'),
+        JSON.stringify({
+          name: 'css-test-app',
+          dependencies: {
+            '@molecule/app-ui': '1.0.0',
+            '@molecule/app-fonts': '1.0.0',
+            '@molecule/app-fonts-newsreader': '1.1.1',
+            '@molecule/app-fonts-inter': '1.1.1',
+            '@fontsource/inter': '5.0.0',
+          },
+        }),
+      )
+      writeFileSync(
+        join(wsDir, 'src', 'index.ts'),
+        "import { getClassMap } from '@molecule/app-ui'\nexport const cm = getClassMap\n",
+      )
+      const cssPath = join(wsDir, 'src', 'index.css')
+      const cssSource = [
+        "@import '@fontsource/inter/400.css';",
+        "/* @import '@molecule/app-fonts-inter/fonts/inter.css'; */",
+        '@font-face {',
+        "  font-family: 'Newsreader';",
+        "  src: url('@molecule/app-fonts-newsreader/fonts/newsreader-latin.woff2?v=1#iefix') format('woff2');",
+        '}',
+        '@font-face {',
+        "  font-family: 'Ignored';",
+        "  src: url('https://cdn.example.com/@molecule/app-fonts-inter/fonts/a.woff2'), url('data:font/woff2;base64,AA==');",
+        '}',
+      ].join('\n')
+      writeFileSync(cssPath, cssSource)
+
+      const refs = extractCssPackageReferences(cssSource, {
+        cssFilePath: cssPath,
+        workspaceDir: wsDir,
+        installedDeps: new Set([
+          '@molecule/app-fonts-newsreader',
+          '@molecule/app-fonts-inter',
+          '@fontsource/inter',
+        ]),
+      })
+      expect(refs).toEqual(new Set(['@molecule/app-fonts-newsreader', '@fontsource/inter']))
+
+      // Nonexistent subpath inside an installed package is NOT treated as resolvable.
+      const brokenRefs = extractCssPackageReferences(
+        "src: url('@molecule/app-fonts-newsreader/fonts/missing-file.woff2');",
+        {
+          cssFilePath: cssPath,
+          workspaceDir: wsDir,
+          installedDeps: new Set(['@molecule/app-fonts-newsreader']),
+        },
+      )
+      expect(brokenRefs.size).toBe(0)
+
+      // findUnusedMoleculePackages keeps @molecule/app-fonts-newsreader (and its peer @molecule/app-fonts)
+      // while flagging genuinely unused @molecule/app-fonts-inter.
+      const unused = findUnusedMoleculePackages(wsDir, getRawRegistry())
+      expect(unused).not.toContain('@molecule/app-fonts-newsreader')
+      expect(unused).not.toContain('@molecule/app-fonts')
+      expect(unused).toContain('@molecule/app-fonts-inter')
+
+      // planPackageRemoval blocks removing @molecule/app-fonts-newsreader because src/index.css references it.
+      const plan = planPackageRemoval(wsDir, ['@molecule/app-fonts-newsreader'], loadRegistry())
+      expect(plan.blockers).toEqual([
+        {
+          packageName: '@molecule/app-fonts-newsreader',
+          kind: 'source-imported',
+          references: ['src/index.css'],
+        },
+      ])
+    } finally {
+      await rm(wsDir, { recursive: true, force: true })
+    }
+  })
 })

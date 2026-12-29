@@ -268,9 +268,20 @@ describe('compact rendered AGENTS.md byte ceilings, provisional document, and pr
     }
     expect(tpl).toContain("import { startTestApi } from '../test-utils/testServer.js'")
     expect(tpl).toContain(
-      "import { renderApp, waitForCondition } from '../test-utils/renderApp.js'",
+      "import { renderApp, renderRoute, waitForCondition } from '../test-utils/renderApp.js'",
     )
+    expect(tpl).toContain('Never skip `editMap` targets')
+    expect(tpl).toContain('src/devSeed.ts')
+    expect(Buffer.byteLength(tpl, 'utf8')).toBeLessThanOrEqual(2_973)
     expect(tpl).not.toContain('\u2014')
+
+    // README.md.tpl keeps a concise Production section (npm run build, NODE_ENV=production npm start, api/.env.example) with zero em-dashes.
+    const readmeTpl = readFileSync(join(dirname(TEMPLATE), 'README.md.tpl'), 'utf8')
+    expect(readmeTpl).toContain('## Production')
+    expect(readmeTpl).toContain('npm run build')
+    expect(readmeTpl).toContain('NODE_ENV=production npm start')
+    expect(readmeTpl).toContain('api/.env.example')
+    expect(readmeTpl).not.toContain('\u2014')
 
     // No UserMenu template or blog auth page places aria-label on a roleless <div> or <li>.
     const rolelessAriaRe = /<(?:div|li)\b(?![^>]*\brole\s*=)[^>]*\baria-label\s*=/

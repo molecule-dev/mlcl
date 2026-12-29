@@ -140,7 +140,8 @@ describe('compactScaffoldResult', () => {
     expect(out.editPoints.app).not.toContain('useAuth')
     expect(out.editPoints.verify).not.toContain('JWT_PRIVATE_KEY')
     expect(out.editPoints.verify).not.toContain('authClient.logout')
-    expect(out.editPoints.verify).toContain('<MemoryRouter signInPath={false}><AppRoot>')
+    expect(out.editPoints.verify).toContain('renderRoute(initialPath)')
+    expect(out.editPoints.verify).toContain('MemoryRouter signInPath={false}')
   })
 
   it('extracts mountedRoutes from generated api/src/handlers/*.ts so callers skip reading them', () => {
@@ -363,7 +364,7 @@ describe('compactScaffoldResult', () => {
     expect(out.editPoints.app).toContain('NEVER pass t(`k.${x}`)')
     expect(out.editPoints.verify).toContain('setupProviders()')
     expect(out.editPoints.verify).toContain('getQueryClient().clear()')
-    expect(out.editPoints.verify).toContain('<MemoryRouter><AppRoot>')
+    expect(out.editPoints.verify).toContain('renderRoute(initialPath,{session?})')
     expect(out.editPoints.verify).toContain('no @testing-library/react')
     expect(out.editPoints.verify).toContain('check_project')
   })
@@ -688,7 +689,7 @@ describe('compactScaffoldResult', () => {
     expect(unverified.trust).toContain('Installed scaffold')
     expect(unverified.trust).not.toContain('Verified scaffold')
     expect(unverified.editPoints.verify).toContain(
-      'import { renderApp } from "../test-utils/renderApp.js"',
+      'import { renderRoute, renderApp } from "../test-utils/renderApp.js"',
     )
     expect(unverified.editPoints.verify).toContain('fix: true')
 
@@ -5502,8 +5503,10 @@ describe('compactScaffoldResult', () => {
       expect(parsed.contracts?.tests).toContain(
         "import { startTestApi } from '../test-utils/testServer.js' (startTestApi())",
       )
+      expect(parsed.contracts?.tests).toContain('restart()')
+      expect(parsed.contracts?.tests).toContain('re-acquire createClient')
       expect(parsed.contracts?.tests).toContain(
-        "import { renderApp, waitForCondition } from '../test-utils/renderApp.js' (renderApp(<App />))",
+        "import { renderRoute, renderApp, waitForCondition } from '../test-utils/renderApp.js' (renderRoute(initialPath,{session?})|renderApp(el))",
       )
       expect(parsed.trust).toContain(
         'Trust already-wired scaffold files and editMap contracts; only open files you are about to edit (never bulk-cat boilerplate files).',
@@ -5551,6 +5554,136 @@ describe('compactScaffoldResult', () => {
       expect(noAuth.alreadyWired?.['app/src/components/AppLayout.tsx']).toContain('AppLayout')
       expect(noAuth.alreadyWired?.['app/src/pages/Login.tsx']).toBeUndefined()
       expect(noAuth.alreadyWired?.['app/e2e/smoke.spec.ts']).toBeUndefined()
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('Wave 22: separates editMap from alreadyWired (no testServer.ts in editMap, surfaces devSeed.ts), never drops alreadyWired while trust references it, and retains startTestApi restart, renderRoute, and Production README under compaction', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'scaffold-compact-wave22-'))
+    try {
+      mkdirSync(join(dir, 'api', 'src', 'handlers'), { recursive: true })
+      mkdirSync(join(dir, 'api', 'src', 'types'), { recursive: true })
+      mkdirSync(join(dir, 'api', 'src', 'test-utils'), { recursive: true })
+      mkdirSync(join(dir, 'app', 'src', 'components'), { recursive: true })
+      mkdirSync(join(dir, 'app', 'src', 'pages'), { recursive: true })
+      mkdirSync(join(dir, 'app', 'src', 'resources'), { recursive: true })
+      mkdirSync(join(dir, 'app', 'src', 'test-utils'), { recursive: true })
+      mkdirSync(join(dir, 'app', 'src', 'locales', 'en'), { recursive: true })
+      for (const rel of [
+        'api/src/server.ts',
+        'api/src/devSeed.ts',
+        'api/src/handlers/index.ts',
+        'api/src/types/contracts.ts',
+        'api/src/test-utils/testServer.ts',
+        'app/src/App.tsx',
+        'app/src/routes.tsx',
+        'app/src/pages/Home.tsx',
+        'app/src/pages/Login.tsx',
+        'app/src/pages/Signup.tsx',
+        'app/src/components/AppLayout.tsx',
+        'app/src/components/AuthGuard.tsx',
+        'app/src/components/UserMenu.tsx',
+        'app/src/components/Header.tsx',
+        'app/src/test-utils/renderApp.tsx',
+        'app/src/locales/en/ui.ts',
+      ]) {
+        writeFileSync(join(dir, rel), '')
+      }
+      // Create heavy resource exports to force Step 3 + Step 4 compaction against the 4,500-char cap.
+      writeFileSync(
+        join(dir, 'app', 'src', 'resources', 'articles.ts'),
+        Array.from(
+          { length: 14 },
+          (_, i) =>
+            `export async function articleAction${i}(slug: string, payload: Record<string, unknown>): Promise<Record<string, unknown>> { return {} }`,
+        ).join('\n') + '\n',
+      )
+      writeFileSync(
+        join(dir, 'api', 'src', 'handlers', 'articles.ts'),
+        [
+          "router.get('/articles', h)",
+          "router.post('/articles', h)",
+          "router.get('/articles/:slug', h)",
+          "router.put('/articles/:slug', h)",
+          "router.delete('/articles/:slug', h)",
+        ].join('\n') + '\n',
+      )
+
+      const raw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'fieldnotes',
+          path: dir,
+          type: 'full-stack',
+          framework: 'react',
+          packages: [
+            '@molecule/api-database-sqlite',
+            '@molecule/api-resource-user',
+            '@molecule/api-resource-article',
+            '@molecule/app-ui-react',
+            '@molecule/app-query-react',
+            '@molecule/app-routing-react-router',
+          ],
+        }),
+      )
+      expect(raw.length).toBeLessThanOrEqual(4_500)
+      expect(raw).not.toContain('\u2014')
+
+      const parsed = JSON.parse(raw) as {
+        editMap?: { api?: string[]; app?: string[] }
+        alreadyWired?: Record<string, string> | string[]
+        trust?: string
+        contracts?: { tests?: string }
+        editPoints?: { verify?: string }
+      }
+      // 1. Clean separation: editable entry points in editMap; infrastructure in alreadyWired.
+      expect(parsed.editMap?.api).toContain('api/src/handlers/index.ts')
+      expect(parsed.editMap?.api).toContain('api/src/devSeed.ts')
+      expect(parsed.editMap?.api).not.toContain('api/src/test-utils/testServer.ts')
+      expect(parsed.editMap?.api).not.toContain('api/src/server.ts')
+      expect(parsed.editMap?.app).toContain('app/src/pages/Home.tsx')
+      expect(parsed.editMap?.app).not.toContain('app/src/components/AppLayout.tsx')
+      expect(parsed.editMap?.app).not.toContain('app/src/components/AuthGuard.tsx')
+
+      // 2. Compaction NEVER drops alreadyWired while trust still tells the agent to trust alreadyWired.
+      expect(parsed.alreadyWired).toBeDefined()
+      const wiredPaths = Array.isArray(parsed.alreadyWired)
+        ? parsed.alreadyWired
+        : Object.keys(parsed.alreadyWired ?? {})
+      expect(wiredPaths).toContain('api/src/server.ts')
+      expect(wiredPaths).toContain('api/src/test-utils/testServer.ts')
+      expect(wiredPaths).toContain('app/src/components/AppLayout.tsx')
+      expect(wiredPaths).toContain('app/src/components/AuthGuard.tsx')
+      expect(wiredPaths).toContain('app/src/test-utils/renderApp.tsx')
+
+      // 3. startTestApi restart + client re-acquisition, renderRoute, and Production README survive compaction!
+      expect(parsed.contracts?.tests).toContain('startTestApi()')
+      expect(parsed.contracts?.tests).toContain('restart()')
+      expect(parsed.contracts?.tests).toContain('re-acquire createClient')
+      expect(parsed.contracts?.tests).toContain('renderRoute(initialPath')
+      expect(parsed.editPoints?.verify).toContain('npm run build && NODE_ENV=production npm start')
+      expect(parsed.editPoints?.verify).toContain('.env.example')
+      expect(parsed.editPoints?.verify).toContain('JWT_PRIVATE_KEY/JWT_PUBLIC_KEY')
+
+      // 4. Even under extreme diagnostic pressure forcing Step 6/7 ceiling, `trust` NEVER references an absent `alreadyWired`.
+      const extremeRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: false,
+          project: 'fieldnotes',
+          path: dir,
+          type: 'full-stack',
+          framework: 'react',
+          installFailure: 'E'.repeat(12_000),
+          pendingSetup: Array.from({ length: 20 }, (_, i) => `setup item ${i} ${'S'.repeat(200)}`),
+          packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
+        }),
+      )
+      expect(extremeRaw.length).toBeLessThanOrEqual(4_500)
+      const extreme = JSON.parse(extremeRaw) as { trust?: string; alreadyWired?: unknown }
+      if (!extreme.alreadyWired && extreme.trust) {
+        expect(extreme.trust).not.toContain('alreadyWired')
+      }
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

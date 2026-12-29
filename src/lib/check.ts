@@ -49,7 +49,13 @@ import { acquireCheckLock } from './check-lock.js'
 import { spawnCheckCommand } from './check-process.js'
 import { runStaticQualityChecks } from './check-quality.js'
 import { readRustCheckPackage } from './check-rust.js'
-import { runServeCheck } from './check-serve.js'
+import {
+  diagnosePlaywrightLaunchFailure,
+  type PlaywrightLaunchDiagnostic,
+  runServeCheck,
+} from './check-serve.js'
+
+export { diagnosePlaywrightLaunchFailure, type PlaywrightLaunchDiagnostic }
 import { isFlutterApp } from './flutter-bonds.js'
 import { isGoProject } from './go-project.js'
 import { isJavaProject } from './java-project.js'
@@ -3453,8 +3459,29 @@ export function extractStepErrors(
   }
   const setupFailure = kind === 'e2e' && failed ? browserSetupFailure(rawLog) : undefined
   if (setupFailure) push(setupFailure)
-  const missingLibs = kind === 'e2e' && failed ? missingPlaywrightSystemLibs(rawLog) : null
-  if (missingLibs) push(missingLibs)
+  const playwrightLaunchDiag =
+    (kind === 'e2e' || kind === 'serve') && failed ? diagnosePlaywrightLaunchFailure(rawLog) : null
+  if (playwrightLaunchDiag) {
+    push(playwrightLaunchDiag.diagnostic)
+    const e2eSummary =
+      kind === 'e2e'
+        ? (() => {
+            const tally = lines
+              .map((l) =>
+                /^\s*(\d+) (failed|passed|flaky|skipped|did not run|interrupted)\b/.exec(l),
+              )
+              .filter((x): x is RegExpExecArray => Boolean(x))
+              .map((x) => `${x[1]} ${x[2]}`)
+            return tally.length ? [...new Set(tally)].join(', ') : undefined
+          })()
+        : undefined
+    return {
+      errors: found,
+      allErrors: found,
+      total: found.length,
+      summary: e2eSummary,
+    }
+  }
   const nextError = (from: number): string | null => {
     for (let j = from; j < Math.min(lines.length, from + 20); j++) {
       const m = ERROR_LINE.exec(lines[j])
@@ -3698,6 +3725,34 @@ export function formatManifest(manifest: { dir: string; count: number; paths: st
 }
 
 /**
+ * Unique failed step kinds in canonical order for targeted reruns after fixing errors.
+ */
+export function recommendedRerunSteps(results: readonly CheckStepResult[]): CheckStepKind[] {
+  const failed = new Set<CheckStepKind>()
+  for (const r of results) {
+    if (r.status === 'failed' || r.status === 'timeout' || r.status === 'error') {
+      failed.add(r.kind)
+    }
+  }
+  return CHECK_STEP_KINDS.filter((kind) => failed.has(kind))
+}
+
+/**
+ * Format a compact, targeted rerun recommendation derived strictly from the failed steps
+ * so callers do not re-run passing steps unnecessarily. Returns null when every step passed.
+ */
+export function formatRerunRecommendation(results: readonly CheckStepResult[]): string | null {
+  const failedSteps = recommendedRerunSteps(results)
+  if (failedSteps.length === 0) return null
+  const csv = failedSteps.join(',')
+  const ranKinds = new Set(results.filter((r) => r.status !== 'skipped').map((r) => r.kind))
+  if (ranKinds.size > failedSteps.length) {
+    return `Rerun only failed steps: ${CLI_COMMAND} check --steps ${csv} (steps: "${csv}"). Re-run passing steps only if your fix changes their inputs.`
+  }
+  return `Rerun after fixing: ${CLI_COMMAND} check --steps ${csv} (steps: "${csv}").`
+}
+
+/**
  * The one report the caller reads.
  *
  * @param results - Every step's result, including skipped ones.
@@ -3748,6 +3803,8 @@ export function formatCheckReport(results: readonly CheckStepResult[], totalMs: 
       else if (r.errors.length === 0 || r.kind === 'serve') out.push(`  full log: ${r.logPath}`)
     }
   }
+  const rerunHint = formatRerunRecommendation(results)
+  if (rerunHint) out.push(rerunHint)
   return out.join('\n')
 }
 

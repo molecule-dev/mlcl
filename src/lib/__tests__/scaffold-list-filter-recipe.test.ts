@@ -218,22 +218,134 @@ it('executes PaginatedList multi-pager + empty-page recovery, ValidatedForm noVa
   expect(formHtml).toContain('Booking title')
   expect(formHtml).toContain('Save booking')
 
-  // 3. renderApp.tsx.tpl exports waitForCondition that resolves on async state updates and rejects on timeout.
-  const renderAppSrc = await readFile(
-    join(templatesDir, 'app/react/test-utils/renderApp.tsx.tpl'),
-    'utf8',
-  )
-  expect(renderAppSrc).not.toContain('\u2014')
-  const { waitForCondition } = compileAndLoad<{
+  // 3. renderApp.tsx.tpl renders cleanly for both auth and non-auth scaffolds via copyTemplateFiles,
+  // exports waitForCondition and renderRoute (with automatic @molecule/app-query cache cleanup),
+  // and navigation.test.tsx.tpl exercises renderRoute directly.
+  const { copyTemplateFiles } = await import('../scaffold.js')
+  const authTmp = await mkdtemp(join(tmpdir(), 'render-app-auth-'))
+  const noAuthTmp = await mkdtemp(join(tmpdir(), 'render-app-noauth-'))
+  let renderAppAuthSrc: string
+  try {
+    await copyTemplateFiles(authTmp, 'react', 'demo', {}, new Set(['auth']), ['en'])
+    await copyTemplateFiles(noAuthTmp, 'react', 'demo', {}, new Set(), ['en'])
+    renderAppAuthSrc = await readFile(join(authTmp, 'src/test-utils/renderApp.tsx'), 'utf8')
+    const renderAppNoAuthSrc = await readFile(
+      join(noAuthTmp, 'src/test-utils/renderApp.tsx'),
+      'utf8',
+    )
+    expect(renderAppAuthSrc).not.toContain('\u2014')
+    expect(renderAppNoAuthSrc).not.toContain('\u2014')
+    expect(renderAppAuthSrc).toContain('export async function renderRoute(')
+    expect(renderAppAuthSrc).toContain('export async function clearQueryCache(')
+    expect(renderAppAuthSrc).toContain('<RouteAccess routes={routes}>')
+    expect(renderAppAuthSrc).toContain('<MemoryRouter initialEntries={[initialPath]}>')
+    expect(renderAppNoAuthSrc).not.toContain('RouteAccess')
+    expect(renderAppNoAuthSrc).toContain(
+      '<MemoryRouter initialEntries={[initialPath]} signInPath={false}>',
+    )
+
+    const navAuthSrc = await readFile(join(authTmp, 'src/__tests__/navigation.test.tsx'), 'utf8')
+    const navNoAuthSrc = await readFile(
+      join(noAuthTmp, 'src/__tests__/navigation.test.tsx'),
+      'utf8',
+    )
+    expect(navAuthSrc).toContain("import { renderRoute } from '../test-utils/renderApp.js'")
+    expect(navAuthSrc).toContain("renderRoute('/', { session: null })")
+    expect(navAuthSrc).not.toContain('\u2014')
+    expect(navNoAuthSrc).toContain("renderRoute('/other')")
+    expect(navNoAuthSrc).not.toContain('\u2014')
+  } finally {
+    await rm(authTmp, { recursive: true, force: true })
+    await rm(noAuthTmp, { recursive: true, force: true })
+  }
+
+  let queryClears = 0
+  let setSessionCalls = 0
+  let logoutCalls = 0
+  let renderedTree: { props?: { initialEntries?: string[] } } | null = null
+  const { waitForCondition, renderRoute } = compileAndLoad<{
     waitForCondition: <T>(
       condition: () => T | Promise<T>,
       options?: { timeoutMs?: number; intervalMs?: number; message?: string },
     ) => Promise<T>
-  }>(renderAppSrc, {
+    renderRoute: (
+      initialPath?: string,
+      options?: {
+        session?: { user: { id: string }; accessToken: string } | null
+        clearQueryCache?: boolean
+      },
+    ) => Promise<{ container: unknown; unmount: () => Promise<void> }>
+  }>(renderAppAuthSrc, {
     react: { act: async (fn: () => Promise<void> | void) => fn() },
-    'react-dom/client': { createRoot: () => ({ render: () => {}, unmount: () => {} }) },
+    'react/jsx-runtime': jsxRuntime,
+    'react-dom/client': {
+      createRoot: () => ({
+        render: (el: { props?: { initialEntries?: string[] } }) => {
+          renderedTree = el
+        },
+        unmount: () => {},
+      }),
+    },
     '@molecule/app-ui': { hasClassMap: () => true },
+    '@molecule/app-query': {
+      hasProvider: () => true,
+      getQueryClient: () => ({
+        clear: () => {
+          queryClears += 1
+        },
+      }),
+    },
+    '@molecule/app-routing-react-router': {
+      MemoryRouter: (props: { children?: ReactNode }) => props.children ?? null,
+    },
+    '../App.js': {
+      App: () => null,
+      AppRoot: (props: { children?: ReactNode }) => props.children ?? null,
+      routes: [],
+    },
+    '../components/AppLayout.js': {
+      AppLayout: (props: { children?: ReactNode }) => props.children ?? null,
+    },
+    '../components/AuthGuard.js': {
+      RouteAccess: (props: { children?: ReactNode }) => props.children ?? null,
+    },
+    '../bonds/index.js': {
+      setupProviders: async () => {},
+      authClient: {
+        setSession: () => {
+          setSessionCalls += 1
+        },
+        logout: async () => {
+          logoutCalls += 1
+        },
+        getState: () => ({ initialized: true }),
+        initialize: async () => {},
+      },
+    },
   })
+
+  // Runtime check: renderRoute mounts MemoryRouter at initialPath, seeds session, clears query cache
+  // before mount and on unmount, and logs out seeded session on unmount.
+  const prevDoc = Reflect.get(globalThis, 'document')
+  Reflect.set(globalThis, 'document', {
+    createElement: () => ({ remove: () => {} }),
+    body: { append: () => {} },
+  })
+  try {
+    const mounted = await renderRoute('/articles/hello', {
+      session: { user: { id: 'u1' }, accessToken: 'tok-1' },
+    })
+    expect(queryClears).toBe(1)
+    expect(setSessionCalls).toBe(1)
+    expect(logoutCalls).toBe(0)
+    expect(renderedTree?.props?.initialEntries).toEqual(['/articles/hello'])
+    await mounted.unmount()
+    expect(queryClears).toBe(2)
+    expect(logoutCalls).toBe(1)
+  } finally {
+    if (prevDoc === undefined) Reflect.deleteProperty(globalThis, 'document')
+    else Reflect.set(globalThis, 'document', prevDoc)
+  }
 
   let readyValue: string | null = null
   setTimeout(() => {

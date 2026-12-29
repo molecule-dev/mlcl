@@ -1365,4 +1365,297 @@ describe('package contract resolver & renderer', () => {
       expect(realRendered).not.toContain('\u2014')
     }
   })
+
+  it('Wave 22: reserves budget for EVERY explicitly requested symbol before expanding depth-1 types across multi-symbol and mixed batch calls', () => {
+    const ws = makeWorkspace()
+    installFixturePkg(ws, '@molecule/api-resource-article', {
+      'package.json': JSON.stringify({
+        name: '@molecule/api-resource-article',
+        version: '1.14.0',
+        exports: {
+          '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+          './express': { types: './dist/express.d.ts', import: './dist/express.js' },
+        },
+      }),
+      'dist/index.d.ts': [
+        'export interface ArticleRouterOptions {',
+        ...Array.from({ length: 16 }, (_, i) => `  optionFlag${i}?: string;`),
+        '}',
+        'export interface Article {',
+        '  id: string;',
+        '  slug: string;',
+        '  title: string;',
+        '  body: string;',
+        '  tagList: string[];',
+        '}',
+        'export interface TagCount { tag: string; count: number; }',
+        'export declare const createArticleSchema: { parse(input: unknown): { title: string; body: string } };',
+        'export declare const updateArticleSchema: { parse(input: unknown): { title?: string; body?: string } };',
+        'export declare function allTags(): Promise<TagCount[]>;',
+      ].join('\n'),
+      'dist/express.d.ts': [
+        "import type { ArticleRouterOptions } from './index.js';",
+        'export declare function createArticleRouter(options?: ArticleRouterOptions): unknown;',
+      ].join('\n'),
+    })
+    installFixturePkg(ws, '@molecule/api-resource-comment', {
+      'package.json': JSON.stringify({
+        name: '@molecule/api-resource-comment',
+        version: '1.8.0',
+        exports: {
+          '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+          './express': { types: './dist/express.d.ts', import: './dist/express.js' },
+        },
+      }),
+      'dist/index.d.ts': [
+        'export interface CommentRouterOptions {',
+        ...Array.from({ length: 14 }, (_, i) => `  commentOpt${i}?: boolean;`),
+        '}',
+        'export interface Comment { id: string; resourceType: string; resourceId: string; body: string; }',
+        'export declare function getCommentsByResource(resourceType: string, resourceId: string): Promise<Comment[]>;',
+      ].join('\n'),
+      'dist/express.d.ts': [
+        "import type { CommentRouterOptions } from './index.js';",
+        'export declare function createCommentRouter(options?: CommentRouterOptions): unknown;',
+      ].join('\n'),
+    })
+
+    const articleContract = resolvePackageContract(
+      {
+        name: '@molecule/api-resource-article',
+        symbols: [
+          'createArticleRouter',
+          'Article',
+          'createArticleSchema',
+          'updateArticleSchema',
+          'allTags',
+        ],
+      },
+      { fromDir: ws },
+    )
+    const commentContract = resolvePackageContract(
+      {
+        name: '@molecule/api-resource-comment',
+        symbols: ['createCommentRouter', 'getCommentsByResource'],
+      },
+      { fromDir: ws },
+    )
+
+    // Tight budget (1,450 chars) where expanding ArticleRouterOptions + CommentRouterOptions first
+    // would starve trailing requested exports (`updateArticleSchema`, `allTags`, `createCommentRouter`).
+    const rendered = renderPackageContractsBatch([articleContract, commentContract], {
+      maxChars: 1_450,
+    })
+    expect(rendered.length).toBeLessThanOrEqual(1_450)
+    expect(rendered).not.toContain('\u2014')
+    expect(rendered).toContain('function createArticleRouter(options?: ArticleRouterOptions)')
+    expect(rendered).toContain('interface Article')
+    expect(rendered).toContain('const createArticleSchema:')
+    expect(rendered).toContain('const updateArticleSchema:')
+    expect(rendered).toContain('function allTags(): Promise<TagCount[]>;')
+    expect(rendered).toContain('function createCommentRouter(options?: CommentRouterOptions)')
+    expect(rendered).toContain('function getCommentsByResource(')
+  })
+
+  it('Wave 22: preserves behavioral JSDoc on discriminated union and optional boolean option properties while keeping contracts valid TypeScript', () => {
+    const ws = makeWorkspace()
+    installFixturePkg(ws, '@molecule/app-margin-notes-html', {
+      'package.json': JSON.stringify({
+        name: '@molecule/app-margin-notes-html',
+        version: '1.7.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        'export interface MarginNoteKind {',
+        '  /** Stable id, referenced from notes. */',
+        '  id: string;',
+        '  /** The visible switch label. */',
+        '  label: string;',
+        '  /** Whether this kind shows before the reader touches its switch. Default `true`. */',
+        '  defaultOn?: boolean;',
+        '  /**',
+        "   * How this kind reaches the phone panel. `'follow'` (default): the panel",
+        "   * shows it for the section being read, following the reader. `'tap'`: for",
+        '   * notes about one paragraph rather than the section — while its switch is',
+        '   * OFF, only a tap on a block it belongs to shows it (gone on the second tap);',
+        "   * while its switch is ON it follows the reader like `'follow'`.",
+        '   */',
+        "  panel?: 'follow' | 'tap';",
+        '}',
+        'export interface RenderMarginNotesOptions {',
+        '  kinds?: MarginNoteKind[];',
+        '  /**',
+        "   * Vertical alignment strategy (`'row'` or `'first-target'`).",
+        "   * - `'row'` (default): aligns each row's sticky stack to its opening block.",
+        "   * - `'first-target'`: aligns each visible note beside its first target element.",
+        '   */',
+        "  align?: 'row' | 'first-target';",
+        '}',
+        'export declare function renderMarginNotes(options: RenderMarginNotesOptions): { html: string };',
+      ].join('\n'),
+    })
+
+    const contract = resolvePackageContract(
+      {
+        name: '@molecule/app-margin-notes-html',
+        symbols: ['renderMarginNotes', 'MarginNoteKind'],
+      },
+      { fromDir: ws },
+    )
+    const rendered = renderPackageContract(contract, { maxChars: 3_500 })
+    expect(rendered).not.toContain('\u2014')
+    // Discriminated union property `panel?: 'follow' | 'tap'` preserves BOTH variant behaviors!
+    expect(rendered).toContain("panel?: 'follow' | 'tap'; //")
+    expect(rendered).toContain("'follow' (default)")
+    expect(rendered).toContain("'tap'")
+    expect(rendered).toContain('second tap')
+    // Discriminated union property `align?: 'row' | 'first-target'` preserves variant behaviors!
+    expect(rendered).toContain("align?: 'row' | 'first-target'; //")
+    expect(rendered).toContain("'first-target'")
+    // Optional boolean option `defaultOn?: boolean` preserves default true!
+    expect(rendered).toContain('defaultOn?: boolean; //')
+    expect(rendered).toContain('Default true')
+    // Plain fields `id` and `label` stay compact without comment noise.
+    expect(rendered).toMatch(/^\s+id: string;$/m)
+    expect(rendered).toMatch(/^\s+label: string;$/m)
+
+    // Comments MUST remain 100% valid TypeScript that compiles cleanly and still catches type errors.
+    const okErrors = compileAgainstContractOnly(
+      rendered,
+      [
+        "import { renderMarginNotes } from '@molecule/app-margin-notes-html';",
+        "renderMarginNotes({ align: 'first-target', kinds: [{ id: 'p', label: 'Prompts', defaultOn: false, panel: 'tap' }] });",
+      ].join('\n'),
+    )
+    expect(okErrors).toEqual([])
+    const badErrors = compileAgainstContractOnly(
+      rendered,
+      [
+        "import { renderMarginNotes } from '@molecule/app-margin-notes-html';",
+        "renderMarginNotes({ kinds: [{ id: 'p', label: 'Prompts', panel: 'invalid' }] });",
+      ].join('\n'),
+    )
+    expect(badErrors.length).toBeGreaterThan(0)
+  })
+
+  it('Wave 22: preserves 4-5 concise runtime/interaction bullets within ~860-char notes budget instead of clipping at 2 bullets', () => {
+    const ws = makeWorkspace()
+    installFixturePkg(ws, '@molecule/app-reader-notes', {
+      'package.json': JSON.stringify({
+        name: '@molecule/app-reader-notes',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'README.md': [
+        '# @molecule/app-reader-notes',
+        '',
+        '### Runtime contract',
+        '',
+        '- IntersectionObserver watches section anchors and selects the topmost visible section below --mn-sticky-top.',
+        '- ResizeObserver measures the mobile bottom bar and updates --mn-bar-space clearance so trailing prose is never covered.',
+        '- Tapping a block pins tap-kind notes while the switch is off; second tap or Escape dismisses the panel cleanly.',
+        '- Moves single canonical note nodes into the phone panel and restores exact gutter order on resize to desktop.',
+        '- Without JS, default-on notes stay visible inline beneath their section with zero duplicate text.',
+      ].join('\n'),
+      'dist/index.d.ts': 'export declare function attachReaderNotes(): void;\n',
+    })
+
+    const contract = resolvePackageContract(
+      { name: '@molecule/app-reader-notes', symbols: ['attachReaderNotes'] },
+      { fromDir: ws },
+    )
+    expect(contract.behaviorNotes).toBeDefined()
+    const notes = contract.behaviorNotes ?? []
+    expect(notes.length).toBeGreaterThanOrEqual(4)
+    expect(notes.join('\n').length).toBeLessThanOrEqual(880)
+    const joined = notes.join('\n')
+    expect(joined).toContain('IntersectionObserver')
+    expect(joined).toContain('ResizeObserver')
+    expect(joined).toContain('Escape')
+    expect(joined).toContain('canonical')
+    expect(joined).not.toContain('\u2014')
+  })
+
+  it('Wave 22: deduplicates repeated referenced shapes and repeated continuation footers across batch entries', () => {
+    const ws = makeWorkspace()
+    installFixturePkg(ws, '@acme/shared-page', {
+      'package.json': JSON.stringify({
+        name: '@acme/shared-page',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        'export interface PaginatedResult<T> {',
+        '  data: T[];',
+        '  total: number;',
+        '  limit: number;',
+        '  offset: number;',
+        '}',
+      ].join('\n'),
+    })
+    installFixturePkg(ws, '@acme/articles', {
+      'package.json': JSON.stringify({
+        name: '@acme/articles',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        "import type { PaginatedResult } from '@acme/shared-page';",
+        'export interface Article { id: string; title: string; }',
+        'export declare function listArticles(): Promise<PaginatedResult<Article>>;',
+        'export declare function extraArticleHelper(): void;',
+      ].join('\n'),
+    })
+    installFixturePkg(ws, '@acme/comments', {
+      'package.json': JSON.stringify({
+        name: '@acme/comments',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        "import type { PaginatedResult } from '@acme/shared-page';",
+        'export interface Comment { id: string; body: string; }',
+        'export declare function listComments(): Promise<PaginatedResult<Comment>>;',
+        'export declare function extraCommentHelper(): void;',
+      ].join('\n'),
+    })
+
+    const c1 = resolvePackageContract(
+      {
+        name: '@acme/articles',
+        symbols: ['listArticles'],
+        example: { sourcePackage: '@acme/articles', code: 'await listArticles()' },
+      },
+      { fromDir: ws },
+    )
+    const c2 = resolvePackageContract(
+      {
+        name: '@acme/comments',
+        symbols: ['listComments'],
+        example: { sourcePackage: '@acme/comments', code: 'await listComments()' },
+      },
+      { fromDir: ws },
+    )
+
+    const rendered = renderPackageContractsBatch([c1, c2], { maxChars: 2_200 })
+    // `interface PaginatedResult<T>` appears ONLY ONCE across the whole batch; second package references it via `import type`.
+    expect(rendered.match(/interface PaginatedResult<T>/g)).toHaveLength(1)
+    expect(rendered).toContain('import type { PaginatedResult } from "@acme/articles"')
+    // Continuation footer appears AT MOST ONCE across the entire batch!
+    expect(rendered.match(/Inspect more symbols via/g) ?? []).toHaveLength(1)
+    // Both packages still compile cleanly against ONLY the deduplicated rendered contract.
+    const compileErrors = compileAgainstContractOnly(
+      rendered,
+      [
+        "import { listArticles } from '@acme/articles';",
+        "import { listComments } from '@acme/comments';",
+        'export async function check(): Promise<number> {',
+        '  const a = await listArticles();',
+        '  const c = await listComments();',
+        '  return a.total + c.total;',
+        '}',
+      ].join('\n'),
+    )
+    expect(compileErrors).toEqual([])
+  })
 })

@@ -334,6 +334,67 @@ describe('mlcl docs', () => {
     const missSym = await run(Docs, ['@molecule/app-widget-demo', '--symbols', 'renderWidgt'])
     expect(missSym.exit).toBe(1)
     expect(missSym.out).toContain('renderWidget')
+
+    // 8. Wave 22: scalar multi-section + search is capped <= 8,000 chars by default,
+    //    `--view full` / `--max-chars` expand cleanly, and missing headings surface closest matches.
+    const longPkgDir = join(root, 'node_modules', '@molecule', 'app-long-demo')
+    mkdirSync(longPkgDir, { recursive: true })
+    const longBody = (tag: string): string =>
+      Array.from(
+        { length: 55 },
+        (_, i) =>
+          `${tag} line ${i}: topmost IntersectionObserver clearance token --tok-${i} and selector data-mn-item-${i}.`,
+      ).join('\n')
+    writeFileSync(
+      join(longPkgDir, 'README.md'),
+      [
+        '# @molecule/app-long-demo',
+        '',
+        '### Runtime contract',
+        '',
+        longBody('Runtime'),
+        '',
+        '### Styling & CSS variables',
+        '',
+        longBody('Styling'),
+        '',
+        '### Browser Behavior (Mobile Panel)',
+        '',
+        'Handles hover, focus, tap-to-pin, and Escape dismissal.',
+        longBody('Behavior'),
+      ].join('\n'),
+    )
+    const cliCapped = await run(Docs, [
+      '@molecule/app-long-demo',
+      '--section',
+      'Runtime contract',
+      '--section',
+      'Styling & CSS variables',
+      '--section',
+      'Browser Behavior (Mobile Panel)',
+      '--search',
+      'topmost',
+    ])
+    expect(cliCapped.exit).toBe(0)
+    expect(cliCapped.out.length).toBeLessThanOrEqual(8_200)
+    const cliFull = await run(Docs, [
+      '@molecule/app-long-demo',
+      '--view',
+      'full',
+      '--section',
+      'Runtime contract',
+      '--section',
+      'Styling & CSS variables',
+      '--section',
+      'Browser Behavior (Mobile Panel)',
+      '--search',
+      'topmost',
+    ])
+    expect(cliFull.exit).toBe(0)
+    expect(cliFull.out.length).toBeGreaterThan(8_200)
+    const cliMissing = await run(Docs, ['@molecule/app-long-demo', '--section', 'Interactions'])
+    expect(cliMissing.out).toContain('Closest sections:')
+    expect(cliMissing.out).toContain('Browser Behavior (Mobile Panel)')
   })
 })
 

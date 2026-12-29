@@ -34,6 +34,7 @@ import {
 } from './auth.js'
 import { CLI_TIMEOUT_DEFAULT_MS, type CliCommand, cliCommand, forgetCli } from './cli-command.js'
 import {
+  docMaxCharsSchema,
   docMembersSchema,
   docPackagesBatchSchema,
   docSearchSchema,
@@ -60,11 +61,14 @@ import {
   CONTRACT_BATCH_MAX_CHARS,
   CONTRACT_SINGLE_MAX_CHARS,
   extractQuickStartImportSymbols,
+  findClosestReadmeHeadings,
   type NormalizedPackageDocRequest,
   normalizePackageDocRequests,
   type PackageContract,
   type PackageWiringInfo,
   type RawPackageDocRequest,
+  SCALAR_DOC_DEFAULT_MAX_CHARS,
+  SCALAR_DOC_FULL_MAX_CHARS,
 } from './package-contract.js'
 import { renderPackageContractsBatch } from './package-contract-renderer.js'
 import {
@@ -76,6 +80,8 @@ import { searchPackageDoc } from './package-doc-search.js'
 import {
   BATCH_DOC_DEFAULT_MAX_CHARS,
   BATCH_DOC_EXPLICIT_MAX_CHARS,
+  boundedAtCleanBoundary,
+  DOC_VIEW_MAX_CHARS,
   packageDocView,
   renderSinglePassBatchDocs,
   type SinglePassBatchDocEntry,
@@ -1451,80 +1457,163 @@ async function loadReadmeForDoc(
   }
 }
 
+function attachClosestHeadingsNote(
+  section: string,
+  readme: string,
+  view: { found: boolean; text: string },
+): string {
+  const closest = findClosestReadmeHeadings(section, readme, 4)
+  if (closest.length === 0) return view.text
+  const formatted = closest.map((h) => JSON.stringify(h)).join(', ')
+  if (!view.found) {
+    const nl = view.text.indexOf('\n')
+    const rest = nl >= 0 ? view.text.slice(nl) : ''
+    return `No section ${JSON.stringify(section)} in this README. Closest sections: ${formatted}. Its sections:${rest}`
+  }
+  if (view.text.startsWith('No section is named ')) {
+    const nl = view.text.indexOf('\n')
+    if (nl >= 0) {
+      return `${view.text.slice(0, nl)}\nClosest sections: ${formatted}.${view.text.slice(nl)}`
+    }
+    return `${view.text}\nClosest sections: ${formatted}.`
+  }
+  return view.text
+}
+
 function renderLoadedDocSectionsAndSearch(
   loaded: LoadedReadmeDoc,
   sections: readonly string[],
   search: readonly string[],
   maxChars?: number,
+  options: { preserveOverviewCap?: boolean } = {},
 ): string {
   const hasSection = sections.length > 0
   const hasSearch = search.length > 0
+  const capHint = 'narrow sections/search or pass view: "full" / max_chars'
   if (hasSearch && !hasSection) {
-    return searchPackageDoc(
+    const res = searchPackageDoc(
       loaded.readme,
       search.slice(0, 6),
       loaded.declarations,
       loaded.note,
       maxChars !== undefined ? { maxTotalChars: maxChars } : undefined,
     ).doc
+    return maxChars !== undefined && res.length > maxChars
+      ? boundedAtCleanBoundary(res, maxChars, capHint)
+      : res
   }
   const noteOverhead = loaded.isLocal ? 0 : (loaded.note?.length ?? 0) + 2
+  const availableAfterNote =
+    maxChars !== undefined ? Math.max(200, maxChars - noteOverhead) : undefined
   const sectionBudget =
-    maxChars !== undefined
-      ? Math.max(140, (hasSearch ? Math.floor(maxChars * 0.55) : maxChars) - noteOverhead)
+    availableAfterNote !== undefined
+      ? hasSearch
+        ? Math.max(
+            180,
+            availableAfterNote -
+              Math.min(2_800, Math.max(400, Math.floor(availableAfterNote * 0.35))) -
+              7,
+          )
+        : availableAfterNote
       : undefined
   let sectionOutput: string
   if (sections.length > 1) {
-    const perSecBudget =
-      sectionBudget !== undefined
-        ? Math.max(140, Math.floor(sectionBudget / sections.length))
-        : undefined
     const foundParts: string[] = []
     const missingSections: string[] = []
     let firstMissingText = ''
-    for (const sec of sections) {
+    let remainingBudget = sectionBudget
+    for (let i = 0; i < sections.length; i++) {
+      const sec = sections[i]!
+      const remainingCount = sections.length - i
+      const sepReserve = Math.max(0, remainingCount - 1) * 7
+      const perSecBudget =
+        remainingBudget !== undefined
+          ? Math.max(140, Math.floor((remainingBudget - sepReserve) / remainingCount))
+          : undefined
       const view = packageDocView(loaded.readme, {
         section: sec,
         sectionHint: `read_package_doc with sections: ["<heading>"]`,
         ...(perSecBudget !== undefined ? { maxChars: perSecBudget } : {}),
       })
       if (view.found) {
-        foundParts.push(view.text)
+        const part = attachClosestHeadingsNote(sec, loaded.readme, view)
+        foundParts.push(part)
+        if (remainingBudget !== undefined) {
+          remainingBudget = Math.max(140, remainingBudget - part.length - 7)
+        }
       } else {
         missingSections.push(sec)
         if (!firstMissingText) firstMissingText = view.text
       }
     }
     if (missingSections.length > 0) {
+      const missingList = missingSections.map((s) => JSON.stringify(s)).join(', ')
+      const closestNotes = missingSections
+        .map((sec) => {
+          const closest = findClosestReadmeHeadings(sec, loaded.readme, 3)
+          return closest.length > 0
+            ? `${JSON.stringify(sec)} -> ${closest.map((h) => JSON.stringify(h)).join(', ')}`
+            : null
+        })
+        .filter((x): x is string => x !== null)
+      const closestSuffix = closestNotes.length > 0 ? ` Closest: ${closestNotes.join('; ')}.` : ''
       const nl = firstMissingText.indexOf('\n')
       const indexBody = nl >= 0 ? firstMissingText.slice(nl + 1).trim() : ''
-      foundParts.push(
-        `No section ${missingSections.map((s) => JSON.stringify(s)).join(', ')} in this README. Its sections:\n\n${indexBody}`,
-      )
+      const header = `No section ${missingList} in this README.${closestSuffix}`
+      if (indexBody) {
+        const indexBudget =
+          remainingBudget !== undefined ? Math.max(160, remainingBudget - header.length - 20) : 900
+        const boundedIndex =
+          indexBody.length > indexBudget
+            ? boundedAtCleanBoundary(indexBody, indexBudget, 'request a heading listed above')
+            : indexBody
+        foundParts.push(`${header} Its sections:\n\n${boundedIndex}`)
+      } else {
+        foundParts.push(header)
+      }
     }
     const joined = foundParts.join('\n\n---\n\n')
     sectionOutput = loaded.isLocal ? joined : `${loaded.note}\n\n${joined}`
   } else {
+    const singleSectionCap =
+      sections.length === 0 && options.preserveOverviewCap
+        ? undefined
+        : sectionBudget !== undefined
+          ? sections.length === 1 && !hasSearch && options.preserveOverviewCap
+            ? Math.min(DOC_VIEW_MAX_CHARS, sectionBudget)
+            : sectionBudget
+          : undefined
     const view = packageDocView(loaded.readme, {
       section: sections[0],
       sectionHint: `read_package_doc with section: "<heading>"`,
-      ...(sectionBudget !== undefined ? { maxChars: sectionBudget } : {}),
-    }).text
-    sectionOutput = loaded.isLocal ? view : `${loaded.note}\n\n${view}`
+      ...(singleSectionCap !== undefined ? { maxChars: singleSectionCap } : {}),
+    })
+    const formatted =
+      sections[0] !== undefined
+        ? attachClosestHeadingsNote(sections[0], loaded.readme, view)
+        : view.text
+    sectionOutput = loaded.isLocal ? formatted : `${loaded.note}\n\n${formatted}`
   }
+  let combined = sectionOutput
   if (hasSearch) {
-    const searchBudget =
-      maxChars !== undefined ? Math.max(180, maxChars - sectionOutput.length - 7) : undefined
-    const searchOutput = searchPackageDoc(
-      loaded.readme,
-      search.slice(0, 6),
-      loaded.declarations,
-      loaded.note,
-      searchBudget !== undefined ? { maxTotalChars: searchBudget } : undefined,
-    ).doc
-    return `${sectionOutput}\n\n---\n\n${searchOutput}`
+    const searchBudget = maxChars !== undefined ? maxChars - sectionOutput.length - 7 : undefined
+    if (searchBudget !== undefined && searchBudget < 160) {
+      combined = `${sectionOutput}\n\n---\n\nSearch omitted for ${maxChars}-char budget: re-run with search alone, view: "full", or max_chars.`
+    } else {
+      const searchOutput = searchPackageDoc(
+        loaded.readme,
+        search.slice(0, 6),
+        loaded.declarations,
+        loaded.isLocal ? undefined : loaded.note,
+        searchBudget !== undefined ? { maxTotalChars: searchBudget } : undefined,
+      ).doc
+      combined = `${sectionOutput}\n\n---\n\n${searchOutput}`
+    }
   }
-  return sectionOutput
+  if (maxChars !== undefined && combined.length > maxChars) {
+    return boundedAtCleanBoundary(combined, maxChars, capHint)
+  }
+  return combined
 }
 
 type ResolvedContractResult =
@@ -1635,6 +1724,7 @@ server.registerTool(
       section: docSectionSchema.optional(),
       sections: docSectionsSchema.optional(),
       packages: docPackagesBatchSchema.optional(),
+      max_chars: docMaxCharsSchema.optional(),
       directory: z.string().optional().describe('Project root'),
     },
   },
@@ -1651,6 +1741,7 @@ server.registerTool(
       section,
       sections,
       packages,
+      max_chars,
     }) => {
       const base = directory ?? process.cwd()
       const isBatchCall = packages !== undefined
@@ -1719,9 +1810,11 @@ server.registerTool(
         const contracts = prepared.map(
           (item) => (item.contractRes as { kind: 'contract'; contract: PackageContract }).contract,
         )
+        const defaultCap =
+          contracts.length === 1 ? CONTRACT_SINGLE_MAX_CHARS : CONTRACT_BATCH_MAX_CHARS
         return text(
           renderPackageContractsBatch(contracts, {
-            maxChars: contracts.length === 1 ? CONTRACT_SINGLE_MAX_CHARS : CONTRACT_BATCH_MAX_CHARS,
+            maxChars: max_chars ?? defaultCap,
             toolStyle: 'mcp',
           }),
         )
@@ -1732,18 +1825,37 @@ server.registerTool(
         const only = prepared[0]!
         if (!only.req.includeContract) {
           const doc = only.docRes!
+          const scalarCap =
+            max_chars !== undefined
+              ? max_chars
+              : view === 'full'
+                ? SCALAR_DOC_FULL_MAX_CHARS
+                : SCALAR_DOC_DEFAULT_MAX_CHARS
           return text(
             doc.ok
-              ? renderLoadedDocSectionsAndSearch(doc, only.req.sections, only.req.search)
+              ? renderLoadedDocSectionsAndSearch(
+                  doc,
+                  only.req.sections,
+                  only.req.search,
+                  scalarCap,
+                  { preserveOverviewCap: max_chars === undefined && view !== 'full' },
+                )
               : doc.message,
           )
         }
         const cRes = only.contractRes!
         if (cRes.kind === 'invalid') return text(cRes.message)
         const wantsDocToo = only.req.sections.length > 0 || only.req.search.length > 0
+        const combinedCap =
+          max_chars ??
+          (wantsDocToo
+            ? view === 'full'
+              ? SCALAR_DOC_FULL_MAX_CHARS
+              : SCALAR_DOC_DEFAULT_MAX_CHARS
+            : CONTRACT_SINGLE_MAX_CHARS)
         const contractCap = wantsDocToo
-          ? Math.min(CONTRACT_SINGLE_MAX_CHARS, Math.floor(BATCH_DOC_EXPLICIT_MAX_CHARS * 0.65))
-          : CONTRACT_SINGLE_MAX_CHARS
+          ? Math.min(CONTRACT_SINGLE_MAX_CHARS, Math.floor(combinedCap * 0.65))
+          : combinedCap
         const contractText =
           cRes.kind === 'contract'
             ? renderPackageContractsBatch([cRes.contract], {
@@ -1752,7 +1864,7 @@ server.registerTool(
               })
             : cRes.renderToBudget(contractCap)
         if (wantsDocToo && only.docRes) {
-          const docBudget = Math.max(600, BATCH_DOC_EXPLICIT_MAX_CHARS - contractText.length - 7)
+          const docBudget = Math.max(400, combinedCap - contractText.length - 7)
           const docText = only.docRes.ok
             ? renderLoadedDocSectionsAndSearch(
                 only.docRes,
@@ -1761,7 +1873,16 @@ server.registerTool(
                 docBudget,
               )
             : only.docRes.message
-          return text(`${contractText}\n\n---\n\n${docText}`)
+          const merged = `${contractText}\n\n---\n\n${docText}`
+          return text(
+            merged.length > combinedCap
+              ? boundedAtCleanBoundary(
+                  merged,
+                  combinedCap,
+                  'narrow sections/search or pass view: "full" / max_chars',
+                )
+              : merged,
+          )
         }
         return text(contractText)
       }
@@ -1778,11 +1899,13 @@ server.registerTool(
         (item) =>
           item.req.includeContract || item.req.sections.length > 0 || item.req.search.length > 0,
       )
-      const totalBudget = allContractOnly
-        ? CONTRACT_BATCH_MAX_CHARS
-        : hasExplicitSelector
-          ? BATCH_DOC_EXPLICIT_MAX_CHARS
-          : BATCH_DOC_DEFAULT_MAX_CHARS
+      const totalBudget =
+        max_chars ??
+        (allContractOnly
+          ? CONTRACT_BATCH_MAX_CHARS
+          : hasExplicitSelector
+            ? BATCH_DOC_EXPLICIT_MAX_CHARS
+            : BATCH_DOC_DEFAULT_MAX_CHARS)
 
       const batchEntries: SinglePassBatchDocEntry[] = prepared.map(
         ({ req, contractRes, docRes }) => {
@@ -1806,19 +1929,22 @@ server.registerTool(
                 ? contractRes.naturalChars
                 : contractRes.estimatedChars
             const docEst = wantsDocToo ? 900 : 0
+            const hasExplicitSymbols = !req.autoSelectSymbols && (req.symbols?.length ?? 0) > 0
             return {
               short,
               heading,
               estimatedChars: contractEst + docEst,
               renderToBudget: (entryBudget) => {
+                const contractShare = hasExplicitSymbols ? 0.7 : 0.6
                 const contractBudget = wantsDocToo
-                  ? Math.min(contractEst, Math.max(280, Math.floor(entryBudget * 0.6)))
+                  ? Math.min(contractEst, Math.max(280, Math.floor(entryBudget * contractShare)))
                   : entryBudget
                 const contractBody =
                   contractRes.kind === 'contract'
                     ? renderPackageContractsBatch([contractRes.contract], {
                         maxChars: contractBudget,
                         toolStyle: 'mcp',
+                        omitBatchFooter: true,
                       }).replace(/^## [^\n]+\n/, '')
                     : contractRes.renderToBudget(contractBudget)
                 if (!wantsDocToo || !docRes) return contractBody
@@ -2198,6 +2324,9 @@ server.registerTool(
     let parsed: {
       ok: boolean
       results: unknown[]
+      rerun?: string
+      rerunSteps?: unknown
+      rerunHint?: string
       upgrades?: CheckJsonUpgrades
       cliUpgrade?: CheckJsonCliUpgrade
     } | null = null
@@ -2208,6 +2337,74 @@ server.registerTool(
       // Not JSON at all — see above. The text IS the answer.
       parsed = null
     }
+    const rerunLine = (() => {
+      if (!parsed || parsed.ok) return null
+      const CANONICAL_STEP_ORDER = ['typecheck', 'lint', 'build', 'unit', 'e2e', 'serve'] as const
+      const inferStepKind = (item: Record<string, unknown>): string | null => {
+        if (
+          typeof item.kind === 'string' &&
+          (CANONICAL_STEP_ORDER as readonly string[]).includes(item.kind)
+        ) {
+          return item.kind
+        }
+        if (typeof item.name === 'string') {
+          const lower = item.name.trim().toLowerCase()
+          for (const kind of CANONICAL_STEP_ORDER) {
+            if (lower === kind || lower.startsWith(`${kind} `) || lower.startsWith(`${kind}(`)) {
+              return kind
+            }
+          }
+        }
+        return null
+      }
+      const failedKinds = new Set<string>()
+      const passedKinds = new Set<string>()
+      if (Array.isArray(parsed.rerunSteps)) {
+        for (const step of parsed.rerunSteps) {
+          if (
+            typeof step === 'string' &&
+            (CANONICAL_STEP_ORDER as readonly string[]).includes(step)
+          ) {
+            failedKinds.add(step)
+          }
+        }
+      }
+      for (const item of parsed.results) {
+        if (!item || typeof item !== 'object') continue
+        const r = item as Record<string, unknown>
+        const kind = inferStepKind(r)
+        if (!kind) continue
+        if (r.status === 'failed' || r.status === 'timeout' || r.status === 'error') {
+          failedKinds.add(kind)
+        } else if (r.status === 'passed') {
+          passedKinds.add(kind)
+        }
+      }
+      const orderedFailed = CANONICAL_STEP_ORDER.filter((k) => failedKinds.has(k))
+      if (orderedFailed.length > 0) {
+        const rerunArgs = orderedFailed.includes('lint')
+          ? `{ steps: "${orderedFailed.join(',')}", fix: true }`
+          : `{ steps: "${orderedFailed.join(',')}" }`
+        const invalidationKinds = (['typecheck', 'build', 'unit'] as const).filter(
+          (k) => passedKinds.has(k) && !failedKinds.has(k),
+        )
+        const invalidationSuffix =
+          invalidationKinds.length > 0
+            ? ` (also rerun "${invalidationKinds.join(',')}" if you edit source files)`
+            : ''
+        return `Rerun after fixing: check_project(${rerunArgs})${invalidationSuffix}.`
+      }
+      const cliRerun =
+        typeof parsed.rerun === 'string' && parsed.rerun.trim().length > 0
+          ? parsed.rerun.trim()
+          : typeof parsed.rerunHint === 'string' && parsed.rerunHint.trim().length > 0
+            ? parsed.rerunHint.trim()
+            : null
+      if (cliRerun) {
+        return `Rerun: ${cliRerun.replace(/\s*\u2014\s*/g, ': ').replace(/\u2014/g, '-')}`
+      }
+      return null
+    })()
     const body = parsed
       ? `${parsed.ok ? 'PASSED' : 'FAILED'}\n${JSON.stringify(
           parsed.results.map((item) => {
@@ -2244,7 +2441,7 @@ server.registerTool(
             }
             return r
           }),
-        )}`
+        )}${rerunLine ? `\n${rerunLine}` : ''}`
       : out
     const hint = parsed
       ? await passiveUpgradeHintForDirectory(directory, parsed.upgrades, parsed.cliUpgrade).catch(

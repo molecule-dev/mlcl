@@ -3858,18 +3858,60 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           )
         }
         if (deps.has('@molecule/app-query')) {
-          const testCaseCount = (stripped.match(/\b(?:it|test)\s*\(/g) ?? []).length
-          const rendersApp = /\bMemoryRouter\b|<App\b/.test(stripped)
-          if (
-            testCaseCount >= 2 &&
-            rendersApp &&
-            !/\.(?:clear|reset)\s*\(/.test(stripped) &&
-            !/\bclearQueryCache\s*\(/.test(stripped)
-          ) {
+          const regularTests = (
+            stripped.match(/\b(?:it|test)(?:\.(?:only|concurrent|sequential|fails))?\s*\(/g) ?? []
+          ).length
+          let parameterizedTests = 0
+          for (const pm of stripped.matchAll(
+            /\b(?:it|test)(?:\.(?:only|concurrent|sequential))?\.(?:each|for)\s*(\(|`)/g,
+          )) {
+            const after = stripped.slice(
+              (pm.index ?? 0) + pm[0].length,
+              (pm.index ?? 0) + pm[0].length + 200,
+            )
+            // Single-item literal array like it.each(['only']) counts as 1; tables with 2+ items or variables count as 2.
+            const singleLiteralArr =
+              /^\s*\[\s*(?:'[^']*?'|"[^"]*?"|`[^`]*?`|\d+|true|false)\s*,?\s*\]\s*\)/.test(after)
+            parameterizedTests += singleLiteralArr ? 1 : 2
+          }
+          const testCaseCount = regularTests + parameterizedTests
+          const importedRenderRouteAliases = new Set<string>()
+          for (const im of stripped.matchAll(/\bimport\s+\{([^}]+)\}\s+from\s+['"][^'"]+['"]/g)) {
+            for (const rawSpec of im[1]!.split(',')) {
+              const cleaned = rawSpec.trim().replace(/^type\s+/, '')
+              const asMatch = /^renderRoute\s+as\s+(\w+)$/.exec(cleaned)
+              if (asMatch?.[1]) importedRenderRouteAliases.add(asMatch[1])
+              else if (cleaned === 'renderRoute') importedRenderRouteAliases.add('renderRoute')
+            }
+          }
+          const callsImportedRenderRoute = [...importedRenderRouteAliases].some((fn) =>
+            new RegExp(`\\b${fn}\\s*\\(`).test(stripped),
+          )
+          const disablesRenderRouteQueryClear = [...importedRenderRouteAliases].some((fn) =>
+            new RegExp(`\\b${fn}\\s*\\([^)]*\\bclearQueryCache\\s*:\\s*false\\b`).test(stripped),
+          )
+          const rendersApp = /\bMemoryRouter\b|<App\b/.test(stripped) || callsImportedRenderRoute
+          const assignedQueryVars = [
+            ...stripped.matchAll(
+              /\b(?:const|let|var)\s+(\w+)\s*=\s*(?:getQueryClient|getProvider)\s*\(\s*\)/g,
+            ),
+          ].map((m) => m[1]!)
+          const hasAssignedQueryClear = assignedQueryVars.some((v) =>
+            new RegExp(`\\b${v}\\s*\\??\\.(?:clear|reset)\\s*\\(`).test(stripped),
+          )
+          const hasQueryIsolation =
+            /\b(?:getQueryClient|getProvider)\s*\(\s*\)\s*\??\.(?:clear|reset)\s*\(/.test(
+              stripped,
+            ) ||
+            /\b(?:resetQueryClient|clearQueryCache)\s*\(/.test(stripped) ||
+            /\bquery(?:Client|Cache|Provider)\w*\s*\??\.(?:clear|reset)\s*\(/i.test(stripped) ||
+            hasAssignedQueryClear ||
+            (callsImportedRenderRoute && !disablesRenderRouteQueryClear)
+          if (testCaseCount >= 2 && rendersApp && !hasQueryIsolation) {
             reportError(
               file,
               1,
-              'Multi-test frontend suite mounts <App> without clearing the shared @molecule/app-query cache: call getQueryClient().clear() (or getProvider().clear()) in beforeEach/afterEach so cached responses cannot bleed across tests.',
+              'Multi-test frontend suite mounts <App> without clearing the shared @molecule/app-query cache: call getQueryClient().clear() (or getProvider().clear()) in beforeEach/afterEach, or use renderRoute() from test-utils/renderApp.js so cached responses cannot bleed across tests.',
             )
           }
         }
@@ -5928,11 +5970,133 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           e2eSrc,
         )
 
+      const actualTestEntries = uiTestEntries.filter((e) => TEST_FILE_RE.test(basename(e.file)))
       const combinedUiTests = uiTestEntries.map((e) => e.src).join('\n')
+      const actualCombinedUiTests = actualTestEntries.map((e) => e.src).join('\n')
       const mountedUiTests = uiTestEntries
         .filter((e) => /\b(?:createRoot|mountApp|render(?:[A-Z]\w*)?)\s*\(/.test(e.src))
         .map((e) => e.src)
         .join('\n')
+      const actualMountedUiTests = actualTestEntries
+        .filter((e) => /\b(?:createRoot|mountApp|render(?:[A-Z]\w*)?)\s*\(/.test(e.src))
+        .map((e) => e.src)
+        .join('\n')
+
+      // Resolve local and cross-file imported routed helper functions (including `renderRoute`
+      // from `test-utils/renderApp.tsx`), tracking only helpers actually CALLED by test files
+      // so defining an unused `renderRoute` in `test-utils/` never bypasses routed coverage gates.
+      const helperRe =
+        /(?:(?:async\s+)?function\s+(\w+)|(?:const|let)\s+(\w+)\s*=\s*(?:async\s*)?)\s*\(\s*(\w+)[^)]*\)(?:[^{=>]*=>|[^{]*\{)[\s\S]{0,2500}?initialEntries\s*[:=]\s*\{?\s*\[\s*\3\b/g
+      const normalizeModuleKey = (filePath: string): string =>
+        filePath.replace(/\\/g, '/').replace(/\.(?:[cm]?[jt]sx?)$/, '')
+      interface RoutedHelperMeta {
+        mountsApp: boolean
+        mountsAuthGuard: boolean
+      }
+      const exportedHelpersByModule = new Map<
+        string,
+        { named: Map<string, RoutedHelperMeta>; defaultMeta: RoutedHelperMeta | null }
+      >()
+      const knownModules = new Set(uiTestEntries.map((e) => normalizeModuleKey(e.file)))
+      const localHelpersByFile = new Map<string, Map<string, RoutedHelperMeta>>()
+      for (const entry of uiTestEntries) {
+        const fileHelpers = new Map<string, RoutedHelperMeta>()
+        const named = new Map<string, RoutedHelperMeta>()
+        let defaultMeta: RoutedHelperMeta | null = null
+        for (const hm of entry.src.matchAll(helperRe)) {
+          const fnName = hm[1] ?? hm[2]
+          if (!fnName) continue
+          const snippet = entry.src.slice(hm.index ?? 0, (hm.index ?? 0) + 3200)
+          const meta: RoutedHelperMeta = {
+            mountsApp: /<App\b/.test(snippet),
+            mountsAuthGuard: /<App\b|\bRouteAccess\b|\bAuthGuard\b/.test(snippet),
+          }
+          fileHelpers.set(fnName, meta)
+          const before = entry.src.slice(Math.max(0, (hm.index ?? 0) - 24), hm.index ?? 0)
+          if (/\bexport\s+default\s+$/.test(before)) {
+            defaultMeta = meta
+          } else if (/\bexport\s+$/.test(before)) {
+            named.set(fnName, meta)
+          }
+          for (const expBlock of entry.src.matchAll(/\bexport\s*\{([^}]+)\}/g)) {
+            for (const rawItem of expBlock[1]!.split(',')) {
+              const item = rawItem.trim()
+              const alias = new RegExp(`^${fnName}\\s+as\\s+(\\w+)$`).exec(item)
+              if (alias?.[1]) {
+                if (alias[1] === 'default') defaultMeta = meta
+                else named.set(alias[1], meta)
+              } else if (item === fnName) {
+                named.set(fnName, meta)
+              }
+            }
+          }
+          if (new RegExp(`\\bexport\\s+default\\s+${fnName}\\b`).test(entry.src)) {
+            defaultMeta = meta
+          }
+        }
+        localHelpersByFile.set(entry.file, fileHelpers)
+        if (named.size > 0 || defaultMeta) {
+          exportedHelpersByModule.set(normalizeModuleKey(entry.file), { named, defaultMeta })
+        }
+      }
+      const importRe =
+        /\bimport\s+(?:(\w+)\s*,\s*)?(?:(\w+)|\{([^}]+)\})\s+from\s+['"](\.[^'"]+)['"]/g
+      const calledHelperSnippets: string[] = []
+      let calledRoutedApp = /<App\b/.test(actualMountedUiTests)
+      let calledAuthGuardOrRoutedApp = /<App\b|\bAuthGuard\b|\bRouteAccess\b/.test(
+        actualMountedUiTests,
+      )
+      for (const entry of actualTestEntries) {
+        const activeHelpers = new Map<string, RoutedHelperMeta>(
+          localHelpersByFile.get(entry.file) ?? [],
+        )
+        const baseDir = dirname(entry.file)
+        for (const im of entry.src.matchAll(importRe)) {
+          const spec = im[4]
+          if (!spec) continue
+          const targetKey = normalizeModuleKey(resolve(baseDir, spec))
+          const mod = exportedHelpersByModule.get(targetKey)
+          if (mod) {
+            const defaultAlias = im[1] ?? im[2]
+            if (defaultAlias && mod.defaultMeta) activeHelpers.set(defaultAlias, mod.defaultMeta)
+            if (im[3]) {
+              for (const rawSpec of im[3].split(',')) {
+                const cleaned = rawSpec.trim().replace(/^type\s+/, '')
+                const asMatch = /^(\w+)\s+as\s+(\w+)$/.exec(cleaned)
+                if (asMatch) {
+                  const foundMeta = mod.named.get(asMatch[1]!)
+                  if (foundMeta) activeHelpers.set(asMatch[2]!, foundMeta)
+                } else if (cleaned) {
+                  const foundMeta = mod.named.get(cleaned)
+                  if (foundMeta) activeHelpers.set(cleaned, foundMeta)
+                }
+              }
+            }
+          } else if (!knownModules.has(targetKey) && im[3]) {
+            // Recognize scaffolded `renderRoute` imported from `test-utils/renderApp` even when
+            // the helper module file is absent in minimal fixtures.
+            for (const rawSpec of im[3].split(',')) {
+              const cleaned = rawSpec.trim().replace(/^type\s+/, '')
+              const asMatch = /^renderRoute\s+as\s+(\w+)$/.exec(cleaned)
+              if (asMatch?.[1]) {
+                activeHelpers.set(asMatch[1], { mountsApp: true, mountsAuthGuard: true })
+              } else if (cleaned === 'renderRoute') {
+                activeHelpers.set('renderRoute', { mountsApp: true, mountsAuthGuard: true })
+              }
+            }
+          }
+        }
+        for (const [fnName, meta] of activeHelpers) {
+          const callRe = new RegExp(`\\b${fnName}\\s*\\([^)]*\\)`, 'g')
+          const calls = entry.src.match(callRe) ?? []
+          if (calls.length > 0) {
+            calledHelperSnippets.push(...calls)
+            if (meta.mountsApp) calledRoutedApp = true
+            if (meta.mountsAuthGuard) calledAuthGuardOrRoutedApp = true
+          }
+        }
+      }
+
       const hasInteraction =
         /\b(?:fireEvent|userEvent|dispatchEvent)\b|\.click\s*\(|\.submit\s*\(|\.fill\s*\(/.test(
           combinedUiTests,
@@ -5961,7 +6125,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
       ).map((p) => basename(p, p.slice(p.lastIndexOf('.'))))
       if (domainPages.length >= 1) {
         const pageNoun = domainPages.length === 1 ? 'domain page' : 'domain pages'
-        const mountsRoutedApp = /<App\b/.test(mountedUiTests)
+        const mountsRoutedApp = calledRoutedApp
         if (
           /\bfetch\b/.test(mountedUiTests) &&
           /\bstatus\s*:\s*401\b/.test(mountedUiTests) &&
@@ -5978,90 +6142,16 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         }
         const covered = domainPages.filter(
           (n) =>
-            new RegExp(`\\b${n}\\b`).test(mountedUiTests) || new RegExp(`\\b${n}\\b`).test(e2eSrc),
+            new RegExp(`\\b${n}\\b`).test(actualMountedUiTests) ||
+            new RegExp(`\\b${n}\\b`).test(e2eSrc),
         )
         if (mountsRoutedApp || hasE2eRouting) {
           const navSnippets: string[] = [
-            ...(mountedUiTests.match(
+            ...(actualMountedUiTests.match(
               /(?:initialEntries\s*[:=]\s*\{?\s*\[[^\]]*\]|(?:pushState|replaceState|navigate)\s*\([^)]*\))/g,
             ) ?? []),
+            ...calledHelperSnippets,
           ]
-          // Resolve local and cross-file imported helper functions wrapping `initialEntries={[param]}`,
-          // matching exact relative module paths and named/aliased/default bindings.
-          const helperRe =
-            /(?:(?:async\s+)?function\s+(\w+)|(?:const|let)\s+(\w+)\s*=\s*(?:async\s*)?)\s*\(\s*(\w+)[^)]*\)(?:[^{=>]*=>|[^{]*\{)[\s\S]{0,600}?initialEntries\s*[:=]\s*\{?\s*\[\s*\3\b/g
-          const normalizeModuleKey = (filePath: string): string =>
-            filePath.replace(/\\/g, '/').replace(/\.(?:[cm]?[jt]sx?)$/, '')
-          const exportedHelpersByModule = new Map<
-            string,
-            { named: Set<string>; hasDefault: boolean }
-          >()
-          const localHelpersByFile = new Map<string, Set<string>>()
-          for (const entry of uiTestEntries) {
-            const fileHelpers = new Set<string>()
-            const named = new Set<string>()
-            let hasDefault = false
-            for (const hm of entry.src.matchAll(helperRe)) {
-              const fnName = hm[1] ?? hm[2]
-              if (!fnName) continue
-              fileHelpers.add(fnName)
-              const before = entry.src.slice(Math.max(0, (hm.index ?? 0) - 24), hm.index ?? 0)
-              if (/\bexport\s+default\s+$/.test(before)) {
-                hasDefault = true
-              } else if (/\bexport\s+$/.test(before)) {
-                named.add(fnName)
-              }
-              for (const expBlock of entry.src.matchAll(/\bexport\s*\{([^}]+)\}/g)) {
-                for (const rawItem of expBlock[1]!.split(',')) {
-                  const item = rawItem.trim()
-                  const alias = new RegExp(`^${fnName}\\s+as\\s+(\\w+)$`).exec(item)
-                  if (alias?.[1]) {
-                    if (alias[1] === 'default') hasDefault = true
-                    else named.add(alias[1])
-                  } else if (item === fnName) {
-                    named.add(fnName)
-                  }
-                }
-              }
-              if (new RegExp(`\\bexport\\s+default\\s+${fnName}\\b`).test(entry.src)) {
-                hasDefault = true
-              }
-            }
-            localHelpersByFile.set(entry.file, fileHelpers)
-            if (named.size > 0 || hasDefault) {
-              exportedHelpersByModule.set(normalizeModuleKey(entry.file), { named, hasDefault })
-            }
-          }
-          const importRe =
-            /\bimport\s+(?:(\w+)\s*,\s*)?(?:(\w+)|\{([^}]+)\})\s+from\s+['"](\.[^'"]+)['"]/g
-          for (const entry of uiTestEntries) {
-            const activeHelpers = new Set(localHelpersByFile.get(entry.file) ?? [])
-            const baseDir = dirname(entry.file)
-            for (const im of entry.src.matchAll(importRe)) {
-              const spec = im[4]
-              if (!spec) continue
-              const targetKey = normalizeModuleKey(resolve(baseDir, spec))
-              const mod = exportedHelpersByModule.get(targetKey)
-              if (!mod) continue
-              const defaultAlias = im[1] ?? im[2]
-              if (defaultAlias && mod.hasDefault) activeHelpers.add(defaultAlias)
-              if (im[3]) {
-                for (const rawSpec of im[3].split(',')) {
-                  const cleaned = rawSpec.trim().replace(/^type\s+/, '')
-                  const asMatch = /^(\w+)\s+as\s+(\w+)$/.exec(cleaned)
-                  if (asMatch) {
-                    if (mod.named.has(asMatch[1]!)) activeHelpers.add(asMatch[2]!)
-                  } else if (cleaned && mod.named.has(cleaned)) {
-                    activeHelpers.add(cleaned)
-                  }
-                }
-              }
-            }
-            for (const fnName of activeHelpers) {
-              const callRe = new RegExp(`\\b${fnName}\\s*\\([^)]*\\)`, 'g')
-              navSnippets.push(...(entry.src.match(callRe) ?? []))
-            }
-          }
           const testedRoutes = new Set<string>([
             ...(
               navSnippets
@@ -6095,14 +6185,15 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         /\buseQuery\s*(?:<[^>]*>)?\s*\(/.test(
           stripCommentsPreservingLines(readFileSync(homePagePath, 'utf8')),
         ) &&
-        !/\bHome\b|<App\b/.test(combinedUiTests) &&
+        !/\bHome\b|<App\b/.test(actualCombinedUiTests) &&
+        !calledRoutedApp &&
         !hasE2eHomeVisit &&
         !/\bHome\b/.test(e2eSrc)
       ) {
         reportError(
           scannedTestFiles[0].file,
           1,
-          "Home.tsx is a primary data-fetching page (calls useQuery) with zero frontend unit test coverage: mount <App /> at '/' or <Home /> in your frontend unit tests (or cover '/' in Playwright E2E) to exercise browsing, search, and error/retry states.",
+          "Home.tsx is a primary data-fetching page (calls useQuery) with zero frontend unit test coverage: mount <App /> at '/' via renderRoute('/') or <Home /> in your frontend unit tests (or cover '/' in Playwright E2E) to exercise browsing, search, and error/retry states.",
         )
       }
       for (const tf of scannedTestFiles) {
@@ -6130,13 +6221,13 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         if (
           existsSync(join(srcDir, 'components', 'AuthGuard.tsx')) &&
           domainPages.length >= 2 &&
-          !/<App\b|\bAuthGuard\b|\bRouteAccess\b/.test(mountedUiTests) &&
+          !calledAuthGuardOrRoutedApp &&
           !hasE2eAuthOrRouteVerification
         ) {
           reportError(
             scannedTestFiles[0].file,
             1,
-            'Frontend unit tests mount isolated pages without <App /> / RouteAccess / AuthGuard: mount the real routed <App /> inside <MemoryRouter> (or cover routed auth redirects in Playwright E2E) so protected-route redirects and navigation wiring are exercised.',
+            "Frontend unit tests mount isolated pages without <App /> / RouteAccess / AuthGuard: use renderRoute('/...') from test-utils/renderApp.js or mount the real routed <App /> inside <MemoryRouter> (or cover routed auth redirects in Playwright E2E) so protected-route redirects and navigation wiring are exercised.",
           )
         }
         const appNonTestSrc = walkFiles(

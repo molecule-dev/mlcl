@@ -21,12 +21,15 @@ import {
   CONTRACT_BATCH_MAX_CHARS,
   CONTRACT_SINGLE_MAX_CHARS,
   extractQuickStartImportSymbols,
+  findClosestReadmeHeadings,
   type NormalizedPackageDocRequest,
   normalizePackageDocRequests,
   normalizePackageSpecifier,
   type PackageContract,
   type PackageWiringInfo,
   type RawPackageDocRequest,
+  SCALAR_DOC_DEFAULT_MAX_CHARS,
+  SCALAR_DOC_FULL_MAX_CHARS,
 } from '../lib/package-contract.js'
 import { renderPackageContractsBatch } from '../lib/package-contract-renderer.js'
 import {
@@ -37,6 +40,8 @@ import { fetchPublishedReadme, localPackageDoc, npmRegistryUrl } from '../lib/pa
 import { parseDocSearch, searchPackageDoc } from '../lib/package-doc-search.js'
 import {
   BATCH_DOC_EXPLICIT_MAX_CHARS,
+  boundedAtCleanBoundary,
+  DOC_VIEW_MAX_CHARS,
   packageDocView,
   renderSinglePassBatchDocs,
   type SinglePassBatchDocEntry,
@@ -256,8 +261,14 @@ export default class Docs extends Command {
 
   static override flags = {
     view: Flags.string({
-      description: 'Output view mode: "contract" (installed TypeScript contract) or "doc" (README)',
-      options: ['contract', 'doc'],
+      description:
+        'Output view mode: "contract" (installed TypeScript contract), "doc" (bounded README), or "full" (expanded README)',
+      options: ['contract', 'doc', 'full'],
+    }),
+    'max-chars': Flags.integer({
+      description: 'Optional character budget cap for the response (500-40000)',
+      min: 500,
+      max: 40_000,
     }),
     symbols: Flags.string({
       description:
@@ -321,7 +332,8 @@ export default class Docs extends Command {
       }
     }
 
-    const viewFlag = flags.view as 'contract' | 'doc' | undefined
+    const viewFlag = flags.view as 'contract' | 'doc' | 'full' | undefined
+    const maxCharsFlag = flags['max-chars']
     const rawInputs: RawPackageDocRequest[] = rawNames.map((rawName) => ({
       name: rawName,
       subpath: flags.subpath,
@@ -354,7 +366,7 @@ export default class Docs extends Command {
             (item as { kind: 'contract'; contract: PackageContract; found: boolean }).contract,
         )
         const rendered = renderPackageContractsBatch(contracts, {
-          maxChars: CONTRACT_BATCH_MAX_CHARS,
+          maxChars: maxCharsFlag ?? CONTRACT_BATCH_MAX_CHARS,
           toolStyle: 'cli',
         })
         this.log(`${rendered.trimEnd()}\n`)
@@ -373,6 +385,7 @@ export default class Docs extends Command {
               renderPackageContractsBatch([res.contract], {
                 maxChars: budget,
                 toolStyle: 'cli',
+                omitBatchFooter: true,
               }).replace(/^## [^\n]+\n/, ''),
           }
         }
@@ -384,7 +397,7 @@ export default class Docs extends Command {
         }
       })
       this.log(
-        `${renderSinglePassBatchDocs(batchEntries, CONTRACT_BATCH_MAX_CHARS, 'cli').trimEnd()}\n`,
+        `${renderSinglePassBatchDocs(batchEntries, maxCharsFlag ?? CONTRACT_BATCH_MAX_CHARS, 'cli').trimEnd()}\n`,
       )
       if (resolvedList.some((item) => !item.found)) this.exit(1)
       return
@@ -392,7 +405,7 @@ export default class Docs extends Command {
 
     const results: PackageDocResult[] = []
     for (const req of normalized) {
-      results.push(await this.readOneNormalized(req))
+      results.push(await this.readOneNormalized(req, viewFlag, maxCharsFlag))
     }
 
     if (flags.json) {
@@ -499,6 +512,7 @@ export default class Docs extends Command {
     sections: readonly string[],
     search: readonly string[],
     maxChars?: number,
+    options: { preserveOverviewCap?: boolean } = {},
   ): Promise<{
     source: 'installed' | 'npm' | null
     version?: string
@@ -542,6 +556,25 @@ export default class Docs extends Command {
     const source = local ? 'installed' : 'npm'
     const hasSections = sections.length > 0
     const hasSearch = search.length > 0
+    const capHint = `narrow --section/--search or pass --view full / --max-chars`
+    const attachClosest = (sec: string, view: { found: boolean; text: string }): string => {
+      const closest = findClosestReadmeHeadings(sec, readme!, 4)
+      if (closest.length === 0) return view.text
+      const formatted = closest.map((h) => JSON.stringify(h)).join(', ')
+      if (!view.found) {
+        const nl = view.text.indexOf('\n')
+        const rest = nl >= 0 ? view.text.slice(nl) : ''
+        return `No section ${JSON.stringify(sec)} in this README. Closest sections: ${formatted}. Its sections:${rest}`
+      }
+      if (view.text.startsWith('No section is named ')) {
+        const nl = view.text.indexOf('\n')
+        if (nl >= 0) {
+          return `${view.text.slice(0, nl)}\nClosest sections: ${formatted}.${view.text.slice(nl)}`
+        }
+        return `${view.text}\nClosest sections: ${formatted}.`
+      }
+      return view.text
+    }
     if (hasSearch && !hasSections) {
       const res = searchPackageDoc(
         readme,
@@ -550,80 +583,143 @@ export default class Docs extends Command {
         local?.note,
         maxChars !== undefined ? { maxTotalChars: maxChars } : undefined,
       )
-      return { source, ...(version ? { version } : {}), found: true, text: res.doc }
+      const textOut =
+        maxChars !== undefined && res.doc.length > maxChars
+          ? boundedAtCleanBoundary(res.doc, maxChars, capHint)
+          : res.doc
+      return { source, ...(version ? { version } : {}), found: true, text: textOut }
     }
 
     const sectionBudget =
-      maxChars !== undefined ? (hasSearch ? Math.floor(maxChars * 0.55) : maxChars) : undefined
+      maxChars !== undefined
+        ? hasSearch
+          ? Math.max(
+              180,
+              maxChars - Math.min(2_800, Math.max(400, Math.floor(maxChars * 0.35))) - 7,
+            )
+          : maxChars
+        : undefined
     let sectionTextOut: string
     let found = true
     if (sections.length > 1) {
-      const perSec =
-        sectionBudget !== undefined
-          ? Math.max(160, Math.floor(sectionBudget / sections.length))
-          : undefined
       const parts: string[] = []
       const missing: string[] = []
       let firstMissing = ''
-      for (const sec of sections) {
+      let remainingBudget = sectionBudget
+      for (let i = 0; i < sections.length; i++) {
+        const sec = sections[i]!
+        const remainingCount = sections.length - i
+        const sepReserve = Math.max(0, remainingCount - 1) * 7
+        const perSec =
+          remainingBudget !== undefined
+            ? Math.max(160, Math.floor((remainingBudget - sepReserve) / remainingCount))
+            : undefined
         const view = packageDocView(readme, {
           section: sec,
           sectionHint: `${CLI_COMMAND} docs @molecule/${short} --section "<heading>"`,
           ...(perSec !== undefined ? { maxChars: perSec } : {}),
         })
-        if (view.found) parts.push(view.text)
-        else {
+        if (view.found) {
+          const part = attachClosest(sec, view)
+          parts.push(part)
+          if (remainingBudget !== undefined) {
+            remainingBudget = Math.max(160, remainingBudget - part.length - 7)
+          }
+        } else {
           found = false
           missing.push(sec)
           if (!firstMissing) firstMissing = view.text
         }
       }
       if (missing.length > 0) {
+        const missingList = missing.map((s) => JSON.stringify(s)).join(', ')
+        const closestNotes = missing
+          .map((sec) => {
+            const closest = findClosestReadmeHeadings(sec, readme!, 3)
+            return closest.length > 0
+              ? `${JSON.stringify(sec)} -> ${closest.map((h) => JSON.stringify(h)).join(', ')}`
+              : null
+          })
+          .filter((x): x is string => x !== null)
+        const closestSuffix = closestNotes.length > 0 ? ` Closest: ${closestNotes.join('; ')}.` : ''
         const nl = firstMissing.indexOf('\n')
         const idxBody = nl >= 0 ? firstMissing.slice(nl + 1).trim() : ''
-        parts.push(
-          `No section ${missing.map((s) => JSON.stringify(s)).join(', ')} in this README. Its sections:\n\n${idxBody}`,
-        )
+        const header = `No section ${missingList} in this README.${closestSuffix}`
+        if (idxBody) {
+          const idxBudget =
+            remainingBudget !== undefined
+              ? Math.max(160, remainingBudget - header.length - 20)
+              : 900
+          const boundedIdx =
+            idxBody.length > idxBudget
+              ? boundedAtCleanBoundary(idxBody, idxBudget, 'request a heading listed above')
+              : idxBody
+          parts.push(`${header} Its sections:\n\n${boundedIdx}`)
+        } else {
+          parts.push(header)
+        }
       }
       sectionTextOut = parts.join('\n\n---\n\n')
     } else {
+      const singleCap =
+        sections.length === 0 && options.preserveOverviewCap
+          ? undefined
+          : sectionBudget !== undefined
+            ? sections.length === 1 && !hasSearch && options.preserveOverviewCap
+              ? Math.min(DOC_VIEW_MAX_CHARS, sectionBudget)
+              : sectionBudget
+            : undefined
       const view = packageDocView(readme, {
         section: sections[0],
         sectionHint: `${CLI_COMMAND} docs @molecule/${short} --section "<heading>"`,
-        ...(sectionBudget !== undefined ? { maxChars: sectionBudget } : {}),
+        ...(singleCap !== undefined ? { maxChars: singleCap } : {}),
       })
       found = view.found
-      sectionTextOut = view.text
+      sectionTextOut = sections[0] !== undefined ? attachClosest(sections[0], view) : view.text
     }
 
+    let combined = sectionTextOut
     if (hasSearch) {
-      const searchBudget =
-        maxChars !== undefined ? Math.max(180, maxChars - sectionTextOut.length - 7) : undefined
-      const searchRes = searchPackageDoc(
-        readme,
-        search.slice(0, 6),
-        local?.declarations ?? [],
-        local?.note,
-        searchBudget !== undefined ? { maxTotalChars: searchBudget } : undefined,
-      )
-      return {
-        source,
-        ...(version ? { version } : {}),
-        found,
-        text: `${sectionTextOut}\n\n---\n\n${searchRes.doc}`,
+      const searchBudget = maxChars !== undefined ? maxChars - sectionTextOut.length - 7 : undefined
+      if (searchBudget !== undefined && searchBudget < 160) {
+        combined = `${sectionTextOut}\n\n---\n\nSearch omitted for ${maxChars}-char budget: re-run with --search alone, --view full, or --max-chars.`
+      } else {
+        const searchRes = searchPackageDoc(
+          readme,
+          search.slice(0, 6),
+          local?.declarations ?? [],
+          local?.note,
+          searchBudget !== undefined ? { maxTotalChars: searchBudget } : undefined,
+        )
+        combined = `${sectionTextOut}\n\n---\n\n${searchRes.doc}`
       }
     }
-    return { source, ...(version ? { version } : {}), found, text: sectionTextOut }
+    if (maxChars !== undefined && combined.length > maxChars) {
+      combined = boundedAtCleanBoundary(combined, maxChars, capHint)
+    }
+    return { source, ...(version ? { version } : {}), found, text: combined }
   }
 
-  private async readOneNormalized(req: NormalizedPackageDocRequest): Promise<PackageDocResult> {
+  private async readOneNormalized(
+    req: NormalizedPackageDocRequest,
+    viewFlag?: 'contract' | 'doc' | 'full',
+    maxCharsFlag?: number,
+  ): Promise<PackageDocResult> {
     const short = req.packageName.replace(/^@molecule\//, '')
+    const scalarCap =
+      maxCharsFlag ??
+      (viewFlag === 'full' ? SCALAR_DOC_FULL_MAX_CHARS : SCALAR_DOC_DEFAULT_MAX_CHARS)
     if (req.includeContract) {
       const res = await this.resolveContract(req)
       const wantsDocToo = req.sections.length > 0 || req.search.length > 0
+      const combinedCap =
+        maxCharsFlag ??
+        (wantsDocToo
+          ? Math.max(BATCH_DOC_EXPLICIT_MAX_CHARS, scalarCap)
+          : CONTRACT_SINGLE_MAX_CHARS)
       const contractCap = wantsDocToo
-        ? Math.min(CONTRACT_SINGLE_MAX_CHARS, Math.floor(BATCH_DOC_EXPLICIT_MAX_CHARS * 0.65))
-        : CONTRACT_SINGLE_MAX_CHARS
+        ? Math.min(CONTRACT_SINGLE_MAX_CHARS, Math.floor(combinedCap * 0.65))
+        : combinedCap
       const contractText =
         res.kind === 'contract'
           ? renderPackageContractsBatch([res.contract], {
@@ -636,10 +732,17 @@ export default class Docs extends Command {
       let found = res.found
       let fullText = contractText
       if (wantsDocToo && source !== null) {
-        const docBudget = Math.max(600, BATCH_DOC_EXPLICIT_MAX_CHARS - contractText.length - 7)
+        const docBudget = Math.max(400, combinedCap - contractText.length - 7)
         const docPart = await this.readDocPart(short, req.sections, req.search, docBudget)
         if (!docPart.found) found = false
         fullText = `${contractText}\n\n---\n\n${docPart.text}`
+        if (fullText.length > combinedCap) {
+          fullText = boundedAtCleanBoundary(
+            fullText,
+            combinedCap,
+            'narrow --section/--search or pass --view full / --max-chars',
+          )
+        }
       }
       return {
         package: short,
@@ -653,7 +756,9 @@ export default class Docs extends Command {
       }
     }
 
-    const docPart = await this.readDocPart(short, req.sections, req.search)
+    const docPart = await this.readDocPart(short, req.sections, req.search, scalarCap, {
+      preserveOverviewCap: maxCharsFlag === undefined && viewFlag !== 'full',
+    })
     return {
       package: short,
       ...(req.subpath !== '.' ? { importPath: req.importPath, subpath: req.subpath } : {}),

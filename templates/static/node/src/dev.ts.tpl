@@ -25,13 +25,50 @@ const MIME_TYPES: Record<string, string> = {
   '.woff2': 'font/woff2',
 }
 
+const TRANSIENT_FS_CODES = new Set(['ENOENT', 'ENOTDIR', 'EBUSY', 'ESTALE'])
+const SWAP_RETRY_ATTEMPTS = 6
+const SWAP_RETRY_DELAY_MS = 25
+
+function isTransientFsError(error: unknown): boolean {
+  const code = (error as NodeJS.ErrnoException | null)?.code
+  return typeof code === 'string' && TRANSIENT_FS_CODES.has(code)
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolveTimer) => {
+    setTimeout(resolveTimer, ms)
+  })
+}
+
+/** Returns true when a changed path belongs to build output, staging, caches, or test artifacts. */
+export function isIgnoredWatchPath(changed: string, outDirAbs: string): boolean {
+  const normalized = resolve(changed)
+  if (normalized === outDirAbs || normalized.startsWith(`${outDirAbs}/`)) return true
+  const segments = normalized.split('/')
+  return segments.some(
+    (segment) =>
+      segment === '.cache' ||
+      segment === 'test-results' ||
+      segment === 'playwright-report' ||
+      segment === 'node_modules' ||
+      segment === '.git' ||
+      /^\..*-cache$/.test(segment) ||
+      /^\.dist-(?:staging|backup)-/.test(segment),
+  )
+}
+
 interface ResolvedAsset {
   filePath: string
   needsTrailingSlashRedirect: boolean
 }
 
 async function resolveAssetPath(outDir: string, relPath: string): Promise<ResolvedAsset | null> {
-  const decoded = decodeURIComponent(relPath).replace(/^\/+/, '')
+  let decoded: string
+  try {
+    decoded = decodeURIComponent(relPath).replace(/^\/+/, '')
+  } catch (_error) {
+    return null
+  }
   const candidate = resolve(outDir, decoded)
   const root = resolve(outDir)
   if (candidate !== root && !candidate.startsWith(`${root}/`)) return null
@@ -46,13 +83,64 @@ async function resolveAssetPath(outDir: string, relPath: string): Promise<Resolv
       }
     }
   } catch (_error) {
-    // Missing direct path: try clean-URL index.html fallback below.
+    // Missing direct path or concurrent dist/ swap: try clean-URL index.html fallback below.
   }
   const cleanIndex = resolve(outDir, decoded, 'index.html')
   if (cleanIndex.startsWith(`${root}/`) && existsSync(cleanIndex)) {
     return { filePath: cleanIndex, needsTrailingSlashRedirect: missingSlash }
   }
   return null
+}
+
+async function readAssetWithSwapRetry(
+  serveRoot: string,
+  relPath: string,
+): Promise<
+  | { kind: 'redirect' }
+  | { kind: 'file'; filePath: string; body: Buffer }
+  | { kind: 'not-found'; body?: Buffer }
+  | { kind: 'rebuilding' }
+> {
+  for (let attempt = 0; attempt < SWAP_RETRY_ATTEMPTS; attempt++) {
+    const resolved = await resolveAssetPath(serveRoot, relPath)
+    if (resolved) {
+      if (resolved.needsTrailingSlashRedirect) return { kind: 'redirect' }
+      try {
+        const body = await readFile(resolved.filePath)
+        return { kind: 'file', filePath: resolved.filePath, body }
+      } catch (error) {
+        if (isTransientFsError(error) && attempt + 1 < SWAP_RETRY_ATTEMPTS) {
+          await sleep(SWAP_RETRY_DELAY_MS)
+          continue
+        }
+        if (isTransientFsError(error)) return { kind: 'rebuilding' }
+        throw error
+      }
+    }
+    if (!existsSync(serveRoot)) {
+      if (attempt + 1 < SWAP_RETRY_ATTEMPTS) {
+        await sleep(SWAP_RETRY_DELAY_MS)
+        continue
+      }
+      return { kind: 'rebuilding' }
+    }
+    const notFoundPath = join(serveRoot, '404.html')
+    if (existsSync(notFoundPath)) {
+      try {
+        const body = await readFile(notFoundPath)
+        return { kind: 'not-found', body }
+      } catch (error) {
+        if (isTransientFsError(error) && attempt + 1 < SWAP_RETRY_ATTEMPTS) {
+          await sleep(SWAP_RETRY_DELAY_MS)
+          continue
+        }
+        if (isTransientFsError(error)) return { kind: 'rebuilding' }
+        throw error
+      }
+    }
+    return { kind: 'not-found' }
+  }
+  return { kind: 'rebuilding' }
 }
 
 /** Create the local static preview HTTP server with canonical trailing-slash redirects. */
@@ -81,26 +169,31 @@ export function createStaticPreviewServer(site: SiteConfig): Server {
       return
     }
     const relPath = baseNoTrail ? urlPath.slice(site.basePath.length) : urlPath
-    resolveAssetPath(serveRoot, relPath)
-      .then(async (resolved) => {
-        if (resolved) {
-          if (resolved.needsTrailingSlashRedirect) {
-            res.writeHead(301, { Location: `${urlPath}/${querySuffix}` })
-            res.end()
-            return
-          }
-          const body = await readFile(resolved.filePath)
-          const mime =
-            MIME_TYPES[extname(resolved.filePath).toLowerCase()] ?? 'application/octet-stream'
-          res.writeHead(200, { 'Content-Type': mime })
-          res.end(body)
+    readAssetWithSwapRetry(serveRoot, relPath)
+      .then((outcome) => {
+        if (outcome.kind === 'redirect') {
+          res.writeHead(301, { Location: `${urlPath}/${querySuffix}` })
+          res.end()
           return
         }
-        const notFoundPath = join(serveRoot, '404.html')
-        if (existsSync(notFoundPath)) {
-          const body = await readFile(notFoundPath)
+        if (outcome.kind === 'file') {
+          const mime =
+            MIME_TYPES[extname(outcome.filePath).toLowerCase()] ?? 'application/octet-stream'
+          res.writeHead(200, { 'Content-Type': mime })
+          res.end(outcome.body)
+          return
+        }
+        if (outcome.kind === 'rebuilding') {
+          res.writeHead(503, {
+            'Content-Type': 'text/plain; charset=utf-8',
+            'Retry-After': '1',
+          })
+          res.end('Site build in progress; please retry.')
+          return
+        }
+        if (outcome.body) {
           res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' })
-          res.end(body)
+          res.end(outcome.body)
           return
         }
         res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' })
@@ -151,29 +244,45 @@ async function main(): Promise<void> {
     }, 120)
   }
 
-  const watchers: FSWatcher[] = []
+  const watchers = new Set<FSWatcher>()
+  const attachDirectoryWatcher = (dir: string, outDirAbs: string): void => {
+    if (!existsSync(dir)) return
+    const watchedRoot = resolve(dir)
+    try {
+      const watcher = watch(dir, { recursive: true }, (_event, filename) => {
+        if (filename) {
+          const changed = resolve(watchedRoot, String(filename))
+          if (isIgnoredWatchPath(changed, outDirAbs)) {
+            return
+          }
+        }
+        scheduleRebuild()
+      })
+      watcher.on('error', (error: NodeJS.ErrnoException) => {
+        // Watched directory disappeared or was atomically replaced: detach safely instead of crashing.
+        watchers.delete(watcher)
+        try {
+          watcher.close()
+        } catch (_closeErr) {
+          // Ignore close failures on already-invalidated descriptors.
+        }
+        if (!isTransientFsError(error)) {
+          console.warn(`[watch] ${dir}: ${error.message}`)
+        }
+      })
+      watchers.add(watcher)
+    } catch (error: unknown) {
+      if (!isTransientFsError(error)) {
+        console.warn(`[watch] skipped ${dir}: ${error instanceof Error ? error.message : String(error)}`)
+      }
+    }
+  }
+
   if (!noWatch) {
     const outDirAbs = resolve(site.outDir)
     const extraDirs = siteHooks.watchDirs ? siteHooks.watchDirs(site) : []
     for (const dir of [...new Set([site.postsDir, site.publicDir, ...extraDirs])]) {
-      if (existsSync(dir)) {
-        const watchedRoot = resolve(dir)
-        watchers.push(
-          watch(dir, { recursive: true }, (_event, filename) => {
-            if (filename) {
-              const changed = resolve(watchedRoot, String(filename))
-              if (
-                changed === outDirAbs ||
-                changed.startsWith(`${outDirAbs}/`) ||
-                /(?:^|\/)\.dist-(?:staging|backup)-/.test(changed)
-              ) {
-                return
-              }
-            }
-            scheduleRebuild()
-          }),
-        )
-      }
+      attachDirectoryWatcher(dir, outDirAbs)
     }
   }
 
@@ -187,7 +296,14 @@ async function main(): Promise<void> {
 
   const shutdown = (): void => {
     if (rebuildTimer) clearTimeout(rebuildTimer)
-    for (const watcher of watchers) watcher.close()
+    for (const watcher of watchers) {
+      try {
+        watcher.close()
+      } catch (_closeErr) {
+        // Ignore close errors during shutdown.
+      }
+    }
+    watchers.clear()
     server.close(() => {
       process.exit(0)
     })

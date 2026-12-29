@@ -15,6 +15,8 @@ Starts the API on `http://localhost:4000` and the web app on `http://localhost:3
 
 ## Production
 
+<!-- Keep this Production section when customizing README.md (npm run build, NODE_ENV=production npm start, and api/.env.example vars). -->
+
 ```bash
 npm run build
 NODE_ENV=production npm start
@@ -24,10 +26,10 @@ Serves the API and the built frontend (`app/dist`) on `PORT` (default `4000`), w
 
 ## Architecture
 
-- **`api/`** — Express API (TypeScript, ESM)
-- **`app/`** — {{FRAMEWORK}} frontend (Vite)
-- **`api/src/bonds/`** — provider wiring (the swappable layer)
-- **`api/src/handlers/`** — domain API endpoints, one `.ts` per feature
-- **`api/migrations/`** — timestamped SQL migrations
-- **`app/src/pages/`** — UI pages
-- **`app/src/components/`** — UI components
+- **`api/`**: Express API (TypeScript, ESM)
+- **`app/`**: {{FRAMEWORK}} frontend (Vite)
+- **`api/src/bonds/`**: provider wiring (the swappable layer)
+- **`api/src/handlers/`**: domain API endpoints, one `.ts` per feature
+- **`api/migrations/`**: timestamped SQL migrations
+- **`app/src/pages/`**: UI pages
+- **`app/src/components/`**: UI components

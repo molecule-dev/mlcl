@@ -5840,13 +5840,15 @@ function generateServerContentHeuristic(
     fw.serverImport,
     isExpress
       ? `import { appendFileSync, existsSync, readFileSync } from 'fs'`
-      : `import { appendFileSync } from 'fs'`,
+      : `import { appendFileSync, existsSync } from 'fs'`,
     `import http from 'http'`,
     `import https from 'https'`,
     `import { createRequire } from 'module'`,
-    ...(isExpress ? [`import { dirname, join, resolve } from 'path'`] : []),
+    isExpress
+      ? `import { dirname, join, resolve } from 'path'`
+      : `import { dirname, join } from 'path'`,
     `import process from 'process'`,
-    `import { fileURLToPath } from 'url'`,
+    `import { fileURLToPath, pathToFileURL } from 'url'`,
   ].sort()
   lines.push(...externalImports)
 
@@ -6401,6 +6403,30 @@ function generateServerContentHeuristic(
   lines.push(`      getProvider(): { attachHttpServer?: (server: unknown) => void }`)
   lines.push(`    }`)
   lines.push(`    if (realtime.hasProvider()) realtime.getProvider().attachHttpServer?.(server)`)
+  lines.push(`  }`)
+  lines.push(``)
+  lines.push(`  // Optional dev-only seed hook: add api/src/devSeed.ts exporting seedDevData`)
+  lines.push(`  // (or default) to populate local fixtures without editing server.ts.`)
+  lines.push(`  if (`)
+  lines.push(`    ${envRead('NODE_ENV')} !== 'production' &&`)
+  lines.push(`    ${envRead('NODE_ENV')} !== 'test' &&`)
+  lines.push(`    !process.env.VITEST`)
+  lines.push(`  ) {`)
+  lines.push(`    const serverDir = dirname(fileURLToPath(import.meta.url))`)
+  lines.push(`    const devSeedPath = ['devSeed.js', 'devSeed.ts']`)
+  lines.push(`      .map((file) => join(serverDir, file))`)
+  lines.push(`      .find((file) => existsSync(file))`)
+  lines.push(`    if (devSeedPath) {`)
+  lines.push(`      const devSeedMod = (await import(pathToFileURL(devSeedPath).href)) as {`)
+  lines.push(`        seedDevData?: () => Promise<void> | void`)
+  lines.push(`        devSeed?: () => Promise<void> | void`)
+  lines.push(`        default?: () => Promise<void> | void`)
+  lines.push(`      }`)
+  lines.push(
+    `      const runDevSeed = devSeedMod.seedDevData ?? devSeedMod.devSeed ?? devSeedMod.default`,
+  )
+  lines.push(`      if (typeof runDevSeed === 'function') await runDevSeed()`)
+  lines.push(`    }`)
   lines.push(`  }`)
   lines.push(``)
   lines.push(`  const listener = server.listen(listenPort, () => {`)

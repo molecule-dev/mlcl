@@ -14,6 +14,28 @@ export interface RenderAppOptions {
   setupProviders?: boolean
 }
 
+/** Session seed accepted by {@link renderRoute} when simulating an authenticated user. */
+export interface RenderRouteSession {
+  user: { id: string; email?: string; name?: string; [key: string]: unknown }
+  accessToken: string
+  refreshToken?: string | null
+}
+
+/** Options for {@link renderRoute}. */
+export interface RenderRouteOptions extends RenderAppOptions {
+  /**
+   * Optional auth session to seed before mounting (pass `null` to clear any
+   * existing session first). Sessions seeded by `renderRoute` are logged out
+   * automatically when `unmount()` runs.
+   */
+  session?: RenderRouteSession | null
+  /**
+   * Clear the shared `@molecule/app-query` cache before mounting and on `unmount()`.
+   * Defaults to `true`.
+   */
+  clearQueryCache?: boolean
+}
+
 /** Options for {@link waitForCondition}. */
 export interface WaitForConditionOptions {
   /** Maximum wait duration in milliseconds before failing. Defaults to `2000`. */
@@ -97,6 +119,40 @@ export async function waitForCondition<T>(
   }
 }
 
+async function ensureProviders(): Promise<void> {
+  if (hasClassMap()) return
+  if (!providersPromise) {
+    providersPromise = (async () => {
+      const bonds = await import('../bonds/index.js')
+      if (typeof bonds.setupProviders === 'function') {
+        await bonds.setupProviders()
+      }
+    })().finally(() => {
+      providersPromise = null
+    })
+  }
+  await providersPromise
+}
+
+/**
+ * Clear the shared `@molecule/app-query` cache when bonded so cached responses
+ * cannot bleed across tests. Safe to call when `@molecule/app-query` is not installed.
+ */
+export async function clearQueryCache(): Promise<void> {
+  const queryPackage = '@molecule/app-query'
+  try {
+    const mod = (await import(/* @vite-ignore */ queryPackage)) as {
+      hasProvider?: () => boolean
+      getQueryClient?: () => { clear?: () => void }
+    }
+    if (mod.hasProvider?.()) {
+      mod.getQueryClient?.().clear?.()
+    }
+  } catch (_error) {
+    // @molecule/app-query is optional; skip when not installed.
+  }
+}
+
 /**
  * Mount a React element into an attached jsdom container inside `act()`.
  * Lazily initializes Molecule providers when `!hasClassMap()` (pass
@@ -109,18 +165,8 @@ export async function renderApp(
   element: ReactElement,
   options?: RenderAppOptions,
 ): Promise<MountedApp> {
-  if (options?.setupProviders !== false && !hasClassMap()) {
-    if (!providersPromise) {
-      providersPromise = (async () => {
-        const bonds = await import('../bonds/index.js')
-        if (typeof bonds.setupProviders === 'function') {
-          await bonds.setupProviders()
-        }
-      })().finally(() => {
-        providersPromise = null
-      })
-    }
-    await providersPromise
+  if (options?.setupProviders !== false) {
+    await ensureProviders()
   }
   Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true)
   const container = document.createElement('div')
@@ -141,6 +187,112 @@ export async function renderApp(
         root.unmount()
       })
       container.remove()
+    },
+  }
+}
+
+/**
+ * Mount the real routed `<App />` inside `<MemoryRouter>` with Molecule providers,
+ * `AppLayout`, and route guards (when auth is enabled). Automatically clears the
+ * shared `@molecule/app-query` cache before mounting and on `unmount()`.
+ */
+export async function renderRoute(
+  initialPath = '/',
+  options?: RenderRouteOptions,
+): Promise<MountedApp> {
+  if (options?.setupProviders !== false) {
+    await ensureProviders()
+  }
+  const shouldClearQuery = options?.clearQueryCache !== false
+  if (shouldClearQuery) {
+    await clearQueryCache()
+  }
+  const [
+    { MemoryRouter },
+    { App, AppRoot, routes },
+    { AppLayout },
+{{#feature auth}}
+    { RouteAccess },
+    { authClient },
+{{/feature}}
+  ] = await Promise.all([
+    import('@molecule/app-routing-react-router'),
+    import('../App.js'),
+    import('../components/AppLayout.js'),
+{{#feature auth}}
+    import('../components/AuthGuard.js'),
+    import('../bonds/index.js'),
+{{/feature}}
+  ])
+{{#feature auth}}
+  const session = options?.session
+  const seededSession = Boolean(session)
+  if (session) {
+    await act(async () => {
+      authClient.setSession(session)
+    })
+  } else if (session === null) {
+    await act(async () => {
+      await authClient.logout().catch(() => {})
+    })
+  } else if (!authClient.getState().initialized) {
+    await act(async () => {
+      await authClient.initialize().catch(() => {})
+    })
+  }
+  let mounted: MountedApp
+  try {
+    mounted = await renderApp(
+      <MemoryRouter initialEntries={[initialPath]}>
+        <AppRoot>
+          <AppLayout routes={routes}>
+            <RouteAccess routes={routes}>
+              <App />
+            </RouteAccess>
+          </AppLayout>
+        </AppRoot>
+      </MemoryRouter>,
+      { setupProviders: false },
+    )
+  } catch (error) {
+    if (seededSession) {
+      await act(async () => {
+        await authClient.logout().catch(() => {})
+      })
+    }
+    throw error
+  }
+{{/feature}}
+{{^feature auth}}
+  const mounted = await renderApp(
+    <MemoryRouter initialEntries={[initialPath]} signInPath={false}>
+      <AppRoot>
+        <AppLayout routes={routes}>
+          <App />
+        </AppLayout>
+      </AppRoot>
+    </MemoryRouter>,
+    { setupProviders: false },
+  )
+{{/feature}}
+  return {
+    container: mounted.container,
+    rerender: mounted.rerender,
+    async unmount(): Promise<void> {
+      try {
+        await mounted.unmount()
+      } finally {
+{{#feature auth}}
+        if (seededSession) {
+          await act(async () => {
+            await authClient.logout().catch(() => {})
+          })
+        }
+{{/feature}}
+        if (shouldClearQuery) {
+          await clearQueryCache()
+        }
+      }
     },
   }
 }

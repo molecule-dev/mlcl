@@ -2524,7 +2524,7 @@ export async function ensureReadmeMd(
     ENV_STEP: readmeEnvStep(envToSet),
     JWT_PROD_NOTE: hasJwtKeys
       ? 'set `JWT_PRIVATE_KEY` and `JWT_PUBLIC_KEY` (RSA PEM keys; see `api/.env.example`), and '
-      : '',
+      : 'configure environment variables from `api/.env.example`, and ',
     KOTLIN_ANDROID:
       framework === 'kotlin' && existsSync(join(projectRoot, 'app', 'android', 'build.gradle.kts'))
         ? (await loadTemplate('shared/README.kotlin-android.md.tpl')) + '\n'
@@ -4789,7 +4789,7 @@ export async function createStaticNodeProject(
       devServer: 'script',
     },
     scripts: {
-      dev: 'tsx watch --clear-screen=false --exclude dist --exclude ".dist-*" src/dev.ts',
+      dev: 'tsx watch --clear-screen=false --exclude dist --exclude ".dist-*" --exclude ".dist-staging-*" --exclude ".cache" --exclude ".*-cache" --exclude test-results --exclude playwright-report src/dev.ts',
       build: 'tsx src/build.ts',
       preview: 'tsx src/dev.ts --no-watch',
       typecheck: 'tsc --noEmit',

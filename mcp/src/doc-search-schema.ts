@@ -40,10 +40,18 @@ const membersValue = z
 
 const subpathValue = z.string().max(120).refine(nonEmptyTrimmed)
 
-const viewValue = z.enum(['contract', 'doc'])
+const viewValue = z.enum(['contract', 'doc', 'full'])
 
 /** Output view mode for `read_package_doc`. */
-export const docViewSchema = viewValue.describe('contract|doc')
+export const docViewSchema = viewValue.describe('contract|doc|full')
+
+/** Optional character budget override for `read_package_doc`. */
+export const docMaxCharsSchema = z
+  .number()
+  .int()
+  .min(500)
+  .max(40_000)
+  .describe('Optional max chars (500-40000)')
 
 /** Exported symbols to resolve in contract view. */
 export const docSymbolsSchema = symbolsValue.describe('Contract symbols')

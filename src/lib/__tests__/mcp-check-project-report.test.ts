@@ -259,6 +259,80 @@ describe('check_project — the CLI’s answer is the report, whatever shape it 
       reason: 'no playwright.config.* and no e2e script',
     })
   })
+
+  it('Wave 22: surfaces compact rerun recommendations on FAILED checks (and omits them on PASSED checks)', async (ctx) => {
+    if (skipped(ctx)) return
+    const { callTool } = await connect(
+      fakeCli(
+        report(false, [
+          { kind: 'typecheck', name: 'typecheck (app)', status: 'passed', durationMs: 800 },
+          {
+            kind: 'lint',
+            name: 'lint (app)',
+            status: 'failed',
+            durationMs: 300,
+            errors: ['README.md missing Production section'],
+            errorTotal: 1,
+          },
+          { kind: 'build', name: 'build (app)', status: 'passed', durationMs: 1200 },
+          { kind: 'unit', name: 'unit (app)', status: 'passed', durationMs: 900 },
+        ]),
+        0,
+      ),
+    )
+
+    const text = textOf(await callTool('check_project', { directory: tmpdir() }))
+    const lines = text.split('\n')
+    expect(lines[0]).toBe('FAILED')
+    // Line 1 remains valid compact JSON array for structured callers.
+    expect(() => JSON.parse(lines[1]!)).not.toThrow()
+    // Trailing compact rerun recommendation names only the failed step with fix: true and notes invalidation.
+    expect(lines[2]).toContain('check_project({ steps: "lint", fix: true })')
+    expect(lines[2]).toContain('typecheck,build,unit')
+    expect(lines[2]).not.toContain('\u2014')
+
+    // Honors explicit CLI `rerunSteps` when present and omits `fix: true` when lint did not fail.
+    const { callTool: callWithRerunSteps } = await connect(
+      fakeCli(
+        JSON.stringify({
+          ok: false,
+          results: [
+            {
+              kind: 'typecheck',
+              name: 'typecheck (api)',
+              status: 'failed',
+              errors: ['TS2322'],
+              errorTotal: 1,
+            },
+            { kind: 'lint', name: 'lint (api)', status: 'passed' },
+            {
+              kind: 'unit',
+              name: 'unit (api)',
+              status: 'failed',
+              errors: ['AssertionError'],
+              errorTotal: 1,
+            },
+          ],
+          rerunSteps: ['typecheck', 'unit'],
+        }) + '\n',
+        0,
+      ),
+    )
+    const rerunLines = textOf(
+      await callWithRerunSteps('check_project', { directory: tmpdir() }),
+    ).split('\n')
+    expect(rerunLines[2]).toContain('check_project({ steps: "typecheck,unit" })')
+    expect(rerunLines[2]).not.toContain('fix: true')
+    expect(rerunLines[2]).not.toContain('\u2014')
+
+    // PASSED checks never emit a rerun recommendation.
+    const { callTool: callPassed } = await connect(
+      fakeCli(report(true, [{ kind: 'lint', name: 'lint', status: 'passed' }]), 0),
+    )
+    const passText = textOf(await callPassed('check_project', { directory: tmpdir() }))
+    expect(passText).toContain('PASSED')
+    expect(passText).not.toContain('Rerun')
+  })
 })
 
 describe('check_project — the serve step', () => {
