@@ -102,8 +102,8 @@
     "react-router": "8.5.3"
   },
   "devDependencies": {
-    "@molecule/app-ui-tailwind": "1.9.1",
-    "@molecule/eslint-config": "2.0.4",
+    "@molecule/app-ui-tailwind": "1.9.2",
+    "@molecule/eslint-config": "2.0.5",
     "@tailwindcss/typography": "0.5.20",
     "@tailwindcss/vite": "4.3.3",
     "@types/node": "26.6.5",

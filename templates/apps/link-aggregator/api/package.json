@@ -71,12 +71,12 @@
     "@molecule/api-rate-limit-memory": "1.2.0",
     "@molecule/api-resource": "1.7.2",
     "@molecule/api-resource-bookmark": "1.0.8",
-    "@molecule/api-resource-comment": "1.8.0",
+    "@molecule/api-resource-comment": "1.8.1",
     "@molecule/api-resource-device": "1.7.0",
     "@molecule/api-resource-payment": "1.0.11",
     "@molecule/api-resource-reaction": "1.1.2",
     "@molecule/api-resource-tag": "1.0.10",
-    "@molecule/api-resource-user": "1.15.3",
+    "@molecule/api-resource-user": "1.15.4",
     "@molecule/api-search": "1.0.5",
     "@molecule/api-search-meilisearch": "1.0.5",
     "@molecule/api-search-postgres": "1.0.5",
@@ -104,7 +104,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@molecule/eslint-config": "2.0.4",
+    "@molecule/eslint-config": "2.0.5",
     "@types/express": "5.0.6",
     "@types/jsonwebtoken": "9.0.10",
     "@types/node": "26.6.5",

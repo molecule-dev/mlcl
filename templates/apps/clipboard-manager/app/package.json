@@ -94,7 +94,7 @@
     "@molecule/app-theme-css-variables": "1.0.9",
     "@molecule/app-ui": "1.26.0",
     "@molecule/app-ui-react": "4.20.0",
-    "@molecule/app-ui-tailwind": "1.9.1",
+    "@molecule/app-ui-tailwind": "1.9.2",
     "@molecule/app-utilities": "1.2.0",
     "@molecule/app-version": "1.2.0",
     "@molecule/app-virtual-scroll": "1.1.0",
@@ -107,7 +107,7 @@
     "tailwind-merge": "3.7.0"
   },
   "devDependencies": {
-    "@molecule/eslint-config": "2.0.4",
+    "@molecule/eslint-config": "2.0.5",
     "@tailwindcss/typography": "0.5.20",
     "@tailwindcss/vite": "4.3.3",
     "@types/node": "26.6.5",
