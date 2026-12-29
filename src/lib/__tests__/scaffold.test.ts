@@ -1124,6 +1124,11 @@ describe('ensureScratchDir', () => {
         devDependencies?: Record<string, string>
       }
       const viteCfg = await readFile(join(dir, 'app', 'vite.config.ts'), 'utf8')
+      const appColorsDts = await readFile(join(dir, 'app', 'src', 'app-colors.d.ts'), 'utf8')
+      const appStylesDts = await readFile(join(dir, 'app', 'src', 'app-styles.d.ts'), 'utf8')
+      expect(appColorsDts).toContain('export {}')
+      expect(appStylesDts).toContain('export {}')
+      expect(appStylesDts).toContain('interface AppStyles')
       expect(rootPkg.scripts?.['test:e2e']).toBeUndefined()
       expect(appPkg.scripts?.['test:e2e']).toBeUndefined()
       expect(appPkg.devDependencies?.['@playwright/test']).toBeUndefined()
