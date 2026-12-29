@@ -273,7 +273,10 @@ const WIRING_ARG_KEYWORDS = new Set([
  * 100% self-contained (zero undeclared local variables) and concise enough to preserve verbatim
  * (e.g. `""`, `{ platform: 'apn' }`, `{ secret: process.env.JWT_SECRET!, expiresInSeconds: 60 * 60 * 24 * 7 }`).
  */
-function normalizeFactoryArgs(rawArgs: string | undefined): {
+function normalizeFactoryArgs(
+  rawArgs: string | undefined,
+  options: { isKeyedCall?: boolean } = {},
+): {
   argsText: string
   requiresRuntimeOptions: boolean
 } {
@@ -294,6 +297,15 @@ function normalizeFactoryArgs(rawArgs: string | undefined): {
     .replace(/"(?:\\.|[^"\\])*"/g, '""')
     .replace(/`(?:\\.|[^`\\])*`/g, '``')
   if (withoutStrings.includes('=>') || withoutStrings.includes('function')) {
+    return { argsText: 'options', requiresRuntimeOptions: true }
+  }
+  const hasEnvAccessor = /\b(?:process|import\.meta)\.env\b/.test(withoutStrings)
+  // Non-keyed 1-arg calls carrying pure hardcoded demo literals (e.g. `{ namespace: 'myapp' }`,
+  // `{ url: 'https://api.molecule.dev/...' }`) are illustrative example data, not production
+  // runtime defaults: require explicit options rather than baking demo literals into user apps.
+  // Keyed 2-arg calls (e.g. `setNativeProvider('apn', createProvider({ platform: 'apn' }))`)
+  // and env-backed calls (`{ secret: process.env.JWT_SECRET! }`) preserve their arguments.
+  if (!options.isKeyedCall && !hasEnvAccessor) {
     return { argsText: 'options', requiresRuntimeOptions: true }
   }
   const withoutEnv = withoutStrings
@@ -367,12 +379,9 @@ export function extractVerifiedExampleWiring(
 
   if (coreSetters.size === 0 || pkgValues.size === 0) return undefined
 
-  // Track simple `const x = createProvider(...)` assignments along with their normalized arguments
-  // so `setProvider(x)` preserves self-contained arguments such as `()` or `{ key: process.env.KEY! }`.
-  const factoryVars = new Map<
-    string,
-    { pkgExport: string; argsText: string; requiresRuntimeOptions: boolean }
-  >()
+  // Track simple `const x = createProvider(...)` assignments along with their raw arguments
+  // so `setProvider(x)` / `setNativeProvider('apn', x)` normalize using the call's keyed context.
+  const factoryVars = new Map<string, { pkgExport: string; rawArgs: string | undefined }>()
   const varAssignRe =
     /\b(?:const|let|var)\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*(?:await\s+)?([A-Za-z_$][A-Za-z0-9_$]*)\s*\(/g
   while ((match = varAssignRe.exec(clean)) !== null) {
@@ -382,11 +391,9 @@ export function extractVerifiedExampleWiring(
     if (pkgVal?.isFactory) {
       const openIdx = match.index + match[0].length - 1
       const rawArgs = extractBalancedParenContent(clean, openIdx)
-      const norm = normalizeFactoryArgs(rawArgs)
       factoryVars.set(varName, {
         pkgExport: pkgVal.imported,
-        argsText: norm.argsText,
-        requiresRuntimeOptions: norm.requiresRuntimeOptions,
+        rawArgs,
       })
     }
   }
@@ -430,7 +437,7 @@ export function extractVerifiedExampleWiring(
         isFactory = true
         const openIdx = match.index + match[0].length - 1
         const rawArgs = extractBalancedParenContent(clean, openIdx)
-        const norm = normalizeFactoryArgs(rawArgs)
+        const norm = normalizeFactoryArgs(rawArgs, { isKeyedCall: Boolean(keyLiteral) })
         argsText = norm.argsText
         requiresRuntimeOptions = norm.requiresRuntimeOptions
       }
@@ -439,8 +446,9 @@ export function extractVerifiedExampleWiring(
       if (varFactory) {
         pkgExport = varFactory.pkgExport
         isFactory = true
-        argsText = varFactory.argsText
-        requiresRuntimeOptions = varFactory.requiresRuntimeOptions
+        const norm = normalizeFactoryArgs(varFactory.rawArgs, { isKeyedCall: Boolean(keyLiteral) })
+        argsText = norm.argsText
+        requiresRuntimeOptions = norm.requiresRuntimeOptions
       } else {
         const pkgVal = pkgValues.get(argIdent)
         if (pkgVal && !pkgVal.isFactory) {

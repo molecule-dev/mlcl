@@ -824,13 +824,48 @@ describe('withQuickStarts', () => {
       ),
     ).toBe(true)
 
-    // (b) Never bypass `validateSyntax` when the original snippet has a syntax error (e.g. the
-    //     real `@molecule/api-bond` Quick Start containing `await email.sendMail({ ... })`):
-    //     truncating it MUST recover a 0-diagnostic executable prefix (never TS1109)!
+    // (b) Verify the real `@molecule/api-bond` Quick Start in `registry.json` now parses with 0
+    //     TS diagnostics, AND verify `trimQuickStart` + `formatBatchSearchResults` still recover a
+    //     0-diagnostic executable prefix (never TS1109) when given a snippet with `{ ... }`!
     const regFull = JSON.parse(readFileSync(join(process.cwd(), 'registry.json'), 'utf8')) as {
       packages: Record<string, { quickStart?: string }>
     }
-    const apiBondQs = regFull.packages['@molecule/api-bond']?.quickStart ?? ''
+    const realApiBondQs = regFull.packages['@molecule/api-bond']?.quickStart ?? ''
+    expect(realApiBondQs).toContain("bond('email', sendgrid)")
+    expect(parseErrors(realApiBondQs)).toBe(0)
+
+    const apiBondQs = [
+      "import { bond, get, getLogger, isBonded, require as bondRequire } from '@molecule/api-bond'",
+      "import { provider as sendgrid } from '@molecule/api-emails-sendgrid'",
+      "import { paymentProvider } from '@molecule/api-payments-stripe'",
+      '',
+      'interface EmailTransport {',
+      '  sendMail(msg: { to: string; subject: string; text: string }): Promise<void>',
+      '}',
+      'interface PaymentProvider {',
+      '  charge(cents: number): Promise<void>',
+      '}',
+      '',
+      '// Wire providers at app startup (singleton or named)',
+      "bond('email', sendgrid)",
+      "bond('payments', 'stripe', paymentProvider)",
+      '',
+      '// Resolve anywhere after startup wiring',
+      "const email = bondRequire<EmailTransport>('email')",
+      'await email.sendMail({ ... })',
+      '',
+      "if (isBonded('payments')) {",
+      "  const stripe = get<PaymentProvider>('payments', 'stripe')",
+      '  await stripe.charge(2500)',
+      "  getLogger().info('Stripe bonded and charged test invoice cleanly', { ready: Boolean(stripe) })",
+      '}',
+      '',
+      "const auditDetail = 'extra trailing context so all caps up to 900 truncate this fixture cleanly " +
+        'x'.repeat(240) +
+        "'",
+      'getLogger().debug(auditDetail)',
+    ].join('\n')
+    expect(apiBondQs.length).toBeGreaterThan(950)
     expect(apiBondQs).toContain('await email.sendMail({ ... })')
     for (const cap of [380, 500, 620, 750, 900]) {
       const trimmedBond = trimQuickStart(apiBondQs, cap, tsValidator)

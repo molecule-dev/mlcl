@@ -5054,7 +5054,12 @@ function resolvePackageContractInternal(
       for (const prop of props.slice(0, 28)) {
         const pType = checker.getTypeOfSymbolAtLocation(prop, entryFile)
         const isOpt = (prop.flags & ts.SymbolFlags.Optional) !== 0
-        if (isOpt && isCallbackOrHooksType(pType)) {
+        const propName = prop.getName()
+        const isCallbackHookProp =
+          /^(?:hooks?|callbacks?|handlers?|listeners?|on[A-Z]|before[A-Z]|after[A-Z])/.test(
+            propName,
+          ) || /(?:Options|Config|Params|Props|Input|Settings|Args)$/.test(refName)
+        if (isOpt && isCallbackHookProp && isCallbackOrHooksType(pType)) {
           const skippedTmp: tsTypes.Symbol[] = []
           collectTypeReferences(
             ts,

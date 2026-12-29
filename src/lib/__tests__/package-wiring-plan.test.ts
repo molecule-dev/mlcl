@@ -209,6 +209,18 @@ describe('canonical package wiring planner (package-wiring-plan.ts)', () => {
     expect(marginNotes.kind).toBe('direct')
     expect(marginNotes.imports).toEqual([])
     expect(marginNotes.snippet).toBeUndefined()
+
+    // Non-keyed 1-arg factory Quick Starts with demo literals must never bake demo strings
+    // (`myapp`, `api.molecule.dev/v1/telemetry/cli`) into user apps as zero-config calls.
+    const sqliteWasm = planOf('@molecule/app-local-database-sqlite-wasm')
+    expect(sqliteWasm.kind).toBe('factory')
+    expect(sqliteWasm.requiresRuntimeOptions).toBe(true)
+    expect(sqliteWasm.snippet).not.toContain('myapp')
+
+    const analyticsHttp = planOf('@molecule/api-analytics-http')
+    expect(analyticsHttp.kind).toBe('factory')
+    expect(analyticsHttp.requiresRuntimeOptions).toBe(true)
+    expect(analyticsHttp.snippet).not.toContain('api.molecule.dev')
   })
 
   it('returns explicit unresolved status when exports cannot prove a valid wiring snippet, and verifies installed exports against registry snippets', () => {
