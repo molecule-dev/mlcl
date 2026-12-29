@@ -50237,7 +50237,7 @@
       "moleculePeers": [],
       "thirdPartyDependencies": {
         "dependencies": {
-          "node-forge": "1.4.3"
+          "node-forge": "1.6.0"
         },
         "peerDependencies": {}
       },
