@@ -2,6 +2,10 @@
 import { act } from 'react'
 import { expect, it } from 'vitest'
 
+{{#feature auth}}
+import { getRouter } from '@molecule/app-routing'
+
+{{/feature}}
 import { renderRoute } from '../test-utils/renderApp.js'
 
 {{#feature auth}}
@@ -10,8 +14,8 @@ it('redirects signed-out visits to / to /login and hides redundant header auth c
   const { container: host } = mounted
   try {
     const header = host.querySelector('header')
-    // Private / redirects to /login: Login renders, no private Dashboard link or duplicate header auth links.
-    expect(host.querySelector('input[name="email"]')).not.toBeNull()
+    // Private / redirects to /login with no private Dashboard link or duplicate header auth links.
+    expect(getRouter().getLocation().pathname).toBe('/login')
     expect(header?.querySelector('nav li a[href="/"]')).toBeNull()
     expect(header?.querySelectorAll('a[href="/login"]')).toHaveLength(0)
     expect(header?.querySelectorAll('a[href="/signup"]')).toHaveLength(0)

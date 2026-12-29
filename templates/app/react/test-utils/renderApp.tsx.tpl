@@ -207,24 +207,16 @@ export async function renderRoute(
   if (shouldClearQuery) {
     await clearQueryCache()
   }
-  const [
-    { MemoryRouter },
-    { App, AppRoot, routes },
-    { AppLayout },
-{{#feature auth}}
-    { RouteAccess },
-    { authClient },
-{{/feature}}
-  ] = await Promise.all([
+  const [{ MemoryRouter }, { App, AppRoot, routes }, { AppLayout }] = await Promise.all([
     import('@molecule/app-routing-react-router'),
     import('../App.js'),
     import('../components/AppLayout.js'),
-{{#feature auth}}
-    import('../components/AuthGuard.js'),
-    import('../bonds/index.js'),
-{{/feature}}
   ])
 {{#feature auth}}
+  const [{ RouteAccess }, { authClient }] = await Promise.all([
+    import('../components/AuthGuard.js'),
+    import('../bonds/index.js'),
+  ])
   const session = options?.session
   const seededSession = Boolean(session)
   if (session) {
