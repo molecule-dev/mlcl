@@ -54,7 +54,7 @@
       "@molecule/app-e2e-playwright": "1.2.2",
       "@molecule/app-e2e-preview": "1.1.1",
       "@molecule/app-filesystem": "1.1.2",
-      "@molecule/app-fonts": "1.4.1",
+      "@molecule/app-fonts": "1.4.2",
       "@molecule/app-fonts-arimo": "1.0.6",
       "@molecule/app-forms": "2.4.1",
       "@molecule/app-header-svelte": "1.4.1",
@@ -1809,9 +1809,9 @@
       }
     },
     "node_modules/@molecule/app-fonts": {
-      "version": "1.4.1",
-      "resolved": "https://registry.npmjs.org/@molecule/app-fonts/-/app-fonts-1.4.1.tgz",
-      "integrity": "sha512-YeH+r4WwodWZWldbpB4T7stqr7M4wObiSPjL7SM4d0ymcmMXzjEPtbL1wfykLsbZgoDV003633PIsMt2F5a7NA==",
+      "version": "1.4.2",
+      "resolved": "https://registry.npmjs.org/@molecule/app-fonts/-/app-fonts-1.4.2.tgz",
+      "integrity": "sha512-4JofTPiPA8sF3nnDPWfw9fmbdOa4CxmndGaNFPePmE6PM5tALP6REtK0O+09ImuXwp5R0NbEVCmGcWm75PhBuA==",
       "license": "Apache-2.0",
       "peerDependencies": {
         "@molecule/app-bond": "^1.0.1"
