@@ -3656,6 +3656,7 @@ const PRESERVED_ROOT_KEYS = new Set([
   'configuredCapabilities',
   'existingFiles',
   'editMap',
+  'alreadyWired',
   'mountedRoutes',
   'appResources',
   'contractExports',
@@ -3810,12 +3811,41 @@ function enforceScaffoldBudget(
 
   // 3. Compact verbose prose in `editPoints` and `trust` BEFORE touching `contracts`,
   // `mountedRoutes`, `appResources`, `resourceModels`, or `editMap`.
+  const needsContinuationRoom = (): boolean =>
+    Boolean(shedDetail && continuationHint && compact.continuation === undefined)
+  const tryStepWithContinuation = (fn: () => void, marksShed = false): boolean => {
+    const fits = tryStep(fn, marksShed)
+    return fits && !needsContinuationRoom()
+  }
   const ep = compact.editPoints as Record<string, string> | undefined
   if (ep && typeof ep === 'object') {
     if (
+      shortFallbacks.migrations &&
+      ep.migrations &&
+      tryStep(() => {
+        ep.migrations = shortFallbacks.migrations!
+      })
+    )
+      return out
+    if (
+      tryStep(() => {
+        const aw = compact.alreadyWired as Record<string, string> | undefined
+        if (!aw || typeof aw !== 'object') return
+        const shortened: Record<string, string> = {}
+        let changed = false
+        for (const [file, summary] of Object.entries(aw)) {
+          const compactSummary = summary.replace(/\s*\([^)]*\)\s*/g, '').trim()
+          shortened[file] = compactSummary || summary
+          if (shortened[file] !== summary) changed = true
+        }
+        if (changed) compact.alreadyWired = shortened
+      })
+    )
+      return out
+    if (
       shortFallbacks.app &&
       ep.app &&
-      tryStep(() => {
+      tryStepWithContinuation(() => {
         ep.app = shortFallbacks.app!
       })
     )
@@ -3831,14 +3861,6 @@ function enforceScaffoldBudget(
       ep.api &&
       tryStep(() => {
         ep.api = shortFallbacks.api!
-      })
-    )
-      return out
-    if (
-      shortFallbacks.migrations &&
-      ep.migrations &&
-      tryStep(() => {
-        ep.migrations = shortFallbacks.migrations!
       })
     )
       return out
@@ -3889,6 +3911,7 @@ function enforceScaffoldBudget(
     }, true)
   )
     return out
+  if (tryStep(() => delete compact.alreadyWired, true)) return out
   if (ep && typeof ep === 'object') {
     if (
       tryStep(() => {
@@ -4629,13 +4652,13 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
           ? ` Tests:Vitest via the ${detectedRuntimeKey ?? 'runtime'} server factory in src/server.ts (env from ${detectedRuntimeMeta?.settingsFile ?? '.env.local'});>=4 tests,exact status codes.`
           : hasTestServer
             ? !hasAuth
-              ? " Tests:startTestApi('../test-utils/testServer.js';TestResponse<T>{status,ok,body,headers,text,setCookies};createClient({headers?,cookies?});restart();cleanup());>=4 tests,exact status codes."
+              ? " Tests:import { startTestApi } from '../test-utils/testServer.js' (await startTestApi();TestResponse<T>{status,ok,body,headers,text,setCookies};createClient({headers?,cookies?});restart();cleanup());>=4 tests,exact status codes."
               : authContractInfo.isCustom
-                ? ` Tests:startTestApi('../test-utils/testServer.js';TestResponse<T>{status,ok,body,headers,text,setCookies};call contract auth routes${authContractInfo.signupHint ? ` (${authContractInfo.signupHint})` : ''} via client;createClient({headers?,cookies?});restart();cleanup());>=4 tests,exact status codes.`
-                : " Tests:startTestApi('../test-utils/testServer.js';TestResponse<T>{status,ok,body,headers,text,setCookies};signupUser(input,client?)->{response,user,accessToken};createClient({headers?,cookies?});restart();cleanup());>=4 tests,exact status codes."
+                ? ` Tests:import { startTestApi } from '../test-utils/testServer.js' (await startTestApi();TestResponse<T>{status,ok,body,headers,text,setCookies};call contract auth routes${authContractInfo.signupHint ? ` (${authContractInfo.signupHint})` : ''} via client;createClient({headers?,cookies?});restart();cleanup());>=4 tests,exact status codes.`
+                : " Tests:import { startTestApi } from '../test-utils/testServer.js' (await startTestApi();TestResponse<T>{status,ok,body,headers,text,setCookies};signupUser(input,client?)->{response,user,accessToken};createClient({headers?,cookies?});restart();cleanup());>=4 tests,exact status codes."
             : isSqlite
-              ? " Tests:tmpdir SQLITE_PATH;create(0)(../server.js;returns http.Server);closeDefaultPool() '@molecule/api-database-sqlite';>=4 tests,exact status codes."
-              : ' Tests:DATABASE_URL;create(0)(../server.js;returns http.Server);>=4 tests,exact status codes.'
+              ? " Tests:tmpdir SQLITE_PATH;import { create } from '../server.js' (await create(0), returns http.Server);closeDefaultPool() '@molecule/api-database-sqlite';>=4 tests,exact status codes."
+              : " Tests:DATABASE_URL;import { create } from '../server.js' (await create(0), returns http.Server);>=4 tests,exact status codes."
     const hasPlaywrightConfig = Boolean(
       projectPath &&
       (existsSync(join(projectPath, 'app', 'playwright.config.ts')) ||
@@ -4673,6 +4696,8 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
       ? ';users(id,email,username,name,bio,avatar,createdAt,updatedAt)'
       : ''
     const appAuthUiSegment = hasAppAuthUi ? ',Login/Signup/UserMenu/AuthGuard' : ''
+    const noBulkCatNote =
+      'Trust already-wired scaffold files and editMap contracts; only open files you are about to edit (never bulk-cat boilerplate files).'
     const trust = isEdgeWorker
       ? `${scaffoldState}. Cloudflare Workers edge project (Wrangler + KV, no Node Express server or SQLite). Scripts: npm run dev (wrangler dev :8787), test (vitest), build (tsc), deploy (wrangler deploy). Edit src/index.ts and wrangler.toml.`
       : isStaticNode
@@ -4683,15 +4708,15 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
             ? `Complete template app${templateVerifiedSuffix}. Trust server, bonds, auth, migrations, and pages: edit only what needs adapting, then run check_project({ steps: "typecheck,lint,build,unit", fix: true }).`
             : !hasApi
               ? hasAppAuthUi
-                ? `${scaffoldState}. App-only workspace (no API server). Scripts: npm run dev (:3000),test,build. Header/AppLayout,Login/Signup/UserMenu/AuthGuard.`
-                : `${scaffoldState}. App-only workspace (no API server). Scripts: npm run dev (:3000),test,build. Header/AppLayout(no auth/login scaffolded).`
+                ? `${scaffoldState}. App-only workspace (no API server). Scripts: npm run dev (:3000),test,build. Header/AppLayout,Login/Signup/UserMenu/AuthGuard. ${noBulkCatNote}`
+                : `${scaffoldState}. App-only workspace (no API server). Scripts: npm run dev (:3000),test,build. Header/AppLayout(no auth/login scaffolded). ${noBulkCatNote}`
               : hasAuth
                 ? hasApp
-                  ? `${scaffoldState}. Scripts: npm run dev (:3000/:4000),test,build${fullStackStartNote}. Server(browser-only CSRF)${jwtTrustSegment},migrations(${dbMigrationsReady}${usersTableSegment}),${authTrustNote}${appAuthUiSegment}. Never auto-seed demo rows on boot.`
-                  : `${scaffoldState}. Scripts: npm run dev (:4000),test,build${isCloudflareApi ? '' : ',npm start'}. Server(browser-only CSRF)${jwtTrustSegment},migrations(${dbMigrationsReady}${usersTableSegment}),${authTrustNote}. Never auto-seed demo rows on boot.`
+                  ? `${scaffoldState}. Scripts: npm run dev (:3000/:4000),test,build${fullStackStartNote}. Server(browser-only CSRF)${jwtTrustSegment},migrations(${dbMigrationsReady}${usersTableSegment}),${authTrustNote}${appAuthUiSegment}. Never auto-seed demo rows on boot. ${noBulkCatNote}`
+                  : `${scaffoldState}. Scripts: npm run dev (:4000),test,build${isCloudflareApi ? '' : ',npm start'}. Server(browser-only CSRF)${jwtTrustSegment},migrations(${dbMigrationsReady}${usersTableSegment}),${authTrustNote}. Never auto-seed demo rows on boot. ${noBulkCatNote}`
                 : hasApp
-                  ? `${scaffoldState}. Scripts: npm run dev (:3000/:4000),test,build${fullStackStartNote}. Server(browser-only CSRF),migrations(${dbMigrationsReady}),Header/AppLayout(no auth/login scaffolded). Never auto-seed demo rows on boot.`
-                  : `${scaffoldState}. Scripts: npm run dev (:4000),test,build${isCloudflareApi ? '' : ',npm start'}. Server(browser-only CSRF),migrations(${dbMigrationsReady}) (no auth scaffolded). Never auto-seed demo rows on boot.`
+                  ? `${scaffoldState}. Scripts: npm run dev (:3000/:4000),test,build${fullStackStartNote}. Server(browser-only CSRF),migrations(${dbMigrationsReady}),Header/AppLayout(no auth/login scaffolded). Never auto-seed demo rows on boot. ${noBulkCatNote}`
+                  : `${scaffoldState}. Scripts: npm run dev (:4000),test,build${isCloudflareApi ? '' : ',npm start'}. Server(browser-only CSRF),migrations(${dbMigrationsReady}) (no auth scaffolded). Never auto-seed demo rows on boot. ${noBulkCatNote}`
     const uiApiCheatSheet =
       "cm.flex({direction:'row'|'col',align,justify,wrap})/cm.container({size})/sp/textSize;Icon('pencil'|'trash'|'plus'|'search'|'x-mark'|'check'|'user',NOT 'edit');Input(leftElement,rightElement)/Textarea/Select(onValueChange;Textarea supports rows,maxLength)/Badge(color,variant:'solid'|'outline'|'subtle')/Alert(status)."
     const e2ePolicyNote = hasE2E
@@ -4700,13 +4725,13 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
     const uiKitPkg = resolveFrameworkUiPackage(framework, effectiveCatalogForUi, appFrameworks)
     const apiTestsContractPart = hasApi
       ? hasTestServer
-        ? 'API:startTestApi("../test-utils/testServer.js");'
+        ? "API: import { startTestApi } from '../test-utils/testServer.js' (startTestApi()); "
         : isCloudflareApi
-          ? 'API:Vitest(Workers/D1);'
-          : 'API:create(0)("../server.js");'
+          ? 'API: Vitest (Workers/D1); '
+          : "API: import { create } from '../server.js' (create(0)); "
       : ''
-    const reactTestsContract = `${apiTestsContractPart}UI(jsdom):renderApp()+waitForCondition("../test-utils/renderApp.js"),getQueryClient().clear()${hasAppAuthUi ? ',authClient.logout()' : ''}.`
-    const otherFwTestsContract = `${apiTestsContractPart}UI:setupProviders(),getQueryClient().clear()${hasAppAuthUi ? ',authClient.logout()' : ''}.`
+    const reactTestsContract = `${apiTestsContractPart}UI(jsdom): import { renderApp, waitForCondition } from '../test-utils/renderApp.js' (renderApp(<App />)), getQueryClient().clear()${hasAppAuthUi ? ', authClient.logout()' : ''}.`
+    const otherFwTestsContract = `${apiTestsContractPart}UI: setupProviders(), getQueryClient().clear()${hasAppAuthUi ? ', authClient.logout()' : ''}.`
     const contracts =
       !isStatic && hasApp
         ? isReact
@@ -4760,7 +4785,7 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
                     migrations: hasUserResourcePkg
                       ? `${apiPrefix}migrations/${nextMigrationPrefix}_<name>.sql(>users;${migrationDialectsNote}"camelCase";uuid+REFERENCES "users"("id") ON DELETE CASCADE;ISO;("createdAt" DESC,"id") idx${searchMigrationSuffix}).`
                       : `${apiPrefix}migrations/${nextMigrationPrefix}_<name>.sql(${migrationDialectsNote}"camelCase";uuid;ISO;("createdAt" DESC,"id") idx${searchMigrationSuffix}).`,
-                    api: `handlers->services->repositories;handlers/index.ts(router.ts mounts it).${searchContract}${resourceContracts}${apiAuthHelpersNote} ${dbApiRule}${apiTestRule}`,
+                    api: `handlers/index.ts(router.ts mounts it).${searchContract}${resourceContracts}${apiAuthHelpersNote} ${dbApiRule}${apiTestRule}`,
                   }
                 : {}),
               ...(!isTemplate && hasApp
@@ -4776,8 +4801,8 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
                 ? `${readmeNote},check_project({steps:"${verifySteps}",fix: true}). ${e2ePolicyNote}`
                 : isReact
                   ? hasAppAuthUi
-                    ? `${readmeNote},check_project({steps:"typecheck,lint,build,unit",fix: true}). UI(jsdom):setupProviders(),getQueryClient().clear() ('@molecule/app-query'),await authClient.logout();import { renderApp } from "../test-utils/renderApp.js"(<MemoryRouter><AppRoot><AppLayout routes={routes}><RouteAccess routes={routes}><App/></RouteAccess></AppLayout></AppRoot></MemoryRouter>)+stub fetch(503 retries x2;no @testing-library/react);MemoryRouter ("@molecule/app-routing-react-router"). ${e2ePolicyNote}`
-                    : `${readmeNote},check_project({steps:"typecheck,lint,build,unit",fix: true}). UI(jsdom):setupProviders(),getQueryClient().clear() ('@molecule/app-query');import { renderApp } from "../test-utils/renderApp.js"(<MemoryRouter signInPath={false}><AppRoot><AppLayout routes={routes}><App/></AppLayout></AppRoot></MemoryRouter>)+stub fetch(503 retries x2;no @testing-library/react);MemoryRouter ("@molecule/app-routing-react-router"). ${e2ePolicyNote}`
+                    ? `${readmeNote},check_project({steps:"typecheck,lint,build,unit",fix: true}). UI(jsdom):setupProviders(),getQueryClient().clear() ('@molecule/app-query'),authClient.logout();import { renderApp } from "../test-utils/renderApp.js";renderApp(<MemoryRouter><AppRoot><AppLayout routes={routes}><RouteAccess routes={routes}><App/></RouteAccess></AppLayout></AppRoot></MemoryRouter>)+stub fetch(503 retries x2;no @testing-library/react);MemoryRouter ("@molecule/app-routing-react-router"). ${e2ePolicyNote}`
+                    : `${readmeNote},check_project({steps:"typecheck,lint,build,unit",fix: true}). UI(jsdom):setupProviders(),getQueryClient().clear() ('@molecule/app-query');import { renderApp } from "../test-utils/renderApp.js";renderApp(<MemoryRouter signInPath={false}><AppRoot><AppLayout routes={routes}><App/></AppLayout></AppRoot></MemoryRouter>)+stub fetch(503 retries x2;no @testing-library/react);MemoryRouter ("@molecule/app-routing-react-router"). ${e2ePolicyNote}`
                   : hasAppAuthUi
                     ? `${readmeNote},check_project({steps:"typecheck,lint,build,unit",fix: true}). UI tests: setupProviders(), getQueryClient().clear() ('@molecule/app-query'), await authClient.logout(). ${e2ePolicyNote}`
                     : `${readmeNote},check_project({steps:"typecheck,lint,build,unit",fix: true}). UI tests: setupProviders(), getQueryClient().clear() ('@molecule/app-query'). ${e2ePolicyNote}`,
@@ -4908,6 +4933,54 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
             }
           })()
         : undefined
+    const alreadyWired =
+      projectPath && !isTemplate && !isStatic && !isStaticNode && !isEdgeWorker
+        ? (() => {
+            const entries: Record<string, string> = {}
+            const addIfExists = (rel: string, summary: string): void => {
+              if (existsSync(join(projectPath, rel))) entries[rel] = summary
+            }
+            if (hasApi && !isCloudflareApi) {
+              addIfExists(
+                `${apiPrefix}src/server.ts`,
+                isNonExpressRuntime
+                  ? 'server factory (/api,/health)'
+                  : 'create(port?) (Express /api,/health,CSRF,static)',
+              )
+              if (hasTestServer) {
+                addIfExists(
+                  `${apiPrefix}src/test-utils/testServer.ts`,
+                  hasAuth && !authContractInfo.isCustom
+                    ? 'startTestApi() (get..delete,signupUser,assertLogoutRevokes,createClient,restart,cleanup)'
+                    : 'startTestApi() (get..delete,createClient,restart,cleanup)',
+                )
+              }
+            }
+            if (hasApp && isReact) {
+              addIfExists(
+                `${appPrefix}src/components/AppLayout.tsx`,
+                "AppLayout({children,routes}) (layout:'none' opts out)",
+              )
+              addIfExists(
+                `${appPrefix}src/components/AuthGuard.tsx`,
+                'AuthGuard,RouteAccess,AppRoute,getSafeRedirectFrom',
+              )
+              addIfExists(`${appPrefix}src/components/UserMenu.tsx`, 'UserMenu()')
+              addIfExists(`${appPrefix}src/pages/Login.tsx`, 'Login()')
+              addIfExists(`${appPrefix}src/pages/Signup.tsx`, 'Signup()')
+              addIfExists(
+                `${appPrefix}src/test-utils/renderApp.tsx`,
+                'renderApp(el,opts?),waitForCondition(fn,opts?)',
+              )
+            }
+            const e2ePrefix = existsSync(join(projectPath, `${appPrefix}e2e`, 'global-setup.ts'))
+              ? `${appPrefix}e2e/`
+              : 'e2e/'
+            addIfExists(`${e2ePrefix}global-setup.ts`, 'default globalSetup(config)')
+            addIfExists(`${e2ePrefix}smoke.spec.ts`, 'Playwright home smoke specs')
+            return Object.keys(entries).length > 0 ? entries : undefined
+          })()
+        : undefined
     const effectiveCatalogForMetadata = fallbackRegData
       ? { ...fallbackRegData.packages, ...catalog }
       : catalog
@@ -4964,6 +5037,7 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
       ...(configuredCapabilities.length > 0 ? { configuredCapabilities } : {}),
       ...(existingFiles ? { existingFiles } : {}),
       ...(editMap ? { editMap } : {}),
+      ...(alreadyWired ? { alreadyWired } : {}),
       ...(mountedRoutes ? { mountedRoutes } : {}),
       ...(appResources ? { appResources } : {}),
       ...(contractExports ? { contractExports } : {}),
@@ -4981,13 +5055,18 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
       ...(hasApp && !isStaticNode ? [`${appPrefix}src/resources/`] : []),
     ]
     const continuationHint = `More: ${continuationParts.join('; ')}`
+    const compactNoBulkCat = 'Trust alreadyWired+editMap; only open files you edit (no bulk-cat).'
+    const fallbackAuthNote =
+      hasAuth && !authContractInfo.isCustom
+        ? 'auth(POST /users,/users/log-in flat {email,password}->{user,accessToken} dup/bad->403)'
+        : authTrustNote
     const compactTrustFallback = isEdgeWorker
       ? `${scaffoldState}. Cloudflare Workers edge project (wrangler dev, test, build, deploy).`
       : isStaticNode
         ? `${scaffoldState}. Static Node generator (:4173).`
         : hasAuth
-          ? `${scaffoldState}. ${authTrustNote};viewer principal:String(user.id)|'anonymous'|'public'.`
-          : `${scaffoldState}. No auth/login;viewer principal:'public'.`
+          ? `${scaffoldState}. ${fallbackAuthNote};principal:String(user.id)|'anonymous'|'public'. ${compactNoBulkCat}`
+          : `${scaffoldState}. No auth/login;principal:'public'. ${compactNoBulkCat}`
     return enforceScaffoldBudget(
       compact,
       budgetChars,

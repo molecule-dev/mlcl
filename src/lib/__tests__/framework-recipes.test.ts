@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -9,6 +9,7 @@ import { CAPABILITY_MAP_PATH } from '../capability-map.js'
 import { writeFrameworkRecipes } from '../framework-recipes.js'
 import { getRawRegistry } from '../registry.js'
 import { ensureAgentsMd } from '../scaffold.js'
+import { unreachedSources } from './helpers/source-reach.js'
 
 const registry = getRawRegistry()
 const roots: string[] = []
@@ -43,37 +44,36 @@ describe('framework compositions at the scaffold boundary', () => {
   it('does not deliver retired resource controls or advertise them to builders', async () => {
     const root = await project(deps)
     await ensureAgentsMd(root)
+    await expect(readFile(join(root, 'recipes/ResourceControls.tsx'))).rejects.toThrow('ENOENT')
     await expect(readFile(join(root, 'src/recipes/ResourceControls.tsx'))).rejects.toThrow('ENOENT')
     expect(await readFile(join(root, CAPABILITY_MAP_PATH), 'utf8')).not.toContain(
       'ResourceControls',
     )
   })
-  it('delivers declared compositions and names their actual path in the capability map', async () => {
+  it('delivers declared compositions outside src/ and names their actual path in the capability map', async () => {
     const root = await project(deps)
     await writeFrameworkRecipes(root, await recipeTemplates(), registry, declared)
     await ensureAgentsMd(root)
-    expect(await readFile(join(root, 'src/recipes/Example.tsx'), 'utf8')).toContain(
+    expect(await readFile(join(root, 'recipes/Example.tsx'), 'utf8')).toContain(
       'export const hooks',
     )
-    expect(await readFile(join(root, CAPABILITY_MAP_PATH), 'utf8')).toContain(
-      'src/recipes/Example.tsx',
-    )
+    await expect(readFile(join(root, 'src/recipes/Example.tsx'))).rejects.toThrow('ENOENT')
+    expect(await readFile(join(root, CAPABILITY_MAP_PATH), 'utf8')).toContain('recipes/Example.tsx')
   })
   it('preserves a user-edited recipe on repeated scaffold preparation', async () => {
     const root = await project(deps)
     const templates = await recipeTemplates()
     await writeFrameworkRecipes(root, templates, registry, declared)
-    await writeFile(join(root, 'src/recipes/Example.tsx'), 'export const Local = 1\n')
+    await writeFile(join(root, 'recipes/Example.tsx'), 'export const Local = 1\n')
     await writeFrameworkRecipes(root, templates, registry, declared)
-    expect(await readFile(join(root, 'src/recipes/Example.tsx'), 'utf8')).toBe(
+    expect(await readFile(join(root, 'recipes/Example.tsx'), 'utf8')).toBe(
       'export const Local = 1\n',
     )
   })
   it('refuses a recipe directory that points outside the project', async () => {
     const root = await project(deps)
     const outside = await project({})
-    await mkdir(join(root, 'src'))
-    await symlink(outside, join(root, 'src/recipes'))
+    await symlink(outside, join(root, 'recipes'))
     await expect(
       writeFrameworkRecipes(root, await recipeTemplates(), registry, declared),
     ).rejects.toThrow('outside the project')
@@ -91,7 +91,7 @@ describe('framework compositions at the scaffold boundary', () => {
     ).toEqual([])
   })
 
-  it('delivers compilable, quality-clean React recipes only for installed packages and prunes unedited recipes on package removal', async () => {
+  it('delivers compilable, quality-clean React recipes outside src/ (zero unreached-source warnings) and prunes unedited & legacy src/recipes copies', async () => {
     const { runStaticQualityChecks } = await import('../check-quality.js')
     const templatesDir = join(import.meta.dirname, '..', '..', '..', 'templates')
     const reactDeps = {
@@ -107,14 +107,14 @@ describe('framework compositions at the scaffold boundary', () => {
 
     const delivered = await writeFrameworkRecipes(root, templatesDir, registry, reactDeclared)
     expect(delivered.sort()).toEqual([
-      'src/recipes/PaginatedList.tsx',
-      'src/recipes/StylingTokens.ts',
-      'src/recipes/ValidatedForm.tsx',
+      'recipes/PaginatedList.tsx',
+      'recipes/StylingTokens.ts',
+      'recipes/ValidatedForm.tsx',
     ])
 
-    const paginated = await readFile(join(root, 'src/recipes/PaginatedList.tsx'), 'utf8')
-    const form = await readFile(join(root, 'src/recipes/ValidatedForm.tsx'), 'utf8')
-    const styling = await readFile(join(root, 'src/recipes/StylingTokens.ts'), 'utf8')
+    const paginated = await readFile(join(root, 'recipes/PaginatedList.tsx'), 'utf8')
+    const form = await readFile(join(root, 'recipes/ValidatedForm.tsx'), 'utf8')
+    const styling = await readFile(join(root, 'recipes/StylingTokens.ts'), 'utf8')
     expect(paginated).toContain('useListRoute')
     expect(paginated).toContain('pageParam')
     expect(paginated).toContain('totalPages > 1 || list.page > 1')
@@ -127,6 +127,15 @@ describe('framework compositions at the scaffold boundary', () => {
     for (const src of [paginated, form, styling]) {
       expect(src).not.toContain('\u2014')
     }
+
+    // Because recipes live under recipes/ (outside src/), Vite's unreached-source audit emits zero warnings.
+    await mkdir(join(root, 'src'), { recursive: true })
+    await writeFile(
+      join(root, 'index.html'),
+      '<!doctype html><script type="module" src="/src/main.tsx"></script>\n',
+    )
+    await writeFile(join(root, 'src', 'main.tsx'), 'export const booted = true\n')
+    expect(unreachedSources(root)).toEqual([])
 
     // Strict TypeScript compiles all 3 delivered React recipes against mlcl's installed @molecule/* packages.
     const compilerOpts: ts.CompilerOptions = {
@@ -167,15 +176,34 @@ describe('framework compositions at the scaffold boundary', () => {
       .map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n'))
     expect(diags).toEqual([])
 
-    // Static quality checks report 0 errors and 0 warnings on the delivered recipes.
-    await mkdir(join(root, 'src/bonds'), { recursive: true })
+    // Static quality checks report 0 errors and 0 warnings when scanning the delivered recipe sources.
+    const qualityRoot = await project(reactDeps)
+    await mkdir(join(qualityRoot, 'src/bonds'), { recursive: true })
+    await mkdir(join(qualityRoot, 'src/components'), { recursive: true })
     await writeFile(
-      join(root, 'src/bonds/app-ui-tailwind.ts'),
+      join(qualityRoot, 'src/bonds/app-ui-tailwind.ts'),
       "import { setClassMap } from '@molecule/app-ui'\nimport { classMap } from '@molecule/app-ui-tailwind'\nsetClassMap(classMap)\n",
     )
-    const quality = runStaticQualityChecks(root, root)
+    await writeFile(join(qualityRoot, 'src/components/PaginatedList.tsx'), paginated)
+    await writeFile(join(qualityRoot, 'src/components/ValidatedForm.tsx'), form)
+    await writeFile(join(qualityRoot, 'src/components/StylingTokens.ts'), styling)
+    const quality = runStaticQualityChecks(qualityRoot, qualityRoot)
     expect(quality.errors).toEqual([])
     expect(quality.warnings).toEqual([])
+
+    // Legacy unedited src/recipes/* copies are pruned and empty src/recipes/ removed, while user edits survive.
+    await mkdir(join(root, 'src/recipes'), { recursive: true })
+    await writeFile(join(root, 'src/recipes/PaginatedList.tsx'), paginated)
+    await writeFile(join(root, 'src/recipes/StylingTokens.ts'), styling)
+    await writeFrameworkRecipes(root, templatesDir, registry, reactDeclared)
+    await expect(stat(join(root, 'src/recipes'))).rejects.toThrow('ENOENT')
+
+    await mkdir(join(root, 'src/recipes'), { recursive: true })
+    await writeFile(join(root, 'src/recipes/PaginatedList.tsx'), `${paginated}\n// legacy edit\n`)
+    await writeFrameworkRecipes(root, templatesDir, registry, reactDeclared)
+    expect(await readFile(join(root, 'src/recipes/PaginatedList.tsx'), 'utf8')).toContain(
+      '// legacy edit',
+    )
 
     // Removing @molecule/app-routing-react-router prunes unedited PaginatedList.tsx while keeping the rest.
     const withoutRouter = {
@@ -184,27 +212,24 @@ describe('framework compositions at the scaffold boundary', () => {
       '@molecule/app-ui-react': '4.20.0',
     }
     await writeFile(join(root, 'package.json'), JSON.stringify({ dependencies: withoutRouter }))
-    await writeFile(join(root, 'src/recipes/ValidatedForm.tsx'), `${form}\n// user edit\n`)
+    await writeFile(join(root, 'recipes/ValidatedForm.tsx'), `${form}\n// user edit\n`)
     const afterRemove = await writeFrameworkRecipes(
       root,
       templatesDir,
       registry,
       Object.keys(withoutRouter).map((name) => ({ name, workspace: '' })),
     )
-    expect(afterRemove.sort()).toEqual([
-      'src/recipes/StylingTokens.ts',
-      'src/recipes/ValidatedForm.tsx',
-    ])
-    await expect(readFile(join(root, 'src/recipes/PaginatedList.tsx'))).rejects.toThrow('ENOENT')
-    expect(await readFile(join(root, 'src/recipes/ValidatedForm.tsx'), 'utf8')).toContain(
+    expect(afterRemove.sort()).toEqual(['recipes/StylingTokens.ts', 'recipes/ValidatedForm.tsx'])
+    await expect(readFile(join(root, 'recipes/PaginatedList.tsx'))).rejects.toThrow('ENOENT')
+    expect(await readFile(join(root, 'recipes/ValidatedForm.tsx'), 'utf8')).toContain(
       '// user edit',
     )
 
     // User-edited recipes are never pruned even when all packages are removed.
     await writeFile(join(root, 'package.json'), JSON.stringify({ dependencies: {} }))
     await writeFrameworkRecipes(root, templatesDir, registry, [])
-    await expect(readFile(join(root, 'src/recipes/StylingTokens.ts'))).rejects.toThrow('ENOENT')
-    expect(await readFile(join(root, 'src/recipes/ValidatedForm.tsx'), 'utf8')).toContain(
+    await expect(readFile(join(root, 'recipes/StylingTokens.ts'))).rejects.toThrow('ENOENT')
+    expect(await readFile(join(root, 'recipes/ValidatedForm.tsx'), 'utf8')).toContain(
       '// user edit',
     )
   })

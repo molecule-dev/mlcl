@@ -304,27 +304,29 @@ export async function readProjectCapabilityMap(
   }
   const recipeModules = new Map<string, string[]>()
   for (const workspace of new Set(declared.map((item) => item.workspace))) {
-    const directory = prefixed(workspace, 'src/recipes')
-    let names: string[]
-    try {
-      names = await readdir(join(projectRoot, directory))
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue
-      throw error
-    }
-    for (const name of names.filter((file) => /\.tsx?$/.test(file))) {
-      const source = await readFile(join(projectRoot, directory, name), 'utf8')
-      const ast = ts.createSourceFile(name, source, ts.ScriptTarget.Latest, true)
-      const imports = ast.statements
-        .filter(ts.isImportDeclaration)
-        .map((node) => (node.moduleSpecifier as ts.StringLiteral).text)
-      for (const entry of entries.filter(
-        (entry) => entry.workspaces.includes(workspace) && imports.includes(entry.name),
-      ))
-        recipeModules.set(entry.name, [
-          ...(recipeModules.get(entry.name) ?? []),
-          `${directory}/${name}`,
-        ])
+    for (const subdir of ['recipes', 'src/recipes']) {
+      const directory = prefixed(workspace, subdir)
+      let names: string[]
+      try {
+        names = await readdir(join(projectRoot, directory))
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue
+        throw error
+      }
+      for (const name of names.filter((file) => /\.tsx?$/.test(file)).sort()) {
+        const source = await readFile(join(projectRoot, directory, name), 'utf8')
+        const ast = ts.createSourceFile(name, source, ts.ScriptTarget.Latest, true)
+        const imports = ast.statements
+          .filter(ts.isImportDeclaration)
+          .map((node) => (node.moduleSpecifier as ts.StringLiteral).text)
+        for (const entry of entries.filter(
+          (entry) => entry.workspaces.includes(workspace) && imports.includes(entry.name),
+        ))
+          recipeModules.set(entry.name, [
+            ...(recipeModules.get(entry.name) ?? []),
+            `${directory}/${name}`,
+          ])
+      }
     }
   }
   return entries.map((entry) => ({

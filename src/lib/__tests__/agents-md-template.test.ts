@@ -246,4 +246,54 @@ describe('compact rendered AGENTS.md byte ceilings, provisional document, and pr
       for (const dir of created) rmSync(dir, { recursive: true, force: true })
     }
   })
+
+  it('documents already-wired scaffold contracts, unambiguous test imports, and anti-bulk-cat guidance with zero roleless aria-label in auth templates', async () => {
+    const { readdirSync } = await import('node:fs')
+    expect(tpl).toContain(
+      'Trust already-wired scaffold files and `editMap` contracts; only open files you are about to edit (never bulk-`cat` boilerplate files).',
+    )
+    for (const file of [
+      'server.ts',
+      'AuthGuard.tsx',
+      'AppLayout.tsx',
+      'UserMenu.tsx',
+      'Login.tsx',
+      'Signup.tsx',
+      'testServer.ts',
+      'renderApp.tsx',
+      'e2e/global-setup.ts',
+      'e2e/smoke.spec.ts',
+    ]) {
+      expect(tpl, file).toContain(file)
+    }
+    expect(tpl).toContain("import { startTestApi } from '../test-utils/testServer.js'")
+    expect(tpl).toContain(
+      "import { renderApp, waitForCondition } from '../test-utils/renderApp.js'",
+    )
+    expect(tpl).not.toContain('\u2014')
+
+    // No UserMenu template or blog auth page places aria-label on a roleless <div> or <li>.
+    const rolelessAriaRe = /<(?:div|li)\b(?![^>]*\brole\s*=)[^>]*\baria-label\s*=/
+    const templatesRoot = join(dirname(TEMPLATE), '..')
+    for (const fw of readdirSync(join(templatesRoot, 'app'))) {
+      const authComponentsDir = join(templatesRoot, 'app', fw, 'features', 'auth', 'components')
+      try {
+        for (const name of readdirSync(authComponentsDir)) {
+          if (!name.startsWith('UserMenu.')) continue
+          const src = readFileSync(join(authComponentsDir, name), 'utf8')
+          expect(src, `${fw}/${name}`).not.toMatch(rolelessAriaRe)
+        }
+      } catch (_error) {
+        // Framework without auth/components directory.
+      }
+    }
+    for (const rel of [
+      'apps/blog/app/src/components/UserMenu.tsx',
+      'apps/blog/app/src/pages/Login.tsx',
+      'apps/blog/app/src/pages/ForgotPassword.tsx',
+    ]) {
+      const src = readFileSync(join(templatesRoot, rel), 'utf8')
+      expect(src, rel).not.toMatch(rolelessAriaRe)
+    }
+  })
 })

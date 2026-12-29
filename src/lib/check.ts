@@ -711,6 +711,35 @@ export function buildStepCommand(
     .join(' && ')
 }
 
+const E2E_RUNNER_RE = /\b(?:playwright|cypress)\b/i
+const UNIT_RUNNER_RE = /\b(?:vitest|jest|mocha|ava|tap|uvu|node\s+--test)\b/i
+
+/**
+ * Resolve the command to run for a package's `unit` check step.
+ * - Prefers an explicit `test:unit` script.
+ * - Uses `test` directly when it does not invoke an E2E runner (Playwright/Cypress)
+ *   and is not npm's default placeholder.
+ * - When `test` chains a unit runner (such as `vitest`, `jest`, or `node --test`) with
+ *   `playwright`/`cypress` via `&&` (for example `"vitest run && playwright test"`),
+ *   extracts and runs the non-E2E unit segment(s) cleanly.
+ *
+ * @param p - The discovered package.
+ * @returns The shell command for the unit step, or null when no unit runner exists.
+ */
+export function unitStepCommand(p: CheckPackage): string | null {
+  if (p.scripts['test:unit']) return 'CI=1 npm run --silent test:unit'
+  const rawTest = p.scripts.test?.trim()
+  if (!rawTest || /no test specified/.test(rawTest)) return null
+  if (!E2E_RUNNER_RE.test(rawTest)) return 'CI=1 npm run --silent test'
+  const chain = andChain(rawTest)
+  if (!chain || chain.length < 2) return null
+  if (chain.some(changesDirectoryOrControl)) return null
+  const unitSegments = chain.filter((seg) => !E2E_RUNNER_RE.test(seg))
+  if (unitSegments.length === 0) return null
+  if (!unitSegments.some((seg) => UNIT_RUNNER_RE.test(seg))) return null
+  return `CI=1 npm exec --silent --no -c ${shellWord(unitSegments.join(' && '))}`
+}
+
 /**
  * Read one directory's package metadata for discovery.
  *
@@ -1129,14 +1158,8 @@ export function planCheckSteps(
       } else skip('build', label('build', p), 'no build script')
     }
     if (wanted.has('unit')) {
-      const test = p.scripts['test:unit']
-        ? 'test:unit'
-        : p.scripts.test &&
-            !/\b(playwright|cypress)\b/.test(p.scripts.test) &&
-            !/no test specified/.test(p.scripts.test)
-          ? 'test'
-          : null
-      if (test) add('unit', p, `CI=1 npm run --silent ${test}`)
+      const unitCmd = unitStepCommand(p)
+      if (unitCmd) add('unit', p, unitCmd)
       else skip('unit', label('unit', p), 'no unit test script')
     }
   }

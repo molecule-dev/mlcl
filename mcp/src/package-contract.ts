@@ -32,6 +32,21 @@ export const CONTRACT_HARD_MAX_DEPTH = 5
 export const CONTRACT_DEFAULT_MAX_REFERENCED_TYPES = 24
 export const CONTRACT_HARD_MAX_REFERENCED_TYPES = 48
 
+/**
+ * Framework HTTP/routing plumbing types deprioritized in `Referenced types:` budget
+ * allocation so they never evict explicitly requested domain symbols or input/output types.
+ */
+export const FRAMEWORK_PLUMBING_TYPE_NAMES: ReadonlySet<string> = new Set([
+  'MoleculeRequest',
+  'MoleculeResponse',
+  'MoleculeNextFunction',
+  'MoleculeRequestHandler',
+  'MoleculeRouter',
+  'Router',
+  'RequestHandler',
+  'NextFunction',
+])
+
 /** Resolution source of a package contract. */
 export type PackageContractSource = 'installed' | 'registry' | 'missing'
 

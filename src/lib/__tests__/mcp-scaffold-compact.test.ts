@@ -5442,4 +5442,117 @@ describe('compactScaffoldResult', () => {
       rmSync(dir, { recursive: true, force: true })
     }
   })
+
+  it('emits unambiguous ESM test helper imports, truthful alreadyWired contracts, anti-bulk-cat trust guidance, and zero em-dashes', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'scaffold-compact-already-wired-'))
+    try {
+      mkdirSync(join(dir, 'api', 'src', 'handlers'), { recursive: true })
+      mkdirSync(join(dir, 'api', 'src', 'types'), { recursive: true })
+      mkdirSync(join(dir, 'api', 'src', 'test-utils'), { recursive: true })
+      mkdirSync(join(dir, 'app', 'src', 'components'), { recursive: true })
+      mkdirSync(join(dir, 'app', 'src', 'pages'), { recursive: true })
+      mkdirSync(join(dir, 'app', 'src', 'test-utils'), { recursive: true })
+      mkdirSync(join(dir, 'app', 'src', 'locales', 'en'), { recursive: true })
+      mkdirSync(join(dir, 'app', 'e2e'), { recursive: true })
+      for (const rel of [
+        'api/src/server.ts',
+        'api/src/handlers/index.ts',
+        'api/src/types/contracts.ts',
+        'api/src/test-utils/testServer.ts',
+        'app/src/App.tsx',
+        'app/src/components/Header.tsx',
+        'app/src/components/AppLayout.tsx',
+        'app/src/components/AuthGuard.tsx',
+        'app/src/components/UserMenu.tsx',
+        'app/src/pages/Login.tsx',
+        'app/src/pages/Signup.tsx',
+        'app/src/test-utils/renderApp.tsx',
+        'app/src/locales/en/ui.ts',
+        'app/e2e/global-setup.ts',
+        'app/e2e/smoke.spec.ts',
+        'app/playwright.config.ts',
+      ]) {
+        writeFileSync(join(dir, rel), '')
+      }
+
+      const raw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'desk-booking',
+          path: dir,
+          type: 'full-stack',
+          framework: 'react',
+          packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
+        }),
+      )
+      expect(raw.length).toBeLessThanOrEqual(4_500)
+      expect(raw).not.toContain('\u2014')
+      // Never emit misleading path-as-argument test helper calls.
+      expect(raw).not.toContain('startTestApi("../test-utils/testServer.js")')
+      expect(raw).not.toContain("startTestApi('../test-utils/testServer.js'")
+      expect(raw).not.toContain('waitForCondition("../test-utils/renderApp.js")')
+      expect(raw).not.toContain('create(0)("../server.js")')
+
+      const parsed = JSON.parse(raw) as {
+        alreadyWired?: Record<string, string>
+        contracts?: { tests?: string }
+        trust?: string
+        editPoints?: { api?: string }
+      }
+      expect(parsed.contracts?.tests).toContain(
+        "import { startTestApi } from '../test-utils/testServer.js' (startTestApi())",
+      )
+      expect(parsed.contracts?.tests).toContain(
+        "import { renderApp, waitForCondition } from '../test-utils/renderApp.js' (renderApp(<App />))",
+      )
+      expect(parsed.trust).toContain(
+        'Trust already-wired scaffold files and editMap contracts; only open files you are about to edit (never bulk-cat boilerplate files).',
+      )
+      expect(parsed.alreadyWired).toBeDefined()
+      for (const rel of [
+        'api/src/server.ts',
+        'api/src/test-utils/testServer.ts',
+        'app/src/components/AppLayout.tsx',
+        'app/src/components/AuthGuard.tsx',
+        'app/src/components/UserMenu.tsx',
+        'app/src/pages/Login.tsx',
+        'app/src/pages/Signup.tsx',
+        'app/src/test-utils/renderApp.tsx',
+        'app/e2e/global-setup.ts',
+        'app/e2e/smoke.spec.ts',
+      ]) {
+        expect(parsed.alreadyWired?.[rel], rel).toBeTruthy()
+      }
+
+      // No-auth, no-E2E project omits absent auth & e2e files from alreadyWired and keeps fallback create(0) import syntax clean.
+      const noAuthDir = join(dir, 'no-auth-no-helper')
+      mkdirSync(join(noAuthDir, 'api', 'src'), { recursive: true })
+      mkdirSync(join(noAuthDir, 'app', 'src', 'components'), { recursive: true })
+      writeFileSync(join(noAuthDir, 'api', 'src', 'server.ts'), 'export async function create() {}')
+      writeFileSync(join(noAuthDir, 'app', 'src', 'components', 'AppLayout.tsx'), '')
+      const noAuthRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'catalog',
+          path: noAuthDir,
+          type: 'full-stack',
+          framework: 'react',
+          packages: ['@molecule/api-database-sqlite'],
+        }),
+      )
+      expect(noAuthRaw).not.toContain('create(0)("../server.js")')
+      expect(noAuthRaw).not.toContain('create(0)(../server.js')
+      const noAuth = JSON.parse(noAuthRaw) as {
+        alreadyWired?: Record<string, string>
+        contracts?: { tests?: string }
+      }
+      expect(noAuth.contracts?.tests).toContain("import { create } from '../server.js' (create(0))")
+      expect(noAuth.alreadyWired?.['api/src/server.ts']).toContain('create')
+      expect(noAuth.alreadyWired?.['app/src/components/AppLayout.tsx']).toContain('AppLayout')
+      expect(noAuth.alreadyWired?.['app/src/pages/Login.tsx']).toBeUndefined()
+      expect(noAuth.alreadyWired?.['app/e2e/smoke.spec.ts']).toBeUndefined()
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
 })

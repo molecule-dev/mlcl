@@ -45,10 +45,7 @@ function Login() {
     )
   }
   return (
-    <div
-      aria-label={pageTitle}
-      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), cm.page)}
-    >
+    <div className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), cm.page)}>
       {/* TopNavBar */}
       <LoginTopNavBar />
       {/* Main Content Canvas */}

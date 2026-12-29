@@ -1025,4 +1025,344 @@ describe('package contract resolver & renderer', () => {
     expect(staleRes.source).toBe('missing')
     expect(Date.now() - staleStart).toBeLessThan(500)
   })
+
+  it('0-ref slot-0 symbol does not hijack package depth-1 types or evict slot-1+ input types', () => {
+    const ws = makeWorkspace()
+    installFixturePkg(ws, '@molecule/api-resource-article', {
+      'package.json': JSON.stringify({
+        name: '@molecule/api-resource-article',
+        version: '1.12.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        'export declare function registerArticleResourceAccess(force?: boolean): void;',
+        'export interface CreateArticleInput {',
+        '  title: string;',
+        '  description?: string;',
+        '  body: string;',
+        '  tagList?: string[];',
+        '}',
+        'export interface UpdateArticleInput {',
+        '  title?: string;',
+        '  description?: string;',
+        '  body?: string;',
+        '  tagList?: string[];',
+        '}',
+        'export interface ListArticlesOptions {',
+        '  tag?: string;',
+        '  authorId?: string;',
+        "  status?: 'draft' | 'published' | 'all';",
+        '  q?: string;',
+        '  limit?: number;',
+        '  offset?: number;',
+        '}',
+        'export interface HugeAuxiliaryType {',
+        ...Array.from({ length: 18 }, (_, i) => `  auxField${i}: string;`),
+        '}',
+        'export interface Article { id: string; slug: string; title: string; }',
+        'export declare function createArticle(authorId: string, input: CreateArticleInput): Promise<Article>;',
+        'export declare function updateArticle(slug: string, input: UpdateArticleInput): Promise<Article>;',
+        'export declare function listArticles(options?: ListArticlesOptions): Promise<Article[]>;',
+        'export declare function auxiliaryOp(aux: HugeAuxiliaryType): void;',
+      ].join('\n'),
+    })
+
+    const contract = resolvePackageContract(
+      {
+        name: '@molecule/api-resource-article',
+        symbols: [
+          'registerArticleResourceAccess',
+          'createArticle',
+          'updateArticle',
+          'listArticles',
+          'auxiliaryOp',
+        ],
+      },
+      { fromDir: ws },
+    )
+
+    // 0-ref symbol explicitly records `directReferencedTypes: []`, never `undefined`.
+    expect(contract.symbols[0]?.name).toBe('registerArticleResourceAccess')
+    expect(contract.symbols[0]?.directReferencedTypes).toEqual([])
+
+    // Under a tight budget where slot 0 + slot 1..3 + their input types fit, slot 0 MUST NOT
+    // hijack `HugeAuxiliaryType` or blow the budget and evict `CreateArticleInput`/`UpdateArticleInput`/`ListArticlesOptions`.
+    const rendered = renderPackageContract(contract, { maxChars: 1_250 })
+    expect(rendered.length).toBeLessThanOrEqual(1_250)
+    expect(rendered).toContain('function registerArticleResourceAccess(force?: boolean): void;')
+    expect(rendered).toContain('interface CreateArticleInput')
+    expect(rendered).toContain('interface UpdateArticleInput')
+    expect(rendered).toContain('interface ListArticlesOptions')
+    expect(rendered).not.toContain('\u2014')
+
+    // Hand-built contracts without `directReferencedTypes` still preserve the legacy slot-0 fallback.
+    const handBuilt = renderPackageContract({
+      packageName: '@acme/handbuilt',
+      importPath: '@acme/handbuilt',
+      subpath: '.',
+      version: '1.0.0',
+      source: 'installed',
+      availableSubpaths: ['.'],
+      allExports: ['run'],
+      symbols: [
+        {
+          name: 'run',
+          kind: 'function',
+          importPath: '@acme/handbuilt',
+          declarations: ['function run(opts: RunOpts): void;'],
+        },
+      ],
+      referencedTypes: [
+        {
+          name: 'RunOpts',
+          packageName: '@acme/handbuilt',
+          declaration: 'interface RunOpts { dryRun?: boolean; }',
+          depth: 1,
+        },
+      ],
+      diagnostics: [],
+      omittedExports: [],
+      unresolvedTypes: [],
+      incomplete: false,
+    })
+    expect(handBuilt).toContain('interface RunOpts')
+  })
+
+  it('auto-resolves missing requested symbols from declared exports subpaths and annotates their import path', () => {
+    const ws = makeWorkspace()
+    installFixturePkg(ws, '@molecule/api-resource-article', {
+      'package.json': JSON.stringify({
+        name: '@molecule/api-resource-article',
+        version: '1.12.0',
+        exports: {
+          '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+          './express': { types: './dist/router.d.ts', import: './dist/router.js' },
+        },
+      }),
+      'dist/index.d.ts': [
+        'export interface CreateArticleInput { title: string; body: string; }',
+        'export interface Article { id: string; slug: string; title: string; }',
+        'export declare function createArticle(authorId: string, input: CreateArticleInput): Promise<Article>;',
+      ].join('\n'),
+      'dist/router.d.ts': [
+        'export interface CreateArticleRouterOptions {',
+        '  enableFeed?: boolean;',
+        '  enableFavorites?: boolean;',
+        "  preserveSlug?: boolean | 'published';",
+        '}',
+        'export declare function createArticleRouter(options?: CreateArticleRouterOptions): unknown;',
+      ].join('\n'),
+    })
+
+    // Requesting `createArticleRouter` on bare `@molecule/api-resource-article` resolves from `./express`
+    // without emitting `Missing export`, preserving requested order alongside `.` exports.
+    const contract = resolvePackageContract(
+      {
+        name: '@molecule/api-resource-article',
+        symbols: ['createArticleRouter', 'createArticle', 'TrulyMissingExport'],
+      },
+      { fromDir: ws },
+    )
+
+    expect(contract.symbols.map((s) => s.name)).toEqual(['createArticleRouter', 'createArticle'])
+    expect(contract.symbols[0]?.importPath).toBe('@molecule/api-resource-article/express')
+    expect(contract.symbols[1]?.importPath).toBe('@molecule/api-resource-article')
+    expect(contract.referencedTypes.map((t) => t.name)).toContain('CreateArticleRouterOptions')
+    expect(contract.referencedTypes.map((t) => t.name)).toContain('CreateArticleInput')
+    // No Missing export for createArticleRouter; still reported for TrulyMissingExport.
+    const missingTargets = contract.diagnostics
+      .filter((d) => d.code === 'missing_symbol')
+      .map((d) => d.target)
+    expect(missingTargets).toEqual(['TrulyMissingExport'])
+
+    const rendered = renderPackageContract(contract)
+    expect(rendered).toContain("// import from '@molecule/api-resource-article/express'")
+    expect(rendered).toContain('function createArticleRouter(options?: CreateArticleRouterOptions)')
+    expect(rendered).toContain('interface CreateArticleRouterOptions')
+    expect(rendered).toContain('Missing export: "TrulyMissingExport"')
+    expect(rendered).not.toContain('Missing export: "createArticleRouter"')
+    expect(rendered).not.toContain('\u2014')
+  })
+
+  it('deprioritizes framework plumbing types so MoleculeRequest/MoleculeResponse/Router/RequestHandler/NextFunction never evict domain input types', () => {
+    const ws = makeWorkspace()
+    installFixturePkg(ws, '@molecule/api-resource', {
+      'package.json': JSON.stringify({
+        name: '@molecule/api-resource',
+        version: '1.5.1',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        'export interface MoleculeRequest {',
+        ...Array.from({ length: 16 }, (_, i) => `  reqField${i}?: Record<string, string>;`),
+        '}',
+        'export interface MoleculeResponse {',
+        ...Array.from({ length: 16 }, (_, i) => `  resMethod${i}(arg: unknown): this;`),
+        '}',
+        'export type NextFunction = (err?: unknown) => void;',
+        'export type RequestHandler = (req: MoleculeRequest, res: MoleculeResponse, next: NextFunction) => void;',
+        'export interface Router {',
+        ...Array.from(
+          { length: 12 },
+          (_, i) => `  routeMethod${i}(path: string, h: RequestHandler): this;`,
+        ),
+        '}',
+      ].join('\n'),
+    })
+    installFixturePkg(ws, '@molecule/api-resource-article', {
+      'package.json': JSON.stringify({
+        name: '@molecule/api-resource-article',
+        version: '1.12.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        "import type { MoleculeRequest, MoleculeResponse, NextFunction, RequestHandler, Router } from '@molecule/api-resource';",
+        'export interface CreateArticleInput { title: string; body: string; tagList?: string[]; }',
+        'export interface UpdateArticleInput { title?: string; body?: string; }',
+        'export interface ListArticlesOptions { q?: string; tag?: string; status?: string; }',
+        'export interface Article { id: string; slug: string; title: string; }',
+        'export declare function mountHandlers(req: MoleculeRequest, res: MoleculeResponse, next: NextFunction, h: RequestHandler): Router;',
+        'export declare function createArticle(authorId: string, input: CreateArticleInput): Promise<Article>;',
+        'export declare function updateArticle(slug: string, input: UpdateArticleInput): Promise<Article>;',
+        'export declare function listArticles(options?: ListArticlesOptions): Promise<Article[]>;',
+      ].join('\n'),
+    })
+
+    const contract = resolvePackageContract(
+      {
+        name: '@molecule/api-resource-article',
+        symbols: ['mountHandlers', 'createArticle', 'updateArticle', 'listArticles'],
+      },
+      { fromDir: ws },
+    )
+
+    // Tight budget fits all 4 requested symbols + all domain input/output types, NOT huge plumbing interfaces.
+    const rendered = renderPackageContract(contract, { maxChars: 1_200 })
+    expect(rendered.length).toBeLessThanOrEqual(1_200)
+    expect(rendered).toContain('function createArticle(')
+    expect(rendered).toContain('function updateArticle(')
+    expect(rendered).toContain('function listArticles(')
+    expect(rendered).toContain('interface CreateArticleInput')
+    expect(rendered).toContain('interface UpdateArticleInput')
+    expect(rendered).toContain('interface ListArticlesOptions')
+    expect(rendered).not.toContain('interface MoleculeRequest {')
+    expect(rendered).not.toContain('interface MoleculeResponse {')
+    expect(rendered).not.toContain('interface Router {')
+    expect(rendered).not.toContain('\u2014')
+  })
+
+  it('includes compact HTTP Routes and Query Parameters summary for @molecule/api-resource-* packages', () => {
+    const ws = makeWorkspace()
+    installFixturePkg(ws, '@molecule/api-resource-article', {
+      'package.json': JSON.stringify({
+        name: '@molecule/api-resource-article',
+        version: '1.12.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'README.md': [
+        '# @molecule/api-resource-article',
+        '',
+        '## HTTP Routes',
+        '',
+        '| Method | Path | Description |',
+        '| --- | --- | --- |',
+        '| GET | /articles | List published articles |',
+        '| POST | /articles | Create an article |',
+        '| GET | /articles/:slug | Read an article |',
+        '| PUT | /articles/:slug | Update an article |',
+        '| DELETE | /articles/:slug | Delete an article |',
+        '',
+        '## Query Parameters',
+        '',
+        '- `?q=` : Full-text search across title, description, body, and tags',
+        '- `?tag=` : Filter by tag name',
+        '- `?author=` : Filter by author ID or handle',
+        '- `?status=` : Filter by published, draft, or all',
+      ].join('\n'),
+      'dist/index.d.ts': [
+        'export interface ListArticlesOptions { q?: string; tag?: string; authorId?: string; status?: string; limit?: number; offset?: number; }',
+        'export declare function listArticles(options?: ListArticlesOptions): Promise<unknown>;',
+      ].join('\n'),
+    })
+
+    const contract = resolvePackageContract(
+      { name: '@molecule/api-resource-article', symbols: ['listArticles'] },
+      { fromDir: ws },
+    )
+    const rendered = renderPackageContract(contract)
+    expect(rendered).toContain('HTTP routes:')
+    expect(rendered).toContain('GET /articles')
+    expect(rendered).toContain('POST /articles')
+    expect(rendered).toContain('DELETE /articles/:slug')
+    expect(rendered).toContain('Query params:')
+    expect(rendered).toContain('?q=')
+    expect(rendered).toContain('?tag=')
+    expect(rendered).toContain('?author=')
+    expect(rendered).toContain('?status=')
+    expect(rendered).not.toContain('\u2014')
+
+    // Also verify structured `routes` tuple extraction when README has no explicit HTTP Routes heading.
+    installFixturePkg(ws, '@molecule/api-resource-journal', {
+      'package.json': JSON.stringify({
+        name: '@molecule/api-resource-journal',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        'export interface JournalListQuery { q?: string; status?: string; limit?: number; }',
+        'export declare const routes: readonly [',
+        '  { readonly method: "get"; readonly path: "/journals"; readonly handler: "list"; },',
+        '  { readonly method: "post"; readonly path: "/journals"; readonly handler: "create"; },',
+        '  { readonly method: "delete"; readonly path: "/journals/:id"; readonly handler: "del"; },',
+        '];',
+        'export declare function listJournals(query?: JournalListQuery): Promise<unknown>;',
+      ].join('\n'),
+    })
+    const tupleContract = resolvePackageContract(
+      { name: '@molecule/api-resource-journal', symbols: ['listJournals'] },
+      { fromDir: ws },
+    )
+    const tupleRendered = renderPackageContract(tupleContract)
+    expect(tupleRendered).toContain(
+      'HTTP routes: GET /journals, POST /journals, DELETE /journals/:id.',
+    )
+    expect(tupleRendered).toContain('Query params: ?q=, ?status=, ?limit=.')
+    expect(tupleRendered).not.toContain('\u2014')
+
+    // When the real monorepo `@molecule/api-resource-article` is installed, verify end-to-end
+    // cross-subpath resolution (`createArticleRouter` from `./express`), 0-ref slot-0 safety,
+    // plumbing deprioritization, and HTTP routes/query params summary!
+    const workspaceRoot = join(import.meta.dirname, '..', '..', '..', '..')
+    if (
+      fs.existsSync(join(workspaceRoot, 'node_modules/@molecule/api-resource-article/package.json'))
+    ) {
+      const realContract = resolvePackageContract(
+        {
+          name: '@molecule/api-resource-article',
+          symbols: [
+            'registerArticleResourceAccess',
+            'createArticleRouter',
+            'createArticle',
+            'updateArticle',
+            'listArticles',
+          ],
+        },
+        { fromDir: workspaceRoot },
+      )
+      expect(realContract.symbols[0]?.directReferencedTypes).toEqual([])
+      expect(realContract.symbols.find((s) => s.name === 'createArticleRouter')?.importPath).toBe(
+        '@molecule/api-resource-article/express',
+      )
+      expect(realContract.diagnostics.some((d) => d.code === 'missing_symbol')).toBe(false)
+      const realRendered = renderPackageContract(realContract, { maxChars: 4_500 })
+      expect(realRendered).toContain("// import from '@molecule/api-resource-article/express'")
+      expect(realRendered).toContain('interface CreateArticleInput')
+      expect(realRendered).toContain('interface UpdateArticleInput')
+      expect(realRendered).toContain('interface ListArticlesOptions')
+      expect(realRendered).toContain('HTTP routes:')
+      expect(realRendered).toContain('Query params:')
+      expect(realRendered).toContain('?q=')
+      expect(realRendered).not.toContain('\u2014')
+    }
+  })
 })

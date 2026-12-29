@@ -36,6 +36,7 @@ import {
   type ContractSymbolKind,
   extractQuickStartImportSymbols,
   findClosestSymbols,
+  FRAMEWORK_PLUMBING_TYPE_NAMES,
   normalizePackageSpecifier,
   type PackageContract,
   type PackageContractRequest,
@@ -2082,6 +2083,7 @@ const BUILTIN_TYPE_NAMES = new Set([
   '$passthrough',
   'Router',
   'RequestHandler',
+  'NextFunction',
   'Express',
 ])
 
@@ -2344,17 +2346,231 @@ function truncateCleanSentence(text: string, maxChars: number): string {
 }
 
 /**
+ * Extract a compact summary of HTTP routes and query parameters for `@molecule/api-resource-*`
+ * packages from installed README/JSDoc `HTTP Routes` / `HTTP API` / `Query Parameters` sections
+ * (or route tables), exported `routes` declarations, `?param=` docs, and public `*ListQuery` types.
+ */
+function extractResourceHttpSummary(
+  packageName: string,
+  entryFileText: string,
+  readmeText: string | null,
+  ts: TS,
+  checker: tsTypes.TypeChecker,
+  exportMap: ReadonlyMap<string, tsTypes.Symbol>,
+): { lines: string[]; headings: string[] } {
+  if (!packageName.startsWith('@molecule/api-resource-')) {
+    return { lines: [], headings: [] }
+  }
+
+  const requiredRoutes: string[] = []
+  const optionalRoutes: string[] = []
+  const seenRoutes = new Set<string>()
+  const addRoute = (methodRaw: string, pathRaw: string, isOptional = false): void => {
+    const method = methodRaw.toUpperCase()
+    const path = pathRaw.replace(/[.,;)`'"]+$/, '').trim()
+    if (!path.startsWith('/')) return
+    const entry = `${method} ${path}`
+    if (seenRoutes.has(entry)) return
+    seenRoutes.add(entry)
+    if (isOptional) optionalRoutes.push(entry)
+    else requiredRoutes.push(entry)
+  }
+
+  const queryParams: string[] = []
+  const addQueryParam = (raw: string): void => {
+    const name = raw.replace(/^[?&`]+|[=`.,;:?]+$/g, '').trim()
+    if (!/^[a-zA-Z][a-zA-Z0-9_]{0,24}$/.test(name)) return
+    if (
+      /^(?:param|parameter|params|name|query|type|default|description|method|path|route|endpoint|viewerId)$/i.test(
+        name,
+      )
+    ) {
+      return
+    }
+    if (!queryParams.includes(name)) queryParams.push(name)
+  }
+
+  const headings: string[] = []
+
+  // 1. Parse explicit HTTP Routes / HTTP API / Query Parameters sections from README or module JSDoc.
+  const leadingComment = (entryFileText.match(/^\s*\/\*[\s\S]*?\*\//)?.[0] ?? '')
+    .replace(/^\/\*\*?/, '')
+    .replace(/\*\/$/, '')
+    .replace(/^\s*\*\s?/gm, '')
+  const docSources = [readmeText ?? '', leadingComment]
+  const httpSectionHeadingRe =
+    /^(?:http\s+routes?|http\s+api|query\s+param(?:eter)?s?|api\s+routes?|endpoints?)\b/i
+
+  for (const docSrc of docSources) {
+    if (!docSrc.trim()) continue
+    const cleanDoc = docSrc.replace(/^\s*<!--[\s\S]*?-->\s*/, '')
+    const lines = cleanDoc.split('\n')
+    let inFence = false
+    const sections: Array<{ level: number; title: string; line: number }> = []
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i]!
+      if (/^\s*(```|~~~)/.test(line)) {
+        inFence = !inFence
+        continue
+      }
+      if (inFence) continue
+      const match = /^(#{2,3})\s+(.+?)\s*$/.exec(line)
+      if (match) sections.push({ level: match[1]!.length, title: match[2]!.trim(), line: i })
+    }
+    for (let s = 0; s < sections.length; s++) {
+      const sec = sections[s]!
+      if (!httpSectionHeadingRe.test(sec.title)) continue
+      if (!headings.includes(sec.title)) headings.push(sec.title)
+      const nextLine =
+        sections.slice(s + 1).find((later) => later.level <= sec.level)?.line ?? lines.length
+      const bodyLines = lines.slice(sec.line + 1, nextLine)
+      const isQuerySection = /query\s+param/i.test(sec.title)
+      for (const rawLine of bodyLines) {
+        const line = rawLine.trim()
+        if (!line || /^\|?\s*:?-{3,}/.test(line)) continue
+        // Table row: `| GET | /articles | ... |` or `| `GET /articles` | ... |`
+        if (line.startsWith('|')) {
+          const cells = line
+            .split('|')
+            .slice(1, -1)
+            .map((c) => c.trim().replace(/^`|`$/g, '').trim())
+          if (cells.length >= 2 && /^(?:GET|POST|PUT|PATCH|DELETE)$/i.test(cells[0]!)) {
+            const pathCell = cells[1]!.split(/\s+/)[0] ?? ''
+            addRoute(cells[0]!, pathCell, /\boptional\b/i.test(line))
+          } else if (cells.length >= 1) {
+            const combinedMatch = /^(GET|POST|PUT|PATCH|DELETE)\s+(\/[^\s`|]+)/i.exec(cells[0]!)
+            if (combinedMatch) {
+              addRoute(combinedMatch[1]!, combinedMatch[2]!, /\boptional\b/i.test(line))
+            } else if (isQuerySection && cells[0]) {
+              addQueryParam(cells[0])
+            }
+          }
+        } else {
+          // Inline or bulleted route: `- GET /articles` or `GET /articles`
+          const routeRe = /\b(GET|POST|PUT|PATCH|DELETE)\s+(\/[a-zA-Z0-9/:_.-]+)/g
+          let rm: RegExpExecArray | null
+          while ((rm = routeRe.exec(line)) !== null) {
+            addRoute(rm[1]!, rm[2]!, /\boptional\b/i.test(line))
+          }
+          if (isQuerySection) {
+            const bulletParam = /^[-*•]\s+`?\??([a-zA-Z][a-zA-Z0-9_]{0,24})=?`?(?:\s|[:(-]|$)/.exec(
+              line,
+            )
+            if (bulletParam?.[1]) addQueryParam(bulletParam[1])
+          }
+        }
+        // Any `?param=` mentions inside HTTP Routes / HTTP API / Query Parameters sections.
+        const qRe = /(?:\?|&)([a-zA-Z][a-zA-Z0-9_]{0,24})=/g
+        let qm: RegExpExecArray | null
+        while ((qm = qRe.exec(line)) !== null) {
+          addQueryParam(qm[1]!)
+        }
+      }
+    }
+  }
+
+  // 2. Scan exported `routes` declaration tuple (standard across `@molecule/api-resource-*`).
+  const routesSym = exportMap.get('routes')
+  if (routesSym) {
+    const resolved = resolveAliasSafe(ts, checker, routesSym)
+    const varDecl = resolved.declarations?.find((d): d is tsTypes.VariableDeclaration =>
+      ts.isVariableDeclaration(d),
+    )
+    if (varDecl?.type) {
+      const visitRouteType = (node: tsTypes.Node): void => {
+        if (ts.isTypeLiteralNode(node)) {
+          let method: string | undefined
+          let path: string | undefined
+          let isOptional = false
+          for (const member of node.members) {
+            if (!ts.isPropertySignature(member) || !member.name || !member.type) continue
+            const propName = member.name.getText(member.getSourceFile()).replace(/^['"]|['"]$/g, '')
+            if (propName === 'optional') {
+              isOptional = true
+            } else if (
+              (propName === 'method' || propName === 'path') &&
+              ts.isLiteralTypeNode(member.type) &&
+              ts.isStringLiteral(member.type.literal)
+            ) {
+              if (propName === 'method') method = member.type.literal.text
+              else path = member.type.literal.text
+            }
+          }
+          if (method && path) addRoute(method, path, isOptional)
+          return
+        }
+        ts.forEachChild(node, visitRouteType)
+      }
+      visitRouteType(varDecl.type)
+    }
+  }
+
+  // 3. Collect explicit `?param=` tokens documented anywhere in README / module JSDoc (excluding URLs).
+  for (const docSrc of docSources) {
+    if (!docSrc) continue
+    const noUrls = docSrc.replace(/https?:\/\/\S+/g, '')
+    const qRe = /(?:^|[\s`(["'/])(?:\?|&)([a-zA-Z][a-zA-Z0-9_]{0,24})=/gm
+    let qm: RegExpExecArray | null
+    while ((qm = qRe.exec(noUrls)) !== null) {
+      addQueryParam(qm[1]!)
+    }
+  }
+
+  // 4. Collect public query properties from exported `*ListQuery` or `List*Options` types.
+  const queryTypeNames = [
+    ...[...exportMap.keys()].filter((n) => /ListQuery$/.test(n)),
+    ...[...exportMap.keys()].filter((n) => /^List[A-Z]\w*Options$/.test(n)),
+  ]
+  for (const qTypeName of queryTypeNames.slice(0, 2)) {
+    const qSym = exportMap.get(qTypeName)
+    if (!qSym) continue
+    const qTarget = resolveAliasSafe(ts, checker, qSym)
+    const qType = checker.getDeclaredTypeOfSymbol(qTarget)
+    for (const prop of checker.getPropertiesOfType(qType).slice(0, 16)) {
+      addQueryParam(prop.getName())
+    }
+  }
+
+  const summaryLines: string[] = []
+  if (requiredRoutes.length > 0 || optionalRoutes.length > 0) {
+    const shown = requiredRoutes.slice(0, 8)
+    const extraReq = requiredRoutes.length - shown.length
+    const extraParts: string[] = []
+    if (extraReq > 0) extraParts.push(`+${extraReq} more`)
+    if (optionalRoutes.length > 0) extraParts.push(`+${optionalRoutes.length} optional`)
+    const suffix = extraParts.length > 0 ? ` (${extraParts.join(', ')})` : ''
+    if (shown.length > 0) {
+      summaryLines.push(`HTTP routes: ${shown.join(', ')}${suffix}.`)
+    } else {
+      summaryLines.push(`HTTP routes (optional): ${optionalRoutes.slice(0, 6).join(', ')}.`)
+    }
+  }
+  if (queryParams.length > 0) {
+    const shown = queryParams.slice(0, 10).map((p) => `?${p}=`)
+    const more =
+      queryParams.length > shown.length ? ` (+${queryParams.length - shown.length} more)` : ''
+    summaryLines.push(`Query params: ${shown.join(', ')}${more}.`)
+  }
+  return { lines: summaryLines, headings }
+}
+
+/**
  * Extract concise installed-package runtime behavior notes (~500-860 chars max) directly
  * from the installed package's module-level JSDoc and README.md.
  *
  * Surfaces concrete operational facts:
+ * - HTTP routes and query parameters for `@molecule/api-resource-*` packages
  * - CSS custom properties (`--*`) and stylesheet ordering/breakpoint rules
  * - Public DOM `data-*` selectors and test hooks
  * - Built-in client interactions, alignment/layout constraints, and resource defaults/policies
  * - Documented HTTP status outcomes (`400`, `401`, `403`, `404`, `409`, `422`, `429`, `503`)
  * - On-demand README detail section names for full tables
  */
-function extractInstalledBehaviorNotes(entryFileText: string, readmeText: string | null): string[] {
+function extractInstalledBehaviorNotes(
+  entryFileText: string,
+  readmeText: string | null,
+  resourceHttpSummary?: { lines: string[]; headings: string[] },
+): string[] {
   const leadingComment = (entryFileText.match(/^\s*\/\*[\s\S]*?\*\//)?.[0] ?? '')
     .replace(/^\/\*\*?/, '')
     .replace(/\*\/$/, '')
@@ -2406,9 +2622,14 @@ function extractInstalledBehaviorNotes(entryFileText: string, readmeText: string
 
   const stripFences = (src: string): string => src.replace(/```[\s\S]*?```/g, '')
   const behaviorCorpus = stripFences(`${jsdocRemarks}\n${readmeBehaviorText}\n${jsdocOverview}`)
-  if (!behaviorCorpus.trim()) return []
-
   const notes: string[] = []
+  if (resourceHttpSummary?.lines.length) {
+    notes.push(...resourceHttpSummary.lines)
+    for (const h of resourceHttpSummary.headings) {
+      if (!detailHeadings.includes(h)) detailHeadings.push(h)
+    }
+  }
+  if (!behaviorCorpus.trim() && notes.length === 0) return []
 
   // 1. CSS custom properties (`--*`) + styling ordering / breakpoint notes.
   const cssVars: string[] = []
@@ -2693,12 +2914,48 @@ export interface ResolvePackageContractAsyncOptions extends ResolvePackageContra
   installPollMs?: number
 }
 
+/** Preferred subpath lookup order when auto-resolving a requested symbol from another export subpath. */
+const PREFERRED_FALLBACK_SUBPATHS = [
+  './express',
+  './router',
+  './mount.js',
+  './mount',
+  './client',
+  './server',
+  './react',
+  './node',
+  './browser',
+]
+
+const MAX_CROSS_SUBPATH_SCANS = 16
+
+function orderFallbackSubpaths(subpaths: readonly string[], currentSubpath: string): string[] {
+  const candidates = subpaths.filter((s) => s !== currentSubpath)
+  candidates.sort((a, b) => {
+    const ia = PREFERRED_FALLBACK_SUBPATHS.indexOf(a)
+    const ib = PREFERRED_FALLBACK_SUBPATHS.indexOf(b)
+    if (ia >= 0 && ib >= 0) return ia - ib
+    if (ia >= 0) return -1
+    if (ib >= 0) return 1
+    return a.localeCompare(b)
+  })
+  return candidates.slice(0, MAX_CROSS_SUBPATH_SCANS)
+}
+
 /**
  * Resolve the authoritative installed-version TypeScript contract for a package entry point.
  */
 export function resolvePackageContract(
   request: PackageContractRequest,
   options: ResolvePackageContractOptions = {},
+): PackageContract {
+  return resolvePackageContractInternal(request, options, true)
+}
+
+function resolvePackageContractInternal(
+  request: PackageContractRequest,
+  options: ResolvePackageContractOptions,
+  allowCrossSubpathFallback: boolean,
 ): PackageContract {
   const io = options.fsImpl ?? fs
   const fromDir = options.fromDir ?? process.cwd()
@@ -3010,19 +3267,80 @@ export function resolvePackageContract(
   }
 
   let chosenNames: string[]
+  const crossSubpathSymbols = new Map<string, ContractSymbol>()
+  const crossSubpathRefs: ContractReferencedType[] = []
+  const crossSubpathUnresolved = new Set<string>()
+  const crossSubpathDiagnostics: ContractDiagnostic[] = []
+
   if (requestedSymbols) {
     chosenNames = []
+    const missingFromPrimary: string[] = []
     for (const reqName of requestedSymbols) {
       if (exportMap.has(reqName)) {
         chosenNames.push(reqName)
       } else {
-        diagnostics.push({
-          code: 'missing_symbol',
-          target: reqName,
-          message: `Export "${reqName}" was not found in ${spec.importPath}.`,
-          suggestions: findClosestSymbols(reqName, allExports, 5),
-        })
+        missingFromPrimary.push(reqName)
       }
+    }
+
+    let remainingMissing = missingFromPrimary
+    if (
+      allowCrossSubpathFallback &&
+      remainingMissing.length > 0 &&
+      entryRes.availableSubpaths.length > 1
+    ) {
+      const candidateSubpaths = orderFallbackSubpaths(entryRes.availableSubpaths, spec.subpath)
+      for (const candSub of candidateSubpaths) {
+        if (remainingMissing.length === 0) break
+        const subEntry = resolveSubpathDeclarationEntry(
+          realPkgRoot,
+          pkgJson,
+          candSub,
+          conditions,
+          io,
+        )
+        if (subEntry.status !== 'found' || !subEntry.entryFile) continue
+        const subContract = resolvePackageContractInternal(
+          {
+            name: spec.packageName,
+            subpath: candSub,
+            symbols: remainingMissing,
+            ...(requestedMembers ? { members: requestedMembers } : {}),
+            maxDepth,
+            maxReferencedTypes,
+            conditions,
+          },
+          { ...options, packageDir: realPkgRoot },
+          false,
+        )
+        if (subContract.symbols.length === 0) continue
+        const resolvedHere = new Set<string>()
+        for (const subSym of subContract.symbols) {
+          crossSubpathSymbols.set(subSym.name, subSym)
+          resolvedHere.add(subSym.name)
+        }
+        for (const ref of subContract.referencedTypes) {
+          crossSubpathRefs.push(ref)
+        }
+        for (const u of subContract.unresolvedTypes) {
+          crossSubpathUnresolved.add(u)
+        }
+        for (const diag of subContract.diagnostics) {
+          if (diag.code !== 'missing_symbol') {
+            crossSubpathDiagnostics.push(diag)
+          }
+        }
+        remainingMissing = remainingMissing.filter((name) => !resolvedHere.has(name))
+      }
+    }
+
+    for (const reqName of remainingMissing) {
+      diagnostics.push({
+        code: 'missing_symbol',
+        target: reqName,
+        message: `Export "${reqName}" was not found in ${spec.importPath}.`,
+        suggestions: findClosestSymbols(reqName, allExports, 5),
+      })
     }
   } else {
     // Auto-select the highest-value public callables/components/hooks first.
@@ -3042,10 +3360,12 @@ export function resolvePackageContract(
   const omittedExports = allExports.filter((n) => !chosenSet.has(n))
 
   // Track BFS queue of referenced types & already-visited symbols.
+  // Defer framework plumbing types to a lower-priority queue so they never steal domain slots.
   const rootTargets = new Set<tsTypes.Symbol>()
   const visitedRefSymbols = new Set<tsTypes.Symbol>()
   const refQueue: Array<{ symbol: tsTypes.Symbol; depth: number }> = []
-  const unresolvedTypes = new Set<string>()
+  const plumbingRefQueue: Array<{ symbol: tsTypes.Symbol; depth: number }> = []
+  const unresolvedTypes = new Set<string>(crossSubpathUnresolved)
   const depthStoppedTypes = new Set<string>()
 
   const enqueueRef = (sym: tsTypes.Symbol, depth: number): string | null => {
@@ -3059,7 +3379,11 @@ export function resolvePackageContract(
       return null
     }
     visitedRefSymbols.add(resolved)
-    refQueue.push({ symbol: resolved, depth })
+    if (FRAMEWORK_PLUMBING_TYPE_NAMES.has(name)) {
+      plumbingRefQueue.push({ symbol: resolved, depth })
+    } else {
+      refQueue.push({ symbol: resolved, depth })
+    }
     return name
   }
 
@@ -3407,16 +3731,32 @@ export function resolvePackageContract(
       const refName = enqueueRef(refSym, 1)
       if (refName && !directRefNames.includes(refName)) directRefNames.push(refName)
     }
-    if (directRefNames.length > 0) symEntry.directReferencedTypes = directRefNames
+    symEntry.directReferencedTypes = directRefNames
     symbols.push(symEntry)
   }
 
+  // Merge any symbols auto-resolved from other declared export subpaths in requested order.
+  const finalSymbols: ContractSymbol[] =
+    requestedSymbols && crossSubpathSymbols.size > 0
+      ? (() => {
+          const primaryByName = new Map(symbols.map((s) => [s.name, s]))
+          const ordered: ContractSymbol[] = []
+          for (const reqName of requestedSymbols) {
+            const sym = primaryByName.get(reqName) ?? crossSubpathSymbols.get(reqName)
+            if (sym) ordered.push(sym)
+          }
+          return ordered
+        })()
+      : symbols
+
   // BFS transitive type-following (depth 1 -> maxDepth, bounded by maxReferencedTypes).
+  // Process all domain types before framework plumbing types so plumbing never steals domain slots.
   const referencedTypes: ContractReferencedType[] = []
   const cappedTypes: string[] = []
 
-  while (refQueue.length > 0) {
-    const next = refQueue.shift()!
+  while (refQueue.length > 0 || plumbingRefQueue.length > 0) {
+    const isPlumbing = refQueue.length === 0
+    const next = isPlumbing ? plumbingRefQueue.shift()! : refQueue.shift()!
     if (referencedTypes.length >= maxReferencedTypes) {
       cappedTypes.push(next.symbol.getName())
       continue
@@ -3479,6 +3819,9 @@ export function resolvePackageContract(
       ...(refNote ? { note: refNote } : {}),
     })
 
+    // Do not transitively expand children of deprioritized framework plumbing types.
+    if (isPlumbing) continue
+
     // Queue next-depth references (base types, properties, type alias targets, call signatures).
     const childRefs: tsTypes.Symbol[] = []
     const childSeen = new Set<tsTypes.Type>()
@@ -3512,6 +3855,39 @@ export function resolvePackageContract(
     for (const child of childRefs) enqueueRef(child, next.depth + 1)
   }
 
+  // Merge referenced types from cross-subpath auto-resolved symbols (domain first, deduplicated).
+  if (crossSubpathRefs.length > 0) {
+    const finalSymNames = new Set(finalSymbols.map((s) => s.name))
+    const existingRefIdx = new Map<string, number>()
+    for (let i = 0; i < referencedTypes.length; i++) {
+      const r = referencedTypes[i]!
+      existingRefIdx.set(`${r.packageName}\0${r.name}`, i)
+    }
+    const sortedSubRefs = [...crossSubpathRefs].sort((a, b) => {
+      const pa = FRAMEWORK_PLUMBING_TYPE_NAMES.has(a.name) ? 1 : 0
+      const pb = FRAMEWORK_PLUMBING_TYPE_NAMES.has(b.name) ? 1 : 0
+      return pa - pb || a.depth - b.depth
+    })
+    for (const subRef of sortedSubRefs) {
+      if (finalSymNames.has(subRef.name)) continue
+      const key = `${subRef.packageName}\0${subRef.name}`
+      const idx = existingRefIdx.get(key)
+      if (idx !== undefined) {
+        if (subRef.depth < referencedTypes[idx]!.depth) {
+          referencedTypes[idx] = { ...referencedTypes[idx]!, depth: subRef.depth }
+        }
+        continue
+      }
+      if (referencedTypes.length >= maxReferencedTypes) {
+        cappedTypes.push(subRef.name)
+        continue
+      }
+      existingRefIdx.set(key, referencedTypes.length)
+      referencedTypes.push(subRef)
+    }
+  }
+  diagnostics.push(...crossSubpathDiagnostics)
+
   if (depthStoppedTypes.size > 0) {
     incomplete = true
     const names = [...depthStoppedTypes].slice(0, 8)
@@ -3529,9 +3905,18 @@ export function resolvePackageContract(
     })
   }
 
+  const resourceHttpSummary = extractResourceHttpSummary(
+    spec.packageName,
+    entryFile.getFullText(),
+    installedReadme?.text ?? null,
+    ts,
+    checker,
+    exportMap,
+  )
   const behaviorNotes = extractInstalledBehaviorNotes(
     entryFile.getFullText(),
     installedReadme?.text ?? null,
+    resourceHttpSummary,
   )
 
   const contract: PackageContract = {
@@ -3544,7 +3929,7 @@ export function resolvePackageContract(
     availableSubpaths: entryRes.availableSubpaths,
     allExports,
     ...(request.wiring ? { wiring: request.wiring } : {}),
-    symbols,
+    symbols: finalSymbols,
     referencedTypes,
     ...(behaviorNotes.length > 0 ? { behaviorNotes } : {}),
     ...(request.example ? { example: request.example } : {}),
@@ -3555,10 +3940,11 @@ export function resolvePackageContract(
     cacheKey: loaded.contentHash,
   }
 
-  // Never cache incomplete, mid-install, or error-only contracts as authoritative.
+  // Never cache incomplete, mid-install, cross-subpath-merged, or error-only contracts as authoritative.
   const canCacheContract =
     !underActiveInstall &&
     !incomplete &&
+    crossSubpathSymbols.size === 0 &&
     !diagnostics.some(
       (d) =>
         d.code === 'no_declarations' ||

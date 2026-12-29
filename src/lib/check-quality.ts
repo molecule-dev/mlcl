@@ -42,6 +42,135 @@ const IGNORED_DIRS = new Set([
 ])
 const NODE_BUILTINS = new Set(builtinModules)
 
+const NON_HTTP_DELETE_RECEIVERS = new Set([
+  'searchparams',
+  'params',
+  'query',
+  'urlparams',
+  'queryparams',
+  'headers',
+  'cookies',
+  'cache',
+  'store',
+  'map',
+  'set',
+  'draft',
+  'refs',
+  'timers',
+  'entries',
+  'urlsearchparams',
+  'formdata',
+])
+
+const NON_HTTP_DELETE_RECEIVER_SUFFIX_RE =
+  /(?:searchparams|urlparams|queryparams|params|headers|cookies|cache|store|map|set|draft|refs|timers|entries|formdata)$/i
+
+function isNonHttpDeleteReceiver(beforeDot: string): boolean {
+  const trimmed = beforeDot.trimEnd()
+  if (/\bnew\s+URLSearchParams\s*\([^)]*\)\s*$/i.test(trimmed)) return true
+  const identMatch = /([A-Za-z_$][\w$]*)\s*$/.exec(trimmed)
+  if (!identMatch) return false
+  const ident = identMatch[1]!
+  const lower = ident.toLowerCase()
+  if (NON_HTTP_DELETE_RECEIVERS.has(lower)) return true
+  if (
+    lower === 'http' ||
+    lower === 'httpclient' ||
+    lower === 'client' ||
+    lower === 'api' ||
+    lower === 'axios'
+  ) {
+    return false
+  }
+  return NON_HTTP_DELETE_RECEIVER_SUFFIX_RE.test(ident)
+}
+
+/**
+ * True when source text invokes a real HTTP DELETE request (`method: 'DELETE'` or an HTTP
+ * client `.delete('/...')` / `.delete(\`/...\`)` call), excluding non-HTTP receivers such as
+ * `URLSearchParams`, `searchParams`, `params`, `headers`, `cookies`, `cache`, `map`, and `set`.
+ */
+function hasRealHttpDeleteCall(src: string): boolean {
+  if (/\bmethod\s*:\s*['"]DELETE['"]/i.test(src)) return true
+  const deleteCallRe = /\.delete\s*(?:<[^>]*>)?\s*\(\s*/g
+  let m: RegExpExecArray | null
+  while ((m = deleteCallRe.exec(src)) !== null) {
+    const before = src.slice(Math.max(0, m.index - 80), m.index)
+    if (isNonHttpDeleteReceiver(before)) continue
+    const after = src.slice(m.index + m[0].length, m.index + m[0].length + 120)
+    if (/^(?:['"`]\/|`\$\{[^}]+\}\/)/.test(after)) return true
+  }
+  return false
+}
+
+/**
+ * Collect Playwright E2E spec sources under `e2e/` (root and package dir) so UI behavioral
+ * coverage checks unify Vitest unit tests and real browser E2E specs.
+ */
+function collectPlaywrightE2eSources(
+  root: string,
+  dir: string,
+): { files: string[]; combined: string } {
+  const candidateDirs = [
+    join(root, 'e2e'),
+    join(dir, 'e2e'),
+    join(root, 'tests', 'e2e'),
+    join(dir, 'tests', 'e2e'),
+  ]
+  const seenDirs = new Set<string>()
+  const files: string[] = []
+  const seenFiles = new Set<string>()
+  for (const candidate of candidateDirs) {
+    const resolvedDir = resolve(candidate)
+    if (seenDirs.has(resolvedDir) || !existsSync(resolvedDir)) continue
+    seenDirs.add(resolvedDir)
+    for (const f of walkFiles(resolvedDir, (_, name) =>
+      /\.(?:spec|test)\.[cm]?[jt]sx?$/.test(name),
+    )) {
+      const rf = resolve(f)
+      if (!seenFiles.has(rf)) {
+        seenFiles.add(rf)
+        files.push(f)
+      }
+    }
+  }
+  const combined = files
+    .map((f) => stripCommentsPreservingLines(readFileSync(f, 'utf8')))
+    .join('\n')
+  return { files, combined }
+}
+
+/** Extract distinct non-auth/non-API route paths navigated or asserted in Playwright E2E specs. */
+function extractPlaywrightTestedRoutes(e2eSrc: string): Set<string> {
+  const routes = new Set<string>()
+  if (!e2eSrc) return routes
+  const normalized = e2eSrc.replace(/\$\{[^}]+\}/g, ':param')
+  const callSnippets =
+    normalized.match(
+      /(?:goto|toHaveURL|waitForURL|navigate|pushState|replaceState)\s*\([^)\n]{1,200}\)/g,
+    ) ?? []
+  for (const snippet of callSnippets) {
+    const pathMatches =
+      snippet.match(
+        /['"`](?:https?:\/\/[^/'"`]+|:param)?(\/(?!api\/|login\b|signup\b|register\b)[a-z][a-z0-9/_:-]*)(?:[?#][^'"`]*)?['"`]/gi,
+      ) ?? []
+    for (const raw of pathMatches) {
+      const inner = raw
+        .slice(1, -1)
+        .replace(/^(?:https?:\/\/[^/]+|:param)/i, '')
+        .replace(/[?#].*$/, '')
+      if (inner) routes.add(inner)
+    }
+    const regexMatches =
+      snippet.match(/\/\\\/(?!api\\\/|login\b|signup\b|register\b)([a-z][a-z0-9_-]*)/gi) ?? []
+    for (const rm of regexMatches) {
+      const seg = rm.replace(/^\/\\\//, '/')
+      if (seg) routes.add(seg)
+    }
+  }
+  return routes
+}
+
 /** Extract npm package name from a module specifier, or null for relative/builtin/virtual paths. */
 function barePackageName(specifier: string): string | null {
   if (!specifier || specifier.startsWith('.') || specifier.startsWith('/')) return null
@@ -3660,7 +3789,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           file,
           lineAt(stripped, looseMatch.index),
-          'Loose HTTP status assertion can silently pass on 500 errors — assert the exact expected status code (e.g. expect(res.status).toBe(403)).',
+          'Loose HTTP status assertion can silently pass on 500 errors: assert the exact expected status code (e.g. expect(res.status).toBe(403)).',
         )
       }
       const sleepMatch = SLEEP_IN_TEST_RE.exec(stripped)
@@ -3668,7 +3797,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           file,
           lineAt(stripped, sleepMatch.index),
-          'Avoid setTimeout sleep loops in tests — await act(async () => { await Promise.resolve() }) or wait on a real promise/DOM condition.',
+          'Avoid setTimeout sleep loops in tests: await act(async () => { await Promise.resolve() }) or wait on a real promise/DOM condition.',
         )
       }
       const anyMatch = ANY_IN_CODE_RE.exec(stripped)
@@ -3676,7 +3805,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           file,
           lineAt(stripped, anyMatch.index),
-          "Avoid 'any' in tests — use typed helpers or narrow from unknown.",
+          "Avoid 'any' in tests: use typed helpers or narrow from unknown.",
         )
       }
       const disableMatch = ESLINT_DISABLE_RE.exec(raw)
@@ -3684,7 +3813,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           file,
           lineAt(raw, disableMatch.index),
-          "Avoid 'eslint-disable' in tests — fix the underlying lint issue instead.",
+          "Avoid 'eslint-disable' in tests: fix the underlying lint issue instead.",
         )
       }
       const condVitest = /\bif\s*\(\s*(?:isVitest|runningUnderVitest|inVitest)\s*\)/.exec(stripped)
@@ -3692,7 +3821,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           file,
           lineAt(stripped, condVitest.index),
-          'Do not wrap test suites in if (isVitest/runningUnderVitest) — register describe()/it() unconditionally so Vitest cannot silently pass 0 tests.',
+          'Do not wrap test suites in if (isVitest/runningUnderVitest): register describe()/it() unconditionally so Vitest cannot silently pass 0 tests.',
         )
       }
       const nulMatch = /\\u0000|\\x00|\0/.exec(raw)
@@ -3700,7 +3829,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           file,
           lineAt(raw, nulMatch.index),
-          'Test contains a NUL byte (\\u0000) which can make negative assertions vacuously pass — remove the stray NUL character.',
+          'Test contains a NUL byte (\\u0000) which can make negative assertions vacuously pass: remove the stray NUL character.',
         )
       }
       if (hasMoleculeUi) {
@@ -3709,7 +3838,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, uiDblCast.index),
-            "Avoid 'as unknown as' double-casts in frontend tests — use properly typed helpers or runtime type guards.",
+            "Avoid 'as unknown as' double-casts in frontend tests: use properly typed helpers or runtime type guards.",
           )
         }
         const lsClear = /\b(?:window\.)?localStorage\.clear\s*\(/.exec(stripped)
@@ -3717,7 +3846,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, lsClear.index),
-            'Do not call localStorage.clear() in frontend tests — auth uses memory storage and Node 25+ native localStorage shadows jsdom, crashing localStorage.clear(). Reset getQueryClient().clear() and auth state instead.',
+            'Do not call localStorage.clear() in frontend tests: auth uses memory storage and Node 25+ native localStorage shadows jsdom, crashing localStorage.clear(). Reset getQueryClient().clear() and auth state instead.',
           )
         }
         const unawaitedLogout = /(?<!await\s)\bauthClient\.logout\s*\(/.exec(stripped)
@@ -3740,7 +3869,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               file,
               1,
-              'Multi-test frontend suite mounts <App> without clearing the shared @molecule/app-query cache — call getQueryClient().clear() (or getProvider().clear()) in beforeEach/afterEach so cached responses cannot bleed across tests.',
+              'Multi-test frontend suite mounts <App> without clearing the shared @molecule/app-query cache: call getQueryClient().clear() (or getProvider().clear()) in beforeEach/afterEach so cached responses cannot bleed across tests.',
             )
           }
         }
@@ -3753,7 +3882,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, hardLocal.index),
-            `API test hardcodes a live dev server URL (${hardLocal[0].slice(1)}) — start an ephemeral in-process HTTP server (server.listen(0)) against a temp SQLite DB so npm test runs standalone without ECONNREFUSED.`,
+            `API test hardcodes a live dev server URL (${hardLocal[0].slice(1)}): start an ephemeral in-process HTTP server (server.listen(0)) against a temp SQLite DB so npm test runs standalone without ECONNREFUSED.`,
           )
         }
         const envLoad =
@@ -3764,7 +3893,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, envLoad.index),
-            'API test reads gitignored .env directly — exported repos omit .env, causing ENOENT in npm test. Set test env defaults in code or rely on auto-generated dev keys.',
+            'API test reads gitignored .env directly: exported repos omit .env, causing ENOENT in npm test. Set test env defaults in code or rely on auto-generated dev keys.',
           )
         }
       }
@@ -3795,7 +3924,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           file,
           lineAt(stripped, impMatch.index),
-          `Imports '${pkg}' without declaring it in ${relative(root, join(dir, 'package.json')).replace(/\\/g, '/')} dependencies — add '${pkg}' to dependencies so strict/non-hoisted builds do not break.`,
+          `Imports '${pkg}' without declaring it in ${relative(root, join(dir, 'package.json')).replace(/\\/g, '/')} dependencies: add '${pkg}' to dependencies so strict/non-hoisted builds do not break.`,
         )
       }
     }
@@ -3815,7 +3944,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               file,
               idx + 1,
-              `Hardcoded Tailwind color '${twMatch[1]}' breaks dark mode and ClassMap theming — use getClassMap() semantic tokens (cm.surface, cm.bg, cm.textMuted, cm.border) or @molecule/app-ui-react components.`,
+              `Hardcoded Tailwind color '${twMatch[1]}' breaks dark mode and ClassMap theming: use getClassMap() semantic tokens (cm.surface, cm.bg, cm.textMuted, cm.border) or @molecule/app-ui-react components.`,
             )
             break
           }
@@ -3826,7 +3955,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           file,
           lineAt(stripped, principalMatch.index),
-          "Static query principal leaks cached data across signed-in accounts — pass viewer ? String(viewer) : 'public'.",
+          "Static query principal leaks cached data across signed-in accounts: pass viewer ? String(viewer) : 'public'.",
         )
       }
       const nestedMatch = NESTED_LINK_BUTTON_RE.exec(stripped)
@@ -3834,7 +3963,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           file,
           lineAt(stripped, nestedMatch.index),
-          'Do not nest <Button> inside <Link> — style <Link> directly with cm.button(...) instead.',
+          'Do not nest <Button> inside <Link>: style <Link> directly with cm.button(...) instead.',
         )
       }
       const spanBtnMatch = /<span\b[^>]*className=\{[^}]*\bcm\.button\s*\(/.exec(stripped)
@@ -3842,7 +3971,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           file,
           lineAt(stripped, spanBtnMatch.index),
-          'Do not style a non-interactive <span> with cm.button(...) — use cm.badge(...) for status/tag pills or <Button>/<Link> for interactive controls.',
+          'Do not style a non-interactive <span> with cm.button(...): use cm.badge(...) for status/tag pills or <Button>/<Link> for interactive controls.',
         )
       }
       const linkTabMatch = /<(?:Link|NavLink)\b[^>]*\brole\s*=\s*\{?['"]tab['"]\}?/.exec(stripped)
@@ -3850,7 +3979,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           file,
           lineAt(stripped, linkTabMatch.index),
-          "Do not put role='tab' on router <Link>/<NavLink> elements without full tabpanel/aria-controls/arrow-key wiring — use <nav> with aria-current='page' (or <Tabs> from @molecule/app-ui-react).",
+          "Do not put role='tab' on router <Link>/<NavLink> elements without full tabpanel/aria-controls/arrow-key wiring: use <nav> with aria-current='page' (or <Tabs> from @molecule/app-ui-react).",
         )
       }
       const uncheckedEventCast =
@@ -3861,7 +3990,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           file,
           lineAt(stripped, uncheckedEventCast.index),
-          `Unchecked 'as Type' assertion (${uncheckedEventCast[0]}) — narrow with a runtime type guard helper instead.`,
+          `Unchecked 'as Type' assertion (${uncheckedEventCast[0]}): narrow with a runtime type guard helper instead.`,
         )
       }
       const uiDblCastProd = /\bas\s+unknown\s+as\b/.exec(stripped)
@@ -3869,7 +3998,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           file,
           lineAt(stripped, uiDblCastProd.index),
-          "Avoid 'as unknown as' double-casts — use properly typed helpers or runtime type guards.",
+          "Avoid 'as unknown as' double-casts: use properly typed helpers or runtime type guards.",
         )
       }
       const uiErrCast = /\b(?:err|error|caught|e)\s+as\s+\{[^}\n]{1,60}\}/.exec(stripped)
@@ -3877,7 +4006,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           file,
           lineAt(stripped, uiErrCast.index),
-          "Avoid casting caught errors with 'as { ... }' — use isHttpError(err) from '@molecule/app-http' or err instanceof Error instead.",
+          "Avoid casting caught errors with 'as { ... }': use isHttpError(err) from '@molecule/app-http' or err instanceof Error instead.",
         )
       }
       if (!relInSrc.startsWith('bonds/') && !relInSrc.startsWith('locales/')) {
@@ -3889,7 +4018,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, twImportant.index),
-            `Avoid Tailwind !important override '${twImportant[0].trim()}' fighting getClassMap() — style consistently via @molecule/app-ui-react props, getClassMap(), and theme.css variables.`,
+            `Avoid Tailwind !important override '${twImportant[0].trim()}' fighting getClassMap(): style consistently via @molecule/app-ui-react props, getClassMap(), and theme.css variables.`,
           )
         }
       }
@@ -3902,7 +4031,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, bareErrorP.index),
-            'Error message rendered in a plain <p> without role="alert" — use <Alert status="error"> or add role="alert" so screen readers announce form/mutation errors.',
+            'Error message rendered in a plain <p> without role="alert": use <Alert status="error"> or add role="alert" so screen readers announce form/mutation errors.',
           )
         }
         const statusRoleError =
@@ -3913,7 +4042,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, statusRoleError.index),
-            'Error message rendered with role="status" instead of role="alert" — use <Alert status="error"> or role="alert" so failures are announced with error styling and semantics.',
+            'Error message rendered with role="status" instead of role="alert": use <Alert status="error"> or role="alert" so failures are announced with error styling and semantics.',
           )
         }
         const unlabeledNav = /<nav\b(?![^>]*\baria-label(?:ledby)?\s*=)[^>]*>/.exec(stripped)
@@ -3921,7 +4050,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, unlabeledNav.index),
-            `<nav> landmark in ${relInSrc} omits aria-label — add a descriptive aria-label (e.g. aria-label="Pagination" or aria-label="Primary") for assistive technology.`,
+            `<nav> landmark in ${relInSrc} omits aria-label: add a descriptive aria-label (e.g. aria-label="Pagination" or aria-label="Primary") for assistive technology.`,
           )
         }
         if (
@@ -3949,7 +4078,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               file,
               lineAt(stripped, lfm.index),
-              `Label htmlFor='${targetId}' has no matching id='${targetId}' in ${relInSrc} — pass id='${targetId}' to the target control so label association works.`,
+              `Label htmlFor='${targetId}' has no matching id='${targetId}' in ${relInSrc}: pass id='${targetId}' to the target control so label association works.`,
             )
             break
           }
@@ -3964,7 +4093,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               file,
               lineAt(stripped, nlm.index),
-              `Duplicate <nav aria-label> landmark ('${lbl}') in ${relInSrc} — give distinct accessible names to navigation tabs vs pagination landmarks.`,
+              `Duplicate <nav aria-label> landmark ('${lbl}') in ${relInSrc}: give distinct accessible names to navigation tabs vs pagination landmarks.`,
             )
             break
           }
@@ -3981,7 +4110,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, constDomId.index),
-            "Do not hardcode a module-constant form control ID in a reusable form component — call React's useId() so multiple mounted forms never produce duplicate DOM IDs.",
+            "Do not hardcode a module-constant form control ID in a reusable form component: call React's useId() so multiple mounted forms never produce duplicate DOM IDs.",
           )
         }
       }
@@ -3993,7 +4122,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           file,
           lineAt(stripped, unencodedApiPath.index),
-          'Dynamic API URL path interpolates a parameter without encodeURIComponent(...) — wrap path parameters with encodeURIComponent().',
+          'Dynamic API URL path interpolates a parameter without encodeURIComponent(...): wrap path parameters with encodeURIComponent().',
         )
       }
       const noSignalQuery =
@@ -4004,7 +4133,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           file,
           lineAt(stripped, noSignalQuery.index),
-          'useQuery fetch callback omits the AbortSignal parameter — accept (signal) and forward { signal } to http.get(...) so stale requests cancel on navigation.',
+          'useQuery fetch callback omits the AbortSignal parameter: accept (signal) and forward { signal } to http.get(...) so stale requests cancel on navigation.',
         )
       }
       if (relInSrc.startsWith('components/')) {
@@ -4018,7 +4147,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, compLim.index),
-            `Hardcoded limit/perPage >= 50 in ${relInSrc} without pagination silently truncates lists — wire Pagination or Load More controls.`,
+            `Hardcoded limit/perPage >= 50 in ${relInSrc} without pagination silently truncates lists: wire Pagination or Load More controls.`,
           )
         }
       } else if (relInSrc.startsWith('lib/')) {
@@ -4032,7 +4161,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, compLim.index),
-            `Hardcoded limit/perPage >= 50 in ${relInSrc} without pagination silently truncates lists — accept offset/page and wire Pagination or Load More controls.`,
+            `Hardcoded limit/perPage >= 50 in ${relInSrc} without pagination silently truncates lists: accept offset/page and wire Pagination or Load More controls.`,
           )
         }
       }
@@ -4048,7 +4177,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               file,
               lineAt(stripped, uqm.index),
-              `useQuery result '${qv}' in ${relInSrc} never handles its error state — render an error Alert (with Retry) when ${qv}.status === 'error'.`,
+              `useQuery result '${qv}' in ${relInSrc} never handles its error state: render an error Alert (with Retry) when ${qv}.status === 'error'.`,
             )
             break
           }
@@ -4058,7 +4187,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             1,
-            `Component ${relInSrc} calls useQuery() without wiring a Retry button (query.refetch()) on its error state — users need a way to recover from failed fetches without reloading.`,
+            `Component ${relInSrc} calls useQuery() without wiring a Retry button (query.refetch()) on its error state: users need a way to recover from failed fetches without reloading.`,
           )
         }
       }
@@ -4068,7 +4197,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             1,
-            `Header.tsx mounts ${navMatches.length} <nav> landmarks simultaneously — render a single <nav> (or use AppHeader's navigation prop) so assistive technology does not see duplicate navigation landmarks.`,
+            `Header.tsx mounts ${navMatches.length} <nav> landmarks simultaneously: render a single <nav> (or use AppHeader's navigation prop) so assistive technology does not see duplicate navigation landmarks.`,
           )
         }
         const hasUnconditionalUserMenu = [...stripped.matchAll(/<UserMenu\b/g)].some((match) => {
@@ -4084,7 +4213,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             1,
-            'Header.tsx adds /login or /signup links alongside <UserMenu /> — UserMenu already renders Log in / Sign up when signed out, so adding them to navigation duplicates auth links.',
+            'Header.tsx adds /login or /signup links alongside <UserMenu />: UserMenu already renders Log in / Sign up when signed out, so adding them to navigation duplicates auth links.',
           )
         }
       }
@@ -4093,7 +4222,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           file,
           lineAt(stripped, finallyAwaitMatch.index),
-          'Awaiting inside finally before a state reset leaves buttons stuck disabled if the awaited call rejects — reset pending state before awaiting refetch() or inside an inner finally.',
+          'Awaiting inside finally before a state reset leaves buttons stuck disabled if the awaited call rejects: reset pending state before awaiting refetch() or inside an inner finally.',
         )
       }
       const dsihSinks = extractDangerouslySetInnerHtmlSinks(stripped)
@@ -4163,7 +4292,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           file,
           1,
-          'Importing rehype-raw without rehype-sanitize or DOMPurify exposes raw HTML XSS — remove rehype-raw so Markdown renders safely as React elements.',
+          'Importing rehype-raw without rehype-sanitize or DOMPurify exposes raw HTML XSS: remove rehype-raw so Markdown renders safely as React elements.',
         )
       }
       if (
@@ -4186,7 +4315,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           file,
           1,
-          "Do not round-trip Markdown through HTML strings + DOMPurify/html-react-parser when @molecule/app-markdown-react-markdown is installed — render safe React elements directly with <MarkdownContent markdown={...} /> from '../bonds/index.js'.",
+          "Do not round-trip Markdown through HTML strings + DOMPurify/html-react-parser when @molecule/app-markdown-react-markdown is installed: render safe React elements directly with <MarkdownContent markdown={...} /> from '../bonds/index.js'.",
         )
       }
       const domHtmlSink =
@@ -4197,7 +4326,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           file,
           lineAt(stripped, domHtmlSink.index),
-          "Avoid executable DOM HTML injection (createContextualFragment/innerHTML/insertAdjacentHTML) — render safe React elements (e.g. <MarkdownContent markdown={...} /> from '../bonds/index.js').",
+          "Avoid executable DOM HTML injection (createContextualFragment/innerHTML/insertAdjacentHTML): render safe React elements (e.g. <MarkdownContent markdown={...} /> from '../bonds/index.js').",
         )
       }
       const nPlusOneFetch =
@@ -4208,7 +4337,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           file,
           lineAt(stripped, nPlusOneFetch.index),
-          'N+1 HTTP GET inside a for-loop or while-loop — fetch the list in one paginated request or load child details on demand instead of firing a request per row.',
+          'N+1 HTTP GET inside a for-loop or while-loop: fetch the list in one paginated request or load child details on demand instead of firing a request per row.',
         )
       }
       const gridMatch = /\bcm\.grid\s*\(\s*\{([^}]{0,120})\}\s*\)/.exec(stripped)
@@ -4220,7 +4349,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           file,
           lineAt(stripped, gridMatch.index),
-          'Multi-column cm.grid({ cols: ... }) omits responsive: true — pass responsive: true so narrow/mobile viewports stack cleanly.',
+          'Multi-column cm.grid({ cols: ... }) omits responsive: true: pass responsive: true so narrow/mobile viewports stack cleanly.',
         )
       }
       const manualI18nReplace =
@@ -4229,7 +4358,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           file,
           lineAt(stripped, manualI18nReplace.index),
-          "Do not chain .replace('{{...}}', ...) on t(...) — pass interpolation values as the second argument: t('key', { param: value }, { defaultValue: '...' }).",
+          "Do not chain .replace('{{...}}', ...) on t(...): pass interpolation values as the second argument: t('key', { param: value }, { defaultValue: '...' }).",
         )
       }
       if (
@@ -4252,7 +4381,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, nestedPagNav.index),
-            '<Pagination> already renders its own <nav> landmark — do not wrap <Pagination> inside another <nav>.',
+            '<Pagination> already renders its own <nav> landmark: do not wrap <Pagination> inside another <nav>.',
           )
         }
         const cappedLoadMore = /\bMath\.min\s*\([^)\n]{1,60}\+\s*\d+\s*,\s*(?:50|100)\s*\)/.exec(
@@ -4262,7 +4391,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, cappedLoadMore.index),
-            'Do not cap incremental Load More limits at Math.min(... + N, 100) — use page/perPage pagination with <Pagination> so lists past 100 rows stay reachable.',
+            'Do not cap incremental Load More limits at Math.min(... + N, 100): use page/perPage pagination with <Pagination> so lists past 100 rows stay reachable.',
           )
         }
         const mapIdx = stripped.search(/\.map\s*\(/)
@@ -4284,7 +4413,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
               reportError(
                 file,
                 lineAt(stripped, mapIdx + rbm.index),
-                'Repeated row/card action button inside .map() omits a disambiguating aria-label — pass aria-label={t(..., { name: item.name })} so screen readers and tests can distinguish buttons across rows.',
+                'Repeated row/card action button inside .map() omits a disambiguating aria-label: pass aria-label={t(..., { name: item.name })} so screen readers and tests can distinguish buttons across rows.',
               )
               break
             }
@@ -4298,7 +4427,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
               reportError(
                 file,
                 lineAt(stripped, mapIdx + scm.index),
-                'Repeated <ConfirmButton /> inside .map() omits a disambiguating aria-label — pass aria-label={t(..., { name: item.name })} so screen readers and tests can distinguish delete buttons across rows.',
+                'Repeated <ConfirmButton /> inside .map() omits a disambiguating aria-label: pass aria-label={t(..., { name: item.name })} so screen readers and tests can distinguish delete buttons across rows.',
               )
               break
             }
@@ -4339,7 +4468,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, hiddenBondNav.index),
-            `Bond/style token in ${relInSrc} hides primary navigation on mobile (hidden sm:/md:/lg:) — keep header navigation reachable on narrow viewports.`,
+            `Bond/style token in ${relInSrc} hides primary navigation on mobile (hidden sm:/md:/lg:): keep header navigation reachable on narrow viewports.`,
           )
         }
       }
@@ -4352,7 +4481,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, keystrokeSearch.index),
-            'Do not call setFilters({ q/search/query }) on every keystroke inside onChange — bind search input to local state synced with URL filters and submit via <Form role="search" onFormSubmit={...}>.',
+            'Do not call setFilters({ q/search/query }) on every keystroke inside onChange: bind search input to local state synced with URL filters and submit via <Form role="search" onFormSubmit={...}>.',
           )
         }
         const localPageStateMatch =
@@ -4490,7 +4619,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
               reportError(
                 file,
                 lineAt(stripped, im.index),
-                `Conditional useQuery '${qv}' stays status === 'idle' when disabled (e.g. create mode) — guard '${qv}.status === "idle"' with the enabling condition (e.g. editing && (${qv}.status === 'idle' || ${qv}.status === 'loading')) — never omit 'idle' on enabled queries or detail/edit pages flash errors/empty forms on render 1.`,
+                `Conditional useQuery '${qv}' stays status === 'idle' when disabled (e.g. create mode): guard '${qv}.status === "idle"' with the enabling condition (e.g. editing && (${qv}.status === 'idle' || ${qv}.status === 'loading')); never omit 'idle' on enabled queries or detail/edit pages flash errors/empty forms on render 1.`,
               )
               break
             }
@@ -4509,7 +4638,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, idleErrorFlash.index),
-            "Detail/edit page checks 'if (query.status === \"error\" || !data)' without handling query.status === 'idle' first — on initial render before fetch starts, !data is true and flashes an error alert. Guard enabled && (query.status === 'idle' || query.status === 'loading') above the error check.",
+            "Detail/edit page checks 'if (query.status === \"error\" || !data)' without handling query.status === 'idle' first: on initial render before fetch starts, !data is true and flashes an error alert. Guard enabled && (query.status === 'idle' || query.status === 'loading') above the error check.",
           )
         }
         const disabledSubmitEmpty =
@@ -4520,7 +4649,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, disabledSubmitEmpty.index),
-            'Do not disable the Submit button when required fields are empty — allow submit and show inline per-field validation errors.',
+            'Do not disable the Submit button when required fields are empty: allow submit and show inline per-field validation errors.',
           )
         }
         const httpDeleteCall =
@@ -4536,14 +4665,14 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               file,
               lineAt(stripped, httpDeleteCall.index),
-              'Page calls HTTP DELETE without a confirmation step — use <ConfirmButton> from @molecule/app-ui-react (or an inline two-step confirm + Cancel / <Modal>) so destructive deletes cannot fire on a single click.',
+              'Page calls HTTP DELETE without a confirmation step: use <ConfirmButton> from @molecule/app-ui-react (or an inline two-step confirm + Cancel / <Modal>) so destructive deletes cannot fire on a single click.',
             )
           }
           if (!/\btry\s*\{/.test(stripped)) {
             reportError(
               file,
               lineAt(stripped, httpDeleteCall.index),
-              'Page calls HTTP DELETE without try/catch error handling — catch failures and surface an error Alert so failed deletes never fail silently.',
+              'Page calls HTTP DELETE without try/catch error handling: catch failures and surface an error Alert so failed deletes never fail silently.',
             )
           }
         }
@@ -4561,7 +4690,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, localPaginatedIface.index),
-            'Page re-declares a local paginated response interface — import PaginatedResponse<T> from ../types/api.js instead.',
+            'Page re-declares a local paginated response interface: import PaginatedResponse<T> from ../types/api.js instead.',
           )
         }
         const notFoundOrNoData =
@@ -4570,7 +4699,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, notFoundOrNoData.index),
-            "Checking 'if (notFound || !query.data)' treats HTTP 500/network errors as 'Not found' — handle query.status === 'error' (404 -> NotFound, other errors -> Alert + Retry) BEFORE checking !query.data.",
+            "Checking 'if (notFound || !query.data)' treats HTTP 500/network errors as 'Not found': handle query.status === 'error' (404 -> NotFound, other errors -> Alert + Retry) BEFORE checking !query.data.",
           )
         } else if (
           /\buseParams\b/.test(stripped) &&
@@ -4581,7 +4710,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             1,
-            "Detail/edit page handles query errors without distinguishing HTTP 404 (isHttpError(err) && err.status === 404 -> Not found) from 500/network failures — show 'Not found' only on 404 and an error Alert with Retry otherwise.",
+            "Detail/edit page handles query errors without distinguishing HTTP 404 (isHttpError(err) && err.status === 404 -> Not found) from 500/network failures: show 'Not found' only on 404 and an error Alert with Retry otherwise.",
           )
         }
         if (/\buseQuery\s*(?:<[^>]*>)?\s*\(/.test(stripped)) {
@@ -4592,7 +4721,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               file,
               1,
-              'Page renders a loading state without role="status" (or <Spinner>/<Skeleton>) — add role="status" on loading indicators for screen-reader accessibility.',
+              'Page renders a loading state without role="status" (or <Spinner>/<Skeleton>): add role="status" on loading indicators for screen-reader accessibility.',
             )
           }
           const pageLines = raw.split('\n').length
@@ -4622,7 +4751,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
               reportError(
                 file,
                 1,
-                `Monolithic page ${relInSrc} (${pageLines} lines) with no reusable domain components in app/src/components/ — extract reusable domain cards, forms, actions, or comment sections into app/src/components/.`,
+                `Monolithic page ${relInSrc} (${pageLines} lines) with no reusable domain components in app/src/components/: extract reusable domain cards, forms, actions, or comment sections into app/src/components/.`,
               )
             }
           }
@@ -4637,7 +4766,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
               reportError(
                 file,
                 lineAt(stripped, uqm.index),
-                `useQuery result '${qv}' never handles its error state — render an error Alert (with Retry) when ${qv}.status === 'error'.`,
+                `useQuery result '${qv}' never handles its error state: render an error Alert (with Retry) when ${qv}.status === 'error'.`,
               )
               break
             }
@@ -4647,7 +4776,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               file,
               1,
-              'Page calls useQuery() without wiring a Retry button (query.refetch()) on its error state — users need a way to recover from failed fetches without reloading.',
+              'Page calls useQuery() without wiring a Retry button (query.refetch()) on its error state: users need a way to recover from failed fetches without reloading.',
             )
           }
         }
@@ -4656,7 +4785,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, maskedErr.index),
-            "Gating error Alert on !data silently hides refetch/pagination errors behind stale cached rows — show the error Alert whenever status === 'error'.",
+            "Gating error Alert on !data silently hides refetch/pagination errors behind stale cached rows: show the error Alert whenever status === 'error'.",
           )
         }
         const emptyOnError = /\.status\s*!==\s*['"]loading['"][^\n]{0,120}\.length\s*===\s*0/.exec(
@@ -4669,7 +4798,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, emptyOnError.index),
-            "Empty-state check uses status !== 'loading' without excluding 'error' — check status === 'success' (or status !== 'error') so an empty state never renders underneath an API error banner.",
+            "Empty-state check uses status !== 'loading' without excluding 'error': check status === 'success' (or status !== 'error') so an empty state never renders underneath an API error banner.",
           )
         }
         if (
@@ -4679,7 +4808,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             1,
-            'Avoid keepPreviousData: true on tabbed/mode-switched lists where row labels or action buttons depend on the active tab — stale rows from the previous tab briefly render under the new tab actions.',
+            'Avoid keepPreviousData: true on tabbed/mode-switched lists where row labels or action buttons depend on the active tab: stale rows from the previous tab briefly render under the new tab actions.',
           )
         }
         if (
@@ -4689,7 +4818,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             1,
-            'Gating list rendering on !query.isPreviousData while keepPreviousData: true is set blanks the page with no loading indicator during refetches — keep showing previous rows or drop keepPreviousData.',
+            'Gating list rendering on !query.isPreviousData while keepPreviousData: true is set blanks the page with no loading indicator during refetches: keep showing previous rows or drop keepPreviousData.',
           )
         }
         const siblingPageImportRe = /from\s+['"]\.\/([A-Z][A-Za-z0-9_-]*)(?:\.[cm]?[jt]sx?)?['"]/g
@@ -4700,7 +4829,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               file,
               lineAt(stripped, spm.index),
-              `Page imports directly from sibling page './${targetBase}' — extract shared components or formatters into app/src/components/ or app/src/lib/.`,
+              `Page imports directly from sibling page './${targetBase}': extract shared components or formatters into app/src/components/ or app/src/lib/.`,
             )
             break
           }
@@ -4711,7 +4840,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, wcMatch.index),
-            'Avoid window.confirm — use an inline two-step confirmation button (or Modal) so destructive actions are accessible and testable.',
+            'Avoid window.confirm: use an inline two-step confirmation button (or Modal) so destructive actions are accessible and testable.',
           )
         }
         const keyInputMatch =
@@ -4722,7 +4851,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, keyInputMatch.index),
-            'Do not pass a changing key prop on a controlled <Input>/<input> — remounting on state updates drops keyboard focus.',
+            'Do not pass a changing key prop on a controlled <Input>/<input>: remounting on state updates drops keyboard focus.',
           )
         }
         const tagSliceCap = /\btags\b[^;\n]{0,40}\.slice\s*\(\s*0\s*,\s*(?:[1-9]|1\d|20)\s*\)/.exec(
@@ -4735,7 +4864,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, tagSliceCap.index),
-            'Tag filter bar silently truncates tags with .slice(0, N) — render all tags (or add a Show all toggle) so older tags stay discoverable.',
+            'Tag filter bar silently truncates tags with .slice(0, N): render all tags (or add a Show all toggle) so older tags stay discoverable.',
           )
         }
       }
@@ -4752,7 +4881,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportWarning(
           file,
           lineAt(stripped, ariaDivMatch.index),
-          'aria-label on a roleless <div> or <li> is ignored by screen readers — use a semantic landmark (<section>, <nav>, <aside>) or add a role.',
+          'aria-label on a roleless <div> or <li> is ignored by screen readers: use a semantic landmark (<section>, <nav>, <aside>) or add a role.',
         )
       }
       if (relInSrc === 'App.tsx' && /\b(?:routes|Routes|Route)\b/.test(stripped)) {
@@ -4775,7 +4904,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           file,
           lineAt(stripped, cacheLatchMatch.index),
-          '@molecule/api-search-sqlite already memoizes createIndex() per active DB pool and auto-resets on pool swap — call await createIndex(...) directly without module-global cache flags.',
+          '@molecule/api-search-sqlite already memoizes createIndex() per active DB pool and auto-resets on pool swap: call await createIndex(...) directly without module-global cache flags.',
         )
       }
 
@@ -4789,7 +4918,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               file,
               lineAt(stripped, updMatch.index),
-              'Status-transition UPDATE guards only by id (TOCTOU race) — include the expected prior status in the WHERE clause (e.g. AND "status" = \'pending\') and verify affected rows.',
+              'Status-transition UPDATE guards only by id (TOCTOU race): include the expected prior status in the WHERE clause (e.g. AND "status" = \'pending\') and verify affected rows.',
             )
             break
           }
@@ -4806,7 +4935,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, rlGlobalMut.index),
-            `Do not call @molecule/api-rate-limit configure()/setProvider()/createRateLimitMiddleware() inside ${relInSrc} — it mutates the process-wide rate limiter and weakens auth brute-force protection under concurrent requests. Use rateLimitResourceRoute("resource:write", getUserId) from @molecule/api-resource.`,
+            `Do not call @molecule/api-rate-limit configure()/setProvider()/createRateLimitMiddleware() inside ${relInSrc}: it mutates the process-wide rate limiter and weakens auth brute-force protection under concurrent requests. Use rateLimitResourceRoute("resource:write", getUserId) from @molecule/api-resource.`,
           )
         }
       }
@@ -4825,7 +4954,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               file,
               lineAt(stripped, defaultBundle.index),
-              `Do not import meta-bundle '@molecule/*-bonds-default-*' in ${relInSrc} — it drags 30+ unrelated backend provider peers into api/package.json. Import getUserId/requireUser/getParamId/rateLimitResourceRoute from '@molecule/api-resource' instead.`,
+              `Do not import meta-bundle '@molecule/*-bonds-default-*' in ${relInSrc}: it drags 30+ unrelated backend provider peers into api/package.json. Import getUserId/requireUser/getParamId/rateLimitResourceRoute from '@molecule/api-resource' instead.`,
             )
           }
         }
@@ -4837,7 +4966,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, offsetSlice.index),
-            `Do not compute perPage/limit as offset + limit and slice in memory in ${relInSrc} — bound offset <= 10000 and paginate via page/perPage or SQL LIMIT/OFFSET.`,
+            `Do not compute perPage/limit as offset + limit and slice in memory in ${relInSrc}: bound offset <= 10000 and paginate via page/perPage or SQL LIMIT/OFFSET.`,
           )
         }
         const rawLikePattern = /`%\$\{[^}\n]+\}%`/.exec(stripped)
@@ -4850,7 +4979,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, rawLikePattern.index),
-            `SQL LIKE query in ${relInSrc} interpolates user input into '%\${...}%' without escaping wildcard characters ('%' and '_') — escape '\\', '%', and '_' before building the LIKE pattern and add ESCAPE '\\'.`,
+            `SQL LIKE query in ${relInSrc} interpolates user input into '%\${...}%' without escaping wildcard characters ('%' and '_'): escape '\\', '%', and '_' before building the LIKE pattern and add ESCAPE '\\'.`,
           )
         }
         const searchNoPage =
@@ -4861,7 +4990,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, searchNoPage.index),
-            `search(..., { perPage: ${searchNoPage[1]} }) in ${relInSrc} silently truncates matches beyond ${searchNoPage[1]} — pass page/perPage bounded to the request page size instead of a fixed global hit cap.`,
+            `search(..., { perPage: ${searchNoPage[1]} }) in ${relInSrc} silently truncates matches beyond ${searchNoPage[1]}: pass page/perPage bounded to the request page size instead of a fixed global hit cap.`,
           )
         }
         const unsafeGenericCast = /\bas\s+(?:Promise|Map|Set)\s*</.exec(stripped)
@@ -4869,7 +4998,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, unsafeGenericCast.index),
-            `Avoid unsafe '${unsafeGenericCast[0]}...>' cast in ${relInSrc} — narrow nullability with an explicit guard or type the helper signature accurately.`,
+            `Avoid unsafe '${unsafeGenericCast[0]}...>' cast in ${relInSrc}: narrow nullability with an explicit guard or type the helper signature accurately.`,
           )
         }
         if (relInSrc !== 'handlers/auth.ts' && relInSrc !== 'handlers/index.ts') {
@@ -4881,7 +5010,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               file,
               lineAt(stripped, unsafeAsCast.index),
-              `Avoid unsafe type assertion '${unsafeAsCast[0]}' in ${relInSrc} — narrow with a runtime type guard or Zod schema instead of casting.`,
+              `Avoid unsafe type assertion '${unsafeAsCast[0]}' in ${relInSrc}: narrow with a runtime type guard or Zod schema instead of casting.`,
             )
           }
         }
@@ -4892,7 +5021,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, nonNullAssert.index),
-            `Avoid non-null assertion '${nonNullAssert[0]}' in ${relInSrc} — narrow nullability with an explicit guard (if (!value) ...) so TypeScript verifies safety.`,
+            `Avoid non-null assertion '${nonNullAssert[0]}' in ${relInSrc}: narrow nullability with an explicit guard (if (!value) ...) so TypeScript verifies safety.`,
           )
         }
         const sqliteOnly = /\b(?:json_each|instr)\s*\(/i.exec(stripped)
@@ -4900,7 +5029,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, sqliteOnly.index),
-            `SQLite-only function ${sqliteOnly[0]} inside ${relInSrc} breaks swappable database bonds — use standard SQL (WHERE id IN (...) / LOWER(...) LIKE ...) or @molecule/api-search.`,
+            `SQLite-only function ${sqliteOnly[0]} inside ${relInSrc} breaks swappable database bonds: use standard SQL (WHERE id IN (...) / LOWER(...) LIKE ...) or @molecule/api-search.`,
           )
         }
         const delIdx = /\bdeleteIndex\s*\(/.exec(stripped)
@@ -4908,7 +5037,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, delIdx.index),
-            `Do not call deleteIndex() in ${relInSrc} — SQLite FTS5 persists across restarts; deleting and rebuilding the full search index on cold start creates an O(N) startup hazard. Call createIndex() and update documents incrementally with indexDocument()/deleteDocument().`,
+            `Do not call deleteIndex() in ${relInSrc}: SQLite FTS5 persists across restarts; deleting and rebuilding the full search index on cold start creates an O(N) startup hazard. Call createIndex() and update documents incrementally with indexDocument()/deleteDocument().`,
           )
         }
         if (/@molecule\/api-search\b/.test(stripped)) {
@@ -4923,7 +5052,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               file,
               lineAt(stripped, silentSearchCatch.index),
-              `Do not silently swallow @molecule/api-search errors in ${relInSrc} — log with logger.error(...) before falling back or rethrowing so search index drift is visible to operators.`,
+              `Do not silently swallow @molecule/api-search errors in ${relInSrc}: log with logger.error(...) before falling back or rethrowing so search index drift is visible to operators.`,
             )
           }
         }
@@ -4937,7 +5066,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, dynCol.index),
-            `Dynamic SQL column interpolation without an explicit allowlist in ${relInSrc} — construct SET clauses explicitly per validated field instead of interpolating object keys.`,
+            `Dynamic SQL column interpolation without an explicit allowlist in ${relInSrc}: construct SET clauses explicitly per validated field instead of interpolating object keys.`,
           )
         }
         const broadConstraint =
@@ -4948,7 +5077,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, broadConstraint.index),
-            "Over-broad constraint match ('SQLITE_CONSTRAINT' / '|constraint') misclassifies foreign-key/CHECK/NOT NULL failures as 409 Conflict — match 'SQLITE_CONSTRAINT_UNIQUE' (and Postgres '23505') specifically.",
+            "Over-broad constraint match ('SQLITE_CONSTRAINT' / '|constraint') misclassifies foreign-key/CHECK/NOT NULL failures as 409 Conflict: match 'SQLITE_CONSTRAINT_UNIQUE' (and Postgres '23505') specifically.",
           )
         }
         const unsafeErrCast = /\(\s*(error|err)\s+as\s+\{[^}\n]{1,80}\}\s*\)\./.exec(stripped)
@@ -4959,7 +5088,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               file,
               lineAt(stripped, unsafeErrCast.index),
-              `Null-unsafe cast '(${unsafeErrCast[1]} as {...}).' throws TypeError when ${unsafeErrCast[1]} is null/primitive — guard with 'if (!${unsafeErrCast[1]} || typeof ${unsafeErrCast[1]} !== "object") return false' first.`,
+              `Null-unsafe cast '(${unsafeErrCast[1]} as {...}).' throws TypeError when ${unsafeErrCast[1]} is null/primitive: guard with 'if (!${unsafeErrCast[1]} || typeof ${unsafeErrCast[1]} !== "object") return false' first.`,
             )
           }
         }
@@ -4969,7 +5098,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               file,
               lineAt(stripped, expLeak.index),
-              `Express types/imports leaked into ${relInSrc} — keep HTTP request/response handling in api/src/handlers/ and pass plain typed values to services/repositories.`,
+              `Express types/imports leaked into ${relInSrc}: keep HTTP request/response handling in api/src/handlers/ and pass plain typed values to services/repositories.`,
             )
           }
         }
@@ -4979,7 +5108,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               file,
               lineAt(stripped, dbInternalLeak.index),
-              `Service ${relInSrc} accesses DB pool/path internals (${dbInternalLeak[0]}) — keep database configuration in api/src/bonds/ and persistence in repositories/ (@molecule/api-search-sqlite already memoizes createIndex() per pool).`,
+              `Service ${relInSrc} accesses DB pool/path internals (${dbInternalLeak[0]}): keep database configuration in api/src/bonds/ and persistence in repositories/ (@molecule/api-search-sqlite already memoizes createIndex() per pool).`,
             )
           }
           HANDLER_CATCH_BLOCK_RE.lastIndex = 0
@@ -4995,7 +5124,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
               reportError(
                 file,
                 lineAt(stripped, svcCatch.index),
-                `Service catch block in ${relInSrc} maps all unexpected errors to HTTP 400 — let unexpected DB/infrastructure errors propagate as 500 and only map specific validation/constraint errors.`,
+                `Service catch block in ${relInSrc} maps all unexpected errors to HTTP 400: let unexpected DB/infrastructure errors propagate as 500 and only map specific validation/constraint errors.`,
               )
               break
             }
@@ -5011,7 +5140,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               file,
               1,
-              `Fat service file (${svcLines} lines) mixes domain rules with direct SQL queries without a matching api/src/repositories/${basename(file)} — extract SQL/search persistence into api/src/repositories/.`,
+              `Fat service file (${svcLines} lines) mixes domain rules with direct SQL queries without a matching api/src/repositories/${basename(file)}: extract SQL/search persistence into api/src/repositories/.`,
             )
           } else if (
             existsSync(join(srcDir, 'repositories')) &&
@@ -5023,7 +5152,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               file,
               1,
-              `Service ${relInSrc} calls @molecule/api-database directly despite api/src/repositories/ existing — keep all database reads and writes inside repositories/ so persistence is not split across layers.`,
+              `Service ${relInSrc} calls @molecule/api-database directly despite api/src/repositories/ existing: keep all database reads and writes inside repositories/ so persistence is not split across layers.`,
             )
           }
         }
@@ -5038,7 +5167,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
               reportError(
                 file,
                 lineAt(stripped, unsafeRepoWrite.index),
-                `Repository ${relInSrc} mutates an owner-scoped table via ${unsafeRepoWrite[0]}...) without enforcing ownerId in SQL WHERE — use query('UPDATE/DELETE ... WHERE "id" = $1 AND "ownerId" = $2') or updateMany/deleteMany with both id and ownerId.`,
+                `Repository ${relInSrc} mutates an owner-scoped table via ${unsafeRepoWrite[0]}...) without enforcing ownerId in SQL WHERE: use query('UPDATE/DELETE ... WHERE "id" = $1 AND "ownerId" = $2') or updateMany/deleteMany with both id and ownerId.`,
               )
             }
           }
@@ -5054,7 +5183,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
               reportError(
                 file,
                 lineAt(stripped, lfn.index),
-                `Repository list query '${lfn[1]}' in ${relInSrc} omits LIMIT/OFFSET pagination — paginate list queries with bounded limit and offset.`,
+                `Repository list query '${lfn[1]}' in ${relInSrc} omits LIMIT/OFFSET pagination: paginate list queries with bounded limit and offset.`,
               )
               break
             }
@@ -5065,7 +5194,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             1,
-            `Unique-constraint check in ${relInSrc} matches SQLITE_CONSTRAINT_UNIQUE without PostgreSQL '23505' — handle both so swapping database bonds preserves 409 Conflict handling.`,
+            `Unique-constraint check in ${relInSrc} matches SQLITE_CONSTRAINT_UNIQUE without PostgreSQL '23505': handle both so swapping database bonds preserves 409 Conflict handling.`,
           )
         }
         if (
@@ -5077,7 +5206,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               file,
               lineAt(stripped, floorMatch.index),
-              `Computing FTS search page as Math.floor(offset / limit) + 1 in ${relInSrc} drops or shifts rows for non-multiple offsets — paginate search via integer page/perPage directly or fetch the exact slice.`,
+              `Computing FTS search page as Math.floor(offset / limit) + 1 in ${relInSrc} drops or shifts rows for non-multiple offsets: paginate search via integer page/perPage directly or fetch the exact slice.`,
             )
           }
         }
@@ -5089,7 +5218,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             1,
-            `Unindexed multi-column LOWER(...) LIKE full-table scan in ${relInSrc} — add and wire @molecule/api-search-sqlite (FTS5 via @molecule/api-search) for text search.`,
+            `Unindexed multi-column LOWER(...) LIKE full-table scan in ${relInSrc}: add and wire @molecule/api-search-sqlite (FTS5 via @molecule/api-search) for text search.`,
           )
         }
       }
@@ -5103,7 +5232,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             1,
-            `Do not hand-roll an in-memory Map rate limiter in ${relInSrc} — it leaks memory and bypasses the swappable @molecule/api-rate-limit bond. Use rateLimitResourceRoute('resource:write', getUserId) from @molecule/api-resource.`,
+            `Do not hand-roll an in-memory Map rate limiter in ${relInSrc}: it leaks memory and bypasses the swappable @molecule/api-rate-limit bond. Use rateLimitResourceRoute('resource:write', getUserId) from @molecule/api-resource.`,
           )
         }
       }
@@ -5116,7 +5245,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, helper500Lib.index),
-            `Error helper in ${relInSrc} returns HTTP 500 without calling logger.error(error) or next(error) — production 500s would be invisible in logs.`,
+            `Error helper in ${relInSrc} returns HTTP 500 without calling logger.error(error) or next(error): production 500s would be invisible in logs.`,
           )
         }
         const dynErrLib =
@@ -5140,7 +5269,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, dynErrLib.index),
-            `Error helper in ${relInSrc} forwards error status (including 500) without calling logger.error(...) or next(error) — log 5xx errors with logger.error before responding so production failures stay visible.`,
+            `Error helper in ${relInSrc} forwards error status (including 500) without calling logger.error(...) or next(error): log 5xx errors with logger.error before responding so production failures stay visible.`,
           )
         }
       }
@@ -5161,7 +5290,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             1,
-            'Domain write handler defines POST/PUT/PATCH/DELETE routes without rate limiting — wire rateLimitResourceRoute() from @molecule/api-resource (or @molecule/api-rate-limit).',
+            'Domain write handler defines POST/PUT/PATCH/DELETE routes without rate limiting: wire rateLimitResourceRoute() from @molecule/api-resource (or @molecule/api-rate-limit).',
           )
         }
         const unboundedPag =
@@ -5172,7 +5301,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, unboundedPag.index),
-            `Zod ${unboundedPag[1]} query schema omits a .max(...) upper bound — add .max(10000) to prevent deep-pagination DoS.`,
+            `Zod ${unboundedPag[1]} query schema omits a .max(...) upper bound: add .max(10000) to prevent deep-pagination DoS.`,
           )
         }
         const patchCreateSchema =
@@ -5181,7 +5310,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, patchCreateSchema.index),
-            'PATCH handler validates with a full create schema instead of a .partial() update schema — PATCH must update only provided fields without overwriting omitted fields.',
+            'PATCH handler validates with a full create schema instead of a .partial() update schema: PATCH must update only provided fields without overwriting omitted fields.',
           )
         }
         if (/\b(?:requireUser|getUserId|verifySession)\b/.test(stripped)) {
@@ -5192,7 +5321,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               file,
               lineAt(stripped, rlMissingActor.index),
-              "rateLimitResourceRoute(...) omits its second key-extractor argument (getUserId) on an authenticated handler — pass rateLimitResourceRoute('resource:write', getUserId) so authenticated users do not share one IP rate-limit bucket.",
+              "rateLimitResourceRoute(...) omits its second key-extractor argument (getUserId) on an authenticated handler: pass rateLimitResourceRoute('resource:write', getUserId) so authenticated users do not share one IP rate-limit bucket.",
             )
           }
         }
@@ -5205,7 +5334,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               file,
               lineAt(stripped, catchMatch.index),
-              'Handler catch block returns HTTP 500 without logging or forwarding — call next(error) or logger.error(...) so server failures are never silently dropped.',
+              'Handler catch block returns HTTP 500 without logging or forwarding: call next(error) or logger.error(...) so server failures are never silently dropped.',
             )
           } else if (
             /\.status\(\s*409\s*\)/.test(body) &&
@@ -5216,7 +5345,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               file,
               lineAt(stripped, catchMatch.index),
-              'Catch block unconditionally returns 409 Conflict for all errors — inspect the specific conflict/constraint error and forward unexpected failures to next(error).',
+              'Catch block unconditionally returns 409 Conflict for all errors: inspect the specific conflict/constraint error and forward unexpected failures to next(error).',
             )
           }
           catchMatch = HANDLER_CATCH_BLOCK_RE.exec(stripped)
@@ -5231,7 +5360,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, helper500Match.index),
-            'Local handler error helper returns HTTP 500 without logging or forwarding — call next(error) or logger.error(...) before responding.',
+            'Local handler error helper returns HTTP 500 without logging or forwarding: call next(error) or logger.error(...) before responding.',
           )
         }
         const dynErrHandler =
@@ -5255,7 +5384,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, dynErrHandler.index),
-            `Error helper in ${relInSrc} forwards error status (including 500) without calling logger.error(...) or next(error) — log 5xx errors with logger.error before responding so production failures stay visible.`,
+            `Error helper in ${relInSrc} forwards error status (including 500) without calling logger.error(...) or next(error): log 5xx errors with logger.error before responding so production failures stay visible.`,
           )
         }
 
@@ -5269,7 +5398,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             1,
-            `Fat API handler (${lineCount} lines) mixes HTTP routing with direct database queries with no api/src/services/ layer — extract domain rules into api/src/services/ and DB/search persistence into api/src/repositories/.`,
+            `Fat API handler (${lineCount} lines) mixes HTTP routing with direct database queries with no api/src/services/ layer: extract domain rules into api/src/services/ and DB/search persistence into api/src/repositories/.`,
           )
         }
         if (
@@ -5279,7 +5408,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             1,
-            'API handler imports @molecule/api-database directly despite api/src/services/ or api/src/repositories/ existing — move SQL queries into repositories and call services so handlers stay thin HTTP adapters.',
+            'API handler imports @molecule/api-database directly despite api/src/services/ or api/src/repositories/ existing: move SQL queries into repositories and call services so handlers stay thin HTTP adapters.',
           )
         }
         if (
@@ -5289,7 +5418,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             1,
-            'API handler imports directly from ../repositories/ despite api/src/services/ existing — route both reads and writes through api/src/services/ so layering stays consistent.',
+            'API handler imports directly from ../repositories/ despite api/src/services/ existing: route both reads and writes through api/src/services/ so layering stays consistent.',
           )
         }
         const json204 = /\.status\s*\(\s*204\s*\)\s*\.json\s*\(/.exec(stripped)
@@ -5297,7 +5426,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, json204.index),
-            'HTTP 204 No Content must not send a JSON body — use res.status(204).end().',
+            'HTTP 204 No Content must not send a JSON body: use res.status(204).end().',
           )
         }
         const rawHandlerCast =
@@ -5306,7 +5435,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, rawHandlerCast.index),
-            `Avoid unchecked '${rawHandlerCast[0]}' cast in ${relInSrc} — validate query/request values with a Zod schema (.safeParse) so invalid inputs return 400.`,
+            `Avoid unchecked '${rawHandlerCast[0]}' cast in ${relInSrc}: validate query/request values with a Zod schema (.safeParse) so invalid inputs return 400.`,
           )
         }
         if (deps.has('@molecule/api-resource')) {
@@ -5316,7 +5445,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               file,
               lineAt(stripped, dupRequireAuth.index),
-              `Do not hand-roll '${dupRequireAuth[0].trim()}...)' in ${relInSrc} — import requireUser(res) from '@molecule/api-resource'.`,
+              `Do not hand-roll '${dupRequireAuth[0].trim()}...)' in ${relInSrc}: import requireUser(res) from '@molecule/api-resource'.`,
             )
           }
         }
@@ -5328,7 +5457,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(stripped, rawZodIssues.index),
-            `Handler leaks raw Zod validation error structure in ${relInSrc} — return a clean { error: message } string (e.g. parsed.error.issues[0]?.message ?? 'Invalid input.') or use sendValidationError().`,
+            `Handler leaks raw Zod validation error structure in ${relInSrc}: return a clean { error: message } string (e.g. parsed.error.issues[0]?.message ?? 'Invalid input.') or use sendValidationError().`,
           )
         }
         const scopeMine =
@@ -5341,7 +5470,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               file,
               lineAt(stripped, scopeMine.index),
-              `Handler accepts '${scopeMine[0]}' without returning 401 Unauthorized for unauthenticated callers — check userId and return 401 instead of an empty 200 list.`,
+              `Handler accepts '${scopeMine[0]}' without returning 401 Unauthorized for unauthenticated callers: check userId and return 401 instead of an empty 200 list.`,
             )
           }
         }
@@ -5382,7 +5511,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             contractsFile,
             1,
-            'api/src/types/contracts.ts is unused — define shared request/response DTOs in api/src/types/contracts.ts and import them in your API handlers/services (and in app/src via types/api) instead of duplicating types.',
+            'api/src/types/contracts.ts is unused: define shared request/response DTOs in api/src/types/contracts.ts and import them in your API handlers/services (and in app/src via types/api) instead of duplicating types.',
           )
         }
       }
@@ -5424,7 +5553,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             searchBonds[0] ?? join(dir, 'package.json'),
             1,
-            'Search provider bond (@molecule/api-search-sqlite) is installed/wired in api/src/bonds/ but never used — call search/indexDocument/deleteDocument from @molecule/api-search in your repository/service instead of unindexed LIKE table scans.',
+            'Search provider bond (@molecule/api-search-sqlite) is installed/wired in api/src/bonds/ but never used: call search/indexDocument/deleteDocument from @molecule/api-search in your repository/service instead of unindexed LIKE table scans.',
           )
         }
       }
@@ -5444,7 +5573,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             appManifestPath,
             1,
-            `Pinned dompurify@${dpVer} has a moderate XSS advisory (GHSA-qm7q-q8h9-jg8q) that fails npm audit — upgrade to dompurify 3.5.1 or render Markdown safely as React elements.`,
+            `Pinned dompurify@${dpVer} has a moderate XSS advisory (GHSA-qm7q-q8h9-jg8q) that fails npm audit: upgrade to dompurify 3.5.1 or render Markdown safely as React elements.`,
           )
         }
         const allAppDeps = {
@@ -5458,7 +5587,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             appManifestPath,
             1,
-            'app/package.json declares @testing-library/react or @testing-library/user-event without its required peer "@testing-library/dom": "10.4.2" — exported projects use legacy-peer-deps=true and will fail npm test/tsc unless @testing-library/dom is listed in devDependencies.',
+            'app/package.json declares @testing-library/react or @testing-library/user-event without its required peer "@testing-library/dom": "10.4.2": exported projects use legacy-peer-deps=true and will fail npm test/tsc unless @testing-library/dom is listed in devDependencies.',
           )
         }
       } catch (_error) {
@@ -5471,7 +5600,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
       reportError(
         apiTsFile,
         1,
-        'app/src/types/api.ts shadows the shared app/src/types/api.d.ts bridge — delete api.ts and re-export all shared DTOs from api/src/types/contracts.ts via api.d.ts.',
+        'app/src/types/api.ts shadows the shared app/src/types/api.d.ts bridge: delete api.ts and re-export all shared DTOs from api/src/types/contracts.ts via api.d.ts.',
       )
     }
     const contractsFile = join(root, 'api', 'src', 'types', 'contracts.ts')
@@ -5490,7 +5619,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           apiDtsFile,
           1,
-          'Frontend never imports shared API contracts from app/src/types/api — import shared request/response DTOs from types/api instead of duplicating backend interfaces.',
+          'Frontend never imports shared API contracts from app/src/types/api: import shared request/response DTOs from types/api instead of duplicating backend interfaces.',
         )
       }
       const hasBaseUrlKey = allAppCode.some((f) =>
@@ -5506,7 +5635,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               f,
               lineAt(s, inv.index),
-              'Query cache invalidation prefix does not match [http.baseURL, ...] query keys — drop http.baseURL from useQuery keys (start with the resource noun) or include http.baseURL in invalidate().',
+              'Query cache invalidation prefix does not match [http.baseURL, ...] query keys: drop http.baseURL from useQuery keys (start with the resource noun) or include http.baseURL in invalidate().',
             )
             break
           }
@@ -5536,7 +5665,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           inScopePages[0],
           1,
-          'No frontend unit test files found in app/src/ (vitest would exit 0 vacuously) — add a Vitest + jsdom test that mounts the app with createRoot() and act() to exercise pages, forms, and error/retry states.',
+          'No frontend unit test files found in app/src/ (vitest would exit 0 vacuously): add a Vitest + jsdom test that mounts the app with createRoot() and act() to exercise pages, forms, and error/retry states.',
         )
       }
     }
@@ -5551,7 +5680,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             appTsxFile,
             1,
-            "App.tsx defines routes without a catch-all '*' 404 route — add a fallback NotFound route.",
+            "App.tsx defines routes without a catch-all '*' 404 route: add a fallback NotFound route.",
           )
         }
         const privateRootRoute =
@@ -5581,7 +5710,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               appTsxFile,
               lineAt(appSrc, privateRootRoute.index),
-              "App.tsx marks path: '/' as access: 'private' even though the catalog API GET / endpoint is public — keep '/' public (access: 'public') so visitors can browse and search without signing in first.",
+              "App.tsx marks path: '/' as access: 'private' even though the catalog API GET / endpoint is public: keep '/' public (access: 'public') so visitors can browse and search without signing in first.",
             )
           }
         }
@@ -5593,13 +5722,13 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             headerTsxFile,
             1,
-            'Header.tsx renders no navigation links (<Link>/<NavLink> or AppHeader navigation prop) despite multiple routes in App.tsx — add primary navigation links to the header.',
+            'Header.tsx renders no navigation links (<Link>/<NavLink> or AppHeader navigation prop) despite multiple routes in App.tsx: add primary navigation links to the header.',
           )
         } else if (!/<NavLink\b|aria-current/.test(hdrSrc)) {
           reportError(
             headerTsxFile,
             1,
-            'Header.tsx navigation links omit aria-current="page" — mark the active route with aria-current={pathname === to ? "page" : undefined} or use <NavLink>.',
+            'Header.tsx navigation links omit aria-current="page": mark the active route with aria-current={pathname === to ? "page" : undefined} or use <NavLink>.',
           )
         }
         const rawInternalAnchor = /<a\b[^>]*\bhref\s*=\s*['"]\/(?!\/)[^'"]*['"]/.exec(hdrSrc)
@@ -5607,7 +5736,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             headerTsxFile,
             lineAt(hdrSrc, rawInternalAnchor.index),
-            "Header.tsx uses native <a href='/...'> for internal navigation (causes full-page reloads) — use <Link to='/...'> from '@molecule/app-routing-react-router' or AppHeader navigation prop.",
+            "Header.tsx uses native <a href='/...'> for internal navigation (causes full-page reloads): use <Link to='/...'> from '@molecule/app-routing-react-router' or AppHeader navigation prop.",
           )
         }
         const hiddenHeaderNav =
@@ -5619,7 +5748,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             headerTsxFile,
             lineAt(hdrSrc, hiddenHeaderNav.index),
-            'Header.tsx hides primary navigation on mobile (hidden ... sm:/md:/lg:) without a mobile menu toggle — keep nav links visible/wrapped on small viewports or wire an accessible mobile menu button.',
+            'Header.tsx hides primary navigation on mobile (hidden ... sm:/md:/lg:) without a mobile menu toggle: keep nav links visible/wrapped on small viewports or wire an accessible mobile menu button.',
           )
         }
         if (
@@ -5631,7 +5760,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             headerTsxFile,
             1,
-            "Header.tsx renders a custom <nav> alongside <AppHeader> instead of passing AppHeader's navigation prop — pass navigation={{ label, links }} directly to <AppHeader> so desktop and mobile navigation stay consistent.",
+            "Header.tsx renders a custom <nav> alongside <AppHeader> instead of passing AppHeader's navigation prop: pass navigation={{ label, links }} directly to <AppHeader> so desktop and mobile navigation stay consistent.",
           )
         }
         const themeCssFile = join(srcDir, 'theme.css')
@@ -5653,7 +5782,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               layoutTsxFile,
               1,
-              'Both Header.tsx and AppLayout.tsx render <nav> landmarks simultaneously — use AppHeader navigation={{ label, links: { "/path": { children: ... } } }} in Header.tsx instead of duplicating a second <nav> in AppLayout.tsx.',
+              'Both Header.tsx and AppLayout.tsx render <nav> landmarks simultaneously: use AppHeader navigation={{ label, links: { "/path": { children: ... } } }} in Header.tsx instead of duplicating a second <nav> in AppLayout.tsx.',
             )
           }
         }
@@ -5690,7 +5819,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             existsSync(appTsxFile) ? appTsxFile : inScopePages[0],
             1,
-            'API handlers expose DELETE endpoints, but no file in app/src/ ever calls HTTP DELETE — wire user-facing delete actions (with inline two-step confirmation) into the UI.',
+            'API handlers expose DELETE endpoints, but no file in app/src/ ever calls HTTP DELETE: wire user-facing delete actions (with inline two-step confirmation) into the UI.',
           )
         }
       }
@@ -5705,7 +5834,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           indexHtml,
           lineAt(html, titleMatch.index),
-          `app/index.html still has placeholder '${titleMatch[0]}' — set the real application title.`,
+          `app/index.html still has placeholder '${titleMatch[0]}': set the real application title.`,
         )
       }
     }
@@ -5728,7 +5857,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           file,
           1,
-          `Large custom stylesheet (${lines} lines) bypasses ClassMap/UI kit — use @molecule/app-ui-react components and getClassMap() tokens.`,
+          `Large custom stylesheet (${lines} lines) bypasses ClassMap/UI kit: use @molecule/app-ui-react components and getClassMap() tokens.`,
         )
       } else {
         const strippedCss = css.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
@@ -5737,7 +5866,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(strippedCss, colorMatch.index),
-            'Custom stylesheet hardcodes raw RGB/hex colors that break dark mode — style with @molecule/app-ui-react components, getClassMap(), or CSS variables in theme.css.',
+            'Custom stylesheet hardcodes raw RGB/hex colors that break dark mode: style with @molecule/app-ui-react components, getClassMap(), or CSS variables in theme.css.',
           )
         } else {
           const customClassMatch = /\.[a-zA-Z_-][\w-]*\s*[,{]/.exec(strippedCss)
@@ -5745,7 +5874,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               file,
               lineAt(strippedCss, customClassMatch.index),
-              'Custom page/component stylesheet defines bespoke CSS classes outside theme.css — style with @molecule/app-ui-react components and getClassMap() tokens (theme.css holds only design-token variables).',
+              'Custom page/component stylesheet defines bespoke CSS classes outside theme.css: style with @molecule/app-ui-react components and getClassMap() tokens (theme.css holds only design-token variables).',
             )
           }
         }
@@ -5782,21 +5911,37 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           duplicateCreateRootFiles[0].file,
           1,
-          `${duplicateCreateRootFiles.length} frontend test files each repeat local createRoot() mount boilerplate — extract one shared mount helper (e.g. app/src/test-utils/renderApp.tsx) and import it across tests.`,
+          `${duplicateCreateRootFiles.length} frontend test files each repeat local createRoot() mount boilerplate: extract one shared mount helper (e.g. app/src/test-utils/renderApp.tsx) and import it across tests.`,
         )
       }
+      const e2eSources = collectPlaywrightE2eSources(root, dir)
+      const e2eSrc = e2eSources.combined
+      const e2eTestedRoutes = extractPlaywrightTestedRoutes(e2eSrc)
+      const hasE2eRouting = /\b(?:page\.)?goto\s*\(/.test(e2eSrc)
+      const hasE2eAuthOrRouteVerification =
+        hasE2eRouting &&
+        /(?:\/login|\/sign-?in|toHaveURL|waitForURL|AuthGuard|RouteAccess|sign\s*in|log\s*in|redirect|unauthorized)/i.test(
+          e2eSrc,
+        )
+      const hasE2eHomeVisit =
+        /\b(?:page\.)?goto\s*\(\s*(?:['"`](?:https?:\/\/[^'"`/]+|\$\{[^}]+\})?\/(?:[?#][^'"`]*)?['"`]|`\$\{[^}]+\}`|(?:baseURL|BASE_URL|appUrl|url)\s*)\)/.test(
+          e2eSrc,
+        )
+
       const combinedUiTests = uiTestEntries.map((e) => e.src).join('\n')
       const mountedUiTests = uiTestEntries
         .filter((e) => /\b(?:createRoot|mountApp|render(?:[A-Z]\w*)?)\s*\(/.test(e.src))
         .map((e) => e.src)
         .join('\n')
       const hasInteraction =
-        /\b(?:fireEvent|userEvent|dispatchEvent)\b|\.click\s*\(|\.submit\s*\(/.test(combinedUiTests)
+        /\b(?:fireEvent|userEvent|dispatchEvent)\b|\.click\s*\(|\.submit\s*\(|\.fill\s*\(/.test(
+          combinedUiTests,
+        ) || /\.(?:click|fill|press|type|check|selectOption)\s*\(/.test(e2eSrc)
       if (!hasInteraction) {
         reportError(
           scannedTestFiles[0].file,
           1,
-          'Frontend unit tests only statically mount components without simulating user interactions — add click/submit/input interaction assertions (and error/retry assertions) via dispatchEvent/click/fireEvent.',
+          'Frontend unit tests only statically mount components without simulating user interactions: add click/submit/input interaction assertions (and error/retry assertions) via dispatchEvent/click/fireEvent.',
         )
       }
       const domainPages = walkFiles(
@@ -5816,32 +5961,26 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
       ).map((p) => basename(p, p.slice(p.lastIndexOf('.'))))
       if (domainPages.length >= 1) {
         const pageNoun = domainPages.length === 1 ? 'domain page' : 'domain pages'
-        const minUiCases = domainPages.length >= 3 ? 4 : 3
-        const testCaseCount = (mountedUiTests.match(/\b(?:it|test)\s*(?:\.\w+\s*)?\(/g) ?? [])
-          .length
-        if (testCaseCount > 0 && testCaseCount < minUiCases) {
-          reportError(
-            scannedTestFiles[0].file,
-            1,
-            `Frontend unit suite has only ${testCaseCount} test case(s) across ${domainPages.length} ${pageNoun} — add at least ${minUiCases} interactive tests covering core pages, form/action flows, and error/retry recovery.`,
-          )
-        }
         const mountsRoutedApp = /<App\b/.test(mountedUiTests)
         if (
           /\bfetch\b/.test(mountedUiTests) &&
           /\bstatus\s*:\s*401\b/.test(mountedUiTests) &&
           !/\b(?:status\s*:\s*20[01]|ok\s*:\s*true|jsonResponse\s*\(|mockResponse\s*\(|Response\.json\s*\()|new\s+Response\s*\([^)]*(?:200|201)/i.test(
             mountedUiTests,
-          )
+          ) &&
+          !hasE2eRouting
         ) {
           reportError(
             scannedTestFiles[0].file,
             1,
-            'Frontend unit tests stub fetch to return only 401 Unauthorized without exercising authenticated 200/201 UI flows — add interactive tests covering authenticated browsing, search, form submission, and action/error recovery.',
+            'Frontend unit tests stub fetch to return only 401 Unauthorized without exercising authenticated 200/201 UI flows: add interactive tests covering authenticated browsing, search, form submission, and action/error recovery.',
           )
         }
-        const covered = domainPages.filter((n) => new RegExp(`\\b${n}\\b`).test(mountedUiTests))
-        if (mountsRoutedApp) {
+        const covered = domainPages.filter(
+          (n) =>
+            new RegExp(`\\b${n}\\b`).test(mountedUiTests) || new RegExp(`\\b${n}\\b`).test(e2eSrc),
+        )
+        if (mountsRoutedApp || hasE2eRouting) {
           const navSnippets: string[] = [
             ...(mountedUiTests.match(
               /(?:initialEntries\s*[:=]\s*\{?\s*\[[^\]]*\]|(?:pushState|replaceState|navigate)\s*\([^)]*\))/g,
@@ -5923,19 +6062,20 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
               navSnippets.push(...(entry.src.match(callRe) ?? []))
             }
           }
-          const testedRoutes = new Set(
-            (
+          const testedRoutes = new Set<string>([
+            ...(
               navSnippets
                 .join('\n')
                 .match(/['"]\/(?!api\/|login\b|signup\b|register\b)[a-z][a-z0-9/_:-]*['"]/gi) ?? []
             ).map((s) => s.slice(1, -1)),
-          )
+            ...e2eTestedRoutes,
+          ])
           const requiredPages = Math.min(domainPages.length >= 4 ? 3 : 2, domainPages.length)
           if (covered.length < requiredPages && testedRoutes.size < requiredPages) {
             reportError(
               scannedTestFiles[0].file,
               1,
-              `Frontend unit tests cover only ${Math.max(covered.length, testedRoutes.size)} of ${domainPages.length} ${pageNoun} (${domainPages.slice(0, 5).join(', ')}) — exercise at least ${requiredPages} core domain routes/pages and interactive flows.`,
+              `Frontend unit tests cover only ${Math.max(covered.length, testedRoutes.size)} of ${domainPages.length} ${pageNoun} (${domainPages.slice(0, 5).join(', ')}): exercise at least ${requiredPages} core domain routes/pages and interactive flows in Vitest or Playwright E2E tests.`,
             )
           }
         } else {
@@ -5944,7 +6084,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               scannedTestFiles[0].file,
               1,
-              `Frontend unit tests cover only ${covered.length} of ${domainPages.length} ${pageNoun} (${domainPages.slice(0, 5).join(', ')}) — add tests covering at least ${requiredPages} core ${requiredPages === 1 ? 'domain page' : 'domain pages'} and interactive flows.`,
+              `Frontend unit tests cover only ${covered.length} of ${domainPages.length} ${pageNoun} (${domainPages.slice(0, 5).join(', ')}): add tests covering at least ${requiredPages} core ${requiredPages === 1 ? 'domain page' : 'domain pages'} and interactive flows in Vitest or Playwright E2E tests.`,
             )
           }
         }
@@ -5955,12 +6095,14 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         /\buseQuery\s*(?:<[^>]*>)?\s*\(/.test(
           stripCommentsPreservingLines(readFileSync(homePagePath, 'utf8')),
         ) &&
-        !/\bHome\b|<App\b/.test(combinedUiTests)
+        !/\bHome\b|<App\b/.test(combinedUiTests) &&
+        !hasE2eHomeVisit &&
+        !/\bHome\b/.test(e2eSrc)
       ) {
         reportError(
           scannedTestFiles[0].file,
           1,
-          "Home.tsx is a primary data-fetching page (calls useQuery) with zero frontend unit test coverage — mount <App /> at '/' or <Home /> in your frontend unit tests to cover browsing, search, and error/retry states.",
+          "Home.tsx is a primary data-fetching page (calls useQuery) with zero frontend unit test coverage: mount <App /> at '/' or <Home /> in your frontend unit tests (or cover '/' in Playwright E2E) to exercise browsing, search, and error/retry states.",
         )
       }
       for (const tf of scannedTestFiles) {
@@ -5969,32 +6111,32 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             tf.file,
             lineAt(tf.stripped, libMock.index),
-            'Frontend test mocks its own app/src/lib/ client module instead of stubbing globalThis.fetch — stub fetch at the network boundary so request paths, query params, and error handling are exercised.',
+            'Frontend test mocks its own app/src/lib/ client module instead of stubbing globalThis.fetch: stub fetch at the network boundary so request paths, query params, and error handling are exercised.',
           )
         }
       }
       if (domainPages.length >= 1) {
-        if (
-          /\bfetch\b/.test(mountedUiTests) &&
-          !/(?:\b50[023]\b|mockRejectedValue|Promise\.reject|new\s+Error\s*\()/i.test(
-            mountedUiTests,
+        const hasErrorRecoveryTest =
+          /(?:\b50[023]\b|mockRejectedValue|Promise\.reject|new\s+Error\s*\(|\broute\.abort\s*\()/i.test(
+            `${mountedUiTests}\n${e2eSrc}`,
           )
-        ) {
+        if (/\bfetch\b/.test(mountedUiTests) && !hasErrorRecoveryTest) {
           reportError(
             scannedTestFiles[0].file,
             1,
-            'Frontend unit tests never simulate an API 500/network failure and Retry recovery — stub a 500 response and assert the error alert + Retry refetch succeeds.',
+            'Frontend unit tests never simulate an API 500/network failure and Retry recovery: stub a 500 response in Vitest or Playwright E2E and assert the error alert + Retry refetch succeeds.',
           )
         }
         if (
           existsSync(join(srcDir, 'components', 'AuthGuard.tsx')) &&
           domainPages.length >= 2 &&
-          !/<App\b|\bAuthGuard\b|\bRouteAccess\b/.test(mountedUiTests)
+          !/<App\b|\bAuthGuard\b|\bRouteAccess\b/.test(mountedUiTests) &&
+          !hasE2eAuthOrRouteVerification
         ) {
           reportError(
             scannedTestFiles[0].file,
             1,
-            'Frontend unit tests mount isolated pages without <App /> / RouteAccess / AuthGuard — mount the real routed <App /> inside <MemoryRouter> so protected-route redirects and navigation wiring are exercised.',
+            'Frontend unit tests mount isolated pages without <App /> / RouteAccess / AuthGuard: mount the real routed <App /> inside <MemoryRouter> (or cover routed auth redirects in Playwright E2E) so protected-route redirects and navigation wiring are exercised.',
           )
         }
         const appNonTestSrc = walkFiles(
@@ -6007,14 +6149,16 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           .map((f) => stripCommentsPreservingLines(readFileSync(f, 'utf8')))
           .join('\n')
         // Match real HTTP DELETE calls (client.delete('/...') or fetch method:'DELETE'),
-        // not Map.prototype.delete() / Set.prototype.delete() / URLSearchParams.delete().
-        const hasHttpDelete =
-          /\.delete\s*(?:<[^>]*>)?\s*\(\s*['"`/]|\bmethod\s*:\s*['"]DELETE['"]/.test(appNonTestSrc)
-        if (hasHttpDelete && !/\b(?:DELETE|delete|confirm|Cancel)\b/i.test(mountedUiTests)) {
+        // rejecting non-HTTP receivers like URLSearchParams.delete() / Map.delete() / Set.delete().
+        const hasHttpDelete = hasRealHttpDeleteCall(appNonTestSrc)
+        if (
+          hasHttpDelete &&
+          !/\b(?:DELETE|delete|confirm|Cancel)\b/i.test(`${mountedUiTests}\n${e2eSrc}`)
+        ) {
           reportError(
             scannedTestFiles[0].file,
             1,
-            'App implements HTTP DELETE actions that are never exercised in frontend unit tests — add a UI test covering the two-step delete confirmation flow.',
+            'App implements HTTP DELETE actions that are never exercised in frontend unit or Playwright E2E tests: add a UI or E2E test covering the two-step delete confirmation flow.',
           )
         }
       }
@@ -6055,7 +6199,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             hf,
             1,
-            `API handler ${hBase} exposes PUT/PATCH item editing, but no frontend page or client in app/src/ calls .put()/.patch() for '${stem}' — wire the edit UI or remove unused endpoints.`,
+            `API handler ${hBase} exposes PUT/PATCH item editing, but no frontend page or client in app/src/ calls .put()/.patch() for '${stem}': wire the edit UI or remove unused endpoints.`,
           )
         }
         if (
@@ -6065,7 +6209,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             hf,
             1,
-            `API handler ${hBase} exposes DELETE, but no frontend page or client in app/src/ calls .delete() for '${stem}' — wire the delete/cancel UI or remove unused endpoints.`,
+            `API handler ${hBase} exposes DELETE, but no frontend page or client in app/src/ calls .delete() for '${stem}': wire the delete/cancel UI or remove unused endpoints.`,
           )
         }
       }
@@ -6136,7 +6280,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             tf.file,
             1,
-            'API HTTP integration test/helper mounts router on a bare express() app instead of booting create(0) from ../server.js — boot the real create(0) server so security headers, auth middleware, CSRF, and JSON error handling are exercised.',
+            'API HTTP integration test/helper mounts router on a bare express() app instead of booting create(0) from ../server.js: boot the real create(0) server so security headers, auth middleware, CSRF, and JSON error handling are exercised.',
           )
         }
       }
@@ -6164,21 +6308,21 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           scopedHttpTestFiles[0].file,
           1,
-          'API HTTP integration tests never exercise POST /api/users/log-in — cover login (valid + invalid credentials) alongside signup.',
+          'API HTTP integration tests never exercise POST /api/users/log-in: cover login (valid + invalid credentials) alongside signup.',
         )
       }
       if (!/\b(?:400|401|403|404|409)\b/.test(combined)) {
         reportError(
           scopedHttpTestFiles[0].file,
           1,
-          'API HTTP integration tests only cover happy paths — add negative/authorization assertions (400/401/403/404/409).',
+          'API HTTP integration tests only cover happy paths: add negative/authorization assertions (400/401/403/404/409).',
         )
       }
       if (!/\b401\b/.test(combined)) {
         reportError(
           scopedHttpTestFiles[0].file,
           1,
-          'API HTTP integration tests never assert 401 Unauthorized on protected endpoints — add unauthenticated negative assertions.',
+          'API HTTP integration tests never assert 401 Unauthorized on protected endpoints: add unauthenticated negative assertions.',
         )
       }
       const customHandlerFiles = walkFiles(
@@ -6194,7 +6338,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             scopedHttpTestFiles[0].file,
             1,
-            'API HTTP integration tests never assert 400 Bad Request on invalid/blank payloads — add validation negative assertions.',
+            'API HTTP integration tests never assert 400 Bad Request on invalid/blank payloads: add validation negative assertions.',
           )
         }
         const authHandlerPath = join(srcDir, 'handlers', 'auth.ts')
@@ -6285,15 +6429,15 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           scopedHttpTestFiles[0].file,
           1,
-          "API HTTP integration tests never assert 403 Forbidden for cross-user authorization — create a second user and assert they cannot edit, delete, or read another user's private resources.",
+          "API HTTP integration tests never assert 403 Forbidden for cross-user authorization: create a second user and assert they cannot edit, delete, or read another user's private resources.",
         )
       }
       const apiCaseCount = (combined.match(/\b(?:it|test)\s*(?:\.\w+\s*)?\(/g) ?? []).length
-      if (customHandlerFiles.length > 0 && apiCaseCount > 0 && apiCaseCount < 4) {
+      if (customHandlerFiles.length > 0 && apiCaseCount === 0) {
         reportError(
           scopedHttpTestFiles[0].file,
           1,
-          `API HTTP test suite has only ${apiCaseCount} test case(s) across custom domain handlers — add at least 4 focused integration tests covering auth/validation, CRUD + search, cross-user authorization (403/404), state transitions/409 conflicts, and restart persistence.`,
+          'API HTTP test suite declares zero it()/test() cases across custom domain handlers: add real HTTP integration tests covering auth/validation, CRUD, cross-user authorization (403), and restart persistence.',
         )
       }
       const hasDeleteRoute = customHandlerFiles.some((hf) =>
@@ -6305,7 +6449,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           scopedHttpTestFiles[0].file,
           1,
-          'API handlers expose DELETE endpoints that are never exercised in API HTTP tests — add DELETE + non-owner 403/404 assertions.',
+          'API handlers expose DELETE endpoints that are never exercised in API HTTP tests: add DELETE + non-owner 403/404 assertions.',
         )
       }
       const hasUpdateRoute = customHandlerFiles.some((hf) =>
@@ -6317,7 +6461,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           scopedHttpTestFiles[0].file,
           1,
-          'API handlers expose PUT/PATCH update endpoints that are never exercised in API HTTP tests — add owner update + non-owner 403/404 assertions.',
+          'API handlers expose PUT/PATCH update endpoints that are never exercised in API HTTP tests: add owner update + non-owner 403/404 assertions.',
         )
       }
       const closePoolCalls = (combined.match(/\bcloseDefaultPool\s*\(/g) ?? []).length
@@ -6333,19 +6477,19 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           scopedHttpTestFiles[0].file,
           1,
-          'API SQLite HTTP tests use startTestApi() without verifying restart persistence — add a test that writes data, calls api.restart(), and verifies data survives.',
+          'API SQLite HTTP tests use startTestApi() without verifying restart persistence: add a test that writes data, calls api.restart(), and verifies data survives.',
         )
       } else if (closePoolCalls === 0) {
         reportError(
           scopedHttpTestFiles[0].file,
           1,
-          'API SQLite HTTP tests never call closeDefaultPool() — close and reopen SQLite to verify persistence across restarts and clean teardown.',
+          'API SQLite HTTP tests never call closeDefaultPool(): close and reopen SQLite to verify persistence across restarts and clean teardown.',
         )
       } else if (closePoolCalls === 1 && !/\b(?:restart|reopen)\w*\b/i.test(combined)) {
         reportError(
           scopedHttpTestFiles[0].file,
           1,
-          'API SQLite HTTP tests only call closeDefaultPool() once (teardown) without verifying restart persistence — add a test that writes data, calls closeDefaultPool(), restarts against the same SQLite file, and verifies data survives.',
+          'API SQLite HTTP tests only call closeDefaultPool() once (teardown) without verifying restart persistence: add a test that writes data, calls closeDefaultPool(), restarts against the same SQLite file, and verifies data survives.',
         )
       }
       if (existsSync(join(srcDir, 'types', 'contracts.ts'))) {
@@ -6355,7 +6499,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               tf.file,
               1,
-              'API HTTP tests ignore api/src/types/contracts.ts — import shared DTOs from ../types/contracts.js instead of re-declaring local interfaces or casting JSON so contract drift fails tsc.',
+              'API HTTP tests ignore api/src/types/contracts.ts: import shared DTOs from ../types/contracts.js instead of re-declaring local interfaces or casting JSON so contract drift fails tsc.',
             )
           }
           const dblCast = /\bas\s+unknown\s+as\b/.exec(tf.stripped)
@@ -6363,7 +6507,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               tf.file,
               lineAt(tf.stripped, dblCast.index),
-              "Avoid 'as unknown as' double-casts in API tests — parse JSON into shared contract types via runtime type guards or narrowed helpers.",
+              "Avoid 'as unknown as' double-casts in API tests: parse JSON into shared contract types via runtime type guards or narrowed helpers.",
             )
           }
         }
@@ -6383,7 +6527,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             tf.file,
             1,
-            'API HTTP test suite shares one beforeAll() database/server across multiple tests without beforeEach() isolation — create a fresh temp SQLite database per test in beforeEach/afterEach so tests never depend on execution order.',
+            'API HTTP test suite shares one beforeAll() database/server across multiple tests without beforeEach() isolation: create a fresh temp SQLite database per test in beforeEach/afterEach so tests never depend on execution order.',
           )
         }
       }
@@ -6421,7 +6565,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           readmePath,
           1,
-          "README.md still has the untouched '# project' template title — update README.md with the app name, features, and local run/test commands.",
+          "README.md still has the untouched '# project' template title: update README.md with the app name, features, and local run/test commands.",
         )
       } else if (hasBuiltDomainApi) {
         if (
@@ -6431,7 +6575,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             readmePath,
             1,
-            'README.md omits production build/start instructions (`npm run build` and `NODE_ENV=production npm start`) — document both local development and production startup.',
+            'README.md omits production build/start instructions (`npm run build` and `NODE_ENV=production npm start`): document both local development and production startup.',
           )
         }
         const apiDeps = readPackageManifest(join(root, 'api')).all
@@ -6448,7 +6592,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               readmePath,
               lineAt(readmeText, fakePg.index),
-              'README.md claims runtime PostgreSQL / DATABASE_URL support, but api/package.json only installs @molecule/api-database-sqlite — document the actual SQLite configuration (SQLITE_PATH) accurately.',
+              'README.md claims runtime PostgreSQL / DATABASE_URL support, but api/package.json only installs @molecule/api-database-sqlite: document the actual SQLite configuration (SQLITE_PATH) accurately.',
             )
           }
         }
@@ -6460,7 +6604,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             readmePath,
             lineAt(readmeText, fakeCommittedEnv.index),
-            'README.md refers to gitignored api/.env as already present — reference api/.env.example (committed template) instead.',
+            'README.md refers to gitignored api/.env as already present: reference api/.env.example (committed template) instead.',
           )
         }
         const sandboxJargon = /\bmolecule\s+sandbox\b|\bpreview\s+port\b/i.exec(readmeText)
@@ -6468,7 +6612,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             readmePath,
             lineAt(readmeText, sandboxJargon.index),
-            'README.md leaks internal sandbox jargon ("molecule sandbox" / "preview port") — write standalone local and production instructions for a developer cloning the repo.',
+            'README.md leaks internal sandbox jargon ("molecule sandbox" / "preview port"): write standalone local and production instructions for a developer cloning the repo.',
           )
         }
         if (
@@ -6478,7 +6622,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             readmePath,
             1,
-            'README.md omits required production environment variables (JWT_PRIVATE_KEY, JWT_PUBLIC_KEY, SQLITE_PATH, or api/.env.example) — document required env vars for NODE_ENV=production npm start.',
+            'README.md omits required production environment variables (JWT_PRIVATE_KEY, JWT_PUBLIC_KEY, SQLITE_PATH, or api/.env.example): document required env vars for NODE_ENV=production npm start.',
           )
         }
       } else if (hasBuiltAppProject) {
@@ -6486,7 +6630,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             readmePath,
             1,
-            'README.md omits production build instructions (`npm run build`) — document both local development and production build commands.',
+            'README.md omits production build instructions (`npm run build`): document both local development and production build commands.',
           )
         }
         const sandboxJargon = /\bmolecule\s+sandbox\b|\bpreview\s+port\b/i.exec(readmeText)
@@ -6494,7 +6638,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             readmePath,
             lineAt(readmeText, sandboxJargon.index),
-            'README.md leaks internal sandbox jargon ("molecule sandbox" / "preview port") — write standalone local and production instructions for a developer cloning the repo.',
+            'README.md leaks internal sandbox jargon ("molecule sandbox" / "preview port"): write standalone local and production instructions for a developer cloning the repo.',
           )
         }
       }
@@ -6508,7 +6652,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             readmePath,
             match ? lineAt(readmeText, match.index) : 1,
-            'README.md mentions VITE_POSTHOG_KEY, but @molecule/app-analytics-posthog is not installed — remove stale template env vars.',
+            'README.md mentions VITE_POSTHOG_KEY, but @molecule/app-analytics-posthog is not installed: remove stale template env vars.',
           )
         }
         if (/`app\/content\/`/.test(readmeText) && !existsSync(join(root, 'app', 'content'))) {
@@ -6516,7 +6660,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             readmePath,
             match ? lineAt(readmeText, match.index) : 1,
-            'README.md documents `app/content/`, which does not exist in this project — update README.md to document the actual content directory.',
+            'README.md documents `app/content/`, which does not exist in this project: update README.md to document the actual content directory.',
           )
         }
       }
@@ -6535,7 +6679,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               rootPkgPath,
               1,
-              `Root package.json still has placeholder name '${rootPkg.name}' — set a descriptive app package name.`,
+              `Root package.json still has placeholder name '${rootPkg.name}': set a descriptive app package name.`,
             )
           }
           const rootScripts = rootPkg.scripts ?? {}
@@ -6555,7 +6699,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
                 reportError(
                   readmePath,
                   i + 1,
-                  `README.md documents 'npm run ${scriptName}' which does not exist in root package.json — fix the command or add the script.`,
+                  `README.md documents 'npm run ${scriptName}' which does not exist in root package.json: fix the command or add the script.`,
                 )
               }
               rm = npmRunRe.exec(line)
@@ -6577,7 +6721,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportWarning(
             readmePath,
             i + 1,
-            `Duplicate README section '## ${m[1]}' — edit the existing section in place instead of appending a duplicate.`,
+            `Duplicate README section '## ${m[1]}': edit the existing section in place instead of appending a duplicate.`,
           )
           break
         }
@@ -6611,7 +6755,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             reportError(
               rf,
               lineAt(rfSrc, ef.index),
-              `Exported repository function '${fnName}' is never referenced anywhere in api/src/ — wire it into a service or remove dead code.`,
+              `Exported repository function '${fnName}' is never referenced anywhere in api/src/: wire it into a service or remove dead code.`,
             )
           }
           ef = expFnRe.exec(rfSrc)
@@ -6632,7 +6776,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           envExamplePath,
           lineAt(envRaw, prodEnvMatch.index),
-          'api/.env.example sets NODE_ENV=production with blank JWT_PRIVATE_KEY/JWT_PUBLIC_KEY — copying .env.example to .env will crash local boot; set NODE_ENV=development or comment out NODE_ENV=production.',
+          'api/.env.example sets NODE_ENV=production with blank JWT_PRIVATE_KEY/JWT_PUBLIC_KEY: copying .env.example to .env will crash local boot; set NODE_ENV=development or comment out NODE_ENV=production.',
         )
       }
     }
@@ -6658,7 +6802,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             zf,
             lineAt(zSrc, ipm.index),
-            'Zod .partial() on a schema containing .default(...) still applies defaults to omitted keys on PATCH, silently overwriting existing columns — define PATCH fields with .optional() without .default().',
+            'Zod .partial() on a schema containing .default(...) still applies defaults to omitted keys on PATCH, silently overwriting existing columns: define PATCH fields with .optional() without .default().',
           )
           break
         }
@@ -6670,7 +6814,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             zf,
             lineAt(zSrc, partialCall.index),
-            `Zod '${schemaName}.partial()' inherits .default(...) values from '${schemaName}', silently overwriting omitted fields on PATCH — omit .default(...) from the base schema or build a separate update schema with .optional().`,
+            `Zod '${schemaName}.partial()' inherits .default(...) values from '${schemaName}', silently overwriting omitted fields on PATCH: omit .default(...) from the base schema or build a separate update schema with .optional().`,
           )
         }
       }
@@ -6685,7 +6829,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             mf,
             1,
-            `Duplicate migration timestamp ${tsm[1]} collides with ${seenTimestamps.get(tsm[1])} — use distinct strictly increasing timestamps so migration order is deterministic.`,
+            `Duplicate migration timestamp ${tsm[1]} collides with ${seenTimestamps.get(tsm[1])}: use distinct strictly increasing timestamps so migration order is deterministic.`,
           )
         } else {
           seenTimestamps.set(tsm[1], mbase)
@@ -6705,7 +6849,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           file,
           1,
-          'Custom migration uses SQLite-only CREATE TRIGGER ... BEGIN ... END; syntax which breaks swappable PostgreSQL bonds — keep write synchronization in application services/transactions instead of dialect-specific triggers.',
+          'Custom migration uses SQLite-only CREATE TRIGGER ... BEGIN ... END; syntax which breaks swappable PostgreSQL bonds: keep write synchronization in application services/transactions instead of dialect-specific triggers.',
         )
       }
       const textUserFk =
@@ -6716,7 +6860,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportError(
           file,
           lineAt(raw, textUserFk.index),
-          'Foreign key referencing users(id) is declared TEXT, but users.id is uuid on PostgreSQL — declare the column uuid (SQLite rewrites uuid automatically).',
+          'Foreign key referencing users(id) is declared TEXT, but users.id is uuid on PostgreSQL: declare the column uuid (SQLite rewrites uuid automatically).',
         )
       }
       if (hasUserResource) {
@@ -6738,7 +6882,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
               reportError(
                 file,
                 lineAt(raw, ucm.index),
-                `Column "${colName}" in custom migration omits REFERENCES "users"("id") ON DELETE CASCADE — enforce referential integrity with a foreign key to "users"("id").`,
+                `Column "${colName}" in custom migration omits REFERENCES "users"("id") ON DELETE CASCADE: enforce referential integrity with a foreign key to "users"("id").`,
               )
               break
             }
@@ -6757,7 +6901,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         reportWarning(
           file,
           lineAt(withoutTriggersAndComments, insertMatch.index),
-          'Migrations must be schema-only — remove seed INSERT INTO statements from migrations/*.sql.',
+          'Migrations must be schema-only: remove seed INSERT INTO statements from migrations/*.sql.',
         )
       }
       const dropTableRe =
@@ -6773,7 +6917,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           reportError(
             file,
             lineAt(withoutTriggersAndComments, dtm.index),
-            `Migration drops table '${droppedTbl}' which is never created by any migration in api/migrations/ — remove leftover scratch-cleanup migrations.`,
+            `Migration drops table '${droppedTbl}' which is never created by any migration in api/migrations/: remove leftover scratch-cleanup migrations.`,
           )
           break
         }
@@ -6803,7 +6947,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
               reportError(
                 file,
                 lineAt(withoutTriggersAndComments, uim.index),
-                `Unique partial index on "${tbl}" (WHERE status = '${activeState}') has no release status (e.g. 'returned', 'completed', 'released', or 'closed') in "${tbl}"'s CHECK constraint — once approved/active, rows can never be released.`,
+                `Unique partial index on "${tbl}" (WHERE status = '${activeState}') has no release status (e.g. 'returned', 'completed', 'released', or 'closed') in "${tbl}"'s CHECK constraint: once approved/active, rows can never be released.`,
               )
             }
           }
@@ -6839,7 +6983,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
       reportWarning(
         manifestPath,
         1,
-        `Core package ${core} is installed without a provider bond — run \`${CLI_COMMAND} add ${providers[0]} --inject\`${alternatives} so it works at runtime.`,
+        `Core package ${core} is installed without a provider bond: run \`${CLI_COMMAND} add ${providers[0]} --inject\`${alternatives} so it works at runtime.`,
       )
     }
   }

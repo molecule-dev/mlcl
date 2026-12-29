@@ -27,6 +27,7 @@ import {
   type ContractDiagnostic,
   type ContractReferencedType,
   type ContractSymbol,
+  FRAMEWORK_PLUMBING_TYPE_NAMES,
   type PackageContract,
   stripEmDashes,
 } from './package-contract.js'
@@ -177,10 +178,16 @@ interface PackageRenderState {
   omittedTypesForBudget: string[]
 }
 
-function formatSymbolLines(slot: PackageRenderState['symbolSlots'][number]): string[] {
+function formatSymbolLines(
+  slot: PackageRenderState['symbolSlots'][number],
+  contractImportPath: string,
+): string[] {
   const { symbol } = slot
   const out: string[] = []
   if (slot.includeDecl && symbol.declarations.length > 0) {
+    if (symbol.importPath && symbol.importPath !== contractImportPath) {
+      out.push(`// import from '${symbol.importPath}'`)
+    }
     if (symbol.definedInPackage) {
       out.push(`// re-exported from ${symbol.definedInPackage}`)
     }
@@ -265,7 +272,7 @@ function renderOnePackage(
   // TypeScript declarations + expanded shapes + referenced types inside ONE clean fenced block
   const tsLines: string[] = []
   for (const slot of state.symbolSlots) {
-    const lines = formatSymbolLines(slot)
+    const lines = formatSymbolLines(slot, contract.importPath)
     if (lines.length > 0) {
       if (tsLines.length > 0) tsLines.push('')
       tsLines.push(...lines)
@@ -471,6 +478,11 @@ function buildHeaderLines(contract: PackageContract): string[] {
   return lines
 }
 
+/** True when a referenced type is huge framework plumbing that must not crowd out domain types. */
+function isFrameworkPlumbingRef(refType: ContractReferencedType): boolean {
+  return FRAMEWORK_PLUMBING_TYPE_NAMES.has(refType.name)
+}
+
 /** Find depth-1 `referencedTypes` indices belonging directly to `slot.symbol`. */
 function directDepth1IndicesForSymbol(
   contract: PackageContract,
@@ -478,18 +490,20 @@ function directDepth1IndicesForSymbol(
   symbol: ContractSymbol,
 ): number[] {
   const out: number[] = []
-  if (symbol.directReferencedTypes && symbol.directReferencedTypes.length > 0) {
+  if (symbol.directReferencedTypes !== undefined) {
+    if (symbol.directReferencedTypes.length === 0) return out
     const wanted = new Set(symbol.directReferencedTypes)
     for (let i = 0; i < contract.referencedTypes.length; i++) {
       const ref = contract.referencedTypes[i]!
-      if (ref.depth === 1 && wanted.has(ref.name)) out.push(i)
+      if (ref.depth === 1 && wanted.has(ref.name) && !isFrameworkPlumbingRef(ref)) out.push(i)
     }
     return out
   }
-  // Fallback for hand-built contracts without `directReferencedTypes`: associate depth-1 types with sym 0.
+  // Fallback strictly for hand-built contracts without `directReferencedTypes`: associate depth-1 types with sym 0.
   if (slotIndex === 0) {
     for (let i = 0; i < contract.referencedTypes.length; i++) {
-      if (contract.referencedTypes[i]!.depth === 1) out.push(i)
+      const ref = contract.referencedTypes[i]!
+      if (ref.depth === 1 && !isFrameworkPlumbingRef(ref)) out.push(i)
     }
   }
   return out
@@ -646,7 +660,14 @@ export function renderPackageContractsBatch(
   for (let refIdx = 0; refIdx < maxRefCount; refIdx++) {
     for (const st of states) {
       const refType = st.contract.referencedTypes[refIdx]
-      if (!refType || refType.depth !== 1 || st.includedTypes.has(refIdx)) continue
+      if (
+        !refType ||
+        refType.depth !== 1 ||
+        isFrameworkPlumbingRef(refType) ||
+        st.includedTypes.has(refIdx)
+      ) {
+        continue
+      }
       st.includedTypes.add(refIdx)
       if (!fits(maxChars, useCompactAllocation)) {
         st.includedTypes.delete(refIdx)
@@ -687,11 +708,18 @@ export function renderPackageContractsBatch(
     }
   }
 
-  // Layer 3b: Nested referenced types (depth >= 2, round-robin across packages)
+  // Layer 3b: Nested domain referenced types (depth >= 2, round-robin across packages)
   for (let refIdx = 0; refIdx < maxRefCount; refIdx++) {
     for (const st of states) {
       const refType = st.contract.referencedTypes[refIdx]
-      if (!refType || refType.depth < 2 || st.includedTypes.has(refIdx)) continue
+      if (
+        !refType ||
+        refType.depth < 2 ||
+        isFrameworkPlumbingRef(refType) ||
+        st.includedTypes.has(refIdx)
+      ) {
+        continue
+      }
       st.includedTypes.add(refIdx)
       if (!fits(maxChars, useCompactAllocation)) {
         st.includedTypes.delete(refIdx)
@@ -710,6 +738,21 @@ export function renderPackageContractsBatch(
       slot.includeNotes = true
       if (!fits(maxChars, useCompactAllocation)) {
         slot.includeNotes = false
+      }
+    }
+  }
+
+  // Layer 3d: Deprioritized framework plumbing types (only included after all domain types and notes fit)
+  for (let refIdx = 0; refIdx < maxRefCount; refIdx++) {
+    for (const st of states) {
+      const refType = st.contract.referencedTypes[refIdx]
+      if (!refType || !isFrameworkPlumbingRef(refType) || st.includedTypes.has(refIdx)) continue
+      st.includedTypes.add(refIdx)
+      if (!fits(maxChars, useCompactAllocation)) {
+        st.includedTypes.delete(refIdx)
+        if (!st.omittedTypesForBudget.includes(refType.name)) {
+          st.omittedTypesForBudget.push(refType.name)
+        }
       }
     }
   }
@@ -784,6 +827,21 @@ export function renderPackageContractsBatch(
     const bIndices = [...states[i]!.includedBehaviorNotes].sort((a, b) => b - a)
     for (const idx of bIndices) {
       states[i]!.includedBehaviorNotes.delete(idx)
+      reRender()
+      if (out.length <= maxChars) break
+    }
+  }
+  // Shed deprioritized framework plumbing types FIRST so they never evict domain types or symbols.
+  for (let i = states.length - 1; i >= 0 && out.length > maxChars; i--) {
+    const plumbingIndices = [...states[i]!.includedTypes]
+      .filter((idx) => isFrameworkPlumbingRef(states[i]!.contract.referencedTypes[idx]!))
+      .sort((a, b) => b - a)
+    for (const idx of plumbingIndices) {
+      states[i]!.includedTypes.delete(idx)
+      const victimName = states[i]!.contract.referencedTypes[idx]!.name
+      if (!states[i]!.omittedTypesForBudget.includes(victimName)) {
+        states[i]!.omittedTypesForBudget.push(victimName)
+      }
       reRender()
       if (out.length <= maxChars) break
     }

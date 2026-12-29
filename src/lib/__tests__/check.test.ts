@@ -163,6 +163,45 @@ describe('planCheckSteps', () => {
     expect(steps).toHaveLength(0)
   })
 
+  it('extracts and runs the unit-runner portion when scripts.test combines vitest/node --test/jest with playwright/cypress via &&', () => {
+    const vitestAndPw = planCheckSteps(
+      [pkg({ scripts: { test: 'vitest run && playwright test' } })],
+      { budgetMs: BUDGET, steps: ['unit'] },
+    )
+    expect(vitestAndPw.steps).toHaveLength(1)
+    expect(vitestAndPw.steps[0].command).toBe("CI=1 npm exec --silent --no -c 'vitest run'")
+    expect(vitestAndPw.skipped).toHaveLength(0)
+
+    const nodeAndPw = planCheckSteps(
+      [pkg({ scripts: { test: 'node --test && npx playwright test' } })],
+      { budgetMs: BUDGET, steps: ['unit'] },
+    )
+    expect(nodeAndPw.steps).toHaveLength(1)
+    expect(nodeAndPw.steps[0].command).toBe("CI=1 npm exec --silent --no -c 'node --test'")
+
+    const jestAndCypress = planCheckSteps(
+      [pkg({ scripts: { test: 'jest --runInBand && cypress run' } })],
+      { budgetMs: BUDGET, steps: ['unit'] },
+    )
+    expect(jestAndCypress.steps).toHaveLength(1)
+    expect(jestAndCypress.steps[0].command).toBe(
+      "CI=1 npm exec --silent --no -c 'jest --runInBand'",
+    )
+
+    // Counterexamples: non-unit script before playwright still skips; explicit test:unit still wins.
+    const buildAndPw = planCheckSteps(
+      [pkg({ scripts: { test: 'npm run build && playwright test' } })],
+      { budgetMs: BUDGET, steps: ['unit'] },
+    )
+    expect(buildAndPw.steps).toHaveLength(0)
+
+    const explicitUnit = planCheckSteps(
+      [pkg({ scripts: { 'test:unit': 'vitest run', test: 'vitest run && playwright test' } })],
+      { budgetMs: BUDGET, steps: ['unit'] },
+    )
+    expect(explicitUnit.steps[0].command).toBe('CI=1 npm run --silent test:unit')
+  })
+
   // A scaffolded app's build is `tsc --noEmit && vite build` with a `prebuild` of `npm run lint`:
   // run whole beside the typecheck and lint steps, it ran both again and took 10.8 s of an 11.2 s
   // check where Vite needed 4.5 s (harness eval `scaffold`, 2026-11-24).
@@ -3403,5 +3442,34 @@ describe('redundant tsc elimination and --fix lint ordering', () => {
       expect.arrayContaining([wsRoot, join(wsRoot, 'app')]),
     )
     expect(mutatingLintDirs('npm --workspace api run lint', wsRoot)).toEqual([])
+  })
+
+  it('executes vitest without running playwright when scripts.test chains vitest run && playwright test', async () => {
+    const root = fixtureDir({
+      'package.json': JSON.stringify({
+        name: 'combined-unit-e2e',
+        scripts: { test: 'vitest run && playwright test' },
+      }),
+      'node_modules/.bin/vitest': [
+        '#!/bin/sh',
+        'printf "vitest:%s\\n" "$*" >> runner.log',
+        'exit 0',
+      ].join('\n'),
+      'node_modules/.bin/playwright': [
+        '#!/bin/sh',
+        'printf "playwright:%s\\n" "$*" >> runner.log',
+        'exit 1',
+      ].join('\n'),
+    })
+    chmodSync(join(root, 'node_modules', '.bin', 'vitest'), 0o755)
+    chmodSync(join(root, 'node_modules', '.bin', 'playwright'), 0o755)
+
+    const res = await runCheckLocal(root, { steps: ['unit'] }, { budgetMs: 30_000 })
+    if ('error' in res) throw new Error(res.error)
+    expect(res.ok).toBe(true)
+    expect(res.results).toHaveLength(1)
+    expect(res.results[0].kind).toBe('unit')
+    expect(res.results[0].status).toBe('passed')
+    expect(readFileSync(join(root, 'runner.log'), 'utf8').trim()).toBe('vitest:run')
   })
 })

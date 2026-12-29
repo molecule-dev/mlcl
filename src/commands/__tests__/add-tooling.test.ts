@@ -183,4 +183,28 @@ describe('mlcl add of a tooling package from a full-stack root', () => {
     const afterRm = JSON.parse(readFileSync(join(wsRoot, 'app', 'package.json'), 'utf8'))
     expect(afterRm.devDependencies).not.toHaveProperty('@molecule/api-agent-transcript-autodetect')
   })
+
+  it('writes @molecule/api-* packages and their peers into dependencies on static-node generators (framework: none)', async () => {
+    const nodeStaticDir = join(dir, 'static-node-app')
+    mkdirSync(nodeStaticDir, { recursive: true })
+    writeFileSync(
+      join(nodeStaticDir, 'package.json'),
+      JSON.stringify({
+        name: 'static-node-app',
+        dependencies: {},
+        molecule: { projectType: 'static', framework: 'none' },
+      }) + '\n',
+    )
+    process.chdir(nodeStaticDir)
+    const config = await Config.load(MLCL_ROOT)
+    const cmd = new Add(['@molecule/api-ai-summarization-llm', '--no-install'], config)
+    vi.spyOn(cmd, 'log').mockImplementation(() => undefined)
+    vi.spyOn(cmd, 'warn').mockImplementation((input) => input)
+    await cmd.run()
+    const pkg = JSON.parse(readFileSync(join(nodeStaticDir, 'package.json'), 'utf8'))
+    expect(pkg.dependencies).toHaveProperty('@molecule/api-ai-summarization-llm')
+    expect(pkg.dependencies).toHaveProperty('@molecule/api-ai-summarization')
+    expect(pkg.dependencies).toHaveProperty('@molecule/api-ai')
+    expect(pkg.devDependencies?.['@molecule/api-ai-summarization-llm']).toBeUndefined()
+  })
 })

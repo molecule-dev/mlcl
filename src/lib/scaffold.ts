@@ -2310,7 +2310,7 @@ function renderProvisionalAgentsMd(projectRoot: string, options: EnsureAgentsMdO
         : hasApiDir
           ? ['`api/src/handlers/`', '`api/migrations/`', '`api/src/bonds/`', '`.env`']
           : hasAppDir
-            ? ['`app/src/bonds/`', '`app/src/recipes/`', '`.env`']
+            ? ['`app/src/bonds/`', '`app/recipes/`', '`.env`']
             : ['`src/handlers/`', '`src/bonds/`', '`migrations/`', '`.env`']
   const activeCommand =
     options.command ?? (isStaticNode ? 'npm install' : `npm install && ${CLI_COMMAND} inject`)

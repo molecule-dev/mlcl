@@ -955,13 +955,19 @@ export default class Add extends Command {
       }
 
       // Dev tooling (stack `tooling`) is a devDependency without `--dev`.
-      // On a static site (`projectType: 'static'`), `@molecule/api-*` packages
-      // run only at build time (Vite plugins, prerender scripts), never in the
-      // browser bundle, so they also default to `devDependencies`.
-      const isStaticApp =
-        (packageJson as { molecule?: { projectType?: string } }).molecule?.projectType === 'static'
+      // On browser-bundled static sites (`projectType: 'static'` with a frontend
+      // framework), `@molecule/api-*` packages run only at build time (Vite
+      // plugins, prerender scripts) and default to `devDependencies`. On a Node
+      // static generator (`framework: 'none'`), `@molecule/api-*` packages are
+      // runtime imports of the generator itself (matching `mlcl create`), so
+      // they belong in `dependencies`.
+      const moleculeMeta = (
+        packageJson as { molecule?: { projectType?: string; framework?: string } }
+      ).molecule
+      const isStaticApp = moleculeMeta?.projectType === 'static'
+      const isStaticNode = isStaticApp && moleculeMeta?.framework === 'none'
       const depKeyOf = (stack: AddRequest['stack']): 'dependencies' | 'devDependencies' =>
-        flags.dev || stack === 'tooling' || (isStaticApp && stack === 'api')
+        flags.dev || stack === 'tooling' || (isStaticApp && !isStaticNode && stack === 'api')
           ? 'devDependencies'
           : 'dependencies'
       const added = new Map<string, string[]>()
@@ -1114,9 +1120,6 @@ export default class Add extends Command {
         // HTTP server with `src/bonds/index.mjs`. On a lean Node static site
         // (`framework: 'none'`), all `@molecule/*` packages are imported directly
         // in `src/`, so skip `src/bonds/` injection and print Quick Starts/types.
-        const isStaticNode =
-          isStaticApp &&
-          (packageJson as { molecule?: { framework?: string } }).molecule?.framework === 'none'
         const injectTargets = isStaticNode
           ? []
           : isStaticApp

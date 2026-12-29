@@ -6,20 +6,22 @@
 
 ## The Molecule way
 
-- **Trust the scaffold**: server, bonds, migrations, auth, layout, ClassMap, i18n, and query cache are wired; skip `server.ts`, `router.ts`, `bonds/*`, and `node_modules/@molecule/*` unless a run fails.
-- **Packages & docs**: `{{CLI_COMMAND}} search <topic>`, `{{CLI_COMMAND}} add @molecule/<name> --inject`, and `{{CLI_COMMAND}} docs @molecule/<name>` / MCP `read_package_doc` for missing options, behavior, defaults, styling tokens, examples, or signatures.
-- **Provider wiring lives in `src/bonds/`** (`api/src/bonds/`, `app/src/bonds/`), one file per wired package, named after it (`database-sqlite.ts`, `app-ui-tailwind.ts`) or `<category>-default.ts` (`auth-default.ts`). Check `Wired bond:` in the map, swap via `{{CLI_COMMAND}} swap @molecule/<new>`, and keep vendor SDKs in bonds.
-- **i18n**: use `t('key', vals, { defaultValue })`, add keys to each locale's `ui.ts` (`satisfies UiTranslations`, `as const` computed keys); `{{CLI_COMMAND}} locale add <lang>` / `{{CLI_COMMAND}} inject`.
+- **Trust already-wired scaffold files and `editMap` contracts; only open files you are about to edit (never bulk-`cat` boilerplate files).** Skip `router.ts`, `bonds/*`, `node_modules/@molecule/*`, and:
+  - `server.ts` (`create(port?)`), `AuthGuard.tsx` (`AuthGuard`/`RouteAccess`/`AppRoute`/`getSafeRedirectFrom`), `AppLayout.tsx` (`AppLayout({children,routes})`, `layout:'none'`), `UserMenu.tsx`/`Login.tsx`/`Signup.tsx`, `e2e/global-setup.ts`, `e2e/smoke.spec.ts`.
+  - `testServer.ts`: `import { startTestApi } from '../test-utils/testServer.js'` (`startTestApi()`, `signupUser`, `assertLogoutRevokes`, `createClient({ headers: { Authorization: \`Bearer ${token}\` }, cookies: false })`).
+  - `renderApp.tsx`: `import { renderApp, waitForCondition } from '../test-utils/renderApp.js'` (`renderApp(<App />)`).
+- **Packages & docs**: `{{CLI_COMMAND}} search <topic>`, `add @molecule/<name> --inject`, `docs @molecule/<name>` / MCP `read_package_doc` for missing options, behavior, defaults, styling tokens, examples, or signatures.
+- **Provider wiring lives in `src/bonds/`** (`api/`, `app/`), one file per wired package, named after it (`database-sqlite.ts`, `app-ui-tailwind.ts`) or `<category>-default.ts` (`auth-default.ts`). Check `Wired bond:` in map; `{{CLI_COMMAND}} swap @molecule/<new>`; keep vendor SDKs in bonds.
+- **i18n**: `t('key', vals, { defaultValue })`; add keys to each locale's `ui.ts` (`satisfies UiTranslations`, `as const`); `{{CLI_COMMAND}} locale add <lang>` / `inject`.
 
 ## Quick Reference
 
-- **UI**: call `getClassMap()` in components (`cm.*`, no raw Tailwind); compose `@molecule/app-ui-react`; `app/src/theme.css` is CSS vars only; no external photos/fonts.
-- **Data & forms**: `useQuery` requires `principal` whenever `keepPreviousData` can be `true` and isolates viewer caches (`String(user.id)`, `'anonymous'`, or `'public'`; put viewer id in `key`). Use `useHttpClient()` (`baseURL: '/api'`), `useAuth<UserProfile>()`, `<RecordEditor key={record.id} record={record} />`, `<Form noValidate onFormSubmit={...}>`.
-- **API & tests**: mount custom routers in `api/src/handlers/index.ts` (`/api`); edit mounted `api/src/handlers/` in place. Use `getUserId(res)`/`requireUser(res)`, `getPublicProfiles(ids)` (never expose `users.email`). Test via `startTestApi` (`../test-utils/testServer.js`, `assertLogoutRevokes` or `createClient({ headers: { Authorization: \`Bearer ${token}\` }, cookies: false })`).
-- **Migrations & secrets**: timestamped `.sql` in `api/migrations/`, keep applied migrations, never write `@molecule/api-resource-*` tables directly (`.agents/skills/database/SKILL.md` on errors); keep secrets in `.env`.
-- **Logs, health, ESM**: log errors (`logger.error`/`error`), use `/health/live` & `/health/ready`, `.js` relative imports.
+- **UI**: `getClassMap()` (`cm.*`, no raw Tailwind); `@molecule/app-ui-react`; `theme.css` CSS vars only; no external photos/fonts.
+- **Data & forms**: `useQuery` requires `principal` whenever `keepPreviousData` can be `true` (`String(user.id)`/`'anonymous'`/`'public'`; viewer id in `key`). `useHttpClient()` (`/api`), `useAuth<UserProfile>()`, `<RecordEditor key={record.id} record={record} />`, `<Form noValidate onFormSubmit={...}>`.
+- **API**: mount in `api/src/handlers/index.ts` (`/api`), edit mounted `api/src/handlers/` in place; `getUserId(res)`/`requireUser(res)`, `getPublicProfiles(ids)` (no `users.email`).
+- **DB/logs/ESM**: timestamped `.sql` in `api/migrations/`, keep applied ones, never write `@molecule/api-resource-*` tables directly (`.agents/skills/database/SKILL.md`); `.env` secrets; `logger.error`, `/health/live`, `/health/ready`, `.js` imports.
 
 ## Verifying a change
 
-- `npm run dev` (`:4000`/`:3000`); run `{{CLI_COMMAND}} check --steps typecheck,lint,build,unit --fix` (`../test-utils/renderApp.js`; E2E only when asked).
+- `npm run dev` (`:4000`/`:3000`); `{{CLI_COMMAND}} check --steps typecheck,lint,build,unit --fix` (E2E only when asked).
 - The tests that came with the template are the app's rules: fix failing code (do not edit, invert or delete the test). Preserve shipped behavior tests. Exercise changed API routes over HTTP and changed screens in their supported runtime; use `{{CLI_COMMAND}} check --steps serve --ready <url> --run "<cmd>"` only when asked.

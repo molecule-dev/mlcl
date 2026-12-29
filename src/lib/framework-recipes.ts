@@ -1,5 +1,5 @@
-/** Executable framework recipes delivered beside the app's pages, using its declared packages. */
-import { mkdir, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
+/** Executable framework recipes delivered beside the app's src/, using its declared packages. */
+import { mkdir, readdir, readFile, realpath, rm, rmdir, writeFile } from 'node:fs/promises'
 import { isAbsolute, join, relative, sep } from 'node:path'
 
 import { ts } from 'ts-morph'
@@ -125,15 +125,13 @@ export async function writeFrameworkRecipes(
         if (!recipeEligible(name, source, manifest, names)) continue
         const outName = name.replace(/\.tpl$/, '')
         eligibleFiles.add(outName)
-        const path = join(workspace, 'src', 'recipes', outName)
+        const path = join(workspace, 'recipes', outName)
         const target = join(root, path)
         let parent = join(root, workspace)
         await inside(parent)
-        for (const segment of ['src', 'recipes']) {
-          parent = join(parent, segment)
-          await mkdir(parent, { recursive: true })
-          await inside(parent)
-        }
+        parent = join(parent, 'recipes')
+        await mkdir(parent, { recursive: true })
+        await inside(parent)
         try {
           await writeFile(target, await formatGeneratedSource(source, target), { flag: 'wx' })
         } catch (error) {
@@ -143,36 +141,48 @@ export async function writeFrameworkRecipes(
       }
     }
 
-    // Prune unedited generated recipes whose packages were removed from this workspace.
-    const recipesDir = join(root, workspace, 'src', 'recipes')
-    let existingRecipes: string[]
-    try {
-      await inside(recipesDir)
-      existingRecipes = await readdir(recipesDir)
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue
-      throw error
-    }
-    for (const existing of existingRecipes) {
-      if (eligibleFiles.has(existing)) continue
-      const target = join(recipesDir, existing)
-      let currentContent: string
+    const pruneUneditedRecipes = async (
+      dir: string,
+      keepEligible: boolean,
+      removeEmptyDir: boolean,
+    ): Promise<void> => {
+      let existingRecipes: string[]
       try {
-        currentContent = await readFile(target, 'utf8')
-      } catch (_error) {
-        continue
+        await inside(dir)
+        existingRecipes = await readdir(dir)
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return
+        throw error
       }
-      for (const framework of knownFrameworks) {
-        const files = await loadRecipeTemplates(framework)
-        const tplSource = files.get(`${existing}.tpl`)
-        if (!tplSource) continue
-        const formatted = await formatGeneratedSource(tplSource, target)
-        if (currentContent === formatted) {
-          await rm(target, { force: true })
-          break
+      for (const existing of existingRecipes) {
+        if (keepEligible && eligibleFiles.has(existing)) continue
+        const target = join(dir, existing)
+        let currentContent: string
+        try {
+          currentContent = await readFile(target, 'utf8')
+        } catch (_error) {
+          continue
+        }
+        for (const framework of knownFrameworks) {
+          const files = await loadRecipeTemplates(framework)
+          const tplSource = files.get(`${existing}.tpl`)
+          if (!tplSource) continue
+          const formatted = await formatGeneratedSource(tplSource, target)
+          if (currentContent === formatted) {
+            await rm(target, { force: true })
+            break
+          }
         }
       }
+      if (removeEmptyDir) {
+        await rmdir(dir).catch(() => undefined)
+      }
     }
+
+    // Prune unedited generated recipes whose packages were removed from this workspace,
+    // and clean up any unedited legacy copies left under src/recipes/.
+    await pruneUneditedRecipes(join(root, workspace, 'recipes'), true, false)
+    await pruneUneditedRecipes(join(root, workspace, 'src', 'recipes'), false, true)
   }
   return [...paths]
 }

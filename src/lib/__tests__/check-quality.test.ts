@@ -492,9 +492,6 @@ describe('runStaticQualityChecks', () => {
     expect(appRes.errors.some((m) => m.includes('bespoke CSS classes outside theme.css'))).toBe(
       true,
     )
-    expect(
-      appRes.errors.some((m) => m.includes('Frontend unit suite has only 2 test case(s)')),
-    ).toBe(true)
   })
 
   it('catches v2-r5 defects (createRateLimitMiddleware in middleware, LEFT JOIN users, non-router var unthrottled POST, service bypassing repositories, multi-column LIKE scan, untyped API test casts, README omitting prod build/start)', () => {
@@ -778,9 +775,7 @@ describe('runStaticQualityChecks', () => {
     expect(apiRes.errors.some((m) => m.includes('Do not compute perPage/limit as offset +'))).toBe(
       true,
     )
-    expect(apiRes.errors.some((m) => m.includes('API HTTP test suite has only 1 test case'))).toBe(
-      true,
-    )
+    expect(apiRes.errors.some((m) => m.includes('never assert 400 Bad Request'))).toBe(true)
   })
 
   it('catches v2-r11 defects (Header native anchor & hidden mobile nav, bond hidden nav, keystroke search setFilters, <4 UI tests across 3+ domain pages, single closeDefaultPool without restart test, approval missing Promise.all, service getPool/SQLITE_PATH leak, false PostgreSQL README claim)', () => {
@@ -861,9 +856,6 @@ describe('runStaticQualityChecks', () => {
     )
     expect(
       appRes.errors.some((m) => m.includes('Do not call setFilters({ q/search/query })')),
-    ).toBe(true)
-    expect(
-      appRes.errors.some((m) => m.includes('Frontend unit suite has only 3 test case(s)')),
     ).toBe(true)
     expect(appRes.errors.some((m) => m.includes('cover only 2 of 3 domain pages'))).toBe(true)
     expect(
@@ -1008,9 +1000,6 @@ describe('runStaticQualityChecks', () => {
       ),
     ).toBe(true)
     expect(appRes.errors.some((m) => m.includes("marks path: '/' as access: 'private'"))).toBe(true)
-    expect(
-      appRes.errors.some((m) => m.includes('Frontend unit suite has only 2 test case(s)')),
-    ).toBe(true)
     expect(appRes.errors.some((m) => m.includes('refers to gitignored api/.env'))).toBe(true)
   })
 
@@ -4156,5 +4145,253 @@ describe('envExampleLines & server log path', () => {
 
     // Non-route embedded component must NOT be flagged.
     expect(res.errors.filter((m) => m.includes('EmbeddedPager.tsx'))).toEqual([])
+  })
+
+  it('does not flag URLSearchParams/Map/Set/cache .delete() as HTTP DELETE while catching untested real HTTP DELETE', () => {
+    const cleanRoot = makeWorkspace({
+      'app/package.json': JSON.stringify({
+        name: 'filters-app',
+        scripts: { test: 'vitest run' },
+        dependencies: {
+          '@molecule/app-react': '1.0.0',
+          '@molecule/app-ui': '1.0.0',
+        },
+      }),
+      'app/src/pages/Catalog.tsx': [
+        'export const Catalog = () => {',
+        '  const params = new URLSearchParams(window.location.search)',
+        "  const searchParams = new URLSearchParams('')",
+        '  const headers = new Headers()',
+        '  const cache = new Map<string, string>()',
+        '  const draft = new Set<string>()',
+        "  params.delete('tag')",
+        "  searchParams.delete('/articles')",
+        "  headers.delete('/x-custom')",
+        "  cache.delete('/articles')",
+        "  draft.delete('/id')",
+        "  new URLSearchParams().delete('q')",
+        '  return <main />',
+        '}',
+      ].join('\n'),
+      'app/src/pages/Catalog.test.tsx': [
+        "import { createRoot } from 'react-dom/client'",
+        "import { it } from 'vitest'",
+        "import { Catalog } from './Catalog'",
+        "it('renders catalog', () => { createRoot(document.body).render(<Catalog />); document.body.click() })",
+      ].join('\n'),
+    })
+    const cleanRes = runStaticQualityChecks(cleanRoot, join(cleanRoot, 'app'))
+    expect(
+      cleanRes.errors.some((m) => m.includes('HTTP DELETE actions that are never exercised')),
+    ).toBe(false)
+    for (const err of cleanRes.errors) expect(err).not.toContain('\u2014')
+
+    // Negative control: real client.delete('/api/...') without UI/E2E coverage IS caught.
+    const realDelRoot = makeWorkspace({
+      'app/package.json': JSON.stringify({
+        name: 'del-app',
+        scripts: { test: 'vitest run' },
+        dependencies: {
+          '@molecule/app-react': '1.0.0',
+          '@molecule/app-ui': '1.0.0',
+        },
+      }),
+      'app/src/pages/Catalog.tsx': [
+        'export const Catalog = () => {',
+        '  const remove = async (id: string) => {',
+        '    try { await http.delete(`/api/items/${id}`) } catch { /* noop */ }',
+        '  }',
+        '  return <ConfirmButton onConfirm={() => void remove("1")} />',
+        '}',
+      ].join('\n'),
+      'app/src/pages/Catalog.test.tsx': [
+        "import { createRoot } from 'react-dom/client'",
+        "import { it } from 'vitest'",
+        "import { Catalog } from './Catalog'",
+        "it('renders catalog', () => { createRoot(document.body).render(<Catalog />); document.body.click() })",
+      ].join('\n'),
+    })
+    const realDelRes = runStaticQualityChecks(realDelRoot, join(realDelRoot, 'app'))
+    expect(
+      realDelRes.errors.some((m) => m.includes('HTTP DELETE actions that are never exercised')),
+    ).toBe(true)
+    for (const err of realDelRes.errors) expect(err).not.toContain('\u2014')
+  })
+
+  it('unifies Playwright E2E specs with Vitest unit tests for UI DELETE, AuthGuard, 500/Retry, and page coverage checks', () => {
+    const root = makeWorkspace({
+      'app/package.json': JSON.stringify({
+        name: 'unified-e2e-app',
+        scripts: { test: 'vitest run' },
+        dependencies: {
+          '@molecule/app-react': '1.0.0',
+          '@molecule/app-ui': '1.0.0',
+        },
+      }),
+      'app/src/components/AuthGuard.tsx': 'export const AuthGuard = () => null\n',
+      'app/src/pages/Home.tsx': [
+        "import { useQuery } from '@molecule/app-query-react'",
+        "export const Home = () => { const q = useQuery({ key: ['home'], principal: 'public', fetch: async () => [] }); return <main>{q.status}</main> }",
+      ].join('\n'),
+      'app/src/pages/Studio.tsx': 'export const Studio = () => <main />\n',
+      'app/src/pages/Editor.tsx': [
+        'export const Editor = ({ http }: { http: { delete: (u: string) => Promise<void> } }) => {',
+        '  const onRemove = async () => { try { await http.delete("/api/articles/1") } catch {} }',
+        '  return <ConfirmButton onConfirm={() => void onRemove()} />',
+        '}',
+      ].join('\n'),
+      // Minimal Vitest unit test mounts only Studio (no <App />, no 500 stub, no delete flow).
+      'app/src/__tests__/smoke.test.tsx': [
+        "import { createRoot } from 'react-dom/client'",
+        "import { it } from 'vitest'",
+        "import { Studio } from '../pages/Studio'",
+        'globalThis.fetch = async () => new Response(JSON.stringify({}), { status: 200 })',
+        "it('mounts studio', () => { createRoot(document.body).render(<Studio />); document.body.click() })",
+      ].join('\n'),
+      // Real Playwright E2E spec covers Home, /studio, /editor, AuthGuard /login redirect, 500 Retry, and Delete confirmation!
+      'e2e/app.spec.ts': [
+        "import { test, expect } from '@playwright/test'",
+        "test('exercises routing, auth guard, 500 retry, and delete confirm', async ({ page }) => {",
+        "  await page.goto('/')",
+        "  await page.goto('/editor')",
+        '  await expect(page).toHaveURL(/\\/login/)',
+        "  await page.route('**/api/articles', (route) => route.fulfill({ status: 500 }))",
+        "  await page.goto('/studio')",
+        "  await page.getByRole('button', { name: 'Delete' }).click()",
+        "  await page.getByRole('button', { name: 'Confirm' }).click()",
+        '})',
+      ].join('\n'),
+    })
+
+    const res = runStaticQualityChecks(root, join(root, 'app'))
+    expect(res.errors.some((m) => m.includes('cover only'))).toBe(false)
+    expect(res.errors.some((m) => m.includes('Home.tsx is a primary data-fetching page'))).toBe(
+      false,
+    )
+    expect(res.errors.some((m) => m.includes('never simulate an API 500/network failure'))).toBe(
+      false,
+    )
+    expect(res.errors.some((m) => m.includes('mount isolated pages without <App />'))).toBe(false)
+    expect(res.errors.some((m) => m.includes('HTTP DELETE actions that are never exercised'))).toBe(
+      false,
+    )
+
+    // Also verify package-local `app/e2e/*.spec.ts` is discovered alongside root `e2e/`.
+    const appLocalE2eRoot = makeWorkspace({
+      'app/package.json': JSON.stringify({
+        name: 'app-local-e2e',
+        scripts: { test: 'vitest run' },
+        dependencies: {
+          '@molecule/app-react': '1.0.0',
+          '@molecule/app-ui': '1.0.0',
+        },
+      }),
+      'app/src/components/AuthGuard.tsx': 'export const AuthGuard = () => null\n',
+      'app/src/pages/Studio.tsx': 'export const Studio = () => <main />\n',
+      'app/src/pages/Editor.tsx':
+        'export const Editor = () => { const rm = () => http.delete("/api/items/1"); return <ConfirmButton onConfirm={rm} /> }\n',
+      'app/src/__tests__/smoke.test.tsx': [
+        "import { createRoot } from 'react-dom/client'",
+        "import { it } from 'vitest'",
+        "import { Studio } from '../pages/Studio'",
+        "it('mounts studio', () => { createRoot(document.body).render(<Studio />); document.body.click() })",
+      ].join('\n'),
+      'app/e2e/flow.spec.ts': [
+        "import { test, expect } from '@playwright/test'",
+        "test('covers routes, auth guard, and delete flow', async ({ page }) => {",
+        "  await page.goto('/editor')",
+        '  await expect(page).toHaveURL(/\\/login/)',
+        "  await page.goto('/studio')",
+        "  await page.getByRole('button', { name: 'Delete' }).click()",
+        "  await page.getByRole('button', { name: 'Confirm' }).click()",
+        '})',
+      ].join('\n'),
+    })
+    const appLocalRes = runStaticQualityChecks(appLocalE2eRoot, join(appLocalE2eRoot, 'app'))
+    expect(appLocalRes.errors.some((m) => m.includes('cover only'))).toBe(false)
+    expect(appLocalRes.errors.some((m) => m.includes('mount isolated pages without <App />'))).toBe(
+      false,
+    )
+    expect(
+      appLocalRes.errors.some((m) => m.includes('HTTP DELETE actions that are never exercised')),
+    ).toBe(false)
+  })
+
+  it('allows 2 thorough multi-step API HTTP tests without arbitrary < 4 it() count rejection while keeping behavioral and 0-case checks', () => {
+    const root = makeWorkspace({
+      'api/package.json': JSON.stringify({
+        name: 'compact-api',
+        scripts: { test: 'vitest run' },
+        dependencies: {
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+        },
+      }),
+      'api/src/handlers/auth.ts': "export const logoutRoute = '/api/users/logout'\n",
+      'api/src/handlers/items.ts': [
+        'export const mount = (r: { post: Function; put: Function; delete: Function }) => {',
+        "  r.post('/items', () => {})",
+        "  r.put('/items/:id', () => {})",
+        "  r.delete('/items/:id', () => {})",
+        '}',
+      ].join('\n'),
+      'api/src/test-utils/testServer.ts': [
+        "import { closeDefaultPool } from '@molecule/api-database-sqlite'",
+        "import { create } from '../server.js'",
+        'export async function startTestApi() {',
+        '  await create(0)',
+        '  return { restart: async () => { await closeDefaultPool() }, assertLogoutRevokes: async (_t: string) => {} }',
+        '}',
+      ].join('\n'),
+      'api/src/__tests__/items.test.ts': [
+        "import { it, expect } from 'vitest'",
+        "import { startTestApi } from '../test-utils/testServer.js'",
+        "it('covers auth, validation, logout revocation, and CRUD', async () => {",
+        '  const api = await startTestApi()',
+        "  const bad = await fetch('/api/users/log-in', { method: 'POST' })",
+        '  expect(bad.status).toBe(400)',
+        "  const unauth = await fetch('/api/items')",
+        '  expect(unauth.status).toBe(401)',
+        "  await api.assertLogoutRevokes('tok')",
+        "  await fetch('/api/items/1', { method: 'PUT' })",
+        "  await fetch('/api/items/1', { method: 'DELETE' })",
+        '})',
+        "it('covers cross-user 403 and restart persistence', async () => {",
+        '  const api = await startTestApi()',
+        "  const forbidden = await fetch('/api/items/1', { method: 'DELETE' })",
+        '  expect(forbidden.status).toBe(403)',
+        '  await api.restart()',
+        '})',
+      ].join('\n'),
+    })
+
+    const res = runStaticQualityChecks(root, join(root, 'api'))
+    expect(res.errors.some((m) => m.includes('API HTTP test suite has only'))).toBe(false)
+    expect(res.errors.some((m) => m.includes('declares zero it()/test() cases'))).toBe(false)
+    expect(res.errors.some((m) => m.includes('never assert 403'))).toBe(false)
+    expect(res.errors.some((m) => m.includes('never exercise logout'))).toBe(false)
+
+    // Negative control: test file with 0 it()/test() cases IS rejected.
+    const emptyTestRoot = makeWorkspace({
+      'api/package.json': JSON.stringify({
+        name: 'empty-api',
+        scripts: { test: 'vitest run' },
+        dependencies: {
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+        },
+      }),
+      'api/src/handlers/items.ts': 'export const mount = () => {}\n',
+      'api/src/__tests__/items.test.ts':
+        "import { create } from '../server.js'\nexport async function unusedHelper() { await create(0); await fetch('/api/users/log-in') }\n",
+    })
+    const emptyRes = runStaticQualityChecks(emptyTestRoot, join(emptyTestRoot, 'api'))
+    expect(emptyRes.errors.some((m) => m.includes('declares zero it()/test() cases'))).toBe(true)
+    for (const err of emptyRes.errors) expect(err).not.toContain('\u2014')
+  })
+
+  it('emits zero em-dashes across check-quality.ts diagnostics', () => {
+    const src = readFileSync(join(import.meta.dirname, '..', 'check-quality.ts'), 'utf8')
+    expect(src).not.toContain('\u2014')
   })
 })
