@@ -50,6 +50,10 @@ import {
 import { createGoFullStack } from '../lib/go-full-stack.js'
 import { goPGliteSetup } from '../lib/go-pglite.js'
 import { createGoProject } from '../lib/go-project.js'
+import {
+  checkHostPrerequisites,
+  formatMissingHostPrerequisitesHint,
+} from '../lib/host-prerequisites.js'
 import { t } from '../lib/i18n.js'
 import { writeInstallScriptEntries } from '../lib/install-scripts.js'
 import { createJavaProject } from '../lib/java-project.js'
@@ -2976,6 +2980,18 @@ export default class Create extends Command {
       )
     }
 
+    const hostPrerequisites = formatMissingHostPrerequisitesHint(
+      await checkHostPrerequisites(projectPath).catch((_error) => ({
+        // Host prerequisite checks are advisory on scaffold; never block project creation.
+        ok: true,
+        root: projectPath,
+        results: [],
+      })),
+    )
+    if (!flags.json && hostPrerequisites) {
+      this.warn(hostPrerequisites)
+    }
+
     if (flags.json) {
       this.log(
         JSON.stringify(
@@ -2987,6 +3003,7 @@ export default class Create extends Command {
             template: flags.template ?? null,
             packages: uniquePackages,
             ...(unbondedCores.length > 0 ? { unbondedCores } : {}),
+            ...(hostPrerequisites ? { hostPrerequisites } : {}),
             secrets: [...new Set(allSelectedSecrets.map((s) => s.name))],
             envToSet: Object.fromEntries(envFilesToFill),
             installSkipped: flags['skip-install'] === true,

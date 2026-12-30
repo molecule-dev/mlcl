@@ -156,6 +156,14 @@ describe('planCheckSteps', () => {
     const none = planCheckSteps([pkg()], { budgetMs: BUDGET, steps: ['e2e'] })
     expect(none.steps).toHaveLength(0)
     expect(none.skipped[0].reason).toContain('no playwright.config')
+
+    const withFix = planCheckSteps([pkg({ playwrightConfig: 'playwright.config.ts' })], {
+      budgetMs: BUDGET,
+      steps: ['e2e'],
+      fix: true,
+    })
+    expect(withFix.steps[0]).toMatchObject({ kind: 'e2e', fix: true })
+    expect(configured.steps[0]).not.toHaveProperty('fix')
   })
 
   it('skips vitest-shaped test scripts that drive e2e runners', () => {

@@ -23,4 +23,4 @@
 
 2. Scaffold via `scaffold_project` (or `{{CLI_COMMAND}} create <name> --template <slug> --no-interactive` / custom stack), build directly from its `mountedRoutes`, `appResources`, `contracts`, and `editMap` without reading untouched boilerplate, and verify once with `check_project({ steps: "typecheck,lint,build,unit", fix: true })`.
 
-**More commands:** `{{CLI_COMMAND}} upgrade --all` (or `/molecule-upgrade`); `{{CLI_COMMAND}} resources --contract <file>`; `{{CLI_COMMAND}} setup --scope project`; `{{CLI_COMMAND}} test-feedback --suite <dir> --sources <dir> --command "<playwright cmd>" --watch --json`.
+**More commands:** `{{CLI_COMMAND}} doctor --fix` (check/repair host runtimes, native libraries, or browsers quietly); `{{CLI_COMMAND}} upgrade --all` (or `/molecule-upgrade`); `{{CLI_COMMAND}} resources --contract <file>`; `{{CLI_COMMAND}} setup --scope project`; `{{CLI_COMMAND}} test-feedback --suite <dir> --sources <dir> --command "<playwright cmd>" --watch --json`.

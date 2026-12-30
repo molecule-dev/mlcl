@@ -186,6 +186,8 @@ interface ScriptCheckStep extends CheckStepCommand {
   outDirs?: string[]
   /** Extra environment variables passed to this check command. */
   extraEnv?: Record<string, string>
+  /** True when the caller opted into safe automatic remediation (`--fix`). */
+  fix?: true
   /**
    * Set on a `build` step whose plain `&&` script chain provably runs an equivalent
    * `tsc` check over the same `tsconfig.json` as the workspace's `typecheck` step.
@@ -1199,8 +1201,9 @@ export function planCheckSteps(
         ? `npm run --silent ${script} --${e2eArgs(options.e2e)}`
         : `npx --no-install playwright test${e2eArgs(options.e2e)}`
     }
-    if (configured.length > 0) for (const p of configured) add('e2e', p, run(p))
-    else if (scripted.length > 0) for (const p of scripted) add('e2e', p, run(p))
+    const e2eExtra = options.fix === true ? { fix: true as const } : undefined
+    if (configured.length > 0) for (const p of configured) add('e2e', p, run(p), e2eExtra)
+    else if (scripted.length > 0) for (const p of scripted) add('e2e', p, run(p), e2eExtra)
     else skip('e2e', 'e2e', 'no playwright.config.* and no e2e script')
   }
 
@@ -4079,9 +4082,36 @@ async function runStep(
   if (step.kind !== 'e2e') return runStepOnce(root, step, signal)
   const started = Date.now()
   const remaining = (): number => Math.max(1_000, step.timeoutMs - (Date.now() - started))
-  const preflight = await preflightPlaywrightReadiness(root, step, signal, note, {
+  let preflight = await preflightPlaywrightReadiness(root, step, signal, note, {
     sandboxMarkerPath,
   })
+  if (
+    preflight &&
+    !preflight.ok &&
+    !preflight.aborted &&
+    step.fix === true &&
+    (preflight.reason === 'missing-libs' || preflight.reason === 'missing-binary')
+  ) {
+    note(`repairing missing host prerequisites quietly (\`${CLI_COMMAND} doctor --fix\`)`)
+    const { checkHostPrerequisites } = await import('./host-prerequisites.js')
+    const repaired = await checkHostPrerequisites(root, {
+      fix: true,
+      only: ['browser-runtime'],
+    })
+    if (repaired.ok) {
+      preflight = {
+        ok: true,
+        installed: true,
+        browser: preflight.browser ?? 'chromium',
+      }
+    } else if (repaired.results[0]?.fixCommand) {
+      const r = repaired.results[0]
+      preflight = {
+        ...preflight,
+        diagnostic: clip(`${r.summary} Run \`${r.fixCommand}\` and re-run e2e.`),
+      }
+    }
+  }
   if (preflight && !preflight.ok) {
     writeLogs(step, `${preflight.detail}\n`)
     return {
