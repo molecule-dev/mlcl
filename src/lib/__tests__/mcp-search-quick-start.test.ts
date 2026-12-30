@@ -1008,6 +1008,47 @@ describe('withQuickStarts', () => {
     ].join('\n')
     expect(trimQuickStart(setupOnlyAfterCut, 600)).toBe('')
 
+    // Directive-only truncation (`'use client'` before a large component/import block) and
+    // wiring-only truncation (`setProvider(...)` whose usage call lives in a later import block
+    // or later statement) MUST both be rejected and fall back cleanly to `quickStartDoc`.
+    const directiveOnlyAfterCut = [
+      "'use client'",
+      '',
+      "import { RichTextEditor } from '@molecule/app-rich-text-react'",
+      '',
+      'export function EditorPage() {',
+      `  return <RichTextEditor placeholder="${'p'.repeat(700)}" />`,
+      '}',
+    ].join('\n')
+    expect(trimQuickStart(directiveOnlyAfterCut, 600)).toBe('')
+    const directiveFormatted = formatHitQuickStart(
+      { name: '@molecule/app-rich-text-react', quickStart: directiveOnlyAfterCut },
+      { toolStyle: 'mcp' },
+    )
+    expect(directiveFormatted.quickStart).toBeUndefined()
+    expect(directiveFormatted.quickStartDoc).toBe(
+      'read_package_doc({ name: "@molecule/app-rich-text-react", section: "Quick Start" })',
+    )
+
+    const wiringOnlySplitImport = [
+      "import { setProvider } from '@molecule/api-emails'",
+      "import { provider } from '@molecule/api-emails-resend'",
+      '',
+      'setProvider(provider)',
+      '',
+      "import { sendMail } from '@molecule/api-emails'",
+      `await sendMail({ to: 'user@example.com', subject: "${'s'.repeat(700)}" })`,
+    ].join('\n')
+    expect(trimQuickStart(wiringOnlySplitImport, 600)).toBe('')
+    const wiringFormatted = formatHitQuickStart(
+      { name: '@molecule/api-emails-resend', quickStart: wiringOnlySplitImport },
+      { toolStyle: 'mcp' },
+    )
+    expect(wiringFormatted.quickStart).toBeUndefined()
+    expect(wiringFormatted.quickStartDoc).toBe(
+      'read_package_doc({ name: "@molecule/api-emails-resend", section: "Quick Start" })',
+    )
+
     // 2. Plain CLI `formatHitQuickStart` (toolStyle: 'cli') and `mlcl search` route through the
     //    same 600-char formatter and emit a CLI docs pointer instead of unbounded raw Quick Starts.
     const cliFormatted = formatHitQuickStart(

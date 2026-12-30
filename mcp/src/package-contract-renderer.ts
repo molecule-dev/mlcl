@@ -69,33 +69,35 @@ function loadTypeScript(): TS {
 }
 
 /** Verify that a TypeScript declaration or code snippet parses with zero syntax diagnostics. */
-function isValidTypeScriptBlock(code: string): boolean {
+function isValidTypeScriptBlock(code: string, scriptKind?: tsTypes.ScriptKind): boolean {
   const ts = loadTypeScript()
-  const sf = ts.createSourceFile(
-    'contract.d.ts',
-    code,
-    ts.ScriptTarget.Latest,
-    false,
-    ts.ScriptKind.TS,
-  )
+  const kind = scriptKind ?? ts.ScriptKind.TS
+  const fileName = kind === ts.ScriptKind.TSX ? 'contract.tsx' : 'contract.d.ts'
+  const sf = ts.createSourceFile(fileName, code, ts.ScriptTarget.Latest, false, kind)
   const diags = (sf as tsTypes.SourceFile & { parseDiagnostics?: readonly tsTypes.Diagnostic[] })
     .parseDiagnostics
   return (diags?.length ?? 0) === 0
 }
 
 /**
- * Verify that a rendered contract TypeScript fence body parses with zero syntax diagnostics.
- * Accepts both standard TS declarations/statements and bare expanded object/schema type shapes
- * emitted directly beneath `// Resolved props|Schema shape|Resolved shape for ...:` headers.
+ * Format an expanded component props / schema / mapped-type declaration so that the
+ * emitted snippet itself is directly valid TypeScript (`ts.createSourceFile` produces
+ * zero parse diagnostics without rewriting or wrapping during validation).
  */
-function isValidContractTsFenceBody(code: string): boolean {
-  if (isValidTypeScriptBlock(code)) return true
-  let idx = 0
-  const normalized = code.replace(
-    /^(\/\/ (?:Resolved props|Schema shape|Resolved shape) for [^\n:]+:\n)(?=[ \t]*[{([[])/gm,
-    (_m, header: string) => `${header}type __Expanded_${idx++} = `,
-  )
-  return normalized !== code && isValidTypeScriptBlock(normalized)
+function formatExpandedTsDeclaration(
+  symbolName: string,
+  label: string,
+  rawDeclaration: string,
+): string | null {
+  const clean = stripEmDashes(rawDeclaration).trim()
+  if (!clean) return null
+  if (isValidTypeScriptBlock(clean)) return clean
+  const safeIdent = symbolName.replace(/[^A-Za-z0-9_$]/g, '_') || 'Symbol'
+  const suffix =
+    label === 'Resolved props' ? 'Props' : label === 'Schema shape' ? 'Shape' : 'Resolved'
+  const body = clean.endsWith(';') ? clean : `${clean};`
+  const wrapped = `type ${safeIdent}_${suffix} = ${body}`
+  return isValidTypeScriptBlock(wrapped) ? wrapped : null
 }
 
 /** Strip TS comments and collapse whitespace onto one line using the real TypeScript lexer. */
@@ -581,24 +583,31 @@ function formatSymbolLines(
     )
   }
   if (slot.includeExpanded && symbol.expanded) {
-    out.push(`// ${stripEmDashes(symbol.expanded.label)} for ${symbol.name}:`)
-    out.push(stripEmDashes(symbol.expanded.declaration))
-    if (
-      !symbol.expanded.summarizedInheritedDom &&
-      symbol.expanded.omittedMemberCount &&
-      symbol.expanded.omittedMemberCount > 0
-    ) {
-      const preview = symbol.expanded.omittedMembers?.slice(0, 8).join(', ')
-      const more =
-        symbol.expanded.omittedMembers &&
-        symbol.expanded.omittedMemberCount > symbol.expanded.omittedMembers.slice(0, 8).length
-          ? ', ...'
-          : ''
-      out.push(
-        preview
-          ? `// (${symbol.expanded.omittedMemberCount} omitted members: ${preview}${more}; request via members: [...])`
-          : `// (${symbol.expanded.omittedMemberCount} omitted members; request via members: [...])`,
-      )
+    const expandedDecl = formatExpandedTsDeclaration(
+      symbol.name,
+      symbol.expanded.label,
+      symbol.expanded.declaration,
+    )
+    if (expandedDecl) {
+      out.push(`// ${stripEmDashes(symbol.expanded.label)} for ${symbol.name}:`)
+      out.push(expandedDecl)
+      if (
+        !symbol.expanded.summarizedInheritedDom &&
+        symbol.expanded.omittedMemberCount &&
+        symbol.expanded.omittedMemberCount > 0
+      ) {
+        const preview = symbol.expanded.omittedMembers?.slice(0, 8).join(', ')
+        const more =
+          symbol.expanded.omittedMembers &&
+          symbol.expanded.omittedMemberCount > symbol.expanded.omittedMembers.slice(0, 8).length
+            ? ', ...'
+            : ''
+        out.push(
+          preview
+            ? `// (${symbol.expanded.omittedMemberCount} omitted members: ${preview}${more}; request via members: [...])`
+            : `// (${symbol.expanded.omittedMemberCount} omitted members; request via members: [...])`,
+        )
+      }
     }
   }
   if (slot.includeNotes && symbol.notes && symbol.notes.length > 0) {
@@ -716,7 +725,7 @@ function renderOnePackage(
 
   if (tsLines.length > 0) {
     const tsCode = tsLines.join('\n')
-    if (isValidContractTsFenceBody(tsCode)) {
+    if (isValidTypeScriptBlock(tsCode)) {
       sections.push(['```ts', tsCode, '```'].join('\n'))
     }
   }
@@ -733,22 +742,16 @@ function renderOnePackage(
   // consolidated into ONE footer line so repeated boilerplate never crowds out contracts.
   if (state.includeExample && contract.example) {
     const exampleCode = stripEmDashes(contract.example.code.trimEnd())
-    const exampleSf = loadTypeScript().createSourceFile(
-      'example.tsx',
-      exampleCode,
-      loadTypeScript().ScriptTarget.Latest,
-      false,
-      loadTypeScript().ScriptKind.TSX,
-    )
-    const exampleDiags = (
-      exampleSf as tsTypes.SourceFile & { parseDiagnostics?: readonly tsTypes.Diagnostic[] }
-    ).parseDiagnostics
-    if (isValidTypeScriptBlock(exampleCode) || (exampleDiags?.length ?? 0) === 0) {
+    const validTs = isValidTypeScriptBlock(exampleCode)
+    const validTsx =
+      !validTs && isValidTypeScriptBlock(exampleCode, loadTypeScript().ScriptKind.TSX)
+    if (validTs || validTsx) {
+      const fenceLang = validTs ? 'ts' : 'tsx'
       const label =
         contract.example.sourcePackage !== contract.packageName
           ? `Example (${contract.example.sourcePackage}):`
           : 'Example:'
-      sections.push(`${label}\n\`\`\`ts\n${exampleCode}\n\`\`\``)
+      sections.push(`${label}\n\`\`\`${fenceLang}\n${exampleCode}\n\`\`\``)
     } else if (!isBatch && state.showExamplePointer) {
       sections.push(examplePointer(contract.example.sourcePackage, toolStyle))
     }
@@ -999,7 +1002,13 @@ function clampTextToBudget(text: string, maxChars: number): string {
       if (!closed) blockLines.push('```')
       const isTsFence = lang === 'ts' || lang === 'tsx' || lang === 'typescript'
       const body = blockLines.slice(1, -1).join('\n')
-      if (!isTsFence || isValidContractTsFenceBody(body)) {
+      const fenceValid =
+        !isTsFence ||
+        isValidTypeScriptBlock(
+          body,
+          lang === 'tsx' ? loadTypeScript().ScriptKind.TSX : loadTypeScript().ScriptKind.TS,
+        )
+      if (fenceValid) {
         units.push({ text: blockLines.join('\n'), isTsFence })
       }
       continue

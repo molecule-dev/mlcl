@@ -32,10 +32,12 @@ function findRoutePathByAccess(
     parentAccess: 'public' | 'private' | undefined,
     parentPath: string,
     allowParameterized: boolean,
+    allowWildcard: boolean,
   ): string | null => {
     for (const route of entries) {
       const effective = parentAccess === 'private' ? 'private' : route.access
-      const resolvedPath = joinRoutePath(parentPath, route.path)
+      const resolvedPath =
+        joinRoutePath(parentPath, route.path) ?? (route.index ? parentPath || '/' : null)
       const hasPublicQueryGate =
         target === 'public' &&
         Boolean(route.publicQuery && Object.keys(route.publicQuery).length > 0)
@@ -43,30 +45,50 @@ function findRoutePathByAccess(
         effective === target &&
         resolvedPath &&
         resolvedPath.startsWith('/') &&
-        !resolvedPath.includes('*') &&
+        (allowWildcard || !resolvedPath.includes('*')) &&
         !hasPublicQueryGate &&
         (allowParameterized || !resolvedPath.includes(':')) &&
-        (target === 'private' || !AUTH_PATHS.has(resolvedPath))
+        !AUTH_PATHS.has(resolvedPath)
       ) {
-        return resolvedPath.includes(':')
-          ? resolvedPath.replace(/:[^/]+/g, 'test-id')
-          : resolvedPath
+        return resolvedPath.replace(/:[^/]+/g, 'test-id').replace(/\*+/g, 'private-check')
       }
       if (route.children) {
         const nextParent = resolvedPath && !resolvedPath.includes('*') ? resolvedPath : parentPath
-        const nested = search(route.children, effective, nextParent, allowParameterized)
+        const nested = search(
+          route.children,
+          effective,
+          nextParent,
+          allowParameterized,
+          allowWildcard,
+        )
         if (nested) return nested
       }
     }
     return null
   }
-  return search(list, undefined, '', false) ?? search(list, undefined, '', true)
+  return (
+    search(list, undefined, '', false, false) ??
+    search(list, undefined, '', true, false) ??
+    (target === 'private' ? search(list, undefined, '', true, true) : null)
+  )
+}
+
+function hasPublicWildcardRoute(
+  list: readonly AppRoute[],
+  parentAccess?: 'public' | 'private',
+): boolean {
+  for (const route of list) {
+    const effective = parentAccess === 'private' ? 'private' : route.access
+    if (effective === 'public' && route.path && route.path.includes('*')) return true
+    if (route.children && hasPublicWildcardRoute(route.children, effective)) return true
+  }
+  return false
 }
 
 function defaultGetResponse(pathname: string): Response {
   const normalized = pathname.replace(/\/+$/, '') || '/'
-  if (/\/(?:unread-)?counts?$/i.test(normalized)) {
-    return jsonResponse({ count: 0 })
+  if (/\/(?:[a-z0-9-]+-)?counts?$/i.test(normalized)) {
+    return jsonResponse({ count: 0, total: 0 })
   }
   if (/\/(?:tags|categories|labels|suggestions|options)$/i.test(normalized)) {
     return jsonResponse([])
@@ -95,7 +117,8 @@ function navigationFetch({ method, url, init }: MockFetchRequest): Response {
 
 it('enforces private route redirects and hides redundant header auth chrome on /login', async () => {
   const privatePath = findRoutePathByAccess(routes, 'private')
-  const mounted = await renderRoute(privatePath ?? '/login', {
+  const startPath = privatePath ?? (hasPublicWildcardRoute(routes) ? '/login' : '/private-check')
+  const mounted = await renderRoute(startPath, {
     session: null,
     fetch: navigationFetch,
   })
@@ -161,8 +184,8 @@ import { jsonResponse, type MockFetchRequest, renderRoute } from '../test-utils/
 
 function defaultGetResponse(pathname: string): Response {
   const normalized = pathname.replace(/\/+$/, '') || '/'
-  if (/\/(?:unread-)?counts?$/i.test(normalized)) {
-    return jsonResponse({ count: 0 })
+  if (/\/(?:[a-z0-9-]+-)?counts?$/i.test(normalized)) {
+    return jsonResponse({ count: 0, total: 0 })
   }
   if (/\/(?:tags|categories|labels|suggestions|options)$/i.test(normalized)) {
     return jsonResponse([])

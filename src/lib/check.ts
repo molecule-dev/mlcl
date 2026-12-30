@@ -3575,29 +3575,23 @@ export function extractStepErrors(
       : null
   if (playwrightLaunchDiag) {
     push(playwrightLaunchDiag.diagnostic)
-    const stepSummary =
-      kind === 'e2e'
-        ? (() => {
-            const tally = lines
-              .map((l) =>
-                /^\s*(\d+) (failed|passed|flaky|skipped|did not run|interrupted)\b/.exec(l),
-              )
-              .filter((x): x is RegExpExecArray => Boolean(x))
-              .map((x) => `${x[1]} ${x[2]}`)
-            return tally.length ? [...new Set(tally)].join(', ') : undefined
-          })()
-        : kind === 'unit'
-          ? lines
-              .map((l) => l.trim())
-              .find((l) => /^Tests\s+.*\(\d+\)$/.test(l))
-              ?.replace(/\s+/g, ' ')
-          : undefined
-    return {
-      errors: found,
-      allErrors: found,
-      total: found.length,
-      summary: stepSummary,
+  }
+  const isDuplicatePlaywrightLaunchError = (errorText: string | null | undefined): boolean => {
+    if (!playwrightLaunchDiag || !errorText) return false
+    if (
+      /browserType\.launch|Executable doesn't exist|Host system is missing dependencies to run browsers|chrome-headless-shell|[\\/]ms-playwright[\\/]|\bFailed to launch\b[^\r\n]*(?:browser|chromium|chrome|firefox|webkit|ms-playwright|shared libraries|cannot open shared object)/i.test(
+        errorText,
+      )
+    ) {
+      return true
     }
+    if (
+      playwrightLaunchDiag.missingLibs &&
+      playwrightLaunchDiag.missingLibs.some((lib) => errorText.includes(lib))
+    ) {
+      return true
+    }
+    return false
   }
   const nextError = (from: number): string | null => {
     for (let j = from; j < Math.min(lines.length, from + 20); j++) {
@@ -3662,6 +3656,7 @@ export function extractStepErrors(
     m = PLAYWRIGHT_FAIL.exec(line)
     if (m) {
       const error = nextError(i + 1)
+      if (isDuplicatePlaywrightLaunchError(error)) continue
       if (!setupFailure || !error?.includes(setupFailure))
         push(`${displayPath(m[1], root, dir)}:${m[2]} › ${m[3]}${error ? ` — ${error}` : ''}`)
       continue
@@ -3672,8 +3667,13 @@ export function extractStepErrors(
       // vitest prints each failure twice (as it runs, then in the summary);
       // the summary copy has the error under it, so keep the one that does.
       const error = nextError(i + 1)
+      if (isDuplicatePlaywrightLaunchError(error)) continue
       if (!error && failedTests.has(name)) continue
       if (!error) {
+        if (playwrightLaunchDiag) {
+          const blockSlice = lines.slice(i + 1, Math.min(lines.length, i + 12)).join('\n')
+          if (isDuplicatePlaywrightLaunchError(blockSlice)) continue
+        }
         failedTests.add(name)
         continue
       }

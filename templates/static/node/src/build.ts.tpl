@@ -11,7 +11,7 @@ import {
 
 import { loadPosts, type Post } from './content.js'
 import * as v from './render.js'
-import { resolveSiteConfig, type SiteConfigOverrides } from './site.js'
+import { SITE_DEFAULTS, type SiteConfigOverrides } from './site.js'
 import { type BuildSiteHooks, siteHooks } from './site-hooks.js'
 
 export {
@@ -26,9 +26,8 @@ export async function buildSite(
   overrides: SiteConfigOverrides = {},
   hooks?: BuildSiteHooks,
 ): Promise<BuildSummary> {
-  const site = resolveSiteConfig(overrides)
   return buildEngine<Post>({
-    site: { ...site, ...(overrides.env ? { env: overrides.env } : {}), loadDotEnv: false },
+    site: { ...SITE_DEFAULTS, ...overrides },
     hooks: mergeBuildSiteHooks(siteHooks, hooks),
     loadPosts: (s) => loadPosts(s.postsDir, { basePath: s.basePath }),
     defaultSiteJs: v.DEFAULT_SITE_JS,

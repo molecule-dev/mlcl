@@ -62,13 +62,20 @@ function expected(
   query: string,
   options: { stack?: 'api' | 'app'; limit?: number; frameworks?: string[] } = {},
 ): string[] {
-  const matched = pool
+  const offered = pool
     .filter((pkg) => !options.stack || pkg.molecule?.stack === options.stack)
     .filter((pkg) => isOfferedPackage(toSearchEntry(pkg)))
+  const defaultProviders = new Set(
+    offered
+      .map((pkg) => pkg.molecule?.defaultProvider)
+      .filter((p): p is string => typeof p === 'string' && p.length > 0),
+  )
+  const matched = offered
     .map((pkg) => ({
       name: pkg.name,
       score: scorePackage(pkg, query),
       dependsOn: pkg.molecule?.runtimeDependencies ?? [],
+      isProvider: pkg.molecule?.type === 'provider',
       // A query naming a category leads with that category's core.
       namedCore:
         pkg.molecule?.type === 'core' &&
@@ -82,16 +89,23 @@ function expected(
             .trim(),
     }))
     .filter((hit) => hit.score > 0)
-  // An equal score goes to the package more of the other matches depend on, then the shorter
-  // name, then the name.
+  // An equal score goes to the package more of the other matches depend on, then non-capture
+  // providers ahead of dev capture stubs, then declared defaultProvider, then shorter name,
+  // then alphabetical name.
   const builtOn = (name: string): number =>
     matched.filter((hit) => hit.dependsOn.includes(name)).length
+  const isCaptureStub = (hit: { name: string; isProvider: boolean }): number =>
+    hit.isProvider && hit.name.endsWith('-capture') ? 1 : 0
+  const isDefaultProvider = (hit: { name: string }): number =>
+    defaultProviders.has(hit.name) ? 1 : 0
   const ranked = matched.sort(
     (a, b) =>
       Number(b.namedCore) - Number(a.namedCore) ||
       b.score - a.score ||
+      isCaptureStub(a) - isCaptureStub(b) ||
       builtOn(b.name) - builtOn(a.name) ||
       a.name.split('-').length - b.name.split('-').length ||
+      isDefaultProvider(b) - isDefaultProvider(a) ||
       a.name.localeCompare(b.name),
   )
   const frameworks = options.frameworks ?? []

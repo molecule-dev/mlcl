@@ -893,4 +893,63 @@ describe('search capability and symbol relevance', () => {
     expect(singleWithNoise[0]?.name).toBe('@molecule/api-payments-stripe')
     expect(singleWithNoise.map((h) => h.name)).toEqual(baselineStripe.map((h) => h.name))
   })
+
+  it('breaks equal-score provider ties deterministically: real providers over -capture stubs, core defaultProvider first, then alphabetical', () => {
+    const entries: SearchSourceEntry[] = [
+      {
+        name: '@molecule/api-widgets',
+        stack: 'api',
+        type: 'core',
+        category: 'widgets',
+        label: 'Widgets',
+        description: 'Widgets interface',
+        defaultProvider: '@molecule/api-widgets-zeta',
+      },
+      {
+        name: '@molecule/api-widgets-capture',
+        stack: 'api',
+        type: 'provider',
+        implements: '@molecule/api-widgets',
+        category: 'widgets',
+        label: 'Widgets Capture',
+        description: 'Widgets provider',
+      },
+      {
+        name: '@molecule/api-widgets-alpha',
+        stack: 'api',
+        type: 'provider',
+        implements: '@molecule/api-widgets',
+        category: 'widgets',
+        label: 'Widgets Alpha',
+        description: 'Widgets provider',
+      },
+      {
+        name: '@molecule/api-widgets-zeta',
+        stack: 'api',
+        type: 'provider',
+        implements: '@molecule/api-widgets',
+        category: 'widgets',
+        label: 'Widgets Zeta',
+        description: 'Widgets provider',
+      },
+    ]
+    const providerHits = searchPackages(entries, 'widgets', { stack: 'api' })
+      .map((h) => h.name)
+      .filter((n) => n !== '@molecule/api-widgets')
+    expect(providerHits).toEqual([
+      '@molecule/api-widgets-zeta',
+      '@molecule/api-widgets-alpha',
+      '@molecule/api-widgets-capture',
+    ])
+
+    // Against the real registry, `email` does not rank the dev `-capture` stub as the first provider.
+    const realEmailProviders = searchPackages(packages.map(toSearchEntry), 'email', {
+      stack: 'api',
+      limit: 6,
+    })
+      .map((h) => h.name)
+      .filter((name) => packages.find((p) => p.name === name)?.molecule?.type === 'provider')
+    expect(realEmailProviders[0]).toBeDefined()
+    expect(realEmailProviders[0]).not.toBe('@molecule/api-emails-capture')
+  })
 })

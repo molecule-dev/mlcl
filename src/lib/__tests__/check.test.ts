@@ -3790,5 +3790,76 @@ describe('redundant tsc elimination and --fix lint ordering', () => {
       '\n',
     )
     expect(diagnosePlaywrightLaunchFailure(sqliteLdd, { stepKind: 'unit' })).toBeNull()
+
+    // 3. Playwright project label `[chromium]` followed by an unrelated native shared-lib error
+    //    (e.g. ImageMagick `libMagickCore.so`) + test assertion failure MUST NOT be misclassified
+    //    as a Chromium launch failure and MUST preserve the assertion failure!
+    const imageMagickSameLineE2eLog = [
+      '  1) [chromium] › e2e/media.spec.ts:14:1 › converts image: convert: error while loading shared libraries: libMagickCore.so.7: cannot open shared object file: No such file or directory',
+      '    Error: expect(received).toBe(expected) // expected 200 to be 201',
+      '  1 failed',
+    ].join('\n')
+    expect(
+      diagnosePlaywrightLaunchFailure(imageMagickSameLineE2eLog, { stepKind: 'e2e' }),
+    ).toBeNull()
+    const imageMagickMultiLineE2eLog = [
+      '  1) [chromium] › e2e/media.spec.ts:14:1 › converts uploaded thumbnail',
+      '    convert: error while loading shared libraries: libMagickCore.so.7: cannot open shared object file: No such file or directory',
+      '    Error: expect(received).toBe(expected) // expected 500 to be 200',
+      '  1 failed',
+    ].join('\n')
+    expect(
+      diagnosePlaywrightLaunchFailure(imageMagickMultiLineE2eLog, { stepKind: 'e2e' }),
+    ).toBeNull()
+    expect(
+      diagnosePlaywrightLaunchFailure(
+        'Error: Failed to launch imagemagick: error while loading shared libraries: libMagickCore.so.7: cannot open shared object file',
+        { stepKind: 'e2e' },
+      ),
+    ).toBeNull()
+    const imageMagickExtracted = extractStepErrors(
+      'e2e',
+      imageMagickMultiLineE2eLog,
+      '/proj',
+      '/proj',
+      true,
+    )
+    expect(imageMagickExtracted.errors.join('\n')).not.toContain('playwright install-deps')
+    expect(imageMagickExtracted.errors.join('\n')).toContain('expected 500 to be 200')
+
+    // 4. Even when a REAL browser launch shared-lib failure occurs alongside another test's
+    //    assertion failure, extractStepErrors MUST keep BOTH the concise launch diagnostic AND
+    //    the accompanying test assertion failure (never suppressing accompanying assertions!).
+    const mixedE2eLog = [
+      '  1) [chromium] › e2e/browser.spec.ts:8:1 › launches page',
+      '    Error: browserType.launch: Target page, context or browser has been closed',
+      '    Browser logs:',
+      '    <launching> /cache/ms-playwright/chromium_headless_shell-1248/chrome',
+      '    chrome-headless-shell: error while loading shared libraries: libnspr4.so: cannot open shared object file: No such file or directory',
+      '  2) [chromium] › e2e/api.spec.ts:22:1 › rejects invalid payload',
+      '    Error: expect(received).toBe(expected) // expected 500 to be 400',
+      '  2 failed',
+    ].join('\n')
+    const mixedE2eExtracted = extractStepErrors('e2e', mixedE2eLog, '/proj', '/proj', true)
+    expect(mixedE2eExtracted.errors.join('\n')).toContain('libnspr4.so')
+    expect(mixedE2eExtracted.errors.join('\n')).toContain('npx playwright install-deps chromium')
+    expect(mixedE2eExtracted.errors.join('\n')).toContain('expected 500 to be 400')
+    expect(mixedE2eExtracted.summary).toBe('2 failed')
+
+    const mixedUnitLog = [
+      ' FAIL  src/__tests__/browser.test.ts > opens headless browser',
+      'Error: browserType.launch: Target page, context or browser has been closed',
+      'Browser logs:',
+      '<launching> /ms-playwright/chromium/chrome',
+      'chrome-headless-shell: error while loading shared libraries: libgbm.so.1: cannot open shared object file: No such file or directory',
+      ' FAIL  src/__tests__/auth.test.ts > enforces token expiry',
+      'AssertionError: expected 200 to be 401',
+      ' ❯ src/__tests__/auth.test.ts:19:14',
+      ' Tests  2 failed (2)',
+    ].join('\n')
+    const mixedUnitExtracted = extractStepErrors('unit', mixedUnitLog, '/proj', '/proj', true)
+    expect(mixedUnitExtracted.errors.join('\n')).toContain('libgbm.so.1')
+    expect(mixedUnitExtracted.errors.join('\n')).toContain('expected 200 to be 401')
+    expect(mixedUnitExtracted.summary).toBe('Tests 2 failed (2)')
   })
 })

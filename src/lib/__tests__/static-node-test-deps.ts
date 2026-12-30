@@ -3,7 +3,6 @@ import {
   cpSync,
   existsSync,
   mkdirSync,
-  readdirSync,
   readFileSync,
   rmSync,
   statSync,
@@ -155,33 +154,90 @@ export function obtainStaticSiteCandidateTarball(
   return tgzPath
 }
 
-function linkDependenciesExcludingStaticSite(
+interface ManifestDeps {
+  dependencies?: Record<string, string>
+  devDependencies?: Record<string, string>
+  peerDependencies?: Record<string, string>
+  peerDependenciesMeta?: Record<string, { optional?: boolean }>
+  optionalDependencies?: Record<string, string>
+}
+
+function readManifestDeps(pkgJsonPath: string): ManifestDeps {
+  if (!existsSync(pkgJsonPath)) return {}
+  return JSON.parse(readFileSync(pkgJsonPath, 'utf8')) as ManifestDeps
+}
+
+function collectDeclaredRuntimeDeps(
+  manifest: ManifestDeps,
+  includeDevDependencies: boolean,
+): Array<{ name: string; optional: boolean }> {
+  const out: Array<{ name: string; optional: boolean }> = []
+  const pushMap = (map: Record<string, string> | undefined, optional: boolean): void => {
+    if (!map) return
+    for (const name of Object.keys(map)) {
+      out.push({ name, optional })
+    }
+  }
+  pushMap(manifest.dependencies, false)
+  if (includeDevDependencies) pushMap(manifest.devDependencies, false)
+  if (manifest.peerDependencies) {
+    for (const name of Object.keys(manifest.peerDependencies)) {
+      const isOptional = Boolean(manifest.peerDependenciesMeta?.[name]?.optional)
+      out.push({ name, optional: isOptional })
+    }
+  }
+  pushMap(manifest.optionalDependencies, true)
+  return out
+}
+
+/**
+ * Link ONLY the transitive declared dependency closure of the standalone project manifest and
+ * the extracted `@molecule/api-static-site` tarball manifest (excluding `@molecule/api-static-site`
+ * itself). Never links undeclared workspace packages so any missing runtime dependency in the
+ * candidate tarball or project template fails loudly at import or type-check time.
+ */
+function linkDeclaredDependencyClosure(
   projectNodeModules: string,
   sourceNodeModules: string,
+  seedDeps: readonly { name: string; optional: boolean }[],
 ): void {
   mkdirSync(projectNodeModules, { recursive: true })
   if (!existsSync(sourceNodeModules)) return
-  for (const entry of readdirSync(sourceNodeModules)) {
-    if (entry === '.bin') {
-      const target = join(projectNodeModules, entry)
-      if (!existsSync(target)) symlinkSync(join(sourceNodeModules, entry), target)
+
+  const visited = new Set<string>(['@molecule/api-static-site'])
+  const queue: Array<{ name: string; optional: boolean; parentDir?: string }> = [...seedDeps]
+
+  while (queue.length > 0) {
+    const item = queue.shift()!
+    if (visited.has(item.name)) continue
+    visited.add(item.name)
+
+    const segments = item.name.split('/')
+    const sourceDir = join(sourceNodeModules, ...segments)
+    const nestedSourceDir = item.parentDir
+      ? join(item.parentDir, 'node_modules', ...segments)
+      : null
+    const resolvedSource = existsSync(sourceDir)
+      ? sourceDir
+      : nestedSourceDir && existsSync(nestedSourceDir)
+        ? nestedSourceDir
+        : null
+
+    if (!resolvedSource) {
       continue
     }
-    if (entry === '@molecule') {
-      const molTarget = join(projectNodeModules, '@molecule')
-      mkdirSync(molTarget, { recursive: true })
-      for (const pkg of readdirSync(join(sourceNodeModules, '@molecule'))) {
-        if (pkg === 'api-static-site') continue
-        const dest = join(molTarget, pkg)
-        if (!existsSync(dest)) {
-          symlinkSync(join(sourceNodeModules, '@molecule', pkg), dest)
-        }
+
+    const destDir = join(projectNodeModules, ...segments)
+    if (!existsSync(destDir)) {
+      mkdirSync(dirname(destDir), { recursive: true })
+      symlinkSync(resolvedSource, destDir)
+    }
+
+    const childManifest = readManifestDeps(join(resolvedSource, 'package.json'))
+    for (const child of collectDeclaredRuntimeDeps(childManifest, false)) {
+      if (!visited.has(child.name)) {
+        queue.push({ ...child, parentDir: resolvedSource })
       }
-      continue
-    }
-    const dest = join(projectNodeModules, entry)
-    if (!existsSync(dest)) {
-      symlinkSync(join(sourceNodeModules, entry), dest)
     }
   }
 }
@@ -189,7 +245,8 @@ function linkDependenciesExcludingStaticSite(
 /**
  * Extract a real `@molecule/api-static-site` `.tgz` candidate tarball into a standalone
  * project's `node_modules/@molecule/api-static-site` (never symlinking the workspace package)
- * and link the remaining runtime/type dependencies so the extracted package is exercised directly.
+ * and link ONLY the declared dependency closure of the tarball and project template so any
+ * undeclared workspace dependency fails loudly.
  */
 export function installStaticSiteFromTarball(
   projectDir: string,
@@ -203,7 +260,7 @@ export function installStaticSiteFromTarball(
 
   const projectNodeModules = join(projectDir, 'node_modules')
   const depsNodeModules = options.depsNodeModules ?? DEFAULT_WORKSPACE_NODE_MODULES
-  linkDependenciesExcludingStaticSite(projectNodeModules, depsNodeModules)
+  mkdirSync(projectNodeModules, { recursive: true })
 
   const extractStage = join(projectNodeModules, '.static-site-tarball-stage')
   rmSync(extractStage, { recursive: true, force: true })
@@ -223,12 +280,21 @@ export function installStaticSiteFromTarball(
   const packedRoot = join(extractStage, 'package')
   assertValidStaticSitePackageDir(packedRoot, absTarball)
 
+  const tarballManifest = readManifestDeps(join(packedRoot, 'package.json'))
+  const projectManifest = readManifestDeps(join(projectDir, 'package.json'))
+  const seedDeps = [
+    ...collectDeclaredRuntimeDeps(tarballManifest, false),
+    ...collectDeclaredRuntimeDeps(projectManifest, true),
+  ]
+
   const destPkgDir = join(projectNodeModules, '@molecule', 'api-static-site')
   rmSync(destPkgDir, { recursive: true, force: true })
   mkdirSync(dirname(destPkgDir), { recursive: true })
   cpSync(packedRoot, destPkgDir, { recursive: true })
   rmSync(extractStage, { recursive: true, force: true })
   assertValidStaticSitePackageDir(destPkgDir, absTarball)
+
+  linkDeclaredDependencyClosure(projectNodeModules, depsNodeModules, seedDeps)
   return destPkgDir
 }
 
@@ -438,7 +504,10 @@ export function paginate(items, size) {
 }
 const toRel = (p) => decodeURIComponent(p).replace(/^\\/+|\\/+$/g, '')
 export async function buildSite(opts = {}) {
-  const site = resolveSiteConfig(opts.site)
+  const buildEnv = opts.site?.env ? { ...opts.site.env } : { ...process.env }
+  if (opts.env) Object.assign(buildEnv, opts.env)
+  if (opts.site?.loadDotEnv !== false) loadEnvFile(resolve(opts.site?.rootDir ?? process.cwd()), buildEnv)
+  const site = resolveSiteConfig({ ...opts.site, env: buildEnv, loadDotEnv: false })
   const overlaps = (a, b) => a === b || a.startsWith(b + '/') || b.startsWith(a + '/')
   if (overlaps(site.outDir, site.publicDir)) throw new Error('Unsafe outDir "' + site.outDir + '": output directory must not overlap publicDir "' + site.publicDir + '"')
   if (overlaps(site.outDir, site.postsDir)) throw new Error('Unsafe outDir "' + site.outDir + '": output directory must not overlap postsDir "' + site.postsDir + '"')
@@ -455,7 +524,7 @@ export async function buildSite(opts = {}) {
     basePath: site.basePath,
     siteUrl: site.siteUrl,
     mountBasePath: site.mountBasePath,
-    env: opts.env ?? opts.site?.env,
+    env: buildEnv,
     build: async (ctx) => {
       await ctx.copyPublicDir(site.publicDir)
       if (opts.defaultSiteJs !== undefined && !ctx.written.has(join(ctx.emitRoot, 'site.js'))) await ctx.writeTextFile('site.js', opts.defaultSiteJs)
@@ -620,7 +689,12 @@ export function installStaticNodeTestDeps(
   }
 
   const projectNodeModules = join(dir, 'node_modules')
-  linkDependenciesExcludingStaticSite(projectNodeModules, wsNodeModules)
+  const candidateManifest = readManifestDeps(join(candidate.path, 'package.json'))
+  const projectManifest = readManifestDeps(join(dir, 'package.json'))
+  linkDeclaredDependencyClosure(projectNodeModules, wsNodeModules, [
+    ...collectDeclaredRuntimeDeps(candidateManifest, false),
+    ...collectDeclaredRuntimeDeps(projectManifest, true),
+  ])
   const molDir = join(projectNodeModules, '@molecule')
   mkdirSync(molDir, { recursive: true })
   symlinkSync(candidate.path, join(molDir, 'api-static-site'))

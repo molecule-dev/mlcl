@@ -1646,10 +1646,38 @@ function unwrapParens(expr: ts.Expression): ts.Expression {
   }
 }
 
+function decodeJsxEntityText(raw: string): string {
+  return raw.replace(
+    /&(?:#(\d+)|#x([0-9a-fA-F]+)|([a-zA-Z]+));/g,
+    (full, dec?: string, hex?: string, named?: string) => {
+      if (dec) {
+        const cp = Number.parseInt(dec, 10)
+        return Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : full
+      }
+      if (hex) {
+        const cp = Number.parseInt(hex, 16)
+        return Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : full
+      }
+      const lower = (named ?? '').toLowerCase()
+      if (
+        lower === 'nbsp' ||
+        lower === 'tab' ||
+        lower === 'newline' ||
+        lower === 'ensp' ||
+        lower === 'emsp' ||
+        lower === 'thinsp'
+      ) {
+        return ' '
+      }
+      return full
+    },
+  )
+}
+
 function isNonEmptyJsxPropValue(attr: ts.JsxAttribute | undefined): boolean {
   if (!attr || !attr.initializer) return false
   if (ts.isStringLiteral(attr.initializer)) {
-    return attr.initializer.text.trim().length > 0
+    return decodeJsxEntityText(attr.initializer.text).trim().length > 0
   }
   if (ts.isJsxExpression(attr.initializer)) {
     if (!attr.initializer.expression) return false
@@ -1678,7 +1706,9 @@ function isNonEmptyJsxPropValue(attr: ts.JsxAttribute | undefined): boolean {
 function meaningfulJsxChildren(children: ts.NodeArray<ts.JsxChild>): ts.JsxChild[] {
   return children.filter((child) => {
     if (ts.isJsxText(child)) {
-      return !child.containsOnlyTriviaWhiteSpaces && child.text.trim().length > 0
+      return (
+        !child.containsOnlyTriviaWhiteSpaces && decodeJsxEntityText(child.text).trim().length > 0
+      )
     }
     if (ts.isJsxExpression(child) && !child.expression) {
       return false
@@ -2049,7 +2079,9 @@ function isAriaHiddenJsx(attrs: ts.JsxAttributes): boolean {
 function hasAccessibleChildrenProp(attrs: ts.JsxAttributes): boolean {
   const attr = findJsxAttribute(attrs, 'children')
   if (!attr || !attr.initializer) return false
-  if (ts.isStringLiteral(attr.initializer)) return attr.initializer.text.trim().length > 0
+  if (ts.isStringLiteral(attr.initializer)) {
+    return decodeJsxEntityText(attr.initializer.text).trim().length > 0
+  }
   if (ts.isJsxExpression(attr.initializer)) {
     return attr.initializer.expression
       ? jsxExprProvidesAccessibleText(attr.initializer.expression)
@@ -2159,7 +2191,7 @@ function jsxExprProvidesAccessibleText(expr: ts.Expression): boolean {
 
 /** Whether a JSX child node supplies non-empty accessible text (rejecting empty or aria-hidden elements). */
 function jsxNodeProvidesAccessibleText(node: ts.Node): boolean {
-  if (ts.isJsxText(node)) return node.text.trim().length > 0
+  if (ts.isJsxText(node)) return decodeJsxEntityText(node.text).trim().length > 0
   if (ts.isJsxExpression(node)) {
     return node.expression ? jsxExprProvidesAccessibleText(node.expression) : false
   }
@@ -2254,7 +2286,7 @@ function collectJsxBodyActionText(children: ts.NodeArray<ts.JsxChild>, sf: ts.So
   const parts: string[] = []
   for (const child of children) {
     if (ts.isJsxText(child)) {
-      const trimmed = child.text.trim()
+      const trimmed = decodeJsxEntityText(child.text).trim()
       if (trimmed) parts.push(trimmed)
     } else if (ts.isJsxExpression(child)) {
       if (child.expression) {
@@ -2747,7 +2779,7 @@ const PREVIOUS_STANDALONE_LABEL_RE =
 
 function normalizeLabelAttrText(attr: ts.JsxAttribute): string {
   if (!attr.initializer) return ''
-  if (ts.isStringLiteral(attr.initializer)) return attr.initializer.text.trim()
+  if (ts.isStringLiteral(attr.initializer)) return decodeJsxEntityText(attr.initializer.text).trim()
   if (ts.isJsxExpression(attr.initializer) && attr.initializer.expression) {
     const expr = unwrapParens(attr.initializer.expression)
     if (ts.isStringLiteral(expr) || ts.isNoSubstitutionTemplateLiteral(expr)) {

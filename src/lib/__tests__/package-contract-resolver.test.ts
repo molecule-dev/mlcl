@@ -2673,5 +2673,68 @@ describe('package contract resolver & renderer', () => {
       expect(rendered.length, `synthetic@${budget}`).toBeLessThanOrEqual(budget)
       assertEveryTsFenceValid(rendered, `synthetic@${budget}`)
     }
+
+    // 3. Expanded component props (`Button` from `@molecule/app-ui-react` + complex multi-prop
+    //    component fixture) MUST emit directly parse-valid TypeScript blocks (never bare `{ ... }`
+    //    object literals that only passed via wrapper rewriting!) across tight and medium budgets.
+    if (
+      fs.existsSync(
+        join(workspaceRoot, 'node_modules', '@molecule', 'app-ui-react', 'package.json'),
+      )
+    ) {
+      const buttonContract = resolvePackageContract(
+        { name: '@molecule/app-ui-react', symbols: ['Button'] },
+        { fromDir: workspaceRoot },
+      )
+      let sawResolvedProps = false
+      for (const budget of [240, 380, 500, 800, 1200, 2000]) {
+        const rendered = renderPackageContract(buttonContract, { maxChars: budget })
+        expect(rendered.length, `Button@${budget}`).toBeLessThanOrEqual(budget)
+        assertEveryTsFenceValid(rendered, `Button@${budget}`)
+        if (rendered.includes('// Resolved props for Button:')) {
+          sawResolvedProps = true
+          expect(rendered).toContain('type Button_Props = {')
+        }
+      }
+      expect(sawResolvedProps).toBe(true)
+    }
+
+    installFixturePkg(ws, '@acme/ui-button', {
+      'package.json': JSON.stringify({
+        name: '@acme/ui-button',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        'export type ButtonVariant = "solid" | "outline" | "ghost";',
+        'export type ButtonSize = "xs" | "sm" | "md" | "lg";',
+        'export interface BaseButtonProps {',
+        '  variant?: ButtonVariant;',
+        '  size?: ButtonSize;',
+        '  loading?: boolean;',
+        '  loadingText?: string;',
+        '  fullWidth?: boolean;',
+        '  disabled?: boolean;',
+        '  onClick?: (event: { preventDefault(): void }) => void;',
+        '  children?: unknown;',
+        '}',
+        'export declare const ActionButton: (props: BaseButtonProps) => unknown;',
+      ].join('\n'),
+    })
+    const fixtureBtn = resolvePackageContract(
+      { name: '@acme/ui-button', symbols: ['ActionButton'] },
+      { fromDir: ws },
+    )
+    let sawFixtureProps = false
+    for (const budget of [220, 350, 500, 800, 1400]) {
+      const rendered = renderPackageContract(fixtureBtn, { maxChars: budget })
+      expect(rendered.length, `ActionButton@${budget}`).toBeLessThanOrEqual(budget)
+      assertEveryTsFenceValid(rendered, `ActionButton@${budget}`)
+      if (rendered.includes('// Resolved props for ActionButton:')) {
+        sawFixtureProps = true
+        expect(rendered).toContain('type ActionButton_Props = {')
+      }
+    }
+    expect(sawFixtureProps).toBe(true)
   })
 })

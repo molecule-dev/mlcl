@@ -7,7 +7,7 @@ function isUnstubbedNativeFetch(fn: unknown): boolean {
   if (typeof fn !== 'function') return false
   if ('mock' in fn || '_isMockFunction' in fn) return false
   if (fn.name !== 'fetch') return false
-  let src = ''
+  let src: string
   try {
     src = Function.prototype.toString.call(fn)
   } catch (_error) {

@@ -66,7 +66,7 @@ export function formatBoundedInstallDepsCommand(rawCommand: string): string {
 }
 
 const BROWSER_SHARED_LIB_RE =
-  /^(?:libnspr4|libnss3|libnssutil3|libatk(?:-1\.0|-bridge-2\.0)?|libcups|libdrm|libxkbcommon|libxcomposite|libxdamage|libxfixes|libxrandr|libgbm|libpango(?:-1\.0|cairo-1\.0)?|libcairo|libasound|libatspi|libgtk-3|libgdk-3|libx11(?:-xcb)?|libxcb|libxext|libxshmfence|libdbus-1|libwayland|libgstreamer|libgst|libwebkit|libxul|libwoff2|libharfbuzz-icu|libenchant|libsecret-1|libhyphen|libmanette|libepoxy|libflite|libglesv2|libegl|libgl)\.so(?:\.[0-9A-Za-z._-]+)?$/i
+  /^(?:libnspr4|libnss3|libnssutil3|libatk(?:-1\.0|-bridge-2\.0)?|libcups|libdrm|libxkbcommon|libxcomposite|libxdamage|libxfixes|libxrandr|libgbm|libpango(?:-1\.0|cairo-1\.0)?|libcairo|libasound|libatspi|libgtk-3|libgdk-3|libx11(?:-xcb)?|libxcb|libxext|libxshmfence|libdbus(?:-1)?|libwayland|libgstreamer|libgst|libwebkit|libxul|libwoff2|libharfbuzz-icu|libenchant|libsecret-1|libhyphen|libmanette|libepoxy|libflite|libglesv2|libegl|libgl)\.so(?:\.[0-9A-Za-z._-]+)?$/i
 
 const NON_BROWSER_NATIVE_LIB_RE =
   /(?:libsqlite|better_sqlite|libpq|libmysql|libmariadb|libvips|sharp|libnode|libpython|libduckdb)/i
@@ -94,25 +94,54 @@ function hasDemonstrableBrowserSharedLibFailure(
 
   const hasBrowserLib = missingLibs.some((lib) => BROWSER_SHARED_LIB_RE.test(lib))
   const allNonBrowserNative = missingLibs.every((lib) => NON_BROWSER_NATIVE_LIB_RE.test(lib))
+  if (allNonBrowserNative) return false
 
-  // Direct browser binary shared-library loader error (e.g. `chrome-headless-shell: error while loading shared libraries: ...`).
+  // Direct browser binary shared-library loader error (e.g.
+  // `chrome-headless-shell: error while loading shared libraries: ...` or
+  // `/cache/ms-playwright/.../headless_shell: error while loading shared libraries: ...`).
+  // Require the browser executable name (or ms-playwright path) to be the loader subject
+  // directly before `:`, never a Playwright project label like `[chromium]` followed by an
+  // unrelated native binary's shared-lib error (such as ImageMagick `libMagickCore.so`).
   if (
-    !allNonBrowserNative &&
-    /(?:chrome(?:-headless-shell)?|chromium(?:_headless_shell)?|headless_shell|firefox|webkit|minibrowser|wpewebprocess|webkitwebprocess)[^\r\n]{0,120}(?:error while loading shared libraries|cannot open shared object file)/i.test(
+    /(?:^|[\s/\\])(?:chrome-headless-shell|chrome|chromium(?:[-_]headless[-_]shell)?|headless_shell|firefox|webkit|minibrowser|wpewebprocess|webkitwebprocess)\s*:\s*(?:error while loading shared libraries|cannot open shared object file)/im.test(
+      clean,
+    ) ||
+    /[\\/]ms-playwright[\\/][^\r\n:]+:\s*(?:error while loading shared libraries|cannot open shared object file)/i.test(
       clean,
     )
   ) {
     return true
   }
 
-  // Playwright launch failure with browser logs or boxed Playwright missing-libraries banner.
+  // Known browser system libraries failing to load (e.g. libnspr4, libnss3, libgbm, libatk,
+  // libasound, libdbus, libdrm, libxkbcommon) in a loader error or pure `ldd` output.
+  if (
+    hasBrowserLib &&
+    (/(?:error while loading shared libraries|cannot open shared object file)/i.test(clean) ||
+      isPureLddOutput(clean))
+  ) {
+    return true
+  }
+
+  // Playwright/browser launch failure with explicit launch context, browser logs, or boxed
+  // Playwright missing-libraries banner.
   const hasPlaywrightLaunchContext =
     /browserType\.launch/i.test(clean) ||
-    (/\bBrowser logs:/i.test(clean) && /[\\/]ms-playwright[\\/]|<launching>/i.test(clean)) ||
+    /\bFailed to launch\b[^\r\n]*(?:the\s+)?(?:browser|chromium|chrome(?:-headless-shell)?|firefox|webkit|ms-playwright|headless[_-]shell)/i.test(
+      clean,
+    ) ||
+    (/\bFailed to launch\b/i.test(clean) &&
+      (hasBrowserLib || /chrome-headless-shell|[\\/]ms-playwright[\\/]/i.test(clean))) ||
+    (/\bBrowser logs:/i.test(clean) &&
+      /[\\/]ms-playwright[\\/]|<launching>|chrome-headless-shell/i.test(clean)) ||
     (/Missing libraries:/i.test(clean) && /[╔═║]/.test(clean) && /\bplaywright\b/i.test(clean))
-  if (hasPlaywrightLaunchContext && !allNonBrowserNative) {
+  if (hasPlaywrightLaunchContext) {
     if (hasBrowserLib) return true
-    if (/browserType\.launch[^\r\n]*(?:shared libraries|cannot open shared object)/i.test(clean)) {
+    if (
+      /(?:browserType\.launch|Failed to launch)[^\r\n]*(?:shared libraries|cannot open shared object)/i.test(
+        clean,
+      )
+    ) {
       return true
     }
     const browserLogSlice = /\bBrowser logs:[\s\S]{0,4000}/.exec(clean)?.[0] ?? ''
@@ -125,11 +154,6 @@ function hasDemonstrableBrowserSharedLibFailure(
     ) {
       return true
     }
-  }
-
-  // Pure `ldd` output (no app/test assertion errors) reporting known browser runtime libraries.
-  if (isPureLddOutput(clean) && hasBrowserLib) {
-    return true
   }
 
   return false

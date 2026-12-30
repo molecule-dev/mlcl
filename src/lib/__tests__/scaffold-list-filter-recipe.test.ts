@@ -226,6 +226,7 @@ it('executes PaginatedList multi-pager + empty-page recovery, ValidatedForm noVa
   const noAuthTmp = await mkdtemp(join(tmpdir(), 'render-app-noauth-'))
   let renderAppAuthSrc: string
   let navAuthSrc: string
+  let navNoAuthSrc: string
   try {
     await copyTemplateFiles(authTmp, 'react', 'demo', {}, new Set(['auth']), ['en'])
     await copyTemplateFiles(noAuthTmp, 'react', 'demo', {}, new Set(), ['en'])
@@ -246,10 +247,7 @@ it('executes PaginatedList multi-pager + empty-page recovery, ValidatedForm noVa
     )
 
     navAuthSrc = await readFile(join(authTmp, 'src/__tests__/navigation.test.tsx'), 'utf8')
-    const navNoAuthSrc = await readFile(
-      join(noAuthTmp, 'src/__tests__/navigation.test.tsx'),
-      'utf8',
-    )
+    navNoAuthSrc = await readFile(join(noAuthTmp, 'src/__tests__/navigation.test.tsx'), 'utf8')
     expect(renderAppAuthSrc).toContain('export function mockFetch(')
     expect(renderAppAuthSrc).toContain('export function jsonResponse(')
     expect(renderAppAuthSrc).toContain('export function createTestSession(')
@@ -567,19 +565,71 @@ it('executes PaginatedList multi-pager + empty-page recovery, ValidatedForm noVa
     await navTests[0]!.fn()
     expect(visitedPaths).toEqual(['/'])
 
-    // Verify endpoint-shaped responses from navigationFetch (array for /tags, count for /unread-count,
-    // canonical paginated envelope for list endpoints).
+    // Verify endpoint-shaped responses from navigationFetch (array for /tags, dual count+total
+    // for /count endpoints so both useCommentCount and useVersionCount work, and canonical
+    // paginated envelope for list endpoints).
     expect(capturedNavFetch).not.toBeNull()
     expect(await capturedNavFetch!({ method: 'GET', url: '/api/articles/tags' }).json()).toEqual([])
     expect(
       await capturedNavFetch!({ method: 'GET', url: '/api/notifications/unread-count' }).json(),
-    ).toEqual({ count: 0 })
+    ).toEqual({ count: 0, total: 0 })
+    expect(
+      await capturedNavFetch!({ method: 'GET', url: '/api/articles/1/comments/count' }).json(),
+    ).toEqual({ count: 0, total: 0 })
+    expect(
+      await capturedNavFetch!({ method: 'GET', url: '/api/documents/1/versions/count' }).json(),
+    ).toEqual({ count: 0, total: 0 })
     expect(await capturedNavFetch!({ method: 'GET', url: '/api/articles' }).json()).toEqual({
       data: [],
       total: 0,
       limit: 20,
       offset: 0,
     })
+
+    // Also verify the no-auth variant returns `{ count: 0, total: 0 }` for count endpoints.
+    let noAuthNavFetch:
+      ((req: { method: string; url: string; init?: RequestInit }) => Response) | null = null
+    const noAuthNavTests: Array<{ name: string; fn: () => Promise<void> }> = []
+    compileAndLoad(navNoAuthSrc, {
+      react: { act: async (fn: () => Promise<void> | void) => fn() },
+      vitest: {
+        it: (name: string, fn: () => Promise<void>) => {
+          noAuthNavTests.push({ name, fn })
+        },
+        expect,
+      },
+      '../test-utils/renderApp.js': {
+        jsonResponse,
+        renderRoute: async (
+          _path: string,
+          opts?: { fetch?: (req: { method: string; url: string; init?: RequestInit }) => Response },
+        ) => {
+          if (opts?.fetch) noAuthNavFetch = opts.fetch
+          let ariaCurrent: string | null = null
+          const fakeLink = {
+            getAttribute: (k: string) => (k === 'aria-current' ? ariaCurrent : '/'),
+            click: () => {
+              ariaCurrent = 'page'
+            },
+          }
+          return {
+            container: {
+              querySelector: (sel: string) => (sel === 'h1' ? {} : fakeLink),
+            },
+            unmount: async () => {},
+          }
+        },
+      },
+    })
+    expect(noAuthNavTests).toHaveLength(1)
+    await noAuthNavTests[0]!.fn()
+    expect(noAuthNavFetch).not.toBeNull()
+    expect(
+      await noAuthNavFetch!({ method: 'GET', url: '/api/articles/1/comments/count' }).json(),
+    ).toEqual({ count: 0, total: 0 })
+    expect(
+      await noAuthNavFetch!({ method: 'GET', url: '/api/documents/1/versions/count' }).json(),
+    ).toEqual({ count: 0, total: 0 })
 
     // Customized public-home app: `/` is public, `/studio` is private -> Test 1 visits `/studio`.
     activeRoutes = [
@@ -602,6 +652,33 @@ it('executes PaginatedList multi-pager + empty-page recovery, ValidatedForm noVa
     visitedPaths.length = 0
     await navTests[0]!.fn()
     expect(visitedPaths).toEqual(['/articles/test-id/edit'])
+
+    // Wildcard-only private routes (`/*`, `*`, `/app/*`) resolve to `/private-check` / `/app/private-check`
+    // so the signed-out redirect test NEVER starts vacuously on `/login`.
+    activeRoutes = [
+      { path: '/login', access: 'public' },
+      { path: '/signup', access: 'public' },
+      { path: '/*', access: 'private' },
+    ]
+    visitedPaths.length = 0
+    await navTests[0]!.fn()
+    expect(visitedPaths).toEqual(['/private-check'])
+
+    activeRoutes = [
+      { path: '/login', access: 'public' },
+      { path: '*', access: 'private' },
+    ]
+    visitedPaths.length = 0
+    await navTests[0]!.fn()
+    expect(visitedPaths).toEqual(['/private-check'])
+
+    activeRoutes = [
+      { path: '/login', access: 'public' },
+      { path: '/app/*', access: 'private' },
+    ]
+    visitedPaths.length = 0
+    await navTests[0]!.fn()
+    expect(visitedPaths).toEqual(['/app/private-check'])
   } finally {
     if (prevDoc === undefined) Reflect.deleteProperty(globalThis, 'document')
     else Reflect.set(globalThis, 'document', prevDoc)

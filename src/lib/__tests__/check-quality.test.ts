@@ -5104,6 +5104,52 @@ describe('envExampleLines & server log path', () => {
     expect(parityMapErrors.some((e) => e.includes('GenericMap.tsx:6:'))).toBe(true)
     expect(parityMapErrors.some((e) => e.includes('GenericMap.tsx:10:'))).toBe(true)
     expect(parityMapErrors.some((e) => e.includes('CommentOnly.tsx'))).toBe(false)
+
+    // 6. HTML character entities encoding whitespace (`&nbsp;`, `&#32;`, `&#160;`, `&#x20;`,
+    //    `&#xa0;`, `&ensp;`, `&emsp;`, `&thinsp;`) MUST be decoded before checking non-empty
+    //    accessible labels (matching IDE `check-quality-script.ts`), while real text with HTML
+    //    entities (e.g. `Edit &amp; save`) remains valid!
+    const encodedWhitespace = makeWorkspace({
+      'app/package.json': basePkg,
+      'app/src/pages/EncodedWhitespace.tsx': [
+        'export const EncodedWhitespace = ({ items, onDelete, value, onChange }: any) => (',
+        '  <div>',
+        '    {items.map((item: any) => (',
+        '      <div key={item.id}>',
+        '        <Button aria-label="&nbsp;" onClick={() => onDelete(item.id)}>Delete</Button>',
+        '        <Button aria-label="&#32;" onClick={() => onDelete(item.id)}>Remove</Button>',
+        '        <Button aria-label="&#160;" onClick={() => onDelete(item.id)}>Edit</Button>',
+        '        <Button aria-label="&#x20;" onClick={() => onDelete(item.id)}>Cancel</Button>',
+        '        <Button aria-label="&#xa0;" onClick={() => onDelete(item.id)}>Publish</Button>',
+        '        <Button aria-label="Edit &amp; save" onClick={() => onDelete(item.id)}>Edit</Button>',
+        '      </div>',
+        '    ))}',
+        '    <label htmlFor="tag-nbsp">&nbsp;</label>',
+        '    <TagInput id="tag-nbsp" value={value} onChange={onChange} />',
+        '    <FormField label="&#160;"><TagInput value={value} onChange={onChange} /></FormField>',
+        '    <label htmlFor="tag-real">Tags &amp; labels</label>',
+        '    <TagInput id="tag-real" value={value} onChange={onChange} />',
+        '  </div>',
+        ')',
+      ].join('\n'),
+    })
+    const encodedRes = runStaticQualityChecks(encodedWhitespace, join(encodedWhitespace, 'app'))
+    const encodedMapErrors = encodedRes.errors.filter((e) =>
+      e.includes('inside .map() omits a disambiguating aria-label'),
+    )
+    expect(encodedMapErrors).toHaveLength(5)
+    expect(encodedMapErrors.some((e) => e.includes('EncodedWhitespace.tsx:5:'))).toBe(true)
+    expect(encodedMapErrors.some((e) => e.includes('EncodedWhitespace.tsx:6:'))).toBe(true)
+    expect(encodedMapErrors.some((e) => e.includes('EncodedWhitespace.tsx:7:'))).toBe(true)
+    expect(encodedMapErrors.some((e) => e.includes('EncodedWhitespace.tsx:8:'))).toBe(true)
+    expect(encodedMapErrors.some((e) => e.includes('EncodedWhitespace.tsx:9:'))).toBe(true)
+    expect(encodedMapErrors.some((e) => e.includes('EncodedWhitespace.tsx:10:'))).toBe(false)
+
+    const encodedTagErrors = encodedRes.errors.filter((e) => e.includes('<TagInput>'))
+    expect(encodedTagErrors).toHaveLength(2)
+    expect(encodedTagErrors.some((e) => e.includes('EncodedWhitespace.tsx:14:'))).toBe(true)
+    expect(encodedTagErrors.some((e) => e.includes('EncodedWhitespace.tsx:15:'))).toBe(true)
+    expect(encodedTagErrors.some((e) => e.includes('EncodedWhitespace.tsx:17:'))).toBe(false)
   })
 
   it('emits zero em-dashes across check-quality.ts diagnostics', () => {

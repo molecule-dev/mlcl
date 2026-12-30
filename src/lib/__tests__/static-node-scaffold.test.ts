@@ -2728,8 +2728,8 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     }
   })
 
-  it('verifies a generated standalone project against a packed @molecule/api-static-site candidate tarball and fails closed on missing or broken candidates', async () => {
-    // 1. Fail closed when the real package or explicit tarball is absent or broken outside stub mode.
+  it('fails closed on missing, broken, or undeclared-dependency @molecule/api-static-site candidates', async () => {
+    // 1. Fail closed when the real package or explicit tarball is absent outside stub mode.
     const missingRoot = makeTempDir()
     expect(() =>
       resolveRealStaticSiteCandidate({ tarballPath: join(missingRoot, 'missing.tgz') }),
@@ -2743,7 +2743,7 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       }),
     ).toThrow(/Real @molecule\/api-static-site package could not be resolved/)
 
-    // Corrupt candidate tarball missing the `./dev` export must also fail closed.
+    // 2. Corrupt candidate tarball missing the `./dev` export must fail closed.
     const brokenPkgStage = join(missingRoot, 'broken-stage', 'package')
     mkdirSync(join(brokenPkgStage, 'dist'), { recursive: true })
     writeFileSync(
@@ -2763,137 +2763,225 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       /export "\.\/dev"/,
     )
 
-    if (
-      process.env.MLCL_TEST_STATIC_STUBS === '1' &&
-      !process.env.MLCL_TEST_STATIC_SITE_TARBALL?.trim()
-    ) {
-      return
-    }
-
-    // 2. Pack (or consume MLCL_TEST_STATIC_SITE_TARBALL) and extract into an isolated standalone project.
-    const packDir = makeTempDir()
-    const tarballPath = obtainStaticSiteCandidateTarball(packDir)
-    const projectDir = makeTempDir()
-    await createStaticNodeProject(projectDir, 'tarball-verified')
-    const extractedPkgDir = installStaticSiteFromTarball(projectDir, tarballPath)
-
-    // Confirm the installed package is the extracted tarball copy, not a workspace symlink.
-    expect(realpathSync(extractedPkgDir)).toBe(
-      realpathSync(join(projectDir, 'node_modules', '@molecule', 'api-static-site')),
-    )
-    const extractedPkg = JSON.parse(
-      readFileSync(join(extractedPkgDir, 'package.json'), 'utf8'),
-    ) as {
-      name: string
-      exports: Record<string, { import: string; types: string }>
-    }
-    expect(extractedPkg.name).toBe('@molecule/api-static-site')
-    expect(Object.keys(extractedPkg.exports)).toEqual(expect.arrayContaining(['.', './dev']))
-
-    // 3. Full TypeScript check across all generated src/*.ts files against the packed `.d.ts` exports.
-    const ts = await import('typescript')
-    const tsconfig = JSON.parse(readFileSync(join(projectDir, 'tsconfig.json'), 'utf8')) as Record<
-      string,
-      unknown
-    >
-    const parsed = ts.parseJsonConfigFileContent(tsconfig, ts.sys, projectDir)
-    const srcFiles = parsed.fileNames.filter((f) => f.startsWith(resolve(projectDir, 'src')))
-    expect(srcFiles.length).toBeGreaterThanOrEqual(7)
-    const program = ts.createProgram(srcFiles, {
-      ...parsed.options,
-      noEmit: true,
-      skipLibCheck: true,
-    })
-    const typeDiags = ts
-      .getPreEmitDiagnostics(program)
-      .filter((d) => d.file && d.file.fileName.startsWith(resolve(projectDir, 'src')))
-      .map((d) => `${d.file?.fileName}: ${ts.flattenDiagnosticMessageText(d.messageText, '\n')}`)
-    expect(typeDiags).toEqual([])
-
-    // 4. Exercise both `.` (build + site config) and `./dev` (preview + shutdown) from the packed tarball.
-    const stamp = Date.now()
-    const buildMod = (await import(
-      `${pathToFileURL(join(projectDir, 'src', 'build.ts')).href}?t=${stamp}`
-    )) as {
-      buildSite: (
-        overrides?: Record<string, unknown>,
-        hooks?: Record<string, unknown>,
-      ) => Promise<{ outDir: string; emitRoot: string; postCount: number; fileCount: number }>
-    }
-    const siteMod = (await import(
-      `${pathToFileURL(join(projectDir, 'src', 'site.ts')).href}?t=${stamp}`
-    )) as {
-      resolveSiteConfig: (overrides?: Record<string, unknown>) => Record<string, unknown>
-    }
-    const devMod = (await import(
-      `${pathToFileURL(join(projectDir, 'src', 'dev.ts')).href}?t=${stamp}`
-    )) as {
-      createStaticPreviewServer: (siteCfg: Record<string, unknown>) => Server
-      isIgnoredWatchPath: (changed: string, outDirAbs: string) => boolean
-    }
-    const packedDevPkg = (await import(
-      `${pathToFileURL(join(extractedPkgDir, 'dist', 'dev.js')).href}?t=${stamp}`
-    )) as {
-      startStaticDevServer: (opts: {
-        site: Record<string, unknown>
-        build: () => Promise<unknown>
-        host?: string
-        port?: number
-        watch?: boolean
-        registerSignalHandlers?: boolean
-      }) => Promise<{
-        url: string
-        port: number
-        close: () => Promise<void>
-      }>
-    }
-
-    const outDir = join(projectDir, 'dist')
-    const siteOverrides = { rootDir: projectDir, outDir }
-    const site = siteMod.resolveSiteConfig(siteOverrides)
-    const summary = await buildMod.buildSite(siteOverrides)
-    expect(summary.postCount).toBeGreaterThanOrEqual(1)
-    expect(summary.fileCount).toBeGreaterThanOrEqual(5)
-    const initialHtml = readFileSync(join(outDir, 'index.html'), 'utf8')
-    expect(initialHtml).toContain('<!doctype html>')
-    for (const artifact of ['sitemap.xml', 'rss.xml', 'atom.xml', 'llms.txt', 'posts.json']) {
-      expect(existsSync(join(outDir, artifact)), artifact).toBe(true)
-    }
-
-    // 5. Preview server and watch-path filter resolve via `./dev` export and shut down cleanly.
-    expect(devMod.isIgnoredWatchPath(join(projectDir, '.cache', 'x.json'), outDir)).toBe(true)
-    expect(devMod.isIgnoredWatchPath(join(projectDir, 'posts', 'welcome.md'), outDir)).toBe(false)
-    expect(typeof devMod.createStaticPreviewServer).toBe('function')
-    const devHandle = await packedDevPkg.startStaticDevServer({
-      site,
-      build: () => buildMod.buildSite(siteOverrides),
-      host: '127.0.0.1',
-      port: 0,
-      watch: false,
-      registerSignalHandlers: false,
-    })
-    try {
-      const res = await fetch(devHandle.url)
-      expect(res.status).toBe(200)
-      expect(await res.text()).toContain('<!doctype html>')
-    } finally {
-      await devHandle.close()
-    }
-    await expect(fetch(devHandle.url)).rejects.toThrow()
-
-    // 6. Publication recovery: a failed validateDist hook must reject, preserve the previous live dist/,
-    //    and leave zero staging or backup directories behind.
-    await expect(
-      buildMod.buildSite(siteOverrides, {
-        validateDist: () => {
-          throw new Error('simulated post-render verification failure')
+    // 3. Candidate tarball importing an UNDECLARED workspace `@molecule/*` dependency must fail
+    //    loudly (never masked by symlinking the entire workspace `node_modules`).
+    const undeclaredStage = join(missingRoot, 'undeclared-stage', 'package')
+    mkdirSync(join(undeclaredStage, 'dist'), { recursive: true })
+    writeFileSync(
+      join(undeclaredStage, 'package.json'),
+      JSON.stringify({
+        name: '@molecule/api-static-site',
+        version: '1.0.0',
+        type: 'module',
+        exports: {
+          '.': { import: './dist/index.js', types: './dist/index.d.ts' },
+          './dev': { import: './dist/dev.js', types: './dist/dev.d.ts' },
         },
+        dependencies: {},
       }),
-    ).rejects.toThrow(/simulated post-render verification failure/)
-    expect(readFileSync(join(outDir, 'index.html'), 'utf8')).toBe(initialHtml)
-    const leftovers = readdirSync(projectDir).filter((name) =>
-      /^\.dist-(?:staging|backup)-/.test(name),
     )
-    expect(leftovers).toEqual([])
-  }, 60_000)
+    writeFileSync(
+      join(undeclaredStage, 'dist', 'index.js'),
+      "import '@molecule/api-logger'\nexport const ok = true\n",
+    )
+    writeFileSync(join(undeclaredStage, 'dist', 'index.d.ts'), 'export declare const ok: boolean\n')
+    writeFileSync(join(undeclaredStage, 'dist', 'dev.js'), 'export const devOk = true\n')
+    writeFileSync(
+      join(undeclaredStage, 'dist', 'dev.d.ts'),
+      'export declare const devOk: boolean\n',
+    )
+    const undeclaredTgz = join(missingRoot, 'undeclared-static-site.tgz')
+    execFileSync('tar', [
+      '-czf',
+      undeclaredTgz,
+      '-C',
+      join(missingRoot, 'undeclared-stage'),
+      'package',
+    ])
+    const undeclaredProj = makeTempDir()
+    await createStaticNodeProject(undeclaredProj, 'undeclared-check')
+    const installedUndeclaredDir = installStaticSiteFromTarball(undeclaredProj, undeclaredTgz)
+    expect(existsSync(join(undeclaredProj, 'node_modules', '@molecule', 'api-logger'))).toBe(false)
+    // Exercise REAL Node.js ESM resolution outside Vitest's virtual module resolver so any
+    // undeclared dependency imported by the extracted tarball fails loudly with ERR_MODULE_NOT_FOUND.
+    expect(() =>
+      execFileSync(
+        process.execPath,
+        [
+          '--input-type=module',
+          '-e',
+          'await import(process.argv[1])',
+          pathToFileURL(join(installedUndeclaredDir, 'dist', 'index.js')).href,
+        ],
+        { cwd: undeclaredProj, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+      ),
+    ).toThrow(/Cannot find package '@molecule\/api-logger'/)
+  })
+
+  const skipRealTarballInExplicitStubMode =
+    process.env.MLCL_TEST_STATIC_STUBS === '1' && !process.env.MLCL_TEST_STATIC_SITE_TARBALL?.trim()
+
+  it.skipIf(skipRealTarballInExplicitStubMode)(
+    'verifies a generated standalone project against a packed @molecule/api-static-site candidate tarball without symlinking undeclared workspace dependencies',
+    async () => {
+      // 1. Pack (or consume MLCL_TEST_STATIC_SITE_TARBALL) and extract into an isolated standalone project.
+      const packDir = makeTempDir()
+      const tarballPath = obtainStaticSiteCandidateTarball(packDir)
+      const projectDir = makeTempDir()
+      await createStaticNodeProject(projectDir, 'tarball-verified')
+      const extractedPkgDir = installStaticSiteFromTarball(projectDir, tarballPath)
+
+      // Confirm the installed package is the extracted tarball copy, not a workspace symlink,
+      // unrelated workspace packages are NOT symlinked into the standalone project, and real Node
+      // ESM resolution loads both `.` and `./dev` from the isolated project tree cleanly.
+      expect(realpathSync(extractedPkgDir)).toBe(
+        realpathSync(join(projectDir, 'node_modules', '@molecule', 'api-static-site')),
+      )
+      expect(existsSync(join(projectDir, 'node_modules', '@molecule', 'api-logger'))).toBe(false)
+      const realNodeCheck = execFileSync(
+        process.execPath,
+        [
+          '--input-type=module',
+          '-e',
+          "const a = await import('@molecule/api-static-site'); const b = await import('@molecule/api-static-site/dev'); console.log(typeof a.buildSite, typeof b.startStaticDevServer)",
+        ],
+        { cwd: projectDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+      ).trim()
+      expect(realNodeCheck).toBe('function function')
+      const extractedPkg = JSON.parse(
+        readFileSync(join(extractedPkgDir, 'package.json'), 'utf8'),
+      ) as {
+        name: string
+        exports: Record<string, { import: string; types: string }>
+      }
+      expect(extractedPkg.name).toBe('@molecule/api-static-site')
+      expect(Object.keys(extractedPkg.exports)).toEqual(expect.arrayContaining(['.', './dev']))
+
+      // 2. Full TypeScript check across all generated src/*.ts files against the packed `.d.ts` exports.
+      const ts = await import('typescript')
+      const tsconfig = JSON.parse(
+        readFileSync(join(projectDir, 'tsconfig.json'), 'utf8'),
+      ) as Record<string, unknown>
+      const parsed = ts.parseJsonConfigFileContent(tsconfig, ts.sys, projectDir)
+      const srcFiles = parsed.fileNames.filter((f) => f.startsWith(resolve(projectDir, 'src')))
+      expect(srcFiles.length).toBeGreaterThanOrEqual(7)
+      const program = ts.createProgram(srcFiles, {
+        ...parsed.options,
+        noEmit: true,
+        skipLibCheck: true,
+      })
+      const typeDiags = ts
+        .getPreEmitDiagnostics(program)
+        .filter((d) => d.file && d.file.fileName.startsWith(resolve(projectDir, 'src')))
+        .map((d) => `${d.file?.fileName}: ${ts.flattenDiagnosticMessageText(d.messageText, '\n')}`)
+      expect(typeDiags).toEqual([])
+
+      // 3. Exercise both `.` (build + site config) and `./dev` (preview + shutdown) from the packed tarball.
+      const stamp = Date.now()
+      const buildMod = (await import(
+        `${pathToFileURL(join(projectDir, 'src', 'build.ts')).href}?t=${stamp}`
+      )) as {
+        buildSite: (
+          overrides?: Record<string, unknown>,
+          hooks?: Record<string, unknown>,
+        ) => Promise<{ outDir: string; emitRoot: string; postCount: number; fileCount: number }>
+      }
+      const siteMod = (await import(
+        `${pathToFileURL(join(projectDir, 'src', 'site.ts')).href}?t=${stamp}`
+      )) as {
+        resolveSiteConfig: (overrides?: Record<string, unknown>) => Record<string, unknown>
+      }
+      const devMod = (await import(
+        `${pathToFileURL(join(projectDir, 'src', 'dev.ts')).href}?t=${stamp}`
+      )) as {
+        createStaticPreviewServer: (siteCfg: Record<string, unknown>) => Server
+        isIgnoredWatchPath: (changed: string, outDirAbs: string) => boolean
+      }
+      const packedDevPkg = (await import(
+        `${pathToFileURL(join(extractedPkgDir, 'dist', 'dev.js')).href}?t=${stamp}`
+      )) as {
+        startStaticDevServer: (opts: {
+          site: Record<string, unknown>
+          build: () => Promise<unknown>
+          host?: string
+          port?: number
+          watch?: boolean
+          registerSignalHandlers?: boolean
+        }) => Promise<{
+          url: string
+          port: number
+          close: () => Promise<void>
+        }>
+      }
+
+      const outDir = join(projectDir, 'dist')
+      const siteOverrides = { rootDir: projectDir, outDir }
+      const site = siteMod.resolveSiteConfig(siteOverrides)
+      const summary = await buildMod.buildSite(siteOverrides)
+      expect(summary.postCount).toBeGreaterThanOrEqual(1)
+      expect(summary.fileCount).toBeGreaterThanOrEqual(5)
+      const initialHtml = readFileSync(join(outDir, 'index.html'), 'utf8')
+      expect(initialHtml).toContain('<!doctype html>')
+      for (const artifact of ['sitemap.xml', 'rss.xml', 'atom.xml', 'llms.txt', 'posts.json']) {
+        expect(existsSync(join(outDir, artifact)), artifact).toBe(true)
+      }
+
+      // 4. Preview server and watch-path filter resolve via `./dev` export and shut down cleanly.
+      expect(devMod.isIgnoredWatchPath(join(projectDir, '.cache', 'x.json'), outDir)).toBe(true)
+      expect(devMod.isIgnoredWatchPath(join(projectDir, 'posts', 'welcome.md'), outDir)).toBe(false)
+      expect(typeof devMod.createStaticPreviewServer).toBe('function')
+      const devHandle = await packedDevPkg.startStaticDevServer({
+        site,
+        build: () => buildMod.buildSite(siteOverrides),
+        host: '127.0.0.1',
+        port: 0,
+        watch: false,
+        registerSignalHandlers: false,
+      })
+      try {
+        const res = await fetch(devHandle.url)
+        expect(res.status).toBe(200)
+        expect(await res.text()).toContain('<!doctype html>')
+      } finally {
+        await devHandle.close()
+      }
+      await expect(fetch(devHandle.url)).rejects.toThrow()
+
+      // 5. Isolated `.env` values loaded by `@molecule/api-static-site` are preserved and passed
+      //    into staged verification without mutating `process.env`.
+      const dotEnvSecret = 'sk_live_static_dotenv_leak_guard_9876543210'
+      writeFileSync(
+        join(projectDir, '.env'),
+        `SITE_TITLE="DotEnv Verified Title"\nPRIVATE_API_SECRET="${dotEnvSecret}"\n`,
+      )
+      const envSummary = await buildMod.buildSite(siteOverrides)
+      expect(envSummary.fileCount).toBeGreaterThanOrEqual(5)
+      expect(readFileSync(join(outDir, 'index.html'), 'utf8')).toContain('DotEnv Verified Title')
+      expect(process.env.PRIVATE_API_SECRET).toBeUndefined()
+      await expect(
+        buildMod.buildSite(siteOverrides, {
+          extraFiles: () => ({ 'leaked.txt': `token=${dotEnvSecret}\n` }),
+        }),
+      ).rejects.toThrow(/secret|PRIVATE_API_SECRET/i)
+      expect(process.env.PRIVATE_API_SECRET).toBeUndefined()
+      rmSync(join(projectDir, '.env'), { force: true })
+
+      // 6. Publication recovery: a failed validateDist hook must reject, preserve the previous live dist/,
+      //    and leave zero staging or backup directories behind.
+      const currentHtml = readFileSync(join(outDir, 'index.html'), 'utf8')
+      await expect(
+        buildMod.buildSite(siteOverrides, {
+          validateDist: () => {
+            throw new Error('simulated post-render verification failure')
+          },
+        }),
+      ).rejects.toThrow(/simulated post-render verification failure/)
+      expect(readFileSync(join(outDir, 'index.html'), 'utf8')).toBe(currentHtml)
+      const leftovers = readdirSync(projectDir).filter((name) =>
+        /^\.dist-(?:staging|backup)-/.test(name),
+      )
+      expect(leftovers).toEqual([])
+    },
+    60_000,
+  )
 })

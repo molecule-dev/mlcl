@@ -793,6 +793,7 @@ export function searchPackages(
       namedCore: boolean
       namedVendor: boolean
       aggregatesNamedSiblings: boolean
+      isProvider: boolean
       implementsTarget?: string
     }
   > = []
@@ -804,6 +805,7 @@ export function searchPackages(
   const all = [...entries]
   const byName = new Map(all.map((entry) => [entry.name, entry]))
   const supersededByMap = new Map<string, string[]>()
+  const defaultProviders = new Set<string>()
   for (const entry of all) {
     if (stack && entry.stack !== stack) continue
     if (!isOfferedPackage(entry)) continue
@@ -814,6 +816,9 @@ export function searchPackages(
           ? entry.framework
           : undefined
       if (written && !accepted.has(written)) continue
+    }
+    if (typeof entry.defaultProvider === 'string' && entry.defaultProvider) {
+      defaultProviders.add(entry.defaultProvider)
     }
     if (!Array.isArray(entry.supersedes)) continue
     for (const rawTarget of entry.supersedes) {
@@ -894,6 +899,7 @@ export function searchPackages(
           .trim() === named,
       namedVendor: namesVendorAndCapability(entry, byName, words),
       aggregatesNamedSiblings: false,
+      isProvider: entry.type === 'provider',
       ...(typeof entry.implements === 'string' && entry.implements
         ? { implementsTarget: entry.implements }
         : {}),
@@ -944,6 +950,10 @@ export function searchPackages(
   // more of the query (`stripe`: api-payments-stripe before api-kyc-stripe-identity). Ahead of both
   // goes an aggregator covering 2+ named sibling providers, then a provider whose vendor and
   // capability the query names ({@link namesVendorAndCapability}).
+  const isCaptureStub = (hit: { name: string; isProvider: boolean }): number =>
+    hit.isProvider && hit.name.endsWith('-capture') ? 1 : 0
+  const isDefaultProvider = (hit: { name: string }): number =>
+    defaultProviders.has(hit.name) ? 1 : 0
   const nameLength = (hit: { name: string }): number => hit.name.split('-').length
   ranked.sort(
     (a, b) =>
@@ -951,8 +961,10 @@ export function searchPackages(
       Number(b.namedVendor) - Number(a.namedVendor) ||
       Number(b.namedCore) - Number(a.namedCore) ||
       b.score - a.score ||
+      isCaptureStub(a) - isCaptureStub(b) ||
       builtOn(b) - builtOn(a) ||
       nameLength(a) - nameLength(b) ||
+      isDefaultProvider(b) - isDefaultProvider(a) ||
       a.name.localeCompare(b.name),
   )
   const ordered = accepted
@@ -1083,6 +1095,7 @@ export function searchPackages(
         namedCore: _namedCore,
         namedVendor: _namedVendor,
         aggregatesNamedSiblings: _aggregatesNamedSiblings,
+        isProvider: _isProvider,
         implementsTarget,
         quickStart,
         exports: exportedNames,
@@ -1710,6 +1723,10 @@ function hasExecutableCode(lines: readonly string[]): boolean {
       if (!/\bfrom\s+['"]/.test(line) && !/^import\s+['"]/.test(line)) inImport = true
       continue
     }
+    // Skip standalone directive prologues (`'use client'`, `'use server'`, `'use strict'`, `'use cache'`).
+    if (/^['"]use\s+[a-z]+['"];?$/i.test(line)) {
+      continue
+    }
     if (pendingExport !== 'none') {
       const prefix = pendingExport === 'exportDefault' ? 'export default ' : 'export '
       pendingExport = 'none'
@@ -1936,22 +1953,37 @@ function invokesMethodOnBinding(body: string, name: string): boolean {
 
 /**
  * Verify that a truncated Quick Start retains an actual runnable capability invocation
- * (rather than only setup/config/bond wiring or data literals after the primary call was cut).
+ * (rather than only directive prologues, setup/config/bond wiring such as `setProvider(...)`,
+ * or data literals after the primary call was cut).
  */
 function hasRunnableCapabilityInvocation(keptLines: readonly string[], fullText: string): boolean {
   const keptText = keptLines.join('\n')
-  const bindings = extractMoleculeImportedBindings(keptText)
-  if (bindings.length === 0) return true
-
   const keptBody = stripImportStatements(keptText)
   const fullBody = stripImportStatements(fullText)
+  const keptBindings = extractMoleculeImportedBindings(keptText)
+  const fullBindings = extractMoleculeImportedBindings(fullText)
+
+  // If the full Quick Start imports from `@molecule/*` but truncation cut before any
+  // `@molecule/*` import survived (e.g. directive-only `'use client'` or prelude setup), reject.
+  if (fullBindings.length > 0 && keptBindings.length === 0) return false
+
+  if (keptBindings.length === 0) {
+    // Reject directive-only or wiring-only (`setProvider(...)`) prefixes even without `@molecule/*` imports.
+    const nonDirectiveLines = keptBody
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith('//') && !/^['"]use\s+[a-z]+['"];?$/i.test(l))
+    if (nonDirectiveLines.length === 0) return false
+    const callsSetupOnly = nonDirectiveLines.every((l) =>
+      /^(?:await\s+)?(?:setProvider|bond|unbond|configure[A-Z]\w*)\s*\(/.test(l),
+    )
+    return !callsSetupOnly
+  }
 
   const capabilitySymbols: string[] = []
   const providerBindings: string[] = []
-  const allBindings: string[] = []
 
-  for (const { localName, spec } of bindings) {
-    allBindings.push(localName)
+  for (const { localName, spec } of keptBindings) {
     const isBondPackage = spec === '@molecule/api-bond' || spec === '@molecule/app-bond'
     const isSetupOnly = !isBondPackage && SETUP_ONLY_BINDING_RE.test(localName)
     if (!isSetupOnly) {
@@ -1963,25 +1995,18 @@ function hasRunnableCapabilityInvocation(keptLines: readonly string[], fullText:
     }
   }
 
-  // Also detect `requireProvider().method(...)` / `getProvider().method(...)` calls used in fullBody.
-  const fullCallsProviderMethod =
-    /\b(?:requireProvider|getProvider)\s*(?:<[^\n>]*>)?\s*\([^)]*\)\s*\.\s*[A-Za-z_$][\w$]*\s*(?:<[^\n>]*>)?\s*\(/.test(
-      fullBody,
-    )
   const keptCallsProviderMethod =
     /\b(?:requireProvider|getProvider)\s*(?:<[^\n>]*>)?\s*\([^)]*\)\s*\.\s*[A-Za-z_$][\w$]*\s*(?:<[^\n>]*>)?\s*\(/.test(
       keptBody,
     )
 
-  if (capabilitySymbols.length > 0 || providerBindings.length > 0 || fullCallsProviderMethod) {
-    if (capabilitySymbols.some((sym) => invokesBinding(keptBody, sym))) return true
-    if (providerBindings.some((sym) => invokesMethodOnBinding(keptBody, sym))) return true
-    if (keptCallsProviderMethod) return true
-    return false
-  }
+  if (capabilitySymbols.some((sym) => invokesBinding(keptBody, sym))) return true
+  if (providerBindings.some((sym) => invokesMethodOnBinding(keptBody, sym))) return true
+  if (keptCallsProviderMethod) return true
 
-  // Fallback for packages whose entire Quick Start only invokes wiring helpers (e.g. setProvider).
-  return allBindings.some((sym) => invokesBinding(keptBody, sym))
+  // Never emit a truncated wiring-only fragment (e.g. `setProvider(provider)` without a usage call);
+  // returning false lets callers fall back cleanly to `quickStartDoc`.
+  return false
 }
 
 /**
