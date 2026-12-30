@@ -53,10 +53,21 @@ describe('framework-scoped session guidance', () => {
       expect(content, relative).not.toContain('AuthProvider')
     }
     const mapContent = await readFile(join(root, CAPABILITY_MAP_PATH), 'utf8')
-    expect(mapContent).toContain('`useAuth()` from `@molecule/app-vue`')
-    expect(mapContent).toContain('state.value.status')
+    expect(mapContent).toContain("read_package_doc({ name: '@molecule/app-auth', symbols:")
+    expect(mapContent).toContain('Binding: `@molecule/app-vue`')
+    expect(mapContent).toContain('`useAuth`')
+    expect(mapContent).not.toContain('@molecule/app-react')
+    const vueFullMap = renderCapabilityMap(
+      buildCapabilityMap(registry, [
+        { name: '@molecule/app-auth', workspace: 'app' },
+        { name: '@molecule/app-vue', workspace: 'app' },
+      ]),
+      { detail: 'full' },
+    )
+    expect(vueFullMap).toContain('`useAuth()` from `@molecule/app-vue`')
+    expect(vueFullMap).toContain('state.value.status')
     // The guide names the plugin the Vue scaffold itself installs in src/main.ts.
-    expect(mapContent).toContain('app.use(moleculePlugin, { auth: authClient')
+    expect(vueFullMap).toContain('app.use(moleculePlugin, { auth: authClient')
     // The bond stays compact, naming key symbols and pointing at the capability map & contract.
     const bond = await readFile(join(root, 'src/bonds/auth-default.ts'), 'utf8')
     expect(bond).toContain('Declared capability: @molecule/app-auth')
@@ -81,10 +92,20 @@ describe('framework-scoped session guidance', () => {
     const files = synthesizeAppProjectFiles([], packages, root, loadRegistry())
     await ensureAgentsMd(root, packages)
     const map = await readFile(join(root, CAPABILITY_MAP_PATH), 'utf8')
-    expect(map).toContain('Sharing `tokenKey`')
-    expect(map).toContain('copied user/status')
-    expect(map).toContain('view/debug adapters read the bonded client')
-    expect(map).toContain('`useAuth()` from `@molecule/app-react`')
+    expect(map).toContain("read_package_doc({ name: '@molecule/app-auth', symbols:")
+    expect(map).toContain('Binding: `@molecule/app-react`')
+    expect(map).toContain('`useAuth`')
+    const fullReactMap = renderCapabilityMap(
+      buildCapabilityMap(registry, [
+        { name: '@molecule/app-auth', workspace: 'app' },
+        { name: '@molecule/app-react', workspace: 'app' },
+      ]),
+      { detail: 'full' },
+    )
+    expect(fullReactMap).toContain('Sharing `tokenKey`')
+    expect(fullReactMap).toContain('copied user/status')
+    expect(fullReactMap).toContain('view/debug adapters read the bonded client')
+    expect(fullReactMap).toContain('`useAuth()` from `@molecule/app-react`')
 
     const auth = files.find((file) => file.targetPath === join(root, 'src/bonds/auth-default.ts'))
     expect(auth?.content).toContain('Declared capability: @molecule/app-auth')
@@ -161,6 +182,7 @@ describe('framework-scoped HTTP guidance', () => {
         { name: '@molecule/app-http', workspace: 'app' },
         ...framework.map((name) => ({ name, workspace: 'app' })),
       ]),
+      { detail: 'full' },
     )
     expect(text).toContain('withCredentials: true')
     expect(text).toContain('setAuthTokenSource')
@@ -176,6 +198,7 @@ describe('framework-scoped HTTP guidance', () => {
         { name: '@molecule/app-react', workspace: 'app' },
         { name: '@molecule/app-bonds-default-react', workspace: 'app' },
       ]),
+      { detail: 'full' },
     )
     expect(text).toContain('setAuthTokenSource')
     expect(text).toContain('createDefaultHttpClientWithAuthBearer')
@@ -190,6 +213,7 @@ describe('framework-scoped URL list guidance', () => {
         { name: '@molecule/app-routing', workspace: 'app' },
         ...bindings.map((name) => ({ name, workspace })),
       ]),
+      { detail: 'full' },
     )
 
   it('names useListRoute when React Router is the declared binding', () => {
@@ -411,6 +435,7 @@ describe('framework-scoped optimistic value guidance', () => {
         { name: '@molecule/app-state', workspace: 'app' },
         ...bindings.map((name) => ({ name, workspace })),
       ]),
+      { detail: 'full' },
     )
 
   it('names useOptimisticValue when the React binding is declared', () => {

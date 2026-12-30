@@ -5431,10 +5431,11 @@ describe('compactScaffoldResult', () => {
       expect(inv.contracts?.tests).toContain('waitForCondition')
       expect(inv.trust).toContain('Installed scaffold')
       expect(inv.editPoints?.verify).toContain('check_project')
-      // Secondary inventories shed BEFORE contracts; continuation hint retained when space allows.
+      // Secondary inventories shed BEFORE contracts; continuation points only to targeted lookups (never whole declared-capabilities.md).
       expect(inv.installedFeatures).toBeUndefined()
       expect(inv.configuredCapabilities).toBeUndefined()
-      expect(inv.continuation).toContain('declared-capabilities.md')
+      expect(inv.continuation).toContain('read_package_doc({ name, symbols:')
+      expect(inv.continuation).not.toContain('declared-capabilities.md')
 
       // Genuinely oversized project with 6 resource handlers + 6 client files keeps contracts.forms/pagination <= 4,500.
       const bigDir = join(dir, 'big-erp')
@@ -6276,6 +6277,7 @@ describe('compactScaffoldResult', () => {
       const shedOut = JSON.parse(shedRaw) as { continuation?: string }
       expect(shedOut.continuation).toContain('read_package_doc({ name, symbols:')
       expect(shedOut.continuation).not.toContain('app/src/resources/')
+      expect(shedOut.continuation).not.toContain('declared-capabilities.md')
 
       // 6. Static-node + Non-React (Vue/Postgres) + Oversized cap.
       const snRaw = compactScaffoldResult(
@@ -6307,6 +6309,290 @@ describe('compactScaffoldResult', () => {
       expect(vuePgOut.infra).toContain('proxy:Vite /api->:4000')
       expect(vuePgOut.contracts?.ui).toContain('@molecule/app-ui-vue')
       expect(vuePgOut.contracts?.ui).not.toContain('@molecule/app-ui-react')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('Wave 26: verifies every emitted path and symbol exists across real React (auth/no-auth), Vue, API-only, and static-node projects, fixes auth test-cleanup conflict, and omits unconditional declared-capabilities.md continuation', async () => {
+    const { existsSync, readFileSync } = await import('node:fs')
+    const { addPackages, createApiProject, createAppProject, createStaticNodeProject } =
+      await import('../scaffold.js')
+    const regFile = join(import.meta.dirname, '..', '..', '..', 'registry.json')
+    const dir = mkdtempSync(join(tmpdir(), 'scaffold-compact-wave26-'))
+
+    const assertAllEmittedPathsExist = (
+      rootDir: string,
+      parsed: {
+        editMap?: Record<string, string[]>
+        alreadyWired?: Record<string, string> | string[]
+      },
+    ): void => {
+      for (const list of Object.values(parsed.editMap ?? {})) {
+        for (const rel of list) {
+          expect(existsSync(join(rootDir, rel)), `editMap path missing: ${rel}`).toBe(true)
+        }
+      }
+      const wiredPaths = Array.isArray(parsed.alreadyWired)
+        ? parsed.alreadyWired
+        : Object.keys(parsed.alreadyWired ?? {})
+      for (const rel of wiredPaths) {
+        expect(existsSync(join(rootDir, rel)), `alreadyWired path missing: ${rel}`).toBe(true)
+      }
+    }
+
+    try {
+      // 1. Real full-stack React + auth + E2E project.
+      const reactAuthDir = join(dir, 'react-auth')
+      await createApiProject(join(reactAuthDir, 'api'), 'field-api')
+      await addPackages(join(reactAuthDir, 'api'), [
+        '@molecule/api-database-sqlite',
+        '@molecule/api-resource-user',
+      ])
+      await createAppProject(join(reactAuthDir, 'app'), 'field-app', 'react', false, '', {}, [
+        '@molecule/app-auth',
+        '@molecule/app-ui-react',
+        '@molecule/app-query-react',
+        '@molecule/app-routing-react-router',
+      ])
+      mkdirSync(join(reactAuthDir, 'app', 'e2e'), { recursive: true })
+      writeFileSync(join(reactAuthDir, 'app', 'playwright.config.ts'), 'export default {}\n')
+      writeFileSync(
+        join(reactAuthDir, 'app', 'e2e', 'global-setup.ts'),
+        'export default async () => {}\n',
+      )
+      writeFileSync(join(reactAuthDir, 'app', 'e2e', 'smoke.spec.ts'), 'export {}\n')
+
+      const reactAuthRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'field',
+          path: reactAuthDir,
+          type: 'full-stack',
+          framework: 'react',
+          packages: [
+            '@molecule/api-database-sqlite',
+            '@molecule/api-resource-user',
+            '@molecule/app-auth',
+            '@molecule/app-ui-react',
+            '@molecule/app-query-react',
+            '@molecule/app-routing-react-router',
+            '@playwright/test',
+          ],
+          capabilityMap: Array.from({ length: 14 }, (_, i) => ({ name: `@molecule/cap-${i}` })),
+        }),
+        regFile,
+      )
+      expect(reactAuthRaw.length).toBeLessThanOrEqual(4_500)
+      expect(reactAuthRaw).not.toContain('\u2014')
+      expect(reactAuthRaw).not.toContain('declared-capabilities.md')
+      expect(reactAuthRaw).not.toContain('authClient.logout()')
+
+      const reactAuth = JSON.parse(reactAuthRaw) as {
+        editMap?: Record<string, string[]>
+        alreadyWired?: Record<string, string>
+        contracts?: {
+          ui?: string
+          shell?: string
+          header?: string
+          tests?: string
+        }
+        editPoints?: { verify?: string }
+        continuation?: string
+      }
+      assertAllEmittedPathsExist(reactAuthDir, reactAuth)
+      expect(reactAuth.contracts?.shell).toContain('AppRoot')
+      expect(reactAuth.contracts?.shell).toContain('routes:AppRoute[]')
+      expect(reactAuth.contracts?.shell).toContain('Home.tsx')
+      expect(reactAuth.contracts?.shell).toContain('APP_NAME')
+      expect(reactAuth.contracts?.shell).toContain('app/src/locales/en/ui.ts')
+      expect(reactAuth.contracts?.tests).toContain('expectHttpResponse')
+      expect(reactAuth.contracts?.tests).toContain('isolated rate-limits')
+      expect(reactAuth.contracts?.tests).toContain('cover custom pages')
+      expect(reactAuth.contracts?.tests).not.toContain('authClient.logout')
+      expect(reactAuth.editPoints?.verify).not.toContain('authClient.logout')
+      expect(reactAuth.editPoints?.verify).toContain('expectHttpResponse')
+      expect(reactAuth.alreadyWired?.['app/src/bootstrap.tsx']).toContain('RouteAccess')
+      expect(reactAuth.alreadyWired?.['app/src/components/AppLayout.tsx']).toContain(
+        "layout:'none'",
+      )
+      expect(reactAuth.alreadyWired?.['app/src/components/AuthGuard.tsx']).toContain('privateViews')
+      expect(reactAuth.alreadyWired?.['app/src/components/UserMenu.tsx']).toContain('/login')
+      expect(reactAuth.alreadyWired?.['app/src/__tests__/navigation.test.tsx']).toContain(
+        'aria-current',
+      )
+      expect(reactAuth.alreadyWired?.['app/src/components/Header.test.tsx']).toContain(
+        'a[href="/"]',
+      )
+      expect(reactAuth.alreadyWired?.['api/src/test-utils/testServer.ts']).toContain(
+        'rate-limit isolation',
+      )
+      expect(reactAuth.alreadyWired?.['app/src/test-utils/renderApp.tsx']).toContain(
+        'cleanupMountedApps',
+      )
+      expect(reactAuth.alreadyWired?.['app/e2e/smoke.spec.ts']).toContain('expectHttpResponse')
+      if (reactAuth.continuation) {
+        expect(reactAuth.continuation).toContain('read_package_doc')
+        expect(reactAuth.continuation).not.toContain('declared-capabilities.md')
+      }
+
+      // Verify every advertised symbol actually exists in the generated source files!
+      const appSrc = readFileSync(join(reactAuthDir, 'app/src/App.tsx'), 'utf8')
+      for (const sym of ['AppRoot', 'routes', 'App']) {
+        expect(appSrc, `App.tsx missing ${sym}`).toMatch(
+          new RegExp(`\\bexport\\s+(?:function|const)\\s+${sym}\\b`),
+        )
+      }
+      const brandingSrc = readFileSync(join(reactAuthDir, 'app/src/branding.ts'), 'utf8')
+      for (const sym of [
+        'APP_NAME',
+        'LOGO_SIZE',
+        'WEBSITE_URL',
+        'APP_DESCRIPTION',
+        'BRAND_COLOR',
+      ]) {
+        expect(brandingSrc, `branding.ts missing ${sym}`).toContain(`export const ${sym}`)
+      }
+      const authGuardSrc = readFileSync(
+        join(reactAuthDir, 'app/src/components/AuthGuard.tsx'),
+        'utf8',
+      )
+      for (const sym of [
+        'AuthGuard',
+        'RouteAccess',
+        'AppRoute',
+        'privateViews',
+        'getSafeRedirectFrom',
+      ]) {
+        expect(authGuardSrc, `AuthGuard.tsx missing ${sym}`).toContain(sym)
+      }
+      const renderAppSrc = readFileSync(
+        join(reactAuthDir, 'app/src/test-utils/renderApp.tsx'),
+        'utf8',
+      )
+      for (const sym of [
+        'renderRoute',
+        'renderApp',
+        'waitForCondition',
+        'createTestSession',
+        'jsonResponse',
+        'mockFetch',
+        'cleanupMountedApps',
+      ]) {
+        expect(renderAppSrc, `renderApp.tsx missing ${sym}`).toContain(`export `)
+        expect(renderAppSrc, `renderApp.tsx missing ${sym}`).toContain(sym)
+      }
+      const testServerSrc = readFileSync(
+        join(reactAuthDir, 'api/src/test-utils/testServer.ts'),
+        'utf8',
+      )
+      for (const sym of ['startTestApi', 'signupUser', 'assertLogoutRevokes', 'resetRateLimits']) {
+        expect(testServerSrc, `testServer.ts missing ${sym}`).toContain(sym)
+      }
+
+      // 2. Real full-stack React WITHOUT auth: omits AuthGuard/UserMenu/session, keeps signInPath=false.
+      const reactNoAuthDir = join(dir, 'react-noauth')
+      await createApiProject(join(reactNoAuthDir, 'api'), 'pub-api')
+      await createAppProject(join(reactNoAuthDir, 'app'), 'pub-app', 'react', false, '', {}, [])
+      const reactNoAuthRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'pub',
+          path: reactNoAuthDir,
+          type: 'full-stack',
+          framework: 'react',
+          packages: ['@molecule/api-database-sqlite', '@molecule/app-ui-react'],
+        }),
+        regFile,
+      )
+      expect(reactNoAuthRaw.length).toBeLessThanOrEqual(4_500)
+      expect(reactNoAuthRaw).not.toContain('\u2014')
+      const reactNoAuth = JSON.parse(reactNoAuthRaw) as {
+        editMap?: Record<string, string[]>
+        alreadyWired?: Record<string, string>
+        contracts?: { shell?: string; tests?: string }
+      }
+      assertAllEmittedPathsExist(reactNoAuthDir, reactNoAuth)
+      expect(reactNoAuth.alreadyWired?.['app/src/components/AuthGuard.tsx']).toBeUndefined()
+      expect(reactNoAuth.alreadyWired?.['app/src/components/UserMenu.tsx']).toBeUndefined()
+      expect(reactNoAuth.alreadyWired?.['app/src/bootstrap.tsx']).toContain('signInPath=false')
+      expect(reactNoAuth.contracts?.shell).not.toContain('awaitSession')
+      expect(reactNoAuth.contracts?.tests).not.toContain('{session?}')
+
+      // 3. Real Vue full-stack project: all paths exist, zero React leaks.
+      const vueDir = join(dir, 'vue-app')
+      await createApiProject(join(vueDir, 'api'), 'vue-api')
+      await createAppProject(join(vueDir, 'app'), 'vue-web', 'vue', false, '', {}, [])
+      const vueRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'vue-web',
+          path: vueDir,
+          type: 'full-stack',
+          framework: 'vue',
+          packages: ['@molecule/api-database-sqlite', '@molecule/app-ui-vue'],
+        }),
+        regFile,
+      )
+      expect(vueRaw.length).toBeLessThanOrEqual(4_500)
+      expect(vueRaw).not.toContain('\u2014')
+      const vueParsed = JSON.parse(vueRaw) as {
+        editMap?: Record<string, string[]>
+        alreadyWired?: Record<string, string>
+        contracts?: { ui?: string }
+      }
+      assertAllEmittedPathsExist(vueDir, vueParsed)
+      expect(vueParsed.contracts?.ui).toContain('@molecule/app-ui-vue')
+      expect(vueParsed.contracts?.ui).not.toContain('@molecule/app-ui-react')
+      expect(vueParsed.alreadyWired?.['app/src/components/AppLayout.vue']).toBeTruthy()
+
+      // 4. Real API-only project: all paths exist, no app/ entries.
+      const apiOnlyDir = join(dir, 'api-only')
+      await createApiProject(apiOnlyDir, 'svc-api')
+      const apiOnlyRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'svc-api',
+          path: apiOnlyDir,
+          type: 'api',
+          packages: ['@molecule/api-database-sqlite'],
+        }),
+        regFile,
+      )
+      expect(apiOnlyRaw.length).toBeLessThanOrEqual(4_500)
+      expect(apiOnlyRaw).not.toContain('\u2014')
+      const apiOnly = JSON.parse(apiOnlyRaw) as {
+        editMap?: Record<string, string[]>
+        alreadyWired?: Record<string, string>
+      }
+      assertAllEmittedPathsExist(apiOnlyDir, apiOnly)
+      expect(apiOnly.alreadyWired?.['src/test-utils/testServer.ts']).toContain(
+        'rate-limit isolation',
+      )
+      expect(apiOnly.editMap?.app).toBeUndefined()
+
+      // 5. Real static Node project: all paths exist and payload stays <= 2,500 chars.
+      const staticDir = join(dir, 'static-node')
+      await createStaticNodeProject(staticDir, 'field-notes')
+      const staticRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'field-notes',
+          path: staticDir,
+          type: 'static',
+          framework: 'none',
+          packages: ['@molecule/api-content-markdown', '@molecule/app-markdown-marked'],
+        }),
+        regFile,
+      )
+      expect(staticRaw.length).toBeLessThanOrEqual(2_500)
+      expect(staticRaw).not.toContain('\u2014')
+      expect(staticRaw).not.toContain('declared-capabilities.md')
+      const staticParsed = JSON.parse(staticRaw) as {
+        editMap?: Record<string, string[]>
+        alreadyWired?: Record<string, string>
+      }
+      assertAllEmittedPathsExist(staticDir, staticParsed)
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

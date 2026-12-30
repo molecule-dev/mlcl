@@ -1155,14 +1155,21 @@ describe('add_package batch budget and chatter stripping', () => {
     expect(recoveredFull).toContain('### Browser Behavior')
     expect(recoveredFull).toContain('### Search: "topmost"')
 
-    // 2b. Oversized `max_chars: 33000` is rejected cleanly (never dumps 28,000 chars), and
-    //     `max_chars: 7800` on a bare overview is strictly a ceiling (never expands past overview cap).
+    // 2b. Valid positive oversized `max_chars: 33000` clamps cleanly to the 7,800 ceiling (and
+    //     on a bare overview stays within the overview cap), while non-positive values are rejected.
     const hugeMaxRes = await call('read_package_doc', {
       name: '@molecule/app-notes-demo',
       directory: root,
       max_chars: 33_000,
     })
-    expect(hugeMaxRes.isError).toBe(true)
+    expect(hugeMaxRes.isError).not.toBe(true)
+    expect(textOf(hugeMaxRes).length).toBeLessThanOrEqual(2_500)
+    const zeroMaxRes = await call('read_package_doc', {
+      name: '@molecule/app-notes-demo',
+      directory: root,
+      max_chars: 0,
+    })
+    expect(zeroMaxRes.isError).toBe(true)
     const bareWithMax = textOf(
       await call('read_package_doc', {
         name: '@molecule/app-notes-demo',
@@ -1706,6 +1713,275 @@ describe('add_package batch budget and chatter stripping', () => {
     expect(defaultBatch).toContain('## @molecule/api-huge-first@1.2.0')
     expect(defaultBatch).toContain('## @molecule/api-second-peer@2.0.1')
     expect(defaultBatch).toContain('function dispatchEvent')
+  })
+
+  it('Wave 26 P1.1: handles X0 #51 { max_chars: 15000, section: "" }, blank optional selectors, Styling -> Layout Geometry & Custom Properties alias, serialized byte caps, and continuation reconstruction', async (ctx) => {
+    if (skipped(ctx)) return
+    const root = temp()
+
+    // Fixture 1: margin-notes-like package with `### Layout Geometry & Custom Properties`
+    const marginPkg = join(root, 'node_modules', '@molecule', 'app-margin-notes-html')
+    mkdirSync(join(marginPkg, 'dist'), { recursive: true })
+    writeFileSync(
+      join(marginPkg, 'package.json'),
+      JSON.stringify({
+        name: '@molecule/app-margin-notes-html',
+        version: '1.6.5',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+    )
+    writeFileSync(
+      join(marginPkg, 'dist', 'index.d.ts'),
+      [
+        'export interface RenderMarginNotesOptions { blocks: Array<{ id: string; html: string; noteIds?: string[]; targetsInHtml?: boolean }>; align?: "row" | "first-target"; }',
+        'export interface RenderedMarginNotes { html: string; switchesHtml: string; hasNotes: boolean; }',
+        'export declare function renderMarginNotes(options: RenderMarginNotesOptions): RenderedMarginNotes;',
+        'export declare function marginNotesStyleTag(): string;',
+      ].join('\n'),
+    )
+    writeFileSync(
+      join(marginPkg, 'README.md'),
+      [
+        '# @molecule/app-margin-notes-html',
+        '',
+        'Long-form margin notes layout.',
+        '',
+        '## Injection Notes',
+        '',
+        '### Layout Geometry & Custom Properties',
+        '',
+        '| property | default | purpose |',
+        '| --- | --- | --- |',
+        '| `--mn-measure` | `36rem` | prose column width |',
+        '| `--mn-gutter` | `18rem` | desktop notes column width |',
+        '| `--mn-sticky-top` | `1rem` | sticky gutter offset |',
+        '',
+        '### Extended Reference',
+        '',
+        ...Array.from(
+          { length: 120 },
+          (_, i) =>
+            `Reference line ${i}: marker_entry_${i} keeps layout tokens synchronized across breakpoints.`,
+        ),
+      ].join('\n'),
+    )
+
+    // Fixture 2: static-site-like package
+    const staticPkg = join(root, 'node_modules', '@molecule', 'api-static-site')
+    mkdirSync(join(staticPkg, 'dist'), { recursive: true })
+    writeFileSync(
+      join(staticPkg, 'package.json'),
+      JSON.stringify({
+        name: '@molecule/api-static-site',
+        version: '1.0.2',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+    )
+    writeFileSync(
+      join(staticPkg, 'dist', 'index.d.ts'),
+      [
+        'export interface BuildSiteOptions { rootDir: string; outDir?: string; basePath?: string; }',
+        'export interface BuildSiteResult { filesWritten: number; emitRoot: string; }',
+        'export declare function buildSite(options: BuildSiteOptions): Promise<BuildSiteResult>;',
+      ].join('\n'),
+    )
+    writeFileSync(
+      join(staticPkg, 'README.md'),
+      '# @molecule/api-static-site\n\n## Quick Start\n\n```ts\nawait buildSite({ rootDir: "." })\n```\n',
+    )
+
+    const call = await connect()
+
+    // 1. Exact X0 #51 reproducer: max_chars: 15000 + packages[0].section: "" MUST succeed and clamp <= 7,800!
+    const x0Repro = await call('read_package_doc', {
+      packages: [
+        {
+          name: '@molecule/app-margin-notes-html',
+          symbols: ['renderMarginNotes'],
+          section: '',
+        },
+        {
+          name: '@molecule/api-static-site',
+          section: '   ',
+        },
+      ],
+      max_chars: 15_000,
+      directory: root,
+    })
+    expect(x0Repro.isError).not.toBe(true)
+    expect(JSON.stringify(x0Repro).length).toBeLessThanOrEqual(7_800)
+    const x0Text = textOf(x0Repro)
+    expect(x0Text).toContain('function renderMarginNotes')
+    expect(x0Text).toContain('interface RenderMarginNotesOptions')
+    expect(x0Text).toContain('function buildSite')
+    expect(x0Text).not.toContain('\u2014')
+
+    // 2. Scalar blank optional selectors alongside valid selectors succeed cleanly.
+    const blankWithSymbols = await call('read_package_doc', {
+      name: '@molecule/app-margin-notes-html',
+      symbols: ['renderMarginNotes'],
+      section: '',
+      search: '   ',
+      directory: root,
+    })
+    expect(blankWithSymbols.isError).not.toBe(true)
+    expect(textOf(blankWithSymbols)).toContain('function renderMarginNotes')
+
+    // 3. Truly invalid requests MUST still be rejected!
+    for (const invalidArgs of [
+      { name: '@molecule/api-static-site', max_chars: 0, directory: root },
+      { name: '@molecule/api-static-site', max_chars: -50, directory: root },
+      { name: '@molecule/api-static-site', max_chars: 1234.5, directory: root },
+      { name: '@molecule/api-static-site', search: '', directory: root },
+      { packages: [], directory: root },
+      { directory: root },
+    ]) {
+      const res = await call('read_package_doc', invalidArgs)
+      expect(res.isError, `expected error for ${JSON.stringify(invalidArgs)}`).toBe(true)
+    }
+
+    // 4. Styling section alias resolves directly to `Layout Geometry & Custom Properties`!
+    const stylingRes = await call('read_package_doc', {
+      name: '@molecule/app-margin-notes-html',
+      section: 'Styling',
+      directory: root,
+    })
+    expect(stylingRes.isError).not.toBe(true)
+    const stylingText = textOf(stylingRes)
+    expect(stylingText).toContain('### Layout Geometry & Custom Properties')
+    expect(stylingText).toContain('--mn-measure')
+    expect(stylingText).toContain('--mn-sticky-top')
+    expect(stylingText).not.toContain('No section')
+
+    // 5. Mixed batch (contract + symbol + section) agrees with scalar on exported symbols and obeys serialized byte cap!
+    const mixedBatch = await call('read_package_doc', {
+      packages: [
+        {
+          name: '@molecule/app-margin-notes-html',
+          symbols: ['renderMarginNotes'],
+          section: 'Styling',
+        },
+        { name: '@molecule/api-static-site', view: 'contract' },
+      ],
+      max_chars: 4_000,
+      directory: root,
+    })
+    expect(mixedBatch.isError).not.toBe(true)
+    expect(JSON.stringify(mixedBatch).length).toBeLessThanOrEqual(4_000)
+    const mixedText = textOf(mixedBatch)
+    expect(mixedText).toContain('function renderMarginNotes')
+    expect(mixedText).toContain('--mn-measure')
+    expect(mixedText).toContain('function buildSite')
+    expect((mixedText.match(/^\s*```/gm)?.length ?? 0) % 2).toBe(0)
+
+    // 6. Full-view pagination with oversized max_chars: 15000 clamps to 7,800, emits clamped continuation,
+    //    obeys serialized JSON cap on every page, and reconstructs 100% of markers without gaps!
+    const page1Res = await call('read_package_doc', {
+      name: '@molecule/app-margin-notes-html',
+      section: 'Extended Reference',
+      view: 'full',
+      max_chars: 15_000,
+      page: 1,
+      directory: root,
+    })
+    expect(page1Res.isError).not.toBe(true)
+    expect(JSON.stringify(page1Res).length).toBeLessThanOrEqual(7_800)
+    const p1Text = textOf(page1Res)
+    expect(p1Text).toContain('marker_entry_0')
+    expect(p1Text).toContain('max_chars: 7800')
+    expect(p1Text).not.toContain('max_chars: 15000')
+    const pageMatch = /page 1\/(\d+)/.exec(p1Text)
+    expect(pageMatch).not.toBeNull()
+    const totalPages = Number(pageMatch![1])
+    const allPages = [p1Text]
+    for (let page = 2; page <= totalPages; page++) {
+      const nextRes = await call('read_package_doc', {
+        name: '@molecule/app-margin-notes-html',
+        section: 'Extended Reference',
+        view: 'full',
+        max_chars: 15_000,
+        page,
+        directory: root,
+      })
+      expect(nextRes.isError).not.toBe(true)
+      expect(JSON.stringify(nextRes).length).toBeLessThanOrEqual(7_800)
+      allPages.push(textOf(nextRes))
+    }
+    const reconstructed = allPages.join('\n')
+    expect(reconstructed).toContain('marker_entry_0')
+    expect(reconstructed).toContain('marker_entry_60')
+    expect(reconstructed).toContain('marker_entry_119')
+  })
+
+  it('Wave 26 P1.4: scaffold_project reports concise browserReadiness when E2E is selected and omits it on non-E2E scaffolds', async (ctx) => {
+    if (skipped(ctx)) return
+    const workspace = temp()
+    const e2eProject = join(workspace, 'with-e2e')
+    const plainProject = join(workspace, 'plain-app')
+    mkdirSync(join(e2eProject, 'node_modules', 'playwright-core'), { recursive: true })
+    mkdirSync(plainProject, { recursive: true })
+    writeFileSync(
+      join(e2eProject, 'package.json'),
+      JSON.stringify({ name: 'with-e2e', devDependencies: { 'playwright-core': '1.64.1' } }),
+    )
+    writeFileSync(
+      join(e2eProject, 'node_modules', 'playwright-core', 'package.json'),
+      JSON.stringify({ name: 'playwright-core', version: '1.64.1', main: './index.cjs' }),
+    )
+    writeFileSync(
+      join(e2eProject, 'node_modules', 'playwright-core', 'browsers.json'),
+      JSON.stringify({ browsers: [{ name: 'chromium-headless-shell', revision: '9999' }] }),
+    )
+    writeFileSync(
+      join(e2eProject, 'node_modules', 'playwright-core', 'index.cjs'),
+      'module.exports = { chromium: { executablePath: () => "/nonexistent/chromium-9999/chrome" } }\n',
+    )
+    writeFileSync(join(plainProject, 'package.json'), JSON.stringify({ name: 'plain-app' }))
+
+    const fakeCli = join(temp(), 'fake-scaffold-mlcl.mjs')
+    writeFileSync(
+      fakeCli,
+      [
+        '#!/usr/bin/env node',
+        'import { resolve } from "node:path";',
+        'const name = process.argv[3];',
+        'const path = resolve(process.cwd(), name);',
+        'process.stdout.write(JSON.stringify({ ok: true, name, path, created: true }));',
+      ].join('\n'),
+    )
+    chmodSync(fakeCli, 0o755)
+    const call = await connect(fakeCli)
+
+    // 1. E2E selected -> fast read-only probe adds concise `browserReadiness` field!
+    const e2eRes = await call('scaffold_project', {
+      name: 'with-e2e',
+      e2e: true,
+      directory: workspace,
+    })
+    expect(e2eRes.isError).not.toBe(true)
+    const e2eJson = JSON.parse(textOf(e2eRes)) as {
+      browserReadiness?: {
+        status: string
+        playwrightVersion?: string
+        revision?: string
+        fixCommand?: string
+        summary: string
+      }
+    }
+    expect(e2eJson.browserReadiness).toBeDefined()
+    expect(e2eJson.browserReadiness?.status).toBe('missing-binary')
+    expect(e2eJson.browserReadiness?.playwrightVersion).toBe('1.64.1')
+    expect(e2eJson.browserReadiness?.revision).toBe('9999')
+    expect(e2eJson.browserReadiness?.summary).not.toContain('\u2014')
+
+    // 2. Non-E2E project -> zero browser readiness work, no `browserReadiness` noise!
+    const plainRes = await call('scaffold_project', {
+      name: 'plain-app',
+      directory: workspace,
+    })
+    expect(plainRes.isError).not.toBe(true)
+    const plainJson = JSON.parse(textOf(plainRes)) as { browserReadiness?: unknown }
+    expect(plainJson.browserReadiness).toBeUndefined()
   })
 })
 

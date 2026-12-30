@@ -19,6 +19,7 @@ const MLCL_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
 /** The modules copied, by file name (the same in `src/lib/` and `mcp/src/`). */
 export const SHARED_MODULES = [
+  'browser-readiness.ts',
   'package-contract.ts',
   'package-contract-resolver.ts',
   'package-contract-renderer.ts',

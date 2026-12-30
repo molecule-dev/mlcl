@@ -473,4 +473,165 @@ describe('API scaffold testServer helper and lazy component bond metadata', () =
       await apiBroken.cleanup()
     }
   })
+
+  it('Wave 26: isolates in-memory rate-limit state across repeated startTestApi() calls, restart(), and resetRateLimits() while keeping real enforcement within each test and preserving custom providers', async () => {
+    const dir = makeTempDir('mlcl-test-server-ratelimit-')
+    await createApiProject(dir, 'ratelimit-api')
+
+    const localMolDir = join(dir, 'node_modules', '@molecule')
+    mkdirSync(localMolDir, { recursive: true })
+    for (const pkg of ['api-testing', 'api-rate-limit', 'api-rate-limit-memory']) {
+      const target = resolve(import.meta.dirname, '../../../../node_modules/@molecule', pkg)
+      expect(existsSync(target), `missing workspace package @molecule/${pkg}`).toBe(true)
+      symlinkSync(target, join(localMolDir, pkg))
+    }
+
+    // Simulated API server that mirrors setupRateLimitMemory() (bonding the shared singleton)
+    // and enforces max: 2 auth attempts per IP/email via @molecule/api-rate-limit.
+    writeFileSync(
+      join(dir, 'src', 'server.ts'),
+      [
+        "import { createServer } from 'node:http'",
+        "import { consume, hasProvider, setProvider } from '@molecule/api-rate-limit'",
+        "import { provider as memorySingleton } from '@molecule/api-rate-limit-memory'",
+        'export async function create() {',
+        '  if (!(globalThis as Record<string, unknown>).__mlclSkipMemoryBond) {',
+        '    setProvider(memorySingleton)',
+        '  }',
+        '  return createServer(async (req, res) => {',
+        '    if (req.method === "POST" && req.url === "/api/users") {',
+        '      const limited = hasProvider()',
+        '        ? await consume("auth:auth:ip:127.0.0.1", 1, { windowMs: 60_000, max: 2 })',
+        '        : { allowed: true, remaining: 2, total: 2, resetAt: new Date() }',
+        '      if (!limited.allowed) {',
+        '        res.writeHead(429, { "content-type": "application/json" })',
+        '        res.end(JSON.stringify({ error: "Too many attempts" }))',
+        '        return',
+        '      }',
+        '      res.writeHead(201, { "content-type": "application/json" })',
+        '      res.end(JSON.stringify({ user: { id: "u1", email: "a@b.com" }, accessToken: "tok" }))',
+        '      return',
+        '    }',
+        '    res.writeHead(404); res.end()',
+        '  })',
+        '}',
+      ].join('\n'),
+    )
+
+    const helperPath = join(dir, 'src', 'test-utils', 'testServer.ts')
+    const helperSrc = readFileSync(helperPath, 'utf8')
+    expect(helperSrc).not.toContain('\u2014')
+    expect(helperSrc).toContain('isolateMemoryRateLimitProvider')
+    expect(helperSrc).toContain('resetRateLimits')
+
+    const mod = (await import(pathToFileURL(helperPath).href)) as {
+      startTestApi: () => Promise<{
+        signupUser: (input: { email: string; password: string }) => Promise<{
+          response: { status: number }
+        }>
+        restart: () => Promise<unknown>
+        resetRateLimits: () => Promise<void>
+        cleanup: () => Promise<void>
+      }>
+    }
+
+    // 1. Within one server instance, rate limiting IS genuinely enforced (3rd call hits 429).
+    const first = await mod.startTestApi()
+    try {
+      expect(
+        (await first.signupUser({ email: 'a@test.dev', password: 'Password123!' })).response.status,
+      ).toBe(201)
+      expect(
+        (await first.signupUser({ email: 'a@test.dev', password: 'Password123!' })).response.status,
+      ).toBe(201)
+      expect(
+        (await first.signupUser({ email: 'a@test.dev', password: 'Password123!' })).response.status,
+      ).toBe(429)
+
+      // 2. resetRateLimits() resets buckets mid-test cleanly.
+      await first.resetRateLimits()
+      expect(
+        (await first.signupUser({ email: 'a@test.dev', password: 'Password123!' })).response.status,
+      ).toBe(201)
+      expect(
+        (await first.signupUser({ email: 'a@test.dev', password: 'Password123!' })).response.status,
+      ).toBe(201)
+      expect(
+        (await first.signupUser({ email: 'a@test.dev', password: 'Password123!' })).response.status,
+      ).toBe(429)
+
+      // 3. restart() also gets fresh in-memory rate-limit buckets against the same dbPath.
+      await first.restart()
+      expect(
+        (await first.signupUser({ email: 'a@test.dev', password: 'Password123!' })).response.status,
+      ).toBe(201)
+      expect(
+        (await first.signupUser({ email: 'a@test.dev', password: 'Password123!' })).response.status,
+      ).toBe(201)
+      expect(
+        (await first.signupUser({ email: 'a@test.dev', password: 'Password123!' })).response.status,
+      ).toBe(429)
+    } finally {
+      await first.cleanup()
+    }
+
+    // 4. Subsequent startTestApi() (next test) starts with completely fresh rate-limit buckets -> NO spurious 429!
+    const second = await mod.startTestApi()
+    try {
+      expect(
+        (await second.signupUser({ email: 'a@test.dev', password: 'Password123!' })).response
+          .status,
+      ).toBe(201)
+      expect(
+        (await second.signupUser({ email: 'a@test.dev', password: 'Password123!' })).response
+          .status,
+      ).toBe(201)
+    } finally {
+      await second.cleanup()
+    }
+
+    // 5. Custom non-memory provider is preserved untouched by startTestApi().
+    const rateLimitMod = await import('@molecule/api-rate-limit')
+    let customConsumes = 0
+    const customProvider = {
+      check: async () => ({ allowed: true, remaining: 5, total: 5, resetAt: new Date() }),
+      consume: async () => {
+        customConsumes += 1
+        return { allowed: true, remaining: 4, total: 5, resetAt: new Date() }
+      },
+      reset: async () => undefined,
+      getRemaining: async () => 5,
+      refund: async () => undefined,
+      configure: () => undefined,
+    }
+    ;(globalThis as Record<string, unknown>).__mlclSkipMemoryBond = true
+    rateLimitMod.setProvider(customProvider)
+    const customApi = await mod.startTestApi()
+    try {
+      expect(
+        (await customApi.signupUser({ email: 'c@test.dev', password: 'Password123!' })).response
+          .status,
+      ).toBe(201)
+      expect(customConsumes).toBe(1)
+      expect(rateLimitMod.getProvider()).toBe(customProvider)
+    } finally {
+      delete (globalThis as Record<string, unknown>).__mlclSkipMemoryBond
+      await customApi.cleanup()
+    }
+  })
+
+  it('Wave 26: smoke.spec.ts.tpl prominently documents expectHttpResponse() from @molecule/app-e2e-fixtures-default with zero em-dashes', () => {
+    const smokeTpl = readFileSync(
+      join(import.meta.dirname, '../../../templates/app/shared/e2e/smoke.spec.ts.tpl'),
+      'utf8',
+    )
+    expect(smokeTpl).not.toContain('\u2014')
+    expect(smokeTpl).toContain('@molecule/app-e2e-fixtures-default')
+    expect(smokeTpl).toContain('expectHttpResponse')
+    expect(smokeTpl).toContain("method: 'GET'")
+    expect(smokeTpl).toContain("path: '/api/users/me'")
+    expect(smokeTpl).toContain('status: 401')
+    expect(smokeTpl).toContain('phase:')
+    expect(smokeTpl).toContain('count: 1')
+  })
 })

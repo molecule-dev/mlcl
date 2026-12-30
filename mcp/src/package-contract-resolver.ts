@@ -595,6 +595,7 @@ interface SubpathEntryResolution {
   status: 'found' | 'missing_subpath' | 'no_declarations' | 'escaped'
   entryFile?: string
   availableSubpaths: string[]
+  mismatchNote?: string
 }
 
 /** Resolve the installed `.d.ts` entry file for a package subpath, confined to `realRoot`. */
@@ -608,13 +609,13 @@ function resolveSubpathDeclarationEntry(
   const availableSubpaths = listPublicSubpaths(pkgJson)
   let sawEscape = false
 
-  const tryCandidates = (candidates: readonly string[]): string | undefined => {
-    for (const rel of candidates) {
-      const checked = confineDeclarationFile(realRoot, rel, io)
+  const tryCandidates = (candidates: readonly string[]): { path?: string; index: number } => {
+    for (let i = 0; i < candidates.length; i++) {
+      const checked = confineDeclarationFile(realRoot, candidates[i]!, io)
       if (checked.escaped) sawEscape = true
-      if (checked.path) return checked.path
+      if (checked.path) return { path: checked.path, index: i }
     }
-    return undefined
+    return { index: -1 }
   }
 
   if (pkgJson.exports !== undefined && pkgJson.exports !== null) {
@@ -629,6 +630,8 @@ function resolveSubpathDeclarationEntry(
     const candidates: string[] = []
     const t = expandWildcard(typesTarget)
     const r = expandWildcard(runtimeTarget)
+    const explicitTypesTarget =
+      t && /\.(?:d\.ts|d\.mts|d\.cts)$/.test(t.replace(/^\.\//, '')) ? t : undefined
     if (t) candidates.push(...declarationCandidatesForTarget(t))
     if (r && r !== t) candidates.push(...declarationCandidatesForTarget(r))
     if (subpath === '.') {
@@ -636,21 +639,50 @@ function resolveSubpathDeclarationEntry(
       if (typeof pkgJson.typings === 'string') candidates.push(pkgJson.typings)
     }
     const found = tryCandidates(candidates)
-    if (found) return { status: 'found', entryFile: found, availableSubpaths }
+    if (found.path) {
+      const mismatchNote =
+        explicitTypesTarget && found.index > 0
+          ? `Declared types target "${explicitTypesTarget}" for "${subpath}" was missing on disk; resolved fallback "${relative(realRoot, found.path)}".`
+          : undefined
+      return {
+        status: 'found',
+        entryFile: found.path,
+        availableSubpaths,
+        ...(mismatchNote ? { mismatchNote } : {}),
+      }
+    }
     return { status: sawEscape ? 'escaped' : 'no_declarations', availableSubpaths }
   }
 
   // Package has no `exports` field: resolve from `types`/`typings`/`main` or conventional paths.
   const candidates: string[] = []
+  let explicitPkgTypes: string | undefined
   if (subpath === '.') {
-    if (typeof pkgJson.types === 'string') candidates.push(pkgJson.types)
-    if (typeof pkgJson.typings === 'string') candidates.push(pkgJson.typings)
+    if (typeof pkgJson.types === 'string') {
+      explicitPkgTypes = pkgJson.types
+      candidates.push(pkgJson.types)
+    }
+    if (typeof pkgJson.typings === 'string') {
+      if (!explicitPkgTypes) explicitPkgTypes = pkgJson.typings
+      candidates.push(pkgJson.typings)
+    }
     if (typeof pkgJson.main === 'string') {
       candidates.push(...declarationCandidatesForTarget(pkgJson.main))
     }
     candidates.push('dist/index.d.ts', 'index.d.ts')
     const found = tryCandidates(candidates)
-    if (found) return { status: 'found', entryFile: found, availableSubpaths }
+    if (found.path) {
+      const mismatchNote =
+        explicitPkgTypes && found.index > 0
+          ? `Declared package.json types "${explicitPkgTypes}" was missing on disk; resolved fallback "${relative(realRoot, found.path)}".`
+          : undefined
+      return {
+        status: 'found',
+        entryFile: found.path,
+        availableSubpaths,
+        ...(mismatchNote ? { mismatchNote } : {}),
+      }
+    }
     return { status: sawEscape ? 'escaped' : 'no_declarations', availableSubpaths }
   }
 
@@ -660,7 +692,7 @@ function resolveSubpathDeclarationEntry(
     ...declarationCandidatesForTarget(`dist/${cleanSub}`),
   )
   const found = tryCandidates(candidates)
-  if (found) return { status: 'found', entryFile: found, availableSubpaths }
+  if (found.path) return { status: 'found', entryFile: found.path, availableSubpaths }
   return { status: sawEscape ? 'escaped' : 'missing_subpath', availableSubpaths }
 }
 
@@ -2078,7 +2110,26 @@ function printSymbolDeclarations(
   // Check for overloaded function declarations first.
   const fnDecls = decls.filter((d): d is tsTypes.FunctionDeclaration => ts.isFunctionDeclaration(d))
   if (fnDecls.length > 0) {
-    kind = /^use[A-Z]/.test(exportName) ? 'hook' : 'function'
+    const isComponentFn =
+      /^[A-Z]/.test(exportName) &&
+      fnDecls.some((fn) => {
+        const retText = fn.type ? fn.type.getText(fn.getSourceFile()) : ''
+        if (
+          /\b(?:ReactNode|ReactElement|JSX\.Element|VNode|ComponentChildren|TemplateResult)\b/.test(
+            retText,
+          )
+        ) {
+          return true
+        }
+        if (fn.parameters.length === 1) {
+          const p = fn.parameters[0]!
+          const pName = ts.isIdentifier(p.name) ? p.name.text : ''
+          const pTypeText = p.type ? p.type.getText(fn.getSourceFile()) : ''
+          if (/^props$/i.test(pName) || /\b[A-Z]\w*Props\b/.test(pTypeText)) return true
+        }
+        return false
+      })
+    kind = isComponentFn ? 'component' : /^use[A-Z]/.test(exportName) ? 'hook' : 'function'
     const signatures = fnDecls.filter((d) => !d.body)
     const active = signatures.length > 0 ? signatures : fnDecls
     for (const fn of active) {
@@ -4582,6 +4633,20 @@ function resolvePackageContractInternal(
   const checker = program.getTypeChecker()
   const diagnostics: ContractDiagnostic[] = []
   let incomplete = loaded.scanIncomplete
+  if (typeof pkgJson.name === 'string' && pkgJson.name !== spec.packageName) {
+    diagnostics.push({
+      code: 'declaration_mismatch',
+      target: spec.packageName,
+      message: `Installed package.json declares "${pkgJson.name}" instead of requested "${spec.packageName}".`,
+    })
+  }
+  if (entryRes.mismatchNote) {
+    diagnostics.push({
+      code: 'declaration_mismatch',
+      target: spec.subpath,
+      message: entryRes.mismatchNote,
+    })
+  }
   for (const note of loaded.scanNotes) {
     diagnostics.push({ code: 'scan_incomplete', message: note })
   }
@@ -4889,6 +4954,7 @@ function resolvePackageContractInternal(
     const seenOptionalTypes = new Set<tsTypes.Type>()
 
     // 1. Component props expansion (resolves `WithNodes<Core.FormProps, 'children'>`, `#kit`, etc.)
+    //    and auto-exposes the associated `*Props` declaration when derived from the declaration or exports.
     if (kind === 'component') {
       const propsType = extractComponentPropsType(ts, checker, symType, entryFile)
       if (propsType) {
@@ -4916,6 +4982,50 @@ function resolvePackageContractInternal(
             }
           }
         } else {
+          // Auto-collect the named props type (e.g. `ButtonProps`, `ModalProps`) directly from
+          // the component declaration or matching `${exportName}Props` export before nested prop types.
+          const propsTypeRefs: tsTypes.Symbol[] = []
+          const addNamedPropsSym = (candidate: tsTypes.Symbol | undefined): void => {
+            if (!candidate) return
+            const resolved = resolveAliasSafe(ts, checker, candidate)
+            const name = resolved.getName()
+            if (
+              !name ||
+              name === '__type' ||
+              name === '__object' ||
+              isSkippedLibrarySymbol(ts, resolved, packageRoots, realPkgRoot)
+            ) {
+              return
+            }
+            if (!propsTypeRefs.includes(resolved)) propsTypeRefs.push(resolved)
+          }
+          if (propsType.aliasSymbol) addNamedPropsSym(propsType.aliasSymbol)
+          if (propsType.symbol) addNamedPropsSym(propsType.symbol)
+          if (propsType.isIntersection()) {
+            for (const arm of propsType.types) {
+              if (arm.aliasSymbol) addNamedPropsSym(arm.aliasSymbol)
+              if (arm.symbol) addNamedPropsSym(arm.symbol)
+            }
+          }
+          if (target.declarations) {
+            const astPropsRefs: tsTypes.Symbol[] = []
+            collectAstTypeRefsAndUnresolved(
+              ts,
+              checker,
+              target.declarations,
+              packageRoots,
+              astPropsRefs,
+              unresolvedTypes,
+            )
+            for (const refSym of astPropsRefs) {
+              if (/Props$/.test(refSym.getName()) || propsTypeRefs.length === 0) {
+                addNamedPropsSym(refSym)
+              }
+            }
+          }
+          const siblingPropsSym = exportMap.get(`${exportName}Props`)
+          if (siblingPropsSym) addNamedPropsSym(siblingPropsSym)
+
           const props = checker.getPropertiesOfType(propsType)
           if (props.length > 0) {
             const formatted = formatObjectMembersDeclaration(ts, checker, null, props, entryFile, {
@@ -4953,15 +5063,23 @@ function resolvePackageContractInternal(
                 seenTypes,
               )
             }
+            // Keep the named `*Props` interface/alias available at depth 1 without expanding
+            // its inherited HTML/wrapper subtree (own props are already projected above).
+            for (const refSym of propsTypeRefs) optionalOnlyRefs.push(refSym)
+          } else {
+            for (const refSym of propsTypeRefs) discoveredRefs.push(refSym)
           }
         }
       }
     } else if (kind === 'function' || kind === 'hook') {
       // 2. Callables & hooks: follow ALL overload parameters & return types, plus `members` filter.
-      //    Required params and return values expand normally; optional params on functions that also
-      //    have required params stay compact at depth 1 (so optional hook/resource graphs do not flood).
+      //    For hooks, prioritize usable return types ahead of parameters and expand non-inline
+      //    anonymous/intersection/mapped return shapes directly from the declaration checker.
       const callSigs = symType.getCallSignatures()
       const memberTargetTypes: tsTypes.Type[] = []
+      const paramRefs: tsTypes.Symbol[] = []
+      const returnRefs: tsTypes.Symbol[] = []
+      const seenReturnTypes = new Set<tsTypes.Type>()
 
       for (const sig of callSigs) {
         const hasRequiredParam = sig.parameters.some((p) => !isOptionalParameterSymbol(p))
@@ -4979,15 +5097,7 @@ function resolvePackageContractInternal(
               seenOptionalTypes,
             )
           } else {
-            collectTypeReferences(
-              ts,
-              checker,
-              pType,
-              entryFile,
-              packageRoots,
-              discoveredRefs,
-              seenTypes,
-            )
+            collectTypeReferences(ts, checker, pType, entryFile, packageRoots, paramRefs, seenTypes)
           }
         }
         const retType = unwrapPromiseType(checker, sig.getReturnType())
@@ -4999,10 +5109,16 @@ function resolvePackageContractInternal(
             retType,
             entryFile,
             packageRoots,
-            discoveredRefs,
-            seenTypes,
+            returnRefs,
+            seenReturnTypes,
           )
         }
+      }
+
+      if (kind === 'hook') {
+        discoveredRefs.push(...returnRefs, ...paramRefs)
+      } else {
+        discoveredRefs.push(...paramRefs, ...returnRefs)
       }
 
       if (requestedMembers && memberTargetTypes.length > 0) {
@@ -5028,22 +5144,84 @@ function resolvePackageContractInternal(
             })
           }
         }
-      } else if (!requestedMembers && target.declarations) {
-        const astRefs: tsTypes.Symbol[] = []
-        collectAstTypeRefsAndUnresolved(
-          ts,
-          checker,
-          target.declarations,
-          packageRoots,
-          astRefs,
-          unresolvedTypes,
-        )
-        const optOnlySet = new Set(optionalOnlyRefs.map((s) => resolveAliasSafe(ts, checker, s)))
-        const reqSet = new Set(discoveredRefs.map((s) => resolveAliasSafe(ts, checker, s)))
-        for (const refSym of astRefs) {
-          const resolved = resolveAliasSafe(ts, checker, refSym)
-          if (optOnlySet.has(resolved) && !reqSet.has(resolved)) continue
-          discoveredRefs.push(refSym)
+      } else {
+        if (kind === 'hook' && memberTargetTypes.length > 0) {
+          const primaryRet = memberTargetTypes[0]!
+          const retProps = checker.getPropertiesOfType(primaryRet)
+          const hasNamedReturnRef = returnRefs.some((refSym) => {
+            const resolved = resolveAliasSafe(ts, checker, refSym)
+            const name = resolved.getName()
+            return (
+              Boolean(name) &&
+              name !== '__type' &&
+              name !== '__object' &&
+              !isSkippedLibrarySymbol(ts, resolved, packageRoots, realPkgRoot)
+            )
+          })
+          const isExpandableReturn =
+            primaryRet.isIntersection() ||
+            Boolean(
+              primaryRet.aliasSymbol &&
+              isExpandableTypeAlias(ts, resolveAliasSafe(ts, checker, primaryRet.aliasSymbol)),
+            ) ||
+            !hasNamedReturnRef
+          const declAlreadyInlinesObjectReturn = /\):\s*(?:Promise<)?\s*\{/.test(
+            declarations.join('\n'),
+          )
+          if (retProps.length > 0 && isExpandableReturn && !declAlreadyInlinesObjectReturn) {
+            const formatted = formatObjectMembersDeclaration(
+              ts,
+              checker,
+              null,
+              retProps,
+              entryFile,
+              {
+                filterDomBoilerplate: false,
+                maxMembers: 16,
+                maxChars: 520,
+              },
+            )
+            symEntry.expanded = {
+              label: 'Resolved return type',
+              declaration: formatted.declaration,
+              ...(formatted.omittedMemberCount > 0
+                ? {
+                    omittedMembers: formatted.omittedMembers,
+                    omittedMemberCount: formatted.omittedMemberCount,
+                  }
+                : {}),
+            }
+            for (const prop of formatted.keptProps) {
+              const pType = checker.getTypeOfSymbolAtLocation(prop, entryFile)
+              collectTypeReferences(
+                ts,
+                checker,
+                pType,
+                entryFile,
+                packageRoots,
+                discoveredRefs,
+                seenTypes,
+              )
+            }
+          }
+        }
+        if (target.declarations) {
+          const astRefs: tsTypes.Symbol[] = []
+          collectAstTypeRefsAndUnresolved(
+            ts,
+            checker,
+            target.declarations,
+            packageRoots,
+            astRefs,
+            unresolvedTypes,
+          )
+          const optOnlySet = new Set(optionalOnlyRefs.map((s) => resolveAliasSafe(ts, checker, s)))
+          const reqSet = new Set(discoveredRefs.map((s) => resolveAliasSafe(ts, checker, s)))
+          for (const refSym of astRefs) {
+            const resolved = resolveAliasSafe(ts, checker, refSym)
+            if (optOnlySet.has(resolved) && !reqSet.has(resolved)) continue
+            discoveredRefs.push(refSym)
+          }
         }
       }
     } else if (kind === 'type' || kind === 'interface' || kind === 'class' || kind === 'const') {

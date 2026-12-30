@@ -64,13 +64,16 @@ export interface TestApiHandle extends TestHttpClient {
     logout: TestResponse<unknown>
     after: TestResponse<unknown>
   }>
-  /** Reboot server + DB pool against the same {@link dbPath} (re-acquire clients afterward). */
+  /** Reboot server + DB pool against the same {@link dbPath} with fresh in-memory rate-limit buckets (re-acquire clients afterward). */
   restart(): Promise<TestApp>
-  /** Close server + DB pool, restore env vars, and delete the temporary directory. */
+  /** Re-bond a fresh in-memory rate-limit provider so repeated auth/write tests do not bleed counters. */
+  resetRateLimits(): Promise<void>
+  /** Close server + DB pool, reset in-memory rate-limit buckets, restore env vars, and delete the temporary directory. */
   cleanup(): Promise<void>
 }
 
 let cachedTestKeys: { privateKey: string; publicKey: string } | null = null
+let lastIsolatedRateLimitProvider: unknown = null
 
 function getEphemeralJwtKeys(): { privateKey: string; publicKey: string } {
   if (!cachedTestKeys) {
@@ -120,9 +123,59 @@ async function closeActiveDatabasePool(): Promise<void> {
 }
 
 /**
- * Boot the API server on an ephemeral loopback port with isolated RSA JWT keys
- * and a temp `SQLITE_PATH`. Use `api.createClient()` per actor (isolated cookie jar)
- * and call `api.cleanup()` in `afterEach`.
+ * Isolate in-memory rate-limit buckets per test server instance without disabling
+ * rate limiting inside a test. When the bonded provider is the shared
+ * `@molecule/api-rate-limit-memory` singleton (or a prior test-isolated memory
+ * instance), re-bonds a fresh `createProvider()` instance so repeated auth/signup
+ * tests never trigger spurious 429 responses from earlier tests.
+ */
+async function isolateMemoryRateLimitProvider(force = false): Promise<void> {
+  const rateLimitPkg = '@molecule/api-rate-limit'
+  const memoryPkg = '@molecule/api-rate-limit-memory'
+  type RateLimitModule = {
+    hasProvider?: () => boolean
+    getProvider?: () => unknown
+    setProvider?: (provider: unknown) => void
+  }
+  type MemoryRateLimitModule = {
+    provider?: unknown
+    createProvider?: () => unknown
+  }
+
+  let rateLimit: RateLimitModule | null = null
+  let memory: MemoryRateLimitModule | null = null
+  try {
+    rateLimit = (await import(rateLimitPkg)) as RateLimitModule
+    memory = (await import(memoryPkg)) as MemoryRateLimitModule
+  } catch (error) {
+    if (isModuleNotFound(error)) return
+    throw error
+  }
+  if (
+    typeof rateLimit?.setProvider !== 'function' ||
+    typeof memory?.createProvider !== 'function'
+  ) {
+    return
+  }
+  const hasBonded = rateLimit.hasProvider?.() ?? false
+  if (!hasBonded && !force) return
+  const current = hasBonded ? rateLimit.getProvider?.() : undefined
+  if (
+    force ||
+    current === memory.provider ||
+    (lastIsolatedRateLimitProvider !== null && current === lastIsolatedRateLimitProvider)
+  ) {
+    const fresh = memory.createProvider()
+    lastIsolatedRateLimitProvider = fresh
+    rateLimit.setProvider(fresh)
+  }
+}
+
+/**
+ * Boot the API server on an ephemeral loopback port with isolated RSA JWT keys,
+ * isolated in-memory rate-limit buckets, and a temp `SQLITE_PATH`. Use
+ * `api.createClient()` per actor (isolated cookie jar) and call `api.cleanup()`
+ * in `afterEach`.
  */
 export async function startTestApi(): Promise<TestApiHandle> {
   const tempDir = mkdtempSync(join(tmpdir(), 'molecule-api-test-'))
@@ -154,6 +207,7 @@ export async function startTestApi(): Promise<TestApiHandle> {
   try {
     await closeActiveDatabasePool()
     const appOrServer = await create(0)
+    await isolateMemoryRateLimitProvider()
     try {
       activeApp = await createTestApp(appOrServer)
     } catch (error) {
@@ -170,6 +224,7 @@ export async function startTestApi(): Promise<TestApiHandle> {
     }
   } catch (error) {
     await closeActiveDatabasePool().catch(() => undefined)
+    await isolateMemoryRateLimitProvider().catch(() => undefined)
     restoreEnvAndTempDir()
     throw error
   }
@@ -260,8 +315,13 @@ export async function startTestApi(): Promise<TestApiHandle> {
     async restart() {
       await activeApp.close()
       await closeActiveDatabasePool()
-      activeApp = await createTestApp(await create(0))
+      const nextServer = await create(0)
+      await isolateMemoryRateLimitProvider()
+      activeApp = await createTestApp(nextServer)
       return activeApp
+    },
+    async resetRateLimits() {
+      await isolateMemoryRateLimitProvider(true)
     },
     async cleanup() {
       try {
@@ -270,7 +330,11 @@ export async function startTestApi(): Promise<TestApiHandle> {
         try {
           await closeActiveDatabasePool()
         } finally {
-          restoreEnvAndTempDir()
+          try {
+            await isolateMemoryRateLimitProvider()
+          } finally {
+            restoreEnvAndTempDir()
+          }
         }
       }
     },

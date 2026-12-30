@@ -84,16 +84,14 @@ describe('mlcl agent init', () => {
     expect(agents).toContain(`(${CAPABILITY_MAP_PATH})`)
     expect(agents).not.toContain('mapAuthResponse')
     const map = await readFile(join(dir, CAPABILITY_MAP_PATH), 'utf8')
+    expect(map).not.toContain('\u2014')
     for (const text of [map, output]) {
       expect(text).toContain('## Declared capability map')
       expect(text).toContain('`@molecule/app-auth`')
       expect(text).toContain('`@molecule/app-http`')
-      expect(text).toContain("authScheme: 'Token'")
-      expect(text).toContain('mapAuthResponse')
-      expect(text).toContain('currentUserEndpoint')
-      expect(text).toContain('profileUpdateMethod')
-      expect(text).toContain("storage: 'memory'")
-      expect(text).toContain('withCredentials: true')
+      expect(text).toContain("read_package_doc({ name: '@molecule/app-auth', symbols:")
+      expect(text).toContain("read_package_doc({ name: '@molecule/app-http', symbols:")
+      expect(text).toContain('Binding: `@molecule/app-react`')
     }
     expect(map).not.toContain('### React —')
 

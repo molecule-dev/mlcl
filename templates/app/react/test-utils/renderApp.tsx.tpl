@@ -65,6 +65,7 @@ export type MockFetchRoutes =
 /** Controller returned by {@link mockFetch} for inspecting calls and restoring `globalThis.fetch`. */
 export interface MockFetchController {
   readonly calls: ReadonlyArray<MockFetchRequest>
+  readonly pending: ReadonlyArray<MockFetchRequest>
   restore: () => void
 }
 
@@ -99,6 +100,8 @@ export interface WaitForConditionOptions {
   intervalMs?: number
   /** Optional message included when the condition times out. */
   message?: string
+  /** Optional DOM container to summarize in timeout diagnostics (defaults to the active mount or `document.body`). */
+  container?: ParentNode | null
 }
 
 /** Handle returned by {@link renderApp} for rerendering and cleanup. */
@@ -108,7 +111,45 @@ export interface MountedApp {
   unmount: () => Promise<void>
 }
 
+interface FetchTrackerState {
+  readonly pending: MockFetchRequest[]
+  readonly recent: Array<{ method: string; url: string; outcome: string }>
+}
+
 let providersPromise: Promise<void> | null = null
+const activeMounts = new Set<MountedApp>()
+const activeMountOrder: MountedApp[] = []
+const activeFetchTrackers: FetchTrackerState[] = []
+let activeRoutePath: string | null = null
+
+function trackMount(handle: MountedApp): void {
+  activeMounts.add(handle)
+  activeMountOrder.push(handle)
+}
+
+function untrackMount(handle: MountedApp): void {
+  activeMounts.delete(handle)
+  const idx = activeMountOrder.lastIndexOf(handle)
+  if (idx !== -1) activeMountOrder.splice(idx, 1)
+}
+
+/**
+ * Unmount all currently tracked {@link renderApp} and {@link renderRoute} mounts
+ * (in reverse mount order). Safe to call in `afterEach` for strict test isolation.
+ */
+export async function cleanupMountedApps(): Promise<void> {
+  const handles = [...activeMountOrder].reverse()
+  let firstError: unknown
+  for (const handle of handles) {
+    try {
+      await handle.unmount()
+    } catch (error) {
+      if (firstError === undefined) firstError = error
+    }
+  }
+  activeRoutePath = null
+  if (firstError !== undefined) throw firstError
+}
 
 /** Build a deterministic isolated authenticated session fixture for {@link renderRoute}. */
 export function createTestSession(
@@ -206,7 +247,14 @@ function toMockResponse(value: Response | MockFetchResponse): Response {
 export function mockFetch(routes?: MockFetchRoutes): MockFetchController {
   const previousFetch = globalThis.fetch
   const calls: MockFetchRequest[] = []
+  const tracker: FetchTrackerState = { pending: [], recent: [] }
+  activeFetchTrackers.push(tracker)
   let restored = false
+
+  const recordRecent = (method: string, url: string, outcome: string): void => {
+    tracker.recent.push({ method, url, outcome })
+    if (tracker.recent.length > 8) tracker.recent.shift()
+  }
 
   const stub: typeof globalThis.fetch = async (input, init) => {
     const method = (
@@ -217,30 +265,52 @@ export function mockFetch(routes?: MockFetchRoutes): MockFetchController {
       typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
     const req: MockFetchRequest = { method, url, init }
     calls.push(req)
+    tracker.pending.push(req)
 
-    let matched: Response | MockFetchResponse | undefined
-    if (typeof routes === 'function') {
-      matched = await routes(req)
-    } else if (routes) {
-      const entry = matchMockFetchRoute(routes, method, url)
-      matched = typeof entry === 'function' ? await entry(req) : entry
+    try {
+      let matched: Response | MockFetchResponse | undefined
+      if (typeof routes === 'function') {
+        matched = await routes(req)
+      } else if (routes) {
+        const entry = matchMockFetchRoute(routes, method, url)
+        matched = typeof entry === 'function' ? await entry(req) : entry
+      }
+
+      if (matched !== undefined) {
+        const response = toMockResponse(matched)
+        recordRecent(method, url, String(response.status))
+        return response
+      }
+
+      recordRecent(method, url, 'UNMOCKED')
+      throw new Error(
+        `Unexpected unmocked HTTP request: ${method} ${url}. Pass a response via mockFetch(...) or renderRoute(path, { fetch: ... }).`,
+      )
+    } catch (error) {
+      if (
+        !(
+          error instanceof Error &&
+          error.message.startsWith('Unexpected unmocked HTTP request:')
+        )
+      ) {
+        recordRecent(method, url, `ERROR(${error instanceof Error ? error.message : String(error)})`)
+      }
+      throw error
+    } finally {
+      const pendingIdx = tracker.pending.indexOf(req)
+      if (pendingIdx !== -1) tracker.pending.splice(pendingIdx, 1)
     }
-
-    if (matched !== undefined) {
-      return toMockResponse(matched)
-    }
-
-    throw new Error(
-      `Unexpected unmocked HTTP request: ${method} ${url}. Pass a response via mockFetch(...) or renderRoute(path, { fetch: ... }).`,
-    )
   }
 
   Reflect.set(globalThis, 'fetch', stub)
   return {
     calls,
+    pending: tracker.pending,
     restore(): void {
       if (restored) return
       restored = true
+      const trackerIdx = activeFetchTrackers.lastIndexOf(tracker)
+      if (trackerIdx !== -1) activeFetchTrackers.splice(trackerIdx, 1)
       if (globalThis.fetch === stub) {
         if (previousFetch === undefined) Reflect.deleteProperty(globalThis, 'fetch')
         else Reflect.set(globalThis, 'fetch', previousFetch)
@@ -259,9 +329,108 @@ function usesFakeTimers(): boolean {
   return typeof globalThis.setTimeout === 'function' && 'clock' in globalThis.setTimeout
 }
 
+function collapseDiagnosticText(raw: string | null | undefined, maxLen: number): string {
+  const normalized = (raw ?? '').replace(/\s+/g, ' ').trim()
+  if (!normalized) return ''
+  return normalized.length > maxLen ? `${normalized.slice(0, maxLen - 3)}...` : normalized
+}
+
+async function resolveDiagnosticRoute(): Promise<string> {
+  const routingPackage = '@molecule/app-routing'
+  try {
+    const mod = (await import(/* @vite-ignore */ routingPackage)) as {
+      hasProvider?: () => boolean
+      getRouter?: () => { getLocation?: () => { pathname?: string; search?: string } }
+    }
+    if (mod.hasProvider?.()) {
+      const loc = mod.getRouter?.().getLocation?.()
+      if (loc?.pathname) return `${loc.pathname}${loc.search ?? ''}`
+    }
+  } catch (_error) {
+    // @molecule/app-routing is optional or unbonded in raw component tests.
+  }
+  if (activeRoutePath) return activeRoutePath
+  try {
+    const loc = globalThis.location
+    if (loc && typeof loc.pathname === 'string' && loc.pathname) {
+      return `${loc.pathname}${typeof loc.search === 'string' ? loc.search : ''}`
+    }
+  } catch (_error) {
+    // Ignore absent global location.
+  }
+  return '(unknown)'
+}
+
+async function collectWaitDiagnostics(explicitContainer?: ParentNode | null): Promise<string> {
+  const parts: string[] = []
+  parts.push(`route=${await resolveDiagnosticRoute()}`)
+  parts.push(`mounts=${activeMounts.size}`)
+
+  const tracker = activeFetchTrackers[activeFetchTrackers.length - 1]
+  if (tracker) {
+    if (tracker.pending.length > 0) {
+      const pendingList = tracker.pending
+        .slice(0, 4)
+        .map((req) => `${req.method} ${req.url}`)
+        .join(', ')
+      parts.push(`pendingFetches=${tracker.pending.length} [${pendingList}]`)
+    } else {
+      parts.push('pendingFetches=0')
+    }
+    if (tracker.recent.length > 0) {
+      const recentList = tracker.recent
+        .slice(-5)
+        .map((entry) => `${entry.method} ${entry.url}->${entry.outcome}`)
+        .join(', ')
+      parts.push(`recentFetches=[${recentList}]`)
+    }
+  }
+
+  const latestMount = activeMountOrder[activeMountOrder.length - 1]
+  const fallbackBody =
+    typeof document !== 'undefined' && document && typeof document.body === 'object'
+      ? (document.body as ParentNode | null)
+      : null
+  const rootNode = explicitContainer ?? latestMount?.container ?? fallbackBody
+  if (rootNode && typeof rootNode === 'object') {
+    if (typeof rootNode.querySelectorAll === 'function') {
+      try {
+        const alerts = [...rootNode.querySelectorAll('[role="alert"]')]
+          .map((el) => collapseDiagnosticText(el.textContent, 80))
+          .filter(Boolean)
+        if (alerts.length > 0) {
+          parts.push(`alerts=${JSON.stringify(alerts.slice(0, 3))}`)
+        }
+        const loadingCount = rootNode.querySelectorAll(
+          '[aria-busy="true"], [data-mol-loading], [role="progressbar"]',
+        ).length
+        if (loadingCount > 0) {
+          parts.push(`loading=${loadingCount}`)
+        }
+        const headings = [...rootNode.querySelectorAll('h1, h2')]
+          .map((el) => collapseDiagnosticText(el.textContent, 60))
+          .filter(Boolean)
+        if (headings.length > 0) {
+          parts.push(`headings=${JSON.stringify(headings.slice(0, 3))}`)
+        }
+      } catch (_error) {
+        // Ignore minimal non-DOM test stubs.
+      }
+    }
+    const text =
+      'textContent' in rootNode && typeof rootNode.textContent === 'string'
+        ? collapseDiagnosticText(rootNode.textContent, 220)
+        : ''
+    parts.push(`dom=${JSON.stringify(text || '(empty)')}`)
+  }
+
+  return `Diagnostics: ${parts.join('; ')}`
+}
+
 /**
  * Wait for a DOM or state condition inside React `act()` without hardcoded sleep loops.
  * Accepts either a truthy predicate or an assertion callback that throws until ready.
+ * On timeout, includes actionable route, active-mount, fetch, alert, loading, and DOM diagnostics.
  */
 export async function waitForCondition<T>(
   condition: () => T | Promise<T>,
@@ -273,6 +442,7 @@ export async function waitForCondition<T>(
   const fakeTimers = usesFakeTimers()
   let lastError: unknown
   let microtaskPasses = 0
+  let zeroTicked = false
 
   for (;;) {
     try {
@@ -290,16 +460,35 @@ export async function waitForCondition<T>(
     }
 
     const elapsed = Date.now() - started
-    if (elapsed >= timeoutMs || (fakeTimers && microtaskPasses >= 12)) {
-      if (lastError !== undefined) throw lastError
+    if (elapsed >= timeoutMs || (fakeTimers && microtaskPasses >= 24)) {
+      const diagnostics = await collectWaitDiagnostics(options?.container)
       const detail = options?.message ? `: ${options.message}` : ''
-      throw new Error(`Condition not met within ${timeoutMs}ms${detail}`)
+      if (lastError instanceof Error) {
+        throw new Error(`${lastError.message}\n${diagnostics}`, { cause: lastError })
+      }
+      if (lastError !== undefined) {
+        throw new Error(
+          `Condition failed within ${timeoutMs}ms${detail}: ${String(lastError)}\n${diagnostics}`,
+        )
+      }
+      throw new Error(`Condition not met within ${timeoutMs}ms${detail}\n${diagnostics}`)
     }
 
-    if (microtaskPasses < 6 || fakeTimers) {
+    if (fakeTimers) {
       microtaskPasses += 1
       await act(async () => {
         await Promise.resolve()
+        await Promise.resolve()
+      })
+    } else if (microtaskPasses < 4) {
+      microtaskPasses += 1
+      await act(async () => {
+        await Promise.resolve()
+      })
+    } else if (!zeroTicked) {
+      zeroTicked = true
+      await act(async () => {
+        await nextMacrotask(0)
       })
     } else {
       await act(async () => {
@@ -376,30 +565,60 @@ export async function renderApp(
   const container = document.createElement('div')
   document.body.append(container)
   const root = createRoot(container)
-  await act(async () => {
-    root.render(element)
-  })
-  return {
-    container,
-    async rerender(next: ReactElement): Promise<void> {
-      await act(async () => {
-        root.render(next)
-      })
-    },
-    async unmount(): Promise<void> {
+  let unmounted = false
+  try {
+    await act(async () => {
+      root.render(element)
+    })
+    await act(async () => {
+      await Promise.resolve()
+    })
+  } catch (error) {
+    try {
       await act(async () => {
         root.unmount()
       })
-      container.remove()
+    } catch (_unmountError) {
+      // Preserve the original render error.
+    }
+    container.remove()
+    throw error
+  }
+  const handle: MountedApp = {
+    container,
+    async rerender(next: ReactElement): Promise<void> {
+      if (unmounted) {
+        throw new Error('Cannot rerender an unmounted MountedApp instance.')
+      }
+      await act(async () => {
+        root.render(next)
+      })
+      await act(async () => {
+        await Promise.resolve()
+      })
+    },
+    async unmount(): Promise<void> {
+      if (unmounted) return
+      unmounted = true
+      try {
+        await act(async () => {
+          root.unmount()
+        })
+      } finally {
+        container.remove()
+        untrackMount(handle)
+      }
     },
   }
+  trackMount(handle)
+  return handle
 }
 
 /**
  * Mount the real routed `<App />` inside `<MemoryRouter>` with Molecule providers,
  * `AppLayout`, and route guards (when auth is enabled). Clears `@molecule/app-query`
- * cache before mounting and on `unmount()`, isolates auth sessions locally without
- * network logout calls, and fails fast on unexpected unmocked `fetch` requests.
+ * cache before mounting and on `unmount()`, resets auth sessions locally on `unmount()`
+ * without network logout calls, and fails fast on unexpected unmocked `fetch` requests.
  */
 export async function renderRoute(
   initialPath = '/',
@@ -421,6 +640,8 @@ export async function renderRoute(
   ) {
     fetchGuard = mockFetch()
   }
+  const previousRoutePath = activeRoutePath
+  activeRoutePath = initialPath
   try {
     const [{ MemoryRouter }, { App, AppRoot, routes }, { AppLayout }] = await Promise.all([
       import('@molecule/app-routing-react-router'),
@@ -433,7 +654,6 @@ export async function renderRoute(
       import('../bonds/index.js'),
     ])
     const session = options?.session
-    const seededSession = Boolean(session)
     if (session) {
       await act(async () => {
         authClient.setSession(session)
@@ -462,11 +682,9 @@ export async function renderRoute(
         { setupProviders: false },
       )
     } catch (error) {
-      if (seededSession) {
-        await act(async () => {
-          await resetLocalAuthSession(authClient)
-        })
-      }
+      await act(async () => {
+        await resetLocalAuthSession(authClient)
+      })
       throw error
     }
 {{/feature}}
@@ -482,19 +700,27 @@ export async function renderRoute(
       { setupProviders: false },
     )
 {{/feature}}
-    return {
+    untrackMount(mounted)
+    let routeUnmounted = false
+    const routeHandle: MountedApp = {
       container: mounted.container,
       rerender: mounted.rerender,
       async unmount(): Promise<void> {
+        if (routeUnmounted) return
+        routeUnmounted = true
         try {
           await mounted.unmount()
         } finally {
-{{#feature auth}}
-          if (seededSession) {
-            await act(async () => {
-              await resetLocalAuthSession(authClient)
-            })
+          untrackMount(routeHandle)
+          if (activeRoutePath === initialPath) {
+            activeRoutePath = previousRoutePath
           }
+{{#feature auth}}
+          // Always clear local auth state on unmount so a session seeded or created
+          // via login/signup inside one test never leaks into the next test.
+          await act(async () => {
+            await resetLocalAuthSession(authClient)
+          })
 {{/feature}}
           if (shouldClearQuery) {
             await clearQueryCache()
@@ -503,7 +729,12 @@ export async function renderRoute(
         }
       },
     }
+    trackMount(routeHandle)
+    return routeHandle
   } catch (error) {
+    if (activeRoutePath === initialPath) {
+      activeRoutePath = previousRoutePath
+    }
     fetchGuard?.restore()
     throw error
   }

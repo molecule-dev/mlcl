@@ -615,13 +615,32 @@ export function paginateDocAtCleanBoundary(
   const footerReserve = Math.min(Math.floor(safeMax * 0.35), Math.max(120, sampleHint.length + 52))
   const contentBudget = Math.max(200, safeMax - footerReserve - 2)
 
-  // Convert atomic blocks into page-sized chunks; split oversized individual blocks cleanly
-  // at complete line boundaries, reconstructing balanced fences if a single fence exceeds one page.
+  // Pack atomic blocks into pages, splitting oversized individual blocks cleanly at complete
+  // line boundaries (reconstructing balanced fences if a single fence exceeds one page) and
+  // filling substantial space after a leading heading so page 1 is never a bare orphan heading.
   const rawBlocks = splitMarkdownBlocks(text)
-  const units: string[] = []
+  const pages: string[] = []
+  let cur: string[] = []
+  let curLen = 0
+  const flushPage = (): void => {
+    if (cur.length > 0) {
+      pages.push(cur.join('\n\n'))
+      cur = []
+      curLen = 0
+    }
+  }
+  const pushUnit = (unit: string): void => {
+    const sep = cur.length > 0 ? 2 : 0
+    if (cur.length > 0 && curLen + sep + unit.length > contentBudget) {
+      flushPage()
+    }
+    cur.push(unit)
+    curLen += (cur.length > 1 ? 2 : 0) + unit.length
+  }
+
   for (const block of rawBlocks) {
     if (block.text.length <= contentBudget) {
-      units.push(block.text)
+      pushUnit(block.text)
       continue
     }
     const blockLines = block.text.split('\n')
@@ -635,20 +654,33 @@ export function paginateDocAtCleanBoundary(
           ? blockLines.slice(1, -1)
           : blockLines.slice(1)
       const fenceWrapLen = openFence.length + closeFence.length + 2
-      const innerLimit = Math.max(80, contentBudget - fenceWrapLen)
+      const firstAvail = cur.length > 0 ? contentBudget - curLen - 2 : contentBudget
+      const useFirstAvail =
+        cur.length > 0 &&
+        firstAvail - fenceWrapLen >= Math.min(200, Math.floor(contentBudget * 0.25))
+      if (!useFirstAvail) flushPage()
+      let chunkLimit = Math.max(80, (useFirstAvail ? firstAvail : contentBudget) - fenceWrapLen)
       let current: string[] = []
       let used = 0
       for (const rawLine of innerLines) {
+        const pieceWidth = Math.max(80, contentBudget - fenceWrapLen)
         const pieces =
-          rawLine.length <= innerLimit
+          rawLine.length <= pieceWidth
             ? [rawLine]
-            : Array.from({ length: Math.ceil(rawLine.length / innerLimit) }, (_, idx) =>
-                rawLine.slice(idx * innerLimit, (idx + 1) * innerLimit),
+            : Array.from({ length: Math.ceil(rawLine.length / pieceWidth) }, (_, idx) =>
+                rawLine.slice(idx * pieceWidth, (idx + 1) * pieceWidth),
               )
         for (const piece of pieces) {
           const add = (current.length > 0 ? 1 : 0) + piece.length
-          if (current.length > 0 && used + add > innerLimit) {
-            units.push(`${openFence}\n${current.join('\n')}\n${closeFence}`)
+          if (current.length > 0 && used + add > chunkLimit) {
+            pushUnit(`${openFence}\n${current.join('\n')}\n${closeFence}`)
+            flushPage()
+            chunkLimit = pieceWidth
+            current = [piece]
+            used = piece.length
+          } else if (current.length === 0 && piece.length > chunkLimit) {
+            flushPage()
+            chunkLimit = pieceWidth
             current = [piece]
             used = piece.length
           } else {
@@ -658,12 +690,18 @@ export function paginateDocAtCleanBoundary(
         }
       }
       if (current.length > 0) {
-        units.push(`${openFence}\n${current.join('\n')}\n${closeFence}`)
+        pushUnit(`${openFence}\n${current.join('\n')}\n${closeFence}`)
       }
       continue
     }
 
-    // Non-fenced oversized prose block: split cleanly by lines (or word boundary if one huge line).
+    // Non-fenced oversized prose block: split cleanly by lines, filling available space on the
+    // current page first when substantial headroom remains (e.g. directly under a heading).
+    const firstAvail = cur.length > 0 ? contentBudget - curLen - 2 : contentBudget
+    const useFirstAvail =
+      cur.length > 0 && firstAvail >= Math.min(200, Math.floor(contentBudget * 0.25))
+    if (!useFirstAvail) flushPage()
+    let chunkLimit = useFirstAvail ? firstAvail : contentBudget
     let current: string[] = []
     let used = 0
     for (const rawLine of blockLines) {
@@ -675,8 +713,15 @@ export function paginateDocAtCleanBoundary(
             )
       for (const piece of pieces) {
         const add = (current.length > 0 ? 1 : 0) + piece.length
-        if (current.length > 0 && used + add > contentBudget) {
-          units.push(current.join('\n'))
+        if (current.length > 0 && used + add > chunkLimit) {
+          pushUnit(current.join('\n'))
+          flushPage()
+          chunkLimit = contentBudget
+          current = [piece]
+          used = piece.length
+        } else if (current.length === 0 && piece.length > chunkLimit) {
+          flushPage()
+          chunkLimit = contentBudget
           current = [piece]
           used = piece.length
         } else {
@@ -685,24 +730,9 @@ export function paginateDocAtCleanBoundary(
         }
       }
     }
-    if (current.length > 0) units.push(current.join('\n'))
+    if (current.length > 0) pushUnit(current.join('\n'))
   }
-
-  const pages: string[] = []
-  let cur: string[] = []
-  let curLen = 0
-  for (const unit of units) {
-    const sep = cur.length > 0 ? 2 : 0
-    if (cur.length > 0 && curLen + sep + unit.length > contentBudget) {
-      pages.push(cur.join('\n\n'))
-      cur = [unit]
-      curLen = unit.length
-    } else {
-      cur.push(unit)
-      curLen += sep + unit.length
-    }
-  }
-  if (cur.length > 0) pages.push(cur.join('\n\n'))
+  flushPage()
   if (pages.length === 0) pages.push('')
 
   const totalPages = pages.length
@@ -784,6 +814,53 @@ export function stripGeneratedReferenceBoilerplate(text: string): string {
     .trimEnd()
 }
 
+/** Canonical conceptual README section aliases shared consistently by CLI and MCP. */
+const SECTION_HEADING_ALIAS_GROUPS: ReadonlyArray<{
+  queries: readonly string[]
+  headingPatterns: readonly RegExp[]
+}> = [
+  {
+    queries: [
+      'styling',
+      'style',
+      'styles',
+      'css',
+      'css variables',
+      'css custom properties',
+      'custom properties',
+      'css tokens',
+      'design tokens',
+      'theme tokens',
+      'layout geometry',
+    ],
+    headingPatterns: [
+      /\blayout\s+geometry\b.*\bcustom\s+properties\b/i,
+      /\bcustom\s+properties\b/i,
+      /\bcss\s+(?:variables|custom\s+properties|tokens)\b/i,
+      /\bstyling\b/i,
+      /\btheming\b/i,
+    ],
+  },
+]
+
+/**
+ * Resolve a canonical conceptual section alias (e.g. `"Styling"` -> `"Layout Geometry & Custom Properties"`)
+ * against H2/H3 README headings when no exact heading match exists.
+ */
+function resolveSectionAliasHeadingIndex(headings: DocHeading[], wants: readonly string[]): number {
+  for (const group of SECTION_HEADING_ALIAS_GROUPS) {
+    if (!wants.some((want) => group.queries.includes(want))) continue
+    for (const pattern of group.headingPatterns) {
+      const idx = headings.findIndex(
+        (heading) =>
+          heading.level >= 2 && heading.level <= 3 && pattern.test(headingText(heading.title)),
+      )
+      if (idx !== -1) return idx
+    }
+  }
+  return -1
+}
+
 /**
  * A view of a README.
  *
@@ -816,12 +893,13 @@ export function packageDocView(
           .includes(want),
     ]
     const wants = requestForms(section)
-    const index =
+    const exactIndex =
       matches
         .flatMap((match) =>
           wants.map((want) => headings.findIndex((heading) => match(heading.title, want))),
         )
         .find((at) => at !== -1) ?? -1
+    const index = exactIndex !== -1 ? exactIndex : resolveSectionAliasHeadingIndex(headings, wants)
     if (index === -1) {
       // A name the reader guessed: the sections named like it, else the passages that mention it.
       const named = containingSections(readme, headings, wants, options.sectionHint)

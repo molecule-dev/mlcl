@@ -36,12 +36,15 @@ describe('server-backed action capability discovery', () => {
   })
 
   it('puts the declared APIs beside a non-X1 equipment project before local implementation', () => {
-    const text = renderCapabilityMap(
-      buildCapabilityMap(registry, [
-        { name: '@molecule/app-query', workspace: 'app' },
-        { name: '@molecule/app-ui-react', workspace: 'app' },
-      ]),
-    )
+    const entries = buildCapabilityMap(registry, [
+      { name: '@molecule/app-query', workspace: 'app' },
+      { name: '@molecule/app-ui-react', workspace: 'app' },
+    ])
+    const compact = renderCapabilityMap(entries)
+    expect(compact).toContain("read_package_doc({ name: '@molecule/app-query', symbols:")
+    expect(compact).toContain("read_package_doc({ name: '@molecule/app-ui-react', symbols:")
+    expect(compact).toContain('OptimisticToggleButton')
+    const text = renderCapabilityMap(entries, { detail: 'full' })
     for (const symbol of [
       'createQueryResource',
       '.toggle(',

@@ -13,48 +13,42 @@ import { DOC_MAX_CHARS_HARD_CAP } from './package-contract.js'
 
 const nonEmptyTrimmed = (value: string): boolean => value.trim().length > 0
 
-const searchTerm = z.string().max(200).refine(nonEmptyTrimmed)
+const searchTermStrict = z.string().max(200).refine(nonEmptyTrimmed)
 
-const searchValue = z.union([
-  searchTerm,
+const searchValueStrict = z.union([
+  searchTermStrict,
   z
-    .array(searchTerm)
+    .array(searchTermStrict)
     .max(6)
     .refine((terms) => terms.length > 0),
 ])
 
-const sectionValue = z.string().max(200).refine(nonEmptyTrimmed)
+const optionalSearchTerm = z.string().max(200)
 
-const sectionsValue = z
-  .array(sectionValue)
-  .max(10)
-  .refine((items) => items.length > 0)
+const optionalSearchValue = z.union([optionalSearchTerm, z.array(optionalSearchTerm).max(6)])
 
-const symbolNameValue = z.string().max(120).refine(nonEmptyTrimmed)
+const sectionValue = z.string().max(200)
 
-const symbolsValue = z
-  .array(symbolNameValue)
-  .max(20)
-  .refine((items) => items.length > 0)
+const sectionsValue = z.array(sectionValue).max(10)
 
-const membersValue = z
-  .array(symbolNameValue)
-  .max(20)
-  .refine((items) => items.length > 0)
+const symbolNameValue = z.string().max(120)
 
-const subpathValue = z.string().max(120).refine(nonEmptyTrimmed)
+const symbolsValue = z.array(symbolNameValue).max(20)
+
+const membersValue = z.array(symbolNameValue).max(20)
+
+const subpathValue = z.string().max(120)
 
 const viewValue = z.enum(['contract', 'doc', 'full'])
 
 /** Output view mode for `read_package_doc`. */
 export const docViewSchema = viewValue
 
-/** Optional character budget for `read_package_doc` (500 to hard ceiling; defaults stay compact). */
+/** Optional character budget for `read_package_doc` (positive integer; clamped cleanly to [500, 7800]). */
 export const docMaxCharsSchema = z
   .number()
   .int()
-  .min(500)
-  .max(DOC_MAX_CHARS_HARD_CAP)
+  .min(1)
   .describe(`Budget (500-${DOC_MAX_CHARS_HARD_CAP})`)
 
 /** Optional 1-indexed page number for explicit `view: "full"` pagination. */
@@ -69,8 +63,11 @@ export const docMembersSchema = membersValue
 /** Optional package export subpath. */
 export const docSubpathSchema = subpathValue
 
-/** The same bounded search input on stdio and hosted MCP. */
-export const docSearchSchema = searchValue
+/** Strict bounded search input (rejects bare blank search on remote schemas without sibling selectors). */
+export const docSearchSchema = searchValueStrict
+
+/** Optional-blank-tolerant search input normalized by `resolveReadPackageDocRawInputs`. */
+export const docOptionalSearchSchema = optionalSearchValue
 
 /** One README section to read in full: a heading, or an exported function or type. */
 export const docSectionSchema = sectionValue
@@ -80,12 +77,12 @@ export const docSectionsSchema = sectionsValue
 
 /** One entry in a batched `read_package_doc` request (`name` inherits top-level `name` when omitted). */
 export const docPackageRequestSchema = z.object({
-  name: z.string().max(200).refine(nonEmptyTrimmed).optional(),
+  name: z.string().max(200).optional(),
   subpath: subpathValue.optional(),
   symbols: symbolsValue.optional(),
   members: membersValue.optional(),
   view: viewValue.optional(),
-  search: searchValue.optional(),
+  search: optionalSearchValue.optional(),
   section: sectionValue.optional(),
   sections: sectionsValue.optional(),
 })

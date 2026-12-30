@@ -1,0 +1,1170 @@
+/**
+ * Project-local Playwright browser readiness probing, launch failure diagnosis, and
+ * quiet non-escalating remediation shared by `mlcl check`, `check-serve`, and MCP.
+ *
+ * Pure Node built-ins only so `scripts/generate-mcp-package-docs.mjs` can mirror this
+ * module verbatim into standalone `molecule-mcp`.
+ *
+ * @module
+ */
+
+import { execFile } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { homedir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { stripVTControlCharacters } from 'node:util'
+
+/** Structured compact diagnostic for a Playwright browser launch failure. */
+export interface PlaywrightLaunchDiagnostic {
+  kind: 'missing-libs' | 'missing-binary'
+  browser: string
+  missingLibs?: string[]
+  fixCommand: string
+  diagnostic: string
+}
+
+/**
+ * Extract missing Linux shared library filenames (e.g. `libnspr4.so`, `libnss3.so`)
+ * from Playwright launch errors, boxed `Missing libraries:` banners, or `ldd` output.
+ */
+export function extractMissingPlaywrightSharedLibs(rawLog: string): string[] {
+  const clean = stripVTControlCharacters(rawLog)
+  const libs: string[] = []
+  const add = (lib: string): void => {
+    const trimmed = lib.trim()
+    if (trimmed && !libs.includes(trimmed)) libs.push(trimmed)
+  }
+  for (const m of clean.matchAll(/error while loading shared libraries:\s*([^\s:]+)/gi)) {
+    add(m[1]!)
+  }
+  for (const m of clean.matchAll(
+    /\b([A-Za-z0-9._+-]+\.so(?:\.[0-9A-Za-z._-]+)?):\s*cannot open shared object file/gi,
+  )) {
+    add(m[1]!)
+  }
+  for (const m of clean.matchAll(
+    /^\s*([A-Za-z0-9._+-]+\.so(?:\.[0-9A-Za-z._-]+)?)\s*=>\s*not found\s*$/gim,
+  )) {
+    add(m[1]!)
+  }
+  let inMissingBlock = false
+  for (const rawLine of clean.split(/\r?\n/)) {
+    const line = rawLine.replace(/[║│]/g, ' ')
+    if (/Missing libraries:/i.test(line)) {
+      inMissingBlock = true
+      continue
+    }
+    if (inMissingBlock) {
+      const m = /^\s*([A-Za-z0-9._+-]+\.so(?:\.[0-9A-Za-z._-]+)?)\s*$/.exec(line)
+      if (m) add(m[1]!)
+      else if (line.trim()) inMissingBlock = false
+    }
+  }
+  return libs
+}
+
+/**
+ * Wrap a Linux `playwright install-deps` remediation command so running it bounds verbose
+ * apt/dnf output to the last 20 lines while preserving the real exit status via `pipefail`.
+ */
+export function formatBoundedInstallDepsCommand(rawCommand: string): string {
+  const trimmed = rawCommand.replace(/\s+/g, ' ').trim()
+  if (!trimmed) return trimmed
+  if (/(?:\|\s*tail\b|>\s*\/dev\/null|pipefail)/i.test(trimmed)) return trimmed
+  const escaped = trimmed.replace(/'/g, "'\\''")
+  return `bash -o pipefail -c '${escaped} 2>&1 | tail -n 20'`
+}
+
+const BROWSER_SHARED_LIB_RE =
+  /^(?:libnspr4|libnss3|libnssutil3|libatk(?:-1\.0|-bridge-2\.0)?|libcups|libdrm|libxkbcommon|libxcomposite|libxdamage|libxfixes|libxrandr|libgbm|libpango(?:-1\.0|cairo-1\.0)?|libcairo|libasound|libatspi|libgtk-3|libgdk-3|libx11(?:-xcb)?|libxcb|libxext|libxshmfence|libdbus(?:-1)?|libwayland|libgstreamer|libgst|libwebkit|libxul|libwoff2|libharfbuzz-icu|libenchant|libsecret-1|libhyphen|libmanette|libepoxy|libflite|libglesv2|libegl|libgl)\.so(?:\.[0-9A-Za-z._-]+)?$/i
+
+const NON_BROWSER_NATIVE_LIB_RE =
+  /(?:libsqlite|better_sqlite|libpq|libmysql|libmariadb|libvips|sharp|libnode|libpython|libduckdb)/i
+
+function isPureLddOutput(clean: string): boolean {
+  const nonEmpty = clean
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+  if (nonEmpty.length === 0) return false
+  return nonEmpty.every(
+    (line) =>
+      /=>\s*(?:not found|\/|0x)/i.test(line) ||
+      /^(?:linux-vdso|ld-linux|\/lib|statically linked\b)/i.test(line),
+  )
+}
+
+function hasDemonstrableBrowserSharedLibFailure(
+  clean: string,
+  missingLibs: readonly string[],
+): boolean {
+  if (/Host system is missing dependencies to run browsers/i.test(clean)) return true
+  if (missingLibs.length === 0) return false
+
+  const hasBrowserLib = missingLibs.some((lib) => BROWSER_SHARED_LIB_RE.test(lib))
+  const allNonBrowserNative = missingLibs.every((lib) => NON_BROWSER_NATIVE_LIB_RE.test(lib))
+  if (allNonBrowserNative) return false
+
+  if (
+    /(?:^|[\s/\\])(?:chrome-headless-shell|chrome|chromium(?:[-_]headless[-_]shell)?|headless_shell|firefox|webkit|minibrowser|wpewebprocess|webkitwebprocess)\s*:\s*(?:error while loading shared libraries|cannot open shared object file)/im.test(
+      clean,
+    ) ||
+    /[\\/]ms-playwright[\\/][^\r\n:]+:\s*(?:error while loading shared libraries|cannot open shared object file)/i.test(
+      clean,
+    )
+  ) {
+    return true
+  }
+
+  const loaderLines = clean
+    .split(/\r?\n/)
+    .filter((line) =>
+      /(?:error while loading shared libraries|cannot open shared object file)/i.test(line),
+    )
+  const nonBrowserLoaderSubjectRe =
+    /(?:^|[\s/\\])([a-z0-9._+-]+)\s*:\s*(?:error while loading shared libraries|cannot open shared object file)/i
+  const browserSubjectNameRe =
+    /^(?:chrome-headless-shell|chrome|chromium(?:[-_]headless[-_]shell)?|headless_shell|firefox|webkit|minibrowser|wpewebprocess|webkitwebprocess)$/i
+  const allLoaderLinesAreNonBrowser =
+    loaderLines.length > 0 &&
+    loaderLines.every((line) => {
+      if (/[\\/]ms-playwright[\\/]/i.test(line)) return false
+      const subjectMatch = nonBrowserLoaderSubjectRe.exec(line)
+      if (!subjectMatch) return false
+      return !browserSubjectNameRe.test(subjectMatch[1]!)
+    })
+  const hasBoxedPlaywrightMissingDeps =
+    /[╔═║]/.test(clean) &&
+    (/\bplaywright\s+install-deps\b/i.test(clean) ||
+      (/Missing libraries:/i.test(clean) && /\bplaywright\b/i.test(clean)))
+  if (hasBoxedPlaywrightMissingDeps) return true
+  if (allLoaderLinesAreNonBrowser) return false
+  if (/\bplaywright\s+install-deps\b/i.test(clean)) return true
+  if (hasBrowserLib && (isPureLddOutput(clean) || loaderLines.length > 0)) {
+    return true
+  }
+
+  const hasPlaywrightLaunchContext =
+    /browserType\.launch/i.test(clean) ||
+    /\bFailed to launch\b[^\r\n]*(?:the\s+)?(?:browser|chromium|chrome(?:-headless-shell)?|firefox|webkit|ms-playwright|headless[_-]shell)/i.test(
+      clean,
+    ) ||
+    (/\bFailed to launch\b/i.test(clean) &&
+      !allLoaderLinesAreNonBrowser &&
+      (hasBrowserLib || /chrome-headless-shell|[\\/]ms-playwright[\\/]/i.test(clean))) ||
+    (/\bBrowser logs:/i.test(clean) &&
+      /[\\/]ms-playwright[\\/]|<launching>|chrome-headless-shell/i.test(clean)) ||
+    (/Missing libraries:/i.test(clean) && /[╔═║]/.test(clean) && /\bplaywright\b/i.test(clean))
+  if (hasPlaywrightLaunchContext) {
+    if (hasBrowserLib) return true
+    if (
+      /(?:browserType\.launch|Failed to launch)[^\r\n]*(?:shared libraries|cannot open shared object)/i.test(
+        clean,
+      )
+    ) {
+      return true
+    }
+    const browserLogSlice = /\bBrowser logs:[\s\S]{0,4000}/.exec(clean)?.[0] ?? ''
+    if (
+      browserLogSlice &&
+      /(?:error while loading shared libraries|cannot open shared object file)/i.test(
+        browserLogSlice,
+      ) &&
+      !NON_BROWSER_NATIVE_LIB_RE.test(browserLogSlice)
+    ) {
+      return true
+    }
+  }
+
+  return false
+}
+
+/**
+ * Detect Playwright browser launch failures caused by missing Linux shared libraries
+ * (e.g. `libnspr4.so`) or a missing browser binary (`Executable doesn't exist at ...`),
+ * returning a compact 1-line actionable diagnostic instead of multi-KB raw logs.
+ * Only collapses shared-library failures when the failure is demonstrably browser-related.
+ */
+export function diagnosePlaywrightLaunchFailure(
+  rawLog: string,
+  options?: { stepKind?: 'e2e' | 'serve' | 'unit' | 'preflight-browser' },
+): PlaywrightLaunchDiagnostic | null {
+  const clean = stripVTControlCharacters(rawLog)
+  const missingLibs = extractMissingPlaywrightSharedLibs(clean)
+  if (hasDemonstrableBrowserSharedLibFailure(clean, missingLibs)) {
+    const browser = /\bwebkit\b/i.test(clean)
+      ? 'webkit'
+      : /\bfirefox\b/i.test(clean)
+        ? 'firefox'
+        : 'chromium'
+    const listed = missingLibs.slice(0, 4).join(', ')
+    const extra = missingLibs.length > 4 ? `, +${missingLibs.length - 4} more` : ''
+    const detail = missingLibs.length > 0 ? ` (${listed}${extra})` : ''
+    const fixCommand = formatBoundedInstallDepsCommand(`npx playwright install-deps ${browser}`)
+    const rerunSuffix =
+      options?.stepKind === 'serve' ||
+      options?.stepKind === 'unit' ||
+      options?.stepKind === 'preflight-browser'
+        ? ''
+        : ' e2e'
+    return {
+      kind: 'missing-libs',
+      browser,
+      ...(missingLibs.length > 0 ? { missingLibs } : {}),
+      fixCommand,
+      diagnostic: `Playwright browser launch failed due to missing Linux shared libraries${detail}. Run \`${fixCommand}\` and re-run${rerunSuffix}.`,
+    }
+  }
+
+  const execMatches = [
+    ...clean.matchAll(
+      /Executable doesn't exist at [^\r\n]*?[\\/](chromium(?:_headless_shell)?|firefox|webkit|ffmpeg)-\d+[\\/]/gi,
+    ),
+  ]
+  const genericMissingExec =
+    /browserType\.launch:\s*Executable doesn't exist/i.test(clean) ||
+    (/Executable doesn't exist at\b/i.test(clean) && /playwright/i.test(clean))
+  if (execMatches.length > 0 || genericMissingExec) {
+    const found = new Set(execMatches.map((m) => m[1]!.toLowerCase()))
+    const browser = found.has('webkit') ? 'webkit' : found.has('firefox') ? 'firefox' : 'chromium'
+    const installArgs =
+      found.has('chromium_headless_shell') && !found.has('chromium')
+        ? '--only-shell chromium'
+        : found.has('chromium') && !found.has('chromium_headless_shell')
+          ? '--no-shell chromium'
+          : browser
+    const fixCommand = `npx playwright install ${installArgs}`
+    return {
+      kind: 'missing-binary',
+      browser,
+      fixCommand,
+      diagnostic: `Playwright ${browser} cannot launch (Executable doesn't exist). Run \`${fixCommand}\` and re-run.`,
+    }
+  }
+  return null
+}
+
+/** Resolved project-local Playwright runtime metadata (exact version, browser revision, CLI, and binary). */
+export interface ProjectPlaywrightInstallation {
+  projectDir: string
+  packageName: 'playwright-core' | 'playwright' | '@playwright/test'
+  playwrightVersion?: string
+  browser: string
+  revision?: string
+  cliPath?: string
+  runtimeEntryPath?: string
+  browsersPath: string
+  executablePath?: string
+  executableExists: boolean
+}
+
+/** Compact readiness result suitable for fast preflight probes and `scaffold_project` output. */
+export interface FastBrowserReadinessResult {
+  status:
+    'ready' | 'missing-binary' | 'missing-libs' | 'not-installed' | 'skipped' | 'not-applicable'
+  browser?: string
+  playwrightVersion?: string
+  revision?: string
+  executablePath?: string
+  missingLibs?: string[]
+  fixCommand?: string
+  summary: string
+}
+
+/** Command execution result for injectable browser readiness tests. */
+export interface BrowserCommandResult {
+  exitCode: number
+  stdout: string
+  stderr: string
+  error?: string
+  timedOut?: boolean
+}
+
+/** Injectable OS and process seam for deterministic browser-readiness testing. */
+export interface BrowserReadinessDeps {
+  platform: NodeJS.Platform
+  env: NodeJS.ProcessEnv
+  uid: number | null
+  runCommand: (
+    file: string,
+    args: readonly string[],
+    options: { cwd: string; timeoutMs: number; env?: NodeJS.ProcessEnv; signal?: AbortSignal },
+  ) => Promise<BrowserCommandResult>
+  probeLaunch?: (
+    installation: ProjectPlaywrightInstallation,
+    signal?: AbortSignal,
+  ) => Promise<{ ok: boolean; executablePath?: string; error?: string }>
+}
+
+const PLAYWRIGHT_CONFIG_NAMES = [
+  'playwright.config.ts',
+  'playwright.config.js',
+  'playwright.config.mts',
+  'playwright.config.mjs',
+  'playwright.config.cts',
+  'playwright.config.cjs',
+] as const
+
+const PLAYWRIGHT_DEP_NAMES = [
+  '@molecule/app-e2e-playwright',
+  '@playwright/test',
+  'playwright',
+  'playwright-core',
+] as const
+
+function readJsonSafe(filePath: string): Record<string, unknown> | null {
+  if (!existsSync(filePath)) return null
+  try {
+    const parsed = JSON.parse(readFileSync(filePath, 'utf8')) as unknown
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null
+  } catch (_error) {
+    return null
+  }
+}
+
+function declaresAnyPlaywrightPkg(dir: string): boolean {
+  const pkg = readJsonSafe(join(dir, 'package.json'))
+  if (!pkg) return false
+  for (const field of ['dependencies', 'devDependencies', 'optionalDependencies'] as const) {
+    const deps = pkg[field]
+    if (!deps || typeof deps !== 'object') continue
+    for (const name of PLAYWRIGHT_DEP_NAMES) {
+      if (Object.hasOwn(deps, name)) return true
+    }
+  }
+  return false
+}
+
+function hasPlaywrightConfigIn(dir: string): boolean {
+  return PLAYWRIGHT_CONFIG_NAMES.some((name) => existsSync(join(dir, name)))
+}
+
+/** Candidate project directories checked for Playwright tooling (root + common app/e2e workspaces). */
+export function candidatePlaywrightDirs(root: string, stepDir?: string): string[] {
+  const absRoot = resolve(root)
+  const raw = [
+    ...(stepDir ? [resolve(stepDir)] : []),
+    join(absRoot, 'app'),
+    join(absRoot, 'web'),
+    join(absRoot, 'e2e'),
+    absRoot,
+  ]
+  const out: string[] = []
+  for (const dir of raw) {
+    if (!out.includes(dir) && existsSync(dir)) out.push(dir)
+  }
+  return out
+}
+
+/** Resolve the active Playwright browser cache directory from `env`. */
+export function resolvePlaywrightBrowsersPath(env: NodeJS.ProcessEnv = process.env): string {
+  const fromEnv = env.PLAYWRIGHT_BROWSERS_PATH?.trim()
+  if (fromEnv && fromEnv !== '0') return fromEnv
+  return join(env.HOME?.trim() || homedir(), '.cache', 'ms-playwright')
+}
+
+function readBrowserRevisionFromCoreDir(coreDir: string, browser: string): string | undefined {
+  const browsersJson = readJsonSafe(join(coreDir, 'browsers.json'))
+  const list = Array.isArray(browsersJson?.browsers) ? browsersJson.browsers : []
+  const preferredNames =
+    browser === 'chromium' ? ['chromium-headless-shell', 'chromium'] : [browser]
+  for (const wanted of preferredNames) {
+    for (const item of list) {
+      if (
+        item &&
+        typeof item === 'object' &&
+        (item as { name?: unknown }).name === wanted &&
+        typeof (item as { revision?: unknown }).revision === 'string'
+      ) {
+        return (item as { revision: string }).revision
+      }
+    }
+  }
+  return undefined
+}
+
+function findRevisionExecutableInCache(
+  browsersPath: string,
+  browser: string,
+  revision: string,
+): string | undefined {
+  if (!existsSync(browsersPath)) return undefined
+  const candidates: string[] =
+    browser === 'chromium'
+      ? [
+          join(
+            browsersPath,
+            `chromium_headless_shell-${revision}`,
+            'chrome-headless-shell-linux64',
+            'chrome-headless-shell',
+          ),
+          join(
+            browsersPath,
+            `chromium_headless_shell-${revision}`,
+            'chrome-headless-shell-linux-arm64',
+            'chrome-headless-shell',
+          ),
+          join(
+            browsersPath,
+            `chromium_headless_shell-${revision}`,
+            'chrome-linux',
+            'headless_shell',
+          ),
+          join(
+            browsersPath,
+            `chromium_headless_shell-${revision}`,
+            'chrome-headless-shell-mac-arm64',
+            'chrome-headless-shell',
+          ),
+          join(
+            browsersPath,
+            `chromium_headless_shell-${revision}`,
+            'chrome-headless-shell-mac-x64',
+            'chrome-headless-shell',
+          ),
+          join(browsersPath, `chromium-${revision}`, 'chrome-linux', 'chrome'),
+          join(browsersPath, `chromium-${revision}`, 'chrome-linux64', 'chrome'),
+          join(browsersPath, `chromium-${revision}`, 'chrome-linux-arm64', 'chrome'),
+          join(
+            browsersPath,
+            `chromium-${revision}`,
+            'chrome-mac',
+            'Chromium.app',
+            'Contents',
+            'MacOS',
+            'Chromium',
+          ),
+        ]
+      : browser === 'firefox'
+        ? [
+            join(browsersPath, `firefox-${revision}`, 'firefox', 'firefox'),
+            join(
+              browsersPath,
+              `firefox-${revision}`,
+              'firefox',
+              'Nightly.app',
+              'Contents',
+              'MacOS',
+              'firefox',
+            ),
+          ]
+        : [
+            join(browsersPath, `webkit-${revision}`, 'pw_run.sh'),
+            join(browsersPath, `webkit-${revision}`, 'minibrowser-gtk', 'MiniBrowser'),
+          ]
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) return candidate
+  }
+  return undefined
+}
+
+/**
+ * Resolve the project's actual installed Playwright version, browser revision (from
+ * `playwright-core/browsers.json`), local CLI path, and expected browser executable.
+ * Never falls back to an unrelated global `npx` download.
+ */
+export function resolveProjectPlaywrightInstallation(
+  root: string,
+  stepDir?: string,
+  browser = 'chromium',
+  env: NodeJS.ProcessEnv = process.env,
+): ProjectPlaywrightInstallation | null {
+  const dirs = candidatePlaywrightDirs(root, stepDir)
+  const browsersPath = resolvePlaywrightBrowsersPath(env)
+
+  for (const dir of dirs) {
+    const pkgJsonPath = join(dir, 'package.json')
+    if (!existsSync(pkgJsonPath)) continue
+    let req: NodeRequire
+    try {
+      req = createRequire(pkgJsonPath)
+    } catch (_error) {
+      continue
+    }
+
+    for (const pkgName of ['playwright-core', '@playwright/test', 'playwright'] as const) {
+      let resolvedPkgJson: string
+      try {
+        resolvedPkgJson = req.resolve(`${pkgName}/package.json`)
+      } catch (_error) {
+        continue
+      }
+      const pkgDir = dirname(resolvedPkgJson)
+      const manifest = readJsonSafe(resolvedPkgJson)
+      const manifestVersion = typeof manifest?.version === 'string' ? manifest.version : undefined
+
+      // Always prefer playwright-core for exact `browsers.json` revision and CLI resolution.
+      let coreDir = pkgName === 'playwright-core' ? pkgDir : undefined
+      let coreVersion = pkgName === 'playwright-core' ? manifestVersion : undefined
+      if (!coreDir) {
+        try {
+          const nestedReq = createRequire(resolvedPkgJson)
+          const corePkgJson = nestedReq.resolve('playwright-core/package.json')
+          coreDir = dirname(corePkgJson)
+          const coreManifest = readJsonSafe(corePkgJson)
+          if (typeof coreManifest?.version === 'string') coreVersion = coreManifest.version
+        } catch (_error) {
+          // Use outer package metadata when playwright-core is not resolved separately.
+        }
+      }
+
+      const cliCandidates = [
+        ...(pkgName !== 'playwright-core' ? [join(pkgDir, 'cli.js')] : []),
+        ...(coreDir ? [join(coreDir, 'cli.js')] : []),
+        join(pkgDir, 'cli.js'),
+      ]
+      const cliPath = cliCandidates.find((p) => existsSync(p))
+      const revision = coreDir ? readBrowserRevisionFromCoreDir(coreDir, browser) : undefined
+      let runtimeEntryPath: string | undefined
+      try {
+        runtimeEntryPath = req.resolve(pkgName)
+      } catch (_error) {
+        runtimeEntryPath = undefined
+      }
+
+      let executablePath: string | undefined
+      if (revision) {
+        executablePath = findRevisionExecutableInCache(browsersPath, browser, revision)
+      }
+      if (!executablePath && runtimeEntryPath) {
+        try {
+          const mod = req(pkgName) as Record<string, { executablePath?: () => string }>
+          const execCandidate = mod?.[browser]?.executablePath?.()
+          if (typeof execCandidate === 'string' && execCandidate.trim()) {
+            executablePath = execCandidate
+          }
+        } catch (_error) {
+          // Executable path falls back to revision cache check above.
+        }
+      }
+
+      const executableExists = Boolean(executablePath && existsSync(executablePath))
+      return {
+        projectDir: dir,
+        packageName: pkgName,
+        playwrightVersion: coreVersion ?? manifestVersion,
+        browser,
+        ...(revision ? { revision } : {}),
+        ...(cliPath ? { cliPath } : {}),
+        ...(runtimeEntryPath ? { runtimeEntryPath } : {}),
+        browsersPath,
+        ...(executablePath ? { executablePath } : {}),
+        executableExists,
+      }
+    }
+  }
+  return null
+}
+
+function defaultRunCommand(
+  file: string,
+  args: readonly string[],
+  options: { cwd: string; timeoutMs: number; env?: NodeJS.ProcessEnv; signal?: AbortSignal },
+): Promise<BrowserCommandResult> {
+  return new Promise((resolvePromise) => {
+    execFile(
+      file,
+      [...args],
+      {
+        cwd: options.cwd,
+        env: options.env ?? process.env,
+        timeout: options.timeoutMs,
+        maxBuffer: 8 * 1024 * 1024,
+        signal: options.signal,
+      },
+      (err, stdout, stderr) => {
+        const outStr = typeof stdout === 'string' ? stdout : String(stdout ?? '')
+        const errStr = typeof stderr === 'string' ? stderr : String(stderr ?? '')
+        if (!err) {
+          resolvePromise({ exitCode: 0, stdout: outStr, stderr: errStr })
+          return
+        }
+        const e = err as NodeJS.ErrnoException & { killed?: boolean; code?: number | string }
+        const timedOut =
+          e.killed === true || e.name === 'AbortError' || /timed ?out/i.test(e.message)
+        const code = typeof e.code === 'number' ? e.code : 1
+        resolvePromise({
+          exitCode: code,
+          stdout: outStr,
+          stderr: errStr,
+          error: e.message,
+          timedOut,
+        })
+      },
+    )
+  })
+}
+
+async function defaultProbeLaunchInSubprocess(
+  installation: ProjectPlaywrightInstallation,
+  env: NodeJS.ProcessEnv,
+  signal?: AbortSignal,
+): Promise<{ ok: boolean; executablePath?: string; error?: string }> {
+  if (!installation.runtimeEntryPath) {
+    return {
+      ok: false,
+      error: `Could not locate Playwright runtime entry for ${installation.packageName}.`,
+    }
+  }
+  const script = [
+    'const { createRequire } = require("node:module");',
+    'const req = createRequire(process.argv[1]);',
+    'const mod = req(process.argv[2]);',
+    'const bt = mod[process.argv[3]];',
+    'if (!bt || typeof bt.launch !== "function") { console.error("Missing browser type: " + process.argv[3]); process.exit(2); }',
+    'let execPath = "";',
+    'try { execPath = typeof bt.executablePath === "function" ? bt.executablePath() : ""; } catch {}',
+    'bt.launch({ headless: true }).then(async (b) => { await b.close(); console.log(JSON.stringify({ ok: true, executablePath: execPath })); }).catch((err) => { console.error(err && err.stack ? err.stack : String(err)); process.exit(1); });',
+  ].join(' ')
+  const res = await defaultRunCommand(
+    process.execPath,
+    [
+      '-e',
+      script,
+      join(installation.projectDir, 'package.json'),
+      installation.runtimeEntryPath,
+      installation.browser,
+    ],
+    { cwd: installation.projectDir, timeoutMs: 20_000, env, signal },
+  )
+  if (res.exitCode === 0) {
+    try {
+      const parsed = JSON.parse(res.stdout.trim().split('\n').at(-1) ?? '{}') as {
+        executablePath?: string
+      }
+      return { ok: true, executablePath: parsed.executablePath || installation.executablePath }
+    } catch (_error) {
+      return { ok: true, executablePath: installation.executablePath }
+    }
+  }
+  const combined = [res.stderr, res.stdout, res.error].filter(Boolean).join('\n').trim()
+  return {
+    ok: false,
+    executablePath: installation.executablePath,
+    error:
+      combined || `Headless ${installation.browser} launch probe failed (exit ${res.exitCode}).`,
+  }
+}
+
+function defaultReadinessDeps(overrides?: Partial<BrowserReadinessDeps>): BrowserReadinessDeps {
+  return {
+    platform: overrides?.platform ?? process.platform,
+    env: overrides?.env ?? process.env,
+    uid: overrides?.uid !== undefined ? overrides.uid : (process.getuid?.() ?? null),
+    runCommand: overrides?.runCommand ?? defaultRunCommand,
+    probeLaunch: overrides?.probeLaunch,
+  }
+}
+
+function versionTag(installation: ProjectPlaywrightInstallation): string {
+  const parts: string[] = []
+  if (installation.playwrightVersion) parts.push(`playwright ${installation.playwrightVersion}`)
+  if (installation.revision) parts.push(`rev ${installation.revision}`)
+  return parts.length > 0 ? ` (${parts.join(', ')})` : ''
+}
+
+function localInstallCommand(
+  installation: ProjectPlaywrightInstallation,
+  kind: 'install' | 'install-deps',
+): string {
+  const browserArg =
+    kind === 'install' && installation.browser === 'chromium'
+      ? '--only-shell chromium'
+      : installation.browser
+  return `npx --no-install playwright ${kind} ${browserArg}`
+}
+
+/**
+ * Fast, strictly read-only browser readiness probe for `scaffold_project` and early checks.
+ * Never installs binaries, never installs OS packages, and never invokes `sudo`.
+ */
+export async function probeFastBrowserReadiness(
+  projectRoot: string,
+  options: {
+    stepDir?: string
+    browser?: string
+    force?: boolean
+    sandboxMarkerPath?: string
+    deps?: Partial<BrowserReadinessDeps>
+  } = {},
+): Promise<FastBrowserReadinessResult> {
+  const deps = defaultReadinessDeps(options.deps)
+  const env = deps.env
+  const dirs = candidatePlaywrightDirs(projectRoot, options.stepDir)
+  const hasTooling =
+    options.force === true ||
+    dirs.some((dir) => declaresAnyPlaywrightPkg(dir) || hasPlaywrightConfigIn(dir))
+
+  if (!hasTooling) {
+    return { status: 'not-applicable', summary: 'No browser E2E tooling selected.' }
+  }
+  if (
+    env.MOL_E2E_PROVIDER?.trim() === 'preview' ||
+    env.PW_TEST_CONNECT_WS_ENDPOINT ||
+    env.SELENIUM_REMOTE_URL
+  ) {
+    return { status: 'skipped', summary: 'Remote or preview E2E provider configured.' }
+  }
+
+  const browser = options.browser?.trim() || env.MOL_E2E_BROWSER?.trim() || 'chromium'
+  const installation = resolveProjectPlaywrightInstallation(
+    projectRoot,
+    options.stepDir,
+    browser,
+    env,
+  )
+  if (!installation) {
+    return {
+      status: 'not-installed',
+      browser,
+      summary: `Playwright is not installed in node_modules yet; install dependencies and run check_project({ steps: "preflight-browser" }).`,
+    }
+  }
+
+  const tag = versionTag(installation)
+  if (!installation.executableExists || !installation.executablePath) {
+    const fixCommand = localInstallCommand(installation, 'install')
+    return {
+      status: 'missing-binary',
+      browser,
+      ...(installation.playwrightVersion
+        ? { playwrightVersion: installation.playwrightVersion }
+        : {}),
+      ...(installation.revision ? { revision: installation.revision } : {}),
+      fixCommand,
+      summary: `Playwright ${browser}${tag} binary is missing. Run \`${fixCommand}\` or check_project({ steps: "preflight-browser" }).`,
+    }
+  }
+
+  if (deps.platform === 'linux') {
+    const lddRes = await deps.runCommand('ldd', [installation.executablePath], {
+      cwd: installation.projectDir,
+      timeoutMs: 3_000,
+      env,
+    })
+    const combined = `${lddRes.stdout}\n${lddRes.stderr}`
+    const missingLibs = extractMissingPlaywrightSharedLibs(combined)
+    if (missingLibs.length > 0) {
+      const fixCommand = formatBoundedInstallDepsCommand(
+        localInstallCommand(installation, 'install-deps'),
+      )
+      const listed = missingLibs.slice(0, 4).join(', ')
+      const extra = missingLibs.length > 4 ? `, +${missingLibs.length - 4} more` : ''
+      return {
+        status: 'missing-libs',
+        browser,
+        ...(installation.playwrightVersion
+          ? { playwrightVersion: installation.playwrightVersion }
+          : {}),
+        ...(installation.revision ? { revision: installation.revision } : {}),
+        executablePath: installation.executablePath,
+        missingLibs,
+        fixCommand,
+        summary: `Playwright ${browser}${tag} is missing Linux shared libraries (${listed}${extra}). Run \`${fixCommand}\`.`,
+      }
+    }
+  }
+
+  return {
+    status: 'ready',
+    browser,
+    ...(installation.playwrightVersion
+      ? { playwrightVersion: installation.playwrightVersion }
+      : {}),
+    ...(installation.revision ? { revision: installation.revision } : {}),
+    executablePath: installation.executablePath,
+    summary: `Playwright ${browser}${tag} is ready.`,
+  }
+}
+
+/** Result of full standalone browser readiness preflight & optional quiet remediation. */
+export interface StandaloneBrowserPreflightResult {
+  ready: boolean
+  installed: boolean
+  installedDeps: boolean
+  browser: string
+  playwrightVersion?: string
+  revision?: string
+  executablePath?: string
+  reason?: 'missing-binary' | 'missing-libs' | 'launch-failed' | 'not-installed' | 'install-failed'
+  missingLibs?: string[]
+  fixCommand?: string
+  requiresPrivilegedInstall: boolean
+  summary: string
+  /** Captured installer/probe log lines written locally to the check log file (bounded in summary). */
+  capturedLog: string
+}
+
+/**
+ * Full preflight + quiet remediation for standalone Playwright projects (without
+ * `@molecule/app-e2e-playwright` or invoked explicitly via `preflight-browser`):
+ * - Resolves the project's exact Playwright version and browser revision (never arbitrary npx).
+ * - Quietly installs a missing browser binary when `autoInstall !== false`.
+ * - Permits quiet OS-dependency remediation (`installDeps: true`) ONLY when explicitly authorized
+ *   AND running with root privileges (`uid === 0` on POSIX): NEVER silently invokes `sudo`.
+ * - Re-probes actual headless browser launch after remediation.
+ * - Captures verbose installer output in `capturedLog` while keeping `summary` compact and bounded.
+ */
+export async function runStandalonePlaywrightPreflight(
+  root: string,
+  stepDir: string,
+  options: {
+    browser?: string
+    autoInstall?: boolean
+    installDeps?: boolean
+    signal?: AbortSignal
+    note?: (text: string) => void
+    deps?: Partial<BrowserReadinessDeps>
+  } = {},
+): Promise<StandaloneBrowserPreflightResult> {
+  const deps = defaultReadinessDeps(options.deps)
+  const env = deps.env
+  const browser = options.browser?.trim() || env.MOL_E2E_BROWSER?.trim() || 'chromium'
+  const logChunks: string[] = []
+  const recordLog = (label: string, text: string): void => {
+    if (!text.trim()) return
+    logChunks.push(`=== ${label} ===\n${text.trim()}`)
+  }
+
+  let installation = resolveProjectPlaywrightInstallation(root, stepDir, browser, env)
+  if (!installation) {
+    return {
+      ready: false,
+      installed: false,
+      installedDeps: false,
+      browser,
+      reason: 'not-installed',
+      requiresPrivilegedInstall: false,
+      summary: `Playwright is not installed in this project; install @molecule/app-e2e-playwright or playwright first.`,
+      capturedLog: '',
+    }
+  }
+
+  const tag = versionTag(installation)
+  const probeLaunch = (
+    inst: ProjectPlaywrightInstallation,
+  ): Promise<{ ok: boolean; executablePath?: string; error?: string }> =>
+    deps.probeLaunch
+      ? deps.probeLaunch(inst, options.signal)
+      : defaultProbeLaunchInSubprocess(inst, env, options.signal)
+
+  const checkLddMissingLibs = async (execPath: string | undefined): Promise<string[]> => {
+    if (deps.platform !== 'linux' || !execPath || !existsSync(execPath)) return []
+    const lddRes = await deps.runCommand('ldd', [execPath], {
+      cwd: installation!.projectDir,
+      timeoutMs: 5_000,
+      env,
+      signal: options.signal,
+    })
+    const combined = `${lddRes.stdout}\n${lddRes.stderr}`
+    const libs = extractMissingPlaywrightSharedLibs(combined)
+    if (libs.length > 0) recordLog(`ldd ${execPath}`, combined)
+    return libs
+  }
+
+  let installedBinary = false
+
+  // 1. Missing binary check (including mismatched browser revision for this project's Playwright).
+  if (!installation.executableExists) {
+    const installFixCmd = localInstallCommand(installation, 'install')
+    if (options.autoInstall === false || env.MOL_E2E_SKIP_BROWSER_INSTALL === '1') {
+      return {
+        ready: false,
+        installed: false,
+        installedDeps: false,
+        browser,
+        ...(installation.playwrightVersion
+          ? { playwrightVersion: installation.playwrightVersion }
+          : {}),
+        ...(installation.revision ? { revision: installation.revision } : {}),
+        reason: 'missing-binary',
+        fixCommand: installFixCmd,
+        requiresPrivilegedInstall: false,
+        summary: `Playwright ${browser}${tag} executable is not installed. Run \`${installFixCmd}\` and re-run.`,
+        capturedLog: logChunks.join('\n\n'),
+      }
+    }
+    if (!installation.cliPath) {
+      return {
+        ready: false,
+        installed: false,
+        installedDeps: false,
+        browser,
+        ...(installation.playwrightVersion
+          ? { playwrightVersion: installation.playwrightVersion }
+          : {}),
+        ...(installation.revision ? { revision: installation.revision } : {}),
+        reason: 'install-failed',
+        fixCommand: installFixCmd,
+        requiresPrivilegedInstall: false,
+        summary: `Playwright ${browser}${tag} binary is missing and local Playwright CLI could not be resolved. Run \`${installFixCmd}\`.`,
+        capturedLog: logChunks.join('\n\n'),
+      }
+    }
+
+    options.note?.(`installing Playwright ${browser}${tag} quietly`)
+    const installArgs =
+      browser === 'chromium'
+        ? [installation.cliPath, 'install', '--only-shell', 'chromium']
+        : [installation.cliPath, 'install', browser]
+    const installRes = await deps.runCommand(process.execPath, installArgs, {
+      cwd: installation.projectDir,
+      timeoutMs: 180_000,
+      env,
+      signal: options.signal,
+    })
+    recordLog(
+      `playwright install ${browser}`,
+      [installRes.stdout, installRes.stderr, installRes.error].filter(Boolean).join('\n'),
+    )
+    if (installRes.exitCode !== 0) {
+      const reasonText = installRes.timedOut
+        ? 'timed out'
+        : `exited with status ${installRes.exitCode}`
+      return {
+        ready: false,
+        installed: false,
+        installedDeps: false,
+        browser,
+        ...(installation.playwrightVersion
+          ? { playwrightVersion: installation.playwrightVersion }
+          : {}),
+        ...(installation.revision ? { revision: installation.revision } : {}),
+        reason: 'install-failed',
+        fixCommand: installFixCmd,
+        requiresPrivilegedInstall: false,
+        summary: `Playwright ${browser}${tag} installation failed (${reasonText}). Run \`${installFixCmd}\`.`,
+        capturedLog: logChunks.join('\n\n'),
+      }
+    }
+    installedBinary = true
+    const refreshed = resolveProjectPlaywrightInstallation(root, stepDir, browser, env)
+    if (refreshed) installation = refreshed
+  }
+
+  // 2. Check Linux shared libraries + real headless launch probe.
+  let missingLibs = await checkLddMissingLibs(installation.executablePath)
+  let launchProbe: { ok: boolean; executablePath?: string; error?: string } | null = null
+
+  if (missingLibs.length === 0) {
+    launchProbe = await probeLaunch(installation)
+    if (launchProbe.ok) {
+      return {
+        ready: true,
+        installed: installedBinary,
+        installedDeps: false,
+        browser,
+        ...(installation.playwrightVersion
+          ? { playwrightVersion: installation.playwrightVersion }
+          : {}),
+        ...(installation.revision ? { revision: installation.revision } : {}),
+        ...(launchProbe.executablePath || installation.executablePath
+          ? { executablePath: launchProbe.executablePath || installation.executablePath }
+          : {}),
+        requiresPrivilegedInstall: false,
+        summary: installedBinary
+          ? `Playwright ${browser}${tag} installed and verified ready (headless launch verified).`
+          : `Playwright ${browser}${tag} is ready (headless launch verified).`,
+        capturedLog: logChunks.join('\n\n'),
+      }
+    }
+    if (launchProbe.error) {
+      recordLog(`launch probe ${browser}`, launchProbe.error)
+      missingLibs = extractMissingPlaywrightSharedLibs(launchProbe.error)
+    }
+  }
+
+  const rawFailureText =
+    launchProbe?.error ??
+    (missingLibs.length > 0
+      ? `Host system is missing dependencies to run browsers.\nMissing libraries:\n${missingLibs.join('\n')}`
+      : '')
+  const diagnosed = diagnosePlaywrightLaunchFailure(rawFailureText, {
+    stepKind: 'preflight-browser',
+  })
+
+  // 3. Missing Linux OS shared libraries: permit quiet remediation ONLY when explicitly authorized
+  //    (`installDeps: true`) AND running with root privileges (`uid === 0` on POSIX). NEVER run sudo!
+  if (missingLibs.length > 0 || diagnosed?.kind === 'missing-libs') {
+    const libs = missingLibs.length > 0 ? missingLibs : (diagnosed?.missingLibs ?? [])
+    const rawDepsCmd = localInstallCommand(installation, 'install-deps')
+    const boundedDepsCmd = formatBoundedInstallDepsCommand(rawDepsCmd)
+    const libsSummary =
+      libs.length > 0
+        ? ` (${libs.slice(0, 4).join(', ')}${libs.length > 4 ? `, +${libs.length - 4} more` : ''})`
+        : ''
+
+    if (options.installDeps !== true) {
+      return {
+        ready: false,
+        installed: installedBinary,
+        installedDeps: false,
+        browser,
+        ...(installation.playwrightVersion
+          ? { playwrightVersion: installation.playwrightVersion }
+          : {}),
+        ...(installation.revision ? { revision: installation.revision } : {}),
+        ...(installation.executablePath ? { executablePath: installation.executablePath } : {}),
+        reason: 'missing-libs',
+        ...(libs.length > 0 ? { missingLibs: libs } : {}),
+        fixCommand: boundedDepsCmd,
+        requiresPrivilegedInstall: true,
+        summary: `Playwright ${browser}${tag} cannot launch due to missing Linux shared libraries${libsSummary}. Run \`${boundedDepsCmd}\` and re-run.`,
+        capturedLog: logChunks.join('\n\n'),
+      }
+    }
+
+    const isNonRootPosix = deps.platform !== 'win32' && deps.uid !== 0
+    if (isNonRootPosix) {
+      return {
+        ready: false,
+        installed: installedBinary,
+        installedDeps: false,
+        browser,
+        ...(installation.playwrightVersion
+          ? { playwrightVersion: installation.playwrightVersion }
+          : {}),
+        ...(installation.revision ? { revision: installation.revision } : {}),
+        ...(installation.executablePath ? { executablePath: installation.executablePath } : {}),
+        reason: 'missing-libs',
+        ...(libs.length > 0 ? { missingLibs: libs } : {}),
+        fixCommand: boundedDepsCmd,
+        requiresPrivilegedInstall: true,
+        summary: `Playwright ${browser}${tag} needs root privileges to install missing Linux shared libraries${libsSummary}; refusing to run sudo automatically. Run \`${boundedDepsCmd}\`.`,
+        capturedLog: logChunks.join('\n\n'),
+      }
+    }
+
+    if (!installation.cliPath) {
+      return {
+        ready: false,
+        installed: installedBinary,
+        installedDeps: false,
+        browser,
+        ...(installation.playwrightVersion
+          ? { playwrightVersion: installation.playwrightVersion }
+          : {}),
+        ...(installation.revision ? { revision: installation.revision } : {}),
+        reason: 'missing-libs',
+        ...(libs.length > 0 ? { missingLibs: libs } : {}),
+        fixCommand: boundedDepsCmd,
+        requiresPrivilegedInstall: true,
+        summary: `Playwright ${browser}${tag} cannot install missing Linux shared libraries${libsSummary}: local Playwright CLI not found. Run \`${boundedDepsCmd}\`.`,
+        capturedLog: logChunks.join('\n\n'),
+      }
+    }
+
+    options.note?.(`installing Playwright ${browser}${tag} OS dependencies quietly`)
+    const depsRes = await deps.runCommand(
+      process.execPath,
+      [installation.cliPath, 'install-deps', browser],
+      {
+        cwd: installation.projectDir,
+        timeoutMs: 240_000,
+        env: { ...env, DEBIAN_FRONTEND: 'noninteractive' },
+        signal: options.signal,
+      },
+    )
+    recordLog(
+      `playwright install-deps ${browser}`,
+      [depsRes.stdout, depsRes.stderr, depsRes.error].filter(Boolean).join('\n'),
+    )
+    if (depsRes.exitCode !== 0) {
+      const reasonText = depsRes.timedOut ? 'timed out' : `exited with status ${depsRes.exitCode}`
+      return {
+        ready: false,
+        installed: installedBinary,
+        installedDeps: false,
+        browser,
+        ...(installation.playwrightVersion
+          ? { playwrightVersion: installation.playwrightVersion }
+          : {}),
+        ...(installation.revision ? { revision: installation.revision } : {}),
+        reason: 'missing-libs',
+        ...(libs.length > 0 ? { missingLibs: libs } : {}),
+        fixCommand: boundedDepsCmd,
+        requiresPrivilegedInstall: true,
+        summary: `Playwright ${browser}${tag} OS dependency installation failed (${reasonText}; missing${libsSummary}). Run \`${boundedDepsCmd}\`.`,
+        capturedLog: logChunks.join('\n\n'),
+      }
+    }
+
+    // Re-probe actual executable launch after quiet OS dependency installation!
+    const reprobe = await probeLaunch(installation)
+    if (reprobe.ok) {
+      return {
+        ready: true,
+        installed: installedBinary,
+        installedDeps: true,
+        browser,
+        ...(installation.playwrightVersion
+          ? { playwrightVersion: installation.playwrightVersion }
+          : {}),
+        ...(installation.revision ? { revision: installation.revision } : {}),
+        ...(reprobe.executablePath || installation.executablePath
+          ? { executablePath: reprobe.executablePath || installation.executablePath }
+          : {}),
+        requiresPrivilegedInstall: false,
+        summary: `Playwright ${browser}${tag} installed missing Linux shared libraries${libsSummary} and verified headless launch.`,
+        capturedLog: logChunks.join('\n\n'),
+      }
+    }
+    if (reprobe.error) recordLog(`re-probe launch ${browser}`, reprobe.error)
+    const remainingLibs = reprobe.error ? extractMissingPlaywrightSharedLibs(reprobe.error) : libs
+    return {
+      ready: false,
+      installed: installedBinary,
+      installedDeps: true,
+      browser,
+      ...(installation.playwrightVersion
+        ? { playwrightVersion: installation.playwrightVersion }
+        : {}),
+      ...(installation.revision ? { revision: installation.revision } : {}),
+      reason: remainingLibs.length > 0 ? 'missing-libs' : 'launch-failed',
+      ...(remainingLibs.length > 0 ? { missingLibs: remainingLibs } : {}),
+      fixCommand: boundedDepsCmd,
+      requiresPrivilegedInstall: remainingLibs.length > 0,
+      summary: `Playwright ${browser}${tag} failed launch re-probe after installing OS dependencies${remainingLibs.length > 0 ? ` (still missing: ${remainingLibs.slice(0, 4).join(', ')})` : ''}.`,
+      capturedLog: logChunks.join('\n\n'),
+    }
+  }
+
+  // 4. Other launch failure (or missing-binary detected by launch error).
+  if (diagnosed) {
+    return {
+      ready: false,
+      installed: installedBinary,
+      installedDeps: false,
+      browser,
+      ...(installation.playwrightVersion
+        ? { playwrightVersion: installation.playwrightVersion }
+        : {}),
+      ...(installation.revision ? { revision: installation.revision } : {}),
+      reason: diagnosed.kind,
+      fixCommand: diagnosed.fixCommand,
+      requiresPrivilegedInstall: false,
+      summary: diagnosed.diagnostic,
+      capturedLog: logChunks.join('\n\n'),
+    }
+  }
+
+  const firstErrLine = stripVTControlCharacters(launchProbe?.error ?? '')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .find(Boolean)
+  return {
+    ready: false,
+    installed: installedBinary,
+    installedDeps: false,
+    browser,
+    ...(installation.playwrightVersion
+      ? { playwrightVersion: installation.playwrightVersion }
+      : {}),
+    ...(installation.revision ? { revision: installation.revision } : {}),
+    reason: 'launch-failed',
+    requiresPrivilegedInstall: false,
+    summary: `Playwright ${browser}${tag} failed headless launch check${firstErrLine ? `: ${firstErrLine.slice(0, 180)}` : '.'}`,
+    capturedLog: logChunks.join('\n\n'),
+  }
+}

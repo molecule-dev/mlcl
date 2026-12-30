@@ -9108,7 +9108,7 @@
         "build time summaries",
         "cache summaries by hash"
       ],
-      "quickStart": "import { createProvider as createOpenai } from '@molecule/api-ai-openai'\nimport {\n  createFileSummaryCache,\n  createProvider as createSummarizer,\n  summarizeCachedStrict,\n} from '@molecule/api-ai-summarization-llm'\n\nconst apiKey = process.env.OPENAI_API_KEY?.trim()\nconst summarizer = apiKey ? createSummarizer({ aiProvider: createOpenai({ apiKey }) }) : undefined\nconst cache = createFileSummaryCache('.cache/summaries.json')\nconst res = await summarizeCachedStrict(\n  { text: 'Long section prose to summarize.', format: 'tldr', maxWords: 25, maxCharacters: 160 },\n  { cache, summarizer, offline: !apiKey, prompt: 'section-tldr-v1' },\n)\ncache.save()\nif (res.available) console.log(res.summary, res.model, res.prompt)"
+      "quickStart": "import { createProvider as createOpenai } from '@molecule/api-ai-openai'\nimport {\n  createFileSummaryCache,\n  createProvider as createSummarizer,\n  summarizeCachedStrict,\n} from '@molecule/api-ai-summarization-llm'\n\nconst apiKey = process.env.OPENAI_API_KEY?.trim()\nconst summarizers = apiKey ? [createSummarizer({ aiProvider: createOpenai({ apiKey }) })] : []\nconst cache = createFileSummaryCache('.cache/summaries.json')\n// Pass summarizers directly without an early empty guard: summarizers: [] is\n// cache-first and network-free by default, returning valid cached summaries.\nconst res = await summarizeCachedStrict(\n  { text: 'Long section prose to summarize.', format: 'tldr', maxWords: 25, maxCharacters: 160 },\n  { cache, summarizers, prompt: 'section-tldr-v1' },\n)\ncache.save()\nif (res.available) console.log(res.summary, res.model, res.prompt)"
     },
     "@molecule/api-ai-summarization-molecule": {
       "language": "typescript",
@@ -67646,7 +67646,7 @@
         "catch runtime errors in tests",
         "page error detection"
       ],
-      "quickStart": "import { expect, test } from '@molecule/app-e2e-fixtures-default'\n\ntest('renders home and handles an expected expired-session probe', async ({\n  page,\n  expectHttpResponse,\n}) => {\n  await expectHttpResponse(\n    {\n      method: 'GET',\n      path: '/api/users/me',\n      status: 401,\n      phase: 'expired-session-restore',\n      count: 1,\n    },\n    async () => {\n      await page.goto('/')\n      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()\n    },\n  )\n})"
+      "quickStart": "import { expect, test } from '@molecule/app-e2e-fixtures-default'\n\n// Quick Start: handle an expected unauthenticated 401 probe cleanly with scoped\n// expectHttpResponse() while keeping unexpected 401s, other paths, and 500s fatal.\ntest('renders home and handles an expected unauth session probe', async ({\n  page,\n  expectHttpResponse,\n}) => {\n  await expectHttpResponse(\n    {\n      method: 'GET',\n      path: '/api/users/me',\n      status: 401,\n      phase: 'unauth-session-check',\n      count: 1, // exact positive integer or { min, max }\n    },\n    async () => {\n      await page.goto('/')\n      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()\n    },\n  )\n})"
     },
     "@molecule/app-e2e-playwright": {
       "language": "typescript",
@@ -108155,9 +108155,15 @@
         "marginNotesScriptTag",
         "marginNotesScript",
         "escapeHtml",
+        "buildMarginNotesTargetAttrs",
+        "mergeMarginNotesTargetAttrs",
+        "serializeMarginNotesTargetAttrs",
         "marginNotesTargetAttrs",
         "renderMarginNotes",
         "MarginNotesTargetAttrsOptions",
+        "MarginNotesTargetAttrValue",
+        "MarginNotesTargetAttrMap",
+        "MarginNotesTargetAttrsSource",
         "buildRows",
         "mergeRepeatedNotes",
         "defaultShownKinds",

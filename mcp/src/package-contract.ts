@@ -196,6 +196,7 @@ export type ContractDiagnosticCode =
   | 'depth_limit'
   | 'scan_incomplete'
   | 'no_declarations'
+  | 'declaration_mismatch'
 
 /** Explicit warning or limitation surfaced by the resolver. */
 export interface ContractDiagnostic {
@@ -603,6 +604,77 @@ export interface RawReadPackageDocCall {
   packages?: readonly BatchPackageDocInputItem[]
 }
 
+function cleanOptionalString(value: string | undefined): string | undefined {
+  if (value === undefined) return undefined
+  const trimmed = value.trim()
+  return trimmed.length > 0 ? trimmed : undefined
+}
+
+function cleanOptionalStringList(values: readonly string[] | undefined): string[] | undefined {
+  if (values === undefined) return undefined
+  const out: string[] = []
+  for (const raw of values) {
+    const trimmed = raw.trim()
+    if (trimmed && !out.includes(trimmed)) out.push(trimmed)
+  }
+  return out.length > 0 ? out : undefined
+}
+
+function cleanOptionalSearchValue(
+  value: string | readonly string[] | undefined,
+): string | string[] | undefined {
+  if (value === undefined) return undefined
+  if (typeof value === 'string') return cleanOptionalString(value)
+  return cleanOptionalStringList(value)
+}
+
+function hasAnyValidSelectorFields(fields: {
+  view?: 'contract' | 'doc' | 'full'
+  subpath?: string
+  symbols?: readonly string[]
+  members?: readonly string[]
+  section?: string
+  sections?: readonly string[]
+  search?: string | readonly string[]
+}): boolean {
+  return (
+    fields.view !== undefined ||
+    fields.subpath !== undefined ||
+    (fields.symbols?.length ?? 0) > 0 ||
+    (fields.members?.length ?? 0) > 0 ||
+    fields.section !== undefined ||
+    (fields.sections?.length ?? 0) > 0 ||
+    (typeof fields.search === 'string'
+      ? fields.search.length > 0
+      : (fields.search?.length ?? 0) > 0)
+  )
+}
+
+function normalizeOptionalSelectors(
+  raw: Omit<RawPackageDocRequest, 'name'>,
+  hasSiblingBatchEntry = false,
+): { ok: true; cleaned: Omit<RawPackageDocRequest, 'name'> } | { ok: false; error: string } {
+  const cleaned: Omit<RawPackageDocRequest, 'name'> = {
+    subpath: cleanOptionalString(raw.subpath),
+    view: raw.view,
+    symbols: cleanOptionalStringList(raw.symbols),
+    members: cleanOptionalStringList(raw.members),
+    section: cleanOptionalString(raw.section),
+    sections: cleanOptionalStringList(raw.sections),
+    search: cleanOptionalSearchValue(raw.search),
+  }
+
+  const searchWasBlank = raw.search !== undefined && cleaned.search === undefined
+  if (searchWasBlank && !hasAnyValidSelectorFields(cleaned) && !hasSiblingBatchEntry) {
+    return {
+      ok: false,
+      error:
+        '`search` must be a non-empty string or non-empty array of up to 6 search terms (or omit `search` for contract view).',
+    }
+  }
+  return { ok: true, cleaned }
+}
+
 /**
  * Normalize top-level `name` and `packages` inputs into a concrete list of
  * {@link RawPackageDocRequest} entries. Matches the IDE's default-name normalization when
@@ -612,6 +684,9 @@ export interface RawReadPackageDocCall {
  *   of them (same normalized package name), merges cleanly without error.
  * - If top-level `name` conflicts with every explicit package in `packages`, returns an
  *   actionable error instead of guessing.
+ * - Treats blank optional selectors (`section: ""`, whitespace strings, empty optional arrays)
+ *   as absent when a valid package/selector is present, while still rejecting truly invalid
+ *   requests (missing package, empty batch, or bare blank `search`).
  */
 export function resolveReadPackageDocRawInputs(
   call: RawReadPackageDocCall,
@@ -619,7 +694,7 @@ export function resolveReadPackageDocRawInputs(
 ):
   | { ok: true; isBatchCall: boolean; inputs: RawPackageDocRequest[] }
   | { ok: false; error: string } {
-  const { name, subpath, view, symbols, members, search, section, sections, packages } = call
+  const { name, packages } = call
   const hasPackages = packages !== undefined
   const trimmedDefaultName = name?.trim()
   const hasName = trimmedDefaultName !== undefined && trimmedDefaultName.length > 0
@@ -630,6 +705,30 @@ export function resolveReadPackageDocRawInputs(
       error: 'Provide `name` (a package) or `packages` (a batch of up to 8 packages).',
     }
   }
+
+  if (hasPackages && packages.length === 0) {
+    return {
+      ok: false,
+      error: '`packages` must contain 1 to 8 package entries.',
+    }
+  }
+
+  const topSelectors = normalizeOptionalSelectors(
+    {
+      subpath: call.subpath,
+      view: call.view,
+      symbols: call.symbols,
+      members: call.members,
+      search: call.search,
+      section: call.section,
+      sections: call.sections,
+    },
+    Boolean(hasPackages && packages.length > 1),
+  )
+  if (!topSelectors.ok) {
+    return topSelectors
+  }
+  const { subpath, view, symbols, members, search, section, sections } = topSelectors.cleaned
 
   if (!hasPackages) {
     return {
@@ -655,15 +754,47 @@ export function resolveReadPackageDocRawInputs(
   let usedDefaultName = false
   const resolved: RawPackageDocRequest[] = []
   const explicitPackageNames = new Set<string>()
+  const hasSiblings = packages.length > 1
 
   for (const raw of packages) {
     if (typeof raw === 'string') {
-      const spec = normalizePackageSpecifier(raw, subpath, options)
+      const trimmedPkg = raw.trim()
+      if (!trimmedPkg) {
+        return {
+          ok: false,
+          error: 'Each entry in `packages` must specify a non-empty package name.',
+        }
+      }
+      const spec = normalizePackageSpecifier(trimmedPkg, subpath, options)
       if (spec.valid) explicitPackageNames.add(spec.packageName)
-      resolved.push({ name: raw, subpath, view, symbols, members, search, section, sections })
+      resolved.push({
+        name: trimmedPkg,
+        subpath,
+        view,
+        symbols,
+        members,
+        search,
+        section,
+        sections,
+      })
       continue
     }
     const itemName = raw.name?.trim()
+    const itemSelectors = normalizeOptionalSelectors(
+      {
+        subpath: raw.subpath ?? subpath,
+        view: raw.view ?? view,
+        symbols: raw.symbols ?? symbols,
+        members: raw.members ?? members,
+        search: raw.search !== undefined ? raw.search : !itemName ? search : undefined,
+        section: raw.section !== undefined ? raw.section : !itemName ? section : undefined,
+        sections: raw.sections !== undefined ? raw.sections : !itemName ? sections : undefined,
+      },
+      hasSiblings,
+    )
+    if (!itemSelectors.ok) {
+      return itemSelectors
+    }
     if (!itemName) {
       if (!hasName) {
         return {
@@ -674,27 +805,16 @@ export function resolveReadPackageDocRawInputs(
       }
       usedDefaultName = true
       resolved.push({
-        ...raw,
+        ...itemSelectors.cleaned,
         name: trimmedDefaultName!,
-        subpath: raw.subpath ?? subpath,
-        view: raw.view ?? view,
-        symbols: raw.symbols ?? symbols,
-        members: raw.members ?? members,
-        search: raw.search ?? search,
-        section: raw.section ?? section,
-        sections: raw.sections ?? sections,
       })
       continue
     }
-    const spec = normalizePackageSpecifier(itemName, raw.subpath ?? subpath, options)
+    const spec = normalizePackageSpecifier(itemName, itemSelectors.cleaned.subpath, options)
     if (spec.valid) explicitPackageNames.add(spec.packageName)
     resolved.push({
-      ...raw,
+      ...itemSelectors.cleaned,
       name: itemName,
-      subpath: raw.subpath ?? subpath,
-      view: raw.view ?? view,
-      symbols: raw.symbols ?? symbols,
-      members: raw.members ?? members,
     })
   }
 
@@ -751,7 +871,10 @@ export interface NormalizedPackageDocRequest {
 export function isExplicitContractDocRequest(req: RawPackageDocRequest): boolean {
   if (req.view === 'contract') return true
   if (req.view === 'doc' || req.view === 'full') return false
-  return (req.symbols?.length ?? 0) > 0 || (req.members?.length ?? 0) > 0
+  return (
+    Boolean(req.symbols?.some((s) => s.trim().length > 0)) ||
+    Boolean(req.members?.some((m) => m.trim().length > 0))
+  )
 }
 
 /**
@@ -765,7 +888,12 @@ export function isExplicitContractDocRequest(req: RawPackageDocRequest): boolean
 export function isContractModeDocRequest(req: RawPackageDocRequest): boolean {
   if (req.view === 'contract') return true
   if (req.view === 'doc' || req.view === 'full') return false
-  if ((req.symbols?.length ?? 0) > 0 || (req.members?.length ?? 0) > 0) return true
+  if (
+    Boolean(req.symbols?.some((s) => s.trim().length > 0)) ||
+    Boolean(req.members?.some((m) => m.trim().length > 0))
+  ) {
+    return true
+  }
   const hasDocSelector =
     Boolean(req.section?.trim()) ||
     Boolean(req.sections && req.sections.some((s) => s.trim().length > 0)) ||

@@ -104,19 +104,19 @@ describe('mlcl create delivers the shared skills and package catalog', () => {
     expect(Buffer.byteLength(agents, 'utf8')).toBeLessThanOrEqual(3_500)
     expect(agents).not.toContain('\u2014')
     const map = readFileSync(join(projectRoot, CAPABILITY_MAP_PATH), 'utf8')
+    expect(Buffer.byteLength(map, 'utf8')).toBeLessThanOrEqual(8_000)
+    expect(map).not.toContain('\u2014')
     expect(map).toContain('`@molecule/app-auth`')
     expect(map).toContain('`@molecule/app-http`')
-    expect(map).toContain("authScheme: 'Token'")
-    expect(map).toContain('mapAuthResponse')
-    expect(map).toContain("storage: 'memory'")
+    expect(map).toContain('Wired bond: `app/src/bonds/auth-default.ts`')
+    expect(map).toContain("read_package_doc({ name: '@molecule/app-auth', symbols:")
+    expect(map).toContain("read_package_doc({ name: '@molecule/app-http', symbols:")
 
     // A copied flagship bond gets the same compact header pointing at local config and contract.
     const authBond = readFileSync(join(projectRoot, 'app/src/bonds/auth-default.ts'), 'utf8')
     expect(authBond).toContain('Declared capability: @molecule/app-auth')
     expect(authBond).toContain('Local config: authConfig (../config.js).')
     expect(authBond).toContain("read_package_doc({ name: '@molecule/app-auth' })")
-    expect(map).toContain('currentUserEndpoint')
-    expect(map).toContain('profileUpdateMethod')
   })
 
   it('does it for a custom Vue full-stack scaffold', async () => {
@@ -144,10 +144,13 @@ describe('mlcl create delivers the shared skills and package catalog', () => {
     expect(agents).toContain(`(${CAPABILITY_MAP_PATH})`)
     expect(Buffer.byteLength(agents, 'utf8')).toBeLessThanOrEqual(3_500)
     const map = readFileSync(join(projectRoot, CAPABILITY_MAP_PATH), 'utf8')
+    expect(Buffer.byteLength(map, 'utf8')).toBeLessThanOrEqual(8_000)
+    expect(map).not.toContain('\u2014')
     expect(map).toContain('`@molecule/app-auth`')
     expect(map).toContain('`@molecule/app-http`')
     expect(map).toContain('Wired bond: `app/src/bonds/auth-default.ts`')
-    expect(map).toContain('`useAuth()` from `@molecule/app-vue`')
+    expect(map).toContain('Binding: `@molecule/app-vue`')
+    expect(map).toContain('`useAuth`')
     expect(map).not.toContain('@molecule/app-react')
     for (const match of map.matchAll(/Wired bond: `([^`]+)`/g)) {
       expect(existsSync(join(projectRoot, match[1]!)), match[1]).toBe(true)
@@ -299,7 +302,12 @@ describe('MCP scaffold_project inherits the delivery', () => {
       ),
       'utf8',
     )
-    expect(capMap).toContain('const list = useListRoute(')
+    expect(Buffer.byteLength(capMap, 'utf8')).toBeLessThanOrEqual(8_000)
+    expect(capMap).not.toContain('\u2014')
+    expect(capMap).toContain(
+      "read_package_doc({ name: '@molecule/app-routing-react-router', symbols:",
+    )
+    expect(capMap).toContain("'useListRoute'")
     const state = result.capabilityMap?.find((entry) => entry.name === '@molecule/app-state')
     expect(state?.guidance.join('\n')).toContain('useOptimisticValue')
     const auth = result.capabilityMap?.find((entry) => entry.name === '@molecule/app-auth')

@@ -150,13 +150,15 @@ describe('the scaffolded app keeps its session across a reload', () => {
     expect(content).not.toContain('Swap to a different')
     expect(Buffer.byteLength(content, 'utf8')).toBeLessThan(1_500)
 
-    // Full behavioral rules stay intact in the on-demand capability map.
-    const map = renderCapabilityMap(
-      buildCapabilityMap(getRawRegistry(), [
-        { name: '@molecule/app-auth', workspace: 'app' },
-        { name: '@molecule/app-react', workspace: 'app' },
-      ]),
-    )
+    // Compact capability map indexes the package and lookup pointer; full behavioral rules stay in detail: 'full' / registry metadata.
+    const authEntries = buildCapabilityMap(getRawRegistry(), [
+      { name: '@molecule/app-auth', workspace: 'app' },
+      { name: '@molecule/app-react', workspace: 'app' },
+    ])
+    const compactMap = renderCapabilityMap(authEntries)
+    expect(compactMap).toContain("read_package_doc({ name: '@molecule/app-auth', symbols:")
+    expect(compactMap).toContain('Binding: `@molecule/app-react`')
+    const map = renderCapabilityMap(authEntries, { detail: 'full' })
     expect(map).toContain("the app's ONE session store")
     expect(map).toContain('`useAuth()` from `@molecule/app-react`')
     expect(map).toContain('`state.status`')

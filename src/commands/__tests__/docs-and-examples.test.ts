@@ -767,6 +767,80 @@ describe('mlcl docs', () => {
     const badPage = await run(Docs, ['@molecule/api-wave25-demo', '--page', '2'])
     expect(badPage.exit).toBe(2)
   })
+
+  it('Wave 26 P1.1: CLI clamps oversized --max-chars 15000, resolves --section Styling -> Layout Geometry & Custom Properties, and renders mixed batches jointly', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'mlcl-docs-wave26-'))
+    dirs.push(root)
+    const marginDir = join(root, 'node_modules', '@molecule', 'app-margin-notes-html')
+    mkdirSync(join(marginDir, 'dist'), { recursive: true })
+    writeFileSync(
+      join(marginDir, 'package.json'),
+      JSON.stringify({
+        name: '@molecule/app-margin-notes-html',
+        version: '1.6.5',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+    )
+    writeFileSync(
+      join(marginDir, 'dist', 'index.d.ts'),
+      'export interface RenderMarginNotesOptions { align?: "row" | "first-target"; }\nexport declare function renderMarginNotes(opts: RenderMarginNotesOptions): string;\n',
+    )
+    writeFileSync(
+      join(marginDir, 'README.md'),
+      [
+        '# @molecule/app-margin-notes-html',
+        '',
+        '## Injection Notes',
+        '',
+        '### Layout Geometry & Custom Properties',
+        '',
+        '| property | default |',
+        '| --- | --- |',
+        '| `--mn-measure` | `36rem` |',
+        '| `--mn-gutter` | `18rem` |',
+      ].join('\n'),
+    )
+    const siteDir = join(root, 'node_modules', '@molecule', 'api-static-site')
+    mkdirSync(join(siteDir, 'dist'), { recursive: true })
+    writeFileSync(
+      join(siteDir, 'package.json'),
+      JSON.stringify({
+        name: '@molecule/api-static-site',
+        version: '1.0.2',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+    )
+    writeFileSync(
+      join(siteDir, 'dist', 'index.d.ts'),
+      'export declare function buildSite(rootDir: string): Promise<void>;\n',
+    )
+    writeFileSync(join(siteDir, 'README.md'), '# @molecule/api-static-site\n\nStatic builder.\n')
+    process.chdir(root)
+
+    // 1. `--section Styling` resolves directly to `### Layout Geometry & Custom Properties`!
+    const styling = await run(Docs, ['@molecule/app-margin-notes-html', '--section', 'Styling'])
+    expect(styling.exit).toBe(0)
+    expect(styling.out).toContain('### Layout Geometry & Custom Properties')
+    expect(styling.out).toContain('--mn-measure')
+    expect(styling.out).not.toContain('\u2014')
+
+    // 2. Oversized `--max-chars 15000` clamps cleanly to <= 7,800 instead of failing!
+    const clamped = await run(Docs, [
+      '@molecule/app-margin-notes-html',
+      '@molecule/api-static-site',
+      '--max-chars',
+      '15000',
+    ])
+    expect(clamped.exit).toBe(0)
+    expect(clamped.out.length).toBeLessThanOrEqual(7_805)
+    expect(clamped.out).toContain('function renderMarginNotes')
+    expect(clamped.out).toContain('function buildSite')
+    expect(clamped.out).not.toContain('\u2014')
+
+    // 3. Non-positive `--max-chars 0` still exits 2!
+    const zeroMax = await run(Docs, ['@molecule/api-static-site', '--max-chars', '0'])
+    expect(zeroMax.exit).toBe(2)
+  })
 })
 
 describe('mlcl examples', () => {

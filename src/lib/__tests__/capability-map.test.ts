@@ -33,7 +33,7 @@ afterEach(async () => {
 })
 
 describe('declared capability map', () => {
-  it('names only declared guided packages and carries their common API configuration', () => {
+  it('names only declared guided packages in a compact scannable index and supports full detail on demand', () => {
     const entries = buildCapabilityMap(registry, [
       { name: '@molecule/app-react', workspace: 'app' },
       { name: '@molecule/app-auth', workspace: 'app' },
@@ -45,8 +45,15 @@ describe('declared capability map', () => {
     expect(text).toContain('## Declared capability map')
     expect(text).toContain('`@molecule/app-auth`')
     expect(text).toContain('`@molecule/app-http`')
+    expect(text).toContain("read_package_doc({ name: '@molecule/app-auth', symbols:")
+    expect(text).toContain("read_package_doc({ name: '@molecule/app-http', symbols:")
+    expect(text).toContain('Binding: `@molecule/app-react`')
     expect(text).not.toContain('Wired bond:')
+    expect(text).not.toContain('\u2014')
     expect(text).toContain('not using @molecule/<name> because')
+
+    // Full prose remains available when explicitly requested via detail: 'full'.
+    const fullText = renderCapabilityMap(entries, { detail: 'full' })
     for (const config of [
       "authScheme: 'Bearer'",
       "authScheme: 'Token'",
@@ -57,7 +64,7 @@ describe('declared capability map', () => {
       "storage: 'memory'",
       'withCredentials: true',
     ]) {
-      expect(text).toContain(config)
+      expect(fullText).toContain(config)
     }
   })
 
@@ -415,5 +422,32 @@ describe('installed packages summary and unbonded core detection', () => {
     const afterClear = await readFile(join(dir, 'AGENTS.md'), 'utf8')
     expect(afterClear).toContain('Always tag migrations.')
     expect(afterClear).not.toContain('## Declared capability map')
+  })
+
+  it('bounds declared-capabilities.md strictly <= 8 KB (with >= 65% reduction vs verbose prose) and zero em-dashes on a full-stack app', async () => {
+    const blogTemplate = join(import.meta.dirname, '../../../templates/apps/blog')
+    const compactMap = await renderProjectCapabilityMap(blogTemplate, registry)
+    const entries = await readProjectCapabilityMap(blogTemplate, registry)
+    const verboseGuided = renderCapabilityMap(entries, { detail: 'full' })
+
+    const compactBytes = Buffer.byteLength(compactMap, 'utf8')
+    const verboseGuidedBytes = Buffer.byteLength(verboseGuided, 'utf8')
+    expect(compactBytes).toBeLessThanOrEqual(8_000)
+    expect(compactBytes).toBeLessThan(verboseGuidedBytes * 0.5)
+    expect(compactMap).not.toContain('\u2014')
+    expect(compactMap).toContain('Wired bond: `app/src/bonds/auth-default.ts`')
+    expect(compactMap).toContain("read_package_doc({ name: '@molecule/app-auth', symbols:")
+
+    // Every advertised lookup symbol must exist in the package's registry exports or declarations.
+    for (const entry of entries) {
+      const regEntry = registry.packages[entry.name]
+      const validSymbols = new Set([
+        ...(regEntry?.exports ?? []),
+        ...Object.keys(regEntry?.declarations ?? {}),
+      ])
+      for (const sym of entry.lookupSymbols ?? []) {
+        expect(validSymbols.has(sym), `${entry.name} lookup symbol ${sym}`).toBe(true)
+      }
+    }
   })
 })

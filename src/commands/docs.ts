@@ -36,7 +36,11 @@ import {
   SCALAR_DOC_FULL_MAX_CHARS,
   validateDocPageRequest,
 } from '../lib/package-contract.js'
-import { renderPackageContractsBatch } from '../lib/package-contract-renderer.js'
+import {
+  type JointBatchDocItem,
+  renderJointDocBatch,
+  renderPackageContractsBatch,
+} from '../lib/package-contract-renderer.js'
 import {
   resolvePackageContractAsync,
   waitForActiveProjectInstall,
@@ -52,8 +56,6 @@ import {
   OVERVIEW_VIEW_MAX_CHARS,
   packageDocView,
   paginateDocAtCleanBoundary,
-  renderSinglePassBatchDocs,
-  type SinglePassBatchDocEntry,
   stripGeneratedReferenceBoilerplate,
 } from '../lib/package-doc-view.js'
 import { planPackageWiring, wiringInfoFromPlan } from '../lib/package-wiring-plan.js'
@@ -264,9 +266,8 @@ export default class Docs extends Command {
       options: ['contract', 'doc', 'full'],
     }),
     'max-chars': Flags.integer({
-      description: `Optional character budget ceiling (500-${DOC_MAX_CHARS_HARD_CAP})`,
-      min: 500,
-      max: DOC_MAX_CHARS_HARD_CAP,
+      description: `Optional character budget ceiling (clamped to 500-${DOC_MAX_CHARS_HARD_CAP})`,
+      min: 1,
     }),
     page: Flags.integer({
       description: '1-indexed page number for deterministic --view full pagination (1+)',
@@ -335,7 +336,10 @@ export default class Docs extends Command {
     }
 
     const viewFlag = flags.view as 'contract' | 'doc' | 'full' | undefined
-    const maxCharsFlag = flags['max-chars']
+    const maxCharsFlag =
+      flags['max-chars'] !== undefined
+        ? clampDocMaxChars(flags['max-chars'], DOC_MAX_CHARS_HARD_CAP, DOC_MAX_CHARS_HARD_CAP)
+        : undefined
     const pageFlag = flags.page
     const pageCheck = validateDocPageRequest({
       page: pageFlag,
@@ -365,65 +369,121 @@ export default class Docs extends Command {
 
     const normalized = normalizePackageDocRequests(rawInputs, { defaultScope: '@molecule' })
 
-    // Pure installed-contract multi-package non-JSON view: render in ONE shared single-pass budget!
-    const allPureContract = normalized.every(
-      (req) => req.includeContract && req.sections.length === 0 && req.search.length === 0,
-    )
-
-    if (allPureContract && !flags.json && normalized.length > 1) {
+    // Multi-package non-JSON view (pure contract OR mixed contract/doc): resolve once and allocate
+    // jointly via the canonical `renderJointDocBatch` engine shared with MCP `read_package_doc`.
+    if (!flags.json && normalized.length > 1) {
+      const allPureContract = normalized.every(
+        (req) => req.includeContract && req.sections.length === 0 && req.search.length === 0,
+      )
+      const hasExplicitSelector = normalized.some(
+        (req) => req.includeContract || req.sections.length > 0 || req.search.length > 0,
+      )
       const batchBudget = clampDocMaxChars(
         maxCharsFlag,
-        CONTRACT_BATCH_MAX_CHARS,
+        allPureContract
+          ? CONTRACT_BATCH_MAX_CHARS
+          : hasExplicitSelector
+            ? BATCH_DOC_EXPLICIT_MAX_CHARS
+            : BATCH_DOC_DEFAULT_MAX_CHARS,
         CONTRACT_BATCH_HARD_MAX_CHARS,
       )
-      const resolvedList = await Promise.all(
-        normalized.map((req) => this.resolveContract(req, batchBudget)),
+
+      const prepared = await Promise.all(
+        normalized.map(async (req) => {
+          const short = req.packageName.replace(/^@molecule\//, '')
+          const wantsDocToo =
+            !req.includeContract || req.sections.length > 0 || req.search.length > 0
+          const contractRes = req.includeContract
+            ? await this.resolveContract(req, batchBudget)
+            : undefined
+          const docPart = wantsDocToo
+            ? await this.readDocPart(short, req.sections, req.search, batchBudget, {
+                preserveOverviewCap: viewFlag !== 'full',
+              })
+            : undefined
+          return { req, short, contractRes, docPart }
+        }),
       )
-      if (resolvedList.every((item) => item.kind === 'contract')) {
-        const contracts = resolvedList.map(
-          (item) =>
-            (item as { kind: 'contract'; contract: PackageContract; found: boolean }).contract,
-        )
-        const rendered = renderPackageContractsBatch(contracts, {
-          maxChars: batchBudget,
-          toolStyle: 'cli',
-        })
-        this.log(`${rendered.trimEnd()}\n`)
-        if (resolvedList.some((item) => !item.found)) this.exit(1)
-        return
-      }
-      const batchEntries: SinglePassBatchDocEntry[] = resolvedList.map((res, idx) => {
-        const req = normalized[idx]!
-        const short = req.packageName.replace(/^@molecule\//, '')
-        if (res.kind === 'contract') {
-          return {
-            short,
-            heading: `## ${res.contract.importPath}${res.contract.version ? `@${res.contract.version}` : ''}`,
-            estimatedChars: res.naturalChars,
-            renderToBudget: (budget) =>
-              renderPackageContractsBatch([res.contract], {
-                maxChars: budget,
-                toolStyle: 'cli',
-                omitBatchFooter: true,
-              }).replace(/^## [^\n]+\n/, ''),
+
+      let anyMissing = false
+      const jointItems: JointBatchDocItem[] = prepared.map(
+        ({ req, short, contractRes, docPart }) => {
+          const wantsDocSupplement = req.sections.length > 0 || req.search.length > 0
+          if (contractRes && !contractRes.found) anyMissing = true
+          if (docPart && !docPart.found) anyMissing = true
+
+          if (req.includeContract && contractRes) {
+            if (contractRes.kind === 'contract') {
+              return {
+                kind: 'contract',
+                contract: contractRes.contract,
+                ...(wantsDocSupplement && docPart
+                  ? {
+                      docSupplement: {
+                        estimatedChars: docPart.text.length,
+                        renderToBudget: (budget: number) =>
+                          docPart.text.length > budget
+                            ? boundedAtCleanBoundary(
+                                docPart.text,
+                                budget,
+                                `run ${CLI_COMMAND} docs ${req.importPath} --section "<heading>"`,
+                              )
+                            : docPart.text,
+                      },
+                    }
+                  : {}),
+              }
+            }
+            const combined =
+              wantsDocSupplement && docPart
+                ? `${contractRes.text.trimEnd()}\n\n---\n\n${docPart.text.trimEnd()}`
+                : contractRes.text.trimEnd()
+            return {
+              kind: 'doc',
+              short,
+              heading: `## ${req.importPath}`,
+              estimatedChars: combined.length,
+              renderToBudget: (budget: number) =>
+                combined.length > budget
+                  ? boundedAtCleanBoundary(
+                      combined,
+                      budget,
+                      `run ${CLI_COMMAND} docs ${req.importPath} --section "<heading>"`,
+                    )
+                  : combined,
+            }
           }
-        }
-        return {
-          short,
-          heading: `## ${req.importPath}`,
-          estimatedChars: res.text.length,
-          renderToBudget: (budget) =>
-            res.text.length > budget
-              ? boundedAtCleanBoundary(
-                  res.text,
-                  budget,
-                  `run ${CLI_COMMAND} docs ${req.importPath} --section "<heading>"`,
-                )
-              : res.text,
-        }
-      })
-      this.log(`${renderSinglePassBatchDocs(batchEntries, batchBudget, 'cli').trimEnd()}\n`)
-      if (resolvedList.some((item) => !item.found)) this.exit(1)
+
+          const source = docPart?.source ?? null
+          const version = docPart?.version
+          const from =
+            source === 'installed'
+              ? 'installed copy'
+              : source === 'npm'
+                ? `npm${version ? `, ${version}` : ''}`
+                : 'not found'
+          const body = (docPart?.text ?? '').trimEnd()
+          return {
+            kind: 'doc',
+            short,
+            heading: `## ${req.importPath} (${from})`,
+            estimatedChars: body.length,
+            renderToBudget: (budget: number) =>
+              body.length > budget
+                ? boundedAtCleanBoundary(
+                    body,
+                    budget,
+                    `run ${CLI_COMMAND} docs ${req.importPath} --section "<heading>"`,
+                  )
+                : body,
+          }
+        },
+      )
+
+      this.log(
+        `${renderJointDocBatch(jointItems, { maxChars: batchBudget, toolStyle: 'cli' }).trimEnd()}\n`,
+      )
+      if (anyMissing) this.exit(1)
       return
     }
 
@@ -459,7 +519,7 @@ export default class Docs extends Command {
         hasExplicitSelector ? BATCH_DOC_EXPLICIT_MAX_CHARS : BATCH_DOC_DEFAULT_MAX_CHARS,
         CONTRACT_BATCH_HARD_MAX_CHARS,
       )
-      const batchEntries: SinglePassBatchDocEntry[] = results.map((result) => {
+      const jointItems: JointBatchDocItem[] = results.map((result) => {
         const from =
           result.source === 'installed'
             ? 'installed copy'
@@ -469,6 +529,7 @@ export default class Docs extends Command {
         const title = result.importPath ?? `@molecule/${result.package}`
         const body = result.text.trimEnd()
         return {
+          kind: 'doc',
           short: result.package,
           heading: `## ${title} (${from})`,
           estimatedChars: body.length,
@@ -482,7 +543,9 @@ export default class Docs extends Command {
               : body,
         }
       })
-      this.log(`${renderSinglePassBatchDocs(batchEntries, batchBudget, 'cli').trimEnd()}\n`)
+      this.log(
+        `${renderJointDocBatch(jointItems, { maxChars: batchBudget, toolStyle: 'cli' }).trimEnd()}\n`,
+      )
     } else {
       for (const result of results) {
         if (result.view === 'contract' && result.source === 'installed') {
@@ -971,39 +1034,65 @@ export default class Docs extends Command {
         : clampDocMaxChars(maxCharsFlag, CONTRACT_SINGLE_MAX_CHARS, CONTRACT_SINGLE_HARD_MAX_CHARS)
       const combinedCap =
         jsonReserve > 0 ? Math.max(200, baseCombinedCap - jsonReserve) : baseCombinedCap
-      const contractCap = wantsDocToo
-        ? Math.min(
-            maxCharsFlag !== undefined ? CONTRACT_SINGLE_HARD_MAX_CHARS : CONTRACT_SINGLE_MAX_CHARS,
-            Math.floor(combinedCap * 0.6),
-          )
-        : combinedCap
-      const res = await this.resolveContract(req, contractCap)
-      const rawContractText =
-        res.kind === 'contract'
-          ? renderPackageContractsBatch([res.contract], {
-              maxChars: contractCap,
-              toolStyle: 'cli',
-            })
-          : res.text
-      const contractCapHint =
-        'narrow --symbols/--members, --section, or --search (or increase --max-chars)'
-      const contractText =
-        rawContractText.length > contractCap
-          ? boundedAtCleanBoundary(rawContractText, contractCap, contractCapHint)
-          : rawContractText
+      const res = await this.resolveContract(req, combinedCap)
       const source = res.kind === 'contract' ? 'installed' : res.source
       const version = res.kind === 'contract' ? res.contract.version : res.version
       let found = res.found
-      let fullText = contractText
-      if (wantsDocToo && source !== null) {
-        const docBudget = Math.max(120, combinedCap - contractText.length - 7)
-        const docPart = await this.readDocPart(short, req.sections, req.search, docBudget, {
+      const contractCapHint =
+        'narrow --symbols/--members, --section, or --search (or increase --max-chars)'
+      let fullText: string
+      if (res.kind === 'contract' && wantsDocToo && source !== null) {
+        const docPart = await this.readDocPart(short, req.sections, req.search, combinedCap, {
           jsonMode: outputMode.jsonMode,
         })
         if (!docPart.found) found = false
-        fullText = `${contractText}\n\n---\n\n${docPart.text}`
-        if (fullText.length > combinedCap) {
-          fullText = boundedAtCleanBoundary(fullText, combinedCap, contractCapHint)
+        fullText = renderJointDocBatch(
+          [
+            {
+              kind: 'contract',
+              contract: res.contract,
+              docSupplement: {
+                estimatedChars: docPart.text.length,
+                renderToBudget: (budget) =>
+                  docPart.text.length > budget
+                    ? boundedAtCleanBoundary(docPart.text, budget, contractCapHint)
+                    : docPart.text,
+              },
+            },
+          ],
+          { maxChars: combinedCap, toolStyle: 'cli' },
+        )
+      } else {
+        const contractCap = wantsDocToo
+          ? Math.min(
+              maxCharsFlag !== undefined
+                ? CONTRACT_SINGLE_HARD_MAX_CHARS
+                : CONTRACT_SINGLE_MAX_CHARS,
+              Math.floor(combinedCap * 0.6),
+            )
+          : combinedCap
+        const rawContractText =
+          res.kind === 'contract'
+            ? renderPackageContractsBatch([res.contract], {
+                maxChars: contractCap,
+                toolStyle: 'cli',
+              })
+            : res.text
+        const contractText =
+          rawContractText.length > contractCap
+            ? boundedAtCleanBoundary(rawContractText, contractCap, contractCapHint)
+            : rawContractText
+        fullText = contractText
+        if (wantsDocToo && source !== null) {
+          const docBudget = Math.max(120, combinedCap - contractText.length - 7)
+          const docPart = await this.readDocPart(short, req.sections, req.search, docBudget, {
+            jsonMode: outputMode.jsonMode,
+          })
+          if (!docPart.found) found = false
+          fullText = `${contractText}\n\n---\n\n${docPart.text}`
+          if (fullText.length > combinedCap) {
+            fullText = boundedAtCleanBoundary(fullText, combinedCap, contractCapHint)
+          }
         }
       }
       return {

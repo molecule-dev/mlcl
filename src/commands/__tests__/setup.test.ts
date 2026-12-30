@@ -199,9 +199,10 @@ describe('mlcl setup', () => {
     const declared = (await readDeclaredPackages(root)).map(({ name }) => name)
     expect(declared).toEqual(expect.arrayContaining(packages))
     const map = readCapabilityReference(root)
-    expect(map).toContain('Configuration by API shape:')
+    expect(map).toContain("read_package_doc({ name: '@molecule/app-auth', symbols:")
     expect(map).toContain('Wired bond: `app/src/bonds/auth-default.ts`')
     expect(map).toContain('npx mlcl resources --package @molecule/api-resource-article')
+    expect(map).not.toContain('\u2014')
 
     // Project setup must keep the same link and reference, even when asked to refresh.
     process.chdir(root)
@@ -223,7 +224,9 @@ describe('mlcl setup', () => {
     await run(['--yes', '--scope', 'machine', '--agent', 'codex', '--skip', 'mcp'])
     const root = await createScaffold(['--template', 'video-streaming'])
     expectInstructionHeadroom(root)
-    expect(readCapabilityReference(root)).toContain('mapAuthResponse')
+    expect(readCapabilityReference(root)).toContain(
+      "read_package_doc({ name: '@molecule/app-auth', symbols:",
+    )
   }, 120_000)
 
   it('leaves 4 KiB of Codex instruction headroom after adding five packages and a locale', async () => {

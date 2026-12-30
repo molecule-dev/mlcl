@@ -100,6 +100,26 @@ it('generates an inventory filter recipe that links server-provided categories t
   }
 })
 
+function compileAndLoad<T extends Record<string, unknown>>(
+  source: string,
+  imports: Record<string, unknown>,
+): T {
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: {
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.CommonJS,
+      jsx: ts.JsxEmit.ReactJSX,
+      esModuleInterop: true,
+    },
+  })
+  const exportsObj = {} as T
+  new Function('require', 'exports', outputText)((spec: string) => {
+    if (spec in imports) return imports[spec]
+    throw new Error(`Unexpected import: ${spec}`)
+  }, exportsObj)
+  return exportsObj
+}
+
 it('executes PaginatedList multi-pager + empty-page recovery, ValidatedForm noValidate validation, and waitForCondition', async () => {
   const React = await import('react')
   const { useListRoute } = await import('@molecule/app-routing-react-router')
@@ -113,25 +133,6 @@ it('executes PaginatedList multi-pager + empty-page recovery, ValidatedForm noVa
   setClassMap(classMap)
 
   const templatesDir = join(import.meta.dirname, '..', '..', '..', 'templates')
-  const compileAndLoad = <T extends Record<string, unknown>>(
-    source: string,
-    imports: Record<string, unknown>,
-  ): T => {
-    const { outputText } = ts.transpileModule(source, {
-      compilerOptions: {
-        target: ts.ScriptTarget.ES2022,
-        module: ts.ModuleKind.CommonJS,
-        jsx: ts.JsxEmit.ReactJSX,
-        esModuleInterop: true,
-      },
-    })
-    const exportsObj = {} as T
-    new Function('require', 'exports', outputText)((spec: string) => {
-      if (spec in imports) return imports[spec]
-      throw new Error(`Unexpected import: ${spec}`)
-    }, exportsObj)
-    return exportsObj
-  }
 
   // 1. PaginatedList: multi-pager (`page` + `commentsPage`) and empty Page 2+ recovery.
   const paginatedSrc = await readFile(
@@ -703,8 +704,244 @@ it('executes PaginatedList multi-pager + empty-page recovery, ValidatedForm noVa
   )
   expect(count).toBe(3)
 
-  // Timeout surfaces the custom message cleanly.
+  // Timeout surfaces the custom message cleanly AND includes actionable route/DOM/fetch diagnostics.
   await expect(
     waitForCondition(() => false, { timeoutMs: 30, intervalMs: 5, message: 'banner missing' }),
-  ).rejects.toThrow('Condition not met within 30ms: banner missing')
+  ).rejects.toThrow(/Condition not met within 30ms: banner missing\nDiagnostics: route=/)
+})
+
+it('Wave 26: renderApp waitForCondition reports route/DOM/alert/loading/fetch diagnostics on timeout, isolates auth on anonymous-to-signed-in unmount, and cleans up leaked mounts via cleanupMountedApps', async () => {
+  const { copyTemplateFiles } = await import('../scaffold.js')
+  const tmp = await mkdtemp(join(tmpdir(), 'render-app-wave26-'))
+  let renderAppSrc: string
+  try {
+    await copyTemplateFiles(tmp, 'react', 'demo', {}, new Set(['auth']), ['en'])
+    renderAppSrc = await readFile(join(tmp, 'src/test-utils/renderApp.tsx'), 'utf8')
+  } finally {
+    await rm(tmp, { recursive: true, force: true })
+  }
+
+  let currentRoute = '/articles'
+  let sessionUser: { id: string } | null = null
+  let logoutCalls = 0
+  let unmountCalls = 0
+  const appendedContainers: Array<{ removed: boolean; textContent: string }> = []
+
+  const { waitForCondition, renderRoute, cleanupMountedApps, mockFetch, jsonResponse } =
+    compileAndLoad<{
+      waitForCondition: <T>(
+        condition: () => T | Promise<T>,
+        options?: {
+          timeoutMs?: number
+          intervalMs?: number
+          message?: string
+          container?: ParentNode | null
+        },
+      ) => Promise<T>
+      renderRoute: (
+        initialPath?: string,
+        options?: { session?: null; fetch?: unknown },
+      ) => Promise<{ container: unknown; unmount: () => Promise<void> }>
+      cleanupMountedApps: () => Promise<void>
+      mockFetch: (routes?: unknown) => {
+        readonly calls: ReadonlyArray<{ method: string; url: string }>
+        readonly pending: ReadonlyArray<{ method: string; url: string }>
+        restore: () => void
+      }
+      jsonResponse: (body: unknown, status?: number) => Response
+    }>(renderAppSrc, {
+      react: { act: async (fn: () => Promise<void> | void) => fn() },
+      'react/jsx-runtime': jsxRuntime,
+      'react-dom/client': {
+        createRoot: () => ({
+          render: () => {},
+          unmount: () => {
+            unmountCalls += 1
+          },
+        }),
+      },
+      '@molecule/app-ui': { hasClassMap: () => true },
+      '@molecule/app-query': { hasProvider: () => false },
+      '@molecule/app-routing': {
+        hasProvider: () => true,
+        getRouter: () => ({ getLocation: () => ({ pathname: currentRoute, search: '?page=2' }) }),
+      },
+      '@molecule/app-routing-react-router': {
+        MemoryRouter: (props: { children?: ReactNode }) => props.children ?? null,
+      },
+      '../App.js': {
+        App: () => null,
+        AppRoot: (props: { children?: ReactNode }) => props.children ?? null,
+        routes: [],
+      },
+      '../components/AppLayout.js': {
+        AppLayout: (props: { children?: ReactNode }) => props.children ?? null,
+      },
+      '../components/AuthGuard.js': {
+        RouteAccess: (props: { children?: ReactNode }) => props.children ?? null,
+      },
+      '../bonds/index.js': {
+        setupProviders: async () => {},
+        authClient: {
+          setSession: (s: { user: { id: string } }) => {
+            sessionUser = s.user
+          },
+          setUser: (u: { id: string } | null) => {
+            sessionUser = u
+          },
+          setAccessToken: () => {},
+          logout: async () => {
+            logoutCalls += 1
+          },
+          getState: () => ({ initialized: true, user: sessionUser }),
+          initialize: async () => {},
+        },
+      },
+    })
+
+  const prevDoc = Reflect.get(globalThis, 'document')
+  const makeFakeContainer = (
+    text: string,
+    alerts: string[] = [],
+    loading = 0,
+  ): {
+    removed: boolean
+    textContent: string
+    remove: () => void
+    querySelectorAll: (selector: string) => Array<{ textContent?: string }>
+  } => {
+    const node = {
+      removed: false,
+      textContent: text,
+      remove(): void {
+        node.removed = true
+      },
+      querySelectorAll(selector: string): Array<{ textContent?: string }> {
+        if (selector === '[role="alert"]') return alerts.map((a) => ({ textContent: a }))
+        if (selector.includes('aria-busy')) return Array.from({ length: loading }, () => ({}))
+        if (selector === 'h1, h2') return [{ textContent: 'Articles' }]
+        return []
+      },
+    }
+    appendedContainers.push(node)
+    return node
+  }
+  let nextContainerText = 'Loading articles...'
+  let nextAlerts: string[] = ['Network error']
+  let nextLoading = 1
+  Reflect.set(globalThis, 'document', {
+    createElement: () => makeFakeContainer(nextContainerText, nextAlerts, nextLoading),
+    body: { append: () => {} },
+  })
+  const originalFetch = globalThis.fetch
+  try {
+    // 1. Predicate timeout includes route, mount count, pending/recent fetches, alerts, loading, headings, and DOM text.
+    let resolvePendingFetch!: () => void
+    const mounted = await renderRoute('/articles', {
+      session: null,
+      fetch: {
+        'GET /api/users/me': { status: 401, body: { error: 'Unauthorized' } },
+        'GET /api/articles': () =>
+          new Promise<Response>((resolve) => {
+            resolvePendingFetch = () => resolve(jsonResponse({ data: [] }))
+          }),
+      },
+    })
+    await globalThis.fetch('/api/users/me')
+    const inflight = globalThis.fetch('/api/articles')
+
+    let predicateErr: Error | undefined
+    try {
+      await waitForCondition(() => false, {
+        timeoutMs: 25,
+        intervalMs: 5,
+        message: 'article cards missing',
+      })
+    } catch (error) {
+      predicateErr = error as Error
+    }
+    expect(predicateErr?.message).toContain('Condition not met within 25ms: article cards missing')
+    expect(predicateErr?.message).toContain('route=/articles?page=2')
+    expect(predicateErr?.message).toContain('mounts=1')
+    expect(predicateErr?.message).toContain('pendingFetches=1 [GET /api/articles]')
+    expect(predicateErr?.message).toContain('GET /api/users/me->401')
+    expect(predicateErr?.message).toContain('alerts=["Network error"]')
+    expect(predicateErr?.message).toContain('loading=1')
+    expect(predicateErr?.message).toContain('headings=["Articles"]')
+    expect(predicateErr?.message).toContain('dom="Loading articles..."')
+
+    // 2. Throwing assertion timeout preserves original message + cause AND appends Diagnostics.
+    let assertionErr: Error | undefined
+    try {
+      await waitForCondition(
+        () => {
+          throw new Error('expected 3 rows, received 0')
+        },
+        { timeoutMs: 25, intervalMs: 5 },
+      )
+    } catch (error) {
+      assertionErr = error as Error
+    }
+    expect(assertionErr?.message).toContain('expected 3 rows, received 0')
+    expect(assertionErr?.message).toContain('Diagnostics: route=/articles?page=2')
+    expect(assertionErr?.cause).toBeInstanceOf(Error)
+
+    // 3. Delayed resolution after route change settles cleanly without blanket timeout bumps.
+    setTimeout(() => {
+      currentRoute = '/articles/hello'
+      resolvePendingFetch()
+    }, 12)
+    await inflight
+    const landed = await waitForCondition(
+      () => currentRoute === '/articles/hello' && currentRoute,
+      {
+        timeoutMs: 300,
+        intervalMs: 5,
+      },
+    )
+    expect(landed).toBe('/articles/hello')
+
+    // 4. Mid-test login on an initially anonymous renderRoute is cleared locally on unmount (zero logout fetch!).
+    sessionUser = { id: 'signed-in-during-test' }
+    await mounted.unmount()
+    expect(sessionUser).toBeNull()
+    expect(logoutCalls).toBe(0)
+    expect(globalThis.fetch).toBe(originalFetch)
+
+    // 5. cleanupMountedApps unmounts leaked mounts in LIFO order and restores fetch cleanly.
+    nextContainerText = 'Second view'
+    nextAlerts = []
+    nextLoading = 0
+    await renderRoute('/one', { session: null })
+    await renderRoute('/two', { session: null })
+    const beforeCleanupUnmounts = unmountCalls
+    await cleanupMountedApps()
+    expect(unmountCalls).toBe(beforeCleanupUnmounts + 2)
+    expect(appendedContainers.every((c) => c.removed)).toBe(true)
+    expect(globalThis.fetch).toBe(originalFetch)
+
+    // 6. mockFetch exposes pending array accurately.
+    let finish!: () => void
+    const ctl = mockFetch({
+      'GET /api/slow': () =>
+        new Promise<Response>((resolve) => {
+          finish = () => resolve(jsonResponse({ ok: true }))
+        }),
+    })
+    try {
+      const reqPromise = globalThis.fetch('/api/slow')
+      expect(ctl.pending).toHaveLength(1)
+      expect(ctl.pending[0]?.url).toBe('/api/slow')
+      finish()
+      await reqPromise
+      expect(ctl.pending).toHaveLength(0)
+    } finally {
+      ctl.restore()
+    }
+  } finally {
+    await cleanupMountedApps().catch(() => undefined)
+    if (prevDoc === undefined) Reflect.deleteProperty(globalThis, 'document')
+    else Reflect.set(globalThis, 'document', prevDoc)
+    Reflect.set(globalThis, 'fetch', originalFetch)
+  }
 })

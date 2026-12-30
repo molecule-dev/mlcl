@@ -7713,7 +7713,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           'Frontend unit tests only statically mount components without simulating user interactions: add click/submit/input interaction assertions (and error/retry assertions) via dispatchEvent/click/fireEvent.',
         )
       }
-      const domainPages = walkFiles(
+      const domainPageEntries = walkFiles(
         join(srcDir, 'pages'),
         (_, name) =>
           /\.[cm]?[jt]sx?$/.test(name) &&
@@ -7727,7 +7727,11 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             'About.tsx',
             'NotFound.tsx',
           ].includes(name),
-      ).map((p) => basename(p, p.slice(p.lastIndexOf('.'))))
+      ).map((filePath) => ({
+        name: basename(filePath, filePath.slice(filePath.lastIndexOf('.'))),
+        relFile: relative(srcDir, filePath).replace(/\\/g, '/'),
+      }))
+      const domainPages = domainPageEntries.map((entry) => entry.name)
       if (domainPages.length >= 1) {
         const pageNoun = domainPages.length === 1 ? 'domain page' : 'domain pages'
         const mountsRoutedApp = calledRoutedApp
@@ -7750,6 +7754,14 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             new RegExp(`\\b${n}\\b`).test(actualMountedUiTests) ||
             new RegExp(`\\b${n}\\b`).test(e2eSrc),
         )
+        const coveredSet = new Set(covered)
+        const uncoveredFiles = domainPageEntries
+          .filter((entry) => !coveredSet.has(entry.name))
+          .map((entry) => entry.relFile)
+        const formatUncoveredList = (): string =>
+          uncoveredFiles.length > 0
+            ? `uncovered: ${uncoveredFiles.slice(0, 6).join(', ')}${uncoveredFiles.length > 6 ? `, +${uncoveredFiles.length - 6} more` : ''}`
+            : domainPages.slice(0, 5).join(', ')
         if (mountsRoutedApp || hasE2eRouting) {
           const navSnippets: string[] = [
             ...(actualMountedUiTests.match(
@@ -7766,20 +7778,23 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             ...e2eTestedRoutes,
           ])
           const requiredPages = Math.min(domainPages.length >= 4 ? 3 : 2, domainPages.length)
+          const coveredCount = Math.max(covered.length, testedRoutes.size)
           if (covered.length < requiredPages && testedRoutes.size < requiredPages) {
+            const remainingNeeded = Math.max(1, requiredPages - coveredCount)
             reportError(
               scannedTestFiles[0].file,
               1,
-              `Frontend unit tests cover only ${Math.max(covered.length, testedRoutes.size)} of ${domainPages.length} ${pageNoun} (${domainPages.slice(0, 5).join(', ')}): exercise at least ${requiredPages} core domain routes/pages and interactive flows in Vitest or Playwright E2E tests.`,
+              `Frontend unit tests cover only ${coveredCount} of ${domainPages.length} ${pageNoun} (${formatUncoveredList()}): test ${remainingNeeded} more (at least ${requiredPages} total) via renderRoute('/...') or Playwright E2E.`,
             )
           }
         } else {
           const requiredPages = Math.min(4, domainPages.length)
           if (covered.length < requiredPages) {
+            const remainingNeeded = Math.max(1, requiredPages - covered.length)
             reportError(
               scannedTestFiles[0].file,
               1,
-              `Frontend unit tests cover only ${covered.length} of ${domainPages.length} ${pageNoun} (${domainPages.slice(0, 5).join(', ')}): add tests covering at least ${requiredPages} core ${requiredPages === 1 ? 'domain page' : 'domain pages'} and interactive flows in Vitest or Playwright E2E tests.`,
+              `Frontend unit tests cover only ${covered.length} of ${domainPages.length} ${pageNoun} (${formatUncoveredList()}): add interactive tests for ${remainingNeeded} more (at least ${requiredPages} total) in Vitest or Playwright E2E.`,
             )
           }
         }

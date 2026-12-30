@@ -20,6 +20,7 @@ describe('MCP copies of shared CLI modules', () => {
       renderGeneratedDocModule: (file: string, source: string) => string
     }
     expect(SHARED_MODULES).toEqual([
+      'browser-readiness.ts',
       'package-contract.ts',
       'package-contract-resolver.ts',
       'package-contract-renderer.ts',

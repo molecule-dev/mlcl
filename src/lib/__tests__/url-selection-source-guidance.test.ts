@@ -21,10 +21,13 @@ import {
 } from '@molecule/app-routing-react-router'
 
 import {
+  buildCapabilityMap,
   CAPABILITY_MAP_PATH,
   MAX_CAPABILITY_SOURCE_HEADER_CHARS,
+  renderCapabilityMap,
   stampCapabilitySourceHeaders,
 } from '../capability-map.js'
+import { getRawRegistry } from '../registry.js'
 import { addPackages, createAppProject, ensureAgentsMd } from '../scaffold.js'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
@@ -61,13 +64,23 @@ afterEach(() => {
 })
 
 /** Execute the actual delivered capability recipe, rather than a hand-written equivalent of it. */
-function protectedRecipe(source = capabilityMap): string {
-  const recipe = source.match(/`(const list = useListRoute\([^`]+)`/)?.[1]
+function protectedRecipe(): string {
+  const full = renderCapabilityMap(
+    buildCapabilityMap(getRawRegistry(), [{ name: binding, workspace: 'app' }]),
+    { detail: 'full' },
+  )
+  const recipe = full.match(/`(const list = useListRoute\([^`]+)`/)?.[1]
   expect(
     recipe,
     'declared capability map must deliver the protected URL-selection recipe',
   ).toBeDefined()
   return recipe!
+}
+
+function assertCompactRoutingIndex(source: string): void {
+  expect(source).not.toContain('\u2014')
+  expect(source).toContain(`read_package_doc({ name: '${binding}', symbols:`)
+  expect(source).toContain("'useListRoute'")
 }
 
 function assertCompactRoutingHeader(source: string): void {
@@ -187,7 +200,8 @@ describe('URL selections delivered beside editable React source', () => {
     const source = await readFile(join(app, 'src/App.tsx'), 'utf8')
     const map = await readFile(join(app, CAPABILITY_MAP_PATH), 'utf8')
     assertCompactRoutingHeader(source)
-    protectedRecipe(map)
+    assertCompactRoutingIndex(map)
+    protectedRecipe()
     expect(source.endsWith(body)).toBe(true)
     expect(source.split(marker)).toHaveLength(2)
     await ensureAgentsMd(app)
@@ -208,7 +222,9 @@ describe('URL selections delivered beside editable React source', () => {
     const source = await readFile(join(app, 'src/App.tsx'), 'utf8')
     const map = await readFile(join(app, CAPABILITY_MAP_PATH), 'utf8')
     assertCompactRoutingHeader(source)
-    protectedRecipe(map)
+    assertCompactRoutingIndex(map)
+    assertCompactRoutingIndex(capabilityMap)
+    protectedRecipe()
     expect(header).toContain(CAPABILITY_MAP_PATH)
     expect(source.endsWith(before)).toBe(true)
     await stampCapabilitySourceHeaders(app)

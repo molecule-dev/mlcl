@@ -46,6 +46,15 @@ import { stripVTControlCharacters } from 'node:util'
 import { CLI_COMMAND } from '#cli-command'
 import { ts } from 'ts-morph'
 
+import {
+  type BrowserReadinessDeps,
+  type FastBrowserReadinessResult,
+  probeFastBrowserReadiness,
+  type ProjectPlaywrightInstallation,
+  resolveProjectPlaywrightInstallation,
+  runStandalonePlaywrightPreflight,
+  type StandaloneBrowserPreflightResult,
+} from './browser-readiness.js'
 import { acquireCheckLock } from './check-lock.js'
 import { spawnCheckCommand } from './check-process.js'
 import { runStaticQualityChecks } from './check-quality.js'
@@ -59,10 +68,17 @@ import {
 } from './check-serve.js'
 
 export {
+  type BrowserReadinessDeps,
   diagnosePlaywrightLaunchFailure,
   extractMissingPlaywrightSharedLibs,
+  type FastBrowserReadinessResult,
   formatBoundedInstallDepsCommand,
   type PlaywrightLaunchDiagnostic,
+  probeFastBrowserReadiness,
+  type ProjectPlaywrightInstallation,
+  resolveProjectPlaywrightInstallation,
+  runStandalonePlaywrightPreflight,
+  type StandaloneBrowserPreflightResult,
 }
 import { isFlutterApp } from './flutter-bonds.js'
 import { isGoProject } from './go-project.js'
@@ -78,7 +94,7 @@ const SCRIPT_CHECK_STEPS = ['typecheck', 'lint', 'build', 'unit', 'e2e'] as cons
 type ScriptCheckStepKind = (typeof SCRIPT_CHECK_STEPS)[number]
 
 /** The kinds of step `check` can run, in report order. */
-export const CHECK_STEP_KINDS = [...SCRIPT_CHECK_STEPS, 'serve'] as const
+export const CHECK_STEP_KINDS = [...SCRIPT_CHECK_STEPS, 'serve', 'preflight-browser'] as const
 
 /**
  * The steps a check with no `steps` runs: the quick pass after an edit. The tests take minutes
@@ -207,8 +223,14 @@ interface ServeCheckStep extends CheckStepCommand {
   requireOk?: boolean
 }
 
+interface PreflightBrowserCheckStep extends CheckStepCommand {
+  kind: 'preflight-browser'
+  /** True when the caller explicitly opted into quiet remediation (`--fix`). */
+  fix?: true
+}
+
 /** A step `check` will run. */
-export type PlannedCheckStep = ScriptCheckStep | ServeCheckStep
+export type PlannedCheckStep = ScriptCheckStep | ServeCheckStep | PreflightBrowserCheckStep
 
 /** A step `check` did not run, and why. */
 export interface SkippedCheckStep {
@@ -1207,6 +1229,28 @@ export function planCheckSteps(
     else skip('e2e', 'e2e', 'no playwright.config.* and no e2e script')
   }
 
+  if (wanted.has('preflight-browser')) {
+    const playwrightTarget =
+      packages.find((p) => p.playwrightConfig) ??
+      packages.find((p) => hasAnyPlaywrightDependency(root?.dir ?? p.dir, p.dir)) ??
+      packages.find((p) => p.rel === 'app') ??
+      root ??
+      packages[0]
+    if (playwrightTarget) {
+      steps.push({
+        kind: 'preflight-browser',
+        name: 'preflight-browser',
+        dir: playwrightTarget.dir,
+        command: 'preflight-browser',
+        timeoutMs: Math.min(CHECK_STEP_TIMEOUT_MS.e2e, options.budgetMs),
+        logPath: logDir('preflight-browser'),
+        ...(options.fix === true ? { fix: true as const } : {}),
+      })
+    } else {
+      skip('preflight-browser', 'preflight-browser', 'no project directory found')
+    }
+  }
+
   if (wanted.has('serve') && root && options.serve) {
     const { ready, run, start, apiPort } = options.serve
     const script = start ?? (Object.hasOwn(root.scripts, 'start') ? 'start' : 'dev')
@@ -1456,12 +1500,23 @@ export type PlaywrightPreflightFailureReason =
 
 /** Structured result returned by {@link preflightPlaywrightReadiness}. */
 export type PlaywrightPreflightResult =
-  | { ok: true; installed: boolean; browser: string }
+  | {
+      ok: true
+      installed: boolean
+      installedDeps?: boolean
+      browser: string
+      playwrightVersion?: string
+      revision?: string
+      summary?: string
+      capturedLog?: string
+    }
   | {
       ok: false
       aborted?: boolean
       reason: PlaywrightPreflightFailureReason
       browser?: string
+      playwrightVersion?: string
+      revision?: string
       missingLibs?: string[]
       fixCommand?: string
       requiresPrivilegedInstall: boolean
@@ -3310,6 +3365,11 @@ export async function preflightPlaywrightReadiness(
   options?: {
     sandboxMarkerPath?: string
     autoInstall?: boolean
+    installDeps?: boolean
+    requirePlaywrightCheck?: boolean
+    uid?: number | null
+    platform?: NodeJS.Platform
+    standaloneDeps?: Partial<BrowserReadinessDeps>
     probeStandalone?: (
       browser: string,
       stepDir: string,
@@ -3329,12 +3389,15 @@ export async function preflightPlaywrightReadiness(
   }
   const failureFromProbe = (
     probe: PlaywrightReadinessProbeResult,
+    meta?: { playwrightVersion?: string; revision?: string },
   ): Extract<PlaywrightPreflightResult, { ok: false }> => {
     const classified = classifyPlaywrightReadinessFailure(probe)
     return {
       ok: false,
       reason: classified.reason,
       browser: classified.browser,
+      ...(meta?.playwrightVersion ? { playwrightVersion: meta.playwrightVersion } : {}),
+      ...(meta?.revision ? { revision: meta.revision } : {}),
       ...(classified.missingLibs.length > 0 ? { missingLibs: classified.missingLibs } : {}),
       ...(classified.fixCommand ? { fixCommand: classified.fixCommand } : {}),
       requiresPrivilegedInstall: classified.requiresPrivilegedInstall,
@@ -3343,7 +3406,16 @@ export async function preflightPlaywrightReadiness(
     }
   }
   if (signal.aborted) return abortedResult()
-  const env = { ...process.env, ...step.extraEnv }
+  const env = { ...process.env, ...step.extraEnv, ...(options?.standaloneDeps?.env ?? {}) }
+  const effectivePlatform =
+    options?.platform ?? options?.standaloneDeps?.platform ?? process.platform
+  const effectiveUid =
+    options?.uid !== undefined
+      ? options.uid
+      : options?.standaloneDeps?.uid !== undefined
+        ? options.standaloneDeps.uid
+        : (process.getuid?.() ?? null)
+  const allowInstallDeps = options?.installDeps === true || env.MOL_E2E_INSTALL_DEPS === '1'
   if (
     env.MOL_E2E_SKIP_BROWSER_PREFLIGHT === '1' ||
     env.PW_TEST_CONNECT_WS_ENDPOINT ||
@@ -3369,8 +3441,19 @@ export async function preflightPlaywrightReadiness(
     options?.probeStandalone ??
     ((browserName: string, stepDir: string) =>
       probeStandalonePlaywrightBrowser(root, stepDir, browserName, signal))
+  const resolvedStandalone = !mod
+    ? resolveProjectPlaywrightInstallation(
+        root,
+        step.dir,
+        env.MOL_E2E_BROWSER?.trim() || 'chromium',
+        env,
+      )
+    : null
   const canUseStandalone =
-    !mod && (Boolean(options?.probeStandalone) || hasAnyPlaywrightDependency(root, step.dir))
+    !mod &&
+    (Boolean(options?.probeStandalone) ||
+      hasAnyPlaywrightDependency(root, step.dir) ||
+      Boolean(resolvedStandalone))
   if (!mod && !canUseStandalone) return null
 
   const explicitBrowser = env.MOL_E2E_BROWSER?.trim()
@@ -3396,6 +3479,78 @@ export async function preflightPlaywrightReadiness(
   const checkBrowserReady =
     mod && typeof mod.checkBrowserReady === 'function' ? mod.checkBrowserReady : null
   if (!mod || !checkBrowserReady) {
+    if (!options?.probeStandalone && (options?.requirePlaywrightCheck || allowInstallDeps)) {
+      const readyBrowsers: string[] = []
+      const installedBrowsers: string[] = []
+      let anyInstalledDeps = false
+      const summaries: string[] = []
+      const logs: string[] = []
+      let lastVersion: string | undefined
+      let lastRevision: string | undefined
+      for (const browser of targets) {
+        if (signal.aborted) return abortedResult()
+        const targetName = browser ?? 'chromium'
+        const standaloneRes = await runStandalonePlaywrightPreflight(root, step.dir, {
+          browser: targetName,
+          autoInstall: options?.autoInstall,
+          installDeps: allowInstallDeps,
+          signal,
+          note,
+          deps: {
+            ...options?.standaloneDeps,
+            platform: effectivePlatform,
+            uid: effectiveUid,
+            env,
+          },
+        })
+        if (signal.aborted) return abortedResult()
+        if (standaloneRes.reason === 'not-installed') return null
+        if (standaloneRes.capturedLog) logs.push(standaloneRes.capturedLog)
+        if (standaloneRes.playwrightVersion) lastVersion = standaloneRes.playwrightVersion
+        if (standaloneRes.revision) lastRevision = standaloneRes.revision
+        if (!standaloneRes.ready) {
+          return {
+            ok: false,
+            reason:
+              standaloneRes.reason === 'missing-libs'
+                ? 'missing-libs'
+                : standaloneRes.reason === 'missing-binary'
+                  ? 'missing-binary'
+                  : 'launch-failed',
+            browser: standaloneRes.browser,
+            ...(standaloneRes.playwrightVersion
+              ? { playwrightVersion: standaloneRes.playwrightVersion }
+              : {}),
+            ...(standaloneRes.revision ? { revision: standaloneRes.revision } : {}),
+            ...(standaloneRes.missingLibs?.length
+              ? { missingLibs: standaloneRes.missingLibs }
+              : {}),
+            ...(standaloneRes.fixCommand ? { fixCommand: standaloneRes.fixCommand } : {}),
+            requiresPrivilegedInstall: standaloneRes.requiresPrivilegedInstall,
+            diagnostic: clip(standaloneRes.summary),
+            detail: boundPreflightErrorDetail(
+              clip(standaloneRes.summary),
+              standaloneRes.capturedLog || standaloneRes.summary,
+            ),
+          }
+        }
+        readyBrowsers.push(standaloneRes.browser)
+        if (standaloneRes.installed) installedBrowsers.push(standaloneRes.browser)
+        if (standaloneRes.installedDeps) anyInstalledDeps = true
+        summaries.push(standaloneRes.summary)
+      }
+      return {
+        ok: true,
+        installed: installedBrowsers.length > 0,
+        ...(anyInstalledDeps ? { installedDeps: true } : {}),
+        browser: (installedBrowsers.length > 0 ? installedBrowsers : readyBrowsers).join(', '),
+        ...(lastVersion ? { playwrightVersion: lastVersion } : {}),
+        ...(lastRevision ? { revision: lastRevision } : {}),
+        ...(summaries.length > 0 ? { summary: summaries.join(' ') } : {}),
+        ...(logs.length > 0 ? { capturedLog: logs.join('\n\n') } : {}),
+      }
+    }
+
     const standaloneReady: string[] = []
     let hadInconclusive = false
     for (const browser of targets) {
@@ -3413,9 +3568,6 @@ export async function preflightPlaywrightReadiness(
       }
       const classified = classifyPlaywrightReadinessFailure(probe)
       if (classified.reason !== 'missing-libs') {
-        // Standalone executable resolution is uncertain (e.g. headless-shell-only Chromium installs
-        // lacking the full binary): treat as inconclusive so normal runner execution and existing
-        // missing-browser installation recovery still run.
         hadInconclusive = true
         continue
       }
@@ -3428,8 +3580,23 @@ export async function preflightPlaywrightReadiness(
 
   const readyBrowsers: string[] = []
   const installedBrowsers: string[] = []
+  let anyInstalledDeps = false
+  const summaries: string[] = []
+  let lastVersion: string | undefined
+  let lastRevision: string | undefined
   for (const browser of targets) {
     if (signal.aborted) return abortedResult()
+    const targetName = browser ?? 'chromium'
+    const projectInstall = resolveProjectPlaywrightInstallation(root, step.dir, targetName, env)
+    const meta = projectInstall
+      ? {
+          playwrightVersion: projectInstall.playwrightVersion,
+          revision: projectInstall.revision,
+        }
+      : undefined
+    if (meta?.playwrightVersion) lastVersion = meta.playwrightVersion
+    if (meta?.revision) lastRevision = meta.revision
+
     const probeOptions = { cwd: step.dir, ...(browser ? { browser } : {}) }
     let initial: PlaywrightReadinessProbeResult
     try {
@@ -3438,7 +3605,6 @@ export async function preflightPlaywrightReadiness(
       if (signal.aborted) return abortedResult()
       const rawMsg = error instanceof Error ? error.message : String(error)
       const firstLine = cleanPreflightOutputLines(rawMsg)[0] ?? rawMsg
-      const targetName = browser ?? 'chromium'
       const diagnostic = clip(`Playwright ${targetName} readiness probe failed: ${firstLine}`)
       const detail = boundPreflightErrorDetail(
         diagnostic,
@@ -3448,6 +3614,8 @@ export async function preflightPlaywrightReadiness(
         ok: false,
         reason: 'probe-error',
         browser: targetName,
+        ...(meta?.playwrightVersion ? { playwrightVersion: meta.playwrightVersion } : {}),
+        ...(meta?.revision ? { revision: meta.revision } : {}),
         requiresPrivilegedInstall: false,
         diagnostic,
         detail,
@@ -3456,18 +3624,20 @@ export async function preflightPlaywrightReadiness(
     if (signal.aborted) return abortedResult()
     if (initial.ready) {
       readyBrowsers.push(initial.browser)
+      if (initial.summary) summaries.push(initial.summary)
       continue
     }
 
-    const initialClassified = classifyPlaywrightReadinessFailure(initial)
+    let currentProbe = initial
+    let currentClassified = classifyPlaywrightReadinessFailure(currentProbe)
     if (
-      initialClassified.reason === 'missing-binary' &&
+      currentClassified.reason === 'missing-binary' &&
       options?.autoInstall !== false &&
       typeof mod.ensureBrowserReady === 'function' &&
       env.MOL_E2E_SKIP_BROWSER_INSTALL !== '1'
     ) {
       if (signal.aborted) return abortedResult()
-      note(`Playwright ${initial.browser} is not installed: installing before running e2e`)
+      note(`Playwright ${currentProbe.browser} is not installed: installing before running e2e`)
       if (signal.aborted) return abortedResult()
       let ensured: PlaywrightReadinessProbeResult
       try {
@@ -3479,7 +3649,7 @@ export async function preflightPlaywrightReadiness(
         if (signal.aborted) return abortedResult()
         const rawMsg = error instanceof Error ? error.message : String(error)
         const firstLine = cleanPreflightOutputLines(rawMsg)[0] ?? rawMsg
-        const diagnostic = clip(`Playwright ${initial.browser} install failed: ${firstLine}`)
+        const diagnostic = clip(`Playwright ${currentProbe.browser} install failed: ${firstLine}`)
         const detail = boundPreflightErrorDetail(
           diagnostic,
           error instanceof Error && error.stack ? error.stack : rawMsg,
@@ -3487,7 +3657,9 @@ export async function preflightPlaywrightReadiness(
         return {
           ok: false,
           reason: 'probe-error',
-          browser: initial.browser,
+          browser: currentProbe.browser,
+          ...(meta?.playwrightVersion ? { playwrightVersion: meta.playwrightVersion } : {}),
+          ...(meta?.revision ? { revision: meta.revision } : {}),
           requiresPrivilegedInstall: false,
           diagnostic,
           detail,
@@ -3497,18 +3669,121 @@ export async function preflightPlaywrightReadiness(
       if (ensured.ready) {
         readyBrowsers.push(ensured.browser)
         if (ensured.installed) installedBrowsers.push(ensured.browser)
+        if (ensured.summary) summaries.push(ensured.summary)
         continue
       }
-      return failureFromProbe(ensured)
+      currentProbe = ensured
+      currentClassified = classifyPlaywrightReadinessFailure(currentProbe)
     }
 
-    return failureFromProbe(initial)
+    // Permit quiet OS-dependency remediation ONLY when explicitly authorized AND running with
+    // adequate privileges (root uid === 0 on POSIX). NEVER silently invoke `sudo`.
+    if (
+      currentClassified.reason === 'missing-libs' &&
+      allowInstallDeps &&
+      typeof mod.ensureBrowserReady === 'function'
+    ) {
+      const isNonRootPosix = effectivePlatform !== 'win32' && effectiveUid !== 0
+      if (isNonRootPosix) {
+        const libsText =
+          currentClassified.missingLibs.length > 0
+            ? ` (${currentClassified.missingLibs.slice(0, 4).join(', ')})`
+            : ''
+        const fixCmd =
+          currentClassified.fixCommand ??
+          formatBoundedInstallDepsCommand(
+            `npx playwright install-deps ${currentClassified.browser}`,
+          )
+        const diagnostic = clip(
+          `Playwright ${currentClassified.browser} requires root privileges to install missing Linux shared libraries${libsText}; refusing to run sudo automatically. Run \`${fixCmd}\` and re-run.`,
+        )
+        return {
+          ok: false,
+          reason: 'missing-libs',
+          browser: currentClassified.browser,
+          ...(meta?.playwrightVersion ? { playwrightVersion: meta.playwrightVersion } : {}),
+          ...(meta?.revision ? { revision: meta.revision } : {}),
+          ...(currentClassified.missingLibs.length > 0
+            ? { missingLibs: currentClassified.missingLibs }
+            : {}),
+          fixCommand: fixCmd,
+          requiresPrivilegedInstall: true,
+          diagnostic,
+          detail: boundPreflightErrorDetail(diagnostic, currentProbe.error),
+        }
+      }
+
+      note(
+        `Playwright ${currentClassified.browser} is missing Linux shared libraries: installing OS dependencies quietly`,
+      )
+      let depsEnsured: PlaywrightReadinessProbeResult
+      try {
+        depsEnsured = await raceWithAbort(
+          mod.ensureBrowserReady({ ...probeOptions, installDeps: true }),
+          signal,
+        )
+      } catch (error) {
+        if (signal.aborted) return abortedResult()
+        const rawMsg = error instanceof Error ? error.message : String(error)
+        const firstLine = cleanPreflightOutputLines(rawMsg)[0] ?? rawMsg
+        const diagnostic = clip(
+          `Playwright ${currentClassified.browser} host dependency install failed: ${firstLine}`,
+        )
+        return {
+          ok: false,
+          reason: 'missing-libs',
+          browser: currentClassified.browser,
+          ...(meta?.playwrightVersion ? { playwrightVersion: meta.playwrightVersion } : {}),
+          ...(meta?.revision ? { revision: meta.revision } : {}),
+          ...(currentClassified.missingLibs.length > 0
+            ? { missingLibs: currentClassified.missingLibs }
+            : {}),
+          ...(currentClassified.fixCommand ? { fixCommand: currentClassified.fixCommand } : {}),
+          requiresPrivilegedInstall: true,
+          diagnostic,
+          detail: boundPreflightErrorDetail(
+            diagnostic,
+            error instanceof Error && error.stack ? error.stack : rawMsg,
+          ),
+        }
+      }
+      if (signal.aborted) return abortedResult()
+      if (depsEnsured.ready) {
+        // Re-probe actual executable launch to verify remediation took effect.
+        const verified = await raceWithAbort(checkBrowserReady(probeOptions), signal).catch(
+          () => depsEnsured,
+        )
+        if (verified.ready) {
+          readyBrowsers.push(verified.browser)
+          installedBrowsers.push(verified.browser)
+          anyInstalledDeps = true
+          summaries.push(
+            verified.summary ||
+              depsEnsured.summary ||
+              `Playwright ${verified.browser} host dependencies installed and browser launch verified.`,
+          )
+          continue
+        }
+        return failureFromProbe(verified, meta)
+      }
+      return failureFromProbe(depsEnsured, meta)
+    }
+
+    return failureFromProbe(currentProbe, meta)
   }
 
   return {
     ok: true,
     installed: installedBrowsers.length > 0,
     browser: (installedBrowsers.length > 0 ? installedBrowsers : readyBrowsers).join(', '),
+    ...(options?.requirePlaywrightCheck
+      ? {
+          ...(anyInstalledDeps ? { installedDeps: true } : {}),
+          ...(lastVersion ? { playwrightVersion: lastVersion } : {}),
+          ...(lastRevision ? { revision: lastRevision } : {}),
+          ...(summaries.length > 0 ? { summary: summaries.join(' ') } : {}),
+        }
+      : {}),
   }
 }
 
@@ -4071,6 +4346,74 @@ export function suiteBrowserSetupProgress(): (line: string) => string | null {
  *   the browser itself, harness eval `check`, 2026-11-23).
  * @returns Its result (never throws).
  */
+async function runPreflightBrowserStep(
+  root: string,
+  step: PreflightBrowserCheckStep,
+  signal: AbortSignal,
+  note: (text: string) => void,
+  sandboxMarkerPath?: string,
+): Promise<CheckStepResult> {
+  const started = Date.now()
+  const preflight = await preflightPlaywrightReadiness(root, { dir: step.dir }, signal, note, {
+    sandboxMarkerPath,
+    autoInstall: true,
+    installDeps: step.fix === true,
+    requirePlaywrightCheck: true,
+  })
+  const durationMs = Date.now() - started
+  if (!preflight) {
+    const provider = resolveEffectiveE2EProvider(process.env, sandboxMarkerPath)
+    const reason =
+      provider !== 'playwright'
+        ? `e2e provider is "${provider}" (not playwright)`
+        : 'no Playwright dependency installed in this project'
+    return {
+      kind: 'preflight-browser',
+      name: step.name,
+      status: 'skipped',
+      durationMs,
+      errors: [],
+      errorTotal: 0,
+      reason,
+      logPath: step.logPath,
+    }
+  }
+  if (!preflight.ok) {
+    writeLogs(step, `${preflight.detail}\n`)
+    return {
+      kind: 'preflight-browser',
+      name: step.name,
+      status: preflight.aborted || signal.aborted ? 'timeout' : 'failed',
+      durationMs,
+      errors: [clip(preflight.diagnostic)],
+      errorTotal: 1,
+      logPath: step.logPath,
+    }
+  }
+  const versionInfo = [
+    preflight.playwrightVersion ? `playwright ${preflight.playwrightVersion}` : null,
+    preflight.revision ? `rev ${preflight.revision}` : null,
+  ]
+    .filter(Boolean)
+    .join(', ')
+  const summary =
+    preflight.summary ??
+    `Playwright ${preflight.browser}${versionInfo ? ` (${versionInfo})` : ''} is ready.`
+  if (preflight.capturedLog) {
+    writeLogs(step, `${summary}\n\n${preflight.capturedLog}\n`)
+  }
+  return {
+    kind: 'preflight-browser',
+    name: step.name,
+    status: 'passed',
+    durationMs,
+    errors: [],
+    errorTotal: 0,
+    summary: clip(summary),
+    logPath: step.logPath,
+  }
+}
+
 async function runStep(
   root: string,
   step: PlannedCheckStep,
@@ -4079,39 +4422,16 @@ async function runStep(
   sandboxMarkerPath?: string,
 ): Promise<CheckStepResult> {
   if (step.kind === 'serve') return runServeStep(root, step, signal)
+  if (step.kind === 'preflight-browser') {
+    return runPreflightBrowserStep(root, step, signal, note, sandboxMarkerPath)
+  }
   if (step.kind !== 'e2e') return runStepOnce(root, step, signal)
   const started = Date.now()
   const remaining = (): number => Math.max(1_000, step.timeoutMs - (Date.now() - started))
-  let preflight = await preflightPlaywrightReadiness(root, step, signal, note, {
+  const preflight = await preflightPlaywrightReadiness(root, step, signal, note, {
     sandboxMarkerPath,
+    installDeps: step.fix === true,
   })
-  if (
-    preflight &&
-    !preflight.ok &&
-    !preflight.aborted &&
-    step.fix === true &&
-    (preflight.reason === 'missing-libs' || preflight.reason === 'missing-binary')
-  ) {
-    note(`repairing missing host prerequisites quietly (\`${CLI_COMMAND} doctor --fix\`)`)
-    const { checkHostPrerequisites } = await import('./host-prerequisites.js')
-    const repaired = await checkHostPrerequisites(root, {
-      fix: true,
-      only: ['browser-runtime'],
-    })
-    if (repaired.ok) {
-      preflight = {
-        ok: true,
-        installed: true,
-        browser: preflight.browser ?? 'chromium',
-      }
-    } else if (repaired.results[0]?.fixCommand) {
-      const r = repaired.results[0]
-      preflight = {
-        ...preflight,
-        diagnostic: clip(`${r.summary} Run \`${r.fixCommand}\` and re-run e2e.`),
-      }
-    }
-  }
   if (preflight && !preflight.ok) {
     writeLogs(step, `${preflight.detail}\n`)
     return {
@@ -4508,7 +4828,7 @@ async function execCheckCommand(
     step.dir,
     (error) => stop(error),
     onLine,
-    step.kind !== 'serve' ? step.extraEnv : undefined,
+    step.kind !== 'serve' && step.kind !== 'preflight-browser' ? step.extraEnv : undefined,
   )
   const stop = (error: Error): void => {
     if (failure) return
@@ -4864,6 +5184,7 @@ async function executePlannedCheck(
   // that are gone a second later.
   const usesSharedBuildDir = (step: PlannedCheckStep): boolean =>
     step.kind !== 'serve' &&
+    step.kind !== 'preflight-browser' &&
     (step.cargo === true || step.kotlin === true || step.dotnet === true || step.flutter === true)
   const other = plan.steps.filter((step) => !usesSharedBuildDir(step))
 
@@ -4883,7 +5204,11 @@ async function executePlannedCheck(
       const mutatedDirs = mutatingLintDirs(step.command, step.dir, packagesByDir)
       if (mutatedDirs.length > 0) {
         for (const dir of mutatedDirs) registerFixingLint(dir, done)
-      } else if (step.kind !== 'serve' && step.mutatesFiles === true) {
+      } else if (
+        step.kind !== 'serve' &&
+        step.kind !== 'preflight-browser' &&
+        step.mutatesFiles === true
+      ) {
         registerFixingLint(step.dir, done)
       }
       return done
@@ -4903,7 +5228,10 @@ async function executePlannedCheck(
   let previousBuildStep: Promise<void> = Promise.resolve()
   const serialized = plan.steps.filter(usesSharedBuildDir).map((step) => {
     const waitFrontend =
-      step.kind !== 'serve' && step.tauri === true && builds.length > 0
+      step.kind !== 'serve' &&
+      step.kind !== 'preflight-browser' &&
+      step.tauri === true &&
+      builds.length > 0
         ? jsBuildsDone.then(() => undefined)
         : Promise.resolve()
     const done = previousBuildStep.then(() => waitFrontend).then(() => run(step))
@@ -4938,6 +5266,7 @@ async function executePlannedCheck(
       )
       .map((step) => {
         if (step.kind === 'serve') return serveReady.then(() => run(step))
+        if (step.kind === 'preflight-browser') return run(step)
         if (step.kind === 'e2e') {
           return e2eReady.then(() => {
             const builtInDir = [...results.entries()].some(
@@ -5029,8 +5358,10 @@ async function executePlannedCheck(
   // (e.g. default `typecheck,lint,build` when `e2e` was not requested) so agents see one concise
   // actionable diagnostic and log path BEFORE spawning custom Playwright commands that would dump
   // 34 KB of raw apt/Chromium logs. Read-only (`autoInstall: false`), never fails non-e2e checks.
-  const hasE2eStep = plan.steps.some((step) => step.kind === 'e2e')
-  if (!hasE2eStep && !controller.signal.aborted) {
+  const hasBrowserStep = plan.steps.some(
+    (step) => step.kind === 'e2e' || step.kind === 'preflight-browser',
+  )
+  if (!hasBrowserStep && !controller.signal.aborted) {
     const playwrightPkg =
       packages.find((pkg) => pkg.playwrightConfig !== null) ??
       packages.find((pkg) => hasAnyPlaywrightDependency(root, pkg.dir))

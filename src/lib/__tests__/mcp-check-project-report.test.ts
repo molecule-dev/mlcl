@@ -396,4 +396,53 @@ describe('check_project — the serve step', () => {
 
     expect(JSON.parse(text)).toEqual(['check', '--json'])
   })
+
+  it('Wave 26 P1.4: supports check_project({ steps: "preflight-browser" }) with optional fix and emits rerun hint on failure', async (ctx) => {
+    if (skipped(ctx)) return
+    const { callTool } = await connect(echoCli())
+
+    const forwarded = textOf(
+      await callTool('check_project', {
+        directory: tmpdir(),
+        steps: 'preflight-browser',
+        fix: true,
+      }),
+    )
+    expect(JSON.parse(forwarded)).toEqual([
+      'check',
+      '--steps',
+      'preflight-browser',
+      '--fix',
+      '--json',
+    ])
+
+    const { callTool: callFail } = await connect(
+      fakeCli(
+        JSON.stringify({
+          ok: false,
+          results: [
+            {
+              kind: 'preflight-browser',
+              name: 'preflight-browser',
+              status: 'failed',
+              durationMs: 42,
+              errors: [
+                "Playwright chromium cannot launch due to missing Linux shared libraries (libnspr4.so). Run `bash -o pipefail -c 'npx --no-install playwright install-deps chromium 2>&1 | tail -n 20'`.",
+              ],
+              errorTotal: 1,
+              logPath: '/tmp/preflight-browser.log',
+            },
+          ],
+        }),
+      ),
+    )
+    const report = textOf(
+      await callFail('check_project', { directory: tmpdir(), steps: 'preflight-browser' }),
+    )
+    const reportCore = report.split('\n').slice(0, 3).join('\n')
+    expect(reportCore).toContain('FAILED')
+    expect(reportCore).toContain('libnspr4.so')
+    expect(reportCore).toContain('check_project({ steps: "preflight-browser" })')
+    expect(reportCore).not.toContain('\u2014')
+  })
 })

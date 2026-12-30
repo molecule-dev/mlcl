@@ -54,6 +54,7 @@ describe('declared recipes beside editable app source', () => {
   it.each([
     {
       pkg: '@molecule/api-resource-follow',
+      symbols: ['follow', 'unfollow', 'isFollowing', 'getFollowedIds'],
       snippets: [
         "import { follow, unfollow, isFollowing, getFollowedIds } from '@molecule/api-resource-follow'",
         'follows(followerId, targetType, targetId)',
@@ -61,6 +62,7 @@ describe('declared recipes beside editable app source', () => {
     },
     {
       pkg: '@molecule/api-slug',
+      symbols: ['uniqueSlugInTable', 'uniqueSlug'],
       snippets: [
         "import { uniqueSlugInTable } from '@molecule/api-slug'",
         'uniqueSlugInTable(table, column, title, { excludeId, fallback })',
@@ -69,6 +71,12 @@ describe('declared recipes beside editable app source', () => {
     },
     {
       pkg: '@molecule/api-resource-comment',
+      symbols: [
+        'createNumberedComment',
+        'getCommentsByResource',
+        'getCommentByNumber',
+        'deleteComment',
+      ],
       snippets: [
         "import { createNumberedComment, getCommentsByResource, getCommentByNumber, deleteComment } from '@molecule/api-resource-comment'",
         'createNumberedComment(resourceType, resourceId, userId, { body })',
@@ -79,8 +87,8 @@ describe('declared recipes beside editable app source', () => {
       ],
     },
   ])(
-    'keeps API router headers compact while writing full $pkg recipes to the capability map',
-    async ({ pkg, snippets }) => {
+    'keeps API router headers compact while indexing $pkg lookup symbols in the capability map and retaining full recipes in buildCapabilityMap',
+    async ({ pkg, symbols, snippets }) => {
       await createApiProject(root, 'catalog-api')
       await addPackages(root, [pkg])
       const path = join(root, 'src/App/router.ts')
@@ -90,20 +98,26 @@ describe('declared recipes beside editable app source', () => {
 
       const guided = await readFile(path, 'utf8')
       const map = await readFile(join(root, CAPABILITY_MAP_PATH), 'utf8')
-      // P0.3: Source headers carry only compact file purpose, active capabilities, and a pointer to
-      // declared-capabilities.md (<= 600 chars, zero em-dashes); full recipes live once in the map.
+      // Source headers stay <= 600 chars with zero em-dashes; declared-capabilities.md is a
+      // compact scannable index pointing to targeted read_package_doc symbol lookups.
       const header = guided.slice(0, guided.length - router.length)
       expect(header.length).toBeLessThanOrEqual(MAX_CAPABILITY_SOURCE_HEADER_CHARS)
       expect(header).not.toContain('\u2014')
       expect(header).toContain('Purpose: API router and mounted resources.')
       expect(header).toContain(pkg)
       expect(header).toContain(CAPABILITY_MAP_PATH)
-      for (const snippet of snippets) expect(map).toContain(snippet)
+      expect(map).not.toContain('\u2014')
+      expect(map).toContain(`\`${pkg}\``)
+      expect(map).toContain(`read_package_doc({ name: '${pkg}', symbols:`)
+      for (const sym of symbols) expect(map).toContain(`'${sym}'`)
+      const entry = buildCapabilityMap(registry, [{ name: pkg, workspace: 'api' }])[0]
+      const fullConfig = entry?.configuration.join('\n') ?? ''
+      for (const snippet of snippets) expect(fullConfig).toContain(snippet)
       expect(guided.endsWith(router)).toBe(true)
     },
   )
 
-  it('stamps compact headers on a copied video-streaming flagship and writes full follow/slug recipes to the capability map', async () => {
+  it('stamps compact headers on a copied video-streaming flagship and indexes follow/slug lookup pointers in the capability map', async () => {
     const template = join(getTemplatesDir(), 'apps', 'video-streaming')
     const project = join(root, 'video-streaming')
     await copyTemplateInstance(
@@ -124,17 +138,18 @@ describe('declared recipes beside editable app source', () => {
     expect(header).toContain(CAPABILITY_MAP_PATH)
 
     const map = await readFile(join(project, CAPABILITY_MAP_PATH), 'utf8')
-    expect(map).toContain(
-      "import { follow, unfollow, isFollowing, getFollowedIds } from '@molecule/api-resource-follow'",
-    )
-    expect(map).toContain('follows(followerId, targetType, targetId)')
-    expect(map).toContain("import { uniqueSlugInTable } from '@molecule/api-slug'")
+    expect(map).not.toContain('\u2014')
+    expect(Buffer.byteLength(map, 'utf8')).toBeLessThanOrEqual(8_500)
+    expect(map).toContain("read_package_doc({ name: '@molecule/api-resource-follow', symbols:")
+    expect(map).toContain("'follow'")
+    expect(map).toContain("read_package_doc({ name: '@molecule/api-slug', symbols:")
+    expect(map).toContain("'uniqueSlugInTable'")
     expect(
       await readFile(join(project, 'api/migrations/0010_video_streaming_tables.sql'), 'utf8'),
     ).toContain('CREATE TABLE public.follows')
   })
 
-  it('stamps compact headers on the copied Note Taking router, keeps its storage, and puts full comment calls in the capability map', async () => {
+  it('stamps compact headers on the copied Note Taking router, keeps its storage, and indexes comment lookup symbols in the capability map', async () => {
     const template = join(getTemplatesDir(), 'apps', 'note-taking')
     const project = join(root, 'note-taking')
     await copyTemplateInstance(
@@ -149,7 +164,9 @@ describe('declared recipes beside editable app source', () => {
     expect(router).toContain(CAPABILITY_MAP_PATH)
     expect(router).toContain('router.use(templateHandlers)')
     const map = await readFile(join(project, CAPABILITY_MAP_PATH), 'utf8')
-    expect(map).toContain('getCommentByNumber(number)')
+    expect(map).not.toContain('\u2014')
+    expect(map).toContain("read_package_doc({ name: '@molecule/api-resource-comment', symbols:")
+    expect(map).toContain('createNumberedComment')
     const migration = 'api/migrations/0010_note_taking_tables.sql'
     expect(await readFile(join(project, migration), 'utf8')).toContain(
       await readFile(join(template, migration), 'utf8'),
@@ -171,14 +188,14 @@ describe('declared recipes beside editable app source', () => {
     expect(await readFile(path, 'utf8')).toBe(router)
   })
 
-  it('keeps App.tsx header compact while delivering full shared tag and query recipes in the capability map', async () => {
+  it('keeps App.tsx header compact while indexing shared tag, query, and state bindings in the capability map', async () => {
     await createAppProject(root, 'support-inbox', 'react')
     await addPackages(root, [tagInput, query, '@molecule/app-state', '@molecule/app-react'])
     const before = await readFile(join(root, 'src/App.tsx'), 'utf8')
     await ensureAgentsMd(root)
     const source = await readFile(join(root, 'src/App.tsx'), 'utf8')
     const header = source.slice(0, source.length - before.length)
-    // P0.3: Source header stays bounded (<= 600 chars) instead of repeating 8+ KB of prose.
+    // Source header stays bounded (<= 600 chars) instead of repeating 8+ KB of prose.
     expect(header.length).toBeLessThanOrEqual(MAX_CAPABILITY_SOURCE_HEADER_CHARS)
     expect(header).not.toContain('\u2014')
     expect(header).toContain('Purpose: App entry point and routes.')
@@ -190,17 +207,19 @@ describe('declared recipes beside editable app source', () => {
 
     const map = await readFile(join(root, CAPABILITY_MAP_PATH), 'utf8')
     expect(map).not.toContain('\u2014')
+    expect(Buffer.byteLength(map, 'utf8')).toBeLessThanOrEqual(6_000)
     expect(map).toContain(`### Tag Input React: \`${tagInput}\``)
     expect(map).toContain(`### Query Cache React: \`${query}\``)
-    expect(map).toContain('import { TagInput }')
-    expect(map).toContain('<TagInput value={tags} onChange={setTags} aria-label=')
-    expect(map).toContain('useTagInput({ value: tags, onChange: setTags })')
-    expect(map).toContain('useQuery({ key: [http.baseURL, path, viewer, params]')
-    expect(map).toContain('enabled.update((current) => !current)')
-    expect(map).toContain('commit receives the DESIRED state')
+    expect(map).toContain(`read_package_doc({ name: '${tagInput}', symbols:`)
+    expect(map).toContain("'TagInput'")
+    expect(map).toContain("'useTagInput'")
+    expect(map).toContain(`read_package_doc({ name: '${query}', symbols:`)
+    expect(map).toContain("'useQuery'")
+    expect(map).toContain("read_package_doc({ name: '@molecule/app-state', symbols:")
+    expect(map).toContain('Binding: `@molecule/app-react`')
   })
 
-  it('keeps config.ts header compact with authConfig entry point while preserving full request-shaping recipes in the capability map', async () => {
+  it('keeps config.ts header compact with authConfig entry point while indexing auth lookup pointers in the capability map', async () => {
     await createAppProject(root, 'member-directory', 'react', false, '', {}, ['@molecule/app-auth'])
     await addPackages(root, ['@molecule/app-auth', '@molecule/app-react'])
     await ensureAgentsMd(root)
@@ -216,12 +235,11 @@ describe('declared recipes beside editable app source', () => {
     expect(header).toContain(CAPABILITY_MAP_PATH)
 
     const map = await readFile(join(root, CAPABILITY_MAP_PATH), 'utf8')
-    expect(map).toContain(
-      'mapRequestBody: (payload: Record<string, unknown>) => ({ account: payload })',
-    )
-    expect(map).toContain('profileRequestBody: (payload: unknown) => ({ account: payload })')
-    expect(map).toContain('Flat login/register bodies need no mapper')
-    expect(map).toContain('mapAuthResponse only reads the answer')
+    expect(map).not.toContain('\u2014')
+    expect(map).toContain('Configure in `src/config.ts`: `authConfig`.')
+    expect(map).toContain("read_package_doc({ name: '@molecule/app-auth', symbols:")
+    expect(map).toContain("'createJWTAuthClient'")
+    expect(map).toContain('Binding: `@molecule/app-react`')
   })
 
   it('compiles the auth body recipes in the scaffold uncontextualized config object', () => {

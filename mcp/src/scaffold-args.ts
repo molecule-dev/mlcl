@@ -4047,6 +4047,14 @@ function enforceScaffoldBudget(
   )
     return out
   if (tryStep(() => delete compact.configuredCapabilities, true)) return out
+  if (
+    tryStep(() => {
+      if (Array.isArray(compact.packages) && (compact.contracts || compact.editMap)) {
+        delete compact.packages
+      }
+    }, true)
+  )
+    return out
   if (tryStep(() => delete compact.contractExports, true)) return out
   if (
     tryStep(() => {
@@ -4071,8 +4079,9 @@ function enforceScaffoldBudget(
   )
     return out
 
-  // 3. Compact verbose prose in `editPoints`, `contracts.tests` inline snippet, and `trust`
-  // BEFORE touching `contracts`, `mountedRoutes`, `appResources`, `resourceModels`, or `editMap`.
+  // 3. Compact verbose prose in `editPoints`, repetitive `appResources` signatures, `contracts.tests`
+  // inline snippet, and `trust` BEFORE shrinking `alreadyWired` edit-critical summaries or touching
+  // `contracts`, `mountedRoutes`, `resourceModels`, or `editMap`.
   if (
     tryStep(() => {
       const c = compact.contracts as Record<string, unknown> | undefined
@@ -4084,6 +4093,61 @@ function enforceScaffoldBudget(
         if (stripped !== c.tests) c.tests = stripped
       }
     })
+  )
+    return out
+  // Collapse repetitive resource hook/mutation signatures and redundant whitespace in
+  // `resourceModels` early so multi-resource apps retain edit-critical shell/test facts
+  // inside the 4,500-char cap without losing types or nullability.
+  if (
+    tryStep(() => {
+      const rm = compact.resourceModels as Record<string, string> | undefined
+      if (!rm || typeof rm !== 'object') return
+      let changed = false
+      for (const [k, v] of Object.entries(rm)) {
+        const tight = v
+          .replace(/\s*\|\s*/g, '|')
+          .replace(/,\s+/g, ',')
+          .replace(/;\s+/g, ';')
+          .replace(/:\s+/g, ':')
+          .replace(/\{\s+/g, '{')
+          .replace(/\s+\}/g, '}')
+        if (tight !== v) {
+          rm[k] = tight
+          changed = true
+        }
+      }
+      if (!changed) return
+    })
+  )
+    return out
+  if (
+    tryStep(() => {
+      const ar = compact.appResources as Record<string, string[]> | undefined
+      if (!ar || typeof ar !== 'object') return
+      let changed = false
+      for (const [file, items] of Object.entries(ar)) {
+        if (items.length < 4) continue
+        const callables = items.filter((item) => item.includes('('))
+        const source = callables.length > 0 ? callables : items
+        const collapsed = source.map((sig) =>
+          sig
+            .replace(/:\s+/g, ':')
+            .replace(/,\s+/g, ',')
+            .replace(/;\s+/g, ';')
+            .replace(/\s*\|\s*/g, '|')
+            .replace(/Record<string,unknown>/g, 'Obj')
+            .replace(/Promise<\{[^}]+\}>/g, 'Promise<Obj>'),
+        )
+        if (
+          collapsed.length !== items.length ||
+          collapsed.some((next, idx) => next !== items[idx])
+        ) {
+          ar[file] = collapsed
+          changed = true
+        }
+      }
+      if (!changed) return
+    }, true)
   )
     return out
   const needsContinuationRoom = (): boolean =>
@@ -4099,21 +4163,6 @@ function enforceScaffoldBudget(
       ep.migrations &&
       tryStep(() => {
         ep.migrations = shortFallbacks.migrations!
-      })
-    )
-      return out
-    if (
-      tryStep(() => {
-        const aw = compact.alreadyWired as Record<string, string> | undefined
-        if (!aw || typeof aw !== 'object') return
-        const shortened: Record<string, string> = {}
-        let changed = false
-        for (const [file, summary] of Object.entries(aw)) {
-          const compactSummary = summary.replace(/\s+\([^)]*\)$/, '').trim()
-          shortened[file] = compactSummary || summary
-          if (shortened[file] !== summary) changed = true
-        }
-        if (changed) compact.alreadyWired = shortened
       })
     )
       return out
@@ -4171,6 +4220,21 @@ function enforceScaffoldBudget(
     )
       return out
   }
+  if (
+    tryStep(() => {
+      const aw = compact.alreadyWired as Record<string, string> | undefined
+      if (!aw || typeof aw !== 'object') return
+      const shortened: Record<string, string> = {}
+      let changed = false
+      for (const [file, summary] of Object.entries(aw)) {
+        const compactSummary = summary.replace(/\s+\([^)]*\)$/, '').trim()
+        shortened[file] = compactSummary || summary
+        if (shortened[file] !== summary) changed = true
+      }
+      if (changed) compact.alreadyWired = shortened
+    })
+  )
+    return out
 
   // 4. Trim secondary resource shapes & non-callable re-exports while keeping `contracts`
   // (`forms`, `pagination`, `tests`), `mountedRoutes`, primary callable `appResources`,
@@ -4199,6 +4263,13 @@ function enforceScaffoldBudget(
     tryStep(() => {
       const c = compact.contracts as Record<string, unknown> | undefined
       if (c && typeof c === 'object' && 'header' in c) delete c.header
+    }, true)
+  )
+    return out
+  if (
+    tryStep(() => {
+      const c = compact.contracts as Record<string, unknown> | undefined
+      if (c && typeof c === 'object' && 'shell' in c) delete c.shell
     }, true)
   )
     return out
@@ -4257,7 +4328,10 @@ function enforceScaffoldBudget(
             /;const a=await startTestApi\(\);try\{[^}]*\}finally\{await a\.cleanup\(\)\}/g,
             '',
           )
+          .replace(/;isolated rate-limits/g, '')
+          .replace(/,opts\.fetch\+auto unmount cleanup/g, '')
           .replace(/,getQueryClient\(\)\.clear\(\) \('@molecule\/app-query'\)/g, '')
+          .replace(/;cover custom pages/g, '')
           .replace(/,authClient\.logout\(\)/g, '')
         if (tighter !== c.tests) c.tests = tighter
       }
@@ -4316,6 +4390,14 @@ function enforceScaffoldBudget(
     )
       return out
   }
+  if (
+    tryStep(() => {
+      if (ep && typeof ep === 'object' && typeof ep.verify === 'string') {
+        ep.verify = ep.verify.replace(/;cover custom pages/g, '')
+      }
+    }, true)
+  )
+    return out
   if (tryStep(() => delete compact.infra, true)) return out
   if (tryStep(() => delete compact.resourceModels, true)) return out
   if (ep && typeof ep === 'object') {
@@ -5150,10 +5232,10 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
           ? ` Tests:Vitest via the ${detectedRuntimeKey ?? 'runtime'} server factory in src/server.ts (env from ${detectedRuntimeMeta?.settingsFile ?? '.env.local'});>=4 tests,exact status codes.`
           : hasTestServer
             ? !hasAuth
-              ? " Tests:import { startTestApi } from '../test-utils/testServer.js' (await startTestApi();TestResponse<T>{status,ok,body,headers,text,setCookies};createClient({headers?,cookies?});restart();cleanup());>=4 tests,exact status codes."
+              ? " Tests:import { startTestApi } from '../test-utils/testServer.js' (await startTestApi();TestResponse<T>{status,ok,body,headers,text,setCookies};createClient({headers?,cookies?});isolated rate-limits;restart();cleanup());>=4 tests,exact status codes."
               : authContractInfo.isCustom
-                ? ` Tests:import { startTestApi } from '../test-utils/testServer.js' (await startTestApi();TestResponse<T>{status,ok,body,headers,text,setCookies};call contract auth routes${authContractInfo.signupHint ? ` (${authContractInfo.signupHint})` : ''} via client;createClient({headers?,cookies?});restart();cleanup());>=4 tests,exact status codes.`
-                : " Tests:import { startTestApi } from '../test-utils/testServer.js' (await startTestApi();TestResponse<T>{status,ok,body,headers,text,setCookies};signupUser(input,client?)->{response,user,accessToken};createClient({headers?,cookies?});restart();cleanup());>=4 tests,exact status codes."
+                ? ` Tests:import { startTestApi } from '../test-utils/testServer.js' (await startTestApi();TestResponse<T>{status,ok,body,headers,text,setCookies};call contract auth routes${authContractInfo.signupHint ? ` (${authContractInfo.signupHint})` : ''} via client;createClient({headers?,cookies?});isolated rate-limits;restart();cleanup());>=4 tests,exact status codes.`
+                : " Tests:import { startTestApi } from '../test-utils/testServer.js' (await startTestApi();TestResponse<T>{status,ok,body,headers,text,setCookies};signupUser(input,client?)->{response,user,accessToken};createClient({headers?,cookies?});isolated rate-limits;restart();cleanup());>=4 tests,exact status codes."
             : isSqlite
               ? " Tests:tmpdir SQLITE_PATH;import { create } from '../server.js' (await create(0), returns http.Server);closeDefaultPool() '@molecule/api-database-sqlite';>=4 tests,exact status codes."
               : " Tests:DATABASE_URL;import { create } from '../server.js' (await create(0), returns http.Server);>=4 tests,exact status codes."
@@ -5221,27 +5303,55 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
     const uiApiCheatSheet =
       "cm.flex({direction:'row'|'col'})/cm.container({size});Icon('trash'|'plus'|'search'|'check'|'user',NOT 'edit');Input(leftElement,rightElement)/Textarea/Select(onValueChange;Textarea supports rows,maxLength)/Badge(color,variant:'solid'|'outline'|'subtle')/Alert(status)."
     const e2ePolicyNote = hasE2E
-      ? 'Playwright E2E is configured (check_project e2e).'
+      ? "Playwright E2E is configured (check_project e2e; expectHttpResponse({method,path,status,phase,count},fn) from '@molecule/app-e2e-fixtures-default' for expected 401s like GET /api/users/me; unexpected 401s fail)."
       : 'No Playwright/dev-server curls.'
     const uiKitPkg = resolveFrameworkUiPackage(framework, effectiveCatalogForUi, appFrameworks)
     const reactUiKitPkg = uiKitPkg === '@molecule/app-ui' ? '@molecule/app-ui-react' : uiKitPkg
     const apiTestsContractPart = hasApi
       ? hasTestServer
-        ? "API:import { startTestApi } from '../test-utils/testServer.js' (startTestApi());const a=await startTestApi();try{a.createClient();await a.restart()}finally{await a.cleanup()};createClient() per actor;restart():new port,re-acquire createClient; "
+        ? "API:import { startTestApi } from '../test-utils/testServer.js' (startTestApi());createClient() per actor;restart():new port,re-acquire createClient;isolated rate-limits; "
         : isCloudflareApi
           ? 'API:Vitest(Workers/D1); '
           : "API:import { create } from '../server.js' (create(0)); "
       : ''
-    const reactTestsContract = `${apiTestsContractPart}UI:import { renderRoute, renderApp, waitForCondition } from '../test-utils/renderApp.js' (renderRoute(initialPath${hasAppAuthUi ? ',{session?}' : ''})|renderApp(el)),getQueryClient().clear() ('@molecule/app-query')${hasAppAuthUi ? ',authClient.logout()' : ''}.`
-    const otherFwTestsContract = `${apiTestsContractPart}UI: setupProviders(), getQueryClient().clear()${hasAppAuthUi ? ', authClient.logout()' : ''}.`
+    const e2eContractPart = hasE2E
+      ? " E2E:expectHttpResponse({method,path,status,phase,count},fn) ('@molecule/app-e2e-fixtures-default') for expected 401s (e.g. GET /api/users/me); unexpected 401s fail."
+      : ''
+    const reactTestsContract = `${apiTestsContractPart}UI:import { renderRoute, renderApp, waitForCondition } from '../test-utils/renderApp.js' (renderRoute(initialPath${hasAppAuthUi ? ',{session?}' : ''})|renderApp(el)),opts.fetch+auto unmount cleanup,getQueryClient().clear() ('@molecule/app-query');cover custom pages.${e2eContractPart}`
+    const otherFwTestsContract = `${apiTestsContractPart}UI: setupProviders(), getQueryClient().clear(); cover custom pages.${e2eContractPart}`
+    const hasAppEntryFile = Boolean(appRoot && existsSync(join(appRoot, 'src', 'App.tsx')))
+    const hasBrandingFile = Boolean(appRoot && existsSync(join(appRoot, 'src', 'branding.ts')))
+    const hasHomePageFile = Boolean(
+      appRoot && existsSync(join(appRoot, 'src', 'pages', 'Home.tsx')),
+    )
+    const hasBootstrapFile = Boolean(appRoot && existsSync(join(appRoot, 'src', 'bootstrap.tsx')))
+    const reactShellParts = [
+      ...(hasAppEntryFile
+        ? [
+            `App.tsx:AppRoot(MoleculeProvider${hasAppAuthUi ? ' awaitSession' : ''})+routes:AppRoute[]${hasBootstrapFile ? '(bootstrap.tsx)' : ''}`,
+          ]
+        : []),
+      ...(hasHomePageFile ? ['Home.tsx(replace /)'] : []),
+      ...(hasBrandingFile
+        ? ['branding.ts:APP_NAME,LOGO_SIZE,WEBSITE_URL,APP_DESCRIPTION,BRAND_COLOR']
+        : []),
+      ...(hasAppEntryFile || hasBrandingFile ? [`i18n:${appLocalePath}`] : []),
+    ]
+    const otherFwShellParts = [
+      ...(hasBrandingFile
+        ? ['branding.ts:APP_NAME,LOGO_SIZE,WEBSITE_URL,APP_DESCRIPTION,BRAND_COLOR']
+        : []),
+      ...(hasBrandingFile ? [`i18n:${appLocalePath}`] : []),
+    ]
     const contracts =
       !isStatic && !isEdgeWorker && hasApp
         ? isReact
           ? {
               ui: `Use ${reactUiKitPkg} + getClassMap() inside components; no custom page/component .css files or raw Tailwind; palette vars in theme.css; custom effects via @utility in index.css + AppStyles + cm.appStyle(); lists use useListRoute().`,
+              ...(reactShellParts.length > 0 ? { shell: `${reactShellParts.join('; ')}.` } : {}),
               header: hasAppAuthUi
-                ? "<AppHeader appName={APP_NAME} userMenu={<UserMenu />} />('@molecule/app-header-react';no custom <nav>,themeToggle={null})."
-                : "<AppHeader appName={APP_NAME} />('@molecule/app-header-react';no custom <nav>,themeToggle={null}).",
+                ? "<AppHeader appName={APP_NAME} userMenu={<UserMenu />} />('@molecule/app-header-react';guest hides private nav,aria-current,no custom <nav>,themeToggle={null})."
+                : "<AppHeader appName={APP_NAME} />('@molecule/app-header-react';aria-current,no custom <nav>,themeToggle={null}).",
               forms: "<Form noValidate onFormSubmit={...}>('@molecule/app-ui-react').",
               pagination:
                 '<Pagination page={page} totalPages={totalPages} onChange={setPage}/>(useListRoute(),never useState(1)).',
@@ -5249,6 +5359,9 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
             }
           : {
               ui: `Use ${uiKitPkg} + getClassMap() inside components; no custom page/component .css files or raw Tailwind; palette vars in theme.css; custom effects via @utility in index.css + AppStyles + cm.appStyle().`,
+              ...(otherFwShellParts.length > 0
+                ? { shell: `${otherFwShellParts.join('; ')}.` }
+                : {}),
               forms: `Use ${uiKitPkg} form controls and ${appLocalePath} for i18n keys.`,
               tests: otherFwTestsContract,
             }
@@ -5303,11 +5416,9 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
                 ? `${readmeNote};check_project({steps:"${verifySteps}",fix: true}). ${e2ePolicyNote}`
                 : isReact
                   ? hasAppAuthUi
-                    ? `${readmeNote};check_project({steps:"typecheck,lint,build,unit",fix: true}). UI(jsdom):import { renderRoute, renderApp } from "../test-utils/renderApp.js" (renderRoute(initialPath,{session?});renderApp(el)+MemoryRouter ("@molecule/app-routing-react-router"));setupProviders(),getQueryClient().clear(),authClient.logout(),fetch(503 retries x2;no @testing-library/react). ${e2ePolicyNote}`
-                    : `${readmeNote};check_project({steps:"typecheck,lint,build,unit",fix: true}). UI(jsdom):import { renderRoute, renderApp } from "../test-utils/renderApp.js" (renderRoute(initialPath);renderApp(el)+MemoryRouter signInPath={false} ("@molecule/app-routing-react-router"));setupProviders(),getQueryClient().clear(),fetch(503 retries x2;no @testing-library/react). ${e2ePolicyNote}`
-                  : hasAppAuthUi
-                    ? `${readmeNote};check_project({steps:"typecheck,lint,build,unit",fix: true}). UI tests: setupProviders(), getQueryClient().clear() ('@molecule/app-query'), await authClient.logout(). ${e2ePolicyNote}`
-                    : `${readmeNote};check_project({steps:"typecheck,lint,build,unit",fix: true}). UI tests: setupProviders(), getQueryClient().clear() ('@molecule/app-query'). ${e2ePolicyNote}`,
+                    ? `${readmeNote};check_project({steps:"${verifySteps}",fix: true}). UI(jsdom):import { renderRoute, renderApp } from "../test-utils/renderApp.js" (renderRoute(initialPath,{session?}) auto-cleans query/auth/fetch;renderApp(el)+MemoryRouter ("@molecule/app-routing-react-router")+setupProviders()/getQueryClient().clear());fetch(503 retries x2;no @testing-library/react);cover custom pages. ${e2ePolicyNote}`
+                    : `${readmeNote};check_project({steps:"${verifySteps}",fix: true}). UI(jsdom):import { renderRoute, renderApp } from "../test-utils/renderApp.js" (renderRoute(initialPath) auto-cleans query/fetch;renderApp(el)+MemoryRouter signInPath={false} ("@molecule/app-routing-react-router")+setupProviders()/getQueryClient().clear());fetch(503 retries x2;no @testing-library/react);cover custom pages. ${e2ePolicyNote}`
+                  : `${readmeNote};check_project({steps:"${verifySteps}",fix: true}). UI tests: setupProviders(), getQueryClient().clear() ('@molecule/app-query'); cover custom pages. ${e2ePolicyNote}`,
             }
     const {
       packages: _p,
@@ -5456,33 +5567,88 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
                 addIfExists(
                   `${apiPrefix}src/test-utils/testServer.ts`,
                   hasAuth && !authContractInfo.isCustom
-                    ? 'startTestApi() (get..delete,signupUser,assertLogoutRevokes,createClient,restart[same dbPath,new port:re-acquire client],cleanup)'
-                    : 'startTestApi() (get..delete,createClient,restart[same dbPath,new port:re-acquire client],cleanup)',
+                    ? 'startTestApi(): signupUser,createClient/actor,restart[re-acquire],rate-limit isolation,cleanup (get..delete,assertLogoutRevokes,resetRateLimits)'
+                    : 'startTestApi(): createClient/actor,restart[re-acquire],rate-limit isolation,cleanup (get..delete,resetRateLimits)',
                 )
               }
             }
             if (hasApp && isReact) {
               addIfExists(
+                `${appPrefix}src/bootstrap.tsx`,
+                hasAppAuthUi
+                  ? 'BrowserRouter>AppRoot>AppLayout>RouteAccess>App + initializeApp()'
+                  : 'BrowserRouter(signInPath=false)>AppRoot>AppLayout>App + initializeApp()',
+              )
+              addIfExists(
                 `${appPrefix}src/components/AppLayout.tsx`,
-                "AppLayout({children,routes}) (layout:'none' opts out)",
+                "AppLayout({children,routes}): layout:'none' opts branch out",
               )
               addIfExists(
                 `${appPrefix}src/components/AuthGuard.tsx`,
-                'AuthGuard,RouteAccess,AppRoute,getSafeRedirectFrom',
+                'AuthGuard,RouteAccess,AppRoute,privateViews,getSafeRedirectFrom: matched-ancestor access+publicQuery',
               )
-              addIfExists(`${appPrefix}src/components/UserMenu.tsx`, 'UserMenu()')
+              const hasSettingsPanel = Boolean(
+                appRoot && existsSync(join(appRoot, 'src', 'components', 'SettingsPanel.tsx')),
+              )
+              addIfExists(
+                `${appPrefix}src/components/UserMenu.tsx`,
+                hasSettingsPanel
+                  ? 'UserMenu(): guest /login+/signup on public; authed drawer+logout'
+                  : 'UserMenu(): guest /login+/signup on public; authed name+Log out',
+              )
               addIfExists(`${appPrefix}src/pages/Login.tsx`, 'Login()')
               addIfExists(`${appPrefix}src/pages/Signup.tsx`, 'Signup()')
               addIfExists(
                 `${appPrefix}src/test-utils/renderApp.tsx`,
-                'renderRoute(initialPath,opts?),renderApp(el,opts?),waitForCondition(fn,opts?)',
+                hasAppAuthUi
+                  ? 'renderRoute(path,{session?,fetch?}),createTestSession,jsonResponse,mockFetch,renderApp(el),waitForCondition,cleanupMountedApps (auto unmount cleanup)'
+                  : 'renderRoute(path,{fetch?}),jsonResponse,mockFetch,renderApp(el),waitForCondition,cleanupMountedApps (auto unmount cleanup)',
+              )
+              addIfExists(
+                `${appPrefix}src/__tests__/navigation.test.tsx`,
+                hasAppAuthUi
+                  ? 'starter test: private->/login,public /login+/signup,authed nav+aria-current+h1 (update with route/nav edits)'
+                  : 'starter test: primary nav click+aria-current+h1 (update with route/nav edits)',
+              )
+              addIfExists(
+                `${appPrefix}src/components/Header.test.tsx`,
+                hasAppAuthUi
+                  ? 'starter test: hides a[href="/"] signed-out,aria-current signed-in (update with Header edits)'
+                  : 'starter test: a[href="/"]+aria-current (update with Header edits)',
+              )
+            } else if (hasApp && !isReact) {
+              addIfExists(`${appPrefix}src/components/AppLayout.vue`, 'AppLayout shell')
+              addIfExists(`${appPrefix}src/components/AppLayout.svelte`, 'AppLayout shell')
+              addIfExists(`${appPrefix}src/components/AppLayout.tsx`, 'AppLayout shell')
+              addIfExists(
+                `${appPrefix}src/app/components/app-layout.component.ts`,
+                'AppLayoutComponent shell',
+              )
+              addIfExists(
+                `${appPrefix}src/__tests__/navigation.test.ts`,
+                'starter test: routes/nav (update with route/nav edits)',
+              )
+              addIfExists(
+                `${appPrefix}src/__tests__/navigation.test.tsx`,
+                'starter test: routes/nav (update with route/nav edits)',
+              )
+              addIfExists(
+                `${appPrefix}src/components/Header.test.ts`,
+                'starter test: Header nav/brand (update with Header edits)',
+              )
+              addIfExists(
+                `${appPrefix}src/components/Header.test.tsx`,
+                'starter test: Header nav/brand (update with Header edits)',
               )
             }
             const e2ePrefix = existsSync(join(projectPath, `${appPrefix}e2e`, 'global-setup.ts'))
               ? `${appPrefix}e2e/`
               : 'e2e/'
             addIfExists(`${e2ePrefix}global-setup.ts`, 'default globalSetup(config)')
-            addIfExists(`${e2ePrefix}smoke.spec.ts`, 'Playwright home smoke specs')
+            addIfExists(
+              `${e2ePrefix}smoke.spec.ts`,
+              "Playwright smoke (expectHttpResponse({method,path,status,phase,count},fn) from '@molecule/app-e2e-fixtures-default' for expected 401s)",
+            )
             return Object.keys(entries).length > 0 ? entries : undefined
           })()
         : undefined
@@ -5629,7 +5795,6 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
       : SCAFFOLD_COMPACT_TARGET_CHARS
     const continuationParts = [
       'read_package_doc({ name, symbols: ["<sym>"] }) for package APIs',
-      '.agents/skills/capability-first/references/declared-capabilities.md',
       ...(hasApi ? [`${apiPrefix}src/types/contracts.ts`] : []),
     ]
     const continuationHint = `More: ${continuationParts.join('; ')}`
@@ -5647,12 +5812,17 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
         : hasAuth
           ? `${scaffoldState}. ${fallbackAuthNote};principal:String(user.id)|'anonymous'|'public'. ${compactNoBulkCat}`
           : `${scaffoldState}. No auth/login;principal:'public'. ${compactNoBulkCat}`
+    const verifyFallback = hasApp
+      ? hasE2E
+        ? `${readmeNote};check_project({steps:"${verifySteps}",fix:true});cover custom pages. Playwright E2E is configured (expectHttpResponse() for expected 401s).`
+        : `${readmeNote};check_project({steps:"${verifySteps}",fix:true});cover custom pages`
+      : `${readmeNote};check_project({steps:"${verifySteps}",fix:true})`
     return enforceScaffoldBudget(
       compact,
       budgetChars,
       {
         trust: compactTrustFallback,
-        verify: `${readmeNote};check_project({steps:"${verifySteps}",fix:true})`,
+        verify: verifyFallback,
         ...(isStaticNode
           ? {
               static:

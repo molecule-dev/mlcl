@@ -5152,6 +5152,41 @@ describe('envExampleLines & server log path', () => {
     expect(encodedTagErrors.some((e) => e.includes('EncodedWhitespace.tsx:17:'))).toBe(false)
   })
 
+  it('Wave 26 P1.6: domain-page coverage diagnostic concisely names uncovered page files and remaining count while keeping the gate intact', () => {
+    const root = makeWorkspace({
+      'app/package.json': JSON.stringify({
+        name: 'blog-app',
+        dependencies: { '@molecule/app-ui': '1.0.0', '@molecule/app-react': '1.0.0' },
+      }),
+      'app/src/pages/Home.tsx': 'export const Home = () => <main>Home</main>\n',
+      'app/src/pages/ArticleDetail.tsx': 'export const ArticleDetail = () => <main>Detail</main>\n',
+      'app/src/pages/Editor.tsx': 'export const Editor = () => <main>Editor</main>\n',
+      'app/src/pages/Profile.tsx': 'export const Profile = () => <main>Profile</main>\n',
+      'app/src/__tests__/app.test.tsx': [
+        "import { createRoot } from 'react-dom/client'",
+        "import { expect, it } from 'vitest'",
+        "import { ArticleDetail } from '../pages/ArticleDetail.js'",
+        "it('covers only ArticleDetail', () => {",
+        '  const el = document.createElement("div")',
+        '  const root = createRoot(el)',
+        '  el.querySelector("button")?.click()',
+        '  expect(ArticleDetail).toBeDefined()',
+        '  root.unmount()',
+        '})',
+      ].join('\n'),
+    })
+    const res = runStaticQualityChecks(root, join(root, 'app'))
+    const covErr = res.errors.find((e) =>
+      e.includes('Frontend unit tests cover only 1 of 3 domain pages'),
+    )
+    expect(covErr).toBeDefined()
+    expect(covErr).toContain('uncovered: pages/Editor.tsx, pages/Profile.tsx')
+    expect(covErr).not.toContain('pages/ArticleDetail.tsx')
+    expect(covErr).toContain('at least 3 total')
+    expect(covErr).not.toContain('\u2014')
+    expect(covErr!.length).toBeLessThan(260)
+  })
+
   it('emits zero em-dashes across check-quality.ts diagnostics', () => {
     const src = readFileSync(join(import.meta.dirname, '..', 'check-quality.ts'), 'utf8')
     expect(src).not.toContain('\u2014')

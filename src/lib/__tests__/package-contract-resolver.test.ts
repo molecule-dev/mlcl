@@ -27,7 +27,11 @@ import {
   CONTRACT_SINGLE_MAX_CHARS,
   normalizePackageDocRequests,
 } from '../package-contract.js'
-import { renderPackageContract, renderPackageContractsBatch } from '../package-contract-renderer.js'
+import {
+  renderJointDocBatch,
+  renderPackageContract,
+  renderPackageContractsBatch,
+} from '../package-contract-renderer.js'
 import {
   clearPackageContractCache,
   resolveInstalledPackageRoot,
@@ -2847,5 +2851,227 @@ describe('package contract resolver & renderer', () => {
     expect(mixedSize).toContain('function pingTiny(id: string): boolean;')
     expect(mixedSize).toContain('function executeMassive_0')
     expect(mixedSize).toContain('function executeMassive_3')
+  })
+
+  it('Wave 26 P1.1: allocates 1/2/4/6/8-package batches with compact floors, surplus water-fill, priority ordering, component *Props & hook return auto-exposure, declaration mismatch, and mixed joint parity', () => {
+    const ws = makeWorkspace()
+
+    // Transitive peer version test: pkg-alpha uses peer-shared@1.0.0, pkg-beta uses peer-shared@2.0.0.
+    installFixturePkg(ws, '@acme/pkg-alpha', {
+      'package.json': JSON.stringify({
+        name: '@acme/pkg-alpha',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        "import type { SharedToken } from '@acme/peer-shared';",
+        'export declare function issueAlpha(token: SharedToken): Promise<{ issued: true; v: 1 }>;',
+      ].join('\n'),
+      'node_modules/@acme/peer-shared/package.json': JSON.stringify({
+        name: '@acme/peer-shared',
+        version: '1.0.0',
+        types: './index.d.ts',
+      }),
+      'node_modules/@acme/peer-shared/index.d.ts':
+        'export interface SharedToken { legacyId: string; scope: "v1"; }\n',
+    })
+    installFixturePkg(ws, '@acme/pkg-beta', {
+      'package.json': JSON.stringify({
+        name: '@acme/pkg-beta',
+        version: '2.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        "import type { SharedToken } from '@acme/peer-shared';",
+        'export declare function issueBeta(token: SharedToken): Promise<{ issued: true; v: 2 }>;',
+      ].join('\n'),
+      'node_modules/@acme/peer-shared/package.json': JSON.stringify({
+        name: '@acme/peer-shared',
+        version: '2.0.0',
+        types: './index.d.ts',
+      }),
+      'node_modules/@acme/peer-shared/index.d.ts':
+        'export interface SharedToken { modernKey: string; scope: "v2"; }\n',
+    })
+
+    // Function-declared UI component (auto-exposes *Props) + Hook with intersection return type (auto-exposes return shape)
+    installFixturePkg(ws, '@acme/ui-kit', {
+      'package.json': JSON.stringify({
+        name: '@acme/ui-kit',
+        version: '3.1.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        "import type { ReactElement } from 'react';",
+        'export interface BannerProps { title: string; tone?: "info" | "warn"; dismissible?: boolean; }',
+        'export declare function Banner(props: BannerProps): ReactElement;',
+        'export interface BaseQueryMeta { isLoading: boolean; error: string | null; }',
+        'export interface FilterParams { page?: number; q?: string; }',
+        'export declare function useCatalogQuery<T>(params?: FilterParams): BaseQueryMeta & { items: T[]; refetch: () => Promise<void> };',
+      ].join('\n'),
+    })
+
+    // Package with declaration mismatch (package.json types missing on disk, falls back to dist/index.d.ts)
+    installFixturePkg(ws, '@acme/mismatched', {
+      'package.json': JSON.stringify({
+        name: '@acme/mismatched',
+        version: '0.9.0',
+        types: './dist/missing.d.ts',
+      }),
+      'dist/index.d.ts': 'export declare function fallbackApi(id: string): number;\n',
+    })
+
+    // 8 packages total for 1/2/4/6/8-package batch scaling tests
+    const batchNames: string[] = []
+    for (let i = 0; i < 8; i++) {
+      const name = `@acme/batch-pkg-${i}`
+      batchNames.push(name)
+      installFixturePkg(ws, name, {
+        'package.json': JSON.stringify({
+          name,
+          version: `1.${i}.0`,
+          exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+        }),
+        'dist/index.d.ts': [
+          `export interface BatchInput_${i} { id: string; mode: "fast" | "safe"; retries?: number; }`,
+          `export interface BatchResult_${i} { ok: boolean; count: number; }`,
+          `export declare function runBatch_${i}(input: BatchInput_${i}): Promise<BatchResult_${i}>;`,
+        ].join('\n'),
+        'README.md': [
+          `# ${name}`,
+          '',
+          '## Behavioral Guarantees',
+          `- Guarantees idempotent execution for batch ${i} with bounded retry backoff.`,
+          '',
+          '## Quick Start',
+          '```ts',
+          `import { runBatch_${i} } from '${name}'`,
+          `await runBatch_${i}({ id: '1', mode: 'fast' })`,
+          '```',
+        ].join('\n'),
+      })
+    }
+
+    // 1. Conflicting transitive peer versions resolve accurately per package!
+    const alphaContract = resolvePackageContract({ name: '@acme/pkg-alpha' }, { fromDir: ws })
+    const betaContract = resolvePackageContract({ name: '@acme/pkg-beta' }, { fromDir: ws })
+    const alphaRendered = renderPackageContractsBatch([alphaContract], { maxChars: 2_000 })
+    const betaRendered = renderPackageContractsBatch([betaContract], { maxChars: 2_000 })
+    expect(alphaRendered).toContain('legacyId: string')
+    expect(alphaRendered).not.toContain('modernKey')
+    expect(betaRendered).toContain('modernKey: string')
+    expect(betaRendered).not.toContain('legacyId')
+    // Joint batch keeps BOTH conflicting peer versions distinct (never falsely deduplicated!).
+    const peerBatch = renderPackageContractsBatch([alphaContract, betaContract], {
+      maxChars: 4_000,
+    })
+    expect(peerBatch).toContain('legacyId: string')
+    expect(peerBatch).toContain('modernKey: string')
+
+    // 2. Function-declared UI component auto-exposes *Props, and hook auto-exposes usable return shape!
+    const bannerContract = resolvePackageContract(
+      { name: '@acme/ui-kit', symbols: ['Banner'] },
+      { fromDir: ws },
+    )
+    expect(bannerContract.symbols[0]?.kind).toBe('component')
+    expect(bannerContract.symbols[0]?.expanded?.label).toBe('Resolved props')
+    expect(bannerContract.referencedTypes.some((r) => r.name === 'BannerProps')).toBe(true)
+    const bannerRendered = renderPackageContractsBatch([bannerContract], { maxChars: 2_000 })
+    expect(bannerRendered).toContain('Resolved props for Banner')
+    expect(bannerRendered).toContain('title: string')
+    expect(bannerRendered).toContain('dismissible?: boolean')
+
+    const hookContract = resolvePackageContract(
+      { name: '@acme/ui-kit', symbols: ['useCatalogQuery'] },
+      { fromDir: ws },
+    )
+    expect(hookContract.symbols[0]?.kind).toBe('hook')
+    expect(hookContract.symbols[0]?.expanded?.label).toBe('Resolved return type')
+    const hookRendered = renderPackageContractsBatch([hookContract], { maxChars: 2_000 })
+    expect(hookRendered).toContain('Resolved return type for useCatalogQuery')
+    expect(hookRendered).toContain('isLoading: boolean')
+    expect(hookRendered).toContain('refetch:')
+    expect(hookRendered).not.toContain('\u2014')
+
+    // 3. Priority 1 declaration mismatch surfaces directly in header!
+    const mismatchContract = resolvePackageContract({ name: '@acme/mismatched' }, { fromDir: ws })
+    expect(mismatchContract.diagnostics.some((d) => d.code === 'declaration_mismatch')).toBe(true)
+    const mismatchRendered = renderPackageContractsBatch([mismatchContract], { maxChars: 1_500 })
+    expect(mismatchRendered).toContain('Declaration mismatch:')
+    expect(mismatchRendered).toContain('function fallbackApi(id: string): number;')
+
+    // 4. 1, 2, 4, 6, and 8-package batches ALL reserve a compact entry for every requested package
+    //    within the 7,800-char ceiling and preserve balanced code fences with zero em-dashes!
+    const batchContracts = batchNames.map((name) =>
+      resolvePackageContract({ name }, { fromDir: ws }),
+    )
+    for (const count of [1, 2, 4, 6, 8]) {
+      const slice = batchContracts.slice(0, count)
+      const cap = count === 1 ? 2_000 : 7_800
+      const out = renderPackageContractsBatch(slice, { maxChars: cap })
+      expect(out.length).toBeLessThanOrEqual(cap)
+      expect(out).not.toContain('Omitted packages')
+      expect(out).not.toContain('\u2014')
+      expect((out.match(/^\s*```/gm)?.length ?? 0) % 2).toBe(0)
+      for (let i = 0; i < count; i++) {
+        expect(out).toContain(`## @acme/batch-pkg-${i}@1.${i}.0`)
+        expect(out).toContain(`function runBatch_${i}`)
+        expect(out).toContain(`interface BatchInput_${i}`)
+      }
+    }
+
+    // 5. Scalar vs pure-batch vs mixed-joint-batch symbol parity via `renderJointDocBatch`!
+    const scalarBanner = renderPackageContractsBatch([bannerContract], { maxChars: 2_000 })
+    const pureBatchBanner = renderPackageContractsBatch([bannerContract, hookContract], {
+      maxChars: 4_000,
+    })
+    const mixedJoint = renderJointDocBatch(
+      [
+        { kind: 'contract', contract: bannerContract },
+        {
+          kind: 'contract',
+          contract: hookContract,
+          docSupplement: {
+            estimatedChars: 120,
+            renderToBudget: () => '### Notes\n\nHook caches by filter params.',
+          },
+        },
+        {
+          kind: 'doc',
+          short: '@acme/guide',
+          estimatedChars: 100,
+          renderToBudget: () => 'Quick guide prose.',
+        },
+      ],
+      { maxChars: 5_000, toolStyle: 'mcp' },
+    )
+    expect(mixedJoint.length).toBeLessThanOrEqual(5_000)
+    expect(mixedJoint).not.toContain('\u2014')
+    for (const rendered of [scalarBanner, pureBatchBanner, mixedJoint]) {
+      expect(rendered).toContain('function Banner(props: BannerProps): ReactElement;')
+      expect(rendered).toContain('title: string')
+    }
+    expect(mixedJoint).toContain('function useCatalogQuery')
+    expect(mixedJoint).toContain('Hook caches by filter params.')
+    expect(mixedJoint).toContain('## @acme/guide')
+
+    // 6. Priority 2 unresolved requested symbols beat Priority 4 behavior notes across packages in a tight batch!
+    const notesHeavy = resolvePackageContract(
+      { name: '@acme/batch-pkg-0', symbols: ['runBatch_0'] },
+      { fromDir: ws },
+    )
+    notesHeavy.behaviorNotes = Array.from(
+      { length: 6 },
+      (_, idx) => `Verbose runtime behavior note ${idx}: ${'detail '.repeat(18)}`,
+    )
+    const multiSym = resolvePackageContract(
+      { name: '@acme/ui-kit', symbols: ['Banner', 'useCatalogQuery'] },
+      { fromDir: ws },
+    )
+    const prioritized = renderPackageContractsBatch([notesHeavy, multiSym], { maxChars: 1_500 })
+    expect(prioritized.length).toBeLessThanOrEqual(1_500)
+    expect(prioritized).toContain('function runBatch_0')
+    expect(prioritized).toContain('function Banner')
+    expect(prioritized).toContain('function useCatalogQuery')
   })
 })

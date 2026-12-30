@@ -55,6 +55,10 @@ export interface CapabilityMapEntry {
    * `decisionGuide.bindingDeclare` names.
    */
   declarations?: string[]
+  /** Verified exported symbol names recommended for targeted `read_package_doc` lookups. */
+  lookupSymbols?: string[]
+  /** Declared framework/default-bond bindings contributing usage guidance for this package. */
+  bindingPointers?: Array<{ packageName: string; symbols: string[]; workspace?: string }>
 }
 
 /** The parts of a registry entry its bond header's declarations come from. */
@@ -101,6 +105,108 @@ function workspaceOf(value: string): string {
   return value.replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/$/, '')
 }
 
+function extractCodeIdentifiers(lines: readonly string[]): string[] {
+  const found: string[] = []
+  const seen = new Set<string>()
+  const pushFrom = (snippet: string): void => {
+    for (const ident of snippet.matchAll(/\b([A-Za-z_$][A-Za-z0-9_$]*)\b/g)) {
+      const name = ident[1]
+      if (name && !seen.has(name)) {
+        seen.add(name)
+        found.push(name)
+      }
+    }
+  }
+  for (const line of lines) {
+    // Match fenced code blocks (```...```) before inline backtick spans (`...`) so triple
+    // backticks never produce empty/misaligned single-backtick matches.
+    const withoutFences = line.replace(/```[^\n]*\n?([\s\S]*?)```/g, (_m, body: string) => {
+      pushFrom(body)
+      return ' '
+    })
+    for (const inline of withoutFences.matchAll(/`([^`]+)`/g)) {
+      pushFrom(inline[1] ?? '')
+    }
+  }
+  return found
+}
+
+function extractReferencedIdentifiers(lines: readonly string[]): string[] {
+  const found = extractCodeIdentifiers(lines)
+  const seen = new Set(found)
+  for (const line of lines) {
+    // Second pass picks PascalCase or camelCase API identifiers mentioned outside backticks
+    // (skipping plain lowercase English words like "routes", "create", or "list").
+    for (const ident of line.matchAll(
+      /\b([A-Z][A-Za-z0-9_$]+|[a-z][a-z0-9]*[A-Z][A-Za-z0-9_$]*)\b/g,
+    )) {
+      const name = ident[1]
+      if (name && !seen.has(name)) {
+        seen.add(name)
+        found.push(name)
+      }
+    }
+  }
+  return found
+}
+
+function resolveLookupSymbols(
+  entry: RegistryEntry,
+  guidanceLines: readonly string[],
+  declarations: readonly string[],
+  limit = 6,
+): string[] {
+  const exported = (entry.exports ?? []).filter((sym) => sym !== '*' && !sym.startsWith('_'))
+  const exportSet = new Set(exported)
+  const declaredNames = extractDeclarationSymbolNames(declarations)
+  const validSet = new Set([...exportSet, ...declaredNames])
+  const chosen: string[] = []
+  const push = (sym: string): void => {
+    if (!sym || sym === '*' || chosen.includes(sym) || chosen.length >= limit) return
+    chosen.push(sym)
+  }
+
+  // Prefer exported symbols explicitly referenced in configuration/header guidance (including
+  // fenced code blocks and JSX tags), intersecting with real package exports so prose words
+  // are never selected.
+  for (const ident of extractReferencedIdentifiers([
+    ...(entry.decisionGuide?.configuration ?? []),
+    ...guidanceLines,
+  ])) {
+    if (exportSet.has(ident)) push(ident)
+  }
+  for (const sym of declaredNames) {
+    if (validSet.has(sym)) push(sym)
+  }
+  for (const sym of exported) {
+    push(sym)
+  }
+  return chosen
+}
+
+function resolveBindingPointer(
+  binding: string,
+  guidanceLines: readonly string[],
+  packages: Record<string, RegistryEntry> | undefined,
+  workspace?: string,
+): { packageName: string; symbols: string[]; workspace?: string } {
+  const bindingExports = new Set(
+    (packages?.[binding]?.exports ?? []).filter((sym) => sym !== '*' && !sym.startsWith('_')),
+  )
+  const symbols: string[] = []
+  for (const ident of extractReferencedIdentifiers(guidanceLines)) {
+    if (bindingExports.has(ident) && !symbols.includes(ident)) {
+      symbols.push(ident)
+      if (symbols.length >= 4) break
+    }
+  }
+  return {
+    packageName: binding,
+    symbols,
+    ...(workspace ? { workspace } : {}),
+  }
+}
+
 /**
  * Build one entry directly from registry metadata.
  *
@@ -124,6 +230,17 @@ export function capabilityEntryFromRegistry(
       ...(setup?.authBridge?.schemeConfig ? [setup.authBridge.schemeConfig] : []),
     ]),
   ]
+  const declarations = bondDeclarations(entry, bindings, packages)
+  const ownHeader = setup?.header ?? []
+  const bindingPointers = bindings
+    .filter((binding) => (entry.decisionGuide?.bindingGuidance?.[binding]?.length ?? 0) > 0)
+    .map((binding) =>
+      resolveBindingPointer(
+        binding,
+        entry.decisionGuide?.bindingGuidance?.[binding] ?? [],
+        packages,
+      ),
+    )
   return {
     name,
     label: entry.label,
@@ -134,7 +251,7 @@ export function capabilityEntryFromRegistry(
         : [entry.description],
     configuration: [...configuration],
     guidance: [
-      ...(setup?.header ?? []),
+      ...ownHeader,
       ...bindings.flatMap((binding) => entry.decisionGuide?.bindingGuidance?.[binding] ?? []),
     ],
     workspaces: [...new Set(workspaces.map(workspaceOf))].sort(),
@@ -142,7 +259,9 @@ export function capabilityEntryFromRegistry(
     configNames,
     documentation: `https://www.molecule.dev/packages/${name.replace('@molecule/', '')}`,
     ...(entry.decisionGuide?.sourceFiles ? { sourceFiles: entry.decisionGuide.sourceFiles } : {}),
-    declarations: bondDeclarations(entry, bindings, packages),
+    declarations,
+    lookupSymbols: resolveLookupSymbols(entry, ownHeader, declarations),
+    ...(bindingPointers.length > 0 ? { bindingPointers } : {}),
   }
 }
 
@@ -174,10 +293,27 @@ export function buildCapabilityMap(
       const entry = capabilityEntryFromRegistry(name, registry.packages[name], [...workspaces])
       if (!entry) return null
       entry.declarations = bondDeclarations(registry.packages[name], bindings, registry.packages)
+      entry.lookupSymbols = resolveLookupSymbols(
+        registry.packages[name],
+        registry.packages[name]?.defaultBondSetup?.header ?? [],
+        entry.declarations,
+      )
+      const bindingPointers: Array<{ packageName: string; symbols: string[]; workspace?: string }> =
+        []
       for (const workspace of entry.workspaces) {
         for (const [binding, bindingWorkspaces] of workspacesByPackage) {
           if (!bindingWorkspaces.has(workspace)) continue
           const guidance = registry.packages[name]?.decisionGuide?.bindingGuidance?.[binding] ?? []
+          if (guidance.length > 0) {
+            bindingPointers.push(
+              resolveBindingPointer(
+                binding,
+                guidance,
+                registry.packages,
+                entry.workspaces.length > 1 ? workspace || '.' : undefined,
+              ),
+            )
+          }
           entry.guidance.push(
             ...guidance.map((line) =>
               entry.workspaces.length > 1 ? `In \`${workspace || '.'}\`: ${line}` : line,
@@ -185,6 +321,7 @@ export function buildCapabilityMap(
           )
         }
       }
+      if (bindingPointers.length > 0) entry.bindingPointers = bindingPointers
       return entry
     })
     .filter((entry): entry is CapabilityMapEntry => entry !== null)
@@ -635,13 +772,70 @@ function stripEmDashes(text: string): string {
   return text.replace(/\s*\u2014\s*/g, ': ')
 }
 
-/** Render the package detail for the on-demand reference and MCP tool results. */
-export function renderCapabilityMap(entries: readonly CapabilityMapEntry[]): string {
+function conciseOneLine(text: string, maxChars = 140): string {
+  const cleaned = stripEmDashes(text).replace(/\s+/g, ' ').trim()
+  if (!cleaned) return ''
+  const firstSentence = cleaned.match(/^(.+?[.!?])(?:\s|$)/)?.[1] ?? cleaned
+  const base = firstSentence.length <= maxChars ? firstSentence : cleaned
+  if (base.length <= maxChars) return base.endsWith('.') ? base : `${base}.`
+  return `${base.slice(0, maxChars - 3).trimEnd()}...`
+}
+
+/** Options controlling `renderCapabilityMap` verbosity. */
+export interface RenderCapabilityMapOptions {
+  /**
+   * `'compact'` (default) emits a scannable index with wired bond paths, config exports,
+   * resource modules, binding pointers, and targeted `read_package_doc` lookup calls.
+   * `'full'` renders the expanded multi-line configuration and guidance prose.
+   */
+  detail?: 'compact' | 'full'
+}
+
+/** Render the declared capability index (or full reference when `detail: 'full'`). */
+export function renderCapabilityMap(
+  entries: readonly CapabilityMapEntry[],
+  options: RenderCapabilityMapOptions = {},
+): string {
   if (entries.length === 0) return ''
+  const detail = options.detail ?? 'compact'
+  if (detail === 'full') {
+    const lines = [
+      CAPABILITY_MAP_MARKER,
+      '',
+      'On-demand reference for wired packages. Grep for a specific package only when reconfiguring or swapping a provider (do not read this entire file up front); if bypassing a fitting declared package, note `not using @molecule/<name> because <reason>`.',
+      '',
+    ]
+    for (const entry of entries) {
+      lines.push(`### ${stripEmDashes(entry.label)}: \`${entry.name}\``)
+      for (const path of entry.wiredBonds ?? []) lines.push(`- Wired bond: \`${path}\`.`)
+      if (entry.configNames.length > 0) {
+        const exports = (names: string[]): string => names.map((name) => `\`${name}\``).join(', ')
+        for (const file of entry.configFiles ?? [])
+          lines.push(`- Configure in \`${file.path}\`: ${exports(file.names)}.`)
+        if (!entry.configFiles?.length)
+          lines.push(`- Configuration exports: ${exports(entry.configNames)}.`)
+      }
+      for (const path of entry.resourceModules ?? [])
+        lines.push(`- Resource module, already written (build pages on it): \`${path}\`.`)
+      for (const module of entry.resourceModuleCalls ?? [])
+        lines.push(
+          `- Page imports from \`${module.path}\`: ${module.names.map((name) => `\`${name}\``).join(', ')}.`,
+        )
+      for (const path of entry.recipeModules ?? [])
+        lines.push(`- Executable framework recipe: \`${path}\`.`)
+      for (const guidance of entry.guidance) lines.push(`- ${stripEmDashes(guidance)}`)
+      lines.push('- Configuration by API shape:')
+      for (const configuration of entry.configuration)
+        lines.push(`  - ${stripEmDashes(configuration)}`)
+      lines.push('')
+    }
+    return lines.join('\n').trimEnd()
+  }
+
   const lines = [
     CAPABILITY_MAP_MARKER,
     '',
-    'On-demand reference for wired packages. Grep for a specific package only when reconfiguring or swapping a provider (do not read this entire file up front); if bypassing a fitting declared package, note `not using @molecule/<name> because <reason>`.',
+    'Compact index of wired packages. Call `read_package_doc({ name, symbols: [...] })` for exact signatures and recipes; if bypassing a fitting declared package, note `not using @molecule/<name> because <reason>`.',
     '',
   ]
   for (const entry of entries) {
@@ -654,18 +848,40 @@ export function renderCapabilityMap(entries: readonly CapabilityMapEntry[]): str
       if (!entry.configFiles?.length)
         lines.push(`- Configuration exports: ${exports(entry.configNames)}.`)
     }
-    for (const path of entry.resourceModules ?? [])
-      lines.push(`- Resource module, already written (build pages on it): \`${path}\`.`)
-    for (const module of entry.resourceModuleCalls ?? [])
-      lines.push(
-        `- Page imports from \`${module.path}\`: ${module.names.map((name) => `\`${name}\``).join(', ')}.`,
-      )
-    for (const path of entry.recipeModules ?? [])
-      lines.push(`- Executable framework recipe: \`${path}\`.`)
-    for (const guidance of entry.guidance) lines.push(`- ${stripEmDashes(guidance)}`)
-    lines.push('- Configuration by API shape:')
-    for (const configuration of entry.configuration)
-      lines.push(`  - ${stripEmDashes(configuration)}`)
+    const callsByPath = new Map(
+      (entry.resourceModuleCalls ?? []).map((mod) => [mod.path, mod.names]),
+    )
+    for (const path of entry.resourceModules ?? []) {
+      const names = callsByPath.get(path)
+      if (names && names.length > 0) {
+        const shown = names.slice(0, 5).map((name) => `\`${name}\``)
+        const suffix = names.length > 5 ? `, +${names.length - 5} more` : ''
+        lines.push(`- Resource module: \`${path}\` (${shown.join(', ')}${suffix}).`)
+      } else {
+        lines.push(`- Resource module: \`${path}\`.`)
+      }
+    }
+    for (const path of entry.recipeModules ?? []) lines.push(`- Executable recipe: \`${path}\`.`)
+    const symbols =
+      entry.lookupSymbols && entry.lookupSymbols.length > 0
+        ? entry.lookupSymbols
+        : extractDeclarationSymbolNames(entry.declarations ?? []).slice(0, 6)
+    const lookupCall =
+      symbols.length > 0
+        ? `read_package_doc({ name: '${entry.name}', symbols: [${symbols.map((s) => `'${s}'`).join(', ')}] })`
+        : `read_package_doc({ name: '${entry.name}' })`
+    lines.push(`- Lookup: \`${lookupCall}\`.`)
+    if (entry.bindingPointers && entry.bindingPointers.length > 0) {
+      const renderedBindings = entry.bindingPointers.map((bp) => {
+        const wsPrefix = bp.workspace ? `in \`${bp.workspace}\`: ` : ''
+        const symSuffix =
+          bp.symbols.length > 0 ? ` (${bp.symbols.map((s) => `\`${s}\``).join(', ')})` : ''
+        return `${wsPrefix}\`${bp.packageName}\`${symSuffix}`
+      })
+      lines.push(`- Binding: ${renderedBindings.join('; ')}.`)
+    }
+    const decisionLine = conciseOneLine(entry.description || entry.configuration[0] || '', 140)
+    if (decisionLine) lines.push(`- Use: ${decisionLine}`)
     lines.push('')
   }
   return lines.join('\n').trimEnd()
@@ -1079,7 +1295,8 @@ export function renderInstalledPackagesSummary(
   const unbondedByCore = new Map(
     findUnbondedCores(allInstalled, registry).map((item) => [item.core, item.providers]),
   )
-  const items: string[] = []
+  const unbondedItems: string[] = []
+  const regularEntries: Array<{ name: string; scopeKey: string; scopeLabel: string }> = []
   for (const name of [...allInstalled].sort()) {
     if (guidedNames.has(name)) continue
     const entry = registry.packages[name]
@@ -1096,24 +1313,42 @@ export function renderInstalledPackagesSummary(
       continue
     }
     const ws = [...(workspacesByPkg.get(name) ?? [])].filter(Boolean).sort()
-    const scope = ws.length > 0 ? ` (\`${ws.join(', ')}\`)` : ''
-    const desc = entry.description
-      ? `: ${stripEmDashes(entry.description.replace(/\.$/, ''))}.`
-      : '.'
+    const scopeKey = ws.join(', ')
+    const scopeLabel = ws.length > 0 ? ` (\`${scopeKey}\`)` : ''
     const missingProviders = unbondedByCore.get(name)
-    const bondNote = missingProviders
-      ? ` *(Needs provider: \`${CLI_COMMAND} add ${missingProviders[0]} --inject\`)*`
-      : ''
-    items.push(`- \`${name}\`${scope}${desc}${bondNote}`)
+    if (missingProviders) {
+      unbondedItems.push(
+        `- \`${name}\`${scopeLabel}: Needs provider: \`${CLI_COMMAND} add ${missingProviders[0]} --inject\`.`,
+      )
+    } else {
+      regularEntries.push({ name, scopeKey, scopeLabel })
+    }
   }
-  if (items.length === 0) return ''
-  return [
+  if (unbondedItems.length === 0 && regularEntries.length === 0) return ''
+  const lines = [
     '## Installed packages',
     '',
-    'Other `@molecule/*` packages already installed in this project (reuse them before writing custom equivalents):',
+    'Other `@molecule/*` packages already installed in this project (call `read_package_doc({ name })` before writing custom equivalents):',
     '',
-    ...items,
-  ].join('\n')
+    ...unbondedItems,
+  ]
+  if (regularEntries.length <= 15) {
+    for (const item of regularEntries) {
+      lines.push(`- \`${item.name}\`${item.scopeLabel}.`)
+    }
+  } else {
+    const byScope = new Map<string, string[]>()
+    for (const item of regularEntries) {
+      const list = byScope.get(item.scopeKey) ?? []
+      list.push(item.name)
+      byScope.set(item.scopeKey, list)
+    }
+    for (const [scopeKey, names] of [...byScope].sort(([a], [b]) => a.localeCompare(b))) {
+      const heading = scopeKey ? `\`${scopeKey}\`` : 'root'
+      lines.push(`- ${heading} (${names.length}): ${names.map((n) => `\`${n}\``).join(', ')}.`)
+    }
+  }
+  return lines.join('\n')
 }
 
 /** Render the project detail that grows with the package set. */
@@ -1184,7 +1419,7 @@ export async function writeCapabilityMapReference(
     if (changed) await rm(target, { force: true })
     return { section: '', changed }
   }
-  const section = `${CAPABILITY_MAP_MARKER}\n\nGrep [declared capability map](${path}) for a specific package only when reconfiguring or swapping a wired provider (do not read the whole file up front).`
+  const section = `${CAPABILITY_MAP_MARKER}\n\nUse \`read_package_doc({ name, symbols: [...] })\` for package APIs; grep [declared capability map](${path}) only when checking wired bonds or reconfiguring a provider.`
   const text = `${MAP_FILE_HEADER}\n\n${map.trimEnd()}\n`
   const changed = text !== existing
   if (changed) {
