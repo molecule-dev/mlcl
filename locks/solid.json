@@ -40,7 +40,7 @@
       "@molecule/api-rate-limit-memory": "1.2.0",
       "@molecule/api-resource": "1.7.2",
       "@molecule/api-resource-device": "1.7.0",
-      "@molecule/api-resource-user": "1.15.6",
+      "@molecule/api-resource-user": "1.15.7",
       "@molecule/api-secrets": "1.0.2",
       "@molecule/api-secrets-env": "1.0.4",
       "@molecule/api-testing": "1.1.0",
@@ -1587,9 +1587,9 @@
       }
     },
     "node_modules/@molecule/api-resource-user": {
-      "version": "1.15.6",
-      "resolved": "https://registry.npmjs.org/@molecule/api-resource-user/-/api-resource-user-1.15.6.tgz",
-      "integrity": "sha512-jWAkmfoSfI/nSrPVB/bJNMSMlvewJA6wgZEtODgdneNbAnlzNjM1maSK5I2uvwlXMWRKF2mHOQj81d5G/174Kg==",
+      "version": "1.15.7",
+      "resolved": "https://registry.npmjs.org/@molecule/api-resource-user/-/api-resource-user-1.15.7.tgz",
+      "integrity": "sha512-2E+Dv8JCxcVYA9KXME4d9EHnzo2WVa/MBw2HWpI8mcuFH61XQV4U7K3QLmY7zVyrRzC7HaJ5TeiJd2vZWsx3og==",
       "license": "Apache-2.0",
       "dependencies": {
         "@molecule/api-uptime": "1.1.1",
