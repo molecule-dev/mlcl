@@ -1905,6 +1905,63 @@ function stripImportStatements(code: string): string {
   return out.join('\n')
 }
 
+function stripStringLiteralsForCallScan(code: string): string {
+  let out = ''
+  let i = 0
+  while (i < code.length) {
+    const ch = code[i]!
+    if (ch === "'" || ch === '"') {
+      const quote = ch
+      out += "''"
+      i++
+      while (i < code.length) {
+        if (code[i] === '\\') {
+          i += 2
+          continue
+        }
+        if (code[i] === quote) {
+          i++
+          break
+        }
+        i++
+      }
+      continue
+    }
+    if (ch === '`') {
+      out += '`'
+      i++
+      while (i < code.length) {
+        if (code[i] === '\\') {
+          i += 2
+          continue
+        }
+        if (code[i] === '`') {
+          out += '`'
+          i++
+          break
+        }
+        if (code[i] === '$' && code[i + 1] === '{') {
+          out += '${'
+          i += 2
+          let depth = 1
+          while (i < code.length && depth > 0) {
+            if (code[i] === '{') depth++
+            else if (code[i] === '}') depth--
+            out += code[i]!
+            i++
+          }
+          continue
+        }
+        i++
+      }
+      continue
+    }
+    out += ch
+    i++
+  }
+  return out
+}
+
 function stripCommentsAndDirectives(code: string): string[] {
   const withoutBlockComments = code.replace(/\/\*[\s\S]*?\*\//g, '')
   return withoutBlockComments
@@ -1996,8 +2053,10 @@ function hasRunnableCapabilityInvocation(keptLines: readonly string[], fullText:
   // `// sendToDevices() later` never satisfy runnable capability detection.
   const nonDirectiveLines = stripCommentsAndDirectives(keptBody)
   if (nonDirectiveLines.length === 0) return false
-  const keptExecBody = nonDirectiveLines.join('\n')
-  const fullExecBody = stripCommentsAndDirectives(fullBody).join('\n')
+  const keptExecBody = stripStringLiteralsForCallScan(nonDirectiveLines.join('\n'))
+  const fullExecBody = stripStringLiteralsForCallScan(
+    stripCommentsAndDirectives(fullBody).join('\n'),
+  )
 
   // If the full Quick Start imports from `@molecule/*` but truncation cut before any
   // `@molecule/*` import survived (e.g. directive-only `'use client'` or prelude setup), reject.

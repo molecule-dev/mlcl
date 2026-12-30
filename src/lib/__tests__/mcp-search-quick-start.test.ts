@@ -1092,6 +1092,16 @@ describe('withQuickStarts', () => {
     ].join('\n')
     expect(trimQuickStart(setNativeProviderWiringOnly, 600)).toBe('')
 
+    const stringLiteralFakeCall = [
+      "import { sendToDevices, setNativeProvider } from '@molecule/api-push-notifications'",
+      "import { provider as apns } from '@molecule/api-push-notifications-apns'",
+      '',
+      "setNativeProvider('apn', apns)",
+      'const note = "sendToDevices() later"',
+      `await sendToDevices({ body: "${'b'.repeat(700)}" })`,
+    ].join('\n')
+    expect(trimQuickStart(stringLiteralFakeCall, 600)).toBe('')
+
     // 2. Plain CLI `formatHitQuickStart` (toolStyle: 'cli') and `mlcl search` route through the
     //    same 600-char formatter and emit a CLI docs pointer instead of unbounded raw Quick Starts.
     const cliFormatted = formatHitQuickStart(

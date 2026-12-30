@@ -3863,7 +3863,7 @@ describe('redundant tsc elimination and --fix lint ordering', () => {
     expect(mixedUnitExtracted.summary).toBe('Tests 2 failed (2)')
 
     // 5. Non-browser binary (ImageMagick `convert`) missing `libX11.so.6` must NOT trigger
-    //    Chromium installation advice and must NOT suppress the actual loader error — even when
+    //    Chromium installation advice and must NOT suppress the actual loader error, even when
     //    prefixed with `Error: Failed to launch convert:`!
     for (const errLine of [
       '    Error: convert: error while loading shared libraries: libX11.so.6: cannot open shared object file: No such file or directory',
@@ -3890,5 +3890,31 @@ describe('redundant tsc elimination and --fix lint ordering', () => {
       )
       expect(imageMagickX11Extracted.errors.join('\n'), errLine).toContain('libX11.so.6')
     }
+
+    // 6. Mixed non-browser loader error + missing Playwright executable must report the missing
+    //    executable (`playwright install`), NOT misclassify as `install-deps`, and preserve the
+    //    non-browser loader failure.
+    const mixedNonBrowserAndMissingBin = [
+      '  1) [chromium] › e2e/media.spec.ts:12:1 › renders thumbnail',
+      '    Error: convert: error while loading shared libraries: libX11.so.6: cannot open shared object file: No such file or directory',
+      '  2) [chromium] › e2e/home.spec.ts:5:1 › loads home',
+      "    Error: browserType.launch: Executable doesn't exist at /cache/ms-playwright/chromium-1248/chrome-linux/chrome",
+      '  2 failed',
+    ].join('\n')
+    const mixedDiag = diagnosePlaywrightLaunchFailure(mixedNonBrowserAndMissingBin, {
+      stepKind: 'e2e',
+    })
+    expect(mixedDiag?.kind).toBe('missing-binary')
+    expect(mixedDiag?.fixCommand).toContain('playwright install')
+    expect(mixedDiag?.fixCommand).not.toContain('install-deps')
+    const mixedBinExtracted = extractStepErrors(
+      'e2e',
+      mixedNonBrowserAndMissingBin,
+      '/proj',
+      '/proj',
+      true,
+    )
+    expect(mixedBinExtracted.errors.join('\n')).toContain('playwright install')
+    expect(mixedBinExtracted.errors.join('\n')).toContain('libX11.so.6')
   })
 })

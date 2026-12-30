@@ -129,7 +129,7 @@ export function resolveRealStaticSiteCandidate(
  */
 export function tryResolveRealStaticSiteCandidate(
   options: ResolveStaticSiteOptions = {},
-): ResolvedStaticSiteCandidate | null {
+): ReturnType<typeof resolveRealStaticSiteCandidate> | null {
   try {
     return resolveRealStaticSiteCandidate(options)
   } catch (_error) {
