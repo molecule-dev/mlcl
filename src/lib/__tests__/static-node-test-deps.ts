@@ -12,7 +12,17 @@ import {
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const DEFAULT_WORKSPACE_NODE_MODULES = resolve(import.meta.dirname, '../../../../node_modules')
+const MLCL_LOCAL_NODE_MODULES = resolve(import.meta.dirname, '../../../node_modules')
+const WORKSPACE_ROOT_NODE_MODULES = resolve(import.meta.dirname, '../../../../node_modules')
+const DEFAULT_WORKSPACE_NODE_MODULES = existsSync(
+  join(MLCL_LOCAL_NODE_MODULES, '@molecule', 'api-static-site', 'package.json'),
+)
+  ? MLCL_LOCAL_NODE_MODULES
+  : existsSync(join(WORKSPACE_ROOT_NODE_MODULES, '@molecule', 'api-static-site', 'package.json'))
+    ? WORKSPACE_ROOT_NODE_MODULES
+    : existsSync(MLCL_LOCAL_NODE_MODULES)
+      ? MLCL_LOCAL_NODE_MODULES
+      : WORKSPACE_ROOT_NODE_MODULES
 
 interface PackageJsonExports {
   name?: string
