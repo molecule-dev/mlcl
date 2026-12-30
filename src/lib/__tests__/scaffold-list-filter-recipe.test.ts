@@ -225,6 +225,7 @@ it('executes PaginatedList multi-pager + empty-page recovery, ValidatedForm noVa
   const authTmp = await mkdtemp(join(tmpdir(), 'render-app-auth-'))
   const noAuthTmp = await mkdtemp(join(tmpdir(), 'render-app-noauth-'))
   let renderAppAuthSrc: string
+  let navAuthSrc: string
   try {
     await copyTemplateFiles(authTmp, 'react', 'demo', {}, new Set(['auth']), ['en'])
     await copyTemplateFiles(noAuthTmp, 'react', 'demo', {}, new Set(), ['en'])
@@ -244,15 +245,21 @@ it('executes PaginatedList multi-pager + empty-page recovery, ValidatedForm noVa
       '<MemoryRouter initialEntries={[initialPath]} signInPath={false}>',
     )
 
-    const navAuthSrc = await readFile(join(authTmp, 'src/__tests__/navigation.test.tsx'), 'utf8')
+    navAuthSrc = await readFile(join(authTmp, 'src/__tests__/navigation.test.tsx'), 'utf8')
     const navNoAuthSrc = await readFile(
       join(noAuthTmp, 'src/__tests__/navigation.test.tsx'),
       'utf8',
     )
-    expect(navAuthSrc).toContain("import { renderRoute } from '../test-utils/renderApp.js'")
-    expect(navAuthSrc).toContain("renderRoute('/', { session: null })")
+    expect(renderAppAuthSrc).toContain('export function mockFetch(')
+    expect(renderAppAuthSrc).toContain('export function jsonResponse(')
+    expect(renderAppAuthSrc).toContain('export function createTestSession(')
+    expect(renderAppAuthSrc).toContain('resetLocalAuthSession')
+    expect(navAuthSrc).toContain("from '../test-utils/renderApp.js'")
+    expect(navAuthSrc).toContain('renderRoute')
+    expect(navAuthSrc).toContain('findRoutePathByAccess')
+    expect(navAuthSrc).toContain('fetch: navigationFetch')
     expect(navAuthSrc).not.toContain('\u2014')
-    expect(navNoAuthSrc).toContain("renderRoute('/other')")
+    expect(navNoAuthSrc).toContain("renderRoute('/other', { fetch: navigationFetch })")
     expect(navNoAuthSrc).not.toContain('\u2014')
   } finally {
     await rm(authTmp, { recursive: true, force: true })
@@ -261,71 +268,115 @@ it('executes PaginatedList multi-pager + empty-page recovery, ValidatedForm noVa
 
   let queryClears = 0
   let setSessionCalls = 0
+  let setUserNullCalls = 0
+  let setAccessTokenNullCalls = 0
   let logoutCalls = 0
   let renderedTree: { props?: { initialEntries?: string[] } } | null = null
-  const { waitForCondition, renderRoute } = compileAndLoad<{
-    waitForCondition: <T>(
-      condition: () => T | Promise<T>,
-      options?: { timeoutMs?: number; intervalMs?: number; message?: string },
-    ) => Promise<T>
-    renderRoute: (
-      initialPath?: string,
-      options?: {
-        session?: { user: { id: string }; accessToken: string } | null
-        clearQueryCache?: boolean
+  const { waitForCondition, renderRoute, mockFetch, jsonResponse, createTestSession } =
+    compileAndLoad<{
+      waitForCondition: <T>(
+        condition: () => T | Promise<T>,
+        options?: { timeoutMs?: number; intervalMs?: number; message?: string },
+      ) => Promise<T>
+      createTestSession: (overrides?: { id?: string; email?: string; accessToken?: string }) => {
+        user: { id: string; email?: string; name?: string }
+        accessToken: string
+      }
+      jsonResponse: (body: unknown, status?: number, headers?: Record<string, string>) => Response
+      mockFetch: (routes?: unknown) => {
+        readonly calls: ReadonlyArray<{ method: string; url: string }>
+        restore: () => void
+      }
+      renderRoute: (
+        initialPath?: string,
+        options?: {
+          session?: { user: { id: string }; accessToken: string } | null
+          clearQueryCache?: boolean
+          fetch?: unknown
+        },
+      ) => Promise<{ container: unknown; unmount: () => Promise<void> }>
+    }>(renderAppAuthSrc, {
+      react: { act: async (fn: () => Promise<void> | void) => fn() },
+      'react/jsx-runtime': jsxRuntime,
+      'react-dom/client': {
+        createRoot: () => ({
+          render: (el: { props?: { initialEntries?: string[] } }) => {
+            renderedTree = el
+          },
+          unmount: () => {},
+        }),
       },
-    ) => Promise<{ container: unknown; unmount: () => Promise<void> }>
-  }>(renderAppAuthSrc, {
-    react: { act: async (fn: () => Promise<void> | void) => fn() },
-    'react/jsx-runtime': jsxRuntime,
-    'react-dom/client': {
-      createRoot: () => ({
-        render: (el: { props?: { initialEntries?: string[] } }) => {
-          renderedTree = el
-        },
-        unmount: () => {},
-      }),
-    },
-    '@molecule/app-ui': { hasClassMap: () => true },
-    '@molecule/app-query': {
-      hasProvider: () => true,
-      getQueryClient: () => ({
-        clear: () => {
-          queryClears += 1
-        },
-      }),
-    },
-    '@molecule/app-routing-react-router': {
-      MemoryRouter: (props: { children?: ReactNode }) => props.children ?? null,
-    },
-    '../App.js': {
-      App: () => null,
-      AppRoot: (props: { children?: ReactNode }) => props.children ?? null,
-      routes: [],
-    },
-    '../components/AppLayout.js': {
-      AppLayout: (props: { children?: ReactNode }) => props.children ?? null,
-    },
-    '../components/AuthGuard.js': {
-      RouteAccess: (props: { children?: ReactNode }) => props.children ?? null,
-    },
-    '../bonds/index.js': {
-      setupProviders: async () => {},
-      authClient: {
-        setSession: () => {
-          setSessionCalls += 1
-        },
-        logout: async () => {
-          logoutCalls += 1
-        },
-        getState: () => ({ initialized: true }),
-        initialize: async () => {},
+      '@molecule/app-ui': { hasClassMap: () => true },
+      '@molecule/app-query': {
+        hasProvider: () => true,
+        getQueryClient: () => ({
+          clear: () => {
+            queryClears += 1
+          },
+        }),
       },
-    },
+      '@molecule/app-routing-react-router': {
+        MemoryRouter: (props: { children?: ReactNode }) => props.children ?? null,
+      },
+      '../App.js': {
+        App: () => null,
+        AppRoot: (props: { children?: ReactNode }) => props.children ?? null,
+        routes: [],
+      },
+      '../components/AppLayout.js': {
+        AppLayout: (props: { children?: ReactNode }) => props.children ?? null,
+      },
+      '../components/AuthGuard.js': {
+        RouteAccess: (props: { children?: ReactNode }) => props.children ?? null,
+      },
+      '../bonds/index.js': {
+        setupProviders: async () => {},
+        authClient: {
+          setSession: () => {
+            setSessionCalls += 1
+          },
+          setUser: (value: unknown) => {
+            if (value === null) setUserNullCalls += 1
+          },
+          setAccessToken: (token: unknown) => {
+            if (token === null) setAccessTokenNullCalls += 1
+          },
+          logout: async () => {
+            logoutCalls += 1
+          },
+          getState: () => ({ initialized: true }),
+          initialize: async () => {},
+        },
+      },
+    })
+
+  // Runtime check: mockFetch matches exact/wildcard routes, supports 204 jsonResponse,
+  // and fails fast with a non-retryable error on unexpected requests.
+  expect(jsonResponse(undefined, 204).status).toBe(204)
+  const sessionFixture = createTestSession({ id: 'u1', accessToken: 'tok-1' })
+  expect(sessionFixture).toMatchObject({ user: { id: 'u1' }, accessToken: 'tok-1' })
+  const originalFetch = globalThis.fetch
+  const fetchCtl = mockFetch({
+    'GET /api/articles': { body: { data: [{ id: 'a1' }] } },
+    'GET /api/*': () => jsonResponse({ ok: true }),
   })
+  try {
+    const res1 = await globalThis.fetch('/api/articles')
+    expect(await res1.json()).toEqual({ data: [{ id: 'a1' }] })
+    const res2 = await globalThis.fetch('/api/tags')
+    expect(await res2.json()).toEqual({ ok: true })
+    await expect(globalThis.fetch('/api/unexpected', { method: 'POST' })).rejects.toThrow(
+      'Unexpected unmocked HTTP request: POST /api/unexpected',
+    )
+    expect(fetchCtl.calls).toHaveLength(3)
+  } finally {
+    fetchCtl.restore()
+  }
+  expect(globalThis.fetch).toBe(originalFetch)
 
   // Runtime check: renderRoute mounts MemoryRouter at initialPath, seeds session, clears query cache
-  // before mount and on unmount, and logs out seeded session on unmount.
+  // before mount and on unmount, clears auth locally via setUser(null) without firing logout(),
+  // installs fail-fast fetch guard when unstubbed, and restores fetch cleanly on unmount.
   const prevDoc = Reflect.get(globalThis, 'document')
   Reflect.set(globalThis, 'document', {
     createElement: () => ({ remove: () => {} }),
@@ -333,15 +384,124 @@ it('executes PaginatedList multi-pager + empty-page recovery, ValidatedForm noVa
   })
   try {
     const mounted = await renderRoute('/articles/hello', {
-      session: { user: { id: 'u1' }, accessToken: 'tok-1' },
+      session: sessionFixture,
+      fetch: { 'GET /api/articles': { body: { data: [] } } },
     })
     expect(queryClears).toBe(1)
     expect(setSessionCalls).toBe(1)
     expect(logoutCalls).toBe(0)
     expect(renderedTree?.props?.initialEntries).toEqual(['/articles/hello'])
+    expect((await globalThis.fetch('/api/articles')).status).toBe(200)
+    await expect(globalThis.fetch('/api/unmocked')).rejects.toThrow(
+      'Unexpected unmocked HTTP request: GET /api/unmocked',
+    )
     await mounted.unmount()
     expect(queryClears).toBe(2)
-    expect(logoutCalls).toBe(1)
+    expect(setUserNullCalls).toBe(1)
+    expect(setAccessTokenNullCalls).toBe(1)
+    expect(logoutCalls).toBe(0)
+    expect(globalThis.fetch).toBe(originalFetch)
+
+    // Anonymous mount also resets locally with zero logout() calls and installs automatic fail-fast guard.
+    const anonMounted = await renderRoute('/', { session: null })
+    expect(setUserNullCalls).toBe(2)
+    expect(logoutCalls).toBe(0)
+    await expect(globalThis.fetch('/api/live-leak')).rejects.toThrow(
+      'Unexpected unmocked HTTP request: GET /api/live-leak',
+    )
+    await anonMounted.unmount()
+    expect(globalThis.fetch).toBe(originalFetch)
+
+    // Existing caller-installed fetch spy/stub is preserved untouched when options.fetch is omitted.
+    const callerStub = async (): Promise<Response> => jsonResponse({ fromCaller: true })
+    Reflect.set(globalThis, 'fetch', callerStub)
+    try {
+      const withCallerFetch = await renderRoute('/', { session: null })
+      expect(await (await globalThis.fetch('/api/anything')).json()).toEqual({ fromCaller: true })
+      await withCallerFetch.unmount()
+      expect(globalThis.fetch).toBe(callerStub)
+    } finally {
+      Reflect.set(globalThis, 'fetch', originalFetch)
+    }
+
+    // Starter navigation.test.tsx derives private/public routes from configured `routes`
+    // and resolves mocked GET /users/me + collection fetches deterministically for both
+    // private-home and public-home route tables.
+    const navTests: Array<{ name: string; fn: () => Promise<void> }> = []
+    let activeRoutes: Array<{ path?: string; access: 'public' | 'private'; children?: unknown[] }> =
+      []
+    const visitedPaths: string[] = []
+    compileAndLoad(navAuthSrc, {
+      react: { act: async (fn: () => Promise<void> | void) => fn() },
+      vitest: {
+        it: (name: string, fn: () => Promise<void>) => {
+          navTests.push({ name, fn })
+        },
+        expect,
+      },
+      '@molecule/app-routing': {
+        getRouter: () => ({
+          getLocation: () => ({ pathname: '/login' }),
+        }),
+      },
+      '../App.js': {
+        get routes() {
+          return activeRoutes
+        },
+      },
+      '../test-utils/renderApp.js': {
+        createTestSession,
+        jsonResponse,
+        renderRoute: async (path: string, opts?: { fetch?: (req: unknown) => Response }) => {
+          visitedPaths.push(path)
+          // Simulate a public `/` page fetching live API resources on mount.
+          if (opts?.fetch) {
+            const listRes = opts.fetch({ method: 'GET', url: '/api/articles' })
+            expect(listRes.status).toBe(200)
+            const unauthMe = opts.fetch({ method: 'GET', url: '/api/users/me' })
+            expect(unauthMe.status).toBe(401)
+            const authedMe = opts.fetch({
+              method: 'GET',
+              url: '/api/users/me',
+              init: { headers: { Authorization: 'Bearer tok' } },
+            })
+            expect(authedMe.status).toBe(200)
+          }
+          const emptyList = [] as unknown[]
+          return {
+            container: {
+              querySelector: () => ({
+                querySelector: () => null,
+                querySelectorAll: () => emptyList,
+              }),
+              querySelectorAll: () => emptyList,
+            },
+            unmount: async () => {},
+          }
+        },
+      },
+    })
+    expect(navTests).toHaveLength(2)
+    // Starter default: `/` is private -> Test 1 visits `/`.
+    activeRoutes = [
+      { path: '/login', access: 'public' },
+      { path: '/signup', access: 'public' },
+      { access: 'private', children: [{ path: '/', access: 'private' }] },
+    ]
+    visitedPaths.length = 0
+    await navTests[0]!.fn()
+    expect(visitedPaths).toEqual(['/'])
+
+    // Customized public-home app: `/` is public, `/studio` is private -> Test 1 visits `/studio`.
+    activeRoutes = [
+      { path: '/', access: 'public' },
+      { path: '/login', access: 'public' },
+      { path: '/signup', access: 'public' },
+      { path: '/studio', access: 'private' },
+    ]
+    visitedPaths.length = 0
+    await navTests[0]!.fn()
+    expect(visitedPaths).toEqual(['/studio'])
   } finally {
     if (prevDoc === undefined) Reflect.deleteProperty(globalThis, 'document')
     else Reflect.set(globalThis, 'document', prevDoc)

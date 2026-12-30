@@ -16,3 +16,10 @@
  * template imports; recolor in the theme bond (see the file's header).
  */
 @import '@molecule/app-ui-tailwind/base.css';
+
+/*
+ * CSS policy: custom class, attribute, element, and nested selectors (e.g. & [data-...]) are disallowed in index.css.
+ * Put palette variables (--color-*, --mol-color-*) in src/theme.css (:root and [data-mol-mode='dark']).
+ * Declare reusable visual utilities via flat @utility rules here + src/app-styles.d.ts (AppStyles) + cm.appStyle().
+ * Example: @utility hero-glow { background-image: radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.12), transparent 60%); }
+ */

@@ -13,7 +13,12 @@ export interface PlaywrightLaunchDiagnostic {
   diagnostic: string
 }
 
-function extractMissingLibs(clean: string): string[] {
+/**
+ * Extract missing Linux shared library filenames (e.g. `libnspr4.so`, `libnss3.so`)
+ * from Playwright launch errors, boxed `Missing libraries:` banners, or `ldd` output.
+ */
+export function extractMissingPlaywrightSharedLibs(rawLog: string): string[] {
+  const clean = stripVTControlCharacters(rawLog)
   const libs: string[] = []
   const add = (lib: string): void => {
     const trimmed = lib.trim()
@@ -24,6 +29,11 @@ function extractMissingLibs(clean: string): string[] {
   }
   for (const m of clean.matchAll(
     /\b([A-Za-z0-9._+-]+\.so(?:\.[0-9A-Za-z._-]+)?):\s*cannot open shared object file/gi,
+  )) {
+    add(m[1]!)
+  }
+  for (const m of clean.matchAll(
+    /^\s*([A-Za-z0-9._+-]+\.so(?:\.[0-9A-Za-z._-]+)?)\s*=>\s*not found\s*$/gim,
   )) {
     add(m[1]!)
   }
@@ -43,7 +53,11 @@ function extractMissingLibs(clean: string): string[] {
   return libs
 }
 
-function boundInstallDepsCommand(rawCommand: string): string {
+/**
+ * Wrap a Linux `playwright install-deps` remediation command so running it bounds verbose
+ * apt/dnf output to the last 20 lines while preserving the real exit status via `pipefail`.
+ */
+export function formatBoundedInstallDepsCommand(rawCommand: string): string {
   const trimmed = rawCommand.replace(/\s+/g, ' ').trim()
   if (!trimmed) return trimmed
   if (/(?:\|\s*tail\b|>\s*\/dev\/null|pipefail)/i.test(trimmed)) return trimmed
@@ -56,9 +70,12 @@ function boundInstallDepsCommand(rawCommand: string): string {
  * (e.g. `libnspr4.so`) or a missing browser binary (`Executable doesn't exist at ...`),
  * returning a compact 1-line actionable diagnostic instead of multi-KB raw logs.
  */
-export function diagnosePlaywrightLaunchFailure(rawLog: string): PlaywrightLaunchDiagnostic | null {
+export function diagnosePlaywrightLaunchFailure(
+  rawLog: string,
+  options?: { stepKind?: 'e2e' | 'serve' | 'unit' },
+): PlaywrightLaunchDiagnostic | null {
   const clean = stripVTControlCharacters(rawLog)
-  const missingLibs = extractMissingLibs(clean)
+  const missingLibs = extractMissingPlaywrightSharedLibs(clean)
   const hostDepsMsg = /Host system is missing dependencies to run browsers/i.test(clean)
   if (missingLibs.length > 0 || hostDepsMsg) {
     const browser = /\bwebkit\b/i.test(clean)
@@ -66,14 +83,17 @@ export function diagnosePlaywrightLaunchFailure(rawLog: string): PlaywrightLaunc
       : /\bfirefox\b/i.test(clean)
         ? 'firefox'
         : 'chromium'
-    const detail = missingLibs.length > 0 ? ` (${missingLibs.slice(0, 4).join(', ')})` : ''
-    const fixCommand = boundInstallDepsCommand(`npx playwright install-deps ${browser}`)
+    const listed = missingLibs.slice(0, 4).join(', ')
+    const extra = missingLibs.length > 4 ? `, +${missingLibs.length - 4} more` : ''
+    const detail = missingLibs.length > 0 ? ` (${listed}${extra})` : ''
+    const fixCommand = formatBoundedInstallDepsCommand(`npx playwright install-deps ${browser}`)
+    const rerunSuffix = options?.stepKind === 'serve' || options?.stepKind === 'unit' ? '' : ' e2e'
     return {
       kind: 'missing-libs',
       browser,
       ...(missingLibs.length > 0 ? { missingLibs } : {}),
       fixCommand,
-      diagnostic: `Playwright browser launch failed due to missing Linux shared libraries${detail}. Run \`${fixCommand}\` and re-run e2e.`,
+      diagnostic: `Playwright browser launch failed due to missing Linux shared libraries${detail}. Run \`${fixCommand}\` and re-run${rerunSuffix}.`,
     }
   }
 
@@ -261,7 +281,9 @@ export async function runServeCheck(
   const serverOutput = outputOf(server)
   const assertionOutput = outputOf(assertion)
   const rawDiagnostic = assertion ? assertionOutput : serverOutput
-  const playwrightDiag = error ? diagnosePlaywrightLaunchFailure(rawDiagnostic) : null
+  const playwrightDiag = error
+    ? diagnosePlaywrightLaunchFailure(rawDiagnostic, { stepKind: 'serve' })
+    : null
   const log = [
     error?.message,
     playwrightDiag && `Playwright diagnostic: ${playwrightDiag.diagnostic}`,

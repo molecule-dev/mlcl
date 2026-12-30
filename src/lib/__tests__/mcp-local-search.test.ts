@@ -427,9 +427,9 @@ describe('the stdio search_packages tool', () => {
       for (const key of ['alpha', 'beta']) {
         const hits = grouped[key]!
         expect(hits).toHaveLength(3)
-        // Up to 2 distinct complete Quick Starts per query when budget permits; lower hits stay compact.
+        // 1 primary complete Quick Start per capability family; sibling hits in the same category stay compact.
         expect(hits[0]!.quickStart).toBe(qsFull(hits[0]!.name.replace('@molecule/', '')))
-        expect(hits[1]!.quickStart).toBe(qsFull(hits[1]!.name.replace('@molecule/', '')))
+        expect(hits[1]!.quickStart).toBeUndefined()
         expect(hits[2]!.quickStart).toBeUndefined()
         // Selected exports on top 2 hits; compact { name, label, description } on remaining hits.
         expect(hits[0]!.exports?.length).toBeGreaterThan(0)
@@ -510,10 +510,10 @@ describe('the stdio search_packages tool', () => {
         expect(withQs.length).toBeLessThanOrEqual(2)
         for (const h of withQs) {
           totalQuickStarts++
-          // Never cut mid-statement: valid TSX and matches the complete registry Quick Start.
+          // Never cut mid-statement: valid TSX and bounded by the compact 600-char search budget.
           expect(parseDiagnostics(h.quickStart!)).toBe(0)
           const rawQs = registryJson.packages[h.name]?.quickStart?.trim()
-          if (rawQs && rawQs.length <= 2_400) {
+          if (rawQs && rawQs.length <= 600) {
             expect(h.quickStart).toBe(rawQs)
           }
         }
@@ -531,15 +531,16 @@ describe('the stdio search_packages tool', () => {
         .filter((h) => typeof h.seenIn === 'string')
       expect(refs.some((h) => h.name === '@molecule/app-tag-input-react')).toBe(true)
 
-      // Exact bundled package names (including @molecule/api-agent-transcript-molecule-ide) are
-      // discoverable on @molecule/api-agent-transcript-autodetect search hits.
+      // Compact bundled provider list (including molecule-ide) is discoverable on
+      // @molecule/api-agent-transcript-autodetect search hits.
       const autoResult = (await client.callTool({
         name: 'search_packages',
         arguments: { query: 'api-agent-transcript-autodetect', limit: 3 },
       })) as { content?: Array<{ text?: string }>; isError?: boolean }
       const autoText = (autoResult.content ?? []).map((b) => b.text ?? '').join('\n')
       expect(autoText).toContain('@molecule/api-agent-transcript-autodetect')
-      expect(autoText).toContain('@molecule/api-agent-transcript-molecule-ide')
+      expect(autoText).toContain('bundles: @molecule/api-agent-transcript-{')
+      expect(autoText).toContain('molecule-ide')
     } finally {
       await client.close()
       process.chdir(before)

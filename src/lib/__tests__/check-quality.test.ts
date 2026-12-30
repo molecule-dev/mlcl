@@ -1965,6 +1965,7 @@ describe('envExampleLines & server log path', () => {
     expect(tpl).toContain('scriptHashes')
     expect(tpl).toContain('errStatus === 401')
     expect(tpl).not.toContain('logger.error(')
+    expect(tpl).not.toContain('\u2014')
     expect(tpl.indexOf('lifecycle?.attachServer(listener)')).toBeLessThan(
       tpl.indexOf('listener.listen(port'),
     )
@@ -4898,6 +4899,168 @@ describe('envExampleLines & server log path', () => {
         ).toBe(true)
       }
     }
+  })
+
+  it('uses TypeScript JSX AST traversal for repeated .map() action buttons without false-positiving on buttons after .map()', () => {
+    const basePkg = JSON.stringify({
+      dependencies: {
+        '@molecule/app-ui': '1.0.0',
+        '@molecule/app-ui-react': '1.0.0',
+        '@molecule/app-react': '1.0.0',
+      },
+    })
+
+    // 1. Unrelated single <Button> and <ConfirmButton /> inside a <Form> AFTER .map() (like Studio.tsx:180)
+    //    and non-JSX data .map() MUST PASS.
+    const unrelatedAfterMap = makeWorkspace({
+      'app/package.json': basePkg,
+      'app/src/pages/Studio.tsx': [
+        'export const Studio = ({ tags, items, onPublish, onCancel, onDeleteDraft }: any) => {',
+        '  const ids = items.map((item: any) => item.id)',
+        '  return (',
+        '    <div>',
+        '      <ul>',
+        '        {tags.map((tg: string) => (',
+        '          <li key={tg}>{tg}</li>',
+        '        ))}',
+        '      </ul>',
+        '      <Form onFormSubmit={onPublish}>',
+        '        <Button onClick={onCancel}>Cancel</Button>',
+        '        <Button onClick={onPublish}>Publish</Button>',
+        '        <ConfirmButton label="Delete" confirmLabel="Confirm" onConfirm={onDeleteDraft} />',
+        '      </Form>',
+        '      <span>{ids.length}</span>',
+        '    </div>',
+        '  )',
+        '}',
+      ].join('\n'),
+    })
+    const unrelatedRes = runStaticQualityChecks(unrelatedAfterMap, join(unrelatedAfterMap, 'app'))
+    expect(
+      unrelatedRes.errors.some((e) =>
+        e.includes('inside .map() omits a disambiguating aria-label'),
+      ),
+    ).toBe(false)
+
+    // 2. Genuinely repeated <Button> and self-closing <ConfirmButton /> inside .map() WITHOUT aria-label
+    //    MUST FAIL with exact 1-based line numbers.
+    const unlabeledMap = makeWorkspace({
+      'app/package.json': basePkg,
+      'app/src/pages/Articles.tsx': [
+        'export const Articles = ({ items, onEdit, onDelete }: any) => (',
+        '  <div>',
+        '    {items.map((item: any) => (',
+        '      <div key={item.id}>',
+        '        <Button onClick={() => onEdit(item.id)}>Edit</Button>',
+        '        <ConfirmButton',
+        '          label="Delete"',
+        '          confirmLabel="Confirm"',
+        '          onConfirm={() => onDelete(item.id)}',
+        '        />',
+        '      </div>',
+        '    ))}',
+        '  </div>',
+        ')',
+      ].join('\n'),
+    })
+    const unlabeledRes = runStaticQualityChecks(unlabeledMap, join(unlabeledMap, 'app'))
+    expect(
+      unlabeledRes.errors.some(
+        (e) =>
+          e.includes('Articles.tsx:5:') &&
+          e.includes(
+            'Repeated row/card action button inside .map() omits a disambiguating aria-label',
+          ),
+      ),
+    ).toBe(true)
+    expect(
+      unlabeledRes.errors.some(
+        (e) =>
+          e.includes('Articles.tsx:6:') &&
+          e.includes('Repeated <ConfirmButton /> inside .map() omits a disambiguating aria-label'),
+      ),
+    ).toBe(true)
+
+    // 3. Repeated buttons inside .map() WITH disambiguating aria-label (or type="submit") MUST PASS,
+    //    while empty aria-label="" STILL FAILS.
+    const labeledMap = makeWorkspace({
+      'app/package.json': basePkg,
+      'app/src/pages/Labeled.tsx': [
+        'export const Labeled = ({ items, onEdit, onDelete }: any) => (',
+        '  <div>',
+        '    {items.map((item: any) => (',
+        '      <div key={item.id}>',
+        '        <Button aria-label={`Edit ${item.title}`} onClick={() => onEdit(item.id)}>Edit</Button>',
+        '        <Button type="submit">Publish</Button>',
+        '        <ConfirmButton aria-label={`Delete ${item.title}`} label="Delete" confirmLabel="Confirm" onConfirm={() => onDelete(item.id)} />',
+        '      </div>',
+        '    ))}',
+        '  </div>',
+        ')',
+      ].join('\n'),
+      'app/src/pages/EmptyLabel.tsx': [
+        'export const EmptyLabel = ({ items, onDelete }: any) => (',
+        '  <div>{items.map((item: any) => <Button key={item.id} aria-label="" onClick={() => onDelete(item.id)}>Delete</Button>)}</div>',
+        ')',
+      ].join('\n'),
+    })
+    const labeledRes = runStaticQualityChecks(labeledMap, join(labeledMap, 'app'))
+    expect(
+      labeledRes.errors.some(
+        (e) =>
+          e.includes('Labeled.tsx') &&
+          e.includes('inside .map() omits a disambiguating aria-label'),
+      ),
+    ).toBe(false)
+    expect(
+      labeledRes.errors.some(
+        (e) =>
+          e.includes('EmptyLabel.tsx:2:') &&
+          e.includes(
+            'Repeated row/card action button inside .map() omits a disambiguating aria-label',
+          ),
+      ),
+    ).toBe(true)
+
+    // 4. Nested .map(), conditional returns, and returned local JSX variables are caught once at
+    //    their exact lines; unreturned dead local JSX is ignored.
+    const nestedConditional = makeWorkspace({
+      'app/package.json': basePkg,
+      'app/src/pages/Nested.tsx': [
+        'export const Nested = ({ groups, onRemove, onRevoke }: any) => (',
+        '  <div>',
+        '    {groups.map((group: any) => {',
+        '      const unused = <Button onClick={() => {}}>Delete</Button>',
+        '      void unused',
+        '      if (!group.visible) return null',
+        '      const groupAction = group.canRevoke ? (',
+        '        <Button onClick={() => onRevoke(group.id)}>Revoke</Button>',
+        '      ) : null',
+        '      return (',
+        '        <section key={group.id}>',
+        '          {groupAction}',
+        '          {group.items.map((item: any) => (',
+        '            <div key={item.id}>',
+        '              {item.canDelete && (',
+        '                <ConfirmButton label="Remove" confirmLabel="Confirm" onConfirm={() => onRemove(item.id)} />',
+        '              )}',
+        '            </div>',
+        '          ))}',
+        '        </section>',
+        '      )',
+        '    })}',
+        '  </div>',
+        ')',
+      ].join('\n'),
+    })
+    const nestedRes = runStaticQualityChecks(nestedConditional, join(nestedConditional, 'app'))
+    const nestedMapErrors = nestedRes.errors.filter((e) =>
+      e.includes('inside .map() omits a disambiguating aria-label'),
+    )
+    expect(nestedMapErrors).toHaveLength(2)
+    expect(nestedMapErrors.some((e) => e.includes('Nested.tsx:8:'))).toBe(true)
+    expect(nestedMapErrors.some((e) => e.includes('Nested.tsx:16:'))).toBe(true)
+    expect(nestedMapErrors.some((e) => e.includes('Nested.tsx:4:'))).toBe(false)
   })
 
   it('emits zero em-dashes across check-quality.ts diagnostics', () => {

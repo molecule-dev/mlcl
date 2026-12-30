@@ -637,6 +637,11 @@ describe('compactScaffoldResult', () => {
     ) as { trust: string; editPoints: { static: string; verify: string } }
 
     expect(out.trust).toContain('static-site')
+    expect(out.trust).toContain('build-time @molecule/api-* packages')
+    expect(out.trust).toContain('framework-free @molecule/app-* HTML UI packages')
+    expect(out.trust).toContain('search independently across applicable layers')
+    expect(out.trust).not.toContain('margin-notes')
+    expect(out.trust).not.toContain('\u2014')
     expect(out.trust).not.toContain('migrations')
     expect(out.editPoints.static).toContain('createSiteBuilder')
     expect(out.editPoints.static).toContain('devDependencies')
@@ -665,6 +670,11 @@ describe('compactScaffoldResult', () => {
 
     expect(out.ports).toEqual({ app: 4173 })
     expect(out.trust).toContain('Node + TypeScript static-site generator')
+    expect(out.trust).toContain('build-time @molecule/api-* packages')
+    expect(out.trust).toContain('framework-free @molecule/app-* HTML UI packages')
+    expect(out.trust).toContain('search independently across applicable layers')
+    expect(out.trust).not.toContain('margin-notes')
+    expect(out.trust).not.toContain('\u2014')
     expect(out.editPoints.static).toContain('src/site-hooks.ts')
     expect(out.editPoints.static).toContain('enrichPosts')
     expect(out.editPoints.static).toContain('extraFiles')
@@ -1283,8 +1293,11 @@ describe('compactScaffoldResult', () => {
       const commentSigs = parsed.appResources?.['comments.ts']?.join(' ') ?? ''
       expect(articleSigs).toContain('CreateArticleInput')
       expect(commentSigs).toContain('CreateCommentInput')
-      // M3: TS AST preserves generics (<T=unknown>) and never converts required nullable args into optional (`?:`).
-      expect(articleSigs).toContain('useArticleTags<T=unknown>(')
+      // Known static suboperations emit concrete return types (no speculative <T=unknown>) and never convert required nullable args into optional (`?:`).
+      expect(articleSigs).toContain('useArticleTags(params?:QueryParams):Query<TagCount[]>')
+      expect(commentSigs).toContain(
+        'useCommentCount(resourceType:string|null|undefined,resourceId:string|null|undefined,params?:QueryParams):Query<{ count:number }>',
+      )
       expect(commentSigs).not.toMatch(/useComment\([^)]*\?:/)
       expect(commentSigs).toMatch(/useComment\(resourceType:[^?)]+,resourceId:[^?)]+,id:[^?)]+\)/)
 

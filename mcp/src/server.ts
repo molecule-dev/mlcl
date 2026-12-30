@@ -70,7 +70,7 @@ import {
   normalizePackageDocRequests,
   type PackageContract,
   type PackageWiringInfo,
-  type RawPackageDocRequest,
+  resolveReadPackageDocRawInputs,
   SCALAR_DOC_DEFAULT_MAX_CHARS,
   SCALAR_DOC_FULL_MAX_CHARS,
 } from './package-contract.js'
@@ -92,6 +92,7 @@ import {
   paginateDocAtCleanBoundary,
   renderSinglePassBatchDocs,
   type SinglePassBatchDocEntry,
+  stripGeneratedReferenceBoilerplate,
 } from './package-doc-view.js'
 import { formatBatchSearchResults, isOfferedPackage } from './package-search.js'
 import {
@@ -1537,7 +1538,9 @@ function renderLoadedDocSectionsAndSearch(
         { maxTotalChars: 256_000 },
       ).doc
     } else if (!hasSection && !hasSearch) {
-      const cleaned = loaded.readme.replace(/^\s*<!--[\s\S]*?-->\s*/, '').trimEnd()
+      const cleaned = stripGeneratedReferenceBoilerplate(
+        loaded.readme.replace(/^\s*<!--[\s\S]*?-->\s*/, ''),
+      ).trimEnd()
       fullText = loaded.isLocal ? cleaned : `${loaded.note}\n\n${cleaned}`
     } else {
       const parts: string[] = []
@@ -1865,30 +1868,17 @@ server.registerTool(
       page,
     }) => {
       const base = directory ?? process.cwd()
-      const isBatchCall = packages !== undefined
-      if (isBatchCall && name !== undefined) {
-        return text('Use either `name` or `packages` batch, not both.')
+      const resolvedInputs = resolveReadPackageDocRawInputs(
+        { name, subpath, view, symbols, members, search, section, sections, packages },
+        { defaultScope: '@molecule' },
+      )
+      if (!resolvedInputs.ok) {
+        return text(resolvedInputs.error)
       }
-      if (!isBatchCall && name === undefined) {
-        return text('Provide `name` (a package) or `packages` (a batch of up to 8 packages).')
-      }
+      const { isBatchCall, inputs: rawInputs } = resolvedInputs
 
       // Normalize pure, mixed, and scalar requests through ONE shared pipeline, coalescing
       // repeated `(package, subpath)` entries and preserving accompanying `sections`/`search`.
-      const rawInputs: RawPackageDocRequest[] = isBatchCall
-        ? packages.map((raw) =>
-            typeof raw === 'string'
-              ? { name: raw, subpath, view, symbols, members, search, section, sections }
-              : {
-                  ...raw,
-                  subpath: raw.subpath ?? subpath,
-                  view: raw.view ?? view,
-                  symbols: raw.symbols ?? symbols,
-                  members: raw.members ?? members,
-                },
-          )
-        : [{ name: name!, subpath, view, symbols, members, search, section, sections }]
-
       const normalized = normalizePackageDocRequests(rawInputs, { defaultScope: '@molecule' })
 
       interface PreparedEntry {
@@ -2000,7 +1990,10 @@ server.registerTool(
             )
           : clampDocMaxChars(maxChars, CONTRACT_SINGLE_MAX_CHARS, CONTRACT_SINGLE_HARD_MAX_CHARS)
         const contractCap = wantsDocToo
-          ? Math.min(CONTRACT_SINGLE_MAX_CHARS, Math.floor(combinedCap * 0.6))
+          ? Math.min(
+              maxChars !== undefined ? CONTRACT_SINGLE_HARD_MAX_CHARS : CONTRACT_SINGLE_MAX_CHARS,
+              Math.floor(combinedCap * 0.6),
+            )
           : combinedCap
         const renderSingle = (budget: number): string =>
           cRes.kind === 'contract'

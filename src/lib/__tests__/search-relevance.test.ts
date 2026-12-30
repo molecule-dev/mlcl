@@ -5,7 +5,13 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { projectFramework, scorePackage, toSearchEntry } from '../../commands/search.js'
-import { frameworksAcceptedBy, searchPackages, type SearchSourceEntry } from '../package-search.js'
+import {
+  frameworksAcceptedBy,
+  QUICK_START_MAX_CHARS,
+  searchPackages,
+  searchResultsJson,
+  type SearchSourceEntry,
+} from '../package-search.js'
 import { loadAppFrameworks, loadRegistry } from '../registry.js'
 import type { InferredPackage } from '../schema.js'
 
@@ -809,5 +815,82 @@ describe('search capability and symbol relevance', () => {
     expect(names('logger')[0]).toBe('@molecule/api-logger')
     expect(names('SQL database')[0]).toBe('@molecule/api-database')
     expect(names('stripe billing')[0]).toBe('@molecule/api-payments-stripe')
+  })
+
+  it('Wave 24 (x0-r1:16): surfaces both transcript aggregator and text-provenance in top 6 with compact Quick Starts while preserving single-capability searches', () => {
+    const entries = packages.map(toSearchEntry)
+    const x0Query =
+      'agent transcript Claude Code export plain text Codex Markdown Molecule IDE parse provenance attribution'
+    const hits = searchPackages(entries, x0Query, { appFrameworks, limit: 6 })
+    const hitNames = hits.map((h) => h.name)
+
+    // 1. Aggregator promoted to #1 ahead of individual providers it bundles, with compact bundled list.
+    expect(hitNames[0]).toBe('@molecule/api-agent-transcript-autodetect')
+    expect(hits[0]?.includes).toContain('bundles: @molecule/api-agent-transcript-{')
+    expect(hits[0]?.includes).toContain('claude-code')
+    expect(hits[0]?.includes).toContain('codex')
+    expect(hits[0]?.includes).toContain('molecule-ide')
+
+    // 2. Category diversity surfaces text-provenance inside top 6 despite namedVendorFamilies.size === 1!
+    expect(
+      hitNames.some(
+        (n) =>
+          n === '@molecule/api-text-provenance-overlap' || n === '@molecule/api-text-provenance',
+      ),
+    ).toBe(true)
+
+    // 3. At most 1 primary Quick Start per capability family.
+    const qsCategories = hits.filter((h) => Boolean(h.quickStart)).map((h) => h.category)
+    expect(new Set(qsCategories).size).toBe(qsCategories.length)
+    expect(qsCategories).toContain('agent-transcript')
+    expect(qsCategories).toContain('text-provenance')
+
+    // 4. Serialized JSON stays compact (well below Wave 23's 5,992 chars even while including
+    //    both transcript aggregator and text-provenance Quick Starts), every Quick Start <= 650 chars, zero em-dashes.
+    const json = searchResultsJson(hits)
+    expect(json.length).toBeLessThan(4_800)
+    expect(json).not.toContain('\u2014')
+    const parsed = JSON.parse(json) as Array<{
+      name: string
+      quickStart?: string
+      quickStartDoc?: string
+    }>
+    expect(QUICK_START_MAX_CHARS).toBeLessThanOrEqual(600)
+    for (const row of parsed) {
+      if (row.quickStart) {
+        expect(row.quickStart.length).toBeLessThanOrEqual(QUICK_START_MAX_CHARS + 50)
+      }
+    }
+
+    // 5. Preserve exact package, exact symbol, single category, and single-capability + unrelated-noise searches.
+    const exactPkg = searchPackages(entries, '@molecule/api-resource-article', {
+      appFrameworks,
+      limit: 6,
+    })
+    expect(exactPkg[0]?.name).toBe('@molecule/api-resource-article')
+
+    const exactSym = searchPackages(entries, 'createArticleHandlers', {
+      appFrameworks,
+      limit: 6,
+    })
+    expect(exactSym[0]?.name).toBe('@molecule/api-resource-article')
+
+    const singleCat = searchPackages(entries, 'payments', { appFrameworks, limit: 6 })
+    expect(singleCat[0]?.name).toBe('@molecule/api-payments')
+    expect(singleCat.every((h) => h.category === 'payments')).toBe(true)
+
+    const singleVendor = searchPackages(entries, 'file uploads s3', { appFrameworks, limit: 6 })
+    expect(singleVendor[0]?.name).toBe('@molecule/api-uploads-s3')
+
+    const baselineStripe = searchPackages(entries, 'stripe payments', {
+      appFrameworks,
+      limit: 6,
+    })
+    const singleWithNoise = searchPackages(entries, 'stripe payments xyzzy quux frob', {
+      appFrameworks,
+      limit: 6,
+    })
+    expect(singleWithNoise[0]?.name).toBe('@molecule/api-payments-stripe')
+    expect(singleWithNoise.map((h) => h.name)).toEqual(baselineStripe.map((h) => h.name))
   })
 })

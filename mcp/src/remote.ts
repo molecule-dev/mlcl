@@ -49,7 +49,7 @@ import {
   type NormalizedPackageDocRequest,
   normalizePackageDocRequests,
   type PackageContract,
-  type RawPackageDocRequest,
+  resolveReadPackageDocRawInputs,
   SCALAR_DOC_DEFAULT_MAX_CHARS,
   SCALAR_DOC_FULL_MAX_CHARS,
 } from './package-contract.js'
@@ -68,6 +68,7 @@ import {
   paginateDocAtCleanBoundary,
   renderSinglePassBatchDocs,
   type SinglePassBatchDocEntry,
+  stripGeneratedReferenceBoilerplate,
 } from './package-doc-view.js'
 import {
   type AppFrameworkInstalls,
@@ -953,7 +954,9 @@ export function buildRemoteServer(): McpServer {
         if (terms && !hasSection) {
           fullText = searchPackageDoc(doc, terms, decls, note, { maxTotalChars: 256_000 }).doc
         } else if (!hasSection && !terms) {
-          fullText = doc.replace(/^\s*<!--[\s\S]*?-->\s*/, '').trimEnd()
+          fullText = stripGeneratedReferenceBoilerplate(
+            doc.replace(/^\s*<!--[\s\S]*?-->\s*/, ''),
+          ).trimEnd()
         } else {
           // Do NOT prematurely clip large sections before pagination: pass Number.MAX_SAFE_INTEGER.
           const sectionOut = renderSections(doc, Number.MAX_SAFE_INTEGER)
@@ -1069,27 +1072,14 @@ export function buildRemoteServer(): McpServer {
         max_chars: maxChars,
         page,
       }) => {
-        const isBatchCall = packages !== undefined
-        if (isBatchCall && name !== undefined) {
-          return text('Use either `name` or `packages` batch, not both.')
+        const resolvedInputs = resolveReadPackageDocRawInputs(
+          { name, subpath, view, symbols, members, search, section, sections, packages },
+          { defaultScope: '@molecule' },
+        )
+        if (!resolvedInputs.ok) {
+          return text(resolvedInputs.error)
         }
-        if (!isBatchCall && name === undefined) {
-          return text('Provide `name` (a package) or `packages` (a batch of up to 8 packages).')
-        }
-
-        const rawInputs: RawPackageDocRequest[] = isBatchCall
-          ? packages.map((raw) =>
-              typeof raw === 'string'
-                ? { name: raw, subpath, view, symbols, members, search, section, sections }
-                : {
-                    ...raw,
-                    subpath: raw.subpath ?? subpath,
-                    view: raw.view ?? view,
-                    symbols: raw.symbols ?? symbols,
-                    members: raw.members ?? members,
-                  },
-            )
-          : [{ name: name!, subpath, view, symbols, members, search, section, sections }]
+        const { isBatchCall, inputs: rawInputs } = resolvedInputs
 
         const normalized = normalizePackageDocRequests(rawInputs, { defaultScope: '@molecule' })
 
@@ -1213,7 +1203,10 @@ export function buildRemoteServer(): McpServer {
               )
             : clampDocMaxChars(maxChars, CONTRACT_SINGLE_MAX_CHARS, CONTRACT_SINGLE_HARD_MAX_CHARS)
           const contractCap = wantsDocToo
-            ? Math.min(CONTRACT_SINGLE_MAX_CHARS, Math.floor(combinedCap * 0.6))
+            ? Math.min(
+                maxChars !== undefined ? CONTRACT_SINGLE_HARD_MAX_CHARS : CONTRACT_SINGLE_MAX_CHARS,
+                Math.floor(combinedCap * 0.6),
+              )
             : combinedCap
           const renderSingle = (budget: number): string =>
             cRes.kind === 'contract'

@@ -207,7 +207,10 @@ describe('on-demand app clients for declared API resources', () => {
     expect(articles).not.toContain('tagList: string\n')
     expect(articles).toContain("  id: 'slug',")
     expect(articles).toContain("path: '/articles',")
-    expect(articles).toContain('export function useArticleTags<T = unknown>(')
+    expect(articles).toContain(
+      'export function useArticleTags(params: QueryParams = {}): Query<TagCount[]>',
+    )
+    expect(articles).toContain('export interface TagCount {')
     expect(articles).toContain("'/articles/tags'")
     expect(articles).toContain('`setArticleFavorite`')
     expect(articles).toContain('call this setter from a queued commit')
@@ -230,7 +233,9 @@ describe('on-demand app clients for declared API resources', () => {
     const comments = await read('app/src/resources/comments.ts')
     expect(comments).toContain('export function useComments(')
     expect(comments).toContain('export function useComment(')
-    expect(comments).toContain('export function useCommentCount<T = unknown>(')
+    expect(comments).toContain(
+      'export function useCommentCount(\n  resourceType: IdParam,\n  resourceId: IdParam,\n  params: QueryParams = {},\n): Query<{ count: number }>',
+    )
     expect(comments).toContain('export async function createComment(')
     expect(comments).toContain('export async function updateComment(')
     expect(comments).toContain('export async function deleteComment(')
@@ -5587,7 +5592,10 @@ describe('nested collections and read-only subresources', () => {
     )!
     expect(withoutFollows.operations).toContain('subresource(tags)')
     expect(withoutFollows.operations).not.toContain('subresource(feed)')
-    expect(withoutFollows.source).toContain('export function useArticleTags<T = unknown>(')
+    expect(withoutFollows.source).toContain(
+      'export function useArticleTags(params: QueryParams = {}): Query<TagCount[]>',
+    )
+    expect(withoutFollows.source).toContain('export interface TagCount {')
     expect(withoutFollows.source).not.toContain('useArticleFeed')
     expect(withoutFollows.routes).toContainEqual({
       path: '/articles/tags',
@@ -5605,7 +5613,10 @@ describe('nested collections and read-only subresources', () => {
       new Set(['follows']),
     )!
     expect(withFollows.operations).toContain('subresource(feed)')
-    expect(withFollows.source).toContain('export function useArticleFeed<T = unknown>(')
+    expect(withFollows.source).toContain(
+      'export function useArticleFeed(params: QueryParams = {}): Query<PaginatedArticles>',
+    )
+    expect(withFollows.source).toContain('export interface PaginatedArticles {')
 
     let tags = [{ tag: 'typescript', count: 1 }]
     const exports = loadTranspiled(withoutFollows.source, {
@@ -5887,4 +5898,228 @@ describe('nested collections and read-only subresources', () => {
       await rm(container, { recursive: true, force: true })
     }
   }, 60_000)
+
+  it('Wave 24: generates typed resource suboperation hooks that compile cleanly and reject wrong-shape mocks (blog-r1:275)', async () => {
+    const articleMod = planAppResourceModule(
+      ARTICLE,
+      registry.packages[ARTICLE],
+      factory,
+      QUERY,
+      'app',
+      false,
+      new Set(['follows']),
+    )!
+    const commentMod = planAppResourceModule(
+      COMMENT,
+      registry.packages[COMMENT],
+      factory,
+      QUERY,
+      'app',
+    )!
+    const reviewPkg = '@molecule/api-resource-review'
+    const reviewMod = planAppResourceModule(
+      reviewPkg,
+      registry.packages[reviewPkg],
+      factory,
+      QUERY,
+      'app',
+    )!
+    const versionPkg = '@molecule/api-resource-version-history'
+    const versionMod = planAppResourceModule(
+      versionPkg,
+      registry.packages[versionPkg],
+      factory,
+      QUERY,
+      'app',
+    )!
+
+    // Explicit route metadata `responseType` types custom suboperations without hardcoding package names.
+    const customEntry = {
+      type: 'resource',
+      routes: [
+        { method: 'get', path: '/:warehouseId/bins', handler: 'list', middlewares: [] },
+        { method: 'get', path: '/:warehouseId/bins/:binId', handler: 'read', middlewares: [] },
+        {
+          method: 'get',
+          path: '/:warehouseId/bins/capacity',
+          handler: 'capacity',
+          middlewares: [],
+          responseType: '{ used: number; limit: number }',
+        },
+        {
+          method: 'get',
+          path: '/:warehouseId/bins/raw-stats',
+          handler: 'rawStats',
+          middlewares: [],
+        },
+      ],
+    } as unknown as RegistryEntry
+    const customMod = planAppResourceModule(
+      '@molecule/api-resource-bin',
+      customEntry,
+      factory,
+      QUERY,
+      'app',
+    )!
+
+    expect(articleMod.source).toContain(
+      'export function useArticleTags(params: QueryParams = {}): Query<TagCount[]>',
+    )
+    expect(articleMod.source).toContain(
+      'export function useArticleFeed(params: QueryParams = {}): Query<PaginatedArticles>',
+    )
+    expect(commentMod.source).toContain('export function useCommentCount(')
+    expect(commentMod.source).toContain('): Query<{ count: number }>')
+    expect(reviewMod.source).toContain('export function useReviewRating(')
+    expect(reviewMod.source).toContain('): Query<RatingStats>')
+    expect(versionMod.source).toContain('export function useVersionCount(')
+    expect(versionMod.source).toContain('): Query<{ total: number }>')
+    expect(customMod.source).toContain('export function useBinCapacity(')
+    expect(customMod.source).toContain('): Query<{ used: number; limit: number }>')
+    expect(customMod.source).toContain('export function useBinRawStats<T = unknown>(')
+
+    // Real TypeScript compiler check: valid usage compiles with 0 diagnostics, while mocking
+    // `useArticleTags` as `{ data: [] }` (paginated envelope instead of bare `TagCount[]`) or
+    // `useCommentCount` as `{ total: 1 }` MUST fail type-checking.
+    const typecheckDir = await mkdtemp(join(tmpdir(), 'mlcl-subop-typecheck-'))
+    try {
+      await mkdir(join(typecheckDir, 'src'), { recursive: true })
+      await writeFile(
+        join(typecheckDir, 'src', 'stubs.d.ts'),
+        [
+          "declare module '@molecule/app-query' {",
+          '  export interface ResourceHttp {',
+          '    get: (p: string, o?: { params?: unknown }) => Promise<{ data: unknown }>',
+          '    post: (p: string, b?: unknown) => Promise<{ data: unknown }>',
+          '    put: (p: string, b?: unknown) => Promise<{ data: unknown }>',
+          '    patch: (p: string, b?: unknown) => Promise<{ data: unknown }>',
+          '    delete: (p: string) => Promise<{ data: unknown }>',
+          '  }',
+          '}',
+          "declare module '@molecule/app-http' {",
+          "  import type { ResourceHttp } from '@molecule/app-query'",
+          '  export function getClient(): ResourceHttp',
+          '  export function unwrapList<T>(r: { data: unknown }): T[]',
+          '  export function unwrapSingle<T>(r: { data: unknown }): T',
+          '}',
+          "declare module '@molecule/app-query-react' {",
+          "  import type { ResourceHttp } from '@molecule/app-query'",
+          '  export interface QueryState<T> { data: T | undefined; isLoading: boolean; error: Error | null }',
+          '  export function useQuery<T>(q: unknown): QueryState<T>',
+          '  export function createQueryResource<T, C = Partial<T>, U = Partial<T>>(opts: {',
+          '    name: string',
+          '    path: string',
+          '    id?: string',
+          '    updateMethod?: string',
+          '    http: () => ResourceHttp',
+          '    readList: (r: { data: unknown }) => T[]',
+          '    readOne: (r: { data: unknown }) => T',
+          '  }): {',
+          '    list: (viewer: string, params?: unknown) => unknown',
+          '    listPage: <P>(viewer: string, params: unknown, read: (r: { data: unknown }) => P, path?: string, drop?: (p: P, id: string) => P) => unknown',
+          '    detail: (viewer: string, id: string | null) => unknown',
+          '    create: (viewer: string, input: C) => Promise<T>',
+          '    update: (viewer: string, id: string, input: U) => Promise<T>',
+          '    remove: (viewer: string, id: string) => Promise<void>',
+          '    toggle: (viewer: string, id: string, action: string, on: boolean) => Promise<T>',
+          '  }',
+          '}',
+          '',
+        ].join('\n'),
+      )
+      await writeFile(join(typecheckDir, 'src', 'articles.ts'), articleMod.source)
+      await writeFile(join(typecheckDir, 'src', 'comments.ts'), commentMod.source)
+      await writeFile(join(typecheckDir, 'src', 'reviews.ts'), reviewMod.source)
+      await writeFile(join(typecheckDir, 'src', 'versions.ts'), versionMod.source)
+      await writeFile(join(typecheckDir, 'src', 'bins.ts'), customMod.source)
+
+      await writeFile(
+        join(typecheckDir, 'src', 'valid-consumer.ts'),
+        [
+          "import { type TagCount, useArticleFeed, useArticleTags } from './articles.js'",
+          "import { useCommentCount } from './comments.js'",
+          "import { useReviewRating } from './reviews.js'",
+          "import { useVersionCount } from './versions.js'",
+          "import { useBinCapacity, useBinRawStats } from './bins.js'",
+          '',
+          'const tags = useArticleTags()',
+          'export const tagNames: string[] = (tags.data ?? []).map((t: TagCount) => t.tag)',
+          'const feed = useArticleFeed()',
+          'export const feedTotal: number = feed.data?.total ?? 0',
+          'const commentCount = useCommentCount("article", "a-1")',
+          'export const nComments: number = commentCount.data?.count ?? 0',
+          'const rating = useReviewRating("article", "a-1")',
+          'export const avgRating: number = rating.data?.average ?? 0',
+          'const versions = useVersionCount("article", "a-1")',
+          'export const nVersions: number = versions.data?.total ?? 0',
+          'const cap = useBinCapacity("w-1")',
+          'export const usedCap: number = cap.data?.used ?? 0',
+          'const raw = useBinRawStats<{ ok: boolean }>("w-1")',
+          'export const rawOk: boolean = raw.data?.ok ?? false',
+          '',
+        ].join('\n'),
+      )
+
+      const runTsc = (files: string[]): string[] => {
+        const program = ts.createProgram(files, {
+          target: ts.ScriptTarget.ES2022,
+          module: ts.ModuleKind.NodeNext,
+          moduleResolution: ts.ModuleResolutionKind.NodeNext,
+          strict: true,
+          noEmit: true,
+          skipLibCheck: true,
+        })
+        return ts
+          .getPreEmitDiagnostics(program)
+          .map(
+            (d) =>
+              `${d.file?.fileName ?? ''}: TS${d.code}: ${ts.flattenDiagnosticMessageText(d.messageText, ' ')}`,
+          )
+      }
+
+      const baseFiles = [
+        join(typecheckDir, 'src', 'stubs.d.ts'),
+        join(typecheckDir, 'src', 'articles.ts'),
+        join(typecheckDir, 'src', 'comments.ts'),
+        join(typecheckDir, 'src', 'reviews.ts'),
+        join(typecheckDir, 'src', 'versions.ts'),
+        join(typecheckDir, 'src', 'bins.ts'),
+      ]
+
+      expect(runTsc([...baseFiles, join(typecheckDir, 'src', 'valid-consumer.ts')])).toEqual([])
+
+      // Wrong-shape mock (paginated `{ data: [] }` for bare `TagCount[]` endpoint, plus wrong count shape) MUST fail!
+      const badMockFile = join(typecheckDir, 'src', 'bad-mock.ts')
+      await writeFile(
+        badMockFile,
+        [
+          "import { useArticleTags } from './articles.js'",
+          "import { useCommentCount } from './comments.js'",
+          '',
+          'type TagsReturn = ReturnType<typeof useArticleTags>',
+          'export const wrongPaginatedTagsMock: TagsReturn = { data: { data: [] }, isLoading: false, error: null }',
+          'type CountReturn = ReturnType<typeof useCommentCount>',
+          'export const wrongCountMock: CountReturn = { data: { total: 5 }, isLoading: false, error: null }',
+          '',
+        ].join('\n'),
+      )
+      const badDiags = runTsc([...baseFiles, badMockFile])
+      expect(badDiags.length).toBeGreaterThanOrEqual(2)
+      expect(
+        badDiags.some(
+          (d) => d.includes('bad-mock.ts') && /TS23(?:22|53)/.test(d) && d.includes('TagCount[]'),
+        ),
+      ).toBe(true)
+      expect(
+        badDiags.some(
+          (d) =>
+            d.includes('bad-mock.ts') &&
+            /TS23(?:22|53)/.test(d) &&
+            d.includes('{ count: number; }'),
+        ),
+      ).toBe(true)
+    } finally {
+      await rm(typecheckDir, { recursive: true, force: true })
+    }
+  })
 })

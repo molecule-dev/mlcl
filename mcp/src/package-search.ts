@@ -785,6 +785,10 @@ function namesVendorAndCapability(
  * @param options - Optional stack and framework restrictions and result limit.
  * @returns Ranked hits (score stripped), at most `limit` of them.
  */
+function stripSearchEmDashes(text: string): string {
+  return text.replace(/\s*\u2014\s*/g, ': ').replace(/\u2014/g, '-')
+}
+
 export function searchPackages(
   entries: Iterable<SearchSourceEntry>,
   query: string,
@@ -800,6 +804,7 @@ export function searchPackages(
       dependsOn: readonly unknown[]
       namedCore: boolean
       namedVendor: boolean
+      aggregatesNamedSiblings: boolean
       implementsTarget?: string
     }
   > = []
@@ -877,9 +882,11 @@ export function searchPackages(
       name: entry.name,
       stack: resolveStack(entry),
       category: entry.category ?? '',
-      label: entry.label ?? entry.name,
-      description: entry.description ?? '',
-      ...(configuration.length > 0 ? { configuration } : {}),
+      label: stripSearchEmDashes(entry.label ?? entry.name),
+      description: stripSearchEmDashes(entry.description ?? ''),
+      ...(configuration.length > 0
+        ? { configuration: configuration.map(stripSearchEmDashes) }
+        : {}),
       ...(typeof entry.quickStart === 'string' && entry.quickStart
         ? { quickStart: entry.quickStart }
         : {}),
@@ -898,6 +905,7 @@ export function searchPackages(
           .replace(/[^\p{L}\p{N}]+/gu, ' ')
           .trim() === named,
       namedVendor: namesVendorAndCapability(entry, byName, words),
+      aggregatesNamedSiblings: false,
       ...(typeof entry.implements === 'string' && entry.implements
         ? { implementsTarget: entry.implements }
         : {}),
@@ -905,7 +913,8 @@ export function searchPackages(
   }
   // When a query explicitly names 2+ sibling providers of the same core interface
   // (e.g. "Claude Code ... Codex ... Molecule IDE"), promote any offered aggregator provider
-  // implementing that same core whose runtimeDependencies bundle those named siblings.
+  // implementing that same core whose runtimeDependencies bundle those named siblings so the
+  // aggregator leads the family ahead of individual providers it already bundles.
   const namedSiblingsByCore = new Map<string, Set<string>>()
   for (const hit of ranked) {
     if (!hit.implementsTarget) continue
@@ -930,6 +939,7 @@ export function searchPackages(
     )
     if (covered.length >= 2) {
       hit.score += 30 * covered.length
+      hit.aggregatesNamedSiblings = true
     }
   }
   // Equal relevance goes to the package more of the other matches build on: the core before the
@@ -944,10 +954,12 @@ export function searchPackages(
   // against: the category bonus ties it with every provider, and the in-memory capture provider's
   // field words had put it first, three points ahead. Of two equal matches the shorter name holds
   // more of the query (`stripe`: api-payments-stripe before api-kyc-stripe-identity). Ahead of both
-  // goes a provider whose vendor and capability the query names ({@link namesVendorAndCapability}).
+  // goes an aggregator covering 2+ named sibling providers, then a provider whose vendor and
+  // capability the query names ({@link namesVendorAndCapability}).
   const nameLength = (hit: { name: string }): number => hit.name.split('-').length
   ranked.sort(
     (a, b) =>
+      Number(b.aggregatesNamedSiblings) - Number(a.aggregatesNamedSiblings) ||
       Number(b.namedVendor) - Number(a.namedVendor) ||
       Number(b.namedCore) - Number(a.namedCore) ||
       b.score - a.score ||
@@ -959,9 +971,10 @@ export function searchPackages(
     ? ranked
     : onePlacePerFeature(ranked, Object.keys(appFrameworks ?? {}), words)
   // For multi-capability queries (4+ distinct substantive words spanning multiple categories)
-  // that do not name a single exact category, package, symbol, or single vendor+capability, cap
-  // any single category/family to at most Math.ceil(limit / 2) slots during top-limit selection so
-  // secondary requested capabilities earn visibility inside the result window.
+  // that do not name a single exact package, symbol, or single category without secondary
+  // requested capabilities, reserve slots for independently matched capability categories and
+  // cap any single category/family to at most Math.ceil(limit / 2) slots during top-limit
+  // selection so secondary requested capabilities earn visibility inside the result window.
   const distinctSubstantiveWords: string[] = []
   for (const word of words) {
     if (word.length < 3 || HINT_STOP_WORDS.has(word)) continue
@@ -969,27 +982,111 @@ export function searchPackages(
       distinctSubstantiveWords.push(word)
     }
   }
+  const familyOf = (hit: { name: string; category: string; implementsTarget?: string }): string =>
+    hit.category || hit.implementsTarget || hit.name
+  const structuredIdentityWordsOf = (entry: SearchSourceEntry | undefined): string[] => {
+    if (!entry) return []
+    const out: string[] = []
+    const pushTokens = (raw: string | undefined): void => {
+      if (!raw) return
+      for (const tok of raw
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}]+/gu, ' ')
+        .trim()
+        .split(' ')) {
+        if (
+          tok.length >= 3 &&
+          !HINT_STOP_WORDS.has(tok) &&
+          tok !== 'molecule' &&
+          tok !== 'api' &&
+          tok !== 'app'
+        ) {
+          out.push(tok)
+        }
+      }
+    }
+    pushTokens(entry.name)
+    pushTokens(entry.category)
+    for (const hint of entry.intentHints ?? []) pushTokens(hint)
+    return out
+  }
+  const coreCapabilityWordsOf = (entry: SearchSourceEntry | undefined): string[] => {
+    if (!entry) return []
+    const targetName =
+      typeof entry.implements === 'string' && entry.implements ? entry.implements : entry.name
+    return targetName
+      .replace(/^@molecule\//, '')
+      .toLowerCase()
+      .split('-')
+      .filter((w) => w.length >= 3 && w !== 'api' && w !== 'app' && !HINT_STOP_WORDS.has(w))
+  }
+
+  const independentSecondaryFamilies = new Set<string>()
+  if (ordered.length > 0 && distinctSubstantiveWords.length >= 4) {
+    const primaryFamily = familyOf(ordered[0]!)
+    const primaryCoveredWords: string[] = []
+    for (const hit of ordered) {
+      if (familyOf(hit) !== primaryFamily) continue
+      const idWords = structuredIdentityWordsOf(byName.get(hit.name))
+      for (const qw of distinctSubstantiveWords) {
+        if (
+          !primaryCoveredWords.some((prev) => sameWord(prev, qw)) &&
+          idWords.some((iw) => sameWord(iw, qw))
+        ) {
+          primaryCoveredWords.push(qw)
+        }
+      }
+    }
+    const unexplainedWords = distinctSubstantiveWords.filter(
+      (qw) => !primaryCoveredWords.some((cw) => sameWord(cw, qw)),
+    )
+    if (unexplainedWords.length > 0) {
+      for (const hit of ordered) {
+        const fam = familyOf(hit)
+        if (fam === primaryFamily || independentSecondaryFamilies.has(fam)) continue
+        const entry = byName.get(hit.name)
+        const idWords = structuredIdentityWordsOf(entry)
+        if (idWords.length === 0) continue
+        const unexplainedHits = unexplainedWords.filter((uw) =>
+          idWords.some((iw) => sameWord(iw, uw)),
+        )
+        if (unexplainedHits.length === 0) continue
+        const totalIdHits = distinctSubstantiveWords.filter((qw) =>
+          idWords.some((iw) => sameWord(iw, qw)),
+        )
+        const coreCapWords = coreCapabilityWordsOf(entry)
+        const allCoreCapMatched =
+          coreCapWords.length > 0 &&
+          coreCapWords.every((cw) => distinctSubstantiveWords.some((qw) => sameWord(cw, qw)))
+        if (unexplainedHits.length >= 2 || totalIdHits.length >= 2 || allCoreCapMatched) {
+          independentSecondaryFamilies.add(fam)
+        }
+      }
+    }
+  }
+
   const namedVendorFamilies = new Set(
-    ordered
-      .filter((hit) => hit.namedVendor)
-      .map((hit) => hit.category || hit.implementsTarget || hit.name),
+    ordered.filter((hit) => hit.namedVendor).map((hit) => familyOf(hit)),
   )
-  const isFocusedSingleTarget =
+  const isExactSingleTarget =
     ordered.length === 0 ||
-    ordered[0].score >= 400 ||
-    ordered.some((hit) => hit.namedCore) ||
-    namedVendorFamilies.size === 1
-  const distinctFamilies = new Set(
-    ordered.map((hit) => hit.category || hit.implementsTarget || hit.name),
-  )
+    ordered[0]!.score >= 400 ||
+    (ordered.some((hit) => hit.namedCore) && independentSecondaryFamilies.size === 0)
+  const isFocusedSingleVendorOnly =
+    namedVendorFamilies.size === 1 && independentSecondaryFamilies.size === 0
+  const distinctFamilies = new Set(ordered.map((hit) => familyOf(hit)))
   const shouldDiversify =
     limit >= 4 &&
     distinctSubstantiveWords.length >= 4 &&
     distinctFamilies.size >= 2 &&
-    !isFocusedSingleTarget
-  const sliced = shouldDiversify ? diversifyByFamily(ordered, limit) : ordered.slice(0, limit)
+    !isExactSingleTarget &&
+    !isFocusedSingleVendorOnly
+  const sliced = shouldDiversify
+    ? diversifyByFamily(ordered, limit, independentSecondaryFamilies)
+    : ordered.slice(0, limit)
   const topCategory = sliced[0]?.category
   const topImplements = sliced[0]?.implementsTarget ?? sliced[0]?.name
+  const quickStartFamilies = new Set<string>()
   return sliced.map(
     (
       {
@@ -997,6 +1094,7 @@ export function searchPackages(
         dependsOn: _dependsOn,
         namedCore: _namedCore,
         namedVendor: _namedVendor,
+        aggregatesNamedSiblings: _aggregatesNamedSiblings,
         implementsTarget,
         quickStart,
         exports: exportedNames,
@@ -1004,17 +1102,25 @@ export function searchPackages(
       },
       index,
     ) => {
+      const fam = hit.category || implementsTarget || hit.name
       const isSiblingProvider =
         index < 3 &&
         (Boolean(topCategory && hit.category === topCategory) ||
           Boolean(topImplements && implementsTarget === topImplements))
-      const includeExports = index < EXPORTS_HITS || isSiblingProvider
-      const includeQuickStart =
-        (index < QUICK_START_HITS || isSiblingProvider) && Boolean(quickStart)
-      if (!includeExports && !includeQuickStart) return hit
+      const includeExports =
+        index < EXPORTS_HITS ||
+        isSiblingProvider ||
+        (shouldDiversify && independentSecondaryFamilies.has(fam) && !quickStartFamilies.has(fam))
+      const eligibleForQuickStart =
+        Boolean(quickStart) &&
+        !quickStartFamilies.has(fam) &&
+        quickStartFamilies.size < QUICK_START_HITS &&
+        (index < QUICK_START_HITS || (shouldDiversify && independentSecondaryFamilies.has(fam)))
+      if (eligibleForQuickStart) quickStartFamilies.add(fam)
+      if (!includeExports && !eligibleForQuickStart) return hit
       return {
         ...hit,
-        ...(includeQuickStart ? { quickStart } : {}),
+        ...(eligibleForQuickStart ? { quickStart } : {}),
         ...(includeExports && exportedNames ? { exports: exportedNames } : {}),
       }
     },
@@ -1076,13 +1182,31 @@ function includesOf(
           )
         })
       : []
-  const bundledSuffix = bundledSiblings.length > 0 ? `; bundles: ${bundledSiblings.join(', ')}` : ''
+  const compactBundledList = (siblings: readonly string[], coreName?: string): string => {
+    if (siblings.length <= 1 || !coreName) return siblings.join(', ')
+    const prefix = `${coreName}-`
+    const prefixed: string[] = []
+    const other: string[] = []
+    for (const s of siblings) {
+      if (s.startsWith(prefix)) prefixed.push(s.slice(prefix.length))
+      else other.push(s)
+    }
+    if (prefixed.length >= 2) {
+      const group = `${prefix}{${prefixed.join(', ')}}`
+      return other.length > 0 ? `${group}, ${other.join(', ')}` : group
+    }
+    return siblings.join(', ')
+  }
+  const bundledSuffix =
+    bundledSiblings.length > 0
+      ? `; bundles: ${compactBundledList(bundledSiblings, entry.implements)}`
+      : ''
   if (entry.type === 'provider' && entry.implements && peers.includes(entry.implements))
     return {
       includes: `${entry.implements}, its interface (your code imports it): one add installs both${bundledSuffix}`,
     }
   if (bundledSiblings.length > 0) {
-    return { includes: `bundles: ${bundledSiblings.join(', ')}` }
+    return { includes: `bundles: ${compactBundledList(bundledSiblings, entry.implements)}` }
   }
   if (entry.defaultProvider)
     return {
@@ -1104,7 +1228,7 @@ export function installCommand(name: string): string {
 }
 
 /** Maximum Quick Start characters serialized per search hit before clean statement truncation. */
-export const QUICK_START_MAX_CHARS = 2_400
+export const QUICK_START_MAX_CHARS = 600
 
 interface QuickStartScanState {
   depth: number
@@ -1847,12 +1971,18 @@ export function searchResultsJson(
 ): string {
   return JSON.stringify(
     hits.map(({ includes, quickStart, ...hit }) => {
-      const trimmed = quickStart
-        ? trimQuickStart(quickStart, QUICK_START_MAX_CHARS, options.validateQuickStart)
+      const rawQuickStart = quickStart?.trim() ?? ''
+      const trimmed = rawQuickStart
+        ? trimQuickStart(rawQuickStart, QUICK_START_MAX_CHARS, options.validateQuickStart)
         : ''
+      const quickStartDoc =
+        rawQuickStart && !trimmed
+          ? `read_package_doc({ name: ${JSON.stringify(hit.name)}, section: "Quick Start" })`
+          : undefined
       return {
         ...hit,
         ...(trimmed ? { quickStart: trimmed } : {}),
+        ...(quickStartDoc ? { quickStartDoc } : {}),
         install: installCommand(hit.name),
         ...(includes ? { includes } : {}),
       }
@@ -1944,6 +2074,7 @@ export function formatBatchSearchResults(
       continue
     }
     let qsCountInQuery = 0
+    const seenQsFamiliesInQuery = new Set<string>()
     const list: Array<Record<string, unknown>> = []
     for (let idx = 0; idx < value.length; idx++) {
       const raw = value[idx]!
@@ -1986,10 +2117,20 @@ export function formatBatchSearchResults(
       }
 
       const qs = typeof raw.quickStart === 'string' ? raw.quickStart.trim() : ''
-      if (qsCountInQuery < maxQsPerQuery && qs.length > 0 && !seenQuickStarts.has(qs)) {
+      const rawCat = typeof raw.category === 'string' && raw.category ? raw.category : ''
+      const qsFamily = rawCat || name
+      if (
+        qsCountInQuery < maxQsPerQuery &&
+        qs.length > 0 &&
+        !seenQuickStarts.has(qs) &&
+        !seenQsFamiliesInQuery.has(qsFamily)
+      ) {
         out.quickStart = qs
         qsCountInQuery++
         seenQuickStarts.add(qs)
+        seenQsFamiliesInQuery.add(qsFamily)
+      } else if (typeof raw.quickStartDoc === 'string' && raw.quickStartDoc && idx < 2) {
+        out.quickStartDoc = raw.quickStartDoc
       }
 
       list.push(out)
@@ -2463,31 +2604,76 @@ function onePlacePerFeature<T extends { name: string; score: number }>(
 
 /**
  * Cap any single capability family (`category`, or `implements` / `name` when absent) to at most
- * `Math.ceil(limit / 2)` slots inside the top-`limit` result window, backfilling from deferred
- * hits in score order if other families do not fill `limit`.
+ * `Math.ceil(limit / 2)` slots inside the top-`limit` result window, prioritizing hits from
+ * independently requested capability families before lower-relevance secondary families and
+ * backfilling from deferred hits in score order if other families do not fill `limit`.
  */
 function diversifyByFamily<T extends { name: string; category: string; implementsTarget?: string }>(
   ordered: readonly T[],
   limit: number,
+  prioritySecondaryFamilies?: ReadonlySet<string>,
 ): T[] {
   const maxPerFamily = Math.ceil(limit / 2)
+  const familyOf = (hit: T): string => hit.category || hit.implementsTarget || hit.name
+  const primaryFamily = ordered.length > 0 ? familyOf(ordered[0]!) : ''
+  // Identify the single strongest hit for each independently requested secondary family
+  // (bounded to floor(limit / 2) so primary family keeps up to ceil(limit / 2) slots).
+  const reserved: T[] = []
+  const reservedSet = new Set<T>()
+  if (prioritySecondaryFamilies && prioritySecondaryFamilies.size > 0) {
+    const maxReserved = Math.floor(limit / 2)
+    const seenFam = new Set<string>()
+    for (const hit of ordered) {
+      if (reserved.length >= maxReserved) break
+      const fam = familyOf(hit)
+      if (fam === primaryFamily || !prioritySecondaryFamilies.has(fam) || seenFam.has(fam)) {
+        continue
+      }
+      seenFam.add(fam)
+      reserved.push(hit)
+      reservedSet.add(hit)
+    }
+  }
+
   const picked: T[] = []
+  const pickedSet = new Set<T>()
   const deferred: T[] = []
   const counts = new Map<string, number>()
+
+  // Walk `ordered` strictly in score order, reserving open slots for not-yet-placed independent
+  // capability hits so lower-ranked tail hits never leapfrog higher-scoring hits.
+  let unplacedReserved = reserved.length
   for (const hit of ordered) {
     if (picked.length >= limit) break
-    const family = hit.category || hit.implementsTarget || hit.name
-    const count = counts.get(family) ?? 0
+    const isReserved = reservedSet.has(hit)
+    if (!isReserved && picked.length + unplacedReserved >= limit) {
+      deferred.push(hit)
+      continue
+    }
+    const fam = familyOf(hit)
+    const count = counts.get(fam) ?? 0
     if (count < maxPerFamily) {
       picked.push(hit)
-      counts.set(family, count + 1)
+      pickedSet.add(hit)
+      counts.set(fam, count + 1)
+      if (isReserved) unplacedReserved--
     } else {
       deferred.push(hit)
     }
   }
+  for (const hit of reserved) {
+    if (picked.length >= limit) break
+    if (pickedSet.has(hit)) continue
+    picked.push(hit)
+    pickedSet.add(hit)
+    const fam = familyOf(hit)
+    counts.set(fam, (counts.get(fam) ?? 0) + 1)
+  }
   for (const hit of deferred) {
     if (picked.length >= limit) break
+    if (pickedSet.has(hit)) continue
     picked.push(hit)
+    pickedSet.add(hit)
   }
   return picked
 }

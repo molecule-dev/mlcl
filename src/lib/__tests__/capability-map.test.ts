@@ -88,25 +88,31 @@ describe('declared capability map', () => {
     ])
   })
 
-  it('puts the same configuration next to generated auth and HTTP wiring', () => {
+  it('keeps generated auth and HTTP bond headers compact with local config and contract pointers', () => {
     const files = synthesizeAppProjectFiles(
       [],
       ['@molecule/app-auth', '@molecule/app-http'],
       '/tmp/test-app',
       loadRegistry(),
     )
-    for (const bond of ['auth-default.ts', 'http-default.ts']) {
-      const content = files.find((file) => file.targetPath.endsWith(`bonds/${bond}`))?.content
-      expect(content, bond).toContain('Declared capability:')
-      expect(content, bond).toContain('Configuration by API shape:')
-      expect(content, bond).toContain("authScheme: 'Bearer'")
+    const auth = files.find((file) => file.targetPath.endsWith('bonds/auth-default.ts'))!.content!
+    const http = files.find((file) => file.targetPath.endsWith('bonds/http-default.ts'))!.content!
+    for (const [bond, content, pkg] of [
+      ['auth-default.ts', auth, '@molecule/app-auth'],
+      ['http-default.ts', http, '@molecule/app-http'],
+    ] as const) {
+      expect(content, bond).toContain(`Declared capability: ${pkg}`)
+      expect(content, bond).toContain('Local config:')
+      expect(content, bond).toContain(CAPABILITY_MAP_PATH)
+      expect(content, bond).toContain(`read_package_doc({ name: '${pkg}' })`)
+      expect(content, bond).not.toContain('Configuration by API shape:')
+      expect(content, bond).not.toContain('\u2014')
     }
-    const auth = files.find((file) => file.targetPath.endsWith('bonds/auth-default.ts'))!.content
-    expect(auth).toContain("authScheme: 'Token'")
-    expect(auth).toContain('mapAuthResponse')
-    expect(auth).toContain('currentUserEndpoint')
-    expect(auth).toContain('profileUpdateMethod')
-    expect(auth).toContain("storage: 'memory'")
+    expect(auth).toContain('authConfig')
+    expect(auth).toContain('Key types/exports:')
+    expect(auth).toContain('createJWTAuthClient')
+    expect(Buffer.byteLength(auth, 'utf8')).toBeLessThan(1_500)
+    expect(Buffer.byteLength(http, 'utf8')).toBeLessThan(2_200)
   })
 
   it('stamps a copied flagship bond once and preserves Bearer and cookie configuration', async () => {
@@ -132,9 +138,9 @@ describe('declared capability map', () => {
     await stampCapabilityBondHeaders(dir, registry)
 
     expect(await readFile(bondPath, 'utf8')).toBe(first)
-    expect(first).toContain('Declared capability:')
-    expect(first).toContain("authScheme: 'Token'")
-    expect(first).toContain("storage: 'memory'")
+    expect(first).toContain('Declared capability: @molecule/app-auth')
+    expect(first).toContain('Local config: authConfig (../config.js).')
+    expect(first).toContain(`read_package_doc({ name: '@molecule/app-auth' })`)
     expect(await readFile(configPath, 'utf8')).toBe(config)
   })
 })

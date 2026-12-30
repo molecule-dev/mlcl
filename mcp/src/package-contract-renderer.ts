@@ -182,6 +182,7 @@ interface PackageRenderState {
   symbolSlots: Array<{
     symbol: ContractSymbol
     includeDecl: boolean
+    compactDecls?: string[]
     includedMemberIndices: Set<number>
     compactMembers: boolean
     dropMemberDocs: boolean
@@ -189,12 +190,224 @@ interface PackageRenderState {
     includeNotes: boolean
   }>
   includedTypes: Set<number>
+  compactRefDecls: Map<number, string>
   includedBehaviorNotes: Set<number>
   includeMissingSuggestions: boolean
   includeExample: boolean
   showExamplePointer: boolean
   omittedSymbolsForBudget: string[]
   omittedTypesForBudget: string[]
+}
+
+interface ParsedObjectMember {
+  name: string
+  optional: boolean
+  text: string
+}
+
+/**
+ * Produce a compact structural summary of an oversized `interface` or object `type`
+ * declaration that fits within `maxChars`: prioritizes required fields first, preserves
+ * as many optional fields as fit, and explicitly lists all omitted member names so an
+ * explicitly requested or direct input/output type is never silently dropped in favor of
+ * unrelated smaller helpers.
+ */
+function summarizeObjectDeclarationCompact(declaration: string, maxChars: number): string | null {
+  const clean = stripEmDashes(declaration).trim()
+  if (clean.length <= maxChars || maxChars < 72) return null
+
+  // Match `interface Foo ... { ... }` or `type Foo ... = { ... }`.
+  const headMatch = /^(?:export\s+)?(?:declare\s+)?(interface|type)\s+[A-Za-z_$][\w$]*/.exec(clean)
+  if (!headMatch) return null
+
+  let openBrace = -1
+  let angleDepth = 0
+  let parenDepth = 0
+  let sawEquals = headMatch[1] === 'interface'
+  for (let i = headMatch[0].length; i < clean.length; i++) {
+    const ch = clean[i]!
+    if (ch === '<') angleDepth++
+    else if (ch === '>' && angleDepth > 0) angleDepth--
+    else if (ch === '(') parenDepth++
+    else if (ch === ')' && parenDepth > 0) parenDepth--
+    else if (angleDepth === 0 && parenDepth === 0) {
+      if (ch === '=') sawEquals = true
+      else if (ch === '{' && sawEquals) {
+        openBrace = i
+        break
+      }
+    }
+  }
+  if (openBrace < 0) return null
+
+  const closeBrace = clean.lastIndexOf('}')
+  if (closeBrace <= openBrace) return null
+  const header = clean.slice(0, openBrace + 1).trimEnd()
+  const trailing = clean.slice(closeBrace + 1).trim()
+  const body = clean.slice(openBrace + 1, closeBrace)
+
+  // Split top-level members inside `{ ... }`, tracking nested braces, brackets, strings, and comments.
+  const members: ParsedObjectMember[] = []
+  let depthBrace = 0
+  let depthParen = 0
+  let depthBracket = 0
+  let depthAngle = 0
+  let inLineComment = false
+  let inBlockComment = false
+  let quote: string | null = null
+  let chunk = ''
+
+  const pushMember = (raw: string): void => {
+    // Strip block comments and trailing line comments from the member text.
+    const noBlock = raw.replace(/\/\*[\s\S]*?\*\//g, '')
+    const lines = noBlock
+      .split('\n')
+      .map((line) => {
+        let q: string | null = null
+        for (let idx = 0; idx < line.length; idx++) {
+          const c = line[idx]!
+          if (q) {
+            if (c === '\\') {
+              idx++
+              continue
+            }
+            if (c === q) q = null
+            continue
+          }
+          if (c === "'" || c === '"' || c === '`') {
+            q = c
+            continue
+          }
+          if (c === '/' && line[idx + 1] === '/') {
+            return line.slice(0, idx).trimEnd()
+          }
+        }
+        return line.trimEnd()
+      })
+      .map((l) => l.trim())
+      .filter(Boolean)
+    const collapsed = lines.join(' ').replace(/\s+/g, ' ').replace(/;\s*$/, '').trim()
+    if (!collapsed) return
+    const propMatch = /^(?:readonly\s+)?(['"][^'"]+['"]|[A-Za-z_$][\w$]*)(\??)\s*(?::|\()/.exec(
+      collapsed,
+    )
+    const name = propMatch ? propMatch[1]!.replace(/^['"]|['"]$/g, '') : collapsed.slice(0, 24)
+    const optional = propMatch ? propMatch[2] === '?' : false
+    // Compact oversized inline object property types so required fields remain concise.
+    let memberText = collapsed
+    const colonIdx = collapsed.indexOf(':')
+    if (colonIdx > 0 && collapsed.length > 96) {
+      const lhs = collapsed.slice(0, colonIdx + 1)
+      const rhs = collapsed.slice(colonIdx + 1).trim()
+      memberText = `${lhs} ${compactMemberTypeText(rhs, 64)}`
+    }
+    members.push({ name, optional, text: `${memberText};` })
+  }
+
+  for (let i = 0; i < body.length; i++) {
+    const ch = body[i]!
+    const next = body[i + 1]
+    if (inLineComment) {
+      if (ch === '\n') inLineComment = false
+      continue
+    }
+    if (inBlockComment) {
+      if (ch === '*' && next === '/') {
+        inBlockComment = false
+        i++
+      }
+      continue
+    }
+    if (quote) {
+      chunk += ch
+      if (ch === '\\' && next !== undefined) {
+        chunk += next
+        i++
+        continue
+      }
+      if (ch === quote) quote = null
+      continue
+    }
+    if (ch === '/' && next === '/') {
+      inLineComment = true
+      i++
+      continue
+    }
+    if (ch === '/' && next === '*') {
+      inBlockComment = true
+      i++
+      continue
+    }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      quote = ch
+      chunk += ch
+      continue
+    }
+    if (ch === '{') depthBrace++
+    else if (ch === '}' && depthBrace > 0) depthBrace--
+    else if (ch === '(') depthParen++
+    else if (ch === ')' && depthParen > 0) depthParen--
+    else if (ch === '[') depthBracket++
+    else if (ch === ']' && depthBracket > 0) depthBracket--
+    else if (ch === '<') depthAngle++
+    else if (ch === '>' && depthAngle > 0 && body[i - 1] !== '=') depthAngle--
+
+    const atTop = depthBrace === 0 && depthParen === 0 && depthBracket === 0 && depthAngle === 0
+    if (
+      atTop &&
+      (ch === ';' ||
+        (ch === '\n' && chunk.trim().length > 0 && /[:,})>\]]$/.test(chunk.trim()) === false))
+    ) {
+      pushMember(chunk)
+      chunk = ''
+      continue
+    }
+    chunk += ch
+  }
+  pushMember(chunk)
+  if (members.length === 0) return null
+
+  const footer = `}${trailing}`
+  const renderWith = (
+    kept: readonly ParsedObjectMember[],
+    omitted: readonly ParsedObjectMember[],
+  ): string => {
+    const inner = kept.map((m) => `  ${m.text}`)
+    if (omitted.length > 0) {
+      const names = omitted.map((m) => m.name)
+      const maxNames = 8
+      const shown = names.slice(0, maxNames).join(', ')
+      const more = names.length > maxNames ? `, +${names.length - maxNames} more` : ''
+      inner.push(`  /* omitted members (budget): ${shown}${more} */`)
+    }
+    return `${header}\n${inner.join('\n')}\n${footer}`
+  }
+
+  // Try comment-stripped complete declaration first.
+  const strippedAll = renderWith(members, [])
+  if (strippedAll.length <= maxChars) return strippedAll
+
+  // Prioritize ALL required fields first, then optional fields in declaration order.
+  const ordered = [...members.filter((m) => !m.optional), ...members.filter((m) => m.optional)]
+  const kept: ParsedObjectMember[] = []
+  const omitted: ParsedObjectMember[] = []
+  for (let i = 0; i < ordered.length; i++) {
+    const cand = ordered[i]!
+    const trialKept = [...kept, cand]
+    const trialOmitted = [...omitted, ...ordered.slice(i + 1)]
+    if (renderWith(trialKept, trialOmitted).length <= maxChars) {
+      kept.push(cand)
+    } else {
+      omitted.push(cand)
+    }
+  }
+  if (kept.length === 0) {
+    // At ultra-tight budgets, still try emitting a bare omission summary listing member names.
+    const namesOnly = renderWith([], ordered)
+    return namesOnly.length <= maxChars ? namesOnly : null
+  }
+  const finalText = renderWith(kept, omitted)
+  return finalText.length <= maxChars ? finalText : null
 }
 
 /** Compact an oversized inline object member type cleanly at member boundaries under tight budgets. */
@@ -247,7 +460,8 @@ function formatSymbolLines(
     if (symbol.definedInPackage) {
       out.push(`// re-exported from ${symbol.definedInPackage}`)
     }
-    for (const decl of symbol.declarations) {
+    const declsToRender = slot.compactDecls ?? symbol.declarations
+    for (const decl of declsToRender) {
       out.push(stripEmDashes(decl))
     }
   }
@@ -333,12 +547,13 @@ function formatReferencedTypeLines(
   refType: ContractReferencedType,
   pkgName: string,
   includeNote: boolean,
+  overrideDecl?: string,
 ): string[] {
   const out: string[] = []
   if (refType.packageName && refType.packageName !== pkgName) {
     out.push(`// from ${refType.packageName}`)
   }
-  out.push(stripEmDashes(refType.declaration))
+  out.push(stripEmDashes(overrideDecl ?? refType.declaration))
   if (refType.omittedMemberCount && refType.omittedMemberCount > 0) {
     const preview = refType.omittedMembers?.slice(0, 6).join(', ')
     const more =
@@ -414,7 +629,12 @@ function renderOnePackage(
       }
       if (seenTypeDecls) seenTypeDecls.set(key, contract.importPath)
       emittedRefLines.push(
-        ...formatReferencedTypeLines(refType, contract.packageName, includeRefNotes),
+        ...formatReferencedTypeLines(
+          refType,
+          contract.packageName,
+          includeRefNotes,
+          state.compactRefDecls.get(idx),
+        ),
       )
     }
     if (emittedRefLines.length > 0 || sharedBySource.size > 0) {
@@ -754,6 +974,7 @@ export function renderPackageContractsBatch(
       includeNotes: false,
     })),
     includedTypes: new Set<number>(),
+    compactRefDecls: new Map<number, string>(),
     includedBehaviorNotes: new Set<number>(),
     includeMissingSuggestions: false,
     includeExample: false,
@@ -911,6 +1132,77 @@ export function renderPackageContractsBatch(
     return slot.includedMemberIndices.size > 0
   }
 
+  const tryIncludeCompactSymbol = (
+    slot: PackageRenderState['symbolSlots'][number],
+    compactModeFlag: boolean,
+  ): boolean => {
+    if (slot.symbol.declarations.length === 0) return false
+    const prevInclude = slot.includeDecl
+    const prevCompact = slot.compactDecls
+    slot.includeDecl = false
+    slot.compactDecls = undefined
+    const baseline = renderAll(compactModeFlag).length
+    const avail = maxChars - baseline - 24
+    if (avail < 72) {
+      slot.includeDecl = prevInclude
+      slot.compactDecls = prevCompact
+      return false
+    }
+    const perDeclBudget = Math.floor(avail / slot.symbol.declarations.length)
+    let anyCompacted = false
+    const compacted: string[] = []
+    for (const decl of slot.symbol.declarations) {
+      const summary = summarizeObjectDeclarationCompact(decl, perDeclBudget)
+      if (summary) {
+        compacted.push(summary)
+        anyCompacted = true
+      } else {
+        compacted.push(decl)
+      }
+    }
+    if (!anyCompacted) {
+      slot.includeDecl = prevInclude
+      slot.compactDecls = prevCompact
+      return false
+    }
+    slot.compactDecls = compacted
+    slot.includeDecl = true
+    if (fits(maxChars, compactModeFlag)) return true
+    slot.compactDecls = prevCompact
+    slot.includeDecl = prevInclude
+    return false
+  }
+
+  const tryIncludeCompactRefType = (
+    st: PackageRenderState,
+    refIdx: number,
+    compactModeFlag: boolean,
+  ): boolean => {
+    const refType = st.contract.referencedTypes[refIdx]
+    if (!refType) return false
+    const hadType = st.includedTypes.has(refIdx)
+    const prevCompact = st.compactRefDecls.get(refIdx)
+    st.includedTypes.delete(refIdx)
+    st.compactRefDecls.delete(refIdx)
+    const baseline = renderAll(compactModeFlag).length
+    const avail = maxChars - baseline - 32
+    const summary =
+      avail >= 72 ? summarizeObjectDeclarationCompact(refType.declaration, avail) : null
+    if (!summary) {
+      if (hadType) st.includedTypes.add(refIdx)
+      if (prevCompact !== undefined) st.compactRefDecls.set(refIdx, prevCompact)
+      return false
+    }
+    st.compactRefDecls.set(refIdx, summary)
+    st.includedTypes.add(refIdx)
+    if (fits(maxChars, compactModeFlag)) return true
+    st.includedTypes.delete(refIdx)
+    st.compactRefDecls.delete(refIdx)
+    if (hadType) st.includedTypes.add(refIdx)
+    if (prevCompact !== undefined) st.compactRefDecls.set(refIdx, prevCompact)
+    return false
+  }
+
   // Layer 1A..1C wrapped so if a tight multi-package batch fits ZERO declarations across all kept
   // packages, we drop a trailing package into `omittedPackagesForBudget` and retry so the kept
   // package(s) actually deliver usable declarations/members instead of empty headers.
@@ -919,6 +1211,9 @@ export function renderPackageContractsBatch(
     // Layer 1A: Reserve EVERY explicitly requested symbol's requested members / signature FIRST,
     // round-robin across all packages BEFORE expanding any depth-1 referenced types or nested shapes,
     // so explicitly requested exports and members are never starved by secondary details.
+    // When an explicitly requested interface/object type does not fit in full, emit a compact
+    // structural summary (required fields + explicit omitted member list) instead of silently
+    // dropping it in favor of smaller helpers.
     for (let symIdx = 0; symIdx < curMaxSymCount; symIdx++) {
       for (const st of states) {
         const slot = st.symbolSlots[symIdx]
@@ -929,12 +1224,14 @@ export function renderPackageContractsBatch(
           slot.includeDecl = true
           if (fits(maxChars, useCompactAllocation)) continue
           slot.includeDecl = false
+          if (tryIncludeCompactSymbol(slot, useCompactAllocation)) continue
           st.omittedSymbolsForBudget.push(slot.symbol.name)
           continue
         }
         slot.includeDecl = true
         if (fits(maxChars, useCompactAllocation)) continue
         slot.includeDecl = false
+        if (tryIncludeCompactSymbol(slot, useCompactAllocation)) continue
         st.omittedSymbolsForBudget.push(slot.symbol.name)
       }
     }
@@ -981,7 +1278,10 @@ export function renderPackageContractsBatch(
         )
         for (const idx of directRefs) {
           st.includedTypes.add(idx)
-          if (!fits(maxChars, useCompactAllocation)) st.includedTypes.delete(idx)
+          if (!fits(maxChars, useCompactAllocation)) {
+            st.includedTypes.delete(idx)
+            tryIncludeCompactRefType(st, idx, useCompactAllocation)
+          }
         }
         if (hasExpanded) {
           slot.includeExpanded = true
@@ -1086,8 +1386,10 @@ export function renderPackageContractsBatch(
       st.omittedSymbolsForBudget.length = 0
       st.omittedTypesForBudget.length = 0
       st.includedTypes.clear()
+      st.compactRefDecls.clear()
       for (const slot of st.symbolSlots) {
         slot.includeDecl = false
+        slot.compactDecls = undefined
         slot.includedMemberIndices.clear()
         slot.compactMembers = false
         slot.dropMemberDocs = false
@@ -1125,7 +1427,10 @@ export function renderPackageContractsBatch(
       st.includedTypes.add(refIdx)
       if (!fits(maxChars, useCompactAllocation)) {
         st.includedTypes.delete(refIdx)
-        if (!st.omittedTypesForBudget.includes(refType.name)) {
+        if (
+          !tryIncludeCompactRefType(st, refIdx, useCompactAllocation) &&
+          !st.omittedTypesForBudget.includes(refType.name)
+        ) {
           st.omittedTypesForBudget.push(refType.name)
         }
       }
@@ -1166,7 +1471,10 @@ export function renderPackageContractsBatch(
       st.includedTypes.add(refIdx)
       if (!fits(maxChars, useCompactAllocation)) {
         st.includedTypes.delete(refIdx)
-        if (!st.omittedTypesForBudget.includes(refType.name)) {
+        if (
+          !tryIncludeCompactRefType(st, refIdx, useCompactAllocation) &&
+          !st.omittedTypesForBudget.includes(refType.name)
+        ) {
           st.omittedTypesForBudget.push(refType.name)
         }
       }
@@ -1203,7 +1511,10 @@ export function renderPackageContractsBatch(
       st.includedTypes.add(refIdx)
       if (!fits(maxChars, useCompactAllocation)) {
         st.includedTypes.delete(refIdx)
-        if (!st.omittedTypesForBudget.includes(refType.name)) {
+        if (
+          !tryIncludeCompactRefType(st, refIdx, useCompactAllocation) &&
+          !st.omittedTypesForBudget.includes(refType.name)
+        ) {
           st.omittedTypesForBudget.push(refType.name)
         }
       }
@@ -1352,7 +1663,13 @@ export function renderPackageContractsBatch(
         }
       }
       if (!bestState || bestVictim < 0) break
+      if (minDepth === 1 && tryIncludeCompactRefType(bestState, bestVictim, compactMode)) {
+        reRender()
+        if (out.length <= maxChars) break
+        continue
+      }
       bestState.includedTypes.delete(bestVictim)
+      bestState.compactRefDecls.delete(bestVictim)
       const victimName = bestState.contract.referencedTypes[bestVictim]!.name
       if (!bestState.omittedTypesForBudget.includes(victimName)) {
         bestState.omittedTypesForBudget.push(victimName)
@@ -1433,6 +1750,10 @@ export function renderPackageContractsBatch(
         }
         if (out.length <= maxChars) break
         if (slot.includeDecl || slot.includedMemberIndices.size > 0) {
+          if (dropRequested && slot.includeDecl && tryIncludeCompactSymbol(slot, compactMode)) {
+            reRender()
+            if (out.length <= maxChars) break
+          }
           if (
             !dropRequested &&
             states.length > 1 &&
@@ -1449,6 +1770,7 @@ export function renderPackageContractsBatch(
             if (out.length <= maxChars) return out
           }
           slot.includeDecl = false
+          slot.compactDecls = undefined
           slot.includedMemberIndices.clear()
           if (!states[i]!.omittedSymbolsForBudget.includes(slot.symbol.name)) {
             states[i]!.omittedSymbolsForBudget.push(slot.symbol.name)

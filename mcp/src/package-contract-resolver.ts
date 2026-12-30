@@ -70,7 +70,11 @@ const MAX_PROGRAM_BYTES = 12 * 1024 * 1024
 const MAX_SINGLE_FILE_BYTES = 1_500_000
 const MAX_PACKAGE_JSON_BYTES = 512 * 1024
 const MAX_README_BYTES = 512 * 1024
+/** Maximum character budget for heuristic inferred runtime behavior notes. */
 const MAX_BEHAVIOR_NOTES_CHARS = 860
+
+/** Maximum character budget when a package authors an explicit `Behavioral Guarantees` section. */
+const MAX_STRUCTURED_BEHAVIOR_NOTES_CHARS = 1_600
 const ACTIVE_INSTALL_STALE_MS = 90_000
 const DEFAULT_INSTALL_WAIT_MS = 10_000
 const DEFAULT_INSTALL_POLL_MS = 120
@@ -3199,10 +3203,89 @@ function extractResourceHttpSummary(
 }
 
 /**
- * Extract concise installed-package runtime behavior notes (~500-860 chars max) directly
- * from the installed package's module-level JSDoc and README.md.
+ * Extract explicit bullets or short statements from a dedicated `Behavioral Guarantees`
+ * section in a README or module JSDoc `@remarks`, ignoring fenced code blocks and preserving
+ * declared order with zero heuristic keyword scoring.
+ */
+function extractStructuredBehavioralGuarantees(source: string): string[] {
+  if (!source) return []
+  const lines = source.split('\n')
+  const out: string[] = []
+  const seen = new Set<string>()
+  let inFence = false
+  let inGuaranteesLevel: number | null = null
+  let currentParagraph: string[] = []
+
+  const flushParagraph = (): void => {
+    if (currentParagraph.length === 0) return
+    const raw = currentParagraph.join(' ').trim()
+    currentParagraph = []
+    if (!raw) return
+    if (/^[-•*]\s+\[\s*\]/.test(raw)) return
+    const cleaned = stripEmDashes(cleanDocProse(raw.replace(/^[-•*]\s+/, '')))
+    if (cleaned.length < 12) return
+    const key = cleaned.toLowerCase()
+    if (!seen.has(key)) {
+      seen.add(key)
+      out.push(truncateCleanSentence(cleaned, 260))
+    }
+  }
+
+  for (const line of lines) {
+    if (/^\s*(?:```|~~~)/.test(line)) {
+      flushParagraph()
+      inFence = !inFence
+      continue
+    }
+    if (inFence) continue
+
+    const headingMatch = /^(#{2,4})\s+(.+?)\s*#*\s*$/.exec(line)
+    if (headingMatch) {
+      flushParagraph()
+      const level = headingMatch[1]!.length
+      const title = headingMatch[2]!.replace(/[`*_]/g, '').trim()
+      if (/^behavioral\s+guarantees\b/i.test(title)) {
+        inGuaranteesLevel = level
+      } else if (inGuaranteesLevel !== null && level <= inGuaranteesLevel) {
+        inGuaranteesLevel = null
+      }
+      continue
+    }
+
+    if (inGuaranteesLevel === null) {
+      if (/^\s*behavioral\s+guarantees\s*:\s*$/i.test(line)) {
+        inGuaranteesLevel = 99
+      }
+      continue
+    }
+
+    const trimmed = line.trim()
+    if (!trimmed) {
+      flushParagraph()
+      continue
+    }
+    if (/^\|/.test(trimmed)) {
+      flushParagraph()
+      continue
+    }
+    if (/^[-•*]\s+/.test(trimmed)) {
+      flushParagraph()
+      currentParagraph.push(trimmed)
+      continue
+    }
+    currentParagraph.push(trimmed)
+  }
+  flushParagraph()
+  return out
+}
+
+/**
+ * Extract concise installed-package runtime behavior notes directly from the installed
+ * package's module-level JSDoc and README.md.
  *
- * Surfaces concrete operational facts:
+ * When the package authors an explicit `Behavioral Guarantees` section (in README or module
+ * JSDoc `@remarks`), surfaces those guarantees directly in declared order without prose-scoring
+ * bloat. Otherwise falls back to extracting concrete operational facts:
  * - HTTP routes and query parameters for `@molecule/api-resource-*` packages
  * - CSS custom properties (`--*`) and stylesheet ordering/breakpoint rules
  * - Public DOM `data-*` selectors and test hooks
@@ -3229,10 +3312,14 @@ function extractInstalledBehaviorNotes(
       ? (leadingComment.slice(0, remarksIdx).split('@example')[0] ?? '')
       : (leadingComment.split('@example')[0] ?? '')
 
+  const cleanReadme = readmeText ? readmeText.replace(/^\s*<!--[\s\S]*?-->\s*/, '') : ''
+  const structuredGuarantees = extractStructuredBehavioralGuarantees(
+    `${cleanReadme}\n\n${jsdocRemarks}`,
+  )
+
   let readmeBehaviorText = ''
   const detailHeadings: string[] = []
-  if (readmeText) {
-    const cleanReadme = readmeText.replace(/^\s*<!--[\s\S]*?-->\s*/, '')
+  if (cleanReadme) {
     // Capture headings for on-demand detail pointers.
     let inFence = false
     const lines = cleanReadme.split('\n')
@@ -3250,7 +3337,7 @@ function extractInstalledBehaviorNotes(
       }
     }
     const behaviorHeadingRe =
-      /(?:runtime\s+contract|styling|css\s+var|selector|browser\s+behavior|behavior|interaction|lifecycle|alignment|injection\s+notes|http\s+status|access\s+policy|validation\s+limit)/i
+      /(?:behavioral\s+guarantees|runtime\s+contract|styling|css\s+var|selector|browser\s+behavior|behavior|interaction|lifecycle|alignment|injection\s+notes|http\s+status|access\s+policy|validation\s+limit)/i
     for (let s = 0; s < sectionStarts.length; s++) {
       const sec = sectionStarts[s]!
       if (!behaviorHeadingRe.test(sec.title)) continue
@@ -3258,7 +3345,11 @@ function extractInstalledBehaviorNotes(
         sectionStarts.slice(s + 1).find((later) => later.level <= sec.level)?.line ?? lines.length
       const secBody = lines.slice(sec.line + 1, nextLine).join('\n')
       readmeBehaviorText += `\n${sec.title}\n${secBody}\n`
-      if (sec.title.toLowerCase() !== 'injection notes' && !detailHeadings.includes(sec.title)) {
+      if (
+        sec.title.toLowerCase() !== 'injection notes' &&
+        !/^behavioral\s+guarantees\b/i.test(sec.title) &&
+        !detailHeadings.includes(sec.title)
+      ) {
         detailHeadings.push(sec.title)
       }
     }
@@ -3272,6 +3363,9 @@ function extractInstalledBehaviorNotes(
     for (const h of resourceHttpSummary.headings) {
       if (!detailHeadings.includes(h)) detailHeadings.push(h)
     }
+  }
+  if (structuredGuarantees.length > 0) {
+    notes.push(...structuredGuarantees)
   }
   if (!behaviorCorpus.trim() && notes.length === 0) return []
 
@@ -3328,43 +3422,46 @@ function extractInstalledBehaviorNotes(
   }
 
   // 3. Documented HTTP status outcomes (400, 401, 403, 404, 409, 422, 429, 503).
+  //    Skip heuristic status scraping when explicit `Behavioral Guarantees` were already authored.
   const statusMap = new Map<string, string>()
-  const proseLines = behaviorCorpus
-    .split(/\n+/)
-    .map((l) => l.trim())
-    .filter((l) => l.length > 0 && !l.startsWith('|') && !l.startsWith('#'))
-  const statusText = cleanDocProse(proseLines.join(' '))
-  const httpStatusRe =
-    /(?:HTTP\s+(400|401|403|404|409|422|429|500|503)\b|(?:returns?|rejects?|answers?|responds?|gets?|receives?|yields?|with|status(?:\s+code)?)\s+[^.;]{0,36}?\b(400|401|403|404|409|422|429|500|503)\b|\(\s*(400|401|403|404|409|422|429|500|503)(?:,\s*not\s+\d{3})?[^)]{0,32}\))/gi
-  let sm: RegExpExecArray | null
-  while ((sm = httpStatusRe.exec(statusText)) !== null) {
-    const code = sm[1] ?? sm[2] ?? sm[3]
-    if (!code || statusMap.has(code)) continue
-    const codeOffset = sm.index + sm[0].indexOf(code)
-    const lookBackStart = Math.max(0, codeOffset - 48)
-    const lookBack = statusText.slice(lookBackStart, codeOffset)
-    const boundaryMatch = lookBack.match(/(?:^|[.;,(]|\band\s+|\bor\s+)([^.;,(]*)$/)
-    let before = (boundaryMatch?.[1] ?? lookBack).trim()
-    // If the lookback window started mid-word with no clause boundary, drop the partial leading word.
-    if (
-      lookBackStart > 0 &&
-      before === lookBack.trim() &&
-      /\S/.test(statusText[lookBackStart - 1] ?? '')
-    ) {
-      before = before.replace(/^\S+\s+/, '').trim()
+  if (structuredGuarantees.length === 0) {
+    const proseLines = behaviorCorpus
+      .split(/\n+/)
+      .map((l) => l.trim())
+      .filter((l) => l.length > 0 && !l.startsWith('|') && !l.startsWith('#'))
+    const statusText = cleanDocProse(proseLines.join(' '))
+    const httpStatusRe =
+      /(?:HTTP\s+(400|401|403|404|409|422|429|500|503)\b|(?:returns?|rejects?|answers?|responds?|gets?|receives?|yields?|with|status(?:\s+code)?)\s+[^.;]{0,36}?\b(400|401|403|404|409|422|429|500|503)\b|\(\s*(400|401|403|404|409|422|429|500|503)(?:,\s*not\s+\d{3})?[^)]{0,32}\))/gi
+    let sm: RegExpExecArray | null
+    while ((sm = httpStatusRe.exec(statusText)) !== null) {
+      const code = sm[1] ?? sm[2] ?? sm[3]
+      if (!code || statusMap.has(code)) continue
+      const codeOffset = sm.index + sm[0].indexOf(code)
+      const lookBackStart = Math.max(0, codeOffset - 48)
+      const lookBack = statusText.slice(lookBackStart, codeOffset)
+      const boundaryMatch = lookBack.match(/(?:^|[.;,(]|\band\s+|\bor\s+)([^.;,(]*)$/)
+      let before = (boundaryMatch?.[1] ?? lookBack).trim()
+      // If the lookback window started mid-word with no clause boundary, drop the partial leading word.
+      if (
+        lookBackStart > 0 &&
+        before === lookBack.trim() &&
+        /\S/.test(statusText[lookBackStart - 1] ?? '')
+      ) {
+        before = before.replace(/^\S+\s+/, '').trim()
+      }
+      const lookAhead = statusText.slice(codeOffset + code.length, codeOffset + code.length + 44)
+      const afterBoundary = lookAhead.match(/^([^.;,)]*(?:\([^)]{1,36}\))?)/)
+      let after = (afterBoundary?.[1] ?? '').trim()
+      // Balance any trailing parenthesis cleanly.
+      const openCount = (before.match(/\(/g)?.length ?? 0) + (after.match(/\(/g)?.length ?? 0)
+      const closeCount = (before.match(/\)/g)?.length ?? 0) + (after.match(/\)/g)?.length ?? 0)
+      if (openCount > closeCount) after = after.replace(/\([^)]*$/, '').trim()
+      const combined = `${before} ${code}${after ? ` ${after}` : ''}`
+        .replace(/\s+/g, ' ')
+        .replace(/^[,;:\s]+|[,;:\s]+$/g, '')
+      const concise = truncateCleanSentence(combined, 60)
+      statusMap.set(code, concise)
     }
-    const lookAhead = statusText.slice(codeOffset + code.length, codeOffset + code.length + 44)
-    const afterBoundary = lookAhead.match(/^([^.;,)]*(?:\([^)]{1,36}\))?)/)
-    let after = (afterBoundary?.[1] ?? '').trim()
-    // Balance any trailing parenthesis cleanly.
-    const openCount = (before.match(/\(/g)?.length ?? 0) + (after.match(/\(/g)?.length ?? 0)
-    const closeCount = (before.match(/\)/g)?.length ?? 0) + (after.match(/\)/g)?.length ?? 0)
-    if (openCount > closeCount) after = after.replace(/\([^)]*$/, '').trim()
-    const combined = `${before} ${code}${after ? ` ${after}` : ''}`
-      .replace(/\s+/g, ' ')
-      .replace(/^[,;:\s]+|[,;:\s]+$/g, '')
-    const concise = truncateCleanSentence(combined, 60)
-    statusMap.set(code, concise)
   }
   if (statusMap.size > 0) {
     const sorted = [...statusMap.entries()].sort(([a], [b]) => Number(a) - Number(b)).slice(0, 6)
@@ -3376,98 +3473,104 @@ function extractInstalledBehaviorNotes(
   }
 
   // 4. Concise built-in runtime interactions, constraints, and resource defaults/policies.
-  const bulletCandidates: Array<{
-    score: number
-    text: string
-    tokens: Set<string>
-    order: number
-  }> = []
-  const rawBullets = behaviorCorpus.split(/\n(?=[ \t]*[-•*]\s+)/)
-  const bulletTokenize = (text: string): Set<string> =>
-    new Set(
-      text
-        .toLowerCase()
-        .split(/[^a-z0-9-]+/)
-        .filter((w) => w.length >= 4),
-    )
-  let bulletOrder = 0
-  for (const rawBullet of rawBullets) {
-    const trimmed = rawBullet.trim()
-    if (!/^[-•*]\s+/.test(trimmed)) continue
-    // Skip requirements/dependency bullets like `- @molecule/app-i18n ^1.0.1`
-    if (/^[-•*]\s+`?@molecule\/[^\s`]+`?(?:\s+\^?\d|\s*$)/.test(trimmed)) continue
-    if (/^[-•*]\s+\[\s*\]/.test(trimmed)) continue // skip @e2e checklists
-    const cleaned = cleanDocProse(trimmed.replace(/^[-•*]\s+/, ''))
-    if (cleaned.length < 25) continue
-    // Skip bullets that merely duplicate CSS token or DOM selector inventories already emitted above.
-    if (
-      (hasStylingContext && /^(?:Styling\b|CSS\s+tokens?:)/i.test(cleaned)) ||
-      (dataAttrs.length > 0 && /^(?:Selectors\b|DOM\s+selectors?:)/i.test(cleaned))
-    ) {
-      continue
-    }
-    let score = 0
-    if (
-      /\b(?:synchronizes?|hover|focus|keyboard|escape|mobile|panel|dismiss|resize|align|stack|collision|no-js|without js|observer|intersection|scroll|sticky|anchor|viewport|restore|canonical)\b/i.test(
-        cleaned,
+  //    Skip heuristic prose scoring when explicit `Behavioral Guarantees` were already authored.
+  if (structuredGuarantees.length === 0) {
+    const bulletCandidates: Array<{
+      score: number
+      text: string
+      tokens: Set<string>
+      order: number
+    }> = []
+    const rawBullets = behaviorCorpus.split(/\n(?=[ \t]*[-•*]\s+)/)
+    const bulletTokenize = (text: string): Set<string> =>
+      new Set(
+        text
+          .toLowerCase()
+          .split(/[^a-z0-9-]+/)
+          .filter((w) => w.length >= 4),
       )
-    ) {
-      score += 3
-    }
-    if (
-      /\b(?:defaults?\s+to|private\s+to|rate\s+limit|access\s+policy|omits?\s+|escape|sanitiz|pagination|cursor|csrf|revok|session|http\s+route|endpoint|idempotent|validat|schema|lifecycle|fallback|retry|timeout|cache|persists?|truncat|quota|permission|visibility)\b/i.test(
-        cleaned,
-      )
-    ) {
-      score += 3
-    }
-    if (
-      /\b(?:do NOT|never|always|mandatory|must|opt-in|fail\s+closed|read-only|required)\b/i.test(
-        cleaned,
-      )
-    ) {
-      score += 2
-    }
-    if (/\b[45]\d\d\b/.test(cleaned) || /`[^`]+`/.test(trimmed)) {
-      score += 1
-    }
-    if (score >= 3) {
-      const text = truncateCleanSentence(cleaned, 210)
-      bulletCandidates.push({
-        score,
-        text,
-        tokens: bulletTokenize(text),
-        order: bulletOrder++,
-      })
-    }
-  }
-  bulletCandidates.sort((a, b) => b.score - a.score || a.order - b.order)
-  const pickedBehaviors: Array<{ text: string; tokens: Set<string> }> = []
-  for (const cand of bulletCandidates) {
-    if (pickedBehaviors.length >= 5) break
-    const isDuplicate = pickedBehaviors.some((prev) => {
-      if (prev.text.slice(0, 40) === cand.text.slice(0, 40)) return true
-      const minSize = Math.min(prev.tokens.size, cand.tokens.size)
-      if (minSize === 0) return false
-      let overlap = 0
-      for (const tok of cand.tokens) {
-        if (prev.tokens.has(tok)) overlap++
+    let bulletOrder = 0
+    for (const rawBullet of rawBullets) {
+      const trimmed = rawBullet.trim()
+      if (!/^[-•*]\s+/.test(trimmed)) continue
+      // Skip requirements/dependency bullets like `- @molecule/app-i18n ^1.0.1`
+      if (/^[-•*]\s+`?@molecule\/[^\s`]+`?(?:\s+\^?\d|\s*$)/.test(trimmed)) continue
+      if (/^[-•*]\s+\[\s*\]/.test(trimmed)) continue // skip @e2e checklists
+      const cleaned = cleanDocProse(trimmed.replace(/^[-•*]\s+/, ''))
+      if (cleaned.length < 25) continue
+      // Skip bullets that merely duplicate CSS token or DOM selector inventories already emitted above.
+      if (
+        (hasStylingContext && /^(?:Styling\b|CSS\s+tokens?:)/i.test(cleaned)) ||
+        (dataAttrs.length > 0 && /^(?:Selectors\b|DOM\s+selectors?:)/i.test(cleaned))
+      ) {
+        continue
       }
-      return overlap / minSize >= 0.65
-    })
-    if (isDuplicate) continue
-    pickedBehaviors.push({ text: cand.text, tokens: cand.tokens })
-  }
-  for (let i = 0; i < pickedBehaviors.length; i++) {
-    const line = i === 0 ? `Behavior: ${pickedBehaviors[i]!.text}` : pickedBehaviors[i]!.text
-    notes.push(line)
+      let score = 0
+      if (
+        /\b(?:synchronizes?|hover|focus|keyboard|escape|mobile|panel|dismiss|resize|align|stack|collision|no-js|without js|observer|intersection|scroll|sticky|anchor|viewport|restore|canonical)\b/i.test(
+          cleaned,
+        )
+      ) {
+        score += 3
+      }
+      if (
+        /\b(?:defaults?\s+to|private\s+to|rate\s+limit|access\s+policy|omits?\s+|escape|sanitiz|pagination|cursor|csrf|revok|session|http\s+route|endpoint|idempotent|validat|schema|lifecycle|fallback|retry|timeout|cache|persists?|truncat|quota|permission|visibility)\b/i.test(
+          cleaned,
+        )
+      ) {
+        score += 3
+      }
+      if (
+        /\b(?:do NOT|never|always|mandatory|must|opt-in|fail\s+closed|read-only|required)\b/i.test(
+          cleaned,
+        )
+      ) {
+        score += 2
+      }
+      if (/\b[45]\d\d\b/.test(cleaned) || /`[^`]+`/.test(trimmed)) {
+        score += 1
+      }
+      if (score >= 3) {
+        const text = truncateCleanSentence(cleaned, 210)
+        bulletCandidates.push({
+          score,
+          text,
+          tokens: bulletTokenize(text),
+          order: bulletOrder++,
+        })
+      }
+    }
+    bulletCandidates.sort((a, b) => b.score - a.score || a.order - b.order)
+    const pickedBehaviors: Array<{ text: string; tokens: Set<string> }> = []
+    for (const cand of bulletCandidates) {
+      if (pickedBehaviors.length >= 5) break
+      const isDuplicate = pickedBehaviors.some((prev) => {
+        if (prev.text.slice(0, 40) === cand.text.slice(0, 40)) return true
+        const minSize = Math.min(prev.tokens.size, cand.tokens.size)
+        if (minSize === 0) return false
+        let overlap = 0
+        for (const tok of cand.tokens) {
+          if (prev.tokens.has(tok)) overlap++
+        }
+        return overlap / minSize >= 0.65
+      })
+      if (isDuplicate) continue
+      pickedBehaviors.push({ text: cand.text, tokens: cand.tokens })
+    }
+    for (let i = 0; i < pickedBehaviors.length; i++) {
+      const line = i === 0 ? `Behavior: ${pickedBehaviors[i]!.text}` : pickedBehaviors[i]!.text
+      notes.push(line)
+    }
   }
 
   // Only emit detail section hints when substantive behavioral signals were found.
   if (notes.length === 0) return []
 
+  const maxBehaviorChars =
+    structuredGuarantees.length > 0 ? MAX_STRUCTURED_BEHAVIOR_NOTES_CHARS : MAX_BEHAVIOR_NOTES_CHARS
+
   // Reserve space for `Full tables: sections [...]` when detail headings exist so up to 4-5
-  // behavioral bullets and the detail pointer both survive cleanly within MAX_BEHAVIOR_NOTES_CHARS.
+  // behavioral bullets and the detail pointer both survive cleanly within maxBehaviorChars.
   const tablesReserve =
     detailHeadings.length > 0
       ? Math.min(
@@ -3476,7 +3579,7 @@ function extractInstalledBehaviorNotes(
             detailHeadings.slice(0, 3).reduce((sum, h) => sum + stripEmDashes(h).length + 4, 0),
         )
       : 0
-  const bodyBudget = MAX_BEHAVIOR_NOTES_CHARS - tablesReserve
+  const bodyBudget = maxBehaviorChars - tablesReserve
 
   // Enforce overall ceiling cleanly across lines without ever slicing a JSON heading list.
   const bounded: string[] = []
@@ -3502,7 +3605,7 @@ function extractInstalledBehaviorNotes(
       const next = [...fittedHeadings, JSON.stringify(stripEmDashes(h))]
       const candidate = `Full tables: sections [${next.join(', ')}].`
       const add = (bounded.length > 0 ? 1 : 0) + candidate.length
-      if (total + add <= MAX_BEHAVIOR_NOTES_CHARS) {
+      if (total + add <= maxBehaviorChars) {
         fittedHeadings.push(JSON.stringify(stripEmDashes(h)))
       } else {
         break
@@ -4454,6 +4557,7 @@ function resolvePackageContractInternal(
     }
 
     let remainingMissing = missingFromPrimary
+    const crossSubpathExports = new Map<string, string>()
     if (
       allowCrossSubpathFallback &&
       remainingMissing.length > 0 &&
@@ -4483,6 +4587,14 @@ function resolvePackageContractInternal(
           { ...options, packageDir: realPkgRoot },
           false,
         )
+        // Record every public export discovered on scanned subpaths so missing-symbol
+        // suggestions surface near matches from other subpaths (e.g. `CreateArticleRouterOptions`
+        // from `@molecule/api-resource-article/express` when asking for `ArticleRouterOptions`).
+        for (const subExp of subContract.allExports) {
+          if (!exportMap.has(subExp) && !crossSubpathExports.has(subExp)) {
+            crossSubpathExports.set(subExp, subContract.importPath)
+          }
+        }
         if (subContract.symbols.length === 0) continue
         const resolvedHere = new Set<string>()
         for (const subSym of subContract.symbols) {
@@ -4504,12 +4616,19 @@ function resolvePackageContractInternal(
       }
     }
 
+    const suggestionCandidates =
+      crossSubpathExports.size > 0 ? [...allExports, ...crossSubpathExports.keys()] : allExports
+
     for (const reqName of remainingMissing) {
+      const closest = findClosestSymbols(reqName, suggestionCandidates, 3).map((candidate) => {
+        const subImportPath = crossSubpathExports.get(candidate)
+        return subImportPath ? `${candidate} (${subImportPath})` : candidate
+      })
       diagnostics.push({
         code: 'missing_symbol',
         target: reqName,
         message: `Export "${reqName}" was not found in ${spec.importPath}.`,
-        suggestions: findClosestSymbols(reqName, allExports, 3),
+        suggestions: closest,
       })
     }
   } else {

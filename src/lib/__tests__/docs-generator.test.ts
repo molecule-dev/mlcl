@@ -5,7 +5,12 @@ import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 
 import type { ExtractedExport, ExtractedModule } from '../api-extractor.js'
-import { generateMoleculeMd, type GeneratorOptions, type PackageJson } from '../docs-generator.js'
+import {
+  compactOpaqueStringLiteralTypes,
+  generateMoleculeMd,
+  type GeneratorOptions,
+  type PackageJson,
+} from '../docs-generator.js'
 import type { RegistryEntry } from '../schema.js'
 
 // ---------------------------------------------------------------------------
@@ -1404,5 +1409,46 @@ describe('generateMoleculeMd — size bounds', () => {
     )
     expect(standard).not.toContain('\u2014')
     expect(locale).not.toContain('\u2014')
+  })
+
+  it('compacts huge opaque string-literal constant types to string while preserving meaningful literal unions', () => {
+    const hugeCssLiteral = `const marginNotesCss: '\\n:where(:root) {\\n  --mn-measure: 36rem;\\n  --mn-gutter: 18rem;\\n${'  --mn-rule: 1px solid currentColor;\\n'.repeat(40)}}'`
+    const hugeMinifiedScript = `const marginNotesScript: '${'(()=>{const x=document.querySelectorAll("[data-mn-root]");return x.length})();'.repeat(6)}'`
+    const shortConstLiteral = `const BREAKPOINT: '768px'`
+    const literalUnion = `type MarginNoteAlign = 'row' | 'first-target' | 'sticky-top'`
+    const constUnion = `const DEFAULT_MODE: 'follow' | 'tap'`
+
+    expect(compactOpaqueStringLiteralTypes(hugeCssLiteral)).toBe('const marginNotesCss: string')
+    expect(compactOpaqueStringLiteralTypes(hugeMinifiedScript)).toBe(
+      'const marginNotesScript: string',
+    )
+    expect(compactOpaqueStringLiteralTypes(shortConstLiteral)).toBe(shortConstLiteral)
+    expect(compactOpaqueStringLiteralTypes(literalUnion)).toBe(literalUnion)
+    expect(compactOpaqueStringLiteralTypes(constUnion)).toBe(constUnion)
+
+    const generated = generateMoleculeMd(
+      makeExtracted({
+        exports: [
+          {
+            name: 'marginNotesCss',
+            kind: 'const',
+            description: 'Base CSS stylesheet for margin notes.',
+            declaration: hugeCssLiteral,
+          },
+          {
+            name: 'MarginNoteAlign',
+            kind: 'type',
+            description: 'Alignment mode.',
+            declaration: literalUnion,
+          },
+        ],
+      }),
+      makeRegistryEntry({ type: 'feature', stack: 'app', category: 'layout' }),
+      makePackageJson({ name: '@molecule/app-margin-notes-html' }),
+      makeOptions(),
+    )
+    expect(generated).toContain('const marginNotesCss: string')
+    expect(generated).not.toContain('--mn-rule: 1px solid currentColor')
+    expect(generated).toContain("type MarginNoteAlign = 'row' | 'first-target' | 'sticky-top'")
   })
 })

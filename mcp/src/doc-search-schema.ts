@@ -49,13 +49,13 @@ const viewValue = z.enum(['contract', 'doc', 'full'])
 /** Output view mode for `read_package_doc`. */
 export const docViewSchema = viewValue
 
-/** Optional character budget ceiling for `read_package_doc` (strictly a ceiling; never expands detail). */
+/** Optional character budget for `read_package_doc` (500 to hard ceiling; defaults stay compact). */
 export const docMaxCharsSchema = z
   .number()
   .int()
   .min(500)
   .max(DOC_MAX_CHARS_HARD_CAP)
-  .describe(`Ceiling (500-${DOC_MAX_CHARS_HARD_CAP})`)
+  .describe(`Budget (500-${DOC_MAX_CHARS_HARD_CAP})`)
 
 /** Optional 1-indexed page number for deterministic `view: "full"` pagination. */
 export const docPageSchema = z.number().int().min(1).describe('Page (1+)')
@@ -78,9 +78,9 @@ export const docSectionSchema = sectionValue
 /** Multiple README sections or exported symbols to read in one call. */
 export const docSectionsSchema = sectionsValue
 
-/** One entry in a batched `read_package_doc` request. */
+/** One entry in a batched `read_package_doc` request (`name` inherits top-level `name` when omitted). */
 export const docPackageRequestSchema = z.object({
-  name: z.string().max(200),
+  name: z.string().max(200).refine(nonEmptyTrimmed).optional(),
   subpath: subpathValue.optional(),
   symbols: symbolsValue.optional(),
   members: membersValue.optional(),

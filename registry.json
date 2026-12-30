@@ -5290,7 +5290,7 @@
         "claude code /export",
         "claude code session jsonl"
       ],
-      "quickStart": "// Parse a Claude Code `/export` plain-text transcript (native banner or Model: header).\nimport { readTranscript, setProvider } from '@molecule/api-agent-transcript'\nimport { provider } from '@molecule/api-agent-transcript-claude-code'\n\nsetProvider(provider)\n\nconst exportText = [\n  ' ▐▛███▛█   Claude Code v2.1.281',\n  '▝▜██████▀  Haiku 4.5 · Claude Max',\n  '',\n  '❯ Create notes.md with a short heading.',\n  '',\n  '● Write(notes.md)',\n  '  ⎿  Wrote 3 lines to notes.md',\n  '      1 # Notes',\n  '      2',\n  '      3 Read logs before code.',\n  '',\n  '● Created notes.md.',\n  '',\n  '✻ Cooked for 5s · done 8:43 AM',\n].join('\\n')\n\nconst session = readTranscript({ text: exportText, fileName: 'export.txt' })\n// session.format === 'claude-code'\n// session.model === 'Haiku 4.5'\n// session.turns[0]: { role: 'user', text: 'Create notes.md with a short heading.', files: [] }\n// session.turns[1]: { role: 'assistant', model: 'Haiku 4.5', text: 'Created notes.md.', files: [{ path: 'notes.md', kind: 'create', ... }] }"
+      "quickStart": "import { readTranscript, setProvider } from '@molecule/api-agent-transcript'\nimport { provider } from '@molecule/api-agent-transcript-claude-code'\n\nsetProvider(provider)\nconst text =\n  'Claude Code v2.1\\nModel: claude-haiku-4-5\\n\\n❯ Write notes.md.\\n\\n' +\n  '● Write(notes.md)\\n  ⎿  Wrote 1 line to notes.md\\n      1 # Notes\\n\\n● Done.\\n'\nconst session = readTranscript({ text, fileName: 'export.txt' })\nvoid session.format"
     },
     "@molecule/api-agent-transcript-cline": {
       "language": "typescript",
@@ -5351,7 +5351,7 @@
         "codex cli export",
         "codex rollout jsonl"
       ],
-      "quickStart": "import { readFileSync } from 'node:fs'\nimport { readTranscript, setProvider } from '@molecule/api-agent-transcript'\nimport { provider } from '@molecule/api-agent-transcript-codex'\n\nsetProvider(provider)\nconst session = readTranscript({\n  text: readFileSync('codex-session.md', 'utf8'),\n  fileName: 'codex-session.md',\n})"
+      "quickStart": "import { readTranscript, setProvider } from '@molecule/api-agent-transcript'\nimport { provider } from '@molecule/api-agent-transcript-codex'\n\nsetProvider(provider)\nconst text =\n  '# Codex conversation\\nModel: gpt-6.2-sol\\n\\n## User\\nCreate notes.md.\\n\\n' +\n  '## Assistant\\nCreated notes.md.\\n\\n## Activity\\n    Add: notes.md\\n    # Notes\\n'\nconst session = readTranscript({ text, fileName: 'codex-session.md' })\nvoid session.format"
     },
     "@molecule/api-agent-transcript-copilot-chat": {
       "language": "typescript",
@@ -5497,7 +5497,7 @@
         "molecule ide conversation",
         "synthase conversation export"
       ],
-      "quickStart": "// Parse a stored Molecule IDE conversation JSON file.\nimport { readTranscript, setProvider } from '@molecule/api-agent-transcript'\nimport { provider } from '@molecule/api-agent-transcript-molecule-ide'\n\nsetProvider(provider)\n\nconst json = JSON.stringify({\n  projectId: 'proj_123',\n  createdAt: '2026-09-24T12:00:00.000Z',\n  messages: [\n    { role: 'user', content: 'Create notes.md.', timestamp: '2026-09-24T12:00:01.000Z' },\n    {\n      role: 'assistant',\n      model: 'gpt-6.2-sol',\n      content: 'Created notes.md.',\n      timestamp: '2026-09-24T12:00:05.000Z',\n      toolCalls: [{ name: 'write_file', input: { path: 'notes.md', content: '# Notes\\n' } }],\n    },\n  ],\n})\n\nconst session = readTranscript({ text: json, fileName: 'conversation.json' })\n// session.format === 'molecule-ide', session.model === 'gpt-6.2-sol'\n// session.turns[1].files[0] === { path: 'notes.md', kind: 'create', text: '# Notes\\n', complete: true }"
+      "quickStart": "import { readTranscript, setProvider } from '@molecule/api-agent-transcript'\nimport { provider } from '@molecule/api-agent-transcript-molecule-ide'\n\nsetProvider(provider)\nconst json = JSON.stringify({\n  projectId: 'proj_123',\n  messages: [\n    { role: 'user', content: 'Create notes.md.' },\n    {\n      role: 'assistant',\n      model: 'gpt-6.2-sol',\n      content: 'Done.',\n      toolCalls: [{ name: 'write_file', input: { path: 'notes.md', content: '# Notes\\n' } }],\n    },\n  ],\n})\nconst session = readTranscript({ text: json, fileName: 'conversation.json' })\nvoid session.format"
     },
     "@molecule/api-agent-transcript-opencode": {
       "language": "typescript",
@@ -9006,11 +9006,24 @@
         "getAllProviders",
         "hasProvider",
         "requireProvider",
+        "countWords",
+        "countCharacters",
+        "resolveEffectiveConstraints",
+        "firstSentences",
+        "meetsCap",
+        "satisfiesSummaryCaps",
+        "classifySummaryFailure",
+        "summarizeStrict",
         "SummarizeConstraints",
         "SummarizeInput",
         "SummarizeResult",
         "AISummarizationProvider",
-        "AISummarizationConfig"
+        "AISummarizationConfig",
+        "SummaryUnavailableReason",
+        "StrictSummaryAvailable",
+        "StrictSummaryUnavailable",
+        "StrictSummary",
+        "SummarizeStrictOptions"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -9033,7 +9046,7 @@
         "ai summary",
         "shorten long text"
       ],
-      "quickStart": "import { provider as openai } from '@molecule/api-ai-openai'\nimport { requireProvider } from '@molecule/api-ai-summarization'\nimport { provider } from '@molecule/api-ai-summarization-llm'\nimport { bond } from '@molecule/api-bond'\n\n// Wire any @molecule/api-ai-* chat provider, then bond the summarizer.\nbond('ai', openai)\nbond('ai-summarization', provider)\n\n// Use anywhere after startup.\nconst text = 'Long article text to summarize.'\nconst { summary } = await requireProvider().summarize({\n  text,\n  format: 'tldr',\n  maxWords: 25,\n  maxCharacters: 160,\n})"
+      "quickStart": "import { setProvider, summarizeStrict } from '@molecule/api-ai-summarization'\nimport { provider as llmSummarizer } from '@molecule/api-ai-summarization-llm'\n\nsetProvider(llmSummarizer)\n\nconst result = await summarizeStrict({\n  text: 'Long article text to summarize.',\n  format: 'tldr',\n  maxWords: 25,\n  maxCharacters: 160,\n})\nif (result.available) {\n  console.log(result.summary, result.model)\n} else {\n  console.log('Unavailable:', result.reason)\n}"
     },
     "@molecule/api-ai-summarization-llm": {
       "language": "typescript",
@@ -9045,22 +9058,28 @@
       "stack": "api",
       "implements": "@molecule/api-ai-summarization",
       "exports": [
-        "satisfiesSummaryCaps",
         "summaryContentKey",
         "summaryKey",
         "createFileSummaryCache",
         "summarizeCached",
+        "summarizeCachedStrict",
+        "satisfiesSummaryCaps",
+        "StrictSummary",
+        "summarizeStrict",
+        "SummarizeStrictOptions",
+        "SummaryUnavailableReason",
         "CachedSummary",
         "SummaryCache",
         "SummarizeCachedOptions",
         "SummarizeCachedResult",
+        "SummarizeCachedStrictOptions",
         "createProvider",
-        "countWords",
-        "countCharacters",
-        "resolveEffectiveConstraints",
         "cleanSummary",
+        "countCharacters",
+        "countWords",
         "firstSentences",
         "meetsCap",
+        "resolveEffectiveConstraints",
         "LlmSummarizationConfig",
         "provider"
       ],
@@ -9086,7 +9105,7 @@
         "build time summaries",
         "cache summaries by hash"
       ],
-      "quickStart": "import { createProvider as createOpenai } from '@molecule/api-ai-openai'\nimport {\n  createFileSummaryCache,\n  createProvider as createSummarizer,\n  summarizeCached,\n} from '@molecule/api-ai-summarization-llm'\n\nconst apiKey = process.env.OPENAI_API_KEY?.trim()\nconst baseUrl = process.env.OPENAI_BASE_URL?.trim()\nconst online = Boolean(apiKey || baseUrl)\nconst summarizer = online\n  ? createSummarizer({\n      aiProvider: createOpenai({ apiKey: apiKey ?? '', ...(baseUrl ? { baseUrl } : {}) }),\n    })\n  : undefined\nconst cache = createFileSummaryCache('.cache/summaries.json')\nconst text = 'Long section prose to summarize.'\nconst res = await summarizeCached(\n  { text, format: 'tldr', maxWords: 25 },\n  { cache, summarizer, offline: !online, strictCap: true },\n)\ncache.save()"
+      "quickStart": "import { createProvider as createOpenai } from '@molecule/api-ai-openai'\nimport {\n  createFileSummaryCache,\n  createProvider as createSummarizer,\n  summarizeCachedStrict,\n} from '@molecule/api-ai-summarization-llm'\n\nconst apiKey = process.env.OPENAI_API_KEY?.trim()\nconst summarizer = apiKey ? createSummarizer({ aiProvider: createOpenai({ apiKey }) }) : undefined\nconst cache = createFileSummaryCache('.cache/summaries.json')\nconst res = await summarizeCachedStrict(\n  { text: 'Long section prose to summarize.', format: 'tldr', maxWords: 25, maxCharacters: 160 },\n  { cache, summarizer, offline: !apiKey },\n)\ncache.save()\nif (res.available) console.log(res.summary, res.model)"
     },
     "@molecule/api-ai-summarization-molecule": {
       "language": "typescript",
@@ -47649,6 +47668,75 @@
       ],
       "quickStart": "import { addEnvironment, listEnvironments, allocatePort } from '@molecule/api-staging-state'\n\nconst ports = await allocatePort('/path/to/project', { start: 4001, end: 4099 })\nawait addEnvironment('/path/to/project', {\n  slug: 'feat-login',\n  branch: 'feature/login',\n  driver: 'docker-compose',\n  status: 'running',\n  createdAt: new Date().toISOString(),\n  updatedAt: new Date().toISOString(),\n  urls: { api: `http://localhost:${ports.api}` },\n  ports,\n})"
     },
+    "@molecule/api-static-site": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "utility",
+      "category": "static-site",
+      "label": "Static Site Engine",
+      "description": "Static site build orchestration, config and URL normalization, feed/sitemap/manifest emission, and live-reload preview server for Node static generators.",
+      "stack": "api",
+      "exports": [
+        "defineSiteHooks",
+        "mergeBuildSiteHooks",
+        "buildSite",
+        "verifyStagedOutput",
+        "VerifyStagedOutputOptions",
+        "loadEnvFile",
+        "normalizeSiteUrl",
+        "resolveSiteConfig",
+        "withBase",
+        "absoluteUrl",
+        "toSafeRelPath",
+        "toIndexRelPath",
+        "normalizeBasePath",
+        "resolveMountedDir",
+        "DEFAULT_SITE_ROUTES",
+        "collectTags",
+        "paginate",
+        "buildSitemapXml",
+        "buildRssXml",
+        "buildAtomXml",
+        "buildLlmsTxt",
+        "buildPostsJson",
+        "SiteConfig",
+        "SiteConfigOverrides",
+        "SiteRoutePolicy",
+        "StaticSitePost",
+        "RenderPostHookContext",
+        "ExtraFilesHookContext",
+        "ValidateDistHookContext",
+        "BuildSiteHooks",
+        "StaticSiteRenderer",
+        "StaticSiteEmitContext",
+        "BuildSitemapOptions",
+        "BuildRssOptions",
+        "BuildAtomOptions",
+        "BuildLlmsTxtOptions",
+        "BuildPostsJsonOptions",
+        "StaticSiteOutputsOptions",
+        "BuildSiteOptions",
+        "BuildSummary"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/api-sitemap",
+        "@molecule/api-sitemap-xml",
+        "@molecule/api-static-verify"
+      ],
+      "moleculePeers": [
+        "@molecule/api-sitemap"
+      ],
+      "path": "packages/api/utilities/static-site",
+      "intentHints": [
+        "static site generator",
+        "static site build",
+        "static preview server",
+        "live reload sse",
+        "rss atom sitemap llms"
+      ],
+      "quickStart": "import { buildSite, defineSiteHooks, resolveSiteConfig } from '@molecule/api-static-site'\n\nconst hooks = defineSiteHooks({\n  routes: { postPath: (slug) => `docs/${encodeURIComponent(slug)}/` },\n})\nconst site = resolveSiteConfig({ rootDir: process.cwd(), title: 'Docs' })\nconst summary = await buildSite({\n  site,\n  hooks,\n  loadPosts: () => [{ slug: 'intro', title: 'Intro', description: 'Start here.', tags: [] }],\n  render: {\n    homePage: () => '<!doctype html><html><body><h1>Docs</h1></body></html>',\n    postPage: (_s, post) => `<!doctype html><html><body><h1>${post.title}</h1></body></html>`,\n  },\n})\nconsole.log(summary.fileCount, summary.outDir)"
+    },
     "@molecule/api-static-verify": {
       "language": "typescript",
       "runtime": "node",
@@ -48610,6 +48698,9 @@
       "stack": "api",
       "defaultProvider": "@molecule/api-text-provenance-overlap",
       "exports": [
+        "createAttributionProjection",
+        "withAuxiliaryContent",
+        "appendAuxiliaryContent",
         "setProvider",
         "getProvider",
         "hasProvider",
@@ -48619,7 +48710,12 @@
         "AttributionInput",
         "ParagraphAttribution",
         "Attribution",
-        "TextProvenanceProvider"
+        "TextProvenanceProvider",
+        "DocumentAttributionUnit",
+        "AuxiliaryProvenanceItem",
+        "AuxiliaryProvenanceInput",
+        "DocumentAttributionProjection",
+        "CreateAttributionProjectionInput"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -48644,7 +48740,7 @@
         "human or ai authorship",
         "written with ai disclosure"
       ],
-      "quickStart": "import { setProvider as setTranscriptReader } from '@molecule/api-agent-transcript'\nimport {\n  provider as anyTranscript,\n  readTranscriptFiles,\n} from '@molecule/api-agent-transcript-autodetect'\nimport { attributeText, setProvider as setAttribution } from '@molecule/api-text-provenance'\nimport { provider as wordOverlap } from '@molecule/api-text-provenance-overlap'\n\nsetTranscriptReader(anyTranscript)\nsetAttribution(wordOverlap)\n\nconst loaded = readTranscriptFiles('/path/to/transcripts', ['session.jsonl'])\nconst result = attributeText({\n  paragraphs: ['First paragraph.', 'Second paragraph drafted by AI.'],\n  sessions: loaded.map((f) => f.session),\n})\nconsole.log(result.aiShare, result.paragraphs)"
+      "quickStart": "import { setProvider as setReader } from '@molecule/api-agent-transcript'\nimport {\n  provider as autodetect,\n  readTranscriptFiles,\n} from '@molecule/api-agent-transcript-autodetect'\nimport { createAttributionProjection, setProvider } from '@molecule/api-text-provenance'\nimport { provider as overlap } from '@molecule/api-text-provenance-overlap'\n\nsetReader(autodetect)\nsetProvider(overlap)\nconst loaded = readTranscriptFiles('/path/to/transcripts', ['session.jsonl'])\nconst proj = createAttributionProjection({\n  paragraphs: ['First paragraph.', 'Second paragraph drafted by AI.'],\n  sessions: loaded.map((f) => f.session),\n  auxiliary: [{ id: 's0', kind: 'summary', text: 'Overview.', unitIndex: 0 }],\n})\nconsole.log(proj.aiShare, proj.auxiliary)"
     },
     "@molecule/api-text-provenance-overlap": {
       "language": "typescript",
@@ -48656,6 +48752,14 @@
       "stack": "api",
       "implements": "@molecule/api-text-provenance",
       "exports": [
+        "appendAuxiliaryContent",
+        "AuxiliaryProvenanceInput",
+        "AuxiliaryProvenanceItem",
+        "createAttributionProjection",
+        "CreateAttributionProjectionInput",
+        "DocumentAttributionProjection",
+        "DocumentAttributionUnit",
+        "withAuxiliaryContent",
         "createProvider",
         "provider",
         "words",
@@ -48676,7 +48780,7 @@
         "attribute paragraphs to a transcript",
         "match text against an ai transcript"
       ],
-      "quickStart": "import { readTranscript, setProvider as setReader } from '@molecule/api-agent-transcript'\nimport { provider as autodetect } from '@molecule/api-agent-transcript-autodetect'\nimport { attributeText, setProvider as setAttribution } from '@molecule/api-text-provenance'\nimport { createProvider } from '@molecule/api-text-provenance-overlap'\n\nsetReader(autodetect)\nsetAttribution(createProvider())\n\nconst session = readTranscript({\n  text: '## User\\nUse: Why logs first.\\n\\n## Assistant (gpt-5.4)\\nWhy logs first.\\n\\nLogs show what really ran.\\n',\n})\nconst res = attributeText({\n  paragraphs: ['My lead.', 'Why logs first.', 'Logs show what really ran.'],\n  sessions: [session],\n})\nconsole.log(res.aiShare, res.aiWords, res.words) // 0.5 5 10"
+      "quickStart": "import { readTranscript, setProvider as setReader } from '@molecule/api-agent-transcript'\nimport { provider as autodetect } from '@molecule/api-agent-transcript-autodetect'\nimport { createAttributionProjection, createProvider } from '@molecule/api-text-provenance-overlap'\n\nsetReader(autodetect)\nconst session = readTranscript({\n  text: '## User\\nUse: Why logs first.\\n\\n## Assistant (gpt-5.4)\\nWhy logs first.\\n\\nLogs show what really ran.\\n',\n})\nconst res = createAttributionProjection({\n  paragraphs: ['My lead.', 'Why logs first.', 'Logs show what really ran.'],\n  sessions: [session],\n  provider: createProvider(),\n})\nconsole.log(res.aiShare, res.aiWords, res.words) // 0.5 5 10"
     },
     "@molecule/api-trash": {
       "language": "typescript",
@@ -67441,7 +67545,14 @@
       "description": "The @playwright/test drop-in for molecule apps: Playwright's test, expect and page with the browser supplied by the bonded e2e provider (live preview or real browsers), a console-error guard on the page fixture, and the Playwright-shaped page adapter for evaluate-only bonds.",
       "stack": "app",
       "exports": [
+        "matchesAllowedConsoleError",
+        "expectHttpResponse",
         "ConsoleErrorEntry",
+        "ExpectedHttpResponseCount",
+        "ExpectedHttpResponseOptions",
+        "ObservedExpectedHttpResponse",
+        "ExpectedHttpResponseResult",
+        "ExpectHttpResponseFn",
         "ALWAYS_IGNORE",
         "ConsoleGuardFixtures",
         "withConsoleGuard",
@@ -67528,7 +67639,7 @@
         "catch runtime errors in tests",
         "page error detection"
       ],
-      "quickStart": "// e2e/bonds.ts — scaffolded; wires the provider for THIS environment\nimport { resolveE2EProviderName, setProvider } from '@molecule/app-e2e'\nimport { provider as playwright } from '@molecule/app-e2e-playwright'\nimport { provider as preview } from '@molecule/app-e2e-preview'\n\nsetProvider(resolveE2EProviderName() === 'preview' ? preview : playwright)\n\n// e2e/post.spec.ts — an ordinary Playwright spec\nimport { expect, test } from '@molecule/app-e2e-fixtures-default'\n\nimport './bonds.js'\n\ntest('the phone layout keeps the prose large', async ({ page }) => {\n  await page.setViewportSize({ width: 390, height: 844 })\n  await page.goto('/blog/hello/')\n  const prose = page.locator('article p').first()\n  const size = await prose.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))\n  expect(size).toBeGreaterThanOrEqual(18)\n  await expect(page.getByRole('switch', { name: /summar/i })).toBeVisible()\n})"
+      "quickStart": "import { expect, test } from '@molecule/app-e2e-fixtures-default'\n\ntest('renders home and handles an expected expired-session probe', async ({\n  page,\n  expectHttpResponse,\n}) => {\n  await expectHttpResponse(\n    {\n      method: 'GET',\n      path: '/api/users/me',\n      status: 401,\n      phase: 'expired-session-restore',\n      count: 1,\n    },\n    async () => {\n      await page.goto('/')\n      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()\n    },\n  )\n})"
     },
     "@molecule/app-e2e-playwright": {
       "language": "typescript",
@@ -108070,7 +108181,7 @@
         "sticky section notes in vanilla html",
         "web annotations that follow the reader on scroll"
       ],
-      "quickStart": "import {\n  escapeHtml,\n  marginNotesScriptTag,\n  marginNotesStyleTag,\n  renderMarginNotes,\n} from '@molecule/app-margin-notes-html'\n\nconst layout = renderMarginNotes({\n  align: 'first-target',\n  blocks: [\n    { id: 'b0', section: 'intro', html: '<h2>Overview</h2>', noteIds: ['s0'] },\n    {\n      id: 'b1',\n      section: 'intro',\n      html: '<p>Drafted text.</p>',\n      noteIds: ['s0', 'p0'],\n      marked: true,\n    },\n  ],\n  notes: [\n    { id: 's0', kind: 'summary', label: 'TL;DR', html: `<p>${escapeHtml('Summary.')}</p>` },\n    { id: 'p0', kind: 'prompt', label: 'Prompt', html: `<p>${escapeHtml('Draft intro.')}</p>` },\n  ],\n  kinds: [\n    { id: 'summary', label: 'Summaries', defaultOn: true, panel: 'follow' },\n    { id: 'prompt', label: 'Prompts', defaultOn: false, panel: 'tap' },\n  ],\n})\n\nconst head = marginNotesStyleTag()\nconst body = `${layout.switchesHtml}${layout.html}${layout.hasNotes ? marginNotesScriptTag() : ''}`"
+      "quickStart": "import {\n  escapeHtml,\n  marginNotesScriptTag,\n  marginNotesStyleTag,\n  renderMarginNotes,\n} from '@molecule/app-margin-notes-html'\n\nconst layout = renderMarginNotes({\n  align: 'first-target',\n  blocks: [\n    { id: 'b0', section: 'intro', html: '<h2>Overview</h2>', noteIds: ['s0'] },\n    {\n      id: 'b1',\n      section: 'intro',\n      html: '<p>Drafted text.</p>',\n      noteIds: ['s0', 'p0'],\n      marked: true,\n    },\n  ],\n  notes: [\n    { id: 's0', kind: 'summary', label: 'TL;DR', html: `<p>${escapeHtml('Summary.')}</p>` },\n    { id: 'p0', kind: 'note', label: 'Note', html: `<p>${escapeHtml('Context.')}</p>` },\n  ],\n  kinds: [\n    { id: 'summary', label: 'Summaries', defaultOn: true, panel: 'follow' },\n    { id: 'note', label: 'Notes', defaultOn: false, panel: 'tap' },\n  ],\n})\nconst head = marginNotesStyleTag()\nconst body = `${layout.switchesHtml}${layout.html}${layout.hasNotes ? marginNotesScriptTag() : ''}`"
     },
     "@molecule/app-margin-notes-react": {
       "language": "typescript",

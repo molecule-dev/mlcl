@@ -107,9 +107,7 @@ import {
   renderApiAuthContractWrapper,
 } from './auth-contract.js'
 import {
-  bondDeclarations,
   capabilityEntryFromRegistry,
-  renderBondDeclarations,
   renderCapabilityBondHeader,
   renderPackageDeclarationsComment,
 } from './capability-map.js'
@@ -4971,17 +4969,6 @@ function generateDefaultBondSetup(
     imports.push(importStatement([setup.authBridge.client], `./${setup.authBridge.bond}.js`))
   }
 
-  // The file's own header is the doc an executor reads when it opens the bond it is told to edit.
-  // A `header` in the registry (app-auth) names the one store the file IS and the calls that
-  // replace a second one; the default stays the generic two lines.
-  const headerLines =
-    setup.header && setup.header.length > 0
-      ? setup.header
-      : [
-          `Uses the built-in ${setup.factory} from ${packageName}.`,
-          `Swap to a different ${category} provider by replacing this bond.`,
-        ]
-  const header = headerLines.map((line) => (line ? ` * ${line}` : ' *')).join('\n')
   const packages = getRawRegistry().packages
   const capability = capabilityEntryFromRegistry(
     packageName,
@@ -4990,15 +4977,16 @@ function generateDefaultBondSetup(
     bindings,
     packages,
   )
-  // A package without a decision guide still shows the declarations it lists.
-  const declared = capability
-    ? []
-    : renderBondDeclarations(
-        packages[packageName] ? bondDeclarations(packages[packageName], bindings, packages) : [],
-      ).map((line) => ` * ${line}`)
+  const fallbackHeaderLines = [
+    ` * Uses ${setup.factory} from ${packageName}.`,
+    ...(configNames.length > 0
+      ? [` * Local config: ${configNames.join(', ')} (../config.js).`]
+      : []),
+    ` * Installed contract: read_package_doc({ name: '${packageName}' }).`,
+  ]
   const bondHeader = capability
     ? renderCapabilityBondHeader(capability, `Default ${category} bond setup`).trimEnd()
-    : `/**\n * Default ${category} bond setup\n *\n${[header, ...(declared.length ? [' *', ...declared] : [])].join('\n')}\n */`
+    : `/**\n * Default ${category} bond setup\n *\n${fallbackHeaderLines.join('\n')}\n */`
 
   // i18n generatorType needs locale-specific template
   if (appBondSetup?.generatorType === 'i18n') {
@@ -5097,18 +5085,11 @@ ${localePersistenceSetup(exportName, storagePkg)}
   } else {
     declaration = `export const ${instanceName} = ${setup.factory}(${setup.configImport ?? ''})`
   }
-  // `setAuthGate` alone only DELAYS a request — it attaches nothing, so a client created
-  // beside the auth bond sent every authed request bare and the API answered
-  // `401 {"errors":{"token":["is missing"]}}` (xr-molecule-flash-m152; the run edited the
-  // SERVER before finding this). Both halves are generated together: the shared token source
-  // hydrates the current client and every client bonded later, and the gate waits for restore.
   const bridge = setup.authBridge
     ? `
 
-// The transport reads this source on every request and owns the Authorization scheme.
+// Attach active session token and re-validate on 401.
 setAuthTokenSource(() => ${setup.authBridge.client}.getAccessToken())
-// A 401 from an authenticated API request means the session may have been revoked remotely;
-// re-validate with the auth client so stale sessions are cleared immediately.
 ${instanceName}.onAuthError(() => {
   void ${setup.authBridge.client}.validateSession?.()
 })`
@@ -5116,17 +5097,11 @@ ${instanceName}.onAuthError(() => {
   const gate = setup.authBridge
     ? `\n  setAuthGate(() => ${setup.authBridge.client}.whenRestored?.() ?? Promise.resolve())`
     : ''
-  // xr-molecule-flash-l1818: the editor read an article into the shared cache, the save went
-  // out, and the article page mounted the same key inside its freshness window and showed the
-  // tags the save had just removed. Every write goes through this client, so it is the one place
-  // that knows a cached read may now be wrong (React Router revalidates its loaders the same way).
   const authCacheClear =
     setup.authBridge && setup.cacheBridge
       ? `
 
-// @molecule/app-auth performs login/register/logout over fetch() directly (outside ${instanceName}),
-// so subscribe to auth boundary events as well to guarantee the query cache is wiped on sign-out
-// or user switches and never leaks the previous account's private reads.
+// Clear query cache on auth boundary transitions so account data never leaks across sessions.
 ${setup.authBridge.client}.addEventListener((event) => {
   if (event.type === 'login' || event.type === 'logout' || event.type === 'register') {
     ${setup.cacheBridge.accessor}().clear()
@@ -5136,10 +5111,7 @@ ${setup.authBridge.client}.addEventListener((event) => {
   const cache = setup.cacheBridge
     ? `
 
-// A write the API accepted can change any cached read, so every cached document is marked stale:
-// the next page that shows one fetches it again. Auth-boundary responses (login, signup, logout)
-// clear the cache outright so a subsequent user in the same tab never flashes the prior user's
-// private reads.
+// Invalidate cached reads after accepted writes; clear cache on auth boundary endpoints.
 ${instanceName}.addResponseInterceptor((response) => {
   if (!/^(?:GET|HEAD|OPTIONS)$/i.test(response.config.method)) {
     const url = String(response.config.url ?? '')

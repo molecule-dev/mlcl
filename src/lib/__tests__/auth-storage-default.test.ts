@@ -12,9 +12,10 @@ import { fileURLToPath } from 'node:url'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { buildCapabilityMap, CAPABILITY_MAP_PATH, renderCapabilityMap } from '../capability-map.js'
 import type { InjectionPlan } from '../injector.js'
 import { synthesizeAppProjectFiles } from '../injector.js'
-import { loadRegistry } from '../registry.js'
+import { getRawRegistry, loadRegistry } from '../registry.js'
 
 const LIB = join(dirname(fileURLToPath(import.meta.url)), '..')
 const ROOT = join(LIB, '..', '..')
@@ -114,9 +115,7 @@ describe('the scaffolded app keeps its session across a reload', () => {
     expect(content).not.toMatch(/^\s+storage:/m)
   })
 
-  it('gives the generated bond the registry header: one store, useAuth, tokenKey', () => {
-    // The bond file is what the executor is told to edit, so the doc at its top is where the
-    // "do not add a second store" instruction has to be (X1 m134 added one at +08:55).
+  it('keeps the generated auth bond header compact while preserving full session guidance in the capability map', () => {
     const plan: InjectionPlan = {
       molecule: '@molecule/app-auth',
       moleculePackage: {
@@ -142,26 +141,34 @@ describe('the scaffolded app keeps its session across a reload', () => {
     )
     const content = files.find((f) => f.targetPath.endsWith('bonds/auth-default.ts'))?.content ?? ''
 
-    expect(content).toContain("the app's ONE session store")
-    expect(content).toContain('`useAuth()` from `@molecule/app-react`')
-    expect(content).toContain('`state.status`')
-    expect(content).toContain('`validateSession()`')
-    expect(content).toContain('`tokenKey`')
-    // The optimistic first render is the rule the executor has to follow: a
-    // stored token AND user are `authenticated` on the FIRST render, and only a
-    // 401/403 from the background re-check clears the session
-    // (xr-molecule-flash-m177).
-    expect(content).toContain('starts restoration even when the app entry omits `initialize()`')
-    expect(content).toContain('A stored token and cached user restore synchronously')
-    expect(content).toContain('A visitor without a session candidate is signed out immediately')
-    expect(content).toContain('Token-only and cookie-only restores are asynchronous')
-    expect(content).toContain('`AuthProvider` holds children only while the session is loading')
-    expect(content).toContain('HTTP 401/403 clears it by default')
-    expect(content).toContain('currentUserRejectionStatuses?: readonly number[]')
-    // The old, wrong classification ("a 4xx clears it") is gone.
-    expect(content).not.toContain('a 4xx clears it')
-    // The generic sentence is replaced, not duplicated.
+    // Bond file carries a compact header pointing at local config and the installed contract.
+    expect(content).toContain('Declared capability: @molecule/app-auth')
+    expect(content).toContain('Local config: authConfig (../config.js).')
+    expect(content).toContain('UseAuthResult')
+    expect(content).toContain(CAPABILITY_MAP_PATH)
+    expect(content).toContain("read_package_doc({ name: '@molecule/app-auth' })")
     expect(content).not.toContain('Swap to a different')
+    expect(Buffer.byteLength(content, 'utf8')).toBeLessThan(1_500)
+
+    // Full behavioral rules stay intact in the on-demand capability map.
+    const map = renderCapabilityMap(
+      buildCapabilityMap(getRawRegistry(), [
+        { name: '@molecule/app-auth', workspace: 'app' },
+        { name: '@molecule/app-react', workspace: 'app' },
+      ]),
+    )
+    expect(map).toContain("the app's ONE session store")
+    expect(map).toContain('`useAuth()` from `@molecule/app-react`')
+    expect(map).toContain('`state.status`')
+    expect(map).toContain('`validateSession()`')
+    expect(map).toContain('`tokenKey`')
+    expect(map).toContain('starts restoration even when the app entry omits `initialize()`')
+    expect(map).toContain('A stored token and cached user restore synchronously')
+    expect(map).toContain('A visitor without a session candidate is signed out immediately')
+    expect(map).toContain('Token-only and cookie-only restores are asynchronous')
+    expect(map).toContain('`AuthProvider` holds children only while the session is loading')
+    expect(map).toContain('HTTP 401/403 clears it by default')
+    expect(map).not.toContain('a 4xx clears it')
   })
 
   it('writes no browser-storage module of its own — the app imports the package export', () => {

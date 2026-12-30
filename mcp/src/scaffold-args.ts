@@ -4938,9 +4938,9 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
     const trust = isEdgeWorker
       ? `${scaffoldState}. Cloudflare Workers edge project (Wrangler + KV, no Node Express server or SQLite). Scripts: npm run dev (wrangler dev :8787), test (vitest), build (tsc), deploy (wrangler deploy). Edit src/index.ts and wrangler.toml.`
       : isStaticNode
-        ? `Lean 1-workspace Node + TypeScript static-site generator (no React/Vite/API). Built on @molecule/api-content, @molecule/app-markdown, and @molecule/api-sitemap. Trust editMap + editPoints below and edit src/ directly (skip reading untouched scaffold files), then run check_project({ steps: "${verifySteps}", fix: true }).`
+        ? `Lean 1-workspace Node + TypeScript static-site generator (no React/Vite/API). Built on @molecule/api-content, @molecule/app-markdown, and @molecule/api-sitemap. Static projects can pair build-time @molecule/api-* packages with framework-free @molecule/app-* HTML UI packages; search independently across applicable layers. Trust editMap + editPoints below and edit src/ directly (skip reading untouched scaffold files), then run check_project({ steps: "${verifySteps}", fix: true }).`
         : isStatic
-          ? 'Complete static-site app (Vite + React prerendered to dist/, no API server). Only read files you plan to edit; trust untouched Vite/shell/locale files, then run check_project({ steps: "typecheck,lint,build,unit", fix: true }).'
+          ? 'Complete static-site app (Vite + React prerendered to dist/, no API server). Static projects can pair build-time @molecule/api-* packages with framework-free @molecule/app-* HTML UI packages; search independently across applicable layers. Only read files you plan to edit; trust untouched Vite/shell/locale files, then run check_project({ steps: "typecheck,lint,build,unit", fix: true }).'
           : isTemplate
             ? `Complete template app${templateVerifiedSuffix}. Trust server, bonds, auth, migrations, and pages: edit only what needs adapting, then run check_project({ steps: "typecheck,lint,build,unit", fix: true }).`
             : !hasApi
@@ -5307,7 +5307,7 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
     const compactTrustFallback = isEdgeWorker
       ? `${scaffoldState}. Cloudflare Workers edge project (wrangler dev, test, build, deploy).`
       : isStaticNode
-        ? `${scaffoldState}. Static Node generator (:4173).`
+        ? `${scaffoldState}. Static Node generator (:4173); pair build-time @molecule/api-* with framework-free @molecule/app-* HTML UI packages.`
         : hasAuth
           ? `${scaffoldState}. ${fallbackAuthNote};principal:String(user.id)|'anonymous'|'public'. ${compactNoBulkCat}`
           : `${scaffoldState}. No auth/login;principal:'public'. ${compactNoBulkCat}`

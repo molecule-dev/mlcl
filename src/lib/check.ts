@@ -22,6 +22,7 @@
  * @module
  */
 
+import { execFile } from 'node:child_process'
 import type { Dirent } from 'node:fs'
 import {
   appendFileSync,
@@ -51,11 +52,18 @@ import { runStaticQualityChecks } from './check-quality.js'
 import { readRustCheckPackage } from './check-rust.js'
 import {
   diagnosePlaywrightLaunchFailure,
+  extractMissingPlaywrightSharedLibs,
+  formatBoundedInstallDepsCommand,
   type PlaywrightLaunchDiagnostic,
   runServeCheck,
 } from './check-serve.js'
 
-export { diagnosePlaywrightLaunchFailure, type PlaywrightLaunchDiagnostic }
+export {
+  diagnosePlaywrightLaunchFailure,
+  extractMissingPlaywrightSharedLibs,
+  formatBoundedInstallDepsCommand,
+  type PlaywrightLaunchDiagnostic,
+}
 import { isFlutterApp } from './flutter-bonds.js'
 import { isGoProject } from './go-project.js'
 import { isJavaProject } from './java-project.js'
@@ -1376,51 +1384,6 @@ function browserSetupFailure(log: string): string | undefined {
 const MAX_PREFLIGHT_DETAIL_ERROR_CHARS = 1200
 const MAX_PREFLIGHT_DETAIL_ERROR_LINES = 12
 
-function extractMissingSharedLibs(clean: string): string[] {
-  const libs: string[] = []
-  const add = (lib: string): void => {
-    const trimmed = lib.trim()
-    if (trimmed && !libs.includes(trimmed)) libs.push(trimmed)
-  }
-  for (const m of clean.matchAll(/error while loading shared libraries:\s*([^\s:]+)/gi)) {
-    add(m[1])
-  }
-  for (const m of clean.matchAll(
-    /\b([A-Za-z0-9._+-]+\.so(?:\.[0-9A-Za-z._-]+)?):\s*cannot open shared object file/gi,
-  )) {
-    add(m[1])
-  }
-  let inMissingBlock = false
-  for (const rawLine of clean.split(/\r?\n/)) {
-    const line = rawLine.replace(/[║│]/g, ' ')
-    if (/Missing libraries:/i.test(line)) {
-      inMissingBlock = true
-      continue
-    }
-    if (inMissingBlock) {
-      const m = /^\s*([A-Za-z0-9._+-]+\.so(?:\.[0-9A-Za-z._-]+)?)\s*$/.exec(line)
-      if (m) add(m[1])
-      else if (line.trim()) inMissingBlock = false
-    }
-  }
-  return libs
-}
-
-/**
- * Wrap a Linux `playwright install-deps` remediation command so running it bounds verbose
- * apt/dnf output to the last 20 lines while preserving the real exit status via `pipefail`.
- *
- * @param rawCommand - Raw remediation command (for example `sudo npx playwright install-deps chromium`).
- * @returns Exact bounded remediation command.
- */
-function formatBoundedInstallDepsCommand(rawCommand: string): string {
-  const trimmed = rawCommand.replace(/\s+/g, ' ').trim()
-  if (!trimmed) return trimmed
-  if (/(?:\|\s*tail\b|>\s*\/dev\/null|pipefail)/i.test(trimmed)) return trimmed
-  const escaped = trimmed.replace(/'/g, "'\\''")
-  return `bash -o pipefail -c '${escaped} 2>&1 | tail -n 20'`
-}
-
 function cleanPreflightOutputLines(rawError: string): string[] {
   return stripVTControlCharacters(rawError)
     .split('\n')
@@ -1460,18 +1423,8 @@ function boundPreflightErrorDetail(diagnostic: string, rawError?: string): strin
  * @returns One-line diagnostic naming the exact bounded `playwright install-deps` command, or null.
  */
 export function missingPlaywrightSystemLibs(log: string): string | null {
-  const clean = stripVTControlCharacters(log)
-  const libs = extractMissingSharedLibs(clean)
-  const hostDepsMsg = /Host system is missing dependencies to run browsers/i.test(clean)
-  if (libs.length === 0 && !hostDepsMsg) return null
-  const browser = /\bwebkit\b/i.test(clean)
-    ? 'webkit'
-    : /\bfirefox\b/i.test(clean)
-      ? 'firefox'
-      : 'chromium'
-  const detail = libs.length > 0 ? ` (${libs.slice(0, 4).join(', ')})` : ''
-  const fix = formatBoundedInstallDepsCommand(`npx playwright install-deps ${browser}`)
-  return `Playwright browser launch failed due to missing Linux shared libraries${detail}. Run \`${fix}\` and re-run e2e.`
+  const diag = diagnosePlaywrightLaunchFailure(log)
+  return diag?.kind === 'missing-libs' ? diag.diagnostic : null
 }
 
 /** Structured readiness result returned by `@molecule/app-e2e-playwright`. */
@@ -1534,7 +1487,7 @@ function classifyPlaywrightReadinessFailure(probe: PlaywrightReadinessProbeResul
   for (const lib of probe.missingLibs ?? []) addLib(lib)
   const cleanError = probe.error ? stripVTControlCharacters(probe.error) : ''
   if (cleanError) {
-    for (const lib of extractMissingSharedLibs(cleanError)) addLib(lib)
+    for (const lib of extractMissingPlaywrightSharedLibs(cleanError)) addLib(lib)
   }
   const rawFix = probe.fixCommand?.replace(/\s+/g, ' ').trim()
   const isMissingDeps =
@@ -1625,6 +1578,120 @@ function declaresDependency(dir: string, pkgName: string): boolean {
   } catch (_error) {
     return false
   }
+}
+
+function declaresStandalonePlaywright(dir: string): boolean {
+  return (
+    declaresDependency(dir, 'playwright') ||
+    declaresDependency(dir, '@playwright/test') ||
+    declaresDependency(dir, 'playwright-core')
+  )
+}
+
+function hasAnyPlaywrightDependency(root: string, stepDir: string): boolean {
+  const candidateDirs = [...new Set([resolve(stepDir), resolve(root)])]
+  return candidateDirs.some(
+    (dir) => declaresPlaywrightBond(dir) || declaresStandalonePlaywright(dir),
+  )
+}
+
+/**
+ * Resolve Playwright's installed browser executable path from `playwright-core` / `playwright` /
+ * `@playwright/test` without launching a browser or installing anything.
+ */
+function resolveStandalonePlaywrightExecutable(
+  root: string,
+  stepDir: string,
+  browserName: string,
+): string | null {
+  const candidateDirs = [...new Set([resolve(stepDir), resolve(root)])]
+  for (const dir of candidateDirs) {
+    const pkgJson = join(dir, 'package.json')
+    if (!existsSync(pkgJson)) continue
+    let req: NodeRequire
+    try {
+      req = createRequire(pkgJson)
+    } catch (_error) {
+      continue
+    }
+    for (const pkgName of ['playwright-core', 'playwright', '@playwright/test']) {
+      try {
+        const mod = req(pkgName) as Record<string, { executablePath?: () => string }>
+        const browserType = mod?.[browserName]
+        if (browserType && typeof browserType.executablePath === 'function') {
+          const execPath = browserType.executablePath()
+          if (typeof execPath === 'string' && execPath.trim()) return execPath
+        }
+      } catch (_error) {
+        // Try next Playwright package or directory.
+      }
+    }
+  }
+  return null
+}
+
+/**
+ * Fast read-only Linux shared-library probe using `ldd` against an installed Playwright browser
+ * executable when `@molecule/app-e2e-playwright` is not installed (e.g. standalone `playwright`
+ * projects). Never spawns a browser and never runs `sudo` or `install-deps`.
+ */
+async function probeStandalonePlaywrightBrowser(
+  root: string,
+  stepDir: string,
+  browserName: string,
+  signal: AbortSignal,
+): Promise<PlaywrightReadinessProbeResult | null> {
+  if (process.platform !== 'linux') return null
+  if (!hasAnyPlaywrightDependency(root, stepDir)) return null
+  const execPath = resolveStandalonePlaywrightExecutable(root, stepDir, browserName)
+  if (!execPath) return null
+  if (!existsSync(execPath)) {
+    return {
+      ready: false,
+      browser: browserName,
+      executablePath: execPath,
+      fixCommand: `npx playwright install ${browserName}`,
+      error: `Executable doesn't exist at ${execPath}`,
+      summary: `Playwright ${browserName} executable is not installed.`,
+    }
+  }
+  return await new Promise<PlaywrightReadinessProbeResult | null>((resolvePromise) => {
+    if (signal.aborted) {
+      resolvePromise(null)
+      return
+    }
+    execFile(
+      'ldd',
+      [execPath],
+      { timeout: 5_000, maxBuffer: 256 * 1024, signal },
+      (err, stdout, stderr) => {
+        const combined = [stdout, stderr].filter(Boolean).join('\n')
+        const missingLibs = extractMissingPlaywrightSharedLibs(combined)
+        if (missingLibs.length > 0) {
+          resolvePromise({
+            ready: false,
+            browser: browserName,
+            executablePath: execPath,
+            missingLibs,
+            fixCommand: `npx playwright install-deps ${browserName}`,
+            error: combined,
+            summary: `Playwright ${browserName} is missing Linux shared libraries (${missingLibs.slice(0, 4).join(', ')}).`,
+          })
+          return
+        }
+        if (err) {
+          resolvePromise(null)
+          return
+        }
+        resolvePromise({
+          ready: true,
+          browser: browserName,
+          executablePath: execPath,
+          summary: `Playwright ${browserName} shared libraries verified.`,
+        })
+      },
+    )
+  })
 }
 
 function declaresPlaywrightBond(dir: string): boolean {
@@ -3234,7 +3301,14 @@ export async function preflightPlaywrightReadiness(
   step: Pick<ScriptCheckStep, 'dir' | 'extraEnv'> & Partial<Pick<ScriptCheckStep, 'command'>>,
   signal: AbortSignal,
   note: (text: string) => void = () => {},
-  options?: { sandboxMarkerPath?: string; autoInstall?: boolean },
+  options?: {
+    sandboxMarkerPath?: string
+    autoInstall?: boolean
+    probeStandalone?: (
+      browser: string,
+      stepDir: string,
+    ) => Promise<PlaywrightReadinessProbeResult | null>
+  },
 ): Promise<null | PlaywrightPreflightResult> {
   const abortedResult = (): Extract<PlaywrightPreflightResult, { ok: false }> => {
     const msg = clip(abortReasonMessage(signal))
@@ -3274,16 +3348,24 @@ export async function preflightPlaywrightReadiness(
     return null
   }
   const entry = resolvePlaywrightBondEntry(root, step.dir)
-  if (!entry) return null
-
-  let mod: PlaywrightReadinessModule
-  try {
-    mod = (await import(pathToFileURL(entry).href)) as PlaywrightReadinessModule
-  } catch (_error) {
-    return null
+  let mod: PlaywrightReadinessModule | null = null
+  if (entry) {
+    try {
+      mod = (await import(pathToFileURL(entry).href)) as PlaywrightReadinessModule
+    } catch (_error) {
+      mod = null
+    }
+    if (signal.aborted) return abortedResult()
+    if (mod && typeof mod.checkBrowserReady !== 'function') mod = null
   }
-  if (signal.aborted) return abortedResult()
-  if (typeof mod.checkBrowserReady !== 'function') return null
+
+  const standaloneProbeFn =
+    options?.probeStandalone ??
+    ((browserName: string, stepDir: string) =>
+      probeStandalonePlaywrightBrowser(root, stepDir, browserName, signal))
+  const canUseStandalone =
+    !mod && (Boolean(options?.probeStandalone) || hasAnyPlaywrightDependency(root, step.dir))
+  if (!mod && !canUseStandalone) return null
 
   const explicitBrowser = env.MOL_E2E_BROWSER?.trim()
   const cliOptions = extractPlaywrightCliOptions(step.command, step.dir)
@@ -3305,6 +3387,27 @@ export async function preflightPlaywrightReadiness(
   const targets: Array<string | undefined> =
     configuredBrowsers.length > 0 ? configuredBrowsers : [undefined]
 
+  const checkBrowserReady =
+    mod && typeof mod.checkBrowserReady === 'function' ? mod.checkBrowserReady : null
+  if (!mod || !checkBrowserReady) {
+    const standaloneReady: string[] = []
+    for (const browser of targets) {
+      if (signal.aborted) return abortedResult()
+      const targetName = browser ?? 'chromium'
+      const probe = await standaloneProbeFn(targetName, step.dir)
+      if (signal.aborted) return abortedResult()
+      if (!probe) continue
+      if (probe.ready) {
+        standaloneReady.push(probe.browser)
+        continue
+      }
+      return failureFromProbe(probe)
+    }
+    return standaloneReady.length > 0
+      ? { ok: true, installed: false, browser: standaloneReady.join(', ') }
+      : null
+  }
+
   const readyBrowsers: string[] = []
   const installedBrowsers: string[] = []
   for (const browser of targets) {
@@ -3312,7 +3415,7 @@ export async function preflightPlaywrightReadiness(
     const probeOptions = { cwd: step.dir, ...(browser ? { browser } : {}) }
     let initial: PlaywrightReadinessProbeResult
     try {
-      initial = await raceWithAbort(mod.checkBrowserReady(probeOptions), signal)
+      initial = await raceWithAbort(checkBrowserReady(probeOptions), signal)
     } catch (error) {
       if (signal.aborted) return abortedResult()
       const rawMsg = error instanceof Error ? error.message : String(error)
@@ -3460,10 +3563,12 @@ export function extractStepErrors(
   const setupFailure = kind === 'e2e' && failed ? browserSetupFailure(rawLog) : undefined
   if (setupFailure) push(setupFailure)
   const playwrightLaunchDiag =
-    (kind === 'e2e' || kind === 'serve') && failed ? diagnosePlaywrightLaunchFailure(rawLog) : null
+    (kind === 'e2e' || kind === 'serve' || kind === 'unit') && failed
+      ? diagnosePlaywrightLaunchFailure(rawLog, { stepKind: kind })
+      : null
   if (playwrightLaunchDiag) {
     push(playwrightLaunchDiag.diagnostic)
-    const e2eSummary =
+    const stepSummary =
       kind === 'e2e'
         ? (() => {
             const tally = lines
@@ -3474,12 +3579,17 @@ export function extractStepErrors(
               .map((x) => `${x[1]} ${x[2]}`)
             return tally.length ? [...new Set(tally)].join(', ') : undefined
           })()
-        : undefined
+        : kind === 'unit'
+          ? lines
+              .map((l) => l.trim())
+              .find((l) => /^Tests\s+.*\(\d+\)$/.test(l))
+              ?.replace(/\s+/g, ' ')
+          : undefined
     return {
       errors: found,
       allErrors: found,
       total: found.length,
-      summary: e2eSummary,
+      summary: stepSummary,
     }
   }
   const nextError = (from: number): string | null => {
@@ -4855,6 +4965,50 @@ async function executePlannedCheck(
       step.errors = unique
     }
   }
+  // Surface missing browser shared-library readiness early during standard checks
+  // (e.g. default `typecheck,lint,build` when `e2e` was not requested) so agents see one concise
+  // actionable diagnostic and log path BEFORE spawning custom Playwright commands that would dump
+  // 34 KB of raw apt/Chromium logs. Read-only (`autoInstall: false`), never fails non-e2e checks.
+  const hasE2eStep = plan.steps.some((step) => step.kind === 'e2e')
+  if (!hasE2eStep && !controller.signal.aborted) {
+    const playwrightPkg =
+      packages.find((pkg) => pkg.playwrightConfig !== null) ??
+      packages.find((pkg) => hasAnyPlaywrightDependency(root, pkg.dir))
+    if (playwrightPkg) {
+      try {
+        const probeSignal = AbortSignal.any([controller.signal, AbortSignal.timeout(5_000)])
+        const readiness = await preflightPlaywrightReadiness(
+          root,
+          { dir: playwrightPkg.dir },
+          probeSignal,
+          () => {},
+          {
+            sandboxMarkerPath: options.sandboxMarkerPath,
+            autoInstall: false,
+          },
+        )
+        if (readiness && !readiness.ok && readiness.reason === 'missing-libs') {
+          const readinessLogPath = join(checkLogDir(root), 'browser-readiness.log')
+          try {
+            mkdirSync(dirname(readinessLogPath), { recursive: true })
+            writeFileSync(readinessLogPath, `${readiness.detail}\n`)
+          } catch (_error) {
+            // Best-effort log persistence; concise diagnostic still surfaces below.
+          }
+          const targetStep =
+            all.find((s) => s.kind === 'build' && s.status !== 'skipped') ??
+            all.find((s) => s.status !== 'skipped')
+          if (targetStep) {
+            const advisory = `Browser readiness: ${readiness.diagnostic} (details: ${readinessLogPath})`
+            targetStep.buildWarnings = [...(targetStep.buildWarnings ?? []), advisory]
+          }
+        }
+      } catch (_error) {
+        // Best-effort readiness advisory never blocks or crashes non-e2e checks.
+      }
+    }
+  }
+
   const ok = all.every((r) => r.status === 'passed' || r.status === 'skipped')
   return { ok, report: formatCheckReport(all, Date.now() - started), results: all }
 }

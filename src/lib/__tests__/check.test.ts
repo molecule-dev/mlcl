@@ -3566,4 +3566,139 @@ describe('redundant tsc elimination and --fix lint ordering', () => {
     expect(binExtracted.errors[0]).toContain('npx playwright install --only-shell chromium')
     expect(binExtracted.errors[0]!.length).toBeLessThan(320)
   })
+
+  it('Wave 24: collapses 34 KB unit/ldd browser shared-lib errors and surfaces browser readiness on standard build checks with full log path', async () => {
+    // 1. `ldd` missing shared-lib lines + >4 libs summarize concisely with zero em-dashes.
+    const lddOutput = [
+      '\tlinux-vdso.so.1 (0x00007fff)',
+      '\tlibnspr4.so => not found',
+      '\tlibnss3.so => not found',
+      '\tlibnssutil3.so => not found',
+      '\tlibgbm.so.1 => not found',
+      '\tlibasound.so.2 => not found',
+    ].join('\n')
+    const lddDiag = diagnosePlaywrightLaunchFailure(lddOutput, { stepKind: 'unit' })
+    expect(lddDiag?.kind).toBe('missing-libs')
+    expect(lddDiag?.missingLibs).toEqual([
+      'libnspr4.so',
+      'libnss3.so',
+      'libnssutil3.so',
+      'libgbm.so.1',
+      'libasound.so.2',
+    ])
+    expect(lddDiag?.diagnostic).toContain('libnspr4.so')
+    expect(lddDiag?.diagnostic).toContain('+1 more')
+    expect(lddDiag?.diagnostic).toContain(
+      "bash -o pipefail -c 'npx playwright install-deps chromium 2>&1 | tail -n 20'",
+    )
+    expect(lddDiag?.diagnostic).not.toContain('\u2014')
+
+    // 2. Unit-step browser tests (e.g. vitest launching Chromium directly) collapse 34 KB logs into 1 line.
+    const thirtyFourKbUnitFailure = [
+      ' FAIL  src/__tests__/browser.test.ts > renders layout',
+      'Error: browserType.launch: Target page, context or browser has been closed',
+      'Browser logs:',
+      '<launching> /ms-playwright/chromium/chrome --flag ' + 'x'.repeat(34_000),
+      'chrome-headless-shell: error while loading shared libraries: libnspr4.so: cannot open shared object file: No such file or directory',
+      ' Tests  1 failed (1)',
+    ].join('\n')
+    const unitExtracted = extractStepErrors('unit', thirtyFourKbUnitFailure, '/proj', '/proj', true)
+    expect(unitExtracted.errors).toHaveLength(1)
+    expect(unitExtracted.errors[0]).toContain('libnspr4.so')
+    expect(unitExtracted.errors[0]).toContain('npx playwright install-deps chromium')
+    expect(unitExtracted.errors[0]!.length).toBeLessThan(320)
+    expect(unitExtracted.errors[0]).not.toContain('\u2014')
+    expect(unitExtracted.summary).toBe('Tests 1 failed (1)')
+
+    // 3. Standalone Playwright project (no `@molecule/app-e2e-playwright` bond) probes shared libs cleanly.
+    const standaloneRoot = fixtureDir({
+      'package.json': JSON.stringify({
+        name: 'static-pw-fixture',
+        devDependencies: { playwright: '1.52.0' },
+        scripts: { build: 'node -e "process.exit(0)"' },
+      }),
+    })
+    const standaloneRes = await preflightPlaywrightReadiness(
+      standaloneRoot,
+      { dir: standaloneRoot },
+      new AbortController().signal,
+      () => {},
+      {
+        autoInstall: false,
+        probeStandalone: async (browser) => ({
+          ready: false,
+          browser,
+          missingLibs: ['libnspr4.so', 'libnss3.so'],
+          fixCommand: `npx playwright install-deps ${browser}`,
+          error: lddOutput,
+          summary: `Playwright ${browser} missing shared libraries.`,
+        }),
+      },
+    )
+    expect(standaloneRes?.ok).toBe(false)
+    if (standaloneRes && !standaloneRes.ok) {
+      expect(standaloneRes.reason).toBe('missing-libs')
+      expect(standaloneRes.missingLibs).toEqual([
+        'libnspr4.so',
+        'libnss3.so',
+        'libnssutil3.so',
+        'libgbm.so.1',
+        'libasound.so.2',
+      ])
+      expect(standaloneRes.diagnostic).toContain('libnspr4.so, libnss3.so')
+      expect(standaloneRes.diagnostic).toContain('npx playwright install-deps chromium')
+      expect(standaloneRes.diagnostic).not.toContain('\u2014')
+    }
+
+    // 4. Standard `build` check on a Playwright project with missing shared libs stays `ok: true`,
+    //    writes full details to `browser-readiness.log`, and surfaces ONE concise actionable warning.
+    const esmBondPkg = JSON.stringify({
+      name: '@molecule/app-e2e-playwright',
+      version: '1.1.2',
+      type: 'module',
+      exports: { '.': { import: './dist/index.js' } },
+    })
+    const standardCheckRoot = fixtureDir({
+      'package.json': JSON.stringify({
+        name: 'blog-readiness-fixture',
+        devDependencies: { '@molecule/app-e2e-playwright': '1.1.2' },
+        scripts: { build: 'node -e "process.exit(0)"' },
+      }),
+      'node_modules/@molecule/app-e2e-playwright/package.json': esmBondPkg,
+      'node_modules/@molecule/app-e2e-playwright/dist/index.js': `
+        export async function checkBrowserReady() {
+          return {
+            ready: false,
+            browser: 'chromium',
+            missingLibs: ['libnspr4.so'],
+            fixCommand: 'npx playwright install-deps chromium',
+            error: ${JSON.stringify('verbose apt/ldd detail:\n' + 'y'.repeat(10_000))},
+            summary: 'Missing libnspr4.so',
+          }
+        }
+      `,
+    })
+    const standardRes = await runCheckLocal(
+      standardCheckRoot,
+      { steps: ['build'] },
+      { budgetMs: 30_000 },
+    )
+    if ('error' in standardRes) throw new Error(standardRes.error)
+    expect(standardRes.ok).toBe(true)
+    const buildStep = standardRes.results.find((r) => r.kind === 'build')
+    expect(buildStep?.buildWarnings).toHaveLength(1)
+    const advisory = buildStep!.buildWarnings![0]!
+    expect(advisory).toContain('Browser readiness:')
+    expect(advisory).toContain('libnspr4.so')
+    expect(advisory).toContain('npx playwright install-deps chromium')
+    expect(advisory).toContain('browser-readiness.log')
+    expect(advisory.length).toBeLessThan(450)
+    expect(advisory).not.toContain('\u2014')
+    const savedLog = readFileSync(
+      join(standardCheckRoot, 'node_modules', '.cache', 'mlcl-check', 'browser-readiness.log'),
+      'utf8',
+    )
+    expect(savedLog).toContain('libnspr4.so')
+    expect(savedLog).toContain('truncated')
+  })
 })

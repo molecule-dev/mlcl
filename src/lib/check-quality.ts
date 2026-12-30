@@ -2227,6 +2227,282 @@ function findUnlabeledTagInputLines(sf: ts.SourceFile): number[] {
   return lines
 }
 
+const ROW_ACTION_BUTTON_LABEL_RE =
+  /\b(?:edit|delete|remove|approve|decline|cancel|publish|unpublish|revoke)\b/i
+
+interface RepeatedMapButtonHit {
+  kind: 'button' | 'confirm-button'
+  line: number
+}
+
+function isSubmitTypeJsxAttr(attrs: ts.JsxAttributes): boolean {
+  const typeAttr = findJsxAttribute(attrs, 'type')
+  if (!typeAttr?.initializer) return false
+  if (ts.isStringLiteral(typeAttr.initializer)) {
+    return typeAttr.initializer.text === 'submit'
+  }
+  if (ts.isJsxExpression(typeAttr.initializer) && typeAttr.initializer.expression) {
+    const expr = unwrapParens(typeAttr.initializer.expression)
+    if (ts.isStringLiteral(expr) || ts.isNoSubstitutionTemplateLiteral(expr)) {
+      return expr.text === 'submit'
+    }
+  }
+  return false
+}
+
+function collectJsxBodyActionText(children: ts.NodeArray<ts.JsxChild>, sf: ts.SourceFile): string {
+  const parts: string[] = []
+  for (const child of children) {
+    if (ts.isJsxText(child)) {
+      const trimmed = child.text.trim()
+      if (trimmed) parts.push(trimmed)
+    } else if (ts.isJsxExpression(child)) {
+      if (child.expression) parts.push(child.expression.getText(sf))
+    } else if (ts.isJsxElement(child)) {
+      const nested = collectJsxBodyActionText(child.children, sf)
+      if (nested) parts.push(nested)
+    } else if (ts.isJsxFragment(child)) {
+      const nested = collectJsxBodyActionText(child.children, sf)
+      if (nested) parts.push(nested)
+    }
+  }
+  return parts.join(' ')
+}
+
+function isMapCallExpression(node: ts.CallExpression): boolean {
+  const callee = unwrapParens(node.expression)
+  if (ts.isPropertyAccessExpression(callee) && callee.name.text === 'map') return true
+  if (
+    ts.isElementAccessExpression(callee) &&
+    (ts.isStringLiteral(callee.argumentExpression) ||
+      ts.isNoSubstitutionTemplateLiteral(callee.argumentExpression)) &&
+    callee.argumentExpression.text === 'map'
+  ) {
+    return true
+  }
+  return false
+}
+
+/**
+ * Inspect only JSX action buttons returned from `.map()` callback bodies using
+ * the TypeScript JSX AST, avoiding false positives on unrelated buttons that
+ * appear later in the same file.
+ */
+function findUnlabeledRepeatedMapButtons(sf: ts.SourceFile): RepeatedMapButtonHit[] {
+  const reportedByPos = new Map<number, RepeatedMapButtonHit>()
+
+  const checkJsxControl = (node: ts.JsxElement | ts.JsxSelfClosingElement): void => {
+    const opening = ts.isJsxElement(node) ? node.openingElement : node
+    const tag = jsxTagNameText(opening.tagName)
+    if (!tag) return
+    const isButton = tag === 'Button' || tag.endsWith('.Button')
+    const isConfirmButton = tag === 'ConfirmButton' || tag.endsWith('.ConfirmButton')
+    if (!isButton && !isConfirmButton) return
+
+    const attrs = opening.attributes
+    const hasAriaLabel =
+      isNonEmptyJsxPropValue(findJsxAttribute(attrs, 'aria-label')) ||
+      isNonEmptyJsxPropValue(findJsxAttribute(attrs, 'aria-labelledby'))
+    if (hasAriaLabel) return
+
+    const pos = opening.getStart(sf)
+    if (reportedByPos.has(pos)) return
+    const line = sf.getLineAndCharacterOfPosition(pos).line + 1
+
+    if (ts.isJsxSelfClosingElement(node)) {
+      if (isConfirmButton) {
+        reportedByPos.set(pos, { kind: 'confirm-button', line })
+      }
+      return
+    }
+
+    if (isSubmitTypeJsxAttr(attrs)) return
+    const bodyText = collectJsxBodyActionText(node.children, sf)
+    if (ROW_ACTION_BUTTON_LABEL_RE.test(bodyText)) {
+      reportedByPos.set(pos, { kind: 'button', line })
+    }
+  }
+
+  const collectFunctionReturnedContext = (
+    fn: ts.ArrowFunction | ts.FunctionExpression,
+  ): {
+    roots: ts.Expression[]
+    localBindings: Map<string, ts.Expression[]>
+  } => {
+    const localBindings = new Map<string, ts.Expression[]>()
+    if (!ts.isBlock(fn.body)) {
+      return { roots: [fn.body], localBindings }
+    }
+    const roots: ts.Expression[] = []
+    const addBinding = (name: string, expr: ts.Expression): void => {
+      const list = localBindings.get(name) ?? []
+      list.push(expr)
+      localBindings.set(name, list)
+    }
+    const scanStatements = (node: ts.Node): void => {
+      if (node !== fn.body && (ts.isFunctionLike(node) || ts.isClassLike(node))) {
+        return
+      }
+      if (ts.isReturnStatement(node) && node.expression) {
+        roots.push(node.expression)
+        return
+      }
+      if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
+        addBinding(node.name.text, node.initializer)
+        return
+      }
+      if (
+        ts.isBinaryExpression(node) &&
+        node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+        ts.isIdentifier(node.left)
+      ) {
+        addBinding(node.left.text, node.right)
+        return
+      }
+      ts.forEachChild(node, scanStatements)
+    }
+    scanStatements(fn.body)
+    return { roots, localBindings }
+  }
+
+  const inspectFunctionBody = (fn: ts.ArrowFunction | ts.FunctionExpression): void => {
+    const { roots, localBindings } = collectFunctionReturnedContext(fn)
+    const expandedIds = new Set<string>()
+    for (const root of roots) {
+      inspectRenderedExpr(root, localBindings, expandedIds)
+    }
+  }
+
+  const inspectJsxAttributes = (
+    attrs: ts.JsxAttributes,
+    localBindings: Map<string, ts.Expression[]>,
+    expandedIds: Set<string>,
+  ): void => {
+    for (const prop of attrs.properties) {
+      if (!ts.isJsxAttribute(prop) || !prop.initializer) continue
+      const attrName = ts.isIdentifier(prop.name) ? prop.name.text : ''
+      if (/^on[A-Z]/.test(attrName)) continue
+      if (ts.isJsxExpression(prop.initializer) && prop.initializer.expression) {
+        inspectRenderedExpr(prop.initializer.expression, localBindings, expandedIds)
+      }
+    }
+  }
+
+  const inspectRenderedExpr = (
+    node: ts.Node,
+    localBindings: Map<string, ts.Expression[]>,
+    expandedIds: Set<string>,
+  ): void => {
+    if (ts.isJsxElement(node)) {
+      checkJsxControl(node)
+      inspectJsxAttributes(node.openingElement.attributes, localBindings, expandedIds)
+      for (const child of node.children) {
+        inspectRenderedExpr(child, localBindings, expandedIds)
+      }
+      return
+    }
+    if (ts.isJsxSelfClosingElement(node)) {
+      checkJsxControl(node)
+      inspectJsxAttributes(node.attributes, localBindings, expandedIds)
+      return
+    }
+    if (ts.isJsxFragment(node)) {
+      for (const child of node.children) {
+        inspectRenderedExpr(child, localBindings, expandedIds)
+      }
+      return
+    }
+    if (ts.isJsxExpression(node)) {
+      if (node.expression) {
+        inspectRenderedExpr(node.expression, localBindings, expandedIds)
+      }
+      return
+    }
+    if (
+      ts.isParenthesizedExpression(node) ||
+      ts.isAsExpression(node) ||
+      ts.isSatisfiesExpression(node) ||
+      ts.isTypeAssertionExpression(node) ||
+      ts.isNonNullExpression(node)
+    ) {
+      inspectRenderedExpr(node.expression, localBindings, expandedIds)
+      return
+    }
+    if (ts.isConditionalExpression(node)) {
+      inspectRenderedExpr(node.whenTrue, localBindings, expandedIds)
+      inspectRenderedExpr(node.whenFalse, localBindings, expandedIds)
+      return
+    }
+    if (ts.isBinaryExpression(node)) {
+      const op = node.operatorToken.kind
+      if (op === ts.SyntaxKind.AmpersandAmpersandToken || op === ts.SyntaxKind.CommaToken) {
+        inspectRenderedExpr(node.right, localBindings, expandedIds)
+      } else if (op === ts.SyntaxKind.BarBarToken || op === ts.SyntaxKind.QuestionQuestionToken) {
+        inspectRenderedExpr(node.left, localBindings, expandedIds)
+        inspectRenderedExpr(node.right, localBindings, expandedIds)
+      }
+      return
+    }
+    if (ts.isArrayLiteralExpression(node)) {
+      for (const elem of node.elements) {
+        const expr = ts.isSpreadElement(elem) ? elem.expression : elem
+        inspectRenderedExpr(expr, localBindings, expandedIds)
+      }
+      return
+    }
+    if (ts.isIdentifier(node)) {
+      if (localBindings.has(node.text) && !expandedIds.has(node.text)) {
+        expandedIds.add(node.text)
+        for (const bound of localBindings.get(node.text)!) {
+          inspectRenderedExpr(bound, localBindings, expandedIds)
+        }
+      }
+      return
+    }
+    if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) {
+      inspectFunctionBody(node)
+      return
+    }
+    if (ts.isCallExpression(node)) {
+      const callee = unwrapParens(node.expression)
+      if (ts.isArrowFunction(callee) || ts.isFunctionExpression(callee)) {
+        inspectFunctionBody(callee)
+        return
+      }
+      if (
+        ts.isIdentifier(callee) &&
+        localBindings.has(callee.text) &&
+        !expandedIds.has(callee.text)
+      ) {
+        expandedIds.add(callee.text)
+        for (const bound of localBindings.get(callee.text)!) {
+          const unwrapped = unwrapParens(bound)
+          if (ts.isArrowFunction(unwrapped) || ts.isFunctionExpression(unwrapped)) {
+            inspectFunctionBody(unwrapped)
+          }
+        }
+      }
+      for (const arg of node.arguments) {
+        const expr = ts.isSpreadElement(arg) ? arg.expression : arg
+        inspectRenderedExpr(expr, localBindings, expandedIds)
+      }
+    }
+  }
+
+  const walk = (node: ts.Node): void => {
+    if (ts.isCallExpression(node) && isMapCallExpression(node) && node.arguments.length >= 1) {
+      const callback = unwrapParens(node.arguments[0]!)
+      if (ts.isArrowFunction(callback) || ts.isFunctionExpression(callback)) {
+        inspectFunctionBody(callback)
+      }
+    }
+    ts.forEachChild(node, walk)
+  }
+  walk(sf)
+
+  return [...reportedByPos.entries()].sort(([a], [b]) => a - b).map(([, hit]) => hit)
+}
+
 function isLengthAccessExpr(expr: ts.Expression): boolean {
   const node = unwrapParens(expr)
   if (ts.isPropertyAccessExpression(node) && node.name.text === 'length') return true
@@ -5738,44 +6014,22 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             'Do not cap incremental Load More limits at Math.min(... + N, 100): use page/perPage pagination with <Pagination> so lists past 100 rows stay reachable.',
           )
         }
-        const mapIdx = stripped.search(/\.map\s*\(/)
-        if (mapIdx !== -1) {
-          const afterMap = stripped.slice(mapIdx)
-          const rowBtnRe =
-            /<(Button|ConfirmButton)\b((?:[^>{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)>([\s\S]{0,180}?)<\/\1>/g
-          let rbm = rowBtnRe.exec(afterMap)
-          while (rbm) {
-            const props = rbm[2] ?? ''
-            const body = rbm[3] ?? ''
-            if (
-              !/\baria-label\s*=/.test(props) &&
-              !/\btype\s*=\s*\{?['"]submit['"]\}?/.test(props) &&
-              /\b(?:edit|delete|remove|approve|decline|cancel|publish|unpublish|revoke)\b/i.test(
-                body,
-              )
-            ) {
+        if (/\.map\s*\(/.test(stripped)) {
+          const mapSf = parseTsxSourceFile(file, raw)
+          for (const hit of findUnlabeledRepeatedMapButtons(mapSf)) {
+            if (hit.kind === 'confirm-button') {
               reportError(
                 file,
-                lineAt(stripped, mapIdx + rbm.index),
-                'Repeated row/card action button inside .map() omits a disambiguating aria-label: pass aria-label={t(..., { name: item.name })} so screen readers and tests can distinguish buttons across rows.',
-              )
-              break
-            }
-            rbm = rowBtnRe.exec(afterMap)
-          }
-          const selfClosingConfirmRe = /<ConfirmButton\b((?:[^>{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\/>/g
-          let scm = selfClosingConfirmRe.exec(afterMap)
-          while (scm) {
-            const props = scm[1] ?? ''
-            if (!/\baria-label\s*=/.test(props)) {
-              reportError(
-                file,
-                lineAt(stripped, mapIdx + scm.index),
+                hit.line,
                 'Repeated <ConfirmButton /> inside .map() omits a disambiguating aria-label: pass aria-label={t(..., { name: item.name })} so screen readers and tests can distinguish delete buttons across rows.',
               )
-              break
+            } else {
+              reportError(
+                file,
+                hit.line,
+                'Repeated row/card action button inside .map() omits a disambiguating aria-label: pass aria-label={t(..., { name: item.name })} so screen readers and tests can distinguish buttons across rows.',
+              )
             }
-            scm = selfClosingConfirmRe.exec(afterMap)
           }
         }
         if (/<(?:[A-Za-z_$][\w$.]*\.)?TagInput\b/.test(stripped)) {

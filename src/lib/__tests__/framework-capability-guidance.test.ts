@@ -52,42 +52,45 @@ describe('framework-scoped session guidance', () => {
       expect(content, relative).not.toContain('@molecule/app-react')
       expect(content, relative).not.toContain('AuthProvider')
     }
-    for (const relative of [CAPABILITY_MAP_PATH, 'src/bonds/auth-default.ts']) {
-      const content = await readFile(join(root, relative), 'utf8')
-      expect(content, relative).toContain('`useAuth()` from `@molecule/app-vue`')
-      expect(content, relative).toContain('state.value.status')
-      // The guide names the plugin the Vue scaffold itself installs in src/main.ts.
-      expect(content, relative).toContain('app.use(moleculePlugin, { auth: authClient')
-    }
-    // The bond shows the real signatures of the client and of THIS binding's hook.
+    const mapContent = await readFile(join(root, CAPABILITY_MAP_PATH), 'utf8')
+    expect(mapContent).toContain('`useAuth()` from `@molecule/app-vue`')
+    expect(mapContent).toContain('state.value.status')
+    // The guide names the plugin the Vue scaffold itself installs in src/main.ts.
+    expect(mapContent).toContain('app.use(moleculePlugin, { auth: authClient')
+    // The bond stays compact, naming key symbols and pointing at the capability map & contract.
     const bond = await readFile(join(root, 'src/bonds/auth-default.ts'), 'utf8')
-    expect(bond).toContain('Declarations (generated from the package types')
-    expect(bond).toContain(' *   function createJWTAuthClient<')
-    expect(bond).toContain(' *   interface AuthClient<')
-    expect(bond).toContain(' *   interface UseAuthResult<')
+    expect(bond).toContain('Declared capability: @molecule/app-auth')
+    expect(bond).toContain('Local config: authConfig (../config.js).')
+    expect(bond).toContain('Key types/exports:')
+    expect(bond).toContain('createJWTAuthClient')
+    expect(bond).toContain('AuthClient')
+    expect(bond).toContain('UseAuthResult')
+    expect(bond).toContain(CAPABILITY_MAP_PATH)
+    expect(bond).toContain("read_package_doc({ name: '@molecule/app-auth' })")
     expect(bond).not.toContain('UseAuthReturn')
     expect(bond.match(/\*\//g)).toHaveLength(1)
     expect(await readFile(join(root, 'src/main.ts'), 'utf8')).toContain('app.use(moleculePlugin, {')
     expect(registry.packages['@molecule/app-vue']!.exports).toContain('moleculePlugin')
   })
 
-  it('marks copied session state as a second store in a non-flagship React bond', async () => {
+  it('marks copied session state as a second store in the React capability map while keeping the bond compact', async () => {
     await createAppProject(root, 'directory-app', 'react')
     await addPackages(root, ['@molecule/app-auth', '@molecule/app-react'])
     const manifest = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
-    const files = synthesizeAppProjectFiles(
-      [],
-      Object.keys(manifest.dependencies),
-      root,
-      loadRegistry(),
-    )
+    const packages = Object.keys(manifest.dependencies)
+    const files = synthesizeAppProjectFiles([], packages, root, loadRegistry())
+    await ensureAgentsMd(root, packages)
+    const map = await readFile(join(root, CAPABILITY_MAP_PATH), 'utf8')
+    expect(map).toContain('Sharing `tokenKey`')
+    expect(map).toContain('copied user/status')
+    expect(map).toContain('view/debug adapters read the bonded client')
+    expect(map).toContain('`useAuth()` from `@molecule/app-react`')
+
     const auth = files.find((file) => file.targetPath === join(root, 'src/bonds/auth-default.ts'))
-    expect(auth?.content).toContain('Sharing `tokenKey`')
-    expect(auth?.content).toContain('copied user/status')
-    expect(auth?.content).toContain('view/debug adapters read the bonded client')
-    expect(auth?.content).toContain('`useAuth()` from `@molecule/app-react`')
-    expect(auth?.content).toContain(' *   interface UseAuthResult<')
-    expect(auth?.content).not.toContain('interface UseAuthReturn<')
+    expect(auth?.content).toContain('Declared capability: @molecule/app-auth')
+    expect(auth?.content).toContain('UseAuthResult')
+    expect(auth?.content).not.toContain('UseAuthReturn')
+    expect(auth?.content).toContain("read_package_doc({ name: '@molecule/app-auth' })")
 
     const index = files.find((file) => file.targetPath === join(root, 'src/bonds/index.ts'))
     expect(index).toBeDefined()

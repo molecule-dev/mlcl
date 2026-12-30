@@ -8,7 +8,6 @@ import { fileURLToPath } from 'url'
 
 import { setupBonds } from './bonds/index.js'
 
-// The molecule.dev IDE sets MOL_API_ERROR_LOG to the file it reads fatal API errors from.
 const ERROR_LOG = process.env.MOL_API_ERROR_LOG ?? ''
 process.on('uncaughtExceptionMonitor', (err) => {
   const entry = `[${new Date().toISOString()}] Uncaught exception: ${err.stack || err.message}\n`
@@ -16,17 +15,13 @@ process.on('uncaughtExceptionMonitor', (err) => {
     try {
       appendFileSync(ERROR_LOG, entry)
     } catch (_error) {
-      // An unavailable IDE log must not replace the original fatal error.
+      // Preserve the original fatal error if the log path is unavailable.
     }
   }
   console.error(entry)
 })
 
-/**
- * Import an optional package by a variable specifier, so a project without it still compiles.
- * Only an absent package returns null; one that is installed but fails to load throws its error,
- * instead of the server starting without it.
- */
+/** Import an optional package when installed; rethrow load failures for installed packages. */
 async function importIfInstalled<T>(specifier: string): Promise<T | null> {
   let entry: string
   try {
@@ -39,7 +34,6 @@ async function importIfInstalled<T>(specifier: string): Promise<T | null> {
   return (await import(entry)) as T
 }
 
-/** Parse `PORT` explicitly so `PORT=0` (ephemeral test port) works and invalid values fail fast. */
 function resolvePort(raw: string | undefined): number {
   if (raw === undefined || raw.trim() === '') return 4000
   const parsed = Number(raw)
@@ -49,13 +43,12 @@ function resolvePort(raw: string | undefined): number {
   return parsed
 }
 
-/** Normalize an origin string by stripping trailing slashes/paths on http(s) URLs. */
 function normalizeOrigin(raw: string): string {
   try {
     const parsed = new URL(raw)
     if (parsed.protocol === 'http:' || parsed.protocol === 'https:') return parsed.origin
   } catch (_error) {
-    // Non-URL custom scheme — keep trimmed string.
+    // Keep non-URL custom schemes unchanged.
   }
   return raw
 }
@@ -63,7 +56,7 @@ function normalizeOrigin(raw: string): string {
 export const create = async (port: number = resolvePort(process.env.PORT)) => {
   await setupBonds()
 
-  // Router is imported after bonds — handler maps need providers registered first.
+  // Import router after setupBonds so handlers see bonded providers.
   const { router } = await import('./App/router.js')
 
   const app = express()
@@ -117,11 +110,7 @@ export const create = async (port: number = resolvePort(process.env.PORT)) => {
         try {
           const parsedOrigin = new URL(origin)
           const expectedOrigin = `${req.protocol}://${host}`
-          // Behind a TLS-terminating reverse proxy (e.g. dev preview proxy with
-          // changeOrigin: false and TRUST_PROXY unset), Express sees req.protocol === 'http'
-          // while the browser sends Origin: https://<host> and Sec-Fetch-Site: same-origin.
-          // Sec-Fetch-Site is a browser-enforced forbidden header that cross-site and
-          // sibling-subdomain requests cannot forge to 'same-origin'.
+          // Allow same-origin HTTPS requests forwarded over HTTP behind a TLS-terminating proxy.
           const sameOriginBehindTlsProxy =
             secFetchSite === 'same-origin' &&
             parsedOrigin.protocol === 'https:' &&
@@ -130,7 +119,6 @@ export const create = async (port: number = resolvePort(process.env.PORT)) => {
           crossOrigin =
             parsedOrigin.origin !== expectedOrigin && !sameOriginBehindTlsProxy && !isAllowedOrigin
         } catch (_error) {
-          // Malformed Origin header is treated as cross-origin.
           crossOrigin = true
         }
       } else if (
@@ -143,7 +131,8 @@ export const create = async (port: number = resolvePort(process.env.PORT)) => {
           .trim()
           .toLowerCase()
         const isNonSimple =
-          /^application\/json(?:\s*;|$)/.test(contentType) || Boolean(req.headers['x-requested-with'])
+          /^application\/json(?:\s*;|$)/.test(contentType) ||
+          Boolean(req.headers['x-requested-with'])
         if (!isNonSimple) crossOrigin = true
       }
       if (crossOrigin) {
@@ -178,22 +167,9 @@ export const create = async (port: number = resolvePort(process.env.PORT)) => {
     })
     next()
   })
-  // Mount the process lifecycle before any route: in-flight request tracking,
-  // GET /health/live + GET /health/ready, and SIGTERM/SIGINT graceful shutdown
-  // (drain bound SHUTDOWN_TIMEOUT_MS, default 25 s; hooks run in order; exit 0).
-  //
-  // ZERO-DOWNTIME ROLLING DEPLOYS — declare the load balancer's check cadence:
-  // set LB_HEALTHCHECK_INTERVAL_MS and LB_HEALTHCHECK_TIMEOUT_MS in the deploy
-  // environment (Fly does not expose [http_service.checks] to the process, so
-  // this is the only way the app can know it). The package then derives the
-  // shutdown flip window as 3 x interval + timeout + 2 s: readiness answers 503
-  // from the first SIGTERM instant, the listener stays open that long so the
-  // proxy can observe the failed checks and re-route, then idle keep-alive
-  // sockets are dropped and in-flight requests finish. INVARIANT: the flip
-  // window must be at least 2 x interval + timeout, or the proxy is still
-  // routing here when the listener closes and a rolling restart drops
-  // requests. A window that violates it logs one warning at boot.
-  // A project scaffolded before this package was installed skips the lifecycle wiring.
+
+  // Optional lifecycle: /health/live, /health/ready, and SIGTERM/SIGINT graceful drain
+  // (configure LB_HEALTHCHECK_INTERVAL_MS / LB_HEALTHCHECK_TIMEOUT_MS for rolling deploys).
   type LifecycleHandle = {
     markReady(): void
     attachServer(server: unknown): void
@@ -249,10 +225,7 @@ export const create = async (port: number = resolvePort(process.env.PORT)) => {
         } catch (_error) {
           // Malformed percent-encoding falls through to the raw path check.
         }
-        if (
-          req.path.toLowerCase().endsWith('.map') ||
-          decodedPath.toLowerCase().endsWith('.map')
-        ) {
+        if (req.path.toLowerCase().endsWith('.map') || decodedPath.toLowerCase().endsWith('.map')) {
           res.status(404).end()
           return
         }
@@ -269,8 +242,7 @@ export const create = async (port: number = resolvePort(process.env.PORT)) => {
     }
   }
 
-  // Log 5XX responses so the IDE's auto-verification can detect them.
-  // Must be registered after routes so it only catches unhandled errors.
+  // Catch unhandled route errors after all routes are mounted.
   app.use(
     (err: Error, req: express.Request, res: express.Response, _next: express.NextFunction) => {
       const errStatus =
@@ -294,7 +266,7 @@ export const create = async (port: number = resolvePort(process.env.PORT)) => {
         try {
           appendFileSync(ERROR_LOG, entry)
         } catch (_error) {
-          // An unavailable IDE log must not replace the original request error.
+          // Preserve request error response if log path is unavailable.
         }
       }
       console.error(entry)
@@ -305,14 +277,8 @@ export const create = async (port: number = resolvePort(process.env.PORT)) => {
   )
 
   const listener = http.createServer(app)
-  // Signal handlers are installed before any request is served, so a SIGTERM
-  // arriving during boot still drains instead of killing the process mid-boot.
   lifecycle?.attachServer(listener)
 
-  // A realtime provider bonded with deferAttach (the socketio/ws/sse bond
-  // stubs) binds no port of its own, so it is attached to this server before it
-  // listens: realtime shares the API port (/socket.io, /sse) instead of a
-  // standalone port a container or proxy may not expose.
   const realtime = await importIfInstalled<{
     hasProvider(): boolean
     getProvider(): { attachHttpServer?: (server: unknown) => void }
@@ -320,7 +286,6 @@ export const create = async (port: number = resolvePort(process.env.PORT)) => {
   if (realtime?.hasProvider()) realtime.getProvider().attachHttpServer?.(listener)
 
   listener.listen(port, () => {
-    // Boot is complete and the port is owned: /health/ready answers 200 from here.
     lifecycle?.markReady()
     console.log(`Server running on port ${port}`)
   })
@@ -329,6 +294,5 @@ export const create = async (port: number = resolvePort(process.env.PORT)) => {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  // Fatal boot rejections propagate to uncaughtExceptionMonitor above (logs + MOL_API_ERROR_LOG + nonzero exit).
   create()
 }

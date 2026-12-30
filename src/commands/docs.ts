@@ -53,6 +53,7 @@ import {
   paginateDocAtCleanBoundary,
   renderSinglePassBatchDocs,
   type SinglePassBatchDocEntry,
+  stripGeneratedReferenceBoilerplate,
 } from '../lib/package-doc-view.js'
 import { planPackageWiring, wiringInfoFromPlan } from '../lib/package-wiring-plan.js'
 import { getRawRegistry } from '../lib/registry.js'
@@ -700,7 +701,9 @@ export default class Docs extends Command {
           { maxTotalChars: 256_000 },
         ).doc
       } else if (!hasSections && !hasSearch) {
-        fullText = readme.replace(/^\s*<!--[\s\S]*?-->\s*/, '').trimEnd()
+        fullText = stripGeneratedReferenceBoilerplate(
+          readme.replace(/^\s*<!--[\s\S]*?-->\s*/, ''),
+        ).trimEnd()
       } else {
         const parts: string[] = []
         const missing: string[] = []
@@ -940,7 +943,10 @@ export default class Docs extends Command {
       const combinedCap =
         jsonReserve > 0 ? Math.max(200, baseCombinedCap - jsonReserve) : baseCombinedCap
       const contractCap = wantsDocToo
-        ? Math.min(CONTRACT_SINGLE_MAX_CHARS, Math.floor(combinedCap * 0.6))
+        ? Math.min(
+            maxCharsFlag !== undefined ? CONTRACT_SINGLE_HARD_MAX_CHARS : CONTRACT_SINGLE_MAX_CHARS,
+            Math.floor(combinedCap * 0.6),
+          )
         : combinedCap
       const res = await this.resolveContract(req, contractCap)
       const rawContractText =

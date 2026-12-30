@@ -30,54 +30,22 @@ export interface TestSignedUpUser {
 
 /** Options for {@link TestApiHandle.assertLogoutRevokes}. */
 export interface AssertLogoutRevokesOptions {
-  /** Bearer access token returned by `signupUser()` or `POST /api/users/log-in`. */
   accessToken?: string
-  /** Client performing the logout call (defaults to the root handle client). */
   client?: TestHttpClient
-  /** Logout endpoint path (defaults to `'/api/users/logout'`). */
   logoutPath?: string
-  /** Protected endpoint checked before and after logout (defaults to `'/api/users/me'`). */
   protectedPath?: string
 }
 
 /**
  * Handle returned by {@link startTestApi} for real-HTTP API integration tests.
- *
- * Every HTTP method (`get`, `post`, `put`, `patch`, `delete`, `request`) returns
- * a typed `TestResponse<T>` with `{ status, ok, body, headers, text, setCookies }`.
- *
- * IMPORTANT: `signupUser()` and `POST /api/users/log-in` mutate the cookie jar of
- * whichever `TestHttpClient` sends the request (defaulting to this root handle).
- * Whenever a test exercises anonymous vs authenticated actors or multiple users,
- * call `api.createClient()` to create a separate `TestHttpClient` (imported from
- * `@molecule/api-testing`) for each distinct actor instead of reusing the root handle.
+ * Requests return `TestResponse<T>` (`{ status, ok, body, headers, text, setCookies }`).
+ * Call `api.createClient()` (`import type { TestHttpClient } from '@molecule/api-testing'`)
+ * per distinct actor so cookie jar mutations never bleed across users; re-acquire after `restart()`.
  */
 export interface TestApiHandle extends TestHttpClient {
-  /** Current running {@link TestApp} instance (reassigned on {@link restart}). */
   app: TestApp
-  /**
-   * Temporary SQLite database path preserved across {@link restart} calls until
-   * {@link cleanup}. Applied via `SQLITE_PATH` when the API uses SQLite.
-   */
   readonly dbPath: string
-  /**
-   * Create an independent {@link TestHttpClient} (`import type { TestHttpClient } from '@molecule/api-testing'`)
-   * against the active server with its own isolated cookie jar.
-   * Call `api.createClient()` once per distinct actor (for example an anonymous visitor,
-   * an owner, and a second user) so signing up or logging in on one client never mutates
-   * another actor's session. Pass `{ cookies: false, headers }` to freeze captured
-   * credentials for revocation checks. Re-create clients after calling {@link restart},
-   * which binds a new ephemeral port.
-   */
   createClient: TestApp['createClient']
-  /**
-   * Register a user via `POST /api/users` on the given {@link TestHttpClient}
-   * (defaults to the root client).
-   *
-   * Note: `signupUser()` (like `POST /api/users/log-in`) stores session cookies on
-   * `client`'s cookie jar. Pass a dedicated `api.createClient()` instance per actor
-   * when a test also performs anonymous or multi-user requests.
-   */
   signupUser(
     input: TestSignupInput,
     client?: TestHttpClient,
@@ -90,26 +58,13 @@ export interface TestApiHandle extends TestHttpClient {
     user: TestSignedUpUser | undefined
     accessToken: string | undefined
   }>
-  /**
-   * Prove server-side session revocation on logout using a captured credential on
-   * an independent client with `cookies: false` so client-side cookie clearing alone
-   * cannot mask missing server revocation.
-   *
-   * Throws unless:
-   * 1. `GET <protectedPath>` with the captured credential returns `200` before logout.
-   * 2. `POST <logoutPath>` succeeds (`2xx`).
-   * 3. Replaying the same captured credential to `GET <protectedPath>` returns `401`.
-   */
+  /** Prove server-side logout revocation (200 before -> 2xx logout -> 401 replay with `cookies: false`). */
   assertLogoutRevokes(tokenOrOptions?: string | AssertLogoutRevokesOptions): Promise<{
     before: TestResponse<unknown>
     logout: TestResponse<unknown>
     after: TestResponse<unknown>
   }>
-  /**
-   * Close the HTTP server + DB pool and boot a fresh server against the same {@link dbPath}.
-   * Any client previously created via {@link createClient} points at the old port and
-   * must be re-acquired after `restart()`.
-   */
+  /** Reboot server + DB pool against the same {@link dbPath} (re-acquire clients afterward). */
   restart(): Promise<TestApp>
   /** Close server + DB pool, restore env vars, and delete the temporary directory. */
   cleanup(): Promise<void>
@@ -135,10 +90,6 @@ function isModuleNotFound(error: unknown): boolean {
   return code === 'ERR_MODULE_NOT_FOUND' || code === 'MODULE_NOT_FOUND'
 }
 
-/**
- * Close the active database pool (resetting SQLite's lazy singleton when installed).
- * Distinguishes an absent database package from an actual pool shutdown error.
- */
 async function closeActiveDatabasePool(): Promise<void> {
   const sqlitePkg = '@molecule/api-database-sqlite'
   let sqlite: { closeDefaultPool?: () => Promise<void> } | null = null
@@ -169,32 +120,9 @@ async function closeActiveDatabasePool(): Promise<void> {
 }
 
 /**
- * Boot the real API server on an ephemeral loopback port with ephemeral RSA JWT
- * keys and a temporary `SQLITE_PATH` (isolated per test when using SQLite;
- * non-SQLite databases use their configured connection).
- *
- * Designed for per-test isolation (`beforeEach` / `afterEach`):
- * - Every request returns `TestResponse<T>` (`{ status, ok, body, headers, text, setCookies }`)
- * - `api.createClient({ headers, cookies })` creates an isolated `TestHttpClient` (`import type { TestHttpClient } from '@molecule/api-testing'`) per actor
- * - `api.signupUser(input, client?)` registers a user and mutates `client`'s cookie jar (always pass a separate `api.createClient()` for each actor when testing anonymous vs authenticated or multi-user flows)
- * - `api.assertLogoutRevokes(accessToken)` verifies server-side token/session revocation (`401`)
- * - `api.restart()` reboots server + DB pool against the same `dbPath` (re-acquire clients afterward)
- * - `api.cleanup()` tears down server, pool, env vars, and temp directory (also runs on failed startup)
- *
- * @example
- * ```ts
- * import type { TestHttpClient } from '@molecule/api-testing'
- * import { startTestApi } from '../test-utils/testServer.js'
- *
- * const api = await startTestApi()
- * const anon: TestHttpClient = api.createClient()
- * const author: TestHttpClient = api.createClient()
- * const other: TestHttpClient = api.createClient()
- * // signupUser / POST /api/users/log-in mutates that client's cookie jar only:
- * await api.signupUser({ email: 'author@example.com', password: 'Password123!' }, author)
- * await api.signupUser({ email: 'other@example.com', password: 'Password123!' }, other)
- * // `anon` remains unauthenticated while `author` and `other` keep separate sessions.
- * ```
+ * Boot the API server on an ephemeral loopback port with isolated RSA JWT keys
+ * and a temp `SQLITE_PATH`. Use `api.createClient()` per actor (isolated cookie jar)
+ * and call `api.cleanup()` in `afterEach`.
  */
 export async function startTestApi(): Promise<TestApiHandle> {
   const tempDir = mkdtempSync(join(tmpdir(), 'molecule-api-test-'))
@@ -267,8 +195,6 @@ export async function startTestApi(): Promise<TestApiHandle> {
     clearCookies: () => activeApp.clearCookies(),
     createClient: (options) => activeApp.createClient(options),
     async signupUser(input, client = activeApp) {
-      // Mutates `client`'s cookie jar with the newly registered session (use `api.createClient()`
-      // per distinct actor to avoid leaking cookies onto anonymous or other-user requests).
       const response = await client.post<{
         user?: TestSignedUpUser
         props?: TestSignedUpUser

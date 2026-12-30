@@ -254,22 +254,24 @@ describe('bond header declarations', () => {
     ])
   })
 
-  it('puts the declarations in the bond header before the documentation line', () => {
+  it('summarizes key declaration symbol names and contract pointer before the documentation line', () => {
     const entry: CapabilityMapEntry = {
       name: '@molecule/app-probe',
-      label: 'Probe',
+      label: 'Probe */ Safe',
       description: 'A probe capability.',
       capabilities: [],
       workspaces: [''],
       guidance: ['Use the bonded client.'],
       configuration: ['- A: `x`'],
-      configNames: [],
+      configNames: ['probeConfig'],
       documentation: 'https://www.molecule.dev/packages/app-probe',
-      declarations: ["type Weird = '*/';"],
+      declarations: ["type Weird = '*/';", 'interface ProbeClient { run(): void }'],
     }
     const header = renderCapabilityBondHeader(entry)
-    expect(header).toContain(" *   type Weird = '* /';")
-    expect(header.indexOf('Declarations (generated')).toBeLessThan(
+    expect(header).toContain('Local config: probeConfig (../config.js).')
+    expect(header).toContain('Key types/exports: Weird, ProbeClient.')
+    expect(header).toContain("read_package_doc({ name: '@molecule/app-probe' })")
+    expect(header.indexOf('Key types/exports:')).toBeLessThan(
       header.indexOf('Read the package documentation'),
     )
     // The header is one doc comment: the only `*/` is its end.

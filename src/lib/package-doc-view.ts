@@ -737,6 +737,47 @@ export function paginateDocAtCleanBoundary(
 }
 
 /**
+ * Strip the generated `> **Auto-generated, AI-first package reference**...` blockquote
+ * boilerplate from Markdown text outside fenced code blocks so neither overviews nor
+ * section slices waste budget on generator boilerplate.
+ */
+export function stripGeneratedReferenceBoilerplate(text: string): string {
+  if (!text.includes('Auto-generated, AI-first package reference')) return text
+  const lines = text.split('\n')
+  const out: string[] = []
+  let fence: { char: string; len: number } | null = null
+  let skippingQuote = false
+  for (const line of lines) {
+    const marker = line.match(/^\s*(```+|~~~+)/)?.[1]
+    if (marker) {
+      skippingQuote = false
+      if (fence === null) fence = { char: marker[0]!, len: marker.length }
+      else if (marker[0] === fence.char && marker.length >= fence.len) fence = null
+      out.push(line)
+      continue
+    }
+    if (fence !== null) {
+      out.push(line)
+      continue
+    }
+    if (!skippingQuote && /^\s*>\s*\*\*Auto-generated, AI-first package reference\*\*/.test(line)) {
+      skippingQuote = true
+      continue
+    }
+    if (skippingQuote) {
+      if (/^\s*>/.test(line)) continue
+      skippingQuote = false
+      if (!line.trim() && out.length > 0 && !out[out.length - 1]!.trim()) continue
+    }
+    out.push(line)
+  }
+  return out
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trimEnd()
+}
+
+/**
  * A view of a README.
  *
  * @param readme - The README text.
@@ -751,8 +792,9 @@ export function packageDocView(
   readme: string,
   options: { section?: string; sectionHint: string; maxChars?: number; omitSectionIndex?: boolean },
 ): { text: string; found: boolean } {
-  // The generated READMEs open with a comment telling people not to edit the file by hand.
-  readme = readme.replace(/^\s*<!--[\s\S]*?-->\s*/, '')
+  // The generated READMEs open with a comment and a generated-reference blockquote boilerplate.
+  // Strip both upfront so neither overviews nor section slices carry generator boilerplate.
+  readme = stripGeneratedReferenceBoilerplate(readme.replace(/^\s*<!--[\s\S]*?-->\s*/, ''))
   const headings = docHeadings(readme)
   const section = options.section?.trim()
   const sectionMax = options.maxChars ?? DOC_VIEW_MAX_CHARS
@@ -828,10 +870,7 @@ export function packageDocView(
   }
   if (readme.length <= overviewMax) return { found: true, text: readme }
   const firstSection = headings.find((heading) => heading.level >= 2)
-  const rawOverview = readme.slice(0, firstSection?.start ?? readme.length).trimEnd()
-  const cleanedOverview = rawOverview
-    .replace(/\n?>\s*\*\*Auto-generated, AI-first package reference\*\*[\s\S]*?(?:\n(?!>)|$)/, '\n')
-    .trimEnd()
+  const cleanedOverview = readme.slice(0, firstSection?.start ?? readme.length).trimEnd()
   const overview = bounded(
     cleanedOverview,
     Math.min(OVERVIEW_MAX_CHARS, Math.max(120, Math.floor(overviewMax * 0.35))),

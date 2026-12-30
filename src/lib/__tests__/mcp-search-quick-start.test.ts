@@ -116,7 +116,7 @@ describe('withQuickStarts', () => {
     expect(await withQuickStarts('[]', async () => readme('x', 'y'))).toBe('[]')
   })
 
-  it('includes compact exports and Quick Start on top hits and sibling-category providers while keeping lower unrelated hits compact', () => {
+  it('includes compact exports on top hits and 1 primary Quick Start per capability family while keeping lower unrelated hits compact', () => {
     expect(EXPORTS_HITS).toBe(3)
     const entries = Array.from({ length: 8 }, (_, idx) => ({
       name: `@molecule/api-widget-${idx + 1}`,
@@ -129,11 +129,11 @@ describe('withQuickStarts', () => {
     }))
     const found = searchPackages(entries, 'widget', { limit: 8 })
     expect(found).toHaveLength(8)
-    // Top 2 + 3rd sibling sharing rank-0 category get quickStart & exports; unrelated ranks 4..8 stay compact.
+    // Top 1 per capability family gets quickStart (no duplicate sibling Quick Starts), while top 3 siblings keep exports.
     expect(found.map((h) => Boolean(h.quickStart))).toEqual([
       true,
-      true,
-      true,
+      false,
+      false,
       false,
       false,
       false,
@@ -228,7 +228,20 @@ describe('withQuickStarts', () => {
     )
     expect(rankedHits[0]?.exports).toContain('Switch')
 
-    // Preserve complete runnable Quick Starts over 1,100 chars and up to 2,400 chars unbroken.
+    // Compact per-hit Quick Start allowance (~600 chars): short complete snippets stay verbatim,
+    // while long snippets compact cleanly at a top-level statement boundary (or emit quickStartDoc
+    // when even the first executable statement exceeds 600 chars).
+    const compactRunnable = [
+      "import { setProvider } from '@molecule/api-example'",
+      "import { provider } from '@molecule/api-example-default'",
+      '',
+      'setProvider(provider)',
+      'const res = provider.run({ id: 1, label: "runnable-example" })',
+    ].join('\n')
+    expect(compactRunnable.length).toBeLessThanOrEqual(600)
+    expect(trimQuickStart(compactRunnable)).toBe(compactRunnable)
+    expect(trimQuickStart(compactRunnable)).not.toContain('read_package_doc')
+
     const longRunnable = [
       "import { setProvider } from '@molecule/api-example'",
       "import { provider } from '@molecule/api-example-default'",
@@ -241,9 +254,31 @@ describe('withQuickStarts', () => {
       ),
     ].join('\n')
     expect(longRunnable.length).toBeGreaterThan(1_100)
-    expect(longRunnable.length).toBeLessThanOrEqual(2_400)
-    expect(trimQuickStart(longRunnable)).toBe(longRunnable)
-    expect(trimQuickStart(longRunnable)).not.toContain('read_package_doc')
+    const trimmedLong = trimQuickStart(longRunnable)
+    expect(trimmedLong).toContain('setProvider(provider)')
+    expect(trimmedLong).toContain('// ... (full example: read_package_doc)')
+    expect(trimmedLong.length).toBeLessThanOrEqual(650)
+
+    const oversizedSingleStmt = [
+      "import { configure } from '@molecule/api-oversized'",
+      `configure({ payload: "${'x'.repeat(700)}" })`,
+    ].join('\n')
+    const serializedOversized = JSON.parse(
+      searchResultsJson([
+        {
+          name: '@molecule/api-oversized',
+          stack: 'api',
+          category: 'oversized',
+          label: 'Oversized',
+          description: 'Oversized example',
+          quickStart: oversizedSingleStmt,
+        },
+      ]),
+    ) as Array<{ quickStart?: string; quickStartDoc?: string }>
+    expect(serializedOversized[0]?.quickStart).toBeUndefined()
+    expect(serializedOversized[0]?.quickStartDoc).toBe(
+      'read_package_doc({ name: "@molecule/api-oversized", section: "Quick Start" })',
+    )
 
     // Never slice mid-template-literal, mid-chain (.then), or leave dangling header comments before a cut statement.
     const chainedAndCommented = [
@@ -305,13 +340,13 @@ describe('withQuickStarts', () => {
     }
 
     const broken: string[] = []
-    let preservedOver1100 = 0
+    let preservedCompact = 0
     for (const [name, entry] of Object.entries(registry.packages ?? {})) {
       const raw = entry.quickStart?.trim()
       if (!raw) continue
-      if (raw.length > 1_100 && raw.length <= 2_400) {
+      if (raw.length <= 600) {
         expect(trimQuickStart(raw), name).toBe(raw)
-        preservedOver1100++
+        preservedCompact++
       }
       if (parseErrors(raw) > 0) continue
       for (const cap of [360, 600, 1_100, 2_400]) {
@@ -322,7 +357,7 @@ describe('withQuickStarts', () => {
         }
       }
     }
-    expect(preservedOver1100).toBeGreaterThan(50)
+    expect(preservedCompact).toBeGreaterThan(50)
     expect(broken).toEqual([])
   })
 

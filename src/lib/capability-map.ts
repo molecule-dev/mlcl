@@ -706,17 +706,36 @@ export function renderPackageDeclarationsComment(
   return `/**\n * ${name}\n *\n${lines.map((line) => ` * ${line}`).join('\n')}\n */\n\n`
 }
 
-/** Render the in-file header shared by injected and copied bond files. */
+function extractDeclarationSymbolNames(declarations: readonly string[]): string[] {
+  const names: string[] = []
+  for (const decl of declarations) {
+    const match =
+      /^(?:export\s+)?(?:declare\s+)?(?:interface|type|function|const|class|enum)\s+([A-Za-z_$][\w$]*)/.exec(
+        decl.trim(),
+      )
+    if (match?.[1] && !names.includes(match[1])) names.push(match[1])
+  }
+  return names
+}
+
+/** Render the compact in-file header shared by injected and copied bond files. */
 export function renderCapabilityBondHeader(entry: CapabilityMapEntry, title?: string): string {
+  const sanitize = (text: string): string => stripEmDashes(text).replace(/\*\//g, '* /')
+  const configLine =
+    entry.configNames.length > 0
+      ? `Local config: ${entry.configNames.join(', ')} (../config.js).`
+      : null
+  const symbolNames = extractDeclarationSymbolNames(entry.declarations ?? [])
+  const exportsLine =
+    symbolNames.length > 0 ? `Key types/exports: ${symbolNames.join(', ')}.` : null
   const lines = [
-    `Declared capability: ${entry.name} (${stripEmDashes(entry.label)}).`,
-    ...entry.guidance.map(stripEmDashes),
-    'Configuration by API shape:',
-    ...entry.configuration.map(stripEmDashes),
-    ...renderBondDeclarations(entry.declarations ?? []),
+    `Declared capability: ${entry.name} (${sanitize(entry.label)}).`,
+    ...(configLine ? [sanitize(configLine)] : []),
+    ...(exportsLine ? [sanitize(exportsLine)] : []),
+    `Full API shapes & contract: ${CAPABILITY_MAP_PATH} or read_package_doc({ name: '${entry.name}' }).`,
     `Read the package documentation before replacing this client; if you choose not to use ${entry.name}, record the reason after that read.`,
   ]
-  return `/**\n${title ? ` * ${stripEmDashes(title)}\n *\n` : ''}${lines
+  return `/**\n${title ? ` * ${sanitize(title)}\n *\n` : ''}${lines
     .map((line) => ` * ${line}`)
     .join('\n')}\n */\n\n`
 }

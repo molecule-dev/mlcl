@@ -11,8 +11,8 @@
 /** Default character budget for a single-package contract view. */
 export const CONTRACT_SINGLE_MAX_CHARS = 2_000
 
-/** Hard character ceiling for a single-package contract view. */
-export const CONTRACT_SINGLE_HARD_MAX_CHARS = 4_000
+/** Hard character ceiling for a single-package contract view when caller expands `max_chars`. */
+export const CONTRACT_SINGLE_HARD_MAX_CHARS = 7_800
 
 /** Default character budget for a multi-package batched contract view. */
 export const CONTRACT_BATCH_MAX_CHARS = 6_000
@@ -30,9 +30,10 @@ export const SCALAR_DOC_FULL_MAX_CHARS = 7_800
 export const DOC_MAX_CHARS_HARD_CAP = 7_800
 
 /**
- * Clamp a caller-supplied `max_chars` ceiling against a mode's default and hard limit.
- * `max_chars` is strictly a ceiling: when omitted it uses `defaultMax`; when provided
- * it can ONLY reduce the budget (`[500, defaultMax]`) and never expands the selected detail level.
+ * Clamp a caller-supplied `max_chars` budget against a mode's default and hard ceiling.
+ * When omitted, returns `defaultMax` (keeping default responses compact). When explicitly
+ * provided, permits both tightening and expanding within `[500, hardMax]` up to
+ * {@link DOC_MAX_CHARS_HARD_CAP} (7,800).
  */
 export function clampDocMaxChars(
   requested: number | undefined,
@@ -42,7 +43,7 @@ export function clampDocMaxChars(
   const safeHard = Math.max(500, Math.min(hardMax, DOC_MAX_CHARS_HARD_CAP))
   const safeDefault = Math.max(500, Math.min(defaultMax, safeHard))
   if (requested === undefined || !Number.isFinite(requested)) return safeDefault
-  return Math.max(500, Math.min(Math.floor(requested), safeDefault))
+  return Math.max(500, Math.min(Math.floor(requested), safeHard))
 }
 
 /** Default maximum number of symbols auto-selected when callers omit `symbols`. */
@@ -574,6 +575,144 @@ export interface RawPackageDocRequest {
   search?: string | readonly string[]
   section?: string
   sections?: readonly string[]
+}
+
+/** One entry in a `packages` batch before top-level default `name` resolution. */
+export type BatchPackageDocInputItem =
+  string | (Omit<RawPackageDocRequest, 'name'> & { name?: string })
+
+/** Top-level arguments accepted by `read_package_doc` across stdio and hosted MCP. */
+export interface RawReadPackageDocCall {
+  name?: string
+  subpath?: string
+  view?: 'contract' | 'doc' | 'full'
+  symbols?: readonly string[]
+  members?: readonly string[]
+  search?: string | readonly string[]
+  section?: string
+  sections?: readonly string[]
+  packages?: readonly BatchPackageDocInputItem[]
+}
+
+/**
+ * Normalize top-level `name` and `packages` inputs into a concrete list of
+ * {@link RawPackageDocRequest} entries. Matches the IDE's default-name normalization when
+ * both `name` and `packages` are passed unambiguously:
+ * - If any object entry in `packages` omits `name`, top-level `name` provides the default.
+ * - If every entry in `packages` already provides `name` and top-level `name` matches one
+ *   of them (same normalized package name), merges cleanly without error.
+ * - If top-level `name` conflicts with every explicit package in `packages`, returns an
+ *   actionable error instead of guessing.
+ */
+export function resolveReadPackageDocRawInputs(
+  call: RawReadPackageDocCall,
+  options: { defaultScope?: string } = {},
+):
+  | { ok: true; isBatchCall: boolean; inputs: RawPackageDocRequest[] }
+  | { ok: false; error: string } {
+  const { name, subpath, view, symbols, members, search, section, sections, packages } = call
+  const hasPackages = packages !== undefined
+  const trimmedDefaultName = name?.trim()
+  const hasName = trimmedDefaultName !== undefined && trimmedDefaultName.length > 0
+
+  if (!hasPackages && !hasName) {
+    return {
+      ok: false,
+      error: 'Provide `name` (a package) or `packages` (a batch of up to 8 packages).',
+    }
+  }
+
+  if (!hasPackages) {
+    return {
+      ok: true,
+      isBatchCall: false,
+      inputs: [
+        { name: trimmedDefaultName!, subpath, view, symbols, members, search, section, sections },
+      ],
+    }
+  }
+
+  let defaultSpec: NormalizedPackageSpecifier | undefined
+  if (hasName) {
+    defaultSpec = normalizePackageSpecifier(trimmedDefaultName!, undefined, options)
+    if (!defaultSpec.valid) {
+      return {
+        ok: false,
+        error: defaultSpec.error ?? `Invalid default package name "${trimmedDefaultName}".`,
+      }
+    }
+  }
+
+  let usedDefaultName = false
+  const resolved: RawPackageDocRequest[] = []
+  const explicitPackageNames = new Set<string>()
+
+  for (const raw of packages) {
+    if (typeof raw === 'string') {
+      const spec = normalizePackageSpecifier(raw, subpath, options)
+      if (spec.valid) explicitPackageNames.add(spec.packageName)
+      resolved.push({ name: raw, subpath, view, symbols, members, search, section, sections })
+      continue
+    }
+    const itemName = raw.name?.trim()
+    if (!itemName) {
+      if (!hasName) {
+        return {
+          ok: false,
+          error:
+            'Each object entry in `packages` must specify `name` unless a top-level default `name` is provided.',
+        }
+      }
+      usedDefaultName = true
+      resolved.push({
+        ...raw,
+        name: trimmedDefaultName!,
+        subpath: raw.subpath ?? subpath,
+        view: raw.view ?? view,
+        symbols: raw.symbols ?? symbols,
+        members: raw.members ?? members,
+        search: raw.search ?? search,
+        section: raw.section ?? section,
+        sections: raw.sections ?? sections,
+      })
+      continue
+    }
+    const spec = normalizePackageSpecifier(itemName, raw.subpath ?? subpath, options)
+    if (spec.valid) explicitPackageNames.add(spec.packageName)
+    resolved.push({
+      ...raw,
+      name: itemName,
+      subpath: raw.subpath ?? subpath,
+      view: raw.view ?? view,
+      symbols: raw.symbols ?? symbols,
+      members: raw.members ?? members,
+    })
+  }
+
+  if (hasName && defaultSpec && !usedDefaultName) {
+    if (!explicitPackageNames.has(defaultSpec.packageName)) {
+      return {
+        ok: false,
+        error: `Top-level \`name\` ("${defaultSpec.packageName}") does not match any entry in \`packages\`. Omit \`name\` when every \`packages\` entry specifies its own package, or include "${defaultSpec.packageName}" inside \`packages\`.`,
+      }
+    }
+    const hasTopLevelDocSelectors =
+      section !== undefined || (sections?.length ?? 0) > 0 || search !== undefined
+    if (hasTopLevelDocSelectors) {
+      resolved.unshift({
+        name: trimmedDefaultName!,
+        subpath,
+        view,
+        symbols,
+        members,
+        search,
+        section,
+        sections,
+      })
+    }
+  }
+
+  return { ok: true, isBatchCall: true, inputs: resolved }
 }
 
 /** Normalized, coalesced request processed by the single shared doc/contract pipeline. */

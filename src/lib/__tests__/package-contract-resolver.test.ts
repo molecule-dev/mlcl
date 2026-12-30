@@ -2183,11 +2183,16 @@ describe('package contract resolver & renderer', () => {
     }
   })
 
-  it('M3 & H10: max_chars is strictly a ceiling, 500-char batches strictly <= 500 with declarations, and catalog provenance is labeled prospective', () => {
-    // M3: `clampDocMaxChars` NEVER expands detail above defaultMax even when max_chars=7800 is passed.
+  it('M3 & H10: clampDocMaxChars keeps compact defaults while honoring explicit max_chars up to 7800, 500-char batches stay <= 500, and catalog provenance is labeled prospective', () => {
+    // Omitted max_chars stays compact at defaultMax; explicit max_chars can tighten OR expand up to hardMax (<= 7800).
+    expect(
+      clampDocMaxChars(undefined, CONTRACT_SINGLE_MAX_CHARS, CONTRACT_SINGLE_HARD_MAX_CHARS),
+    ).toBe(CONTRACT_SINGLE_MAX_CHARS)
     expect(clampDocMaxChars(7_800, CONTRACT_SINGLE_MAX_CHARS, CONTRACT_SINGLE_HARD_MAX_CHARS)).toBe(
-      CONTRACT_SINGLE_MAX_CHARS,
+      CONTRACT_SINGLE_HARD_MAX_CHARS,
     )
+    expect(clampDocMaxChars(7_000, 3_500, 7_800)).toBe(7_000)
+    expect(clampDocMaxChars(99_000, 3_500, 7_800)).toBe(7_800)
     expect(clampDocMaxChars(500, CONTRACT_SINGLE_MAX_CHARS, CONTRACT_SINGLE_HARD_MAX_CHARS)).toBe(
       500,
     )
@@ -2439,5 +2444,119 @@ describe('package contract resolver & renderer', () => {
       expect(renderedAcct).toContain('on AccountFailure (ok: false)')
       expect(renderedAcct).not.toContain('Omitted members (budget)')
     }
+  })
+
+  it('Wave 24 (blog-r1:43): suggests cross-subpath near matches, summarizes oversized requested types instead of dropping them, and surfaces structured Behavioral Guarantees cleanly', () => {
+    const ws = makeWorkspace()
+    installFixturePkg(ws, '@molecule/api-resource-article', {
+      'package.json': JSON.stringify({
+        name: '@molecule/api-resource-article',
+        version: '1.12.2',
+        exports: {
+          '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+          './express': { types: './dist/router.d.ts', import: './dist/router.js' },
+        },
+      }),
+      'README.md': [
+        '# @molecule/api-resource-article',
+        '',
+        'Article resource package.',
+        '',
+        '## Behavioral Guarantees',
+        '',
+        '- `GET /articles/tags` returns a bare `TagCount[]` array, not a paginated envelope.',
+        '- `GET /articles/:slug` returns 404 when a draft article is requested by a non-author.',
+        '- `preserveSlug: "published"` keeps published slugs immutable while allowing draft renames.',
+        '',
+        '## Notes',
+        '',
+        '- Unrelated marketing bullet with fallback cache timeout retry keywords that must not trigger prose scoring when structured guarantees exist.',
+      ].join('\n'),
+      'dist/index.d.ts': [
+        'export interface ArticleHandlerOptions { allowDrafts?: boolean; }',
+        'export interface UpdateArticleInput {',
+        '  title?: string;',
+        '  description?: string;',
+        '  body?: string;',
+        '  tagList?: string[];',
+        '  preserveSlug?: boolean | "published";',
+        '}',
+        'export declare function updateArticle(slug: string, userId: string, input: UpdateArticleInput): Promise<void>;',
+      ].join('\n'),
+      'dist/router.d.ts': [
+        'export interface CreateArticleRouterOptions {',
+        '  enableFeed?: boolean;',
+        '  enableFavorites?: boolean;',
+        '  enableFavoritesFilter?: boolean;',
+        '  preserveSlug?: boolean | "published";',
+        '}',
+        'export declare function createArticleRouter(options?: CreateArticleRouterOptions): unknown;',
+      ].join('\n'),
+    })
+
+    // Exact blog-r1:43 replay: asking root for `createArticleRouter` + misspelled `ArticleRouterOptions` + `UpdateArticleInput`.
+    const articleRes = resolvePackageContract(
+      {
+        name: '@molecule/api-resource-article',
+        symbols: ['createArticleRouter', 'ArticleRouterOptions', 'UpdateArticleInput'],
+      },
+      { fromDir: ws },
+    )
+    const missingDiag = articleRes.diagnostics.find(
+      (d) => d.code === 'missing_symbol' && d.target === 'ArticleRouterOptions',
+    )
+    expect(missingDiag).toBeDefined()
+    expect(missingDiag?.suggestions?.[0]).toBe(
+      'CreateArticleRouterOptions (@molecule/api-resource-article/express)',
+    )
+    const renderedArticle = renderPackageContract(articleRes, { maxChars: 4_000 })
+    expect(renderedArticle).toContain('createArticleRouter')
+    expect(renderedArticle).toContain('interface UpdateArticleInput')
+    expect(renderedArticle).toContain(
+      'CreateArticleRouterOptions (@molecule/api-resource-article/express)',
+    )
+    // Structured Behavioral Guarantees surfaced directly without prose-scoring or status-scraping bloat.
+    expect(renderedArticle).toContain('Runtime behavior:')
+    expect(renderedArticle).toContain('bare TagCount[] array')
+    expect(renderedArticle).toContain('preserveSlug: "published"')
+    expect(renderedArticle).not.toContain('HTTP statuses:')
+    expect(renderedArticle).not.toContain('Unrelated marketing bullet')
+    expect(renderedArticle).not.toContain('\u2014')
+
+    // Oversized explicitly requested type MUST emit a compact structural summary of required fields
+    // plus explicit omitted member list rather than being silently dropped while smaller helpers survive.
+    installFixturePkg(ws, '@acme/tight-types', {
+      'package.json': JSON.stringify({
+        name: '@acme/tight-types',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        'export interface LargePipelineConfig {',
+        '  /** Required target endpoint. */',
+        '  endpoint: string;',
+        '  /** Required auth token. */',
+        '  apiKey: string;',
+        ...Array.from(
+          { length: 24 },
+          (_, i) =>
+            `  /** Optional tuning parameter ${i} with extended documentation text. */\n  optionalSetting_${i}?: string | number;`,
+        ),
+        '}',
+        'export declare function tinyHelper(x: string): string;',
+      ].join('\n'),
+    })
+    const tightRes = resolvePackageContract(
+      { name: '@acme/tight-types', symbols: ['LargePipelineConfig', 'tinyHelper'] },
+      { fromDir: ws },
+    )
+    const tightOut = renderPackageContract(tightRes, { maxChars: 650 })
+    expect(tightOut.length).toBeLessThanOrEqual(650)
+    expect(tightOut).toContain('interface LargePipelineConfig')
+    expect(tightOut).toContain('endpoint: string;')
+    expect(tightOut).toContain('apiKey: string;')
+    expect(tightOut).toContain('/* omitted members (budget):')
+    expect(tightOut).not.toContain('Omitted symbols (budget): LargePipelineConfig')
+    expect(tightOut).not.toContain('\u2014')
   })
 })

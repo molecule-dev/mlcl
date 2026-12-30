@@ -14,6 +14,8 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+import { ts } from 'ts-morph'
+
 import type { ExtractedExport, ExtractedModule } from './api-extractor.js'
 import {
   compactDeclarationComments,
@@ -705,14 +707,80 @@ function commentsGivenUp(given: CommentsGivenUp): string {
     : `The ${given.summarized} longest member comments are shortened to their first sentence`
 }
 
+/** Minimum length for a multi-line string literal type to be compacted to `string`. */
+const OPAQUE_MULTILINE_LITERAL_MIN_CHARS = 80
+
+/** Minimum length for a single-line opaque string literal type to be compacted to `string`. */
+const OPAQUE_SINGLELINE_LITERAL_MIN_CHARS = 200
+
+/**
+ * Compact huge opaque string-literal type dumps (such as inferred multi-line CSS, HTML, or
+ * inline-script template strings on exported `const` assets) to `string` in generated docs,
+ * while preserving meaningful literal unions (e.g. `'draft' | 'published'`) and short literal
+ * constants.
+ *
+ * @param source - Raw TypeScript declaration text for an export.
+ * @returns Declaration text with opaque giant string-literal types widened to `string`.
+ */
+export function compactOpaqueStringLiteralTypes(source: string): string {
+  if (source.length < OPAQUE_MULTILINE_LITERAL_MIN_CHARS) return source
+  // Declarations extracted from `api-extractor` may omit `declare` on `const foo: '...'`;
+  // prefixing `declare ` lets TypeScript parse ambient variable declarations with zero errors.
+  const needsAmbientPrefix =
+    /^(?:export\s+)?(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*:/.test(source) &&
+    !/^(?:export\s+)?declare\b/.test(source)
+  const prefix = needsAmbientPrefix ? 'declare ' : ''
+  const parseInput = `${prefix}${source}`
+  const sf = ts.createSourceFile('export.d.ts', parseInput, ts.ScriptTarget.Latest, true)
+  const replacements: Array<{ start: number; end: number }> = []
+
+  const visit = (node: ts.Node): void => {
+    if (ts.isLiteralTypeNode(node)) {
+      const lit = node.literal
+      if (ts.isStringLiteral(lit) || ts.isNoSubstitutionTemplateLiteral(lit)) {
+        // Preserve meaningful literal unions (`'a' | 'b' | ...`) untouched.
+        if (!node.parent || !ts.isUnionTypeNode(node.parent)) {
+          const rawStart = node.getStart(sf)
+          const rawEnd = node.getEnd()
+          const rawLen = rawEnd - rawStart
+          const decoded = lit.text
+          const hasNewline = decoded.includes('\n') || decoded.includes('\r')
+          if (
+            (hasNewline && rawLen >= OPAQUE_MULTILINE_LITERAL_MIN_CHARS) ||
+            rawLen >= OPAQUE_SINGLELINE_LITERAL_MIN_CHARS
+          ) {
+            replacements.push({
+              start: rawStart - prefix.length,
+              end: rawEnd - prefix.length,
+            })
+            return
+          }
+        }
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  if (replacements.length === 0) return source
+  let out = source
+  for (let i = replacements.length - 1; i >= 0; i--) {
+    const { start, end } = replacements[i]!
+    if (start >= 0 && end <= out.length && start < end) {
+      out = `${out.slice(0, start)}string${out.slice(end)}`
+    }
+  }
+  return out
+}
+
 /**
  * The signature code block for an export, bounded. A cut block ends with a
  * comment naming the members it leaves out and the file that has the whole
  * declaration; shortened member comments are said so under the block.
  */
 function declarationBlock(exp: ExtractedExport, ctx: ExportBlockContext): string | undefined {
-  const source = exp.declaration ?? exp.signature
-  if (!source) return undefined
+  const rawSource = exp.declaration ?? exp.signature
+  if (!rawSource) return undefined
+  const source = compactOpaqueStringLiteralTypes(rawSource)
   const fitted = fitDeclaration(source)
   const where = installedDeclarationPath(ctx.packageName, exp)
   const body = fitted.cut

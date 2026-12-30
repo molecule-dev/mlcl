@@ -110,11 +110,13 @@ describe('mlcl create delivers the shared skills and package catalog', () => {
     expect(map).toContain('mapAuthResponse')
     expect(map).toContain("storage: 'memory'")
 
-    // A copied flagship bond gets the same header as an injected one.
+    // A copied flagship bond gets the same compact header pointing at local config and contract.
     const authBond = readFileSync(join(projectRoot, 'app/src/bonds/auth-default.ts'), 'utf8')
-    expect(authBond).toContain('Declared capability:')
-    expect(authBond).toContain('currentUserEndpoint')
-    expect(authBond).toContain('profileUpdateMethod')
+    expect(authBond).toContain('Declared capability: @molecule/app-auth')
+    expect(authBond).toContain('Local config: authConfig (../config.js).')
+    expect(authBond).toContain("read_package_doc({ name: '@molecule/app-auth' })")
+    expect(map).toContain('currentUserEndpoint')
+    expect(map).toContain('profileUpdateMethod')
   })
 
   it('does it for a custom Vue full-stack scaffold', async () => {

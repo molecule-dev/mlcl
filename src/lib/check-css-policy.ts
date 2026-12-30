@@ -782,6 +782,7 @@ interface UnauthorizedSelectorHit {
   line: number
   endLine: number
   selector: string
+  inUtility?: boolean
 }
 
 interface HardcodedColorHit {
@@ -870,6 +871,7 @@ export function analyzeAppCssPolicy(options: AnalyzeCssPolicyOptions): CssPolicy
     line: number,
     endLine: number,
     selector: string,
+    inUtility = false,
   ): void => {
     let bucket = unauthorizedByFile.get(file.relPath)
     if (!bucket) {
@@ -887,6 +889,7 @@ export function analyzeAppCssPolicy(options: AnalyzeCssPolicyOptions): CssPolicy
       line,
       endLine,
       selector: normalizeWhitespace(selector),
+      ...(inUtility ? { inUtility: true } : {}),
     })
     bucket.lineSpan += Math.max(1, endLine - line + 1)
   }
@@ -1004,7 +1007,7 @@ export function analyzeAppCssPolicy(options: AnalyzeCssPolicyOptions): CssPolicy
 
         if (!isBaselineSelector) {
           if (worstKind === 'unauthorized' || isUnauthorizedInsideUtility) {
-            recordUnauthorized(file, node.line, node.endLine, normSel)
+            recordUnauthorized(file, node.line, node.endLine, normSel, inUtility)
           } else if (worstKind === 'non-root-id') {
             nonRootIdHits.push({
               file,
@@ -1124,13 +1127,21 @@ export function analyzeAppCssPolicy(options: AnalyzeCssPolicyOptions): CssPolicy
         code: 'large-custom-stylesheet',
         message: `Large custom stylesheet (${bucket.totalFileLines} lines) bypasses ClassMap/UI kit (${bucket.hits.length} custom rule(s), first '${first.selector}' at line ${first.line}): use ${uiKit} components and getClassMap() tokens, keep palette variables in theme.css, or declare reusable effects via @utility in index.css + AppStyles + cm.appStyle().`,
       })
+    } else if (first.inUtility) {
+      diagnostics.push({
+        filePath: bucket.file.filePath,
+        relPath: bucket.file.relPath,
+        line: first.line,
+        code: 'custom-selector',
+        message: `${bucket.file.relPath}:${first.line} defines unsupported nested selector '${first.selector}' inside @utility${extraSuffix}: @utility blocks only allow flat CSS declarations (or simple element child combinators like '& > a:first-child'), never nested .class, [data-...], or #id selectors. Fix in one edit: move styles into a flat '@utility my-effect { property: value; }' in index.css, add "'my-effect': true" to 'interface AppStyles' in src/app-styles.d.ts, and consume via cm.appStyle('my-effect') (or style components directly with ${uiKit} and getClassMap()).`,
+      })
     } else if (isEntryOrTheme) {
       diagnostics.push({
         filePath: bucket.file.filePath,
         relPath: bucket.file.relPath,
         line: first.line,
         code: 'custom-selector',
-        message: `${bucket.file.relPath}:${first.line} defines unsupported custom component selector '${first.selector}'${extraSuffix}: do not add custom page/component selectors to ${bucket.file.relPath}. Use ${uiKit} and getClassMap() for component styling, keep palette variables in theme.css, and declare reusable effects via @utility in index.css + src/app-styles.d.ts AppStyles + cm.appStyle().`,
+        message: `${bucket.file.relPath}:${first.line} defines unsupported custom component selector '${first.selector}'${extraSuffix}: custom .class, [data-...], element, and nested selectors (e.g. '& [data-...]') are disallowed in ${bucket.file.relPath}. Fix in one edit: style components with ${uiKit} and getClassMap(), keep palette variables (--color-*, --mol-color-*) in theme.css, or for reusable effects declare flat '@utility my-effect { property: value; }' in index.css + "'my-effect': true" in src/app-styles.d.ts (AppStyles) + cm.appStyle().`,
       })
     } else {
       diagnostics.push({
@@ -1138,7 +1149,7 @@ export function analyzeAppCssPolicy(options: AnalyzeCssPolicyOptions): CssPolicy
         relPath: bucket.file.relPath,
         line: first.line,
         code: 'custom-selector',
-        message: `Custom page/component stylesheet defines bespoke CSS classes outside theme.css ('${first.selector}'${extraSuffix}): style with ${uiKit} components and getClassMap() tokens, keep palette variables in theme.css, or declare reusable effects via @utility in index.css + src/app-styles.d.ts AppStyles + cm.appStyle().`,
+        message: `Custom page/component stylesheet defines bespoke CSS classes outside theme.css ('${first.selector}'${extraSuffix}): delete custom page/component CSS rules and style with ${uiKit} components and getClassMap() tokens, keep palette variables in theme.css, or declare flat '@utility my-effect { property: value; }' in index.css + src/app-styles.d.ts AppStyles + cm.appStyle().`,
       })
     }
   }

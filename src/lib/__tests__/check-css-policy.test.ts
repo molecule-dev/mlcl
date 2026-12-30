@@ -705,4 +705,58 @@ describe('check-css-policy parser & hygiene', () => {
     const src = readFileSync(join(import.meta.dirname, '..', 'check-css-policy.ts'), 'utf8')
     expect(src).not.toContain('\u2014')
   })
+
+  it('sharpens diagnostics for nested selectors inside @utility and documents flat @utility policy in CSS templates', () => {
+    const nestedUtilityRes = analyzeAppCssPolicy({
+      files: [
+        {
+          relPath: 'index.css',
+          filePath: 'app/src/index.css',
+          content: [
+            "@import 'tailwindcss';",
+            '@utility editorial-prose {',
+            '  & [data-callout] {',
+            '    padding: 1rem;',
+            '  }',
+            '}',
+          ].join('\n'),
+        },
+      ],
+    })
+    expect(nestedUtilityRes.diagnostics).toHaveLength(1)
+    const diag = nestedUtilityRes.diagnostics[0]!
+    expect(diag.code).toBe('custom-selector')
+    expect(diag.line).toBe(3)
+    expect(diag.message).toContain("nested selector '& [data-callout]' inside @utility")
+    expect(diag.message).toContain('flat CSS declarations')
+    expect(diag.message).toContain('src/app-styles.d.ts')
+    expect(diag.message).toContain("cm.appStyle('my-effect')")
+    expect(diag.message).not.toContain('\u2014')
+
+    const indexTpl = readFileSync(join(MLCL_ROOT, 'templates/app/shared/index.css.tpl'), 'utf8')
+    const tailwindTpl = readFileSync(
+      join(MLCL_ROOT, 'templates/app/shared/index-tailwind.css.tpl'),
+      'utf8',
+    )
+    const appStylesTpl = readFileSync(
+      join(MLCL_ROOT, 'templates/app/shared/app-styles.d.ts.tpl'),
+      'utf8',
+    )
+    for (const [label, content] of [
+      ['index.css.tpl', indexTpl],
+      ['index-tailwind.css.tpl', tailwindTpl],
+    ] as const) {
+      expect(content, label).toContain('& [data-...]')
+      expect(content, label).toContain('theme.css')
+      expect(content, label).toContain('flat @utility')
+      expect(content, label).toContain('app-styles.d.ts')
+      expect(content, label).toContain('cm.appStyle()')
+      expect(content, label).toContain('@utility hero-glow {')
+      expect(content, label).not.toContain('\u2014')
+    }
+    expect(appStylesTpl).toContain('flat `@utility`')
+    expect(appStylesTpl).toContain('interface AppStyles')
+    expect(appStylesTpl).toContain('export {}')
+    expect(appStylesTpl).not.toContain('\u2014')
+  })
 })

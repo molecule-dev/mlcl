@@ -64,7 +64,10 @@ export interface AppResourceModule {
 interface Route {
   method: string
   path: string
+  handler?: string
   optional?: string
+  /** Optional explicit HTTP response type expression (e.g. `TagCount[]`, `{ count: number }`). */
+  responseType?: string
 }
 
 const SEGMENT = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/
@@ -1253,6 +1256,426 @@ function extractSqlRequiredColumns(setupSql: Record<string, string> | undefined)
   return required
 }
 
+/** Built-in TypeScript utility/global type identifiers that need no local import or declaration. */
+const BUILTIN_SUBRESOURCE_TYPE_NAMES: ReadonlySet<string> = new Set([
+  'Array',
+  'ReadonlyArray',
+  'Record',
+  'Partial',
+  'Required',
+  'Readonly',
+  'Pick',
+  'Omit',
+  'Exclude',
+  'Extract',
+  'NonNullable',
+  'Promise',
+  'Map',
+  'Set',
+  'Date',
+  'RegExp',
+  'Error',
+  'Awaited',
+  'ReturnType',
+  'Parameters',
+])
+
+/** Resolved HTTP response type and supporting declarations for a static collection subresource. */
+interface SubresourceResponseSpec {
+  /** Default TypeScript response type (e.g. `TagCount[]`, `{ count: number }`, `unknown`). */
+  type: string
+  /** Named type declarations referenced by `type` that must be imported or emitted locally. */
+  referencedTypes: Array<{ name: string; declaration: string }>
+}
+
+/** Collect a combined name -> declaration-text map from registry declarations and extra `.d.ts` source. */
+function collectDeclarationMap(
+  entry: RegistryEntry,
+  options?: PlanAppResourceModuleOptions,
+): Map<string, string> {
+  const map = new Map<string, string>()
+  for (const [name, text] of Object.entries(entry.declarations ?? {})) {
+    if (typeof text === 'string' && text.trim()) map.set(name, text.trim())
+  }
+  if (options?.extraDeclarationsSource) {
+    const sf = ts.createSourceFile(
+      'extra.d.ts',
+      options.extraDeclarationsSource,
+      ts.ScriptTarget.Latest,
+      true,
+    )
+    for (const stmt of sf.statements) {
+      if (
+        (ts.isInterfaceDeclaration(stmt) ||
+          ts.isTypeAliasDeclaration(stmt) ||
+          ts.isFunctionDeclaration(stmt)) &&
+        stmt.name
+      ) {
+        const name = stmt.name.text
+        if (!map.has(name)) {
+          map.set(
+            name,
+            stmt
+              .getText(sf)
+              .replace(/^export\s+/, '')
+              .replace(/^declare\s+/, '')
+              .trim(),
+          )
+        }
+      }
+    }
+  }
+  return map
+}
+
+/** Extract the unwrapped `Promise<T>` return type from a function declaration text. */
+function extractUnwrappedFunctionReturnType(declText: string): string | null {
+  const trimmed = declText.trim()
+  if (!/^(?:export\s+)?(?:declare\s+)?(?:async\s+)?function\s+/.test(trimmed)) return null
+  const normalized = /^(?:export\s+)?declare\b/.test(trimmed) ? trimmed : `declare ${trimmed}`
+  const sf = ts.createSourceFile('fn.d.ts', normalized, ts.ScriptTarget.Latest, true)
+  const stmt = sf.statements[0]
+  if (!stmt || !ts.isFunctionDeclaration(stmt) || !stmt.type) return null
+  let ret: ts.TypeNode = stmt.type
+  while (ts.isParenthesizedTypeNode(ret)) ret = ret.type
+  if (
+    ts.isTypeReferenceNode(ret) &&
+    ts.isIdentifier(ret.typeName) &&
+    ret.typeName.text === 'Promise' &&
+    ret.typeArguments?.length === 1
+  ) {
+    ret = ret.typeArguments[0]!
+  }
+  return ret.getText(sf).replace(/\s+/g, ' ').trim()
+}
+
+/** Collect custom TypeReferenceNode root identifiers used by a TypeScript type expression. */
+function collectReferencedCustomTypes(typeExpr: string): string[] {
+  const sf = ts.createSourceFile(
+    'type.d.ts',
+    `type __Sub = ${typeExpr};`,
+    ts.ScriptTarget.Latest,
+    true,
+  )
+  const names: string[] = []
+  const seen = new Set<string>()
+  const visit = (node: ts.Node): void => {
+    if (ts.isTypeReferenceNode(node)) {
+      let root: ts.EntityName = node.typeName
+      while (ts.isQualifiedName(root)) root = root.left
+      const name = root.text
+      if (!BUILTIN_SUBRESOURCE_TYPE_NAMES.has(name) && !seen.has(name)) {
+        seen.add(name)
+        names.push(name)
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  const stmt = sf.statements[0]
+  if (stmt && ts.isTypeAliasDeclaration(stmt)) visit(stmt.type)
+  return names
+}
+
+/** Collect custom TypeReferenceNode root identifiers referenced inside a declaration's body. */
+function collectDeclarationReferencedTypes(declText: string): string[] {
+  const sf = ts.createSourceFile('decl.d.ts', declText, ts.ScriptTarget.Latest, true)
+  const declaredTypeParams = new Set<string>()
+  const names: string[] = []
+  const seen = new Set<string>()
+  const visit = (node: ts.Node): void => {
+    if (
+      (ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) &&
+      node.typeParameters
+    ) {
+      for (const tp of node.typeParameters) declaredTypeParams.add(tp.name.text)
+    }
+    if (ts.isTypeReferenceNode(node)) {
+      let root: ts.EntityName = node.typeName
+      while (ts.isQualifiedName(root)) root = root.left
+      const name = root.text
+      if (
+        !BUILTIN_SUBRESOURCE_TYPE_NAMES.has(name) &&
+        !declaredTypeParams.has(name) &&
+        !seen.has(name)
+      ) {
+        seen.add(name)
+        names.push(name)
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  return names
+}
+
+/**
+ * Inspect an inline Express router source (`entry.expressRouter`) for a static GET subresource
+ * route (`router.get(routePath, handler)`) to determine its exact JSON response shape.
+ */
+function inferSubresourceTypeFromExpressRouter(
+  expressRouter: string | undefined,
+  routePath: string,
+  declarations: ReadonlyMap<string, string>,
+): string | null {
+  if (!expressRouter || !expressRouter.includes(routePath)) return null
+  const sf = ts.createSourceFile('router.ts', expressRouter, ts.ScriptTarget.Latest, true)
+
+  const functionsByName = new Map<string, ts.Node>()
+  for (const stmt of sf.statements) {
+    if (ts.isFunctionDeclaration(stmt) && stmt.name && stmt.body) {
+      functionsByName.set(stmt.name.text, stmt.body)
+    } else if (ts.isVariableStatement(stmt)) {
+      for (const decl of stmt.declarationList.declarations) {
+        if (
+          ts.isIdentifier(decl.name) &&
+          decl.initializer &&
+          (ts.isArrowFunction(decl.initializer) || ts.isFunctionExpression(decl.initializer))
+        ) {
+          functionsByName.set(decl.name.text, decl.initializer.body)
+        }
+      }
+    }
+  }
+
+  let handlerBody: ts.Node | null = null
+  const findRoute = (node: ts.Node): void => {
+    if (handlerBody) return
+    if (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      node.expression.name.text === 'get' &&
+      node.arguments.length >= 2 &&
+      ts.isStringLiteral(node.arguments[0]!) &&
+      node.arguments[0]!.text === routePath
+    ) {
+      const handlerArg = node.arguments[node.arguments.length - 1]!
+      if (ts.isArrowFunction(handlerArg) || ts.isFunctionExpression(handlerArg)) {
+        handlerBody = handlerArg.body
+      } else if (ts.isIdentifier(handlerArg)) {
+        handlerBody = functionsByName.get(handlerArg.text) ?? null
+      }
+      return
+    }
+    ts.forEachChild(node, findRoute)
+  }
+  findRoute(sf)
+  if (!handlerBody) return null
+
+  // Collect local `const x = await fn(...)` bindings inside the handler body.
+  const localTypes = new Map<string, string>()
+  const resolveExprType = (expr: ts.Expression): string | null => {
+    let cur: ts.Expression = expr
+    while (ts.isParenthesizedExpression(cur) || ts.isAwaitExpression(cur)) {
+      cur = cur.expression
+    }
+    if (ts.isIdentifier(cur)) {
+      return localTypes.get(cur.text) ?? null
+    }
+    if (ts.isCallExpression(cur) && ts.isIdentifier(cur.expression)) {
+      const decl = declarations.get(cur.expression.text)
+      return decl ? extractUnwrappedFunctionReturnType(decl) : null
+    }
+    if (ts.isConditionalExpression(cur)) {
+      const left = resolveExprType(cur.whenTrue)
+      const right = resolveExprType(cur.whenFalse)
+      if (left && right && left === right) return left
+      return null
+    }
+    if (ts.isNumericLiteral(cur)) return 'number'
+    if (ts.isStringLiteral(cur)) return 'string'
+    if (cur.kind === ts.SyntaxKind.TrueKeyword || cur.kind === ts.SyntaxKind.FalseKeyword) {
+      return 'boolean'
+    }
+    return null
+  }
+
+  const scanLocals = (node: ts.Node): void => {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
+      const inferred = resolveExprType(node.initializer)
+      if (inferred) localTypes.set(node.name.text, inferred)
+    }
+    ts.forEachChild(node, scanLocals)
+  }
+  scanLocals(handlerBody)
+
+  let jsonArg: ts.Expression | null = null
+  const findSuccessJson = (node: ts.Node): void => {
+    if (jsonArg) return
+    if (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      node.expression.name.text === 'json' &&
+      node.arguments.length >= 1
+    ) {
+      const target = node.expression.expression
+      let isSuccess = false
+      if (ts.isIdentifier(target)) {
+        isSuccess = true
+      } else if (
+        ts.isCallExpression(target) &&
+        ts.isPropertyAccessExpression(target.expression) &&
+        target.expression.name.text === 'status' &&
+        target.arguments.length === 1 &&
+        ts.isNumericLiteral(target.arguments[0]!)
+      ) {
+        const code = Number(target.arguments[0]!.text)
+        isSuccess = code >= 200 && code < 300
+      }
+      if (isSuccess) {
+        jsonArg = node.arguments[0]!
+        return
+      }
+    }
+    ts.forEachChild(node, findSuccessJson)
+  }
+  findSuccessJson(handlerBody)
+  if (!jsonArg) return null
+
+  const expr: ts.Expression = jsonArg
+  if (ts.isObjectLiteralExpression(expr) && expr.properties.length > 0) {
+    const props: string[] = []
+    for (const prop of expr.properties) {
+      if (ts.isShorthandPropertyAssignment(prop)) {
+        const propName = prop.name.text
+        const inferred =
+          localTypes.get(propName) ??
+          (/^(?:count|total|unreadCount)$/.test(propName) ? 'number' : null)
+        if (!inferred) return null
+        props.push(`${propName}: ${inferred}`)
+      } else if (
+        ts.isPropertyAssignment(prop) &&
+        (ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name))
+      ) {
+        const propName = prop.name.text
+        const inferred =
+          resolveExprType(prop.initializer) ??
+          (/^(?:count|total|unreadCount)$/.test(propName) ? 'number' : null)
+        if (!inferred) return null
+        props.push(`${propName}: ${inferred}`)
+      } else {
+        return null
+      }
+    }
+    return `{ ${props.join('; ')} }`
+  }
+
+  return resolveExprType(expr)
+}
+
+/**
+ * Derive the typed HTTP response for a static read-only subresource route from explicit route
+ * metadata (`route.responseType`), inline router inspection (`entry.expressRouter`), or matching
+ * exported service function return types (`entry.declarations`). Falls back to `unknown` for
+ * genuinely unknown custom suboperations so callers keep `<T = unknown>`.
+ */
+function resolveSubresourceResponseSpec(
+  entry: RegistryEntry,
+  activeRoutes: readonly Route[],
+  collection: ResourceCollection,
+  segment: string,
+  inScopeTypeNames: ReadonlySet<string>,
+  sharedContracts?: SharedContractSource,
+  options?: PlanAppResourceModuleOptions,
+): SubresourceResponseSpec {
+  const fullPath = `${collection.base}/${segment}`
+  const route = activeRoutes.find((r) => r.method.toLowerCase() === 'get' && r.path === fullPath)
+  const declarations = collectDeclarationMap(entry, options)
+
+  const finalizeType = (candidateType: string | null): SubresourceResponseSpec => {
+    if (!candidateType) return { type: 'unknown', referencedTypes: [] }
+    const clean = candidateType.trim()
+    if (!clean || clean === 'void' || clean === 'never' || clean === 'any' || clean === 'unknown') {
+      return { type: 'unknown', referencedTypes: [] }
+    }
+    // Resolve every custom type identifier referenced by `clean` (transitively) against
+    // `inScopeTypeNames`, `sharedContracts`, and `declarations` so generated modules never emit
+    // dangling unimported identifiers.
+    const queue = collectReferencedCustomTypes(clean)
+    const visited = new Set<string>()
+    const referencedTypes: Array<{ name: string; declaration: string }> = []
+    while (queue.length > 0) {
+      const refName = queue.shift()!
+      if (visited.has(refName) || inScopeTypeNames.has(refName)) continue
+      visited.add(refName)
+      if (sharedContracts?.exportedTypes.has(refName)) {
+        referencedTypes.push({ name: refName, declaration: '' })
+        continue
+      }
+      const rawDecl = declarations.get(refName)
+      if (!rawDecl || !/^(?:export\s+)?(?:interface|type)\s+/.test(rawDecl)) {
+        return { type: 'unknown', referencedTypes: [] }
+      }
+      const declText = rawDecl.replace(/^export\s+/, '').trim()
+      referencedTypes.push({ name: refName, declaration: declText })
+      for (const nested of collectDeclarationReferencedTypes(declText)) {
+        if (nested !== refName && !visited.has(nested)) queue.push(nested)
+      }
+    }
+    return { type: clean, referencedTypes }
+  }
+
+  // 1. Explicit route response metadata (`route.responseType`).
+  if (route?.responseType && route.responseType.trim()) {
+    return finalizeType(route.responseType)
+  }
+
+  // 2. Inline `expressRouter` handler inspection (`res.json(...)`).
+  const fromRouter = inferSubresourceTypeFromExpressRouter(
+    entry.expressRouter,
+    fullPath,
+    declarations,
+  )
+  if (fromRouter) {
+    const resolved = finalizeType(fromRouter)
+    if (resolved.type !== 'unknown') return resolved
+  }
+
+  // 3. Matching exported service function declarations in `entry.declarations`.
+  const segPascal = pascal(segment)
+  const handler = route?.handler?.trim()
+  const handlerPascal = handler ? pascal(handler) : ''
+  const exactCandidates = [...(handler ? [handler, `get${handlerPascal}`] : []), `get${segPascal}`]
+  const collectionCandidates = [
+    `all${segPascal}`,
+    `list${segPascal}`,
+    `popular${segPascal}`,
+    `count${segPascal}`,
+  ]
+
+  let matchedReturn: string | null = null
+  for (const fnName of exactCandidates) {
+    const decl = declarations.get(fnName)
+    if (!decl) continue
+    const ret = extractUnwrappedFunctionReturnType(decl)
+    if (ret) {
+      matchedReturn = ret
+      break
+    }
+  }
+  if (!matchedReturn) {
+    const agreed = new Set<string>()
+    for (const fnName of collectionCandidates) {
+      const decl = declarations.get(fnName)
+      if (!decl) continue
+      const ret = extractUnwrappedFunctionReturnType(decl)
+      if (ret) agreed.add(ret)
+    }
+    if (agreed.size === 1) {
+      matchedReturn = [...agreed][0]!
+    }
+  }
+
+  if (matchedReturn === 'number') {
+    // Express JSON count routes at `.../<collection>/count` wrap scalar counts as `{ count: number }`.
+    // For other segments (e.g. `unread-count` without an inline router), stay safe with `unknown`.
+    return segment === 'count'
+      ? { type: '{ count: number }', referencedTypes: [] }
+      : { type: 'unknown', referencedTypes: [] }
+  }
+
+  return finalizeType(matchedReturn)
+}
+
 /** Optional per-resource declaration and router overrides for `planAppResourceModule`. */
 export interface PlanAppResourceModuleOptions {
   /** Extra TypeScript declaration source (e.g. from installed `dist/types.d.ts`). */
@@ -2046,12 +2469,39 @@ export function planAppResourceModule(
     pageHook,
     ...(collection.detail ? [detailHook] : []),
   ])
+  const subresourceInScopeTypes = new Set<string>([
+    typeName,
+    ...(reusePaginatedType ? ['PaginatedResponse'] : []),
+  ])
   const subresourceHooks = collection.subresources.map((segment) => {
     let hookName = `use${typeName}${pascal(segment)}`
     while (usedHookNames.has(hookName)) hookName += 'Query'
     usedHookNames.add(hookName)
-    return { segment, name: hookName }
+    const response = resolveSubresourceResponseSpec(
+      entry,
+      activeRoutes,
+      collection,
+      segment,
+      subresourceInScopeTypes,
+      sharedContracts,
+      options,
+    )
+    return { segment, name: hookName, response }
   })
+  const subresourceSharedTypes: string[] = []
+  const subresourceLocalTypeDecls: Array<{ name: string; declaration: string }> = []
+  const seenSubresourceTypeNames = new Set<string>()
+  for (const sub of subresourceHooks) {
+    for (const ref of sub.response.referencedTypes) {
+      if (seenSubresourceTypeNames.has(ref.name)) continue
+      seenSubresourceTypeNames.add(ref.name)
+      if (sharedContracts?.exportedTypes.has(ref.name)) {
+        subresourceSharedTypes.push(ref.name)
+      } else if (ref.declaration) {
+        subresourceLocalTypeDecls.push(ref)
+      }
+    }
+  }
   const pageType = reusePaginatedType
     ? `PaginatedResponse<${typeName}>`
     : `{ data: ${typeName}[]; total: number; limit: number; offset: number }`
@@ -2089,16 +2539,20 @@ export function planAppResourceModule(
             },
           ]
         : []),
-      ...subresourceHooks.map(({ segment, name: subHook }) => ({
-        name: subHook,
-        generics: '<T = unknown>',
-        args: [...parentHookArgs, { name: 'params', type: 'QueryParams', default: '{}' }],
-        result: 'T',
-        read: `${['viewerValue === null', ...parentGuards, 'paramsValue === null'].join(' || ')} ? null : ${resourceCall}.listPage<T>(viewerValue, paramsValue, (r) => r.data as T, ${renderPath(`${collection.base}/${segment}`, 'Value')})`,
-      })),
+      ...subresourceHooks.map(({ segment, name: subHook, response }) => {
+        const isTyped = response.type !== 'unknown'
+        const resultType = isTyped ? response.type : 'T'
+        return {
+          name: subHook,
+          ...(isTyped ? {} : { generics: '<T = unknown>' }),
+          args: [...parentHookArgs, { name: 'params', type: 'QueryParams', default: '{}' }],
+          result: resultType,
+          read: `${['viewerValue === null', ...parentGuards, 'paramsValue === null'].join(' || ')} ? null : ${resourceCall}.listPage<${resultType}>(viewerValue, paramsValue, (r) => r.data as ${resultType}, ${renderPath(`${collection.base}/${segment}`, 'Value')})`,
+        }
+      }),
     ],
     false,
-    new Set([typeName, createInputName, updateInputName]),
+    new Set([typeName, createInputName, updateInputName, ...seenSubresourceTypeNames]),
   )
   const hasCustomInputTypes = collection.create || collection.update !== null
   const createGenericType = collection.create ? createInputName : `Partial<${typeName}>`
@@ -2180,6 +2634,11 @@ export function planAppResourceModule(
       )
     }
     if (reusePaginatedType) sharedTypeImports.push('type PaginatedResponse')
+    for (const subTypeName of subresourceSharedTypes) {
+      if (!sharedTypeImports.includes(`type ${subTypeName}`)) {
+        sharedTypeImports.push(`type ${subTypeName}`)
+      }
+    }
     if (sharedTypeImports.length > 0) addImport(sharedContracts.importPath, sharedTypeImports)
   }
   for (const [from, names] of session.imports) addImport(from, names)
@@ -2195,6 +2654,10 @@ export function planAppResourceModule(
     ...(reuseContractType ? [typeName] : []),
     ...(reuseCreateInputType && !stripSharedCreateMetadata ? [createInputName] : []),
     ...(reuseUpdateInputType && !stripSharedUpdateMetadata ? [updateInputName] : []),
+    ...subresourceSharedTypes.filter(
+      (subName) =>
+        subName !== typeName && subName !== createInputName && subName !== updateInputName,
+    ),
   ]
   const localTypeDecls: string[] = []
   if (reExportedSharedTypes.length > 0) {
@@ -2202,6 +2665,9 @@ export function planAppResourceModule(
   }
   if (!reuseContractType) {
     localTypeDecls.push(`export interface ${typeName} {\n${fields}\n}`)
+  }
+  for (const { declaration } of subresourceLocalTypeDecls) {
+    localTypeDecls.push(`export ${declaration}`)
   }
   if (collection.create) {
     if (stripSharedCreateMetadata) {

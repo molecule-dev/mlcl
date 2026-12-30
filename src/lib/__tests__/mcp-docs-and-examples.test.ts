@@ -1257,7 +1257,7 @@ describe('add_package batch budget and chatter stripping', () => {
         expect(page85.isError).not.toBe(true)
         expect(textOf(page85)).toContain('Page 85 exceeds')
 
-        // M3: passing max_chars: 7800 on default contract NEVER expands above 2,000 chars.
+        // Default single contract stays compact <= 2,000 chars, while explicit max_chars: 7800 expands up to 7,800.
         const bareContractDefault = textOf(
           await remoteClient.callTool({
             name: 'read_package_doc',
@@ -1271,8 +1271,8 @@ describe('add_package batch budget and chatter stripping', () => {
           }),
         )
         expect(bareContractDefault.length).toBeLessThanOrEqual(2_000)
-        expect(bareContract7800.length).toBeLessThanOrEqual(2_000)
-        expect(bareContract7800.length).toBeLessThanOrEqual(bareContractDefault.length)
+        expect(bareContract7800.length).toBeGreaterThan(bareContractDefault.length)
+        expect(bareContract7800.length).toBeLessThanOrEqual(7_800)
 
         // H10: hosted MCP labels catalog-resolved contracts as prospective (never verified local install),
         // on BOTH single-package AND mixed/batch responses!
@@ -1364,12 +1364,163 @@ describe('add_package batch budget and chatter stripping', () => {
           },
         })
         expect(JSON.stringify(mcpDoc500).length).toBeLessThanOrEqual(500)
+
+        // Wave 24: hosted MCP also normalizes unambiguous `name` + `packages` cleanly.
+        const remoteDefaultName = textOf(
+          await remoteClient.callTool({
+            name: 'read_package_doc',
+            arguments: {
+              name: '@molecule/api-resource-user',
+              packages: [{ view: 'contract', symbols: ['createAccount'] }],
+            },
+          }),
+        )
+        expect(remoteDefaultName).toContain('createAccount')
+        expect(remoteDefaultName).not.toContain('not both')
       } finally {
         await remoteClient.close()
       }
     } finally {
       vi.unstubAllGlobals()
     }
+  })
+
+  it('Wave 24 (blog-r1:87): expands contract + sections up to explicit max_chars (7000) and normalizes unambiguous name + packages calls', async (ctx) => {
+    if (skipped(ctx)) return
+    const root = temp()
+    const pkg = join(root, 'node_modules', '@molecule', 'api-resource-article')
+    mkdirSync(join(pkg, 'dist'), { recursive: true })
+    writeFileSync(
+      join(pkg, 'package.json'),
+      JSON.stringify({
+        name: '@molecule/api-resource-article',
+        version: '1.12.2',
+        exports: {
+          '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+          './express': { types: './dist/router.d.ts', import: './dist/router.js' },
+        },
+      }),
+    )
+    writeFileSync(
+      join(pkg, 'dist', 'index.d.ts'),
+      [
+        'export interface Article { id: string; slug: string; title: string; body: string; tagList: string[]; }',
+        'export interface CreateArticleInput { title: string; body: string; description?: string; tagList?: string[]; }',
+        'export interface UpdateArticleInput { title?: string; body?: string; description?: string; tagList?: string[]; preserveSlug?: boolean | "published"; }',
+        'export interface TagCount { tag: string; count: number; }',
+        'export declare function createArticle(authorId: string, input: CreateArticleInput): Promise<Article>;',
+        'export declare function updateArticle(slug: string, userId: string, input: UpdateArticleInput): Promise<Article>;',
+        'export declare function allTags(): Promise<TagCount[]>;',
+      ].join('\n'),
+    )
+    writeFileSync(
+      join(pkg, 'dist', 'router.d.ts'),
+      [
+        'export interface CreateArticleRouterOptions { enableFeed?: boolean; enableFavorites?: boolean; preserveSlug?: boolean | "published"; }',
+        'export declare function createArticleRouter(options?: CreateArticleRouterOptions): unknown;',
+      ].join('\n'),
+    )
+    writeFileSync(
+      join(pkg, 'README.md'),
+      [
+        '# @molecule/api-resource-article',
+        '',
+        'Article resource package.',
+        '',
+        '> **Auto-generated, AI-first package reference** for the [molecule.dev](https://molecule.dev) ecosystem.',
+        '> Edit `src/index.ts` JSDoc, not this file.',
+        '',
+        '## HTTP Routes',
+        '',
+        ...Array.from(
+          { length: 24 },
+          (_, i) =>
+            `- Route note ${i}: GET /articles/tags returns bare TagCount[] and POST /articles requires auth session.`,
+        ),
+        '',
+        '## API',
+        '',
+        ...Array.from(
+          { length: 24 },
+          (_, i) =>
+            `- API detail ${i}: updateArticle accepts UpdateArticleInput and preserveSlug behavior for published posts.`,
+        ),
+      ].join('\n'),
+    )
+
+    const call = await connect()
+
+    // 1. Default without max_chars stays compact (<= 3,500 chars).
+    const defaultContractSections = textOf(
+      await call('read_package_doc', {
+        name: '@molecule/api-resource-article',
+        directory: root,
+        view: 'contract',
+        sections: ['HTTP Routes', 'API'],
+      }),
+    )
+    expect(defaultContractSections.length).toBeLessThanOrEqual(3_500)
+
+    // 2. Exact blog-r1:87 replay: explicit max_chars: 7000 expands well past 3,500 (not cut at 3,308!).
+    const expanded7000 = textOf(
+      await call('read_package_doc', {
+        name: '@molecule/api-resource-article',
+        directory: root,
+        view: 'contract',
+        sections: ['HTTP Routes', 'API'],
+        max_chars: 7_000,
+      }),
+    )
+    expect(expanded7000.length).toBeGreaterThan(4_000)
+    expect(expanded7000.length).toBeLessThanOrEqual(7_000)
+    expect(expanded7000).toContain('## HTTP Routes')
+    expect(expanded7000).toContain('## API')
+    expect(expanded7000).not.toContain('Auto-generated, AI-first package reference')
+    expect(expanded7000).not.toContain('\u2014')
+
+    // 3. Unambiguous `name` + `packages` (IDE default-name normalization) works cleanly instead of bare error.
+    const defaultNameBatch = textOf(
+      await call('read_package_doc', {
+        name: '@molecule/api-resource-article',
+        directory: root,
+        packages: [
+          { subpath: 'express', view: 'contract', symbols: ['createArticleRouter'] },
+          { section: 'HTTP Routes' },
+        ],
+      }),
+    )
+    expect(defaultNameBatch).toContain('createArticleRouter')
+    expect(defaultNameBatch).toContain('## HTTP Routes')
+    expect(defaultNameBatch).not.toContain('not both')
+    expect(defaultNameBatch).not.toContain('\u2014')
+
+    // 4. Redundant matching top-level `name` + explicit `packages` entry normalizes cleanly.
+    const redundantName = textOf(
+      await call('read_package_doc', {
+        name: '@molecule/api-resource-article',
+        directory: root,
+        packages: [
+          {
+            name: '@molecule/api-resource-article',
+            view: 'contract',
+            symbols: ['UpdateArticleInput'],
+          },
+        ],
+      }),
+    )
+    expect(redundantName).toContain('interface UpdateArticleInput')
+    expect(redundantName).not.toContain('not both')
+
+    // 5. Genuinely conflicting top-level `name` vs explicit different package returns clear conflict guidance.
+    const conflicting = textOf(
+      await call('read_package_doc', {
+        name: '@molecule/api-resource-comment',
+        directory: root,
+        packages: ['@molecule/api-resource-article'],
+      }),
+    )
+    expect(conflicting).toContain('does not match any entry in `packages`')
+    expect(conflicting).not.toContain('\u2014')
   })
 })
 
