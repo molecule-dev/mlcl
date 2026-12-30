@@ -111,6 +111,13 @@ export const MAX_REPORTED_ERRORS = 5
 /** Longest single error line in a report. */
 export const MAX_ERROR_LINE_CHARS = 300
 
+/**
+ * Budget for an ESLint diagnostic that names a rule (`(rule-id)`). Custom Molecule rules
+ * carry both diagnosis and concrete remediation instructions that exceed 300 chars;
+ * mirrors `molecule-dev/api/src/ai/check-tool.ts` so neither side clips the fix hint.
+ */
+export const MAX_LINT_RULE_ERROR_LINE_CHARS = 1000
+
 /** Most HTML pages a build step's manifest names (other files are counted by extension). */
 export const MAX_MANIFEST_PATHS = 15
 
@@ -1369,11 +1376,12 @@ export function selectRepresentativeErrors(
  * Cut an error line to the report's width.
  *
  * @param line - The error.
- * @returns At most {@link MAX_ERROR_LINE_CHARS} characters.
+ * @param cap - Character budget for this line (defaults to {@link MAX_ERROR_LINE_CHARS}).
+ * @returns At most `cap` characters.
  */
-function clip(line: string): string {
+function clip(line: string, cap = MAX_ERROR_LINE_CHARS): string {
   const one = line.replace(/\s+/g, ' ').trim()
-  return one.length > MAX_ERROR_LINE_CHARS ? `${one.slice(0, MAX_ERROR_LINE_CHARS - 1)}…` : one
+  return one.length > cap ? `${one.slice(0, cap - 1)}…` : one
 }
 
 /** The browser setup error emitted by Molecule's Playwright worker fixture, if present. */
@@ -3560,8 +3568,8 @@ export function extractStepErrors(
   const lines = rawLog.split('\n').map((l) => stripAnsi(l).replace(/\r$/, ''))
   const found: string[] = []
   const seen = new Set<string>()
-  const push = (e: string): void => {
-    const c = clip(e)
+  const push = (e: string, cap = MAX_ERROR_LINE_CHARS): void => {
+    const c = clip(e, cap)
     if (c && !seen.has(c)) {
       seen.add(c)
       found.push(c)
@@ -3652,7 +3660,11 @@ export function extractStepErrors(
     }
     m = ESLINT_ROW.exec(line)
     if (m && header) {
-      push(`${displayPath(header, root, dir)}:${m[1]}: ${m[2]}${m[3] ? ` (${m[3]})` : ''}`)
+      const message = `${displayPath(header, root, dir)}:${m[1]}: ${m[2]}`
+      push(
+        m[3] ? `${message} (${m[3]})` : message,
+        m[3] ? MAX_LINT_RULE_ERROR_LINE_CHARS : MAX_ERROR_LINE_CHARS,
+      )
       continue
     }
     m = ESBUILD_ERROR.exec(line)

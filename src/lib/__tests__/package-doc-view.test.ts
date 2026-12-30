@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
+import { findClosestReadmeHeadings } from '../package-contract.js'
 import {
   BATCH_DOC_DEFAULT_MAX_CHARS,
   boundedAtCleanBoundary,
@@ -592,5 +593,45 @@ describe('Wave 23: deterministic pagination, compact missing sections, and omitS
     expect(guaranteesSlice.found).toBe(true)
     expect(guaranteesSlice.text).not.toContain('Auto-generated, AI-first package reference')
     expect(guaranteesSlice.text).toContain('Reserves mobile bottom bar clearance automatically.')
+  })
+
+  it('ranks H3 custom-property/layout guide headings above H4 symbol names for conceptual "Styling" misses', () => {
+    const doc = [
+      '# @acme/layout-html',
+      '',
+      '## Overview',
+      '',
+      '### Behavioral Guarantees',
+      '',
+      '- Automatically clears bottom bars.',
+      '',
+      '### Layout Geometry & Custom Properties',
+      '',
+      'Exposes `:root` CSS custom properties:',
+      '',
+      '| property | default | purpose |',
+      '|---|---|---|',
+      '| `--acme-measure` | `36rem` | prose width |',
+      '| `--acme-gap` | `2rem` | column gap |',
+      '',
+      '### Selectors for Tests',
+      '',
+      '| Element | selector |',
+      '|---|---|',
+      '| root | `[data-acme-root]` |',
+      '',
+      '## API',
+      '',
+      '#### `layoutStyleTag()`',
+      '',
+      'Returns the style tag.',
+      '',
+      '#### `layoutCss`',
+      '',
+      'Raw CSS text.',
+    ].join('\n')
+
+    const closest = findClosestReadmeHeadings('Styling', doc, 3)
+    expect(closest[0]).toBe('Layout Geometry & Custom Properties')
   })
 })

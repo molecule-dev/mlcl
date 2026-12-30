@@ -2737,4 +2737,47 @@ describe('package contract resolver & renderer', () => {
     }
     expect(sawFixtureProps).toBe(true)
   })
+
+  it('surfaces custom-property and layout-geometry table headings in Full tables contract pointers', () => {
+    const ws = makeWorkspace()
+    installFixturePkg(ws, '@acme/layout-html', {
+      'package.json': JSON.stringify({
+        name: '@acme/layout-html',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': 'export declare function renderLayout(html: string): string;\n',
+      'README.md': [
+        '# @acme/layout-html',
+        '',
+        '### Behavioral Guarantees',
+        '',
+        '- Keeps layout geometry synchronized across desktop and mobile viewports.',
+        '',
+        '### Layout Geometry & Custom Properties',
+        '',
+        'Exposes `:root` CSS custom properties (breakpoint fixed at `768px`):',
+        '',
+        '| property | default | purpose |',
+        '|---|---|---|',
+        '| `--acme-measure` | `36rem` | prose width |',
+        '| `--acme-gutter` | `18rem` | notes width |',
+        '',
+        '### Selectors for Tests',
+        '',
+        '| Element | selector |',
+        '|---|---|',
+        '| root | `[data-acme-root]` |',
+      ].join('\n'),
+    })
+
+    const contract = resolvePackageContract(
+      { name: '@acme/layout-html', symbols: ['renderLayout'] },
+      { fromDir: ws },
+    )
+    const rendered = renderPackageContract(contract, { maxChars: 3_500 })
+    expect(rendered).toContain('Full tables: sections ["Layout Geometry & Custom Properties"')
+    expect(rendered).toContain('"Selectors for Tests"')
+    expect(rendered).toContain('--acme-measure')
+  })
 })

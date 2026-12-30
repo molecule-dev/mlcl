@@ -3384,13 +3384,22 @@ function extractInstalledBehaviorNotes(
       }
     }
     const behaviorHeadingRe =
-      /(?:behavioral\s+guarantees|runtime\s+contract|styling|css\s+var|selector|browser\s+behavior|behavior|interaction|lifecycle|alignment|injection\s+notes|http\s+status|access\s+policy|validation\s+limit)/i
+      /(?:behavioral\s+guarantees|runtime\s+contract|styling|custom\s+propert|layout\s+geometry|css\s+(?:var|token|custom|propert)|theming|selector|browser\s+behavior|behavior|interaction|lifecycle|alignment|injection\s+notes|http\s+status|access\s+policy|validation\s+limit)/i
+    const boilerplateHeadingRe =
+      /^(?:installation|requirements|dependencies|license|api|exports|functions|types|interfaces|constants|classes|metadata|related\s+packages|quick\s+start|extended\s+examples?|examples?)$/i
+    const markdownTableRe = /^\|[^\n]+\|\s*\n\|[\s:|-]+\|/m
     for (let s = 0; s < sectionStarts.length; s++) {
       const sec = sectionStarts[s]!
-      if (!behaviorHeadingRe.test(sec.title)) continue
       const nextLine =
         sectionStarts.slice(s + 1).find((later) => later.level <= sec.level)?.line ?? lines.length
       const secBody = lines.slice(sec.line + 1, nextLine).join('\n')
+      const matchesHeading = behaviorHeadingRe.test(sec.title)
+      const hasTokenOrSelectorTable =
+        !matchesHeading &&
+        !boilerplateHeadingRe.test(sec.title) &&
+        markdownTableRe.test(secBody) &&
+        /(?:--[a-z][a-z0-9-]{2,}|\bdata-[a-z][a-z0-9-]{2,}\b)/i.test(secBody)
+      if (!matchesHeading && !hasTokenOrSelectorTable) continue
       readmeBehaviorText += `\n${sec.title}\n${secBody}\n`
       if (
         sec.title.toLowerCase() !== 'injection notes' &&

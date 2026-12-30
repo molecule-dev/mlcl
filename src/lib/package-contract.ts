@@ -841,7 +841,24 @@ export function normalizePackageDocRequests(
 const HEADING_SYNONYM_GROUPS: readonly (readonly string[])[] = [
   ['interaction', 'interactions', 'behavior', 'behaviour', 'browser', 'runtime', 'event', 'events'],
   ['hook', 'hooks', 'selector', 'selectors', 'dom', 'attribute', 'attributes', 'data'],
-  ['style', 'styles', 'styling', 'css', 'variable', 'variables', 'token', 'tokens', 'theme'],
+  [
+    'style',
+    'styles',
+    'styling',
+    'stylesheet',
+    'css',
+    'custom',
+    'property',
+    'properties',
+    'variable',
+    'variables',
+    'token',
+    'tokens',
+    'theme',
+    'theming',
+    'layout',
+    'geometry',
+  ],
   ['route', 'routes', 'endpoint', 'endpoints', 'http', 'api', 'handler', 'handlers'],
   ['schema', 'schemas', 'validation', 'validator', 'input', 'inputs', 'payload', 'limit', 'limits'],
   ['option', 'options', 'config', 'configuration', 'setting', 'settings', 'param', 'params'],
@@ -934,10 +951,15 @@ export function findClosestReadmeHeadings(query: string, readme: string, limit =
   }
 
   const queryLower = cleanQuery.toLowerCase()
+  const isConceptualQuery = !cleanQuery.includes('(') && !/[a-z][A-Z]/.test(cleanQuery)
   const queryTokens = splitIdentifierTokens(cleanQuery).filter((t) => t.length >= 2)
   const queryExpanded = headingTokenExpansion(queryTokens)
   const exactRegexes = queryTokens
     .filter((t) => t.length >= 3)
+    .map((t) => new RegExp(`\\b${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i'))
+  const expandedBodyRegexes = [...queryExpanded]
+    .filter((t) => t.length >= 3 && !queryTokens.includes(t))
+    .slice(0, 12)
     .map((t) => new RegExp(`\\b${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i'))
 
   const scored: Array<{ title: string; score: number; level: number; idx: number }> = []
@@ -984,20 +1006,34 @@ export function findClosestReadmeHeadings(query: string, readme: string, limit =
     if (sec.level <= 3 && sec.bodyText.length > 0) {
       if (queryLower.length >= 4 && sec.bodyText.includes(queryLower)) {
         score += 2.2
-      } else if (exactRegexes.length > 0) {
+      } else {
         let bodyHits = 0
         for (const re of exactRegexes) {
           if (re.test(sec.bodyText)) bodyHits++
         }
         if (bodyHits > 0) {
           score += (bodyHits / exactRegexes.length) * 1.4
+        } else if (expandedBodyRegexes.length > 0) {
+          let expandedHits = 0
+          for (const re of expandedBodyRegexes) {
+            if (re.test(sec.bodyText)) expandedHits++
+          }
+          if (expandedHits >= 2) {
+            score += Math.min(1.4, (expandedHits / 3) * 1.0)
+          }
         }
       }
     }
 
-    // Slight preference for top-level H2/H3 headings over deep H4 member headings on ties.
+    // Prefer top-level H2/H3 guide headings over deep H4 member headings, especially for
+    // plain-word conceptual queries (e.g. "Styling" -> "Layout Geometry & Custom Properties"
+    // rather than an H4 symbol name like "marginNotesStyleTag()").
     if (score > 0.75) {
-      score += sec.level === 2 ? 0.25 : sec.level === 3 ? 0.15 : 0
+      if (isConceptualQuery) {
+        score += sec.level === 2 ? 1.2 : sec.level === 3 ? 1.0 : 0
+      } else {
+        score += sec.level === 2 ? 0.25 : sec.level === 3 ? 0.15 : 0
+      }
       scored.push({ title: display, score, level: sec.level, idx })
     }
   }

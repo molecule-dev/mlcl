@@ -3917,4 +3917,21 @@ describe('redundant tsc elimination and --fix lint ordering', () => {
     expect(mixedBinExtracted.errors.join('\n')).toContain('playwright install')
     expect(mixedBinExtracted.errors.join('\n')).toContain('libX11.so.6')
   })
+
+  it('preserves full multi-sentence ESLint remediation guidance above 300 chars when a rule id is present', () => {
+    const rule = 'molecule-local/no-vacuous-optional-chain-assertion'
+    const message =
+      '`login.body.user?.id` and `signedUp.user?.id` both read undefined when `login.body.user` and `signedUp.user` are missing, so `.toBe(signedUp.user?.id)` passes when neither exists. Assert one of them first (`expect(signedUp.user).not.toBeNull()` for `T | null`, `.toBeDefined()` for `T | undefined`), then read it with `!.` or `.`.'
+    expect(message.length).toBeGreaterThan(300)
+    const rawLog = [
+      '/proj/api/src/__tests__/records.test.ts',
+      `  50:5  error  ${message}  ${rule}`,
+      '',
+      '✖ 1 problem (1 error, 0 warnings)',
+    ].join('\n')
+    const extracted = extractStepErrors('lint', rawLog, '/proj', '/proj/api', true)
+    expect(extracted.errors).toHaveLength(1)
+    expect(extracted.errors[0]).toContain('then read it with `!.` or `.`.')
+    expect(extracted.errors[0]).toContain(`(${rule})`)
+  })
 })
