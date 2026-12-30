@@ -8,8 +8,8 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -538,22 +538,22 @@ describe('API scaffold testServer helper and lazy component bond metadata', () =
       )
     }
 
-    const rateLimitTarget = join(workspaceMolRoot, 'api-rate-limit')
+    // Always symlink the exact real @molecule/api-rate-limit package that Vitest resolves from mlcl
+    // so both Vitest static imports (server.ts, test) and native dynamic import(rateLimitPkg)
+    // inside testServer.ts share the single real bond registry in standalone CI and workspace runs.
+    let rateLimitDir = dirname(fileURLToPath(import.meta.resolve('@molecule/api-rate-limit')))
+    while (!existsSync(join(rateLimitDir, 'package.json'))) {
+      const parent = dirname(rateLimitDir)
+      if (parent === rateLimitDir) break
+      rateLimitDir = parent
+    }
+    expect(existsSync(join(rateLimitDir, 'package.json'))).toBe(true)
+    symlinkSync(rateLimitDir, join(localMolDir, 'api-rate-limit'))
+
     const rateLimitMemoryTarget = join(workspaceMolRoot, 'api-rate-limit-memory')
-    if (existsSync(rateLimitTarget) && existsSync(rateLimitMemoryTarget)) {
-      symlinkSync(rateLimitTarget, join(localMolDir, 'api-rate-limit'))
+    if (existsSync(rateLimitMemoryTarget)) {
       symlinkSync(rateLimitMemoryTarget, join(localMolDir, 'api-rate-limit-memory'))
     } else {
-      writeStub(
-        'api-rate-limit',
-        'index.mjs',
-        `const KEY = '__mlclStubRateLimitProvider'
-export function setProvider(p) { globalThis[KEY] = p }
-export function getProvider() { if (!globalThis[KEY]) throw new Error('no provider'); return globalThis[KEY] }
-export function hasProvider() { return globalThis[KEY] != null }
-export async function consume(key, cost = 1, opts = {}) { return getProvider().consume(key, cost, opts) }
-`,
-      )
       writeStub(
         'api-rate-limit-memory',
         'index.mjs',
@@ -579,7 +579,8 @@ export async function consume(key, cost = 1, opts = {}) { return getProvider().c
     destroy() { counts.clear() },
   }
 }
-export const provider = createProvider()
+const SINGLETON_KEY = '__mlclStubRateLimitMemorySingleton'
+export const provider = (globalThis[SINGLETON_KEY] ??= createProvider())
 `,
       )
     }
@@ -689,12 +690,7 @@ export const provider = createProvider()
     }
 
     // 5. Custom non-memory provider is preserved untouched by startTestApi().
-    const rateLimitMod = (await import(
-      import.meta.resolve('@molecule/api-rate-limit', pathToFileURL(join(dir, 'package.json')).href)
-    )) as {
-      setProvider: (provider: unknown) => void
-      getProvider: () => unknown
-    }
+    const rateLimitMod = await import('@molecule/api-rate-limit')
     let customConsumes = 0
     const customProvider = {
       check: async () => ({ allowed: true, remaining: 5, total: 5, resetAt: new Date() }),
@@ -719,7 +715,7 @@ export const provider = createProvider()
       expect(rateLimitMod.getProvider()).toBe(customProvider)
     } finally {
       delete (globalThis as Record<string, unknown>).__mlclSkipMemoryBond
-      delete (globalThis as Record<string, unknown>).__mlclStubRateLimitProvider
+      delete (globalThis as Record<string, unknown>).__mlclStubRateLimitMemorySingleton
       await customApi.cleanup()
     }
   })
