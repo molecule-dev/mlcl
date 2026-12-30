@@ -142,8 +142,8 @@ async function isolateMemoryRateLimitProvider(force = false): Promise<void> {
     createProvider?: () => unknown
   }
 
-  let rateLimit: RateLimitModule | null = null
-  let memory: MemoryRateLimitModule | null = null
+  let rateLimit: RateLimitModule
+  let memory: MemoryRateLimitModule
   try {
     rateLimit = (await import(rateLimitPkg)) as RateLimitModule
     memory = (await import(memoryPkg)) as MemoryRateLimitModule
@@ -151,10 +151,7 @@ async function isolateMemoryRateLimitProvider(force = false): Promise<void> {
     if (isModuleNotFound(error)) return
     throw error
   }
-  if (
-    typeof rateLimit?.setProvider !== 'function' ||
-    typeof memory?.createProvider !== 'function'
-  ) {
+  if (typeof rateLimit.setProvider !== 'function' || typeof memory.createProvider !== 'function') {
     return
   }
   const hasBonded = rateLimit.hasProvider?.() ?? false
