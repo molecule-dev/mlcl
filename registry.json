@@ -143289,6 +143289,7 @@
       "@molecule/api-staging-docker-compose@1.1.3": null,
       "@molecule/api-staging-state@1.0.3": null,
       "@molecule/api-staging@1.0.3": null,
+      "@molecule/api-static-site@1.0.0": null,
       "@molecule/api-static-verify@1.1.1": null,
       "@molecule/api-store-credit-database@1.0.0": null,
       "@molecule/api-store-credit@1.0.0": null,
