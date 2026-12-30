@@ -547,10 +547,10 @@ describe('API scaffold testServer helper and lazy component bond metadata', () =
       writeStub(
         'api-rate-limit',
         'index.mjs',
-        `let active = null
-export function setProvider(p) { active = p }
-export function getProvider() { if (!active) throw new Error('no provider'); return active }
-export function hasProvider() { return active !== null }
+        `const KEY = '__mlclStubRateLimitProvider'
+export function setProvider(p) { globalThis[KEY] = p }
+export function getProvider() { if (!globalThis[KEY]) throw new Error('no provider'); return globalThis[KEY] }
+export function hasProvider() { return globalThis[KEY] != null }
 export async function consume(key, cost = 1, opts = {}) { return getProvider().consume(key, cost, opts) }
 `,
       )
@@ -719,6 +719,7 @@ export const provider = createProvider()
       expect(rateLimitMod.getProvider()).toBe(customProvider)
     } finally {
       delete (globalThis as Record<string, unknown>).__mlclSkipMemoryBond
+      delete (globalThis as Record<string, unknown>).__mlclStubRateLimitProvider
       await customApi.cleanup()
     }
   })
