@@ -594,6 +594,7 @@ export function scoreSearchEntry(entry: SearchSourceEntry, q: string): number {
     word.startsWith(form) &&
     (form.length >= 5 || (form.length >= 4 && form.length / word.length >= 0.6))
   const descLead = entry.description?.split(/[:—–.(]|\s-\s/)[0]
+  const hasCamelCaseQuery = /[a-z][A-Z]/.test(q)
   // Score exact surface-form word matches above morphological inflections, and tighten word-start
   // prefix matches (len >= 5 or prefix ratio >= 0.6) so short prefixes like "post" never match
   // unrelated provider names like PostgreSQL/PostHog/Postmark.
@@ -623,7 +624,7 @@ export function scoreSearchEntry(entry: SearchSourceEntry, q: string): number {
     let hintLevel: 0 | 1 | 2 | 3 = 0
     for (const h of entry.intentHints ?? []) {
       const hLower = h.toLowerCase()
-      if (hLower.length >= 4 && tok.includes(hLower)) {
+      if (!hasCamelCaseQuery && hLower.length >= 5 && tok.startsWith(hLower)) {
         hintLevel = 3
         break
       }
