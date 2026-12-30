@@ -287,13 +287,14 @@ export function mockFetch(routes?: MockFetchRoutes): MockFetchController {
         `Unexpected unmocked HTTP request: ${method} ${url}. Pass a response via mockFetch(...) or renderRoute(path, { fetch: ... }).`,
       )
     } catch (error) {
-      if (
-        !(
-          error instanceof Error &&
-          error.message.startsWith('Unexpected unmocked HTTP request:')
+      if (!(
+        error instanceof Error && error.message.startsWith('Unexpected unmocked HTTP request:')
+      )) {
+        recordRecent(
+          method,
+          url,
+          `ERROR(${error instanceof Error ? error.message : String(error)})`,
         )
-      ) {
-        recordRecent(method, url, `ERROR(${error instanceof Error ? error.message : String(error)})`)
       }
       throw error
     } finally {

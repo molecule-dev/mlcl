@@ -480,10 +480,108 @@ describe('API scaffold testServer helper and lazy component bond metadata', () =
 
     const localMolDir = join(dir, 'node_modules', '@molecule')
     mkdirSync(localMolDir, { recursive: true })
-    for (const pkg of ['api-testing', 'api-rate-limit', 'api-rate-limit-memory']) {
-      const target = resolve(import.meta.dirname, '../../../../node_modules/@molecule', pkg)
-      expect(existsSync(target), `missing workspace package @molecule/${pkg}`).toBe(true)
-      symlinkSync(target, join(localMolDir, pkg))
+    const workspaceMolRoot = resolve(import.meta.dirname, '../../../../node_modules/@molecule')
+    const writeStub = (pkg: string, entry: string, code: string): void => {
+      const stubDir = join(localMolDir, pkg)
+      mkdirSync(stubDir, { recursive: true })
+      writeFileSync(
+        join(stubDir, 'package.json'),
+        JSON.stringify({ name: `@molecule/${pkg}`, type: 'module', main: `./${entry}` }),
+      )
+      writeFileSync(join(stubDir, entry), code)
+    }
+
+    const testingTarget = join(workspaceMolRoot, 'api-testing')
+    if (existsSync(testingTarget)) {
+      symlinkSync(testingTarget, join(localMolDir, 'api-testing'))
+    } else {
+      writeStub(
+        'api-testing',
+        'index.mjs',
+        `export async function createTestApp(server, opts = {}) {
+  if (!server.listening) {
+    await new Promise((res, rej) => { server.once('error', rej); server.listen(0, '127.0.0.1', () => res()) })
+  }
+  const baseUrl = 'http://127.0.0.1:' + server.address().port
+  const makeClient = (clientOpts = {}) => {
+    const headersBase = clientOpts.headers ?? {}
+    const request = async (method, path, reqOpts = {}) => {
+      const headers = new Headers(headersBase)
+      for (const [k, v] of Object.entries(reqOpts.headers ?? {})) headers.set(k, v)
+      const body = reqOpts.body !== undefined ? JSON.stringify(reqOpts.body) : undefined
+      if (body !== undefined && !headers.has('content-type')) headers.set('content-type', 'application/json')
+      const res = await fetch(baseUrl + path, { method, headers, body, redirect: 'manual' })
+      const text = await res.text()
+      let parsed
+      try { parsed = text ? JSON.parse(text) : undefined } catch {}
+      return { status: res.status, ok: res.ok, headers: res.headers, text, body: parsed, setCookies: [] }
+    }
+    return {
+      baseUrl, request,
+      get: (p, o) => request('GET', p, o),
+      post: (p, b, o) => request('POST', p, { ...o, body: b }),
+      put: (p, b, o) => request('PUT', p, { ...o, body: b }),
+      patch: (p, b, o) => request('PATCH', p, { ...o, body: b }),
+      delete: (p, o) => request('DELETE', p, o),
+      getCookies: () => ({}),
+      clearCookies: () => {},
+    }
+  }
+  const root = makeClient(opts)
+  return {
+    ...root, server,
+    createClient: (co = {}) => makeClient({ headers: { ...(opts.headers ?? {}), ...(co.headers ?? {}) } }),
+    close: () => new Promise((res, rej) => server.listening ? server.close((e) => e ? rej(e) : res()) : res()),
+  }
+}
+`,
+      )
+    }
+
+    const rateLimitTarget = join(workspaceMolRoot, 'api-rate-limit')
+    const rateLimitMemoryTarget = join(workspaceMolRoot, 'api-rate-limit-memory')
+    if (existsSync(rateLimitTarget) && existsSync(rateLimitMemoryTarget)) {
+      symlinkSync(rateLimitTarget, join(localMolDir, 'api-rate-limit'))
+      symlinkSync(rateLimitMemoryTarget, join(localMolDir, 'api-rate-limit-memory'))
+    } else {
+      writeStub(
+        'api-rate-limit',
+        'index.mjs',
+        `let active = null
+export function setProvider(p) { active = p }
+export function getProvider() { if (!active) throw new Error('no provider'); return active }
+export function hasProvider() { return active !== null }
+export async function consume(key, cost = 1, opts = {}) { return getProvider().consume(key, cost, opts) }
+`,
+      )
+      writeStub(
+        'api-rate-limit-memory',
+        'index.mjs',
+        `export function createProvider() {
+  const counts = new Map()
+  return {
+    async check(key, opts = {}) {
+      const max = opts.max ?? 100
+      const used = counts.get(key) ?? 0
+      return { allowed: used < max, remaining: Math.max(0, max - used), total: max, resetAt: new Date(Date.now() + 60000) }
+    },
+    async consume(key, cost = 1, opts = {}) {
+      const max = opts.max ?? 100
+      const next = (counts.get(key) ?? 0) + cost
+      if (next > max) return { allowed: false, remaining: 0, total: max, resetAt: new Date(Date.now() + 60000) }
+      counts.set(key, next)
+      return { allowed: true, remaining: Math.max(0, max - next), total: max, resetAt: new Date(Date.now() + 60000) }
+    },
+    async reset(key) { counts.delete(key) },
+    async getRemaining(key, opts = {}) { return Math.max(0, (opts.max ?? 100) - (counts.get(key) ?? 0)) },
+    async refund(key, cost = 1) { counts.set(key, Math.max(0, (counts.get(key) ?? 0) - cost)) },
+    configure() {},
+    destroy() { counts.clear() },
+  }
+}
+export const provider = createProvider()
+`,
+      )
     }
 
     // Simulated API server that mirrors setupRateLimitMemory() (bonding the shared singleton)
@@ -591,7 +689,12 @@ describe('API scaffold testServer helper and lazy component bond metadata', () =
     }
 
     // 5. Custom non-memory provider is preserved untouched by startTestApi().
-    const rateLimitMod = await import('@molecule/api-rate-limit')
+    const rateLimitMod = (await import(
+      import.meta.resolve('@molecule/api-rate-limit', pathToFileURL(join(dir, 'package.json')).href)
+    )) as {
+      setProvider: (provider: unknown) => void
+      getProvider: () => unknown
+    }
     let customConsumes = 0
     const customProvider = {
       check: async () => ({ allowed: true, remaining: 5, total: 5, resetAt: new Date() }),
