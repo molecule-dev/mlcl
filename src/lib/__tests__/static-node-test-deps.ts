@@ -251,7 +251,7 @@ function linkDeclaredDependencyClosure(
 export function installStaticSiteFromTarball(
   projectDir: string,
   tarballPath: string,
-  options: { depsNodeModules?: string } = {},
+  options: { depsNodeModules?: string; includeProjectDeps?: boolean } = {},
 ): string {
   const absTarball = resolve(tarballPath)
   if (!existsSync(absTarball) || !statSync(absTarball).isFile()) {
@@ -281,11 +281,11 @@ export function installStaticSiteFromTarball(
   assertValidStaticSitePackageDir(packedRoot, absTarball)
 
   const tarballManifest = readManifestDeps(join(packedRoot, 'package.json'))
-  const projectManifest = readManifestDeps(join(projectDir, 'package.json'))
-  const seedDeps = [
-    ...collectDeclaredRuntimeDeps(tarballManifest, false),
-    ...collectDeclaredRuntimeDeps(projectManifest, true),
-  ]
+  const seedDeps = [...collectDeclaredRuntimeDeps(tarballManifest, false)]
+  if (options.includeProjectDeps !== false) {
+    const projectManifest = readManifestDeps(join(projectDir, 'package.json'))
+    seedDeps.push(...collectDeclaredRuntimeDeps(projectManifest, true))
+  }
 
   const destPkgDir = join(projectNodeModules, '@molecule', 'api-static-site')
   rmSync(destPkgDir, { recursive: true, force: true })

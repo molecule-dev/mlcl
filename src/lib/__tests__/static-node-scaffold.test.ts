@@ -2819,14 +2819,30 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
   })
 
   const skipRealTarballInExplicitStubMode =
-    process.env.MLCL_TEST_STATIC_STUBS === '1' && !process.env.MLCL_TEST_STATIC_SITE_TARBALL?.trim()
+    process.env.MLCL_TEST_STATIC_STUBS === '1' && !resolveRealStaticSiteCandidate()
 
   it.skipIf(skipRealTarballInExplicitStubMode)(
     'verifies a generated standalone project against a packed @molecule/api-static-site candidate tarball without symlinking undeclared workspace dependencies',
     async () => {
-      // 1. Pack (or consume MLCL_TEST_STATIC_SITE_TARBALL) and extract into an isolated standalone project.
+      // 1. Pack (or consume MLCL_TEST_STATIC_SITE_TARBALL) and verify its OWN declared runtime
+      // closure in a completely isolated dir (zero project deps!) so missing declarations like
+      // `@molecule/api-sitemap-xml` can never be masked by the project manifest.
       const packDir = makeTempDir()
       const tarballPath = obtainStaticSiteCandidateTarball(packDir)
+      const isolatedPkgOnlyDir = makeTempDir()
+      installStaticSiteFromTarball(isolatedPkgOnlyDir, tarballPath, { includeProjectDeps: false })
+      const isolatedNodeCheck = execFileSync(
+        process.execPath,
+        [
+          '--input-type=module',
+          '-e',
+          "const a = await import('@molecule/api-static-site'); const b = await import('@molecule/api-static-site/dev'); const xml = await a.buildSitemapXml({ site: { title: 'T', description: 'D', siteUrl: 'https://example.com', basePath: '/', mountBasePath: false, rootDir: '.', postsDir: 'posts', publicDir: 'public', outDir: 'dist', postsPerPage: 10 }, posts: [], tags: [] }); console.log(typeof a.buildSite, typeof b.startStaticDevServer, xml.includes('<urlset'))",
+        ],
+        { cwd: isolatedPkgOnlyDir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+      ).trim()
+      expect(isolatedNodeCheck).toBe('function function true')
+
+      // 2. Now extract into an isolated standalone generated project and verify full lifecycle.
       const projectDir = makeTempDir()
       await createStaticNodeProject(projectDir, 'tarball-verified')
       const extractedPkgDir = installStaticSiteFromTarball(projectDir, tarballPath)

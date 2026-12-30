@@ -94,15 +94,16 @@ function expected(
   // then alphabetical name.
   const builtOn = (name: string): number =>
     matched.filter((hit) => hit.dependsOn.includes(name)).length
+  const wantsCaptureStub = /\b(?:capture|mock|stub|fake|offline|simulate)\b/i.test(query)
   const isCaptureStub = (hit: { name: string; isProvider: boolean }): number =>
-    hit.isProvider && hit.name.endsWith('-capture') ? 1 : 0
+    !wantsCaptureStub && hit.isProvider && hit.name.endsWith('-capture') ? 1 : 0
   const isDefaultProvider = (hit: { name: string }): number =>
     defaultProviders.has(hit.name) ? 1 : 0
   const ranked = matched.sort(
     (a, b) =>
       Number(b.namedCore) - Number(a.namedCore) ||
-      b.score - a.score ||
       isCaptureStub(a) - isCaptureStub(b) ||
+      b.score - a.score ||
       builtOn(b.name) - builtOn(a.name) ||
       a.name.split('-').length - b.name.split('-').length ||
       isDefaultProvider(b) - isDefaultProvider(a) ||

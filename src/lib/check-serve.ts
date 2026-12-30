@@ -114,11 +114,28 @@ function hasDemonstrableBrowserSharedLibFailure(
   }
 
   // Known browser system libraries failing to load (e.g. libnspr4, libnss3, libgbm, libatk,
-  // libasound, libdbus, libdrm, libxkbcommon) in a loader error or pure `ldd` output.
+  // libasound, libdbus, libdrm, libxkbcommon) in a pure `ldd` output or an unattributed loader
+  // error (never when every shared-lib loader line names a non-browser binary like `convert:`).
+  const loaderLines = clean
+    .split(/\r?\n/)
+    .filter((line) =>
+      /(?:error while loading shared libraries|cannot open shared object file)/i.test(line),
+    )
+  const nonBrowserLoaderSubjectRe =
+    /(?:^|[\s/\\])([a-z0-9._+-]+)\s*:\s*(?:error while loading shared libraries|cannot open shared object file)/i
+  const browserSubjectNameRe =
+    /^(?:chrome-headless-shell|chrome|chromium(?:[-_]headless[-_]shell)?|headless_shell|firefox|webkit|minibrowser|wpewebprocess|webkitwebprocess)$/i
+  const allLoaderLinesAreNonBrowser =
+    loaderLines.length > 0 &&
+    loaderLines.every((line) => {
+      if (/[\\/]ms-playwright[\\/]/i.test(line)) return false
+      const subjectMatch = nonBrowserLoaderSubjectRe.exec(line)
+      if (!subjectMatch) return false
+      return !browserSubjectNameRe.test(subjectMatch[1]!)
+    })
   if (
     hasBrowserLib &&
-    (/(?:error while loading shared libraries|cannot open shared object file)/i.test(clean) ||
-      isPureLddOutput(clean))
+    (isPureLddOutput(clean) || (loaderLines.length > 0 && !allLoaderLinesAreNonBrowser))
   ) {
     return true
   }

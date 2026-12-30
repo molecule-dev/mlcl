@@ -3861,5 +3861,23 @@ describe('redundant tsc elimination and --fix lint ordering', () => {
     expect(mixedUnitExtracted.errors.join('\n')).toContain('libgbm.so.1')
     expect(mixedUnitExtracted.errors.join('\n')).toContain('expected 200 to be 401')
     expect(mixedUnitExtracted.summary).toBe('Tests 2 failed (2)')
+
+    // 5. Non-browser binary (ImageMagick `convert`) missing `libX11.so.6` must NOT trigger
+    //    Chromium installation advice and must NOT suppress the actual loader error!
+    const imageMagickX11Log = [
+      '  1) [chromium] › e2e/media.spec.ts:12:1 › renders thumbnail',
+      '    Error: convert: error while loading shared libraries: libX11.so.6: cannot open shared object file: No such file or directory',
+      '  1 failed',
+    ].join('\n')
+    expect(diagnosePlaywrightLaunchFailure(imageMagickX11Log, { stepKind: 'e2e' })).toBeNull()
+    const imageMagickX11Extracted = extractStepErrors(
+      'e2e',
+      imageMagickX11Log,
+      '/proj',
+      '/proj',
+      true,
+    )
+    expect(imageMagickX11Extracted.errors.join('\n')).not.toContain('playwright install-deps')
+    expect(imageMagickX11Extracted.errors.join('\n')).toContain('libX11.so.6')
   })
 })

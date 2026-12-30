@@ -1049,6 +1049,49 @@ describe('withQuickStarts', () => {
       'read_package_doc({ name: "@molecule/api-emails-resend", section: "Quick Start" })',
     )
 
+    // Regression: directive-only short snippets, aliased setters (`setProvider as setAi`),
+    // non-`setProvider` wiring setters (`setClient`, `setNativeProvider`, `setSink`), and
+    // `bond(...)` startup wiring before a cut capability call must ALL fall back cleanly.
+    expect(trimQuickStart("'use client'")).toBe('')
+    expect(trimQuickStart("/* header */\n'use server'; // comment")).toBe('')
+    const aliasedSetterOnly = [
+      "import { setProvider as setAi } from '@molecule/api-ai'",
+      "import { provider as deepseek } from '@molecule/api-ai-deepseek'",
+      "import { requireProvider } from '@molecule/api-ai-translation'",
+      '',
+      'setAi(deepseek)',
+      `await requireProvider().translate({ text: "${'t'.repeat(700)}" })`,
+    ].join('\n')
+    expect(trimQuickStart(aliasedSetterOnly, 600)).toBe('')
+
+    const bondWiringBeforeCapability = [
+      "import { bond } from '@molecule/api-bond'",
+      "import { requireProvider } from '@molecule/api-ai-agents'",
+      "import { provider as agents } from '@molecule/api-ai-agents-llm'",
+      '',
+      "bond('ai-agents', agents)",
+      `await requireProvider().run({ prompt: "${'p'.repeat(700)}" })`,
+    ].join('\n')
+    expect(trimQuickStart(bondWiringBeforeCapability, 600)).toBe('')
+
+    const setClientWiringOnly = [
+      "import { setClient } from '@molecule/api-http'",
+      "import { installRelayFetch, provider } from '@molecule/api-http-relay'",
+      '',
+      'setClient(provider)',
+      `installRelayFetch({ url: "https://relay.example.com/${'r'.repeat(700)}" })`,
+    ].join('\n')
+    expect(trimQuickStart(setClientWiringOnly, 600)).toBe('')
+
+    const setNativeProviderWiringOnly = [
+      "import { sendToDevices, setNativeProvider } from '@molecule/api-push-notifications'",
+      "import { provider as apns } from '@molecule/api-push-notifications-apns'",
+      '',
+      "setNativeProvider('apn', apns)",
+      `await sendToDevices({ body: "${'b'.repeat(700)}" })`,
+    ].join('\n')
+    expect(trimQuickStart(setNativeProviderWiringOnly, 600)).toBe('')
+
     // 2. Plain CLI `formatHitQuickStart` (toolStyle: 'cli') and `mlcl search` route through the
     //    same 600-char formatter and emit a CLI docs pointer instead of unbounded raw Quick Starts.
     const cliFormatted = formatHitQuickStart(

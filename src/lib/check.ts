@@ -3589,6 +3589,19 @@ export function extractStepErrors(
       playwrightLaunchDiag.missingLibs &&
       playwrightLaunchDiag.missingLibs.some((lib) => errorText.includes(lib))
     ) {
+      const nonBrowserSubject =
+        /(?:^|[\s/\\])([a-z0-9._+-]+)\s*:\s*(?:error while loading shared libraries|cannot open shared object file)/i.exec(
+          errorText,
+        )
+      if (
+        nonBrowserSubject &&
+        !/[\\/]ms-playwright[\\/]/i.test(errorText) &&
+        !/^(?:chrome-headless-shell|chrome|chromium(?:[-_]headless[-_]shell)?|headless_shell|firefox|webkit|minibrowser|wpewebprocess|webkitwebprocess)$/i.test(
+          nonBrowserSubject[1]!,
+        )
+      ) {
+        return false
+      }
       return true
     }
     return false

@@ -962,8 +962,9 @@ export function searchPackages(
   // more of the query (`stripe`: api-payments-stripe before api-kyc-stripe-identity). Ahead of both
   // goes an aggregator covering 2+ named sibling providers, then a provider whose vendor and
   // capability the query names ({@link namesVendorAndCapability}).
+  const wantsCaptureStub = /\b(?:capture|mock|stub|fake|offline|simulate)\b/i.test(query)
   const isCaptureStub = (hit: { name: string; isProvider: boolean }): number =>
-    hit.isProvider && hit.name.endsWith('-capture') ? 1 : 0
+    !wantsCaptureStub && hit.isProvider && hit.name.endsWith('-capture') ? 1 : 0
   const isDefaultProvider = (hit: { name: string }): number =>
     defaultProviders.has(hit.name) ? 1 : 0
   const nameLength = (hit: { name: string }): number => hit.name.split('-').length
@@ -972,8 +973,8 @@ export function searchPackages(
       Number(b.aggregatesNamedSiblings) - Number(a.aggregatesNamedSiblings) ||
       Number(b.namedVendor) - Number(a.namedVendor) ||
       Number(b.namedCore) - Number(a.namedCore) ||
-      b.score - a.score ||
       isCaptureStub(a) - isCaptureStub(b) ||
+      b.score - a.score ||
       builtOn(b) - builtOn(a) ||
       nameLength(a) - nameLength(b) ||
       isDefaultProvider(b) - isDefaultProvider(a) ||
@@ -1890,7 +1891,7 @@ function hasExecutableCode(lines: readonly string[]): boolean {
 }
 
 const SETUP_ONLY_BINDING_RE =
-  /^(?:setProvider|bond|unbond|getProvider|hasProvider|requireProvider|setupProviders|createProvider|provider|define[A-Z]\w*(?:Hooks|Config|Options|Routes)|resolve[A-Z]\w*Config|loadEnv\w*|load[A-Z]\w*Config|createConfig|configure[A-Z]\w*)$/
+  /^(?:set(?:Provider|NativeProvider|Client|Sink|Pool|ClassMap|Logger|Router|Store|Auth|Theme|I18n|Transport|Adapter|Backend|Handler|Driver|Engine|Queue|Cache|Database|Mailer|Storage|Registry|Config|Options|Defaults|Instance|Factory)|register(?:Provider|NativeProvider|Handler|Plugin|Adapter|Driver|Client|Sink|Pool|Transport|Theme|Locale|Routes?|Plans?)|bond|unbond|getProvider|hasProvider|requireProvider|setup[A-Z]\w*|init[A-Z]\w*|create[A-Z]\w*(?:Provider|Client|Pool|Sink|Store|Backend|Router|Adapter|Transport|Driver|Config)|create(?:Provider|LocalBackend|HttpSink|Sink|Client|Pool|Config|Store|Router|Adapter|Transport|Driver)|provider|define[A-Z]\w*(?:Hooks|Config|Options|Routes)|resolve[A-Z]\w*(?:Config|Provider\w*)|loadEnv\w*|load[A-Z]\w*Config|configure[A-Z]\w*)$/
 
 function escapeRegExpLiteral(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -1915,8 +1916,18 @@ function stripImportStatements(code: string): string {
   return out.join('\n')
 }
 
-function extractMoleculeImportedBindings(code: string): Array<{ localName: string; spec: string }> {
-  const bindings: Array<{ localName: string; spec: string }> = []
+function stripCommentsAndDirectives(code: string): string[] {
+  const withoutBlockComments = code.replace(/\/\*[\s\S]*?\*\//g, '')
+  return withoutBlockComments
+    .split('\n')
+    .map((line) => line.replace(/\/\/[^\n]*$/, '').trim())
+    .filter((line) => line.length > 0 && !/^['"]use\s+[a-z]+['"];?$/i.test(line))
+}
+
+function extractMoleculeImportedBindings(
+  code: string,
+): Array<{ importedName: string; localName: string; spec: string }> {
+  const bindings: Array<{ importedName: string; localName: string; spec: string }> = []
   const importRe =
     /^\s*import\s+(?!type\b)((?:(?!\bfrom\b)[\s\S])*?)\s+from\s+['"](@molecule\/[^'"]+)['"]\s*;?\s*$/gm
   let m: RegExpExecArray | null
@@ -1930,9 +1941,9 @@ function extractMoleculeImportedBindings(code: string): Array<{ localName: strin
     if (defaultPart) {
       const nsMatch = /^\*\s+as\s+([A-Za-z_$][\w$]*)$/.exec(defaultPart)
       if (nsMatch) {
-        bindings.push({ localName: nsMatch[1]!, spec })
+        bindings.push({ importedName: '*', localName: nsMatch[1]!, spec })
       } else if (/^[A-Za-z_$][\w$]*$/.test(defaultPart)) {
-        bindings.push({ localName: defaultPart, spec })
+        bindings.push({ importedName: 'default', localName: defaultPart, spec })
       }
     }
     const namedMatch = /\{([\s\S]*?)\}/.exec(clause)
@@ -1940,10 +1951,11 @@ function extractMoleculeImportedBindings(code: string): Array<{ localName: strin
       for (const rawItem of namedMatch[1]!.split(',')) {
         const cleaned = rawItem.trim()
         if (!cleaned || /^type\s+/.test(cleaned)) continue
-        const asMatch = /\bas\s+([A-Za-z_$][\w$]*)$/.exec(cleaned)
-        const localName = asMatch ? asMatch[1]! : cleaned
+        const asMatch = /^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/.exec(cleaned)
+        const importedName = asMatch ? asMatch[1]! : cleaned
+        const localName = asMatch ? asMatch[2]! : cleaned
         if (/^[A-Za-z_$][\w$]*$/.test(localName)) {
-          bindings.push({ localName, spec })
+          bindings.push({ importedName, localName, spec })
         }
       }
     }
@@ -1963,6 +1975,21 @@ function invokesMethodOnBinding(body: string, name: string): boolean {
   return new RegExp(`\\b${esc}\\.[A-Za-z_$][\\w$]*\\s*(?:<[^(\\n;]+>)?\\s*\\(`).test(body)
 }
 
+function isBondPackageSpec(spec: string): boolean {
+  return spec === '@molecule/api-bond' || spec === '@molecule/app-bond'
+}
+
+function isSetupOnlyLine(line: string): boolean {
+  return (
+    /^(?:await\s+)?(?:set(?:Provider|NativeProvider|Client|Sink|Pool|ClassMap|Logger|Router|Store|Auth|Theme|I18n|Transport|Adapter|Backend|Handler|Driver|Engine|Queue|Cache|Database|Mailer|Storage|Registry|Config|Options|Defaults|Instance|Factory)|register(?:Provider|NativeProvider|Handler|Plugin|Adapter|Driver|Client|Sink|Pool|Transport|Theme|Locale|Routes?)|bond|unbond|configure[A-Z]\w*|setup[A-Z]\w*|init[A-Z]\w*)\s*\(/.test(
+      line,
+    ) ||
+    /^(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=\s*(?:await\s+)?(?:create(?:Provider|LocalBackend|HttpSink|Sink|Client|Pool|Config|Store|Router|Adapter|Transport|Driver)|resolve[A-Z]\w*Config|define[A-Z]\w*(?:Hooks|Config|Options|Routes)|load(?:Env\w*|[A-Z]\w*Config)|getProvider|requireProvider)\s*\(/.test(
+      line,
+    )
+  )
+}
+
 /**
  * Verify that a truncated Quick Start retains an actual runnable capability invocation
  * (rather than only directive prologues, setup/config/bond wiring such as `setProvider(...)`,
@@ -1975,29 +2002,46 @@ function hasRunnableCapabilityInvocation(keptLines: readonly string[], fullText:
   const keptBindings = extractMoleculeImportedBindings(keptText)
   const fullBindings = extractMoleculeImportedBindings(fullText)
 
+  // Reject directive-only or comment-only fragments in all cases.
+  const nonDirectiveLines = stripCommentsAndDirectives(keptBody)
+  if (nonDirectiveLines.length === 0) return false
+
   // If the full Quick Start imports from `@molecule/*` but truncation cut before any
   // `@molecule/*` import survived (e.g. directive-only `'use client'` or prelude setup), reject.
   if (fullBindings.length > 0 && keptBindings.length === 0) return false
 
   if (keptBindings.length === 0) {
-    // Reject directive-only or wiring-only (`setProvider(...)`) prefixes even without `@molecule/*` imports.
-    const nonDirectiveLines = keptBody
-      .split('\n')
-      .map((l) => l.trim())
-      .filter((l) => l && !l.startsWith('//') && !/^['"]use\s+[a-z]+['"];?$/i.test(l))
-    if (nonDirectiveLines.length === 0) return false
-    const callsSetupOnly = nonDirectiveLines.every((l) =>
-      /^(?:await\s+)?(?:setProvider|bond|unbond|configure[A-Z]\w*)\s*\(/.test(l),
-    )
-    return !callsSetupOnly
+    // Reject wiring-only prefixes even without `@molecule/*` imports.
+    if (nonDirectiveLines.every(isSetupOnlyLine)) return false
+    return true
   }
+
+  // Only treat `@molecule/api-bond` / `@molecule/app-bond` calls (`bond(...)`, etc.) as
+  // primary capabilities when the full Quick Start is demonstrating the bond package itself,
+  // NOT when a capability package uses `bond(...)` solely as startup wiring before invoking
+  // another `@molecule/*` capability or `requireProvider`/`getProvider`.
+  const hasNonBondCapabilityInFull = fullBindings.some(({ importedName, localName, spec }) => {
+    if (isBondPackageSpec(spec)) return false
+    if (importedName === 'requireProvider' || importedName === 'getProvider') return true
+    const isSetup =
+      SETUP_ONLY_BINDING_RE.test(importedName) || SETUP_ONLY_BINDING_RE.test(localName)
+    if (!isSetup) return invokesBinding(fullBody, localName)
+    return invokesMethodOnBinding(fullBody, localName)
+  })
+  const fullCallsNonBondProviderMethod =
+    /\b(?:requireProvider|getProvider)\s*(?:<[^\n>]*>)?\s*\([^)]*\)\s*\.\s*[A-Za-z_$][\w$]*\s*(?:<[^(\\n;]+>)?\s*\(/.test(
+      fullBody,
+    )
+  const treatBondAsSetupOnly = hasNonBondCapabilityInFull || fullCallsNonBondProviderMethod
 
   const capabilitySymbols: string[] = []
   const providerBindings: string[] = []
 
-  for (const { localName, spec } of keptBindings) {
-    const isBondPackage = spec === '@molecule/api-bond' || spec === '@molecule/app-bond'
-    const isSetupOnly = !isBondPackage && SETUP_ONLY_BINDING_RE.test(localName)
+  for (const { importedName, localName, spec } of keptBindings) {
+    const isBondPkg = isBondPackageSpec(spec)
+    const matchesSetupName =
+      SETUP_ONLY_BINDING_RE.test(importedName) || SETUP_ONLY_BINDING_RE.test(localName)
+    const isSetupOnly = isBondPkg ? treatBondAsSetupOnly && matchesSetupName : matchesSetupName
     if (!isSetupOnly) {
       if (invokesBinding(fullBody, localName)) {
         capabilitySymbols.push(localName)
@@ -2008,7 +2052,7 @@ function hasRunnableCapabilityInvocation(keptLines: readonly string[], fullText:
   }
 
   const keptCallsProviderMethod =
-    /\b(?:requireProvider|getProvider)\s*(?:<[^\n>]*>)?\s*\([^)]*\)\s*\.\s*[A-Za-z_$][\w$]*\s*(?:<[^\n>]*>)?\s*\(/.test(
+    /\b(?:requireProvider|getProvider)\s*(?:<[^\n>]*>)?\s*\([^)]*\)\s*\.\s*[A-Za-z_$][\w$]*\s*(?:<[^(\\n;]+>)?\s*\(/.test(
       keptBody,
     )
 
@@ -2016,18 +2060,19 @@ function hasRunnableCapabilityInvocation(keptLines: readonly string[], fullText:
   if (providerBindings.some((sym) => invokesMethodOnBinding(keptBody, sym))) return true
   if (keptCallsProviderMethod) return true
 
-  // Never emit a truncated wiring-only fragment (e.g. `setProvider(provider)` without a usage call);
-  // returning false lets callers fall back cleanly to `quickStartDoc`.
+  // Never emit a truncated wiring-only fragment (e.g. `setProvider(provider)` or `bond(...)`
+  // before the capability call); returning false lets callers fall back cleanly to `quickStartDoc`.
   return false
 }
 
 /**
  * Bound a Quick Start snippet without slicing mid-identifier, mid-statement,
  * mid-block, mid-template, or mid-JSX tag. Snippets within `maxChars` stay
- * verbatim; longer ones break cleanly at the last complete top-level statement
- * boundary within `maxChars`. If no complete executable statement with a runnable
- * capability invocation fits (or only imports/setup remain), returns `''` so callers
- * omit incomplete snippets and fall back to the `quickStartDoc` pointer.
+ * verbatim (unless directive-only); longer ones break cleanly at the last
+ * complete top-level statement boundary within `maxChars`. If no complete
+ * executable statement with a runnable capability invocation fits (or only
+ * imports/setup remain), returns `''` so callers omit incomplete snippets
+ * and fall back to the `quickStartDoc` pointer.
  *
  * @param quickStart - The raw Quick Start code snippet.
  * @param maxChars - Soft character budget before top-level statement truncation.
@@ -2040,7 +2085,13 @@ export function trimQuickStart(
 ): string {
   const trimmed = quickStart.trim()
   if (!trimmed) return ''
-  if (trimmed.length <= maxChars) return trimmed
+  if (trimmed.length <= maxChars) {
+    // Reject pure directive-only snippets (e.g. `'use client'`) with no imports or executable code.
+    if (!/^\s*import\b/m.test(trimmed) && stripCommentsAndDirectives(trimmed).length === 0) {
+      return ''
+    }
+    return trimmed
+  }
   const lines = trimmed.split('\n')
   const kept: string[] = []
   let used = 0
