@@ -31,6 +31,10 @@ import { changeElixirProject, detectElixirProject } from '../lib/elixir-project.
 import { providerTemplateVars, writeAddedFeatureFiles } from '../lib/feature-files.js'
 import { changeFlutterBonds, detectFlutterApp } from '../lib/flutter-bonds.js'
 import { changeGoProject, detectGoProject, isGoProject } from '../lib/go-project.js'
+import {
+  checkHostPrerequisites,
+  formatMissingHostPrerequisitesHint,
+} from '../lib/host-prerequisites.js'
 import { t } from '../lib/i18n.js'
 import { declareInjectedThirdParty } from '../lib/injected-third-party.js'
 import { type AddVersionSource, parseAddArgument, resolveAddVersion } from '../lib/integrate.js'
@@ -1106,6 +1110,18 @@ export default class Add extends Command {
 
       if (names.includes('@molecule/app-auth') || names.includes('@molecule/api-resource-user')) {
         emitLog(AUTH_PRECONFIGURATION_GUIDANCE)
+      }
+
+      if (!flags['no-install'] && !unchanged) {
+        const prereqHint = formatMissingHostPrerequisitesHint(
+          await checkHostPrerequisites(npmInstallRoot(workDir)).catch((_error) => ({
+            // Host prerequisite checks are advisory after install; never block `mlcl add`.
+            ok: true,
+            root: npmInstallRoot(workDir),
+            results: [],
+          })),
+        )
+        if (prereqHint) emitLog(prereqHint)
       }
 
       // --inject: hand off to `mlcl inject`, which wires the packages into the
