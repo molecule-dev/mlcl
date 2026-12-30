@@ -20,6 +20,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { preflightPlaywrightReadiness } from '../check.js'
 import { runStaticQualityChecks } from '../check-quality.js'
+import { getMoleculeVersion } from '../registry.js'
 import {
   createStaticNodeProject,
   ensureAgentsMd,
@@ -97,7 +98,9 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       expect(pkg.dependencies[name]).toBeDefined()
       expect(pkg.dependencies[name]).not.toMatch(/^[\^~]/)
     }
-    expect(pkg.dependencies['@molecule/api-static-site']).toBe('1.0.0')
+    expect(pkg.dependencies['@molecule/api-static-site']).toBe(
+      getMoleculeVersion('@molecule/api-static-site'),
+    )
     expect(pkg.dependencies['@molecule/api-sitemap']).toBeDefined()
     expect(pkg.dependencies['@molecule/api-sitemap-xml']).toBeDefined()
     expect(pkg.dependencies['@molecule/api-static-verify']).toBeUndefined()
