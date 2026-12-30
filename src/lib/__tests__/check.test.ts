@@ -3895,7 +3895,7 @@ describe('redundant tsc elimination and --fix lint ordering', () => {
     //    executable (`playwright install`), NOT misclassify as `install-deps`, and preserve the
     //    non-browser loader failure.
     const mixedNonBrowserAndMissingBin = [
-      '  1) [chromium] › e2e/media.spec.ts:12:1 › renders thumbnail',
+      '  1) [chromium] › e2e/media.spec.ts:12:1 › renders playwright install-deps instructions',
       '    Error: convert: error while loading shared libraries: libX11.so.6: cannot open shared object file: No such file or directory',
       '  2) [chromium] › e2e/home.spec.ts:5:1 › loads home',
       "    Error: browserType.launch: Executable doesn't exist at /cache/ms-playwright/chromium-1248/chrome-linux/chrome",

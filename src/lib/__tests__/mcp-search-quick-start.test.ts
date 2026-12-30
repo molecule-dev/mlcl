@@ -1097,6 +1097,7 @@ describe('withQuickStarts', () => {
       "import { provider as apns } from '@molecule/api-push-notifications-apns'",
       '',
       "setNativeProvider('apn', apns)",
+      'const url = "https://example.com"',
       'const note = "sendToDevices() later"',
       `await sendToDevices({ body: "${'b'.repeat(700)}" })`,
     ].join('\n')

@@ -89,7 +89,6 @@ function hasDemonstrableBrowserSharedLibFailure(
   missingLibs: readonly string[],
 ): boolean {
   if (/Host system is missing dependencies to run browsers/i.test(clean)) return true
-  if (/\bplaywright\s+install-deps\b/i.test(clean) && missingLibs.length > 0) return true
   if (missingLibs.length === 0) return false
 
   const hasBrowserLib = missingLibs.some((lib) => BROWSER_SHARED_LIB_RE.test(lib))
@@ -133,24 +132,19 @@ function hasDemonstrableBrowserSharedLibFailure(
       if (!subjectMatch) return false
       return !browserSubjectNameRe.test(subjectMatch[1]!)
     })
-  if (
-    hasBrowserLib &&
-    (isPureLddOutput(clean) || (loaderLines.length > 0 && !allLoaderLinesAreNonBrowser))
-  ) {
+  const hasBoxedPlaywrightMissingDeps =
+    /[╔═║]/.test(clean) &&
+    (/\bplaywright\s+install-deps\b/i.test(clean) ||
+      (/Missing libraries:/i.test(clean) && /\bplaywright\b/i.test(clean)))
+  if (hasBoxedPlaywrightMissingDeps) return true
+  if (allLoaderLinesAreNonBrowser) return false
+  if (/\bplaywright\s+install-deps\b/i.test(clean)) return true
+  if (hasBrowserLib && (isPureLddOutput(clean) || loaderLines.length > 0)) {
     return true
   }
 
   // Playwright/browser launch failure with explicit launch context, browser logs, or boxed
-  // Playwright missing-libraries banner. Never treat a non-browser executable's loader error
-  // (for example `convert: error while loading shared libraries: libX11.so.6`) as a Chromium
-  // shared-library failure, even when another test in the same run emitted `browserType.launch`
-  // for a missing executable.
-  if (
-    allLoaderLinesAreNonBrowser &&
-    !(/Missing libraries:/i.test(clean) && /[╔═║]/.test(clean) && /\bplaywright\b/i.test(clean))
-  ) {
-    return false
-  }
+  // Playwright missing-libraries banner.
   const hasPlaywrightLaunchContext =
     /browserType\.launch/i.test(clean) ||
     /\bFailed to launch\b[^\r\n]*(?:the\s+)?(?:browser|chromium|chrome(?:-headless-shell)?|firefox|webkit|ms-playwright|headless[_-]shell)/i.test(

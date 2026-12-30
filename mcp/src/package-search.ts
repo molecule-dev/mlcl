@@ -1917,16 +1917,42 @@ function stripImportStatements(code: string): string {
   return out.join('\n')
 }
 
-function stripStringLiteralsForCallScan(code: string): string {
+/**
+ * Single-pass lexical stripper for Quick Start capability checks:
+ * - Removes `//` and block comments ONLY outside string/template literals (so `"https://..."`
+ *   never breaks string parsing or turns following code into an unterminated string).
+ * - Optionally replaces single/double/template literal text with empty quotes (`''` / `` `` ``)
+ *   while preserving `${...}` template expressions recursively.
+ */
+function stripCommentsAndStrings(code: string, redactStrings: boolean): string {
   let out = ''
   let i = 0
-  while (i < code.length) {
+  const len = code.length
+  while (i < len) {
     const ch = code[i]!
+    const next = code[i + 1]
+    // Line comment outside strings
+    if (ch === '/' && next === '/') {
+      i += 2
+      while (i < len && code[i] !== '\n') i++
+      continue
+    }
+    // Block comment outside strings
+    if (ch === '/' && next === '*') {
+      i += 2
+      while (i < len && !(code[i] === '*' && code[i + 1] === '/')) {
+        if (code[i] === '\n') out += '\n'
+        i++
+      }
+      i += 2
+      continue
+    }
+    // Single or double quoted string
     if (ch === "'" || ch === '"') {
       const quote = ch
-      out += "''"
+      const start = i
       i++
-      while (i < code.length) {
+      while (i < len) {
         if (code[i] === '\\') {
           i += 2
           continue
@@ -1935,15 +1961,19 @@ function stripStringLiteralsForCallScan(code: string): string {
           i++
           break
         }
+        if (code[i] === '\n') break
         i++
       }
+      out += redactStrings ? "''" : code.slice(start, i)
       continue
     }
+    // Template literal
     if (ch === '`') {
       out += '`'
       i++
-      while (i < code.length) {
+      while (i < len) {
         if (code[i] === '\\') {
+          if (!redactStrings) out += code.slice(i, i + 2)
           i += 2
           continue
         }
@@ -1955,15 +1985,39 @@ function stripStringLiteralsForCallScan(code: string): string {
         if (code[i] === '$' && code[i + 1] === '{') {
           out += '${'
           i += 2
+          const exprStart = i
           let depth = 1
-          while (i < code.length && depth > 0) {
-            if (code[i] === '{') depth++
-            else if (code[i] === '}') depth--
-            out += code[i]!
+          while (i < len && depth > 0) {
+            const ec = code[i]!
+            if (ec === "'" || ec === '"' || ec === '`') {
+              const q = ec
+              i++
+              while (i < len) {
+                if (code[i] === '\\') {
+                  i += 2
+                  continue
+                }
+                if (code[i] === q) {
+                  i++
+                  break
+                }
+                i++
+              }
+              continue
+            }
+            if (ec === '{') depth++
+            else if (ec === '}') depth--
+            if (depth > 0) i++
+            else break
+          }
+          out += stripCommentsAndStrings(code.slice(exprStart, i), redactStrings)
+          if (i < len && code[i] === '}') {
+            out += '}'
             i++
           }
           continue
         }
+        if (!redactStrings || code[i] === '\n') out += code[i]!
         i++
       }
       continue
@@ -1975,11 +2029,18 @@ function stripStringLiteralsForCallScan(code: string): string {
 }
 
 function stripCommentsAndDirectives(code: string): string[] {
-  const withoutBlockComments = code.replace(/\/\*[\s\S]*?\*\//g, '')
-  return withoutBlockComments
+  return stripCommentsAndStrings(code, false)
     .split('\n')
-    .map((line) => line.replace(/\/\/[^\n]*$/, '').trim())
+    .map((line) => line.trim())
     .filter((line) => line.length > 0 && !/^['"]use\s+[a-z]+['"];?$/i.test(line))
+}
+
+function extractCommentAndStringFreeCode(code: string): string {
+  return stripCommentsAndStrings(code, true)
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0)
+    .join('\n')
 }
 
 function extractMoleculeImportedBindings(
@@ -2065,10 +2126,8 @@ function hasRunnableCapabilityInvocation(keptLines: readonly string[], fullText:
   // `// sendToDevices() later` never satisfy runnable capability detection.
   const nonDirectiveLines = stripCommentsAndDirectives(keptBody)
   if (nonDirectiveLines.length === 0) return false
-  const keptExecBody = stripStringLiteralsForCallScan(nonDirectiveLines.join('\n'))
-  const fullExecBody = stripStringLiteralsForCallScan(
-    stripCommentsAndDirectives(fullBody).join('\n'),
-  )
+  const keptExecBody = extractCommentAndStringFreeCode(keptBody)
+  const fullExecBody = extractCommentAndStringFreeCode(fullBody)
 
   // If the full Quick Start imports from `@molecule/*` but truncation cut before any
   // `@molecule/*` import survived (e.g. directive-only `'use client'` or prelude setup), reject.
