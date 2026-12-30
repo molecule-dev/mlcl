@@ -91,7 +91,7 @@ function listFiles(dir: string, suffixes: string | readonly string[]): string[] 
   }
 }
 
-/** Extract actual exported value/function/interface names from a TypeScript source file. */
+/** Extract actual exported value/function/interface names (including named value re-exports) from a TypeScript source file. */
 function extractExportedSymbols(filePath: string): string[] {
   if (!existsSync(filePath)) return []
   try {
@@ -101,6 +101,15 @@ function extractExportedSymbols(filePath: string): string[] {
       /^export\s+(?:async\s+)?(?:function|const|let|class|interface|type)\s+([A-Za-z_$][A-Za-z0-9_$]*)/gm,
     )) {
       if (m[1] && !names.includes(m[1])) names.push(m[1])
+    }
+    for (const block of src.matchAll(/^export\s+\{([^}]+)\}/gm)) {
+      for (const raw of block[1].split(',')) {
+        const cleaned = raw.trim()
+        if (!cleaned || /^type\s+/.test(cleaned)) continue
+        const alias = /\bas\s+([A-Za-z_$][A-Za-z0-9_$]*)$/.exec(cleaned)
+        const name = alias ? alias[1] : /^([A-Za-z_$][A-Za-z0-9_$]*)$/.exec(cleaned)?.[1]
+        if (name && !names.includes(name)) names.push(name)
+      }
     }
     return names
   } catch (_error) {
@@ -114,7 +123,7 @@ function extractInterfaceFields(filePath: string, interfaceName: string): string
   try {
     const src = readFileSync(filePath, 'utf8')
     const match = new RegExp(
-      `export\\s+interface\\s+${interfaceName}\\s*\\{([\\s\\S]*?)\\n\\}`,
+      `export\\s+interface\\s+${interfaceName}(?:\\s+extends\\s+[^{]+)?\\s*\\{([\\s\\S]*?)\\n\\}`,
     ).exec(src)
     if (!match?.[1]) return []
     const fields: string[] = []
@@ -157,7 +166,7 @@ function buildStaticNodeContractsNote(projectPath: string | undefined): string {
   const siteList =
     siteExports.length > 0
       ? siteExports.join(', ')
-      : 'loadEnvFile, normalizeBasePath, resolveMountedDir, resolveSiteConfig, withBase, absoluteUrl'
+      : 'loadEnvFile, normalizeBasePath, normalizeSiteUrl, resolveMountedDir, resolveSiteConfig, withBase, absoluteUrl'
   const contentList =
     contentExports.length > 0
       ? contentExports.join(', ')
@@ -170,16 +179,19 @@ function buildStaticNodeContractsNote(projectPath: string | undefined): string {
     renderExports.length > 0
       ? renderExports.join(', ')
       : 'renderLayout, renderHomePage, renderPostPage, renderTagsPage, renderTagPage, renderAboutPage, renderNotFoundPage'
-  const hooksList = hooksExports.length > 0 ? hooksExports.join(', ') : 'siteHooks'
-  const buildList = buildExports.length > 0 ? buildExports.join(', ') : 'buildSite'
+  const hooksList = hooksExports.length > 0 ? hooksExports.join(', ') : 'defineSiteHooks, siteHooks'
+  const buildList =
+    buildExports.length > 0
+      ? buildExports.join(', ')
+      : 'buildSite, mergeBuildSiteHooks, verifyStagedOutput'
 
   return (
     `Contracts (from src/): ` +
     `src/site.ts: ${siteList} (mountBasePath mounts dist/<basePath>/); ` +
     `src/content.ts: ${contentList} (Post fields: ${postList}; @molecule/api-content-markdown [slugFrom: 'frontMatter'|'filename' default 'frontMatter', includeDrafts: false, date-desc then slug-asc] + @molecule/app-markdown-marked); ` +
     `src/render.ts: ${renderList} (renderLayout accepts headStyles [loaded BEFORE site.css], headExtra, bodyEndExtra); ` +
-    `src/site-hooks.ts: ${hooksList} via defineSiteHooks (routes?: Partial<SiteRoutePolicy>; enrichPosts(posts,site)=>Post[]; renderPost({site,post,neighbors,routes,defaultRender})=>string; extraFiles({site,posts,tags,routes})=>Record<string,string>; watchDirs(site)=>string[]; validateDist(emitRoot,ctx)=>void); ` +
-    `src/build.ts: ${buildList} (atomic staging -> emitRoot + @molecule/api-sitemap-xml RSS/Atom/sitemap + llms.txt + posts.json + secret/asset checks); ` +
+    `src/site-hooks.ts: ${hooksList} (routes?: Partial<SiteRoutePolicy>; enrichPosts(posts,site)=>Post[]; renderPost({site,post,neighbors,routes,defaultRender})=>string; extraFiles({site,posts,tags,routes})=>Record<string,string>; watchDirs(site)=>string[]; validateDist(emitRoot,ctx)=>void); ` +
+    `src/build.ts: ${buildList} (@molecule/api-static-site atomic staging -> emitRoot + RSS/Atom/sitemap + llms.txt + posts.json + secret/asset checks); ` +
     `src/dev.ts, public/site.css, posts/*.md, vitest.config.ts (excludes dist/ and e2e/), src/__tests__/build.test.ts. ` +
     `Batch search_packages({ queries }) and add_package({ names }).`
   )

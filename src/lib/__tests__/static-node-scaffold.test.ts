@@ -16,6 +16,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { preflightPlaywrightReadiness } from '../check.js'
+import { runStaticQualityChecks } from '../check-quality.js'
 import {
   createStaticNodeProject,
   ensureAgentsMd,
@@ -27,6 +28,309 @@ import {
 } from '../scaffold.js'
 
 const tempDirs: string[] = []
+const WORKSPACE_NODE_MODULES = resolve(import.meta.dirname, '../../../../node_modules')
+
+/**
+ * Link real workspace `@molecule/*` packages when present (or minimal standalone stubs
+ * delegating to real `@molecule/api-static-verify` in standalone `mlcl` CI).
+ */
+function linkStaticNodeTestDeps(dir: string): void {
+  const forceStubs = process.env.MLCL_TEST_STATIC_STUBS === '1'
+  if (
+    !forceStubs &&
+    existsSync(join(WORKSPACE_NODE_MODULES, '@molecule', 'api-static-site', 'package.json'))
+  ) {
+    symlinkSync(WORKSPACE_NODE_MODULES, join(dir, 'node_modules'))
+    return
+  }
+  const molDir = join(dir, 'node_modules', '@molecule')
+  mkdirSync(molDir, { recursive: true })
+  const writeStub = (
+    name: string,
+    code: string,
+    extraFiles: Record<string, string> = {},
+    exportsMap?: Record<string, string>,
+  ): void => {
+    const pkgDir = join(molDir, name)
+    mkdirSync(pkgDir, { recursive: true })
+    writeFileSync(
+      join(pkgDir, 'package.json'),
+      JSON.stringify({
+        name: `@molecule/${name}`,
+        type: 'module',
+        main: './index.mjs',
+        ...(exportsMap ? { exports: exportsMap } : {}),
+      }),
+    )
+    writeFileSync(join(pkgDir, 'index.mjs'), code)
+    for (const [rel, body] of Object.entries(extraFiles)) {
+      writeFileSync(join(pkgDir, rel), body)
+    }
+  }
+  const staticVerifyPkgDir = resolve(
+    dirname(fileURLToPath(import.meta.resolve('@molecule/api-static-verify'))),
+    '..',
+  )
+  symlinkSync(staticVerifyPkgDir, join(molDir, 'api-static-verify'))
+  writeStub(
+    'api-sitemap',
+    'export const setProvider = () => {}; export const addUrl = () => {}; export const generate = async () => "<urlset/>"; export const rss = async () => "<rss/>"; export const atom = async () => "<feed/>";\n',
+  )
+  writeStub(
+    'api-sitemap-xml',
+    `export const createProvider = () => {
+  const urls = []
+  return {
+    addUrl: (entry) => { urls.push(entry) },
+    generate: async () => {
+      const xml = '<urlset>' + urls.map((u) => '<url><loc>' + u.loc + '</loc></url>').join('') + '</urlset>'
+      urls.length = 0
+      return xml
+    },
+    rss: async () => '<rss/>',
+    atom: async () => '<feed/>',
+  }
+}
+export const provider = createProvider()
+`,
+  )
+  writeStub(
+    'api-content',
+    `let p = null
+export const setProvider = (next) => { p = next }
+export const readContentDirectory = async (dir, opts) => (p ? p.readDirectory(dir, opts) : [])
+`,
+  )
+  writeStub(
+    'api-content-markdown',
+    `import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+export const provider = {
+  async readDirectory(dir) {
+    return readdirSync(dir).filter((f) => f.endsWith('.md')).map((f) => {
+      const raw = readFileSync(join(dir, f), 'utf8')
+      const slug = f.replace(/\\.md$/, '')
+      const title = /title:\\s*(.+)/.exec(raw)?.[1]?.trim() ?? slug
+      const date = /date:\\s*(.+)/.exec(raw)?.[1]?.trim() ?? ''
+      const description = /description:\\s*(.+)/.exec(raw)?.[1]?.trim() ?? ''
+      const tagsMatch = /tags:\\s*\\[([^\\]]*)\\]/.exec(raw)?.[1] ?? ''
+      const tags = tagsMatch.split(',').map((t) => t.trim()).filter(Boolean)
+      const body = raw.replace(/^---[\\s\\S]*?---\\s*/, '')
+      return {
+        slug,
+        title,
+        date,
+        path: join(dir, f),
+        body,
+        frontMatter: { title, date, description, tags, draft: false },
+      }
+    })
+  },
+}
+`,
+  )
+  writeStub(
+    'app-markdown',
+    'let p = null; export const setProvider = (next) => { p = next }; export const render = (s) => p ? p.render(s) : `<p>${s}</p>`;\n',
+  )
+  writeStub(
+    'app-markdown-marked',
+    `const normBase = (raw) => {
+  const t = String(raw ?? '').trim().replace(/^\\/+|\\/+$/g, '')
+  if (!t) return ''
+  return '/' + t.split('/').map((s) => encodeURIComponent(decodeURIComponent(s))).join('/')
+}
+const applyBase = (url, base) => {
+  if (!base || !url.startsWith('/') || url.startsWith('//')) return url
+  const pathOnly = url.split(/[?#]/, 1)[0]
+  if (pathOnly === base || pathOnly.startsWith(base + '/')) return url
+  return base + url
+}
+const renderInline = (s, base) => {
+  let out = String(s ?? '')
+  out = out.replace(/!\\[([^\\]]*)\\]\\(([^)]+)\\)/g, (_m, alt, href) => '<img src="' + applyBase(href.trim(), base) + '" alt="' + alt + '">')
+  out = out.replace(/\\[([^\\]]+)\\]\\(([^)]+)\\)/g, (_m, text, href) => '<a href="' + applyBase(href.trim(), base) + '">' + text + '</a>')
+  return '<p>' + out + '</p>'
+}
+export const escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+export const createProvider = (config = {}) => ({
+  name: 'marked',
+  render: (s, opts = {}) => ({ html: renderInline(s, normBase(opts.basePath !== undefined ? opts.basePath : config.basePath)), toc: [] }),
+})
+export const provider = createProvider()
+export const parseMarkdownBlocks = (s, opts = {}, config = {}) => {
+  const html = renderInline(s, normBase(opts.basePath !== undefined ? opts.basePath : config.basePath))
+  return {
+    html,
+    toc: [],
+    blocks: [{ id: 'block-0', kind: 'paragraph', markdown: s, text: s, proseText: s, html, pieces: [{ id: 'block-0', kind: 'paragraph', html, text: s, proseText: s }] }],
+  }
+}
+`,
+  )
+  writeStub(
+    'api-static-site',
+    `import { existsSync, readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { normalizeBasePath, publishStagedBuild, resolveMountedDir, verifyStagedOutput } from '@molecule/api-static-verify'
+export { normalizeBasePath, resolveMountedDir, verifyStagedOutput }
+export const DEFAULT_SITE_ROUTES = {
+  postPath: (slug) => 'posts/' + encodeURIComponent(slug) + '/',
+  postMarkdownPath: (slug) => 'posts/' + encodeURIComponent(slug) + '.md',
+  tagPath: (tag) => 'tags/' + encodeURIComponent(tag) + '/',
+}
+export function loadEnvFile(rootDir, targetEnv = process.env) {
+  const loaded = {}
+  const envPath = join(rootDir, '.env')
+  if (!existsSync(envPath)) return loaded
+  for (const line of readFileSync(envPath, 'utf8').split(/\\r?\\n/)) {
+    const t = line.trim()
+    if (!t || t.startsWith('#')) continue
+    const eq = t.indexOf('=')
+    if (eq <= 0) continue
+    const k = t.slice(0, eq).trim()
+    let v = t.slice(eq + 1).trim()
+    if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) v = v.slice(1, -1)
+    if (k) { loaded[k] = v; if (targetEnv[k] === undefined) targetEnv[k] = v }
+  }
+  return loaded
+}
+export function normalizeSiteUrl(raw) {
+  const cleaned = (raw ?? 'https://example.com').trim() || 'https://example.com'
+  let parsed
+  try { parsed = new URL(cleaned) } catch (e) { throw new Error('Invalid SITE_URL "' + cleaned + '"', { cause: e }) }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new Error('Invalid SITE_URL "' + cleaned + '"')
+  if (parsed.username || parsed.password || parsed.search || parsed.hash) throw new Error('Invalid SITE_URL "' + cleaned + '"')
+  if (parsed.pathname !== '/' && parsed.pathname !== '') throw new Error('Invalid SITE_URL "' + cleaned + '"')
+  return parsed.origin
+}
+export function resolveSiteConfig(o = {}) {
+  const rootDir = resolve(o.rootDir ?? process.cwd())
+  const env = o.env ? { ...o.env } : process.env
+  if (o.loadDotEnv !== false) loadEnvFile(rootDir, env)
+  return {
+    title: o.title ?? env.SITE_TITLE ?? o.defaultTitle ?? 'Static Site',
+    description: o.description ?? env.SITE_DESCRIPTION ?? o.defaultDescription ?? 'Static site built with Molecule.',
+    siteUrl: normalizeSiteUrl(o.siteUrl ?? env.SITE_URL ?? 'https://example.com'),
+    basePath: normalizeBasePath(o.basePath ?? env.BASE_PATH ?? '/'),
+    mountBasePath: o.mountBasePath ?? (env.MOUNT_BASE_PATH === '1' || env.MOUNT_BASE_PATH === 'true'),
+    postsPerPage: o.postsPerPage ?? 10,
+    rootDir,
+    postsDir: resolve(o.postsDir ?? join(rootDir, 'posts')),
+    publicDir: resolve(o.publicDir ?? join(rootDir, 'public')),
+    outDir: resolve(o.outDir ?? join(rootDir, 'dist')),
+  }
+}
+export const withBase = (p, b) => { const nb = normalizeBasePath(b); const c = p.replace(/^\\/+/, ''); return c ? nb + c : nb }
+export const absoluteUrl = (p, s, b) => normalizeSiteUrl(s) + withBase(p, b)
+export const defineSiteHooks = (h = {}) => h
+export function mergeBuildSiteHooks(base = {}, over = {}) {
+  const routes = { ...base.routes }
+  for (const [k, v] of Object.entries(over.routes ?? {})) if (v !== undefined) routes[k] = v
+  const m = { ...base }
+  for (const k of ['enrichPosts', 'renderPost', 'extraFiles', 'watchDirs', 'validateDist']) if (over[k] !== undefined) m[k] = over[k]
+  if (Object.keys(routes).length > 0) m.routes = routes
+  return m
+}
+export function collectTags(posts) {
+  const map = new Map()
+  for (const p of posts) for (const t of p.tags) { const l = map.get(t); if (l) l.push(p); else map.set(t, [p]) }
+  return new Map([...map.entries()].sort(([a], [b]) => a.localeCompare(b)))
+}
+export function paginate(items, size) {
+  if (!items.length) return [[]]
+  const s = Math.max(1, Math.floor(size))
+  const out = []
+  for (let i = 0; i < items.length; i += s) out.push(items.slice(i, i + s))
+  return out
+}
+const toRel = (p) => decodeURIComponent(p).replace(/^\\/+|\\/+$/g, '')
+export async function buildSite(opts = {}) {
+  const site = resolveSiteConfig(opts.site)
+  const hooks = mergeBuildSiteHooks(opts.baseHooks, opts.hooks)
+  const routes = { ...DEFAULT_SITE_ROUTES, ...hooks.routes }
+  const loaded = opts.loadPosts ? await opts.loadPosts(site) : []
+  const pre = loaded.filter((p) => p.draft !== true)
+  const posts = (hooks.enrichPosts ? await hooks.enrichPosts(pre, site) : pre).filter((p) => p.draft !== true)
+  const tags = collectTags(posts)
+  const pages = paginate(posts, site.postsPerPage)
+  const render = opts.render ?? {}
+  const pub = await publishStagedBuild({
+    outDir: site.outDir,
+    basePath: site.basePath,
+    siteUrl: site.siteUrl,
+    mountBasePath: site.mountBasePath,
+    env: opts.env ?? opts.site?.env,
+    build: async (ctx) => {
+      await ctx.copyPublicDir(site.publicDir)
+      if (opts.defaultSiteJs !== undefined && !ctx.written.has(join(ctx.emitRoot, 'site.js'))) await ctx.writeTextFile('site.js', opts.defaultSiteJs)
+      if (render.homePage) for (let i = 0; i < pages.length; i++) await ctx.writeTextFile(i === 0 ? 'index.html' : 'page/' + (i + 1) + '/index.html', await render.homePage(site, pages[i], i + 1, pages.length, routes))
+      for (let i = 0; i < posts.length; i++) {
+        const post = posts[i]
+        const neighbors = { newer: posts[i - 1], older: posts[i + 1] }
+        const defaultRender = () => render.postPage(site, post, neighbors, routes)
+        const html = hooks.renderPost ? await hooks.renderPost({ site, post, neighbors, routes, defaultRender }) : await defaultRender()
+        const rel = toRel(routes.postPath(post.slug))
+        await ctx.writeTextFile(rel ? rel + '/index.html' : 'index.html', html)
+        if (post.rawMarkdown !== undefined) await ctx.writeTextFile(toRel(routes.postMarkdownPath(post.slug)), post.rawMarkdown)
+      }
+      if (render.tagsPage) await ctx.writeTextFile('tags/index.html', await render.tagsPage(site, tags, routes))
+      if (render.tagPage) for (const [t, list] of tags) await ctx.writeTextFile(toRel(routes.tagPath(t)) + '/index.html', await render.tagPage(site, t, list, routes))
+      if (render.aboutPage) await ctx.writeTextFile('about/index.html', await render.aboutPage(site))
+      if (render.notFoundPage) await ctx.writeTextFile('404.html', await render.notFoundPage(site))
+      await ctx.writeTextFile('sitemap.xml', '<urlset/>')
+      await ctx.writeTextFile('rss.xml', '<rss/>')
+      await ctx.writeTextFile('atom.xml', '<feed/>')
+      await ctx.writeTextFile('llms.txt', '# ' + site.title + '\\n')
+      await ctx.writeTextFile('posts.json', JSON.stringify(posts.map((p) => ({ slug: p.slug }))) + '\\n')
+      if (hooks.extraFiles) for (const [k, v] of Object.entries(await hooks.extraFiles({ site, posts, tags, routes }))) await ctx.writeFile(k, v)
+    },
+    validateDist: hooks.validateDist ? (emitRoot, { stagingDir }) => hooks.validateDist(emitRoot, { site, posts, tags, stagingDir, emitRoot }) : undefined,
+  })
+  return { outDir: pub.outDir, emitRoot: resolveMountedDir(pub.outDir, site.basePath, site.mountBasePath), postCount: posts.length, tagCount: tags.size, fileCount: pub.fileCount }
+}
+`,
+    {
+      'dev.mjs': `import { existsSync } from 'node:fs'
+import { readFile, stat } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import { extname, join, resolve, sep } from 'node:path'
+import { normalizeBasePath, resolveMountedDir } from '@molecule/api-static-verify'
+export function isIgnoredWatchPath(changed, outDirAbs) {
+  const n = resolve(changed); const o = resolve(outDirAbs)
+  if (n === o || n.startsWith(o + sep)) return true
+  return n.split(sep).some((s) => s === '.cache' || s === 'test-results' || s === 'playwright-report' || s === 'node_modules' || s === '.git' || /^\\..*-cache$/.test(s) || /^\\.dist-(?:staging|backup)-/.test(s))
+}
+export function createStaticPreviewServer(site) {
+  const bp = normalizeBasePath(site.basePath)
+  const baseNoTrail = bp === '/' ? '' : bp.replace(/\\/$/, '')
+  const root = resolveMountedDir(site.outDir, bp, site.mountBasePath)
+  return createServer(async (req, res) => {
+    const raw = req.url ?? '/'; const qi = raw.indexOf('?'); const qs = qi === -1 ? '' : raw.slice(qi)
+    const pathname = new URL(raw, 'http://127.0.0.1').pathname
+    if (baseNoTrail && pathname === baseNoTrail) { res.writeHead(301, { Location: bp + qs }); res.end(); return }
+    if (baseNoTrail && !pathname.startsWith(bp)) { res.writeHead(404); res.end('Not Found'); return }
+    const rel = (baseNoTrail ? pathname.slice(bp.length) : pathname).replace(/^\\/+/, '')
+    const cand = resolve(root, decodeURIComponent(rel))
+    try {
+      const st = await stat(cand)
+      if (st.isDirectory()) {
+        if (rel && !pathname.endsWith('/')) { res.writeHead(301, { Location: pathname + '/' + qs }); res.end(); return }
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(await readFile(join(cand, 'index.html'))); return
+      }
+      const mime = extname(cand) === '.svg' ? 'image/svg+xml' : 'text/html; charset=utf-8'
+      res.writeHead(200, { 'Content-Type': mime }); res.end(await readFile(cand)); return
+    } catch {
+      if (!existsSync(root)) { res.writeHead(503, { 'Retry-After': '1' }); res.end('Rebuilding'); return }
+      res.writeHead(404); res.end('Not Found')
+    }
+  })
+}
+`,
+    },
+    { '.': './index.mjs', './dev': './dev.mjs' },
+  )
+}
 
 function makeTempDir(): string {
   const dir = mkdtempSync(join(tmpdir(), 'mlcl-static-node-'))
@@ -78,6 +382,10 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       expect(pkg.dependencies[name]).toBeDefined()
       expect(pkg.dependencies[name]).not.toMatch(/^[\^~]/)
     }
+    expect(pkg.dependencies['@molecule/api-static-site']).toBe('1.0.0')
+    expect(pkg.dependencies['@molecule/api-sitemap']).toBeDefined()
+    expect(pkg.dependencies['@molecule/api-sitemap-xml']).toBeDefined()
+    expect(pkg.dependencies['@molecule/api-static-verify']).toBeUndefined()
     expect(pkg.devDependencies['@molecule/eslint-config']).toBeDefined()
 
     // Single root layout: no nested app/ or api/ workspaces, no Vite/React bloat.
@@ -99,32 +407,51 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     expect(vitestConfig).toContain('**/e2e/**')
 
     const buildTs = readFileSync(join(dir, 'src', 'build.ts'), 'utf8')
-    expect(buildTs).toContain("from '@molecule/api-static-verify'")
-    expect(buildTs).toContain('publishStagedBuild')
-    expect(buildTs).toContain('createProvider as createXmlSitemapProvider')
-    expect(buildTs).toContain('routes?: Partial<SiteRoutePolicy>')
-    expect(buildTs).toContain('renderPost?:')
-    expect(buildTs).toContain('validateDist?:')
-    expect(buildTs).toContain('site.mountBasePath')
-    // Build module stays compact now that staging & verification live in @molecule/api-static-verify.
-    expect(buildTs.split('\n').length).toBeLessThan(350)
+    expect(buildTs).toContain("from '@molecule/api-static-site'")
+    expect(buildTs).toContain('mergeBuildSiteHooks')
+    expect(buildTs).toContain('verifyStagedOutput')
+    expect(buildTs.split('\n').length).toBeLessThan(80)
     const renderTs = readFileSync(join(dir, 'src', 'render.ts'), 'utf8')
     expect(renderTs).toContain('<script src=')
     expect(renderTs).not.toContain('<script>${')
     const devTs = readFileSync(join(dir, 'src', 'dev.ts'), 'utf8')
-    expect(devTs).toContain('runSerializedRebuild')
+    expect(devTs).toContain("from '@molecule/api-static-site/dev'")
+    expect(devTs).toContain('startStaticDevServer')
+    expect(devTs).toContain('createStaticPreviewServer')
     expect(devTs).toContain('siteHooks.watchDirs')
-    expect(devTs).toContain('resolveMountedDir')
+    expect(devTs.split('\n').length).toBeLessThan(80)
     const envExample = readFileSync(join(dir, '.env.example'), 'utf8')
     expect(envExample).toContain('MOUNT_BASE_PATH=false')
     const siteTs = readFileSync(join(dir, 'src', 'site.ts'), 'utf8')
+    expect(siteTs).toContain("from '@molecule/api-static-site'")
     expect(siteTs).toContain('resolveMountedDir')
-    expect(siteTs).toContain('Invalid BASE_PATH')
+    expect(siteTs).toContain('normalizeBasePath')
     expect(siteTs).toContain('normalizeSiteUrl')
+    const contentTs = readFileSync(join(dir, 'src', 'content.ts'), 'utf8')
+    const siteHooksTs = readFileSync(join(dir, 'src', 'site-hooks.ts'), 'utf8')
+    const totalSrcBytes = [siteTs, siteHooksTs, buildTs, devTs, contentTs, renderTs].reduce(
+      (sum, src) => sum + Buffer.byteLength(src, 'utf8'),
+      0,
+    )
+    expect(totalSrcBytes).toBeLessThan(16_500)
+    for (const src of [siteTs, siteHooksTs, buildTs, devTs, contentTs, renderTs]) {
+      expect(src).not.toContain('\u2014')
+    }
     const tsconfig = JSON.parse(readFileSync(join(dir, 'tsconfig.json'), 'utf8')) as {
       compilerOptions: { lib: string[] }
     }
     expect(tsconfig.compilerOptions.lib).toEqual(expect.arrayContaining(['ES2022', 'DOM']))
+
+    // Static quality checks report zero errors and zero unused-package/unbonded-core warnings.
+    const qc = runStaticQualityChecks(dir, dir)
+    expect(qc.errors).toEqual([])
+    expect(
+      qc.warnings.filter(
+        (w) =>
+          w.message.includes('never imported in this workspace') ||
+          w.message.includes('installed without a provider bond'),
+      ),
+    ).toEqual([])
 
     // Compact static-node AGENTS.md and README.md.
     const agentsMd = readFileSync(join(dir, 'AGENTS.md'), 'utf8')
@@ -198,6 +525,7 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     await createStaticNodeProject(dir, 'pw-basepath')
     await ensureE2EManifest(dir)
     await ensureStaticNodeE2EFiles(dir)
+    linkStaticNodeTestDeps(dir)
 
     const pwConfigSrc = readFileSync(join(dir, 'playwright.config.ts'), 'utf8')
     const ts = await import('typescript')
@@ -378,133 +706,14 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     await createStaticNodeProject(dir, 'hook-parity')
 
     const buildTs = readFileSync(join(dir, 'src', 'build.ts'), 'utf8')
-    expect(buildTs).toContain('export function mergeBuildSiteHooks')
+    expect(buildTs).toContain('mergeBuildSiteHooks')
     expect(buildTs).toContain('mergeBuildSiteHooks(siteHooks, hooks)')
     expect(buildTs).toContain('if (isMain) {\n  buildSite()')
 
     const siteHooksTs = readFileSync(join(dir, 'src', 'site-hooks.ts'), 'utf8')
     expect(siteHooksTs).toContain('export function defineSiteHooks')
 
-    // Link workspace node_modules when present so generated build.ts executes against real
-    // @molecule/* packages; fall back to minimal local stubs in standalone mlcl CI.
-    const workspaceNodeModules = resolve(import.meta.dirname, '../../../../node_modules')
-    const forceStubs = process.env.MLCL_TEST_STATIC_STUBS === '1'
-    if (!forceStubs && existsSync(join(workspaceNodeModules, '@molecule', 'api-sitemap'))) {
-      symlinkSync(workspaceNodeModules, join(dir, 'node_modules'))
-    } else {
-      const molDir = join(dir, 'node_modules', '@molecule')
-      const writeStub = (name: string, code: string): void => {
-        const pkgDir = join(molDir, name)
-        mkdirSync(pkgDir, { recursive: true })
-        writeFileSync(
-          join(pkgDir, 'package.json'),
-          JSON.stringify({ name: `@molecule/${name}`, type: 'module', main: './index.mjs' }),
-        )
-        writeFileSync(join(pkgDir, 'index.mjs'), code)
-      }
-      writeStub(
-        'api-sitemap',
-        'export const setProvider = () => {}; export const addUrl = () => {}; export const generate = async () => "<urlset/>"; export const rss = async () => "<rss/>"; export const atom = async () => "<feed/>";\n',
-      )
-      writeStub(
-        'api-sitemap-xml',
-        `export const createProvider = () => {
-  const urls = []
-  return {
-    addUrl: (entry) => { urls.push(entry) },
-    generate: async () => {
-      const xml = '<urlset>' + urls.map((u) => '<url><loc>' + u.loc + '</loc></url>').join('') + '</urlset>'
-      urls.length = 0
-      return xml
-    },
-    rss: async () => '<rss/>',
-    atom: async () => '<feed/>',
-  }
-}
-export const provider = createProvider()
-`,
-      )
-      const staticVerifyPkgDir = resolve(
-        dirname(fileURLToPath(import.meta.resolve('@molecule/api-static-verify'))),
-        '..',
-      )
-      mkdirSync(molDir, { recursive: true })
-      symlinkSync(staticVerifyPkgDir, join(molDir, 'api-static-verify'))
-      writeStub(
-        'api-content',
-        `let p = null
-export const setProvider = (next) => { p = next }
-export const readContentDirectory = async (dir, opts) => (p ? p.readDirectory(dir, opts) : [])
-`,
-      )
-      writeStub(
-        'api-content-markdown',
-        `import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
-export const provider = {
-  async readDirectory(dir) {
-    return readdirSync(dir).filter((f) => f.endsWith('.md')).map((f) => {
-      const raw = readFileSync(join(dir, f), 'utf8')
-      const slug = f.replace(/\\.md$/, '')
-      const title = /title:\\s*(.+)/.exec(raw)?.[1]?.trim() ?? slug
-      const date = /date:\\s*(.+)/.exec(raw)?.[1]?.trim() ?? ''
-      const description = /description:\\s*(.+)/.exec(raw)?.[1]?.trim() ?? ''
-      const tagsMatch = /tags:\\s*\\[([^\\]]*)\\]/.exec(raw)?.[1] ?? ''
-      const tags = tagsMatch.split(',').map((t) => t.trim()).filter(Boolean)
-      const body = raw.replace(/^---[\\s\\S]*?---\\s*/, '')
-      return {
-        slug,
-        title,
-        date,
-        path: join(dir, f),
-        body,
-        frontMatter: { title, date, description, tags, draft: false },
-      }
-    })
-  },
-}
-`,
-      )
-      writeStub(
-        'app-markdown',
-        'let p = null; export const setProvider = (next) => { p = next }; export const render = (s) => p ? p.render(s) : `<p>${s}</p>`;\n',
-      )
-      writeStub(
-        'app-markdown-marked',
-        `const normBase = (raw) => {
-  const t = String(raw ?? '').trim().replace(/^\\/+|\\/+$/g, '')
-  if (!t) return ''
-  return '/' + t.split('/').map((s) => encodeURIComponent(decodeURIComponent(s))).join('/')
-}
-const applyBase = (url, base) => {
-  if (!base || !url.startsWith('/') || url.startsWith('//')) return url
-  const pathOnly = url.split(/[?#]/, 1)[0]
-  if (pathOnly === base || pathOnly.startsWith(base + '/')) return url
-  return base + url
-}
-const renderInline = (s, base) => {
-  let out = String(s ?? '')
-  out = out.replace(/!\\[([^\\]]*)\\]\\(([^)]+)\\)/g, (_m, alt, href) => '<img src="' + applyBase(href.trim(), base) + '" alt="' + alt + '">')
-  out = out.replace(/\\[([^\\]]+)\\]\\(([^)]+)\\)/g, (_m, text, href) => '<a href="' + applyBase(href.trim(), base) + '">' + text + '</a>')
-  return '<p>' + out + '</p>'
-}
-export const escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-export const createProvider = (config = {}) => ({
-  name: 'marked',
-  render: (s, opts = {}) => ({ html: renderInline(s, normBase(opts.basePath !== undefined ? opts.basePath : config.basePath)), toc: [] }),
-})
-export const provider = createProvider()
-export const parseMarkdownBlocks = (s, opts = {}, config = {}) => {
-  const html = renderInline(s, normBase(opts.basePath !== undefined ? opts.basePath : config.basePath))
-  return {
-    html,
-    toc: [],
-    blocks: [{ id: 'block-0', kind: 'paragraph', markdown: s, text: s, proseText: s, html, pieces: [{ id: 'block-0', kind: 'paragraph', html, text: s, proseText: s }] }],
-  }
-}
-`,
-      )
-    }
+    linkStaticNodeTestDeps(dir)
 
     // Execute the generated build.ts & site-hooks.ts against a real post fixture.
     const postsDir = join(dir, 'posts')
@@ -2559,7 +2768,7 @@ export const parseMarkdownBlocks = (s, opts = {}, config = {}) => {
     writeFileSync(exampleFile, exampleCode)
 
     const workspaceNodeModules = resolve(import.meta.dirname, '../../../../node_modules')
-    if (existsSync(join(workspaceNodeModules, '@molecule', 'api-static-verify'))) {
+    if (existsSync(join(workspaceNodeModules, '@molecule', 'api-static-site', 'package.json'))) {
       symlinkSync(workspaceNodeModules, join(dir, 'node_modules'))
       const ts = await import('typescript')
       const configPath = join(dir, 'tsconfig.json')
@@ -2585,12 +2794,13 @@ export const parseMarkdownBlocks = (s, opts = {}, config = {}) => {
     const dir = makeTempDir()
     await createStaticNodeProject(dir, 'swap-resilience')
     const devSrc = readFileSync(join(dir, 'src', 'dev.ts'), 'utf8')
-    expect(devSrc).toContain("watcher.on('error'")
+    expect(devSrc).toContain("from '@molecule/api-static-site/dev'")
+    expect(devSrc).toContain('startStaticDevServer')
     expect(devSrc).toContain('isIgnoredWatchPath')
     expect(devSrc).not.toContain('\u2014')
 
     const workspaceNodeModules = resolve(import.meta.dirname, '../../../../node_modules')
-    if (existsSync(join(workspaceNodeModules, '@molecule', 'api-static-verify'))) {
+    if (existsSync(join(workspaceNodeModules, '@molecule', 'api-static-site', 'package.json'))) {
       symlinkSync(workspaceNodeModules, join(dir, 'node_modules'))
     } else {
       return

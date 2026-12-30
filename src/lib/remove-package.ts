@@ -467,6 +467,12 @@ export function findUnusedMoleculePackages(
         queue.push(peer)
       }
     }
+    for (const dep of meta.runtimeDependencies ?? []) {
+      if (dep.startsWith('@molecule/') && !impliedUsed.has(dep)) {
+        impliedUsed.add(dep)
+        queue.push(dep)
+      }
+    }
     if (meta.implements && !impliedUsed.has(meta.implements)) {
       impliedUsed.add(meta.implements)
       queue.push(meta.implements)

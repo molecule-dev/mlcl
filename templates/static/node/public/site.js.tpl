@@ -1,10 +1,10 @@
-(function () {
+;(function () {
   try {
     var stored = localStorage.getItem('theme')
     if (stored === 'dark' || stored === 'light') {
       document.documentElement.dataset.theme = stored
     }
-  } catch {
+  } catch (_error) {
     // Ignore storage errors in restricted browsing contexts.
   }
 
@@ -28,7 +28,7 @@
       document.documentElement.dataset.theme = next
       try {
         localStorage.setItem('theme', next)
-      } catch {
+      } catch (_error) {
         // Ignore storage errors in restricted browsing contexts.
       }
       sync()

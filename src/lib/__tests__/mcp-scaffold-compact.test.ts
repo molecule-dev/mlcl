@@ -972,6 +972,54 @@ describe('compactScaffoldResult', () => {
     }
   })
 
+  it('extracts named value re-exports from real static/node scaffolded src/*.ts files within budget', async () => {
+    const { createStaticNodeProject } = await import('../scaffold.js')
+    const dir = mkdtempSync(join(tmpdir(), 'scaffold-compact-real-static-'))
+    try {
+      await createStaticNodeProject(dir, 'real-static-site')
+      const raw = compactScaffoldResult(
+        JSON.stringify({
+          project: 'real-static-site',
+          path: dir,
+          type: 'static',
+          framework: 'none',
+          packages: ['@molecule/api-static-site', '@molecule/api-content-markdown'],
+        }),
+      )
+      expect(raw.length).toBeLessThanOrEqual(2500)
+      const parsed = JSON.parse(raw) as { editPoints: { static: string } }
+      for (const sym of [
+        'loadEnvFile',
+        'normalizeBasePath',
+        'normalizeSiteUrl',
+        'resolveMountedDir',
+        'resolveSiteConfig',
+        'withBase',
+        'absoluteUrl',
+        'collectTags',
+        'paginate',
+        'initContentBonds',
+        'loadPosts',
+        'defineSiteHooks',
+        'siteHooks',
+        'buildSite',
+        'mergeBuildSiteHooks',
+        'verifyStagedOutput',
+        'renderLayout',
+        'renderHomePage',
+        'renderPostPage',
+        'renderTagsPage',
+        'renderTagPage',
+        'renderAboutPage',
+        'renderNotFoundPage',
+      ]) {
+        expect(parsed.editPoints.static, sym).toContain(sym)
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
   it('attributes getQueryClient to @molecule/app-query (not @molecule/app-query-react) and keeps populated full-stack & static-node payloads compact', () => {
     const dir = mkdtempSync(join(tmpdir(), 'scaffold-compact-budget-'))
     try {

@@ -1,6 +1,6 @@
 # {{PROJECT_NAME}}
 
-A lean static site generator built with [Molecule.dev](https://molecule.dev) packages (`@molecule/api-content`, `@molecule/app-markdown`, and `@molecule/api-sitemap`).
+A lean static site generator built with [Molecule.dev](https://molecule.dev) packages (`@molecule/api-static-site`, `@molecule/api-content`, and `@molecule/app-markdown`).
 
 ## Quick start
 

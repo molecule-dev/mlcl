@@ -145691,6 +145691,7 @@
       "@molecule/api-staging": "1.0.3",
       "@molecule/api-staging-docker-compose": "1.1.3",
       "@molecule/api-staging-state": "1.0.3",
+      "@molecule/api-static-site": "1.0.0",
       "@molecule/api-static-verify": "1.1.1",
       "@molecule/api-store-credit": "1.0.0",
       "@molecule/api-store-credit-database": "1.0.0",

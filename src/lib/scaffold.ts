@@ -4725,9 +4725,7 @@ export const STATIC_NODE_PACKAGES: readonly string[] = [
   '@molecule/api-content-markdown',
   '@molecule/app-markdown',
   '@molecule/app-markdown-marked',
-  '@molecule/api-sitemap',
-  '@molecule/api-sitemap-xml',
-  '@molecule/api-static-verify',
+  '@molecule/api-static-site',
 ]
 
 function toProjectTitle(projectName: string): string {
@@ -4743,8 +4741,8 @@ function toProjectTitle(projectName: string): string {
 /**
  * Scaffold a lean 1-workspace Node + TypeScript static-site generator
  * (`--type static --framework none`) with no React, Vite, or Tailwind overhead.
- * Built directly on `@molecule/api-content`, `@molecule/app-markdown`, and
- * `@molecule/api-sitemap`.
+ * Built directly on `@molecule/api-static-site`, `@molecule/api-content`, and
+ * `@molecule/app-markdown`.
  *
  * @param projectPath - Project root directory.
  * @param projectName - Lowercase package slug.

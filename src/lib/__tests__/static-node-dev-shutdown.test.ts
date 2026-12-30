@@ -50,14 +50,27 @@ function getFreePort(): Promise<number> {
 function installStandaloneStaticDeps(dir: string): void {
   const molDir = join(dir, 'node_modules', '@molecule')
   mkdirSync(molDir, { recursive: true })
-  const writeStub = (name: string, code: string): void => {
+  const writeStub = (
+    name: string,
+    code: string,
+    extraFiles: Record<string, string> = {},
+    exportsMap?: Record<string, string>,
+  ): void => {
     const pkgDir = join(molDir, name)
     mkdirSync(pkgDir, { recursive: true })
     writeFileSync(
       join(pkgDir, 'package.json'),
-      JSON.stringify({ name: `@molecule/${name}`, type: 'module', main: './index.mjs' }),
+      JSON.stringify({
+        name: `@molecule/${name}`,
+        type: 'module',
+        main: './index.mjs',
+        ...(exportsMap ? { exports: exportsMap } : {}),
+      }),
     )
     writeFileSync(join(pkgDir, 'index.mjs'), code)
+    for (const [rel, body] of Object.entries(extraFiles)) {
+      writeFileSync(join(pkgDir, rel), body)
+    }
   }
 
   // Always link the real installed @molecule/api-static-verify (direct mlcl devDependency)
@@ -67,6 +80,159 @@ function installStandaloneStaticDeps(dir: string): void {
     '..',
   )
   symlinkSync(staticVerifyPkgDir, join(molDir, 'api-static-verify'))
+
+  // Prefer the real @molecule/api-static-site when installed or workspace-linked; fall back to
+  // a standalone stub delegating to real @molecule/api-static-verify in standalone CI.
+  let realStaticSiteDir: string | null = null
+  if (process.env.MLCL_TEST_STATIC_STUBS !== '1') {
+    try {
+      realStaticSiteDir = resolve(
+        dirname(fileURLToPath(import.meta.resolve('@molecule/api-static-site'))),
+        '..',
+      )
+    } catch (_err) {
+      const wsPkg = resolve(
+        import.meta.dirname,
+        '../../../../node_modules/@molecule/api-static-site',
+      )
+      if (existsSync(join(wsPkg, 'package.json'))) realStaticSiteDir = wsPkg
+    }
+  }
+  if (realStaticSiteDir) {
+    symlinkSync(realStaticSiteDir, join(molDir, 'api-static-site'))
+  } else {
+    writeStub(
+      'api-static-site',
+      `import { existsSync, readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { normalizeBasePath, publishStagedBuild, resolveMountedDir, verifyStagedOutput } from '@molecule/api-static-verify'
+export { normalizeBasePath, resolveMountedDir, verifyStagedOutput }
+export const DEFAULT_SITE_ROUTES = {
+  postPath: (s) => 'posts/' + encodeURIComponent(s) + '/',
+  postMarkdownPath: (s) => 'posts/' + encodeURIComponent(s) + '.md',
+  tagPath: (t) => 'tags/' + encodeURIComponent(t) + '/',
+}
+export const loadEnvFile = () => ({})
+export const normalizeSiteUrl = (raw) => new URL((raw ?? 'https://example.com').trim() || 'https://example.com').origin
+export function resolveSiteConfig(o = {}) {
+  const rootDir = resolve(o.rootDir ?? process.cwd())
+  return {
+    title: o.title ?? o.defaultTitle ?? 'Static Site',
+    description: o.description ?? o.defaultDescription ?? 'Static site.',
+    siteUrl: normalizeSiteUrl(o.siteUrl ?? 'https://example.com'),
+    basePath: normalizeBasePath(o.basePath ?? '/'),
+    mountBasePath: Boolean(o.mountBasePath),
+    postsPerPage: o.postsPerPage ?? 10,
+    rootDir,
+    postsDir: resolve(o.postsDir ?? join(rootDir, 'posts')),
+    publicDir: resolve(o.publicDir ?? join(rootDir, 'public')),
+    outDir: resolve(o.outDir ?? join(rootDir, 'dist')),
+  }
+}
+export const withBase = (p, b) => { const nb = normalizeBasePath(b); const c = p.replace(/^\\/+/, ''); return c ? nb + c : nb }
+export const absoluteUrl = (p, s, b) => normalizeSiteUrl(s) + withBase(p, b)
+export const defineSiteHooks = (h = {}) => h
+export const mergeBuildSiteHooks = (base = {}, over = {}) => ({ ...base, ...over, routes: { ...base.routes, ...over.routes } })
+export function collectTags(posts) {
+  const m = new Map()
+  for (const p of posts) for (const t of p.tags) { const l = m.get(t); if (l) l.push(p); else m.set(t, [p]) }
+  return m
+}
+export const paginate = (items, n) => (items.length ? [items.slice(0, n)] : [[]])
+export async function buildSite(opts = {}) {
+  const site = resolveSiteConfig(opts.site)
+  const hooks = mergeBuildSiteHooks(opts.baseHooks, opts.hooks)
+  const routes = { ...DEFAULT_SITE_ROUTES, ...hooks.routes }
+  const loaded = opts.loadPosts ? await opts.loadPosts(site) : []
+  const posts = hooks.enrichPosts ? await hooks.enrichPosts(loaded, site) : loaded
+  const tags = collectTags(posts)
+  const pub = await publishStagedBuild({
+    outDir: site.outDir,
+    basePath: site.basePath,
+    siteUrl: site.siteUrl,
+    mountBasePath: site.mountBasePath,
+    build: async (ctx) => {
+      await ctx.copyPublicDir(site.publicDir)
+      if (opts.defaultSiteJs !== undefined && !ctx.written.has(join(ctx.emitRoot, 'site.js'))) await ctx.writeTextFile('site.js', opts.defaultSiteJs)
+      if (opts.render?.homePage) await ctx.writeTextFile('index.html', await opts.render.homePage(site, posts, 1, 1, routes))
+      for (const post of posts) {
+        if (opts.render?.postPage) await ctx.writeTextFile('posts/' + post.slug + '/index.html', await opts.render.postPage(site, post, {}, routes))
+        if (post.rawMarkdown !== undefined) await ctx.writeTextFile('posts/' + post.slug + '.md', post.rawMarkdown)
+      }
+      if (opts.render?.tagsPage) await ctx.writeTextFile('tags/index.html', await opts.render.tagsPage(site, tags, routes))
+      if (opts.render?.tagPage) for (const [t, l] of tags) await ctx.writeTextFile('tags/' + t + '/index.html', await opts.render.tagPage(site, t, l, routes))
+      if (opts.render?.aboutPage) await ctx.writeTextFile('about/index.html', await opts.render.aboutPage(site))
+      if (opts.render?.notFoundPage) await ctx.writeTextFile('404.html', await opts.render.notFoundPage(site))
+      for (const [f, c] of [['sitemap.xml', '<urlset/>'], ['rss.xml', '<rss/>'], ['atom.xml', '<feed/>'], ['llms.txt', '# ok\\n'], ['posts.json', '[]\\n']]) await ctx.writeTextFile(f, c)
+    },
+  })
+  return { outDir: pub.outDir, emitRoot: pub.outDir, postCount: posts.length, tagCount: tags.size, fileCount: pub.fileCount }
+}
+`,
+      {
+        'dev.mjs': `import { existsSync, watch } from 'node:fs'
+import { readFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import { join, resolve } from 'node:path'
+import { normalizeBasePath, resolveMountedDir } from '@molecule/api-static-verify'
+export const isIgnoredWatchPath = (c, o) => resolve(c).startsWith(resolve(o))
+export function createStaticPreviewServer(site) {
+  const root = resolveMountedDir(site.outDir, site.basePath, site.mountBasePath)
+  const server = createServer(async (_req, res) => {
+    try { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(await readFile(join(root, 'index.html'))) }
+    catch { res.writeHead(404); res.end('Not Found') }
+  })
+  server.closeGracefully = (ms = 250) => new Promise((done) => {
+    let fin = false; const end = () => { if (!fin) { fin = true; clearTimeout(t); done() } }
+    if (!server.listening) return end()
+    server.close(end); server.closeIdleConnections?.()
+    const t = setTimeout(() => { server.closeAllConnections?.(); end() }, ms); t.unref()
+  })
+  return server
+}
+export async function startStaticDevServer(opts) {
+  const host = opts.host ?? '127.0.0.1'; const port = opts.port ?? (Number(process.env.PORT ?? 4173) || 4173)
+  const watchers = new Set(); let active = null; let timer = null; let closed = false; let closePromise = null; let server = null
+  const close = () => {
+    if (closePromise) return closePromise
+    closed = true; if (timer) clearTimeout(timer)
+    for (const w of watchers) try { w.close() } catch {}
+    watchers.clear()
+    closePromise = Promise.all([server ? server.closeGracefully(250) : Promise.resolve(), active ? active.catch(() => undefined) : Promise.resolve()]).then(() => undefined)
+    return closePromise
+  }
+  const onSig = () => { void close().finally(() => process.exit(0)) }
+  if (opts.registerSignalHandlers !== false) { process.on('SIGTERM', onSig); process.on('SIGINT', onSig) }
+  if (opts.watch !== false || !existsSync(opts.site.outDir)) {
+    const p = Promise.resolve(opts.build()).finally(() => { if (active === p) active = null })
+    active = p; await p
+  }
+  if (closed) throw new Error('closed before listening')
+  server = createStaticPreviewServer(opts.site)
+  if (opts.watch !== false) {
+    for (const d of new Set(opts.watchDirs ?? [opts.site.postsDir, opts.site.publicDir])) {
+      if (!existsSync(d)) continue
+      const w = watch(d, { recursive: true }, () => {
+        if (closed) return
+        if (timer) clearTimeout(timer)
+        timer = setTimeout(() => { timer = null; if (!closed) { const p = Promise.resolve(opts.build()).finally(() => { if (active === p) active = null }); active = p } }, 80)
+      })
+      watchers.add(w)
+    }
+  }
+  await new Promise((res, rej) => { server.once('error', rej); server.listen(port, host, res) })
+  const bound = server.address().port
+  return {
+    server, host, port: bound, url: 'http://' + host + ':' + bound + normalizeBasePath(opts.site.basePath), liveReloadUrl: null,
+    rebuildNow: async () => { await opts.build() },
+    close,
+  }
+}
+`,
+      },
+      { '.': './index.mjs', './dev': './dev.mjs' },
+    )
+  }
 
   writeStub(
     'api-sitemap',
@@ -244,10 +410,9 @@ describe('static/node dev.ts hardened shutdown (standalone CI compatible)', () =
 
     const devSrc = readFileSync(join(dir, 'src', 'dev.ts'), 'utf8')
     expect(devSrc).not.toContain('\u2014')
-    expect(devSrc).toContain('closeIdleConnections')
-    expect(devSrc).toContain('closeAllConnections')
-    expect(devSrc).toContain('activeBuildPromise')
-    expect(devSrc).toContain('BUILD_SHUTDOWN_DRAIN_MS = 6_000')
+    expect(devSrc).toContain("from '@molecule/api-static-site/dev'")
+    expect(devSrc).toContain('startStaticDevServer')
+    expect(devSrc).not.toContain('registerSignalHandlers: false')
 
     const port = await getFreePort()
     const { child, ready, exited } = spawnDevServer(dir, port)
