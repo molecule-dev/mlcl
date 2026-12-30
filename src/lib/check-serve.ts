@@ -65,10 +65,81 @@ export function formatBoundedInstallDepsCommand(rawCommand: string): string {
   return `bash -o pipefail -c '${escaped} 2>&1 | tail -n 20'`
 }
 
+const BROWSER_SHARED_LIB_RE =
+  /^(?:libnspr4|libnss3|libnssutil3|libatk(?:-1\.0|-bridge-2\.0)?|libcups|libdrm|libxkbcommon|libxcomposite|libxdamage|libxfixes|libxrandr|libgbm|libpango(?:-1\.0|cairo-1\.0)?|libcairo|libasound|libatspi|libgtk-3|libgdk-3|libx11(?:-xcb)?|libxcb|libxext|libxshmfence|libdbus-1|libwayland|libgstreamer|libgst|libwebkit|libxul|libwoff2|libharfbuzz-icu|libenchant|libsecret-1|libhyphen|libmanette|libepoxy|libflite|libglesv2|libegl|libgl)\.so(?:\.[0-9A-Za-z._-]+)?$/i
+
+const NON_BROWSER_NATIVE_LIB_RE =
+  /(?:libsqlite|better_sqlite|libpq|libmysql|libmariadb|libvips|sharp|libnode|libpython|libduckdb)/i
+
+function isPureLddOutput(clean: string): boolean {
+  const nonEmpty = clean
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+  if (nonEmpty.length === 0) return false
+  return nonEmpty.every(
+    (line) =>
+      /=>\s*(?:not found|\/|0x)/i.test(line) ||
+      /^(?:linux-vdso|ld-linux|\/lib|statically linked\b)/i.test(line),
+  )
+}
+
+function hasDemonstrableBrowserSharedLibFailure(
+  clean: string,
+  missingLibs: readonly string[],
+): boolean {
+  if (/Host system is missing dependencies to run browsers/i.test(clean)) return true
+  if (/\bplaywright\s+install-deps\b/i.test(clean) && missingLibs.length > 0) return true
+  if (missingLibs.length === 0) return false
+
+  const hasBrowserLib = missingLibs.some((lib) => BROWSER_SHARED_LIB_RE.test(lib))
+  const allNonBrowserNative = missingLibs.every((lib) => NON_BROWSER_NATIVE_LIB_RE.test(lib))
+
+  // Direct browser binary shared-library loader error (e.g. `chrome-headless-shell: error while loading shared libraries: ...`).
+  if (
+    !allNonBrowserNative &&
+    /(?:chrome(?:-headless-shell)?|chromium(?:_headless_shell)?|headless_shell|firefox|webkit|minibrowser|wpewebprocess|webkitwebprocess)[^\r\n]{0,120}(?:error while loading shared libraries|cannot open shared object file)/i.test(
+      clean,
+    )
+  ) {
+    return true
+  }
+
+  // Playwright launch failure with browser logs or boxed Playwright missing-libraries banner.
+  const hasPlaywrightLaunchContext =
+    /browserType\.launch/i.test(clean) ||
+    (/\bBrowser logs:/i.test(clean) && /[\\/]ms-playwright[\\/]|<launching>/i.test(clean)) ||
+    (/Missing libraries:/i.test(clean) && /[╔═║]/.test(clean) && /\bplaywright\b/i.test(clean))
+  if (hasPlaywrightLaunchContext && !allNonBrowserNative) {
+    if (hasBrowserLib) return true
+    if (/browserType\.launch[^\r\n]*(?:shared libraries|cannot open shared object)/i.test(clean)) {
+      return true
+    }
+    const browserLogSlice = /\bBrowser logs:[\s\S]{0,4000}/.exec(clean)?.[0] ?? ''
+    if (
+      browserLogSlice &&
+      /(?:error while loading shared libraries|cannot open shared object file)/i.test(
+        browserLogSlice,
+      ) &&
+      !NON_BROWSER_NATIVE_LIB_RE.test(browserLogSlice)
+    ) {
+      return true
+    }
+  }
+
+  // Pure `ldd` output (no app/test assertion errors) reporting known browser runtime libraries.
+  if (isPureLddOutput(clean) && hasBrowserLib) {
+    return true
+  }
+
+  return false
+}
+
 /**
  * Detect Playwright browser launch failures caused by missing Linux shared libraries
  * (e.g. `libnspr4.so`) or a missing browser binary (`Executable doesn't exist at ...`),
  * returning a compact 1-line actionable diagnostic instead of multi-KB raw logs.
+ * Only collapses shared-library failures when the failure is demonstrably browser-related.
  */
 export function diagnosePlaywrightLaunchFailure(
   rawLog: string,
@@ -76,8 +147,7 @@ export function diagnosePlaywrightLaunchFailure(
 ): PlaywrightLaunchDiagnostic | null {
   const clean = stripVTControlCharacters(rawLog)
   const missingLibs = extractMissingPlaywrightSharedLibs(clean)
-  const hostDepsMsg = /Host system is missing dependencies to run browsers/i.test(clean)
-  if (missingLibs.length > 0 || hostDepsMsg) {
+  if (hasDemonstrableBrowserSharedLibFailure(clean, missingLibs)) {
     const browser = /\bwebkit\b/i.test(clean)
       ? 'webkit'
       : /\bfirefox\b/i.test(clean)

@@ -190,7 +190,7 @@ function buildStaticNodeContractsNote(projectPath: string | undefined): string {
     `src/site.ts: ${siteList} (mountBasePath mounts dist/<basePath>/); ` +
     `src/content.ts: ${contentList} (Post fields: ${postList}; @molecule/api-content-markdown [slugFrom: 'frontMatter'|'filename' default 'frontMatter', includeDrafts: false, date-desc then slug-asc] + @molecule/app-markdown-marked); ` +
     `src/render.ts: ${renderList} (renderLayout accepts headStyles [loaded BEFORE site.css], headExtra, bodyEndExtra); ` +
-    `src/site-hooks.ts: ${hooksList} (routes?: Partial<SiteRoutePolicy>; enrichPosts(posts,site)=>Post[]; renderPost({site,post,neighbors,routes,defaultRender})=>string; extraFiles({site,posts,tags,routes})=>Record<string,string>; watchDirs(site)=>string[]; validateDist(emitRoot,ctx)=>void); ` +
+    `src/site-hooks.ts: ${hooksList} (routes?: Partial<SiteRoutePolicy>; enrichPosts(posts,site)=>Post[]; renderPost({site,post,neighbors,routes,defaultRender})=>string|Promise<string>; extraFiles({site,posts,tags,routes})=>Record<string,string>; watchDirs(site)=>string[]; validateDist(emitRoot,ctx)=>void); ` +
     `src/build.ts: ${buildList} (@molecule/api-static-site atomic staging -> emitRoot + RSS/Atom/sitemap + llms.txt + posts.json + secret/asset checks); ` +
     `src/dev.ts, public/site.css, posts/*.md, vitest.config.ts (excludes dist/ and e2e/), src/__tests__/build.test.ts. ` +
     `Batch search_packages({ queries }) and add_package({ names }).`
@@ -4950,7 +4950,7 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
     const trust = isEdgeWorker
       ? `${scaffoldState}. Cloudflare Workers edge project (Wrangler + KV, no Node Express server or SQLite). Scripts: npm run dev (wrangler dev :8787), test (vitest), build (tsc), deploy (wrangler deploy). Edit src/index.ts and wrangler.toml.`
       : isStaticNode
-        ? `Lean 1-workspace Node + TypeScript static-site generator (no React/Vite/API). Built on @molecule/api-content, @molecule/app-markdown, and @molecule/api-sitemap. Static projects can pair build-time @molecule/api-* packages with framework-free @molecule/app-* HTML UI packages; search independently across applicable layers. Trust editMap + editPoints below and edit src/ directly (skip reading untouched scaffold files), then run check_project({ steps: "${verifySteps}", fix: true }).`
+        ? `Node + TypeScript static-site generator on @molecule/api-static-site (+/dev), @molecule/api-content, @molecule/app-markdown, @molecule/api-sitemap. Pair build-time @molecule/api-* packages with framework-free @molecule/app-* HTML UI packages; search independently across applicable layers. Edit src/{site,content,render,site-hooks}.ts, public/site.css, posts/*.md; check_project({ steps: "${verifySteps}", fix: true }).`
         : isStatic
           ? 'Complete static-site app (Vite + React prerendered to dist/, no API server). Static projects can pair build-time @molecule/api-* packages with framework-free @molecule/app-* HTML UI packages; search independently across applicable layers. Only read files you plan to edit; trust untouched Vite/shell/locale files, then run check_project({ steps: "typecheck,lint,build,unit", fix: true }).'
           : isTemplate
@@ -5319,7 +5319,7 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
     const compactTrustFallback = isEdgeWorker
       ? `${scaffoldState}. Cloudflare Workers edge project (wrangler dev, test, build, deploy).`
       : isStaticNode
-        ? `${scaffoldState}. Static Node generator (:4173); pair build-time @molecule/api-* with framework-free @molecule/app-* HTML UI packages.`
+        ? `${scaffoldState}. Static Node generator on @molecule/api-static-site (+/dev); pair @molecule/api-* with framework-free @molecule/app-* HTML UI packages.`
         : hasAuth
           ? `${scaffoldState}. ${fallbackAuthNote};principal:String(user.id)|'anonymous'|'public'. ${compactNoBulkCat}`
           : `${scaffoldState}. No auth/login;principal:'public'. ${compactNoBulkCat}`

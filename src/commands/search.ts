@@ -7,6 +7,7 @@ import { ts } from 'ts-morph'
 
 import {
   declaredFramework,
+  formatHitQuickStart,
   installCommand,
   scoreSearchEntry,
   searchPackages,
@@ -161,55 +162,56 @@ export default class Search extends Command {
       })
     }
 
-    if (flags.json) {
-      const validateQuickStart = (code: string): boolean => {
-        const parse = (kind: ts.ScriptKind): ts.SourceFile =>
-          ts.createSourceFile(
-            kind === ts.ScriptKind.TS ? 'qs.ts' : 'qs.tsx',
-            code,
-            ts.ScriptTarget.Latest,
-            true,
-            kind,
-          )
-        const tsSf = parse(ts.ScriptKind.TS)
-        const tsDiags = (tsSf as ts.SourceFile & { parseDiagnostics?: readonly ts.Diagnostic[] })
-          .parseDiagnostics
-        const sf = (tsDiags?.length ?? 0) === 0 ? tsSf : parse(ts.ScriptKind.TSX)
-        const diags = (sf as ts.SourceFile & { parseDiagnostics?: readonly ts.Diagnostic[] })
-          .parseDiagnostics
-        if ((diags?.length ?? 0) > 0) return false
-        const isExecStmt = (stmt: ts.Statement): boolean => {
-          if (
-            ts.isImportDeclaration(stmt) ||
-            ts.isImportEqualsDeclaration(stmt) ||
-            ts.isInterfaceDeclaration(stmt) ||
-            ts.isTypeAliasDeclaration(stmt) ||
-            ts.isExportDeclaration(stmt) ||
-            ts.isEmptyStatement(stmt)
-          ) {
-            return false
-          }
-          if (
-            ts.canHaveModifiers(stmt) &&
-            ts.getModifiers(stmt)?.some((m) => m.kind === ts.SyntaxKind.DeclareKeyword)
-          ) {
-            return false
-          }
-          if (ts.isModuleDeclaration(stmt)) {
-            if (!stmt.body) return false
-            if (ts.isModuleBlock(stmt.body)) {
-              return stmt.body.statements.some(isExecStmt)
-            }
-            if (ts.isModuleDeclaration(stmt.body)) {
-              return isExecStmt(stmt.body)
-            }
-            return false
-          }
-          if (ts.isFunctionDeclaration(stmt) && !stmt.body) return false
-          return true
+    const validateQuickStart = (code: string): boolean => {
+      const parse = (kind: ts.ScriptKind): ts.SourceFile =>
+        ts.createSourceFile(
+          kind === ts.ScriptKind.TS ? 'qs.ts' : 'qs.tsx',
+          code,
+          ts.ScriptTarget.Latest,
+          true,
+          kind,
+        )
+      const tsSf = parse(ts.ScriptKind.TS)
+      const tsDiags = (tsSf as ts.SourceFile & { parseDiagnostics?: readonly ts.Diagnostic[] })
+        .parseDiagnostics
+      const sf = (tsDiags?.length ?? 0) === 0 ? tsSf : parse(ts.ScriptKind.TSX)
+      const diags = (sf as ts.SourceFile & { parseDiagnostics?: readonly ts.Diagnostic[] })
+        .parseDiagnostics
+      if ((diags?.length ?? 0) > 0) return false
+      const isExecStmt = (stmt: ts.Statement): boolean => {
+        if (
+          ts.isImportDeclaration(stmt) ||
+          ts.isImportEqualsDeclaration(stmt) ||
+          ts.isInterfaceDeclaration(stmt) ||
+          ts.isTypeAliasDeclaration(stmt) ||
+          ts.isExportDeclaration(stmt) ||
+          ts.isEmptyStatement(stmt)
+        ) {
+          return false
         }
-        return sf.statements.some(isExecStmt)
+        if (
+          ts.canHaveModifiers(stmt) &&
+          ts.getModifiers(stmt)?.some((m) => m.kind === ts.SyntaxKind.DeclareKeyword)
+        ) {
+          return false
+        }
+        if (ts.isModuleDeclaration(stmt)) {
+          if (!stmt.body) return false
+          if (ts.isModuleBlock(stmt.body)) {
+            return stmt.body.statements.some(isExecStmt)
+          }
+          if (ts.isModuleDeclaration(stmt.body)) {
+            return isExecStmt(stmt.body)
+          }
+          return false
+        }
+        if (ts.isFunctionDeclaration(stmt) && !stmt.body) return false
+        return true
       }
+      return sf.statements.some(isExecStmt)
+    }
+
+    if (flags.json) {
       this.log(searchResultsJson(hits, { validateQuickStart }))
       return
     }
@@ -237,9 +239,14 @@ export default class Search extends Command {
         )
       }
       if (hit.envVars) this.log(`      ${ui.dim('reads:')} ${hit.envVars.join(', ')}`)
-      // The first hits' Quick Start (package-search.ts, QUICK_START_HITS): which package and its call.
-      if (hit.quickStart)
-        for (const line of hit.quickStart.split('\n')) this.log(`      ${ui.dim('│')} ${line}`)
+      // Route plain CLI Quick Starts through the exact same 600-char formatter as MCP/JSON.
+      const formattedQs = formatHitQuickStart(hit, { validateQuickStart, toolStyle: 'cli' })
+      if (formattedQs.quickStart) {
+        for (const line of formattedQs.quickStart.split('\n'))
+          this.log(`      ${ui.dim('│')} ${line}`)
+      } else if (formattedQs.quickStartDoc) {
+        this.log(`      ${ui.dim('quick start:')} ${ui.cmd(formattedQs.quickStartDoc)}`)
+      }
     }
     this.log(
       `\n${ui.dim('For missing options, behavior, defaults, styling tokens, examples, or signatures, inspect package docs instead of node_modules/@molecule/*:')} ${ui.cmd(`${CLI_COMMAND} docs <name>`)} ${ui.dim('(--section "<heading>" or --search "<term>", or batch MCP read_package_doc)')}`,

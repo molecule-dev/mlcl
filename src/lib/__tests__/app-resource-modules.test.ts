@@ -5899,7 +5899,7 @@ describe('nested collections and read-only subresources', () => {
     }
   }, 60_000)
 
-  it('Wave 24: generates typed resource suboperation hooks that compile cleanly and reject wrong-shape mocks (blog-r1:275)', async () => {
+  it('generates typed resource suboperation hooks that compile cleanly and reject wrong-shape mocks', async () => {
     const articleMod = planAppResourceModule(
       ARTICLE,
       registry.packages[ARTICLE],

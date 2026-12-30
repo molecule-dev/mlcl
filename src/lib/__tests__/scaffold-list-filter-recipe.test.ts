@@ -424,13 +424,85 @@ it('executes PaginatedList multi-pager + empty-page recovery, ValidatedForm noVa
       Reflect.set(globalThis, 'fetch', originalFetch)
     }
 
+    // Caller fetch stub installed BEFORE renderApp module import must never be mistaken for native fetch.
+    const preImportStub = Object.assign(
+      async (): Promise<Response> => jsonResponse({ preImport: true }),
+      { mock: { calls: [] as unknown[] } },
+    )
+    Reflect.set(globalThis, 'fetch', preImportStub)
+    try {
+      const preImported = compileAndLoad<{
+        renderRoute: (
+          initialPath?: string,
+          options?: { session?: null },
+        ) => Promise<{ unmount: () => Promise<void> }>
+      }>(renderAppAuthSrc, {
+        react: { act: async (fn: () => Promise<void> | void) => fn() },
+        'react/jsx-runtime': jsxRuntime,
+        'react-dom/client': {
+          createRoot: () => ({ render: () => {}, unmount: () => {} }),
+        },
+        '@molecule/app-ui': { hasClassMap: () => true },
+        '@molecule/app-query': { hasProvider: () => false },
+        '@molecule/app-routing-react-router': {
+          MemoryRouter: (props: { children?: ReactNode }) => props.children ?? null,
+        },
+        '../App.js': {
+          App: () => null,
+          AppRoot: (props: { children?: ReactNode }) => props.children ?? null,
+          routes: [],
+        },
+        '../components/AppLayout.js': {
+          AppLayout: (props: { children?: ReactNode }) => props.children ?? null,
+        },
+        '../components/AuthGuard.js': {
+          RouteAccess: (props: { children?: ReactNode }) => props.children ?? null,
+        },
+        '../bonds/index.js': {
+          setupProviders: async () => {},
+          authClient: {
+            setSession: () => {},
+            setUser: () => {},
+            setAccessToken: () => {},
+            getState: () => ({ initialized: true }),
+            initialize: async () => {},
+          },
+        },
+      })
+      const mountedPre = await preImported.renderRoute('/', { session: null })
+      expect(globalThis.fetch).toBe(preImportStub)
+      expect(await (await globalThis.fetch('/api/pre-import')).json()).toEqual({ preImport: true })
+      await mountedPre.unmount()
+      expect(globalThis.fetch).toBe(preImportStub)
+    } finally {
+      Reflect.set(globalThis, 'fetch', originalFetch)
+    }
+
+    // Reusable Response objects passed to mockFetch / renderRoute({ fetch }) are cloned per call
+    // so repeated requests never throw "Body has already been used".
+    const sharedResponse = jsonResponse({ items: ['alpha', 'beta'] })
+    const reusableMounted = await renderRoute('/', {
+      session: null,
+      fetch: { 'GET /api/items': sharedResponse },
+    })
+    try {
+      const firstBody = await (await globalThis.fetch('/api/items')).json()
+      const secondBody = await (await globalThis.fetch('/api/items')).json()
+      expect(firstBody).toEqual({ items: ['alpha', 'beta'] })
+      expect(secondBody).toEqual({ items: ['alpha', 'beta'] })
+      expect(sharedResponse.bodyUsed).toBe(false)
+    } finally {
+      await reusableMounted.unmount()
+    }
+
     // Starter navigation.test.tsx derives private/public routes from configured `routes`
-    // and resolves mocked GET /users/me + collection fetches deterministically for both
-    // private-home and public-home route tables.
+    // and resolves endpoint-shaped GET responses, auth-path exclusions, and parameterized private routes.
     const navTests: Array<{ name: string; fn: () => Promise<void> }> = []
     let activeRoutes: Array<{ path?: string; access: 'public' | 'private'; children?: unknown[] }> =
       []
     const visitedPaths: string[] = []
+    let capturedNavFetch:
+      ((req: { method: string; url: string; init?: RequestInit }) => Response) | null = null
     compileAndLoad(navAuthSrc, {
       react: { act: async (fn: () => Promise<void> | void) => fn() },
       vitest: {
@@ -452,10 +524,13 @@ it('executes PaginatedList multi-pager + empty-page recovery, ValidatedForm noVa
       '../test-utils/renderApp.js': {
         createTestSession,
         jsonResponse,
-        renderRoute: async (path: string, opts?: { fetch?: (req: unknown) => Response }) => {
+        renderRoute: async (
+          path: string,
+          opts?: { fetch?: (req: { method: string; url: string; init?: RequestInit }) => Response },
+        ) => {
           visitedPaths.push(path)
-          // Simulate a public `/` page fetching live API resources on mount.
           if (opts?.fetch) {
+            capturedNavFetch = opts.fetch
             const listRes = opts.fetch({ method: 'GET', url: '/api/articles' })
             expect(listRes.status).toBe(200)
             const unauthMe = opts.fetch({ method: 'GET', url: '/api/users/me' })
@@ -492,6 +567,20 @@ it('executes PaginatedList multi-pager + empty-page recovery, ValidatedForm noVa
     await navTests[0]!.fn()
     expect(visitedPaths).toEqual(['/'])
 
+    // Verify endpoint-shaped responses from navigationFetch (array for /tags, count for /unread-count,
+    // canonical paginated envelope for list endpoints).
+    expect(capturedNavFetch).not.toBeNull()
+    expect(await capturedNavFetch!({ method: 'GET', url: '/api/articles/tags' }).json()).toEqual([])
+    expect(
+      await capturedNavFetch!({ method: 'GET', url: '/api/notifications/unread-count' }).json(),
+    ).toEqual({ count: 0 })
+    expect(await capturedNavFetch!({ method: 'GET', url: '/api/articles' }).json()).toEqual({
+      data: [],
+      total: 0,
+      limit: 20,
+      offset: 0,
+    })
+
     // Customized public-home app: `/` is public, `/studio` is private -> Test 1 visits `/studio`.
     activeRoutes = [
       { path: '/', access: 'public' },
@@ -502,6 +591,17 @@ it('executes PaginatedList multi-pager + empty-page recovery, ValidatedForm noVa
     visitedPaths.length = 0
     await navTests[0]!.fn()
     expect(visitedPaths).toEqual(['/studio'])
+
+    // Parameterized-only private route resolves `:slug` -> `test-id` instead of starting on `/login`.
+    activeRoutes = [
+      { path: '/login', access: 'public' },
+      { path: '/forgot-password', access: 'public' },
+      { path: '/reset-password', access: 'public' },
+      { path: '/articles/:slug/edit', access: 'private' },
+    ]
+    visitedPaths.length = 0
+    await navTests[0]!.fn()
+    expect(visitedPaths).toEqual(['/articles/test-id/edit'])
   } finally {
     if (prevDoc === undefined) Reflect.deleteProperty(globalThis, 'document')
     else Reflect.set(globalThis, 'document', prevDoc)

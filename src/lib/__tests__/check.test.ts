@@ -3701,4 +3701,94 @@ describe('redundant tsc elimination and --fix lint ordering', () => {
     expect(savedLog).toContain('libnspr4.so')
     expect(savedLog).toContain('truncated')
   })
+
+  it('treats uncertain standalone Chromium executable resolution as inconclusive and never collapses unrelated native/SQLite shared-lib errors into Chromium install advice', async () => {
+    // 1. Standalone Playwright headless-shell-only install: `chromium.executablePath()` points to
+    //    an absent full chromium binary while a headless-shell binary exists alongside it.
+    //    Preflight MUST return null (inconclusive) so normal runner execution and recovery run.
+    const headlessShellRoot = fixtureDir({
+      'package.json': JSON.stringify({
+        name: 'headless-shell-only-fixture',
+        devDependencies: { playwright: '1.64.1' },
+        scripts: { 'test:e2e': 'node -e "process.exit(0)"' },
+      }),
+      'cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell': '#!/bin/sh\n',
+      'node_modules/playwright/package.json': JSON.stringify({
+        name: 'playwright',
+        main: './index.cjs',
+      }),
+      'node_modules/playwright/index.cjs': `
+        const path = require('node:path')
+        module.exports = {
+          chromium: {
+            executablePath: () => path.join(__dirname, '..', '..', 'cache', 'ms-playwright', 'chromium-1248', 'chrome-linux64', 'chrome'),
+          },
+        }
+      `,
+    })
+    const headlessShellPreflight = await preflightPlaywrightReadiness(
+      headlessShellRoot,
+      { dir: headlessShellRoot },
+      new AbortController().signal,
+      () => {},
+      { autoInstall: false },
+    )
+    expect(headlessShellPreflight).toBeNull()
+
+    // Explicit standalone missing-binary probe also stays inconclusive so runner + install recovery run.
+    const standaloneMissingBin = await preflightPlaywrightReadiness(
+      headlessShellRoot,
+      { dir: headlessShellRoot },
+      new AbortController().signal,
+      () => {},
+      {
+        autoInstall: false,
+        probeStandalone: async (browser) => ({
+          ready: false,
+          browser,
+          fixCommand: `npx playwright install ${browser}`,
+          error: `Executable doesn't exist at /cache/ms-playwright/${browser}-1248/chrome`,
+          summary: `Playwright ${browser} executable is not installed.`,
+        }),
+      },
+    )
+    expect(standaloneMissingBin).toBeNull()
+
+    // 2. Unrelated native SQLite shared-library failure alongside a test assertion failure MUST NOT
+    //    be collapsed into Playwright/Chromium `install-deps` advice.
+    const sqliteWithAssertionUnitLog = [
+      ' FAIL  src/__tests__/db.test.ts > queries articles',
+      'Error: dlopen failed: error while loading shared libraries: libsqlite3.so.0: cannot open shared object file: No such file or directory',
+      ' FAIL  src/__tests__/auth.test.ts > rejects expired session',
+      'AssertionError: expected 200 to be 401',
+      ' ❯ src/__tests__/auth.test.ts:18:24',
+      ' Tests  2 failed (2)',
+    ].join('\n')
+    expect(
+      diagnosePlaywrightLaunchFailure(sqliteWithAssertionUnitLog, { stepKind: 'unit' }),
+    ).toBeNull()
+    const unitErrors = extractStepErrors('unit', sqliteWithAssertionUnitLog, '/proj', '/proj', true)
+    expect(unitErrors.errors.join('\n')).not.toContain('playwright install-deps')
+    expect(unitErrors.errors.join('\n')).toContain('expected 200 to be 401')
+
+    // Even inside an e2e step log mentioning `[chromium]`, a missing SQLite library + assertion
+    // failure (without a browser launch failure) must not collapse into Chromium advice.
+    const sqliteWithAssertionE2eLog = [
+      '  1) [chromium] › e2e/smoke.spec.ts:12:1 › loads articles',
+      '    node: error while loading shared libraries: libsqlite3.so.0: cannot open shared object file: No such file or directory',
+      '    Error: expect(received).toBe(expected) // expected 200 to be 201',
+      '  1 failed',
+    ].join('\n')
+    expect(
+      diagnosePlaywrightLaunchFailure(sqliteWithAssertionE2eLog, { stepKind: 'e2e' }),
+    ).toBeNull()
+    const e2eErrors = extractStepErrors('e2e', sqliteWithAssertionE2eLog, '/proj', '/proj', true)
+    expect(e2eErrors.errors.join('\n')).not.toContain('playwright install-deps')
+
+    // Pure `ldd` output for a non-browser SQLite native library also returns null.
+    const sqliteLdd = ['\tlinux-vdso.so.1 (0x00007fff)', '\tlibsqlite3.so.0 => not found'].join(
+      '\n',
+    )
+    expect(diagnosePlaywrightLaunchFailure(sqliteLdd, { stepKind: 'unit' })).toBeNull()
+  })
 })

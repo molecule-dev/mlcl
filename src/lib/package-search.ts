@@ -1860,12 +1860,137 @@ function hasExecutableCode(lines: readonly string[]): boolean {
   return false
 }
 
+const SETUP_ONLY_BINDING_RE =
+  /^(?:setProvider|bond|unbond|getProvider|hasProvider|requireProvider|setupProviders|createProvider|provider|define[A-Z]\w*(?:Hooks|Config|Options|Routes)|resolve[A-Z]\w*Config|loadEnv\w*|load[A-Z]\w*Config|createConfig|configure[A-Z]\w*)$/
+
+function escapeRegExpLiteral(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function stripImportStatements(code: string): string {
+  const lines = code.split('\n')
+  const out: string[] = []
+  let inImport = false
+  for (const line of lines) {
+    const trimmed = line.trim()
+    if (inImport) {
+      if (/\bfrom\s+['"]/.test(trimmed) || trimmed.endsWith(';')) inImport = false
+      continue
+    }
+    if (/^import\b/.test(trimmed)) {
+      if (!/\bfrom\s+['"]/.test(trimmed) && !/^import\s+['"]/.test(trimmed)) inImport = true
+      continue
+    }
+    out.push(line)
+  }
+  return out.join('\n')
+}
+
+function extractMoleculeImportedBindings(code: string): Array<{ localName: string; spec: string }> {
+  const bindings: Array<{ localName: string; spec: string }> = []
+  const importRe =
+    /^\s*import\s+(?!type\b)((?:(?!\bfrom\b)[\s\S])*?)\s+from\s+['"](@molecule\/[^'"]+)['"]\s*;?\s*$/gm
+  let m: RegExpExecArray | null
+  while ((m = importRe.exec(code)) !== null) {
+    const clause = m[1]!.trim()
+    const spec = m[2]!
+    const braceIdx = clause.indexOf('{')
+    const defaultPart = (braceIdx >= 0 ? clause.slice(0, braceIdx) : clause)
+      .replace(/,\s*$/, '')
+      .trim()
+    if (defaultPart) {
+      const nsMatch = /^\*\s+as\s+([A-Za-z_$][\w$]*)$/.exec(defaultPart)
+      if (nsMatch) {
+        bindings.push({ localName: nsMatch[1]!, spec })
+      } else if (/^[A-Za-z_$][\w$]*$/.test(defaultPart)) {
+        bindings.push({ localName: defaultPart, spec })
+      }
+    }
+    const namedMatch = /\{([\s\S]*?)\}/.exec(clause)
+    if (namedMatch) {
+      for (const rawItem of namedMatch[1]!.split(',')) {
+        const cleaned = rawItem.trim()
+        if (!cleaned || /^type\s+/.test(cleaned)) continue
+        const asMatch = /\bas\s+([A-Za-z_$][\w$]*)$/.exec(cleaned)
+        const localName = asMatch ? asMatch[1]! : cleaned
+        if (/^[A-Za-z_$][\w$]*$/.test(localName)) {
+          bindings.push({ localName, spec })
+        }
+      }
+    }
+  }
+  return bindings
+}
+
+function invokesBinding(body: string, name: string): boolean {
+  const esc = escapeRegExpLiteral(name)
+  return new RegExp(
+    `(?:\\b${esc}\\s*(?:<[^(\\n;]+>)?\\s*(?:\\(|\`)|<\\s*${esc}(?:\\s|/|\\.|>)|\\bnew\\s+${esc}\\b|\\b${esc}\\.[A-Za-z_$][\\w$]*\\s*(?:<[^(\\n;]+>)?\\s*\\()`,
+  ).test(body)
+}
+
+function invokesMethodOnBinding(body: string, name: string): boolean {
+  const esc = escapeRegExpLiteral(name)
+  return new RegExp(`\\b${esc}\\.[A-Za-z_$][\\w$]*\\s*(?:<[^(\\n;]+>)?\\s*\\(`).test(body)
+}
+
+/**
+ * Verify that a truncated Quick Start retains an actual runnable capability invocation
+ * (rather than only setup/config/bond wiring or data literals after the primary call was cut).
+ */
+function hasRunnableCapabilityInvocation(keptLines: readonly string[], fullText: string): boolean {
+  const keptText = keptLines.join('\n')
+  const bindings = extractMoleculeImportedBindings(keptText)
+  if (bindings.length === 0) return true
+
+  const keptBody = stripImportStatements(keptText)
+  const fullBody = stripImportStatements(fullText)
+
+  const capabilitySymbols: string[] = []
+  const providerBindings: string[] = []
+  const allBindings: string[] = []
+
+  for (const { localName, spec } of bindings) {
+    allBindings.push(localName)
+    const isBondPackage = spec === '@molecule/api-bond' || spec === '@molecule/app-bond'
+    const isSetupOnly = !isBondPackage && SETUP_ONLY_BINDING_RE.test(localName)
+    if (!isSetupOnly) {
+      if (invokesBinding(fullBody, localName)) {
+        capabilitySymbols.push(localName)
+      }
+    } else if (invokesMethodOnBinding(fullBody, localName)) {
+      providerBindings.push(localName)
+    }
+  }
+
+  // Also detect `requireProvider().method(...)` / `getProvider().method(...)` calls used in fullBody.
+  const fullCallsProviderMethod =
+    /\b(?:requireProvider|getProvider)\s*(?:<[^\n>]*>)?\s*\([^)]*\)\s*\.\s*[A-Za-z_$][\w$]*\s*(?:<[^\n>]*>)?\s*\(/.test(
+      fullBody,
+    )
+  const keptCallsProviderMethod =
+    /\b(?:requireProvider|getProvider)\s*(?:<[^\n>]*>)?\s*\([^)]*\)\s*\.\s*[A-Za-z_$][\w$]*\s*(?:<[^\n>]*>)?\s*\(/.test(
+      keptBody,
+    )
+
+  if (capabilitySymbols.length > 0 || providerBindings.length > 0 || fullCallsProviderMethod) {
+    if (capabilitySymbols.some((sym) => invokesBinding(keptBody, sym))) return true
+    if (providerBindings.some((sym) => invokesMethodOnBinding(keptBody, sym))) return true
+    if (keptCallsProviderMethod) return true
+    return false
+  }
+
+  // Fallback for packages whose entire Quick Start only invokes wiring helpers (e.g. setProvider).
+  return allBindings.some((sym) => invokesBinding(keptBody, sym))
+}
+
 /**
  * Bound a Quick Start snippet without slicing mid-identifier, mid-statement,
  * mid-block, mid-template, or mid-JSX tag. Snippets within `maxChars` stay
  * verbatim; longer ones break cleanly at the last complete top-level statement
- * boundary within `maxChars`. If no complete executable statement fits (or only
- * imports remain), returns `''` so callers omit broken or empty snippets.
+ * boundary within `maxChars`. If no complete executable statement with a runnable
+ * capability invocation fits (or only imports/setup remain), returns `''` so callers
+ * omit incomplete snippets and fall back to the `quickStartDoc` pointer.
  *
  * @param quickStart - The raw Quick Start code snippet.
  * @param maxChars - Soft character budget before top-level statement truncation.
@@ -1938,12 +2063,43 @@ export function trimQuickStart(
     const finalLines = kept.slice(0, cut)
     stripTrailingCommentsAndBlanks(finalLines)
     if (finalLines.length === 0 || !hasExecutableCode(finalLines)) continue
+    if (!hasRunnableCapabilityInvocation(finalLines, trimmed)) continue
     const candidate = `${finalLines.join('\n')}\n// ... (full example: read_package_doc)`
     if (!validateSyntax || validateSyntax(candidate)) {
       return candidate
     }
   }
   return ''
+}
+
+/** Bounded Quick Start output shared by CLI plain text, CLI JSON, and MCP search responses. */
+export interface FormattedHitQuickStart {
+  quickStart?: string
+  quickStartDoc?: string
+}
+
+/**
+ * Format a single search hit's Quick Start through the shared 600-char bounded formatter:
+ * emits a complete runnable snippet when one fits, or a documentation pointer otherwise.
+ */
+export function formatHitQuickStart(
+  hit: Pick<SearchHit, 'name' | 'quickStart'>,
+  options: {
+    maxChars?: number
+    validateQuickStart?: (code: string) => boolean
+    toolStyle?: 'mcp' | 'cli'
+  } = {},
+): FormattedHitQuickStart {
+  const rawQuickStart = hit.quickStart?.trim() ?? ''
+  if (!rawQuickStart) return {}
+  const maxChars = options.maxChars ?? QUICK_START_MAX_CHARS
+  const trimmed = trimQuickStart(rawQuickStart, maxChars, options.validateQuickStart)
+  if (trimmed) return { quickStart: trimmed }
+  const quickStartDoc =
+    options.toolStyle === 'cli'
+      ? `${CLI_COMMAND} docs ${hit.name} --section "Quick Start"`
+      : `read_package_doc({ name: ${JSON.stringify(hit.name)}, section: "Quick Start" })`
+  return { quickStartDoc }
 }
 
 /**
@@ -1959,18 +2115,14 @@ export function searchResultsJson(
 ): string {
   return JSON.stringify(
     hits.map(({ includes, quickStart, ...hit }) => {
-      const rawQuickStart = quickStart?.trim() ?? ''
-      const trimmed = rawQuickStart
-        ? trimQuickStart(rawQuickStart, QUICK_START_MAX_CHARS, options.validateQuickStart)
-        : ''
-      const quickStartDoc =
-        rawQuickStart && !trimmed
-          ? `read_package_doc({ name: ${JSON.stringify(hit.name)}, section: "Quick Start" })`
-          : undefined
+      const formatted = formatHitQuickStart(
+        { name: hit.name, quickStart },
+        { validateQuickStart: options.validateQuickStart, toolStyle: 'mcp' },
+      )
       return {
         ...hit,
-        ...(trimmed ? { quickStart: trimmed } : {}),
-        ...(quickStartDoc ? { quickStartDoc } : {}),
+        ...(formatted.quickStart ? { quickStart: formatted.quickStart } : {}),
+        ...(formatted.quickStartDoc ? { quickStartDoc: formatted.quickStartDoc } : {}),
         install: installCommand(hit.name),
         ...(includes ? { includes } : {}),
       }

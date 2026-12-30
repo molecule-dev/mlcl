@@ -14,6 +14,7 @@ import { withQuickStarts } from '../../../mcp/src/search-quick-start.js'
 import {
   EXPORTS_HITS,
   formatBatchSearchResults,
+  formatHitQuickStart,
   QUICK_START_HITS,
   quickStartOf,
   searchPackages,
@@ -959,5 +960,78 @@ describe('withQuickStarts', () => {
     expect(bondQsOut).toContain("bond('email', sendgrid)")
     expect(bondQsOut).not.toContain('{ ... }')
     expect(parseErrors(bondQsOut)).toBe(0)
+  })
+
+  it('requires a runnable capability invocation in truncated Quick Starts (falling back to quickStartDoc) and shares the 600-char formatter between JSON/MCP and plain CLI search', async () => {
+    const regFull = JSON.parse(readFileSync(join(process.cwd(), 'registry.json'), 'utf8')) as {
+      packages: Record<string, { quickStart?: string }>
+    }
+    const staticSiteQs = regFull.packages['@molecule/api-static-site']?.quickStart ?? ''
+    expect(staticSiteQs).toContain('buildSite(')
+
+    // 1. When 600-char truncation would drop the primary `buildSite()` call leaving only
+    //    `defineSiteHooks` + `resolveSiteConfig` setup helpers, reject the setup-only fragment
+    //    and emit a clean quickStartDoc pointer instead.
+    const jsonRows = JSON.parse(
+      searchResultsJson([
+        {
+          name: '@molecule/api-static-site',
+          stack: 'api',
+          category: 'static-site',
+          label: 'Static Site',
+          description: 'Static site build engine',
+          quickStart: staticSiteQs,
+        },
+      ]),
+    ) as Array<{ name: string; quickStart?: string; quickStartDoc?: string }>
+    expect(jsonRows[0]?.quickStart).toBeUndefined()
+    expect(jsonRows[0]?.quickStartDoc).toBe(
+      'read_package_doc({ name: "@molecule/api-static-site", section: "Quick Start" })',
+    )
+
+    // When budget accommodates the actual `buildSite()` call, keep the runnable Quick Start.
+    const expanded = formatHitQuickStart(
+      { name: '@molecule/api-static-site', quickStart: staticSiteQs },
+      { maxChars: 700, toolStyle: 'mcp' },
+    )
+    expect(expanded.quickStart).toContain('buildSite(')
+    expect(expanded.quickStartDoc).toBeUndefined()
+
+    // Setup-only truncation of a provider Quick Start (only `setProvider(provider)` left after
+    // primary capability calls are cut) also falls back cleanly to `quickStartDoc`.
+    const setupOnlyAfterCut = [
+      "import { createInvoice, setProvider } from '@molecule/api-accounting'",
+      "import { provider } from '@molecule/api-accounting-xero'",
+      '',
+      'setProvider(provider)',
+      `await createInvoice({ memo: "${'m'.repeat(700)}" })`,
+    ].join('\n')
+    expect(trimQuickStart(setupOnlyAfterCut, 600)).toBe('')
+
+    // 2. Plain CLI `formatHitQuickStart` (toolStyle: 'cli') and `mlcl search` route through the
+    //    same 600-char formatter and emit a CLI docs pointer instead of unbounded raw Quick Starts.
+    const cliFormatted = formatHitQuickStart(
+      { name: '@molecule/api-static-site', quickStart: staticSiteQs },
+      { toolStyle: 'cli' },
+    )
+    expect(cliFormatted.quickStart).toBeUndefined()
+    expect(cliFormatted.quickStartDoc).toContain(
+      'docs @molecule/api-static-site --section "Quick Start"',
+    )
+
+    const { Config } = await import('@oclif/core')
+    const { default: Search } = await import('../../commands/search.js')
+    const config = await Config.load(process.cwd())
+    const cmd = new Search(['api-static-site', '--limit', '1'], config)
+    const lines: string[] = []
+    cmd.log = ((msg?: string) => {
+      lines.push(msg ?? '')
+    }) as typeof cmd.log
+    await cmd.run()
+    const plainOutput = lines.join('\n')
+    expect(plainOutput).toContain('@molecule/api-static-site')
+    expect(plainOutput).toContain('docs @molecule/api-static-site --section "Quick Start"')
+    expect(plainOutput).not.toContain('defineSiteHooks({')
+    expect(plainOutput).not.toContain('\u2014')
   })
 })

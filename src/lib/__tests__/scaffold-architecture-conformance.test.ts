@@ -219,9 +219,9 @@ describe('scaffold architecture conformance gate', () => {
       'utf8',
     )
     expect(articlesClient).toMatch(
-      /import type \{[\s\S]*\bArticle\b[\s\S]*\bCreateArticleInput\b[\s\S]*\bPaginatedResponse\b[\s\S]*\bUpdateArticleInput\b[\s\S]*\} from '\.\.\/types\/api\.js'/,
+      /import type \{[\s\S]*\bArticle\b[\s\S]*\bCreateArticleInput\b[\s\S]*\bPaginatedResponse\b[\s\S]*\bTagCount\b[\s\S]*\bUpdateArticleInput\b[\s\S]*\} from '\.\.\/types\/api\.js'/,
     )
-    expect(articlesClient).toContain('export type { Article }')
+    expect(articlesClient).toContain('export type { Article, TagCount }')
     expect(articlesClient).toContain(
       "export type CreateArticleInput = Omit<SharedCreateArticleInput, 'metadata'>",
     )

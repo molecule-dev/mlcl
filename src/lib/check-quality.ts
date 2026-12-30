@@ -2239,12 +2239,12 @@ function isSubmitTypeJsxAttr(attrs: ts.JsxAttributes): boolean {
   const typeAttr = findJsxAttribute(attrs, 'type')
   if (!typeAttr?.initializer) return false
   if (ts.isStringLiteral(typeAttr.initializer)) {
-    return typeAttr.initializer.text === 'submit'
+    return typeAttr.initializer.text.trim().toLowerCase() === 'submit'
   }
   if (ts.isJsxExpression(typeAttr.initializer) && typeAttr.initializer.expression) {
     const expr = unwrapParens(typeAttr.initializer.expression)
     if (ts.isStringLiteral(expr) || ts.isNoSubstitutionTemplateLiteral(expr)) {
-      return expr.text === 'submit'
+      return expr.text.trim().toLowerCase() === 'submit'
     }
   }
   return false
@@ -2257,7 +2257,10 @@ function collectJsxBodyActionText(children: ts.NodeArray<ts.JsxChild>, sf: ts.So
       const trimmed = child.text.trim()
       if (trimmed) parts.push(trimmed)
     } else if (ts.isJsxExpression(child)) {
-      if (child.expression) parts.push(child.expression.getText(sf))
+      if (child.expression) {
+        const cleaned = stripCommentsPreservingLines(child.expression.getText(sf)).trim()
+        if (cleaned) parts.push(cleaned)
+      }
     } else if (ts.isJsxElement(child)) {
       const nested = collectJsxBodyActionText(child.children, sf)
       if (nested) parts.push(nested)
@@ -6014,7 +6017,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             'Do not cap incremental Load More limits at Math.min(... + N, 100): use page/perPage pagination with <Pagination> so lists past 100 rows stay reachable.',
           )
         }
-        if (/\.map\s*\(/.test(stripped)) {
+        if (/(?:\.\s*map\b|\[\s*['"`]map['"`]\s*\])/.test(stripped)) {
           const mapSf = parseTsxSourceFile(file, raw)
           for (const hit of findUnlabeledRepeatedMapButtons(mapSf)) {
             if (hit.kind === 'confirm-button') {

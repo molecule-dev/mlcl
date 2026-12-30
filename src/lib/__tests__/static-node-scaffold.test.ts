@@ -1,17 +1,20 @@
 // @vitest-environment node
+import { execFileSync } from 'node:child_process'
 import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs'
 import type { Server } from 'node:http'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -26,310 +29,21 @@ import {
   ensureStaticNodeE2EFiles,
   STATIC_NODE_PACKAGES,
 } from '../scaffold.js'
+import {
+  installStaticNodeTestDeps,
+  installStaticSiteFromTarball,
+  obtainStaticSiteCandidateTarball,
+  resolveRealStaticSiteCandidate,
+} from './static-node-test-deps.js'
 
 const tempDirs: string[] = []
-const WORKSPACE_NODE_MODULES = resolve(import.meta.dirname, '../../../../node_modules')
 
 /**
- * Link real workspace `@molecule/*` packages when present (or minimal standalone stubs
- * delegating to real `@molecule/api-static-verify` in standalone `mlcl` CI).
+ * Link or install real `@molecule/api-static-site` dependencies (failing closed when absent
+ * unless `MLCL_TEST_STATIC_STUBS=1` is explicitly set).
  */
-function linkStaticNodeTestDeps(dir: string): void {
-  const forceStubs = process.env.MLCL_TEST_STATIC_STUBS === '1'
-  if (
-    !forceStubs &&
-    existsSync(join(WORKSPACE_NODE_MODULES, '@molecule', 'api-static-site', 'package.json'))
-  ) {
-    symlinkSync(WORKSPACE_NODE_MODULES, join(dir, 'node_modules'))
-    return
-  }
-  const molDir = join(dir, 'node_modules', '@molecule')
-  mkdirSync(molDir, { recursive: true })
-  const writeStub = (
-    name: string,
-    code: string,
-    extraFiles: Record<string, string> = {},
-    exportsMap?: Record<string, string>,
-  ): void => {
-    const pkgDir = join(molDir, name)
-    mkdirSync(pkgDir, { recursive: true })
-    writeFileSync(
-      join(pkgDir, 'package.json'),
-      JSON.stringify({
-        name: `@molecule/${name}`,
-        type: 'module',
-        main: './index.mjs',
-        ...(exportsMap ? { exports: exportsMap } : {}),
-      }),
-    )
-    writeFileSync(join(pkgDir, 'index.mjs'), code)
-    for (const [rel, body] of Object.entries(extraFiles)) {
-      writeFileSync(join(pkgDir, rel), body)
-    }
-  }
-  const staticVerifyPkgDir = resolve(
-    dirname(fileURLToPath(import.meta.resolve('@molecule/api-static-verify'))),
-    '..',
-  )
-  symlinkSync(staticVerifyPkgDir, join(molDir, 'api-static-verify'))
-  writeStub(
-    'api-sitemap',
-    'export const setProvider = () => {}; export const addUrl = () => {}; export const generate = async () => "<urlset/>"; export const rss = async () => "<rss/>"; export const atom = async () => "<feed/>";\n',
-  )
-  writeStub(
-    'api-sitemap-xml',
-    `export const createProvider = () => {
-  const urls = []
-  return {
-    addUrl: (entry) => { urls.push(entry) },
-    generate: async () => {
-      const xml = '<urlset>' + urls.map((u) => '<url><loc>' + u.loc + '</loc></url>').join('') + '</urlset>'
-      urls.length = 0
-      return xml
-    },
-    rss: async () => '<rss/>',
-    atom: async () => '<feed/>',
-  }
-}
-export const provider = createProvider()
-`,
-  )
-  writeStub(
-    'api-content',
-    `let p = null
-export const setProvider = (next) => { p = next }
-export const readContentDirectory = async (dir, opts) => (p ? p.readDirectory(dir, opts) : [])
-`,
-  )
-  writeStub(
-    'api-content-markdown',
-    `import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
-export const provider = {
-  async readDirectory(dir) {
-    return readdirSync(dir).filter((f) => f.endsWith('.md')).map((f) => {
-      const raw = readFileSync(join(dir, f), 'utf8')
-      const slug = f.replace(/\\.md$/, '')
-      const title = /title:\\s*(.+)/.exec(raw)?.[1]?.trim() ?? slug
-      const date = /date:\\s*(.+)/.exec(raw)?.[1]?.trim() ?? ''
-      const description = /description:\\s*(.+)/.exec(raw)?.[1]?.trim() ?? ''
-      const tagsMatch = /tags:\\s*\\[([^\\]]*)\\]/.exec(raw)?.[1] ?? ''
-      const tags = tagsMatch.split(',').map((t) => t.trim()).filter(Boolean)
-      const body = raw.replace(/^---[\\s\\S]*?---\\s*/, '')
-      return {
-        slug,
-        title,
-        date,
-        path: join(dir, f),
-        body,
-        frontMatter: { title, date, description, tags, draft: false },
-      }
-    })
-  },
-}
-`,
-  )
-  writeStub(
-    'app-markdown',
-    'let p = null; export const setProvider = (next) => { p = next }; export const render = (s) => p ? p.render(s) : `<p>${s}</p>`;\n',
-  )
-  writeStub(
-    'app-markdown-marked',
-    `const normBase = (raw) => {
-  const t = String(raw ?? '').trim().replace(/^\\/+|\\/+$/g, '')
-  if (!t) return ''
-  return '/' + t.split('/').map((s) => encodeURIComponent(decodeURIComponent(s))).join('/')
-}
-const applyBase = (url, base) => {
-  if (!base || !url.startsWith('/') || url.startsWith('//')) return url
-  const pathOnly = url.split(/[?#]/, 1)[0]
-  if (pathOnly === base || pathOnly.startsWith(base + '/')) return url
-  return base + url
-}
-const renderInline = (s, base) => {
-  let out = String(s ?? '')
-  out = out.replace(/!\\[([^\\]]*)\\]\\(([^)]+)\\)/g, (_m, alt, href) => '<img src="' + applyBase(href.trim(), base) + '" alt="' + alt + '">')
-  out = out.replace(/\\[([^\\]]+)\\]\\(([^)]+)\\)/g, (_m, text, href) => '<a href="' + applyBase(href.trim(), base) + '">' + text + '</a>')
-  return '<p>' + out + '</p>'
-}
-export const escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-export const createProvider = (config = {}) => ({
-  name: 'marked',
-  render: (s, opts = {}) => ({ html: renderInline(s, normBase(opts.basePath !== undefined ? opts.basePath : config.basePath)), toc: [] }),
-})
-export const provider = createProvider()
-export const parseMarkdownBlocks = (s, opts = {}, config = {}) => {
-  const html = renderInline(s, normBase(opts.basePath !== undefined ? opts.basePath : config.basePath))
-  return {
-    html,
-    toc: [],
-    blocks: [{ id: 'block-0', kind: 'paragraph', markdown: s, text: s, proseText: s, html, pieces: [{ id: 'block-0', kind: 'paragraph', html, text: s, proseText: s }] }],
-  }
-}
-`,
-  )
-  writeStub(
-    'api-static-site',
-    `import { existsSync, readFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
-import { normalizeBasePath, publishStagedBuild, resolveMountedDir, verifyStagedOutput } from '@molecule/api-static-verify'
-export { normalizeBasePath, resolveMountedDir, verifyStagedOutput }
-export const DEFAULT_SITE_ROUTES = {
-  postPath: (slug) => 'posts/' + encodeURIComponent(slug) + '/',
-  postMarkdownPath: (slug) => 'posts/' + encodeURIComponent(slug) + '.md',
-  tagPath: (tag) => 'tags/' + encodeURIComponent(tag) + '/',
-}
-export function loadEnvFile(rootDir, targetEnv = process.env) {
-  const loaded = {}
-  const envPath = join(rootDir, '.env')
-  if (!existsSync(envPath)) return loaded
-  for (const line of readFileSync(envPath, 'utf8').split(/\\r?\\n/)) {
-    const t = line.trim()
-    if (!t || t.startsWith('#')) continue
-    const eq = t.indexOf('=')
-    if (eq <= 0) continue
-    const k = t.slice(0, eq).trim()
-    let v = t.slice(eq + 1).trim()
-    if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) v = v.slice(1, -1)
-    if (k) { loaded[k] = v; if (targetEnv[k] === undefined) targetEnv[k] = v }
-  }
-  return loaded
-}
-export function normalizeSiteUrl(raw) {
-  const cleaned = (raw ?? 'https://example.com').trim() || 'https://example.com'
-  let parsed
-  try { parsed = new URL(cleaned) } catch (e) { throw new Error('Invalid SITE_URL "' + cleaned + '"', { cause: e }) }
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new Error('Invalid SITE_URL "' + cleaned + '"')
-  if (parsed.username || parsed.password || parsed.search || parsed.hash) throw new Error('Invalid SITE_URL "' + cleaned + '"')
-  if (parsed.pathname !== '/' && parsed.pathname !== '') throw new Error('Invalid SITE_URL "' + cleaned + '"')
-  return parsed.origin
-}
-export function resolveSiteConfig(o = {}) {
-  const rootDir = resolve(o.rootDir ?? process.cwd())
-  const env = o.env ? { ...o.env } : process.env
-  if (o.loadDotEnv !== false) loadEnvFile(rootDir, env)
-  return {
-    title: o.title ?? env.SITE_TITLE ?? o.defaultTitle ?? 'Static Site',
-    description: o.description ?? env.SITE_DESCRIPTION ?? o.defaultDescription ?? 'Static site built with Molecule.',
-    siteUrl: normalizeSiteUrl(o.siteUrl ?? env.SITE_URL ?? 'https://example.com'),
-    basePath: normalizeBasePath(o.basePath ?? env.BASE_PATH ?? '/'),
-    mountBasePath: o.mountBasePath ?? (env.MOUNT_BASE_PATH === '1' || env.MOUNT_BASE_PATH === 'true'),
-    postsPerPage: o.postsPerPage ?? 10,
-    rootDir,
-    postsDir: resolve(o.postsDir ?? join(rootDir, 'posts')),
-    publicDir: resolve(o.publicDir ?? join(rootDir, 'public')),
-    outDir: resolve(o.outDir ?? join(rootDir, 'dist')),
-  }
-}
-export const withBase = (p, b) => { const nb = normalizeBasePath(b); const c = p.replace(/^\\/+/, ''); return c ? nb + c : nb }
-export const absoluteUrl = (p, s, b) => normalizeSiteUrl(s) + withBase(p, b)
-export const defineSiteHooks = (h = {}) => h
-export function mergeBuildSiteHooks(base = {}, over = {}) {
-  const routes = { ...base.routes }
-  for (const [k, v] of Object.entries(over.routes ?? {})) if (v !== undefined) routes[k] = v
-  const m = { ...base }
-  for (const k of ['enrichPosts', 'renderPost', 'extraFiles', 'watchDirs', 'validateDist']) if (over[k] !== undefined) m[k] = over[k]
-  if (Object.keys(routes).length > 0) m.routes = routes
-  return m
-}
-export function collectTags(posts) {
-  const map = new Map()
-  for (const p of posts) for (const t of p.tags) { const l = map.get(t); if (l) l.push(p); else map.set(t, [p]) }
-  return new Map([...map.entries()].sort(([a], [b]) => a.localeCompare(b)))
-}
-export function paginate(items, size) {
-  if (!items.length) return [[]]
-  const s = Math.max(1, Math.floor(size))
-  const out = []
-  for (let i = 0; i < items.length; i += s) out.push(items.slice(i, i + s))
-  return out
-}
-const toRel = (p) => decodeURIComponent(p).replace(/^\\/+|\\/+$/g, '')
-export async function buildSite(opts = {}) {
-  const site = resolveSiteConfig(opts.site)
-  const hooks = mergeBuildSiteHooks(opts.baseHooks, opts.hooks)
-  const routes = { ...DEFAULT_SITE_ROUTES, ...hooks.routes }
-  const loaded = opts.loadPosts ? await opts.loadPosts(site) : []
-  const pre = loaded.filter((p) => p.draft !== true)
-  const posts = (hooks.enrichPosts ? await hooks.enrichPosts(pre, site) : pre).filter((p) => p.draft !== true)
-  const tags = collectTags(posts)
-  const pages = paginate(posts, site.postsPerPage)
-  const render = opts.render ?? {}
-  const pub = await publishStagedBuild({
-    outDir: site.outDir,
-    basePath: site.basePath,
-    siteUrl: site.siteUrl,
-    mountBasePath: site.mountBasePath,
-    env: opts.env ?? opts.site?.env,
-    build: async (ctx) => {
-      await ctx.copyPublicDir(site.publicDir)
-      if (opts.defaultSiteJs !== undefined && !ctx.written.has(join(ctx.emitRoot, 'site.js'))) await ctx.writeTextFile('site.js', opts.defaultSiteJs)
-      if (render.homePage) for (let i = 0; i < pages.length; i++) await ctx.writeTextFile(i === 0 ? 'index.html' : 'page/' + (i + 1) + '/index.html', await render.homePage(site, pages[i], i + 1, pages.length, routes))
-      for (let i = 0; i < posts.length; i++) {
-        const post = posts[i]
-        const neighbors = { newer: posts[i - 1], older: posts[i + 1] }
-        const defaultRender = () => render.postPage(site, post, neighbors, routes)
-        const html = hooks.renderPost ? await hooks.renderPost({ site, post, neighbors, routes, defaultRender }) : await defaultRender()
-        const rel = toRel(routes.postPath(post.slug))
-        await ctx.writeTextFile(rel ? rel + '/index.html' : 'index.html', html)
-        if (post.rawMarkdown !== undefined) await ctx.writeTextFile(toRel(routes.postMarkdownPath(post.slug)), post.rawMarkdown)
-      }
-      if (render.tagsPage) await ctx.writeTextFile('tags/index.html', await render.tagsPage(site, tags, routes))
-      if (render.tagPage) for (const [t, list] of tags) await ctx.writeTextFile(toRel(routes.tagPath(t)) + '/index.html', await render.tagPage(site, t, list, routes))
-      if (render.aboutPage) await ctx.writeTextFile('about/index.html', await render.aboutPage(site))
-      if (render.notFoundPage) await ctx.writeTextFile('404.html', await render.notFoundPage(site))
-      await ctx.writeTextFile('sitemap.xml', '<urlset/>')
-      await ctx.writeTextFile('rss.xml', '<rss/>')
-      await ctx.writeTextFile('atom.xml', '<feed/>')
-      await ctx.writeTextFile('llms.txt', '# ' + site.title + '\\n')
-      await ctx.writeTextFile('posts.json', JSON.stringify(posts.map((p) => ({ slug: p.slug }))) + '\\n')
-      if (hooks.extraFiles) for (const [k, v] of Object.entries(await hooks.extraFiles({ site, posts, tags, routes }))) await ctx.writeFile(k, v)
-    },
-    validateDist: hooks.validateDist ? (emitRoot, { stagingDir }) => hooks.validateDist(emitRoot, { site, posts, tags, stagingDir, emitRoot }) : undefined,
-  })
-  return { outDir: pub.outDir, emitRoot: resolveMountedDir(pub.outDir, site.basePath, site.mountBasePath), postCount: posts.length, tagCount: tags.size, fileCount: pub.fileCount }
-}
-`,
-    {
-      'dev.mjs': `import { existsSync } from 'node:fs'
-import { readFile, stat } from 'node:fs/promises'
-import { createServer } from 'node:http'
-import { extname, join, resolve, sep } from 'node:path'
-import { normalizeBasePath, resolveMountedDir } from '@molecule/api-static-verify'
-export function isIgnoredWatchPath(changed, outDirAbs) {
-  const n = resolve(changed); const o = resolve(outDirAbs)
-  if (n === o || n.startsWith(o + sep)) return true
-  return n.split(sep).some((s) => s === '.cache' || s === 'test-results' || s === 'playwright-report' || s === 'node_modules' || s === '.git' || /^\\..*-cache$/.test(s) || /^\\.dist-(?:staging|backup)-/.test(s))
-}
-export function createStaticPreviewServer(site) {
-  const bp = normalizeBasePath(site.basePath)
-  const baseNoTrail = bp === '/' ? '' : bp.replace(/\\/$/, '')
-  const root = resolveMountedDir(site.outDir, bp, site.mountBasePath)
-  return createServer(async (req, res) => {
-    const raw = req.url ?? '/'; const qi = raw.indexOf('?'); const qs = qi === -1 ? '' : raw.slice(qi)
-    const pathname = new URL(raw, 'http://127.0.0.1').pathname
-    if (baseNoTrail && pathname === baseNoTrail) { res.writeHead(301, { Location: bp + qs }); res.end(); return }
-    if (baseNoTrail && !pathname.startsWith(bp)) { res.writeHead(404); res.end('Not Found'); return }
-    const rel = (baseNoTrail ? pathname.slice(bp.length) : pathname).replace(/^\\/+/, '')
-    const cand = resolve(root, decodeURIComponent(rel))
-    try {
-      const st = await stat(cand)
-      if (st.isDirectory()) {
-        if (rel && !pathname.endsWith('/')) { res.writeHead(301, { Location: pathname + '/' + qs }); res.end(); return }
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(await readFile(join(cand, 'index.html'))); return
-      }
-      const mime = extname(cand) === '.svg' ? 'image/svg+xml' : 'text/html; charset=utf-8'
-      res.writeHead(200, { 'Content-Type': mime }); res.end(await readFile(cand)); return
-    } catch {
-      if (!existsSync(root)) { res.writeHead(503, { 'Retry-After': '1' }); res.end('Rebuilding'); return }
-      res.writeHead(404); res.end('Not Found')
-    }
-  })
-}
-`,
-    },
-    { '.': './index.mjs', './dev': './dev.mjs' },
-  )
+function linkStaticNodeTestDeps(dir: string): 'real-tarball' | 'real-workspace' | 'stubs' {
+  return installStaticNodeTestDeps(dir)
 }
 
 function makeTempDir(): string {
@@ -749,8 +463,11 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     }
     hooksMod.siteHooks.enrichPosts = (posts: Array<{ title: string }>) =>
       posts.map((p) => ({ ...p, title: `${p.title} [enriched]` }))
-    hooksMod.siteHooks.renderPost = ({ defaultRender }: { defaultRender: () => string }) =>
-      `${defaultRender()}\n<!-- default-hook-render -->`
+    hooksMod.siteHooks.renderPost = async ({
+      defaultRender,
+    }: {
+      defaultRender: () => Promise<string> | string
+    }) => `${await defaultRender()}\n<!-- default-hook-render -->`
     hooksMod.siteHooks.extraFiles = () => ({ 'provenance.json': '{"ok":true}\n' })
     hooksMod.siteHooks.validateDist = (stagingDir: string) => {
       validatedByDefault.push(stagingDir)
@@ -873,8 +590,15 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       buildMod.buildSite(
         { rootDir: dir, postsDir, publicDir, outDir: outBrokenImg, basePath: '/blog/' },
         {
-          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-            defaultRender().replace('</body>', '<img src="/blog/missing-pic.png" /></body>'),
+          renderPost: async ({
+            defaultRender,
+          }: {
+            defaultRender: () => Promise<string> | string
+          }) =>
+            (await defaultRender()).replace(
+              '</body>',
+              '<img src="/blog/missing-pic.png" /></body>',
+            ),
         },
       ),
     ).rejects.toThrow(/Broken local image.*posts\/alpha\/index\.html.*\/blog\/missing-pic\.png/)
@@ -884,8 +608,15 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       buildMod.buildSite(
         { rootDir: dir, postsDir, publicDir, outDir: outBrokenLink, basePath: '/blog/' },
         {
-          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-            defaultRender().replace('</body>', '<a href="/blog/no-such-page/">Broken</a></body>'),
+          renderPost: async ({
+            defaultRender,
+          }: {
+            defaultRender: () => Promise<string> | string
+          }) =>
+            (await defaultRender()).replace(
+              '</body>',
+              '<a href="/blog/no-such-page/">Broken</a></body>',
+            ),
         },
       ),
     ).rejects.toThrow(
@@ -941,8 +672,12 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       let err: Error | undefined
       try {
         await buildMod.buildSite(baseOpts('dist-h6-query-secret'), {
-          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-            defaultRender().replace(
+          renderPost: async ({
+            defaultRender,
+          }: {
+            defaultRender: () => Promise<string> | string
+          }) =>
+            (await defaultRender()).replace(
               '</body>',
               `<img src="/blog/missing.png?api_key=${shortSecret}#frag-leak" /></body>`,
             ),
@@ -963,8 +698,8 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     let redactedErr: Error | undefined
     try {
       await buildMod.buildSite(baseOpts('dist-h6-redact'), {
-        renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-          defaultRender().replace(
+        renderPost: async ({ defaultRender }: { defaultRender: () => Promise<string> | string }) =>
+          (await defaultRender()).replace(
             '</body>',
             '<img src="/blog/token=abc999888/missing.png?secret=hidden-q#hidden-f" /></body>',
           ),
@@ -1047,8 +782,8 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     await buildMod.buildSite(
       { ...baseOpts('dist-m12-valid'), publicDir: okPublicDir },
       {
-        renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-          defaultRender().replace(
+        renderPost: async ({ defaultRender }: { defaultRender: () => Promise<string> | string }) =>
+          (await defaultRender()).replace(
             '</body>',
             [
               '<h2 id="intro">Intro</h2>',
@@ -1070,8 +805,12 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       buildMod.buildSite(
         { ...baseOpts('dist-m12-gt-in-attr'), publicDir: okPublicDir },
         {
-          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-            defaultRender().replace(
+          renderPost: async ({
+            defaultRender,
+          }: {
+            defaultRender: () => Promise<string> | string
+          }) =>
+            (await defaultRender()).replace(
               '</body>',
               '<img alt="2 > 1" src="/blog/missing-after-gt.png" /></body>',
             ),
@@ -1084,8 +823,12 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       buildMod.buildSite(
         { ...baseOpts('dist-m12-srcset-img'), publicDir: okPublicDir },
         {
-          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-            defaultRender().replace(
+          renderPost: async ({
+            defaultRender,
+          }: {
+            defaultRender: () => Promise<string> | string
+          }) =>
+            (await defaultRender()).replace(
               '</body>',
               '<img src="/blog/ok.png" srcset="/blog/ok.png 1x, /blog/missing-2x.png 2x" /></body>',
             ),
@@ -1097,8 +840,12 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       buildMod.buildSite(
         { ...baseOpts('dist-m12-srcset-source'), publicDir: okPublicDir },
         {
-          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-            defaultRender().replace(
+          renderPost: async ({
+            defaultRender,
+          }: {
+            defaultRender: () => Promise<string> | string
+          }) =>
+            (await defaultRender()).replace(
               '</body>',
               '<picture><source srcset="/blog/missing.webp 800w" /><img src="/blog/ok.png" /></picture></body>',
             ),
@@ -1111,8 +858,12 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       buildMod.buildSite(
         { ...baseOpts('dist-m12-img-dir'), publicDir: okPublicDir },
         {
-          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-            defaultRender().replace('</body>', '<img src="/blog/posts/alpha" /></body>'),
+          renderPost: async ({
+            defaultRender,
+          }: {
+            defaultRender: () => Promise<string> | string
+          }) =>
+            (await defaultRender()).replace('</body>', '<img src="/blog/posts/alpha" /></body>'),
         },
       ),
     ).rejects.toThrow(/Broken local image/)
@@ -1122,8 +873,11 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       buildMod.buildSite(
         { ...baseOpts('dist-m12-img-slash'), publicDir: okPublicDir },
         {
-          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-            defaultRender().replace('</body>', '<img src="/blog/ok.png/" /></body>'),
+          renderPost: async ({
+            defaultRender,
+          }: {
+            defaultRender: () => Promise<string> | string
+          }) => (await defaultRender()).replace('</body>', '<img src="/blog/ok.png/" /></body>'),
         },
       ),
     ).rejects.toThrow(/must reference a file/)
@@ -1133,8 +887,11 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       buildMod.buildSite(
         { ...baseOpts('dist-m12-outside-base'), publicDir: okPublicDir },
         {
-          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-            defaultRender().replace('</body>', '<img src="/ok.png" /></body>'),
+          renderPost: async ({
+            defaultRender,
+          }: {
+            defaultRender: () => Promise<string> | string
+          }) => (await defaultRender()).replace('</body>', '<img src="/ok.png" /></body>'),
         },
       ),
     ).rejects.toThrow(/outside configured basePath/)
@@ -1144,8 +901,12 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       buildMod.buildSite(
         { ...baseOpts('dist-m12-missing-frag'), publicDir: okPublicDir },
         {
-          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-            defaultRender().replace('</body>', '<a href="#no-such-anchor">Jump</a></body>'),
+          renderPost: async ({
+            defaultRender,
+          }: {
+            defaultRender: () => Promise<string> | string
+          }) =>
+            (await defaultRender()).replace('</body>', '<a href="#no-such-anchor">Jump</a></body>'),
         },
       ),
     ).rejects.toThrow(/target anchor not found/)
@@ -1154,8 +915,12 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       buildMod.buildSite(
         { ...baseOpts('dist-m12-missing-cross-frag'), publicDir: okPublicDir },
         {
-          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-            defaultRender().replace(
+          renderPost: async ({
+            defaultRender,
+          }: {
+            defaultRender: () => Promise<string> | string
+          }) =>
+            (await defaultRender()).replace(
               '</body>',
               '<a href="/blog/about/#missing-about-anchor">About</a></body>',
             ),
@@ -1180,8 +945,12 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       buildMod.buildSite(
         { ...baseOpts('dist-m12-same-origin'), publicDir: okPublicDir },
         {
-          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-            defaultRender().replace(
+          renderPost: async ({
+            defaultRender,
+          }: {
+            defaultRender: () => Promise<string> | string
+          }) =>
+            (await defaultRender()).replace(
               '</body>',
               '<a href="https://notes.example.com/blog/missing-abs/">Abs</a></body>',
             ),
@@ -1221,8 +990,12 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       await buildMod.buildSite(
         { ...baseOpts('dist-r2-h6-protorel'), publicDir: okPublicDir },
         {
-          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-            defaultRender().replace(
+          renderPost: async ({
+            defaultRender,
+          }: {
+            defaultRender: () => Promise<string> | string
+          }) =>
+            (await defaultRender()).replace(
               '</body>',
               '<img src="//alice:superpass123@notes.example.com/blog/missing-cred.png" /></body>',
             ),
@@ -1298,8 +1071,8 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     await buildMod.buildSite(
       { ...baseOpts('dist-r2-m12-top-ok'), publicDir: baseHrefPublic },
       {
-        renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-          defaultRender().replace(
+        renderPost: async ({ defaultRender }: { defaultRender: () => Promise<string> | string }) =>
+          (await defaultRender()).replace(
             '</body>',
             '<a href="#top">Top</a><a href="#TOP">TOP</a><a href="/blog/about/#top">About top</a></body>',
           ),
@@ -1386,8 +1159,12 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       await buildMod.buildSite(
         { ...baseOpts('dist-r3-h6-multi-at'), publicDir: okPublicDir },
         {
-          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-            defaultRender().replace(
+          renderPost: async ({
+            defaultRender,
+          }: {
+            defaultRender: () => Promise<string> | string
+          }) =>
+            (await defaultRender()).replace(
               '</body>',
               `<img src="${httpsProto}user:p@ssword@notes.example.com/blog/missing-at.png" /></body>`,
             ),
@@ -1414,21 +1191,21 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
           'posts/alpha/style.css': 'body { color: black; }\n',
           'posts/alpha/img.png': 'png',
         }),
-        renderPost: ({
+        renderPost: async ({
           post,
           defaultRender,
         }: {
           post: { slug: string }
-          defaultRender: () => string
+          defaultRender: () => Promise<string> | string
         }) =>
           post.slug === 'alpha'
-            ? defaultRender()
+            ? (await defaultRender())
                 .replace('<head>', '<head><base href="." />')
                 .replace(
                   '</body>',
                   '<link rel="stylesheet" href="style.css" /><img src="./img.png" /><a href="#top">Top</a></body>',
                 )
-            : defaultRender(),
+            : await defaultRender(),
       },
     )
 
@@ -1437,8 +1214,8 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     await buildMod.buildSite(
       { ...baseOpts('dist-r3-m12-base-external'), publicDir: okPublicDir },
       {
-        renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-          defaultRender()
+        renderPost: async ({ defaultRender }: { defaultRender: () => Promise<string> | string }) =>
+          (await defaultRender())
             .replace('<head>', '<head><base href="https://cdn.example.com/app/" />')
             .replace(
               '</body>',
@@ -1454,8 +1231,12 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       buildMod.buildSite(
         { ...baseOpts('dist-r3-m12-base-frag-fail'), publicDir: okPublicDir },
         {
-          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-            defaultRender()
+          renderPost: async ({
+            defaultRender,
+          }: {
+            defaultRender: () => Promise<string> | string
+          }) =>
+            (await defaultRender())
               .replace('<head>', '<head><base href="/blog/about/" />')
               .replace(
                 '</body>',
@@ -1485,8 +1266,12 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       await buildMod.buildSite(
         { ...baseOpts('dist-r4-ws-cred'), publicDir: okPublicDir },
         {
-          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-            defaultRender().replace(
+          renderPost: async ({
+            defaultRender,
+          }: {
+            defaultRender: () => Promise<string> | string
+          }) =>
+            (await defaultRender()).replace(
               '</body>',
               `<img src="${httpsProto}user:p@ss word@notes.example.com/blog/missing-ws.png" /></body>`,
             ),
@@ -1540,8 +1325,12 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       await buildMod.buildSite(
         { ...baseOpts('dist-r4-cross-frag-safe'), publicDir: okPublicDir },
         {
-          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-            defaultRender().replace(
+          renderPost: async ({
+            defaultRender,
+          }: {
+            defaultRender: () => Promise<string> | string
+          }) =>
+            (await defaultRender()).replace(
               '</body>',
               '<a href="/blog/about/#missing-about-anchor">About</a></body>',
             ),
@@ -1559,8 +1348,12 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       await buildMod.buildSite(
         { ...baseOpts('dist-r4-cross-frag-redacted'), publicDir: okPublicDir },
         {
-          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-            defaultRender().replace(
+          renderPost: async ({
+            defaultRender,
+          }: {
+            defaultRender: () => Promise<string> | string
+          }) =>
+            (await defaultRender()).replace(
               '</body>',
               '<a href="/blog/about/#token=topsecret999">About</a></body>',
             ),
@@ -1585,8 +1378,11 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
         await buildMod.buildSite(
           { ...baseOpts('dist-r5-triple-slash'), publicDir: okPublicDir },
           {
-            renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-              defaultRender().replace('</body>', `<img src="${tripleUrl}" /></body>`),
+            renderPost: async ({
+              defaultRender,
+            }: {
+              defaultRender: () => Promise<string> | string
+            }) => (await defaultRender()).replace('</body>', `<img src="${tripleUrl}" /></body>`),
           },
         )
       } catch (e) {
@@ -1606,8 +1402,12 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
         await buildMod.buildSite(
           { ...baseOpts('dist-r5-slash-frag'), publicDir: okPublicDir },
           {
-            renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-              defaultRender().replace('</body>', `<a href="${fragHref}">Leak</a></body>`),
+            renderPost: async ({
+              defaultRender,
+            }: {
+              defaultRender: () => Promise<string> | string
+            }) =>
+              (await defaultRender()).replace('</body>', `<a href="${fragHref}">Leak</a></body>`),
           },
         )
       } catch (e) {
@@ -1638,8 +1438,12 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
         await buildMod.buildSite(
           { ...baseOpts('dist-r6-frag'), publicDir: okPublicDir },
           {
-            renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-              defaultRender().replace('</body>', `<a href="${fragHref}">Leak</a></body>`),
+            renderPost: async ({
+              defaultRender,
+            }: {
+              defaultRender: () => Promise<string> | string
+            }) =>
+              (await defaultRender()).replace('</body>', `<a href="${fragHref}">Leak</a></body>`),
           },
         )
       } catch (e) {
@@ -1671,8 +1475,12 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
         await buildMod.buildSite(
           { ...baseOpts('dist-r7-frag'), publicDir: okPublicDir },
           {
-            renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-              defaultRender().replace('</body>', `<a href="${fragHref}">Leak</a></body>`),
+            renderPost: async ({
+              defaultRender,
+            }: {
+              defaultRender: () => Promise<string> | string
+            }) =>
+              (await defaultRender()).replace('</body>', `<a href="${fragHref}">Leak</a></body>`),
           },
         )
       } catch (e) {
@@ -1697,8 +1505,11 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
         await buildMod.buildSite(
           { ...baseOpts('dist-r7-utf8-pct'), publicDir: okPublicDir },
           {
-            renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-              defaultRender().replace('</body>', `<p>%74estpass%C3%A9%FF</p></body>`),
+            renderPost: async ({
+              defaultRender,
+            }: {
+              defaultRender: () => Promise<string> | string
+            }) => (await defaultRender()).replace('</body>', `<p>%74estpass%C3%A9%FF</p></body>`),
           },
         )
       } catch (e) {
@@ -1724,8 +1535,12 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
         await buildMod.buildSite(
           { ...baseOpts('dist-r8-frag'), publicDir: okPublicDir },
           {
-            renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-              defaultRender().replace('</body>', `<a href="${fragHref}">Leak</a></body>`),
+            renderPost: async ({
+              defaultRender,
+            }: {
+              defaultRender: () => Promise<string> | string
+            }) =>
+              (await defaultRender()).replace('</body>', `<a href="${fragHref}">Leak</a></body>`),
           },
         )
       } catch (e) {
@@ -1750,8 +1565,12 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
         await buildMod.buildSite(
           { ...baseOpts('dist-r8-ext-secret'), publicDir: okPublicDir },
           {
-            renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-              defaultRender().replace(
+            renderPost: async ({
+              defaultRender,
+            }: {
+              defaultRender: () => Promise<string> | string
+            }) =>
+              (await defaultRender()).replace(
                 '</body>',
                 `<a href="https://example.com/?q=%74estpa&#9;ss%C3%A9">External</a></body>`,
               ),
@@ -1775,8 +1594,12 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       await buildMod.buildSite(
         { ...baseOpts('dist-r9-semiless-frag'), publicDir: okPublicDir },
         {
-          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-            defaultRender().replace(
+          renderPost: async ({
+            defaultRender,
+          }: {
+            defaultRender: () => Promise<string> | string
+          }) =>
+            (await defaultRender()).replace(
               '</body>',
               `<a href="/blog/about/#accessTo&#9ken=abcsecret/tail">Leak</a></body>`,
             ),
@@ -1805,8 +1628,15 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
           await buildMod.buildSite(
             { ...baseOpts('dist-r9-ext-secret'), publicDir: okPublicDir },
             {
-              renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-                defaultRender().replace('</body>', `<a href="${extHref}">External</a></body>`),
+              renderPost: async ({
+                defaultRender,
+              }: {
+                defaultRender: () => Promise<string> | string
+              }) =>
+                (await defaultRender()).replace(
+                  '</body>',
+                  `<a href="${extHref}">External</a></body>`,
+                ),
             },
           )
         } catch (e) {
@@ -1864,8 +1694,11 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
           await buildMod.buildSite(
             { ...baseOpts('dist-r10-html5-entities'), publicDir: okPublicDir },
             {
-              renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-                defaultRender().replace('</body>', `${testCase.htmlSnippet}</body>`),
+              renderPost: async ({
+                defaultRender,
+              }: {
+                defaultRender: () => Promise<string> | string
+              }) => (await defaultRender()).replace('</body>', `${testCase.htmlSnippet}</body>`),
             },
           )
         } catch (e) {
@@ -1887,8 +1720,8 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     await buildMod.buildSite(
       { ...baseOpts('dist-r11-fjlig-ok'), publicDir: okPublicDir },
       {
-        renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-          defaultRender().replace(
+        renderPost: async ({ defaultRender }: { defaultRender: () => Promise<string> | string }) =>
+          (await defaultRender()).replace(
             '</body>',
             [
               '<section id="&fjlig;ord"></section><a href="#fjord">Fjord</a>',
@@ -1918,8 +1751,11 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
         await buildMod.buildSite(
           { ...baseOpts(`dist-r12-${caseName}`), publicDir: okPublicDir },
           {
-            renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-              defaultRender().replace('</body>', `${snippet}</body>`),
+            renderPost: async ({
+              defaultRender,
+            }: {
+              defaultRender: () => Promise<string> | string
+            }) => (await defaultRender()).replace('</body>', `${snippet}</body>`),
           },
         )
       } catch (e) {
@@ -1937,8 +1773,8 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     await buildMod.buildSite(
       { ...baseOpts('dist-r13-template-ok'), publicDir: okPublicDir },
       {
-        renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-          defaultRender().replace(
+        renderPost: async ({ defaultRender }: { defaultRender: () => Promise<string> | string }) =>
+          (await defaultRender()).replace(
             '</body>',
             [
               '<template id="tpl-host"><a href="#panel">Panel</a><div id="panel"></div><div id="inert-child"></div></template>',
@@ -2108,8 +1944,11 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
         await buildMod.buildSite(
           { ...baseOpts(`dist-r13-${caseName}`), publicDir: okPublicDir },
           {
-            renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-              transform(defaultRender()),
+            renderPost: async ({
+              defaultRender,
+            }: {
+              defaultRender: () => Promise<string> | string
+            }) => transform(await defaultRender()),
           },
         )
       } catch (e) {
@@ -2141,8 +1980,11 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
           await buildMod.buildSite(
             { ...baseOpts('dist-r11-text-legacy'), publicDir: okPublicDir },
             {
-              renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-                defaultRender().replace('</body>', `${textSnippet}</body>`),
+              renderPost: async ({
+                defaultRender,
+              }: {
+                defaultRender: () => Promise<string> | string
+              }) => (await defaultRender()).replace('</body>', `${textSnippet}</body>`),
             },
           )
         } catch (e) {
@@ -2164,8 +2006,12 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
           extraFiles: () => ({
             'guide/index.htm': '<!doctype html><html><body>Guide HTM</body></html>',
           }),
-          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-            defaultRender().replace('</body>', '<a href="/blog/guide/">Guide</a></body>'),
+          renderPost: async ({
+            defaultRender,
+          }: {
+            defaultRender: () => Promise<string> | string
+          }) =>
+            (await defaultRender()).replace('</body>', '<a href="/blog/guide/">Guide</a></body>'),
         },
       ),
     ).rejects.toThrow(/Broken local internal link.*\/blog\/guide\/.*target not found/)
@@ -2176,8 +2022,8 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
         extraFiles: () => ({
           'guide/index.html': '<!doctype html><html><body>Guide HTML</body></html>',
         }),
-        renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-          defaultRender().replace('</body>', '<a href="/blog/guide/">Guide</a></body>'),
+        renderPost: async ({ defaultRender }: { defaultRender: () => Promise<string> | string }) =>
+          (await defaultRender()).replace('</body>', '<a href="/blog/guide/">Guide</a></body>'),
       },
     )
 
@@ -2190,8 +2036,8 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
         publicDir: okPublicDir,
       },
       {
-        renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-          defaultRender().replace(
+        renderPost: async ({ defaultRender }: { defaultRender: () => Promise<string> | string }) =>
+          (await defaultRender()).replace(
             '</body>',
             '<section id="main">Main</section><a href="#main">Jump</a><a href="/my%20docs/">Home</a></body>',
           ),
@@ -2205,8 +2051,12 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
           publicDir: okPublicDir,
         },
         {
-          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-            defaultRender().replace('</body>', '<a href="/other-docs/">Outside</a></body>'),
+          renderPost: async ({
+            defaultRender,
+          }: {
+            defaultRender: () => Promise<string> | string
+          }) =>
+            (await defaultRender()).replace('</body>', '<a href="/other-docs/">Outside</a></body>'),
         },
       ),
     ).rejects.toThrow(/outside configured basePath/)
@@ -2224,8 +2074,11 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
         buildMod.buildSite(
           { ...baseOpts(`dist-r20-media-${label}`), publicDir: okPublicDir },
           {
-            renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-              defaultRender().replace('</body>', `${tagHtml}</body>`),
+            renderPost: async ({
+              defaultRender,
+            }: {
+              defaultRender: () => Promise<string> | string
+            }) => (await defaultRender()).replace('</body>', `${tagHtml}</body>`),
           },
         ),
       ).rejects.toThrow(new RegExp(`Broken local ${expectedKind}.*target not found`))
@@ -2237,8 +2090,8 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     await buildMod.buildSite(
       { ...baseOpts('dist-r20-script-double-escaped'), publicDir: okPublicDir },
       {
-        renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-          defaultRender().replace(
+        renderPost: async ({ defaultRender }: { defaultRender: () => Promise<string> | string }) =>
+          (await defaultRender()).replace(
             '</body>',
             `<script>const x='<!--<script></script><a href="#missing">x</a>-->'</script>` +
               `<script><!--<script/></script><a href="#still-inside">x</a>` +
@@ -2261,8 +2114,11 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
         buildMod.buildSite(
           { ...baseOpts(`dist-r20-script-${label}`), publicDir: okPublicDir },
           {
-            renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-              defaultRender().replace('</body>', `${scriptHtml}</body>`),
+            renderPost: async ({
+              defaultRender,
+            }: {
+              defaultRender: () => Promise<string> | string
+            }) => (await defaultRender()).replace('</body>', `${scriptHtml}</body>`),
           },
         ),
       ).rejects.toThrow(/target anchor not found/)
@@ -2277,39 +2133,32 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
         publicDir: okPublicDir,
       },
       {
-        renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-          defaultRender().replace(
+        renderPost: async ({ defaultRender }: { defaultRender: () => Promise<string> | string }) =>
+          (await defaultRender()).replace(
             '</body>',
             '<section id="main">Main</section><a href="#main">Jump</a><a href="/my%20docs/">Home</a></body>',
           ),
       },
     )
 
-    // Round-21 MEDIUM 8: when `outDir` is nested inside `publicDir` (`public/dist`), `copyPublicDirSafely`
-    // skips `outDir` and `.dist-staging-*` without recursing or colliding.
+    // Safety gate: `outDir` overlapping `publicDir` (`public/dist`) MUST be rejected before staging
+    // so publication can never destroy or recursively duplicate source input directories.
     const nestedPubDir = join(dir, 'nested-public')
     mkdirSync(nestedPubDir, { recursive: true })
     writeFileSync(join(nestedPubDir, 'site.css'), 'body{}\n')
     writeFileSync(join(nestedPubDir, 'logo.svg'), '<svg></svg>')
     const nestedOutDir = join(nestedPubDir, 'dist')
-    await buildMod.buildSite({
-      rootDir: dir,
-      postsDir,
-      publicDir: nestedPubDir,
-      outDir: nestedOutDir,
-      basePath: '/',
-    })
-    expect(existsSync(join(nestedOutDir, 'index.html'))).toBe(true)
-    expect(existsSync(join(nestedOutDir, 'logo.svg'))).toBe(true)
-    // Rebuild a second time with populated `public/dist` already present (must not copy dist/ into dist/dist/).
-    await buildMod.buildSite({
-      rootDir: dir,
-      postsDir,
-      publicDir: nestedPubDir,
-      outDir: nestedOutDir,
-      basePath: '/',
-    })
-    expect(existsSync(join(nestedOutDir, 'dist'))).toBe(false)
+    await expect(
+      buildMod.buildSite({
+        rootDir: dir,
+        postsDir,
+        publicDir: nestedPubDir,
+        outDir: nestedOutDir,
+        basePath: '/',
+      }),
+    ).rejects.toThrow(/Unsafe outDir.*must not overlap publicDir/i)
+    expect(readFileSync(join(nestedPubDir, 'site.css'), 'utf8')).toBe('body{}\n')
+    expect(readFileSync(join(nestedPubDir, 'logo.svg'), 'utf8')).toBe('<svg></svg>')
 
     // Round-21 MEDIUM 9: missing local references on `<iframe src>`, `<object data>`,
     // `<input type="image" src>`, and `<area href>` MUST fail verification.
@@ -2331,8 +2180,11 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
         buildMod.buildSite(
           { ...baseOpts(`dist-r21-ref-${label}`), publicDir: okPublicDir },
           {
-            renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-              defaultRender().replace('</body>', `${tagHtml}</body>`),
+            renderPost: async ({
+              defaultRender,
+            }: {
+              defaultRender: () => Promise<string> | string
+            }) => (await defaultRender()).replace('</body>', `${tagHtml}</body>`),
           },
         ),
       ).rejects.toThrow(new RegExp(`Broken local ${expectedKind}.*target not found`))
@@ -2343,8 +2195,8 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     await buildMod.buildSite(
       { ...baseOpts('dist-r21-text-fragment-ok'), publicDir: okPublicDir },
       {
-        renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-          defaultRender().replace(
+        renderPost: async ({ defaultRender }: { defaultRender: () => Promise<string> | string }) =>
+          (await defaultRender()).replace(
             '</body>',
             '<p id="intro">Welcome</p><a href="#intro:~:text=Welcome">Read</a><a href="#:~:text=Welcome">Highlight</a></body>',
           ),
@@ -2354,8 +2206,12 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       buildMod.buildSite(
         { ...baseOpts('dist-r21-text-fragment-missing'), publicDir: okPublicDir },
         {
-          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-            defaultRender().replace(
+          renderPost: async ({
+            defaultRender,
+          }: {
+            defaultRender: () => Promise<string> | string
+          }) =>
+            (await defaultRender()).replace(
               '</body>',
               '<p id="intro">Welcome</p><a href="#missing:~:text=Welcome">Missing</a></body>',
             ),
@@ -2368,8 +2224,8 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     await buildMod.buildSite(
       { ...baseOpts('dist-r22-object-html-dir'), publicDir: okPublicDir },
       {
-        renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-          defaultRender().replace(
+        renderPost: async ({ defaultRender }: { defaultRender: () => Promise<string> | string }) =>
+          (await defaultRender()).replace(
             '</body>',
             '<object type="text/html" data="/blog/about/"></object></body>',
           ),
@@ -2497,8 +2353,8 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
         publicDir: okPublicDir,
       },
       {
-        renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-          defaultRender().replace(
+        renderPost: async ({ defaultRender }: { defaultRender: () => Promise<string> | string }) =>
+          (await defaultRender()).replace(
             '</body>',
             '<section id="sec">Sec</section><a href="https://notes.example.com/pricing">Parent</a><a href="https://notes.example.com/my%20docs/posts/alpha/#sec">InSubtree</a></body>',
           ),
@@ -2512,8 +2368,12 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
           publicDir: okPublicDir,
         },
         {
-          renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-            defaultRender().replace(
+          renderPost: async ({
+            defaultRender,
+          }: {
+            defaultRender: () => Promise<string> | string
+          }) =>
+            (await defaultRender()).replace(
               '</body>',
               '<a href="https://notes.example.com/caf%c3%a9/missing/">Lowercase encoded inside</a></body>',
             ),
@@ -2588,8 +2448,11 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
             publicDir: okPublicDir,
           },
           {
-            renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-              defaultRender().replace('</body>', `${snippet}</body>`),
+            renderPost: async ({
+              defaultRender,
+            }: {
+              defaultRender: () => Promise<string> | string
+            }) => (await defaultRender()).replace('</body>', `${snippet}</body>`),
           },
         ),
       ).rejects.toThrow(pattern)
@@ -2603,8 +2466,8 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
         publicDir: okPublicDir,
       },
       {
-        renderPost: ({ defaultRender }: { defaultRender: () => string }) =>
-          defaultRender().replace(
+        renderPost: async ({ defaultRender }: { defaultRender: () => Promise<string> | string }) =>
+          (await defaultRender()).replace(
             '</body>',
             '<iframe src="https://notes.example.com/team/docs/about/"></iframe><object data="https://notes.example.com/team/docs/about/"></object></body>',
           ),
@@ -2767,9 +2630,8 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     const exampleFile = join(dir, 'src', '__site-hooks-example__.ts')
     writeFileSync(exampleFile, exampleCode)
 
-    const workspaceNodeModules = resolve(import.meta.dirname, '../../../../node_modules')
-    if (existsSync(join(workspaceNodeModules, '@molecule', 'api-static-site', 'package.json'))) {
-      symlinkSync(workspaceNodeModules, join(dir, 'node_modules'))
+    const mode = linkStaticNodeTestDeps(dir)
+    if (mode !== 'stubs') {
       const ts = await import('typescript')
       const configPath = join(dir, 'tsconfig.json')
       const parsed = ts.parseJsonConfigFileContent(
@@ -2799,12 +2661,8 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     expect(devSrc).toContain('isIgnoredWatchPath')
     expect(devSrc).not.toContain('\u2014')
 
-    const workspaceNodeModules = resolve(import.meta.dirname, '../../../../node_modules')
-    if (existsSync(join(workspaceNodeModules, '@molecule', 'api-static-site', 'package.json'))) {
-      symlinkSync(workspaceNodeModules, join(dir, 'node_modules'))
-    } else {
-      return
-    }
+    const mode = linkStaticNodeTestDeps(dir)
+    if (mode === 'stubs') return
 
     const devMod = (await import(
       `${pathToFileURL(join(dir, 'src', 'dev.ts')).href}?t=${Date.now()}`
@@ -2869,4 +2727,173 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       await new Promise<void>((res) => server.close(() => res()))
     }
   })
+
+  it('verifies a generated standalone project against a packed @molecule/api-static-site candidate tarball and fails closed on missing or broken candidates', async () => {
+    // 1. Fail closed when the real package or explicit tarball is absent or broken outside stub mode.
+    const missingRoot = makeTempDir()
+    expect(() =>
+      resolveRealStaticSiteCandidate({ tarballPath: join(missingRoot, 'missing.tgz') }),
+    ).toThrow(/MLCL_TEST_STATIC_SITE_TARBALL/)
+    expect(() =>
+      installStaticNodeTestDeps(join(missingRoot, 'proj-no-pkg'), {
+        forceStubs: false,
+        tarballPath: '',
+        workspaceNodeModules: join(missingRoot, 'empty-node-modules'),
+        allowImportResolve: false,
+      }),
+    ).toThrow(/Real @molecule\/api-static-site package could not be resolved/)
+
+    // Corrupt candidate tarball missing the `./dev` export must also fail closed.
+    const brokenPkgStage = join(missingRoot, 'broken-stage', 'package')
+    mkdirSync(join(brokenPkgStage, 'dist'), { recursive: true })
+    writeFileSync(
+      join(brokenPkgStage, 'package.json'),
+      JSON.stringify({
+        name: '@molecule/api-static-site',
+        version: '1.0.0',
+        type: 'module',
+        exports: { '.': { import: './dist/index.js', types: './dist/index.d.ts' } },
+      }),
+    )
+    writeFileSync(join(brokenPkgStage, 'dist', 'index.js'), 'export {}\n')
+    writeFileSync(join(brokenPkgStage, 'dist', 'index.d.ts'), 'export {}\n')
+    const brokenTgz = join(missingRoot, 'broken-static-site.tgz')
+    execFileSync('tar', ['-czf', brokenTgz, '-C', join(missingRoot, 'broken-stage'), 'package'])
+    expect(() => installStaticSiteFromTarball(join(missingRoot, 'proj-broken'), brokenTgz)).toThrow(
+      /export "\.\/dev"/,
+    )
+
+    if (
+      process.env.MLCL_TEST_STATIC_STUBS === '1' &&
+      !process.env.MLCL_TEST_STATIC_SITE_TARBALL?.trim()
+    ) {
+      return
+    }
+
+    // 2. Pack (or consume MLCL_TEST_STATIC_SITE_TARBALL) and extract into an isolated standalone project.
+    const packDir = makeTempDir()
+    const tarballPath = obtainStaticSiteCandidateTarball(packDir)
+    const projectDir = makeTempDir()
+    await createStaticNodeProject(projectDir, 'tarball-verified')
+    const extractedPkgDir = installStaticSiteFromTarball(projectDir, tarballPath)
+
+    // Confirm the installed package is the extracted tarball copy, not a workspace symlink.
+    expect(realpathSync(extractedPkgDir)).toBe(
+      realpathSync(join(projectDir, 'node_modules', '@molecule', 'api-static-site')),
+    )
+    const extractedPkg = JSON.parse(
+      readFileSync(join(extractedPkgDir, 'package.json'), 'utf8'),
+    ) as {
+      name: string
+      exports: Record<string, { import: string; types: string }>
+    }
+    expect(extractedPkg.name).toBe('@molecule/api-static-site')
+    expect(Object.keys(extractedPkg.exports)).toEqual(expect.arrayContaining(['.', './dev']))
+
+    // 3. Full TypeScript check across all generated src/*.ts files against the packed `.d.ts` exports.
+    const ts = await import('typescript')
+    const tsconfig = JSON.parse(readFileSync(join(projectDir, 'tsconfig.json'), 'utf8')) as Record<
+      string,
+      unknown
+    >
+    const parsed = ts.parseJsonConfigFileContent(tsconfig, ts.sys, projectDir)
+    const srcFiles = parsed.fileNames.filter((f) => f.startsWith(resolve(projectDir, 'src')))
+    expect(srcFiles.length).toBeGreaterThanOrEqual(7)
+    const program = ts.createProgram(srcFiles, {
+      ...parsed.options,
+      noEmit: true,
+      skipLibCheck: true,
+    })
+    const typeDiags = ts
+      .getPreEmitDiagnostics(program)
+      .filter((d) => d.file && d.file.fileName.startsWith(resolve(projectDir, 'src')))
+      .map((d) => `${d.file?.fileName}: ${ts.flattenDiagnosticMessageText(d.messageText, '\n')}`)
+    expect(typeDiags).toEqual([])
+
+    // 4. Exercise both `.` (build + site config) and `./dev` (preview + shutdown) from the packed tarball.
+    const stamp = Date.now()
+    const buildMod = (await import(
+      `${pathToFileURL(join(projectDir, 'src', 'build.ts')).href}?t=${stamp}`
+    )) as {
+      buildSite: (
+        overrides?: Record<string, unknown>,
+        hooks?: Record<string, unknown>,
+      ) => Promise<{ outDir: string; emitRoot: string; postCount: number; fileCount: number }>
+    }
+    const siteMod = (await import(
+      `${pathToFileURL(join(projectDir, 'src', 'site.ts')).href}?t=${stamp}`
+    )) as {
+      resolveSiteConfig: (overrides?: Record<string, unknown>) => Record<string, unknown>
+    }
+    const devMod = (await import(
+      `${pathToFileURL(join(projectDir, 'src', 'dev.ts')).href}?t=${stamp}`
+    )) as {
+      createStaticPreviewServer: (siteCfg: Record<string, unknown>) => Server
+      isIgnoredWatchPath: (changed: string, outDirAbs: string) => boolean
+    }
+    const packedDevPkg = (await import(
+      `${pathToFileURL(join(extractedPkgDir, 'dist', 'dev.js')).href}?t=${stamp}`
+    )) as {
+      startStaticDevServer: (opts: {
+        site: Record<string, unknown>
+        build: () => Promise<unknown>
+        host?: string
+        port?: number
+        watch?: boolean
+        registerSignalHandlers?: boolean
+      }) => Promise<{
+        url: string
+        port: number
+        close: () => Promise<void>
+      }>
+    }
+
+    const outDir = join(projectDir, 'dist')
+    const siteOverrides = { rootDir: projectDir, outDir }
+    const site = siteMod.resolveSiteConfig(siteOverrides)
+    const summary = await buildMod.buildSite(siteOverrides)
+    expect(summary.postCount).toBeGreaterThanOrEqual(1)
+    expect(summary.fileCount).toBeGreaterThanOrEqual(5)
+    const initialHtml = readFileSync(join(outDir, 'index.html'), 'utf8')
+    expect(initialHtml).toContain('<!doctype html>')
+    for (const artifact of ['sitemap.xml', 'rss.xml', 'atom.xml', 'llms.txt', 'posts.json']) {
+      expect(existsSync(join(outDir, artifact)), artifact).toBe(true)
+    }
+
+    // 5. Preview server and watch-path filter resolve via `./dev` export and shut down cleanly.
+    expect(devMod.isIgnoredWatchPath(join(projectDir, '.cache', 'x.json'), outDir)).toBe(true)
+    expect(devMod.isIgnoredWatchPath(join(projectDir, 'posts', 'welcome.md'), outDir)).toBe(false)
+    expect(typeof devMod.createStaticPreviewServer).toBe('function')
+    const devHandle = await packedDevPkg.startStaticDevServer({
+      site,
+      build: () => buildMod.buildSite(siteOverrides),
+      host: '127.0.0.1',
+      port: 0,
+      watch: false,
+      registerSignalHandlers: false,
+    })
+    try {
+      const res = await fetch(devHandle.url)
+      expect(res.status).toBe(200)
+      expect(await res.text()).toContain('<!doctype html>')
+    } finally {
+      await devHandle.close()
+    }
+    await expect(fetch(devHandle.url)).rejects.toThrow()
+
+    // 6. Publication recovery: a failed validateDist hook must reject, preserve the previous live dist/,
+    //    and leave zero staging or backup directories behind.
+    await expect(
+      buildMod.buildSite(siteOverrides, {
+        validateDist: () => {
+          throw new Error('simulated post-render verification failure')
+        },
+      }),
+    ).rejects.toThrow(/simulated post-render verification failure/)
+    expect(readFileSync(join(outDir, 'index.html'), 'utf8')).toBe(initialHtml)
+    const leftovers = readdirSync(projectDir).filter((name) =>
+      /^\.dist-(?:staging|backup)-/.test(name),
+    )
+    expect(leftovers).toEqual([])
+  }, 60_000)
 })

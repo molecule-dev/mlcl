@@ -3195,10 +3195,54 @@ function extractResourceHttpSummary(
   return { lines: summaryLines, headings }
 }
 
+const JSDOC_BLOCK_TAG_LINE_RE =
+  /^[ \t]*@(?:module|remarks|example|see|deprecated|since|public|internal|beta|alpha|packageDocumentation|param|returns?|throws?|category|license|author|copyright|version|default|defaultValue|link|todo|note|override|virtual|readonly|type|typedef|template)\b(?![/-])/i
+
+function normalizeBehavioralGuaranteeKey(statement: string): string {
+  return statement
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .replace(/[.:\s]+$/, '')
+    .trim()
+}
+
+/**
+ * Extract the text body of a module JSDoc `@remarks` block, terminating cleanly at the next
+ * top-level JSDoc tag (such as `@module`, `@example`, `@see`, etc.) outside fenced code blocks.
+ */
+function extractJsdocRemarksSection(leadingComment: string): string {
+  const lines = leadingComment.split('\n')
+  let inFence = false
+  let inRemarks = false
+  const collected: string[] = []
+  for (const line of lines) {
+    if (/^\s*(?:```|~~~)/.test(line)) {
+      inFence = !inFence
+      if (inRemarks) collected.push(line)
+      continue
+    }
+    if (!inFence) {
+      if (!inRemarks) {
+        const remarksMatch = /^[ \t]*@remarks\b(.*)$/i.exec(line)
+        if (remarksMatch) {
+          inRemarks = true
+          if (remarksMatch[1]?.trim()) collected.push(remarksMatch[1].trim())
+        }
+        continue
+      }
+      if (JSDOC_BLOCK_TAG_LINE_RE.test(line)) {
+        break
+      }
+    }
+    if (inRemarks) collected.push(line)
+  }
+  return collected.join('\n')
+}
+
 /**
  * Extract explicit bullets or short statements from a dedicated `Behavioral Guarantees`
- * section in a README or module JSDoc `@remarks`, ignoring fenced code blocks and preserving
- * declared order with zero heuristic keyword scoring.
+ * section in a README or module JSDoc `@remarks`, ignoring fenced code blocks, terminating
+ * cleanly at JSDoc block tags, and deduplicating normalized statements in declared order.
  */
 function extractStructuredBehavioralGuarantees(source: string): string[] {
   if (!source) return []
@@ -3217,10 +3261,13 @@ function extractStructuredBehavioralGuarantees(source: string): string[] {
     if (/^[-•*]\s+\[\s*\]/.test(raw)) return
     const cleaned = stripEmDashes(cleanDocProse(raw.replace(/^[-•*]\s+/, '')))
     if (cleaned.length < 12) return
-    const key = cleaned.toLowerCase()
-    if (!seen.has(key)) {
+    const truncated = truncateCleanSentence(cleaned, 260)
+    const key = normalizeBehavioralGuaranteeKey(cleaned)
+    const truncKey = normalizeBehavioralGuaranteeKey(truncated)
+    if (!seen.has(key) && !seen.has(truncKey)) {
       seen.add(key)
-      out.push(truncateCleanSentence(cleaned, 260))
+      seen.add(truncKey)
+      out.push(truncated)
     }
   }
 
@@ -3231,6 +3278,12 @@ function extractStructuredBehavioralGuarantees(source: string): string[] {
       continue
     }
     if (inFence) continue
+
+    if (JSDOC_BLOCK_TAG_LINE_RE.test(line)) {
+      flushParagraph()
+      inGuaranteesLevel = null
+      continue
+    }
 
     const headingMatch = /^(#{2,4})\s+(.+?)\s*#*\s*$/.exec(line)
     if (headingMatch) {
@@ -3294,16 +3347,17 @@ function extractInstalledBehaviorNotes(
   const leadingComment = (entryFileText.match(/^\s*\/\*[\s\S]*?\*\//)?.[0] ?? '')
     .replace(/^\/\*\*?/, '')
     .replace(/\*\/$/, '')
-    .replace(/^\s*\*\s?/gm, '')
+    .replace(/^[ \t]*\*[ \t]?/gm, '')
 
-  // Extract behavioral doc text: `@remarks` from module JSDoc + `## Injection Notes` & behavioral
-  // subsections from README (stripping fenced code blocks so code comments/examples stay out).
-  const remarksIdx = leadingComment.indexOf('@remarks')
-  const jsdocRemarks = remarksIdx >= 0 ? leadingComment.slice(remarksIdx + '@remarks'.length) : ''
+  // Extract behavioral doc text: `@remarks` from module JSDoc (stopping at subsequent JSDoc tags
+  // like `@module` or `@example`) + `## Injection Notes` & behavioral subsections from README
+  // (stripping fenced code blocks so code comments/examples stay out).
+  const remarksIdx = leadingComment.search(/^[ \t]*@remarks\b/im)
+  const jsdocRemarks = extractJsdocRemarksSection(leadingComment)
   const jsdocOverview =
     remarksIdx >= 0
-      ? (leadingComment.slice(0, remarksIdx).split('@example')[0] ?? '')
-      : (leadingComment.split('@example')[0] ?? '')
+      ? (leadingComment.slice(0, remarksIdx).split(/^[ \t]*@example\b/im)[0] ?? '')
+      : (leadingComment.split(/^[ \t]*@(?:example|module)\b/im)[0] ?? '')
 
   const cleanReadme = readmeText ? readmeText.replace(/^\s*<!--[\s\S]*?-->\s*/, '') : ''
   const structuredGuarantees = extractStructuredBehavioralGuarantees(

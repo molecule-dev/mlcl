@@ -14,30 +14,64 @@ import {
   renderRoute,
 } from '../test-utils/renderApp.js'
 
+const AUTH_PATHS = new Set(['/login', '/signup', '/forgot-password', '/reset-password'])
+
+function joinRoutePath(parentPath: string, childPath: string | undefined): string | null {
+  if (!childPath) return null
+  if (childPath.startsWith('/')) return childPath
+  const base = parentPath.endsWith('/') ? parentPath.slice(0, -1) : parentPath
+  return `${base}/${childPath}`
+}
+
 function findRoutePathByAccess(
   list: readonly AppRoute[],
   target: 'public' | 'private',
-  parentAccess?: 'public' | 'private',
 ): string | null {
-  for (const route of list) {
-    const effective = parentAccess === 'private' ? 'private' : route.access
-    const path = route.path
-    if (
-      effective === target &&
-      typeof path === 'string' &&
-      path.startsWith('/') &&
-      !path.includes(':') &&
-      !path.includes('*') &&
-      (target === 'private' || (path !== '/login' && path !== '/signup'))
-    ) {
-      return path
+  const search = (
+    entries: readonly AppRoute[],
+    parentAccess: 'public' | 'private' | undefined,
+    parentPath: string,
+    allowParameterized: boolean,
+  ): string | null => {
+    for (const route of entries) {
+      const effective = parentAccess === 'private' ? 'private' : route.access
+      const resolvedPath = joinRoutePath(parentPath, route.path)
+      const hasPublicQueryGate =
+        target === 'public' &&
+        Boolean(route.publicQuery && Object.keys(route.publicQuery).length > 0)
+      if (
+        effective === target &&
+        resolvedPath &&
+        resolvedPath.startsWith('/') &&
+        !resolvedPath.includes('*') &&
+        !hasPublicQueryGate &&
+        (allowParameterized || !resolvedPath.includes(':')) &&
+        (target === 'private' || !AUTH_PATHS.has(resolvedPath))
+      ) {
+        return resolvedPath.includes(':')
+          ? resolvedPath.replace(/:[^/]+/g, 'test-id')
+          : resolvedPath
+      }
+      if (route.children) {
+        const nextParent = resolvedPath && !resolvedPath.includes('*') ? resolvedPath : parentPath
+        const nested = search(route.children, effective, nextParent, allowParameterized)
+        if (nested) return nested
+      }
     }
-    if (route.children) {
-      const nested = findRoutePathByAccess(route.children, target, effective)
-      if (nested) return nested
-    }
+    return null
   }
-  return null
+  return search(list, undefined, '', false) ?? search(list, undefined, '', true)
+}
+
+function defaultGetResponse(pathname: string): Response {
+  const normalized = pathname.replace(/\/+$/, '') || '/'
+  if (/\/(?:unread-)?counts?$/i.test(normalized)) {
+    return jsonResponse({ count: 0 })
+  }
+  if (/\/(?:tags|categories|labels|suggestions|options)$/i.test(normalized)) {
+    return jsonResponse([])
+  }
+  return jsonResponse({ data: [], total: 0, limit: 20, offset: 0 })
 }
 
 // Deterministic HTTP responses for navigation smoke tests so routes querying API
@@ -54,7 +88,7 @@ function navigationFetch({ method, url, init }: MockFetchRequest): Response {
       : jsonResponse({ error: 'Unauthorized' }, 401)
   }
   if (method === 'GET') {
-    return jsonResponse({ data: [], total: 0, page: 1, perPage: 20 })
+    return defaultGetResponse(pathname)
   }
   return jsonResponse({ ok: true })
 }
@@ -125,10 +159,23 @@ it('shows header auth actions on public routes and renders the authenticated she
 {{^feature auth}}
 import { jsonResponse, type MockFetchRequest, renderRoute } from '../test-utils/renderApp.js'
 
-function navigationFetch({ method }: MockFetchRequest): Response {
-  return method === 'GET'
-    ? jsonResponse({ data: [], total: 0, page: 1, perPage: 20 })
-    : jsonResponse({ ok: true })
+function defaultGetResponse(pathname: string): Response {
+  const normalized = pathname.replace(/\/+$/, '') || '/'
+  if (/\/(?:unread-)?counts?$/i.test(normalized)) {
+    return jsonResponse({ count: 0 })
+  }
+  if (/\/(?:tags|categories|labels|suggestions|options)$/i.test(normalized)) {
+    return jsonResponse([])
+  }
+  return jsonResponse({ data: [], total: 0, limit: 20, offset: 0 })
+}
+
+function navigationFetch({ method, url }: MockFetchRequest): Response {
+  if (method === 'GET') {
+    const pathname = new URL(url, 'http://localhost').pathname
+    return defaultGetResponse(pathname)
+  }
+  return jsonResponse({ ok: true })
 }
 
 it('renders the routed shell and marks the active route current', async () => {

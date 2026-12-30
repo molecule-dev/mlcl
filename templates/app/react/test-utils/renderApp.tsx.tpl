@@ -3,7 +3,22 @@ import { createRoot } from 'react-dom/client'
 
 import { hasClassMap } from '@molecule/app-ui'
 
-const NATIVE_FETCH = typeof globalThis.fetch === 'function' ? globalThis.fetch : undefined
+function isUnstubbedNativeFetch(fn: unknown): boolean {
+  if (typeof fn !== 'function') return false
+  if ('mock' in fn || '_isMockFunction' in fn) return false
+  if (fn.name !== 'fetch') return false
+  let src = ''
+  try {
+    src = Function.prototype.toString.call(fn)
+  } catch (_error) {
+    return false
+  }
+  return (
+    /\[\s*native code\s*\]/.test(src) ||
+    /require\(\s*['"]internal\/deps\/undici\/undici['"]\s*\)/.test(src) ||
+    (/\bfetchImpl\s*\(/.test(src) && /\bappendFetchStackTrace\b/.test(src))
+  )
+}
 
 /** Options for {@link renderApp}. */
 export interface RenderAppOptions {
@@ -179,7 +194,7 @@ function matchMockFetchRoute(
 
 function toMockResponse(value: Response | MockFetchResponse): Response {
   return value instanceof Response
-    ? value
+    ? value.clone()
     : jsonResponse(value.body, value.status ?? 200, value.headers)
 }
 
@@ -400,7 +415,10 @@ export async function renderRoute(
   let fetchGuard: MockFetchController | null = null
   if (options?.fetch !== undefined) {
     fetchGuard = mockFetch(options.fetch)
-  } else if (!options?.allowUnmockedFetch && globalThis.fetch === NATIVE_FETCH) {
+  } else if (
+    !options?.allowUnmockedFetch &&
+    (globalThis.fetch === undefined || isUnstubbedNativeFetch(globalThis.fetch))
+  ) {
     fetchGuard = mockFetch()
   }
   try {

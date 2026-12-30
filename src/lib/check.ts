@@ -1634,6 +1634,11 @@ function resolveStandalonePlaywrightExecutable(
  * Fast read-only Linux shared-library probe using `ldd` against an installed Playwright browser
  * executable when `@molecule/app-e2e-playwright` is not installed (e.g. standalone `playwright`
  * projects). Never spawns a browser and never runs `sudo` or `install-deps`.
+ *
+ * When the resolved executable path is absent on disk (for example a valid headless-shell-only
+ * Chromium installation that lacks the full Chromium binary, or an uninstalled browser that
+ * normal runner execution + installation recovery should handle), returns `null` (inconclusive)
+ * rather than failing preflight prematurely.
  */
 async function probeStandalonePlaywrightBrowser(
   root: string,
@@ -1644,17 +1649,7 @@ async function probeStandalonePlaywrightBrowser(
   if (process.platform !== 'linux') return null
   if (!hasAnyPlaywrightDependency(root, stepDir)) return null
   const execPath = resolveStandalonePlaywrightExecutable(root, stepDir, browserName)
-  if (!execPath) return null
-  if (!existsSync(execPath)) {
-    return {
-      ready: false,
-      browser: browserName,
-      executablePath: execPath,
-      fixCommand: `npx playwright install ${browserName}`,
-      error: `Executable doesn't exist at ${execPath}`,
-      summary: `Playwright ${browserName} executable is not installed.`,
-    }
-  }
+  if (!execPath || !existsSync(execPath)) return null
   return await new Promise<PlaywrightReadinessProbeResult | null>((resolvePromise) => {
     if (signal.aborted) {
       resolvePromise(null)
@@ -3391,19 +3386,31 @@ export async function preflightPlaywrightReadiness(
     mod && typeof mod.checkBrowserReady === 'function' ? mod.checkBrowserReady : null
   if (!mod || !checkBrowserReady) {
     const standaloneReady: string[] = []
+    let hadInconclusive = false
     for (const browser of targets) {
       if (signal.aborted) return abortedResult()
       const targetName = browser ?? 'chromium'
       const probe = await standaloneProbeFn(targetName, step.dir)
       if (signal.aborted) return abortedResult()
-      if (!probe) continue
+      if (!probe) {
+        hadInconclusive = true
+        continue
+      }
       if (probe.ready) {
         standaloneReady.push(probe.browser)
         continue
       }
+      const classified = classifyPlaywrightReadinessFailure(probe)
+      if (classified.reason !== 'missing-libs') {
+        // Standalone executable resolution is uncertain (e.g. headless-shell-only Chromium installs
+        // lacking the full binary): treat as inconclusive so normal runner execution and existing
+        // missing-browser installation recovery still run.
+        hadInconclusive = true
+        continue
+      }
       return failureFromProbe(probe)
     }
-    return standaloneReady.length > 0
+    return standaloneReady.length > 0 && !hadInconclusive
       ? { ok: true, installed: false, browser: standaloneReady.join(', ') }
       : null
   }

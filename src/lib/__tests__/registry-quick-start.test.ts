@@ -96,8 +96,21 @@ describe('the registry Quick Start', () => {
     expect(reactFeature.quickStart).toBe('render()')
   })
 
-  it('reaches the first three search hits only (OLD MUSTFAIL)', () => {
-    const entries = ['a', 'b', 'c', 'd'].map((letter, index) => ({
+  it('caps Quick Starts at QUICK_START_HITS (3) across distinct capability families and deduplicates to 1 primary Quick Start per capability family', () => {
+    const distinctFamilyEntries = ['a', 'b', 'c', 'd'].map((letter, index) => ({
+      name: `@molecule/api-notify-${letter}`,
+      stack: 'api' as const,
+      category: `notify-${letter}`,
+      label: `Notify ${letter}`,
+      description: `notify ${'x'.repeat(4 - index)}`,
+      quickStart: `call(${letter})`,
+    }))
+    const distinctHits = searchPackages(distinctFamilyEntries, 'notify')
+    expect(distinctHits).toHaveLength(4)
+    expect(distinctHits.slice(0, 3).every((hit) => hit.quickStart?.startsWith('call('))).toBe(true)
+    expect(distinctHits[3]).not.toHaveProperty('quickStart')
+
+    const sameFamilyEntries = ['a', 'b', 'c', 'd'].map((letter, index) => ({
       name: `@molecule/api-emails-${letter}`,
       stack: 'api' as const,
       category: 'email',
@@ -105,9 +118,11 @@ describe('the registry Quick Start', () => {
       description: `email ${'x'.repeat(4 - index)}`,
       quickStart: `call(${letter})`,
     }))
-    const hits = searchPackages(entries, 'email')
-    expect(hits).toHaveLength(4)
-    expect(hits.slice(0, 3).every((hit) => hit.quickStart?.startsWith('call('))).toBe(true)
-    expect(hits[3]).not.toHaveProperty('quickStart')
+    const familyHits = searchPackages(sameFamilyEntries, 'email')
+    expect(familyHits).toHaveLength(4)
+    expect(familyHits[0]?.quickStart).toMatch(/^call\(/)
+    for (const sibling of familyHits.slice(1)) {
+      expect(sibling).not.toHaveProperty('quickStart')
+    }
   })
 })

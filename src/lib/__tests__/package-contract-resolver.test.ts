@@ -2446,7 +2446,7 @@ describe('package contract resolver & renderer', () => {
     }
   })
 
-  it('Wave 24 (blog-r1:43): suggests cross-subpath near matches, summarizes oversized requested types instead of dropping them, and surfaces structured Behavioral Guarantees cleanly', () => {
+  it('suggests cross-subpath near matches, summarizes oversized requested types instead of dropping them, and surfaces structured Behavioral Guarantees cleanly', () => {
     const ws = makeWorkspace()
     installFixturePkg(ws, '@molecule/api-resource-article', {
       'package.json': JSON.stringify({
@@ -2494,7 +2494,7 @@ describe('package contract resolver & renderer', () => {
       ].join('\n'),
     })
 
-    // Exact blog-r1:43 replay: asking root for `createArticleRouter` + misspelled `ArticleRouterOptions` + `UpdateArticleInput`.
+    // Ask root for `createArticleRouter` + misspelled `ArticleRouterOptions` + `UpdateArticleInput`.
     const articleRes = resolvePackageContract(
       {
         name: '@molecule/api-resource-article',
@@ -2558,5 +2558,120 @@ describe('package contract resolver & renderer', () => {
     expect(tightOut).toContain('/* omitted members (budget):')
     expect(tightOut).not.toContain('Omitted symbols (budget): LargePipelineConfig')
     expect(tightOut).not.toContain('\u2014')
+  })
+
+  it('always emits TypeScript-parse-valid compact contracts across tight and medium budgets and terminates Behavioral Guarantees cleanly at JSDoc tags', () => {
+    const parseTsErrors = (code: string): string[] => {
+      const sf = ts.createSourceFile(
+        'verify.d.ts',
+        code,
+        ts.ScriptTarget.Latest,
+        false,
+        ts.ScriptKind.TS,
+      )
+      const diags =
+        (sf as ts.SourceFile & { parseDiagnostics?: readonly ts.Diagnostic[] }).parseDiagnostics ??
+        []
+      return diags.map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n'))
+    }
+
+    const assertEveryTsFenceValid = (rendered: string, label: string): void => {
+      const fenceLines = rendered.match(/^```/gm) ?? []
+      expect(fenceLines.length % 2, `${label}: balanced fences`).toBe(0)
+      for (const match of rendered.matchAll(/```ts\n([\s\S]*?)```/g)) {
+        expect(parseTsErrors(match[1]!), `${label}: valid TS block`).toEqual([])
+      }
+      expect(rendered, `${label}: zero em-dashes`).not.toContain('\u2014')
+    }
+
+    // 1. Real installed `@molecule/app-e2e-fixtures-default` `expectHttpResponse` at 2400 chars
+    //    and tiny budgets: nested object/overload signatures on `Page` must never be sliced into
+    //    unbalanced TS, and Behavioral Guarantees must never duplicate the final item or leak `@module`.
+    const workspaceRoot = join(import.meta.dirname, '..', '..', '..', '..')
+    if (
+      fs.existsSync(
+        join(
+          workspaceRoot,
+          'node_modules',
+          '@molecule',
+          'app-e2e-fixtures-default',
+          'package.json',
+        ),
+      )
+    ) {
+      const fixturesContract = resolvePackageContract(
+        { name: '@molecule/app-e2e-fixtures-default', symbols: ['expectHttpResponse'] },
+        { fromDir: workspaceRoot },
+      )
+      const notes = fixturesContract.behaviorNotes ?? []
+      expect(notes.length).toBeGreaterThan(0)
+      expect(notes.some((n) => n.includes('@module'))).toBe(false)
+      const normalizedNotes = notes.map((n) => n.toLowerCase().replace(/\s+/g, ' ').trim())
+      expect(new Set(normalizedNotes).size).toBe(normalizedNotes.length)
+
+      for (const budget of [200, 350, 500, 800, 1200, 2400]) {
+        const rendered = renderPackageContract(fixturesContract, { maxChars: budget })
+        expect(rendered.length, `budget ${budget}`).toBeLessThanOrEqual(budget)
+        assertEveryTsFenceValid(rendered, `e2e-fixtures@${budget}`)
+      }
+    }
+
+    // 2. Synthetic JSDoc `@remarks` + `@module` + `@example` + README duplicate fixture:
+    //    terminates cleanly at JSDoc tags and deduplicates normalized statements.
+    const ws = makeWorkspace()
+    installFixturePkg(ws, '@acme/nested-overloads', {
+      'package.json': JSON.stringify({
+        name: '@acme/nested-overloads',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'README.md': [
+        '# @acme/nested-overloads',
+        '',
+        '### Behavioral Guarantees',
+        '',
+        '- **Scoped expectations:** binds strictly to exact method, path, and status code.',
+        '- **Factory helper:** builds the adapter over any transport.',
+      ].join('\n'),
+      'dist/index.d.ts': [
+        '/**',
+        ' * Nested overload fixture.',
+        ' *',
+        ' * @remarks',
+        ' * ### Behavioral Guarantees',
+        ' *',
+        ' * - **Scoped expectations:** binds strictly to exact method, path, and status code.',
+        ' * - **Factory helper:** builds the adapter over any transport.',
+        ' *',
+        ' * @module',
+        ' * @example',
+        ' * ```ts',
+        ' * runProbe(target)',
+        ' * ```',
+        ' */',
+        'export interface ComplexTarget {',
+        '  evaluate: { <R, Arg>(fn: (arg: Arg) => R, arg: Arg, options?: { exposeFunctions?: boolean; timeoutMs?: number; retries?: number; strict?: boolean; }): Promise<R>; <R>(fn: () => R): Promise<R>; };',
+        '  query: { <K extends string>(selector: K, options?: { strict: boolean; timeoutMs?: number; includeHidden?: boolean; }): Promise<string | null>; (selector: string): Promise<string | null>; };',
+        '  close: () => Promise<void>;',
+        '  extraA?: string;',
+        '  extraB?: number;',
+        '  extraC?: boolean;',
+        '}',
+        'export declare function runProbe(target: ComplexTarget): Promise<void>;',
+      ].join('\n'),
+    })
+    const synthetic = resolvePackageContract(
+      { name: '@acme/nested-overloads', symbols: ['runProbe'] },
+      { fromDir: ws },
+    )
+    expect(synthetic.behaviorNotes).toEqual([
+      'Scoped expectations: binds strictly to exact method, path, and status code.',
+      'Factory helper: builds the adapter over any transport.',
+    ])
+    for (const budget of [200, 300, 420, 600, 900]) {
+      const rendered = renderPackageContract(synthetic, { maxChars: budget })
+      expect(rendered.length, `synthetic@${budget}`).toBeLessThanOrEqual(budget)
+      assertEveryTsFenceValid(rendered, `synthetic@${budget}`)
+    }
   })
 })

@@ -224,8 +224,8 @@ describe('buildSite', () => {
     ] as const) {
       await expect(
         buildSite(nestedOpts(`dist-${label}`), {
-          renderPost: ({ defaultRender }) =>
-            defaultRender().replace('</body>', `${snippet}</body>`),
+          renderPost: async ({ defaultRender }) =>
+            (await defaultRender()).replace('</body>', `${snippet}</body>`),
         }),
       ).rejects.toThrow(pattern)
     }

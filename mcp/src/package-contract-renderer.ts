@@ -26,7 +26,10 @@
  * @module
  */
 
+import { createRequire } from 'node:module'
+
 import { CLI_COMMAND } from '#cli-command'
+import type * as tsTypes from 'typescript'
 
 import {
   CONTRACT_BATCH_HARD_MAX_CHARS,
@@ -40,6 +43,102 @@ import {
   type PackageContract,
   stripEmDashes,
 } from './package-contract.js'
+
+type TS = typeof tsTypes
+
+let cachedTs: TS | undefined
+
+function loadTypeScript(): TS {
+  if (cachedTs) return cachedTs
+  const req = createRequire(import.meta.url)
+  try {
+    const mod = req('typescript') as TS
+    if (mod && typeof mod.createSourceFile === 'function') {
+      cachedTs = mod
+      return mod
+    }
+  } catch (_error) {
+    // Fall through to ts-morph's bundled TypeScript (present in standalone mlcl installs).
+  }
+  const morph = req('ts-morph') as { ts?: TS }
+  if (morph?.ts && typeof morph.ts.createSourceFile === 'function') {
+    cachedTs = morph.ts
+    return morph.ts
+  }
+  throw new Error('TypeScript compiler is unavailable in this environment.')
+}
+
+/** Verify that a TypeScript declaration or code snippet parses with zero syntax diagnostics. */
+function isValidTypeScriptBlock(code: string): boolean {
+  const ts = loadTypeScript()
+  const sf = ts.createSourceFile(
+    'contract.d.ts',
+    code,
+    ts.ScriptTarget.Latest,
+    false,
+    ts.ScriptKind.TS,
+  )
+  const diags = (sf as tsTypes.SourceFile & { parseDiagnostics?: readonly tsTypes.Diagnostic[] })
+    .parseDiagnostics
+  return (diags?.length ?? 0) === 0
+}
+
+/**
+ * Verify that a rendered contract TypeScript fence body parses with zero syntax diagnostics.
+ * Accepts both standard TS declarations/statements and bare expanded object/schema type shapes
+ * emitted directly beneath `// Resolved props|Schema shape|Resolved shape for ...:` headers.
+ */
+function isValidContractTsFenceBody(code: string): boolean {
+  if (isValidTypeScriptBlock(code)) return true
+  let idx = 0
+  const normalized = code.replace(
+    /^(\/\/ (?:Resolved props|Schema shape|Resolved shape) for [^\n:]+:\n)(?=[ \t]*[{([[])/gm,
+    (_m, header: string) => `${header}type __Expanded_${idx++} = `,
+  )
+  return normalized !== code && isValidTypeScriptBlock(normalized)
+}
+
+/** Strip TS comments and collapse whitespace onto one line using the real TypeScript lexer. */
+function collapseTsSnippetSingleLine(ts: TS, text: string): string {
+  const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, ts.LanguageVariant.Standard, text)
+  const parts: string[] = []
+  let prevWasSpace = true
+  for (;;) {
+    const kind = scanner.scan()
+    if (kind === ts.SyntaxKind.EndOfFileToken) break
+    if (
+      kind === ts.SyntaxKind.SingleLineCommentTrivia ||
+      kind === ts.SyntaxKind.MultiLineCommentTrivia ||
+      kind === ts.SyntaxKind.WhitespaceTrivia ||
+      kind === ts.SyntaxKind.NewLineTrivia
+    ) {
+      if (!prevWasSpace) {
+        parts.push(' ')
+        prevWasSpace = true
+      }
+      continue
+    }
+    parts.push(scanner.getTokenText())
+    prevWasSpace = false
+  }
+  return parts.join('').trim()
+}
+
+function astMemberDisplayName(ts: TS, sf: tsTypes.SourceFile, member: tsTypes.TypeElement): string {
+  if (member.name) {
+    if (ts.isIdentifier(member.name) || ts.isPrivateIdentifier(member.name)) {
+      return member.name.text
+    }
+    if (ts.isStringLiteral(member.name) || ts.isNumericLiteral(member.name)) {
+      return member.name.text
+    }
+    return collapseTsSnippetSingleLine(ts, member.name.getText(sf))
+  }
+  if (ts.isCallSignatureDeclaration(member)) return '()'
+  if (ts.isConstructSignatureDeclaration(member)) return 'new()'
+  if (ts.isIndexSignatureDeclaration(member)) return '[index]'
+  return collapseTsSnippetSingleLine(ts, member.getText(sf)).slice(0, 24)
+}
 
 /** Rendering options for single or batched package contracts. */
 export interface RenderContractOptions {
@@ -207,185 +306,120 @@ interface ParsedObjectMember {
 
 /**
  * Produce a compact structural summary of an oversized `interface` or object `type`
- * declaration that fits within `maxChars`: prioritizes required fields first, preserves
- * as many optional fields as fit, and explicitly lists all omitted member names so an
- * explicitly requested or direct input/output type is never silently dropped in favor of
- * unrelated smaller helpers.
+ * declaration that fits within `maxChars`: extracts ONLY complete TypeScript AST members,
+ * prioritizes required fields first, preserves as many optional fields as fit, reserves
+ * exact space for omission markers and closing delimiters, and parse-verifies every emitted
+ * declaration with the TypeScript parser before returning.
  */
 function summarizeObjectDeclarationCompact(declaration: string, maxChars: number): string | null {
   const clean = stripEmDashes(declaration).trim()
   if (clean.length <= maxChars || maxChars < 72) return null
 
-  // Match `interface Foo ... { ... }` or `type Foo ... = { ... }`.
-  const headMatch = /^(?:export\s+)?(?:declare\s+)?(interface|type)\s+[A-Za-z_$][\w$]*/.exec(clean)
-  if (!headMatch) return null
+  const ts = loadTypeScript()
+  const sf = ts.createSourceFile(
+    'compact.d.ts',
+    clean,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TS,
+  )
+  const parseDiags = (
+    sf as tsTypes.SourceFile & { parseDiagnostics?: readonly tsTypes.Diagnostic[] }
+  ).parseDiagnostics
+  if ((parseDiags?.length ?? 0) > 0 || sf.statements.length !== 1) return null
 
-  let openBrace = -1
-  let angleDepth = 0
-  let parenDepth = 0
-  let sawEquals = headMatch[1] === 'interface'
-  for (let i = headMatch[0].length; i < clean.length; i++) {
-    const ch = clean[i]!
-    if (ch === '<') angleDepth++
-    else if (ch === '>' && angleDepth > 0) angleDepth--
-    else if (ch === '(') parenDepth++
-    else if (ch === ')' && parenDepth > 0) parenDepth--
-    else if (angleDepth === 0 && parenDepth === 0) {
-      if (ch === '=') sawEquals = true
-      else if (ch === '{' && sawEquals) {
-        openBrace = i
-        break
-      }
+  const stmt = sf.statements[0]!
+  let astMembers: tsTypes.NodeArray<tsTypes.TypeElement> | null = null
+  let openBracePos = -1
+  let closeBracePos = -1
+  if (ts.isInterfaceDeclaration(stmt)) {
+    astMembers = stmt.members
+    const openToken = stmt.getChildren(sf).find((c) => c.kind === ts.SyntaxKind.OpenBraceToken)
+    const closeToken = stmt.getChildren(sf).find((c) => c.kind === ts.SyntaxKind.CloseBraceToken)
+    if (openToken && closeToken) {
+      openBracePos = openToken.getStart(sf)
+      closeBracePos = closeToken.getStart(sf)
     }
+  } else if (ts.isTypeAliasDeclaration(stmt) && ts.isTypeLiteralNode(stmt.type)) {
+    astMembers = stmt.type.members
+    openBracePos = stmt.type.getStart(sf)
+    closeBracePos = stmt.type.getEnd() - 1
   }
-  if (openBrace < 0) return null
+  if (!astMembers || astMembers.length === 0 || openBracePos < 0 || closeBracePos <= openBracePos) {
+    return null
+  }
 
-  const closeBrace = clean.lastIndexOf('}')
-  if (closeBrace <= openBrace) return null
-  const header = clean.slice(0, openBrace + 1).trimEnd()
-  const trailing = clean.slice(closeBrace + 1).trim()
-  const body = clean.slice(openBrace + 1, closeBrace)
+  const header = clean.slice(0, openBracePos + 1).trimEnd()
+  const trailing = clean.slice(closeBracePos + 1).trim()
+  const footer = `}${trailing}`
+  const nestedMemberBudget = Math.min(
+    160,
+    Math.max(64, maxChars - header.length - footer.length - 48),
+  )
 
-  // Split top-level members inside `{ ... }`, tracking nested braces, brackets, strings, and comments.
   const members: ParsedObjectMember[] = []
-  let depthBrace = 0
-  let depthParen = 0
-  let depthBracket = 0
-  let depthAngle = 0
-  let inLineComment = false
-  let inBlockComment = false
-  let quote: string | null = null
-  let chunk = ''
+  for (const member of astMembers) {
+    const rawMember = clean.slice(member.getStart(sf, false), member.getEnd())
+    const name = astMemberDisplayName(ts, sf, member)
+    const optional = Boolean('questionToken' in member && member.questionToken)
+    let memberText = collapseTsSnippetSingleLine(ts, rawMember).replace(/[,;]\s*$/, '')
+    if (!memberText) continue
 
-  const pushMember = (raw: string): void => {
-    // Strip block comments and trailing line comments from the member text.
-    const noBlock = raw.replace(/\/\*[\s\S]*?\*\//g, '')
-    const lines = noBlock
-      .split('\n')
-      .map((line) => {
-        let q: string | null = null
-        for (let idx = 0; idx < line.length; idx++) {
-          const c = line[idx]!
-          if (q) {
-            if (c === '\\') {
-              idx++
-              continue
-            }
-            if (c === q) q = null
-            continue
-          }
-          if (c === "'" || c === '"' || c === '`') {
-            q = c
-            continue
-          }
-          if (c === '/' && line[idx + 1] === '/') {
-            return line.slice(0, idx).trimEnd()
-          }
-        }
-        return line.trimEnd()
-      })
-      .map((l) => l.trim())
-      .filter(Boolean)
-    const collapsed = lines.join(' ').replace(/\s+/g, ' ').replace(/;\s*$/, '').trim()
-    if (!collapsed) return
-    const propMatch = /^(?:readonly\s+)?(['"][^'"]+['"]|[A-Za-z_$][\w$]*)(\??)\s*(?::|\()/.exec(
-      collapsed,
-    )
-    const name = propMatch ? propMatch[1]!.replace(/^['"]|['"]$/g, '') : collapsed.slice(0, 24)
-    const optional = propMatch ? propMatch[2] === '?' : false
-    // Compact oversized inline object property types so required fields remain concise.
-    let memberText = collapsed
-    const colonIdx = collapsed.indexOf(':')
-    if (colonIdx > 0 && collapsed.length > 96) {
-      const lhs = collapsed.slice(0, colonIdx + 1)
-      const rhs = collapsed.slice(colonIdx + 1).trim()
-      memberText = `${lhs} ${compactMemberTypeText(rhs, 64)}`
-    }
-    members.push({ name, optional, text: `${memberText};` })
-  }
-
-  for (let i = 0; i < body.length; i++) {
-    const ch = body[i]!
-    const next = body[i + 1]
-    if (inLineComment) {
-      if (ch === '\n') inLineComment = false
-      continue
-    }
-    if (inBlockComment) {
-      if (ch === '*' && next === '/') {
-        inBlockComment = false
-        i++
-      }
-      continue
-    }
-    if (quote) {
-      chunk += ch
-      if (ch === '\\' && next !== undefined) {
-        chunk += next
-        i++
-        continue
-      }
-      if (ch === quote) quote = null
-      continue
-    }
-    if (ch === '/' && next === '/') {
-      inLineComment = true
-      i++
-      continue
-    }
-    if (ch === '/' && next === '*') {
-      inBlockComment = true
-      i++
-      continue
-    }
-    if (ch === "'" || ch === '"' || ch === '`') {
-      quote = ch
-      chunk += ch
-      continue
-    }
-    if (ch === '{') depthBrace++
-    else if (ch === '}' && depthBrace > 0) depthBrace--
-    else if (ch === '(') depthParen++
-    else if (ch === ')' && depthParen > 0) depthParen--
-    else if (ch === '[') depthBracket++
-    else if (ch === ']' && depthBracket > 0) depthBracket--
-    else if (ch === '<') depthAngle++
-    else if (ch === '>' && depthAngle > 0 && body[i - 1] !== '=') depthAngle--
-
-    const atTop = depthBrace === 0 && depthParen === 0 && depthBracket === 0 && depthAngle === 0
+    // Compact only complete AST TypeLiteralNode property types when oversized.
     if (
-      atTop &&
-      (ch === ';' ||
-        (ch === '\n' && chunk.trim().length > 0 && /[:,})>\]]$/.test(chunk.trim()) === false))
+      ts.isPropertySignature(member) &&
+      member.type &&
+      ts.isTypeLiteralNode(member.type) &&
+      memberText.length > 96
     ) {
-      pushMember(chunk)
-      chunk = ''
+      const propHead = collapseTsSnippetSingleLine(
+        ts,
+        clean.slice(member.getStart(sf, false), member.type.getStart(sf, false)),
+      )
+      const propType = clean.slice(member.type.getStart(sf, false), member.type.getEnd())
+      const compactType = compactMemberTypeText(propType, nestedMemberBudget)
+      const candidate = `${propHead} ${compactType}`.replace(/[,;]\s*$/, '')
+      if (isValidTypeScriptBlock(`interface __Check { ${candidate}; }`)) {
+        memberText = candidate
+      }
+    }
+
+    const withSemi = `${memberText};`
+    if (!isValidTypeScriptBlock(`interface __Check { ${withSemi} }`)) {
+      // Fall back to untouched AST slice if single-line normalization ever failed to parse.
+      const fallback = rawMember.trim().replace(/,\s*$/, ';')
+      const fallbackSemi = fallback.endsWith(';') ? fallback : `${fallback};`
+      if (!isValidTypeScriptBlock(`interface __Check { ${fallbackSemi} }`)) return null
+      members.push({ name, optional, text: fallbackSemi })
       continue
     }
-    chunk += ch
+    members.push({ name, optional, text: withSemi })
   }
-  pushMember(chunk)
   if (members.length === 0) return null
 
-  const footer = `}${trailing}`
   const renderWith = (
     kept: readonly ParsedObjectMember[],
     omitted: readonly ParsedObjectMember[],
+    maxOmittedNames = 8,
   ): string => {
     const inner = kept.map((m) => `  ${m.text}`)
     if (omitted.length > 0) {
-      const names = omitted.map((m) => m.name)
-      const maxNames = 8
-      const shown = names.slice(0, maxNames).join(', ')
-      const more = names.length > maxNames ? `, +${names.length - maxNames} more` : ''
-      inner.push(`  /* omitted members (budget): ${shown}${more} */`)
+      if (maxOmittedNames <= 0) {
+        inner.push(`  /* omitted ${omitted.length} members (budget) */`)
+      } else {
+        const names = omitted.map((m) => m.name)
+        const shown = names.slice(0, maxOmittedNames).join(', ')
+        const more =
+          names.length > maxOmittedNames ? `, +${names.length - maxOmittedNames} more` : ''
+        inner.push(`  /* omitted members (budget): ${shown}${more} */`)
+      }
     }
     return `${header}\n${inner.join('\n')}\n${footer}`
   }
 
   // Try comment-stripped complete declaration first.
   const strippedAll = renderWith(members, [])
-  if (strippedAll.length <= maxChars) return strippedAll
+  if (strippedAll.length <= maxChars && isValidTypeScriptBlock(strippedAll)) return strippedAll
 
   // Prioritize ALL required fields first, then optional fields in declaration order.
   const ordered = [...members.filter((m) => !m.optional), ...members.filter((m) => m.optional)]
@@ -395,44 +429,76 @@ function summarizeObjectDeclarationCompact(declaration: string, maxChars: number
     const cand = ordered[i]!
     const trialKept = [...kept, cand]
     const trialOmitted = [...omitted, ...ordered.slice(i + 1)]
-    if (renderWith(trialKept, trialOmitted).length <= maxChars) {
+    const candidate = renderWith(trialKept, trialOmitted)
+    if (candidate.length <= maxChars && isValidTypeScriptBlock(candidate)) {
       kept.push(cand)
     } else {
       omitted.push(cand)
     }
   }
-  if (kept.length === 0) {
-    // At ultra-tight budgets, still try emitting a bare omission summary listing member names.
-    const namesOnly = renderWith([], ordered)
-    return namesOnly.length <= maxChars ? namesOnly : null
+  for (const nameCap of [8, 4, 2, 0]) {
+    const finalText = renderWith(kept, omitted, nameCap)
+    if (finalText.length <= maxChars && isValidTypeScriptBlock(finalText)) {
+      return finalText
+    }
   }
-  const finalText = renderWith(kept, omitted)
-  return finalText.length <= maxChars ? finalText : null
+  return null
 }
 
-/** Compact an oversized inline object member type cleanly at member boundaries under tight budgets. */
+/**
+ * Compact an oversized inline object member type cleanly at complete TypeScript AST
+ * `TypeElement` boundaries under tight budgets. Never slices inside nested types or signatures,
+ * and verifies every compacted type with the TypeScript parser before returning.
+ */
 function compactMemberTypeText(typeStr: string, maxLen = 88): string {
-  const clean = stripEmDashes(typeStr)
+  const clean = stripEmDashes(typeStr).trim()
   if (clean.length <= maxLen || !clean.startsWith('{') || !clean.endsWith('}')) return clean
-  const inner = clean.slice(1, -1).trim()
-  const fields = inner
-    .split(/;\s*/)
-    .map((f) => f.trim())
-    .filter(Boolean)
-  if (fields.length <= 2) return clean
-  const kept: string[] = []
-  let used = 2
-  for (let i = 0; i < fields.length; i++) {
-    const field = fields[i]!
-    const remaining = fields.length - (i + 1)
-    const suffix = remaining > 0 ? `; /* +${remaining} fields */` : ''
-    const nextLen = used + (kept.length > 0 ? 2 : 0) + field.length + suffix.length + 2
-    if (kept.length > 0 && nextLen > maxLen) break
-    kept.push(field)
-    used += (kept.length > 1 ? 2 : 0) + field.length
+
+  const ts = loadTypeScript()
+  const wrapped = `type __Member = ${clean};`
+  const sf = ts.createSourceFile(
+    'member.d.ts',
+    wrapped,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TS,
+  )
+  const diags = (sf as tsTypes.SourceFile & { parseDiagnostics?: readonly tsTypes.Diagnostic[] })
+    .parseDiagnostics
+  if ((diags?.length ?? 0) > 0 || sf.statements.length !== 1) return clean
+  const stmt = sf.statements[0]!
+  if (!ts.isTypeAliasDeclaration(stmt) || !ts.isTypeLiteralNode(stmt.type)) return clean
+  const astMembers = stmt.type.members
+  if (astMembers.length <= 1) return clean
+
+  const normalizedMembers: string[] = []
+  for (const member of astMembers) {
+    const raw = wrapped.slice(member.getStart(sf, false), member.getEnd())
+    const single = collapseTsSnippetSingleLine(ts, raw).replace(/[,;]\s*$/, '')
+    if (!single) continue
+    normalizedMembers.push(`${single};`)
   }
-  const omitted = fields.length - kept.length
-  return omitted > 0 ? `{ ${kept.join('; ')}; /* +${omitted} fields */ }` : clean
+  if (normalizedMembers.length <= 1) return clean
+
+  const kept: string[] = []
+  for (let i = 0; i < normalizedMembers.length; i++) {
+    const nextKept = [...kept, normalizedMembers[i]!]
+    const remaining = normalizedMembers.length - nextKept.length
+    const suffix = remaining > 0 ? ` /* +${remaining} members */` : ''
+    const candidate = `{ ${nextKept.join(' ')}${suffix} }`
+    if (candidate.length > maxLen) break
+    if (isValidTypeScriptBlock(`type __Member = ${candidate};`)) {
+      kept.push(normalizedMembers[i]!)
+    } else {
+      break
+    }
+  }
+  if (kept.length === 0) return clean
+  const omitted = normalizedMembers.length - kept.length
+  const result =
+    omitted > 0 ? `{ ${kept.join(' ')} /* +${omitted} members */ }` : `{ ${kept.join(' ')} }`
+  if (result.length >= clean.length || result.length > maxLen) return clean
+  return isValidTypeScriptBlock(`type __Member = ${result};`) ? result : clean
 }
 
 /** Keep concise branch/discriminant provenance while trimming verbose JSDoc prose under tight budgets. */
@@ -649,7 +715,10 @@ function renderOnePackage(
   }
 
   if (tsLines.length > 0) {
-    sections.push(['```ts', ...tsLines, '```'].join('\n'))
+    const tsCode = tsLines.join('\n')
+    if (isValidContractTsFenceBody(tsCode)) {
+      sections.push(['```ts', tsCode, '```'].join('\n'))
+    }
   }
 
   // Installed runtime behavior notes (~500-900 chars when present and within budget)
@@ -663,11 +732,26 @@ function renderOnePackage(
   // Example (only whole, never sliced). In multi-package batches, omitted-example pointers are
   // consolidated into ONE footer line so repeated boilerplate never crowds out contracts.
   if (state.includeExample && contract.example) {
-    const label =
-      contract.example.sourcePackage !== contract.packageName
-        ? `Example (${contract.example.sourcePackage}):`
-        : 'Example:'
-    sections.push(`${label}\n\`\`\`ts\n${stripEmDashes(contract.example.code.trimEnd())}\n\`\`\``)
+    const exampleCode = stripEmDashes(contract.example.code.trimEnd())
+    const exampleSf = loadTypeScript().createSourceFile(
+      'example.tsx',
+      exampleCode,
+      loadTypeScript().ScriptTarget.Latest,
+      false,
+      loadTypeScript().ScriptKind.TSX,
+    )
+    const exampleDiags = (
+      exampleSf as tsTypes.SourceFile & { parseDiagnostics?: readonly tsTypes.Diagnostic[] }
+    ).parseDiagnostics
+    if (isValidTypeScriptBlock(exampleCode) || (exampleDiags?.length ?? 0) === 0) {
+      const label =
+        contract.example.sourcePackage !== contract.packageName
+          ? `Example (${contract.example.sourcePackage}):`
+          : 'Example:'
+      sections.push(`${label}\n\`\`\`ts\n${exampleCode}\n\`\`\``)
+    } else if (!isBatch && state.showExamplePointer) {
+      sections.push(examplePointer(contract.example.sourcePackage, toolStyle))
+    }
   } else if (!isBatch && state.showExamplePointer && contract.example) {
     sections.push(examplePointer(contract.example.sourcePackage, toolStyle))
   }
@@ -885,25 +969,55 @@ function buildCompactHeaderLines(contract: PackageContract): string[] {
   return lines
 }
 
-/** Trim an oversized string cleanly at line boundaries without ever leaving an unclosed code fence. */
+/**
+ * Trim an oversized string cleanly at whole-block / line boundaries without ever cutting inside
+ * a fenced TypeScript block (which could leave unbalanced declarations or unclosed fences).
+ */
 function clampTextToBudget(text: string, maxChars: number): string {
   if (text.length <= maxChars) return text
   const note = `...(budget ${maxChars} chars)`
   const avail = Math.max(0, maxChars - note.length - 1)
   const lines = text.split('\n')
+
+  // Group fenced code blocks into indivisible units so a TS block is either kept complete and
+  // parse-valid or omitted whole rather than truncated mid-declaration.
+  const units: Array<{ text: string; isTsFence: boolean }> = []
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!
+    if (/^\s*```/.test(line)) {
+      const lang = line.trim().slice(3).trim().toLowerCase()
+      const blockLines = [line]
+      let closed = false
+      while (i + 1 < lines.length) {
+        i++
+        blockLines.push(lines[i]!)
+        if (/^\s*```\s*$/.test(lines[i]!)) {
+          closed = true
+          break
+        }
+      }
+      if (!closed) blockLines.push('```')
+      const isTsFence = lang === 'ts' || lang === 'tsx' || lang === 'typescript'
+      const body = blockLines.slice(1, -1).join('\n')
+      if (!isTsFence || isValidContractTsFenceBody(body)) {
+        units.push({ text: blockLines.join('\n'), isTsFence })
+      }
+      continue
+    }
+    units.push({ text: line, isTsFence: false })
+  }
+
   const kept: string[] = []
   let used = 0
-  let inFence = false
-  for (const line of lines) {
-    const isFence = /^\s*```/.test(line)
-    const add = (kept.length > 0 ? 1 : 0) + line.length
-    const closeReserve = isFence ? (inFence ? 0 : 4) : inFence ? 4 : 0
-    if (used + add + closeReserve > avail) break
-    kept.push(line)
+  for (const unit of units) {
+    const add = (kept.length > 0 ? 1 : 0) + unit.text.length
+    if (used + add > avail) {
+      if (unit.isTsFence) continue
+      break
+    }
+    kept.push(unit.text)
     used += add
-    if (isFence) inFence = !inFence
   }
-  if (inFence) kept.push('```')
   const joined = kept.length > 0 ? `${kept.join('\n')}\n${note}` : note.slice(0, maxChars)
   return joined.length <= maxChars ? joined : joined.slice(0, maxChars)
 }
@@ -1142,32 +1256,30 @@ export function renderPackageContractsBatch(
     slot.includeDecl = false
     slot.compactDecls = undefined
     const baseline = renderAll(compactModeFlag).length
-    const avail = maxChars - baseline - 24
-    if (avail < 72) {
-      slot.includeDecl = prevInclude
-      slot.compactDecls = prevCompact
-      return false
-    }
-    const perDeclBudget = Math.floor(avail / slot.symbol.declarations.length)
-    let anyCompacted = false
-    const compacted: string[] = []
-    for (const decl of slot.symbol.declarations) {
-      const summary = summarizeObjectDeclarationCompact(decl, perDeclBudget)
-      if (summary) {
-        compacted.push(summary)
-        anyCompacted = true
-      } else {
-        compacted.push(decl)
+    let avail = maxChars - baseline - 16
+    for (let attempt = 0; attempt < 2 && avail >= 72; attempt++) {
+      const perDeclBudget = Math.floor(avail / slot.symbol.declarations.length)
+      let anyCompacted = false
+      const compacted: string[] = []
+      for (const decl of slot.symbol.declarations) {
+        const summary = summarizeObjectDeclarationCompact(decl, perDeclBudget)
+        if (summary) {
+          compacted.push(summary)
+          anyCompacted = true
+        } else {
+          compacted.push(decl)
+        }
       }
+      if (!anyCompacted) break
+      slot.compactDecls = compacted
+      slot.includeDecl = true
+      const actualLen = renderAll(compactModeFlag).length
+      if (actualLen <= maxChars) return true
+      const overflow = actualLen - maxChars
+      slot.compactDecls = undefined
+      slot.includeDecl = false
+      avail -= overflow + 2
     }
-    if (!anyCompacted) {
-      slot.includeDecl = prevInclude
-      slot.compactDecls = prevCompact
-      return false
-    }
-    slot.compactDecls = compacted
-    slot.includeDecl = true
-    if (fits(maxChars, compactModeFlag)) return true
     slot.compactDecls = prevCompact
     slot.includeDecl = prevInclude
     return false
@@ -1185,19 +1297,19 @@ export function renderPackageContractsBatch(
     st.includedTypes.delete(refIdx)
     st.compactRefDecls.delete(refIdx)
     const baseline = renderAll(compactModeFlag).length
-    const avail = maxChars - baseline - 32
-    const summary =
-      avail >= 72 ? summarizeObjectDeclarationCompact(refType.declaration, avail) : null
-    if (!summary) {
-      if (hadType) st.includedTypes.add(refIdx)
-      if (prevCompact !== undefined) st.compactRefDecls.set(refIdx, prevCompact)
-      return false
+    let avail = maxChars - baseline - 20
+    for (let attempt = 0; attempt < 2 && avail >= 72; attempt++) {
+      const summary = summarizeObjectDeclarationCompact(refType.declaration, avail)
+      if (!summary) break
+      st.compactRefDecls.set(refIdx, summary)
+      st.includedTypes.add(refIdx)
+      const actualLen = renderAll(compactModeFlag).length
+      if (actualLen <= maxChars) return true
+      const overflow = actualLen - maxChars
+      st.includedTypes.delete(refIdx)
+      st.compactRefDecls.delete(refIdx)
+      avail -= overflow + 2
     }
-    st.compactRefDecls.set(refIdx, summary)
-    st.includedTypes.add(refIdx)
-    if (fits(maxChars, compactModeFlag)) return true
-    st.includedTypes.delete(refIdx)
-    st.compactRefDecls.delete(refIdx)
     if (hadType) st.includedTypes.add(refIdx)
     if (prevCompact !== undefined) st.compactRefDecls.set(refIdx, prevCompact)
     return false

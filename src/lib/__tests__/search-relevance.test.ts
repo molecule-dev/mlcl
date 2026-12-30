@@ -817,11 +817,11 @@ describe('search capability and symbol relevance', () => {
     expect(names('stripe billing')[0]).toBe('@molecule/api-payments-stripe')
   })
 
-  it('Wave 24 (x0-r1:16): surfaces both transcript aggregator and text-provenance in top 6 with compact Quick Starts while preserving single-capability searches', () => {
+  it('surfaces both transcript aggregator and text-provenance in top 6 with compact Quick Starts while preserving single-capability searches', () => {
     const entries = packages.map(toSearchEntry)
-    const x0Query =
+    const multiCapabilityQuery =
       'agent transcript Claude Code export plain text Codex Markdown Molecule IDE parse provenance attribution'
-    const hits = searchPackages(entries, x0Query, { appFrameworks, limit: 6 })
+    const hits = searchPackages(entries, multiCapabilityQuery, { appFrameworks, limit: 6 })
     const hitNames = hits.map((h) => h.name)
 
     // 1. Aggregator promoted to #1 ahead of individual providers it bundles, with compact bundled list.

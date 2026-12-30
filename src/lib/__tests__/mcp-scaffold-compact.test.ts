@@ -670,6 +670,8 @@ describe('compactScaffoldResult', () => {
 
     expect(out.ports).toEqual({ app: 4173 })
     expect(out.trust).toContain('Node + TypeScript static-site generator')
+    expect(out.trust).toContain('@molecule/api-static-site')
+    expect(out.trust).toContain('src/{site,content,render,site-hooks}.ts')
     expect(out.trust).toContain('build-time @molecule/api-* packages')
     expect(out.trust).toContain('framework-free @molecule/app-* HTML UI packages')
     expect(out.trust).toContain('search independently across applicable layers')
@@ -1093,7 +1095,7 @@ describe('compactScaffoldResult', () => {
     }
   })
 
-  it('keeps a full blog-r1-scale React + SQLite + articles + comments scaffold payload under 7,800 chars with concrete appResources types', async () => {
+  it('keeps a multi-resource React + SQLite + articles + comments scaffold payload under 7,800 chars with concrete appResources types', async () => {
     const { readFileSync } = await import('node:fs')
     const { buildSharedResourceRuntime, planAppResourceModule } =
       await import('../app-resource-modules.js')
@@ -1113,7 +1115,7 @@ describe('compactScaffoldResult', () => {
         'PaginatedResponse',
       ]),
     }
-    const dir = mkdtempSync(join(tmpdir(), 'scaffold-compact-blog-r1-'))
+    const dir = mkdtempSync(join(tmpdir(), 'scaffold-compact-multi-resource-'))
     try {
       // Simulate post-sync registry where article/comment `expressRouter` are thin factory stubs
       // (zero dependence on the legacy inline router!) with NO installed node_modules in `dir`.

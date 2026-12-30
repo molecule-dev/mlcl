@@ -1385,7 +1385,7 @@ describe('add_package batch budget and chatter stripping', () => {
     }
   })
 
-  it('Wave 24 (blog-r1:87): expands contract + sections up to explicit max_chars (7000) and normalizes unambiguous name + packages calls', async (ctx) => {
+  it('expands contract + sections up to explicit max_chars (7000) and normalizes unambiguous name + packages calls', async (ctx) => {
     if (skipped(ctx)) return
     const root = temp()
     const pkg = join(root, 'node_modules', '@molecule', 'api-resource-article')
@@ -1461,7 +1461,7 @@ describe('add_package batch budget and chatter stripping', () => {
     )
     expect(defaultContractSections.length).toBeLessThanOrEqual(3_500)
 
-    // 2. Exact blog-r1:87 replay: explicit max_chars: 7000 expands well past 3,500 (not cut at 3,308!).
+    // 2. Explicit max_chars: 7000 expands well past the 3,500-char default without premature truncation.
     const expanded7000 = textOf(
       await call('read_package_doc', {
         name: '@molecule/api-resource-article',

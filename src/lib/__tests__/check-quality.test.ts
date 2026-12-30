@@ -5061,6 +5061,49 @@ describe('envExampleLines & server log path', () => {
     expect(nestedMapErrors.some((e) => e.includes('Nested.tsx:8:'))).toBe(true)
     expect(nestedMapErrors.some((e) => e.includes('Nested.tsx:16:'))).toBe(true)
     expect(nestedMapErrors.some((e) => e.includes('Nested.tsx:4:'))).toBe(false)
+
+    // 5. Generic `.map<ReactNode>(...)`, bracket `['map'](...)`, and post-declaration JSX
+    //    assignment MUST be caught, while JSX comments containing action words (e.g. `{/* delete */}`)
+    //    and case-insensitive `type="SUBMIT"` MUST NOT produce false positives.
+    const parityCases = makeWorkspace({
+      'app/package.json': basePkg,
+      'app/src/pages/GenericMap.tsx': [
+        "import type { ReactNode } from 'react'",
+        'export const GenericMap = ({ items, onDelete, onEdit }: any) => (',
+        '  <div>',
+        '    {items.map<ReactNode>((item: any) => {',
+        '      let action: ReactNode = null',
+        '      action = <Button onClick={() => onDelete(item.id)}>Delete</Button>',
+        '      return <div key={item.id}>{action}</div>',
+        '    })}',
+        "    {items['map']((item: any) => (",
+        '      <ConfirmButton key={item.id} label="Remove" confirmLabel="Yes" onConfirm={() => onEdit(item.id)} />',
+        '    ))}',
+        '  </div>',
+        ')',
+      ].join('\n'),
+      'app/src/pages/CommentOnly.tsx': [
+        'export const CommentOnly = ({ items, onView }: any) => (',
+        '  <div>',
+        '    {items.map((item: any) => (',
+        '      <div key={item.id}>',
+        '        <Button onClick={() => onView(item.id)}>{/* delete comment */}View</Button>',
+        '        <Button onClick={() => onView(item.id)}>{item.active ? /* remove */ "Open" : "Inspect"}</Button>',
+        '        <Button type="SUBMIT">Publish</Button>',
+        '      </div>',
+        '    ))}',
+        '  </div>',
+        ')',
+      ].join('\n'),
+    })
+    const parityRes = runStaticQualityChecks(parityCases, join(parityCases, 'app'))
+    const parityMapErrors = parityRes.errors.filter((e) =>
+      e.includes('inside .map() omits a disambiguating aria-label'),
+    )
+    expect(parityMapErrors).toHaveLength(2)
+    expect(parityMapErrors.some((e) => e.includes('GenericMap.tsx:6:'))).toBe(true)
+    expect(parityMapErrors.some((e) => e.includes('GenericMap.tsx:10:'))).toBe(true)
+    expect(parityMapErrors.some((e) => e.includes('CommentOnly.tsx'))).toBe(false)
   })
 
   it('emits zero em-dashes across check-quality.ts diagnostics', () => {
