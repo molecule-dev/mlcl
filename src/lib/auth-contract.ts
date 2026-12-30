@@ -84,6 +84,47 @@ export interface RenderedAuthContract {
 export const AUTH_PRECONFIGURATION_GUIDANCE =
   'The auth bond is configured from the declared API contract; keep it and use the shared HTTP client instead of adding another session client.'
 
+/** Canonical HTTP status codes returned by the default `@molecule/api-resource-user` endpoints. */
+export const CANONICAL_AUTH_STATUS_SUMMARY =
+  'POST /users 201/400/403, POST /users/log-in 200/206/403, session auth 401'
+
+/**
+ * Summarize a normalized {@link AuthContract} into a compact single-line integration string
+ * (routes, auth scheme, cookie/envelope adapters, and canonical status codes) for scaffold
+ * handoffs and agent contracts.
+ */
+export function summarizeAuthContractForAgent(contract?: AuthContract): string {
+  if (!contract || isDefaultAuthContract(contract)) {
+    return `POST /users (201/400/403), POST /users/log-in (200/206/403), GET /users/me (200/401), POST /users/logout (200); ${CANONICAL_AUTH_STATUS_SUMMARY}`
+  }
+  const routes = contract.routes
+    .slice(0, 6)
+    .map((route) => {
+      const normalized = normalizeApiMountedRoutePath(
+        route.path.startsWith('/') ? route.path : `/${route.path}`,
+      )
+      return `${route.method.toUpperCase()} /api${normalized === '/' ? '' : normalized}`
+    })
+    .join(', ')
+  const details: string[] = []
+  if (contract.scheme && contract.scheme !== 'Bearer') details.push(`scheme:${contract.scheme}`)
+  if (contract.cookie) details.push('cookie:true')
+  if (contract.requestEnvelopes) {
+    const envs = Object.entries(contract.requestEnvelopes)
+      .filter(([, value]) => Boolean(value))
+      .map(([kind, value]) => `${kind}:${value}`)
+    if (envs.length > 0) details.push(`req:{${envs.join(',')}}`)
+  }
+  if (contract.response?.envelope) details.push(`env:${contract.response.envelope}`)
+  if (contract.response?.accessTokenField)
+    details.push(`token:${contract.response.accessTokenField}`)
+  if (contract.response?.userField && contract.response.userField !== 'user') {
+    details.push(`user:${contract.response.userField}`)
+  }
+  details.push('auth 401')
+  return `${routes} (${details.join('; ')})`
+}
+
 const HANDLERS = {
   login: 'logIn',
   logout: 'logout',

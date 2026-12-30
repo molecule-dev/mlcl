@@ -327,7 +327,7 @@ function extractResourceItemsWithTs(
         .join(multiParam ? ',' : ', ')
       const retText = stmt.type
         ? compactTypeText(stmt.type.getText(sf), localAliases, true)
-        : undefined
+        : inferResourceReturnTypeFromBody(tsMod, sf, stmt, localAliases)
       if (!typeParams && !params && !retText) {
         items.push(fnName)
       } else {
@@ -336,6 +336,55 @@ function extractResourceItemsWithTs(
     }
   }
   return [...new Set(items)]
+}
+
+/**
+ * Infer a compact return type (`Query<T>` or `Promise<T>`) when a generated UI resource hook or
+ * mutation in `app/src/resources/*.ts` omits an explicit return annotation but returns a typed
+ * `useQuery<T>(...)` / `useResource*<T>(...)` / HTTP `get|post|put|patch|del<T>(...)` call.
+ */
+function inferResourceReturnTypeFromBody(
+  tsMod: typeof ts,
+  sf: ts.SourceFile,
+  stmt: ts.FunctionDeclaration,
+  localAliases: ReadonlyMap<string, string>,
+): string | undefined {
+  if (!stmt.body) return undefined
+  const isAsync = Boolean(
+    tsMod.canHaveModifiers(stmt) &&
+    tsMod.getModifiers(stmt)?.some((m) => m.kind === tsMod.SyntaxKind.AsyncKeyword),
+  )
+  const queryCalleeRe = /^(?:useQuery|useResourceList|useResourceDetail|useResourcePage)$/
+  const httpCalleeRe = /^(?:get|post|put|patch|del|delete|request)$/
+  let inferred: string | undefined
+  const visit = (node: ts.Node): void => {
+    if (inferred) return
+    if (tsMod.isReturnStatement(node) && node.expression) {
+      let expr: ts.Expression = node.expression
+      while (tsMod.isAwaitExpression(expr)) expr = expr.expression
+      if (tsMod.isCallExpression(expr) && expr.typeArguments?.length) {
+        const callee = tsMod.isIdentifier(expr.expression)
+          ? expr.expression.text
+          : tsMod.isPropertyAccessExpression(expr.expression)
+            ? expr.expression.name.text
+            : undefined
+        const typeArg = compactTypeText(expr.typeArguments[0]!.getText(sf), localAliases, true)
+        if (callee && queryCalleeRe.test(callee)) {
+          inferred = `Query<${typeArg}>`
+          return
+        }
+        if (callee && httpCalleeRe.test(callee)) {
+          inferred = isAsync ? `Promise<${typeArg}>` : `Promise<${typeArg}>`
+          return
+        }
+      }
+    }
+    if (!tsMod.isFunctionLike(node) || node === stmt) {
+      tsMod.forEachChild(node, visit)
+    }
+  }
+  visit(stmt.body)
+  return inferred
 }
 
 /** Extract exported hooks, mutations (with exact TS signatures when annotated), and record types from generated app/src/resources/*.ts clients. */
@@ -3453,6 +3502,130 @@ function detectResourceListEnvelope(
   return undefined
 }
 
+/** Extract compact request DTO fields (`create:{...}` / `update:{...}`) from installed `.d.ts` or registry `declarations`. */
+function extractResourceRequestDtoFields(
+  pkg: string,
+  entry: RegistryCatalog[string] | undefined,
+  recordName: string,
+  searchRoots: readonly (string | undefined)[],
+  tsMod: typeof ts | null,
+): string | undefined {
+  const candidates = [
+    { prefix: 'create', names: [`Create${recordName}Input`, `Create${recordName}Props`] },
+    { prefix: 'update', names: [`Update${recordName}Input`, `Update${recordName}Props`] },
+  ]
+  const sources: string[] = []
+  const pkgDir = findInstalledPackageDir(pkg, searchRoots)
+  if (pkgDir) {
+    for (const rel of ['dist/types.d.ts', 'dist/index.d.ts']) {
+      const p = join(pkgDir, rel)
+      if (!existsSync(p)) continue
+      try {
+        sources.push(readFileSync(p, 'utf8'))
+      } catch (_error) {
+        // Ignore unreadable declaration file.
+      }
+    }
+  }
+  if (entry?.declarations) {
+    for (const declText of Object.values(entry.declarations)) {
+      if (typeof declText === 'string') sources.push(declText)
+    }
+  }
+  if (sources.length === 0) return undefined
+
+  const extractFieldsFromSource = (src: string, typeName: string): string[] | null => {
+    if (tsMod) {
+      const sf = tsMod.createSourceFile(
+        'dto.d.ts',
+        src,
+        tsMod.ScriptTarget.Latest,
+        true,
+        tsMod.ScriptKind.TS,
+      )
+      for (const stmt of sf.statements) {
+        if (tsMod.isInterfaceDeclaration(stmt) && stmt.name.text === typeName) {
+          const fields: string[] = []
+          for (const member of stmt.members) {
+            if (!tsMod.isPropertySignature(member) || !member.name) continue
+            const rawName = tsMod.isIdentifier(member.name)
+              ? member.name.text
+              : tsMod.isStringLiteral(member.name)
+                ? member.name.text
+                : undefined
+            if (!rawName) continue
+            fields.push(`${rawName}${member.questionToken ? '?' : ''}`)
+          }
+          if (fields.length > 0) return fields
+        }
+      }
+    }
+    const re = new RegExp(`export\\s+interface\\s+${typeName}\\b[^{]*\\{([\\s\\S]*?)\\}`)
+    const m = re.exec(src)
+    if (!m?.[1]) return null
+    const fields: string[] = []
+    for (const line of m[1].split('\n')) {
+      const f = /^\s*([A-Za-z_$][\w$]*)(\?)?\s*:/.exec(line)
+      if (f?.[1]) fields.push(`${f[1]}${f[2] ?? ''}`)
+    }
+    return fields.length > 0 ? fields : null
+  }
+
+  for (const { prefix, names } of candidates) {
+    for (const typeName of names) {
+      for (const src of sources) {
+        if (!src.includes(typeName)) continue
+        const fields = extractFieldsFromSource(src, typeName)
+        if (fields && fields.length > 0) {
+          const shown = fields.slice(0, 6).join(',')
+          const more = fields.length > 6 ? `,+${fields.length - 6}` : ''
+          return `${prefix}:{${shown}${more}}`
+        }
+      }
+    }
+  }
+  return undefined
+}
+
+/** Extract compact read/write access policy from mounted handler options or router middleware. */
+function extractResourceAccessPolicy(
+  pkg: string,
+  entry: RegistryCatalog[string] | undefined,
+  factory: MountedFactoryInfo | undefined,
+  searchRoots: readonly (string | undefined)[],
+): string | undefined {
+  let routerSrc = entry?.expressRouter ?? ''
+  if (!routerSrc) {
+    const pkgDir = findInstalledPackageDir(pkg, searchRoots)
+    if (pkgDir) {
+      for (const rel of ['dist/router.js', 'dist/express.js']) {
+        const p = join(pkgDir, rel)
+        if (!existsSync(p)) continue
+        try {
+          routerSrc = readFileSync(p, 'utf8')
+          break
+        } catch (_error) {
+          // Ignore unreadable router file.
+        }
+      }
+    }
+  }
+  if (!routerSrc) return undefined
+  const getAuth = /\brouter\.get\([^;\n]*\b(?:requireAuth|authMiddleware|authenticate|auth)\b/.test(
+    routerSrc,
+  )
+  const getAny = /\brouter\.get\(/.test(routerSrc)
+  const writeAuth =
+    /\brouter\.(?:post|put|patch|delete)\([^;\n]*\b(?:requireAuth|authMiddleware|authenticate|auth)\b/.test(
+      routerSrc,
+    )
+  const allowGuest = factory?.options?.allowGuestComments === 'true'
+  if (allowGuest) return 'access:read=public,write=guest|auth'
+  if (getAuth && writeAuth) return 'access:auth'
+  if (getAny && !getAuth && writeAuth) return 'access:read=public,write=auth'
+  return undefined
+}
+
 /** Derive compact, general resource contract notes purely from installed packages, registry metadata, and mounted handler options. */
 function buildResourceContractsNote(
   effectivePkgs: ReadonlySet<string>,
@@ -3482,6 +3655,7 @@ function buildResourceContractsNote(
   }
   if (resourcePkgs.size === 0) return ''
 
+  const tsMod = loadTypeScript(searchRoots.find(Boolean))
   const notes: string[] = []
   for (const pkg of resourcePkgs) {
     const entry = catalog[pkg]
@@ -3507,6 +3681,10 @@ function buildResourceContractsNote(
       )
       if (envelope) parts.push(envelope)
     }
+    const dtoFields = extractResourceRequestDtoFields(pkg, entry, label, searchRoots, tsMod)
+    if (dtoFields) parts.push(dtoFields)
+    const accessPolicy = extractResourceAccessPolicy(pkg, entry, factory, searchRoots)
+    if (accessPolicy) parts.push(accessPolicy)
     const polyRoute = routes.find((r) => r.path.includes(':resourceType'))
     if (polyRoute) {
       const mountedPrefixes = [
@@ -3674,6 +3852,7 @@ const PRESERVED_ROOT_KEYS = new Set([
   'contractExports',
   'resourceModels',
   'contracts',
+  'infra',
   'continuation',
   'trust',
   'editPoints',
@@ -3892,8 +4071,21 @@ function enforceScaffoldBudget(
   )
     return out
 
-  // 3. Compact verbose prose in `editPoints` and `trust` BEFORE touching `contracts`,
-  // `mountedRoutes`, `appResources`, `resourceModels`, or `editMap`.
+  // 3. Compact verbose prose in `editPoints`, `contracts.tests` inline snippet, and `trust`
+  // BEFORE touching `contracts`, `mountedRoutes`, `appResources`, `resourceModels`, or `editMap`.
+  if (
+    tryStep(() => {
+      const c = compact.contracts as Record<string, unknown> | undefined
+      if (c && typeof c === 'object' && typeof c.tests === 'string') {
+        const stripped = c.tests.replace(
+          /;const a=await startTestApi\(\);try\{[^}]*\}finally\{await a\.cleanup\(\)\}/g,
+          '',
+        )
+        if (stripped !== c.tests) c.tests = stripped
+      }
+    })
+  )
+    return out
   const needsContinuationRoom = (): boolean =>
     Boolean(shedDetail && continuationHint && compact.continuation === undefined)
   const tryStepWithContinuation = (fn: () => void, marksShed = false): boolean => {
@@ -4058,9 +4250,13 @@ function enforceScaffoldBudget(
     tryStep(() => {
       const c = compact.contracts as Record<string, unknown> | undefined
       if (c && typeof c === 'object' && typeof c.tests === 'string') {
-        // Shed only optional trailing cleanup hints; NEVER rewrite valid ESM import
+        // Shed only optional trailing cleanup & inline snippet hints; NEVER rewrite valid ESM import
         // statements or call signatures into invalid path-as-argument syntax.
         const tighter = c.tests
+          .replace(
+            /;const a=await startTestApi\(\);try\{[^}]*\}finally\{await a\.cleanup\(\)\}/g,
+            '',
+          )
           .replace(/,getQueryClient\(\)\.clear\(\) \('@molecule\/app-query'\)/g, '')
           .replace(/,authClient\.logout\(\)/g, '')
         if (tighter !== c.tests) c.tests = tighter
@@ -4099,6 +4295,28 @@ function enforceScaffoldBudget(
     )
       return out
   }
+  if (
+    tryStep(() => {
+      if (typeof compact.infra === 'string' && compact.infra.includes(';env:')) {
+        compact.infra = compact.infra.replace(/;env:[^;]+/, '')
+      }
+    }, true)
+  )
+    return out
+  if (
+    ep &&
+    typeof ep === 'object' &&
+    typeof ep.api === 'string' &&
+    /;(?:create|update):\{[^}]+\}/.test(ep.api)
+  ) {
+    if (
+      tryStep(() => {
+        ep.api = ep.api.replace(/;(?:create|update):\{[^}]+\}/g, '')
+      }, true)
+    )
+      return out
+  }
+  if (tryStep(() => delete compact.infra, true)) return out
   if (tryStep(() => delete compact.resourceModels, true)) return out
   if (ep && typeof ep === 'object') {
     if (
@@ -4179,6 +4397,7 @@ function enforceScaffoldBudget(
     'verification',
     'packages',
     'alreadyWired',
+    'infra',
     'editMap',
     'editPoints',
     'appResources',
@@ -4582,6 +4801,9 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
       `${method.toUpperCase()} ${normalizeApiAuthPath(rawPath)}`
     const authContractParsed = ((): {
       routes: Array<{ method: string; path: string; handler?: string }>
+      scheme?: string
+      cookie?: boolean
+      requestEnvelopes?: { login?: string; register?: string; profile?: string }
       response?: { envelope?: string; accessTokenField?: string; userField?: string }
     } | null => {
       const contractCandidates = [
@@ -4594,6 +4816,9 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
             routes?: Array<{ method?: string; path?: string; handler?: string }>
             signupPath?: string
             loginPath?: string
+            scheme?: string
+            cookie?: boolean
+            requestEnvelopes?: { login?: string; register?: string; profile?: string }
             response?: { envelope?: string; accessTokenField?: string; userField?: string }
           }
           if (Array.isArray(rawContract.routes) && rawContract.routes.length > 0) {
@@ -4602,7 +4827,13 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
                 typeof r.method === 'string' && typeof r.path === 'string',
             )
             if (validRoutes.length > 0) {
-              return { routes: validRoutes, response: rawContract.response }
+              return {
+                routes: validRoutes,
+                scheme: typeof rawContract.scheme === 'string' ? rawContract.scheme : undefined,
+                cookie: rawContract.cookie === true ? true : undefined,
+                requestEnvelopes: rawContract.requestEnvelopes,
+                response: rawContract.response,
+              }
             }
           }
           const shorthandRoutes: Array<{ method: string; path: string; handler?: string }> = []
@@ -4617,7 +4848,13 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
             shorthandRoutes.push({ method: 'post', path: rawContract.loginPath, handler: 'logIn' })
           }
           if (shorthandRoutes.length > 0) {
-            return { routes: shorthandRoutes, response: rawContract.response }
+            return {
+              routes: shorthandRoutes,
+              scheme: typeof rawContract.scheme === 'string' ? rawContract.scheme : undefined,
+              cookie: rawContract.cookie === true ? true : undefined,
+              requestEnvelopes: rawContract.requestEnvelopes,
+              response: rawContract.response,
+            }
           }
         } catch (_error) {
           // Ignore malformed auth-contract.json and fall through to route inspection.
@@ -4682,7 +4919,7 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
     )
     const searchContract = hasSearchCapability
       ? ' Search(@molecule/api-search):createIndex(idx,{fields:{name:"text"}})(memoized per DB pool);index/deleteDocument;search(idx,{text,page,perPage})->{hits:[{id}],total}+IN.'
-      : ' Search:skip !q;LOWER("col") LIKE %_\\ ESCAPE \'\\\'.'
+      : ' Search:LOWER("col") LIKE %_\\ ESCAPE \'\\\'.'
     const resourceContracts = buildResourceContractsNote(
       effectivePkgs,
       catalog,
@@ -4805,10 +5042,10 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
         !existsSync(join(apiRoot, 'src', 'server.ts')) ||
         existsSync(join(apiRoot, 'src', 'test-utils', 'testServer.ts')))
     const dbApiRule = isD1
-      ? 'DB(@molecule/api-database,zod):portable $1,$2,"camelCase"(no rowid/instr/?;ISO;ORDER BY "createdAt" DESC,"id");query<T>->{rows:T[],rowCount:number|null}(Cloudflare D1 single-statement/batch execution).'
+      ? 'DB(@molecule/api-database,zod):portable $1,$2,"camelCase"(no rowid;ISO);query<T>->{rows:T[],rowCount:number|null}(Cloudflare D1 single-statement/batch execution).'
       : isSqlite
-        ? 'DB(@molecule/api-database,zod):portable $1,$2,"camelCase"(no rowid/instr/?;ISO,SQLite rejects NOW();ORDER BY "createdAt" DESC,"id");query<T>->{rows:T[],rowCount:number|null},withTransaction.'
-        : 'DB(@molecule/api-database,zod):portable $1,$2,"camelCase"(no rowid/instr/?;ISO;ORDER BY "createdAt" DESC,"id");query<T>->{rows:T[],rowCount:number|null},withTransaction.'
+        ? 'DB(@molecule/api-database,zod):portable $1,$2,"camelCase"(no rowid;ISO,SQLite rejects NOW());query<T>->{rows:T[],rowCount:number|null},withTransaction.'
+        : 'DB(@molecule/api-database,zod):portable $1,$2,"camelCase"(no rowid;ISO);query<T>->{rows:T[],rowCount:number|null},withTransaction.'
     const dbReadmeEnv = isD1 ? 'wrangler.jsonc D1' : isSqlite ? 'SQLITE_PATH' : 'DATABASE_URL'
     // Derive the auth endpoint summary from any custom `auth-contract.json`, mounted handler
     // routes (such as `auth.ts` mounting `POST /api/v2/sessions`), or direct `App/router.ts`
@@ -4816,7 +5053,7 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
     // `signupUser` helper instructions.
     const authContractInfo = ((): { note: string; isCustom: boolean; signupHint?: string } => {
       const defaultAuthNote =
-        'auth(POST /users, POST /users/log-in flat {email,password,username?,name?}->{user,accessToken} dup/bad->403, GET /users/me->{user:{id,username,email,name},props}, POST /users/logout->200)'
+        'auth(POST /users, POST /users/log-in flat {email,password,username?,name?}->{user,accessToken} 201/400/403|200/206/403 dup/bad->403, GET /users/me->{user:{id,username,email,name},props} 401, POST /users/logout->200)'
       if (!hasAuth) return { note: '', isCustom: false }
       if (authContractParsed) {
         const validRoutes = authContractParsed.routes
@@ -4824,11 +5061,23 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
         const tokenField = authContractParsed.response?.accessTokenField
         const userField = authContractParsed.response?.userField
         const envelope = authContractParsed.response?.envelope
+        const scheme = authContractParsed.scheme
+        const isCustomScheme = Boolean(scheme) && scheme !== 'Bearer'
         const isCustomUserField =
           Boolean(userField) && userField !== 'user' && userField !== 'props'
+        const reqEnvs = authContractParsed.requestEnvelopes
+          ? Object.entries(authContractParsed.requestEnvelopes)
+              .filter(([, v]) => Boolean(v))
+              .map(([k, v]) => `${k}:${v}`)
+          : []
         const fieldHints = [
+          isCustomScheme ? `scheme:${scheme}` : undefined,
+          authContractParsed.cookie ? 'cookie:true' : undefined,
+          reqEnvs.length > 0 ? `req:{${reqEnvs.join(',')}}` : undefined,
+          envelope ? `env:${envelope}` : undefined,
           tokenField ? `token:${tokenField}` : undefined,
           isCustomUserField ? `user:${userField}` : undefined,
+          'auth 401',
         ].filter((h): h is string => Boolean(h))
         const fieldSuffix = fieldHints.length > 0 ? `;${fieldHints.join(',')}` : ''
         const hasStockSignup = validRoutes.some(
@@ -4842,6 +5091,9 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
         const isCustom =
           !hasStockSignup ||
           !hasStockLogin ||
+          isCustomScheme ||
+          Boolean(authContractParsed.cookie) ||
+          reqEnvs.length > 0 ||
           Boolean(envelope) ||
           (Boolean(tokenField) && tokenField !== 'accessToken') ||
           isCustomUserField
@@ -4967,7 +5219,7 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
                   ? `${scaffoldState}. Scripts: npm run dev (:3000/:4000),test,build${fullStackStartNote}. Server(browser-only CSRF),migrations(${dbMigrationsReady}),Header/AppLayout(no auth/login scaffolded). Never auto-seed demo rows on boot. ${noBulkCatNote}`
                   : `${scaffoldState}. Scripts: npm run dev (:4000),test,build${isCloudflareApi ? '' : ',npm start'}. Server(browser-only CSRF),migrations(${dbMigrationsReady}) (no auth scaffolded). Never auto-seed demo rows on boot. ${noBulkCatNote}`
     const uiApiCheatSheet =
-      "cm.flex({direction:'row'|'col',align,justify,wrap})/cm.container({size})/sp/textSize;Icon('pencil'|'trash'|'plus'|'search'|'x-mark'|'check'|'user',NOT 'edit');Input(leftElement,rightElement)/Textarea/Select(onValueChange;Textarea supports rows,maxLength)/Badge(color,variant:'solid'|'outline'|'subtle')/Alert(status)."
+      "cm.flex({direction:'row'|'col'})/cm.container({size});Icon('trash'|'plus'|'search'|'check'|'user',NOT 'edit');Input(leftElement,rightElement)/Textarea/Select(onValueChange;Textarea supports rows,maxLength)/Badge(color,variant:'solid'|'outline'|'subtle')/Alert(status)."
     const e2ePolicyNote = hasE2E
       ? 'Playwright E2E is configured (check_project e2e).'
       : 'No Playwright/dev-server curls.'
@@ -4975,7 +5227,7 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
     const reactUiKitPkg = uiKitPkg === '@molecule/app-ui' ? '@molecule/app-ui-react' : uiKitPkg
     const apiTestsContractPart = hasApi
       ? hasTestServer
-        ? "API:import { startTestApi } from '../test-utils/testServer.js' (startTestApi());createClient() per actor;restart():new port,re-acquire createClient; "
+        ? "API:import { startTestApi } from '../test-utils/testServer.js' (startTestApi());const a=await startTestApi();try{a.createClient();await a.restart()}finally{await a.cleanup()};createClient() per actor;restart():new port,re-acquire createClient; "
         : isCloudflareApi
           ? 'API:Vitest(Workers/D1); '
           : "API:import { create } from '../server.js' (create(0)); "
@@ -4983,15 +5235,14 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
     const reactTestsContract = `${apiTestsContractPart}UI:import { renderRoute, renderApp, waitForCondition } from '../test-utils/renderApp.js' (renderRoute(initialPath${hasAppAuthUi ? ',{session?}' : ''})|renderApp(el)),getQueryClient().clear() ('@molecule/app-query')${hasAppAuthUi ? ',authClient.logout()' : ''}.`
     const otherFwTestsContract = `${apiTestsContractPart}UI: setupProviders(), getQueryClient().clear()${hasAppAuthUi ? ', authClient.logout()' : ''}.`
     const contracts =
-      !isStatic && hasApp
+      !isStatic && !isEdgeWorker && hasApp
         ? isReact
           ? {
               ui: `Use ${reactUiKitPkg} + getClassMap() inside components; no custom page/component .css files or raw Tailwind; palette vars in theme.css; custom effects via @utility in index.css + AppStyles + cm.appStyle(); lists use useListRoute().`,
               header: hasAppAuthUi
-                ? "<AppHeader appName={APP_NAME} navigation={{label,links}} userMenu={<UserMenu />} />('@molecule/app-header-react';no custom <nav>;omit themeToggle,not themeToggle={null})."
-                : "<AppHeader appName={APP_NAME} navigation={{label,links}} />('@molecule/app-header-react';no custom <nav>;omit themeToggle,not themeToggle={null}).",
-              forms:
-                '<Form noValidate onFormSubmit={...}>(\'@molecule/app-ui-react\';role="search"+Input type="search").',
+                ? "<AppHeader appName={APP_NAME} userMenu={<UserMenu />} />('@molecule/app-header-react';no custom <nav>,themeToggle={null})."
+                : "<AppHeader appName={APP_NAME} />('@molecule/app-header-react';no custom <nav>,themeToggle={null}).",
+              forms: "<Form noValidate onFormSubmit={...}>('@molecule/app-ui-react').",
               pagination:
                 '<Pagination page={page} totalPages={totalPages} onChange={setPage}/>(useListRoute(),never useState(1)).',
               tests: reactTestsContract,
@@ -5043,8 +5294,8 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
                 ? {
                     app: isReact
                       ? hasAppAuthUi
-                        ? `UI:resources/*.ts,PageHeader,QueryContent,LoadErrorBanner(message,onRetry={query.refetch}),EmptyState,ConfirmButton;Pages(key={record?.id??'new'});routes: AppRoute[];<AppHeader appName={APP_NAME} userMenu={<UserMenu />} />. useAuth<UserProfile>()(NEVER bare useAuth()),useTranslation()(${appLocalePath},NEVER pass t(\`k.\${x}\`)). useQuery(handle status==='idle'||status==='loading', status==='error'+Retry;query.refetch());getQueryClient().invalidate(['/path']) '@molecule/app-query'. MemoryRouter, useListRoute ('@molecule/app-routing-react-router':useListRoute({filters:{q:{}}})->{page,pageSize,offset,filters,setFilters,setPage,href,navigate}). ALWAYS use @molecule/app-ui-react + getClassMap()(theme.css:--color-{background,surface,muted,foreground,primary,border,error};no bg-white/bg-neutral-*). ${uiApiCheatSheet}`
-                        : `UI:resources/*.ts,PageHeader,QueryContent,LoadErrorBanner(message,onRetry={query.refetch}),EmptyState,ConfirmButton;Pages(key={record?.id??'new'});routes: AppRoute[];<AppHeader appName={APP_NAME} />. useTranslation()(${appLocalePath},NEVER pass t(\`k.\${x}\`)). useQuery(principal:'public';handle status==='idle'||status==='loading', status==='error'+Retry;query.refetch());getQueryClient().invalidate(['/path']) '@molecule/app-query'. MemoryRouter, useListRoute ('@molecule/app-routing-react-router':useListRoute({filters:{q:{}}})->{page,pageSize,offset,filters,setFilters,setPage,href,navigate};signInPath={false}). ALWAYS use @molecule/app-ui-react + getClassMap()(theme.css:--color-{background,surface,muted,foreground,primary,border,error};no bg-white/bg-neutral-*). ${uiApiCheatSheet}`
+                        ? `UI:resources/*.ts,PageHeader,QueryContent,LoadErrorBanner(message,onRetry={query.refetch}),ConfirmButton;key={record?.id??'new'};routes: AppRoute[];<AppHeader appName={APP_NAME} userMenu={<UserMenu />} />. useAuth<UserProfile>()(NEVER bare useAuth()),useTranslation()(${appLocalePath},NEVER pass t(\`k.\${x}\`)). useQuery(handle status==='idle'||status==='loading', status==='error'+Retry;query.refetch());getQueryClient().invalidate(['/path']) '@molecule/app-query'. MemoryRouter, useListRoute ('@molecule/app-routing-react-router':useListRoute({filters:{q:{}}})->{page,pageSize,offset,filters,setFilters,setPage,href,navigate}). ALWAYS use @molecule/app-ui-react + getClassMap()(theme.css:--color-{background,surface,muted,foreground,primary,border,error};no bg-white/bg-neutral-*). ${uiApiCheatSheet}`
+                        : `UI:resources/*.ts,PageHeader,QueryContent,LoadErrorBanner(message,onRetry={query.refetch}),ConfirmButton;key={record?.id??'new'};routes: AppRoute[];<AppHeader appName={APP_NAME} />. useTranslation()(${appLocalePath},NEVER pass t(\`k.\${x}\`)). useQuery(principal:'public';handle status==='idle'||status==='loading', status==='error'+Retry;query.refetch());getQueryClient().invalidate(['/path']) '@molecule/app-query'. MemoryRouter, useListRoute ('@molecule/app-routing-react-router':useListRoute({filters:{q:{}}})->{page,pageSize,offset,filters,setFilters,setPage,href,navigate};signInPath={false}). ALWAYS use @molecule/app-ui-react + getClassMap()(theme.css:--color-{background,surface,muted,foreground,primary,border,error};no bg-white/bg-neutral-*). ${uiApiCheatSheet}`
                       : `UI (${framework}): use ${appResourcesGlob}, ${uiKitPkg} + getClassMap() (theme.css:--color-{background,surface,muted,foreground,primary,border,error}; no bg-white/bg-neutral-*), @molecule/app-i18n (${appLocalePath}; static keys only), @molecule/app-query (${hasAppAuthUi ? 'authenticated + public queries; ' : "principal:'public'; "}getQueryClient().invalidate(['/path'])), and @molecule/app-routing.`,
                   }
                 : {}),
@@ -5273,6 +5524,78 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
       }
       return undefined
     })()
+    const infra = ((): string | undefined => {
+      if (isEdgeWorker) return 'cfg:wrangler.toml'
+      if (isStaticNode) return 'out:dist/;env:SITE_URL,BASE_PATH'
+      if (isStatic) return 'out:app/dist/;env:SITE_URL,BASE_PATH'
+      const parts: string[] = []
+      if (hasApi) {
+        parts.push(
+          isD1
+            ? `db:D1(${apiPrefix}wrangler.jsonc)`
+            : isSqlite
+              ? `db:SQLITE_PATH(${apiPrefix}data/app.db,init)`
+              : 'db:DATABASE_URL(init)',
+        )
+        const seedPath = projectPath
+          ? ([
+              `${apiPrefix}src/devSeed.ts`,
+              `${apiPrefix}src/dev-seed.ts`,
+              `${apiPrefix}src/seed.ts`,
+            ].find((rel) => existsSync(join(projectPath, rel))) ??
+            (!isNonExpressRuntime ? `${apiPrefix}src/devSeed.ts` : undefined))
+          : !isNonExpressRuntime
+            ? `${apiPrefix}src/devSeed.ts`
+            : undefined
+        if (seedPath) parts.push(`seed:${seedPath}`)
+      }
+      const hasViteProxy =
+        hasApi &&
+        hasApp &&
+        !isCloudflareApi &&
+        (['react', 'vue', 'svelte', 'solid', 'preact', 'angular'].includes(framework) ||
+          Boolean(
+            appRoot &&
+            (existsSync(join(appRoot, 'vite.config.ts')) ||
+              existsSync(join(appRoot, 'vite.config.mjs'))),
+          ))
+      if (hasViteProxy) parts.push('proxy:Vite /api->:4000')
+      const envNames: string[] = []
+      const pushEnv = (name: string): void => {
+        if (/^[A-Z][A-Z0-9_]*$/.test(name) && !envNames.includes(name)) envNames.push(name)
+      }
+      if (hasApi) {
+        if (isSqlite) pushEnv('SQLITE_PATH')
+        else if (!isD1) pushEnv('DATABASE_URL')
+        if (hasJwtPkg) {
+          if (usesHmacJwt) pushEnv(runtimeSettingsKey ?? 'JWT_HMAC_SECRET')
+          else {
+            pushEnv('JWT_PRIVATE_KEY')
+            pushEnv('JWT_PUBLIC_KEY')
+          }
+        }
+      }
+      if (hasEnvToSet) {
+        for (const k of Object.keys(envToSet as Record<string, unknown>)) pushEnv(k)
+      }
+      const envExamplePath = apiRoot
+        ? join(apiRoot, '.env.example')
+        : projectPath
+          ? join(projectPath, '.env.example')
+          : undefined
+      if (envExamplePath && existsSync(envExamplePath)) {
+        try {
+          for (const line of readFileSync(envExamplePath, 'utf8').split('\n')) {
+            const m = /^\s*([A-Z][A-Z0-9_]*)\s*=/.exec(line)
+            if (m?.[1]) pushEnv(m[1])
+          }
+        } catch (_error) {
+          // Non-fatal: ignore unreadable .env.example.
+        }
+      }
+      if (envNames.length > 0) parts.push(`env:${envNames.slice(0, 6).join(',')}`)
+      return parts.length > 0 ? parts.join(';') : undefined
+    })()
     const compact: Record<string, unknown> = {
       ...rest,
       ...(hasEnvToSet ? { envToSet } : {}),
@@ -5283,6 +5606,7 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
       ...(packageOverlaps.length > 0 ? { packageOverlaps } : {}),
       ...(brandingCommand ? { brandingCommand } : {}),
       ports: effectivePorts,
+      ...(infra ? { infra } : {}),
       packageCount: pkgs.length,
       ...(pkgs.length <= 12 ? { packages: pkgs } : {}),
       ...(compactInstalledFeatures.length > 0
@@ -5304,9 +5628,9 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
       ? SCAFFOLD_STATIC_NODE_TARGET_CHARS
       : SCAFFOLD_COMPACT_TARGET_CHARS
     const continuationParts = [
+      'read_package_doc({ name, symbols: ["<sym>"] }) for package APIs',
       '.agents/skills/capability-first/references/declared-capabilities.md',
       ...(hasApi ? [`${apiPrefix}src/types/contracts.ts`] : []),
-      ...(hasApp && !isStaticNode ? [`${appPrefix}src/resources/`] : []),
     ]
     const continuationHint = `More: ${continuationParts.join('; ')}`
     const compactNoBulkCat = alreadyWired
@@ -5314,7 +5638,7 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
       : 'Trust editMap; only open edited files.'
     const fallbackAuthNote =
       hasAuth && !authContractInfo.isCustom
-        ? 'auth(POST /users,/users/log-in flat {email,password}->{user,accessToken} dup/bad->403)'
+        ? 'auth(POST /users 201/400/403,/users/log-in 200/206/403,401;flat {email,password}->{user,accessToken} dup/bad->403)'
         : authTrustNote
     const compactTrustFallback = isEdgeWorker
       ? `${scaffoldState}. Cloudflare Workers edge project (wrangler dev, test, build, deploy).`

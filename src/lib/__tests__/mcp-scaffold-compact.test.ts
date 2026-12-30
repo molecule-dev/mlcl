@@ -6049,4 +6049,266 @@ describe('compactScaffoldResult', () => {
       rmSync(dir, { recursive: true, force: true })
     }
   })
+
+  it('Wave 25: emits compact executable integration contract (auth/non-auth/custom auth, DTOs, access policy, inferred UI hooks, infra, runnable test snippets, read_package_doc continuation) across all project shapes', async () => {
+    const { summarizeAuthContractForAgent } = await import('../auth-contract.js')
+    const dir = mkdtempSync(join(tmpdir(), 'scaffold-compact-wave25-'))
+    try {
+      // 1. Direct auth-contract summary helper: default + custom contracts.
+      const defaultAuthSummary = summarizeAuthContractForAgent()
+      expect(defaultAuthSummary).toContain('POST /users 201/400/403')
+      expect(defaultAuthSummary).toContain('POST /users/log-in 200/206/403')
+      expect(defaultAuthSummary).toContain('session auth 401')
+      const customAuthSummary = summarizeAuthContractForAgent({
+        origin: 'openapi',
+        scheme: 'Token',
+        cookie: true,
+        requestEnvelopes: { login: 'credentials', register: 'account' },
+        response: { envelope: 'session', accessTokenField: 'sessionToken', userField: 'member' },
+        routes: [
+          { method: 'post', path: '/accounts', handler: 'create' },
+          { method: 'post', path: '/sessions', handler: 'logIn' },
+          { method: 'get', path: '/sessions/current', handler: 'readSelf' },
+        ],
+      })
+      expect(customAuthSummary).toContain('POST /api/accounts')
+      expect(customAuthSummary).toContain('POST /api/sessions')
+      expect(customAuthSummary).toContain('scheme:Token')
+      expect(customAuthSummary).toContain('cookie:true')
+      expect(customAuthSummary).toContain('req:{login:credentials,register:account}')
+      expect(customAuthSummary).toContain('env:session')
+      expect(customAuthSummary).toContain('token:sessionToken')
+      expect(customAuthSummary).toContain('auth 401')
+
+      // 2. Full-stack React + SQLite + default auth + multiple resources (DTOs + access policy + inferred UI hooks).
+      const fsDir = join(dir, 'fs-auth-multi')
+      mkdirSync(join(fsDir, 'api', 'src', 'handlers'), { recursive: true })
+      mkdirSync(join(fsDir, 'api', 'src', 'types'), { recursive: true })
+      mkdirSync(join(fsDir, 'api', 'src', 'test-utils'), { recursive: true })
+      mkdirSync(join(fsDir, 'app', 'src', 'resources'), { recursive: true })
+      mkdirSync(join(fsDir, 'app', 'src', 'pages'), { recursive: true })
+      mkdirSync(join(fsDir, 'app', 'src', 'locales', 'en'), { recursive: true })
+      writeFileSync(join(fsDir, 'api', 'src', 'server.ts'), 'export async function create() {}\n')
+      writeFileSync(join(fsDir, 'api', 'src', 'devSeed.ts'), 'export async function devSeed() {}\n')
+      writeFileSync(
+        join(fsDir, 'api', 'src', 'test-utils', 'testServer.ts'),
+        'export async function startTestApi() {}\n',
+      )
+      writeFileSync(
+        join(fsDir, 'api', '.env.example'),
+        'SQLITE_PATH=./data/app.db\nAPP_ORIGIN=http://localhost:3000\n# COMMENTED_SECRET=nope\n',
+      )
+      writeFileSync(join(fsDir, 'api', 'src', 'handlers', 'index.ts'), 'export default router\n')
+      writeFileSync(join(fsDir, 'api', 'src', 'types', 'contracts.ts'), 'export interface X {}\n')
+      writeFileSync(join(fsDir, 'app', 'src', 'App.tsx'), '')
+      writeFileSync(join(fsDir, 'app', 'src', 'pages', 'Home.tsx'), '')
+      writeFileSync(join(fsDir, 'app', 'src', 'locales', 'en', 'ui.ts'), '')
+      writeFileSync(join(fsDir, 'app', 'vite.config.ts'), 'export default {}\n')
+      // Generated UI resource client without explicit return annotations: AST infers Query<T> and Promise<T>.
+      writeFileSync(
+        join(fsDir, 'app', 'src', 'resources', 'tickets.ts'),
+        [
+          'export function useTickets(params?: { status?: string }) { return useQuery<PaginatedResponse<Ticket>>(params) }',
+          'export async function createTicket(input: CreateTicketInput) { return post<Ticket>("/tickets", input) }',
+        ].join('\n') + '\n',
+      )
+
+      const regFile = join(dir, 'wave25-registry.json')
+      writeFileSync(
+        regFile,
+        JSON.stringify({
+          packages: {
+            '@molecule/api-resource-ticket': {
+              type: 'resource',
+              category: 'tickets',
+              routes: [
+                { method: 'get', path: '/tickets', handler: 'list' },
+                { method: 'post', path: '/tickets', handler: 'create' },
+              ],
+              expressRouter:
+                "router.get('/tickets', list)\nrouter.post('/tickets', requireAuth, create)\n",
+              declarations: {
+                PaginatedTickets:
+                  'export interface PaginatedTickets { data: Ticket[]; total: number; limit: number; offset: number }',
+                CreateTicketInput:
+                  'export interface CreateTicketInput { subject: string; body: string; priority?: string }',
+              },
+              responseRecord: {
+                name: 'Ticket',
+                fields: [
+                  { name: 'id', type: 'string' },
+                  { name: 'subject', type: 'string' },
+                  { name: 'priority', type: 'string', optional: true },
+                ],
+              },
+            },
+          },
+        }),
+      )
+
+      const fsRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'helpdesk',
+          path: fsDir,
+          type: 'full-stack',
+          framework: 'react',
+          packages: [
+            '@molecule/api-database-sqlite',
+            '@molecule/api-resource-user',
+            '@molecule/api-resource-ticket',
+          ],
+        }),
+        regFile,
+      )
+      expect(fsRaw.length).toBeLessThanOrEqual(4_500)
+      expect(fsRaw).not.toContain('\u2014')
+      const fsOut = JSON.parse(fsRaw) as {
+        infra?: string
+        trust: string
+        editMap?: { api?: string[]; app?: string[] }
+        appResources?: Record<string, string[]>
+        contracts?: { tests?: string; ui?: string }
+        editPoints: { api?: string; verify?: string }
+        continuation?: string
+      }
+      expect(fsOut.trust).toContain('201/400/403|200/206/403')
+      expect(fsOut.trust).toContain('401')
+      expect(fsOut.infra).toContain('db:SQLITE_PATH(api/data/app.db,init)')
+      expect(fsOut.infra).toContain('seed:api/src/devSeed.ts')
+      expect(fsOut.infra).toContain('proxy:Vite /api->:4000')
+      expect(fsOut.infra).toContain('APP_ORIGIN')
+      expect(fsOut.infra).not.toContain('COMMENTED_SECRET')
+      expect(fsOut.infra).not.toContain('http://localhost')
+      expect(fsOut.editPoints.api).toContain('create:{subject,body,priority?}')
+      expect(fsOut.editPoints.api).toContain('access:read=public,write=auth')
+      expect(fsOut.editPoints.api).toContain('list->{data:Ticket[],total,limit,offset}')
+      expect(fsOut.appResources?.['tickets.ts']).toEqual(
+        expect.arrayContaining([
+          expect.stringMatching(/^useTickets\(.*\): ?Query<PaginatedResponse<Ticket>>$/),
+          expect.stringMatching(/^createTicket\(.*\): ?Promise<Ticket>$/),
+        ]),
+      )
+      expect(fsOut.contracts?.tests).toContain('startTestApi()')
+      expect(fsOut.contracts?.tests).toContain('renderRoute(initialPath,{session?})')
+      expect(fsOut.editPoints.verify).toContain('check_project')
+
+      // 3. Non-auth full-stack: omits JWT/auth statuses, keeps infra + runnable helpers.
+      const noAuthRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'public-catalog',
+          path: fsDir,
+          type: 'full-stack',
+          framework: 'react',
+          packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-ticket'],
+        }),
+        regFile,
+      )
+      expect(noAuthRaw.length).toBeLessThanOrEqual(4_500)
+      const noAuthOut = JSON.parse(noAuthRaw) as {
+        infra?: string
+        trust: string
+        contracts?: { tests?: string }
+      }
+      expect(noAuthOut.infra).toContain('SQLITE_PATH')
+      expect(noAuthOut.infra).not.toContain('JWT_PRIVATE_KEY')
+      expect(noAuthOut.trust).toContain('no auth/login scaffolded')
+      expect(noAuthOut.trust).not.toContain('201/400/403')
+      expect(noAuthOut.contracts?.tests).not.toContain('authClient.logout')
+
+      // 4. Custom auth-contract.json (scheme + cookie + requestEnvelopes + response envelope): respects custom contract cleanly.
+      const customAuthDir = join(dir, 'fs-custom-auth')
+      mkdirSync(join(customAuthDir, 'api', 'src'), { recursive: true })
+      writeFileSync(
+        join(customAuthDir, 'auth-contract.json'),
+        JSON.stringify({
+          scheme: 'Token',
+          cookie: true,
+          requestEnvelopes: { login: 'credentials' },
+          routes: [
+            { method: 'post', path: '/accounts', handler: 'create' },
+            { method: 'post', path: '/sessions', handler: 'logIn' },
+            { method: 'get', path: '/sessions/me', handler: 'readSelf' },
+          ],
+          response: { envelope: 'session', accessTokenField: 'sessionToken' },
+        }),
+      )
+      const customRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'custom-sso',
+          path: customAuthDir,
+          type: 'full-stack',
+          framework: 'react',
+          packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
+        }),
+      )
+      expect(customRaw.length).toBeLessThanOrEqual(4_500)
+      const customOut = JSON.parse(customRaw) as { trust: string }
+      expect(customOut.trust).toContain('POST /api/accounts')
+      expect(customOut.trust).toContain('POST /api/sessions')
+      expect(customOut.trust).toContain('scheme:Token')
+      expect(customOut.trust).toContain('cookie:true')
+      expect(customOut.trust).toContain('req:{login:credentials}')
+      expect(customOut.trust).toContain('env:session')
+      expect(customOut.trust).toContain('token:sessionToken')
+      expect(customOut.trust).toContain('auth 401')
+      expect(customOut.trust).not.toContain('/users/log-in')
+
+      // 5. Continuation points to read_package_doc (never whole app/src/resources/ directory) when details are shed.
+      const shedRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'shed-check',
+          path: fsDir,
+          type: 'full-stack',
+          framework: 'react',
+          packages: [
+            '@molecule/api-database-sqlite',
+            '@molecule/api-resource-user',
+            ...Array.from({ length: 18 }, (_, i) => `@molecule/api-extra-${i}`),
+          ],
+          capabilityMap: Array.from({ length: 18 }, (_, i) => ({ name: `@molecule/cap-${i}` })),
+        }),
+      )
+      expect(shedRaw.length).toBeLessThanOrEqual(4_500)
+      const shedOut = JSON.parse(shedRaw) as { continuation?: string }
+      expect(shedOut.continuation).toContain('read_package_doc({ name, symbols:')
+      expect(shedOut.continuation).not.toContain('app/src/resources/')
+
+      // 6. Static-node + Non-React (Vue/Postgres) + Oversized cap.
+      const snRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'static-notes',
+          type: 'static',
+          framework: 'none',
+          packages: ['@molecule/api-content-markdown', '@molecule/app-markdown-marked'],
+        }),
+      )
+      expect(snRaw.length).toBeLessThanOrEqual(2_500)
+      const snOut = JSON.parse(snRaw) as { infra?: string; ports: { app: number } }
+      expect(snOut.ports).toEqual({ app: 4173 })
+      expect(snOut.infra).toContain('out:dist/')
+
+      const vuePgRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'vue-erp',
+          type: 'full-stack',
+          framework: 'vue',
+          packages: ['@molecule/api-database-postgresql', '@molecule/app-ui-vue'],
+        }),
+      )
+      expect(vuePgRaw.length).toBeLessThanOrEqual(4_500)
+      const vuePgOut = JSON.parse(vuePgRaw) as { infra?: string; contracts?: { ui?: string } }
+      expect(vuePgOut.infra).toContain('DATABASE_URL')
+      expect(vuePgOut.infra).toContain('proxy:Vite /api->:4000')
+      expect(vuePgOut.contracts?.ui).toContain('@molecule/app-ui-vue')
+      expect(vuePgOut.contracts?.ui).not.toContain('@molecule/app-ui-react')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
 })

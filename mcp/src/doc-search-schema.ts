@@ -57,8 +57,8 @@ export const docMaxCharsSchema = z
   .max(DOC_MAX_CHARS_HARD_CAP)
   .describe(`Budget (500-${DOC_MAX_CHARS_HARD_CAP})`)
 
-/** Optional 1-indexed page number for deterministic `view: "full"` pagination. */
-export const docPageSchema = z.number().int().min(1).describe('Page (1+)')
+/** Optional 1-indexed page number for explicit `view: "full"` pagination. */
+export const docPageSchema = z.number().int().min(1)
 
 /** Exported symbols to resolve in contract view. */
 export const docSymbolsSchema = symbolsValue

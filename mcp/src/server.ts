@@ -73,6 +73,7 @@ import {
   resolveReadPackageDocRawInputs,
   SCALAR_DOC_DEFAULT_MAX_CHARS,
   SCALAR_DOC_FULL_MAX_CHARS,
+  validateDocPageRequest,
 } from './package-contract.js'
 import { renderPackageContractsBatch } from './package-contract-renderer.js'
 import {
@@ -1511,7 +1512,7 @@ function renderLoadedDocSectionsAndSearch(
 ): string {
   const hasSection = sections.length > 0
   const hasSearch = search.length > 0
-  const capHint = 'narrow sections/search or pass view: "full" with page: 2'
+  const capHint = 'narrow symbols/members, section, or search (or increase max_chars)'
   const fullPaginate = options.fullPaginate === true
   const rawPageCap = clampDocMaxChars(
     maxChars,
@@ -1719,7 +1720,7 @@ function renderLoadedDocSectionsAndSearch(
   if (hasSearch) {
     const searchBudget = maxChars !== undefined ? maxChars - sectionOutput.length - 7 : undefined
     if (searchBudget !== undefined && searchBudget < 160) {
-      combined = `${sectionOutput}\n\n---\n\nSearch omitted for ${maxChars}-char budget: re-run with search alone or view: "full".`
+      combined = `${sectionOutput}\n\n---\n\nSearch omitted for ${maxChars}-char budget: re-run with search alone or increase max_chars.`
     } else {
       const searchOutput = searchPackageDoc(
         loaded.readme,
@@ -1740,6 +1741,12 @@ function renderLoadedDocSectionsAndSearch(
 type ResolvedContractResult =
   | { kind: 'contract'; contract: PackageContract; naturalChars: number }
   | { kind: 'invalid'; message: string; label: string }
+  | {
+      kind: 'local-readme'
+      label: string
+      estimatedChars: number
+      renderToBudget: (budget: number) => string
+    }
   | {
       kind: 'prospective'
       label: string
@@ -1782,6 +1789,27 @@ async function resolveContractOrFallback(
     },
     { fromDir: base },
   )
+  const short = entry.packageName.replace(/^@molecule\//, '')
+  const hasNoDecls =
+    contract.source === 'installed' &&
+    contract.symbols.length === 0 &&
+    contract.diagnostics.some((d) => d.code === 'no_declarations')
+  if (!entry.explicitContract && (contract.source !== 'installed' || hasNoDecls)) {
+    const local = localPackageDoc(short, base)
+    if (local?.readme) {
+      const localReadme = local.readme
+      return {
+        kind: 'local-readme',
+        label: entry.importPath,
+        estimatedChars: Math.min(localReadme.length, OVERVIEW_VIEW_MAX_CHARS),
+        renderToBudget: (budget: number) =>
+          packageDocView(localReadme, {
+            sectionHint: `read_package_doc with section: "<heading>"`,
+            maxChars: Math.min(OVERVIEW_VIEW_MAX_CHARS, budget),
+          }).text,
+      }
+    }
+  }
   if (contract.source === 'installed') {
     const naturalChars = renderPackageContractsBatch([contract], {
       maxChars: CONTRACT_SINGLE_MAX_CHARS,
@@ -1790,7 +1818,6 @@ async function resolveContractOrFallback(
     return { kind: 'contract', contract, naturalChars }
   }
   // Not installed locally: fall back to published README labeled as prospective.
-  const short = entry.packageName.replace(/^@molecule\//, '')
   const fetched = await fetchNpmReadmeWithRetry(short, base)
   if (!fetched.readme) {
     const missingMsg = await missingReadmeMessage(short, base, fetched.registry, fetched.failure)
@@ -1802,7 +1829,7 @@ async function resolveContractOrFallback(
     }
   }
   const publishedReadme = fetched.readme
-  const prospectiveNote = `Prospective published README from npm (${entry.packageName} is not installed near ${echoOf(base)}; install it to resolve exact TypeScript contracts).`
+  const prospectiveNote = `Published README from npm (prospective: ${entry.packageName} is not installed near ${echoOf(base)}; install it to resolve exact TypeScript contracts).`
   return {
     kind: 'prospective',
     label: entry.importPath,
@@ -1835,7 +1862,7 @@ server.registerTool(
     _meta: LOAD_UP_FRONT,
     title: 'Read package doc',
     description:
-      'Read @molecule/* options, behavior, defaults, styling tokens, examples, or signatures via `view: "contract"` + `symbols`/`members` (or `section`/`search`) instead of reading node_modules/@molecule/*.',
+      'Read @molecule/* options, behavior, defaults, styling tokens, examples, or signatures instead of reading node_modules/@molecule/*. Bare `name` or `packages` batch defaults to compact contract view; pass `symbols`/`members`, `section`/`sections`, or `search` to narrow.',
     inputSchema: {
       name: z.string().max(200).optional().describe('Package'),
       subpath: docSubpathSchema.optional(),
@@ -1876,6 +1903,10 @@ server.registerTool(
         return text(resolvedInputs.error)
       }
       const { isBatchCall, inputs: rawInputs } = resolvedInputs
+      const pageCheck = validateDocPageRequest({ page, view, isBatchCall, toolStyle: 'mcp' })
+      if (!pageCheck.ok) {
+        return { isError: true, content: [{ type: 'text' as const, text: pageCheck.error }] }
+      }
 
       // Normalize pure, mixed, and scalar requests through ONE shared pipeline, coalescing
       // repeated `(package, subpath)` entries and preserving accompanying `sections`/`search`.
@@ -1988,7 +2019,9 @@ server.registerTool(
               view === 'full' ? SCALAR_DOC_FULL_MAX_CHARS : SCALAR_DOC_DEFAULT_MAX_CHARS,
               CONTRACT_BATCH_HARD_MAX_CHARS,
             )
-          : clampDocMaxChars(maxChars, CONTRACT_SINGLE_MAX_CHARS, CONTRACT_SINGLE_HARD_MAX_CHARS)
+          : cRes.kind === 'local-readme'
+            ? clampDocMaxChars(maxChars, OVERVIEW_VIEW_MAX_CHARS, OVERVIEW_VIEW_MAX_CHARS)
+            : clampDocMaxChars(maxChars, CONTRACT_SINGLE_MAX_CHARS, CONTRACT_SINGLE_HARD_MAX_CHARS)
         const contractCap = wantsDocToo
           ? Math.min(
               maxChars !== undefined ? CONTRACT_SINGLE_HARD_MAX_CHARS : CONTRACT_SINGLE_MAX_CHARS,
@@ -2019,7 +2052,7 @@ server.registerTool(
               ? boundedAtCleanBoundary(
                   merged,
                   combinedCap,
-                  'narrow sections/search or pass view: "full" with page: 2',
+                  'narrow symbols/members, section, or search (or increase max_chars)',
                 )
               : merged,
             maxChars !== undefined ? combinedCap : undefined,
@@ -2042,7 +2075,10 @@ server.registerTool(
       )
       const hasExplicitSelector = prepared.some(
         (item) =>
-          item.req.includeContract || item.req.sections.length > 0 || item.req.search.length > 0,
+          item.req.explicitContract ||
+          item.contractRes?.kind === 'contract' ||
+          item.req.sections.length > 0 ||
+          item.req.search.length > 0,
       )
       const totalBudget = clampDocMaxChars(
         maxChars,
@@ -2635,7 +2671,7 @@ server.registerTool(
     _meta: LOAD_UP_FRONT,
     title: 'Scaffold a project',
     description:
-      'Create a Molecule project (`template` or `packages`; `type: "static", framework: "none"` for Node static sites). Returns compact routes and edit points.',
+      'Create a Molecule project (`template` or `packages`; `type: "static", framework: "none"` for Node static sites). Returns compact integration contract (routes, DTOs, hooks, infra, test helpers, and available editMap seams).',
     inputSchema: {
       name: z.string().describe('Project slug or "." for cwd'),
       project_name: z

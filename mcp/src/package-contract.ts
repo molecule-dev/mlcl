@@ -235,6 +235,8 @@ export interface PackageContract {
    * interactions, documented router HTTP statuses, and detail section names).
    */
   behaviorNotes?: string[]
+  /** Compact topic index of substantive README section headings for bare contract discovery. */
+  topics?: string[]
   /** Complete, minimal runnable example (never sliced mid-code). */
   example?: {
     sourcePackage: string
@@ -731,6 +733,8 @@ export interface NormalizedPackageDocRequest {
   valid: boolean
   error?: string
   includeContract: boolean
+  /** True when the caller explicitly asked for contract mode (`view: "contract"` or `symbols`/`members`). */
+  explicitContract: boolean
   /** Explicitly requested symbols (deduplicated). */
   symbols?: string[]
   /** True when at least one merged contract request asked for auto-selected symbols. */
@@ -743,15 +747,64 @@ export interface NormalizedPackageDocRequest {
   search: string[]
 }
 
+/** True when a raw request explicitly selects contract mode via `view: "contract"` or `symbols`/`members`. */
+export function isExplicitContractDocRequest(req: RawPackageDocRequest): boolean {
+  if (req.view === 'contract') return true
+  if (req.view === 'doc' || req.view === 'full') return false
+  return (req.symbols?.length ?? 0) > 0 || (req.members?.length ?? 0) > 0
+}
+
 /**
  * True when a raw `read_package_doc` / `mlcl docs` request should run contract resolution.
+ * Bare `{ name }` requests default to contract-first view (principal exports, Quick Start,
+ * behavioral defaults, and compact topic index) unless an explicit doc selector (`section`,
+ * `sections`, `search`) or explicit `view: "doc"` / `view: "full"` was requested.
  * Explicit `symbols`/`members` selectors always trigger contract resolution even when combined
  * with `section`/`sections`/`search`, so selector coalescing is order-independent.
  */
 export function isContractModeDocRequest(req: RawPackageDocRequest): boolean {
   if (req.view === 'contract') return true
   if (req.view === 'doc' || req.view === 'full') return false
-  return (req.symbols?.length ?? 0) > 0 || (req.members?.length ?? 0) > 0
+  if ((req.symbols?.length ?? 0) > 0 || (req.members?.length ?? 0) > 0) return true
+  const hasDocSelector =
+    Boolean(req.section?.trim()) ||
+    Boolean(req.sections && req.sections.some((s) => s.trim().length > 0)) ||
+    (typeof req.search === 'string'
+      ? req.search.trim().length > 0
+      : Boolean(req.search && req.search.some((s) => s.trim().length > 0)))
+  return !hasDocSelector
+}
+
+/**
+ * Validate `page` pagination parameters so ambiguous page-only requests (e.g. `{ name, page: 2 }`
+ * without `view: "full"`, or `page` on a multi-package batch) receive a crisp correction instead
+ * of silently returning page 1 repeatedly.
+ */
+export function validateDocPageRequest(params: {
+  page?: number
+  view?: 'contract' | 'doc' | 'full'
+  isBatchCall: boolean
+  toolStyle?: 'mcp' | 'cli'
+}): { ok: true } | { ok: false; error: string } {
+  if (params.page === undefined) return { ok: true }
+  const isCli = params.toolStyle === 'cli'
+  if (params.isBatchCall) {
+    return {
+      ok: false,
+      error: isCli
+        ? '--page pagination only applies to a single package with --view full. For multi-package calls, pass --symbols/--members, --section, or --search.'
+        : '`page` pagination only applies to a single package with `view: "full"`. For batches, request targeted `symbols`/`members`, `section`, or `search` per package.',
+    }
+  }
+  if (params.view !== 'full') {
+    return {
+      ok: false,
+      error: isCli
+        ? '--page requires explicit --view full on a single package (default output is a compact contract, not paginated pages). Use --symbols/--members, --section, or --search for targeted lookups, or pass --view full with --section and --page.'
+        : '`page` requires explicit `view: "full"` on a single package (bare `read_package_doc` returns a compact contract, not paginated pages). Use `symbols`/`members`, `section`, or `search` for targeted lookups, or pass `view: "full"` with `section` and `page` to paginate a long README section.',
+    }
+  }
+  return { ok: true }
 }
 
 function appendUniqueStrings(target: string[], items: readonly string[] | undefined): void {
@@ -777,6 +830,7 @@ export function normalizePackageDocRequests(
   for (const raw of inputs) {
     const spec = normalizePackageSpecifier(raw.name, raw.subpath, options)
     const includeContract = isContractModeDocRequest(raw)
+    const explicitContract = isExplicitContractDocRequest(raw)
     const cleanSymbols: string[] = []
     appendUniqueStrings(cleanSymbols, raw.symbols)
     const cleanMembers: string[] = []
@@ -798,6 +852,7 @@ export function normalizePackageDocRequests(
         valid: false,
         error: spec.error,
         includeContract,
+        explicitContract,
         ...(cleanSymbols.length > 0 ? { symbols: cleanSymbols } : {}),
         autoSelectSymbols,
         ...(cleanMembers.length > 0 ? { members: cleanMembers } : {}),
@@ -817,6 +872,7 @@ export function normalizePackageDocRequests(
         importPath: spec.importPath,
         valid: true,
         includeContract,
+        explicitContract,
         ...(cleanSymbols.length > 0 ? { symbols: cleanSymbols } : {}),
         autoSelectSymbols,
         ...(cleanMembers.length > 0 ? { members: cleanMembers } : {}),
@@ -829,6 +885,7 @@ export function normalizePackageDocRequests(
     }
 
     existing.includeContract = existing.includeContract || includeContract
+    existing.explicitContract = existing.explicitContract || explicitContract
     existing.autoSelectSymbols = existing.autoSelectSymbols || autoSelectSymbols
     if (cleanSymbols.length > 0) {
       existing.symbols ??= []

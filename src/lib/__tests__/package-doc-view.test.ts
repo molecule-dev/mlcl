@@ -438,7 +438,7 @@ describe('renderSinglePassBatchDocs', () => {
     expect(granted['@acme/rich']).toBeGreaterThan(800)
     expect(out).toContain('## @acme/rich')
     expect(out).not.toContain('@molecule/@acme/rich')
-    expect(out).toContain('mlcl docs @acme/rich --view contract')
+    expect(out).toContain('mlcl docs @acme/rich --symbols')
     expect(out).not.toContain('\u2014')
   })
 })

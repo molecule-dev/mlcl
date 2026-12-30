@@ -52,6 +52,7 @@ import {
   resolveReadPackageDocRawInputs,
   SCALAR_DOC_DEFAULT_MAX_CHARS,
   SCALAR_DOC_FULL_MAX_CHARS,
+  validateDocPageRequest,
 } from './package-contract.js'
 import { renderPackageContractsBatch } from './package-contract-renderer.js'
 import { resolvePackageContractAsync } from './package-contract-resolver.js'
@@ -765,17 +766,22 @@ export function buildRemoteServer(): McpServer {
       { fromDir: import.meta.dirname },
     )
     if (localContract.source === 'installed') {
-      // Hosted MCP resolves declarations from the hosted server catalog, NOT the caller's project.
-      // Explicitly mark provenance as `catalog` so callers never mistake it for a verified local install.
-      const catalogContract: PackageContract = {
-        ...localContract,
-        source: 'catalog',
+      const hasNoDecls =
+        localContract.symbols.length === 0 &&
+        localContract.diagnostics.some((d) => d.code === 'no_declarations')
+      if (entry.explicitContract || !hasNoDecls) {
+        // Hosted MCP resolves declarations from the hosted server catalog, NOT the caller's project.
+        // Explicitly mark provenance as `catalog` so callers never mistake it for a verified local install.
+        const catalogContract: PackageContract = {
+          ...localContract,
+          source: 'catalog',
+        }
+        const naturalChars = renderPackageContractsBatch([catalogContract], {
+          maxChars: CONTRACT_SINGLE_MAX_CHARS,
+          toolStyle: 'mcp',
+        }).length
+        return { kind: 'contract', contract: catalogContract, naturalChars }
       }
-      const naturalChars = renderPackageContractsBatch([catalogContract], {
-        maxChars: CONTRACT_SINGLE_MAX_CHARS,
-        toolStyle: 'mcp',
-      }).length
-      return { kind: 'contract', contract: catalogContract, naturalChars }
     }
     const short = entry.packageName.replace(/^@molecule\//, '')
     try {
@@ -843,7 +849,7 @@ export function buildRemoteServer(): McpServer {
     const hasSection = sectionList.length > 0
     const terms = req.search && req.search.length > 0 ? req.search.slice(0, 6) : undefined
     const local = terms ? localPackageDoc(short, import.meta.dirname) : null
-    const capHint = 'narrow sections/search or pass view: "full" with page: 2'
+    const capHint = 'narrow symbols/members, section, or search (or increase max_chars)'
     const attachClosest = (
       sec: string,
       doc: string,
@@ -993,7 +999,7 @@ export function buildRemoteServer(): McpServer {
       if (terms) {
         const searchBudget = maxChars !== undefined ? maxChars - sectionOut.length - 7 : undefined
         if (searchBudget !== undefined && searchBudget < 160) {
-          combined = `${sectionOut}\n\n---\n\nSearch omitted for ${maxChars}-char budget: re-run with search alone or view: "full".`
+          combined = `${sectionOut}\n\n---\n\nSearch omitted for ${maxChars}-char budget: re-run with search alone or increase max_chars.`
         } else {
           const searched = searchPackageDoc(
             doc,
@@ -1042,7 +1048,7 @@ export function buildRemoteServer(): McpServer {
       _meta: LOAD_UP_FRONT,
       title: 'Read a package contract or README',
       description:
-        'Read published @molecule/* package contracts, options, behavior, defaults, styling tokens, examples, or signatures. Batch up to 8 packages (`packages`) with `view: "contract"` and `symbols`/`members`, or `section`/`sections`/`search`, instead of reading node_modules/@molecule/*.',
+        'Read published @molecule/* package contracts, options, behavior, defaults, styling tokens, examples, or signatures instead of reading node_modules/@molecule/*. Bare `name` or `packages` batch defaults to compact contract view; pass `symbols`/`members`, `section`/`sections`, or `search` to narrow.',
       inputSchema: {
         name: z.string().max(200).optional().describe('Package name (or use `packages` batch)'),
         subpath: docSubpathSchema.optional(),
@@ -1080,6 +1086,10 @@ export function buildRemoteServer(): McpServer {
           return text(resolvedInputs.error)
         }
         const { isBatchCall, inputs: rawInputs } = resolvedInputs
+        const pageCheck = validateDocPageRequest({ page, view, isBatchCall, toolStyle: 'mcp' })
+        if (!pageCheck.ok) {
+          return { isError: true, content: [{ type: 'text' as const, text: pageCheck.error }] }
+        }
 
         const normalized = normalizePackageDocRequests(rawInputs, { defaultScope: '@molecule' })
 
@@ -1232,7 +1242,7 @@ export function buildRemoteServer(): McpServer {
                 ? boundedAtCleanBoundary(
                     merged,
                     combinedCap,
-                    'narrow sections/search or pass view: "full" with page: 2',
+                    'narrow symbols/members, section, or search (or increase max_chars)',
                   )
                 : merged,
               maxChars !== undefined ? combinedCap : undefined,
@@ -1253,7 +1263,10 @@ export function buildRemoteServer(): McpServer {
         )
         const hasExplicitSelector = prepared.some(
           (item) =>
-            item.req.includeContract || item.req.sections.length > 0 || item.req.search.length > 0,
+            item.req.explicitContract ||
+            item.contractRes?.kind === 'contract' ||
+            item.req.sections.length > 0 ||
+            item.req.search.length > 0,
         )
         const totalBudget = clampDocMaxChars(
           maxChars,
@@ -1314,7 +1327,7 @@ export function buildRemoteServer(): McpServer {
                       ? boundedAtCleanBoundary(
                           docBody,
                           remainingForDoc,
-                          'narrow sections/search or pass view: "full" with page: 2',
+                          'narrow symbols/members, section, or search (or increase max_chars)',
                         )
                       : docBody
                   return `${contractBody}\n\n---\n\n${boundedDoc}`
@@ -1331,7 +1344,7 @@ export function buildRemoteServer(): McpServer {
                   ? boundedAtCleanBoundary(
                       body,
                       entryBudget,
-                      'narrow sections/search or pass view: "full" with page: 2',
+                      'narrow symbols/members, section, or search (or increase max_chars)',
                     )
                   : body,
             }

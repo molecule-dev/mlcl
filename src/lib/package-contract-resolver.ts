@@ -2882,6 +2882,62 @@ function extractInstalledExampleSnippets(
   return snippets
 }
 
+const BOILERPLATE_TOPIC_RE =
+  /^(?:installation|install|license|contributing|changelog|table of contents|functions|types|interfaces|constants|classes|variables|type aliases|exports)$/i
+
+/**
+ * Extract a compact topic index (up to 6 substantive H2/H3 section headings outside code fences)
+ * from an installed README so bare contract views expose deeper doc sections without dumping the
+ * full README table of contents.
+ */
+function extractInstalledReadmeTopics(readmeText: string | null): string[] {
+  if (!readmeText) return []
+  const cleanReadme = readmeText.replace(/^\s*<!--[\s\S]*?-->\s*/, '')
+  const lines = cleanReadme.split('\n')
+  let fenceChar: string | null = null
+  const topics: string[] = []
+  const seen = new Set<string>()
+  for (const line of lines) {
+    const marker = line.match(/^\s*(```+|~~~+)/)?.[1]
+    if (marker) {
+      if (fenceChar === null) fenceChar = marker[0]!
+      else if (marker[0] === fenceChar) fenceChar = null
+      continue
+    }
+    if (fenceChar !== null) continue
+    const h = line.match(/^(#{2,3})\s+(.+?)\s*#*\s*$/)
+    if (!h) continue
+    const title = stripEmDashes(h[2]!.replace(/[`*_]+/g, '').trim())
+    if (!title || title.length > 60 || BOILERPLATE_TOPIC_RE.test(title)) continue
+    const key = title.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    topics.push(title)
+    if (topics.length >= 6) break
+  }
+  return topics
+}
+
+/**
+ * Extract a compact runnable Quick Start code example directly from an installed README when
+ * no registry `quickStart` snippet was supplied (e.g. bare contract lookup on installed packages).
+ */
+function extractInstalledQuickStartExample(
+  readmeText: string | null,
+  packageName: string,
+): { sourcePackage: string; code: string } | undefined {
+  if (!readmeText) return undefined
+  const snippets = extractInstalledExampleSnippets('', readmeText)
+  for (const raw of snippets) {
+    const code = stripEmDashes(raw.trim())
+    if (!code || code.length > 650) continue
+    // Skip shell install blocks (`npm install ...`, `pnpm add ...`, `mlcl add ...`).
+    if (/^(?:\$\s*)?(?:npm|pnpm|yarn|bun|npx|mlcl)\s+(?:i|install|add)\b/i.test(code)) continue
+    return { sourcePackage: packageName, code }
+  }
+  return undefined
+}
+
 /**
  * Rank symbols actually invoked or rendered in installed Quick Start / `@example` snippets first,
  * keeping value exports ahead of type-only imports.
@@ -5374,6 +5430,12 @@ function resolvePackageContractInternal(
     installedReadme?.text ?? null,
     resourceHttpSummary,
   )
+  const topics = extractInstalledReadmeTopics(installedReadme?.text ?? null)
+  const fallbackExample =
+    !request.example && !request.symbols?.length
+      ? extractInstalledQuickStartExample(installedReadme?.text ?? null, spec.packageName)
+      : undefined
+  const resolvedExample = request.example ?? fallbackExample
 
   const wiringVerifyOptions: InstalledWiringVerificationOptions = {}
   if (request.wiring) {
@@ -5430,7 +5492,8 @@ function resolvePackageContractInternal(
     symbols: finalSymbols,
     referencedTypes,
     ...(behaviorNotes.length > 0 ? { behaviorNotes } : {}),
-    ...(request.example ? { example: request.example } : {}),
+    ...(topics.length > 0 ? { topics } : {}),
+    ...(resolvedExample ? { example: resolvedExample } : {}),
     diagnostics,
     omittedExports,
     unresolvedTypes: [...unresolvedTypes].sort(),

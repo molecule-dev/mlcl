@@ -1061,16 +1061,17 @@ export function renderSinglePassBatchDocs(
     const { index } = order[i]!
     const entry = entries[index]!
     const remainingCount = order.length - i
-    const fairShare = Math.floor(remainingBudget / remainingCount)
-    const share = Math.max(Math.min(120, fairShare), fairShare)
+    const share = Math.max(0, Math.floor(remainingBudget / remainingCount))
     const raw = entry.renderToBudget(share)
     const pkgSpec = entry.short.startsWith('@') ? entry.short : `@molecule/${entry.short}`
     const trimHint =
-      toolStyle === 'cli'
-        ? `trimmed for batch budget: run ${CLI_COMMAND} docs ${pkgSpec} --view contract --symbols "<symbol>" for the rest`
-        : toolStyle === 'ide'
-          ? `trimmed for batch budget: call read_molecule_doc({ name: "${pkgSpec}", view: "contract", symbols: ["<symbol>"] }) for the rest`
-          : `trimmed for batch budget: call read_package_doc({ name: "${pkgSpec}", view: "contract", symbols: ["<symbol>"] }) for the rest`
+      share < 240
+        ? `budget ${share} chars`
+        : toolStyle === 'cli'
+          ? `trimmed for batch budget: run ${CLI_COMMAND} docs ${pkgSpec} --symbols "<symbol>" for the rest`
+          : toolStyle === 'ide'
+            ? `trimmed for batch budget: call read_molecule_doc({ name: "${pkgSpec}", symbols: ["<symbol>"] }) for the rest`
+            : `trimmed for batch budget: call read_package_doc({ name: "${pkgSpec}", symbols: ["<symbol>"] }) for the rest`
     const body = raw.length <= share ? raw : boundedAtCleanBoundary(raw, share, trimHint)
     renderedBodies[index] = body
     remainingBudget = Math.max(0, remainingBudget - body.length)

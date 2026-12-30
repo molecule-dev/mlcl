@@ -1039,6 +1039,8 @@ describe('add_package batch budget and chatter stripping', () => {
       )
       expect(readDoc?.description).toContain('instead of reading node_modules/@molecule/*')
       expect(readDoc?.description).not.toContain('Call only when a signature is missing')
+      expect(readDoc?.description).not.toContain('view: "full"')
+      expect(readDoc?.description).not.toContain('page: 2')
       expect(readDoc?.description).not.toContain('—')
 
       const { tools: remoteTools } = await remoteClient.listTools()
@@ -1047,6 +1049,8 @@ describe('add_package batch budget and chatter stripping', () => {
       )
       expect(remoteReadDoc?.description).toContain('Read published @molecule/* package contracts')
       expect(remoteReadDoc?.description).not.toContain('Read installed')
+      expect(remoteReadDoc?.description).not.toContain('view: "full"')
+      expect(remoteReadDoc?.description).not.toContain('page: 2')
       expect(remoteReadDoc?.description).not.toContain('—')
     } finally {
       await client.close()
@@ -1521,6 +1525,187 @@ describe('add_package batch budget and chatter stripping', () => {
     )
     expect(conflicting).toContain('does not match any entry in `packages`')
     expect(conflicting).not.toContain('\u2014')
+  })
+
+  it('Wave 25: bare { name } defaults to contract view, rejects ambiguous page-only requests, and allocates batch budgets fairly across packages', async (ctx) => {
+    if (skipped(ctx)) return
+    const root = temp()
+
+    // Package 1: huge installed package (>7,500 chars if expanded greedily).
+    const pkg1 = join(root, 'node_modules', '@molecule', 'api-huge-first')
+    mkdirSync(join(pkg1, 'dist'), { recursive: true })
+    writeFileSync(
+      join(pkg1, 'package.json'),
+      JSON.stringify({
+        name: '@molecule/api-huge-first',
+        version: '1.2.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+    )
+    writeFileSync(
+      join(pkg1, 'dist', 'index.d.ts'),
+      [
+        ...Array.from(
+          { length: 8 },
+          (_, i) =>
+            `export interface HugeInput_${i} {\n${Array.from({ length: 12 }, (_, j) => `  field_${i}_${j}: string;`).join('\n')}\n}\n` +
+            `export interface HugeOutput_${i} { id: string; index: number; summary: string; }\n` +
+            `export declare function runHugeOp_${i}(input: HugeInput_${i}): Promise<HugeOutput_${i}>;`,
+        ),
+      ].join('\n'),
+    )
+    writeFileSync(
+      join(pkg1, 'README.md'),
+      [
+        '# @molecule/api-huge-first',
+        '',
+        'Huge first package overview prose that should NOT be dumped whole on bare calls.',
+        'Repetitive overview filler. '.repeat(40),
+        '',
+        '## Quick Start',
+        '',
+        '```ts',
+        "import { runHugeOp_0 } from '@molecule/api-huge-first'",
+        'await runHugeOp_0({ field_0_0: "a" } as never)',
+        '```',
+        '',
+        '## Behavioral Guarantees',
+        '',
+        '- Retries transient upstream errors up to 3 times by default.',
+        '',
+        '## Configuration',
+        '',
+        'Config details.',
+        '',
+        '## Security',
+        '',
+        'Security details.',
+      ].join('\n'),
+    )
+
+    // Package 2: sibling package in the same batch that MUST NOT be starved or omitted by Package 1!
+    const pkg2 = join(root, 'node_modules', '@molecule', 'api-second-peer')
+    mkdirSync(join(pkg2, 'dist'), { recursive: true })
+    writeFileSync(
+      join(pkg2, 'package.json'),
+      JSON.stringify({
+        name: '@molecule/api-second-peer',
+        version: '2.0.1',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+    )
+    writeFileSync(
+      join(pkg2, 'dist', 'index.d.ts'),
+      [
+        'export interface DispatchOptions { channel: string; retries?: number; }',
+        'export interface DispatchReceipt { delivered: boolean; messageId: string; }',
+        'export declare function dispatchEvent(options: DispatchOptions): Promise<DispatchReceipt>;',
+      ].join('\n'),
+    )
+    writeFileSync(
+      join(pkg2, 'README.md'),
+      [
+        '# @molecule/api-second-peer',
+        '',
+        '## Quick Start',
+        '',
+        '```ts',
+        "import { dispatchEvent } from '@molecule/api-second-peer'",
+        "await dispatchEvent({ channel: 'alerts' })",
+        '```',
+        '',
+        '## Delivery Guarantees',
+        '',
+        '- Idempotent delivery by default within 60 seconds.',
+        '',
+        '## Retries',
+        '',
+        'Retry details.',
+      ].join('\n'),
+    )
+
+    const call = await connect()
+
+    // 1. Bare `{ name }` defaults to compact contract view (principal exports, Quick Start, behavioral defaults, topic index).
+    const bare = textOf(
+      await call('read_package_doc', {
+        name: '@molecule/api-second-peer',
+        directory: root,
+      }),
+    )
+    expect(bare).toContain('## @molecule/api-second-peer@2.0.1')
+    expect(bare).toContain(
+      'function dispatchEvent(options: DispatchOptions): Promise<DispatchReceipt>;',
+    )
+    expect(bare).toContain('interface DispatchOptions')
+    expect(bare).toContain('Example:')
+    expect(bare).toContain("dispatchEvent({ channel: 'alerts' })")
+    expect(bare).toContain('Topics:')
+    expect(bare).toContain('Retries')
+    expect(bare).not.toContain('view: "full"')
+    expect(bare).not.toContain('page: 2')
+    expect(bare).not.toContain('\u2014')
+
+    // 2. Rejects ambiguous page-only requests with a crisp correction instead of returning page 1 silently.
+    const pageOnly = await call('read_package_doc', {
+      name: '@molecule/api-second-peer',
+      page: 2,
+      directory: root,
+    })
+    expect(pageOnly.isError).toBe(true)
+    expect(textOf(pageOnly)).toContain('requires explicit `view: "full"`')
+    expect(textOf(pageOnly)).not.toContain('function dispatchEvent')
+
+    const pageWithSectionNoFull = await call('read_package_doc', {
+      name: '@molecule/api-second-peer',
+      section: 'Retries',
+      page: 2,
+      directory: root,
+    })
+    expect(pageWithSectionNoFull.isError).toBe(true)
+    expect(textOf(pageWithSectionNoFull)).toContain('requires explicit `view: "full"`')
+
+    const pageOnBatch = await call('read_package_doc', {
+      packages: ['@molecule/api-huge-first', '@molecule/api-second-peer'],
+      view: 'full',
+      page: 2,
+      directory: root,
+    })
+    expect(pageOnBatch.isError).toBe(true)
+    expect(textOf(pageOnBatch)).toContain('single package')
+
+    // 3. Fair batch budget: Package 1 (>7.5 KB potential) MUST NOT consume the whole budget or omit Package 2!
+    const fairBatch = textOf(
+      await call('read_package_doc', {
+        packages: ['@molecule/api-huge-first', '@molecule/api-second-peer'],
+        max_chars: 7_800,
+        directory: root,
+      }),
+    )
+    expect(fairBatch.length).toBeLessThanOrEqual(7_800)
+    expect(fairBatch).not.toContain('\u2014')
+    expect(fairBatch).not.toContain('Omitted packages')
+    expect(fairBatch).toContain('## @molecule/api-huge-first@1.2.0')
+    expect(fairBatch).toContain('function runHugeOp_0')
+    expect(fairBatch).toContain('## @molecule/api-second-peer@2.0.1')
+    expect(fairBatch).toContain(
+      'function dispatchEvent(options: DispatchOptions): Promise<DispatchReceipt>;',
+    )
+    expect(fairBatch).toContain('interface DispatchOptions')
+    expect(fairBatch).toContain('interface DispatchReceipt')
+
+    // Same fair-budget guarantee at the tighter default 6,000-char batch cap!
+    const defaultBatch = textOf(
+      await call('read_package_doc', {
+        packages: ['@molecule/api-huge-first', '@molecule/api-second-peer'],
+        directory: root,
+      }),
+    )
+    expect(defaultBatch.length).toBeLessThanOrEqual(6_000)
+    expect(defaultBatch).not.toContain('Omitted packages')
+    expect(defaultBatch).toContain('## @molecule/api-huge-first@1.2.0')
+    expect(defaultBatch).toContain('## @molecule/api-second-peer@2.0.1')
+    expect(defaultBatch).toContain('function dispatchEvent')
   })
 })
 

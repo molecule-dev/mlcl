@@ -34,6 +34,7 @@ import {
   type RawPackageDocRequest,
   SCALAR_DOC_DEFAULT_MAX_CHARS,
   SCALAR_DOC_FULL_MAX_CHARS,
+  validateDocPageRequest,
 } from '../lib/package-contract.js'
 import { renderPackageContractsBatch } from '../lib/package-contract-renderer.js'
 import {
@@ -336,6 +337,15 @@ export default class Docs extends Command {
     const viewFlag = flags.view as 'contract' | 'doc' | 'full' | undefined
     const maxCharsFlag = flags['max-chars']
     const pageFlag = flags.page
+    const pageCheck = validateDocPageRequest({
+      page: pageFlag,
+      view: viewFlag,
+      isBatchCall: rawNames.length > 1,
+      toolStyle: 'cli',
+    })
+    if (!pageCheck.ok) {
+      this.error(pageCheck.error, { exit: 2 })
+    }
     const rawInputs: RawPackageDocRequest[] = rawNames.map((rawName) => ({
       name: rawName,
       subpath: flags.subpath,
@@ -496,12 +506,12 @@ export default class Docs extends Command {
               body = boundedAtCleanBoundary(
                 body,
                 avail,
-                `narrow --section/--search or pass --view full --page 2`,
+                `narrow --symbols/--members, --section, or --search (or increase --max-chars)`,
               )
             }
             const combined = `${header}${body}`
             this.log(
-              `${(combined.length <= cap ? combined : boundedAtCleanBoundary(combined, cap, `pass --view full --page 2`)).trimEnd()}\n`,
+              `${(combined.length <= cap ? combined : boundedAtCleanBoundary(combined, cap, `narrow --symbols/--members, --section, or --search`)).trimEnd()}\n`,
             )
           } else {
             this.log(`${header}${body}\n`)
@@ -517,7 +527,13 @@ export default class Docs extends Command {
     maxChars?: number,
   ): Promise<
     | { kind: 'contract'; contract: PackageContract; naturalChars: number; found: boolean }
-    | { kind: 'fallback'; source: 'npm' | null; version?: string; found: boolean; text: string }
+    | {
+        kind: 'fallback'
+        source: 'installed' | 'npm' | null
+        version?: string
+        found: boolean
+        text: string
+      }
   > {
     const useExplicitSymbols = !req.autoSelectSymbols && (req.symbols?.length ?? 0) > 0
     const meta = registryMetadataForContract(req.packageName, req.importPath, !useExplicitSymbols)
@@ -537,6 +553,22 @@ export default class Docs extends Command {
       },
       { fromDir: process.cwd() },
     )
+    const short = req.packageName.replace(/^@molecule\//, '')
+    const hasNoDecls =
+      contract.source === 'installed' &&
+      contract.symbols.length === 0 &&
+      contract.diagnostics.some((d) => d.code === 'no_declarations')
+    if (!req.explicitContract && (contract.source !== 'installed' || hasNoDecls)) {
+      const local = localPackageDoc(short, process.cwd())
+      if (local?.readme) {
+        const cap = Math.min(OVERVIEW_VIEW_MAX_CHARS, maxChars ?? OVERVIEW_VIEW_MAX_CHARS)
+        const view = packageDocView(local.readme, {
+          sectionHint: `${CLI_COMMAND} docs ${req.packageName} --section "<heading>"`,
+          maxChars: cap,
+        })
+        return { kind: 'fallback', source: 'installed', found: true, text: view.text }
+      }
+    }
     if (contract.source === 'installed') {
       const hasFatalDiag = contract.diagnostics.some(
         (d) =>
@@ -556,7 +588,6 @@ export default class Docs extends Command {
         found: !hasFatalDiag && !allRequestedMissing,
       }
     }
-    const short = req.packageName.replace(/^@molecule\//, '')
     let published: { readme: string; version?: string } | null
     try {
       published = await publishedReadme(short)
@@ -665,9 +696,7 @@ export default class Docs extends Command {
     const source = local ? 'installed' : 'npm'
     const hasSections = sections.length > 0
     const hasSearch = search.length > 0
-    const capHint = options.jsonMode
-      ? `narrow --section/--search or pass --view full --json --page 2`
-      : `narrow --section/--search or pass --view full --page 2`
+    const capHint = 'narrow --symbols/--members, --section, or --search (or increase --max-chars)'
     const attachClosest = (sec: string, view: { found: boolean; text: string }): string =>
       formatCompactMissingSectionResponse(sec, view, findClosestReadmeHeadings(sec, readme!, 3))
 
@@ -883,7 +912,7 @@ export default class Docs extends Command {
     if (hasSearch) {
       const searchBudget = maxChars !== undefined ? maxChars - sectionTextOut.length - 7 : undefined
       if (searchBudget !== undefined && searchBudget < 160) {
-        combined = `${sectionTextOut}\n\n---\n\nSearch omitted for ${maxChars}-char budget: re-run with --search alone or --view full.`
+        combined = `${sectionTextOut}\n\n---\n\nSearch omitted for ${maxChars}-char budget: re-run with --search alone or increase --max-chars.`
       } else {
         const searchRes = searchPackageDoc(
           readme,
@@ -956,9 +985,8 @@ export default class Docs extends Command {
               toolStyle: 'cli',
             })
           : res.text
-      const contractCapHint = outputMode.jsonMode
-        ? 'narrow --section/--search or pass --view full --json --page 2'
-        : 'narrow --section/--search or pass --view full --page 2'
+      const contractCapHint =
+        'narrow --symbols/--members, --section, or --search (or increase --max-chars)'
       const contractText =
         rawContractText.length > contractCap
           ? boundedAtCleanBoundary(rawContractText, contractCap, contractCapHint)
@@ -982,7 +1010,7 @@ export default class Docs extends Command {
         package: short,
         importPath: req.importPath,
         subpath: req.subpath,
-        view: 'contract',
+        view: res.kind === 'contract' ? 'contract' : 'doc',
         source,
         ...(version ? { version } : {}),
         found,

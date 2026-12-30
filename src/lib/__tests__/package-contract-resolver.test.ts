@@ -2780,4 +2780,72 @@ describe('package contract resolver & renderer', () => {
     expect(rendered).toContain('"Selectors for Tests"')
     expect(rendered).toContain('--acme-measure')
   })
+
+  it('Wave 25: allocates batch character budget fairly BEFORE expanding any one package and water-fills unused surplus', () => {
+    const ws = makeWorkspace()
+    installFixturePkg(ws, '@acme/massive-one', {
+      'package.json': JSON.stringify({
+        name: '@acme/massive-one',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        ...Array.from(
+          { length: 6 },
+          (_, i) =>
+            `export interface MassiveOpts_${i} {\n${Array.from({ length: 14 }, (_, j) => `  prop_${i}_${j}: string;`).join('\n')}\n}\n` +
+            `export declare function executeMassive_${i}(opts: MassiveOpts_${i}): Promise<boolean>;`,
+        ),
+      ].join('\n'),
+    })
+    installFixturePkg(ws, '@acme/massive-two', {
+      'package.json': JSON.stringify({
+        name: '@acme/massive-two',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        ...Array.from(
+          { length: 6 },
+          (_, i) =>
+            `export interface SecondOpts_${i} {\n${Array.from({ length: 14 }, (_, j) => `  arg_${i}_${j}: number;`).join('\n')}\n}\n` +
+            `export declare function runSecond_${i}(opts: SecondOpts_${i}): Promise<number>;`,
+        ),
+      ].join('\n'),
+    })
+    installFixturePkg(ws, '@acme/tiny-peer', {
+      'package.json': JSON.stringify({
+        name: '@acme/tiny-peer',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': 'export declare function pingTiny(id: string): boolean;\n',
+    })
+
+    const cMassive1 = resolvePackageContract({ name: '@acme/massive-one' }, { fromDir: ws })
+    const cMassive2 = resolvePackageContract({ name: '@acme/massive-two' }, { fromDir: ws })
+    const cTiny = resolvePackageContract({ name: '@acme/tiny-peer' }, { fromDir: ws })
+
+    // 1. Two huge packages at 6,000 chars: BOTH get fair floor (~half), neither is starved or omitted!
+    const twoHuge = renderPackageContractsBatch([cMassive1, cMassive2], { maxChars: 6_000 })
+    expect(twoHuge.length).toBeLessThanOrEqual(6_000)
+    expect(twoHuge).not.toContain('Omitted packages')
+    expect(twoHuge).not.toContain('\u2014')
+    const [sec1 = '', sec2 = ''] = twoHuge.split('\n\n===\n\n')
+    expect(sec1).toContain('## @acme/massive-one@1.0.0')
+    expect(sec1).toContain('function executeMassive_0')
+    expect(sec2).toContain('## @acme/massive-two@1.0.0')
+    expect(sec2).toContain('function runSecond_0')
+    expect(sec2).toContain('interface SecondOpts_0')
+    // Neither package consumes >70% of the total batch budget when both have rich contracts.
+    expect(sec1.length).toBeLessThan(4_200)
+    expect(sec2.length).toBeGreaterThan(1_200)
+
+    // 2. Tiny package + huge package at 6,000 chars: unused surplus water-fills into the huge package!
+    const mixedSize = renderPackageContractsBatch([cTiny, cMassive1], { maxChars: 6_000 })
+    expect(mixedSize.length).toBeLessThanOrEqual(6_000)
+    expect(mixedSize).toContain('function pingTiny(id: string): boolean;')
+    expect(mixedSize).toContain('function executeMassive_0')
+    expect(mixedSize).toContain('function executeMassive_3')
+  })
 })

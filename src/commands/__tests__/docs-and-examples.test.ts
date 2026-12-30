@@ -733,6 +733,40 @@ describe('mlcl docs', () => {
     const normalize = (s: string): string => s.replace(/\s+/g, ' ').trim()
     expect(normalize(bodies.join('\n\n'))).toBe(normalize(apiSection))
   }, 20_000)
+
+  it('Wave 25: CLI bare package defaults to contract view and rejects --page without --view full', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'mlcl-docs-wave25-'))
+    dirs.push(root)
+    const pkgDir = join(root, 'node_modules', '@molecule', 'api-wave25-demo')
+    mkdirSync(join(pkgDir, 'dist'), { recursive: true })
+    writeFileSync(
+      join(pkgDir, 'package.json'),
+      JSON.stringify({
+        name: '@molecule/api-wave25-demo',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+    )
+    writeFileSync(
+      join(pkgDir, 'dist', 'index.d.ts'),
+      'export interface JobOpts { queue: string }\nexport declare function enqueueJob(opts: JobOpts): Promise<string>;\n',
+    )
+    writeFileSync(
+      join(pkgDir, 'README.md'),
+      '# @molecule/api-wave25-demo\n\n## Quick Start\n\n```ts\nimport { enqueueJob } from "@molecule/api-wave25-demo"\nawait enqueueJob({ queue: "mail" })\n```\n\n## Retries\n\nDetails.\n',
+    )
+    process.chdir(root)
+
+    const bare = await run(Docs, ['@molecule/api-wave25-demo'])
+    expect(bare.exit).toBe(0)
+    expect(bare.out).toContain('## @molecule/api-wave25-demo@1.0.0')
+    expect(bare.out).toContain('function enqueueJob(opts: JobOpts): Promise<string>;')
+    expect(bare.out).toContain('interface JobOpts')
+    expect(bare.out).toContain('Topics:')
+
+    const badPage = await run(Docs, ['@molecule/api-wave25-demo', '--page', '2'])
+    expect(badPage.exit).toBe(2)
+  })
 })
 
 describe('mlcl examples', () => {
