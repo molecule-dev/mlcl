@@ -3863,21 +3863,32 @@ describe('redundant tsc elimination and --fix lint ordering', () => {
     expect(mixedUnitExtracted.summary).toBe('Tests 2 failed (2)')
 
     // 5. Non-browser binary (ImageMagick `convert`) missing `libX11.so.6` must NOT trigger
-    //    Chromium installation advice and must NOT suppress the actual loader error!
-    const imageMagickX11Log = [
-      '  1) [chromium] › e2e/media.spec.ts:12:1 › renders thumbnail',
+    //    Chromium installation advice and must NOT suppress the actual loader error — even when
+    //    prefixed with `Error: Failed to launch convert:`!
+    for (const errLine of [
       '    Error: convert: error while loading shared libraries: libX11.so.6: cannot open shared object file: No such file or directory',
-      '  1 failed',
-    ].join('\n')
-    expect(diagnosePlaywrightLaunchFailure(imageMagickX11Log, { stepKind: 'e2e' })).toBeNull()
-    const imageMagickX11Extracted = extractStepErrors(
-      'e2e',
-      imageMagickX11Log,
-      '/proj',
-      '/proj',
-      true,
-    )
-    expect(imageMagickX11Extracted.errors.join('\n')).not.toContain('playwright install-deps')
-    expect(imageMagickX11Extracted.errors.join('\n')).toContain('libX11.so.6')
+      '    Error: Failed to launch convert: error while loading shared libraries: libX11.so.6: cannot open shared object file: No such file or directory',
+    ]) {
+      const imageMagickX11Log = [
+        '  1) [chromium] › e2e/media.spec.ts:12:1 › renders thumbnail',
+        errLine,
+        '  1 failed',
+      ].join('\n')
+      expect(
+        diagnosePlaywrightLaunchFailure(imageMagickX11Log, { stepKind: 'e2e' }),
+        errLine,
+      ).toBeNull()
+      const imageMagickX11Extracted = extractStepErrors(
+        'e2e',
+        imageMagickX11Log,
+        '/proj',
+        '/proj',
+        true,
+      )
+      expect(imageMagickX11Extracted.errors.join('\n'), errLine).not.toContain(
+        'playwright install-deps',
+      )
+      expect(imageMagickX11Extracted.errors.join('\n'), errLine).toContain('libX11.so.6')
+    }
   })
 })

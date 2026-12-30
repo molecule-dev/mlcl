@@ -34,6 +34,7 @@ import {
   installStaticSiteFromTarball,
   obtainStaticSiteCandidateTarball,
   resolveRealStaticSiteCandidate,
+  tryResolveRealStaticSiteCandidate,
 } from './static-node-test-deps.js'
 
 const tempDirs: string[] = []
@@ -2729,11 +2730,19 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
   })
 
   it('fails closed on missing, broken, or undeclared-dependency @molecule/api-static-site candidates', async () => {
-    // 1. Fail closed when the real package or explicit tarball is absent outside stub mode.
+    // 1. Fail closed when the real package or explicit tarball is absent outside stub mode,
+    //    while non-throwing `tryResolveRealStaticSiteCandidate` returns null for stub-mode skipIf.
     const missingRoot = makeTempDir()
     expect(() =>
       resolveRealStaticSiteCandidate({ tarballPath: join(missingRoot, 'missing.tgz') }),
     ).toThrow(/MLCL_TEST_STATIC_SITE_TARBALL/)
+    expect(
+      tryResolveRealStaticSiteCandidate({
+        workspaceNodeModules: join(missingRoot, 'empty-node-modules'),
+        allowImportResolve: false,
+        tarballPath: '',
+      }),
+    ).toBeNull()
     expect(() =>
       installStaticNodeTestDeps(join(missingRoot, 'proj-no-pkg'), {
         forceStubs: false,
@@ -2819,7 +2828,7 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
   })
 
   const skipRealTarballInExplicitStubMode =
-    process.env.MLCL_TEST_STATIC_STUBS === '1' && !resolveRealStaticSiteCandidate()
+    process.env.MLCL_TEST_STATIC_STUBS === '1' && !tryResolveRealStaticSiteCandidate()
 
   it.skipIf(skipRealTarballInExplicitStubMode)(
     'verifies a generated standalone project against a packed @molecule/api-static-site candidate tarball without symlinking undeclared workspace dependencies',

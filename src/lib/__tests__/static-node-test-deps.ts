@@ -124,6 +124,21 @@ export function resolveRealStaticSiteCandidate(
 }
 
 /**
+ * Non-throwing variant of {@link resolveRealStaticSiteCandidate} for test-collection
+ * `skipIf` guards when explicit stub mode (`MLCL_TEST_STATIC_STUBS=1`) is enabled.
+ */
+export function tryResolveRealStaticSiteCandidate(
+  options: ResolveStaticSiteOptions = {},
+): ResolvedStaticSiteCandidate | null {
+  try {
+    return resolveRealStaticSiteCandidate(options)
+  } catch (_error) {
+    // Expected when no local package or candidate tarball is present in explicit stub mode.
+    return null
+  }
+}
+
+/**
  * Produce a real publishable `.tgz` tarball for `@molecule/api-static-site` via `npm pack`
  * (or return the validated explicit `MLCL_TEST_STATIC_SITE_TARBALL` path when configured).
  */

@@ -1087,7 +1087,7 @@ describe('withQuickStarts', () => {
       "import { sendToDevices, setNativeProvider } from '@molecule/api-push-notifications'",
       "import { provider as apns } from '@molecule/api-push-notifications-apns'",
       '',
-      "setNativeProvider('apn', apns)",
+      "setNativeProvider('apn', apns) // sendToDevices() later",
       `await sendToDevices({ body: "${'b'.repeat(700)}" })`,
     ].join('\n')
     expect(trimQuickStart(setNativeProviderWiringOnly, 600)).toBe('')

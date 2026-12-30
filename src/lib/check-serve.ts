@@ -141,13 +141,24 @@ function hasDemonstrableBrowserSharedLibFailure(
   }
 
   // Playwright/browser launch failure with explicit launch context, browser logs, or boxed
-  // Playwright missing-libraries banner.
+  // Playwright missing-libraries banner. Never treat a non-browser executable's launch error
+  // (for example `Error: Failed to launch convert: error while loading shared libraries: libX11.so.6`)
+  // as a Chromium dependency failure.
+  if (
+    allLoaderLinesAreNonBrowser &&
+    !/browserType\.launch|[\\/]ms-playwright[\\/]|chrome-headless-shell|Host system is missing dependencies to run browsers|\bplaywright\s+install-deps\b/i.test(
+      clean,
+    )
+  ) {
+    return false
+  }
   const hasPlaywrightLaunchContext =
     /browserType\.launch/i.test(clean) ||
     /\bFailed to launch\b[^\r\n]*(?:the\s+)?(?:browser|chromium|chrome(?:-headless-shell)?|firefox|webkit|ms-playwright|headless[_-]shell)/i.test(
       clean,
     ) ||
     (/\bFailed to launch\b/i.test(clean) &&
+      !allLoaderLinesAreNonBrowser &&
       (hasBrowserLib || /chrome-headless-shell|[\\/]ms-playwright[\\/]/i.test(clean))) ||
     (/\bBrowser logs:/i.test(clean) &&
       /[\\/]ms-playwright[\\/]|<launching>|chrome-headless-shell/i.test(clean)) ||

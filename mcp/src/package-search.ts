@@ -2003,9 +2003,13 @@ function hasRunnableCapabilityInvocation(keptLines: readonly string[], fullText:
   const keptBindings = extractMoleculeImportedBindings(keptText)
   const fullBindings = extractMoleculeImportedBindings(fullText)
 
-  // Reject directive-only or comment-only fragments in all cases.
+  // Reject directive-only or comment-only fragments in all cases, and evaluate all
+  // symbol invocation checks against comment-stripped code so comments like
+  // `// sendToDevices() later` never satisfy runnable capability detection.
   const nonDirectiveLines = stripCommentsAndDirectives(keptBody)
   if (nonDirectiveLines.length === 0) return false
+  const keptExecBody = nonDirectiveLines.join('\n')
+  const fullExecBody = stripCommentsAndDirectives(fullBody).join('\n')
 
   // If the full Quick Start imports from `@molecule/*` but truncation cut before any
   // `@molecule/*` import survived (e.g. directive-only `'use client'` or prelude setup), reject.
@@ -2026,12 +2030,12 @@ function hasRunnableCapabilityInvocation(keptLines: readonly string[], fullText:
     if (importedName === 'requireProvider' || importedName === 'getProvider') return true
     const isSetup =
       SETUP_ONLY_BINDING_RE.test(importedName) || SETUP_ONLY_BINDING_RE.test(localName)
-    if (!isSetup) return invokesBinding(fullBody, localName)
-    return invokesMethodOnBinding(fullBody, localName)
+    if (!isSetup) return invokesBinding(fullExecBody, localName)
+    return invokesMethodOnBinding(fullExecBody, localName)
   })
   const fullCallsNonBondProviderMethod =
     /\b(?:requireProvider|getProvider)\s*(?:<[^\n>]*>)?\s*\([^)]*\)\s*\.\s*[A-Za-z_$][\w$]*\s*(?:<[^(\\n;]+>)?\s*\(/.test(
-      fullBody,
+      fullExecBody,
     )
   const treatBondAsSetupOnly = hasNonBondCapabilityInFull || fullCallsNonBondProviderMethod
 
@@ -2044,21 +2048,21 @@ function hasRunnableCapabilityInvocation(keptLines: readonly string[], fullText:
       SETUP_ONLY_BINDING_RE.test(importedName) || SETUP_ONLY_BINDING_RE.test(localName)
     const isSetupOnly = isBondPkg ? treatBondAsSetupOnly && matchesSetupName : matchesSetupName
     if (!isSetupOnly) {
-      if (invokesBinding(fullBody, localName)) {
+      if (invokesBinding(fullExecBody, localName)) {
         capabilitySymbols.push(localName)
       }
-    } else if (invokesMethodOnBinding(fullBody, localName)) {
+    } else if (invokesMethodOnBinding(fullExecBody, localName)) {
       providerBindings.push(localName)
     }
   }
 
   const keptCallsProviderMethod =
     /\b(?:requireProvider|getProvider)\s*(?:<[^\n>]*>)?\s*\([^)]*\)\s*\.\s*[A-Za-z_$][\w$]*\s*(?:<[^(\\n;]+>)?\s*\(/.test(
-      keptBody,
+      keptExecBody,
     )
 
-  if (capabilitySymbols.some((sym) => invokesBinding(keptBody, sym))) return true
-  if (providerBindings.some((sym) => invokesMethodOnBinding(keptBody, sym))) return true
+  if (capabilitySymbols.some((sym) => invokesBinding(keptExecBody, sym))) return true
+  if (providerBindings.some((sym) => invokesMethodOnBinding(keptExecBody, sym))) return true
   if (keptCallsProviderMethod) return true
 
   // Never emit a truncated wiring-only fragment (e.g. `setProvider(provider)` or `bond(...)`
