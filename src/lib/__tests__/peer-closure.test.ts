@@ -139,3 +139,112 @@ describe('moleculesToInject', () => {
     ])
   })
 })
+
+describe('Wave 25: surgical peer-closure separation for framework-free static-node vs full-stack/multilingual', () => {
+  it('closes required runtime peers on framework-free static-node without synthesizing unused locales or unrequested default providers', () => {
+    const manifest: {
+      name: string
+      molecule: { projectType: string; framework: string; devServer: string }
+      dependencies: Record<string, string>
+    } = {
+      name: 'notes-static',
+      molecule: { projectType: 'static', framework: 'none', devServer: 'script' },
+      dependencies: {
+        '@molecule/api-content': getMoleculeVersion('@molecule/api-content'),
+        '@molecule/api-content-markdown': getMoleculeVersion('@molecule/api-content-markdown'),
+        '@molecule/api-static-site': getMoleculeVersion('@molecule/api-static-site'),
+        '@molecule/app-markdown': getMoleculeVersion('@molecule/app-markdown'),
+        '@molecule/app-markdown-marked': getMoleculeVersion('@molecule/app-markdown-marked'),
+      },
+    }
+    const added = closeMoleculePeers(manifest)
+    // Required runtime peerDependencies are ALWAYS closed (essential under --legacy-peer-deps).
+    expect(added).toContain('@molecule/api-bond')
+    expect(added).toContain('@molecule/api-i18n')
+    expect(added).toContain('@molecule/app-bond')
+    expect(added).toContain('@molecule/app-i18n')
+    expect(added).toContain('@molecule/api-sitemap')
+    // Unused companion locales and unrequested default providers are NOT synthesized.
+    expect(added.filter((pkg) => pkg.includes('-locales-'))).toEqual([])
+    expect(added).not.toContain('@molecule/api-sitemap-xml')
+    expect(added).not.toContain('@molecule/api-secrets-env')
+    expect(added).not.toContain('@molecule/api-ai-openai')
+
+    // Adding an AI provider or summarization package still closes required peers without synthesizing default providers or locales.
+    manifest.dependencies['@molecule/api-ai-deepseek'] = getMoleculeVersion(
+      '@molecule/api-ai-deepseek',
+    )
+    manifest.dependencies['@molecule/api-ai-summarization-llm'] = getMoleculeVersion(
+      '@molecule/api-ai-summarization-llm',
+    )
+    const addedAi = closeMoleculePeers(manifest)
+    expect(addedAi).toContain('@molecule/api-secrets')
+    expect(addedAi).toContain('@molecule/api-ai')
+    expect(addedAi).toContain('@molecule/api-ai-summarization')
+    expect(addedAi).not.toContain('@molecule/api-secrets-env')
+    expect(addedAi).not.toContain('@molecule/api-ai-openai')
+    expect(addedAi.filter((pkg) => pkg.includes('-locales-'))).toEqual([])
+  })
+
+  it('preserves explicitly requested providers and locales on framework-free static-node and closes their required peers', () => {
+    const manifest: {
+      name: string
+      molecule: { projectType: string; framework: string }
+      dependencies: Record<string, string>
+    } = {
+      name: 'notes-explicit',
+      molecule: { projectType: 'static', framework: 'none' },
+      dependencies: {
+        '@molecule/api-sitemap-xml': getMoleculeVersion('@molecule/api-sitemap-xml'),
+        '@molecule/api-ai-openai': getMoleculeVersion('@molecule/api-ai-openai'),
+      },
+    }
+    const added = closeMoleculePeers(manifest)
+    expect(manifest.dependencies['@molecule/api-sitemap-xml']).toBeDefined()
+    expect(manifest.dependencies['@molecule/api-ai-openai']).toBeDefined()
+    expect(added).toContain('@molecule/api-sitemap')
+    expect(added).toContain('@molecule/api-bond')
+    expect(added).toContain('@molecule/api-i18n')
+    expect(added).toContain('@molecule/api-secrets')
+    expect(added).not.toContain('@molecule/api-secrets-env')
+    expect(added.filter((pkg) => pkg.includes('-locales-'))).toEqual([])
+  })
+
+  it('preserves full-stack locale closure and default providers 100% intact', () => {
+    const apiManifest: {
+      name: string
+      molecule: { projectType: string }
+      dependencies: Record<string, string>
+    } = {
+      name: 'blog-api',
+      molecule: { projectType: 'full-stack' },
+      dependencies: {
+        '@molecule/api-database': getMoleculeVersion('@molecule/api-database'),
+        '@molecule/api-uploads': getMoleculeVersion('@molecule/api-uploads'),
+      },
+    }
+    const apiAdded = closeMoleculePeers(apiManifest)
+    expect(apiAdded).toContain('@molecule/api-database-postgresql')
+    expect(apiAdded).toContain('@molecule/api-uploads-filesystem')
+    expect(apiAdded).toContain('@molecule/api-locales-uploads')
+  })
+
+  it('preserves multilingual React app locale closure and default providers 100% intact', () => {
+    const appManifest: {
+      name: string
+      molecule: { projectType: string; framework: string; locales: string[] }
+      dependencies: Record<string, string>
+    } = {
+      name: 'global-app',
+      molecule: { projectType: 'app', framework: 'react', locales: ['en', 'es', 'ja'] },
+      dependencies: {
+        '@molecule/app-auth': getMoleculeVersion('@molecule/app-auth'),
+        '@molecule/app-markdown-marked': getMoleculeVersion('@molecule/app-markdown-marked'),
+      },
+    }
+    const appAdded = closeMoleculePeers(appManifest)
+    expect(appAdded).toContain('@molecule/app-locales-auth')
+    expect(appAdded).toContain('@molecule/app-locales-markdown')
+    expect(appAdded).toContain('@molecule/app-locales-i18n')
+  })
+})

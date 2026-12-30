@@ -53,8 +53,10 @@ import {
 import { installCommand } from '../lib/package-search.js'
 import {
   inspectMoleculePeers,
+  isFrameworkFreeStaticNodeManifest,
   type MoleculePeerManifest,
   moleculesToInject,
+  peerClosureOptionsForManifest,
   serviceWorkerPackageFor,
 } from '../lib/peer-closure.js'
 import { addPhpPackages, detectPhpProject, isPhpProject } from '../lib/php-project.js'
@@ -819,8 +821,10 @@ export default class Add extends Command {
     const projected = { ...declared, ...Object.fromEntries(names.map((name) => [name, ''])) }
     const framework = rendererFramework({ ...packageJson, dependencies: projected })
     const appFramework = framework ? loadAppFrameworks()[framework] : undefined
+    const isStaticNodeManifest = isFrameworkFreeStaticNodeManifest(packageJson)
     // Web push depends on a service worker when explicitly requested in a browser project.
     const worker =
+      isStaticNodeManifest ||
       framework === 'react-native' ||
       appFramework?.bundler === 'next' ||
       appFramework?.bundler === 'astro' ||
@@ -843,21 +847,25 @@ export default class Add extends Command {
     const roots = [...Object.keys(projected), ...implementedCores]
     const addedSeeds = [...names, ...(workerAdded ? [worker] : []), ...implementedCores]
     if (workerAdded) roots.push(worker)
+    const peerClosureOptions = peerClosureOptionsForManifest(packageJson)
     const { missing, refused } = inspectMoleculePeers(roots, undefined, framework, addedSeeds, [], {
       scopeToRequested: true,
+      ...peerClosureOptions,
     })
     if (refused.length > 0) {
       this.cancelOrLog(t('commands.add.errors.webOnly', { list: describeWebOnlyChains(refused) }))
       this.exit(1)
     }
-    // Static sites have no Express runtime and read build-time env vars directly
-    // (Vite loadEnv / --env-file), so auto-pulling the server-only env secrets
-    // provider would only leave an unused package warning.
+    // Browser-bundled static sites (`projectType: 'static', framework !== 'none'`) have no Express
+    // runtime and read build-time env vars directly (Vite loadEnv / --env-file), so auto-pulling
+    // the server-only env secrets provider would only leave an unused package warning.
+    // Framework-free static-node projects already omit all unrequested default providers above.
     const isStaticManifest =
       (packageJson as { molecule?: { projectType?: string } }).molecule?.projectType === 'static'
-    const filteredMissing = isStaticManifest
-      ? missing.filter((peer) => peer !== '@molecule/api-secrets-env' || names.includes(peer))
-      : missing
+    const filteredMissing =
+      isStaticManifest && !isStaticNodeManifest
+        ? missing.filter((peer) => peer !== '@molecule/api-secrets-env' || names.includes(peer))
+        : missing
     return {
       packageJsonPath,
       packageJson,
@@ -1003,9 +1011,18 @@ export default class Add extends Command {
       // The packages --inject wires: the providers and locale bonds declared with them too, or
       // they sit unbonded. inject declares their own third-party dependencies (`busboy` for the
       // Express body parser); declared here, before the one install, inject has nothing left to
-      // declare and installs nothing.
+      // declare and installs nothing. Skip third-party wiring declarations on framework-free
+      // static-node projects (and for build-time `@molecule/api-*` packages on static apps)
+      // because `mlcl inject` does not generate `src/bonds/` wiring for them.
       const toInject = [...new Set(names.flatMap((name) => moleculesToInject(name, peers)))]
-      if (flags.inject) declareInjectedThirdParty(packageJson, toInject)
+      const injectThirdPartyTargets = isStaticNode
+        ? []
+        : isStaticApp
+          ? toInject.filter((name) => !name.startsWith('@molecule/api-'))
+          : toInject
+      if (flags.inject && injectThirdPartyTargets.length > 0) {
+        declareInjectedThirdParty(packageJson, injectThirdPartyTargets)
+      }
 
       // A package an earlier add already declared and installed (a provider the add of its
       // interface brought) changes nothing: no write and no second install. Claude added an

@@ -102,8 +102,11 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       getMoleculeVersion('@molecule/api-static-site'),
     )
     expect(pkg.dependencies['@molecule/api-sitemap']).toBeDefined()
-    expect(pkg.dependencies['@molecule/api-sitemap-xml']).toBeDefined()
+    // Direct runtime dependency of @molecule/api-static-site (not a peerDependency) and unused
+    // companion locale bonds are NOT synthesized into root package.json on framework-free static-node.
+    expect(pkg.dependencies['@molecule/api-sitemap-xml']).toBeUndefined()
     expect(pkg.dependencies['@molecule/api-static-verify']).toBeUndefined()
+    expect(Object.keys(pkg.dependencies).filter((d) => d.includes('-locales-'))).toEqual([])
     expect(pkg.devDependencies['@molecule/eslint-config']).toBeDefined()
 
     // Single root layout: no nested app/ or api/ workspaces, no Vite/React bloat.
@@ -523,7 +526,34 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     expect(siteCssAt).toBeGreaterThan(headStylesAt)
     expect(headExtraAt).toBeGreaterThan(siteCssAt)
     expect(layoutHtml).toContain('<script src="/blog/site.js" defer></script>')
-    expect(layoutHtml).not.toMatch(/<script(?:\s+[^>]*)?>[\s\S]+?<\/script>/)
+    // Minimal synchronous theme-restore <script> appears BEFORE stylesheets to prevent dark-mode FOUC,
+    // and no other inline <script> blocks exist in the rendered shell.
+    const inlineScripts = [...layoutHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+    expect(inlineScripts).toHaveLength(1)
+    const themeScriptMatch = inlineScripts[0]!
+    expect(themeScriptMatch.index!).toBeLessThan(siteCssAt)
+    expect(themeScriptMatch.index!).toBeLessThan(headStylesAt)
+    const themeScriptBody = themeScriptMatch[1]!
+    expect(themeScriptBody).toContain("localStorage.getItem('theme')")
+    expect(themeScriptBody).toContain('document.documentElement.dataset.theme')
+    expect(themeScriptBody).toContain('try{')
+    expect(themeScriptBody).toContain('catch(')
+    // Execute the inline theme-restore script directly against dark, light, invalid, and throwing storage.
+    const runThemeScript = (getItem: (key: string) => string | null): string | undefined => {
+      const dataset: Record<string, string> = {}
+      const fn = new Function('localStorage', 'document', themeScriptBody)
+      fn({ getItem }, { documentElement: { dataset } })
+      return dataset.theme
+    }
+    expect(runThemeScript(() => 'dark')).toBe('dark')
+    expect(runThemeScript(() => 'light')).toBe('light')
+    expect(runThemeScript(() => 'system')).toBeUndefined()
+    expect(runThemeScript(() => null)).toBeUndefined()
+    expect(
+      runThemeScript(() => {
+        throw new Error('storage disabled')
+      }),
+    ).toBeUndefined()
 
     // Reserved/unsafe post slugs fail loudly during content loading.
     const badPostsDir = join(dir, 'bad-posts')

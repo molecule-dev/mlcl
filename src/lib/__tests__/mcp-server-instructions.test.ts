@@ -92,9 +92,11 @@ describe.each(['local', 'hosted'] as const)('the %s server instructions', (face)
     expect(instructions).toContain('prints the one call to add at startup')
     expect(instructions).toContain('`search_packages`')
     expect(instructions).toContain('`read_package_doc`')
+    expect(instructions).toContain('contract-first default')
     expect(instructions).toContain('`report_capability_gap`')
     if (face === 'local') {
       expect(instructions).toContain('`remove_package`')
+      expect(instructions).toContain('`editMap` lists available extension seams')
       expect(instructions).toContain(
         'scaffold_project, add_package, remove_package, and check_project take 10 to 60 seconds; let the call block to completion instead of polling.',
       )

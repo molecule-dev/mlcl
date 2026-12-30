@@ -34,32 +34,80 @@ import {
   type WebOnlyChain,
 } from './web-only.js'
 
+/** Policy options separating required runtime `moleculePeers` from optional wiring companions. */
+export interface MoleculePeerClosureOptions {
+  /** Only expand peer closure starting from `requested` packages rather than all declared packages. */
+  scopeToRequested?: boolean
+  /**
+   * Include companion locale bonds (`@molecule/{api,app}-locales-*`) needed by generated bond
+   * wiring (`mlcl inject`). Defaults to `true`; framework-free Node static projects
+   * (`projectType === 'static' && framework === 'none'`) have no generated bond installation and
+   * omit unrequested companion locale bonds.
+   */
+  includeCompanionLocales?: boolean
+  /**
+   * Automatically select registry `defaultProvider` packages for unbonded cores. Defaults to
+   * `true`; framework-free Node static projects omit unrequested default providers unless
+   * explicitly requested, imported by generated code, or required as a direct runtime peer.
+   */
+  includeDefaultProviders?: boolean
+}
+
+/**
+ * True when a manifest represents a framework-free Node static generator
+ * (`molecule.projectType === 'static'` and `molecule.framework === 'none'`) with no generated
+ * bond installation.
+ */
+export function isFrameworkFreeStaticNodeManifest(
+  manifest: MoleculePeerManifest | undefined,
+): boolean {
+  const molecule = manifest?.molecule as { projectType?: unknown; framework?: unknown } | undefined
+  return molecule?.projectType === 'static' && molecule?.framework === 'none'
+}
+
+/**
+ * Derive peer-closure companion policy from a project manifest.
+ * Required runtime `moleculePeers` ALWAYS stay enabled; only optional wiring companions
+ * (companion locale bonds and unrequested default providers) are suppressed for framework-free
+ * Node static projects.
+ */
+export function peerClosureOptionsForManifest(
+  manifest: MoleculePeerManifest | undefined,
+): Pick<MoleculePeerClosureOptions, 'includeCompanionLocales' | 'includeDefaultProviders'> {
+  if (isFrameworkFreeStaticNodeManifest(manifest)) {
+    return { includeCompanionLocales: false, includeDefaultProviders: false }
+  }
+  return { includeCompanionLocales: true, includeDefaultProviders: true }
+}
+
 /**
  * The `@molecule/*` packages a dependency set is missing from its registry
- * `moleculePeers` + `defaultProvider` + companion-locale closure.
+ * `moleculePeers` closure (and, when enabled, optional `defaultProvider` + companion-locale
+ * wiring companions).
  *
  * A scoped default is eligible on its own renderer, and any existing provider for the core
  * suppresses an automatic choice.
  *
- * Each package's companion locale bonds count too (`resolveLocalePackages`, the
- * rule `mlcl create` selects them by): `mlcl inject` plans the locale bond of
- * every `@molecule` package a manifest declares and refuses one that is not
- * installed. A peers-only closure gave every full-stack scaffold
- * `@molecule/api-uploads` (a peer of `@molecule/api-bonds-default-express`)
- * without `@molecule/api-locales-uploads`, and `mlcl inject -p api` then exited 1
- * on a freshly installed project.
+ * Each package's companion locale bonds count when generated bond wiring is active
+ * (`resolveLocalePackages`, the rule `mlcl create` selects them by): `mlcl inject` plans the
+ * locale bond of every `@molecule` package a manifest declares and refuses one that is not
+ * installed. A peers-only closure gave every full-stack scaffold `@molecule/api-uploads` (a peer
+ * of `@molecule/api-bonds-default-express`) without `@molecule/api-locales-uploads`, and
+ * `mlcl inject -p api` then exited 1 on a freshly installed project.
  *
  * @param names - The declared dependency names (non-`@molecule` names are ignored).
  * @param registryPackages - The registry by name; read from `registry.json` when omitted.
  * @param framework - The renderer of the manifest being closed, if known.
+ * @param options - Optional closure policy flags.
  * @returns The missing package names, in discovery order.
  */
 export function missingMoleculePeers(
   names: Iterable<string>,
   registryPackages?: ReadonlyMap<string, InferredPackage>,
   framework?: string,
+  options?: MoleculePeerClosureOptions,
 ): string[] {
-  return inspectMoleculePeers(names, registryPackages, framework).missing
+  return inspectMoleculePeers(names, registryPackages, framework, [], [], options).missing
 }
 
 /** A dependency closure and the chains that make it unusable on the target renderer. */
@@ -80,8 +128,10 @@ export function inspectMoleculePeers(
   framework?: string,
   requested: readonly string[] = [],
   wiringDefaults: readonly string[] = [],
-  options: { scopeToRequested?: boolean } = {},
+  options: MoleculePeerClosureOptions = {},
 ): MoleculePeerClosure {
+  const includeCompanionLocales = options.includeCompanionLocales ?? true
+  const includeDefaultProviders = options.includeDefaultProviders ?? true
   const declared = new Set(names)
   const have = new Set([...declared].filter((d) => d.startsWith('@molecule/')))
   const queue =
@@ -117,26 +167,34 @@ export function inspectMoleculePeers(
 
   let visited = 0
   for (;;) {
-    // Close the required graph first so a provider reached by a deeper peer can suppress a default.
+    // 1. Always close the required runtime `peerDependencies` (`moleculePeers`) graph first so a
+    //    provider reached by a deeper peer can suppress a default and `--legacy-peer-deps` never
+    //    misses a direct runtime peer.
     for (; visited < queue.length; visited++) {
       for (const peer of peers(queue[visited])) add(peer)
     }
-    for (const locale of resolveLocalePackages(queue, packages)) add(locale)
+    // 2. Optional wiring companions: companion locale bonds (`@molecule/{api,app}-locales-*`).
+    if (includeCompanionLocales) {
+      for (const locale of resolveLocalePackages(queue, packages)) add(locale)
+    }
     if (visited < queue.length) continue
 
+    // 3. Optional wiring companions: unrequested registry `defaultProvider` choices.
     const unavailable = new Map<string, WebOnlyChain>()
-    for (let index = 0; index < visited; index++) {
-      const core = queue[index]
-      const choice = defaultProviderChoice(core, entries, have, framework, declared)
-      if (choice.provider) {
-        selectedDefaults.set(core, choice.provider)
-        add(choice.provider)
-      }
-      if (choice.unavailable) {
-        unavailable.set(core, {
-          chain: [core, ...choice.unavailable.chain],
-          reason: `no compatible React Native provider for ${core}. This provider ${choice.unavailable.reason}`,
-        })
+    if (includeDefaultProviders) {
+      for (let index = 0; index < visited; index++) {
+        const core = queue[index]
+        const choice = defaultProviderChoice(core, entries, have, framework, declared)
+        if (choice.provider) {
+          selectedDefaults.set(core, choice.provider)
+          add(choice.provider)
+        }
+        if (choice.unavailable) {
+          unavailable.set(core, {
+            chain: [core, ...choice.unavailable.chain],
+            reason: `no compatible React Native provider for ${core}. This provider ${choice.unavailable.reason}`,
+          })
+        }
       }
     }
     if (visited < queue.length) continue
@@ -236,16 +294,26 @@ export interface MoleculePeerManifest extends RendererManifest {
 export function closeMoleculePeers(
   manifest: MoleculePeerManifest,
   registryPackages?: ReadonlyMap<string, InferredPackage>,
+  options?: MoleculePeerClosureOptions,
 ): string[] {
   const framework = rendererFramework(manifest)
+  const closureOptions: MoleculePeerClosureOptions = {
+    ...peerClosureOptionsForManifest(manifest),
+    ...options,
+  }
   const runtimeKeys = Object.keys(manifest.dependencies ?? {})
   const devKeys = Object.keys(manifest.devDependencies ?? {})
-  const allMissing = missingMoleculePeers([...runtimeKeys, ...devKeys], registryPackages, framework)
+  const allMissing = missingMoleculePeers(
+    [...runtimeKeys, ...devKeys],
+    registryPackages,
+    framework,
+    closureOptions,
+  )
   if (allMissing.length === 0) return []
 
   const declared = new Set([...runtimeKeys, ...devKeys])
   const runtimeMissing = new Set(
-    missingMoleculePeers(runtimeKeys, registryPackages, framework).filter(
+    missingMoleculePeers(runtimeKeys, registryPackages, framework, closureOptions).filter(
       (name) => !declared.has(name),
     ),
   )

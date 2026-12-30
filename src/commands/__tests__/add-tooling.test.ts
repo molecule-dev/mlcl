@@ -205,6 +205,12 @@ describe('mlcl add of a tooling package from a full-stack root', () => {
     expect(pkg.dependencies).toHaveProperty('@molecule/api-ai-summarization-llm')
     expect(pkg.dependencies).toHaveProperty('@molecule/api-ai-summarization')
     expect(pkg.dependencies).toHaveProperty('@molecule/api-ai')
+    expect(pkg.dependencies).toHaveProperty('@molecule/api-bond')
+    expect(pkg.dependencies).toHaveProperty('@molecule/api-i18n')
+    // Framework-free static-node does NOT synthesize unrequested default providers or companion locales.
+    expect(pkg.dependencies).not.toHaveProperty('@molecule/api-ai-openai')
+    expect(pkg.dependencies).not.toHaveProperty('@molecule/api-secrets-env')
+    expect(Object.keys(pkg.dependencies).filter((d) => d.includes('-locales-'))).toEqual([])
     expect(pkg.devDependencies?.['@molecule/api-ai-summarization-llm']).toBeUndefined()
   })
 })

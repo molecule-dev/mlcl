@@ -270,7 +270,8 @@ describe('compact rendered AGENTS.md byte ceilings, provisional document, and pr
     expect(tpl).toContain(
       "import { renderApp, renderRoute, waitForCondition } from '../test-utils/renderApp.js'",
     )
-    expect(tpl).toContain('Never skip `editMap` targets')
+    expect(tpl).not.toContain('Never skip `editMap` targets')
+    expect(tpl).toContain('`editMap` lists available extension points (open only files you edit)')
     expect(tpl).toContain('src/devSeed.ts')
     expect(Buffer.byteLength(tpl, 'utf8')).toBeLessThanOrEqual(2_973)
     expect(tpl).not.toContain('\u2014')

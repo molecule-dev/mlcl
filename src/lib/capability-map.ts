@@ -1005,6 +1005,17 @@ export function findUnbondedCores(
   if ([...present].some((name) => /^@molecule\/(?:app|api)-bonds-default\b/.test(name))) {
     return []
   }
+  // Providers bundled directly in an installed `@molecule/*` package's own `runtimeDependencies`
+  // (e.g. `@molecule/api-static-site` depending on `@molecule/api-sitemap-xml`) already satisfy
+  // their core at runtime without requiring a redundant root manifest dependency.
+  const runtimeProvided = new Set<string>()
+  for (const name of present) {
+    const deps = registry.packages[name]?.runtimeDependencies
+    if (!deps) continue
+    for (const dep of deps) {
+      if (dep.startsWith('@molecule/')) runtimeProvided.add(dep)
+    }
+  }
   const providersByCore = new Map<string, string[]>()
   for (const [pkgName, entry] of Object.entries(registry.packages)) {
     if (entry.implements && entry.type !== 'framework') {
@@ -1021,7 +1032,9 @@ export function findUnbondedCores(
     if (entry.defaultBond || entry.defaultBondSetup) continue
     const providers = providersByCore.get(name)
     if (!providers || providers.length === 0) continue
-    if (providers.some((provider) => present.has(provider))) continue
+    if (providers.some((provider) => present.has(provider) || runtimeProvided.has(provider))) {
+      continue
+    }
     // A newly published provider/bus package installed before `mlcl` itself is upgraded may be
     // absent from the static registry; treat unregistered `@molecule/<core>-*` packages
     // (excluding locales/e2e/testing companions) as bonding that core.

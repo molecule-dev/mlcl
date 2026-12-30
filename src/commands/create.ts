@@ -1517,20 +1517,10 @@ export default class Create extends Command {
         await ensureE2EManifest(projectPath)
         await ensureStaticNodeE2EFiles(projectPath)
       }
+      // Required runtime peer closure only: `closeMoleculePeers` recognizes
+      // `projectType: 'static', framework: 'none'` and omits unused companion locale bonds
+      // and unrequested default providers (such as `@molecule/api-secrets-env`).
       await ensureMoleculePeerClosure(projectPath)
-      // Static Node sites read env vars directly (.env / process.env) without Express secrets bond.
-      if (!extraPackages.includes('@molecule/api-secrets-env')) {
-        const pkgPath = join(projectPath, 'package.json')
-        const pkg = JSON.parse(readFileSync(pkgPath, 'utf8')) as {
-          dependencies?: Record<string, string>
-          devDependencies?: Record<string, string>
-        }
-        if (pkg.dependencies?.['@molecule/api-secrets-env']) {
-          delete pkg.dependencies['@molecule/api-secrets-env']
-          const { writeFile } = await import('node:fs/promises')
-          await writeFile(pkgPath, JSON.stringify(pkg, null, 2) + '\n')
-        }
-      }
       await scaffoldSecurityWorkflow(projectPath, projectName)
       await ensureAgentSkills(projectPath, { projectType: 'static', framework: 'none' })
       writeStopHooks(projectPath)

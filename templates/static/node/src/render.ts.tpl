@@ -50,6 +50,7 @@ export function renderLayout(o: PageShellOptions): string {
   <link rel="canonical" href="${esc(absoluteUrl(canonicalPath, s.siteUrl, b))}" />
   <link rel="alternate" type="application/rss+xml" title="${esc(s.title)} RSS" href="${u('rss.xml', b)}" />
   <link rel="alternate" type="application/atom+xml" title="${esc(s.title)} Atom" href="${u('atom.xml', b)}" />
+  <script>(function(){try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(e){}})();</script>
   ${o.headStyles ?? ''}
   <link rel="stylesheet" href="${u('site.css', b)}" />
   ${o.headExtra ?? ''}

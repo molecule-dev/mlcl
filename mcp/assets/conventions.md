@@ -4,7 +4,7 @@
 
 **Before you build a capability**
 
-1. **Inspect.** Use `search_packages` (`limit: 6`) or `{{CLI_COMMAND}} search <capability>` (top hits include `exports` + Quick Starts). For missing options, behavior, defaults, styling tokens, examples, or signatures, batch `read_package_doc` (`packages`/`sections`/`search`) instead of reading `node_modules/@molecule/*`, or check `## Declared capability map` in the project's AGENTS.md when present (follow its linked map for wiring details).
+1. **Inspect.** Use `search_packages` (`limit: 6`) or `{{CLI_COMMAND}} search <capability>` (top hits include `exports` + Quick Starts). For missing options, behavior, defaults, styling tokens, examples, or signatures, batch `read_package_doc` (contract-first default; `packages`/`symbols`/`section`/`search`) instead of reading `node_modules/@molecule/*`, or check `## Declared capability map` in the project's AGENTS.md when present (follow its linked map for wiring details).
 2. **Reuse.** Compose `@molecule/*` packages and UI components (`children`, compound sub-components, `className`) directly instead of hand-rolling replacements.
 3. **Adapt.** Fix real gaps in the owning package or bond.
 4. **Create only for a reusable gap.** Put interfaces in a core package and vendor wiring in `src/bonds/`; single-use helpers and one-off scripts stay local. When a reusable package is missing after searching, call `report_capability_gap` (`{{CLI_COMMAND}} gap report <slug>`, no PII; `{{CLI_COMMAND}} telemetry off` opts out).
@@ -23,4 +23,4 @@
 
 2. Scaffold via `scaffold_project` (or `{{CLI_COMMAND}} create <name> --template <slug> --no-interactive` / custom stack), build directly from its `mountedRoutes`, `appResources`, `contracts`, and `editMap` without reading untouched boilerplate, and verify once with `check_project({ steps: "typecheck,lint,build,unit", fix: true })`.
 
-**More commands:** `{{CLI_COMMAND}} upgrade --all` (or `/molecule-upgrade`); `{{CLI_COMMAND}} resources --contract <file>`; `{{CLI_COMMAND}} setup --scope project`; `{{CLI_COMMAND}} test-feedback --suite <dir> --sources <dir> --command "<playwright cmd>" --watch --json`.
+**More commands:** `{{CLI_COMMAND}} doctor --fix` (check/repair host runtimes, native libraries, or browsers quietly); `{{CLI_COMMAND}} upgrade --all` (or `/molecule-upgrade`); `{{CLI_COMMAND}} resources --contract <file>`; `{{CLI_COMMAND}} setup --scope project`; `{{CLI_COMMAND}} test-feedback --suite <dir> --sources <dir> --command "<playwright cmd>" --watch --json`.

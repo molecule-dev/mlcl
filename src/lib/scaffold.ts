@@ -3477,8 +3477,11 @@ export async function ensureStaticNodeE2EFiles(projectPath: string): Promise<voi
 }
 
 /**
- * Add the full registry `moleculePeers` + `defaultProvider` closure of each
- * manifest's `@molecule/*` dependencies as DIRECT pinned dependencies.
+ * Add the registry `moleculePeers` closure (and, for projects with generated bond wiring,
+ * `defaultProvider` + companion-locale wiring companions) of each manifest's `@molecule/*`
+ * dependencies as DIRECT pinned dependencies. Framework-free Node static manifests
+ * (`projectType: 'static', framework: 'none'`) keep required runtime `moleculePeers` while
+ * omitting unrequested companion locale bonds and default providers.
  *
  * Scoped defaults follow each manifest's renderer, and either dependency map can declare the
  * provider that satisfies a core.
