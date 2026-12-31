@@ -67,6 +67,8 @@ export interface HostCommandResult {
 /** Injectable system dependencies for deterministic unit testing. */
 export interface HostPrerequisiteDeps {
   platform: NodeJS.Platform
+  arch?: string
+  isGlibc?: boolean
   nodeVersion: string
   env: NodeJS.ProcessEnv
   uid?: number | null
@@ -174,9 +176,22 @@ async function defaultCanRunPrivileged(cwd: string, env: NodeJS.ProcessEnv): Pro
   return res.exitCode === 0
 }
 
+function detectHostGlibc(): boolean {
+  try {
+    const report = process.report?.getReport?.() as
+      { header?: { glibcVersionRuntime?: string } } | undefined
+    return Boolean(report?.header?.glibcVersionRuntime)
+  } catch (_error) {
+    // Fall back to glibc when runtime report inspection is unavailable.
+    return true
+  }
+}
+
 function defaultDeps(overrides?: Partial<HostPrerequisiteDeps>): HostPrerequisiteDeps {
   return {
     platform: overrides?.platform ?? process.platform,
+    arch: overrides?.arch ?? process.arch,
+    isGlibc: overrides?.isGlibc !== undefined ? overrides.isGlibc : detectHostGlibc(),
     nodeVersion: overrides?.nodeVersion ?? process.version,
     env: overrides?.env ?? process.env,
     uid: overrides?.uid !== undefined ? overrides.uid : (process.getuid?.() ?? null),
@@ -383,7 +398,69 @@ const PROJECT_TOOLCHAIN_PROBE: HostPrerequisiteProbe = {
 
 const NATIVE_ADDON_PACKAGES = ['better-sqlite3', 'sharp', 'canvas', '@parcel/watcher'] as const
 
-function findNativeAddonBinaries(root: string): string[] {
+const FOREIGN_OS_TOKENS = new Set([
+  'darwin',
+  'macos',
+  'win32',
+  'windows',
+  'freebsd',
+  'openbsd',
+  'android',
+  'ios',
+  'sunos',
+])
+
+const ARCH_FAMILIES: Record<string, string> = {
+  x64: 'x64',
+  x86_64: 'x64',
+  amd64: 'x64',
+  arm64: 'arm64',
+  aarch64: 'arm64',
+  arm: 'arm',
+  armv6: 'arm',
+  armv7: 'arm',
+  armhf: 'arm',
+  ia32: 'ia32',
+  x86: 'ia32',
+  i386: 'ia32',
+  i686: 'ia32',
+  ppc64: 'ppc64',
+  ppc64le: 'ppc64',
+  s390x: 's390x',
+  riscv64: 'riscv64',
+  loong64: 'loong64',
+}
+
+function isCompatibleLinuxNativeAddon(
+  relPath: string,
+  hostArch: string,
+  hostIsGlibc: boolean,
+): boolean {
+  const normalized = relPath.replace(/\\/g, '/').toLowerCase()
+  const tokens = normalized.split(/[/._-]+/).filter(Boolean)
+  for (const tok of tokens) {
+    if (FOREIGN_OS_TOKENS.has(tok)) return false
+  }
+  const hostFamily = ARCH_FAMILIES[hostArch.toLowerCase()] ?? hostArch.toLowerCase()
+  const matchedArches = new Set<string>()
+  for (const tok of tokens) {
+    const fam = ARCH_FAMILIES[tok]
+    if (fam) matchedArches.add(fam)
+  }
+  if (matchedArches.size > 0 && !matchedArches.has(hostFamily)) return false
+
+  const targetsMusl = tokens.some((t) => t === 'musl' || t === 'linuxmusl' || t === 'alpine')
+  const targetsGlibc = tokens.some((t) => t === 'glibc' || t === 'gnu' || t === 'linuxgnu')
+  if (hostIsGlibc && targetsMusl && !targetsGlibc) return false
+  if (!hostIsGlibc && targetsGlibc && !targetsMusl) return false
+  return true
+}
+
+function findNativeAddonBinaries(
+  root: string,
+  hostArch: string = process.arch,
+  hostIsGlibc: boolean = true,
+): string[] {
   const found: string[] = []
   const nodeModulesDir = join(root, 'node_modules')
   if (!existsSync(nodeModulesDir)) return found
@@ -400,6 +477,8 @@ function findNativeAddonBinaries(root: string): string[] {
       if (entry.name.startsWith('.')) continue
       const full = join(dir, entry.name)
       if (entry.isFile() && entry.name.endsWith('.node')) {
+        const rel = relative(nodeModulesDir, full)
+        if (!isCompatibleLinuxNativeAddon(rel, hostArch, hostIsGlibc)) continue
         found.push(full)
         if (found.length >= 8) return
       } else if (entry.isDirectory() && entry.name !== 'node_modules') {
@@ -419,10 +498,17 @@ const NATIVE_SHARED_LIBS_PROBE: HostPrerequisiteProbe = {
   label: 'Native addon shared libraries',
   appliesTo(ctx) {
     if (ctx.deps.platform !== 'linux') return false
-    return findNativeAddonBinaries(ctx.root).length > 0
+    return (
+      findNativeAddonBinaries(ctx.root, ctx.deps.arch ?? process.arch, ctx.deps.isGlibc ?? true)
+        .length > 0
+    )
   },
   async check(ctx) {
-    const binaries = findNativeAddonBinaries(ctx.root)
+    const binaries = findNativeAddonBinaries(
+      ctx.root,
+      ctx.deps.arch ?? process.arch,
+      ctx.deps.isGlibc ?? true,
+    )
     const missingLibs: string[] = []
     for (const binPath of binaries) {
       const res = await ctx.deps.runCommand('ldd', [binPath], {

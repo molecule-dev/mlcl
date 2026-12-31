@@ -118,6 +118,65 @@ describe('checkHostPrerequisites (mlcl doctor)', () => {
     ])
   })
 
+  it('skips foreign libc, architecture, and OS native addon prebuilds when probing with ldd', async () => {
+    const root = makeProject({
+      'package.json': JSON.stringify({ name: 'native-prebuilds-app' }),
+      'node_modules/better-sqlite3/prebuilds/linux-x64/node.napi.glibc.node': 'fake-glibc',
+      'node_modules/better-sqlite3/prebuilds/linux-x64/node.napi.musl.node': 'fake-musl',
+      'node_modules/better-sqlite3/prebuilds/linux-arm64/node.napi.glibc.node': 'fake-arm64',
+      'node_modules/better-sqlite3/prebuilds/darwin-x64/node.napi.node': 'fake-darwin',
+      'node_modules/sharp/prebuilds/linuxmusl-x64/sharp.node': 'fake-sharp-musl',
+    })
+
+    const probedGlibc: string[] = []
+    const glibcRes = await checkHostPrerequisites(root, {
+      deps: {
+        platform: 'linux',
+        arch: 'x64',
+        isGlibc: true,
+        env: {},
+        runCommand: async (file, args) => {
+          if (file === 'ldd') {
+            probedGlibc.push(args[0] ?? '')
+            return {
+              exitCode: 0,
+              stdout: '\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6\n',
+              stderr: '',
+            }
+          }
+          return { exitCode: 0, stdout: '', stderr: '' }
+        },
+      },
+    })
+    expect(glibcRes.ok).toBe(true)
+    expect(probedGlibc).toHaveLength(1)
+    expect(probedGlibc[0]).toMatch(/linux-x64\/node\.napi\.glibc\.node$/)
+
+    const probedMusl: string[] = []
+    const muslRes = await checkHostPrerequisites(root, {
+      deps: {
+        platform: 'linux',
+        arch: 'x64',
+        isGlibc: false,
+        env: {},
+        runCommand: async (file, args) => {
+          if (file === 'ldd') {
+            probedMusl.push(args[0] ?? '')
+            return {
+              exitCode: 0,
+              stdout: '\tlibc.musl-x86_64.so.1 => /lib/ld-musl-x86_64.so.1\n',
+              stderr: '',
+            }
+          }
+          return { exitCode: 0, stdout: '', stderr: '' }
+        },
+      },
+    })
+    expect(muslRes.ok).toBe(true)
+    expect(probedMusl).toHaveLength(2)
+    expect(probedMusl.every((p) => p.includes('musl'))).toBe(true)
+  })
+
   it('repairs missing browser binary and Linux OS libs quietly in one shot when passwordless sudo is available', async () => {
     const cacheDir = mkdtempSync(join(tmpdir(), 'mlcl-pw-cache-'))
     tempDirs.push(cacheDir)
