@@ -46,13 +46,13 @@
       "@molecule/api-testing": "1.1.0",
       "@molecule/api-uptime": "1.1.1",
       "@molecule/api-utilities-validation": "1.2.1",
-      "@molecule/app-auth": "3.7.1",
+      "@molecule/app-auth": "3.7.2",
       "@molecule/app-bond": "1.1.0",
       "@molecule/app-device": "1.1.1",
       "@molecule/app-e2e": "1.3.3",
       "@molecule/app-e2e-fixtures-default": "1.3.1",
       "@molecule/app-e2e-playwright": "1.2.2",
-      "@molecule/app-e2e-preview": "1.1.1",
+      "@molecule/app-e2e-preview": "1.1.2",
       "@molecule/app-filesystem": "1.1.2",
       "@molecule/app-fonts": "1.4.2",
       "@molecule/app-fonts-arimo": "1.0.6",
@@ -99,7 +99,7 @@
       "@molecule/app-version": "1.2.0",
       "@molecule/app-vite-config-default": "1.14.3",
       "@molecule/app-vue": "4.0.5",
-      "@molecule/eslint-config": "2.0.5"
+      "@molecule/eslint-config": "2.0.6"
     }
   },
   "packages": {
@@ -1695,9 +1695,9 @@
       }
     },
     "node_modules/@molecule/app-auth": {
-      "version": "3.7.1",
-      "resolved": "https://registry.npmjs.org/@molecule/app-auth/-/app-auth-3.7.1.tgz",
-      "integrity": "sha512-gEZokDE2LFZvMPUrAE9+LC3X7hflu5Nb9i11N3sbN5hFgrYS+4koxUSeR1JZql/k4Xk4eDuidxu/M6rkWg5g2w==",
+      "version": "3.7.2",
+      "resolved": "https://registry.npmjs.org/@molecule/app-auth/-/app-auth-3.7.2.tgz",
+      "integrity": "sha512-B+gxLRi96MJdj4d9CZAKV9Gew0zOaRWBn0W2I2JeQ0ZAYLpIYXdh5cH9iFDFdxSMv3kSDRopU7dKx7N3vaO19Q==",
       "license": "Apache-2.0",
       "peerDependencies": {
         "@molecule/app-bond": "^1.0.1",
@@ -1768,13 +1768,13 @@
       }
     },
     "node_modules/@molecule/app-e2e-preview": {
-      "version": "1.1.1",
-      "resolved": "https://registry.npmjs.org/@molecule/app-e2e-preview/-/app-e2e-preview-1.1.1.tgz",
-      "integrity": "sha512-QYoz4t1h8Jyn85GyNVO4wGcQ0j5BNBuoK9PO6vKw/+9th2opA2RF4yJ1BwiLtZ5odGRD6S6YM+6FX9xcz+wODQ==",
+      "version": "1.1.2",
+      "resolved": "https://registry.npmjs.org/@molecule/app-e2e-preview/-/app-e2e-preview-1.1.2.tgz",
+      "integrity": "sha512-PC33e1F9NKyD8o5vZkifBvZ72gsfKqKPfagf/hG+F2XXhCqqiJ5MeEKNfZBhO48S+w9fIA0FXoa9ed8uSYX/IA==",
       "dev": true,
       "license": "Apache-2.0",
       "dependencies": {
-        "ws": "8.23.1"
+        "ws": "8.23.4"
       },
       "peerDependencies": {
         "@molecule/app-bond": "^1.0.1",
@@ -2367,9 +2367,9 @@
       }
     },
     "node_modules/@molecule/eslint-config": {
-      "version": "2.0.5",
-      "resolved": "https://registry.npmjs.org/@molecule/eslint-config/-/eslint-config-2.0.5.tgz",
-      "integrity": "sha512-7TeoXooNfOTXNTzA6Kuey+Yv7o+peaILSrsjWtMZ1iSPuiQsWRc9Fwu+/xE5K24qj2mC/wcGBGBls9OA1wJ+Nw==",
+      "version": "2.0.6",
+      "resolved": "https://registry.npmjs.org/@molecule/eslint-config/-/eslint-config-2.0.6.tgz",
+      "integrity": "sha512-IoapHO8Qo/LiHkDDMP1S0WdFOH0LpnoOWiV6njyYL9PVB0k6phUVly45PFDox/5yY4UpbsVLazTa5esi4HxM6g==",
       "dev": true,
       "license": "Apache-2.0",
       "dependencies": {
@@ -4812,9 +4812,9 @@
       "license": "MIT"
     },
     "node_modules/electron-to-chromium": {
-      "version": "1.5.516",
-      "resolved": "https://registry.npmjs.org/electron-to-chromium/-/electron-to-chromium-1.5.516.tgz",
-      "integrity": "sha512-qcVQGedSRCTGwKH73iaJeqt8zolKv69/exvw/V3bQrXvsMdlHtN39bQyXd9VbiqnItnpdrpB4Bod6+YSJHIRXg==",
+      "version": "1.5.517",
+      "resolved": "https://registry.npmjs.org/electron-to-chromium/-/electron-to-chromium-1.5.517.tgz",
+      "integrity": "sha512-xLabu7/GolFWpERFLb/RNIVTAsOEmMfWHcCwFnv0I5yqs9O5FMpMxrmSiceqan+qmqLP9JxM9BLVB0TCzVGAqw==",
       "dev": true,
       "license": "ISC"
     },
@@ -9797,9 +9797,9 @@
       "license": "ISC"
     },
     "node_modules/ws": {
-      "version": "8.23.1",
-      "resolved": "https://registry.npmjs.org/ws/-/ws-8.23.1.tgz",
-      "integrity": "sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==",
+      "version": "8.23.4",
+      "resolved": "https://registry.npmjs.org/ws/-/ws-8.23.4.tgz",
+      "integrity": "sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==",
       "dev": true,
       "license": "MIT",
       "engines": {
