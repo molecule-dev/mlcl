@@ -121,8 +121,10 @@ import {
 import { fetchPackageReadme, fetchPackageReadmeWithMeta } from './remote.js'
 import {
   compactScaffoldResult,
+  formatAddPackageFileChanges,
   SCAFFOLD_COMPACT_MAX_CHARS,
   scaffoldProjectCliArgs,
+  snapshotProjectFiles,
 } from './scaffold-args.js'
 import { withQuickStarts } from './search-quick-start.js'
 import {
@@ -2293,6 +2295,8 @@ server.registerTool(
     // Pass `--max-chars` for multi-package batches when supported; if an older CLI
     // rejects `--max-chars` (oclif exit 2: Nonexistent flag), retry cleanly without
     // it and let MCP's block-aware safety cap enforce `budget`.
+    const targetDir = directory ?? process.cwd()
+    const filesBefore = snapshotProjectFiles(targetDir)
     let rawOut: string
     if (hasNames && names.length > 1) {
       try {
@@ -2308,6 +2312,8 @@ server.registerTool(
     } else {
       rawOut = await runCli(baseArgs, directory)
     }
+    const filesAfter = snapshotProjectFiles(targetDir)
+    const fileChangesLine = formatAddPackageFileChanges(filesBefore, filesAfter, targetDir)
     const strippedLines = rawOut
       // Strip ANSI escapes, carriage-return spinner frames, and clack box-drawing prefixes.
       // eslint-disable-next-line no-control-regex
@@ -2332,10 +2338,18 @@ server.registerTool(
     // Single-pass budgeting: `mlcl add --max-chars <budget>` enforces the exact guidance budget
     // inside `batchAfterAddGuidance`. Keep a block- and declaration-aware safety cap here so an
     // older or wrapped CLI ignoring `--max-chars` can never exceed `budget` or cut mid-declaration.
-    if (names && names.length > 1 && out.length > budget) {
-      out = boundCliGuidanceOutput(out, budget)
+    // Reserve space for the exact `Files changed:` summary so it is never truncated away.
+    const fileChangesOverhead = fileChangesLine ? fileChangesLine.length + (out ? 2 : 0) : 0
+    const guidanceBudget = Math.max(400, budget - fileChangesOverhead)
+    if (names && names.length > 1 && out.length > guidanceBudget) {
+      out = boundCliGuidanceOutput(out, guidanceBudget)
     }
-    return text(appendUpgradeHint(out, hint))
+    const withFiles = fileChangesLine
+      ? out
+        ? `${fileChangesLine}\n\n${out}`
+        : fileChangesLine
+      : out
+    return text(appendUpgradeHint(withFiles, hint))
   }),
 )
 

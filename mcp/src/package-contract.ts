@@ -1048,6 +1048,20 @@ function appendUniqueStrings(target: string[], items: readonly string[] | undefi
   }
 }
 
+function appendUniqueCaseInsensitive(target: string[], items: readonly string[] | undefined): void {
+  if (!items) return
+  const seen = new Set(target.map((t) => t.toLowerCase()))
+  for (const raw of items) {
+    const trimmed = raw.trim()
+    if (!trimmed) continue
+    const key = trimmed.toLowerCase()
+    if (!seen.has(key)) {
+      seen.add(key)
+      target.push(trimmed)
+    }
+  }
+}
+
 /**
  * Normalize pure, mixed, and scalar package-doc requests through ONE shared pipeline,
  * coalescing repeated `(packageName, subpath)` entries in first-seen order without ever
@@ -1069,11 +1083,11 @@ export function normalizePackageDocRequests(
     const cleanMembers: string[] = []
     appendUniqueStrings(cleanMembers, raw.members)
     const cleanSections: string[] = []
-    if (raw.section !== undefined) appendUniqueStrings(cleanSections, [raw.section])
-    appendUniqueStrings(cleanSections, raw.sections)
+    if (raw.section !== undefined) appendUniqueCaseInsensitive(cleanSections, [raw.section])
+    appendUniqueCaseInsensitive(cleanSections, raw.sections)
     const cleanSearch: string[] = []
-    if (typeof raw.search === 'string') appendUniqueStrings(cleanSearch, [raw.search])
-    else appendUniqueStrings(cleanSearch, raw.search)
+    if (typeof raw.search === 'string') appendUniqueCaseInsensitive(cleanSearch, [raw.search])
+    else appendUniqueCaseInsensitive(cleanSearch, raw.search)
     const autoSelectSymbols = includeContract && cleanSymbols.length === 0
     const itemMaxChars = combineExplicitMaxChars(raw.maxChars, raw.max_chars)
 
@@ -1131,8 +1145,8 @@ export function normalizePackageDocRequests(
       existing.members ??= []
       appendUniqueStrings(existing.members, cleanMembers)
     }
-    appendUniqueStrings(existing.sections, cleanSections)
-    appendUniqueStrings(existing.search, cleanSearch)
+    appendUniqueCaseInsensitive(existing.sections, cleanSections)
+    appendUniqueCaseInsensitive(existing.search, cleanSearch)
     const mergedMaxChars = combineExplicitMaxChars(existing.maxChars, itemMaxChars)
     if (mergedMaxChars !== undefined) existing.maxChars = mergedMaxChars
   }

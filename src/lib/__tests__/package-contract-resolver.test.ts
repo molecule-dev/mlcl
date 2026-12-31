@@ -3268,4 +3268,221 @@ describe('package contract resolver & renderer', () => {
     expect(prospectiveBatch).toContain('const ok = runRich()')
     expect(prospectiveBatch).not.toContain('Quick Start omitted')
   })
+
+  it('Wave 28 L2: selects principal operations over alphabetically earlier utility helpers, preserves auth/privacy 404 vs 403 distinctions, handles version divergence/inherited types/unavailable symbols, deduplicates overlapping Quick Starts, and never truncates executable examples', () => {
+    const wsV1 = makeWorkspace()
+    const wsV2 = makeWorkspace()
+
+    // 1. Reordered Quick Start imports: utility helper `escapeHtml` and zero-arg tag getters are
+    //    imported BEFORE the principal renderer `renderCalloutNotes`.
+    installFixturePkg(wsV1, '@molecule/app-callout-notes-html', {
+      'package.json': JSON.stringify({
+        name: '@molecule/app-callout-notes-html',
+        version: '1.2.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'README.md': [
+        '# @molecule/app-callout-notes-html',
+        '',
+        '## Quick Start',
+        '',
+        '```ts',
+        "import { calloutScriptTag, calloutStyleTag, escapeHtml, renderCalloutNotes } from '@molecule/app-callout-notes-html'",
+        '',
+        'const layout = renderCalloutNotes({',
+        "  blocks: [{ id: 'b0', html: `<p>${escapeHtml('Hello')}</p>`, noteIds: ['n0'] }],",
+        "  notes: [{ id: 'n0', label: 'Note', html: '<p>Side note</p>' }],",
+        '})',
+        'const head = calloutStyleTag()',
+        "const body = `${layout.html}${layout.hasNotes ? calloutScriptTag() : ''}`",
+        '```',
+      ].join('\n'),
+      'dist/index.d.ts': [
+        'export interface CalloutBlock { id: string; html: string; noteIds?: string[]; }',
+        'export interface CalloutNote { id: string; label: string; html: string; }',
+        'export interface CalloutNotesInput { blocks: CalloutBlock[]; notes?: CalloutNote[]; align?: "row" | "first-target"; }',
+        'export interface CalloutNotesLayout { html: string; switchesHtml: string; hasNotes: boolean; }',
+        'export declare function escapeHtml(text: string): string;',
+        'export declare function calloutStyleTag(): string;',
+        'export declare function calloutScriptTag(): string;',
+        'export declare function renderCalloutNotes(input: CalloutNotesInput): CalloutNotesLayout;',
+      ].join('\n'),
+    })
+
+    const reordered = resolvePackageContract(
+      {
+        name: '@molecule/app-callout-notes-html',
+        // Mirror caller passing alphabetical Quick Start imports as prioritySymbols!
+        prioritySymbols: [
+          'calloutScriptTag',
+          'calloutStyleTag',
+          'escapeHtml',
+          'renderCalloutNotes',
+        ],
+      },
+      { fromDir: wsV1 },
+    )
+    expect(reordered.symbols[0]?.name).toBe('renderCalloutNotes')
+    const reorderedRendered = renderPackageContract(reordered, { maxChars: 2_000 })
+    expect(reorderedRendered).toContain('function renderCalloutNotes')
+    expect(reorderedRendered).toContain('interface CalloutNotesInput')
+    expect(reorderedRendered).toContain('interface CalloutNotesLayout')
+    expect(reorderedRendered).not.toContain('\u2014')
+
+    // 2. Authorization / privacy status distinctions (404 non-author draft vs 403 published)
+    //    survive even when placed late in a long Behavioral Guarantees section with verbose limits!
+    installFixturePkg(wsV1, '@molecule/api-base-records', {
+      'package.json': JSON.stringify({
+        name: '@molecule/api-base-records',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        'export interface BaseAuditedRecord { id: string; createdAt: string; updatedAt: string; }',
+      ].join('\n'),
+    })
+
+    installFixturePkg(wsV1, '@molecule/api-resource-journal', {
+      'package.json': JSON.stringify({
+        name: '@molecule/api-resource-journal',
+        version: '1.0.0',
+        dependencies: { '@molecule/api-base-records': '1.0.0' },
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'README.md': [
+        '# @molecule/api-resource-journal',
+        '',
+        '## Behavioral Guarantees',
+        '',
+        '- **Router mounting:** mounts CRUD endpoints with configurable pagination defaults and optional webhook hooks.',
+        '- **Identifiers:** entries have immutable UUID ids and derived slugs with collision counters.',
+        '- **Pagination:** list queries default to limit 20, max 100, newest first.',
+        '- **HTTP error statuses and access policy:** 400 validation failure (JOURNAL_LIMITS: title <= 300, summary <= 1_000, body <= 200_000, tags <= 20 of <= 50 chars, metadata <= 16_384 UTF-8 bytes); 401 unauthenticated; 403 non-author write on a published entry; 404 missing entry OR non-author access to a draft (avoiding a draft-slug oracle).',
+      ].join('\n'),
+      'dist/index.d.ts': [
+        "import type { BaseAuditedRecord } from '@molecule/api-base-records';",
+        "export interface JournalEntry extends BaseAuditedRecord { slug: string; title: string; status: 'draft' | 'published'; }",
+        'export interface CreateJournalInput { title: string; body: string; }',
+        'export declare function createJournal(authorId: string, input: CreateJournalInput): Promise<JournalEntry>;',
+        'export declare function updateJournal(slug: string, input: Partial<CreateJournalInput>): Promise<JournalEntry>;',
+        'export declare function listJournals(opts?: { limit?: number }): Promise<JournalEntry[]>;',
+        'export declare function helperFormatSlug(raw: string): string;',
+      ].join('\n'),
+    })
+
+    const journalV1 = resolvePackageContract(
+      { name: '@molecule/api-resource-journal' },
+      { fromDir: wsV1 },
+    )
+    // Inherited cross-package base type `BaseAuditedRecord` is followed cleanly.
+    expect(journalV1.referencedTypes.map((r) => r.name)).toContain('BaseAuditedRecord')
+    const journalRendered = renderPackageContract(journalV1, { maxChars: 2_000 })
+    expect(journalRendered).toContain('403')
+    expect(journalRendered).toContain('404')
+    expect(journalRendered).toMatch(/non-author.*draft|draft.*404/i)
+    expect(journalRendered).not.toContain('\u2014')
+
+    // 3. Installed-version divergence: v2 in wsV2 adds `visibility` and returns `JournalPage`.
+    installFixturePkg(wsV2, '@molecule/api-base-records', {
+      'package.json': JSON.stringify({
+        name: '@molecule/api-base-records',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        'export interface BaseAuditedRecord { id: string; createdAt: string; updatedAt: string; }',
+      ].join('\n'),
+    })
+    installFixturePkg(wsV2, '@molecule/api-resource-journal', {
+      'package.json': JSON.stringify({
+        name: '@molecule/api-resource-journal',
+        version: '2.0.0',
+        dependencies: { '@molecule/api-base-records': '1.0.0' },
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        "import type { BaseAuditedRecord } from '@molecule/api-base-records';",
+        "export interface JournalEntry extends BaseAuditedRecord { slug: string; title: string; visibility: 'private' | 'public'; }",
+        'export interface JournalPage { items: JournalEntry[]; nextCursor: string | null; }',
+        'export declare function listJournals(opts?: { cursor?: string }): Promise<JournalPage>;',
+      ].join('\n'),
+    })
+    const journalV2 = resolvePackageContract(
+      { name: '@molecule/api-resource-journal' },
+      { fromDir: wsV2 },
+    )
+    expect(journalV1.version).toBe('1.0.0')
+    expect(journalV2.version).toBe('2.0.0')
+    expect(renderPackageContract(journalV2)).toContain('JournalPage')
+    expect(renderPackageContract(journalV2)).toContain('nextCursor')
+
+    // 4. Unavailable symbols surface explicit missing_symbol diagnostics with suggestions.
+    const unavailable = resolvePackageContract(
+      { name: '@molecule/api-resource-journal', symbols: ['deleteJournalEntry'] },
+      { fromDir: wsV1 },
+    )
+    expect(unavailable.symbols).toHaveLength(0)
+    expect(unavailable.diagnostics).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: 'missing_symbol',
+          target: 'deleteJournalEntry',
+        }),
+      ]),
+    )
+    const unavailableRendered = renderPackageContract(unavailable)
+    expect(unavailableRendered).toContain('Missing export: "deleteJournalEntry"')
+
+    // 5. Deduplicating overlapping Quick Start / contract / symbol requests & never truncating examples.
+    const normalized = normalizePackageDocRequests([
+      { name: '@molecule/app-callout-notes-html', section: 'Quick Start' },
+      { name: '@molecule/app-callout-notes-html', section: 'quick start' },
+      { name: '@molecule/app-callout-notes-html', symbols: ['renderCalloutNotes'] },
+      { name: '@molecule/app-callout-notes-html' },
+    ])
+    expect(normalized).toHaveLength(1)
+    expect(normalized[0]?.sections).toEqual(['Quick Start'])
+    expect(normalized[0]?.symbols).toEqual(['renderCalloutNotes'])
+
+    const jointDedup = renderJointDocBatch(
+      [
+        {
+          kind: 'contract',
+          contract: reordered,
+          docSupplement: {
+            renderToBudget: () =>
+              ['## Quick Start', '', '```ts', reordered.example!.code, '```'].join('\n'),
+          },
+        },
+      ],
+      { maxChars: 4_500 },
+    )
+    const snippetMatches = jointDedup.match(/renderCalloutNotes\(\{/g) ?? []
+    expect(snippetMatches).toHaveLength(1)
+
+    // Sibling batch sharing the exact same Quick Start example renders it at most once.
+    const siblingA: PackageContract = {
+      ...reordered,
+      packageName: '@molecule/app-callout-a',
+      importPath: '@molecule/app-callout-a',
+    }
+    const siblingB: PackageContract = {
+      ...reordered,
+      packageName: '@molecule/app-callout-b',
+      importPath: '@molecule/app-callout-b',
+    }
+    const siblingBatch = renderPackageContractsBatch([siblingA, siblingB], { maxChars: 5_000 })
+    expect((siblingBatch.match(/renderCalloutNotes\(\{/g) ?? []).length).toBeLessThanOrEqual(1)
+
+    // Never truncate executable examples mid-statement across tight budgets.
+    for (const cap of [550, 900, 1_400]) {
+      const tight = renderPackageContract(reordered, { maxChars: cap })
+      expect(tight.length).toBeLessThanOrEqual(cap)
+      expect((tight.match(/^```/gm) ?? []).length % 2).toBe(0)
+      if (tight.includes('renderCalloutNotes({')) {
+        // When included, the entire executable example including its final statement must be intact.
+        expect(tight).toContain('calloutScriptTag()')
+      }
+    }
+  })
 })

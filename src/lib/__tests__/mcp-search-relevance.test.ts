@@ -408,4 +408,179 @@ describe.skipIf(!available)('hosted MCP search — actual protocol parity with t
     // …and an ordinary call still works (the bounds are not over-tight).
     expect((await callHits({ query: 'payments', limit: 1 })).length).toBe(1)
   })
+
+  it('Wave 28 L1: reserves exact category/capability matches with structural name tokens ahead of weak overlapping hint matches while preserving vendor, framework, supersession, exact-symbol, and hidden-package rules', async () => {
+    const mockEntry = (
+      name: string,
+      overrides: Partial<InferredPackage['molecule']> & {
+        description?: string
+        exports?: string[]
+      },
+    ): InferredPackage => {
+      const { description = '', exports = [], ...mol } = overrides
+      return {
+        ...seed,
+        name,
+        description,
+        exports,
+        molecule: {
+          ...seed.molecule!,
+          stack: 'api',
+          type: 'feature',
+          label: name,
+          intentHints: [],
+          ...mol,
+        },
+      }
+    }
+
+    // Synthetic fixture with generic structural tokens (`resource`, `provider`, `client`, `adapter`,
+    // `default`, `core`, `express`) where weak overlapping hint matches previously displaced an
+    // explicitly requested capability family.
+    const pool: InferredPackage[] = [
+      // Primary capability family (3+ siblings to exercise family cap)
+      mockEntry('@molecule/api-resource-inventory', {
+        type: 'resource',
+        category: 'inventory',
+        description: 'Warehouse inventory catalog, stock levels, and SKU tracking',
+        intentHints: ['warehouse inventory', 'inventory catalog', 'stock tracking'],
+        exports: ['createInventoryRouter'],
+      }),
+      mockEntry('@molecule/api-warehouse-erp-alpha', {
+        type: 'provider',
+        category: 'warehouse-erp',
+        description: 'Warehouse catalog sync and ERP stock management connector',
+        intentHints: ['erp sync'],
+      }),
+      mockEntry('@molecule/api-warehouse-erp', {
+        type: 'core',
+        category: 'warehouse-erp',
+        description: 'Warehouse catalog sync and ERP stock management interface',
+        intentHints: ['erp interface'],
+      }),
+      mockEntry('@molecule/api-warehouse-erp-beta', {
+        type: 'provider',
+        category: 'warehouse-erp',
+        description: 'Warehouse catalog sync and ERP stock management adapter',
+        intentHints: ['erp adapter'],
+      }),
+      // Independently requested capabilities with generic structural name segments!
+      mockEntry('@molecule/api-scheduling-provider', {
+        type: 'provider',
+        category: 'scheduling',
+        description: 'Recurring job scheduling and shift schedules',
+        intentHints: ['scheduling jobs'],
+        exports: ['createSchedulingProvider'],
+      }),
+      mockEntry('@molecule/api-resource-notification', {
+        type: 'resource',
+        category: 'notifications',
+        description: 'In-app and outbound notifications resource',
+        intentHints: ['notifications backend'],
+        exports: ['createNotificationRouter'],
+      }),
+      // Weak multi-word hint matches that overlap the primary family's words ("warehouse", "stock")
+      mockEntry('@molecule/api-export-csv', {
+        type: 'provider',
+        category: 'export',
+        description: 'CSV export helper',
+        intentHints: ['warehouse stock export'],
+      }),
+      mockEntry('@molecule/api-audit-trail', {
+        type: 'core',
+        category: 'audit',
+        description: 'Audit record tracking',
+        intentHints: ['audit of warehouse stock'],
+      }),
+      // Vendor + supersession + hidden scaffold-only controls
+      mockEntry('@molecule/api-payments', {
+        type: 'core',
+        category: 'payments',
+        description: 'Payments interface',
+        intentHints: ['payments billing'],
+      }),
+      mockEntry('@molecule/api-payments-stripe', {
+        type: 'provider',
+        implements: '@molecule/api-payments',
+        category: 'payments',
+        description: 'Stripe payments provider',
+        intentHints: ['stripe payments'],
+        supersedes: ['@molecule/api-payments-legacy'],
+      }),
+      mockEntry('@molecule/api-payments-legacy', {
+        type: 'provider',
+        implements: '@molecule/api-payments',
+        category: 'payments',
+        description: 'Legacy payments helper',
+      }),
+      mockEntry('@molecule/static-site-thin', {
+        type: 'bundle',
+        selection: 'scaffold-only',
+        category: 'static-site',
+        description:
+          'Hidden scaffold-only static site bundle for warehouse scheduling notifications',
+        intentHints: ['warehouse inventory stock scheduling notifications'],
+      }),
+    ]
+    useRegistry(pool)
+
+    // 1. Exact category/capability matches (`scheduling`, `notifications`) win top-6 slots ahead of
+    //    weaker overlapping multi-word hint matches (`export-csv`, `audit-trail`), and hidden bundle stays hidden.
+    const multiHits = await callHits({
+      query: 'warehouse inventory stock scheduling notifications',
+      stack: 'api',
+      limit: 6,
+    })
+    const multiNames = multiHits.map((h) => h.name)
+    expect(multiNames[0]).toBe('@molecule/api-resource-inventory')
+    expect(multiNames).toContain('@molecule/api-scheduling-provider')
+    expect(multiNames).toContain('@molecule/api-resource-notification')
+    expect(multiNames).not.toContain('@molecule/static-site-thin')
+
+    // 2. Explicit vendor precedence & supersession metadata stay intact.
+    const vendorHits = await callHits({ query: 'stripe payments', stack: 'api', limit: 6 })
+    expect(vendorHits[0]?.name).toBe('@molecule/api-payments-stripe')
+    expect((vendorHits[0] as HostedHit & { supersedes?: string[] }).supersedes).toEqual([
+      '@molecule/api-payments-legacy',
+    ])
+
+    // 3. Exact symbol precedence stays intact.
+    const symHits = await callHits({ query: 'createSchedulingProvider', stack: 'api', limit: 6 })
+    expect(symHits[0]?.name).toBe('@molecule/api-scheduling-provider')
+
+    // 4. Real registry checks across unrelated resource/provider combinations + negative controls.
+    writeFileSync(registryFile, JSON.stringify(registry))
+    clearCaches()
+
+    const publishingHits = await callHits({
+      query: 'blog posts publishing tags comments',
+      stack: 'api',
+      limit: 6,
+    })
+    const publishingNames = publishingHits.map((h) => h.name)
+    expect(publishingNames[0]).toBe('@molecule/api-resource-article')
+    expect(publishingNames).toContain('@molecule/api-resource-comment')
+    expect(publishingNames).not.toContain('@molecule/static-site-thin')
+
+    const commerceHits = await callHits({
+      query: 'ecommerce bookings calendar notifications invoices',
+      stack: 'api',
+      limit: 6,
+    })
+    const commerceNames = commerceHits.map((h) => h.name)
+    expect(commerceNames).not.toContain('@molecule/static-site-thin')
+    expect(
+      commerceNames.some(
+        (n) => n.includes('booking') || n.includes('notification') || n.includes('invoice'),
+      ),
+    ).toBe(true)
+
+    // Negative control: single-capability focused queries stay focused on their category/vendor.
+    const singleCat = await callHits({ query: 'payments', stack: 'api', limit: 6 })
+    expect(singleCat[0]?.name).toBe('@molecule/api-payments')
+    expect(singleCat.every((h) => h.category === 'payments')).toBe(true)
+
+    // Hidden static-site-thin never surfaces even when queried directly by name.
+    expect(await callHits({ query: '@molecule/static-site-thin', limit: 6 })).toEqual([])
+  })
 })

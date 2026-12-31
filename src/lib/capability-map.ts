@@ -1376,18 +1376,22 @@ export interface ProjectSourceContracts {
     statuses: number[]
     sourceFile?: string
   }
-  /** Auth callbacks and config options verified from `bonds/*.ts` and `config.ts`. */
+  /** Auth callbacks, config options, and verified UI auth-page rules. */
   authCallbacks?: {
     bondFiles: string[]
     callbacks: string[]
     configFile?: string
     configOptions: Record<string, string>
+    userMenuOmitsAuthPaths?: boolean
   }
+  /** Local runtime URL & API base contract verified from workspace layout and config. */
+  runtimeUrls?: string
   /** Starter API test helpers verified from `test-utils/testServer.ts`. */
   apiTestHelpers?: {
     file: string
     entry: string
     helpers: Array<{ name: string; signature: string }>
+    responseType?: string
   }
   /** Starter UI test helpers verified from `test-utils/renderApp.tsx`. */
   appTestHelpers?: {
@@ -1946,25 +1950,55 @@ function formatParamsSignature(
     .join(', ')
 }
 
-function extractApiTestServerHelpers(
-  source: string,
-): { entry: string; helpers: Array<{ name: string; signature: string }> } | null {
+const TEST_SERVER_BUILTIN_PROPS = new Set([
+  'app',
+  'dbPath',
+  'baseUrl',
+  'url',
+  'server',
+  'get',
+  'post',
+  'put',
+  'patch',
+  'delete',
+  'head',
+  'options',
+  'request',
+  'fetch',
+  'getCookies',
+  'clearCookies',
+  'setCookie',
+  'setHeader',
+  'clearHeaders',
+])
+
+function extractApiTestServerHelpers(source: string): {
+  entry: string
+  helpers: Array<{ name: string; signature: string }>
+  responseType?: string
+} | null {
   if (!source.trim()) return null
   const ast = ts.createSourceFile('testServer.ts', source, ts.ScriptTarget.Latest, true)
   let exportsStartTestApi = false
   const foundSignatures = new Map<string, string>()
+  const customSignatures = new Map<string, string>()
+  const hasTestResponse = /\bTestResponse\b/.test(source)
 
   const recordMember = (name: string, params?: readonly ts.ParameterDeclaration[]): void => {
-    if (
-      !(TRACKED_TEST_SERVER_HELPERS as readonly string[]).includes(name) ||
-      foundSignatures.has(name)
-    ) {
+    if ((TRACKED_TEST_SERVER_HELPERS as readonly string[]).includes(name)) {
+      if (foundSignatures.has(name)) return
+      if (params) {
+        foundSignatures.set(name, `${name}(${formatParamsSignature(ast, params)})`)
+      } else {
+        foundSignatures.set(name, DEFAULT_TEST_SERVER_SIGNATURES[name] ?? `${name}()`)
+      }
+      return
+    }
+    if (TEST_SERVER_BUILTIN_PROPS.has(name) || name.startsWith('_') || customSignatures.has(name)) {
       return
     }
     if (params) {
-      foundSignatures.set(name, `${name}(${formatParamsSignature(ast, params)})`)
-    } else {
-      foundSignatures.set(name, DEFAULT_TEST_SERVER_SIGNATURES[name] ?? `${name}()`)
+      customSignatures.set(name, `${name}(${formatParamsSignature(ast, params)})`)
     }
   }
 
@@ -2067,10 +2101,23 @@ function extractApiTestServerHelpers(
     }
   }
 
-  const helpers = TRACKED_TEST_SERVER_HELPERS.filter((name) => foundSignatures.has(name)).map(
-    (name) => ({ name, signature: foundSignatures.get(name)! }),
-  )
-  return { entry: 'startTestApi()', helpers }
+  const helpers = [
+    ...TRACKED_TEST_SERVER_HELPERS.filter((name) => foundSignatures.has(name)).map((name) => ({
+      name,
+      signature: foundSignatures.get(name)!,
+    })),
+    ...[...customSignatures.entries()].slice(0, 4).map(([name, signature]) => ({
+      name,
+      signature,
+    })),
+  ]
+  return {
+    entry: 'startTestApi()',
+    helpers,
+    ...(hasTestResponse
+      ? { responseType: 'TestResponse<T>{status,ok,body,headers,text,setCookies}' }
+      : {}),
+  }
 }
 
 const TRACKED_APP_TEST_HELPERS = new Set([
@@ -2330,14 +2377,30 @@ export async function readProjectSourceContracts(
         }
       }
     }
-    if (callbacks.length > 0 || Object.keys(configOptions).length > 0) {
+    const userMenuSrc = await readFileIfPresent(
+      join(projectRoot, `${appPrefix}src/components/UserMenu.tsx`),
+    )
+    const userMenuOmitsAuthPaths = Boolean(
+      userMenuSrc &&
+      /\b(?:isAuthPath|AUTH_PATHS)\b/.test(userMenuSrc) &&
+      /\breturn\s+null\b/.test(userMenuSrc),
+    )
+    if (callbacks.length > 0 || Object.keys(configOptions).length > 0 || userMenuOmitsAuthPaths) {
       authCallbacks = {
         bondFiles,
         callbacks,
         ...(configFile ? { configFile } : {}),
         configOptions,
+        ...(userMenuOmitsAuthPaths ? { userMenuOmitsAuthPaths: true } : {}),
       }
     }
+  }
+
+  let runtimeUrls: string | undefined
+  if (apiPrefix !== null && appPrefix !== null) {
+    const appCfgSrc = await readFileIfPresent(join(projectRoot, `${appPrefix}src/config.ts`))
+    const hasViteApiUrl = Boolean(appCfgSrc && /VITE_API_URL/.test(appCfgSrc))
+    runtimeUrls = hasViteApiUrl ? ':3000/:4000,/api(VITE_API_URL+/api)' : ':3000/:4000,/api'
   }
 
   let apiTestHelpers: ProjectSourceContracts['apiTestHelpers']
@@ -2351,6 +2414,7 @@ export async function readProjectSourceContracts(
           file: testServerRel,
           entry: parsed.entry,
           helpers: parsed.helpers,
+          ...(parsed.responseType ? { responseType: parsed.responseType } : {}),
         }
       }
     }
@@ -2397,6 +2461,7 @@ export async function readProjectSourceContracts(
     mountedRoutes,
     ...(callerVisibleErrors ? { callerVisibleErrors } : {}),
     ...(authCallbacks ? { authCallbacks } : {}),
+    ...(runtimeUrls ? { runtimeUrls } : {}),
     ...(apiTestHelpers ? { apiTestHelpers } : {}),
     ...(appTestHelpers ? { appTestHelpers } : {}),
     resourceModuleCalls,
@@ -2479,7 +2544,13 @@ export function renderProjectSourceContracts(
         .join(', ')
       parts.push(`\`${contracts.authCallbacks.configFile}\` (${summary})`)
     }
+    if (contracts.authCallbacks.userMenuOmitsAuthPaths) {
+      parts.push('UserMenu:null on auth')
+    }
     if (parts.length > 0) bullets.push(`- Auth: ${parts.join('; ')}.`)
+  }
+  if (contracts.runtimeUrls) {
+    bullets.push(`- URLs: ${contracts.runtimeUrls}.`)
   }
   if (contracts.apiTestHelpers) {
     const helperList =

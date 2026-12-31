@@ -689,6 +689,7 @@ function renderOnePackage(
   compactFooters: boolean,
   isBatch: boolean,
   seenTypeDecls?: Map<string, string>,
+  seenExamples?: Map<string, string>,
 ): { text: string; emittedContinuationHint: boolean } {
   const { contract } = state
   const sections: string[] = []
@@ -786,22 +787,30 @@ function renderOnePackage(
     sections.push(`Topics: ${contract.topics.map(stripEmDashes).join(', ')}`)
   }
 
-  // Example (only whole, never sliced). In multi-package batches, omitted-example pointers are
-  // consolidated into ONE footer line so repeated boilerplate never crowds out contracts.
+  // Example (only whole, never sliced). Deduplicate identical shared examples across sibling
+  // packages in a batch, and consolidate omitted-example pointers into ONE footer line so repeated
+  // boilerplate never crowds out contracts.
   if (state.includeExample && contract.example) {
     const exampleCode = stripEmDashes(contract.example.code.trimEnd())
-    const validTs = isValidTypeScriptBlock(exampleCode)
-    const validTsx =
-      !validTs && isValidTypeScriptBlock(exampleCode, loadTypeScript().ScriptKind.TSX)
-    if (validTs || validTsx) {
-      const fenceLang = validTs ? 'ts' : 'tsx'
-      const label =
-        contract.example.sourcePackage !== contract.packageName
-          ? `Example (${contract.example.sourcePackage}):`
-          : 'Example:'
-      sections.push(`${label}\n\`\`\`${fenceLang}\n${exampleCode}\n\`\`\``)
-    } else if (!isBatch && state.showExamplePointer) {
-      sections.push(examplePointer(contract.example.sourcePackage, toolStyle))
+    const exampleKey = normalizeDeclSignature(exampleCode)
+    const priorExampleOwner = seenExamples?.get(exampleKey)
+    if (priorExampleOwner !== undefined && priorExampleOwner !== contract.importPath) {
+      // Already rendered identically in an earlier sibling within this batch.
+    } else {
+      const validTs = isValidTypeScriptBlock(exampleCode)
+      const validTsx =
+        !validTs && isValidTypeScriptBlock(exampleCode, loadTypeScript().ScriptKind.TSX)
+      if (validTs || validTsx) {
+        if (seenExamples) seenExamples.set(exampleKey, contract.importPath)
+        const fenceLang = validTs ? 'ts' : 'tsx'
+        const label =
+          contract.example.sourcePackage !== contract.packageName
+            ? `Example (${contract.example.sourcePackage}):`
+            : 'Example:'
+        sections.push(`${label}\n\`\`\`${fenceLang}\n${exampleCode}\n\`\`\``)
+      } else if (!isBatch && state.showExamplePointer) {
+        sections.push(examplePointer(contract.example.sourcePackage, toolStyle))
+      }
     }
   } else if (!isBatch && state.showExamplePointer && contract.example) {
     sections.push(examplePointer(contract.example.sourcePackage, toolStyle))
@@ -1053,6 +1062,14 @@ function clampTextToBudget(text: string, maxChars: number): string {
       }
       if (!closed) blockLines.push('```')
       const isTsFence = lang === 'ts' || lang === 'tsx' || lang === 'typescript'
+      const isAtomicCodeFence =
+        isTsFence ||
+        lang === 'js' ||
+        lang === 'jsx' ||
+        lang === 'javascript' ||
+        lang === 'sh' ||
+        lang === 'bash' ||
+        lang === ''
       const body = blockLines.slice(1, -1).join('\n')
       const fenceValid =
         !isTsFence ||
@@ -1061,7 +1078,7 @@ function clampTextToBudget(text: string, maxChars: number): string {
           lang === 'tsx' ? loadTypeScript().ScriptKind.TSX : loadTypeScript().ScriptKind.TS,
         )
       if (fenceValid) {
-        units.push({ text: blockLines.join('\n'), isTsFence })
+        units.push({ text: blockLines.join('\n'), isTsFence: isAtomicCodeFence })
       }
       continue
     }
@@ -1249,8 +1266,9 @@ function renderPackageContractsBatchDetailed(
 
   const buildRenderSnapshot = (compactFooters: boolean): DetailedContractBatchResult => {
     const seenTypeDecls = isBatch ? new Map<string, string>() : undefined
+    const seenExamples = isBatch ? new Map<string, string>() : undefined
     const rendered = states.map((st) =>
-      renderOnePackage(st, toolStyle, compactFooters, isBatch, seenTypeDecls),
+      renderOnePackage(st, toolStyle, compactFooters, isBatch, seenTypeDecls, seenExamples),
     )
     const entries = states.map((st, idx) => ({
       importPath: st.contract.importPath,
@@ -1646,87 +1664,119 @@ function renderPackageContractsBatchDetailed(
     // Layer 1C: Auto-selected symbols (when caller did not specify `symbols`): indivisible usable
     // contract unit per symbol `(signature + requested members + direct depth-1 types + expanded shape)`
     // so bare-contract views keep primary callables paired with their options interfaces.
-    for (let symIdx = 0; symIdx < curMaxSymCount; symIdx++) {
-      for (const st of states) {
-        const slot = st.symbolSlots[symIdx]
-        if (!slot || slot.symbol.requested) continue
-        if (slot.includeDecl || slot.includedMemberIndices.size > 0) continue
-        const memberCount = slot.symbol.selectedMembers?.length ?? 0
-        const hasMembers = memberCount > 0
-        const hasExpanded = Boolean(slot.symbol.expanded)
-        const directRefs = directDepth1IndicesForSymbol(st.contract, symIdx, slot.symbol).filter(
-          (idx) => !st.includedTypes.has(idx),
-        )
+    // Reserve consequential auth/privacy/HTTP-status behavioral guarantees right after the top 3
+    // principal operations so secondary helpers (indices 3+) never crowd out critical access-policy
+    // or error-status distinctions (e.g. non-author draft 404 vs published 403).
+    const isConsequentialBehaviorLine = (line: string): boolean =>
+      /^HTTP statuses:/i.test(line) ||
+      (/\b40[134]\b/.test(line) &&
+        /\b(?:401|403|404|non-author|draft|private|forbidden|unauthenticated|unauthorized|access\s+policy|permission|visibility|oracle)\b/i.test(
+          line,
+        ))
 
-        if (hasMembers) {
-          if (allocateRequestedMembersFirst(st, slot, pkgCap)) {
+    const allocateAutoSymbolRange = (startIdx: number, endIdx: number): void => {
+      for (let symIdx = startIdx; symIdx < Math.min(endIdx, curMaxSymCount); symIdx++) {
+        for (const st of states) {
+          const slot = st.symbolSlots[symIdx]
+          if (!slot || slot.symbol.requested) continue
+          if (slot.includeDecl || slot.includedMemberIndices.size > 0) continue
+          const memberCount = slot.symbol.selectedMembers?.length ?? 0
+          const hasMembers = memberCount > 0
+          const hasExpanded = Boolean(slot.symbol.expanded)
+          const directRefs = directDepth1IndicesForSymbol(st.contract, symIdx, slot.symbol).filter(
+            (idx) => !st.includedTypes.has(idx),
+          )
+
+          if (hasMembers) {
+            if (allocateRequestedMembersFirst(st, slot, pkgCap)) {
+              for (const idx of directRefs) {
+                st.includedTypes.add(idx)
+                if (!fitsStateBudget(st, pkgCap)) st.includedTypes.delete(idx)
+              }
+              continue
+            }
+          }
+
+          // Try the ENTIRE indivisible usable contract unit together.
+          slot.includeDecl = true
+          slot.includedMemberIndices = new Set(Array.from({ length: memberCount }, (_, idx) => idx))
+          slot.includeExpanded = hasExpanded
+          for (const idx of directRefs) st.includedTypes.add(idx)
+
+          if (fitsStateBudget(st, pkgCap)) continue
+
+          // Revert and gracefully step down ONLY within this symbol before ever dropping it:
+          // For components/types/consts, `expanded` IS the primary prop/schema shape; for callables,
+          // direct depth-1 input/output types come first.
+          slot.includeExpanded = false
+          for (const idx of directRefs) st.includedTypes.delete(idx)
+
+          const preferExpandedFirst =
+            hasExpanded &&
+            (slot.symbol.kind === 'component' ||
+              slot.symbol.kind === 'type' ||
+              slot.symbol.kind === 'const')
+
+          if (preferExpandedFirst) {
+            slot.includeExpanded = true
+            if (!fitsStateBudget(st, pkgCap)) {
+              slot.includeExpanded = false
+            }
             for (const idx of directRefs) {
               st.includedTypes.add(idx)
               if (!fitsStateBudget(st, pkgCap)) st.includedTypes.delete(idx)
             }
-            continue
+          } else {
+            for (const idx of directRefs) {
+              st.includedTypes.add(idx)
+              if (!fitsStateBudget(st, pkgCap)) st.includedTypes.delete(idx)
+            }
+            if (hasExpanded) {
+              slot.includeExpanded = true
+              if (!fitsStateBudget(st, pkgCap)) slot.includeExpanded = false
+            }
           }
-        }
 
-        // Try the ENTIRE indivisible usable contract unit together.
-        slot.includeDecl = true
-        slot.includedMemberIndices = new Set(Array.from({ length: memberCount }, (_, idx) => idx))
-        slot.includeExpanded = hasExpanded
-        for (const idx of directRefs) st.includedTypes.add(idx)
+          if (fitsStateBudget(st, pkgCap)) continue
 
-        if (fitsStateBudget(st, pkgCap)) continue
+          // If even `decl + members` overflowed, fall back to member-first allocation or decl alone.
+          for (const idx of directRefs) st.includedTypes.delete(idx)
+          slot.includeExpanded = false
+          if (hasMembers && allocateRequestedMembersFirst(st, slot, pkgCap)) continue
+          slot.includedMemberIndices.clear()
+          slot.includeDecl = true
+          if (fitsStateBudget(st, pkgCap)) continue
 
-        // Revert and gracefully step down ONLY within this symbol before ever dropping it:
-        // For components/types/consts, `expanded` IS the primary prop/schema shape; for callables,
-        // direct depth-1 input/output types come first.
-        slot.includeExpanded = false
-        for (const idx of directRefs) st.includedTypes.delete(idx)
-
-        const preferExpandedFirst =
-          hasExpanded &&
-          (slot.symbol.kind === 'component' ||
-            slot.symbol.kind === 'type' ||
-            slot.symbol.kind === 'const')
-
-        if (preferExpandedFirst) {
-          slot.includeExpanded = true
-          if (!fitsStateBudget(st, pkgCap)) {
-            slot.includeExpanded = false
+          // Decl alone still overflows: try compact object summary before omitting.
+          slot.includeDecl = false
+          slot.includedMemberIndices.clear()
+          if (tryIncludeCompactSymbol(st, slot, useCompactAllocation, pkgCap)) continue
+          if (recordOmissions && !st.omittedSymbolsForBudget.includes(slot.symbol.name)) {
+            st.omittedSymbolsForBudget.push(slot.symbol.name)
           }
-          for (const idx of directRefs) {
-            st.includedTypes.add(idx)
-            if (!fitsStateBudget(st, pkgCap)) st.includedTypes.delete(idx)
-          }
-        } else {
-          for (const idx of directRefs) {
-            st.includedTypes.add(idx)
-            if (!fitsStateBudget(st, pkgCap)) st.includedTypes.delete(idx)
-          }
-          if (hasExpanded) {
-            slot.includeExpanded = true
-            if (!fitsStateBudget(st, pkgCap)) slot.includeExpanded = false
-          }
-        }
-
-        if (fitsStateBudget(st, pkgCap)) continue
-
-        // If even `decl + members` overflowed, fall back to member-first allocation or decl alone.
-        for (const idx of directRefs) st.includedTypes.delete(idx)
-        slot.includeExpanded = false
-        if (hasMembers && allocateRequestedMembersFirst(st, slot, pkgCap)) continue
-        slot.includedMemberIndices.clear()
-        slot.includeDecl = true
-        if (fitsStateBudget(st, pkgCap)) continue
-
-        // Decl alone still overflows: try compact object summary before omitting.
-        slot.includeDecl = false
-        slot.includedMemberIndices.clear()
-        if (tryIncludeCompactSymbol(st, slot, useCompactAllocation, pkgCap)) continue
-        if (recordOmissions && !st.omittedSymbolsForBudget.includes(slot.symbol.name)) {
-          st.omittedSymbolsForBudget.push(slot.symbol.name)
         }
       }
     }
+
+    allocateAutoSymbolRange(0, 3)
+
+    // Layer 1C-ii: Reserve consequential auth/privacy/HTTP-status guarantees for auto-selected
+    // contracts before secondary auto-selected symbols (index 3+) consume remaining budget.
+    for (const st of states) {
+      if (!st.contract.behaviorNotes?.length) continue
+      if (st.symbolSlots.some((slot) => slot.symbol.requested)) continue
+      for (let bIdx = 0; bIdx < st.contract.behaviorNotes.length; bIdx++) {
+        if (st.includedBehaviorNotes.has(bIdx)) continue
+        const note = st.contract.behaviorNotes[bIdx]!
+        if (!isConsequentialBehaviorLine(note)) continue
+        st.includedBehaviorNotes.add(bIdx)
+        if (!fitsStateBudget(st, pkgCap)) {
+          st.includedBehaviorNotes.delete(bIdx)
+        }
+      }
+    }
+
+    allocateAutoSymbolRange(3, curMaxSymCount)
   }
 
   const allocateLayer2 = (pkgCap?: number, recordOmissions = true): void => {
@@ -2503,9 +2553,23 @@ export function renderJointDocBatch(
   }> = []
 
   if (contractIndices.length > 0) {
-    const contractContracts = contractIndices.map(
-      (idx) => (items[idx] as Extract<JointBatchDocItem, { kind: 'contract' }>).contract,
-    )
+    const supplementHasOverlappingQuickStart = (
+      contract: PackageContract,
+      suppText: string | undefined,
+    ): boolean => {
+      if (!contract.example || !suppText) return false
+      const normExample = normalizeDeclSignature(stripEmDashes(contract.example.code))
+      const normSupp = normalizeDeclSignature(stripEmDashes(suppText))
+      if (normExample.length >= 24 && normSupp.includes(normExample)) return true
+      return /^##+\s+Quick\s+Start\b/im.test(suppText) && /```/.test(suppText)
+    }
+    const contractContracts = contractIndices.map((idx) => {
+      const cItem = items[idx] as Extract<JointBatchDocItem, { kind: 'contract' }>
+      const suppText = suppBodies.get(idx)?.body
+      return supplementHasOverlappingQuickStart(cItem.contract, suppText)
+        ? { ...cItem.contract, example: undefined }
+        : cItem.contract
+    })
     const contractEntryCaps = contractIndices.map((idx) => {
       const cItem = items[idx] as Extract<JointBatchDocItem, { kind: 'contract' }>
       if (cItem.maxChars === undefined) return undefined

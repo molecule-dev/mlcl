@@ -1200,18 +1200,87 @@ export function searchPackages(
     for (const hint of entry.intentHints ?? []) pushTokens(hint)
     return out
   }
+  const STRUCTURAL_CAPABILITY_TOKENS = new Set([
+    'resource',
+    'resources',
+    'provider',
+    'providers',
+    'client',
+    'clients',
+    'adapter',
+    'adapters',
+    'default',
+    'core',
+    'express',
+    'fastify',
+    'koa',
+    'hono',
+    'nestjs',
+    'react',
+    'vue',
+    'svelte',
+    'solid',
+    'angular',
+    'native',
+    'html',
+    'bond',
+    'bonds',
+    'utilities',
+    'utility',
+    'utils',
+    'util',
+    'helper',
+    'helpers',
+    'middleware',
+    'plugin',
+    'plugins',
+    'module',
+    'modules',
+  ])
+  const stripStructuralCapabilityTokens = (
+    tokens: readonly string[],
+    entryType?: string,
+  ): string[] => {
+    if (tokens.length <= 1) return [...tokens]
+    const filtered = tokens.filter((tok, idx) => {
+      if (tok === 'locales' || tok === 'locale') return true
+      if (STRUCTURAL_CAPABILITY_TOKENS.has(tok)) return false
+      if (
+        idx === 0 &&
+        typeof entryType === 'string' &&
+        entryType !== 'locales' &&
+        sameWord(tok, entryType)
+      ) {
+        return false
+      }
+      return true
+    })
+    return filtered.length > 0 ? filtered : [...tokens]
+  }
   const coreCapabilityWordsOf = (entry: SearchSourceEntry | undefined): string[] => {
     if (!entry) return []
     const targetName =
       typeof entry.implements === 'string' && entry.implements ? entry.implements : entry.name
-    return targetName
+    const raw = targetName
       .replace(/^@molecule\//, '')
       .toLowerCase()
       .split('-')
       .filter((w) => w.length >= 3 && w !== 'api' && w !== 'app' && !HINT_STOP_WORDS.has(w))
+    return stripStructuralCapabilityTokens(raw, entry.type)
+  }
+  const categoryCapabilityWordsOf = (entry: SearchSourceEntry | undefined): string[] => {
+    if (!entry || typeof entry.category !== 'string' || !entry.category) return []
+    const raw = entry.category
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
+      .trim()
+      .split(' ')
+      .filter((w) => w.length >= 3 && w !== 'api' && w !== 'app' && !HINT_STOP_WORDS.has(w))
+    return stripStructuralCapabilityTokens(raw, entry.type)
   }
 
-  const independentSecondaryFamilies = new Set<string>()
+  const exactSecondaryFamilies = new Set<string>()
+  const weakSecondaryFamilies = new Set<string>()
   if (ordered.length > 0 && distinctSubstantiveWords.length >= 4) {
     const primaryFamily = familyOf(ordered[0]!)
     const primaryCoveredWords: string[] = []
@@ -1233,7 +1302,7 @@ export function searchPackages(
     if (unexplainedWords.length > 0) {
       for (const hit of ordered) {
         const fam = familyOf(hit)
-        if (fam === primaryFamily || independentSecondaryFamilies.has(fam)) continue
+        if (fam === primaryFamily || exactSecondaryFamilies.has(fam)) continue
         const entry = byName.get(hit.name)
         const idWords = structuredIdentityWordsOf(entry)
         if (idWords.length === 0) continue
@@ -1245,25 +1314,42 @@ export function searchPackages(
           idWords.some((iw) => sameWord(iw, qw)),
         )
         const coreCapWords = coreCapabilityWordsOf(entry)
-        const allCoreCapMatched =
+        const catCapWords = categoryCapabilityWordsOf(entry)
+        const isLocaleBundle = entry?.type === 'locales'
+        const exactCoreCapMatched =
+          !isLocaleBundle &&
           coreCapWords.length > 0 &&
-          coreCapWords.every((cw) => distinctSubstantiveWords.some((qw) => sameWord(cw, qw)))
-        if (unexplainedHits.length >= 2 || totalIdHits.length >= 2 || allCoreCapMatched) {
-          independentSecondaryFamilies.add(fam)
+          coreCapWords.every((cw) => distinctSubstantiveWords.some((qw) => sameWord(cw, qw))) &&
+          coreCapWords.some((cw) => unexplainedWords.some((uw) => sameWord(cw, uw)))
+        const exactCategoryMatched =
+          !isLocaleBundle &&
+          catCapWords.length > 0 &&
+          catCapWords.every((cw) => distinctSubstantiveWords.some((qw) => sameWord(cw, qw))) &&
+          catCapWords.some((cw) => unexplainedWords.some((uw) => sameWord(cw, uw)))
+        if (unexplainedHits.length >= 2 || exactCoreCapMatched || exactCategoryMatched) {
+          exactSecondaryFamilies.add(fam)
+          weakSecondaryFamilies.delete(fam)
+        } else if (totalIdHits.length >= 2) {
+          weakSecondaryFamilies.add(fam)
         }
       }
     }
   }
 
+  const independentSecondaryFamilies = new Set([
+    ...exactSecondaryFamilies,
+    ...weakSecondaryFamilies,
+  ])
+  const hasIndependentSecondaryFamilies = independentSecondaryFamilies.size > 0
   const namedVendorFamilies = new Set(
     ordered.filter((hit) => hit.namedVendor).map((hit) => familyOf(hit)),
   )
   const isExactSingleTarget =
     ordered.length === 0 ||
     ordered[0]!.score >= 400 ||
-    (ordered.some((hit) => hit.namedCore) && independentSecondaryFamilies.size === 0)
+    (ordered.some((hit) => hit.namedCore) && !hasIndependentSecondaryFamilies)
   const isFocusedSingleVendorOnly =
-    namedVendorFamilies.size === 1 && independentSecondaryFamilies.size === 0
+    namedVendorFamilies.size === 1 && !hasIndependentSecondaryFamilies
   const distinctFamilies = new Set(ordered.map((hit) => familyOf(hit)))
   const shouldDiversify =
     limit >= 4 &&
@@ -1272,7 +1358,7 @@ export function searchPackages(
     !isExactSingleTarget &&
     !isFocusedSingleVendorOnly
   const sliced = shouldDiversify
-    ? diversifyByFamily(ordered, limit, independentSecondaryFamilies)
+    ? diversifyByFamily(ordered, limit, exactSecondaryFamilies, weakSecondaryFamilies)
     : ordered.slice(0, limit)
 
   // When an unfiltered (or framework-free) query targets a static site/build AND expresses
@@ -3237,34 +3323,50 @@ function onePlacePerFeature<T extends { name: string; score: number }>(
 
 /**
  * Cap any single capability family (`category`, or `implements` / `name` when absent) to at most
- * `Math.ceil(limit / 2)` slots inside the top-`limit` result window, prioritizing hits from
- * independently requested capability families before lower-relevance secondary families and
- * backfilling from deferred hits in score order if other families do not fill `limit`.
+ * `Math.ceil(limit / 2)` slots inside the top-`limit` result window, reserving slots for
+ * independently requested exact category/capability families BEFORE weak multi-word hint matches
+ * and backfilling from deferred hits in score order if other families do not fill `limit`.
  */
 function diversifyByFamily<T extends { name: string; category: string; implementsTarget?: string }>(
   ordered: readonly T[],
   limit: number,
-  prioritySecondaryFamilies?: ReadonlySet<string>,
+  exactSecondaryFamilies?: ReadonlySet<string>,
+  weakSecondaryFamilies?: ReadonlySet<string>,
 ): T[] {
   const maxPerFamily = Math.ceil(limit / 2)
   const familyOf = (hit: T): string => hit.category || hit.implementsTarget || hit.name
   const primaryFamily = ordered.length > 0 ? familyOf(ordered[0]!) : ''
-  // Identify the single strongest hit for each independently requested secondary family
-  // (bounded to floor(limit / 2) so primary family keeps up to ceil(limit / 2) slots).
-  const reserved: T[] = []
-  const reservedSet = new Set<T>()
-  if (prioritySecondaryFamilies && prioritySecondaryFamilies.size > 0) {
-    const maxReserved = Math.floor(limit / 2)
-    const seenFam = new Set<string>()
+  // Reserve the single strongest hit for each independently requested exact category/capability
+  // family FIRST (bounded to floor(limit / 2) so primary family keeps up to ceil(limit / 2)),
+  // then fill any remaining reservation slots with weak multi-word hint families.
+  const strongReserved: T[] = []
+  const strongReservedSet = new Set<T>()
+  const weakReserved: T[] = []
+  const weakReservedSet = new Set<T>()
+  const maxReserved = Math.floor(limit / 2)
+  const seenFam = new Set<string>()
+  if (exactSecondaryFamilies && exactSecondaryFamilies.size > 0) {
     for (const hit of ordered) {
-      if (reserved.length >= maxReserved) break
+      if (strongReserved.length >= maxReserved) break
       const fam = familyOf(hit)
-      if (fam === primaryFamily || !prioritySecondaryFamilies.has(fam) || seenFam.has(fam)) {
+      if (fam === primaryFamily || !exactSecondaryFamilies.has(fam) || seenFam.has(fam)) {
         continue
       }
       seenFam.add(fam)
-      reserved.push(hit)
-      reservedSet.add(hit)
+      strongReserved.push(hit)
+      strongReservedSet.add(hit)
+    }
+  }
+  if (weakSecondaryFamilies && weakSecondaryFamilies.size > 0) {
+    for (const hit of ordered) {
+      if (strongReserved.length + weakReserved.length >= maxReserved) break
+      const fam = familyOf(hit)
+      if (fam === primaryFamily || !weakSecondaryFamilies.has(fam) || seenFam.has(fam)) {
+        continue
+      }
+      seenFam.add(fam)
+      weakReserved.push(hit)
+      weakReservedSet.add(hit)
     }
   }
 
@@ -3273,28 +3375,49 @@ function diversifyByFamily<T extends { name: string; category: string; implement
   const deferred: T[] = []
   const counts = new Map<string, number>()
 
-  // Walk `ordered` strictly in score order, reserving open slots for not-yet-placed independent
-  // capability hits so lower-ranked tail hits never leapfrog higher-scoring hits.
-  let unplacedReserved = reserved.length
+  // Walk `ordered` strictly in score order, reserving open slots for not-yet-placed exact
+  // capability hits (and letting weak multi-word hint hits displace only duplicate members of
+  // already-represented families, never a higher-scoring first hit of a distinct capability).
+  let unplacedStrong = strongReserved.length
+  let unplacedWeak = weakReserved.length
   for (const hit of ordered) {
     if (picked.length >= limit) break
-    const isReserved = reservedSet.has(hit)
-    if (!isReserved && picked.length + unplacedReserved >= limit) {
+    const isStrong = strongReservedSet.has(hit)
+    const isWeak = weakReservedSet.has(hit)
+    const fam = familyOf(hit)
+    const count = counts.get(fam) ?? 0
+    if (!isStrong && picked.length + unplacedStrong >= limit) {
       deferred.push(hit)
       continue
     }
-    const fam = familyOf(hit)
-    const count = counts.get(fam) ?? 0
+    if (
+      !isStrong &&
+      !isWeak &&
+      count >= 1 &&
+      picked.length + unplacedStrong + unplacedWeak >= limit
+    ) {
+      deferred.push(hit)
+      continue
+    }
     if (count < maxPerFamily) {
       picked.push(hit)
       pickedSet.add(hit)
       counts.set(fam, count + 1)
-      if (isReserved) unplacedReserved--
+      if (isStrong) unplacedStrong--
+      else if (isWeak) unplacedWeak--
     } else {
       deferred.push(hit)
     }
   }
-  for (const hit of reserved) {
+  for (const hit of strongReserved) {
+    if (picked.length >= limit) break
+    if (pickedSet.has(hit)) continue
+    picked.push(hit)
+    pickedSet.add(hit)
+    const fam = familyOf(hit)
+    counts.set(fam, (counts.get(fam) ?? 0) + 1)
+  }
+  for (const hit of weakReserved) {
     if (picked.length >= limit) break
     if (pickedSet.has(hit)) continue
     picked.push(hit)

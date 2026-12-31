@@ -2143,8 +2143,8 @@ describe('add_package batch budget and chatter stripping', () => {
         'import { resolve } from "node:path";',
         'const name = process.argv[3];',
         'const path = resolve(process.cwd(), name);',
-        // Emit a near-4,500-char JSON payload so attaching browserReadiness MUST shed prose instead of dropping readiness!
-        'const payload = { ok: true, name, path, note: "Scaffold guidance detail. ".repeat(168), nextSteps: ["Step one", "Step two"] };',
+        // Emit a near-6,200-char JSON payload so attaching browserReadiness MUST shed prose instead of dropping readiness!
+        'const payload = { ok: true, name, path, note: "Scaffold guidance detail. ".repeat(240), nextSteps: ["Step one", "Step two"] };',
         'process.stdout.write(JSON.stringify(payload));',
       ].join('\n'),
     )
@@ -2156,7 +2156,7 @@ describe('add_package batch budget and chatter stripping', () => {
       directory: compactWorkspace,
     })
     const heavyText = textOf(heavyRes)
-    expect(heavyText.length).toBeLessThanOrEqual(4_500)
+    expect(heavyText.length).toBeLessThanOrEqual(6_200)
     const heavyJson = JSON.parse(heavyText) as {
       path?: string
       browserReadiness?: { status?: string; fixCommand?: string }
@@ -2166,6 +2166,44 @@ describe('add_package batch budget and chatter stripping', () => {
     expect(heavyJson.browserReadiness?.status).toBe('missing-binary')
     expect(heavyJson.browserReadiness?.fixCommand).toContain('playwright install')
     expect(heavyText).not.toContain('\u2014')
+
+    // Wave 28 L3: stdio MCP `add_package` explicitly lists exact created/modified files and
+    // reports `(no app/src files modified)` when frontend files were untouched.
+    const addProjectDir = join(temp(), 'add-project-files')
+    mkdirSync(join(addProjectDir, 'api', 'src', 'handlers'), { recursive: true })
+    mkdirSync(join(addProjectDir, 'app', 'src', 'pages'), { recursive: true })
+    writeFileSync(join(addProjectDir, 'package.json'), '{"name":"demo"}\n')
+    writeFileSync(join(addProjectDir, 'api', 'package.json'), '{"dependencies":{}}\n')
+    writeFileSync(
+      join(addProjectDir, 'app', 'src', 'pages', 'Home.tsx'),
+      'export const Home = () => null\n',
+    )
+
+    const mutatingAddCli = join(temp(), 'mutating-add-mlcl.mjs')
+    writeFileSync(
+      mutatingAddCli,
+      [
+        '#!/usr/bin/env node',
+        'import { writeFileSync } from "node:fs";',
+        'import { join } from "node:path";',
+        'writeFileSync(join(process.cwd(), "api", "package.json"), JSON.stringify({ dependencies: { "@molecule/api-resource-comment": "1.0.0" } }) + "\\n");',
+        'writeFileSync(join(process.cwd(), "api", "src", "handlers", "comments.ts"), "export default {}\\n");',
+        'process.stdout.write("Added @molecule/api-resource-comment to dependencies\\n");',
+      ].join('\n'),
+    )
+    chmodSync(mutatingAddCli, 0o755)
+    const callMutatingAdd = await connect(mutatingAddCli)
+    const addOut = textOf(
+      await callMutatingAdd('add_package', {
+        name: '@molecule/api-resource-comment',
+        directory: addProjectDir,
+      }),
+    )
+    expect(addOut).toContain(
+      'Files changed: created [api/src/handlers/comments.ts]; modified [api/package.json] (no app/src files modified).',
+    )
+    expect(addOut).toContain('Added @molecule/api-resource-comment to dependencies')
+    expect(addOut).not.toContain('\u2014')
   })
 })
 

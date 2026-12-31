@@ -8,7 +8,10 @@ import { describe, expect, it } from 'vitest'
 import {
   compactScaffoldResult,
   findSupersededPackageOverlaps,
+  formatAddPackageFileChanges,
+  SCAFFOLD_COMPACT_TARGET_CHARS,
   scaffoldProjectCliArgs,
+  snapshotProjectFiles,
 } from '../../../mcp/src/scaffold-args.js'
 import type { Registry } from '../schema.js'
 
@@ -1285,7 +1288,7 @@ describe('compactScaffoldResult', () => {
         }),
         syncedRegFile,
       )
-      expect(raw.length).toBeLessThanOrEqual(4_500)
+      expect(raw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
       expect(raw).not.toContain('Parameters<ReturnType<')
       const parsed = JSON.parse(raw) as {
         mountedRoutes?: Record<string, string[]>
@@ -1416,7 +1419,7 @@ describe('compactScaffoldResult', () => {
         }),
         syncedRegFile,
       )
-      expect(crowdedRaw.length).toBeLessThanOrEqual(4_500)
+      expect(crowdedRaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
       const crowded = JSON.parse(crowdedRaw) as {
         ok?: boolean
         path?: string
@@ -5411,7 +5414,7 @@ describe('compactScaffoldResult', () => {
           })),
         }),
       )
-      expect(invRaw.length).toBeLessThanOrEqual(4_500)
+      expect(invRaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
       const inv = JSON.parse(invRaw) as {
         ok?: boolean
         mountedRoutes?: Record<string, string[]>
@@ -5483,7 +5486,7 @@ describe('compactScaffoldResult', () => {
           packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
         }),
       )
-      expect(bigRaw.length).toBeLessThanOrEqual(4_500)
+      expect(bigRaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
       const big = JSON.parse(bigRaw) as {
         contracts?: { forms?: string; pagination?: string }
         mountedRoutes?: Record<string, string[]>
@@ -5575,7 +5578,7 @@ describe('compactScaffoldResult', () => {
           packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
         }),
       )
-      expect(raw.length).toBeLessThanOrEqual(4_500)
+      expect(raw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
       expect(raw).not.toContain('\u2014')
       // Never emit misleading path-as-argument test helper calls.
       expect(raw).not.toContain('startTestApi("../test-utils/testServer.js")')
@@ -5716,7 +5719,7 @@ describe('compactScaffoldResult', () => {
           ],
         }),
       )
-      expect(raw.length).toBeLessThanOrEqual(4_500)
+      expect(raw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
       expect(raw).not.toContain('\u2014')
 
       const parsed = JSON.parse(raw) as {
@@ -5769,7 +5772,7 @@ describe('compactScaffoldResult', () => {
           packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
         }),
       )
-      expect(extremeRaw.length).toBeLessThanOrEqual(4_500)
+      expect(extremeRaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
       const extreme = JSON.parse(extremeRaw) as {
         trust?: string
         alreadyWired?: unknown
@@ -5860,7 +5863,7 @@ describe('compactScaffoldResult', () => {
           })),
         }),
       )
-      expect(heavyRaw.length).toBeLessThanOrEqual(4_500)
+      expect(heavyRaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
       expect(heavyRaw).not.toContain('\u2014')
       const heavy = JSON.parse(heavyRaw) as {
         contracts?: { ui?: string; forms?: string; pagination?: string; tests?: string }
@@ -5922,7 +5925,7 @@ describe('compactScaffoldResult', () => {
         }),
         regFile,
       )
-      expect(nullableRaw.length).toBeLessThanOrEqual(4_500)
+      expect(nullableRaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
       expect(nullableRaw).not.toContain('startTestApi()(')
       expect(nullableRaw).not.toContain("startTestApi('../test-utils/testServer.js'")
       const nullableParsed = JSON.parse(nullableRaw) as {
@@ -5958,7 +5961,7 @@ describe('compactScaffoldResult', () => {
           packages: ['@molecule/api-database-postgresql', '@molecule/app-ui-vue'],
         }),
       )
-      expect(vueRaw.length).toBeLessThanOrEqual(4_500)
+      expect(vueRaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
       const vue = JSON.parse(vueRaw) as { contracts?: { ui?: string } }
       expect(vue.contracts?.ui).toContain('@molecule/app-ui-vue')
       expect(vue.contracts?.ui).toContain('getClassMap()')
@@ -5983,7 +5986,7 @@ describe('compactScaffoldResult', () => {
           packages: ['@molecule/api-database-sqlite', '@molecule/app-ui-react'],
         }),
       )
-      expect(pathologicalRaw.length).toBeLessThanOrEqual(4_500)
+      expect(pathologicalRaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
       expect(pathologicalRaw.length).toBeLessThanOrEqual(7_800)
       const pathological = JSON.parse(pathologicalRaw) as {
         contracts?: { ui?: string }
@@ -6027,7 +6030,7 @@ describe('compactScaffoldResult', () => {
           packages: ['@molecule/api-database-sqlite', '@molecule/app-ui-react'],
         }),
       )
-      expect(extremeCeilingRaw.length).toBeLessThanOrEqual(4_500)
+      expect(extremeCeilingRaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
       const extremeCeiling = JSON.parse(extremeCeilingRaw) as {
         contracts?: { ui?: string }
       }
@@ -6168,7 +6171,7 @@ describe('compactScaffoldResult', () => {
         }),
         regFile,
       )
-      expect(fsRaw.length).toBeLessThanOrEqual(4_500)
+      expect(fsRaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
       expect(fsRaw).not.toContain('\u2014')
       const fsOut = JSON.parse(fsRaw) as {
         infra?: string
@@ -6212,7 +6215,7 @@ describe('compactScaffoldResult', () => {
         }),
         regFile,
       )
-      expect(noAuthRaw.length).toBeLessThanOrEqual(4_500)
+      expect(noAuthRaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
       const noAuthOut = JSON.parse(noAuthRaw) as {
         infra?: string
         trust: string
@@ -6251,7 +6254,7 @@ describe('compactScaffoldResult', () => {
           packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
         }),
       )
-      expect(customRaw.length).toBeLessThanOrEqual(4_500)
+      expect(customRaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
       const customOut = JSON.parse(customRaw) as { trust: string }
       expect(customOut.trust).toContain('POST /api/accounts')
       expect(customOut.trust).toContain('POST /api/sessions')
@@ -6278,6 +6281,8 @@ describe('compactScaffoldResult', () => {
           ],
           capabilityMap: Array.from({ length: 18 }, (_, i) => ({ name: `@molecule/cap-${i}` })),
         }),
+        undefined,
+        4_500,
       )
       expect(shedRaw.length).toBeLessThanOrEqual(4_500)
       const shedOut = JSON.parse(shedRaw) as { continuation?: string }
@@ -6309,7 +6314,7 @@ describe('compactScaffoldResult', () => {
           packages: ['@molecule/api-database-postgresql', '@molecule/app-ui-vue'],
         }),
       )
-      expect(vuePgRaw.length).toBeLessThanOrEqual(4_500)
+      expect(vuePgRaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
       const vuePgOut = JSON.parse(vuePgRaw) as { infra?: string; contracts?: { ui?: string } }
       expect(vuePgOut.infra).toContain('DATABASE_URL')
       expect(vuePgOut.infra).toContain('proxy:Vite /api->:4000')
@@ -6389,7 +6394,7 @@ describe('compactScaffoldResult', () => {
         }),
         regFile,
       )
-      expect(reactAuthRaw.length).toBeLessThanOrEqual(4_500)
+      expect(reactAuthRaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
       expect(reactAuthRaw).not.toContain('\u2014')
       expect(reactAuthRaw).not.toContain('declared-capabilities.md')
       expect(reactAuthRaw).not.toContain('authClient.logout()')
@@ -6511,7 +6516,7 @@ describe('compactScaffoldResult', () => {
         }),
         regFile,
       )
-      expect(reactNoAuthRaw.length).toBeLessThanOrEqual(4_500)
+      expect(reactNoAuthRaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
       expect(reactNoAuthRaw).not.toContain('\u2014')
       const reactNoAuth = JSON.parse(reactNoAuthRaw) as {
         editMap?: Record<string, string[]>
@@ -6540,7 +6545,7 @@ describe('compactScaffoldResult', () => {
         }),
         regFile,
       )
-      expect(vueRaw.length).toBeLessThanOrEqual(4_500)
+      expect(vueRaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
       expect(vueRaw).not.toContain('\u2014')
       const vueParsed = JSON.parse(vueRaw) as {
         editMap?: Record<string, string[]>
@@ -6565,7 +6570,7 @@ describe('compactScaffoldResult', () => {
         }),
         regFile,
       )
-      expect(apiOnlyRaw.length).toBeLessThanOrEqual(4_500)
+      expect(apiOnlyRaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
       expect(apiOnlyRaw).not.toContain('\u2014')
       const apiOnly = JSON.parse(apiOnlyRaw) as {
         editMap?: Record<string, string[]>
@@ -6671,7 +6676,7 @@ describe('compactScaffoldResult', () => {
         }),
         regFile,
       )
-      expect(fsRaw.length).toBeLessThanOrEqual(4_500)
+      expect(fsRaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
       expect(fsRaw).not.toContain('\u2014')
       // P0.1: never suggest expecting a routine GET /api/users/me 401 in E2E guidance.
       expect(fsRaw).not.toContain('GET /api/users/me')
@@ -6730,7 +6735,7 @@ describe('compactScaffoldResult', () => {
         }),
         regFile,
       )
-      expect(customRaw.length).toBeLessThanOrEqual(4_500)
+      expect(customRaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
       const customParsed = JSON.parse(customRaw) as {
         contracts?: { api?: string; auth?: string; tests?: string }
         alreadyWired?: Record<string, string>
@@ -6855,6 +6860,213 @@ describe('compactScaffoldResult', () => {
       expect(snInstalled.trust).toContain(
         'search_packages({ query: "<interaction>", stack: "app", framework: "none" })',
       )
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('Wave 28 L3: answers all 6 scaffold-trust questions from real generated projects, surfaces custom helpers, handles missing capabilities and constrained budgets, and reports exact add_package file changes', async () => {
+    const { addPackages, createApiProject, createAppProject } = await import('../scaffold.js')
+    const regFile = join(import.meta.dirname, '..', '..', '..', 'registry.json')
+    const dir = mkdtempSync(join(tmpdir(), 'scaffold-compact-wave28-l3-'))
+
+    try {
+      // 1. Real generated full-stack React + auth + query + E2E project:
+      //    fits within SCAFFOLD_COMPACT_TARGET_CHARS (6,200) while preserving behavioral
+      //    `alreadyWired` summaries (NOT stripped to bare filenames!) and answering all 6 questions.
+      const fsDir = join(dir, 'full-stack-trust')
+      await createApiProject(join(fsDir, 'api'), 'ops-api')
+      await addPackages(join(fsDir, 'api'), [
+        '@molecule/api-database-sqlite',
+        '@molecule/api-resource-user',
+      ])
+      await createAppProject(join(fsDir, 'app'), 'ops-app', 'react', false, '', {}, [
+        '@molecule/app-auth',
+        '@molecule/app-http',
+        '@molecule/app-ui-react',
+        '@molecule/app-query',
+        '@molecule/app-query-react',
+        '@molecule/app-routing-react-router',
+      ])
+      mkdirSync(join(fsDir, 'app', 'e2e'), { recursive: true })
+      writeFileSync(join(fsDir, 'app', 'playwright.config.ts'), 'export default {}\n')
+      writeFileSync(join(fsDir, 'app', 'e2e', 'global-setup.ts'), 'export default async () => {}\n')
+      writeFileSync(join(fsDir, 'app', 'e2e', 'smoke.spec.ts'), 'export {}\n')
+
+      const fsPayload = JSON.stringify({
+        ok: true,
+        project: 'ops-portal',
+        path: fsDir,
+        type: 'full-stack',
+        framework: 'react',
+        packages: [
+          '@molecule/api-database-sqlite',
+          '@molecule/api-resource-user',
+          '@molecule/app-auth',
+          '@molecule/app-http',
+          '@molecule/app-ui-react',
+          '@molecule/app-query',
+          '@molecule/app-query-react',
+          '@molecule/app-routing-react-router',
+          '@playwright/test',
+        ],
+      })
+      const fsRaw = compactScaffoldResult(fsPayload, regFile)
+      expect(fsRaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
+      expect(fsRaw).not.toContain('\u2014')
+      const fsParsed = JSON.parse(fsRaw) as {
+        alreadyWired?: Record<string, string>
+        contracts?: {
+          ui?: string
+          header?: string
+          auth?: string
+          runtime?: string
+          query?: string
+          tests?: string
+        }
+        editPoints?: { verify?: string }
+      }
+
+      // Q1: `alreadyWired` preserves compact behavioral summaries (object map, NOT bare filename array).
+      expect(Array.isArray(fsParsed.alreadyWired)).toBe(false)
+      expect(fsParsed.alreadyWired?.['app/src/components/UserMenu.tsx']).toContain(
+        'returns null on /login,/signup',
+      )
+      expect(fsParsed.alreadyWired?.['app/src/__tests__/navigation.test.tsx']).toContain(
+        'omits /login+/signup in header on /login',
+      )
+      // Q2: Header/theme switch rule + inherited test behavior.
+      expect(fsParsed.contracts?.header).toContain('themeToggle={null}')
+      expect(fsParsed.contracts?.header).toContain('dark')
+      // Q3: Callable signatures & response types of starter helpers + query API.
+      expect(fsParsed.contracts?.tests).toContain(
+        'TestResponse<T>{status,ok,body,headers,text,setCookies}',
+      )
+      expect(fsParsed.contracts?.tests).toContain('signupUser({email,password,username?,name?}')
+      expect(fsParsed.contracts?.tests).toContain('createClient() per actor ({headers?,cookies?})')
+      expect(fsParsed.contracts?.tests).toContain('assertLogoutRevokes(tokenOrOpts?)')
+      expect(fsParsed.contracts?.tests).toContain('{container,rerender,unmount}')
+      expect(fsParsed.contracts?.query).toContain("status:'idle'|'loading'|'success'|'error'")
+      // Q4: Auth states, logout destination, and auth-page affordance.
+      expect(fsParsed.contracts?.auth).toContain(
+        'states:loading|authenticated|unauthenticated|unavailable',
+      )
+      expect(fsParsed.contracts?.auth).toContain('private->/login,public stays guest')
+      expect(fsParsed.contracts?.auth).toContain('UserMenu returns null on /login,/signup')
+      // Q5: Local runtime URLs vs sandbox :5173 and VITE_API_URL contract.
+      expect(fsParsed.contracts?.runtime).toContain('http://localhost:3000')
+      expect(fsParsed.contracts?.runtime).toContain('http://localhost:4000')
+      expect(fsParsed.contracts?.runtime).toContain('VITE_API_URL')
+      expect(fsParsed.contracts?.runtime).toContain('never sandbox :5173')
+      // Q6: Single supported verification command.
+      expect(fsParsed.editPoints?.verify).toContain('check_project')
+
+      // 2. Custom helpers in `testServer.ts` and `renderApp.tsx` are discovered mechanically.
+      const customDir = join(dir, 'custom-helpers')
+      mkdirSync(join(customDir, 'api', 'src', 'test-utils'), { recursive: true })
+      mkdirSync(join(customDir, 'app', 'src', 'test-utils'), { recursive: true })
+      writeFileSync(
+        join(customDir, 'api', 'src', 'server.ts'),
+        'export async function create() { return null }\n',
+      )
+      writeFileSync(
+        join(customDir, 'api', 'src', 'test-utils', 'testServer.ts'),
+        [
+          'export interface TestApiHandle {',
+          '  createClient(opts?: { headers?: Record<string, string> }): unknown',
+          '  seedInventoryItem(sku: string, qty?: number): Promise<unknown>',
+          '  cleanup(): Promise<void>',
+          '}',
+          'export async function startTestApi(): Promise<TestApiHandle> {',
+          '  return { createClient: () => ({}), seedInventoryItem: async () => ({}), cleanup: async () => {} }',
+          '}',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(customDir, 'app', 'src', 'test-utils', 'renderApp.tsx'),
+        [
+          'export async function renderRoute(path: string) { return { container: null, rerender: async () => {}, unmount: async () => {} } }',
+          'export async function renderInventoryScreen(sku: string) { return renderRoute(`/items/${sku}`) }',
+        ].join('\n') + '\n',
+      )
+      const customRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'warehouse',
+          path: customDir,
+          type: 'full-stack',
+          framework: 'react',
+          packages: ['@molecule/api-database-sqlite', '@molecule/app-ui-react'],
+        }),
+        regFile,
+      )
+      expect(customRaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
+      const customParsed = JSON.parse(customRaw) as {
+        alreadyWired?: Record<string, string>
+        contracts?: { auth?: string; query?: string; tests?: string }
+      }
+      expect(customParsed.contracts?.tests).toContain('seedInventoryItem(sku,qty?)')
+      expect(customParsed.contracts?.tests).toContain('renderInventoryScreen(sku)')
+      expect(customParsed.alreadyWired?.['api/src/test-utils/testServer.ts']).toContain(
+        'seedInventoryItem(sku,qty?)',
+      )
+      // Missing capabilities: no auth, no query package -> never fabricated!
+      expect(customParsed.contracts?.auth).toBeUndefined()
+      expect(customParsed.contracts?.query).toBeUndefined()
+      expect(customParsed.contracts?.tests).not.toContain('signupUser')
+      expect(customParsed.contracts?.tests).not.toContain('assertLogoutRevokes')
+
+      // 3. Constrained budgets (`4_200`, `2_800`, `1_500`) strictly hold with valid JSON and preserved `contracts.ui`.
+      for (const cap of [4_200, 2_800, 1_500]) {
+        const bounded = compactScaffoldResult(fsPayload, regFile, cap)
+        expect(bounded.length).toBeLessThanOrEqual(cap)
+        expect(bounded).not.toContain('\u2014')
+        const parsed = JSON.parse(bounded) as {
+          ok?: boolean
+          contracts?: { ui?: string }
+          alreadyWired?: unknown
+          trust?: string
+        }
+        expect(parsed.ok).toBe(true)
+        expect(parsed.contracts?.ui).toContain('@molecule/app-ui-react')
+        if (!parsed.alreadyWired && parsed.trust) {
+          expect(parsed.trust).not.toContain('alreadyWired')
+        }
+      }
+
+      // 4. `add_package` file-change snapshot reports exact created/modified files and "(no app/src files modified)".
+      const addDir = join(dir, 'add-package-diff')
+      mkdirSync(join(addDir, 'api', 'src', 'handlers'), { recursive: true })
+      mkdirSync(join(addDir, 'app', 'src', 'pages'), { recursive: true })
+      writeFileSync(join(addDir, 'api', 'package.json'), '{"dependencies":{}}\n')
+      writeFileSync(join(addDir, 'api', 'src', 'handlers', 'index.ts'), 'export {}\n')
+      writeFileSync(join(addDir, 'app', 'src', 'pages', 'Home.tsx'), 'export function Home() {}\n')
+
+      const beforeApiAdd = snapshotProjectFiles(addDir)
+      writeFileSync(
+        join(addDir, 'api', 'package.json'),
+        '{"dependencies":{"@molecule/api-resource-comment":"1.0.0"}}\n',
+      )
+      writeFileSync(join(addDir, 'api', 'src', 'handlers', 'comments.ts'), 'export default {}\n')
+      const afterApiAdd = snapshotProjectFiles(addDir)
+      const apiOnlyChangeLine = formatAddPackageFileChanges(beforeApiAdd, afterApiAdd, addDir)
+      expect(apiOnlyChangeLine).toBe(
+        'Files changed: created [api/src/handlers/comments.ts]; modified [api/package.json] (no app/src files modified).',
+      )
+
+      const beforeAppAdd = snapshotProjectFiles(addDir)
+      mkdirSync(join(addDir, 'app', 'src', 'resources'), { recursive: true })
+      writeFileSync(
+        join(addDir, 'app', 'src', 'resources', 'comments.ts'),
+        'export const listComments = () => []\n',
+      )
+      const afterAppAdd = snapshotProjectFiles(addDir)
+      const appChangeLine = formatAddPackageFileChanges(beforeAppAdd, afterAppAdd, addDir)
+      expect(appChangeLine).toBe('Files changed: created [app/src/resources/comments.ts].')
+      expect(appChangeLine).not.toContain('no app/src files modified')
+
+      const noChangeLine = formatAddPackageFileChanges(afterAppAdd, afterAppAdd, addDir)
+      expect(noChangeLine).toBe('Files changed: none (no app/src files modified).')
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

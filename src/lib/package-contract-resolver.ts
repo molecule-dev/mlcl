@@ -2972,6 +2972,8 @@ function extractInstalledReadmeTopics(readmeText: string | null): string[] {
 /**
  * Extract a compact runnable Quick Start code example directly from an installed README when
  * no registry `quickStart` snippet was supplied (e.g. bare contract lookup on installed packages).
+ * Never truncates an executable example mid-statement: accepts complete snippets up to 1,400 chars
+ * and lets the budget-aware renderer keep the whole block or omit it cleanly with a pointer.
  */
 function extractInstalledQuickStartExample(
   readmeText: string | null,
@@ -2981,7 +2983,7 @@ function extractInstalledQuickStartExample(
   const snippets = extractInstalledExampleSnippets('', readmeText)
   for (const raw of snippets) {
     const code = stripEmDashes(raw.trim())
-    if (!code || code.length > 650) continue
+    if (!code || code.length > 1_400) continue
     // Skip shell install blocks (`npm install ...`, `pnpm add ...`, `mlcl add ...`).
     if (/^(?:\$\s*)?(?:npm|pnpm|yarn|bun|npx|mlcl)\s+(?:i|install|add)\b/i.test(code)) continue
     return { sourcePackage: packageName, code }
@@ -2997,7 +2999,7 @@ function extractInstalledQuickStartPriority(
   entryFileText: string,
   readmeText: string | null,
   importPath: string,
-): { values: string[]; types: string[] } {
+): { invokedValues: string[]; otherValues: string[]; values: string[]; types: string[] } {
   const snippets = extractInstalledExampleSnippets(entryFileText, readmeText)
 
   const invokedValues: string[] = []
@@ -3019,8 +3021,9 @@ function extractInstalledQuickStartPriority(
     }
     for (const t of extracted.types) if (!types.includes(t)) types.push(t)
   }
-  const values = [...invokedValues, ...otherValues.filter((v) => !invokedValues.includes(v))]
-  return { values, types }
+  const nonInvoked = otherValues.filter((v) => !invokedValues.includes(v))
+  const values = [...invokedValues, ...nonInvoked]
+  return { invokedValues, otherValues: nonInvoked, values, types }
 }
 
 /** Strip inline markdown formatting cleanly without introducing em-dashes. */
@@ -3347,14 +3350,48 @@ function extractJsdocRemarksSection(leadingComment: string): string {
 }
 
 /**
+ * True when a behavioral statement describes consequential authorization, privacy, or HTTP
+ * status distinctions (such as non-author draft `404` vs published `403`, or `401` vs `403`).
+ */
+function isConsequentialAuthPrivacyGuarantee(text: string): boolean {
+  const hasAuthStatus = /\b40[134]\b/.test(text)
+  const hasAuthPrivacyTerm =
+    /\b(?:non-author|draft|private|forbidden|unauthenticated|unauthorized|access\s+policy|permission|visibility|oracle|owner-only|author-only)\b/i.test(
+      text,
+    )
+  if (hasAuthStatus && hasAuthPrivacyTerm) return true
+  const distinctAuthStatuses = new Set(text.match(/\b40[134]\b/g) ?? [])
+  return distinctAuthStatuses.size >= 2
+}
+
+/**
+ * Compact verbose non-auth parentheticals (such as field-length limit lists) inside a long
+ * consequential auth/privacy/HTTP-status guarantee so `401`/`403`/`404` privacy distinctions
+ * are never truncated away.
+ */
+function compactConsequentialGuarantee(text: string, maxChars: number): string {
+  if (text.length <= maxChars) return text
+  const compacted = text
+    .replace(/\s*\(([^()]{45,})\)/g, (full, inner: string) =>
+      /\b(?:401|403|404|non-author|draft|private|forbidden|oracle|auth)\b/i.test(inner) ? full : '',
+    )
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s+([;,.:])/g, '$1')
+    .trim()
+  return truncateCleanSentence(compacted, maxChars)
+}
+
+/**
  * Extract explicit bullets or short statements from a dedicated `Behavioral Guarantees`
  * section in a README or module JSDoc `@remarks`, ignoring fenced code blocks, terminating
- * cleanly at JSDoc block tags, and deduplicating normalized statements in declared order.
+ * cleanly at JSDoc block tags, and deduplicating normalized statements in declared order
+ * while prioritizing consequential auth/privacy/HTTP-status distinctions first.
  */
 function extractStructuredBehavioralGuarantees(source: string): string[] {
   if (!source) return []
   const lines = source.split('\n')
-  const out: string[] = []
+  const consequential: string[] = []
+  const standard: string[] = []
   const seen = new Set<string>()
   let inFence = false
   let inGuaranteesLevel: number | null = null
@@ -3368,13 +3405,17 @@ function extractStructuredBehavioralGuarantees(source: string): string[] {
     if (/^[-•*]\s+\[\s*\]/.test(raw)) return
     const cleaned = stripEmDashes(cleanDocProse(raw.replace(/^[-•*]\s+/, '')))
     if (cleaned.length < 12) return
-    const truncated = truncateCleanSentence(cleaned, 260)
+    const isConsequential = isConsequentialAuthPrivacyGuarantee(cleaned)
+    const truncated = isConsequential
+      ? compactConsequentialGuarantee(cleaned, 380)
+      : truncateCleanSentence(cleaned, 260)
     const key = normalizeBehavioralGuaranteeKey(cleaned)
     const truncKey = normalizeBehavioralGuaranteeKey(truncated)
     if (!seen.has(key) && !seen.has(truncKey)) {
       seen.add(key)
       seen.add(truncKey)
-      out.push(truncated)
+      if (isConsequential) consequential.push(truncated)
+      else standard.push(truncated)
     }
   }
 
@@ -3429,7 +3470,7 @@ function extractStructuredBehavioralGuarantees(source: string): string[] {
     currentParagraph.push(trimmed)
   }
   flushParagraph()
-  return out
+  return [...consequential, ...standard]
 }
 
 /**
@@ -3491,7 +3532,7 @@ function extractInstalledBehaviorNotes(
       }
     }
     const behaviorHeadingRe =
-      /(?:behavioral\s+guarantees|runtime\s+contract|styling|custom\s+propert|layout\s+geometry|css\s+(?:var|token|custom|propert)|theming|selector|browser\s+behavior|behavior|interaction|lifecycle|alignment|injection\s+notes|http\s+status|access\s+policy|validation\s+limit)/i
+      /(?:behavioral\s+guarantees|compact\s+contract|runtime\s+contract|styling|custom\s+propert|layout\s+geometry|css\s+(?:var|token|custom|propert)|theming|selector|browser\s+behavior|behavior|interaction|lifecycle|alignment|injection\s+notes|http\s+status|access\s+policy|auth(?:entication|orization)?|privacy|permissions?|security|validation\s+limit)/i
     const boilerplateHeadingRe =
       /^(?:installation|requirements|dependencies|license|api|exports|functions|types|interfaces|constants|classes|metadata|related\s+packages|quick\s+start|extended\s+examples?|examples?)$/i
     const markdownTableRe = /^\|[^\n]+\|\s*\n\|[\s:|-]+\|/m
@@ -3598,7 +3639,7 @@ function extractInstalledBehaviorNotes(
     let sm: RegExpExecArray | null
     while ((sm = httpStatusRe.exec(statusText)) !== null) {
       const code = sm[1] ?? sm[2] ?? sm[3]
-      if (!code || statusMap.has(code)) continue
+      if (!code) continue
       const codeOffset = sm.index + sm[0].indexOf(code)
       const lookBackStart = Math.max(0, codeOffset - 48)
       const lookBack = statusText.slice(lookBackStart, codeOffset)
@@ -3612,8 +3653,8 @@ function extractInstalledBehaviorNotes(
       ) {
         before = before.replace(/^\S+\s+/, '').trim()
       }
-      const lookAhead = statusText.slice(codeOffset + code.length, codeOffset + code.length + 44)
-      const afterBoundary = lookAhead.match(/^([^.;,)]*(?:\([^)]{1,36}\))?)/)
+      const lookAhead = statusText.slice(codeOffset + code.length, codeOffset + code.length + 56)
+      const afterBoundary = lookAhead.match(/^([^.;,)]*(?:\([^)]{1,44}\))?)/)
       let after = (afterBoundary?.[1] ?? '').trim()
       // Balance any trailing parenthesis cleanly.
       const openCount = (before.match(/\(/g)?.length ?? 0) + (after.match(/\(/g)?.length ?? 0)
@@ -3622,13 +3663,22 @@ function extractInstalledBehaviorNotes(
       const combined = `${before} ${code}${after ? ` ${after}` : ''}`
         .replace(/\s+/g, ' ')
         .replace(/^[,;:\s]+|[,;:\s]+$/g, '')
-      const concise = truncateCleanSentence(combined, 60)
-      statusMap.set(code, concise)
+      const concise = truncateCleanSentence(combined, 68)
+      const existing = statusMap.get(code)
+      if (!existing) {
+        statusMap.set(code, concise)
+      } else if (
+        /\b(?:non-author|draft|private|published|forbidden|oracle|cross-author)\b/i.test(concise) &&
+        !existing.toLowerCase().includes(concise.toLowerCase().slice(0, 20))
+      ) {
+        const merged = truncateCleanSentence(`${existing}; ${concise}`, 72)
+        statusMap.set(code, merged)
+      }
     }
   }
   if (statusMap.size > 0) {
     const sorted = [...statusMap.entries()].sort(([a], [b]) => Number(a) - Number(b)).slice(0, 6)
-    const perClauseMax = sorted.length >= 4 ? 42 : 56
+    const perClauseMax = sorted.length >= 4 ? 44 : 58
     const entries = sorted.map(
       ([code, clause]) => `${code} (${truncateCleanSentence(clause, perClauseMax)})`,
     )
@@ -3690,11 +3740,16 @@ function extractInstalledBehaviorNotes(
       ) {
         score += 2
       }
+      if (isConsequentialAuthPrivacyGuarantee(cleaned)) {
+        score += 5
+      }
       if (/\b[45]\d\d\b/.test(cleaned) || /`[^`]+`/.test(trimmed)) {
         score += 1
       }
       if (score >= 3) {
-        const text = truncateCleanSentence(cleaned, 210)
+        const text = isConsequentialAuthPrivacyGuarantee(cleaned)
+          ? compactConsequentialGuarantee(cleaned, 300)
+          : truncateCleanSentence(cleaned, 210)
         bulletCandidates.push({
           score,
           text,
@@ -3792,7 +3847,93 @@ const BOND_ACCESSOR_NAMES = new Set([
   'provider',
 ])
 
-/** Score an exported symbol for auto-selection when the caller did not specify `symbols`. */
+const CONTRACT_STRUCTURAL_SEGMENTS = new Set([
+  'api',
+  'app',
+  'resource',
+  'resources',
+  'provider',
+  'providers',
+  'client',
+  'clients',
+  'adapter',
+  'adapters',
+  'default',
+  'core',
+  'express',
+  'fastify',
+  'koa',
+  'hono',
+  'nestjs',
+  'react',
+  'vue',
+  'svelte',
+  'solid',
+  'angular',
+  'native',
+  'html',
+  'bond',
+  'bonds',
+  'utilities',
+  'utility',
+  'utils',
+  'util',
+  'helper',
+  'helpers',
+  'middleware',
+  'plugin',
+  'plugins',
+])
+
+interface ExportPrioritySignal {
+  tier: 'caller' | 'installed_invoked' | 'installed_value' | 'installed_type'
+  order: number
+}
+
+function extractPackageCapabilityStems(packageName: string): string[] {
+  const segs = packageName
+    .replace(/^@[^/]+\//, '')
+    .toLowerCase()
+    .split('-')
+    .filter((w) => w.length >= 3)
+  const filtered = segs.filter((w) => !CONTRACT_STRUCTURAL_SEGMENTS.has(w))
+  return filtered.length > 0 ? filtered : segs
+}
+
+function splitExportIdentifierTokens(name: string): string[] {
+  return name
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((t) => t.length >= 2)
+}
+
+function isPrimitiveOnlyType(ts: TS, type: tsTypes.Type): boolean {
+  const primMask =
+    ts.TypeFlags.StringLike |
+    ts.TypeFlags.NumberLike |
+    ts.TypeFlags.BooleanLike |
+    ts.TypeFlags.BigIntLike |
+    ts.TypeFlags.ESSymbolLike |
+    ts.TypeFlags.Void |
+    ts.TypeFlags.Undefined |
+    ts.TypeFlags.Null |
+    ts.TypeFlags.Never
+  if ((type.flags & primMask) !== 0) return true
+  if (type.isUnion()) {
+    return type.types.length > 0 && type.types.every((arm) => isPrimitiveOnlyType(ts, arm))
+  }
+  return false
+}
+
+/**
+ * Score an exported symbol for auto-selection when the caller did not specify `symbols`.
+ * Combines Quick Start / `prioritySymbols` evidence with principal-operation analysis from
+ * the TypeScript signature and package domain stems so utility helpers imported alphabetically
+ * earlier in a Quick Start (such as `escapeHtml`) never outrank the package's primary operation
+ * (such as `renderMarginNotes`).
+ */
 function scoreAutoExport(
   ts: TS,
   checker: tsTypes.TypeChecker,
@@ -3800,10 +3941,9 @@ function scoreAutoExport(
   target: tsTypes.Symbol,
   entryFile: tsTypes.SourceFile,
   realPkgRoot: string,
-  priorityScores: ReadonlyMap<string, number>,
+  packageName: string,
+  prioritySignals: ReadonlyMap<string, ExportPrioritySignal>,
 ): number {
-  const priorityScore = priorityScores.get(exportName)
-  if (priorityScore !== undefined) return priorityScore
   if (exportName === 'default') return -100
 
   const decls = target.declarations ?? []
@@ -3811,45 +3951,113 @@ function scoreAutoExport(
   const hasValue = (target.flags & ts.SymbolFlags.Value) !== 0
   const hasType = (target.flags & ts.SymbolFlags.Type) !== 0
 
+  const pkgStems = extractPackageCapabilityStems(packageName)
+  const nameTokens = splitExportIdentifierTokens(exportName)
+  const matchesPackageStem =
+    pkgStems.length > 0 &&
+    pkgStems.some((stem) =>
+      nameTokens.some(
+        (tok) =>
+          tok === stem || (stem.length >= 4 && (tok.startsWith(stem) || stem.startsWith(tok))),
+      ),
+    )
+
   let score = isOwnPackage ? 40 : 15
+  let isErrorClass = false
 
   if (hasValue) {
     const valType = checker.getTypeOfSymbolAtLocation(target, entryFile)
-    const callable = valType.getCallSignatures().length > 0
+    const callSigs = valType.getCallSignatures()
+    const callable = callSigs.length > 0
     const isClass = decls.some((d) => ts.isClassDeclaration(d))
-    const isErrorClass = isClass && /(?:Error|Exception)$/.test(exportName)
+    isErrorClass = isClass && /(?:Error|Exception)$/.test(exportName)
+
+    let hasStructuredParam = false
+    let hasStructuredReturn = false
+    let requiredParamCount = 0
+    if (callable) {
+      const sig = callSigs[0]!
+      const params = sig.getParameters().filter((p) => p.getName() !== 'this')
+      for (const param of params) {
+        const decl = param.valueDeclaration ?? param.declarations?.[0]
+        const isOpt =
+          (param.flags & ts.SymbolFlags.Optional) !== 0 ||
+          Boolean(decl && ts.isParameter(decl) && (decl.questionToken || decl.initializer))
+        if (!isOpt) requiredParamCount++
+        const pType = checker.getTypeOfSymbolAtLocation(param, entryFile)
+        if (!isPrimitiveOnlyType(ts, pType)) hasStructuredParam = true
+      }
+      const rawRet = checker.getReturnTypeOfSignature(sig)
+      const awaitedRet = checker.getAwaitedType(rawRet) ?? rawRet
+      hasStructuredReturn = !isPrimitiveOnlyType(ts, awaitedRet)
+    }
+
+    const isLowLevelHelperName =
+      /^(?:escape|unescape|sanitize|strip|format|normalize|encode|decode|serialize|deserialize|is[A-Z]|has[A-Z]|assert[A-Z]|verify[A-Z]|to[A-Z]|from[A-Z])/.test(
+        exportName,
+      ) && !matchesPackageStem
+    const isZeroArgPrimitiveHelper =
+      callable &&
+      requiredParamCount === 0 &&
+      !hasStructuredParam &&
+      !hasStructuredReturn &&
+      !/^(?:create|build|start|init|setup|use)[A-Z]/.test(exportName)
 
     if (exportName === 'createProvider') {
-      score += 120
+      score += 270
     } else if (/^create[A-Z].*(?:Router|Handlers|Provider|Client)$/.test(exportName)) {
-      score += 115
-    } else if (/^create[A-Z]/.test(exportName)) {
-      // Slightly deprioritize secondary cache/utility factories below primary domain factories.
-      score += /Cache$/.test(exportName) ? 45 : 95
-    } else if (/^use[A-Z]/.test(exportName) && callable) {
-      score += 110
+      score += 265
     } else if (isErrorClass) {
       // Error classes must never outrank primary domain callables/factories in bare contract views.
       score += 20
-    } else if (/^[A-Z]/.test(exportName) && (callable || isClass)) {
-      score += 105
     } else if (BOND_ACCESSOR_NAMES.has(exportName)) {
-      score += 35
+      score += 70
+    } else if (isLowLevelHelperName && !hasStructuredParam && !hasStructuredReturn) {
+      // Pure primitive utility helpers (e.g. `escapeHtml(text: string): string`) stay below
+      // primary domain operations even when imported alphabetically first in Quick Start.
+      score += 45
+    } else if (isZeroArgPrimitiveHelper) {
+      // Zero-arg tag/asset/CSS string helpers (e.g. `marginNotesStyleTag(): string`) sit below
+      // the primary domain operation while staying ahead of generic string utilities.
+      score += 105 + (matchesPackageStem ? 15 : 0)
+    } else if (isLowLevelHelperName) {
+      score += 95
+    } else if (/^create[A-Z]/.test(exportName)) {
+      // Slightly deprioritize secondary cache/utility factories below primary domain factories.
+      score += /Cache$/.test(exportName) ? 130 : 250
+    } else if (/^use[A-Z]/.test(exportName) && callable) {
+      score += 255
+    } else if (/^[A-Z]/.test(exportName) && (callable || isClass)) {
+      score += 245
+    } else if (callable && (hasStructuredParam || hasStructuredReturn)) {
+      score +=
+        240 + (matchesPackageStem ? 25 : 0) + (hasStructuredParam && hasStructuredReturn ? 15 : 0)
     } else if (callable) {
-      // Deprioritize generic low-level string/encoding/guard helpers below primary domain callables.
-      const isLowLevelHelper =
-        /^(?:escape|unescape|sanitize|strip|format|parse|is[A-Z]|assert[A-Z]|verify[A-Z])/.test(
-          exportName,
-        )
-      score += isLowLevelHelper ? 55 : 100
+      score += 175 + (matchesPackageStem ? 20 : 0)
     } else {
       score += 25
     }
   } else if (hasType) {
     // Prefer primary options/config/props/provider interfaces only after callables.
     score += /(?:Provider|Options|Config|Props|Client|Router|Result|Input)$/.test(exportName)
-      ? 20
-      : 5
+      ? 35
+      : 10
+  }
+
+  const signal = prioritySignals.get(exportName)
+  if (signal) {
+    const orderTieBreak = Math.max(0, 20 - signal.order)
+    if (isErrorClass) {
+      score += 100 + orderTieBreak
+    } else if (signal.tier === 'caller') {
+      score += (hasValue ? 520 : 250) + orderTieBreak
+    } else if (signal.tier === 'installed_invoked') {
+      score += (hasValue ? 480 : 220) + orderTieBreak
+    } else if (signal.tier === 'installed_value') {
+      score += 320 + orderTieBreak
+    } else {
+      score += 160 + orderTieBreak
+    }
   }
 
   return score
@@ -4693,27 +4901,46 @@ function resolvePackageContractInternal(
     ? [...new Set(request.members.map((m) => m.trim()).filter(Boolean))]
     : undefined
 
-  // Build verified priority scores from explicit caller hints + installed Quick Start / @example imports.
-  const priorityScores = new Map<string, number>()
-  const registerPriority = (name: string, score: number): void => {
+  // Build verified priority signals from explicit caller hints + installed Quick Start / @example imports.
+  const prioritySignals = new Map<string, ExportPrioritySignal>()
+  const tierRank: Record<ExportPrioritySignal['tier'], number> = {
+    caller: 4,
+    installed_invoked: 3,
+    installed_value: 2,
+    installed_type: 1,
+  }
+  const registerPriority = (
+    name: string,
+    tier: ExportPrioritySignal['tier'],
+    order: number,
+  ): void => {
     if (!exportMap.has(name)) return
-    const prev = priorityScores.get(name)
-    if (prev === undefined || score > prev) priorityScores.set(name, score)
+    const prev = prioritySignals.get(name)
+    if (
+      !prev ||
+      tierRank[tier] > tierRank[prev.tier] ||
+      (tier === prev.tier && order < prev.order)
+    ) {
+      prioritySignals.set(name, { tier, order })
+    }
   }
   const callerPriorities = request.prioritySymbols ?? []
   for (let i = 0; i < callerPriorities.length; i++) {
-    registerPriority(callerPriorities[i]!, 1_200 - i)
+    registerPriority(callerPriorities[i]!, 'caller', i)
   }
   const installedQs = extractInstalledQuickStartPriority(
     entryFile.getFullText(),
     installedReadme?.text ?? null,
     spec.importPath,
   )
-  for (let i = 0; i < installedQs.values.length; i++) {
-    registerPriority(installedQs.values[i]!, 1_000 - i)
+  for (let i = 0; i < installedQs.invokedValues.length; i++) {
+    registerPriority(installedQs.invokedValues[i]!, 'installed_invoked', i)
+  }
+  for (let i = 0; i < installedQs.otherValues.length; i++) {
+    registerPriority(installedQs.otherValues[i]!, 'installed_value', i)
   }
   for (let i = 0; i < installedQs.types.length; i++) {
-    registerPriority(installedQs.types[i]!, 600 - i)
+    registerPriority(installedQs.types[i]!, 'installed_type', i)
   }
 
   let chosenNames: string[]
@@ -4815,7 +5042,16 @@ function resolvePackageContractInternal(
       const target = resolveAliasSafe(ts, checker, sym)
       return {
         name,
-        score: scoreAutoExport(ts, checker, name, target, entryFile, realPkgRoot, priorityScores),
+        score: scoreAutoExport(
+          ts,
+          checker,
+          name,
+          target,
+          entryFile,
+          realPkgRoot,
+          spec.packageName,
+          prioritySignals,
+        ),
       }
     })
     scored.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
