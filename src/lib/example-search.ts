@@ -23,6 +23,10 @@ export interface ExampleSearchEntry {
   keywords: string[]
   /** Whole, multiword feature phrases the slice explicitly matches in plan steps. */
   planPhrases?: string[]
+  /** Base `@molecule/*` packages imported by the slice's working code files. */
+  packages?: string[]
+  /** Exact `@molecule/<pkg>/<subpath>` composite imports used by the slice's working code files. */
+  compositeImports?: string[]
 }
 
 /**
@@ -288,11 +292,11 @@ function conceptTokens(text: string): string[] {
  * @param limit - Max results (default 6).
  * @returns The matching slices, best first (empty if nothing matches or there are none).
  */
-export function rankExamples<T extends ExampleSearchEntry>(
+function rankExamplesScored<T extends ExampleSearchEntry>(
   examples: readonly T[],
   query: string,
   limit = 6,
-): T[] {
+): Array<{ entry: T; score: number }> {
   if (examples.length === 0 || !query.trim()) return []
   // "log in" is the concept "login" for every comparison below, the curated keywords included:
   // compared with the raw query, the keyword `log` (audit-log) matched "let people log in with
@@ -401,5 +405,330 @@ export function rankExamples<T extends ExampleSearchEntry>(
     .filter((s) => s.score >= 2 && s.grounded)
     .sort((a, b) => b.score - a.score || a.e.path.localeCompare(b.e.path))
     .slice(0, limit)
-    .map((s) => s.e)
+    .map((s) => ({ entry: s.e, score: s.score }))
+}
+
+/**
+ * Rank example slices for a desired outcome or a plan step.
+ * @param examples - The slices to rank.
+ * @param query - What the user wants (e.g. "let people log in with Google").
+ * @param limit - Max results (default 6).
+ * @returns The matching slices, best first (empty if nothing matches or there are none).
+ */
+export function rankExamples<T extends ExampleSearchEntry>(
+  examples: readonly T[],
+  query: string,
+  limit = 6,
+): T[] {
+  return rankExamplesScored(examples, query, limit).map((s) => s.entry)
+}
+
+/**
+ * Foundational packages shared across ordinary scaffolds that are NOT distinctive feature
+ * signals on their own (e.g. a plain static site with `@molecule/api-static-site` and
+ * `@molecule/api-content-markdown` must not spuriously match specialized feature slices).
+ */
+const GENERIC_BASE_PACKAGES = new Set([
+  '@molecule/api-bond',
+  '@molecule/app-bond',
+  '@molecule/api-i18n',
+  '@molecule/app-i18n',
+  '@molecule/api-database',
+  '@molecule/api-database-sqlite',
+  '@molecule/api-database-postgresql',
+  '@molecule/api-database-mysql',
+  '@molecule/api-database-cloudflare-d1',
+  '@molecule/api-config',
+  '@molecule/api-http',
+  '@molecule/app-http',
+  '@molecule/app-ui',
+  '@molecule/app-ui-react',
+  '@molecule/app-ui-tailwind',
+  '@molecule/app-react',
+  '@molecule/app-query',
+  '@molecule/app-query-react',
+  '@molecule/app-routing',
+  '@molecule/app-routing-react-router',
+  '@molecule/api-static-site',
+  '@molecule/api-static-verify',
+  '@molecule/api-content',
+  '@molecule/api-content-markdown',
+  '@molecule/app-markdown',
+  '@molecule/app-markdown-marked',
+  '@molecule/app-markdown-react-markdown',
+  '@molecule/app-e2e-fixtures-default',
+  '@molecule/api-middleware-validation',
+  '@molecule/api-rate-limit-memory',
+  '@molecule/api-server-default-express',
+  '@molecule/api-resource',
+  '@molecule/api-resource-user',
+  '@molecule/app-auth',
+])
+
+/** Generic architecture/stack words that cannot distinguish a feature slice by themselves. */
+const GENERIC_FRAMING_TOKENS = new Set([
+  'static',
+  'site',
+  'web',
+  'website',
+  'app',
+  'api',
+  'node',
+  'react',
+  'full',
+  'stack',
+  'fullstack',
+  'page',
+  'plain',
+  'simple',
+  'basic',
+  'starter',
+  'project',
+  'custom',
+  'feature',
+])
+
+/** Input for context-aware example slice ranking across intent + selected packages. */
+export interface ExampleContextInput {
+  /** Explicit capability intent or search query text (optional). */
+  intent?: string
+  /** Selected or matched `@molecule/*` package names or subpath specifiers (optional). */
+  packages?: readonly string[]
+  /** Optional predicate verifying a base `@molecule/*` package is offered (not hidden/replaced). */
+  isAllowedPackage?: (pkgName: string) => boolean
+  /** Optional predicate verifying a `@molecule/<pkg>/<subpath>` exists before surfacing it. */
+  isAvailableSubpath?: (importPath: string) => boolean
+  /** Maximum ranked matches to return (default 3). */
+  limit?: number
+}
+
+/** Ranked example slice match enriched with its verified composite or primary feature import. */
+export interface ExampleContextMatch<T extends ExampleSearchEntry = ExampleSearchEntry> {
+  entry: T
+  score: number
+  /** Verified `@molecule/<pkg>/<subpath>` composite import or distinctive primary feature import. */
+  matchedImport?: string
+  matchedPackages: string[]
+  intentMatched: boolean
+}
+
+/** Compact surfaced recommendation for MCP search and scaffold responses. */
+export interface SurfacedExampleMatch {
+  slice: string
+  import?: string
+  call: string
+}
+
+function basePackageOf(specifier: string): string {
+  const trimmed = specifier.trim()
+  if (!trimmed.startsWith('@')) return trimmed.split('/')[0] ?? trimmed
+  const parts = trimmed.split('/')
+  return parts.length >= 2 ? `${parts[0]}/${parts[1]}` : trimmed
+}
+
+function isSubpathSpecifier(specifier: string): boolean {
+  return specifier.startsWith('@') ? specifier.split('/').length > 2 : specifier.includes('/')
+}
+
+/**
+ * True when an intent query touches at least one distinctive feature concept of `entry`
+ * beyond pure generic architecture/stack framing (so "plain static site" never spuriously
+ * matches a specialized static-site slice solely via the keyword "static site").
+ */
+function hasDistinctiveIntentSignal(entry: ExampleSearchEntry, intent: string): boolean {
+  const queryJoined = joinVerbPhrases(intent.toLowerCase())
+  const queryTokens = queryJoined
+    .replace(/[^\da-z\s/-]/g, ' ')
+    .split(/\s+/)
+    .filter((t) => t.length >= 2 && !STOPWORDS.has(t))
+  const distinctiveQueryStems = new Set(
+    queryTokens.map(stem).filter((tok) => !GENERIC_FRAMING_TOKENS.has(tok)),
+  )
+  if (distinctiveQueryStems.size === 0) return false
+
+  if (entry.planPhrases?.length) {
+    for (const phrase of entry.planPhrases) {
+      if (phraseInText(queryJoined, joinVerbPhrases(phrase.toLowerCase()))) return true
+    }
+  }
+  const distinctiveNameStems = conceptTokens(`${entry.name} ${entry.feature}`).filter(
+    (tok) => !GENERIC_FRAMING_TOKENS.has(tok),
+  )
+  if (distinctiveNameStems.some((tok) => distinctiveQueryStems.has(tok))) return true
+
+  for (const kw of entry.keywords) {
+    const kwStems = conceptTokens(kw).filter((tok) => !GENERIC_FRAMING_TOKENS.has(tok))
+    if (kwStems.length === 0) continue
+    if (phraseInText(queryJoined, joinVerbPhrases(kw.toLowerCase()))) return true
+    if (kwStems.length === 1 && distinctiveQueryStems.has(kwStems[0]!)) return true
+  }
+  return false
+}
+
+function selectSurfacedImport(
+  entry: ExampleSearchEntry,
+  selectedSpecifiers: ReadonlySet<string>,
+  selectedBasePkgs: ReadonlySet<string>,
+  intentText: string,
+  isAllowedPackage?: (pkgName: string) => boolean,
+  isAvailableSubpath?: (importPath: string) => boolean,
+): string | undefined {
+  const allowedBase = (spec: string): boolean => {
+    const base = basePackageOf(spec)
+    return !isAllowedPackage || isAllowedPackage(base)
+  }
+  const validCompositeImports = (entry.compositeImports ?? []).filter(
+    (imp) => allowedBase(imp) && (!isAvailableSubpath || isAvailableSubpath(imp)),
+  )
+  if (validCompositeImports.length > 0) {
+    const explicitSelected = validCompositeImports.find((imp) => selectedSpecifiers.has(imp))
+    if (explicitSelected) return explicitSelected
+    const asksForTesting = /\b(?:test|testing|e2e|playwright|assertion|assertions)\b/i.test(
+      intentText,
+    )
+    const runtimeComposite = validCompositeImports.find((imp) => !/\/testing(?:\/|$)/.test(imp))
+    if (!asksForTesting && runtimeComposite) return runtimeComposite
+    return validCompositeImports[0]
+  }
+  const distinctivePkgs = (entry.packages ?? []).filter(
+    (pkg) => !GENERIC_BASE_PACKAGES.has(pkg) && allowedBase(pkg),
+  )
+  if (distinctivePkgs.length === 0) return undefined
+  const matchedPkg = distinctivePkgs.find((pkg) => selectedBasePkgs.has(pkg))
+  return matchedPkg ?? distinctivePkgs[0]
+}
+
+/**
+ * Rank example slices generally against explicit capability intent and/or selected `@molecule/*`
+ * packages (across all categories: annotated docs, billing, search, blog, auth, etc.).
+ * Rejects plain-scaffold base-only matches, generic framing-only queries, hidden/unoffered
+ * packages, and missing composite subpaths.
+ */
+export function rankExamplesForContext<T extends ExampleSearchEntry>(
+  examples: readonly T[],
+  context: ExampleContextInput,
+): ExampleContextMatch<T>[] {
+  const limit = Math.max(1, context.limit ?? 3)
+  const cleanIntent = context.intent?.trim() ?? ''
+  const rawSpecs = (context.packages ?? []).map((p) => p.trim()).filter(Boolean)
+  const selectedSpecifiers = new Set(rawSpecs)
+  const selectedBasePkgs = new Set(rawSpecs.map(basePackageOf))
+  const selectedDistinctivePkgs = new Set(
+    [...selectedBasePkgs].filter((pkg) => !GENERIC_BASE_PACKAGES.has(pkg)),
+  )
+  const selectedSubpaths = new Set(rawSpecs.filter(isSubpathSpecifier))
+
+  if (!cleanIntent && selectedDistinctivePkgs.size === 0 && selectedSubpaths.size === 0) {
+    return []
+  }
+
+  const intentRanked = cleanIntent
+    ? rankExamplesScored(examples, cleanIntent, Math.max(10, limit * 3))
+    : []
+  const intentRankIndex = new Map<string, number>()
+  let prevScore: number | undefined
+  let currentRank = 0
+  for (let i = 0; i < intentRanked.length; i++) {
+    const { entry: item, score: rawScore } = intentRanked[i]!
+    if (prevScore !== undefined && rawScore < prevScore) {
+      currentRank = i
+    }
+    prevScore = rawScore
+    if (hasDistinctiveIntentSignal(item, cleanIntent)) {
+      intentRankIndex.set(item.path, currentRank)
+    }
+  }
+
+  const matches: ExampleContextMatch<T>[] = []
+  for (const entry of examples) {
+    const slicePkgs = (entry.packages ?? []).filter(
+      (pkg) => !context.isAllowedPackage || context.isAllowedPackage(pkg),
+    )
+    if ((entry.packages?.length ?? 0) > 0 && slicePkgs.length === 0) continue
+
+    const sliceDistinctive = slicePkgs.filter((pkg) => !GENERIC_BASE_PACKAGES.has(pkg))
+    const matchedDistinctive = sliceDistinctive.filter((pkg) => selectedDistinctivePkgs.has(pkg))
+    const matchedComposites = (entry.compositeImports ?? []).filter(
+      (imp) =>
+        selectedSubpaths.has(imp) &&
+        (!context.isAllowedPackage || context.isAllowedPackage(basePackageOf(imp))) &&
+        (!context.isAvailableSubpath || context.isAvailableSubpath(imp)),
+    )
+    const intentIdx = intentRankIndex.get(entry.path)
+    const intentMatched = intentIdx !== undefined
+
+    // Require strong grounding:
+    // - explicit distinctive intent match, OR
+    // - explicit composite subpath match, OR
+    // - package-only match covering >= 2 distinctive packages (or 1 when the slice has only 1 distinctive package).
+    const strongPkgMatch =
+      matchedComposites.length > 0 ||
+      matchedDistinctive.length >= 2 ||
+      (matchedDistinctive.length === 1 && sliceDistinctive.length === 1)
+
+    if (!intentMatched && !strongPkgMatch) continue
+
+    let score = 0
+    if (intentMatched) {
+      score += Math.max(4, 14 - intentIdx! * 2)
+    }
+    score += matchedComposites.length * 10
+    score += matchedDistinctive.length * 5
+    if (sliceDistinctive.length > 0 && matchedDistinctive.length > 0) {
+      score += Math.round((matchedDistinctive.length / sliceDistinctive.length) * 4)
+    }
+    const matchedImport = selectSurfacedImport(
+      entry,
+      selectedSpecifiers,
+      selectedBasePkgs,
+      cleanIntent,
+      context.isAllowedPackage,
+      context.isAvailableSubpath,
+    )
+    matches.push({
+      entry,
+      score,
+      ...(matchedImport ? { matchedImport } : {}),
+      matchedPackages: [...new Set([...matchedComposites, ...matchedDistinctive])],
+      intentMatched,
+    })
+  }
+
+  return matches
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        b.matchedPackages.length - a.matchedPackages.length ||
+        a.entry.path.localeCompare(b.entry.path),
+    )
+    .slice(0, limit)
+}
+
+/**
+ * Pick at most ONE high-confidence, unambiguous example slice and its exact `find_example`
+ * invocation for proactive surfacing in `search_packages` or `scaffold_project`.
+ * Returns `undefined` when no slice clearly matches or when top candidates tie ambiguously.
+ */
+export function pickBestExampleMatch<T extends ExampleSearchEntry>(
+  examples: readonly T[],
+  context: ExampleContextInput,
+): SurfacedExampleMatch | undefined {
+  const ranked = rankExamplesForContext(examples, { ...context, limit: 3 })
+  if (ranked.length === 0) return undefined
+  const top = ranked[0]!
+  const runnerUp = ranked[1]
+  if (
+    runnerUp &&
+    runnerUp.score === top.score &&
+    runnerUp.matchedPackages.length === top.matchedPackages.length
+  ) {
+    // Ambiguous tie with zero package or intent signal distinguishing the winner: stay silent.
+    return undefined
+  }
+  const slug = `${top.entry.category}/${top.entry.feature}`
+  return {
+    slice: slug,
+    ...(top.matchedImport ? { import: top.matchedImport } : {}),
+    call: `find_example({ slice: ${JSON.stringify(slug)} })`,
+  }
 }

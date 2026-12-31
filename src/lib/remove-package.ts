@@ -341,12 +341,63 @@ export function extractCssPackageReferences(
   return found
 }
 
+function readInstalledMoleculeDependencies(
+  workspaceDir: string,
+  pkgName: string,
+): { required: string[]; optional: string[] } {
+  const pkgDir = findInstalledPackageDir(workspaceDir, pkgName)
+  if (!pkgDir) return { required: [], optional: [] }
+  const pkgManifestPath = join(pkgDir, 'package.json')
+  if (!existsSync(pkgManifestPath)) return { required: [], optional: [] }
+  try {
+    const pkgManifest = JSON.parse(readFileSync(pkgManifestPath, 'utf8')) as {
+      dependencies?: Record<string, unknown>
+      optionalDependencies?: Record<string, unknown>
+      peerDependencies?: Record<string, unknown>
+      peerDependenciesMeta?: Record<string, { optional?: unknown } | undefined>
+    }
+    const required = new Set<string>()
+    const optional = new Set<string>()
+    const peerMeta =
+      pkgManifest.peerDependenciesMeta && typeof pkgManifest.peerDependenciesMeta === 'object'
+        ? pkgManifest.peerDependenciesMeta
+        : {}
+
+    if (pkgManifest.dependencies && typeof pkgManifest.dependencies === 'object') {
+      for (const dep of Object.keys(pkgManifest.dependencies)) {
+        if (dep.startsWith('@molecule/')) required.add(dep)
+      }
+    }
+    if (pkgManifest.peerDependencies && typeof pkgManifest.peerDependencies === 'object') {
+      for (const peer of Object.keys(pkgManifest.peerDependencies)) {
+        if (!peer.startsWith('@molecule/')) continue
+        if (peerMeta[peer]?.optional === true) optional.add(peer)
+        else required.add(peer)
+      }
+    }
+    if (pkgManifest.optionalDependencies && typeof pkgManifest.optionalDependencies === 'object') {
+      for (const opt of Object.keys(pkgManifest.optionalDependencies)) {
+        if (opt.startsWith('@molecule/') && !required.has(opt)) optional.add(opt)
+      }
+    }
+    for (const peer of Object.keys(peerMeta)) {
+      if (peer.startsWith('@molecule/') && !required.has(peer)) optional.add(peer)
+    }
+
+    return { required: [...required], optional: [...optional] }
+  } catch (_error) {
+    return { required: [], optional: [] }
+  }
+}
+
 /**
  * Finds installed runtime `@molecule/*` packages in a workspace that are never
- * imported anywhere in that workspace (directly or as a peer/core implied by an
- * imported package). Locales, infrastructure/framework packages, test/e2e/vite
- * tooling, unregistered packages, and workspaces using a `*-bonds-default`
- * bundle are excluded so only genuinely removable dependencies are returned.
+ * imported anywhere in that workspace (directly or as a peer/core/optional peer
+ * implied by an imported package via registry metadata or installed
+ * `node_modules/<pkg>/package.json`). Locales, infrastructure/framework packages,
+ * test/e2e/vite tooling, unregistered packages, and workspaces using a
+ * `*-bonds-default` bundle are excluded so only genuinely removable dependencies
+ * are returned.
  *
  * @param workspaceDir - Workspace directory containing `package.json`.
  * @param rawRegistry - Optional raw registry (defaults to {@link getRawRegistry}).
@@ -457,25 +508,35 @@ export function findUnusedMoleculePackages(
     impliedUsed.add('@molecule/app-service-worker-default')
   }
   const queue = [...impliedUsed]
+  const enqueue = (dep: string): void => {
+    if (dep.startsWith('@molecule/') && !impliedUsed.has(dep)) {
+      impliedUsed.add(dep)
+      queue.push(dep)
+    }
+  }
   while (queue.length > 0) {
     const current = queue.pop()!
+    const installedDeps = readInstalledMoleculeDependencies(workspaceDir, current)
+    for (const dep of installedDeps.required) {
+      enqueue(dep)
+    }
+    for (const optDep of installedDeps.optional) {
+      // Optional peers/dependencies (such as lazy dynamic-import adapters) are
+      // retained when installed in the workspace without traversing uninstalled branches.
+      if (allDeps.has(optDep)) {
+        enqueue(optDep)
+      }
+    }
     const meta = rawRegistry.packages[current]
     if (!meta) continue
     for (const peer of meta.moleculePeers ?? []) {
-      if (!impliedUsed.has(peer)) {
-        impliedUsed.add(peer)
-        queue.push(peer)
-      }
+      enqueue(peer)
     }
     for (const dep of meta.runtimeDependencies ?? []) {
-      if (dep.startsWith('@molecule/') && !impliedUsed.has(dep)) {
-        impliedUsed.add(dep)
-        queue.push(dep)
-      }
+      enqueue(dep)
     }
-    if (meta.implements && !impliedUsed.has(meta.implements)) {
-      impliedUsed.add(meta.implements)
-      queue.push(meta.implements)
+    if (meta.implements) {
+      enqueue(meta.implements)
     }
   }
 

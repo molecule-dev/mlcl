@@ -1,4 +1,13 @@
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { randomBytes } from 'node:crypto'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -6,7 +15,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import type { AgentSession } from '@molecule/api-agent-transcript'
 import { createFileSummaryCache } from '@molecule/api-ai-summarization-llm'
-import { DEFAULT_SITE_ROUTES, resolveSiteConfig } from '@molecule/api-static-site'
+import { readContentDirectory, setProvider as setContentProvider } from '@molecule/api-content'
+import { provider as markdownContentProvider } from '@molecule/api-content-markdown'
+import { buildSite, DEFAULT_SITE_ROUTES, resolveSiteConfig } from '@molecule/api-static-site'
 import {
   type AnnotatablePost,
   createAnnotatedAssetTags,
@@ -19,7 +30,7 @@ import { ProvenancePublicationError } from '@molecule/api-text-provenance'
 import { escapeHtml } from '@molecule/app-margin-notes-html'
 import { parseMarkdownBlocks } from '@molecule/app-markdown-marked'
 
-import { renderTranscriptLinks } from '../lib/site-hooks.js'
+import { composeAnnotatedSiteHooks, renderTranscriptLinks } from '../lib/site-hooks.js'
 
 const tempDirs: string[] = []
 
@@ -243,5 +254,259 @@ describe('static annotated documentation (@molecule/api-static-site/annotated)',
       'href="/docs/posts/storage-guide/transcripts/guide%20%231%20%26%20%3Cdraft%3E.md"',
     )
     expect(linksHtml).toContain(`>${escapeHtml(rawName)}</a>`)
+  })
+
+  it('composes hooks with an isolated seeded cache without credentials, validates strict metadata/tags/bodies, allows localhost prose, rejects localhost deployment URLs, and redacts runtime-generated leaked secrets', async () => {
+    setContentProvider(markdownContentProvider)
+    const dir = makeTempDir()
+    const postsDir = join(dir, 'posts')
+    const publicDir = join(dir, 'public')
+    const outDir = join(dir, 'dist')
+    const transcriptsDir = join(dir, 'transcripts')
+    const cacheFilePath = join(dir, '.cache', 'summaries.json')
+    mkdirSync(postsDir, { recursive: true })
+    mkdirSync(publicDir, { recursive: true })
+    mkdirSync(transcriptsDir, { recursive: true })
+    writeFileSync(join(publicDir, 'site.css'), 'body { margin: 0; }\n')
+
+    const localExampleUrl = ['http:', '//localhost:3000'].join('')
+    const guideBody = [
+      `Run the local preview server at \`${localExampleUrl}\` before publishing.`,
+      '',
+      '## Storage Architecture',
+      '',
+      'Storage nodes replicate write-ahead logs across three availability zones using deterministic quorum epochs so readers can verify consistency even during partial network partitions and planned node maintenance windows.',
+      '',
+      '```bash',
+      `curl -i ${localExampleUrl}/health`,
+      '```',
+    ].join('\n')
+
+    writeFileSync(
+      join(postsDir, 'storage-guide.md'),
+      [
+        '---',
+        'title: Storage Guide',
+        'date: 2026-06-01',
+        'description: Distributed storage overview.',
+        'tags: [storage, replication]',
+        '---',
+        '',
+        guideBody,
+        '',
+      ].join('\n'),
+    )
+
+    // Seed isolated cache file via deterministic fixture summarizer (zero live API credentials).
+    const seeder = createFixtureSummarizer(
+      { '*': 'Nodes replicate write-ahead logs across three zones for consistent reads.' },
+      { model: 'seeded-offline-model' },
+    )
+    await prepareAnnotatedDocument({
+      markdown: guideBody,
+      cacheFilePath,
+      summarizers: [seeder],
+      sectionPolicy: { minWords: 20 },
+      saveCache: true,
+    })
+
+    // Declared-field validation, invalid tags, and empty bodies fail loudly.
+    const invalidDir = join(dir, 'invalid-posts')
+    mkdirSync(invalidDir, { recursive: true })
+    writeFileSync(
+      join(invalidDir, 'missing-desc.md'),
+      '---\ntitle: Missing Desc\ndate: 2026-06-01\ntags: [storage]\n---\n\nBody.\n',
+    )
+    await expect(
+      readContentDirectory(invalidDir, {
+        requiredFields: ['title', 'date', 'description', 'tags'],
+      }),
+    ).rejects.toThrow(/description/i)
+
+    const loadStrictPosts = async (
+      sourceDir: string,
+      basePath: string,
+    ): Promise<AnnotatablePost[]> => {
+      const records = await readContentDirectory(sourceDir, {
+        requiredFields: ['title', 'date', 'description', 'tags'],
+      })
+      return records.map((record) => {
+        if (!record.body.trim()) throw new Error(`${record.path}: empty body`)
+        const rawTags = record.frontMatter.tags
+        if (
+          !Array.isArray(rawTags) ||
+          rawTags.length === 0 ||
+          rawTags.some((tag) => typeof tag !== 'string' || !tag.trim())
+        ) {
+          throw new Error(`${record.path}: invalid "tags"`)
+        }
+        const parsed = parseMarkdownBlocks(record.body, { gfm: true }, { basePath })
+        return {
+          slug: record.slug,
+          title: record.title ?? record.slug,
+          date: (record.date ?? '').slice(0, 10),
+          description: String(record.frontMatter.description).trim(),
+          tags: rawTags.map((tag) => tag.trim().toLowerCase()),
+          body: record.body,
+          html: parsed.html,
+          blocks: parsed.blocks,
+          frontMatter: record.frontMatter,
+        }
+      })
+    }
+
+    const badTagsDir = join(dir, 'bad-tags')
+    mkdirSync(badTagsDir, { recursive: true })
+    writeFileSync(
+      join(badTagsDir, 'bad-tags.md'),
+      '---\ntitle: Bad Tags\ndate: 2026-06-01\ndescription: Bad tags\ntags: not-a-list\n---\n\nBody.\n',
+    )
+    await expect(loadStrictPosts(badTagsDir, '/')).rejects.toThrow(/invalid "tags"/i)
+
+    const emptyBodyDir = join(dir, 'empty-body')
+    mkdirSync(emptyBodyDir, { recursive: true })
+    writeFileSync(
+      join(emptyBodyDir, 'empty.md'),
+      '---\ntitle: Empty Body\ndate: 2026-06-01\ndescription: Missing content\ntags: [storage]\n---\n\n   \n',
+    )
+    await expect(loadStrictPosts(emptyBodyDir, '/')).rejects.toThrow(/empty body/i)
+
+    // Compose annotated hooks with project hooks and build offline with summarizers: [].
+    const hooks = composeAnnotatedSiteHooks<AnnotatablePost>(
+      {
+        cache: () => createFileSummaryCache(cacheFilePath),
+        summarizers: [],
+        sectionPolicy: { minWords: 20 },
+        env: {},
+      },
+      {
+        validateDist: (distDir) => {
+          if (!existsSync(join(distDir, 'margin-notes.css'))) {
+            throw new Error('Missing margin-notes.css')
+          }
+        },
+      },
+    )
+
+    const renderPage = (title: string, body: string, headStyles = '', bodyEndExtra = ''): string =>
+      `<!doctype html><html lang="en"><head><meta charset="utf-8" /><title>${escapeHtml(title)}</title>${headStyles}<link rel="stylesheet" href="/site.css" /></head><body><h1>${escapeHtml(title)}</h1>${body}${bodyEndExtra}</body></html>`
+
+    const render = {
+      homePage: (site: { title: string }) => renderPage(site.title, '<main>Home</main>'),
+      postPage: (site: { basePath: string }, post: AnnotatablePost) => {
+        const tags = createAnnotatedAssetTags(site, Boolean(post.annotated?.layout.hasNotes))
+        return renderPage(
+          post.title,
+          `<article>${post.html}</article>`,
+          tags.headStyles,
+          tags.bodyEndExtra,
+        )
+      },
+      tagsPage: () => renderPage('Tags', '<main>Tags</main>'),
+      tagPage: (_site: unknown, tag: string) =>
+        renderPage(`#${tag}`, `<main>${escapeHtml(tag)}</main>`),
+      aboutPage: () => renderPage('About', '<main>About</main>'),
+      notFoundPage: () => renderPage('Not Found', '<main>404</main>'),
+    }
+
+    const summary = await buildSite<AnnotatablePost>({
+      site: {
+        rootDir: dir,
+        postsDir,
+        publicDir,
+        outDir,
+        siteUrl: 'https://docs.example.com',
+        basePath: '/',
+        loadDotEnv: false,
+      },
+      hooks,
+      loadPosts: (s) => loadStrictPosts(s.postsDir, s.basePath),
+      render,
+    })
+    expect(summary.postCount).toBe(1)
+
+    // Prose/code mentioning localhost passes while rendered HTML keeps the prose example.
+    const postHtml = readFileSync(join(outDir, 'posts', 'storage-guide', 'index.html'), 'utf8')
+    expect(postHtml).toContain(localExampleUrl)
+    expect(postHtml).toContain('data-mn-root')
+    const summariesJson = JSON.parse(
+      readFileSync(join(outDir, 'posts', 'storage-guide', 'summaries.json'), 'utf8'),
+    ) as Array<{ available: boolean; cached?: boolean; model?: string }>
+    expect(summariesJson[0]?.available).toBe(true)
+    expect(summariesJson[0]?.cached).toBe(true)
+    expect(summariesJson[0]?.model).toBe('seeded-offline-model')
+
+    // Invalid localhost deployment URL in a rendered link is rejected by staged verification.
+    await expect(
+      buildSite<AnnotatablePost>({
+        site: {
+          rootDir: dir,
+          postsDir,
+          publicDir,
+          outDir: join(dir, 'dist-bad-url'),
+          siteUrl: 'https://docs.example.com',
+          basePath: '/',
+          loadDotEnv: false,
+        },
+        hooks: composeAnnotatedSiteHooks<AnnotatablePost>(
+          {
+            cache: () => createFileSummaryCache(cacheFilePath),
+            summarizers: [],
+            sectionPolicy: { minWords: 20 },
+            env: {},
+          },
+          {
+            renderPost: async ({ defaultRender }) =>
+              (await defaultRender()).replace(
+                '</body>',
+                `<a href="${localExampleUrl}/broken">Broken local deployment link</a></body>`,
+              ),
+          },
+        ),
+        loadPosts: (s) => loadStrictPosts(s.postsDir, s.basePath),
+        render,
+      }),
+    ).rejects.toThrow(/Local deployment URL/i)
+
+    // Runtime-generated synthetic secret (no hardcoded key literal) fails verification with redaction.
+    const runtimeSecret = ['example', 'secret', randomBytes(12).toString('hex')].join('-')
+    const prevKey = process.env.OPENAI_API_KEY
+    process.env.OPENAI_API_KEY = runtimeSecret
+    try {
+      let caught: Error | undefined
+      try {
+        await buildSite<AnnotatablePost>({
+          site: {
+            rootDir: dir,
+            postsDir,
+            publicDir,
+            outDir: join(dir, 'dist-leaked-secret'),
+            siteUrl: 'https://docs.example.com',
+            basePath: '/',
+            loadDotEnv: false,
+          },
+          hooks: composeAnnotatedSiteHooks<AnnotatablePost>(
+            {
+              cache: () => createFileSummaryCache(cacheFilePath),
+              summarizers: [],
+              sectionPolicy: { minWords: 20 },
+              env: {},
+            },
+            {
+              extraFiles: () => ({ 'leaked.txt': `debug=${runtimeSecret}\n` }),
+            },
+          ),
+          loadPosts: (s) => loadStrictPosts(s.postsDir, s.basePath),
+          render,
+        })
+      } catch (error) {
+        caught = error as Error
+      }
+      expect(caught?.message).toContain('OPENAI_API_KEY')
+      expect(caught?.message).not.toContain(runtimeSecret)
+    } finally {
+      if (prevKey === undefined) delete process.env.OPENAI_API_KEY
+      else process.env.OPENAI_API_KEY = prevKey
+    }
   })
 })

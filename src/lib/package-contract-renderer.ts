@@ -44,6 +44,7 @@ import {
   FRAMEWORK_PLUMBING_TYPE_NAMES,
   type PackageContract,
   type PackageContractSource,
+  stripCommentEmDashes,
   stripEmDashes,
   summarizeGroupedMemberNames,
 } from './package-contract.js'
@@ -191,14 +192,27 @@ function continuationCall(
   return `read_package_doc({ name: "${spec}", view: "contract", symbols: [${symbolsHint}] })`
 }
 
-function examplePointer(pkgName: string, toolStyle: 'mcp' | 'ide' | 'cli'): string {
+function examplePointer(
+  importPath: string,
+  subpath: string,
+  toolStyle: 'mcp' | 'ide' | 'cli',
+): string {
+  if (subpath !== '.') {
+    if (toolStyle === 'ide') {
+      return `Example omitted for budget: call read_molecule_doc({ name: "${importPath}", view: "contract" })`
+    }
+    if (toolStyle === 'cli') {
+      return `Example omitted for budget: run ${CLI_COMMAND} docs ${importPath} --view contract`
+    }
+    return `Example omitted for budget: call read_package_doc({ name: "${importPath}", view: "contract" })`
+  }
   if (toolStyle === 'ide') {
-    return `Example omitted for budget: call read_molecule_doc({ name: "${pkgName}", section: "Quick Start" })`
+    return `Example omitted for budget: call read_molecule_doc({ name: "${importPath}", section: "Quick Start" })`
   }
   if (toolStyle === 'cli') {
-    return `Example omitted for budget: run ${CLI_COMMAND} docs ${pkgName} --section "Quick Start"`
+    return `Example omitted for budget: run ${CLI_COMMAND} docs ${importPath} --section "Quick Start"`
   }
-  return `Example omitted for budget: call read_package_doc({ name: "${pkgName}", section: "Quick Start" })`
+  return `Example omitted for budget: call read_package_doc({ name: "${importPath}", section: "Quick Start" })`
 }
 
 /** Collect deduplicated suggestions across multiple diagnostics in round-robin relevance order. */
@@ -1013,7 +1027,7 @@ function renderOnePackage(
   // packages in a batch, and consolidate omitted-example pointers into ONE footer line so repeated
   // boilerplate never crowds out contracts.
   if (state.includeExample && contract.example) {
-    const exampleCode = stripEmDashes(contract.example.code.trimEnd())
+    const exampleCode = stripCommentEmDashes(contract.example.code.trimEnd())
     const exampleKey = normalizeDeclSignature(exampleCode)
     const priorExampleOwner = seenExamples?.get(exampleKey)
     if (priorExampleOwner !== undefined && priorExampleOwner !== contract.importPath) {
@@ -1025,17 +1039,31 @@ function renderOnePackage(
       if (validTs || validTsx) {
         if (seenExamples) seenExamples.set(exampleKey, contract.importPath)
         const fenceLang = validTs ? 'ts' : 'tsx'
+        const exampleTarget = contract.example.importPath ?? contract.example.sourcePackage
         const label =
+          exampleTarget !== contract.importPath &&
           contract.example.sourcePackage !== contract.packageName
-            ? `Example (${contract.example.sourcePackage}):`
+            ? `Example (${exampleTarget}):`
             : 'Example:'
         sections.push(`${label}\n\`\`\`${fenceLang}\n${exampleCode}\n\`\`\``)
       } else if (!isBatch && state.showExamplePointer) {
-        sections.push(examplePointer(contract.example.sourcePackage, toolStyle))
+        sections.push(
+          examplePointer(
+            contract.example.importPath ?? contract.importPath,
+            contract.subpath,
+            toolStyle,
+          ),
+        )
       }
     }
   } else if (!isBatch && state.showExamplePointer && contract.example) {
-    sections.push(examplePointer(contract.example.sourcePackage, toolStyle))
+    sections.push(
+      examplePointer(
+        contract.example.importPath ?? contract.importPath,
+        contract.subpath,
+        toolStyle,
+      ),
+    )
   }
 
   // Explicit omission, missing-target, unresolved-type, and continuation footers (NEVER silently dropped)
@@ -1164,6 +1192,32 @@ function renderOnePackage(
       const msg = stripEmDashes(diag.message)
       const alreadyLabeled = /^Depth truncation\b/i.test(msg)
       footerLines.push(alreadyLabeled ? msg : `Depth truncation: ${msg}`)
+    }
+    if (
+      !isBatch &&
+      !suppressInlineContinuation &&
+      !emittedContinuationHint &&
+      depthDiags.length > 0 &&
+      (contract.referencedTypes.length === 0 || state.includedTypes.size > 0)
+    ) {
+      const depthTargets = [
+        ...new Set(
+          depthDiags
+            .flatMap((d) => d.suggestions ?? [])
+            .filter((name) => Boolean(name) && !FRAMEWORK_PLUMBING_TYPE_NAMES.has(name)),
+        ),
+      ].slice(0, 3)
+      if (depthTargets.length > 0) {
+        emittedContinuationHint = true
+        footerLines.push(
+          `Inspect nested types with ${continuationCall(
+            contract.packageName,
+            contract.subpath,
+            depthTargets.map((s) => JSON.stringify(s)).join(', '),
+            toolStyle,
+          )}`,
+        )
+      }
     }
     const nonCriticalNotes = contract.diagnostics.filter(
       (d) =>
@@ -1464,7 +1518,8 @@ function batchContinuationCall(
   }
   const toolName = toolStyle === 'ide' ? 'read_molecule_doc' : 'read_package_doc'
   const entries: string[] = []
-  for (const item of affected.slice(0, 4)) {
+  const maxEntries = Math.max(4, Math.min(8, affected.length + omittedPackages.length))
+  for (const item of affected.slice(0, maxEntries)) {
     const spec =
       item.subpath === '.' ? item.packageName : `${item.packageName}/${item.subpath.slice(2)}`
     const syms = item.symbols
@@ -1477,7 +1532,7 @@ function batchContinuationCall(
         : `{ name: ${JSON.stringify(spec)}, view: "contract" }`,
     )
   }
-  for (const pkg of omittedPackages.slice(0, Math.max(0, 4 - entries.length))) {
+  for (const pkg of omittedPackages.slice(0, Math.max(0, maxEntries - entries.length))) {
     entries.push(JSON.stringify(pkg))
   }
   return `${toolName}({ packages: [${entries.join(', ')}] })`
@@ -1750,6 +1805,14 @@ export function renderPackageContractsBatchDetailed(
     const omittedNonPlumbingTypes = st.omittedTypesForBudget.filter(
       (t) => !FRAMEWORK_PLUMBING_TYPE_NAMES.has(t),
     )
+    const depthLimitTargets = [
+      ...new Set(
+        st.contract.diagnostics
+          .filter((d) => d.code === 'depth_limit')
+          .flatMap((d) => d.suggestions ?? [])
+          .filter((name) => Boolean(name) && !FRAMEWORK_PLUMBING_TYPE_NAMES.has(name)),
+      ),
+    ]
     const bareQuickStartOmitted =
       requestedSlots.length === 0 && Boolean(st.contract.example) && !st.includeExample
     const bareZeroSymbolsRendered =
@@ -1771,19 +1834,41 @@ export function renderPackageContractsBatchDetailed(
         : truncated
           ? 'partial'
           : 'ok'
+    const compactedBareSyms = st.symbolSlots
+      .filter((slot) => slot.compactDecls !== undefined)
+      .map((slot) => slot.symbol.name)
+    const compactedRefTypes = [...st.compactRefDecls.keys()]
+      .map((idx) => st.contract.referencedTypes[idx]?.name)
+      .filter((name): name is string => Boolean(name) && !FRAMEWORK_PLUMBING_TYPE_NAMES.has(name))
     const continuationTargets =
       unresolvedSelectors.length > 0
         ? unresolvedSelectors.slice(0, 4)
-        : omittedNonPlumbingTypes.slice(0, 3)
+        : omittedNonPlumbingTypes.length > 0
+          ? omittedNonPlumbingTypes.slice(0, 3)
+          : st.omittedSymbolsForBudget.length > 0
+            ? st.omittedSymbolsForBudget.slice(0, 3)
+            : compactedRefTypes.length > 0
+              ? compactedRefTypes.slice(0, 3)
+              : compactedBareSyms.length > 0
+                ? compactedBareSyms.slice(0, 3)
+                : depthLimitTargets.slice(0, 3)
+    const hasBudgetOmittedContent =
+      omittedNonPlumbingTypes.length > 0 ||
+      st.omittedSymbolsForBudget.length > 0 ||
+      compactedRefTypes.length > 0 ||
+      compactedBareSyms.length > 0
     const continuation =
-      truncated && continuationTargets.length > 0
+      continuationTargets.length > 0 &&
+      (truncated || depthLimitTargets.length > 0 || hasBudgetOmittedContent)
         ? continuationCall(
             st.contract.packageName,
             st.contract.subpath,
             continuationTargets.map((s) => JSON.stringify(s)).join(', '),
             toolStyle,
           )
-        : undefined
+        : bareQuickStartOmitted
+          ? examplePointer(st.contract.importPath, st.contract.subpath, toolStyle)
+          : undefined
     return {
       importPath: st.contract.importPath,
       packageName: st.contract.packageName,
@@ -1819,23 +1904,9 @@ export function renderPackageContractsBatchDetailed(
     const entries = states.map((st, idx) => buildEntryDetail(st, rendered[idx]!.text))
     const joined = rendered.map((r) => r.text).join(SEP)
     const pkgOmitLine = omittedPackagesLine()
-    if (compactFooters || omitBatchFooter) {
+    if (omitBatchFooter) {
       const trailing: string[] = []
       if (pkgOmitLine) trailing.push(pkgOmitLine)
-      if (!omitBatchFooter && isBatch) {
-        const omittedExamples = [
-          ...new Set(
-            states
-              .filter((st) => !st.includeExample && st.showExamplePointer && st.contract.example)
-              .map((st) => st.contract.example!.sourcePackage),
-          ),
-        ]
-        if (omittedExamples.length > 0) {
-          trailing.push(
-            `Examples omitted for budget (read section "Quick Start"): ${omittedExamples.join(', ')}.`,
-          )
-        }
-      }
       return {
         entries,
         omittedPackages: [...omittedPackagesForBudget],
@@ -1850,52 +1921,69 @@ export function renderPackageContractsBatchDetailed(
         ...new Set(
           states
             .filter((st) => !st.includeExample && st.showExamplePointer && st.contract.example)
-            .map((st) => st.contract.example!.sourcePackage),
+            .map((st) => st.contract.example!.importPath ?? st.contract.importPath),
         ),
       ]
       if (omittedExamples.length > 0) {
+        const hasSubpathOmitted = omittedExamples.some((p) =>
+          p.startsWith('@') ? p.split('/').length > 2 : p.includes('/'),
+        )
         trailingLines.push(
-          `Examples omitted for budget (read section "Quick Start"): ${omittedExamples.join(', ')}.`,
+          hasSubpathOmitted
+            ? `Examples omitted for budget (read individually): ${omittedExamples.join(', ')}.`
+            : `Examples omitted for budget (read section "Quick Start"): ${omittedExamples.join(', ')}.`,
         )
       }
     }
     const anyAlreadyEmittedHint = rendered.some((r) => r.emittedContinuationHint)
-    const affectedForBudgetContinuation = states
-      .map((st) => {
-        const compactedSyms = st.symbolSlots
-          .filter((slot) => slot.compactDecls !== undefined)
-          .map((slot) => slot.symbol.name)
-        const compactedRefTypes = [...st.compactRefDecls.keys()]
-          .map((idx) => st.contract.referencedTypes[idx]?.name)
-          .filter(
-            (name): name is string => Boolean(name) && !FRAMEWORK_PLUMBING_TYPE_NAMES.has(name),
+    if (!compactFooters || (isBatch && states.length > 1 && maxChars >= 1_000)) {
+      const affectedForBudgetContinuation = states
+        .map((st) => {
+          const compactedSyms = st.symbolSlots
+            .filter((slot) => slot.compactDecls !== undefined)
+            .map((slot) => slot.symbol.name)
+          const compactedRefTypes = [...st.compactRefDecls.keys()]
+            .map((idx) => st.contract.referencedTypes[idx]?.name)
+            .filter(
+              (name): name is string => Boolean(name) && !FRAMEWORK_PLUMBING_TYPE_NAMES.has(name),
+            )
+          const nonPlumbingTypes = st.omittedTypesForBudget.filter(
+            (t) => !FRAMEWORK_PLUMBING_TYPE_NAMES.has(t),
           )
-        const nonPlumbingTypes = st.omittedTypesForBudget.filter(
-          (t) => !FRAMEWORK_PLUMBING_TYPE_NAMES.has(t),
-        )
-        const targets = [
-          ...new Set([
-            ...st.omittedSymbolsForBudget,
-            ...compactedSyms,
-            ...nonPlumbingTypes,
-            ...compactedRefTypes,
-          ]),
-        ]
-        return {
-          packageName: st.contract.packageName,
-          subpath: st.contract.subpath,
-          symbols: targets,
+          const depthLimitTypes = isBatch
+            ? st.contract.diagnostics
+                .filter((d) => d.code === 'depth_limit')
+                .flatMap((d) => d.suggestions ?? [])
+                .filter((name) => Boolean(name) && !FRAMEWORK_PLUMBING_TYPE_NAMES.has(name))
+            : []
+          const targets = [
+            ...new Set([
+              ...st.omittedSymbolsForBudget,
+              ...compactedSyms,
+              ...nonPlumbingTypes,
+              ...compactedRefTypes,
+              ...depthLimitTypes,
+            ]),
+          ]
+          const exampleOmitted =
+            !st.includeExample && st.showExamplePointer && Boolean(st.contract.example)
+          return {
+            packageName: st.contract.packageName,
+            subpath: st.contract.subpath,
+            symbols: targets,
+            includeForExample: exampleOmitted && targets.length === 0,
+          }
+        })
+        .filter((item) => item.symbols.length > 0 || item.includeForExample)
+      if (!anyAlreadyEmittedHint) {
+        if (affectedForBudgetContinuation.length > 0 || omittedPackagesForBudget.length > 0) {
+          const callHint = batchContinuationCall(
+            affectedForBudgetContinuation,
+            omittedPackagesForBudget,
+            toolStyle,
+          )
+          if (callHint) trailingLines.push(`Continue with ${callHint}`)
         }
-      })
-      .filter((item) => item.symbols.length > 0)
-    if (!anyAlreadyEmittedHint) {
-      if (affectedForBudgetContinuation.length > 0 || omittedPackagesForBudget.length > 0) {
-        const callHint = batchContinuationCall(
-          affectedForBudgetContinuation,
-          omittedPackagesForBudget,
-          toolStyle,
-        )
-        if (callHint) trailingLines.push(`Continue with ${callHint}`)
       }
     }
     return {

@@ -290,7 +290,7 @@ describe('Wave 29 L3: static-node template cleanup, trust guarantees, and hostil
         encoding: 'utf8',
         stdio: ['ignore', 'pipe', 'pipe'],
       })
-      expect(out).toContain('7 passed')
+      expect(out).toContain('8 passed')
     }
   })
 

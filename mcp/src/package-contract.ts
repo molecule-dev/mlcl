@@ -672,6 +672,12 @@ export interface PackageContract {
   /** Complete, minimal runnable example (never sliced mid-code). */
   example?: {
     sourcePackage: string
+    /** Exact import specifier this example targets (e.g. `@molecule/api-static-site/annotated`). */
+    importPath?: string
+    /** Package version this example was authored for, when known. */
+    version?: string
+    /** Provenance of this example. */
+    source?: 'installed' | 'local-overlay' | 'registry'
     code: string
   }
   /** Explicit diagnostics for missing symbols, missing subpaths, cycles, or caps. */
@@ -713,7 +719,13 @@ export interface PackageContractRequest {
   /** Optional wiring metadata to attach. */
   wiring?: PackageWiringInfo
   /** Optional complete minimal runnable example to attach. */
-  example?: { sourcePackage: string; code: string }
+  example?: {
+    sourcePackage: string
+    importPath?: string
+    version?: string
+    source?: 'installed' | 'local-overlay' | 'registry'
+    code: string
+  }
 }
 
 /** Normalized package specifier parts. */
@@ -733,6 +745,196 @@ const SCOPE_RE = /^@[a-z0-9][a-z0-9._-]*$/
  */
 export function stripEmDashes(text: string): string {
   return text.replace(/\s*\u2014\s*/g, ': ').replace(/\u2014/g, '-')
+}
+
+/**
+ * Remove em-dashes (`\u2014`) strictly inside JS/TS single-line (`//`) and block (`/* ... *\/`)
+ * comments while preserving literal string data (`'...'`, `"..."`, and template literal text).
+ */
+export function stripCommentEmDashes(code: string): string {
+  if (!code.includes('\u2014')) return code
+  let out = ''
+  let i = 0
+  const len = code.length
+  while (i < len) {
+    const ch = code[i]!
+    const next = code[i + 1]
+    if (ch === "'" || ch === '"') {
+      const quote = ch
+      out += ch
+      i++
+      while (i < len) {
+        const c = code[i]!
+        out += c
+        i++
+        if (c === '\\' && i < len) {
+          out += code[i]!
+          i++
+          continue
+        }
+        if (c === quote) break
+      }
+      continue
+    }
+    if (ch === '`') {
+      out += ch
+      i++
+      while (i < len) {
+        const c = code[i]!
+        out += c
+        i++
+        if (c === '\\' && i < len) {
+          out += code[i]!
+          i++
+          continue
+        }
+        if (c === '`') break
+      }
+      continue
+    }
+    if (ch === '/' && next === '/') {
+      const start = i
+      i += 2
+      while (i < len && code[i] !== '\n') i++
+      out += stripEmDashes(code.slice(start, i))
+      continue
+    }
+    if (ch === '/' && next === '*') {
+      const start = i
+      i += 2
+      while (i < len) {
+        if (code[i] === '*' && code[i + 1] === '/') {
+          i += 2
+          break
+        }
+        i++
+      }
+      out += stripEmDashes(code.slice(start, i))
+      continue
+    }
+    out += ch
+    i++
+  }
+  return out
+}
+
+/**
+ * Remove em-dashes (`\u2014`) from Markdown prose outside fenced code blocks and from JS/TS
+ * comments inside fenced code blocks, while preserving literal program string data.
+ */
+export function stripMarkdownEmDashes(markdown: string): string {
+  if (!markdown.includes('\u2014')) return markdown
+  const lines = markdown.split('\n')
+  const out: string[] = []
+  let fenceChar: string | null = null
+  let fenceLen = 0
+  let fenceBuf: string[] = []
+  const flushFence = (): void => {
+    if (fenceBuf.length === 0) return
+    out.push(stripCommentEmDashes(fenceBuf.join('\n')))
+    fenceBuf = []
+  }
+  for (const line of lines) {
+    const openMatch = /^\s*(?:\d+:\s*)?(`{3,}|~{3,})/.exec(line)
+    if (fenceChar === null) {
+      if (openMatch?.[1]) {
+        fenceChar = openMatch[1][0]!
+        fenceLen = openMatch[1].length
+        out.push(line)
+        continue
+      }
+      out.push(stripEmDashes(line))
+    } else {
+      const closeMatch = /^\s*(?:\d+:\s*)?(`{3,}|~{3,})\s*$/.exec(line)
+      if (closeMatch?.[1] && closeMatch[1][0] === fenceChar && closeMatch[1].length >= fenceLen) {
+        flushFence()
+        out.push(line)
+        fenceChar = null
+        fenceLen = 0
+      } else {
+        fenceBuf.push(line)
+      }
+    }
+  }
+  flushFence()
+  return out.join('\n')
+}
+
+/**
+ * Extract all unique module specifiers imported or required by a JS/TS snippet
+ * (`from '...'`, `import('...')`, `require('...')`), ignoring comments.
+ */
+export function extractImportSpecifiersFromCode(code: string): string[] {
+  const withoutComments = code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
+  const out: string[] = []
+  const add = (spec: string | undefined): void => {
+    const clean = spec?.trim()
+    if (clean && !out.includes(clean)) out.push(clean)
+  }
+  for (const m of withoutComments.matchAll(/\bfrom\s+['"]([^'"]+)['"]/g)) add(m[1])
+  for (const m of withoutComments.matchAll(/\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g)) add(m[1])
+  for (const m of withoutComments.matchAll(/\brequire\s*\(\s*['"]([^'"]+)['"]\s*\)/g)) add(m[1])
+  return out
+}
+
+/**
+ * Verify that a candidate Quick Start example matches the exact resolved package, import path,
+ * subpath, version (when declared on both sides), and exported symbols. Rejects root-only
+ * examples for subpath requests, mismatched versions, and examples importing removed symbols.
+ */
+export function isExampleCompatibleWithTarget(
+  example: {
+    sourcePackage: string
+    importPath?: string
+    version?: string
+    source?: 'installed' | 'local-overlay' | 'registry'
+    code: string
+  },
+  target: {
+    packageName: string
+    importPath: string
+    subpath: string
+    version?: string
+    allExports: readonly string[]
+    implementsTarget?: string
+  },
+): boolean {
+  const code = example.code.trim()
+  if (!code) return false
+  if (example.version && target.version && example.version !== target.version) {
+    return false
+  }
+  const allowedTargets = new Set<string>([target.importPath])
+  if (target.subpath === '.' && target.implementsTarget) {
+    allowedTargets.add(target.implementsTarget)
+  }
+  if (example.importPath && !allowedTargets.has(example.importPath)) {
+    return false
+  }
+  const specifiers = extractImportSpecifiersFromCode(code)
+  if (target.subpath !== '.') {
+    // Subpath requests MUST NEVER receive root-only examples (e.g. `defineSiteHooks` from root
+    // `@molecule/api-static-site` for `@molecule/api-static-site/annotated`).
+    if (specifiers.length > 0) {
+      if (!specifiers.includes(target.importPath)) return false
+    } else if (example.source === 'registry' || example.importPath !== target.importPath) {
+      return false
+    }
+  } else if (specifiers.length > 0) {
+    const importsThisPackageSubpathOnly =
+      specifiers.some((s) => s.startsWith(`${target.packageName}/`)) &&
+      !specifiers.some((s) => allowedTargets.has(s))
+    if (importsThisPackageSubpathOnly) return false
+  }
+  if (target.allExports.length > 0) {
+    const exportSet = new Set(target.allExports)
+    const imported = extractQuickStartImportSymbols(code, target.importPath)
+    const allImported = [...imported.values, ...imported.types]
+    if (allImported.some((sym) => !exportSet.has(sym))) {
+      return false
+    }
+  }
+  return true
 }
 
 /**

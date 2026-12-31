@@ -36,15 +36,19 @@ import {
   type ContractReferencedType,
   type ContractSymbol,
   type ContractSymbolKind,
+  extractImportSpecifiersFromCode,
   extractQuickStartImportSymbols,
   findClosestSymbols,
   FRAMEWORK_PLUMBING_TYPE_NAMES,
+  isExampleCompatibleWithTarget,
   normalizePackageSpecifier,
   type PackageContract,
   type PackageContractRequest,
   type PackageContractSource,
+  stripCommentEmDashes,
   stripEmDashes,
 } from './package-contract.js'
+import { extractSubpathDocSection } from './package-doc-view.js'
 import {
   type InstalledWiringVerificationOptions,
   verifyWiringInfoAgainstInstalledExports,
@@ -3153,17 +3157,78 @@ function extractZodSchemaShape(
   return undefined
 }
 
+interface ExtractedInstalledSnippet {
+  code: string
+  origin: 'entry' | 'subpath-section' | 'readme-quickstart'
+}
+
+/** Extract all fenced code blocks from a markdown slice. */
+function extractMarkdownFencedBlocks(markdown: string): string[] {
+  const blocks: string[] = []
+  const lines = markdown.split('\n')
+  let openMarker: string | null = null
+  let buf: string[] = []
+  for (const line of lines) {
+    const marker = line.match(/^\s*(```+|~~~+)/)?.[1]
+    if (marker) {
+      if (openMarker === null) {
+        openMarker = marker[0]!
+        buf = []
+      } else if (marker[0] === openMarker) {
+        if (buf.length > 0) blocks.push(buf.join('\n'))
+        openMarker = null
+        buf = []
+      }
+      continue
+    }
+    if (openMarker !== null) buf.push(line)
+  }
+  return blocks
+}
+
+/** Extract JSDoc `@example` fenced blocks from an entry declaration file (module header first, then exported symbols). */
+function extractEntryExampleBlocks(entryFileText: string): string[] {
+  const blocks: string[] = []
+  const commentRe = /\/\*\*[\s\S]*?\*\//g
+  let commentMatch: RegExpExecArray | null
+  while ((commentMatch = commentRe.exec(entryFileText)) !== null) {
+    const comment = commentMatch[0]
+    if (!comment.includes('@example')) continue
+    const cleaned = comment.replace(/^\s*\*\s?/gm, '')
+    const fenceRe = /```[^\n]*\n([\s\S]*?)```/g
+    let m: RegExpExecArray | null
+    while ((m = fenceRe.exec(cleaned)) !== null) {
+      if (m[1]) blocks.push(m[1])
+    }
+  }
+  return blocks
+}
+
 /**
  * Extract fenced code blocks from `## Quick Start` (or `## Usage`) across the ENTIRE installed
- * README (by parsed heading, fence-aware, never truncated at 4,500 chars) and `@example` blocks
- * in the entry `.d.ts`.
+ * README (by parsed heading, fence-aware, never truncated at 4,500 chars), matching subpath
+ * README sections when `subpath !== '.'`, and `@example` blocks in the entry `.d.ts`.
  */
-function extractInstalledExampleSnippets(
+function extractInstalledExampleCandidates(
   entryFileText: string,
   readmeText: string | null,
-): string[] {
-  const snippets: string[] = []
+  subpath = '.',
+): ExtractedInstalledSnippet[] {
+  const entrySnippets: ExtractedInstalledSnippet[] = extractEntryExampleBlocks(entryFileText).map(
+    (code) => ({ code, origin: 'entry' }),
+  )
+  const subpathSectionSnippets: ExtractedInstalledSnippet[] = []
+  const readmeQuickStartSnippets: ExtractedInstalledSnippet[] = []
+
   if (readmeText) {
+    if (subpath !== '.') {
+      const subDoc = extractSubpathDocSection(readmeText, subpath)
+      if (subDoc.found && subDoc.text) {
+        for (const code of extractMarkdownFencedBlocks(subDoc.text)) {
+          subpathSectionSnippets.push({ code, origin: 'subpath-section' })
+        }
+      }
+    }
     const cleanReadme = readmeText.replace(/^\s*<!--[\s\S]*?-->\s*/, '')
     const lines = cleanReadme.split('\n')
     let fenceChar: string | null = null
@@ -3195,37 +3260,28 @@ function extractInstalledExampleSnippets(
       const endLine =
         headings.slice(qsHeadingIdx + 1).find((later) => later.level <= sec.level)?.line ??
         lines.length
-      let openMarker: string | null = null
-      let buf: string[] = []
-      for (let i = sec.line + 1; i < endLine; i++) {
-        const line = lines[i]!
-        const marker = line.match(/^\s*(```+|~~~+)/)?.[1]
-        if (marker) {
-          if (openMarker === null) {
-            openMarker = marker[0]!
-            buf = []
-          } else if (marker[0] === openMarker) {
-            if (buf.length > 0) snippets.push(buf.join('\n'))
-            openMarker = null
-            buf = []
-          }
-          continue
-        }
-        if (openMarker !== null) buf.push(line)
+      const sectionBody = lines.slice(sec.line + 1, endLine).join('\n')
+      for (const code of extractMarkdownFencedBlocks(sectionBody)) {
+        readmeQuickStartSnippets.push({ code, origin: 'readme-quickstart' })
       }
     }
   }
-  // Also scan leading module JSDoc `@example` blocks in the entry declaration file.
-  const leadingComment = entryFileText.match(/^\s*\/\*[\s\S]*?\*\//)?.[0] ?? ''
-  if (leadingComment.includes('@example')) {
-    const cleaned = leadingComment.replace(/^\s*\*\s?/gm, '')
-    const fenceRe = /```[^\n]*\n([\s\S]*?)```/g
-    let m: RegExpExecArray | null
-    while ((m = fenceRe.exec(cleaned)) !== null) {
-      if (m[1]) snippets.push(m[1])
-    }
+
+  // For subpaths, prioritize the subpath's own entry `.d.ts` `@example` and dedicated subpath
+  // README section strictly ahead of root README Quick Start blocks (which must import the exact
+  // subpath specifier to be accepted).
+  if (subpath !== '.') {
+    return [...entrySnippets, ...subpathSectionSnippets, ...readmeQuickStartSnippets]
   }
-  return snippets
+  return [...readmeQuickStartSnippets, ...entrySnippets]
+}
+
+function extractInstalledExampleSnippets(
+  entryFileText: string,
+  readmeText: string | null,
+  subpath = '.',
+): string[] {
+  return extractInstalledExampleCandidates(entryFileText, readmeText, subpath).map((s) => s.code)
 }
 
 const BOILERPLATE_TOPIC_RE =
@@ -3264,33 +3320,87 @@ function extractInstalledReadmeTopics(readmeText: string | null): string[] {
   return topics
 }
 
+/** Upper bound for complete runnable installed/overlay module examples (never sliced mid-code). */
+const INSTALLED_EXAMPLE_MAX_CHARS = 2_600
+
 /**
- * Extract a compact runnable Quick Start code example directly from an installed README when
- * no registry `quickStart` snippet was supplied. When `targetSymbols` are supplied (targeted
- * `symbols` lookup), prefers the first complete runnable snippet mentioning at least one
- * requested symbol; returns `undefined` if no snippet mentions any requested symbol.
- * Never truncates an executable example mid-statement: accepts complete snippets up to 1,400 chars
- * and lets the budget-aware renderer keep the whole block or omit it cleanly with a pointer.
+ * Extract a complete runnable Quick Start code example directly from an installed or
+ * local-overlay module (`entryFile` `@example`, matching subpath README section, or README
+ * `## Quick Start` block importing the exact target `importPath`).
+ * Never substitutes a root-only example for a subpath, never slices a snippet mid-statement,
+ * verifies imported symbols against `allExports`, and strips em-dashes strictly in comments.
  */
 function extractInstalledQuickStartExample(
   readmeText: string | null,
   packageName: string,
+  importPath: string,
+  subpath: string,
+  version: string | undefined,
+  resolvedSource: PackageContractSource,
+  allExports: readonly string[],
   entryFileText = '',
   targetSymbols?: readonly string[],
-): { sourcePackage: string; code: string } | undefined {
+  implementsTarget?: string,
+  resolvedSymbolImportPaths?: readonly string[],
+): PackageContract['example'] | undefined {
   if (!readmeText && !entryFileText) return undefined
-  const snippets = extractInstalledExampleSnippets(entryFileText, readmeText)
+  const candidates = extractInstalledExampleCandidates(entryFileText, readmeText, subpath)
   const targetRes =
     targetSymbols && targetSymbols.length > 0
       ? targetSymbols.map((s) => new RegExp(`\\b${s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`))
       : null
-  for (const raw of snippets) {
-    const code = stripEmDashes(raw.trim())
-    if (!code || code.length > 1_400) continue
+  const exportSet = new Set(allExports)
+  const allowedTargets = new Set<string>([importPath])
+  if (subpath === '.') {
+    if (implementsTarget) allowedTargets.add(implementsTarget)
+    for (const symImp of resolvedSymbolImportPaths ?? []) {
+      if (symImp) allowedTargets.add(symImp)
+    }
+  }
+  const sourceKind: 'installed' | 'local-overlay' =
+    resolvedSource === 'local-overlay' ? 'local-overlay' : 'installed'
+
+  for (const cand of candidates) {
+    const code = stripCommentEmDashes(cand.code.trim())
+    if (!code || code.length > INSTALLED_EXAMPLE_MAX_CHARS) continue
     // Skip shell install blocks (`npm install ...`, `pnpm add ...`, `mlcl add ...`).
     if (/^(?:\$\s*)?(?:npm|pnpm|yarn|bun|npx|mlcl)\s+(?:i|install|add)\b/i.test(code)) continue
     if (targetRes && !targetRes.some((re) => re.test(code))) continue
-    return { sourcePackage: packageName, code }
+
+    const specifiers = extractImportSpecifiersFromCode(code)
+    if (subpath !== '.') {
+      if (cand.origin === 'readme-quickstart') {
+        if (!specifiers.includes(importPath)) continue
+      } else if (specifiers.length > 0) {
+        if (!specifiers.includes(importPath)) continue
+      } else if (
+        allExports.length > 0 &&
+        !allExports.some((sym) =>
+          new RegExp(`\\b${sym.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(code),
+        )
+      ) {
+        continue
+      }
+    } else if (specifiers.length > 0) {
+      const subpathOnly =
+        specifiers.some((s) => s.startsWith(`${packageName}/`)) &&
+        !specifiers.some((s) => allowedTargets.has(s))
+      if (subpathOnly) continue
+    }
+
+    if (allExports.length > 0) {
+      const imported = extractQuickStartImportSymbols(code, importPath)
+      const allImported = [...imported.values, ...imported.types]
+      if (allImported.some((sym) => !exportSet.has(sym))) continue
+    }
+
+    return {
+      sourcePackage: packageName,
+      importPath,
+      ...(version ? { version } : {}),
+      source: sourceKind,
+      code,
+    }
   }
   return undefined
 }
@@ -3303,8 +3413,9 @@ function extractInstalledQuickStartPriority(
   entryFileText: string,
   readmeText: string | null,
   importPath: string,
+  subpath = '.',
 ): { invokedValues: string[]; otherValues: string[]; values: string[]; types: string[] } {
-  const snippets = extractInstalledExampleSnippets(entryFileText, readmeText)
+  const snippets = extractInstalledExampleSnippets(entryFileText, readmeText, subpath)
 
   const invokedValues: string[] = []
   const otherValues: string[] = []
@@ -5390,6 +5501,21 @@ function resolvePackageContractInternal(
         message: `Project installation is still in progress in ${activeInstall.projectRoot}; retry once installation completes.`,
       })
     }
+    const earlyExample =
+      request.example &&
+      isExampleCompatibleWithTarget(request.example, {
+        packageName: spec.packageName,
+        importPath: spec.importPath,
+        subpath: spec.subpath,
+        allExports: [],
+        implementsTarget: request.wiring?.implements,
+      })
+        ? {
+            ...request.example,
+            importPath: request.example.importPath ?? spec.importPath,
+            code: stripCommentEmDashes(request.example.code),
+          }
+        : undefined
     return {
       packageName: spec.packageName,
       importPath: spec.importPath,
@@ -5398,7 +5524,7 @@ function resolvePackageContractInternal(
       availableSubpaths: [],
       allExports: [],
       wiring: request.wiring,
-      example: request.example,
+      ...(earlyExample ? { example: earlyExample } : {}),
       symbols: [],
       referencedTypes: [],
       diagnostics,
@@ -5413,6 +5539,22 @@ function resolvePackageContractInternal(
   const installedName = typeof pkgJson?.name === 'string' ? pkgJson.name : spec.packageName
 
   if (!pkgJson) {
+    const earlyExample =
+      request.example &&
+      isExampleCompatibleWithTarget(request.example, {
+        packageName: spec.packageName,
+        importPath: spec.importPath,
+        subpath: spec.subpath,
+        version,
+        allExports: [],
+        implementsTarget: request.wiring?.implements,
+      })
+        ? {
+            ...request.example,
+            importPath: request.example.importPath ?? spec.importPath,
+            code: stripCommentEmDashes(request.example.code),
+          }
+        : undefined
     return {
       packageName: spec.packageName,
       importPath: spec.importPath,
@@ -5423,7 +5565,7 @@ function resolvePackageContractInternal(
       availableSubpaths: [],
       allExports: [],
       wiring: request.wiring,
-      example: request.example,
+      ...(earlyExample ? { example: earlyExample } : {}),
       symbols: [],
       referencedTypes: [],
       diagnostics: [
@@ -5669,6 +5811,7 @@ function resolvePackageContractInternal(
     entryFile.getFullText(),
     installedReadme?.text ?? null,
     spec.importPath,
+    spec.subpath,
   )
   for (let i = 0; i < installedQs.invokedValues.length; i++) {
     registerPriority(installedQs.invokedValues[i]!, 'installed_invoked', i)
@@ -6643,22 +6786,49 @@ function resolvePackageContractInternal(
   const topics = extractInstalledReadmeTopics(installedReadme?.text ?? null)
   const exampleTargetSymbols =
     requestedSymbols && !requestedMembers?.length ? finalSymbols.map((s) => s.name) : undefined
-  const fallbackExample =
-    !request.example && !requestedMembers?.length
-      ? extractInstalledQuickStartExample(
-          installedReadme?.text ?? null,
-          spec.packageName,
-          entryFile.getFullText(),
-          exampleTargetSymbols,
-        )
+  const installedExample = !requestedMembers?.length
+    ? extractInstalledQuickStartExample(
+        installedReadme?.text ?? null,
+        spec.packageName,
+        spec.importPath,
+        spec.subpath,
+        version,
+        resolvedSource,
+        allExports,
+        entryFile.getFullText(),
+        exampleTargetSymbols,
+        request.wiring?.implements,
+        finalSymbols.map((s) => s.importPath),
+      )
+    : undefined
+  const validatedRequestExample =
+    request.example &&
+    !requestedMembers?.length &&
+    isExampleCompatibleWithTarget(request.example, {
+      packageName: spec.packageName,
+      importPath: spec.importPath,
+      subpath: spec.subpath,
+      version,
+      allExports,
+      implementsTarget: request.wiring?.implements,
+    })
+      ? {
+          ...request.example,
+          importPath: request.example.importPath ?? spec.importPath,
+          code: stripCommentEmDashes(request.example.code),
+        }
       : undefined
-  const resolvedExample = request.example ?? fallbackExample
+  const resolvedExample =
+    spec.subpath !== '.' || validatedRequestExample?.source === 'registry'
+      ? (installedExample ?? validatedRequestExample)
+      : (validatedRequestExample ?? installedExample)
 
   const wiringVerifyOptions: InstalledWiringVerificationOptions = {}
   if (request.wiring) {
     const installedExampleSnippets = extractInstalledExampleSnippets(
       entryFile.getFullText(),
       installedReadme?.text ?? null,
+      spec.subpath,
     )
     if (installedExampleSnippets.length > 0) {
       wiringVerifyOptions.installedExampleCode = installedExampleSnippets.join('\n\n')

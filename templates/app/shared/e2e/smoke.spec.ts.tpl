@@ -17,19 +17,23 @@
  *
  * Expected HTTP error responses (console guard):
  * `@molecule/app-e2e-fixtures-default` fails any test that emits browser console
- * errors, including unexpected HTTP 401/403/500 responses. When a specific step
- * genuinely expects a same-origin HTTP error (for example an unauthenticated
- * `GET /api/users/me` returning `401` during signed-out load or logout checks),
- * scope that expectation with the `expectHttpResponse` fixture instead of
- * disabling console checks globally. Unexpected 401s or responses outside that
- * phase still fail:
+ * errors, including unexpected HTTP 401/403/500 responses. A clean signed-out
+ * guest page load (`await page.goto('./')`) produces zero 401 responses, so
+ * never wrap anonymous navigation in `expectHttpResponse`. Only wrap a step
+ * that deliberately triggers a same-origin HTTP error (for example probing a
+ * protected endpoint while signed out or submitting invalid credentials)
+ * instead of disabling console checks globally. Unexpected 401s or responses
+ * outside that phase still fail:
  *
  * ```ts
- * test('signed-out probe', async ({ page, expectHttpResponse }) => {
+ * test('deliberate unauthorized action', async ({ page, expectHttpResponse }) => {
+ *   // Clean guest load stays outside expectHttpResponse (zero unexpected 401s).
+ *   await page.goto('./')
  *   await expectHttpResponse(
- *     { method: 'GET', path: '/api/users/me', status: 401, phase: 'signed-out-load', count: 1 },
+ *     { method: 'GET', path: '/api/users/me', status: 401, phase: 'deliberate-unauth-probe', count: 1 },
  *     async () => {
- *       await page.goto('./')
+ *       const status = await page.evaluate(async () => (await fetch('/api/users/me')).status)
+ *       expect(status).toBe(401)
  *     },
  *   )
  * })

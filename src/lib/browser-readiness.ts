@@ -969,7 +969,7 @@ export async function probeFastBrowserReadiness(
           requiresPrivilegedInstall: true,
           fixCommand: combinedCmd,
           summary: boundBrowserDiagnosticSummary(
-            `Playwright ${browser}${tag} binary and Linux libs (${listed}${extra}) are missing; root/admin setup is required for OS libs (refusing automatic sudo). Have an admin run \`${depsCmd}\`, then install the browser binary.`,
+            `Playwright ${browser}${tag} binary and Linux libs (${listed}${extra}) are missing; root/admin setup is required for OS libs (refusing automatic sudo). Run \`mlcl doctor --fix\` or have an admin run \`${depsCmd}\`.`,
           ),
         }
       }
@@ -985,7 +985,7 @@ export async function probeFastBrowserReadiness(
         nextAction: QUIET_PREFLIGHT_NEXT_ACTION,
         fixCommand: combinedCmd,
         summary: boundBrowserDiagnosticSummary(
-          `Playwright ${browser}${tag} binary and Linux libs (${listed}${extra}) are missing. Run ${QUIET_PREFLIGHT_NEXT_ACTION} to install quietly.`,
+          `Playwright ${browser}${tag} binary and Linux libs (${listed}${extra}) are missing. Run ${QUIET_PREFLIGHT_NEXT_ACTION} (blocks 15-60s; do not poll) to install quietly.`,
         ),
       }
     }
@@ -999,7 +999,7 @@ export async function probeFastBrowserReadiness(
       requiresPrivilegedInstall: false,
       nextAction: QUIET_PREFLIGHT_NEXT_ACTION,
       summary: boundBrowserDiagnosticSummary(
-        `Playwright ${browser}${tag} binary is missing. Run ${QUIET_PREFLIGHT_NEXT_ACTION} to install quietly.`,
+        `Playwright ${browser}${tag} binary is missing. Run ${QUIET_PREFLIGHT_NEXT_ACTION} (blocks 15-60s; do not poll) to install quietly.`,
       ),
     }
   }
@@ -1031,7 +1031,7 @@ export async function probeFastBrowserReadiness(
           requiresPrivilegedInstall: true,
           fixCommand: depsCmd,
           summary: boundBrowserDiagnosticSummary(
-            `Playwright ${browser}${tag} missing Linux libs (${listed}${extra}); root/admin privileges are required (refusing automatic sudo). Have an admin run \`${depsCmd}\`.`,
+            `Playwright ${browser}${tag} missing Linux libs (${listed}${extra}); root/admin privileges are required (refusing automatic sudo). Run \`mlcl doctor --fix\` or have an admin run \`${depsCmd}\`.`,
           ),
         }
       }
@@ -1048,7 +1048,7 @@ export async function probeFastBrowserReadiness(
         nextAction: QUIET_PREFLIGHT_NEXT_ACTION,
         fixCommand: depsCmd,
         summary: boundBrowserDiagnosticSummary(
-          `Playwright ${browser}${tag} missing Linux libs (${listed}${extra}). Run ${QUIET_PREFLIGHT_NEXT_ACTION} to install quietly.`,
+          `Playwright ${browser}${tag} missing Linux libs (${listed}${extra}). Run ${QUIET_PREFLIGHT_NEXT_ACTION} (blocks 15-60s; do not poll) to install quietly.`,
         ),
       }
     }

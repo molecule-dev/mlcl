@@ -15,7 +15,12 @@
  *
  * @module
  */
-import { QUICK_START_HITS, quickStartOf, trimQuickStart } from './package-search.js'
+import {
+  QUICK_START_HITS,
+  quickStartOf,
+  stripCodeCommentEmDashes,
+  trimQuickStart,
+} from './package-search.js'
 
 /** The longest a search waits for those READMEs. */
 export const QUICK_START_WAIT_MS = 1500
@@ -64,7 +69,7 @@ export async function withQuickStarts(
       const readme = await Promise.race([read, deadline])
       const quickStart = readme && quickStartOf(readme)
       if (quickStart) {
-        const trimmed = trimQuickStart(quickStart)
+        const trimmed = trimQuickStart(stripCodeCommentEmDashes(quickStart))
         if (trimmed) hit.quickStart = trimmed
       }
     }),

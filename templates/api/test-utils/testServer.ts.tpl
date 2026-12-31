@@ -21,10 +21,8 @@ export interface TestSignupInput {
   name?: string
 }
 
-/** Normalized user payload returned by `POST /api/users` (derived from shared {@link AuthUser}). */
-export type TestSignedUpUser = Partial<AuthUser> & {
-  id: string
-}
+/** Normalized user payload returned by `POST /api/users` (exact alias of shared {@link AuthUser}). */
+export type TestSignedUpUser = AuthUser
 
 /** Options for {@link TestApiHandle.assertLogoutRevokes}. */
 export interface AssertLogoutRevokesOptions {
@@ -40,6 +38,28 @@ export interface AssertLogoutRevokesOptions {
  * Call `api.createClient()` or `api.client()` (`import type { TestHttpClient } from '@molecule/api-testing'`)
  * per distinct actor so cookie jar mutations never bleed across users. Clients created before
  * `api.restart()` are invalidated on restart and must be re-acquired via `api.client()` / `api.createClient()`.
+ *
+ * @example
+ * ```ts
+ * import type { TestHttpClient } from '@molecule/api-testing'
+ * import { startTestApi, type TestApiHandle } from '../test-utils/testServer.js'
+ * import type { AuthUser } from '../types/contracts.js'
+ *
+ * async function signupActor(
+ *   api: TestApiHandle,
+ *   email: string,
+ * ): Promise<{ client: TestHttpClient; user: AuthUser; accessToken: string }> {
+ *   const client = api.client()
+ *   const { response, user, accessToken } = await api.signupUser(
+ *     { email, password: 'TestPassword123!' },
+ *     client,
+ *   )
+ *   if (response.status !== 201 || !user || !accessToken) {
+ *     throw new Error(`Expected 201 signup for ${email}, got ${response.status}`)
+ *   }
+ *   return { client, user, accessToken }
+ * }
+ * ```
  */
 export interface TestApiHandle extends TestHttpClient {
   app: TestApp

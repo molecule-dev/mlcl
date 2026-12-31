@@ -50,6 +50,7 @@ import {
   docSymbolsSchema,
   docViewSchema,
 } from './doc-search-schema.js'
+import { findMatchedExampleSlice } from './example-discovery.js'
 import {
   FIND_EXAMPLE_DESCRIPTION,
   LIST_TEMPLATES_DESCRIPTION,
@@ -71,6 +72,7 @@ import {
   CONTRACT_SINGLE_MAX_CHARS,
   DOC_ALLOWANCE_BARE_INSTALLED,
   DOC_MAX_CHARS_HARD_CAP,
+  extractImportSpecifiersFromCode,
   extractQuickStartImportSymbols,
   findClosestReadmeHeadings,
   type NormalizedPackageDocRequest,
@@ -80,6 +82,8 @@ import {
   resolveDocBatchBudgets,
   resolveReadPackageDocRawInputs,
   SCALAR_DOC_FULL_MAX_CHARS,
+  stripCommentEmDashes,
+  stripMarkdownEmDashes,
   validateDocPageRequest,
 } from './package-contract.js'
 import {
@@ -332,12 +336,12 @@ async function runCli(
       throw new Error(
         `${CLI_COMMAND} ${args[0] ?? ''} could not start: the operating system refused its argument ` +
           'list as too long (E2BIG). Shorten the values this tool passes on the command ' +
-          'line — a statement, a path or a comma-separated list is over the limit.',
+          'line: a statement, a path or a comma-separated list is over the limit.',
       )
     }
     if (options.redactOutput === true) {
       throw new Error(
-        `${labelled} failed${exitCode === undefined ? '' : ` (exit ${exitCode})`} — ` +
+        `${labelled} failed${exitCode === undefined ? '' : ` (exit ${exitCode})`}: ` +
           'its output is not repeated here because it carries values this tool keeps masked; ' +
           'run that command directly to see why.',
       )
@@ -435,7 +439,7 @@ async function readEnvList(
     return parsed as Array<{ key: string; value: string }>
   } catch (error) {
     throw new Error(
-      `${CLI_COMMAND} env list did not answer with the variable list — its output is not repeated here ` +
+      `${CLI_COMMAND} env list did not answer with the variable list: its output is not repeated here ` +
         `because it carries unmasked .env values. Run \`${CLI_COMMAND} env list --json\` to inspect it.`,
       { cause: error },
     )
@@ -1282,13 +1286,57 @@ server.registerTool(
     if (cleanQueries?.length) {
       const perLimit = limit ?? 6
       const rawResults = new Map<string, Array<Record<string, unknown>> | string>()
+      const allBatchHitNames: string[] = []
+      const catalogMeta = await readLocalRegistryMeta()
       for (const item of cleanQueries) {
         const raw = await runOne(item.query, perLimit, item.stack, item.framework)
         try {
           const parsed = JSON.parse(raw) as Array<Record<string, unknown>>
-          rawResults.set(item.key, Array.isArray(parsed) ? parsed : raw)
+          if (Array.isArray(parsed)) {
+            for (const h of parsed.slice(0, 3)) {
+              if (typeof h.name === 'string' && !allBatchHitNames.includes(h.name)) {
+                allBatchHitNames.push(h.name)
+              }
+            }
+            rawResults.set(item.key, parsed)
+          } else {
+            rawResults.set(item.key, raw)
+          }
         } catch (_error) {
           rawResults.set(item.key, raw)
+        }
+      }
+      const combinedIntent = cleanQueries.map((q) => q.query).join(' ')
+      const batchExample = findMatchedExampleSlice({
+        intent: combinedIntent,
+        packages: allBatchHitNames,
+        registryFile: registry,
+        projectDir: process.cwd(),
+        catalog: catalogMeta ?? undefined,
+      })
+      if (batchExample) {
+        let attached = false
+        for (const list of rawResults.values()) {
+          if (!Array.isArray(list) || list.length === 0) continue
+          const target = list.find(
+            (h) =>
+              typeof h.name === 'string' &&
+              batchExample.import &&
+              (h.name === batchExample.import || batchExample.import.startsWith(`${h.name}/`)),
+          )
+          if (target) {
+            target.exampleSlice = batchExample
+            attached = true
+            break
+          }
+        }
+        if (!attached) {
+          for (const list of rawResults.values()) {
+            if (Array.isArray(list) && list.length > 0) {
+              list[0]!.exampleSlice = batchExample
+              break
+            }
+          }
         }
       }
       return text(
@@ -1298,11 +1346,42 @@ server.registerTool(
       )
     }
     const singleOut = await runOne(cleanQuery!, limit)
+    try {
+      const parsed = JSON.parse(singleOut) as Array<Record<string, unknown>>
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        const catalogMeta = await readLocalRegistryMeta()
+        const hitNames = parsed
+          .slice(0, 4)
+          .map((h) => h.name)
+          .filter((n): n is string => typeof n === 'string')
+        const singleExample = findMatchedExampleSlice({
+          intent: cleanQuery!,
+          packages: hitNames,
+          registryFile: registry,
+          projectDir: process.cwd(),
+          catalog: catalogMeta ?? undefined,
+        })
+        if (singleExample) {
+          const target =
+            parsed.find(
+              (h) =>
+                typeof h.name === 'string' &&
+                singleExample.import &&
+                (h.name === singleExample.import || singleExample.import.startsWith(`${h.name}/`)),
+            ) ?? parsed[0]!
+          target.exampleSlice = singleExample
+          return text(JSON.stringify(parsed))
+        }
+      }
+    } catch (_error) {
+      // Non-JSON response: pass through unchanged.
+    }
     return text(singleOut)
   }),
 )
 
 interface LocalRegistryMetaEntry extends WiringRegistryEntry {
+  version?: string
   replacedBy?: string
   selection?: string
 }
@@ -1335,44 +1414,62 @@ function wiringInfoFromRegistry(
   includeExample: boolean,
 ): {
   wiring?: PackageWiringInfo
-  example?: { sourcePackage: string; code: string }
+  example?: PackageContract['example']
   prioritySymbols?: string[]
 } {
   const entry = packages?.[pkgName]
   if (!entry) return {}
+  const isSubpath = importPath !== pkgName
   const core = entry.implements
   const coreEntry = core ? packages?.[core] : undefined
   const plan = planPackageWiring(pkgName, entry, coreEntry)
   const wiring = wiringInfoFromPlan(plan)
   const providerExports = entry.exports ?? []
-  const factory =
-    providerExports.find((sym) => sym === 'createProvider') ??
-    providerExports.find((sym) => /^create[A-Z].*(?:Router|Handlers|Provider|Client)$/.test(sym)) ??
-    providerExports.find((sym) => /^create[A-Z]/.test(sym))
+  const factory = !isSubpath
+    ? (providerExports.find((sym) => sym === 'createProvider') ??
+      providerExports.find((sym) =>
+        /^create[A-Z].*(?:Router|Handlers|Provider|Client)$/.test(sym),
+      ) ??
+      providerExports.find((sym) => /^create[A-Z]/.test(sym)))
+    : undefined
   const qsSource = entry.quickStart ? pkgName : coreEntry?.quickStart ? core! : undefined
   const qsCode = entry.quickStart ?? coreEntry?.quickStart
-  let example: { sourcePackage: string; code: string } | undefined
-  if (includeExample && qsSource && qsCode?.trim()) {
+  // Never serve a root-only registry Quick Start (e.g. `defineSiteHooks`) for a subpath request
+  // (e.g. `@molecule/api-static-site/annotated`) unless the snippet explicitly imports `importPath`.
+  const matchesImportPath = Boolean(
+    qsCode && (!isSubpath || extractImportSpecifiersFromCode(qsCode).includes(importPath)),
+  )
+  let example: PackageContract['example'] | undefined
+  if (includeExample && matchesImportPath && qsSource && qsCode?.trim()) {
+    const cleanCode = stripCommentEmDashes(qsCode)
     const validate = validateQuickStartSyntax()
-    if (!validate || validate(qsCode)) {
-      example = { sourcePackage: qsSource, code: qsCode }
+    if (!validate || validate(cleanCode)) {
+      example = {
+        sourcePackage: qsSource,
+        importPath: isSubpath ? importPath : qsSource,
+        ...(typeof entry.version === 'string' && entry.version ? { version: entry.version } : {}),
+        source: 'registry',
+        code: cleanCode,
+      }
     }
   }
   // Feed verified Quick Start imports & configured factory symbols into prioritySymbols.
   const prioritySymbols: string[] = []
-  if (qsCode) {
+  if (qsCode && matchesImportPath) {
     const extracted = extractQuickStartImportSymbols(qsCode, importPath)
     for (const sym of extracted.values) {
       if (!prioritySymbols.includes(sym)) prioritySymbols.push(sym)
     }
   }
-  if (factory && !prioritySymbols.includes(factory)) prioritySymbols.push(factory)
-  for (const sym of providerExports) {
-    if (
-      /^create[A-Z].*(?:Router|Handlers|Provider|Client)$/.test(sym) &&
-      !prioritySymbols.includes(sym)
-    ) {
-      prioritySymbols.push(sym)
+  if (!isSubpath) {
+    if (factory && !prioritySymbols.includes(factory)) prioritySymbols.push(factory)
+    for (const sym of providerExports) {
+      if (
+        /^create[A-Z].*(?:Router|Handlers|Provider|Client)$/.test(sym) &&
+        !prioritySymbols.includes(sym)
+      ) {
+        prioritySymbols.push(sym)
+      }
     }
   }
   return {
@@ -1778,17 +1875,24 @@ function renderLoadedDocSectionsAndSearch(
       }
       fullText = combinedFull
     }
-    return paginateDocAtCleanBoundary(fullText, pageCap, options.page ?? 1, options.pageHint).text
+    return paginateDocAtCleanBoundary(
+      stripMarkdownEmDashes(fullText),
+      pageCap,
+      options.page ?? 1,
+      options.pageHint,
+    ).text
   }
 
   if (hasSearch && !hasSection) {
-    const res = searchPackageDoc(
-      loaded.readme,
-      search.slice(0, 6),
-      loaded.declarations,
-      loaded.note,
-      maxChars !== undefined ? { maxTotalChars: maxChars } : undefined,
-    ).doc
+    const res = stripMarkdownEmDashes(
+      searchPackageDoc(
+        loaded.readme,
+        search.slice(0, 6),
+        loaded.declarations,
+        loaded.note,
+        maxChars !== undefined ? { maxTotalChars: maxChars } : undefined,
+      ).doc,
+    )
     return maxChars !== undefined && res.length > maxChars
       ? boundedAtCleanBoundary(res, maxChars, capHint)
       : res
@@ -1873,16 +1977,19 @@ function renderLoadedDocSectionsAndSearch(
     if (searchBudget !== undefined && searchBudget < 160) {
       combined = `${sectionOutput}\n\n---\n\nSearch omitted for ${maxChars}-char budget: re-run with search alone or increase max_chars.`
     } else {
-      const searchOutput = searchPackageDoc(
-        loaded.readme,
-        search.slice(0, 6),
-        loaded.declarations,
-        loaded.isLocal ? undefined : loaded.note,
-        searchBudget !== undefined ? { maxTotalChars: searchBudget } : undefined,
-      ).doc
+      const searchOutput = stripMarkdownEmDashes(
+        searchPackageDoc(
+          loaded.readme,
+          search.slice(0, 6),
+          loaded.declarations,
+          loaded.isLocal ? undefined : loaded.note,
+          searchBudget !== undefined ? { maxTotalChars: searchBudget } : undefined,
+        ).doc,
+      )
       combined = `${sectionOutput}\n\n---\n\n${searchOutput}`
     }
   }
+  combined = stripMarkdownEmDashes(combined)
   if (maxChars !== undefined && combined.length > maxChars) {
     return boundedAtCleanBoundary(combined, maxChars, capHint)
   }
@@ -2058,9 +2165,11 @@ async function resolveContractOrFallback(
       const prefix = inBatch ? '' : `${singleNote}\n\n`
       const avail = Math.max(180, budget - prefix.length)
       if (entry.symbols?.length) {
-        const searched = searchPackageDoc(targetReadme, entry.symbols.slice(0, 6), [], undefined, {
-          maxTotalChars: avail,
-        }).doc
+        const searched = stripMarkdownEmDashes(
+          searchPackageDoc(targetReadme, entry.symbols.slice(0, 6), [], undefined, {
+            maxTotalChars: avail,
+          }).doc,
+        )
         return `${prefix}${searched}`
       }
       const view = packageDocView(targetReadme, {
@@ -2788,7 +2897,7 @@ server.registerTool(
     _meta: LOAD_UP_FRONT,
     title: 'Run the project’s checks',
     description:
-      'Verify project (early quality, typecheck/lint/build/unit, isolated E2E, smoke) with fingerprinted reuse.',
+      'Run blocking checks (typecheck/lint/build/unit/E2E/smoke) with reuse; takes 15-90s, wait synchronously (no 1s polls).',
     inputSchema: {
       directory: z.string().optional().describe('Project root'),
       steps: z
@@ -3002,19 +3111,18 @@ server.registerTool(
       slug: z.string().max(100).optional().describe(LIST_TEMPLATES_SLUG_DESCRIPTION),
     },
   },
-  tracked('list_templates', async ({ query, slug }) =>
+  tracked('list_templates', async ({ query, slug }) => {
     // `mlcl templates <slug>` refuses a slug that is not a template. Passing `query` returns only
     // the top matching templates (~0.6 KB) instead of all 152 (~22 KB).
-    text(
-      await runCli(
-        slug !== undefined
-          ? ['templates', slug, '--json']
-          : query !== undefined
-            ? ['templates', '--query', query]
-            : ['templates'],
-      ),
-    ),
-  ),
+    const out = await runCli(
+      slug !== undefined
+        ? ['templates', slug, '--json']
+        : query !== undefined
+          ? ['templates', '--query', query]
+          : ['templates'],
+    )
+    return text(slug !== undefined ? out : stripMarkdownEmDashes(out))
+  }),
 )
 
 /**
@@ -3148,7 +3256,7 @@ server.registerTool(
     _meta: LOAD_UP_FRONT,
     title: 'Scaffold a project',
     description:
-      'Create a Molecule project (`template` or `packages`; `type: "static", framework: "none"` for Node static sites). Returns compact integration contract (routes, DTOs, hooks, infra, test helpers, and available editMap seams).',
+      'Create a Molecule project (`template` or `packages`; `type:"static",framework:"none"` for Node static sites). Returns compact contracts and editMap seams.',
     inputSchema: {
       name: z.string().describe('Project slug or "." for cwd'),
       project_name: z
@@ -3175,8 +3283,13 @@ server.registerTool(
         .boolean()
         .optional()
         .describe(
-          'Wire project-local Playwright E2E (pass true for UI, full-stack, or browser-tested static sites; default false)',
+          'Wire project-local Playwright E2E (UI, full-stack, or static sites; default false)',
         ),
+      intent: z
+        .string()
+        .max(300)
+        .optional()
+        .describe('Optional feature intent for matching UI packages & example slice'),
       directory: z.string().optional().describe('Parent directory'),
     },
   },
@@ -3192,9 +3305,14 @@ server.registerTool(
     const browserSelected =
       options.e2e === true ||
       Boolean(options.packages && /\b(?:e2e|playwright)\b/i.test(options.packages))
-    const staticReadinessReservedMax =
-      options.type === 'static' && browserSelected ? 2_120 : undefined
-    const compacted = compactScaffoldResult(out, registryFile, staticReadinessReservedMax)
+    const readinessReservedMax = browserSelected
+      ? options.type === 'static'
+        ? 2_120
+        : 6_320
+      : undefined
+    const compacted = compactScaffoldResult(out, registryFile, readinessReservedMax, {
+      ...(options.intent ? { intent: options.intent } : {}),
+    })
     try {
       const parsed = JSON.parse(compacted) as Record<string, unknown>
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
@@ -3258,7 +3376,7 @@ server.registerTool(
   {
     title: 'Make this project molecule-aware',
     description:
-      'Write the molecule conventions + mlcl quickstart into the agent instruction files the active harness reads (AGENTS.md standard section, plus Cursor rules / Claude skill / Gemini extension / Windsurf rule when their markers are present). Idempotent — never clobbers user edits.',
+      'Write the molecule conventions + mlcl quickstart into the agent instruction files the active harness reads (AGENTS.md standard section, plus Cursor rules / Claude skill / Gemini extension / Windsurf rule when their markers are present). Idempotent: never clobbers user edits.',
     inputSchema: {
       directory: z.string().optional().describe('Project root (default cwd)'),
     },
@@ -3274,7 +3392,7 @@ server.registerResource(
   {
     title: 'The molecule way',
     description:
-      'The molecule conventions for building and extending apps — packages before hand-rolled code, bonds for providers, ClassMap styling, i18n text, plus the mlcl quickstart commands. Read this before working in a molecule-built project.',
+      'The molecule conventions for building and extending apps: packages before hand-rolled code, bonds for providers, ClassMap styling, i18n text, plus the mlcl quickstart commands. Read this before working in a molecule-built project.',
     mimeType: 'text/markdown',
   },
   async () => ({

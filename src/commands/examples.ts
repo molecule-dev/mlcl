@@ -95,7 +95,7 @@ export default class Examples extends Command {
         return
       }
       this.log(`${slices.length} example slices:\n`)
-      for (const slice of slices) this.log(`  ${exampleSlug(slice)} — ${oneLine(slice.intent)}`)
+      for (const slice of slices) this.log(`  ${exampleSlug(slice)}: ${oneLine(slice.intent)}`)
       this.log(`\nFind one for a feature: ${CLI_COMMAND} examples <what it does>`)
       return
     }
@@ -127,7 +127,7 @@ export default class Examples extends Command {
     this.log(
       `Example slices for "${query}" (copy and adapt one rather than writing it from scratch):\n`,
     )
-    for (const slice of matches) this.log(`  ${exampleSlug(slice)} — ${oneLine(slice.intent)}`)
+    for (const slice of matches) this.log(`  ${exampleSlug(slice)}: ${oneLine(slice.intent)}`)
     this.log(
       `\nPrint one, with the file map of where each file goes: ${CLI_COMMAND} examples ${exampleSlug(matches[0])}`,
     )

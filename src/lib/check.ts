@@ -1,10 +1,10 @@
 /**
- * `mlcl check` — run the project's own checks (typecheck, lint, build, unit
+ * `mlcl check`: run the project's own checks (typecheck, lint, build, unit
  * tests, e2e, a live service assertion), discovered from its package.json scripts, and return one
  * compact report with the first actionable errors.
  *
  * The policy, error extraction and report format are a local-execution port of
- * the IDE's `check` tool (`molecule-dev/api/src/ai/check-tool.ts` — Synthase's
+ * the IDE's `check` tool (`molecule-dev/api/src/ai/check-tool.ts`, Synthase's
  * verification primitive): an agent that works on a molecule project gets the
  * same one-call verification loop whether it runs inside the IDE sandbox or on
  * the user's machine. Keep the two behaviorally in sync; the sandbox original
@@ -14,7 +14,7 @@
  * - discovery reads the filesystem directly (no script-through-shell);
  * - steps run through `bash -c` with a Node-side timeout (macOS has no GNU
  *   `timeout`);
- * - no heap cap and no platform-env sourcing — the user's machine is not a
+ * - no heap cap and no platform-env sourcing: the user's machine is not a
  *   1-CPU sandbox, and npm scripts load their own .env;
  * - logs land in `<root>/node_modules/.cache/mlcl-check/` (always ignored, no
  *   .gitignore churn).
@@ -924,14 +924,14 @@ function readPackage(root: string, dir: string, rel: string): CheckPackage | nul
   try {
     pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
   } catch (_error) {
-    // Not a readable package — discovery just skips this dir.
+    // Not a readable package: discovery just skips this dir.
     return null
   }
   let ts: string | null = null
   try {
     ts = readFileSync(join(dir, 'tsconfig.json'), 'utf8')
   } catch (_error) {
-    // no tsconfig — hasTsconfig stays false
+    // No tsconfig: hasTsconfig stays false.
   }
   const pw = PLAYWRIGHT_CONFIG_FILENAMES.find((f) => existsSync(join(dir, f)))
   return {
@@ -1013,7 +1013,7 @@ export function discoverPackages(root: string): CheckPackage[] {
   try {
     entries = readdirSync(root, { withFileTypes: true })
   } catch (_error) {
-    // unreadable root — the root entry (or nothing) is what we have
+    // Unreadable root: the root entry (or nothing) is what we have.
   }
   for (const e of entries) {
     if (!e.isDirectory() || e.name === 'node_modules' || e.name.startsWith('.')) continue
@@ -1024,7 +1024,7 @@ export function discoverPackages(root: string): CheckPackage[] {
 }
 
 /**
- * Decide which steps to run from what the discovery found. Pure — the whole
+ * Decide which steps to run from what the discovery found. Pure: the whole
  * policy lives here so it is unit-tested without running anything.
  *
  * @param packages - Every package.json found at the root and one level down.
@@ -3976,7 +3976,7 @@ export function unitRunWithoutTests(
 /**
  * The first few actionable errors in a step's log, plus a one-line tally when
  * the runner printed one. Tool-shaped patterns first (tsc, eslint, esbuild,
- * vitest, Playwright — whichever appear, whatever the step kind, since a build
+ * vitest, Playwright (whichever appear, whatever the step kind, since a build
  * runs tsc and a test run can fail to compile); for a failure none of them
  * recognize, the last lines of the log, because an unparsed failure must never
  * read as "no errors".
@@ -4266,7 +4266,7 @@ export function extractStepErrors(
       .find((l) => /^Tests\s+.*\(\d+\)$/.test(l))
       ?.replace(/\s+/g, ' ')
   } else if (kind === 'lint') {
-    // eslint's own tally — warnings do not fail the step, but they are worth a count.
+    // ESLint's own tally: warnings do not fail the step, but they are worth a count.
     summary = lines.map((l) => /^\s*✖\s+(\d+ problems? \(.+\))/.exec(l)?.[1]).find(Boolean)
   } else if (kind === 'e2e') {
     const tally = lines
@@ -4277,7 +4277,7 @@ export function extractStepErrors(
   }
 
   if (failed && found.length === 0) {
-    // A thrown error (a config, a global setup, a script) — its message and
+    // A thrown error (a config, a global setup, a script): its message and
     // the first stack frame that names a file.
     const thrown = lines.findIndex((l) => /^\s*(?:\w*Error|Error)(?:\s*\[\w+\])?: \S/.test(l))
     if (thrown !== -1) {
@@ -4372,10 +4372,10 @@ function buildManifest(
  * Render a build manifest compactly: the count, then HTML pages first.
  *
  * @param manifest - The manifest.
- * @returns One line, e.g. `dist/: 23 files — index.html, about/index.html, … (+8 more)`.
+ * @returns One line, e.g. `dist/: 23 files: index.html, about/index.html, ... (+8 more)`.
  */
 export function formatManifest(manifest: { dir: string; count: number; paths: string[] }): string {
-  if (manifest.count === 0) return `${manifest.dir}/: EMPTY — the build wrote no files`
+  if (manifest.count === 0) return `${manifest.dir}/: EMPTY (the build wrote no files)`
   const rel = manifest.paths.map((p) => p.replace(new RegExp(`^${manifest.dir}/`), ''))
   // The pages are what a static site IS, so they are named; everything else
   // (hashed assets, compiled modules) is only counted, by extension.
@@ -4398,7 +4398,7 @@ export function formatManifest(manifest: { dir: string; count: number; paths: st
       : null,
     listed > 0 ? `+${listed} not listed` : null,
   ].filter(Boolean)
-  return `${manifest.dir}/: ${manifest.count} file${manifest.count === 1 ? '' : 's'} — ${parts.join('; ')}`
+  return `${manifest.dir}/: ${manifest.count} file${manifest.count === 1 ? '' : 's'}: ${parts.join('; ')}`
 }
 
 /**
@@ -4456,11 +4456,11 @@ export function formatCheckReport(results: readonly CheckStepResult[], totalMs: 
     count('skipped') && `${count('skipped')} skipped`,
   ].filter(Boolean)
   const out = [
-    `check: ${bad ? 'FAILED' : 'PASSED'} — ${parts.join(', ') || 'nothing to run'} (${secs(totalMs)})`,
+    `check: ${bad ? 'FAILED' : 'PASSED'}: ${parts.join(', ') || 'nothing to run'} (${secs(totalMs)})`,
   ]
   for (const r of sorted) {
     if (r.status === 'skipped') {
-      out.push(`SKIP ${r.name} — ${r.reason ?? 'not run'}`)
+      out.push(`SKIP ${r.name}: ${r.reason ?? 'not run'}`)
       continue
     }
     const tag = { passed: 'PASS', failed: 'FAIL', timeout: 'TIMEOUT', error: 'ERROR' }[r.status]
@@ -4473,12 +4473,12 @@ export function formatCheckReport(results: readonly CheckStepResult[], totalMs: 
       r.manifest,
     ].filter(Boolean)
     out.push(
-      `${tag} ${r.name} ${secs(r.durationMs)}${detail.length ? ` — ${detail.join('; ')}` : ''}`,
+      `${tag} ${r.name} ${secs(r.durationMs)}${detail.length ? `: ${detail.join('; ')}` : ''}`,
     )
     for (const warning of r.buildWarnings ?? []) out.push(`  ${warning}`)
     if (r.status !== 'passed') {
       for (const e of r.errors) out.push(`  ${e}`)
-      // The log ONLY when the list above is not all of it — a pointer under a step
+      // Show the log path ONLY when the list above is not all of it: a pointer under a step
       // whose every error is already printed sends the reader after a file that
       // repeats them (X0 flash-m99 read the log for the five lines it had just
       // been given, twice over: `read_file` refused the path, then a `cat`).
@@ -4957,7 +4957,7 @@ async function runStepCapture(
             setupFailure
               ? clip(setupFailure)
               : timedOut
-                ? `stopped after ${secs(step.timeoutMs)} — the output so far:`
+                ? `stopped after ${secs(step.timeoutMs)}: the output so far:`
                 : clip(e.message),
           ],
           errorTotal: 1,
@@ -5032,7 +5032,7 @@ async function runStepCapture(
       `${toolWarnings.length - clippedToolWarnings.length} more warnings in ${step.logPath}`,
     )
   // Static quality warnings (e.g. unused @molecule/* package lists, unbonded cores) are
-  // structured Molecule diagnostics, not raw tool output — keep every warning and its full
+  // structured Molecule diagnostics, not raw tool output: keep every warning and its full
   // package list untruncated in both human and `--json` output, even when the lint step also
   // has errors so callers can fix errors and warnings in one pass instead of discovering
   // warnings on a second check run. Also write them into `step.logPath`.

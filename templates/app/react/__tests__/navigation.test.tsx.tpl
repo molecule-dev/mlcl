@@ -1,4 +1,10 @@
 // @vitest-environment jsdom
+/**
+ * Routed shell and navigation integration tests using `renderRoute(...)` with
+ * deterministic mocked HTTP responses (no live server, no `setTimeout` sleeps).
+ * Reuse `renderRoute(path, { session: createTestSession(...), fetch })` and
+ * `waitForCondition(...)` when adding domain page flow tests.
+ */
 import { act } from 'react'
 import { expect, it } from 'vitest'
 
@@ -176,6 +182,22 @@ it('shows header auth actions on public routes and renders the authenticated she
     expect(getRouter().getLocation().pathname).toBe(targetPath)
     expect(navLink.getAttribute('aria-current')).toBe('page')
     expect(host.querySelector('h1')).not.toBeNull()
+
+    // When the header exposes additional primary routes, verify switching updates both router and aria-current.
+    const allNavLinks =
+      typeof host.querySelectorAll === 'function'
+        ? [...host.querySelectorAll<HTMLAnchorElement>('header nav a[href^="/"]')]
+        : []
+    const secondLink = allNavLinks.find((link) => (link.getAttribute('href') ?? '') !== targetPath)
+    if (secondLink) {
+      const secondPath = secondLink.getAttribute('href') ?? '/'
+      expect(secondLink.getAttribute('aria-current')).toBeNull()
+      await act(async () => secondLink.click())
+      expect(getRouter().getLocation().pathname).toBe(secondPath)
+      expect(secondLink.getAttribute('aria-current')).toBe('page')
+      expect(navLink.getAttribute('aria-current')).toBeNull()
+      expect(host.querySelector('h1')).not.toBeNull()
+    }
   } finally {
     await authedView.unmount()
   }
@@ -264,10 +286,24 @@ it('renders the routed shell and marks the active route current', async () => {
       host.querySelector<HTMLAnchorElement>('nav li a[href="/"]') ??
       host.querySelector<HTMLAnchorElement>('header nav a[href^="/"]')
     if (!navLink) throw new Error('Expected at least one primary navigation link to render.')
+    const targetPath = navLink.getAttribute('href') ?? '/'
     expect(navLink.getAttribute('aria-current')).toBeNull()
     await act(async () => navLink.click())
     expect(navLink.getAttribute('aria-current')).toBe('page')
     expect(host.querySelector('h1')).not.toBeNull()
+
+    const allNavLinks =
+      typeof host.querySelectorAll === 'function'
+        ? [...host.querySelectorAll<HTMLAnchorElement>('header nav a[href^="/"]')]
+        : []
+    const secondLink = allNavLinks.find((link) => (link.getAttribute('href') ?? '') !== targetPath)
+    if (secondLink) {
+      expect(secondLink.getAttribute('aria-current')).toBeNull()
+      await act(async () => secondLink.click())
+      expect(secondLink.getAttribute('aria-current')).toBe('page')
+      expect(navLink.getAttribute('aria-current')).toBeNull()
+      expect(host.querySelector('h1')).not.toBeNull()
+    }
   } finally {
     await mounted.unmount()
   }

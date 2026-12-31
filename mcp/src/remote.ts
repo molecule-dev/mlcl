@@ -1674,7 +1674,7 @@ export function buildRemoteServer(): McpServer {
     {
       title: 'The molecule way',
       description:
-        'The molecule conventions for building and extending apps — packages before hand-rolled code, bonds for providers, ClassMap styling, i18n text, plus the mlcl quickstart.',
+        'The molecule conventions for building and extending apps: packages before hand-rolled code, bonds for providers, ClassMap styling, i18n text, plus the mlcl quickstart.',
       mimeType: 'text/markdown',
     },
     async () => ({

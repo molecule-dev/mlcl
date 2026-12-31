@@ -2783,7 +2783,8 @@ describe('formatCheckReport', () => {
       ],
       2000,
     )
-    expect(report).toContain('check: FAILED — 1 failed, 1 passed, 1 skipped')
+    expect(report).toContain('check: FAILED: 1 failed, 1 passed, 1 skipped')
+    expect(report).not.toContain('\u2014')
     const lines = report.split('\n')
     expect(lines.findIndex((l) => l.startsWith('FAIL'))).toBeLessThan(
       lines.findIndex((l) => l.startsWith('PASS')),

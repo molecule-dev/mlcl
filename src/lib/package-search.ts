@@ -149,6 +149,15 @@ export interface SearchHit {
    * `relatedCapabilities` / `related`, attached without displacing primary hits.
    */
   related?: RelatedCapabilityHint[]
+  /**
+   * Optional matched working example slice (with verified composite import and exact
+   * `find_example` invocation), attached to at most one top hit when strongly relevant.
+   */
+  exampleSlice?: {
+    slice: string
+    import?: string
+    call: string
+  }
 }
 
 /**
@@ -978,6 +987,61 @@ function stripSearchEmDashes(text: string): string {
   return text.replace(/\s*\u2014\s*/g, ': ').replace(/\u2014/g, '-')
 }
 
+/**
+ * Remove em-dashes (`\u2014`) strictly inside JS/TS comments (`//` and `/* ... *\/`) while
+ * preserving literal string data (`'...'`, `"..."`, template literals).
+ */
+export function stripCodeCommentEmDashes(code: string): string {
+  if (!code.includes('\u2014')) return code
+  let out = ''
+  let i = 0
+  const len = code.length
+  while (i < len) {
+    const ch = code[i]!
+    const next = code[i + 1]
+    if (ch === "'" || ch === '"' || ch === '`') {
+      const quote = ch
+      out += ch
+      i++
+      while (i < len) {
+        const c = code[i]!
+        out += c
+        i++
+        if (c === '\\' && i < len) {
+          out += code[i]!
+          i++
+          continue
+        }
+        if (c === quote) break
+      }
+      continue
+    }
+    if (ch === '/' && next === '/') {
+      const start = i
+      i += 2
+      while (i < len && code[i] !== '\n') i++
+      out += stripSearchEmDashes(code.slice(start, i))
+      continue
+    }
+    if (ch === '/' && next === '*') {
+      const start = i
+      i += 2
+      while (i < len) {
+        if (code[i] === '*' && code[i + 1] === '/') {
+          i += 2
+          break
+        }
+        i++
+      }
+      out += stripSearchEmDashes(code.slice(start, i))
+      continue
+    }
+    out += ch
+    i++
+  }
+  return out
+}
+
 function relatedOf(
   entry: SearchSourceEntry,
   byName: ReadonlyMap<string, SearchSourceEntry>,
@@ -1001,7 +1065,8 @@ function relatedOf(
       }
     }
     if (!pkg || pkg === entry.name || seen.has(pkg)) return
-    const target = byName.get(pkg)
+    const basePkg = pkg.startsWith('@') ? pkg.split('/').slice(0, 2).join('/') : pkg.split('/')[0]!
+    const target = byName.get(pkg) ?? byName.get(basePkg)
     if (target) {
       if (!isOfferedPackage(target)) return
       if (stack && target.stack && target.stack !== stack) return
@@ -1138,7 +1203,7 @@ export function searchPackages(
         ? { configuration: configuration.map(stripSearchEmDashes) }
         : {}),
       ...(typeof entry.quickStart === 'string' && entry.quickStart
-        ? { quickStart: entry.quickStart }
+        ? { quickStart: stripCodeCommentEmDashes(entry.quickStart) }
         : {}),
       ...(exportedNames.length > 0 ? { exports: exportedNames } : {}),
       ...(envVars.length > 0 ? { envVars } : {}),
@@ -2739,7 +2804,7 @@ export function formatHitQuickStart(
     toolStyle?: 'mcp' | 'cli'
   } = {},
 ): FormattedHitQuickStart {
-  const rawQuickStart = hit.quickStart?.trim() ?? ''
+  const rawQuickStart = hit.quickStart ? stripCodeCommentEmDashes(hit.quickStart.trim()) : ''
   if (!rawQuickStart) return {}
   const maxChars = options.maxChars ?? QUICK_START_MAX_CHARS
   const trimmed = trimQuickStart(rawQuickStart, maxChars, options.validateQuickStart)
@@ -2877,8 +2942,10 @@ export function formatBatchSearchResults(
       }
       if (name) emittedFull.add(name)
       const out: Record<string, unknown> = { name }
-      if (typeof raw.label === 'string' && raw.label) out.label = raw.label
-      if (typeof raw.description === 'string' && raw.description) out.description = raw.description
+      if (typeof raw.label === 'string' && raw.label) out.label = stripSearchEmDashes(raw.label)
+      if (typeof raw.description === 'string' && raw.description) {
+        out.description = stripSearchEmDashes(raw.description)
+      }
       if (Array.isArray(raw.envVars) && raw.envVars.length > 0) out.envVars = raw.envVars
       if (Array.isArray(raw.supersedes) && raw.supersedes.length > 0) {
         out.supersedes = raw.supersedes
@@ -2889,6 +2956,14 @@ export function formatBatchSearchResults(
       if (idx < 3 && Array.isArray(raw.related) && raw.related.length > 0) {
         out.related = raw.related
       }
+      if (
+        raw.exampleSlice &&
+        typeof raw.exampleSlice === 'object' &&
+        !Array.isArray(raw.exampleSlice) &&
+        typeof (raw.exampleSlice as { slice?: unknown }).slice === 'string'
+      ) {
+        out.exampleSlice = raw.exampleSlice
+      }
 
       const bundlesClause = bundlesClauseOf(raw.includes)
       if (idx < 2) {
@@ -2896,19 +2971,20 @@ export function formatBatchSearchResults(
           out.exports = raw.exports.slice(0, 8)
         }
         if (typeof raw.includes === 'string' && raw.includes) {
-          out.includes = raw.includes
+          out.includes = stripSearchEmDashes(raw.includes)
         }
         if (idx === 0 && Array.isArray(raw.configuration)) {
           const firstCfg = raw.configuration.find(
             (line): line is string => typeof line === 'string' && line.length > 0,
           )
-          if (firstCfg) out.configuration = [trimSearchProse(firstCfg, 140)]
+          if (firstCfg) out.configuration = [trimSearchProse(stripSearchEmDashes(firstCfg), 140)]
         }
       } else if (bundlesClause) {
-        out.includes = bundlesClause
+        out.includes = stripSearchEmDashes(bundlesClause)
       }
 
-      const qs = typeof raw.quickStart === 'string' ? raw.quickStart.trim() : ''
+      const qs =
+        typeof raw.quickStart === 'string' ? stripCodeCommentEmDashes(raw.quickStart.trim()) : ''
       const rawCat = typeof raw.category === 'string' && raw.category ? raw.category : ''
       const qsFamily = rawCat || name
       if (
@@ -3187,6 +3263,7 @@ export function formatBatchSearchResults(
         delete hit.supersedes
         delete hit.supersededBy
         delete hit.related
+        delete hit.exampleSlice
       }
     },
   ]

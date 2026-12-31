@@ -7590,4 +7590,292 @@ describe('compactScaffoldResult', () => {
       rmSync(dir, { recursive: true, force: true })
     }
   })
+
+  it('Wave 29e P0 #3: never corrupts APP_NAME to APP_NAME.ts and preserves B37 contract facts across missing-browser variants within budget', async () => {
+    const { attachBrowserReadinessWithinBudget } = await import('../../../mcp/src/server.js')
+    const dir = mkdtempSync(join(tmpdir(), 'mlcl-wave29e-b37-compact-'))
+    try {
+      const apiHandlersDir = join(dir, 'api', 'src', 'handlers')
+      const apiTypesDir = join(dir, 'api', 'src', 'types')
+      const apiTestUtilsDir = join(dir, 'api', 'src', 'test-utils')
+      const appSrcDir = join(dir, 'app', 'src')
+      const appResDir = join(appSrcDir, 'resources')
+      const appPagesDir = join(appSrcDir, 'pages')
+      const appCompDir = join(appSrcDir, 'components')
+      const appLocalesDir = join(appSrcDir, 'locales', 'en')
+      const appTestUtilsDir = join(appSrcDir, 'test-utils')
+      const appE2eDir = join(dir, 'app', 'e2e')
+      for (const d of [
+        apiHandlersDir,
+        apiTypesDir,
+        apiTestUtilsDir,
+        appResDir,
+        appPagesDir,
+        appCompDir,
+        appLocalesDir,
+        appTestUtilsDir,
+        appE2eDir,
+      ]) {
+        mkdirSync(d, { recursive: true })
+      }
+
+      // Write realistic B37 full-stack files on disk so every compactor path runs for real.
+      writeFileSync(
+        join(apiHandlersDir, 'index.ts'),
+        "import { Router } from 'express'\nconst router = Router()\nexport default router\n",
+      )
+      writeFileSync(
+        join(apiHandlersDir, 'articles.ts'),
+        [
+          "router.get('/api/articles', list)",
+          "router.post('/api/articles', create)",
+          "router.get('/api/articles/:slug', read)",
+          "router.put('/api/articles/:slug', update)",
+          "router.delete('/api/articles/:slug', del)",
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(apiHandlersDir, 'comments.ts'),
+        [
+          "router.post('/api/:resourceType/:resourceId/comments', create)",
+          "router.get('/api/:resourceType/:resourceId/comments', list)",
+          "router.delete('/api/comments/:commentId', del)",
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(apiTypesDir, 'contracts.ts'),
+        [
+          'export interface Article { id: string; slug: string; title: string; body: string }',
+          'export interface Comment { id: string; body: string }',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(apiTestUtilsDir, 'testServer.ts'),
+        [
+          'export async function startTestApi() { return { signupUser: async () => ({}), createClient: () => ({}), cleanup: async () => {} } }',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(appSrcDir, 'branding.ts'),
+        "export const APP_NAME = 'Fieldnotes'\nexport const APP_SHORT_NAME = 'FN'\n",
+      )
+      writeFileSync(join(appSrcDir, 'theme.css'), ':root { --mol-primary: #2563eb; }\n')
+      writeFileSync(
+        join(appSrcDir, 'index.css'),
+        '@import "tailwindcss";\n@utility prose-card { padding: 1rem; }\n',
+      )
+      writeFileSync(join(appLocalesDir, 'ui.ts'), 'export default { title: "Fieldnotes" }\n')
+      writeFileSync(
+        join(appSrcDir, 'App.tsx'),
+        'export const routes = [{ path: "/", element: null }]\nexport default function App() { return null }\n',
+      )
+      writeFileSync(join(appCompDir, 'Header.tsx'), 'export function Header() { return null }\n')
+      writeFileSync(
+        join(appCompDir, 'UserMenu.tsx'),
+        'export function UserMenu() { return null }\n',
+      )
+      writeFileSync(
+        join(appCompDir, 'AuthGuard.tsx'),
+        'export function AuthGuard() { return null }\n',
+      )
+      writeFileSync(join(appPagesDir, 'Home.tsx'), 'export function Home() { return null }\n')
+      writeFileSync(join(appPagesDir, 'Login.tsx'), 'export function Login() { return null }\n')
+      writeFileSync(join(appPagesDir, 'Signup.tsx'), 'export function Signup() { return null }\n')
+      writeFileSync(
+        join(appResDir, 'articles.ts'),
+        [
+          'export function useArticles(params?: Record<string, unknown>) { return params }',
+          'export function useArticle(slug: string | null) { return slug }',
+          'export async function createArticle(input: Record<string, unknown>) { return input }',
+          'export async function updateArticle(slug: string, input: Record<string, unknown>) { return { slug, input } }',
+          'export async function deleteArticle(slug: string) { return slug }',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(appResDir, 'comments.ts'),
+        [
+          'export function useComments(type: string, id: string) { return { type, id } }',
+          'export async function createComment(type: string, id: string, input: Record<string, unknown>) { return { type, id, input } }',
+          'export async function deleteComment(id: string) { return id }',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(appTestUtilsDir, 'renderApp.tsx'),
+        'export function renderRoute(path: string) { return path }\nexport function renderApp(el: unknown) { return el }\n',
+      )
+      writeFileSync(join(dir, 'app', 'playwright.config.ts'), 'export default {}\n')
+      writeFileSync(join(appE2eDir, 'global-setup.ts'), 'export default async () => {}\n')
+      writeFileSync(join(appE2eDir, 'smoke.spec.ts'), 'export {}\n')
+
+      const b37Packages = [
+        '@molecule/api-database-sqlite',
+        '@molecule/api-search-sqlite',
+        '@molecule/api-resource-user',
+        '@molecule/api-resource-article',
+        '@molecule/api-resource-comment',
+        '@molecule/app-auth',
+        '@molecule/app-http',
+        '@molecule/app-ui-react',
+        '@molecule/app-query',
+        '@molecule/app-query-react',
+        '@molecule/app-routing-react-router',
+        '@molecule/app-markdown-react-markdown',
+        '@molecule/app-tag-input-react',
+        '@molecule/app-header-react',
+        '@molecule/app-author-bio-react',
+        '@playwright/test',
+      ]
+      const payload = JSON.stringify({
+        ok: true,
+        project: 'fieldnotes',
+        path: dir,
+        type: 'full-stack',
+        framework: 'react',
+        e2e: true,
+        packages: [...b37Packages, ...Array.from({ length: 24 }, (_, i) => `@molecule/extra-${i}`)],
+      })
+
+      // Compact with the exact reservation server.ts uses for e2e full-stack scaffolds (6,320)
+      // and verify every prioritized contract fact survives intact.
+      const compacted = compactScaffoldResult(payload, undefined, 6_320)
+      expect(compacted.length).toBeLessThanOrEqual(6_320)
+      expect(compacted).not.toContain('APP_NAME.ts')
+      expect(compacted).not.toContain('\u2014')
+
+      const baseParsed = JSON.parse(compacted) as {
+        trust?: string
+        editBoundaries?: string[]
+        contracts?: {
+          shell?: string
+          ui?: string
+          api?: string
+          tests?: string
+        }
+        editPoints?: { api?: string; verify?: string }
+      }
+      expect(baseParsed.contracts?.shell).toContain('branding.ts:APP_NAME')
+      expect(baseParsed.contracts?.shell).not.toContain('APP_NAME.ts')
+      expect(baseParsed.contracts?.ui).toContain('@utility in index.css')
+      expect(baseParsed.contracts?.ui).toContain('AppStyles')
+      expect(baseParsed.contracts?.ui).toContain('cm.appStyle(')
+      expect(compacted).toContain('provisionUser')
+      expect(compacted).toContain('no users INSERT')
+      expect(compacted).toContain('expectHttpResponse')
+      expect(compacted).toMatch(/only for intentional error actions|intentional errors only/)
+      expect(compacted).toContain('no guest 401s')
+      expect(compacted).toContain('startTestApi')
+      expect(compacted).toContain('renderRoute')
+      expect(baseParsed.editBoundaries?.length ?? 0).toBeGreaterThan(0)
+      expect(baseParsed.trust).toBeDefined()
+      expect(baseParsed.trust!).not.toMatch(/\.\.\.$/)
+
+      // Verify under tight compaction where `c.shell` strips `i18n:...ui.ts` that `APP_NAME`
+      // is STILL never corrupted to `APP_NAME.ts`.
+      for (const tightCap of [4_800, 3_600, 2_800]) {
+        const tight = compactScaffoldResult(payload, undefined, tightCap)
+        expect(tight.length).toBeLessThanOrEqual(tightCap)
+        expect(tight).not.toContain('APP_NAME.ts')
+        expect(tight).not.toContain('\u2014')
+      }
+
+      // Attach every browser-readiness variant within the 6,800-char full-stack ceiling.
+      const readinessVariants = [
+        {
+          label: 'missing-binary',
+          readiness: {
+            status: 'missing-binary' as const,
+            browser: 'chromium',
+            playwrightVersion: '1.64.1',
+            revision: '1200',
+            requiresPrivilegedInstall: false,
+            nextAction: 'check_project({ steps: "preflight-browser", fix: true })',
+            summary:
+              'Playwright chromium binary missing. Run check_project({ steps: "preflight-browser", fix: true }) (blocks 15-60s; do not poll) or mlcl doctor --fix.',
+          },
+        },
+        {
+          label: 'non-root-missing-libs',
+          readiness: {
+            status: 'missing-libs' as const,
+            browser: 'chromium',
+            playwrightVersion: '1.64.1',
+            revision: '1200',
+            missingLibs: ['libnspr4.so', 'libnss3.so', 'libgbm.so.1'],
+            requiresPrivilegedInstall: true,
+            fixCommand:
+              "bash -o pipefail -c 'npx --no-install playwright install-deps chromium 2>&1 | tail -n 20'",
+            summary:
+              'Playwright chromium missing Linux libs (libnspr4.so, libnss3.so, libgbm.so.1). Run `mlcl doctor --fix` or have an admin run `npx --no-install playwright install-deps chromium` (refusing automatic sudo).',
+          },
+        },
+        {
+          label: 'root-missing-libs',
+          readiness: {
+            status: 'missing-libs' as const,
+            browser: 'chromium',
+            playwrightVersion: '1.64.1',
+            revision: '1200',
+            missingLibs: ['libnspr4.so', 'libnss3.so'],
+            requiresPrivilegedInstall: false,
+            nextAction: 'check_project({ steps: "preflight-browser", fix: true })',
+            summary:
+              'Playwright chromium missing Linux libs (libnspr4.so, libnss3.so). Run check_project({ steps: "preflight-browser", fix: true }) (blocks 15-60s; do not poll).',
+          },
+        },
+        {
+          label: 'ready',
+          readiness: {
+            status: 'ready' as const,
+            browser: 'chromium',
+            playwrightVersion: '1.64.1',
+            revision: '1200',
+            summary: 'Playwright chromium 1.64.1 ready.',
+          },
+        },
+      ]
+
+      for (const variant of readinessVariants) {
+        const merged = attachBrowserReadinessWithinBudget(
+          JSON.parse(compacted) as Record<string, unknown>,
+          variant.readiness,
+          dir,
+          SCAFFOLD_COMPACT_TARGET_CHARS,
+          true,
+        )
+        expect(merged, variant.label).not.toBeNull()
+        expect(merged!.length, variant.label).toBeLessThanOrEqual(6_800)
+        expect(merged!, variant.label).not.toContain('APP_NAME.ts')
+        expect(merged!, variant.label).not.toContain('\u2014')
+        const parsed = JSON.parse(merged!) as {
+          trust?: string
+          editBoundaries?: string[]
+          contracts?: { shell?: string; ui?: string; tests?: string }
+          browserReadiness?: {
+            status?: string
+            requiresPrivilegedInstall?: boolean
+            missingLibs?: string[]
+            nextAction?: string
+          }
+        }
+        expect(parsed.contracts?.shell, variant.label).toContain('branding.ts:APP_NAME')
+        expect(parsed.contracts?.ui, variant.label).toContain('@utility in index.css')
+        expect(merged!, variant.label).toContain('provisionUser')
+        expect(merged!, variant.label).toMatch(
+          /only for intentional error actions|intentional errors only/,
+        )
+        expect(merged!, variant.label).toContain('no guest 401s')
+        expect(parsed.editBoundaries?.length ?? 0, variant.label).toBeGreaterThan(0)
+        expect(parsed.trust, variant.label).toBeDefined()
+        expect(parsed.trust!, variant.label).not.toMatch(/\.\.\.$/)
+        expect(parsed.browserReadiness?.status, variant.label).toBe(variant.readiness.status)
+        if (variant.readiness.requiresPrivilegedInstall === true) {
+          expect(parsed.browserReadiness?.requiresPrivilegedInstall).toBe(true)
+          expect(parsed.browserReadiness?.nextAction).toBeUndefined()
+          expect(parsed.browserReadiness?.missingLibs).toContain('libnspr4.so')
+        }
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
 })

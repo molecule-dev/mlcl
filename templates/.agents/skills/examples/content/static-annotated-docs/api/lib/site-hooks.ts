@@ -1,3 +1,4 @@
+import { type BuildSiteHooks, mergeBuildSiteHooks } from '@molecule/api-static-site'
 import {
   type AnnotatablePost,
   type AnnotatedSiteHooksOptions,
@@ -10,9 +11,23 @@ import { escapeHtml } from '@molecule/app-margin-notes-html'
 export {
   type AnnotatablePost,
   type AnnotatedSiteHooksOptions,
+  type BuildSiteHooks,
   createAnnotatedAssetTags,
   createAnnotatedSiteHooks,
   createTranscriptHref,
+  mergeBuildSiteHooks,
+}
+
+/**
+ * Compose package-owned annotated pipeline hooks (`enrichPosts`, `extraFiles`,
+ * `watchDirs`) with project-specific hooks (`routes`, `renderPost`, `validateDist`)
+ * so `src/content.ts` stays pure and hook layers chain cleanly.
+ */
+export function composeAnnotatedSiteHooks<TPost extends AnnotatablePost = AnnotatablePost>(
+  annotatedOptions: AnnotatedSiteHooksOptions<TPost> = {},
+  projectHooks?: BuildSiteHooks<TPost>,
+): BuildSiteHooks<TPost> {
+  return mergeBuildSiteHooks<TPost>(createAnnotatedSiteHooks<TPost>(annotatedOptions), projectHooks)
 }
 
 /**

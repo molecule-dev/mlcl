@@ -1101,4 +1101,351 @@ describe('Wave 29d: Documentation Budget Allocator, Compact Envelope, Subpaths, 
       'check_project({ steps: "preflight-browser", fix: true })',
     )
   })
+
+  it('(i) Wave 29e P0 #1: X31 6-package subpath batch delivers exact ./annotated example (>1,400 chars), rejects root defineSiteHooks, emits exact per-entry continuations, and strips comment em-dashes', async () => {
+    const ws = makeTempDir('x31-subpath-batch')
+
+    // Build a runnable >1,550-char subpath @example importing from @molecule/api-static-site/annotated
+    // with an em-dash inside a code comment that must be sanitized cleanly.
+    const annotatedExampleLines = [
+      ' * @example',
+      ' * ```ts',
+      " * import { defineSiteHooks } from '@molecule/api-static-site'",
+      " * import { createAnnotatedSiteHooks, prepareAnnotatedDocument } from '@molecule/api-static-site/annotated'",
+      " * import { createMarginNotesClient } from '@molecule/app-margin-notes-html'",
+      ' *',
+      ' * // Configure annotated build hooks \u2014 keeps summary, provenance, and notes aligned',
+      ' * const annotatedHooks = createAnnotatedSiteHooks({',
+      " *   siteTitle: 'Field Notes Archive',",
+      " *   contentRoot: './content/notes',",
+      " *   cachePath: '.cache/annotated-summaries.json',",
+      ' *   includeProvenance: true,',
+      ' *   includeTranscriptMetadata: true,',
+      ' *   failurePolicy: "strict",',
+      ' *   maxSummaryAttempts: 3,',
+      ' *   maxSummaryWords: 25,',
+      ' *   maxSummaryChars: 180,',
+      ' *   notesClient: createMarginNotesClient({',
+      ' *     desktopPlacement: "right-margin",',
+      ' *     phoneDrawerLabel: "Section notes",',
+      ' *     highlightActiveLine: true,',
+      ' *   }),',
+      ' *   transformDocument: async (doc) => {',
+      ' *     const prepared = await prepareAnnotatedDocument({',
+      ' *       slug: doc.slug,',
+      ' *       markdown: doc.body,',
+      ' *       sourcePath: doc.sourcePath,',
+      ' *       frontmatter: doc.frontmatter,',
+      ' *       transcriptPath: doc.transcriptPath,',
+      ' *       provenanceSidecar: doc.provenanceSidecar,',
+      ' *       validateSummary: (summary) => summary.trim().length > 0 && summary.length <= 180,',
+      ' *     })',
+      ' *     return {',
+      ' *       ...doc,',
+      ' *       html: prepared.html,',
+      ' *       marginNotes: prepared.notes,',
+      ' *       provenance: prepared.provenance,',
+      ' *       summaryReport: prepared.summaryReport,',
+      ' *     }',
+      ' *   },',
+      ' * })',
+      ' *',
+      ' * // Export composite hooks as the static site entry point \u2014 complete runnable marker',
+      ' * export default defineSiteHooks({',
+      ' *   beforeBuild: annotatedHooks.beforeBuild,',
+      ' *   transformPage: annotatedHooks.transformPage,',
+      ' *   afterBuild: annotatedHooks.afterBuild,',
+      ' * })',
+      ' * ```',
+    ]
+    const rawAnnotatedExampleBody = annotatedExampleLines
+      .slice(2, -1)
+      .map((l) => l.replace(/^ \* ?/, ''))
+      .join('\n')
+    expect(rawAnnotatedExampleBody.length).toBeGreaterThan(1_450)
+    expect(rawAnnotatedExampleBody.length).toBeLessThan(2_600)
+
+    installFixturePkg(ws, '@molecule/api-static-site', {
+      'package.json': JSON.stringify({
+        name: '@molecule/api-static-site',
+        version: '2.1.0',
+        type: 'module',
+        types: './dist/index.d.ts',
+        exports: {
+          '.': { types: './dist/index.d.ts', default: './dist/index.js' },
+          './annotated': { types: './dist/annotated.d.ts', default: './dist/annotated.js' },
+        },
+      }),
+      'dist/index.d.ts': [
+        'export interface SiteHooks { beforeBuild?: () => Promise<void> }',
+        'export declare function defineSiteHooks(hooks: SiteHooks): SiteHooks;',
+      ].join('\n'),
+      'dist/annotated.d.ts': [
+        'export interface AnnotatedDepth3 { leafToken: string; leafPolicy: string; }',
+        'export interface AnnotatedDepth2 { nested: AnnotatedDepth3; strictMode: boolean; }',
+        'export interface AnnotatedDepth1 { level2: AnnotatedDepth2; cacheKey: string; }',
+        'export interface AnnotatedDocumentInput {',
+        '  slug: string;',
+        '  markdown: string;',
+        '  sourcePath: string;',
+        '  frontmatter?: Record<string, unknown>;',
+        '  transcriptPath?: string;',
+        '  provenanceSidecar?: string;',
+        '  validateSummary?: (summary: string) => boolean;',
+        '  pipeline?: AnnotatedDepth1;',
+        '}',
+        'export interface AnnotatedDocumentResult {',
+        '  html: string;',
+        '  notes: Array<{ id: string; text: string }>;',
+        '  provenance?: Record<string, unknown>;',
+        '  summaryReport: { generated: number; cached: number };',
+        '}',
+        'export interface AnnotatedSiteHooksOptions {',
+        '  siteTitle: string;',
+        '  contentRoot: string;',
+        '  cachePath: string;',
+        '  includeProvenance?: boolean;',
+        '  includeTranscriptMetadata?: boolean;',
+        '  failurePolicy?: "strict" | "omit";',
+        '  maxSummaryAttempts?: number;',
+        '  maxSummaryWords?: number;',
+        '  maxSummaryChars?: number;',
+        '  notesClient?: unknown;',
+        '  transformDocument?: (doc: Record<string, unknown>) => Promise<Record<string, unknown>>;',
+        '}',
+        '/**',
+        ' * Create composite hooks for annotated static documents \u2014 handles summaries and notes.',
+        ...annotatedExampleLines,
+        ' */',
+        'export declare function createAnnotatedSiteHooks(options: AnnotatedSiteHooksOptions): {',
+        '  beforeBuild: () => Promise<void>;',
+        '  transformPage: (page: Record<string, unknown>) => Promise<Record<string, unknown>>;',
+        '  afterBuild: () => Promise<void>;',
+        '};',
+        'export declare function prepareAnnotatedDocument(input: AnnotatedDocumentInput): Promise<AnnotatedDocumentResult>;',
+      ].join('\n'),
+      'README.md': [
+        '# @molecule/api-static-site',
+        '',
+        'Static site builder \u2014 root package docs.',
+        '',
+        '## Quick Start',
+        '',
+        '```ts',
+        "import { defineSiteHooks } from '@molecule/api-static-site'",
+        'export default defineSiteHooks({',
+        '  // ROOT_ONLY_SENTINEL_HOOK',
+        '  beforeBuild: async () => {},',
+        '})',
+        '```',
+      ].join('\n'),
+    })
+
+    // Remaining 5 packages from X31's exact 6-package request.
+    installFixturePkg(ws, '@molecule/app-markdown-marked', {
+      'package.json': JSON.stringify({
+        name: '@molecule/app-markdown-marked',
+        version: '1.2.0',
+        type: 'module',
+        types: './dist/index.d.ts',
+        exports: { '.': { types: './dist/index.d.ts', default: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        'export interface MarkdownRenderOptions {',
+        ...Array.from({ length: 18 }, (_, i) => `  optionField${i}?: string;`),
+        '}',
+        'export interface MarkdownHeading { id: string; text: string; depth: number; }',
+        'export interface MarkdownResult { html: string; headings: MarkdownHeading[]; }',
+        'export declare function renderMarkdown(source: string, options?: MarkdownRenderOptions): MarkdownResult;',
+      ].join('\n'),
+      'README.md': [
+        '# @molecule/app-markdown-marked',
+        '',
+        '## Quick Start',
+        '',
+        '```ts',
+        "import { renderMarkdown } from '@molecule/app-markdown-marked'",
+        'const out = renderMarkdown("# Hello")',
+        '```',
+      ].join('\n'),
+    })
+
+    installFixturePkg(ws, '@molecule/app-margin-notes-html', {
+      'package.json': JSON.stringify({
+        name: '@molecule/app-margin-notes-html',
+        version: '1.0.0',
+        type: 'module',
+        types: './dist/index.d.ts',
+        exports: {
+          '.': { types: './dist/index.d.ts', default: './dist/index.js' },
+          './testing': { types: './dist/testing.d.ts', default: './dist/testing.js' },
+        },
+      }),
+      'dist/index.d.ts': [
+        'export interface MarginNotesClientOptions { desktopPlacement?: string; phoneDrawerLabel?: string; highlightActiveLine?: boolean; }',
+        'export declare function createMarginNotesClient(options?: MarginNotesClientOptions): { mount: () => void };',
+      ].join('\n'),
+      'dist/testing.d.ts': [
+        'export declare function assertMarginNotesDesktopGeometry(page: unknown): Promise<void>;',
+      ].join('\n'),
+    })
+
+    installFixturePkg(ws, '@molecule/api-ai-summarization-llm', {
+      'package.json': JSON.stringify({
+        name: '@molecule/api-ai-summarization-llm',
+        version: '1.0.0',
+        type: 'module',
+        types: './dist/index.d.ts',
+        exports: { '.': { types: './dist/index.d.ts', default: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        'export interface SummarizerOptions { model?: string; maxWords?: number; }',
+        'export declare function createLlmSummarizer(options?: SummarizerOptions): { summarize: (text: string) => Promise<string> };',
+      ].join('\n'),
+    })
+
+    installFixturePkg(ws, '@molecule/api-text-provenance', {
+      'package.json': JSON.stringify({
+        name: '@molecule/api-text-provenance',
+        version: '1.0.0',
+        type: 'module',
+        types: './dist/index.d.ts',
+        exports: { '.': { types: './dist/index.d.ts', default: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        'export interface ProvenanceSpan { start: number; end: number; source: string; }',
+        'export declare function buildProvenanceReport(spans: ProvenanceSpan[]): { spans: ProvenanceSpan[] };',
+      ].join('\n'),
+    })
+
+    installFixturePkg(ws, '@molecule/api-agent-transcript-autodetect', {
+      'package.json': JSON.stringify({
+        name: '@molecule/api-agent-transcript-autodetect',
+        version: '1.0.0',
+        type: 'module',
+        types: './dist/index.d.ts',
+        exports: { '.': { types: './dist/index.d.ts', default: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        'export interface TranscriptSummary { format: string; turns: number; }',
+        'export declare function detectTranscriptFormat(raw: string): TranscriptSummary;',
+      ].join('\n'),
+    })
+
+    // 1. Direct contract resolution + batch rendering: even if a stale root-only registry
+    //    Quick Start is passed for ./annotated, it MUST be rejected in favor of the installed
+    //    subpath @example (>1,400 chars preserved whole), and continuations MUST target ./annotated.
+    const rootPoisonExample = {
+      code: [
+        "import { defineSiteHooks } from '@molecule/api-static-site'",
+        'export default defineSiteHooks({ /* ROOT_ONLY_SENTINEL_HOOK */ })',
+      ].join('\n'),
+      importPath: '@molecule/api-static-site',
+      version: '2.1.0',
+      source: 'registry' as const,
+    }
+    const x31Contracts = [
+      resolvePackageContract(
+        {
+          name: '@molecule/api-static-site',
+          subpath: './annotated',
+          example: rootPoisonExample,
+        },
+        { fromDir: ws },
+      ),
+      resolvePackageContract({ name: '@molecule/app-markdown-marked' }, { fromDir: ws }),
+      resolvePackageContract({ name: '@molecule/app-margin-notes-html' }, { fromDir: ws }),
+      resolvePackageContract({ name: '@molecule/api-ai-summarization-llm' }, { fromDir: ws }),
+      resolvePackageContract({ name: '@molecule/api-text-provenance' }, { fromDir: ws }),
+      resolvePackageContract(
+        { name: '@molecule/api-agent-transcript-autodetect' },
+        { fromDir: ws },
+      ),
+    ]
+
+    const annotatedContract = x31Contracts[0]!
+    expect(annotatedContract.importPath).toBe('@molecule/api-static-site/annotated')
+    expect(annotatedContract.example?.importPath).toBe('@molecule/api-static-site/annotated')
+    expect(annotatedContract.example?.code).toContain("from '@molecule/api-static-site/annotated'")
+    expect(annotatedContract.example?.code).not.toContain('ROOT_ONLY_SENTINEL_HOOK')
+    expect(annotatedContract.example?.code).toContain('complete runnable marker')
+    expect(annotatedContract.example?.code.length).toBeGreaterThan(1_450)
+    expect(annotatedContract.example?.code).not.toContain('\u2014')
+
+    const fullDetail = renderPackageContractsBatchDetailed(x31Contracts, {
+      maxChars: DOC_BATCH_SOFT_MAX_CHARS,
+    })
+    expect(fullDetail.fullText).toContain("from '@molecule/api-static-site/annotated'")
+    expect(fullDetail.fullText).toContain('complete runnable marker')
+    expect(fullDetail.fullText).not.toContain('ROOT_ONLY_SENTINEL_HOOK')
+    expect(fullDetail.fullText).not.toContain('\u2014')
+
+    // Under a tight batch budget that forces omissions/continuations on BOTH ./annotated and
+    // app-markdown-marked, the continuation for ./annotated MUST point at ./annotated, never
+    // solely at @molecule/app-markdown-marked!
+    const tightDetail = renderPackageContractsBatchDetailed(x31Contracts, {
+      maxChars: 3_600,
+    })
+    const annotatedEntry = tightDetail.entries.find(
+      (e) => e.importPath === '@molecule/api-static-site/annotated',
+    )
+    expect(annotatedEntry).toBeDefined()
+    expect(annotatedEntry?.continuation).toBeDefined()
+    expect(annotatedEntry?.continuation).toContain('@molecule/api-static-site/annotated')
+    expect(annotatedEntry?.continuation).not.toContain('@molecule/app-markdown-marked')
+    expect(tightDetail.trailingLines.join('\n')).toContain('@molecule/api-static-site/annotated')
+    expect(tightDetail.fullText).not.toContain('ROOT_ONLY_SENTINEL_HOOK')
+    expect(tightDetail.fullText).not.toContain('\u2014')
+
+    // 2. Live stdio MCP replay of X31's exact 6-package call (both object subpath and slash form).
+    if (!existsSync(DEPS_MARKER)) return
+    const mcp = await connectStdioMcp()
+    try {
+      const res = await mcp.call('read_package_doc', {
+        directory: ws,
+        packages: [
+          { name: '@molecule/api-static-site', subpath: './annotated' },
+          { name: '@molecule/app-markdown-marked' },
+          { name: '@molecule/app-margin-notes-html' },
+          { name: '@molecule/api-ai-summarization-llm' },
+          { name: '@molecule/api-text-provenance' },
+          { name: '@molecule/api-agent-transcript-autodetect' },
+        ],
+      })
+      expect(res.isError).not.toBe(true)
+      const out = textOf(res)
+      expect(out).toContain("from '@molecule/api-static-site/annotated'")
+      expect(out).toContain('createAnnotatedSiteHooks')
+      expect(out).toContain('prepareAnnotatedDocument')
+      expect(out).toContain('complete runnable marker')
+      expect(out).not.toContain('ROOT_ONLY_SENTINEL_HOOK')
+      expect(out).not.toContain('\u2014')
+
+      // Tight-budget live MCP call on the same 6-package batch must include ./annotated in
+      // continuation output rather than pointing only at @molecule/app-markdown-marked.
+      const tightMcpRes = await mcp.call('read_package_doc', {
+        directory: ws,
+        max_chars: 3_600,
+        packages: [
+          { name: '@molecule/api-static-site/annotated' },
+          { name: '@molecule/app-markdown-marked' },
+          { name: '@molecule/app-margin-notes-html' },
+          { name: '@molecule/api-ai-summarization-llm' },
+          { name: '@molecule/api-text-provenance' },
+          { name: '@molecule/api-agent-transcript-autodetect' },
+        ],
+      })
+      expect(tightMcpRes.isError).not.toBe(true)
+      const tightOut = textOf(tightMcpRes)
+      expect(tightOut).not.toContain('ROOT_ONLY_SENTINEL_HOOK')
+      expect(tightOut).not.toContain('\u2014')
+      expect(tightOut).toContain('@molecule/api-static-site/annotated')
+      // Continuation must not point exclusively to @molecule/app-markdown-marked.
+      const contIdx = tightOut.indexOf('read_package_doc')
+      expect(contIdx).toBeGreaterThan(-1)
+      expect(tightOut.slice(contIdx)).toContain('@molecule/api-static-site/annotated')
+    } finally {
+      await mcp.close()
+    }
+  })
 })

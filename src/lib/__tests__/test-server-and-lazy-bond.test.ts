@@ -720,12 +720,13 @@ export const provider = (globalThis[SINGLETON_KEY] ??= createProvider())
     }
   })
 
-  it('Wave 26: smoke.spec.ts.tpl prominently documents expectHttpResponse() from @molecule/app-e2e-fixtures-default with zero em-dashes', () => {
+  it('Wave 26/29e: smoke.spec.ts.tpl documents expectHttpResponse() for deliberate unauthorized actions without speculative signed-out-load 401s or em-dashes', () => {
     const smokeTpl = readFileSync(
       join(import.meta.dirname, '../../../templates/app/shared/e2e/smoke.spec.ts.tpl'),
       'utf8',
     )
     expect(smokeTpl).not.toContain('\u2014')
+    expect(smokeTpl).not.toContain('signed-out-load')
     expect(smokeTpl).toContain('@molecule/app-e2e-fixtures-default')
     expect(smokeTpl).toContain('expectHttpResponse')
     expect(smokeTpl).toContain("method: 'GET'")
@@ -733,6 +734,7 @@ export const provider = (globalThis[SINGLETON_KEY] ??= createProvider())
     expect(smokeTpl).toContain('status: 401')
     expect(smokeTpl).toContain('phase:')
     expect(smokeTpl).toContain('count: 1')
+    expect(smokeTpl).toContain('zero 401 responses')
   })
 
   it('Wave 29d: invalidates stale clients created before api.restart() with an actionable error and serves fresh clients without silently transferring auth', async () => {

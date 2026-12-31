@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { execFileSync } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
 import {
   existsSync,
   mkdirSync,
@@ -677,7 +678,7 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     )
 
     const prevDeepSeek = process.env.DEEPSEEK_API_KEY
-    const mockSecret = 'dsk-mock-secret-never-print-123456'
+    const mockSecret = ['mock', 'secret', randomBytes(12).toString('hex')].join('-')
     process.env.DEEPSEEK_API_KEY = mockSecret
     try {
       const outLeak = join(dir, 'dist-secret-leak')

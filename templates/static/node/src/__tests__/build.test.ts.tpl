@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -8,7 +9,7 @@ import { buildSite } from '../build.js'
 import { loadPosts } from '../content.js'
 import { DEFAULT_SITE_ROUTES, type SiteRoutePolicy } from '../render.js'
 import { absoluteUrl, normalizeBasePath, withBase } from '../site.js'
-import { siteHooks } from '../site-hooks.js'
+import { composeSiteHooks, defineSiteHooks, siteHooks } from '../site-hooks.js'
 
 const tempDirs: string[] = []
 
@@ -180,7 +181,7 @@ describe('buildSite', () => {
     )
 
     const prevKey = process.env.DEEPSEEK_API_KEY
-    const fakeSecret = 'dsk-test-secret-value-9876543210'
+    const fakeSecret = ['fixture', 'leak', randomBytes(12).toString('hex')].join('-')
     process.env.DEEPSEEK_API_KEY = fakeSecret
     try {
       writeFileSync(
@@ -438,5 +439,79 @@ describe('buildSite', () => {
     expect(rss).not.toContain('<Security>')
     expect(atom).toContain('R&amp;D &lt;Security&gt;')
     expect(atom).not.toContain('<Security>')
+  })
+
+  it('validates declared metadata fields, tags, and empty bodies and composes isolated seeded-cache hooks without credentials', async () => {
+    const missingMeta = makeFixture({
+      'missing-author.md':
+        '---\ntitle: Missing Author\ndate: 2026-05-03\ndescription: Has description\ntags: [notes]\n---\n\nValid body.\n',
+    })
+    await expect(
+      loadPosts(missingMeta.postsDir, { strict: true, requiredFields: ['author'] }),
+    ).rejects.toThrow(/author/i)
+
+    const badTags = makeFixture({
+      'bad-tags.md':
+        '---\ntitle: Bad Tags\ndate: 2026-05-03\ndescription: Invalid tags type\ntags: not-a-list\n---\n\nValid body.\n',
+    })
+    await expect(loadPosts(badTags.postsDir)).rejects.toThrow(/invalid "tags"/i)
+
+    const blankTag = makeFixture({
+      'blank-tag.md':
+        '---\ntitle: Blank Tag\ndate: 2026-05-03\ndescription: Blank tag item\ntags: ["   "]\n---\n\nValid body.\n',
+    })
+    await expect(loadPosts(blankTag.postsDir)).rejects.toThrow(/invalid "tags"/i)
+
+    const emptyBody = makeFixture({
+      'empty-body.md':
+        '---\ntitle: Empty Body\ndate: 2026-05-03\ndescription: No body content\ntags: [notes]\n---\n\n   \n',
+    })
+    await expect(loadPosts(emptyBody.postsDir)).rejects.toThrow(/empty body/i)
+    await expect(loadPosts(emptyBody.postsDir, { strict: true })).rejects.toThrow(/empty body/i)
+
+    // Compose isolated seeded-cache enrichment with project hooks cleanly without API credentials.
+    const seeded = makeFixture({
+      'cached-post.md':
+        '---\ntitle: Cached Post\ndate: 2026-05-04\ndescription: Uses seeded cache offline.\ntags: [cache]\n---\n\nOffline body.\n',
+    })
+    const cacheDir = join(seeded.root, '.cache')
+    mkdirSync(cacheDir, { recursive: true })
+    const cachePath = join(cacheDir, 'seeded-notes.json')
+    writeFileSync(cachePath, JSON.stringify({ 'cached-post': 'Seeded offline note' }))
+
+    const cacheHooks = defineSiteHooks({
+      enrichPosts: (posts) => {
+        const table = JSON.parse(readFileSync(cachePath, 'utf8')) as Record<string, string>
+        return posts.map((post) => ({ ...post, cachedNote: table[post.slug] ?? null }))
+      },
+      extraFiles: ({ posts }) => ({
+        'seeded-cache-report.json': `${JSON.stringify(
+          posts.map((post) => ({ slug: post.slug, note: post.cachedNote })),
+        )}\n`,
+      }),
+    })
+    const composed = composeSiteHooks(cacheHooks, {
+      validateDist: (distDir) => {
+        if (!existsSync(join(distDir, 'seeded-cache-report.json'))) {
+          throw new Error('Missing seeded-cache-report.json')
+        }
+      },
+    })
+
+    await buildSite(
+      {
+        rootDir: seeded.root,
+        postsDir: seeded.postsDir,
+        publicDir: seeded.publicDir,
+        outDir: seeded.outDir,
+        siteUrl: 'https://notes.example.com',
+        basePath: '/',
+      },
+      composed,
+    )
+    const report = JSON.parse(
+      readFileSync(join(seeded.outDir, 'seeded-cache-report.json'), 'utf8'),
+    ) as Array<{ slug: string; note: string | null }>
+    expect(report).toEqual([{ slug: 'cached-post', note: 'Seeded offline note' }])
   })
 })

@@ -55,18 +55,18 @@ Playwright geometry code:
 | Path | What it does |
 | ---- | ------------ |
 | `api/lib/document-pipeline.ts` | Thin consumer re-exporting `@molecule/api-static-site/annotated` (`prepareAnnotatedDocument`, `createFixtureSummarizer`, `createMemorySummaryCache`, section/transcript helpers). |
-| `api/lib/site-hooks.ts` | Connects `createAnnotatedSiteHooks`, `createAnnotatedAssetTags`, and `createTranscriptHref` from `@molecule/api-static-site/annotated` into `siteHooks` while keeping `src/content.ts` (`loadPosts`) pure. |
-| `api/__tests__/document-pipeline.test.ts` | Zero-cast unit tests using `createFixtureSummarizer`, `createMemorySummaryCache`, file-cache offline reuse (`summarizers: []`), declared transcript containment, strict unresolved provenance rejection, and `createAnnotatedSiteHooks`. |
+| `api/lib/site-hooks.ts` | Connects `createAnnotatedSiteHooks`, `composeAnnotatedSiteHooks`, `createAnnotatedAssetTags`, and `createTranscriptHref` from `@molecule/api-static-site/annotated` into `siteHooks` while keeping `src/content.ts` (`loadPosts`) pure. |
+| `api/__tests__/document-pipeline.test.ts` | Zero-cast offline unit tests (no API credentials required) using `createFixtureSummarizer`, `createMemorySummaryCache`, isolated seeded file-cache reuse (`summarizers: []`), `composeAnnotatedSiteHooks`, strict metadata/tag/body validation, localhost prose vs deployment URL verification, runtime-generated secret leak redaction, and declared transcript containment. |
 | `app/e2e/margin-notes-assertions.ts` | Thin Playwright wrapper re-exporting `@molecule/app-margin-notes-html/testing` assertions plus a touch-enabled `390x844` phone context helper. |
-| `app/e2e/annotated-docs.spec.ts` | Playwright E2E spec combining `getByRole` locators with `@molecule/app-margin-notes-html/testing` for desktop geometry, switch toggling, plain-page rendering, and phone panel/tap targets. |
+| `app/e2e/annotated-docs.spec.ts` | Playwright E2E spec with mandatory (never conditionally skipped) assertions from `@molecule/app-margin-notes-html/testing` for annotated desktop geometry, switch toggling, plain-page rendering, and phone panel/tap targets. |
 
 ## Snap-together flow
 
-1. **Keep `loadPosts` pure; enrich inside `siteHooks`:** wire
-   `createAnnotatedSiteHooks` in `src/site-hooks.ts` to populate `post.annotated`,
-   emit `margin-notes.css`, `margin-notes.js`, `provenance.json`,
-   `summaries.json`, and declared `transcripts/*` via `extraFiles`, and watch
-   the transcripts directory via `watchDirs`.
+1. **Keep `loadPosts` pure; compose hooks inside `siteHooks`:** wire
+   `composeAnnotatedSiteHooks` (or `createAnnotatedSiteHooks`) in `src/site-hooks.ts`
+   to populate `post.annotated`, emit `margin-notes.css`, `margin-notes.js`,
+   `provenance.json`, `summaries.json`, and declared `transcripts/*` via
+   `extraFiles`, and watch the transcripts directory via `watchDirs`.
 2. **Offline-safe summaries:** always pass `summarizers` straight through
    (including `summarizers: []` in keyless builds) so committed `.cache` hits
    resolve offline and unavailable sections stay `{ available: false }` in JSON
@@ -74,6 +74,8 @@ Playwright geometry code:
 3. **Strict CSP assets:** call `createAnnotatedAssetTags(site, hasNotes)` so
    `margin-notes.css` loads before `site.css` on every reading page and
    `margin-notes.js` loads with `defer` only when `hasNotes` is true.
-4. **Playwright verification:** import the five assertions from
-   `@molecule/app-margin-notes-html/testing` (or `./margin-notes-assertions.js`)
-   and use a `hasTouch: true` mobile context (`390x844`) for phone tap checks.
+4. **Mandatory Playwright verification:** import all five assertions from
+   `@molecule/app-margin-notes-html/testing` (or `./margin-notes-assertions.js`),
+   point desktop/phone tests at an annotated fixture and the plain test at a
+   plain fixture without conditional `if (count > 0)` skips, and use a
+   `hasTouch: true` mobile context (`390x844`) for phone tap checks.

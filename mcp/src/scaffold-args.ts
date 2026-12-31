@@ -7,6 +7,7 @@ import { basename, dirname, join, resolve, sep } from 'node:path'
 import { CLI_COMMAND } from '#cli-command'
 import type * as ts from 'typescript'
 
+import { findMatchedExampleSlice } from './example-discovery.js'
 import {
   type AppFrameworkInstalls,
   isOfferedPackage,
@@ -37,6 +38,8 @@ export interface ScaffoldProjectOptions {
   api_contract?: string
   skip_install?: boolean
   e2e?: boolean
+  /** Optional explicit app/feature intent used to surface matching UI options & working example slice. */
+  intent?: string
 }
 
 /** Build the real CLI call; auth derivation stays in mlcl's shared scaffold. */
@@ -5319,6 +5322,8 @@ const PRESERVED_ROOT_KEYS = new Set([
   'contractExports',
   'resourceModels',
   'contracts',
+  'example',
+  'browserReadiness',
   'infra',
   'continuation',
   'trust',
@@ -5370,7 +5375,7 @@ function syncTrustFieldReferences(compact: Record<string, unknown>): void {
     trust = trust
       .replace(/\s*Trust alreadyWired\+editMap;\s*/g, ' ')
       .replace(
-        /\s*Trust already-wired scaffold files and editMap contracts; only open files you are about to edit \(never bulk-cat boilerplate files\)\./g,
+        /\s*Trust already-wired scaffold files and editMap contracts; (?:only open files you are about to edit \(never bulk-cat boilerplate files\)|open only files you edit \(never bulk-cat boilerplate\))\./g,
         ' Only open edited files.',
       )
       .replace(/\s*Trust already-wired scaffold files and editMap contracts;\s*/g, ' ')
@@ -5715,6 +5720,21 @@ function enforceScaffoldBudget(
     return out
   if (
     tryStep(() => {
+      if (compact.brandingCommand !== undefined) delete compact.brandingCommand
+    }, true)
+  )
+    return out
+  if (
+    tryStep(() => {
+      if (typeof compact.infra === 'string' && compact.infra.includes(';env:')) {
+        compact.infra = compact.infra.replace(/;env:[^;]+/, '')
+      }
+    }, true)
+  )
+    return out
+  if (tryStep(() => delete compact.infra, true)) return out
+  if (
+    tryStep(() => {
       const c = compact.contracts as Record<string, unknown> | undefined
       if (
         ep &&
@@ -5734,12 +5754,6 @@ function enforceScaffoldBudget(
     }, true)
   )
     return out
-  if (
-    tryStep(() => {
-      if (compact.brandingCommand !== undefined) delete compact.brandingCommand
-    }, true)
-  )
-    return out
   const hasResourceApiContract = Boolean(
     ep &&
     typeof ep === 'object' &&
@@ -5754,15 +5768,6 @@ function enforceScaffoldBudget(
     )
       return out
   }
-  if (
-    tryStep(() => {
-      if (typeof compact.infra === 'string' && compact.infra.includes(';env:')) {
-        compact.infra = compact.infra.replace(/;env:[^;]+/, '')
-      }
-    }, true)
-  )
-    return out
-  if (tryStep(() => delete compact.infra, true)) return out
   // Compact verbose prose in `contracts` and `alreadyWired` (preserving every usable edit contract:
   // Login/Signup IDs & exact accessible labels, AppLayout `layout:'none'`, UserMenu `/login,/signup`,
   // server `/health/ready`, testServer/renderApp/smoke contracts, theme.css/Header/branding).
@@ -5831,8 +5836,12 @@ function enforceScaffoldBudget(
       if (typeof c.tests === 'string') {
         const next = c.tests
           .replace(
+            /only for intentional error actions \(no guest 401s\); unexpected 401s fail\./,
+            'intentional errors only (no guest 401s); unexpected 401s fail.',
+          )
+          .replace(
             /only for intentional error actions \(e\.g\. invalid login, unauthorized access\); unexpected 401s fail\./,
-            'intentional error actions only; unexpected 401s fail.',
+            'intentional errors only (no guest 401s); unexpected 401s fail.',
           )
           .replace(
             /,resp:MountedApp\{container,rerender,unmount\},opts:/,
@@ -6117,8 +6126,8 @@ function enforceScaffoldBudget(
         if (typeof c.tests === 'string') {
           const next = c.tests
             .replace(
-              /E2E:expectHttpResponse\(\{method,path,status,phase,count\},fn\) \('@molecule\/app-e2e-fixtures-default'\) intentional error actions only; unexpected 401s fail\./,
-              "E2E:expectHttpResponse({method,path,status,phase,count},fn) '@molecule/app-e2e-fixtures-default'(intentional errors only;401s fail).",
+              /E2E:expectHttpResponse\(\{method,path,status,phase,count\},fn\) \('@molecule\/app-e2e-fixtures-default'\) intentional errors only \(no guest 401s\); unexpected 401s fail\./,
+              "E2E:expectHttpResponse({method,path,status,phase,count},fn) '@molecule/app-e2e-fixtures-default'(intentional errors only;no guest 401s).",
             )
             .replace(
               /resp:TestResponse<T>\{status,ok,body,headers,text,setCookies\}/,
@@ -6184,6 +6193,55 @@ function enforceScaffoldBudget(
     }, true)
   )
     return out
+  // Deduplicate `provisionUser` out of `editPoints.api` ONLY when `contracts.api` already preserves it,
+  // saving ~45 chars with zero loss of user-provisioning guidance before shedding routes or `contracts.shell`.
+  if (
+    tryStep(() => {
+      const c = compact.contracts as Record<string, unknown> | undefined
+      if (
+        ep &&
+        typeof ep === 'object' &&
+        typeof ep.api === 'string' &&
+        c &&
+        typeof c === 'object' &&
+        typeof c.api === 'string' &&
+        c.api.includes('provisionUser')
+      ) {
+        const nextApi = ep.api.replace(/\s*provisionUser\(no (?:raw )?users INSERT\)\./, '').trim()
+        if (nextApi !== ep.api) ep.api = nextApi
+      }
+    }, true)
+  )
+    return out
+  // Deduplicate repeated nested object shapes in `resourceModels` (e.g. identical `author?:{...}|null`
+  // across models) losslessly BEFORE merging `mountedRoutes` or shedding `contracts.shell`.
+  if (
+    tryStep(() => {
+      let changed = false
+      const rm = compact.resourceModels as Record<string, string> | undefined
+      if (rm && typeof rm === 'object') {
+        const seenNested = new Map<string, string>()
+        for (const [modelName, rawFields] of Object.entries(rm)) {
+          let next = rawFields.replace(/Record<string,unknown>/g, 'Obj')
+          next = next.replace(
+            /\b([a-z][A-Za-z0-9]*)(\??):(\{[^}]{32,}\}(?:\|null)?)/g,
+            (full, prop: string, opt: string, shape: string) => {
+              const firstRef = seenNested.get(shape)
+              if (firstRef) return `${prop}${opt}:${firstRef}`
+              seenNested.set(shape, `${modelName}['${prop}']`)
+              return full
+            },
+          )
+          if (next !== rawFields) {
+            rm[modelName] = next
+            changed = true
+          }
+        }
+      }
+      if (!changed) return
+    }, true)
+  )
+    return out
   // Merge same-path HTTP methods in `mountedRoutes` (e.g. GET|PUT|DELETE /api/items/:id) BEFORE
   // shedding `contracts.shell`, `resourceModels`, `editPoints.api` DTO shapes, or `editMap.app`.
   if (
@@ -6218,32 +6276,11 @@ function enforceScaffoldBudget(
     }, true)
   )
     return out
-  // Deduplicate repeated nested object shapes in `resourceModels` (e.g. identical `author?:{...}|null`
-  // across models) and tighten secondary `contracts` boilerplate BEFORE shedding `contracts.shell`,
+  // Tighten secondary `contracts` boilerplate BEFORE shedding `contracts.shell`,
   // `resourceModels`, or `editMap.app`.
   if (
     tryStep(() => {
       let changed = false
-      const rm = compact.resourceModels as Record<string, string> | undefined
-      if (rm && typeof rm === 'object') {
-        const seenNested = new Map<string, string>()
-        for (const [modelName, rawFields] of Object.entries(rm)) {
-          let next = rawFields.replace(/Record<string,unknown>/g, 'Obj')
-          next = next.replace(
-            /\b([a-z][A-Za-z0-9]*)(\??):(\{[^}]{32,}\}(?:\|null)?)/g,
-            (full, prop: string, opt: string, shape: string) => {
-              const firstRef = seenNested.get(shape)
-              if (firstRef) return `${prop}${opt}:${firstRef}`
-              seenNested.set(shape, `${modelName}['${prop}']`)
-              return full
-            },
-          )
-          if (next !== rawFields) {
-            rm[modelName] = next
-            changed = true
-          }
-        }
-      }
       const c = compact.contracts as Record<string, unknown> | undefined
       if (c && typeof c === 'object') {
         if (typeof c.auth === 'string') {
@@ -6288,9 +6325,13 @@ function enforceScaffoldBudget(
           const emApp = (compact.editMap as { app?: string[] } | undefined)?.app
           const hasLocaleInEditMap =
             Array.isArray(emApp) && emApp.some((p) => /locales\/[^/]+\/ui\.ts$/.test(p))
-          const next = (hasLocaleInEditMap ? c.shell.replace(/;\s*i18n:[^.;]+/, '') : c.shell)
-            .replace(/;\s+/g, ';')
+          // Split on `;` segments rather than `[^.;]+` so file paths like `ui.ts` never leave
+          // a stray `.ts` glued onto the preceding symbol (e.g. `APP_NAME.ts`).
+          const segments = c.shell
             .replace(/\.$/, '')
+            .split(/;\s*/)
+            .filter((seg) => seg.length > 0 && !(hasLocaleInEditMap && /^i18n:/.test(seg)))
+          const next = segments.join(';')
           if (next !== c.shell) {
             c.shell = next
             changed = true
@@ -6309,7 +6350,8 @@ function enforceScaffoldBudget(
         typeof c === 'object' &&
         typeof c.api === 'string' &&
         !c.api.includes('->') &&
-        !c.api.includes('err:')
+        !c.api.includes('err:') &&
+        !c.api.includes('provisionUser')
       ) {
         delete c.api
       }
@@ -6422,8 +6464,8 @@ function enforceScaffoldBudget(
             .replace(/;restart\(\):re-acquire createClient/g, '')
             .replace(/,\{container,rerender,unmount\}/g, '')
             .replace(
-              /E2E:expectHttpResponse\(\{method,path,status,phase,count\},fn\) '@molecule\/app-e2e-fixtures-default'\(intentional errors only;401s fail\)\./,
-              "E2E:expectHttpResponse(opts,fn) '@molecule/app-e2e-fixtures-default'.",
+              /E2E:expectHttpResponse\(\{method,path,status,phase,count\},fn\) '@molecule\/app-e2e-fixtures-default'\(intentional errors only;no guest 401s\)\./,
+              "E2E:expectHttpResponse(opts,fn) '@molecule/app-e2e-fixtures-default'(intentional errors only;no guest 401s).",
             )
           if (next !== c.tests) {
             c.tests = next
@@ -6444,6 +6486,45 @@ function enforceScaffoldBudget(
         }
       }
       if (!changed) return
+    }, true)
+  )
+    return out
+  // Before dropping `contracts.shell` (which holds `branding.ts:APP_NAME`), drop redundant
+  // alreadyWired entries already fully documented in `contracts.tests` / `contracts.runtime`
+  // (always preserving Login/Signup accessible labels and AppLayout `layout:'none'`).
+  if (
+    tryStep(() => {
+      const aw = compact.alreadyWired as Record<string, string> | string[] | undefined
+      if (!aw || typeof aw !== 'object' || Array.isArray(aw)) return
+      const redundantEntries = Object.keys(aw).filter((file) =>
+        /(?:^|\/)(?:e2e\/global-setup\.ts|__tests__\/navigation\.test\.tsx|components\/Header\.test\.tsx|main\.tsx)$/.test(
+          file,
+        ),
+      )
+      if (redundantEntries.length === 0) return
+      const trimmedAw: Record<string, string> = {}
+      for (const [k, v] of Object.entries(aw)) {
+        if (!redundantEntries.includes(k)) trimmedAw[k] = v
+      }
+      if (Object.keys(trimmedAw).length > 0) compact.alreadyWired = trimmedAw
+    }, true)
+  )
+    return out
+  if (
+    tryStep(() => {
+      const c = compact.contracts as Record<string, unknown> | undefined
+      if (c && typeof c === 'object' && typeof c.tests === 'string') {
+        const next = c.tests
+          .replace(
+            /E2E:expectHttpResponse\(opts,fn\) '@molecule\/app-e2e-fixtures-default'\(intentional errors only;no guest 401s\)\./,
+            'E2E:expectHttpResponse(intentional errors only;no guest 401s).',
+          )
+          .replace(
+            /import \{ startTestApi \} from '\.\.\/test-utils\/testServer\.js' \(startTestApi\(\)\);/,
+            "import { startTestApi } from '../test-utils/testServer.js';",
+          )
+        if (next !== c.tests) c.tests = next
+      }
     }, true)
   )
     return out
@@ -6785,6 +6866,10 @@ export function compactScaffoldResult(
   out: string,
   registryFile?: string,
   maxChars?: number,
+  options?: {
+    intent?: string
+    templatesDir?: string
+  },
 ): string {
   const start = out.indexOf('{')
   if (start === -1) return out
@@ -7474,7 +7559,18 @@ export function compactScaffoldResult(
         ? loadedRegistry.packages
         : effectiveCatalogForMetadata
     const explicitStaticIntent =
-      typeof parsed.intent === 'string' && parsed.intent.trim() ? parsed.intent.trim() : undefined
+      options?.intent?.trim() ||
+      (typeof parsed.intent === 'string' && parsed.intent.trim() ? parsed.intent.trim() : undefined)
+    const matchedExample = !isEdgeWorker
+      ? findMatchedExampleSlice({
+          intent: explicitStaticIntent,
+          packages: [...effectivePkgs],
+          registryFile,
+          templatesDir: options?.templatesDir,
+          projectDir: projectPath,
+          catalog: staticUiSearchCatalog,
+        })
+      : undefined
     const staticUiDiscovery =
       isStatic || isStaticNode
         ? buildStaticUiDiscoveryNote(
@@ -7507,9 +7603,9 @@ export function compactScaffoldResult(
     const uiApiCheatSheet =
       "cm.flex({direction:'row'|'col'})/cm.container({size});Icon('trash'|'plus'|'search'|'check'|'user',NOT 'edit');Input(leftElement,rightElement)/Textarea/Select(onValueChange;Textarea supports rows,maxLength)/Badge(color,variant:'solid'|'outline'|'subtle')/Alert(status)."
     const e2ePolicyNote = hasE2E
-      ? 'Playwright E2E is configured (check_project({steps:"preflight-browser,e2e"}); use expectHttpResponse({method,path,status,phase,count},fn) from \'@molecule/app-e2e-fixtures-default\' only for intentional error actions such as invalid login or unauthorized access; unexpected 401s fail).'
+      ? "Playwright E2E is configured (preflight-browser,e2e; use expectHttpResponse({method,path,status,phase,count},fn) from '@molecule/app-e2e-fixtures-default' only for intentional error actions (no guest 401s); unexpected 401s fail)."
       : hasApp
-        ? 'No Playwright/dev-server curls; browser: e2e:true or local @playwright/test + check_project({steps:"preflight-browser,e2e"}) (no /tmp).'
+        ? 'No Playwright/dev-server curls; browser: e2e:true or local @playwright/test + preflight-browser,e2e (no /tmp).'
         : 'No Playwright/dev-server curls.'
     const uiKitPkg = resolveFrameworkUiPackage(framework, effectiveCatalogForUi, appFrameworks)
     const reactUiKitPkg = uiKitPkg === '@molecule/app-ui' ? '@molecule/app-ui-react' : uiKitPkg
@@ -7563,7 +7659,7 @@ export function compactScaffoldResult(
         ? `;custom:${renderAppInfo.customHelpers.join(',')}`
         : ''
     const e2eContractPart = hasE2E
-      ? " E2E:expectHttpResponse({method,path,status,phase,count},fn) ('@molecule/app-e2e-fixtures-default') only for intentional error actions (e.g. invalid login, unauthorized access); unexpected 401s fail."
+      ? " E2E:expectHttpResponse({method,path,status,phase,count},fn) ('@molecule/app-e2e-fixtures-default') only for intentional error actions (no guest 401s); unexpected 401s fail."
       : ''
     const domainPageCoverageHint =
       hasApp && !isStatic && !isEdgeWorker
@@ -7614,7 +7710,16 @@ export function compactScaffoldResult(
       !isStatic && !isEdgeWorker && hasApi
         ? extractCallerVisibleErrorsNote(apiRoot, tsModForProject)
         : undefined
-    const apiSourceContract = [dtoOwnershipNote, callerVisibleErrorsNote].filter(Boolean).join('; ')
+    const baseApiSourceContract = [dtoOwnershipNote, callerVisibleErrorsNote]
+      .filter(Boolean)
+      .join('; ')
+    const userProvisioningContract =
+      !isStatic && !isEdgeWorker && hasApi && hasUserResourcePkg && Boolean(baseApiSourceContract)
+        ? 'provisionUser(no users INSERT)'
+        : undefined
+    const apiSourceContract = [baseApiSourceContract, userProvisioningContract]
+      .filter(Boolean)
+      .join('; ')
     const authCallbacksNote =
       !isStatic && !isEdgeWorker && hasApp
         ? extractAuthCallbacksNote(appRoot, fwSharedDir, tsModForProject)
@@ -7681,7 +7786,7 @@ export function compactScaffoldResult(
     const migrationDialectsNote = isSqlite ? 'portable,no FTS5;' : 'portable;'
     const hasApiResourceCore = effectivePkgs.has('@molecule/api-resource')
     const apiAuthHelpersNote = hasUserResourcePkg
-      ? ` Auth:getUserId/requireUser(res)->string|null '@molecule/api-resource';getPublicProfiles(ids)->Promise<Map<string,{id,username,name,bio,avatar}>>&provisionUser(resource,input) '@molecule/api-resource-user'(COALESCE(NULLIF(u."name",''),NULLIF(u."username",''),'Member')).`
+      ? ` Auth:getUserId/requireUser(res)->string|null '@molecule/api-resource';getPublicProfiles(ids)->Promise<Map<string,{id,username,name,bio,avatar}>>&provisionUser(resource,input) '@molecule/api-resource-user'(no users INSERT;COALESCE(NULLIF(u."name",''),NULLIF(u."username",''),'Member')).`
       : hasAuth && hasApiResourceCore
         ? " Auth:getUserId/requireUser(res)->string|null '@molecule/api-resource'."
         : ''
@@ -8142,6 +8247,7 @@ export function compactScaffoldResult(
       ...(contractExports ? { contractExports } : {}),
       ...(resourceModels ? { resourceModels } : {}),
       ...(contracts ? { contracts } : {}),
+      ...(matchedExample ? { example: matchedExample } : {}),
       trust,
       editPoints,
     }
@@ -8169,7 +8275,7 @@ export function compactScaffoldResult(
       : isStaticNode
         ? `${scaffoldState}. Static Node generator (@molecule/api-static-site +/dev). ${staticUiDiscovery!.compact}`
         : hasAuth
-          ? `${compactNoBulkCat} ${fallbackAuthNote};principal:String(user.id)|'anonymous'|'public'.`
+          ? `${compactNoBulkCat} ${fallbackAuthNote}${hasUserResourcePkg && !userProvisioningContract ? ';provisionUser(no users INSERT)' : ''};principal:String(user.id)|'anonymous'|'public'.`
           : `${compactNoBulkCat} No auth/login;principal:'public'.`
     const verifyFallback = isStaticNode
       ? hasE2E
@@ -8178,7 +8284,7 @@ export function compactScaffoldResult(
       : hasApp
         ? hasE2E
           ? `${readmeNote};check_project({steps:"${verifySteps}",fix:true});${domainPageCoverageHint}. Playwright E2E is configured (preflight-browser,e2e; expectHttpResponse() only for intentional error actions).`
-          : `${readmeNote};check_project({steps:"${verifySteps}",fix:true});${domainPageCoverageHint}. Browser UI checks: e2e:true at scaffold or local @playwright/test + check_project({steps:"preflight-browser,e2e"}) (no /tmp Playwright).`
+          : `${readmeNote};check_project({steps:"${verifySteps}",fix:true});${domainPageCoverageHint}. Browser UI checks: e2e:true or local @playwright/test + preflight-browser,e2e (no /tmp).`
         : `${readmeNote};check_project({steps:"${verifySteps}",fix:true})`
     const verifyMinimal =
       hasApp && domainPageCoverageHint
@@ -8200,9 +8306,12 @@ export function compactScaffoldResult(
         ...(hasApi
           ? {
               migrations: `${apiPrefix}migrations/${nextMigrationPrefix}_<name>.sql`,
-              api: resourceContracts
-                ? resourceContracts.trim()
-                : 'handlers/index.ts. DB:$1,$2,"camelCase",ISO.',
+              api: [
+                resourceContracts
+                  ? resourceContracts.trim()
+                  : 'handlers/index.ts. DB:$1,$2,"camelCase",ISO.',
+                ...(hasUserResourcePkg ? ['provisionUser(no users INSERT).'] : []),
+              ].join(' '),
             }
           : {}),
         ...(hasApp

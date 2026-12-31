@@ -6619,7 +6619,7 @@
           "when": "cached, length-bounded summaries composed over DeepSeek via createProvider({ aiProvider })"
         }
       ],
-      "quickStart": "// npm install @molecule/api-ai-deepseek --workspace=api\nimport { setProvider, requireProvider } from '@molecule/api-ai'\nimport { provider } from '@molecule/api-ai-deepseek'\n\n// Named registration — several AI providers can be bonded side by side\n// (getProviderByName('deepseek') targets this one); the FIRST one\n// registered also answers requireProvider() (see @molecule/api-ai).\nsetProvider('deepseek', provider) // reads DEEPSEEK_API_KEY from the environment\n\nlet reply = ''\nfor await (const event of requireProvider().chat({\n  messages: [{ role: 'user', content: 'Hello!' }],\n})) {\n  if (event.type === 'text') reply += event.content // or forward the chunk to the client (SSE)\n}",
+      "quickStart": "// npm install @molecule/api-ai-deepseek --workspace=api\nimport { setProvider, requireProvider } from '@molecule/api-ai'\nimport { provider } from '@molecule/api-ai-deepseek'\n\n// Named registration: several AI providers can be bonded side by side\n// (getProviderByName('deepseek') targets this one); the FIRST one\n// registered also answers requireProvider() (see @molecule/api-ai).\nsetProvider('deepseek', provider) // reads DEEPSEEK_API_KEY from the environment\n\nlet reply = ''\nfor await (const event of requireProvider().chat({\n  messages: [{ role: 'user', content: 'Hello!' }],\n})) {\n  if (event.type === 'text') reply += event.content // or forward the chunk to the client (SSE)\n}",
       "egressHosts": [
         "api.deepseek.com"
       ]
@@ -8025,7 +8025,7 @@
           "when": "cached, length-bounded summaries composed over OpenAI via createProvider({ aiProvider })"
         }
       ],
-      "quickStart": "// npm install @molecule/api-ai-openai --workspace=api\nimport { setProvider, requireProvider } from '@molecule/api-ai'\nimport { provider } from '@molecule/api-ai-openai'\n\n// Named registration — several AI providers can be bonded side by side\n// (getProviderByName('openai') targets this one); the FIRST one\n// registered also answers requireProvider() (see @molecule/api-ai).\nsetProvider('openai', provider) // reads OPENAI_API_KEY from the environment\n\nlet reply = ''\nfor await (const event of requireProvider().chat({\n  messages: [{ role: 'user', content: 'Hello!' }],\n})) {\n  if (event.type === 'text') reply += event.content // or forward the chunk to the client (SSE)\n}",
+      "quickStart": "// npm install @molecule/api-ai-openai --workspace=api\nimport { setProvider, requireProvider } from '@molecule/api-ai'\nimport { provider } from '@molecule/api-ai-openai'\n\n// Named registration: several AI providers can be bonded side by side\n// (getProviderByName('openai') targets this one); the FIRST one\n// registered also answers requireProvider() (see @molecule/api-ai).\nsetProvider('openai', provider) // reads OPENAI_API_KEY from the environment\n\nlet reply = ''\nfor await (const event of requireProvider().chat({\n  messages: [{ role: 'user', content: 'Hello!' }],\n})) {\n  if (event.type === 'text') reply += event.content // or forward the chunk to the client (SSE)\n}",
       "egressHosts": [
         "api.openai.com"
       ]
@@ -9023,7 +9023,7 @@
       "type": "core",
       "category": "ai-summarization",
       "label": "Ai Summarization",
-      "description": "AI summarization core interface — the AISummarizationProvider contract composed over any bonded @molecule/api-ai LLM; default provider lives in @molecule/api-ai-summarization-llm",
+      "description": "AI summarization core interface: the AISummarizationProvider contract composed over any bonded @molecule/api-ai LLM; default provider lives in @molecule/api-ai-summarization-llm",
       "stack": "api",
       "defaultProvider": "@molecule/api-ai-summarization-llm",
       "exports": [
@@ -9035,6 +9035,10 @@
         "requireProvider",
         "countWords",
         "countCharacters",
+        "normalizeSummaryPolicyId",
+        "combineSummaryPolicyIds",
+        "evaluateSummaryValidator",
+        "composeSummaryValidators",
         "resolveEffectiveConstraints",
         "firstSentences",
         "meetsCap",
@@ -9044,7 +9048,11 @@
         "isAbortError",
         "throwIfAborted",
         "summarizeStrict",
+        "EvaluatedSummaryValidation",
         "SummarizeConstraints",
+        "SummaryValidationResult",
+        "SummaryValidationContext",
+        "SummaryValidator",
         "SummarizeInput",
         "SummarizeResult",
         "AISummarizationProvider",
@@ -9088,6 +9096,12 @@
       "stack": "api",
       "implements": "@molecule/api-ai-summarization",
       "exports": [
+        "getLlmProviderConfig",
+        "inheritSummarizerIdentity",
+        "ResolvedSummarizerIdentity",
+        "resolveSummarizerIdentity",
+        "SUMMARIZER_IDENTITY",
+        "SummarizerIdentityOverrides",
         "summaryContentKey",
         "summaryKey",
         "createFileSummaryCache",
@@ -9110,6 +9124,8 @@
         "SummarizeCachedStrictOptions",
         "createProvider",
         "cleanSummary",
+        "decorateSummarizer",
+        "withSummaryPolicy",
         "countCharacters",
         "countWords",
         "firstSentences",
@@ -9117,6 +9133,8 @@
         "resolveEffectiveConstraints",
         "LlmSummarizationConfig",
         "provider",
+        "DecorateSummarizerOptions",
+        "SummaryPolicyOptions",
         "isProviderFailureReason",
         "toPublishedSummaryRecord",
         "createPublishedSummaries",
@@ -9384,6 +9402,7 @@
         "taskStopFile",
         "SPLIT_WORK_ADVICE",
         "SUITE_OVER_BUDGET_ADVICE",
+        "MoleculeDistReadNoteOptions",
         "InstalledPackageFacts",
         "InstalledPackageProbe",
         "parseTraceArtifacts",
@@ -47791,9 +47810,14 @@
       ],
       "secrets": [],
       "runtimeDependencies": [
+        "@molecule/api-agent-transcript-autodetect",
+        "@molecule/api-ai-summarization-llm",
         "@molecule/api-sitemap",
         "@molecule/api-sitemap-xml",
-        "@molecule/api-static-verify"
+        "@molecule/api-static-verify",
+        "@molecule/api-text-provenance",
+        "@molecule/app-margin-notes-html",
+        "@molecule/app-markdown-marked"
       ],
       "moleculePeers": [
         "@molecule/api-sitemap"

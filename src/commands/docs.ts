@@ -28,6 +28,7 @@ import {
   DOC_ALLOWANCE_BARE_PROSPECTIVE,
   DOC_BATCH_HARD_MAX_CHARS,
   DOC_MAX_CHARS_HARD_CAP,
+  extractImportSpecifiersFromCode,
   extractQuickStartImportSymbols,
   findClosestReadmeHeadings,
   type NormalizedPackageDocRequest,
@@ -39,6 +40,7 @@ import {
   resolveDocBatchBudgets,
   SCALAR_DOC_DEFAULT_MAX_CHARS,
   SCALAR_DOC_FULL_MAX_CHARS,
+  stripCommentEmDashes,
   validateDocPageRequest,
 } from '../lib/package-contract.js'
 import {
@@ -203,26 +205,31 @@ function registryMetadataForContract(
   targetSymbols?: readonly string[],
 ): {
   wiring?: PackageWiringInfo
-  example?: { sourcePackage: string; code: string }
+  example?: PackageContract['example']
   prioritySymbols?: string[]
 } {
   try {
     const registry = getRawRegistry()
     const entry = registry.packages[pkgName]
     if (!entry) return {}
+    const isSubpath = importPath !== pkgName
     const core = entry.implements
     const coreEntry = core ? registry.packages[core] : undefined
     const plan = planPackageWiring(pkgName, entry, coreEntry)
     const wiring = wiringInfoFromPlan(plan)
     const providerExports = entry.exports ?? []
-    const factory =
-      providerExports.find((sym) => sym === 'createProvider') ??
-      providerExports.find((sym) =>
-        /^create[A-Z].*(?:Router|Handlers|Provider|Client)$/.test(sym),
-      ) ??
-      providerExports.find((sym) => /^create[A-Z]/.test(sym))
+    const factory = !isSubpath
+      ? (providerExports.find((sym) => sym === 'createProvider') ??
+        providerExports.find((sym) =>
+          /^create[A-Z].*(?:Router|Handlers|Provider|Client)$/.test(sym),
+        ) ??
+        providerExports.find((sym) => /^create[A-Z]/.test(sym)))
+      : undefined
     const qsSource = entry.quickStart ? pkgName : coreEntry?.quickStart ? core! : undefined
     const qsCode = entry.quickStart ?? coreEntry?.quickStart
+    const matchesImportPath = Boolean(
+      qsCode && (!isSubpath || extractImportSpecifiersFromCode(qsCode).includes(importPath)),
+    )
     const matchesTarget =
       !targetSymbols?.length ||
       Boolean(
@@ -231,23 +238,33 @@ function registryMetadataForContract(
           new RegExp(`\\b${sym.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(qsCode),
         ),
       )
+    const rawEntryVersion = (entry as { version?: unknown }).version
+    const entryVersion = typeof rawEntryVersion === 'string' ? rawEntryVersion : undefined
     const example =
-      includeExample && matchesTarget && qsSource && qsCode?.trim()
-        ? { sourcePackage: qsSource, code: qsCode }
+      includeExample && matchesImportPath && matchesTarget && qsSource && qsCode?.trim()
+        ? {
+            sourcePackage: qsSource,
+            importPath: isSubpath ? importPath : qsSource,
+            ...(entryVersion ? { version: entryVersion } : {}),
+            source: 'registry' as const,
+            code: stripCommentEmDashes(qsCode),
+          }
         : undefined
     const prioritySymbols: string[] = []
-    if (qsCode) {
+    if (qsCode && matchesImportPath) {
       for (const sym of extractQuickStartImportSymbols(qsCode, importPath).values) {
         if (!prioritySymbols.includes(sym)) prioritySymbols.push(sym)
       }
     }
-    if (factory && !prioritySymbols.includes(factory)) prioritySymbols.push(factory)
-    for (const sym of providerExports) {
-      if (
-        /^create[A-Z].*(?:Router|Handlers|Provider|Client)$/.test(sym) &&
-        !prioritySymbols.includes(sym)
-      ) {
-        prioritySymbols.push(sym)
+    if (!isSubpath) {
+      if (factory && !prioritySymbols.includes(factory)) prioritySymbols.push(factory)
+      for (const sym of providerExports) {
+        if (
+          /^create[A-Z].*(?:Router|Handlers|Provider|Client)$/.test(sym) &&
+          !prioritySymbols.includes(sym)
+        ) {
+          prioritySymbols.push(sym)
+        }
       }
     }
     return {

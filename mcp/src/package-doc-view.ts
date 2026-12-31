@@ -24,6 +24,7 @@ import {
   DOC_BATCH_HARD_MAX_CHARS,
   DOC_BATCH_SOFT_MAX_CHARS,
   stripEmDashes,
+  stripMarkdownEmDashes,
   summarizeGroupedMemberNames,
 } from './package-contract.js'
 
@@ -1736,8 +1737,10 @@ export function packageDocView(
   },
 ): { text: string; found: boolean } {
   // The generated READMEs open with a comment and a generated-reference blockquote boilerplate.
-  // Strip both upfront so neither overviews nor section slices carry generator boilerplate.
-  readme = stripGeneratedReferenceBoilerplate(readme.replace(/^\s*<!--[\s\S]*?-->\s*/, ''))
+  // Strip both upfront, and remove em-dashes in prose and code comments (preserving string literals).
+  readme = stripMarkdownEmDashes(
+    stripGeneratedReferenceBoilerplate(readme.replace(/^\s*<!--[\s\S]*?-->\s*/, '')),
+  )
   const headings = docHeadings(readme)
   const section = options.section?.trim()
   const sectionMax = options.maxChars ?? DOC_VIEW_MAX_CHARS

@@ -661,4 +661,242 @@ describe('Wave 29b Stream F: Usable Scaffold Edit Contracts & Unified Browser Re
       'cover >= 3 of 4 custom domain pages via unit renderRoute or e2e',
     )
   })
+
+  it('Wave 29e P0 #3: B37 real generated scaffold preserves exact verified contract facts matching disk, explains blocking check_project, and emits zero em-dashes', async () => {
+    const { attachBrowserReadinessWithinBudget, createStdioServer } =
+      await import('../../../mcp/src/server.js')
+    const { probeFastBrowserReadiness } = await import('../../../mcp/src/browser-readiness.js')
+    const dir = makeTempDir('mlcl-wave29e-b37-real-')
+    const reg = JSON.parse(readFileSync(REGISTRY_PATH, 'utf8')) as Registry
+
+    await createApiProject(join(dir, 'api'), 'fieldnotes-api')
+    await addPackages(join(dir, 'api'), [
+      '@molecule/api-database-sqlite',
+      '@molecule/api-search-sqlite',
+      '@molecule/api-resource-user',
+      '@molecule/api-resource-article',
+      '@molecule/api-resource-comment',
+    ])
+    await createAppProject(join(dir, 'app'), 'fieldnotes-app', 'react', false, '', {}, [
+      '@molecule/app-auth',
+      '@molecule/app-http',
+      '@molecule/app-ui-react',
+      '@molecule/app-query',
+      '@molecule/app-query-react',
+      '@molecule/app-routing-react-router',
+      '@molecule/app-markdown-react-markdown',
+      '@molecule/app-tag-input-react',
+      '@molecule/app-header-react',
+      '@molecule/app-author-bio-react',
+    ])
+
+    mkdirSync(join(dir, 'api', 'src', 'types'), { recursive: true })
+    writeFileSync(
+      join(dir, 'api', 'src', 'types', 'contracts.ts'),
+      "export type { Article, CreateArticleInput } from '@molecule/api-resource-article'\nexport type { Comment } from '@molecule/api-resource-comment'\n",
+    )
+    mkdirSync(join(dir, 'api', 'src', 'handlers'), { recursive: true })
+    writeFileSync(
+      join(dir, 'api', 'src', 'handlers', 'index.ts'),
+      "import { Router } from 'express'\nconst router = Router()\nexport default router\n",
+    )
+    mkdirSync(join(dir, 'app', 'e2e'), { recursive: true })
+    writeFileSync(join(dir, 'app', 'playwright.config.ts'), 'export default {}\n')
+    writeFileSync(join(dir, 'app', 'e2e', 'global-setup.ts'), 'export default async () => {}\n')
+    writeFileSync(join(dir, 'app', 'e2e', 'smoke.spec.ts'), 'export {}\n')
+
+    // Confirm generated files on disk really contain the exact symbols & helpers advertised in the contract.
+    const brandingDisk = readFileSync(join(dir, 'app', 'src', 'branding.ts'), 'utf8')
+    const indexCssDisk = readFileSync(join(dir, 'app', 'src', 'index.css'), 'utf8')
+    const appStylesDisk = readFileSync(join(dir, 'app', 'src', 'app-styles.d.ts'), 'utf8')
+    const testServerDisk = readFileSync(
+      join(dir, 'api', 'src', 'test-utils', 'testServer.ts'),
+      'utf8',
+    )
+    const renderAppDisk = readFileSync(
+      join(dir, 'app', 'src', 'test-utils', 'renderApp.tsx'),
+      'utf8',
+    )
+    expect(brandingDisk).toMatch(/\bexport\s+const\s+APP_NAME\b/)
+    expect(indexCssDisk).toContain('@utility')
+    expect(appStylesDisk).toContain('AppStyles')
+    expect(testServerDisk).toContain('export async function startTestApi')
+    expect(renderAppDisk).toContain('export async function renderRoute')
+
+    const b37Payload = JSON.stringify({
+      ok: true,
+      project: 'fieldnotes',
+      path: dir,
+      type: 'full-stack',
+      framework: 'react',
+      e2e: true,
+      packages: [
+        '@molecule/api-database-sqlite',
+        '@molecule/api-search-sqlite',
+        '@molecule/api-resource-user',
+        '@molecule/api-resource-article',
+        '@molecule/api-resource-comment',
+        '@molecule/app-auth',
+        '@molecule/app-http',
+        '@molecule/app-ui-react',
+        '@molecule/app-query',
+        '@molecule/app-query-react',
+        '@molecule/app-routing-react-router',
+        '@molecule/app-markdown-react-markdown',
+        '@molecule/app-tag-input-react',
+        '@molecule/app-header-react',
+        '@molecule/app-author-bio-react',
+        '@playwright/test',
+      ],
+    })
+    expect(reg.packages['@molecule/api-resource-article']).toBeDefined()
+
+    const compacted = compactScaffoldResult(b37Payload, REGISTRY_PATH, 6_320)
+    expect(compacted.length).toBeLessThanOrEqual(6_320)
+    expect(compacted).not.toContain('APP_NAME.ts')
+    expect(compacted).not.toContain('\u2014')
+
+    // Wire a project-local playwright-core stub under app/ so probeFastBrowserReadiness tests
+    // both non-root missing-libs and missing-binary remediation messages against the real scaffold.
+    const browsersPath = makeTempDir('mlcl-wave29e-pw-cache-')
+    const expectedExec = join(
+      browsersPath,
+      'chromium_headless_shell-1248',
+      'chrome-headless-shell-linux64',
+      'chrome-headless-shell',
+    )
+    mkdirSync(join(dir, 'app', 'node_modules', 'playwright-core'), { recursive: true })
+    writeFileSync(
+      join(dir, 'app', 'node_modules', 'playwright-core', 'package.json'),
+      JSON.stringify({ name: 'playwright-core', version: '1.64.1', main: './index.cjs' }),
+    )
+    writeFileSync(
+      join(dir, 'app', 'node_modules', 'playwright-core', 'browsers.json'),
+      JSON.stringify({ browsers: [{ name: 'chromium-headless-shell', revision: '1248' }] }),
+    )
+    writeFileSync(
+      join(dir, 'app', 'node_modules', 'playwright-core', 'index.cjs'),
+      `module.exports = { chromium: { executablePath: () => ${JSON.stringify(expectedExec)} } }\n`,
+    )
+    mkdirSync(dirname(expectedExec), { recursive: true })
+    writeFileSync(expectedExec, '#!/bin/sh\nexit 0\n')
+    chmodSync(expectedExec, 0o755)
+
+    // Missing-browser probe using explicit non-root missing-libs mock via probeFastBrowserReadiness.
+    const nonRootMissingLibs = await probeFastBrowserReadiness(dir, {
+      force: true,
+      deps: {
+        platform: 'linux',
+        uid: 1000,
+        env: { PLAYWRIGHT_BROWSERS_PATH: browsersPath },
+        runCommand: async () => ({
+          exitCode: 0,
+          stdout: [
+            '\tlibnspr4.so => not found',
+            '\tlibnss3.so => not found',
+            '\tlibgbm.so.1 => not found',
+          ].join('\n'),
+          stderr: '',
+        }),
+      },
+    })
+    expect(nonRootMissingLibs.status).toBe('missing-libs')
+    expect(nonRootMissingLibs.requiresPrivilegedInstall).toBe(true)
+    expect(nonRootMissingLibs.missingLibs).toEqual(['libnspr4.so', 'libnss3.so', 'libgbm.so.1'])
+    expect(nonRootMissingLibs.summary).toContain('mlcl doctor --fix')
+    expect(nonRootMissingLibs.summary).toContain('refusing automatic sudo')
+    expect(nonRootMissingLibs.summary).not.toContain('\u2014')
+    expect(nonRootMissingLibs.summary.length).toBeLessThanOrEqual(320)
+
+    const merged = attachBrowserReadinessWithinBudget(
+      JSON.parse(compacted) as Record<string, unknown>,
+      nonRootMissingLibs,
+      dir,
+      SCAFFOLD_COMPACT_TARGET_CHARS,
+      true,
+    )
+    expect(merged).not.toBeNull()
+    expect(merged!.length).toBeLessThanOrEqual(6_800)
+    expect(merged!).not.toContain('APP_NAME.ts')
+    expect(merged!).not.toContain('\u2014')
+
+    const parsed = JSON.parse(merged!) as {
+      trust?: string
+      editBoundaries?: string[]
+      contracts?: { shell?: string; ui?: string; tests?: string }
+      browserReadiness?: {
+        status?: string
+        requiresPrivilegedInstall?: boolean
+        missingLibs?: string[]
+        fixCommand?: string
+        nextAction?: string
+      }
+    }
+
+    // Every retained contract fact matches the real generated files on disk!
+    expect(parsed.contracts?.shell).toContain('branding.ts:APP_NAME')
+    expect(parsed.contracts?.ui).toContain('@utility in index.css')
+    expect(parsed.contracts?.ui).toContain('AppStyles')
+    expect(parsed.contracts?.ui).toContain('cm.appStyle(')
+    expect(merged!).toContain('provisionUser')
+    expect(merged!).toContain('no users INSERT')
+    expect(merged!).toContain('expectHttpResponse')
+    expect(merged!).toMatch(/only for intentional error actions|intentional errors only/)
+    expect(merged!).toContain('no guest 401s')
+    expect(merged!).toContain('startTestApi')
+    expect(merged!).toContain('renderRoute')
+    expect(parsed.trust).toBeDefined()
+    expect(parsed.trust!).not.toMatch(/\.\.\.$/)
+    expect(parsed.browserReadiness?.status).toBe('missing-libs')
+    expect(parsed.browserReadiness?.requiresPrivilegedInstall).toBe(true)
+    expect(parsed.browserReadiness?.missingLibs).toContain('libnspr4.so')
+    expect(parsed.browserReadiness?.nextAction).toBeUndefined()
+
+    // Verify editBoundaries line numbers point to real lines on disk.
+    const appBoundary = (parsed.editBoundaries ?? []).find((b) => b.startsWith('App.tsx:L'))
+    expect(appBoundary).toBeDefined()
+    const appMatch = /^App\.tsx:L(\d+)-(\d+)/.exec(appBoundary!)
+    expect(appMatch).not.toBeNull()
+    const appLines = readFileSync(join(dir, 'app', 'src', 'App.tsx'), 'utf8').split('\n')
+    expect(appLines[Number(appMatch![1]) - 1]).toMatch(/^export const routes\b/)
+
+    // Verify missing-binary remediation message communicates blocking duration cleanly.
+    rmSync(expectedExec, { force: true })
+    const missingBinary = await probeFastBrowserReadiness(dir, {
+      force: true,
+      deps: {
+        platform: 'linux',
+        uid: 1000,
+        env: { PLAYWRIGHT_BROWSERS_PATH: browsersPath },
+        runCommand: async () => ({ exitCode: 0, stdout: '', stderr: '' }),
+      },
+    })
+    expect(missingBinary.status).toBe('missing-binary')
+    expect(missingBinary.summary).toContain('blocks 15-60s')
+    expect(missingBinary.summary).not.toContain('\u2014')
+
+    // Verify live MCP `check_project` description explains blocking duration and avoids em-dashes.
+    if (existsSync(join(MCP_DIR, 'node_modules', 'execa', 'package.json'))) {
+      const { Client } = await import(join(SDK_ESM, 'client', 'index.js'))
+      const { InMemoryTransport } = await import(join(SDK_ESM, 'inMemory.js'))
+      const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
+      const server = createStdioServer()
+      await server.connect(serverTransport)
+      const client = new Client({ name: 'wave29e-b37-client', version: '0.0.0' })
+      await client.connect(clientTransport)
+      try {
+        const { tools } = (await client.listTools()) as {
+          tools: Array<{ name: string; description?: string }>
+        }
+        const checkTool = tools.find((t) => t.name === 'check_project')
+        expect(checkTool?.description).toMatch(/15-90s/)
+        expect(checkTool?.description).toMatch(/wait synchronously|no 1s polls/i)
+        for (const tool of tools) {
+          expect(tool.description ?? '', tool.name).not.toContain('\u2014')
+        }
+      } finally {
+        await client.close()
+      }
+    }
+  })
 })
