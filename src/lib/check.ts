@@ -50,6 +50,8 @@ import {
   type BrowserReadinessDeps,
   type FastBrowserReadinessResult,
   probeFastBrowserReadiness,
+  type ProjectPinnedPlaywrightSetup,
+  projectPinnedPlaywrightSetupGuidance,
   type ProjectPlaywrightInstallation,
   resolveProjectPlaywrightInstallation,
   runStandalonePlaywrightPreflight,
@@ -75,6 +77,8 @@ export {
   formatBoundedInstallDepsCommand,
   type PlaywrightLaunchDiagnostic,
   probeFastBrowserReadiness,
+  type ProjectPinnedPlaywrightSetup,
+  projectPinnedPlaywrightSetupGuidance,
   type ProjectPlaywrightInstallation,
   resolveProjectPlaywrightInstallation,
   runStandalonePlaywrightPreflight,
@@ -257,6 +261,8 @@ export interface CheckStepResult {
   buildWarnings?: string[]
   /** Why it was skipped (status `skipped`). */
   reason?: string
+  /** Optional concrete remediation or project-pinned setup command when actionable. */
+  fixCommand?: string
   logPath: string
 }
 
@@ -3750,9 +3756,32 @@ export async function preflightPlaywrightReadiness(
       if (signal.aborted) return abortedResult()
       if (depsEnsured.ready) {
         // Re-probe actual executable launch to verify remediation took effect.
-        const verified = await raceWithAbort(checkBrowserReady(probeOptions), signal).catch(
-          () => depsEnsured,
-        )
+        let verified: PlaywrightReadinessProbeResult
+        try {
+          verified = await raceWithAbort(checkBrowserReady(probeOptions), signal)
+        } catch (error) {
+          if (signal.aborted) return abortedResult()
+          const rawMsg = error instanceof Error ? error.message : String(error)
+          const firstLine = cleanPreflightOutputLines(rawMsg)[0] ?? rawMsg
+          const diagnostic = clip(
+            `Playwright ${depsEnsured.browser} launch re-probe failed after installing OS dependencies: ${firstLine}`,
+          )
+          return {
+            ok: false,
+            reason: 'launch-failed',
+            browser: depsEnsured.browser,
+            ...(meta?.playwrightVersion ? { playwrightVersion: meta.playwrightVersion } : {}),
+            ...(meta?.revision ? { revision: meta.revision } : {}),
+            ...(currentClassified.fixCommand ? { fixCommand: currentClassified.fixCommand } : {}),
+            requiresPrivilegedInstall: false,
+            diagnostic,
+            detail: boundPreflightErrorDetail(
+              diagnostic,
+              error instanceof Error && error.stack ? error.stack : rawMsg,
+            ),
+          }
+        }
+        if (signal.aborted) return abortedResult()
         if (verified.ready) {
           readyBrowsers.push(verified.browser)
           installedBrowsers.push(verified.browser)
@@ -4363,10 +4392,24 @@ async function runPreflightBrowserStep(
   const durationMs = Date.now() - started
   if (!preflight) {
     const provider = resolveEffectiveE2EProvider(process.env, sandboxMarkerPath)
-    const reason =
-      provider !== 'playwright'
-        ? `e2e provider is "${provider}" (not playwright)`
-        : 'no Playwright dependency installed in this project'
+    let reason: string
+    let fixCommand: string | undefined
+    if (process.env.MOL_E2E_SKIP_BROWSER_PREFLIGHT === '1') {
+      reason = 'browser preflight skipped (MOL_E2E_SKIP_BROWSER_PREFLIGHT=1)'
+    } else if (process.env.PW_TEST_CONNECT_WS_ENDPOINT || process.env.SELENIUM_REMOTE_URL) {
+      reason = 'remote browser endpoint configured (local browser preflight skipped)'
+    } else if (provider !== 'playwright') {
+      reason = `e2e provider is "${provider}" (not playwright)`
+    } else if (
+      !process.env.MOL_E2E_PROVIDER?.trim() &&
+      declaresPreviewOnlyProject(root, step.dir)
+    ) {
+      reason = 'preview-only E2E project (local browser preflight skipped)'
+    } else {
+      const setup = projectPinnedPlaywrightSetupGuidance(root, step.dir)
+      reason = setup.summary
+      fixCommand = setup.fixCommand
+    }
     return {
       kind: 'preflight-browser',
       name: step.name,
@@ -4375,6 +4418,7 @@ async function runPreflightBrowserStep(
       errors: [],
       errorTotal: 0,
       reason,
+      ...(fixCommand ? { fixCommand } : {}),
       logPath: step.logPath,
     }
   }

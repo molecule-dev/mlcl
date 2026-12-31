@@ -45,9 +45,10 @@ const TYPES =
 describe('package doc literal search', () => {
   it('returns README hits, one context line and the containing heading', () => {
     const result = searchPackageDoc(README, ['bearer'])
-    expect(result.doc).toContain('README.md:5 — section "Authentication"')
+    expect(result.doc).toContain('README.md:5: section "Authentication"')
     expect(result.doc).toContain('4: Before\n5: Use Bearer with Token.\n6: After')
     expect(result.doc).not.toContain('currentUserEndpoint')
+    expect(result.doc).not.toContain('\u2014')
   })
 
   it('ignores heading syntax inside code fences', () => {
@@ -431,7 +432,8 @@ describe('read_package_doc MCP search consumers', () => {
     expect(threeRes.doc).toContain('export interface AlphaType')
     expect(threeRes.doc).toContain('export interface BetaType')
     expect(threeRes.doc).toContain('export interface GammaType')
-    expect(threeRes.doc).not.toContain('Omitted — total search cap reached')
+    expect(threeRes.doc).not.toContain('Omitted (total search cap reached)')
+    expect(threeRes.doc).not.toContain('\u2014')
 
     // Prefer same-file alias target and set truncated when alias target is clipped.
     const hugeAlias = `export type HugeUnion =\n${Array.from({ length: 120 }, (_, i) => `  | 'value_${i}_long_icon_name_entry'`).join('\n')}`
@@ -1088,5 +1090,63 @@ describe('read_package_doc MCP search consumers', () => {
     } finally {
       clearTimeout(unpackTimer)
     }
+  })
+
+  it('Wave 27 P0.3: never emits partial numbered code examples or raw mid-expression cuts in search excerpts', () => {
+    // 1. Oversized fenced code block matching search term yields an explicit `(excerpt)` header
+    //    and actionable section selector instead of a partial numbered example!
+    const hugeFenceReadme = [
+      '# @acme/renderer',
+      '',
+      '## Custom Pipelines',
+      '',
+      'Configure custom pipelines with `renderPipeline`:',
+      '',
+      '```ts',
+      "import { renderPipeline } from '@acme/renderer'",
+      ...Array.from(
+        { length: 65 },
+        (_, i) => `const stage_${i} = renderPipeline({ step: ${i}, detail: "${'x'.repeat(25)}" })`,
+      ),
+      '```',
+    ].join('\n')
+    const fencedSearch = searchPackageDoc(hugeFenceReadme, ['renderPipeline'], [], undefined, {
+      maxTotalChars: 900,
+    })
+    expect(fencedSearch.doc.length).toBeLessThanOrEqual(900)
+    expect(fencedSearch.doc).toContain('(excerpt)')
+    expect(fencedSearch.doc).toContain('read section "Custom Pipelines" whole')
+    expect(fencedSearch.doc).not.toContain('stage_60')
+    expect(fencedSearch.doc).not.toContain('\u2014')
+    const fenceMarkers = fencedSearch.doc.match(/^\s*(?:\d+:\s*)?```/gm) ?? []
+    expect(fenceMarkers.length % 2).toBe(0)
+
+    // 2. Multi-term tight shared cap repacks whole units cleanly without cutting continuation
+    //    markers or declarations mid-line.
+    const declA =
+      'export interface AlphaConfig {\n' +
+      Array.from({ length: 40 }, (_, i) => `  alphaField_${i}: string;`).join('\n') +
+      '\n}'
+    const declB =
+      'export interface BetaConfig {\n' +
+      Array.from({ length: 40 }, (_, i) => `  betaField_${i}: number;`).join('\n') +
+      '\n}'
+    const tightMulti = searchPackageDoc(
+      hugeFenceReadme,
+      ['AlphaConfig', 'BetaConfig', 'renderPipeline'],
+      [
+        { path: 'dist/a.d.ts', text: declA },
+        { path: 'dist/b.d.ts', text: declB },
+      ],
+      undefined,
+      { maxTotalChars: 1_200 },
+    )
+    expect(tightMulti.doc.length).toBeLessThanOrEqual(1_200)
+    expect(tightMulti.doc).toContain('(excerpt)')
+    expect(tightMulti.doc).not.toContain('\u2014')
+    const multiFenceMarkers = tightMulti.doc.match(/^\s*(?:\d+:\s*)?```/gm) ?? []
+    expect(multiFenceMarkers.length % 2).toBe(0)
+    // No truncated mid-identifier continuation marker (e.g. `alphaField_1…(total search cap reached)`).
+    expect(tightMulti.doc).not.toMatch(/[A-Za-z0-9_]+…\(total search cap reached\)/)
   })
 })

@@ -177,6 +177,9 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     // Compact static-node AGENTS.md and README.md.
     const agentsMd = readFileSync(join(dir, 'AGENTS.md'), 'utf8')
     expect(agentsMd).toContain('--type static --framework none')
+    expect(agentsMd).toContain(
+      'search_packages({ query: "<interaction>", stack: "app", framework: "none" })',
+    )
     expect(agentsMd).not.toContain('prerender.mjs')
     expect(agentsMd).toContain('headStyles')
     expect(agentsMd).toContain('playwright.config.ts')

@@ -445,4 +445,78 @@ describe('check_project — the serve step', () => {
     expect(reportCore).toContain('check_project({ steps: "preflight-browser" })')
     expect(reportCore).not.toContain('\u2014')
   })
+
+  it('Wave 27 P1.3: preserves project-pinned setup guidance and fixCommand when preflight-browser skips due to absent Playwright, and reports remote preview skips cleanly', async (ctx) => {
+    if (skipped(ctx)) return
+    const { callTool: callAbsent } = await connect(
+      fakeCli(
+        JSON.stringify({
+          ok: true,
+          results: [
+            {
+              kind: 'preflight-browser',
+              name: 'preflight-browser',
+              status: 'skipped',
+              durationMs: 3,
+              errors: [],
+              errorTotal: 0,
+              reason:
+                'Playwright (@playwright/test) is not installed in this project (preflight cannot supply a missing npm package). Pin Playwright to this project with `npm install -D @playwright/test`, then run check_project({ steps: "preflight-browser" }).',
+              fixCommand: 'npm install -D @playwright/test',
+              logPath: '/tmp/preflight-browser.log',
+            },
+          ],
+        }),
+        0,
+      ),
+    )
+
+    const absentText = textOf(
+      await callAbsent('check_project', { directory: tmpdir(), steps: 'preflight-browser' }),
+    )
+    const [statusLine, jsonLine] = absentText.split('\n')
+    expect(statusLine).toBe('PASSED')
+    const parsed = JSON.parse(jsonLine!) as Array<{
+      name?: string
+      status?: string
+      reason?: string
+      fixCommand?: string
+    }>
+    expect(parsed[0]).toEqual({
+      name: 'preflight-browser',
+      status: 'skipped',
+      reason:
+        'Playwright (@playwright/test) is not installed in this project (preflight cannot supply a missing npm package). Pin Playwright to this project with `npm install -D @playwright/test`, then run check_project({ steps: "preflight-browser" }).',
+      fixCommand: 'npm install -D @playwright/test',
+    })
+    expect(`${statusLine}\n${jsonLine}`).not.toContain('\u2014')
+
+    const { callTool: callRemote } = await connect(
+      fakeCli(
+        JSON.stringify({
+          ok: true,
+          results: [
+            {
+              kind: 'preflight-browser',
+              name: 'preflight-browser',
+              status: 'skipped',
+              durationMs: 1,
+              errors: [],
+              errorTotal: 0,
+              reason: 'remote browser endpoint configured (local browser preflight skipped)',
+              logPath: '/tmp/preflight-browser.log',
+            },
+          ],
+        }),
+        0,
+      ),
+    )
+    const remoteText = textOf(
+      await callRemote('check_project', { directory: tmpdir(), steps: 'preflight-browser' }),
+    )
+    const remoteCore = remoteText.split('\n').slice(0, 2).join('\n')
+    expect(remoteCore).toContain('remote browser endpoint configured')
+    expect(remoteCore).not.toContain('fixCommand')
+    expect(remoteCore).not.toContain('\u2014')
+  })
 })

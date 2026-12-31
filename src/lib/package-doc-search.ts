@@ -484,6 +484,97 @@ export function searchPackageDoc(
   const separators = Math.max(0, terms.length - 1) * 2
   const availableTotal = Math.max(0, totalCap - footerReserve - separators)
 
+  /** Cut a multi-line declaration or excerpt strictly at complete line boundaries. */
+  function sliceAtCleanLineBoundary(text: string, maxChars: number): string {
+    if (text.length <= maxChars) return text
+    const lines = text.split('\n')
+    const kept: string[] = []
+    let used = 0
+    for (const line of lines) {
+      const add = (kept.length > 0 ? 1 : 0) + line.length
+      if (used + add > maxChars) break
+      kept.push(line)
+      used += add
+    }
+    if (kept.length > 0) return kept.join('\n')
+    const first = lines[0] ?? ''
+    if (maxChars <= 0) return ''
+    const raw = first.slice(0, maxChars)
+    const ws = raw.lastIndexOf(' ')
+    return (ws > maxChars / 2 ? raw.slice(0, ws) : raw).trimEnd()
+  }
+
+  /** True when a search hit chunk contains a plain or line-numbered fenced code block. */
+  function chunkHasFence(chunk: string): boolean {
+    return /^\s*(?:\d+:\s*)?(```+|~~~+)/m.test(chunk)
+  }
+
+  /**
+   * Repack search chunks strictly by whole semantic units (or complete non-fenced lines for a
+   * sole oversized prose/declaration excerpt) so fenced code blocks and search continuations
+   * are NEVER sliced mid-expression or mid-fence.
+   */
+  function repackSearchChunksWithinBudget(
+    headerLine: string,
+    bodyChunks: readonly string[],
+    marker: string,
+    maxChars: number,
+  ): { block: string; trimmed: boolean } {
+    const full = [headerLine, ...bodyChunks].join('\n\n')
+    if (full.length <= maxChars) return { block: full, trimmed: false }
+
+    const cleanMarker = marker.replace(/^\n+/, '')
+    const minWithMarker = `${headerLine}\n\n${cleanMarker}`
+    if (minWithMarker.length > maxChars) {
+      const compactOmitted = `${headerLine}\nOmitted (total search cap reached).`
+      return {
+        block: compactOmitted.length <= maxChars ? compactOmitted : headerLine,
+        trimmed: true,
+      }
+    }
+
+    const kept: string[] = []
+    let used = headerLine.length
+    const markerReserve = 2 + cleanMarker.length
+
+    for (const chunk of bodyChunks) {
+      if (
+        chunk === '…(total search cap reached)' ||
+        chunk === '…(README matches truncated by the per-term cap)' ||
+        chunk === '…(declaration matches truncated by the per-term cap)'
+      ) {
+        continue
+      }
+      const add = 2 + chunk.length
+      if (used + add + markerReserve <= maxChars) {
+        kept.push(chunk)
+        used += add
+        continue
+      }
+      // Never cut inside a fenced code block (plain or line-numbered): omit whole.
+      if (chunkHasFence(chunk)) {
+        break
+      }
+      if (kept.length === 0) {
+        const avail = maxChars - used - 2 - markerReserve
+        if (avail >= 48) {
+          const sliced = sliceAtCleanLineBoundary(chunk, avail)
+          if (sliced.length > 0) {
+            const labeled = sliced.includes('(excerpt)') ? sliced : `${sliced}\n[excerpt]`
+            if (used + 2 + labeled.length + markerReserve <= maxChars) {
+              kept.push(labeled)
+            } else if (used + 2 + sliced.length + markerReserve <= maxChars) {
+              kept.push(sliced)
+            }
+          }
+        }
+      }
+      break
+    }
+
+    return { block: [headerLine, ...kept, cleanMarker].join('\n\n'), trimmed: true }
+  }
+
   const renderTerm = (
     termIndex: number,
     budget: number,
@@ -491,6 +582,8 @@ export function searchPackageDoc(
     deliveredReadmeLines: Map<number, string>,
     sharedCapActive: boolean,
   ): {
+    headerLine: string
+    bodyChunks: string[]
     block: string
     truncated: boolean
     trimmed: boolean
@@ -610,23 +703,25 @@ export function searchPackageDoc(
             ? Math.min(baseDeclCap, maxTextFit)
             : baseDeclCap
         if (text.length > declCap) {
-          // Keep the matching line visible even inside a very large interface.
+          // Keep the matching line visible at clean line boundaries even inside a very large interface.
           at = Math.max(start, match - 1)
           const lineNeedle = file.lines[match]!.toLowerCase().includes(needle)
             ? needle
             : (symbolNeedle ?? needle)
           const before = at < match ? searchLine(file.lines[at]!, lineNeedle, 200) + '\n' : ''
-          text = (
+          const rawCandidate =
             before +
             searchLine(file.lines[match]!, lineNeedle, MATCH_LINE_CHARS) +
             '\n' +
             file.lines.slice(match + 1, end + 1).join('\n')
-          ).slice(0, declCap)
+          text = sliceAtCleanLineBoundary(rawCandidate, declCap)
           text += `\n${truncatedDeclHint}`
           declarationCut = true
           wasTruncated = true
         }
-        const hit = `${file.path}:${at + 1}\n${text}`
+        const hit = wasTruncated
+          ? `${file.path}:${at + 1} (excerpt)\n${text}`
+          : `${file.path}:${at + 1}\n${text}`
         if (declarationSize + sepCost + hit.length > declBudget) {
           declarationCut = true
           break
@@ -660,7 +755,9 @@ export function searchPackageDoc(
                   .join('\n')
                   .trimEnd()
                 const aliasTruncated = tText.length > EXACT_DECLARATION_CHARS
-                const tHit = `${targetFile.path}:${tStart + 1}\n${aliasTruncated ? `${tText.slice(0, EXACT_DECLARATION_CHARS)}\n${truncatedDeclHint}` : tText}`
+                const tHit = aliasTruncated
+                  ? `${targetFile.path}:${tStart + 1} (excerpt)\n${sliceAtCleanLineBoundary(tText, EXACT_DECLARATION_CHARS)}\n${truncatedDeclHint}`
+                  : `${targetFile.path}:${tStart + 1}\n${tText}`
                 const aliasSep = declarationHits.length > 0 ? 2 : 0
                 if (declarationSize + aliasSep + tHit.length <= declBudget) {
                   declarationHits.push(tHit)
@@ -695,7 +792,7 @@ export function searchPackageDoc(
           break
         }
         const firstMatch = freshMatches[0]!
-        const hitHeader = `README.md:${firstMatch + 1} — section ${JSON.stringify(section.heading)}`
+        const hitHeader = `README.md:${firstMatch + 1}: section ${JSON.stringify(section.heading)}`
 
         // 1. Emit compact heading sections whole (<= COMPACT_SECTION_MAX_CHARS) under ONE header,
         //    excluding unrelated fenced blocks when the heading itself did not match the term.
@@ -743,9 +840,13 @@ export function searchPackageDoc(
         }
 
         // 2. For larger sections (or non-heading preambles), merge overlapping/adjacent match
-        //    spans and emit them under ONE section header, bounded incrementally by `remaining`.
+        //    spans and emit them under ONE excerpt header, bounded incrementally by `remaining`.
+        //    Fenced code examples must fit WHOLE or yield an actionable section selector, never
+        //    partial numbered fence fragments that look like broken runnable code.
+        const excerptHeader = `${hitHeader} (excerpt)`
         const matchSet = new Set(freshMatches)
         const rawSpans: Array<[number, number, boolean]> = []
+        const omittedFences = new Map<string, [number, number]>()
         for (const m of freshMatches) {
           const fenceBounds = fenceAtLine[m]
           if (fenceBounds && fenceBounds[0] >= section.start && fenceBounds[1] <= section.end) {
@@ -768,21 +869,31 @@ export function searchPackageDoc(
               !fenceDelivered &&
               rawFence.length <= DECLARATION_CHARS &&
               renderedFenceLen <= DECLARATION_CHARS &&
-              hitHeader.length + 1 + renderedFenceLen <= remaining
+              excerptHeader.length + 1 + renderedFenceLen <= remaining
             ) {
               rawSpans.push([fStart, fEnd, true])
-              continue
+            } else if (!fenceDelivered) {
+              omittedFences.set(`${fStart}:${fEnd}`, [fStart, fEnd])
+              readmeCut = true
             }
+            continue
           }
-          rawSpans.push([Math.max(section.start, m - 1), Math.min(section.end, m + 1), false])
+          // Clamp non-fence prose context so it never pulls an unmatched fence line into a prose excerpt.
+          let ctxStart = Math.max(section.start, m - 1)
+          let ctxEnd = Math.min(section.end, m + 1)
+          if (ctxStart < m && fenceAtLine[ctxStart]) ctxStart = m
+          if (ctxEnd > m && fenceAtLine[ctxEnd]) ctxEnd = m
+          rawSpans.push([ctxStart, ctxEnd, false])
         }
         rawSpans.sort((a, b) => a[0] - b[0] || a[1] - b[1])
         const mergedSpans: Array<[number, number, boolean]> = []
         for (const span of rawSpans) {
           const prev = mergedSpans[mergedSpans.length - 1]
-          if (prev && span[0] <= prev[1] + 2) {
+          // Never merge a fenced block with adjacent prose spans (preserves atomic fence handling).
+          if (prev && !prev[2] && !span[2] && span[0] <= prev[1] + 2) {
             prev[1] = Math.max(prev[1], span[1])
-            prev[2] = prev[2] || span[2]
+          } else if (prev && prev[2] && span[2] && prev[0] === span[0] && prev[1] === span[1]) {
+            continue
           } else {
             mergedSpans.push([...span])
           }
@@ -790,7 +901,7 @@ export function searchPackageDoc(
 
         const bodyLines: string[] = []
         const includedLines: number[] = []
-        let used = hitHeader.length
+        let used = excerptHeader.length
         let sectionCut = false
         for (const [s, e, isFence] of mergedSpans) {
           const gapCost = bodyLines.length > 0 ? 4 : 0
@@ -807,16 +918,15 @@ export function searchPackageDoc(
               bodyLines.push(...fenceRendered)
               used += fenceCost
               for (let lineIdx = s; lineIdx <= e; lineIdx++) includedLines.push(lineIdx)
-              continue
-            }
-            if (bodyLines.length > 0) {
+            } else {
+              omittedFences.set(`${s}:${e}`, [s, e])
               sectionCut = true
-              break
             }
+            continue
           }
           let spanStarted = false
           for (let lineIdx = s; lineIdx <= e; lineIdx++) {
-            if (deliveredReadmeLines.has(lineIdx)) continue
+            if (deliveredReadmeLines.has(lineIdx) || fenceAtLine[lineIdx]) continue
             const rawLine = readmeLines[lineIdx]!
             const lineCap = matchSet.has(lineIdx) ? MATCH_LINE_CHARS : 220
             const rendered = `${lineIdx + 1}: ${searchLine(rawLine, needle, lineCap)}`
@@ -840,8 +950,19 @@ export function searchPackageDoc(
           }
           if (sectionCut) break
         }
-        if (includedLines.length > 0) {
-          const hit = `${hitHeader}\n${bodyLines.join('\n')}`
+        for (const [, [fStart, fEnd]] of omittedFences) {
+          const selectorLine = `[code example lines ${fStart + 1}-${fEnd + 1} omitted (exceeds excerpt budget): read section ${JSON.stringify(section.heading)} whole]`
+          const gap = bodyLines.length > 0 ? 1 : 0
+          if (used + gap + 1 + selectorLine.length <= remaining) {
+            bodyLines.push(selectorLine)
+            used += 1 + selectorLine.length
+          } else {
+            sectionCut = true
+            break
+          }
+        }
+        if (bodyLines.length > 0) {
+          const hit = `${excerptHeader}\n${bodyLines.join('\n')}`
           readmeHits.push(hit)
           readmeSize += sepCost + hit.length
           for (const lineIdx of includedLines) deliveredReadmeThisTerm.push(lineIdx)
@@ -910,9 +1031,11 @@ export function searchPackageDoc(
             .trimEnd()
           const clipped = fullText.length > CLOSE_SYMBOL_DECL_CHARS
           const snippet = clipped
-            ? `${fullText.slice(0, CLOSE_SYMBOL_DECL_CHARS)}\n${truncatedDeclHint}`
+            ? `${sliceAtCleanLineBoundary(fullText, CLOSE_SYMBOL_DECL_CHARS)}\n${truncatedDeclHint}`
             : fullText
-          const hit = `${top.decl.file.path}:${top.decl.start + 1}\n${snippet}`
+          const hit = clipped
+            ? `${top.decl.file.path}:${top.decl.start + 1} (excerpt)\n${snippet}`
+            : `${top.decl.file.path}:${top.decl.start + 1}\n${snippet}`
           const suggestionRoom = Math.min(
             SOURCE_CHARS,
             Math.max(0, contentBudget - readmeSize - declarationSize - 60),
@@ -925,33 +1048,28 @@ export function searchPackageDoc(
       }
     }
 
-    const chunks = hasExactSymbolHit
-      ? [headerLine, ...declarationHits, ...readmeHits]
-      : [headerLine, ...readmeHits, ...declarationHits]
+    const bodyChunks = hasExactSymbolHit
+      ? [...declarationHits, ...readmeHits]
+      : [...readmeHits, ...declarationHits]
     if (isSharedCapped && (readmeCut || declarationCut)) {
-      chunks.push('…(total search cap reached)')
+      bodyChunks.push('…(total search cap reached)')
     } else {
-      if (readmeCut) chunks.push('…(README matches truncated by the per-term cap)')
-      if (declarationCut) chunks.push('…(declaration matches truncated by the per-term cap)')
+      if (readmeCut) bodyChunks.push('…(README matches truncated by the per-term cap)')
+      if (declarationCut) bodyChunks.push('…(declaration matches truncated by the per-term cap)')
     }
     if (!readmeHits.length && !declarationHits.length && !readmeCut && !declarationCut) {
-      chunks.push('No matches in README.md or dist/**/*.d.ts.')
+      bodyChunks.push('No matches in README.md or dist/**/*.d.ts.')
     }
-    if (suggestionChunks.length > 0) chunks.push(...suggestionChunks)
-    let block = chunks.join('\n\n')
-    let blockTrimmed = false
-    if (block.length > effectiveBudget) {
-      const marker = isSharedCapped
-        ? '\n…(total search cap reached)'
-        : '\n…(per-term search cap reached)'
-      const cutAt = Math.max(headerLine.length, effectiveBudget - marker.length)
-      block = block.slice(0, cutAt) + marker
-      blockTrimmed = true
-    }
+    if (suggestionChunks.length > 0) bodyChunks.push(...suggestionChunks)
+
+    const marker = isSharedCapped ? '…(total search cap reached)' : '…(per-term search cap reached)'
+    const repacked = repackSearchChunksWithinBudget(headerLine, bodyChunks, marker, effectiveBudget)
     return {
-      block,
-      truncated: readmeCut || declarationCut || blockTrimmed,
-      trimmed: blockTrimmed,
+      headerLine,
+      bodyChunks,
+      block: repacked.block,
+      truncated: readmeCut || declarationCut || repacked.trimmed,
+      trimmed: repacked.trimmed,
       hadPriorReference,
       deliveredDecls: deliveredThisTerm,
       deliveredReadme: deliveredReadmeThisTerm,
@@ -997,14 +1115,13 @@ export function searchPackageDoc(
       let trimmed = result.trimmed
       let termTruncated = result.truncated
       if (sharedCapActive && finalBlock.length > hardRoom) {
-        const header = `### Search: ${JSON.stringify(term)}`
-        const omitted = `${header}\nOmitted — total search cap reached.`
-        const marker = '\n…(total search cap reached)'
-        if (hardRoom < header.length + marker.length + 20) {
-          finalBlock = omitted
-        } else {
-          finalBlock = finalBlock.slice(0, hardRoom - marker.length) + marker
-        }
+        const repackedHard = repackSearchChunksWithinBudget(
+          result.headerLine,
+          result.bodyChunks,
+          '…(total search cap reached)',
+          hardRoom,
+        )
+        finalBlock = repackedHard.block
         trimmed = true
         termTruncated = true
       }

@@ -841,6 +841,59 @@ describe('mlcl docs', () => {
     const zeroMax = await run(Docs, ['@molecule/api-static-site', '--max-chars', '0'])
     expect(zeroMax.exit).toBe(2)
   })
+
+  it('Wave 27 P0.3: CLI --json --max-chars repacks whole semantic units under heavy JSON escaping without cutting fenced code blocks', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'mlcl-docs-wave27-'))
+    dirs.push(root)
+    const dir = join(root, 'node_modules', '@molecule', 'api-escaped-demo')
+    mkdirSync(join(dir, 'dist'), { recursive: true })
+    writeFileSync(
+      join(dir, 'package.json'),
+      JSON.stringify({
+        name: '@molecule/api-escaped-demo',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+    )
+    writeFileSync(
+      join(dir, 'dist', 'index.d.ts'),
+      'export declare function renderCard(title: string): string;\n',
+    )
+    writeFileSync(
+      join(dir, 'README.md'),
+      [
+        '# @molecule/api-escaped-demo',
+        '',
+        '## Usage',
+        '',
+        'Summary line before code fence.',
+        '',
+        '```ts',
+        ...Array.from(
+          { length: 24 },
+          (_, i) => `const quoted_${i} = "line \\"escape\\" value_${i}\\n";`,
+        ),
+        '```',
+      ].join('\n'),
+    )
+    process.chdir(root)
+
+    const res = await run(Docs, [
+      '@molecule/api-escaped-demo',
+      '--section',
+      'Usage',
+      '--json',
+      '--max-chars',
+      '600',
+    ])
+    expect(res.exit).toBe(0)
+    const trimmed = res.out.trim()
+    expect(trimmed.length).toBeLessThanOrEqual(600)
+    const parsed = JSON.parse(trimmed) as Array<{ text: string }>
+    expect(parsed).toHaveLength(1)
+    expect((parsed[0]!.text.match(/^\s*```/gm)?.length ?? 0) % 2).toBe(0)
+    expect(parsed[0]!.text).not.toContain('\u2014')
+  })
 })
 
 describe('mlcl examples', () => {

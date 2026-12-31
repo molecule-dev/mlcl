@@ -30,6 +30,31 @@ export const SCALAR_DOC_FULL_MAX_CHARS = 7_800
 export const DOC_MAX_CHARS_HARD_CAP = 7_800
 
 /**
+ * Clamp an optional caller-supplied `max_chars` value to `[500, 7800]`, returning `undefined`
+ * when omitted or non-finite.
+ */
+export function clampExplicitDocMaxChars(requested: number | undefined): number | undefined {
+  if (requested === undefined || !Number.isFinite(requested)) return undefined
+  return Math.max(500, Math.min(Math.floor(requested), DOC_MAX_CHARS_HARD_CAP))
+}
+
+/**
+ * Combine two optional explicit `max_chars` limits (e.g. outer and nested item ceilings):
+ * clamps each explicit limit to `[500, 7800]` and keeps the smaller when both are specified.
+ */
+export function combineExplicitMaxChars(
+  outer: number | undefined,
+  inner: number | undefined,
+): number | undefined {
+  const clampedOuter = clampExplicitDocMaxChars(outer)
+  const clampedInner = clampExplicitDocMaxChars(inner)
+  if (clampedOuter !== undefined && clampedInner !== undefined) {
+    return Math.min(clampedOuter, clampedInner)
+  }
+  return clampedOuter ?? clampedInner
+}
+
+/**
  * Clamp a caller-supplied `max_chars` budget against a mode's default and hard ceiling.
  * When omitted, returns `defaultMax` (keeping default responses compact). When explicitly
  * provided, permits both tightening and expanding within `[500, hardMax]` up to
@@ -42,8 +67,53 @@ export function clampDocMaxChars(
 ): number {
   const safeHard = Math.max(500, Math.min(hardMax, DOC_MAX_CHARS_HARD_CAP))
   const safeDefault = Math.max(500, Math.min(defaultMax, safeHard))
-  if (requested === undefined || !Number.isFinite(requested)) return safeDefault
-  return Math.max(500, Math.min(Math.floor(requested), safeHard))
+  const clamped = clampExplicitDocMaxChars(requested)
+  if (clamped === undefined) return safeDefault
+  return Math.min(clamped, safeHard)
+}
+
+/**
+ * Compute unified total and per-entry character budgets for a normalized `read_package_doc`
+ * call, matching IDE semantics:
+ * - Single-entry calls (scalar or singleton `packages: [{ ... }]`) inherit nested `max_chars`.
+ * - When both outer and nested limits are explicit, the smaller wins.
+ * - Multi-entry batches apply per-entry inner ceilings within one outer or default total budget
+ *   (never summing inner caps) so unused space redistributes to uncapped siblings.
+ * - Explicit limits clamp to `[500, 7800]` while bare defaults remain unchanged (e.g. 2,000).
+ */
+export function resolveDocBatchBudgets(
+  requests: ReadonlyArray<{ maxChars?: number }>,
+  outerMaxChars: number | undefined,
+  defaults: {
+    defaultSingle: number
+    defaultBatch: number
+    hardSingle?: number
+    hardBatch?: number
+  },
+): { totalBudget: number; entryCaps: Array<number | undefined>; explicitTotal?: number } {
+  const clampedOuter = clampExplicitDocMaxChars(outerMaxChars)
+  if (requests.length <= 1) {
+    const inner = requests[0]?.maxChars
+    const explicit = combineExplicitMaxChars(clampedOuter, inner)
+    const hardSingle = defaults.hardSingle ?? DOC_MAX_CHARS_HARD_CAP
+    const totalBudget = clampDocMaxChars(explicit, defaults.defaultSingle, hardSingle)
+    return {
+      totalBudget,
+      entryCaps: requests.length === 1 ? [totalBudget] : [],
+      ...(explicit !== undefined ? { explicitTotal: totalBudget } : {}),
+    }
+  }
+  const hardBatch = defaults.hardBatch ?? DOC_MAX_CHARS_HARD_CAP
+  const totalBudget = clampDocMaxChars(clampedOuter, defaults.defaultBatch, hardBatch)
+  const entryCaps = requests.map((req) => {
+    const combined = combineExplicitMaxChars(clampedOuter, req.maxChars)
+    return combined !== undefined ? Math.min(combined, totalBudget) : undefined
+  })
+  return {
+    totalBudget,
+    entryCaps,
+    ...(clampedOuter !== undefined ? { explicitTotal: totalBudget } : {}),
+  }
 }
 
 /** Default maximum number of symbols auto-selected when callers omit `symbols`. */
@@ -578,6 +648,9 @@ export interface RawPackageDocRequest {
   search?: string | readonly string[]
   section?: string
   sections?: readonly string[]
+  /** Optional per-entry character budget ceiling (camelCase or snake_case `max_chars`). */
+  maxChars?: number
+  max_chars?: number
 }
 
 /** One entry in a `packages` batch before top-level default `name` resolution. */
@@ -594,6 +667,8 @@ export interface RawReadPackageDocCall {
   search?: string | readonly string[]
   section?: string
   sections?: readonly string[]
+  maxChars?: number
+  max_chars?: number
   packages?: readonly BatchPackageDocInputItem[]
 }
 
@@ -647,6 +722,7 @@ function normalizeOptionalSelectors(
   raw: Omit<RawPackageDocRequest, 'name'>,
   hasSiblingBatchEntry = false,
 ): { ok: true; cleaned: Omit<RawPackageDocRequest, 'name'> } | { ok: false; error: string } {
+  const cleanedMaxChars = combineExplicitMaxChars(raw.maxChars, raw.max_chars)
   const cleaned: Omit<RawPackageDocRequest, 'name'> = {
     subpath: cleanOptionalString(raw.subpath),
     view: raw.view,
@@ -655,6 +731,7 @@ function normalizeOptionalSelectors(
     section: cleanOptionalString(raw.section),
     sections: cleanOptionalStringList(raw.sections),
     search: cleanOptionalSearchValue(raw.search),
+    ...(cleanedMaxChars !== undefined ? { maxChars: cleanedMaxChars } : {}),
   }
 
   const searchWasBlank = raw.search !== undefined && cleaned.search === undefined
@@ -715,20 +792,41 @@ export function resolveReadPackageDocRawInputs(
       search: call.search,
       section: call.section,
       sections: call.sections,
+      maxChars: call.maxChars,
+      max_chars: call.max_chars,
     },
     Boolean(hasPackages && packages.length > 1),
   )
   if (!topSelectors.ok) {
     return topSelectors
   }
-  const { subpath, view, symbols, members, search, section, sections } = topSelectors.cleaned
+  const {
+    subpath,
+    view,
+    symbols,
+    members,
+    search,
+    section,
+    sections,
+    maxChars: outerMaxChars,
+  } = topSelectors.cleaned
 
   if (!hasPackages) {
     return {
       ok: true,
       isBatchCall: false,
       inputs: [
-        { name: trimmedDefaultName!, subpath, view, symbols, members, search, section, sections },
+        {
+          name: trimmedDefaultName!,
+          subpath,
+          view,
+          symbols,
+          members,
+          search,
+          section,
+          sections,
+          ...(outerMaxChars !== undefined ? { maxChars: outerMaxChars } : {}),
+        },
       ],
     }
   }
@@ -769,10 +867,13 @@ export function resolveReadPackageDocRawInputs(
         search,
         section,
         sections,
+        ...(outerMaxChars !== undefined ? { maxChars: outerMaxChars } : {}),
       })
       continue
     }
     const itemName = raw.name?.trim()
+    const itemExplicitMax = combineExplicitMaxChars(raw.maxChars, raw.max_chars)
+    const effectiveItemMax = combineExplicitMaxChars(outerMaxChars, itemExplicitMax)
     const itemSelectors = normalizeOptionalSelectors(
       {
         subpath: raw.subpath ?? subpath,
@@ -782,6 +883,7 @@ export function resolveReadPackageDocRawInputs(
         search: raw.search !== undefined ? raw.search : !itemName ? search : undefined,
         section: raw.section !== undefined ? raw.section : !itemName ? section : undefined,
         sections: raw.sections !== undefined ? raw.sections : !itemName ? sections : undefined,
+        ...(effectiveItemMax !== undefined ? { maxChars: effectiveItemMax } : {}),
       },
       hasSiblings,
     )
@@ -830,6 +932,7 @@ export function resolveReadPackageDocRawInputs(
         search,
         section,
         sections,
+        ...(outerMaxChars !== undefined ? { maxChars: outerMaxChars } : {}),
       })
     }
   }
@@ -858,6 +961,8 @@ export interface NormalizedPackageDocRequest {
   sections: string[]
   /** Requested literal search terms (deduplicated, preserving order). */
   search: string[]
+  /** Optional explicit per-entry character budget ceiling (clamped to `[500, 7800]`). */
+  maxChars?: number
 }
 
 /** True when a raw request explicitly selects contract mode via `view: "contract"` or `symbols`/`members`. */
@@ -963,6 +1068,7 @@ export function normalizePackageDocRequests(
     if (typeof raw.search === 'string') appendUniqueStrings(cleanSearch, [raw.search])
     else appendUniqueStrings(cleanSearch, raw.search)
     const autoSelectSymbols = includeContract && cleanSymbols.length === 0
+    const itemMaxChars = combineExplicitMaxChars(raw.maxChars, raw.max_chars)
 
     if (!spec.valid) {
       out.push({
@@ -979,6 +1085,7 @@ export function normalizePackageDocRequests(
         ...(cleanMembers.length > 0 ? { members: cleanMembers } : {}),
         sections: cleanSections,
         search: cleanSearch,
+        ...(itemMaxChars !== undefined ? { maxChars: itemMaxChars } : {}),
       })
       continue
     }
@@ -999,6 +1106,7 @@ export function normalizePackageDocRequests(
         ...(cleanMembers.length > 0 ? { members: cleanMembers } : {}),
         sections: cleanSections,
         search: cleanSearch,
+        ...(itemMaxChars !== undefined ? { maxChars: itemMaxChars } : {}),
       }
       byKey.set(key, normalized)
       out.push(normalized)
@@ -1018,6 +1126,8 @@ export function normalizePackageDocRequests(
     }
     appendUniqueStrings(existing.sections, cleanSections)
     appendUniqueStrings(existing.search, cleanSearch)
+    const mergedMaxChars = combineExplicitMaxChars(existing.maxChars, itemMaxChars)
+    if (mergedMaxChars !== undefined) existing.maxChars = mergedMaxChars
   }
 
   return out

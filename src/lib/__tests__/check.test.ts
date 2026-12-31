@@ -32,6 +32,7 @@ import {
   planCheckSteps,
   preflightPlaywrightReadiness,
   probeFastBrowserReadiness,
+  projectPinnedPlaywrightSetupGuidance,
   recommendedRerunSteps,
   resolveEffectiveE2EProvider,
   resolveProjectPlaywrightInstallation,
@@ -4278,5 +4279,130 @@ describe('Wave 26 P1.4: browser readiness preflight, version/revision resolution
       if (prevSkipInstall === undefined) delete process.env.MOL_E2E_SKIP_BROWSER_INSTALL
       else process.env.MOL_E2E_SKIP_BROWSER_INSTALL = prevSkipInstall
     }
+  })
+
+  it('Wave 27 P1.3: covers absent package, absent binary, missing libraries, restricted host, remote preview, and failed re-probe cleanly', async () => {
+    // 1. Absent package (`@playwright/test` not in package.json): offers project-pinned setup
+    //    command without raw installer logs, and distinguishes root vs `app/` workspaces.
+    const rootOnly = mkdtempSync(join(tmpdir(), 'mlcl-absent-pw-root-'))
+    dirs.push(rootOnly)
+    writeFileSync(join(rootOnly, 'package.json'), JSON.stringify({ name: 'static-demo' }))
+    const rootGuidance = projectPinnedPlaywrightSetupGuidance(rootOnly)
+    expect(rootGuidance.declared).toBe(false)
+    expect(rootGuidance.fixCommand).toBe('npm install -D @playwright/test')
+    expect(rootGuidance.summary).toContain('preflight cannot supply a missing npm package')
+    expect(rootGuidance.summary).not.toContain('\u2014')
+
+    const absentCheck = await runCheckLocal(rootOnly, { steps: ['preflight-browser'] })
+    expect('error' in absentCheck).toBe(false)
+    if (!('error' in absentCheck)) {
+      expect(absentCheck.ok).toBe(true)
+      expect(absentCheck.results[0]?.status).toBe('skipped')
+      expect(absentCheck.results[0]?.reason).toContain('npm install -D @playwright/test')
+      expect(absentCheck.results[0]?.fixCommand).toBe('npm install -D @playwright/test')
+      expect(absentCheck.results[0]?.reason).not.toContain('\u2014')
+    }
+
+    const fullStack = mkdtempSync(join(tmpdir(), 'mlcl-absent-pw-app-'))
+    dirs.push(fullStack)
+    mkdirSync(join(fullStack, 'app'), { recursive: true })
+    writeFileSync(join(fullStack, 'package.json'), JSON.stringify({ name: 'fullstack-demo' }))
+    writeFileSync(join(fullStack, 'app', 'package.json'), JSON.stringify({ name: 'app' }))
+    const appGuidance = projectPinnedPlaywrightSetupGuidance(fullStack)
+    expect(appGuidance.fixCommand).toBe('npm --prefix app install -D @playwright/test')
+
+    // Declared in package.json but missing from node_modules -> tells caller `npm install`.
+    const declaredOnly = mkdtempSync(join(tmpdir(), 'mlcl-declared-pw-'))
+    dirs.push(declaredOnly)
+    writeFileSync(
+      join(declaredOnly, 'package.json'),
+      JSON.stringify({ name: 'declared-demo', devDependencies: { '@playwright/test': '1.64.1' } }),
+    )
+    const fastNotInstalled = await probeFastBrowserReadiness(declaredOnly)
+    expect(fastNotInstalled.status).toBe('not-installed')
+    expect(fastNotInstalled.fixCommand).toBe('npm install')
+    expect(fastNotInstalled.summary).toContain('npm install')
+    expect(fastNotInstalled.summary).not.toContain('\u2014')
+
+    // 2. Remote / preview provider: skips local preflight cleanly with accurate remote reason
+    //    (never falsely claiming Playwright is missing!).
+    const prevRemote = process.env.PW_TEST_CONNECT_WS_ENDPOINT
+    process.env.PW_TEST_CONNECT_WS_ENDPOINT = 'ws://127.0.0.1:9323/pw'
+    try {
+      const fastRemote = await probeFastBrowserReadiness(declaredOnly)
+      expect(fastRemote.status).toBe('skipped')
+      const remoteCheck = await runCheckLocal(rootOnly, { steps: ['preflight-browser'] })
+      expect('error' in remoteCheck).toBe(false)
+      if (!('error' in remoteCheck)) {
+        expect(remoteCheck.ok).toBe(true)
+        expect(remoteCheck.results[0]?.status).toBe('skipped')
+        expect(remoteCheck.results[0]?.reason).toContain('remote browser endpoint')
+        expect(remoteCheck.results[0]?.fixCommand).toBeUndefined()
+      }
+    } finally {
+      if (prevRemote === undefined) delete process.env.PW_TEST_CONNECT_WS_ENDPOINT
+      else process.env.PW_TEST_CONNECT_WS_ENDPOINT = prevRemote
+    }
+
+    // 3. MOL_E2E_INSTALL_DEPS=1 respects permissions: non-root (uid 1000) refuses silent sudo,
+    //    root (uid 0) runs bounded quiet install-deps AND fails cleanly when launch re-probe fails!
+    const { root, browsersPath } = makePlaywrightProject({ createBinary: true })
+    const restricted = await runStandalonePlaywrightPreflight(root, root, {
+      deps: {
+        platform: 'linux',
+        uid: 1000,
+        env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: browsersPath, MOL_E2E_INSTALL_DEPS: '1' },
+        runCommand: async (file) => {
+          if (file === 'ldd') {
+            return { exitCode: 0, stdout: '\tlibnspr4.so => not found\n', stderr: '' }
+          }
+          throw new Error(`unexpected privileged command ${file}`)
+        },
+        probeLaunch: async () => ({
+          ok: false,
+          error: 'libnspr4.so: cannot open shared object file',
+        }),
+      },
+    })
+    expect(restricted.ready).toBe(false)
+    expect(restricted.reason).toBe('missing-libs')
+    expect(restricted.requiresPrivilegedInstall).toBe(true)
+    expect(restricted.summary).toContain('refusing to run sudo')
+    expect(restricted.summary).not.toContain('\u2014')
+
+    let probeCount = 0
+    const failedReprobe = await runStandalonePlaywrightPreflight(root, root, {
+      deps: {
+        platform: 'linux',
+        uid: 0,
+        env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: browsersPath, MOL_E2E_INSTALL_DEPS: '1' },
+        runCommand: async (file, args) => {
+          if (file === 'ldd') {
+            return { exitCode: 0, stdout: '\tlibnspr4.so => not found\n', stderr: '' }
+          }
+          if (args.includes('install-deps')) {
+            return { exitCode: 0, stdout: 'Setting up libnspr4...\n'.repeat(200), stderr: '' }
+          }
+          return { exitCode: 0, stdout: '', stderr: '' }
+        },
+        probeLaunch: async () => {
+          probeCount++
+          return {
+            ok: false,
+            error: 'browserType.launch: Target page, context or browser has been closed (sandbox)',
+          }
+        },
+      },
+    })
+    expect(probeCount).toBe(1)
+    expect(failedReprobe.ready).toBe(false)
+    expect(failedReprobe.installedDeps).toBe(true)
+    expect(failedReprobe.reason).toBe('launch-failed')
+    expect(failedReprobe.summary).toContain('failed launch re-probe')
+    expect(failedReprobe.summary.length).toBeLessThan(260)
+    // Raw installer log stays local in `capturedLog`, NOT dumped into `summary`!
+    expect(failedReprobe.capturedLog).toContain('Setting up libnspr4')
+    expect(failedReprobe.summary).not.toContain('Setting up libnspr4')
+    expect(failedReprobe.summary).not.toContain('\u2014')
   })
 })

@@ -1351,6 +1351,1164 @@ export function renderInstalledPackagesSummary(
   return lines.join('\n')
 }
 
+/** Source-derived project contracts scanned only from files present on disk. */
+export interface ProjectSourceContracts {
+  /** Existing editable entry points (API, app, or static-node). */
+  editPoints: string[]
+  /** Shared DTO/schema ownership verified from `contracts.ts` (and optional `api.d.ts` re-export). */
+  dtoOwnership?: {
+    sourceFile: string
+    reexportedBy?: string
+    exports: string[]
+  }
+  /** Mounted route defaults derived from `handlers/*.ts` factory calls and route registrations. */
+  mountedRoutes: Array<{
+    file: string
+    factory?: string
+    options?: Record<string, string>
+    defaults?: string[]
+    routes: string[]
+  }>
+  /** Caller-visible HTTP error shape and status codes verified from `contracts.ts` / `server.ts`. */
+  callerVisibleErrors?: {
+    shapeFile?: string
+    fields?: string[]
+    statuses: number[]
+    sourceFile?: string
+  }
+  /** Auth callbacks and config options verified from `bonds/*.ts` and `config.ts`. */
+  authCallbacks?: {
+    bondFiles: string[]
+    callbacks: string[]
+    configFile?: string
+    configOptions: Record<string, string>
+  }
+  /** Starter API test helpers verified from `test-utils/testServer.ts`. */
+  apiTestHelpers?: {
+    file: string
+    entry: string
+    helpers: Array<{ name: string; signature: string }>
+  }
+  /** Starter UI test helpers verified from `test-utils/renderApp.tsx`. */
+  appTestHelpers?: {
+    file: string
+    helpers: string[]
+  }
+  /** Page-facing resource module calls verified via {@link resourceModuleCallsFromSource}. */
+  resourceModuleCalls: Array<{ path: string; names: string[] }>
+}
+
+async function readFileIfPresent(path: string): Promise<string | null> {
+  try {
+    return await readFile(path, 'utf8')
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null
+    throw error
+  }
+}
+
+async function pathIsFile(path: string): Promise<boolean> {
+  try {
+    return (await lstat(path)).isFile()
+  } catch (_error) {
+    return false
+  }
+}
+
+async function pathIsDir(path: string): Promise<boolean> {
+  try {
+    return (await lstat(path)).isDirectory()
+  } catch (_error) {
+    return false
+  }
+}
+
+function unwrapExpression(expr: ts.Expression): ts.Expression {
+  let cur: ts.Expression = expr
+  while (
+    ts.isParenthesizedExpression(cur) ||
+    ts.isAsExpression(cur) ||
+    ts.isSatisfiesExpression(cur) ||
+    ts.isTypeAssertionExpression(cur) ||
+    ts.isNonNullExpression(cur)
+  ) {
+    cur = cur.expression
+  }
+  return cur
+}
+
+function literalValueText(expr: ts.Expression): string | null {
+  const node = unwrapExpression(expr)
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+    return `'${node.text}'`
+  }
+  if (node.kind === ts.SyntaxKind.TrueKeyword) return 'true'
+  if (node.kind === ts.SyntaxKind.FalseKeyword) return 'false'
+  if (ts.isNumericLiteral(node)) return node.text
+  return null
+}
+
+function propertyNameText(name: ts.PropertyName): string | null {
+  if (ts.isIdentifier(name) || ts.isStringLiteral(name) || ts.isNumericLiteral(name)) {
+    return name.text
+  }
+  return null
+}
+
+function hasExportKeyword(node: ts.Node): boolean {
+  return (
+    ts.canHaveModifiers(node) &&
+    Boolean(
+      ts.getModifiers(node)?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword),
+    )
+  )
+}
+
+function formatContractApiPath(prefix: string, routePath: string): string {
+  const cleanPrefix = prefix.replace(/\/+$/, '')
+  const normalizedRoute = routePath.startsWith('/') ? routePath : `/${routePath}`
+  const combined =
+    normalizedRoute === '/'
+      ? cleanPrefix || '/'
+      : `${cleanPrefix}${normalizedRoute}`.replace(/\/{2,}/g, '/')
+  if (combined === '/api' || combined.startsWith('/api/')) return combined
+  return combined === '/' ? '/api' : `/api${combined}`
+}
+
+function extractContractsExportsAndErrorFields(source: string): {
+  exports: string[]
+  errorFields?: string[]
+} {
+  const ast = ts.createSourceFile('contracts.ts', source, ts.ScriptTarget.Latest, true)
+  const exports: string[] = []
+  let errorFields: string[] | undefined
+  const push = (name: string): void => {
+    if (name && !exports.includes(name)) exports.push(name)
+  }
+  for (const stmt of ast.statements) {
+    if (ts.isExportDeclaration(stmt) && stmt.exportClause && ts.isNamedExports(stmt.exportClause)) {
+      for (const el of stmt.exportClause.elements) push(el.name.text)
+      continue
+    }
+    if (!hasExportKeyword(stmt)) continue
+    if (ts.isInterfaceDeclaration(stmt)) {
+      push(stmt.name.text)
+      if (stmt.name.text === 'ApiErrorResponse') {
+        const fields: string[] = []
+        for (const member of stmt.members) {
+          if (!ts.isPropertySignature(member) || !member.name) continue
+          const prop = propertyNameText(member.name)
+          if (prop) fields.push(`${prop}${member.questionToken ? '?' : ''}`)
+        }
+        if (fields.length > 0) errorFields = fields
+      }
+    } else if (ts.isTypeAliasDeclaration(stmt)) {
+      push(stmt.name.text)
+      if (stmt.name.text === 'ApiErrorResponse' && ts.isTypeLiteralNode(stmt.type)) {
+        const fields: string[] = []
+        for (const member of stmt.type.members) {
+          if (!ts.isPropertySignature(member) || !member.name) continue
+          const prop = propertyNameText(member.name)
+          if (prop) fields.push(`${prop}${member.questionToken ? '?' : ''}`)
+        }
+        if (fields.length > 0) errorFields = fields
+      }
+    }
+  }
+  return { exports, ...(errorFields ? { errorFields } : {}) }
+}
+
+function apiDtsReexportsContracts(source: string): boolean {
+  const ast = ts.createSourceFile('api.d.ts', source, ts.ScriptTarget.Latest, true)
+  for (const stmt of ast.statements) {
+    if (
+      ts.isExportDeclaration(stmt) &&
+      stmt.moduleSpecifier &&
+      ts.isStringLiteral(stmt.moduleSpecifier)
+    ) {
+      if (/(?:^|\/)contracts(?:\.[cm]?[jt]s)?$/.test(stmt.moduleSpecifier.text)) return true
+    }
+  }
+  return false
+}
+
+function extractServerErrorStatuses(source: string): number[] {
+  const ast = ts.createSourceFile('server.ts', source, ts.ScriptTarget.Latest, true)
+  const statuses = new Set<number>()
+  const collectConditionStatuses = (node: ts.Node, identName: string): void => {
+    if (
+      ts.isBinaryExpression(node) &&
+      (node.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken ||
+        node.operatorToken.kind === ts.SyntaxKind.EqualsEqualsToken)
+    ) {
+      const left = unwrapExpression(node.left)
+      const right = unwrapExpression(node.right)
+      if (ts.isIdentifier(left) && left.text === identName && ts.isNumericLiteral(right)) {
+        const n = Number(right.text)
+        if (n >= 400 && n < 600) statuses.add(n)
+      } else if (ts.isIdentifier(right) && right.text === identName && ts.isNumericLiteral(left)) {
+        const n = Number(left.text)
+        if (n >= 400 && n < 600) statuses.add(n)
+      }
+    }
+    ts.forEachChild(node, (child) => collectConditionStatuses(child, identName))
+  }
+  const visit = (node: ts.Node, enclosingIfs: readonly ts.IfStatement[]): void => {
+    const nextIfs = ts.isIfStatement(node) ? [...enclosingIfs, node] : enclosingIfs
+    if (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      node.expression.name.text === 'json' &&
+      node.arguments.length >= 1
+    ) {
+      const receiver = unwrapExpression(node.expression.expression)
+      if (
+        ts.isCallExpression(receiver) &&
+        ts.isPropertyAccessExpression(receiver.expression) &&
+        receiver.expression.name.text === 'status' &&
+        receiver.arguments.length === 1
+      ) {
+        const arg = unwrapExpression(receiver.arguments[0]!)
+        const payload = unwrapExpression(node.arguments[0]!)
+        const hasErrorField =
+          ts.isObjectLiteralExpression(payload) &&
+          payload.properties.some(
+            (prop) =>
+              (ts.isPropertyAssignment(prop) || ts.isShorthandPropertyAssignment(prop)) &&
+              propertyNameText(prop.name) === 'error',
+          )
+        if (hasErrorField) {
+          if (ts.isNumericLiteral(arg)) {
+            const n = Number(arg.text)
+            if (n >= 400 && n < 600) statuses.add(n)
+          } else if (ts.isIdentifier(arg)) {
+            for (const ifStmt of enclosingIfs) {
+              collectConditionStatuses(ifStmt.expression, arg.text)
+            }
+          }
+        }
+      }
+    }
+    ts.forEachChild(node, (child) => visit(child, nextIfs))
+  }
+  visit(ast, [])
+  return [...statuses].sort((a, b) => a - b)
+}
+
+function extractHandlerMountPrefixes(indexSource: string): Map<string, string> {
+  const ast = ts.createSourceFile('index.ts', indexSource, ts.ScriptTarget.Latest, true)
+  const identToFile = new Map<string, string>()
+  const prefixes = new Map<string, string>()
+  for (const stmt of ast.statements) {
+    if (ts.isImportDeclaration(stmt) && ts.isStringLiteral(stmt.moduleSpecifier)) {
+      const spec = stmt.moduleSpecifier.text
+      if (!spec.startsWith('./')) continue
+      const file = spec.replace(/^\.\//, '').replace(/\.[cm]?[jt]s$/, '.ts')
+      const clause = stmt.importClause
+      if (clause?.name) identToFile.set(clause.name.text, file)
+      if (clause?.namedBindings && ts.isNamedImports(clause.namedBindings)) {
+        for (const el of clause.namedBindings.elements) identToFile.set(el.name.text, file)
+      }
+    }
+  }
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      node.expression.name.text === 'use' &&
+      node.arguments.length >= 2
+    ) {
+      const first = unwrapExpression(node.arguments[0]!)
+      if (ts.isStringLiteral(first) || ts.isNoSubstitutionTemplateLiteral(first)) {
+        for (const arg of node.arguments.slice(1)) {
+          const target = unwrapExpression(arg)
+          if (ts.isIdentifier(target)) {
+            const file = identToFile.get(target.text)
+            if (file && !prefixes.has(file)) prefixes.set(file, first.text)
+          }
+        }
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(ast)
+  return prefixes
+}
+
+const HTTP_ROUTE_METHODS = new Set(['get', 'post', 'put', 'patch', 'delete', 'head', 'options'])
+
+const INTERNAL_ROUTER_OPTION_RE = /^(?:middleware|before\w*Routes|after\w*Routes|hooks|logger|db)$/
+
+async function extractFactoryRouterDefaults(
+  pkg: string,
+  entry:
+    | (RegistryEntry & {
+        routerDefaults?: Record<string, string | boolean | number>
+        expressRouter?: string
+      })
+    | undefined,
+  explicitOptions: Readonly<Record<string, string>>,
+  searchRoots: readonly string[],
+): Promise<string[]> {
+  const defaults = new Map<string, string>()
+  const addDefault = (key: string, value: string): void => {
+    if (key in explicitOptions || INTERNAL_ROUTER_OPTION_RE.test(key) || defaults.has(key)) return
+    defaults.set(key, value)
+  }
+
+  for (const root of searchRoots) {
+    const pkgDir = join(root, 'node_modules', ...pkg.split('/'))
+    const routerJs = await readFileIfPresent(join(pkgDir, 'dist', 'router.js'))
+    if (routerJs) {
+      for (const m of routerJs.matchAll(
+        /\boptions\.([a-z][A-Za-z0-9]+)\s*\?\?\s*('[^']+'|"[^"]+"|true|false)/g,
+      )) {
+        addDefault(m[1]!, m[2]!.replace(/^"(.*)"$/, "'$1'"))
+      }
+      if (defaults.size > 0) break
+    }
+    const routerDts = await readFileIfPresent(join(pkgDir, 'dist', 'router.d.ts'))
+    if (routerDts) {
+      for (const m of routerDts.matchAll(
+        /\/\*\*[\s\S]*?[Dd]efaults?\s+to\s+`?('[^']+'|true|false)`?[\s\S]*?\*\/\s*([a-z][A-Za-z0-9]+)\??:/g,
+      )) {
+        addDefault(m[2]!, m[1]!)
+      }
+      if (defaults.size > 0) break
+    }
+  }
+
+  if (entry?.routerDefaults && typeof entry.routerDefaults === 'object') {
+    for (const [key, value] of Object.entries(entry.routerDefaults)) {
+      addDefault(key, typeof value === 'string' ? `'${value}'` : String(value))
+    }
+  }
+  for (const line of entry?.decisionGuide?.configuration ?? []) {
+    for (const m of line.matchAll(
+      /`([a-z][A-Za-z0-9]+)`[^.;]*?\bdefaults?(?:\s+to)?\s+`?('[^']+'|true|false)`?/gi,
+    )) {
+      addDefault(m[1]!, m[2]!)
+    }
+  }
+  if (entry?.declarations && typeof entry.declarations === 'object') {
+    for (const [declName, declText] of Object.entries(entry.declarations)) {
+      if (typeof declText !== 'string') continue
+      for (const m of declText.matchAll(
+        /\/\*\*[\s\S]*?[Dd]efaults?\s+to\s+`?('[^']+'|true|false)`?[\s\S]*?\*\/\s*([a-z][A-Za-z0-9]+)\??:/g,
+      )) {
+        addDefault(m[2]!, m[1]!)
+      }
+      if (/^(?:Update\w*Input|\w*RouterOptions)$/.test(declName)) {
+        for (const m of declText.matchAll(/\b([a-z][A-Za-z0-9]+)\?:\s*boolean\s*\|\s*('[^']+')/g)) {
+          addDefault(m[1]!, m[2]!)
+        }
+      }
+    }
+  }
+  if (defaults.size === 0 && entry?.expressRouter) {
+    for (const m of entry.expressRouter.matchAll(
+      /\b([a-z][A-Za-z0-9]+):\s*[A-Za-z0-9_.]+\.\1\s*\?\?\s*('[^']+'|true|false)/g,
+    )) {
+      addDefault(m[1]!, m[2]!)
+    }
+  }
+  return [...defaults.entries()].map(([k, v]) => `${k}:${v}`)
+}
+
+async function extractMountedHandlerFact(
+  file: string,
+  source: string,
+  mountPrefix: string,
+  registry: Registry,
+  searchRoots: readonly string[],
+): Promise<ProjectSourceContracts['mountedRoutes'][number] | null> {
+  const ast = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true)
+  const importedFactories = new Map<string, { pkg: string; importedName: string }>()
+  for (const stmt of ast.statements) {
+    if (!ts.isImportDeclaration(stmt) || !ts.isStringLiteral(stmt.moduleSpecifier)) continue
+    const mod = stmt.moduleSpecifier.text
+    const basePkg = mod.replace(/^(@molecule\/[^/]+)\/.*$/, '$1')
+    if (!basePkg.startsWith('@molecule/api-resource-')) continue
+    const bindings = stmt.importClause?.namedBindings
+    if (bindings && ts.isNamedImports(bindings)) {
+      for (const el of bindings.elements) {
+        const importedName = (el.propertyName ?? el.name).text
+        if (/^create[A-Z]\w*Router$/.test(importedName)) {
+          importedFactories.set(el.name.text, { pkg: basePkg, importedName })
+        }
+      }
+    }
+  }
+
+  let factory: string | undefined
+  let factoryPkg: string | undefined
+  const options: Record<string, string> = {}
+  const routes: string[] = []
+  const enabledOptionals = new Set<string>()
+
+  const visit = (node: ts.Node): void => {
+    if (ts.isCallExpression(node)) {
+      const callee = unwrapExpression(node.expression)
+      if (ts.isIdentifier(callee) && importedFactories.has(callee.text)) {
+        const info = importedFactories.get(callee.text)!
+        factory = info.importedName
+        factoryPkg = info.pkg
+        const firstArg = node.arguments[0] ? unwrapExpression(node.arguments[0]) : undefined
+        if (firstArg && ts.isObjectLiteralExpression(firstArg)) {
+          for (const prop of firstArg.properties) {
+            if (!ts.isPropertyAssignment(prop)) continue
+            const key = propertyNameText(prop.name)
+            const val = literalValueText(prop.initializer)
+            if (key && val !== null) options[key] = val
+          }
+        }
+      } else if (ts.isPropertyAccessExpression(callee)) {
+        const method = callee.name.text.toLowerCase()
+        const recv = unwrapExpression(callee.expression)
+        if (ts.isIdentifier(recv) && importedFactories.has(recv.text)) {
+          enabledOptionals.add(callee.name.text)
+        } else if (HTTP_ROUTE_METHODS.has(method) && node.arguments.length >= 2) {
+          const first = unwrapExpression(node.arguments[0]!)
+          if (ts.isStringLiteral(first) || ts.isNoSubstitutionTemplateLiteral(first)) {
+            const label = `${method.toUpperCase()} ${formatContractApiPath(mountPrefix, first.text)}`
+            if (!routes.includes(label)) routes.push(label)
+          }
+        }
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(ast)
+
+  let defaults: string[] = []
+  if (factoryPkg) {
+    const entry = registry.packages[factoryPkg] as
+      | (RegistryEntry & {
+          routerDefaults?: Record<string, string | boolean | number>
+          expressRouter?: string
+          routes?: Array<{ method: string; path: string; optional?: string }>
+        })
+      | undefined
+    defaults = await extractFactoryRouterDefaults(factoryPkg, entry, options, searchRoots)
+    if (routes.length === 0 && Array.isArray(entry?.routes)) {
+      for (const route of entry.routes) {
+        if (route.optional && !enabledOptionals.has(route.optional)) continue
+        const label = `${route.method.toUpperCase()} ${formatContractApiPath(mountPrefix, route.path)}`
+        if (!routes.includes(label)) routes.push(label)
+      }
+    }
+  }
+
+  if (!factory && routes.length === 0) return null
+  return {
+    file,
+    ...(factory ? { factory } : {}),
+    ...(Object.keys(options).length > 0 ? { options } : {}),
+    ...(defaults.length > 0 ? { defaults } : {}),
+    routes,
+  }
+}
+
+const AUTH_CONFIG_KEYS = new Set([
+  'storage',
+  'autoRefresh',
+  'authScheme',
+  'loginEndpoint',
+  'registerEndpoint',
+  'currentUserEndpoint',
+  'profileEndpoint',
+  'profileUpdateMethod',
+  'tokenKey',
+])
+
+function extractAuthBondCallbacks(source: string): string[] {
+  const ast = ts.createSourceFile('bond.ts', source, ts.ScriptTarget.Latest, true)
+  const found: string[] = []
+  const push = (label: string): void => {
+    if (!found.includes(label)) found.push(label)
+  }
+  const hasNestedCallName = (node: ts.Node, targetName: string): boolean => {
+    let matched = false
+    const scan = (cur: ts.Node): void => {
+      if (matched) return
+      if (ts.isCallExpression(cur)) {
+        const expr = unwrapExpression(cur.expression)
+        if (ts.isIdentifier(expr) && expr.text === targetName) matched = true
+        else if (ts.isPropertyAccessExpression(expr) && expr.name.text === targetName) {
+          matched = true
+        }
+      }
+      if (!matched) ts.forEachChild(cur, scan)
+    }
+    scan(node)
+    return matched
+  }
+  const visit = (node: ts.Node): void => {
+    if (ts.isCallExpression(node)) {
+      const callee = unwrapExpression(node.expression)
+      if (ts.isIdentifier(callee)) {
+        if (callee.text === 'setAuthTokenSource') push('setAuthTokenSource')
+        else if (callee.text === 'setAuthGate') {
+          push(
+            node.arguments[0] && hasNestedCallName(node.arguments[0], 'whenRestored')
+              ? 'setAuthGate(whenRestored)'
+              : 'setAuthGate',
+          )
+        } else if (callee.text === 'createDefaultAuthClientWithFetchClient') {
+          push('createDefaultAuthClientWithFetchClient')
+        }
+      } else if (ts.isPropertyAccessExpression(callee)) {
+        const method = callee.name.text
+        if (method === 'onAuthError') {
+          push(
+            node.arguments[0] && hasNestedCallName(node.arguments[0], 'validateSession')
+              ? 'onAuthError(validateSession)'
+              : 'onAuthError',
+          )
+        } else if (method === 'addEventListener') {
+          const recv = unwrapExpression(callee.expression)
+          if (ts.isIdentifier(recv) && /auth/i.test(recv.text)) {
+            push(
+              node.arguments[0] && hasNestedCallName(node.arguments[0], 'clear')
+                ? 'authEvents->queryCache.clear'
+                : 'authEvents',
+            )
+          }
+        } else if (method === 'addResponseInterceptor') {
+          if (
+            node.arguments[0] &&
+            (hasNestedCallName(node.arguments[0], 'invalidate') ||
+              hasNestedCallName(node.arguments[0], 'clear'))
+          ) {
+            push('responseInterceptor->queryCache')
+          }
+        }
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(ast)
+  return found
+}
+
+function extractAuthConfigOptions(source: string): Record<string, string> {
+  const ast = ts.createSourceFile('config.ts', source, ts.ScriptTarget.Latest, true)
+  const options: Record<string, string> = {}
+  for (const stmt of ast.statements) {
+    if (!ts.isVariableStatement(stmt) || !hasExportKeyword(stmt)) continue
+    for (const decl of stmt.declarationList.declarations) {
+      if (!ts.isIdentifier(decl.name) || decl.name.text !== 'authConfig' || !decl.initializer) {
+        continue
+      }
+      const init = unwrapExpression(decl.initializer)
+      if (!ts.isObjectLiteralExpression(init)) continue
+      for (const prop of init.properties) {
+        if (!ts.isPropertyAssignment(prop)) continue
+        const key = propertyNameText(prop.name)
+        if (!key || !AUTH_CONFIG_KEYS.has(key)) continue
+        const val = literalValueText(prop.initializer)
+        if (val !== null) options[key] = val
+      }
+    }
+  }
+  return options
+}
+
+const TRACKED_TEST_SERVER_HELPERS = [
+  'signupUser',
+  'createClient',
+  'assertLogoutRevokes',
+  'restart',
+  'resetRateLimits',
+  'cleanup',
+] as const
+
+const DEFAULT_TEST_SERVER_SIGNATURES: Record<string, string> = {
+  signupUser: 'signupUser(input, client?)',
+  createClient: 'createClient(options?)',
+  assertLogoutRevokes: 'assertLogoutRevokes(tokenOrOptions?)',
+  restart: 'restart()',
+  resetRateLimits: 'resetRateLimits()',
+  cleanup: 'cleanup()',
+}
+
+function formatParamsSignature(
+  sf: ts.SourceFile,
+  params: readonly ts.ParameterDeclaration[],
+): string {
+  return params
+    .map((param) => {
+      const rest = param.dotDotDotToken ? '...' : ''
+      const name = param.name.getText(sf)
+      const opt = param.questionToken || param.initializer ? '?' : ''
+      return `${rest}${name}${opt}`
+    })
+    .join(', ')
+}
+
+function extractApiTestServerHelpers(
+  source: string,
+): { entry: string; helpers: Array<{ name: string; signature: string }> } | null {
+  if (!source.trim()) return null
+  const ast = ts.createSourceFile('testServer.ts', source, ts.ScriptTarget.Latest, true)
+  let exportsStartTestApi = false
+  const foundSignatures = new Map<string, string>()
+
+  const recordMember = (name: string, params?: readonly ts.ParameterDeclaration[]): void => {
+    if (
+      !(TRACKED_TEST_SERVER_HELPERS as readonly string[]).includes(name) ||
+      foundSignatures.has(name)
+    ) {
+      return
+    }
+    if (params) {
+      foundSignatures.set(name, `${name}(${formatParamsSignature(ast, params)})`)
+    } else {
+      foundSignatures.set(name, DEFAULT_TEST_SERVER_SIGNATURES[name] ?? `${name}()`)
+    }
+  }
+
+  for (const stmt of ast.statements) {
+    if (ts.isExportDeclaration(stmt) && stmt.exportClause && ts.isNamedExports(stmt.exportClause)) {
+      if (stmt.exportClause.elements.some((el) => el.name.text === 'startTestApi')) {
+        exportsStartTestApi = true
+      }
+    }
+    if (ts.isFunctionDeclaration(stmt) && stmt.name?.text === 'startTestApi') {
+      if (hasExportKeyword(stmt)) exportsStartTestApi = true
+    }
+    if (ts.isVariableStatement(stmt) && hasExportKeyword(stmt)) {
+      for (const decl of stmt.declarationList.declarations) {
+        if (ts.isIdentifier(decl.name) && decl.name.text === 'startTestApi') {
+          exportsStartTestApi = true
+        }
+      }
+    }
+    if (ts.isInterfaceDeclaration(stmt) && stmt.name.text === 'TestApiHandle') {
+      for (const member of stmt.members) {
+        if (!member.name) continue
+        const prop = propertyNameText(member.name)
+        if (!prop) continue
+        if (ts.isMethodSignature(member)) {
+          recordMember(prop, member.parameters)
+        } else if (ts.isPropertySignature(member)) {
+          if (member.type && ts.isFunctionTypeNode(member.type)) {
+            recordMember(prop, member.type.parameters)
+          } else {
+            recordMember(prop)
+          }
+        }
+      }
+    }
+  }
+
+  if (!exportsStartTestApi) return null
+
+  // Also scan returned object literals inside `startTestApi` for projects that omit `interface TestApiHandle`.
+  const scanReturnObjectProps = (body: ts.Node): void => {
+    const objectVars = new Map<string, ts.ObjectLiteralExpression>()
+    const returnedObjects: ts.ObjectLiteralExpression[] = []
+    const collect = (node: ts.Node): void => {
+      if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
+        const init = unwrapExpression(node.initializer)
+        if (ts.isObjectLiteralExpression(init)) objectVars.set(node.name.text, init)
+      }
+      if (ts.isReturnStatement(node) && node.expression) {
+        const ret = unwrapExpression(node.expression)
+        if (ts.isObjectLiteralExpression(ret)) returnedObjects.push(ret)
+        else if (ts.isIdentifier(ret) && objectVars.has(ret.text)) {
+          returnedObjects.push(objectVars.get(ret.text)!)
+        }
+      }
+      if (
+        node !== body &&
+        (ts.isFunctionDeclaration(node) ||
+          ts.isFunctionExpression(node) ||
+          ts.isArrowFunction(node) ||
+          ts.isMethodDeclaration(node))
+      ) {
+        return
+      }
+      ts.forEachChild(node, collect)
+    }
+    collect(body)
+    for (const obj of returnedObjects) {
+      for (const prop of obj.properties) {
+        if (ts.isMethodDeclaration(prop)) {
+          const name = propertyNameText(prop.name)
+          if (name) recordMember(name, prop.parameters)
+        } else if (ts.isPropertyAssignment(prop)) {
+          const name = propertyNameText(prop.name)
+          if (!name) continue
+          const init = unwrapExpression(prop.initializer)
+          if (ts.isArrowFunction(init) || ts.isFunctionExpression(init)) {
+            recordMember(name, init.parameters)
+          } else {
+            recordMember(name)
+          }
+        } else if (ts.isShorthandPropertyAssignment(prop)) {
+          recordMember(prop.name.text)
+        }
+      }
+    }
+  }
+  for (const stmt of ast.statements) {
+    if (ts.isFunctionDeclaration(stmt) && stmt.name?.text === 'startTestApi' && stmt.body) {
+      scanReturnObjectProps(stmt.body)
+    } else if (ts.isVariableStatement(stmt)) {
+      for (const decl of stmt.declarationList.declarations) {
+        if (ts.isIdentifier(decl.name) && decl.name.text === 'startTestApi' && decl.initializer) {
+          const init = unwrapExpression(decl.initializer)
+          if (ts.isArrowFunction(init) || ts.isFunctionExpression(init)) {
+            scanReturnObjectProps(init.body)
+          }
+        }
+      }
+    }
+  }
+
+  const helpers = TRACKED_TEST_SERVER_HELPERS.filter((name) => foundSignatures.has(name)).map(
+    (name) => ({ name, signature: foundSignatures.get(name)! }),
+  )
+  return { entry: 'startTestApi()', helpers }
+}
+
+const TRACKED_APP_TEST_HELPERS = new Set([
+  'renderRoute',
+  'renderApp',
+  'waitForCondition',
+  'createTestSession',
+  'jsonResponse',
+  'mockFetch',
+  'cleanupMountedApps',
+])
+
+function extractAppTestHelperNames(source: string): string[] {
+  if (!source.trim()) return []
+  const ast = ts.createSourceFile('renderApp.tsx', source, ts.ScriptTarget.Latest, true)
+  const names: string[] = []
+  for (const stmt of ast.statements) {
+    if (!hasExportKeyword(stmt)) continue
+    if (
+      ts.isFunctionDeclaration(stmt) &&
+      stmt.name &&
+      TRACKED_APP_TEST_HELPERS.has(stmt.name.text)
+    ) {
+      if (!names.includes(stmt.name.text)) names.push(stmt.name.text)
+    } else if (ts.isVariableStatement(stmt)) {
+      for (const decl of stmt.declarationList.declarations) {
+        if (ts.isIdentifier(decl.name) && TRACKED_APP_TEST_HELPERS.has(decl.name.text)) {
+          if (!names.includes(decl.name.text)) names.push(decl.name.text)
+        }
+      }
+    }
+  }
+  return names
+}
+
+/**
+ * Derive compact project contracts directly from source files present on disk
+ * (edit points, DTO ownership, mounted route defaults, caller-visible errors,
+ * auth callbacks, starter test helpers, and resource module calls). Omits any
+ * seam not verified in source so customized or incomplete projects never get
+ * fabricated facts.
+ */
+export async function readProjectSourceContracts(
+  projectRoot: string,
+  registry: Registry = getRawRegistry(),
+  declarations?: readonly DeclaredPackage[],
+): Promise<ProjectSourceContracts> {
+  const packages = declarations ?? (await readDeclaredPackages(projectRoot))
+  const hasApiSubdir = await pathIsDir(join(projectRoot, 'api', 'src'))
+  const hasAppSubdir = await pathIsDir(join(projectRoot, 'app', 'src'))
+  const isStaticNode =
+    !hasApiSubdir &&
+    !hasAppSubdir &&
+    (await pathIsFile(join(projectRoot, 'src', 'site.ts'))) &&
+    (await pathIsFile(join(projectRoot, 'src', 'build.ts')))
+  const hasRootApi =
+    !hasApiSubdir &&
+    !isStaticNode &&
+    ((await pathIsFile(join(projectRoot, 'src', 'server.ts'))) ||
+      (await pathIsDir(join(projectRoot, 'src', 'handlers'))) ||
+      (await pathIsFile(join(projectRoot, 'src', 'types', 'contracts.ts'))))
+  const hasRootApp =
+    !hasAppSubdir &&
+    !isStaticNode &&
+    !hasRootApi &&
+    ((await pathIsFile(join(projectRoot, 'src', 'App.tsx'))) ||
+      (await pathIsFile(join(projectRoot, 'src', 'App.vue'))) ||
+      (await pathIsFile(join(projectRoot, 'src', 'App.svelte'))) ||
+      (await pathIsFile(join(projectRoot, 'src', 'config.ts'))) ||
+      (await pathIsDir(join(projectRoot, 'src', 'resources'))))
+
+  const apiPrefix = hasApiSubdir ? 'api/' : hasRootApi ? '' : null
+  const appPrefix = hasAppSubdir ? 'app/' : hasRootApp ? '' : null
+
+  const editPoints: string[] = []
+  const pushIfFile = async (rel: string): Promise<void> => {
+    if (await pathIsFile(join(projectRoot, rel))) editPoints.push(rel)
+  }
+  if (isStaticNode) {
+    for (const rel of [
+      'src/site.ts',
+      'src/content.ts',
+      'src/render.ts',
+      'src/site-hooks.ts',
+      'src/build.ts',
+    ]) {
+      await pushIfFile(rel)
+    }
+  }
+  if (apiPrefix !== null) {
+    for (const rel of [
+      `${apiPrefix}src/handlers/index.ts`,
+      `${apiPrefix}src/types/contracts.ts`,
+      `${apiPrefix}src/devSeed.ts`,
+    ]) {
+      await pushIfFile(rel)
+    }
+  }
+  const appSharedDirs = new Set<string>()
+  for (const pkg of packages) {
+    const fw = registry.packages[pkg.name]?.framework
+    const shared = fw && registry.appFrameworks?.[fw]?.sharedCodeDir
+    if (shared) appSharedDirs.add(shared)
+  }
+  if (appPrefix !== null) {
+    for (const rel of [
+      `${appPrefix}src/App.tsx`,
+      `${appPrefix}src/App.vue`,
+      `${appPrefix}src/App.svelte`,
+      `${appPrefix}src/pages/Home.tsx`,
+      `${appPrefix}src/branding.ts`,
+    ]) {
+      await pushIfFile(rel)
+    }
+    const localeBases = [
+      ...[...appSharedDirs].map((dir) => `${appPrefix}src/${dir}/locales`),
+      `${appPrefix}src/locales`,
+    ]
+    for (const base of localeBases) {
+      if (await pathIsFile(join(projectRoot, base, 'en', 'ui.ts'))) {
+        editPoints.push(`${base}/en/ui.ts`)
+        break
+      }
+      try {
+        const dirs = (await readdir(join(projectRoot, base))).sort()
+        let foundLocale = false
+        for (const loc of dirs) {
+          if (await pathIsFile(join(projectRoot, base, loc, 'ui.ts'))) {
+            editPoints.push(`${base}/${loc}/ui.ts`)
+            foundLocale = true
+            break
+          }
+        }
+        if (foundLocale) break
+      } catch (_error) {
+        // Locale directory absent.
+      }
+    }
+  }
+
+  let dtoOwnership: ProjectSourceContracts['dtoOwnership']
+  let errorShapeFile: string | undefined
+  let errorFields: string[] | undefined
+  if (apiPrefix !== null) {
+    const contractsRel = `${apiPrefix}src/types/contracts.ts`
+    const contractsSrc = await readFileIfPresent(join(projectRoot, contractsRel))
+    if (contractsSrc !== null && contractsSrc.trim()) {
+      const parsedContracts = extractContractsExportsAndErrorFields(contractsSrc)
+      if (parsedContracts.exports.length > 0) {
+        let reexportedBy: string | undefined
+        if (appPrefix !== null) {
+          const apiDtsRel = `${appPrefix}src/types/api.d.ts`
+          const apiDtsSrc = await readFileIfPresent(join(projectRoot, apiDtsRel))
+          if (apiDtsSrc && apiDtsReexportsContracts(apiDtsSrc)) {
+            reexportedBy = apiDtsRel
+          }
+        }
+        dtoOwnership = {
+          sourceFile: contractsRel,
+          ...(reexportedBy ? { reexportedBy } : {}),
+          exports: parsedContracts.exports,
+        }
+      }
+      if (parsedContracts.errorFields) {
+        errorShapeFile = contractsRel
+        errorFields = parsedContracts.errorFields
+      }
+    }
+  }
+
+  const mountedRoutes: ProjectSourceContracts['mountedRoutes'] = []
+  if (apiPrefix !== null) {
+    const handlersRel = `${apiPrefix}src/handlers`
+    const handlersAbs = join(projectRoot, handlersRel)
+    let handlerFiles: string[]
+    try {
+      handlerFiles = (await readdir(handlersAbs)).filter((name) => name.endsWith('.ts')).sort()
+    } catch (_error) {
+      handlerFiles = []
+    }
+    if (handlerFiles.length > 0) {
+      const indexSrc = await readFileIfPresent(join(handlersAbs, 'index.ts'))
+      const mountPrefixes = indexSrc
+        ? extractHandlerMountPrefixes(indexSrc)
+        : new Map<string, string>()
+      for (const file of handlerFiles) {
+        if (file === 'index.ts') continue
+        const src = await readFileIfPresent(join(handlersAbs, file))
+        if (!src || !src.trim()) continue
+        const fact = await extractMountedHandlerFact(
+          `${handlersRel}/${file}`,
+          src,
+          mountPrefixes.get(file) ?? '',
+          registry,
+          apiPrefix
+            ? [join(projectRoot, apiPrefix.replace(/\/$/, '')), projectRoot]
+            : [projectRoot],
+        )
+        if (fact) mountedRoutes.push(fact)
+      }
+    }
+  }
+
+  let callerVisibleErrors: ProjectSourceContracts['callerVisibleErrors']
+  if (apiPrefix !== null) {
+    const serverRel = `${apiPrefix}src/server.ts`
+    const serverSrc = await readFileIfPresent(join(projectRoot, serverRel))
+    const statuses = serverSrc ? extractServerErrorStatuses(serverSrc) : []
+    if ((errorFields && errorFields.length > 0) || statuses.length > 0) {
+      callerVisibleErrors = {
+        ...(errorShapeFile ? { shapeFile: errorShapeFile } : {}),
+        ...(errorFields ? { fields: errorFields } : {}),
+        statuses,
+        ...(statuses.length > 0 ? { sourceFile: serverRel } : {}),
+      }
+    }
+  }
+
+  let authCallbacks: ProjectSourceContracts['authCallbacks']
+  if (appPrefix !== null) {
+    const sourceRoots = ['src', ...[...appSharedDirs].map((dir) => `src/${dir}`)]
+    const bondFiles: string[] = []
+    const callbacks: string[] = []
+    let configFile: string | undefined
+    let configOptions: Record<string, string> = {}
+    for (const srcRoot of sourceRoots) {
+      const bondsRel = `${appPrefix}${srcRoot}/bonds`
+      let files: string[]
+      try {
+        files = (await readdir(join(projectRoot, bondsRel)))
+          .filter((name) => /\.tsx?$/.test(name))
+          .sort()
+      } catch (_error) {
+        files = []
+      }
+      for (const file of files) {
+        const rel = `${bondsRel}/${file}`
+        const src = await readFileIfPresent(join(projectRoot, rel))
+        if (!src) continue
+        const found = extractAuthBondCallbacks(src)
+        if (found.length > 0) {
+          bondFiles.push(rel)
+          for (const cb of found) {
+            if (!callbacks.includes(cb)) callbacks.push(cb)
+          }
+        }
+      }
+      if (!configFile) {
+        const cfgRel = `${appPrefix}${srcRoot}/config.ts`
+        const cfgSrc = await readFileIfPresent(join(projectRoot, cfgRel))
+        if (cfgSrc) {
+          const parsedOpts = extractAuthConfigOptions(cfgSrc)
+          if (Object.keys(parsedOpts).length > 0) {
+            configFile = cfgRel
+            configOptions = parsedOpts
+          }
+        }
+      }
+    }
+    if (callbacks.length > 0 || Object.keys(configOptions).length > 0) {
+      authCallbacks = {
+        bondFiles,
+        callbacks,
+        ...(configFile ? { configFile } : {}),
+        configOptions,
+      }
+    }
+  }
+
+  let apiTestHelpers: ProjectSourceContracts['apiTestHelpers']
+  if (apiPrefix !== null) {
+    const testServerRel = `${apiPrefix}src/test-utils/testServer.ts`
+    const testServerSrc = await readFileIfPresent(join(projectRoot, testServerRel))
+    if (testServerSrc) {
+      const parsed = extractApiTestServerHelpers(testServerSrc)
+      if (parsed) {
+        apiTestHelpers = {
+          file: testServerRel,
+          entry: parsed.entry,
+          helpers: parsed.helpers,
+        }
+      }
+    }
+  }
+
+  let appTestHelpers: ProjectSourceContracts['appTestHelpers']
+  if (appPrefix !== null) {
+    for (const rel of [
+      `${appPrefix}src/test-utils/renderApp.tsx`,
+      `${appPrefix}src/test-utils/renderApp.ts`,
+    ]) {
+      const src = await readFileIfPresent(join(projectRoot, rel))
+      if (!src) continue
+      const helpers = extractAppTestHelperNames(src)
+      if (helpers.length > 0) {
+        appTestHelpers = { file: rel, helpers }
+        break
+      }
+    }
+  }
+
+  const resourceModuleCalls: Array<{ path: string; names: string[] }> = []
+  if (appPrefix !== null) {
+    const resDirRel = `${appPrefix}src/resources`
+    let files: string[]
+    try {
+      files = (await readdir(join(projectRoot, resDirRel)))
+        .filter((name) => /\.[cm]?tsx?$/.test(name) && !name.startsWith('_'))
+        .sort()
+    } catch (_error) {
+      files = []
+    }
+    for (const file of files) {
+      const src = await readFileIfPresent(join(projectRoot, resDirRel, file))
+      if (!src) continue
+      const names = resourceModuleCallsFromSource(file, src)
+      if (names.length > 0) resourceModuleCalls.push({ path: `${resDirRel}/${file}`, names })
+    }
+  }
+
+  return {
+    editPoints,
+    ...(dtoOwnership ? { dtoOwnership } : {}),
+    mountedRoutes,
+    ...(callerVisibleErrors ? { callerVisibleErrors } : {}),
+    ...(authCallbacks ? { authCallbacks } : {}),
+    ...(apiTestHelpers ? { apiTestHelpers } : {}),
+    ...(appTestHelpers ? { appTestHelpers } : {}),
+    resourceModuleCalls,
+  }
+}
+
+/**
+ * Render source-derived project contracts into a compact Markdown section for
+ * `declared-capabilities.md`. Returns an empty string when no source facts exist.
+ */
+export function renderProjectSourceContracts(
+  contracts: ProjectSourceContracts,
+  coveredResourcePaths: ReadonlySet<string> = new Set(),
+): string {
+  const bullets: string[] = []
+  if (contracts.editPoints.length > 0) {
+    bullets.push(
+      `- Edit: ${contracts.editPoints
+        .slice(0, 6)
+        .map((p) => `\`${p}\``)
+        .join(', ')}.`,
+    )
+  }
+  if (contracts.dtoOwnership) {
+    const { sourceFile, reexportedBy, exports } = contracts.dtoOwnership
+    const shown = exports.slice(0, 5).map((name) => `\`${name}\``)
+    const suffix = exports.length > 5 ? `, +${exports.length - 5}` : ''
+    const owner = reexportedBy ? `\`${sourceFile}\` -> \`${reexportedBy}\`` : `\`${sourceFile}\``
+    bullets.push(`- DTOs: ${owner} (${shown.join(', ')}${suffix}).`)
+  }
+  if (contracts.mountedRoutes.length > 0) {
+    const routeSummaries = contracts.mountedRoutes.slice(0, 3).map((item) => {
+      const detail: string[] = []
+      if (item.factory) detail.push(`\`${item.factory}\``)
+      if (item.options && Object.keys(item.options).length > 0) {
+        const pairs = Object.entries(item.options)
+          .slice(0, 3)
+          .map(([k, v]) => `${k}:${v}`)
+          .join(',')
+        detail.push(`opts(${pairs})`)
+      }
+      if (item.defaults && item.defaults.length > 0) {
+        detail.push(`defaults(${item.defaults.slice(0, 3).join(',')})`)
+      }
+      if (item.routes.length > 0) {
+        const listed = item.routes.slice(0, 3).join(', ')
+        const extra = item.routes.length > 3 ? `, +${item.routes.length - 3}` : ''
+        detail.push(`${listed}${extra}`)
+      }
+      return `\`${item.file}\` (${detail.join('; ')})`
+    })
+    bullets.push(`- Routes: ${routeSummaries.join('; ')}.`)
+  }
+  if (contracts.callerVisibleErrors) {
+    const parts: string[] = []
+    if (contracts.callerVisibleErrors.fields?.length) {
+      parts.push(
+        `\`{ ${contracts.callerVisibleErrors.fields.join(', ')} }\` (\`${contracts.callerVisibleErrors.shapeFile}\`)`,
+      )
+    }
+    if (contracts.callerVisibleErrors.statuses.length > 0) {
+      parts.push(
+        `statuses \`${contracts.callerVisibleErrors.statuses.join('/')}\` (\`${contracts.callerVisibleErrors.sourceFile}\`)`,
+      )
+    }
+    if (parts.length > 0) bullets.push(`- Errors: ${parts.join('; ')}.`)
+  }
+  if (contracts.authCallbacks) {
+    const parts: string[] = []
+    if (contracts.authCallbacks.callbacks.length > 0) {
+      const bondLabel = contracts.authCallbacks.bondFiles.map((f) => `\`${f}\``).join(', ')
+      parts.push(`${bondLabel} (${contracts.authCallbacks.callbacks.join(', ')})`)
+    }
+    const cfgEntries = Object.entries(contracts.authCallbacks.configOptions)
+    if (cfgEntries.length > 0 && contracts.authCallbacks.configFile) {
+      const summary = cfgEntries
+        .slice(0, 4)
+        .map(([k, v]) => `${k}:${v}`)
+        .join(', ')
+      parts.push(`\`${contracts.authCallbacks.configFile}\` (${summary})`)
+    }
+    if (parts.length > 0) bullets.push(`- Auth: ${parts.join('; ')}.`)
+  }
+  if (contracts.apiTestHelpers) {
+    const helperList =
+      contracts.apiTestHelpers.helpers.length > 0
+        ? ` -> ${contracts.apiTestHelpers.helpers.map((h) => `\`${h.signature}\``).join(', ')}`
+        : ''
+    bullets.push(
+      `- API tests (\`${contracts.apiTestHelpers.file}\`): \`${contracts.apiTestHelpers.entry}\`${helperList}.`,
+    )
+  }
+  if (contracts.appTestHelpers) {
+    bullets.push(
+      `- UI tests (\`${contracts.appTestHelpers.file}\`): ${contracts.appTestHelpers.helpers.map((h) => `\`${h}\``).join(', ')}.`,
+    )
+  }
+  const uncoveredResources = contracts.resourceModuleCalls.filter(
+    (mod) => !coveredResourcePaths.has(mod.path),
+  )
+  if (uncoveredResources.length > 0) {
+    const formatted = uncoveredResources.slice(0, 4).map((mod) => {
+      const shown = mod.names.slice(0, 4).map((n) => `\`${n}\``)
+      const extra = mod.names.length > 4 ? `, +${mod.names.length - 4}` : ''
+      return `\`${mod.path}\` (${shown.join(', ')}${extra})`
+    })
+    bullets.push(`- Resources: ${formatted.join('; ')}.`)
+  }
+  if (bullets.length === 0) return ''
+  return stripEmDashes(['## Project contracts', '', ...bullets].join('\n'))
+}
+
 /** Render the project detail that grows with the package set. */
 export async function renderProjectCapabilityMap(
   projectRoot: string,
@@ -1362,6 +2520,14 @@ export async function renderProjectCapabilityMap(
   const map = renderCapabilityMap(entries)
   const guidedNames = new Set(entries.map((entry) => entry.name))
   const installedSummary = renderInstalledPackagesSummary(packages, registry, guidedNames)
+  const coveredResources = new Set(entries.flatMap((entry) => entry.resourceModules ?? []))
+  const sourceContractsSection =
+    packages.length > 0
+      ? renderProjectSourceContracts(
+          await readProjectSourceContracts(projectRoot, registry, packages),
+          coveredResources,
+        )
+      : ''
   const modules = planAppResourceModules(registry, packages)
   const resourceGuide =
     modules.length > 0 && (await factoryIsDeclared(projectRoot, registry, packages))
@@ -1373,7 +2539,7 @@ export async function renderProjectCapabilityMap(
           ...modules.map(({ resource }) => `- \`${CLI_COMMAND} resources --package ${resource}\``),
         ].join('\n')
       : ''
-  return [map, installedSummary, resourceGuide].filter(Boolean).join('\n\n')
+  return [map, sourceContractsSection, installedSummary, resourceGuide].filter(Boolean).join('\n\n')
 }
 
 async function capabilityMapPath(projectRoot: string): Promise<string> {
@@ -1419,7 +2585,7 @@ export async function writeCapabilityMapReference(
     if (changed) await rm(target, { force: true })
     return { section: '', changed }
   }
-  const section = `${CAPABILITY_MAP_MARKER}\n\nUse \`read_package_doc({ name, symbols: [...] })\` for package APIs; grep [declared capability map](${path}) only when checking wired bonds or reconfiguring a provider.`
+  const section = `${CAPABILITY_MAP_MARKER}\n\nUse \`read_package_doc({ name, symbols: [...] })\` for package APIs; grep [declared capability map](${path}) for wired bonds, project contracts, or provider config.`
   const text = `${MAP_FILE_HEADER}\n\n${map.trimEnd()}\n`
   const changed = text !== existing
   if (changed) {

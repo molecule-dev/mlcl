@@ -45,11 +45,7 @@ const viewValue = z.enum(['contract', 'doc', 'full'])
 export const docViewSchema = viewValue
 
 /** Optional character budget for `read_package_doc` (positive integer; clamped cleanly to [500, 7800]). */
-export const docMaxCharsSchema = z
-  .number()
-  .int()
-  .min(1)
-  .describe(`Budget (500-${DOC_MAX_CHARS_HARD_CAP})`)
+export const docMaxCharsSchema = z.number().int().min(1).describe(`500-${DOC_MAX_CHARS_HARD_CAP}`)
 
 /** Optional 1-indexed page number for explicit `view: "full"` pagination. */
 export const docPageSchema = z.number().int().min(1)
@@ -85,6 +81,7 @@ export const docPackageRequestSchema = z.object({
   search: optionalSearchValue.optional(),
   section: sectionValue.optional(),
   sections: sectionsValue.optional(),
+  max_chars: z.number().int().min(1).optional(),
 })
 
 /** Up to 8 packages to read in one batched `read_package_doc` call (strings or per-package objects). */

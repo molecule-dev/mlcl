@@ -56,6 +56,7 @@ import {
   OVERVIEW_VIEW_MAX_CHARS,
   packageDocView,
   paginateDocAtCleanBoundary,
+  repackWholeUnitsForSerializedBudget,
   stripGeneratedReferenceBoilerplate,
 } from '../lib/package-doc-view.js'
 import { planPackageWiring, wiringInfoFromPlan } from '../lib/package-wiring-plan.js'
@@ -670,7 +671,8 @@ export default class Docs extends Command {
         text: `${req.packageName} is not installed here and npm has no README for it. \`${CLI_COMMAND} search <capability>\` lists the packages.`,
       }
     }
-    const note = `Prospective published README from npm (${req.packageName} is not installed here; install it to resolve exact TypeScript contracts).`
+    const versionTag = published.version ? `@${published.version}` : ''
+    const note = `Prospective published README from npm (${req.packageName}${versionTag} is not installed here; install it to resolve exact TypeScript contracts).`
     const bodyCap = maxChars !== undefined ? Math.max(120, maxChars - note.length - 2) : undefined
     const body = req.symbols?.length
       ? searchPackageDoc(
@@ -1162,18 +1164,32 @@ function serializeDocsJsonWithinBudget(results: PackageDocResult[], maxChars: nu
     if (!changed) break
   }
 
-  // Final hard backstop on `working[0].text` if string escaping pushed 1-20 chars over.
+  // Final semantic repacking backstop if JSON string escaping pushed over `maxChars`:
+  // repack whole semantic blocks so fences and continuations are NEVER cut mid-expression.
   while (working.length > 0 && JSON.stringify(working).length > maxChars) {
-    const overflow = JSON.stringify(working).length - maxChars
     const target = working[working.length - 1]!
-    if (target.text.length === 0) {
-      if (working.length > 1) {
-        working.pop()
-        continue
-      }
-      break
+    const repacked = repackWholeUnitsForSerializedBudget(
+      target.text,
+      maxChars,
+      (candidate) => {
+        const prev = target.text
+        target.text = candidate
+        const len = JSON.stringify(working).length
+        target.text = prev
+        return len
+      },
+      'narrow selector',
+    )
+    if (repacked.length < target.text.length) {
+      target.text = repacked
+      if (JSON.stringify(working).length <= maxChars) break
     }
-    target.text = target.text.slice(0, Math.max(0, target.text.length - Math.max(1, overflow)))
+    if (working.length > 1) {
+      working.pop()
+      continue
+    }
+    target.text = ''
+    break
   }
   return JSON.stringify(working)
 }

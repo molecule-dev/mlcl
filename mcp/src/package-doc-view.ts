@@ -167,8 +167,37 @@ interface MarkdownBlock {
   isHeading: boolean
 }
 
+const PLAIN_FENCE_RE = /^\s*(```+|~~~+)/
+const NUMBERED_FENCE_RE = /^\s*\d+:\s*(```+|~~~+)/
+
+function matchFenceOpen(line: string): { char: string; len: number; numbered: boolean } | null {
+  const plainMatch = PLAIN_FENCE_RE.exec(line)
+  if (plainMatch?.[1]) {
+    return { char: plainMatch[1][0]!, len: plainMatch[1].length, numbered: false }
+  }
+  const numMatch = NUMBERED_FENCE_RE.exec(line)
+  if (numMatch?.[1]) {
+    return { char: numMatch[1][0]!, len: numMatch[1].length, numbered: true }
+  }
+  return null
+}
+
+function isMatchingFenceClose(
+  line: string,
+  open: { char: string; len: number; numbered: boolean },
+): boolean {
+  const closeMatch = open.numbered ? NUMBERED_FENCE_RE.exec(line) : PLAIN_FENCE_RE.exec(line)
+  const marker = closeMatch?.[1]
+  if (!marker) return false
+  if (marker[0] !== open.char || marker.length < open.len) return false
+  // Closing fences carry only optional whitespace after the fence characters.
+  const rest = line.slice(closeMatch.index + closeMatch[0].length).trim()
+  return rest.length === 0
+}
+
 /**
- * Split Markdown into atomic top-level blocks so fenced code blocks are never sliced mid-statement.
+ * Split Markdown into atomic top-level blocks so fenced code blocks (including numbered
+ * search fences like `12: \`\`\`ts`) are never sliced mid-statement.
  */
 function splitMarkdownBlocks(text: string): MarkdownBlock[] {
   const lines = text.split('\n')
@@ -187,7 +216,7 @@ function splitMarkdownBlocks(text: string): MarkdownBlock[] {
       i++
       continue
     }
-    const openMarker = line.match(/^\s*(```+|~~~+)/)?.[1]
+    const openMarker = matchFenceOpen(line)
     if (openMarker) {
       const start = offset
       const chunk: string[] = [line]
@@ -198,12 +227,7 @@ function splitMarkdownBlocks(text: string): MarkdownBlock[] {
         chunk.push(nextLine)
         offset += nextLine.length + 1
         i++
-        const closeMarker = nextLine.match(/^\s*(```+|~~~+)/)?.[1]
-        if (
-          closeMarker &&
-          closeMarker[0] === openMarker[0] &&
-          closeMarker.length >= openMarker.length
-        ) {
+        if (isMatchingFenceClose(nextLine, openMarker)) {
           break
         }
       }
@@ -233,7 +257,7 @@ function splitMarkdownBlocks(text: string): MarkdownBlock[] {
     const chunk: string[] = []
     while (i < lines.length) {
       const nextLine = lines[i]!
-      if (!nextLine.trim() || /^\s*(```+|~~~+)/.test(nextLine) || /^#{1,6}\s/.test(nextLine)) {
+      if (!nextLine.trim() || matchFenceOpen(nextLine) !== null || /^#{1,6}\s/.test(nextLine)) {
         break
       }
       chunk.push(nextLine)
@@ -388,7 +412,105 @@ export function boundedAtCleanBoundary(text: string, max: number, rest: string):
     }
     result = renderWith(kept, omittedFrom, 0)
   }
-  return result
+  if (result.length <= max) return result
+  const fallback = `...(truncated; budget ${max} chars)`
+  return fallback.length <= max ? fallback : fallback.slice(0, Math.max(0, max))
+}
+
+/**
+ * Repack whole semantic Markdown units so a FINAL serialized envelope (e.g. MCP tool JSON or
+ * CLI `--json`) strictly obeys `measureSerializedLen(candidate) <= maxSerializedChars` without
+ * ever slicing inside a fenced code block (plain or line-numbered) or cutting a continuation
+ * marker mid-line.
+ */
+export function repackWholeUnitsForSerializedBudget(
+  text: string,
+  maxSerializedChars: number,
+  measureSerializedLen: (candidate: string) => number,
+  rest = 'narrow selector',
+): string {
+  if (measureSerializedLen(text) <= maxSerializedChars) return text
+  const blocks = splitMarkdownBlocks(text)
+  const makeNote = (hitFence: boolean, short = false): string =>
+    short
+      ? `...(budget ${maxSerializedChars} chars)`
+      : hitFence
+        ? `...(code block omitted to fit ${maxSerializedChars}-char budget; ${rest})`
+        : `...(truncated at clean block boundary to fit ${maxSerializedChars}-char budget; ${rest})`
+
+  const kept: MarkdownBlock[] = []
+  let hitFence = false
+
+  const assemble = (items: readonly MarkdownBlock[], note: string): string =>
+    items.length > 0 ? `${items.map((b) => b.text).join('\n\n')}\n\n${note}` : note
+
+  for (const block of blocks) {
+    const trial = [...kept, block]
+    const note = makeNote(hitFence, false)
+    if (measureSerializedLen(assemble(trial, note)) <= maxSerializedChars) {
+      kept.push(block)
+      continue
+    }
+    if (block.isFence) {
+      hitFence = true
+      break
+    }
+    if (!block.isHeading) {
+      // Non-fenced prose block: pack complete lines that fit under the serialized budget.
+      const proseLines = block.text.split('\n')
+      const fitLines: string[] = []
+      const noteProse = makeNote(false, false)
+      for (const line of proseLines) {
+        const nextLines = [...fitLines, line]
+        const candidateBlock: MarkdownBlock = {
+          text: nextLines.join('\n'),
+          start: block.start,
+          end: block.end,
+          isFence: false,
+          isHeading: false,
+        }
+        if (
+          measureSerializedLen(assemble([...kept, candidateBlock], noteProse)) <= maxSerializedChars
+        ) {
+          fitLines.push(line)
+        } else {
+          break
+        }
+      }
+      if (fitLines.length > 0) {
+        kept.push({
+          text: fitLines.join('\n'),
+          start: block.start,
+          end: block.end,
+          isFence: false,
+          isHeading: false,
+        })
+      }
+    }
+    break
+  }
+
+  while (kept.length > 1 && kept[kept.length - 1]!.isHeading) {
+    kept.pop()
+  }
+
+  for (const shortNote of [false, true]) {
+    const note = makeNote(hitFence, shortNote)
+    let candidate = assemble(kept, note)
+    if (measureSerializedLen(candidate) <= maxSerializedChars) return candidate
+    while (kept.length > 0) {
+      kept.pop()
+      while (kept.length > 1 && kept[kept.length - 1]!.isHeading) kept.pop()
+      candidate = assemble(kept, note)
+      if (measureSerializedLen(candidate) <= maxSerializedChars) return candidate
+    }
+  }
+
+  const minimal = `...(budget ${maxSerializedChars} chars)`
+  if (measureSerializedLen(minimal) <= maxSerializedChars) return minimal
+  const tiny = '...'
+  if (measureSerializedLen(tiny) <= maxSerializedChars) return tiny
+  return ''
 }
 
 function bounded(text: string, max: number, rest: string): string {
@@ -646,24 +768,42 @@ export function paginateDocAtCleanBoundary(
     const blockLines = block.text.split('\n')
     if (block.isFence && blockLines.length >= 2) {
       const openFence = blockLines[0]!
-      const closeFence = /^\s*(```+|~~~+)/.test(blockLines[blockLines.length - 1]!)
+      const fenceMatch = openFence.match(/^(\s*)(`{3,}|~{3,})(.*)$/)
+      const fenceIndent = fenceMatch?.[1] ?? ''
+      const fenceTicks = fenceMatch?.[2] ?? '```'
+      const origLang = (fenceMatch?.[3] ?? '').trim().split(/\s+/)[0] ?? ''
+      const closeFence = /^\s*(```+|~~~+)\s*$/.test(blockLines[blockLines.length - 1]!)
         ? blockLines[blockLines.length - 1]!
-        : '```'
+        : `${fenceIndent}${fenceTicks}`
       const innerLines =
         closeFence === blockLines[blockLines.length - 1]
           ? blockLines.slice(1, -1)
           : blockLines.slice(1)
-      const fenceWrapLen = openFence.length + closeFence.length + 2
+      // An oversized fenced code block cannot fit whole on a single page: emit lossless,
+      // ordered fragments explicitly labeled as non-runnable fragments inside balanced `text`
+      // fences so no fragment carries a false runnable `ts`/`tsx`/`js` label and reassembly
+      // reproduces the exact lines with zero gaps or duplicates.
+      const fragmentOpenFence = `${fenceIndent}${fenceTicks}text`
+      const langNote = origLang ? ` (${origLang})` : ''
+      const maxHeaderLen =
+        `[code fragment 99/99${langNote}, lines 9999-9999; not runnable standalone; reassemble fragments 1-99 in order]\n`
+          .length
+      const fenceWrapLen = fragmentOpenFence.length + closeFence.length + 2 + maxHeaderLen
       const firstAvail = cur.length > 0 ? contentBudget - curLen - 2 : contentBudget
       const useFirstAvail =
         cur.length > 0 &&
         firstAvail - fenceWrapLen >= Math.min(200, Math.floor(contentBudget * 0.25))
       if (!useFirstAvail) flushPage()
+      const pieceWidth = Math.max(80, contentBudget - fenceWrapLen)
       let chunkLimit = Math.max(80, (useFirstAvail ? firstAvail : contentBudget) - fenceWrapLen)
+      const fragments: Array<{ startLine: number; endLine: number; lines: string[] }> = []
       let current: string[] = []
+      let currentStartLine = 1
+      let currentEndLine = 1
       let used = 0
-      for (const rawLine of innerLines) {
-        const pieceWidth = Math.max(80, contentBudget - fenceWrapLen)
+      for (let lineIdx = 0; lineIdx < innerLines.length; lineIdx++) {
+        const rawLine = innerLines[lineIdx]!
+        const lineNum = lineIdx + 1
         const pieces =
           rawLine.length <= pieceWidth
             ? [rawLine]
@@ -673,24 +813,43 @@ export function paginateDocAtCleanBoundary(
         for (const piece of pieces) {
           const add = (current.length > 0 ? 1 : 0) + piece.length
           if (current.length > 0 && used + add > chunkLimit) {
-            pushUnit(`${openFence}\n${current.join('\n')}\n${closeFence}`)
-            flushPage()
+            fragments.push({
+              startLine: currentStartLine,
+              endLine: currentEndLine,
+              lines: current,
+            })
             chunkLimit = pieceWidth
             current = [piece]
+            currentStartLine = lineNum
+            currentEndLine = lineNum
             used = piece.length
           } else if (current.length === 0 && piece.length > chunkLimit) {
-            flushPage()
             chunkLimit = pieceWidth
             current = [piece]
+            currentStartLine = lineNum
+            currentEndLine = lineNum
             used = piece.length
           } else {
+            if (current.length === 0) currentStartLine = lineNum
+            currentEndLine = lineNum
             current.push(piece)
             used += add
           }
         }
       }
       if (current.length > 0) {
-        pushUnit(`${openFence}\n${current.join('\n')}\n${closeFence}`)
+        fragments.push({
+          startLine: currentStartLine,
+          endLine: currentEndLine,
+          lines: current,
+        })
+      }
+      const totalFrags = fragments.length
+      for (let fragIdx = 0; fragIdx < totalFrags; fragIdx++) {
+        const frag = fragments[fragIdx]!
+        const label = `[code fragment ${fragIdx + 1}/${totalFrags}${langNote}, lines ${frag.startLine}-${frag.endLine}; not runnable standalone; reassemble fragments 1-${totalFrags} in order]`
+        pushUnit(`${label}\n${fragmentOpenFence}\n${frag.lines.join('\n')}\n${closeFence}`)
+        if (fragIdx < totalFrags - 1) flushPage()
       }
       continue
     }
@@ -862,19 +1021,254 @@ function resolveSectionAliasHeadingIndex(headings: DocHeading[], wants: readonly
 }
 
 /**
+ * Extract compact public import statements grouped by exact public import specifier
+ * (preserving subpath boundaries such as `@scope/pkg/express` vs `@scope/pkg`) from
+ * fenced code blocks in a README.
+ */
+function extractCompactReadmeImports(readme: string, maxChars = 260): string | null {
+  const bySpec = new Map<string, string[]>()
+  const blocks = splitMarkdownBlocks(readme)
+  const importRe = /\bimport\s+(type\s+)?([\s\S]*?)\s+from\s+['"]([^'"]+)['"]/g
+
+  for (const block of blocks) {
+    if (!block.isFence) continue
+    const lines = block.text.split('\n')
+    const lang = (lines[0] ?? '')
+      .replace(/^\s*(?:```+|~~~+)/, '')
+      .trim()
+      .toLowerCase()
+    if (lang && !['ts', 'tsx', 'typescript', 'js', 'jsx', 'javascript'].includes(lang)) continue
+    const code = lines.slice(1, lines.length - 1).join('\n')
+    let match: RegExpExecArray | null
+    importRe.lastIndex = 0
+    while ((match = importRe.exec(code)) !== null) {
+      const isTypeImport = Boolean(match[1])
+      const clause = (match[2] ?? '').trim()
+      const spec = (match[3] ?? '').trim()
+      if (!spec || spec.startsWith('.') || spec.startsWith('node:')) continue
+      const names = bySpec.get(spec) ?? []
+      const braceStart = clause.indexOf('{')
+      const braceEnd = clause.lastIndexOf('}')
+      if (braceStart !== -1 && braceEnd > braceStart) {
+        const inner = clause.slice(braceStart + 1, braceEnd)
+        for (const rawItem of inner.split(',')) {
+          const item = rawItem
+            .replace(/\/\*[\s\S]*?\*\//g, '')
+            .replace(/\/\/[^\n]*/g, '')
+            .trim()
+          if (!item) continue
+          const name =
+            item
+              .replace(/^type\s+/, '')
+              .split(/\s+as\s+/)[0]
+              ?.trim() ?? ''
+          if (!name || !/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name)) continue
+          const display = isTypeImport || /^type\s+/.test(item) ? `type ${name}` : name
+          if (!names.includes(display) && !names.includes(name)) names.push(display)
+        }
+      } else if (/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(clause)) {
+        if (!names.includes(clause)) names.push(clause)
+      }
+      if (names.length > 0) bySpec.set(spec, names)
+    }
+  }
+
+  if (bySpec.size === 0) return null
+  // Prefer `@molecule/*` or scoped package imports first, keeping exact public subpath order.
+  const entries = [...bySpec.entries()].sort((a, b) => {
+    const aMol = a[0].startsWith('@molecule/') ? 0 : 1
+    const bMol = b[0].startsWith('@molecule/') ? 0 : 1
+    return aMol - bMol
+  })
+  const parts: string[] = []
+  let len = 'Imports (from README): '.length
+  for (const [spec, syms] of entries) {
+    const shown = syms.slice(0, 6).join(', ')
+    const piece = `\`from '${spec}'\`: ${shown}`
+    const sep = parts.length > 0 ? '; ' : ''
+    if (parts.length > 0 && len + sep.length + piece.length > maxChars) break
+    parts.push(piece)
+    len += sep.length + piece.length
+  }
+  return parts.length > 0 ? `Imports (from README): ${parts.join('; ')}` : null
+}
+
+/** True when a fenced code snippet contains executable runtime code beyond imports/types/comments. */
+function isRunnableExampleCode(code: string): boolean {
+  const lines = code.split('\n')
+  let inBlockComment = false
+  let inImport = false
+  for (const rawLine of lines) {
+    let line = rawLine.trim()
+    if (!line) continue
+    if (inBlockComment) {
+      const endIdx = line.indexOf('*/')
+      if (endIdx === -1) continue
+      inBlockComment = false
+      line = line.slice(endIdx + 2).trim()
+      if (!line) continue
+    }
+    if (line.startsWith('//') || line.startsWith('#')) continue
+    if (line.startsWith('/*')) {
+      const endIdx = line.indexOf('*/', 2)
+      if (endIdx === -1) {
+        inBlockComment = true
+        continue
+      }
+      line = line.slice(endIdx + 2).trim()
+      if (!line) continue
+    }
+    if (inImport) {
+      if (/\bfrom\s+['"][^'"]+['"]/.test(line)) inImport = false
+      continue
+    }
+    if (/^import\s+/.test(line)) {
+      if (!/\bfrom\s+['"][^'"]+['"]/.test(line) && !/^import\s+['"][^'"]+['"]/.test(line)) {
+        inImport = true
+      }
+      continue
+    }
+    if (/^(?:export\s+)?(?:type|interface)\s+/.test(line)) continue
+    return true
+  }
+  return false
+}
+
+/**
+ * Pick ONE complete runnable example from a README that fits completely within `budget`:
+ * prefers Quick Start examples over overview examples, self-contained examples (carrying an
+ * `import`) covering the principal API first, and among equivalent candidates picks the
+ * shortest complete self-contained example.
+ */
+function selectBestFittingRunnableExample(
+  readme: string,
+  headings: DocHeading[],
+  budget: number,
+): { heading: string; fenceText: string } | null {
+  if (budget < 80) return null
+  const quickIdx = headings.findIndex(
+    (heading) => heading.level === 2 && plain(heading.title) === 'quick start',
+  )
+  const sectionsToScan: Array<{ heading: string; text: string; isQuickStart: boolean }> = []
+  if (quickIdx !== -1) {
+    sectionsToScan.push({
+      heading: '## Quick Start',
+      text: sectionText(readme, headings, quickIdx),
+      isQuickStart: true,
+    })
+  }
+  const firstH2 = headings.find((h) => h.level >= 2)
+  const introText = readme.slice(0, firstH2?.start ?? readme.length).trimEnd()
+  if (introText) {
+    sectionsToScan.push({ heading: '', text: introText, isQuickStart: false })
+  }
+
+  interface CandidateExample {
+    heading: string
+    fenceText: string
+    renderedLen: number
+    isQuickStart: boolean
+    hasImport: boolean
+    coversPrincipal: boolean
+    order: number
+  }
+
+  const principalSymbols = new Set<string>()
+  const candidates: CandidateExample[] = []
+  let order = 0
+
+  for (const src of sectionsToScan) {
+    const blocks = splitMarkdownBlocks(src.text)
+    for (const block of blocks) {
+      if (!block.isFence) continue
+      const lines = block.text.split('\n')
+      if (lines.length < 3) continue
+      const lang = (lines[0] ?? '')
+        .replace(/^\s*(?:```+|~~~+)/, '')
+        .trim()
+        .toLowerCase()
+      if (lang && !['ts', 'tsx', 'typescript', 'js', 'jsx', 'javascript'].includes(lang)) continue
+      const code = lines.slice(1, -1).join('\n')
+      if (!isRunnableExampleCode(code)) continue
+      const importedSyms: string[] = []
+      const importRe = /\bimport\s+(?:type\s+)?([\s\S]*?)\s+from\s+['"]([^'"]+)['"]/g
+      let m: RegExpExecArray | null
+      while ((m = importRe.exec(code)) !== null) {
+        const spec = (m[2] ?? '').trim()
+        if (spec.startsWith('node:')) continue
+        const clause = m[1] ?? ''
+        const bs = clause.indexOf('{')
+        const be = clause.lastIndexOf('}')
+        if (bs !== -1 && be > bs) {
+          for (const item of clause.slice(bs + 1, be).split(',')) {
+            const clean =
+              item
+                .replace(/^type\s+/, '')
+                .split(/\s+as\s+/)[0]
+                ?.trim() ?? ''
+            if (/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(clean)) importedSyms.push(clean)
+          }
+        }
+      }
+      if (src.isQuickStart && principalSymbols.size === 0 && importedSyms.length > 0) {
+        for (const sym of importedSyms) principalSymbols.add(sym)
+      }
+      const renderedLen = (src.heading ? src.heading.length + 2 : 0) + block.text.length
+      if (renderedLen > budget) continue
+      const coversPrincipal =
+        principalSymbols.size > 0 &&
+        [...principalSymbols].some((sym) => new RegExp(`\\b${sym}\\b`).test(code))
+      candidates.push({
+        heading: src.heading,
+        fenceText: block.text,
+        renderedLen,
+        isQuickStart: src.isQuickStart,
+        hasImport: importedSyms.length > 0,
+        coversPrincipal,
+        order: order++,
+      })
+    }
+  }
+
+  if (candidates.length === 0) return null
+  candidates.sort(
+    (a, b) =>
+      Number(b.isQuickStart) - Number(a.isQuickStart) ||
+      Number(b.coversPrincipal && b.hasImport) - Number(a.coversPrincipal && a.hasImport) ||
+      Number(b.hasImport) - Number(a.hasImport) ||
+      a.renderedLen - b.renderedLen ||
+      a.order - b.order,
+  )
+  const best = candidates[0]!
+  return { heading: best.heading, fenceText: best.fenceText }
+}
+
+/**
  * A view of a README.
  *
  * @param readme - The README text.
  * @param options.section - A heading, or an exported symbol that names one, to read in full.
  * @param options.sectionHint - How the reader asks for one section, with `<heading>` where the
  *   heading goes (`npx mlcl docs @molecule/api-database --section "<heading>"`).
- * @param options.omitSectionIndex - When true (e.g. initial contract fallback), omit the
- *   unsolicited heading table of contents.
+ * @param options.omitSectionIndex - When true (e.g. prospective / initial contract fallback),
+ *   sets footer and section index reservations to zero and prioritizes source/version, compact
+ *   public imports, ONE complete runnable example, then optional prose.
+ * @param options.sourceLabel - Optional prospective source label (e.g. `"npm"`).
+ * @param options.version - Optional version from the same prospective source.
+ * @param options.catalogExports - Optional catalog exports used only when the README has no imports.
  * @returns The text to show, and whether a requested section was found.
  */
 export function packageDocView(
   readme: string,
-  options: { section?: string; sectionHint: string; maxChars?: number; omitSectionIndex?: boolean },
+  options: {
+    section?: string
+    sectionHint: string
+    maxChars?: number
+    omitSectionIndex?: boolean
+    sourceLabel?: string
+    version?: string
+    catalogExports?: readonly string[]
+  },
 ): { text: string; found: boolean } {
   // The generated READMEs open with a comment and a generated-reference blockquote boilerplate.
   // Strip both upfront so neither overviews nor section slices carry generator boilerplate.
@@ -956,6 +1350,103 @@ export function packageDocView(
   if (readme.length <= overviewMax) return { found: true, text: readme }
   const firstSection = headings.find((heading) => heading.level >= 2)
   const cleanedOverview = readme.slice(0, firstSection?.start ?? readme.length).trimEnd()
+  const quick = headings.findIndex(
+    (heading) => heading.level === 2 && plain(heading.title) === 'quick start',
+  )
+  const qsHint = options.sectionHint.split('<heading>').join('Quick Start')
+
+  // Prospective mode (`omitSectionIndex: true`): zero footer reservation, zero index reservation.
+  // Priority order: source + version (if known) -> compact public imports (or explicitly labeled
+  // catalog exports) -> ONE complete runnable example that fits (preferring shortest self-contained
+  // covering the principal API) -> optional prose fitted into remaining budget.
+  if (options.omitSectionIndex) {
+    const parts: string[] = []
+    let used = 0
+    const tryPush = (part: string): boolean => {
+      const sep = parts.length > 0 ? 2 : 0
+      if (used + sep + part.length > overviewMax) return false
+      parts.push(part)
+      used += sep + part.length
+      return true
+    }
+
+    const overviewBlocks = splitMarkdownBlocks(cleanedOverview)
+    const titleBlock = overviewBlocks.find((b) => b.isHeading && b.text.startsWith('# '))
+    if (titleBlock) {
+      const verSuffix = options.version ? `@${options.version}` : ''
+      const sourceSuffix = options.sourceLabel
+        ? ` (${options.sourceLabel}${verSuffix}, prospective: not installed)`
+        : verSuffix
+          ? ` (${verSuffix}, prospective)`
+          : ''
+      const titleLine = sourceSuffix ? `${titleBlock.text}${sourceSuffix}` : titleBlock.text
+      tryPush(titleLine)
+    } else if (options.sourceLabel || options.version) {
+      const verSuffix = options.version ? `@${options.version}` : ''
+      tryPush(
+        `Source: ${options.sourceLabel ?? 'published'}${verSuffix} (prospective: install package for exact TypeScript contracts)`,
+      )
+    }
+
+    const compactImports = extractCompactReadmeImports(
+      readme,
+      Math.min(260, Math.max(120, Math.floor((overviewMax - used) * 0.35))),
+    )
+    if (compactImports) {
+      tryPush(compactImports)
+    } else if (options.catalogExports && options.catalogExports.length > 0) {
+      const listed = options.catalogExports.slice(0, 8).join(', ')
+      tryPush(`Catalog exports (prospective, unverified before install): ${listed}`)
+    }
+
+    const exampleBudget = Math.max(0, overviewMax - used - (parts.length > 0 ? 2 : 0))
+    const bestExample = selectBestFittingRunnableExample(readme, headings, exampleBudget)
+    if (bestExample) {
+      const exBlock = bestExample.heading
+        ? `${bestExample.heading}\n\n${bestExample.fenceText}`
+        : bestExample.fenceText
+      tryPush(exBlock)
+    } else if (quick !== -1) {
+      tryPush(`Quick Start omitted (exceeds budget): read it whole with ${qsHint}`)
+    }
+
+    // Fit optional prose (non-heading, non-fence paragraphs from overview) into whatever remains.
+    const proseRoom = overviewMax - used - (parts.length > 0 ? 2 : 0)
+    if (proseRoom >= 40) {
+      const proseOnly = overviewBlocks
+        .filter((b) => !b.isHeading && !b.isFence)
+        .map((b) => b.text)
+        .join('\n\n')
+        .trim()
+      if (proseOnly) {
+        const fittedProse =
+          proseOnly.length <= proseRoom
+            ? proseOnly
+            : boundedAtCleanBoundary(
+                proseOnly,
+                proseRoom,
+                `read a section with ${options.sectionHint}`,
+              )
+        if (fittedProse && !fittedProse.startsWith('...(')) {
+          tryPush(fittedProse)
+        }
+      }
+    }
+
+    const renderedProspective = parts.join('\n\n')
+    if (renderedProspective.length > 0 && renderedProspective.length <= overviewMax) {
+      return { found: true, text: renderedProspective }
+    }
+    return {
+      found: true,
+      text: boundedAtCleanBoundary(
+        renderedProspective || cleanedOverview,
+        overviewMax,
+        `read a section with ${options.sectionHint}`,
+      ),
+    }
+  }
+
   const overview = bounded(
     cleanedOverview,
     Math.min(OVERVIEW_MAX_CHARS, Math.max(120, Math.floor(overviewMax * 0.35))),
@@ -974,13 +1465,9 @@ export function packageDocView(
 
   // Include a concise Quick Start only if it fits completely (or cleanly before a second overflowing
   // fenced block) without ever cutting inside a fenced code block mid-statement.
-  const quick = headings.findIndex(
-    (heading) => heading.level === 2 && plain(heading.title) === 'quick start',
-  )
   let quickStartPart: string | null = null
   if (quick !== -1) {
     const qsRaw = sectionText(readme, headings, quick)
-    const qsHint = options.sectionHint.split('<heading>').join('Quick Start')
     const minIndexRoom = Math.min(fullIndex.length, Math.min(650, Math.floor(overviewMax * 0.35)))
     const qsRoom = remaining - minIndexRoom - 2
     const hasFence = /^\s*(```+|~~~+)/m.test(qsRaw)
@@ -996,20 +1483,6 @@ export function packageDocView(
       }
     } else {
       quickStartPart = `Quick Start omitted from overview (exceeds overview budget): read it whole with ${qsHint}`
-    }
-  }
-
-  if (options.omitSectionIndex) {
-    const qsOnly = quickStartPart ? [overview, quickStartPart] : [overview]
-    const joinedQs = qsOnly.join('\n\n')
-    if (joinedQs.length <= overviewMax) return { found: true, text: joinedQs }
-    return {
-      found: true,
-      text: boundedAtCleanBoundary(
-        joinedQs,
-        overviewMax,
-        `read a section with ${options.sectionHint}`,
-      ),
     }
   }
 
@@ -1099,13 +1572,15 @@ export interface SinglePassBatchDocEntry {
   renderToBudget: (budget: number) => string
   /** Estimated natural length (used for fair water-fill ordering without pre-truncating). */
   estimatedChars?: number
+  /** Optional explicit per-entry character ceiling (including its heading). */
+  maxChars?: number
 }
 
 /**
  * Budget a multi-package `read_package_doc` batch ONCE instead of formatting each document
  * at full length and post-truncating afterward. Computes exact per-entry budgets up front
- * (water-filling surplus from shorter entries to later entries) and renders each entry
- * directly to its allocated budget.
+ * (water-filling surplus from shorter or inner-capped entries across all siblings) and renders
+ * each entry directly to its allocated budget.
  */
 export function renderSinglePassBatchDocs(
   entries: ReadonlyArray<SinglePassBatchDocEntry>,
@@ -1120,11 +1595,27 @@ export function renderSinglePassBatchDocs(
       : entry.short.startsWith('@')
         ? `## ${entry.short}\n\n`
         : `## @molecule/${entry.short}\n\n`
+  const trimHintFor = (entry: SinglePassBatchDocEntry, budget: number): string => {
+    const pkgSpec = entry.short.startsWith('@') ? entry.short : `@molecule/${entry.short}`
+    return budget < 240
+      ? `budget ${budget} chars`
+      : toolStyle === 'cli'
+        ? `trimmed for batch budget: run ${CLI_COMMAND} docs ${pkgSpec} --symbols "<symbol>" for the rest`
+        : toolStyle === 'ide'
+          ? `trimmed for batch budget: call read_molecule_doc({ name: "${pkgSpec}", symbols: ["<symbol>"] }) for the rest`
+          : `trimmed for batch budget: call read_package_doc({ name: "${pkgSpec}", symbols: ["<symbol>"] }) for the rest`
+  }
+
   if (entries.length === 1) {
     const only = entries[0]!
     const header = headerOf(only)
-    const avail = Math.max(120, maxTotalChars - header.length)
-    return `${header}${only.renderToBudget(avail)}`
+    const effectiveCap =
+      only.maxChars !== undefined ? Math.min(maxTotalChars, only.maxChars) : maxTotalChars
+    const avail = Math.max(120, effectiveCap - header.length)
+    const raw = only.renderToBudget(avail)
+    const body =
+      raw.length <= avail ? raw : boundedAtCleanBoundary(raw, avail, trimHintFor(only, avail))
+    return `${header}${body}`
   }
 
   const overhead =
@@ -1132,34 +1623,132 @@ export function renderSinglePassBatchDocs(
     Math.max(0, entries.length - 1) * sep.length
   const totalBodyBudget = Math.max(0, maxTotalChars - overhead)
 
+  // If the batch budget is too tight to give every entry meaningful body content (e.g. an
+  // 8-package batch at 500 chars), drop trailing entries cleanly up front so kept entries render
+  // real bodies and an explicit `Omitted packages (budget ... chars): ...` footer survives.
+  const minUsefulBody = 64
+  if (totalBodyBudget < entries.length * minUsefulBody) {
+    const active: SinglePassBatchDocEntry[] = [...entries]
+    const droppedNames: string[] = []
+    while (active.length > 1) {
+      const omissionPreview =
+        droppedNames.length > 0
+          ? `Omitted packages (budget ${maxTotalChars} chars): ${droppedNames.join(', ')}.`
+          : ''
+      const curOverhead =
+        active.reduce((sum, e) => sum + headerOf(e).length, 0) +
+        Math.max(0, active.length - 1) * sep.length +
+        (omissionPreview ? omissionPreview.length + 2 : 0)
+      if (maxTotalChars - curOverhead >= active.length * minUsefulBody) break
+      const removed = active.pop()!
+      droppedNames.unshift(
+        removed.short.startsWith('@') ? removed.short : `@molecule/${removed.short}`,
+      )
+    }
+    if (droppedNames.length > 0) {
+      const omissionLine = `Omitted packages (budget ${maxTotalChars} chars): ${droppedNames.join(', ')}.`
+      const reserve = omissionLine.length + 2
+      const keptBudget = Math.max(80, maxTotalChars - reserve)
+      const keptText = renderSinglePassBatchDocs(active, keptBudget, toolStyle)
+      const candidate = `${keptText}\n\n${omissionLine}`
+      if (candidate.length <= maxTotalChars) return candidate
+      const firstHeader = headerOf(active[0]!)
+      const availBody = Math.max(40, maxTotalChars - reserve - firstHeader.length)
+      const firstRaw = active[0]!.renderToBudget(availBody)
+      const firstBody =
+        firstRaw.length <= availBody
+          ? firstRaw
+          : boundedAtCleanBoundary(firstRaw, availBody, `budget ${maxTotalChars} chars`)
+      const combined = `${firstHeader}${firstBody}\n\n${omissionLine}`
+      return combined.length <= maxTotalChars
+        ? combined
+        : repackWholeUnitsForSerializedBudget(combined, maxTotalChars, (s) => s.length)
+    }
+  }
+
+  const bodyCapFor = (entry: SinglePassBatchDocEntry): number | undefined =>
+    entry.maxChars !== undefined ? Math.max(40, entry.maxChars - headerOf(entry).length) : undefined
+
   const order = entries
-    .map((entry, index) => ({
-      index,
-      est: entry.estimatedChars ?? Math.floor(totalBodyBudget / entries.length),
-    }))
+    .map((entry, index) => {
+      const cap = bodyCapFor(entry)
+      const baseEst = entry.estimatedChars ?? Math.floor(totalBodyBudget / entries.length)
+      return {
+        index,
+        est: cap !== undefined ? Math.min(baseEst, cap) : baseEst,
+      }
+    })
     .sort((a, b) => a.est - b.est)
 
   const renderedBodies = new Array<string>(entries.length).fill('')
+  const grantedBudgets = new Array<number>(entries.length).fill(0)
+  const mayExpand = new Array<boolean>(entries.length).fill(false)
   let remainingBudget = totalBodyBudget
 
   for (let i = 0; i < order.length; i++) {
     const { index } = order[i]!
     const entry = entries[index]!
     const remainingCount = order.length - i
-    const share = Math.max(0, Math.floor(remainingBudget / remainingCount))
+    const fairShare = Math.max(0, Math.floor(remainingBudget / remainingCount))
+    const entryBodyCap = bodyCapFor(entry)
+    const share = entryBodyCap !== undefined ? Math.min(fairShare, entryBodyCap) : fairShare
     const raw = entry.renderToBudget(share)
-    const pkgSpec = entry.short.startsWith('@') ? entry.short : `@molecule/${entry.short}`
-    const trimHint =
-      share < 240
-        ? `budget ${share} chars`
-        : toolStyle === 'cli'
-          ? `trimmed for batch budget: run ${CLI_COMMAND} docs ${pkgSpec} --symbols "<symbol>" for the rest`
-          : toolStyle === 'ide'
-            ? `trimmed for batch budget: call read_molecule_doc({ name: "${pkgSpec}", symbols: ["<symbol>"] }) for the rest`
-            : `trimmed for batch budget: call read_package_doc({ name: "${pkgSpec}", symbols: ["<symbol>"] }) for the rest`
-    const body = raw.length <= share ? raw : boundedAtCleanBoundary(raw, share, trimHint)
+    const body =
+      raw.length <= share ? raw : boundedAtCleanBoundary(raw, share, trimHintFor(entry, share))
     renderedBodies[index] = body
+    grantedBudgets[index] = share
+    const atInnerCap = entryBodyCap !== undefined && share >= entryBodyCap
+    mayExpand[index] =
+      !atInnerCap &&
+      (raw.length > share ||
+        (entry.estimatedChars !== undefined && entry.estimatedChars > body.length) ||
+        body.includes('...(') ||
+        body.includes('omitted'))
     remainingBudget = Math.max(0, remainingBudget - body.length)
+  }
+
+  // Reallocate unused slot budget across ALL expandable siblings (up to 3 water-fill rounds).
+  for (let round = 0; round < 3 && remainingBudget >= 40; round++) {
+    const expandableIndices = entries
+      .map((_, idx) => idx)
+      .filter((idx) => {
+        if (!mayExpand[idx]) return false
+        const cap = bodyCapFor(entries[idx]!)
+        return cap === undefined || renderedBodies[idx]!.length < cap
+      })
+    if (expandableIndices.length === 0) break
+    let grewAny = false
+    for (let k = 0; k < expandableIndices.length && remainingBudget >= 40; k++) {
+      const idx = expandableIndices[k]!
+      const entry = entries[idx]!
+      const prevBody = renderedBodies[idx]!
+      const extraShare = Math.floor(remainingBudget / (expandableIndices.length - k))
+      const entryBodyCap = bodyCapFor(entry)
+      const nextTarget =
+        entryBodyCap !== undefined
+          ? Math.min(prevBody.length + extraShare, entryBodyCap)
+          : prevBody.length + extraShare
+      if (nextTarget <= grantedBudgets[idx]!) {
+        mayExpand[idx] = false
+        continue
+      }
+      const rawNext = entry.renderToBudget(nextTarget)
+      const nextBody =
+        rawNext.length <= nextTarget
+          ? rawNext
+          : boundedAtCleanBoundary(rawNext, nextTarget, trimHintFor(entry, nextTarget))
+      const delta = nextBody.length - prevBody.length
+      if (delta > 0 && delta <= remainingBudget) {
+        renderedBodies[idx] = nextBody
+        grantedBudgets[idx] = nextTarget
+        remainingBudget -= delta
+        grewAny = true
+        if (entryBodyCap !== undefined && nextTarget >= entryBodyCap) mayExpand[idx] = false
+      } else {
+        mayExpand[idx] = false
+      }
+    }
+    if (!grewAny) break
   }
 
   const joined = entries.map((entry, idx) => `${headerOf(entry)}${renderedBodies[idx]}`).join(sep)
@@ -1203,5 +1792,7 @@ export function renderSinglePassBatchDocs(
   const combined = omissionLine
     ? `${firstHeader}${trimmedFirst}\n\n${omissionLine}`
     : `${firstHeader}${trimmedFirst}`
-  return combined.length <= maxTotalChars ? combined : combined.slice(0, maxTotalChars)
+  return combined.length <= maxTotalChars
+    ? combined
+    : repackWholeUnitsForSerializedBudget(combined, maxTotalChars, (s) => s.length)
 }

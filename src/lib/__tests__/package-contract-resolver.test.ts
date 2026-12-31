@@ -2516,9 +2516,7 @@ describe('package contract resolver & renderer', () => {
     const renderedArticle = renderPackageContract(articleRes, { maxChars: 4_000 })
     expect(renderedArticle).toContain('createArticleRouter')
     expect(renderedArticle).toContain('interface UpdateArticleInput')
-    expect(renderedArticle).toContain(
-      'CreateArticleRouterOptions (@molecule/api-resource-article/express)',
-    )
+    expect(renderedArticle).toContain('./express: CreateArticleRouterOptions')
     // Structured Behavioral Guarantees surfaced directly without prose-scoring or status-scraping bloat.
     expect(renderedArticle).toContain('Runtime behavior:')
     expect(renderedArticle).toContain('bare TagCount[] array')
@@ -3073,5 +3071,201 @@ describe('package contract resolver & renderer', () => {
     expect(prioritized).toContain('function runBatch_0')
     expect(prioritized).toContain('function Banner')
     expect(prioritized).toContain('function useCatalogQuery')
+  })
+
+  it('Wave 27 P0.3: reserves cross-subpath missing export candidates before secondary expansion on 4-package replay and unrelated multi-subpath packages, and reallocates prospective/inner-capped budgets', () => {
+    const ws = makeWorkspace()
+
+    // 1. Real 4-package replay at max_chars: 7800 (article + comment + app-ui-react + app-routing-react-router).
+    const articleDir = join(
+      import.meta.dirname,
+      '../../../../molecule/packages/api/resources/article',
+    )
+    const commentDir = join(
+      import.meta.dirname,
+      '../../../../molecule/packages/api/resources/comment',
+    )
+    const uiDir = join(import.meta.dirname, '../../../../molecule/packages/app/frameworks/react-ui')
+    const routingDir = join(
+      import.meta.dirname,
+      '../../../../molecule/packages/app/bonds/routing/react-router',
+    )
+    const molRoot = join(import.meta.dirname, '../../../../molecule')
+    if (
+      fs.existsSync(join(articleDir, 'dist')) &&
+      fs.existsSync(join(commentDir, 'dist')) &&
+      fs.existsSync(join(uiDir, 'dist')) &&
+      fs.existsSync(join(routingDir, 'dist'))
+    ) {
+      // Case A: missing exports alongside resolved siblings (pressures 7,800 budget).
+      const contractsWithSiblings = [
+        resolvePackageContract(
+          {
+            name: '@molecule/api-resource-article',
+            symbols: ['createArticleRouter', 'ArticleRouterOptions', 'allTags', 'listArticles'],
+          },
+          { packageDir: articleDir, fromDir: molRoot },
+        ),
+        resolvePackageContract(
+          {
+            name: '@molecule/api-resource-comment',
+            symbols: ['createCommentRouter', 'CommentRouterOptions', 'getCommentsByResource'],
+          },
+          { packageDir: commentDir, fromDir: molRoot },
+        ),
+        resolvePackageContract(
+          { name: '@molecule/app-ui-react', symbols: ['Button', 'Form'] },
+          { packageDir: uiDir, fromDir: molRoot },
+        ),
+        resolvePackageContract(
+          { name: '@molecule/app-routing-react-router', symbols: ['useListRoute'] },
+          { packageDir: routingDir, fromDir: molRoot },
+        ),
+      ]
+      const replayA = renderPackageContractsBatch(contractsWithSiblings, {
+        maxChars: 7_800,
+        toolStyle: 'mcp',
+      })
+      expect(replayA.length).toBeLessThanOrEqual(7_800)
+      expect(replayA).toContain('Missing export: "ArticleRouterOptions"')
+      expect(replayA).toContain('./express: CreateArticleRouterOptions')
+      expect(replayA).toContain('Missing export: "CommentRouterOptions"')
+      expect(replayA).toContain('./express: CreateCommentRouterOptions')
+      expect(replayA).not.toContain('\u2014')
+      expect((replayA.match(/^\s*```/gm)?.length ?? 0) % 2).toBe(0)
+
+      // Case B: missing-only symbols for article + comment alongside Button,Form + useListRoute.
+      const contractsMissingOnly = [
+        resolvePackageContract(
+          { name: '@molecule/api-resource-article', symbols: ['ArticleRouterOptions'] },
+          { packageDir: articleDir, fromDir: molRoot },
+        ),
+        resolvePackageContract(
+          { name: '@molecule/api-resource-comment', symbols: ['CommentRouterOptions'] },
+          { packageDir: commentDir, fromDir: molRoot },
+        ),
+        resolvePackageContract(
+          { name: '@molecule/app-ui-react', symbols: ['Button', 'Form'] },
+          { packageDir: uiDir, fromDir: molRoot },
+        ),
+        resolvePackageContract(
+          { name: '@molecule/app-routing-react-router', symbols: ['useListRoute'] },
+          { packageDir: routingDir, fromDir: molRoot },
+        ),
+      ]
+      const replayB = renderPackageContractsBatch(contractsMissingOnly, {
+        maxChars: 7_800,
+        toolStyle: 'mcp',
+      })
+      expect(replayB.length).toBeLessThanOrEqual(7_800)
+      expect(replayB).toContain('Missing export: "ArticleRouterOptions"')
+      expect(replayB).toContain('./express: CreateArticleRouterOptions')
+      expect(replayB).toContain('Missing export: "CommentRouterOptions"')
+      expect(replayB).toContain('./express: CreateCommentRouterOptions')
+      expect(replayB).not.toContain('\u2014')
+    }
+
+    // 2. Unrelated package with multiple public entry points (`.`, `./server`, `./worker`):
+    //    reserves top cross-subpath candidate (`./worker: CreateWorkerOptions`) explicitly
+    //    without silently substituting it, while keeping exact hits intact.
+    installFixturePkg(ws, '@acme/job-pipeline', {
+      'package.json': JSON.stringify({
+        name: '@acme/job-pipeline',
+        version: '3.1.0',
+        exports: {
+          '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+          './server': { types: './dist/server.d.ts', import: './dist/server.js' },
+          './worker': { types: './dist/worker.d.ts', import: './dist/worker.js' },
+        },
+      }),
+      'dist/index.d.ts': [
+        'export interface JobPayload { id: string; kind: string; data: Record<string, unknown>; }',
+        'export declare function submitJob(payload: JobPayload): Promise<string>;',
+      ].join('\n'),
+      'dist/server.d.ts': [
+        'export interface ServerMountOptions { prefix?: string; maxBodyBytes?: number; }',
+        'export declare function createServerAdapter(opts?: ServerMountOptions): unknown;',
+      ].join('\n'),
+      'dist/worker.d.ts': [
+        'export interface CreateWorkerOptions { concurrency?: number; pollMs?: number; }',
+        'export declare function startWorker(opts?: CreateWorkerOptions): Promise<void>;',
+      ].join('\n'),
+    })
+    installFixturePkg(ws, '@acme/heavy-sibling', {
+      'package.json': JSON.stringify({
+        name: '@acme/heavy-sibling',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        'export interface HeavyConfig {\n' +
+          Array.from({ length: 24 }, (_, i) => `  setting_${i}?: string;`).join('\n') +
+          '\n}',
+        'export declare function runHeavy(cfg: HeavyConfig): Promise<void>;',
+      ].join('\n'),
+    })
+
+    const pipelineContract = resolvePackageContract(
+      { name: '@acme/job-pipeline', symbols: ['submitJob', 'WorkerOptions'] },
+      { fromDir: ws },
+    )
+    const heavyContract = resolvePackageContract(
+      { name: '@acme/heavy-sibling', symbols: ['runHeavy'] },
+      { fromDir: ws },
+    )
+    // Miss remains explicit (never silently substitutes CreateWorkerOptions into symbols[]).
+    expect(pipelineContract.symbols.map((s) => s.name)).toEqual(['submitJob'])
+    const tightBatch = renderPackageContractsBatch([pipelineContract, heavyContract], {
+      maxChars: 1_200,
+      toolStyle: 'mcp',
+    })
+    expect(tightBatch.length).toBeLessThanOrEqual(1_200)
+    expect(tightBatch).toContain('Missing export: "WorkerOptions"')
+    expect(tightBatch).toContain('./worker: CreateWorkerOptions')
+    expect(tightBatch).not.toContain('interface CreateWorkerOptions {')
+
+    // 3. Nested `max_chars` entry ceilings cap ONLY their entry and redistribute surplus to siblings.
+    const innerCapped = renderPackageContractsBatch([heavyContract, pipelineContract], {
+      maxChars: 2_600,
+      entryMaxChars: [650, undefined],
+      toolStyle: 'mcp',
+    })
+    expect(innerCapped.length).toBeLessThanOrEqual(2_600)
+    const [heavyPart, pipelinePart] = innerCapped.split('\n\n===\n\n')
+    expect((heavyPart ?? '').length).toBeLessThanOrEqual(700)
+    expect(pipelinePart).toContain('function submitJob')
+    expect(pipelinePart).toContain('./worker: CreateWorkerOptions')
+
+    // 4. Prospective `renderJointDocBatch` reallocates unused slot space across siblings cleanly.
+    const allocated: Record<string, number> = {}
+    const prospectiveBatch = renderJointDocBatch(
+      [
+        {
+          kind: 'doc',
+          short: 'short-prospective',
+          estimatedChars: 60,
+          renderToBudget: (budget) => {
+            allocated.short = Math.max(allocated.short ?? 0, budget)
+            return 'Short prospective summary.'
+          },
+        },
+        {
+          kind: 'doc',
+          short: 'rich-prospective',
+          estimatedChars: 2_400,
+          renderToBudget: (budget) => {
+            allocated.rich = Math.max(allocated.rich ?? 0, budget)
+            return budget >= 1_200
+              ? '## Quick Start\n\n```ts\nconst ok = runRich()\n```\n\n' + 'r'.repeat(800)
+              : 'Quick Start omitted (exceeds budget): read section "Quick Start"'
+          },
+        },
+      ],
+      { maxChars: 2_200, toolStyle: 'mcp' },
+    )
+    expect(prospectiveBatch.length).toBeLessThanOrEqual(2_200)
+    expect(allocated.rich).toBeGreaterThanOrEqual(1_200)
+    expect(prospectiveBatch).toContain('const ok = runRich()')
+    expect(prospectiveBatch).not.toContain('Quick Start omitted')
   })
 })

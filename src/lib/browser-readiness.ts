@@ -675,6 +675,53 @@ function localInstallCommand(
   return `npx --no-install playwright ${kind} ${browserArg}`
 }
 
+/** Project-pinned Playwright setup guidance when no Playwright package is installed in node_modules. */
+export interface ProjectPinnedPlaywrightSetup {
+  /** True when a workspace package.json already declares a Playwright dependency. */
+  declared: boolean
+  /** Concrete project-pinned setup command (never an unpinned temporary `npx playwright` install). */
+  fixCommand: string
+  /** Concise single-line guidance with zero em-dashes and zero raw installer output. */
+  summary: string
+}
+
+/**
+ * Compute concrete project-pinned setup guidance when Playwright is absent from `node_modules`.
+ * Preflight never installs npm packages on its own; callers pin Playwright in the project first,
+ * then re-run `check_project({ steps: "preflight-browser" })`.
+ */
+export function projectPinnedPlaywrightSetupGuidance(
+  projectRoot: string,
+  stepDir?: string,
+): ProjectPinnedPlaywrightSetup {
+  const absRoot = resolve(projectRoot)
+  const dirs = candidatePlaywrightDirs(absRoot, stepDir)
+  const declaredDir = dirs.find((dir) => declaresAnyPlaywrightPkg(dir))
+  const prefixFor = (dir: string): string => {
+    if (dir === join(absRoot, 'app')) return ' --prefix app'
+    if (dir === join(absRoot, 'web')) return ' --prefix web'
+    if (dir === join(absRoot, 'e2e')) return ' --prefix e2e'
+    return ''
+  }
+  if (declaredDir) {
+    const fixCommand = `npm${prefixFor(declaredDir)} install`
+    return {
+      declared: true,
+      fixCommand,
+      summary: `Playwright is declared in package.json but not installed in node_modules (preflight cannot install npm packages). Run \`${fixCommand}\` and then check_project({ steps: "preflight-browser" }).`,
+    }
+  }
+  const hasAppWorkspace = existsSync(join(absRoot, 'app', 'package.json'))
+  const fixCommand = hasAppWorkspace
+    ? 'npm --prefix app install -D @playwright/test'
+    : 'npm install -D @playwright/test'
+  return {
+    declared: false,
+    fixCommand,
+    summary: `Playwright (@playwright/test) is not installed in this project (preflight cannot supply a missing npm package). Pin Playwright to this project with \`${fixCommand}\`, then run check_project({ steps: "preflight-browser" }).`,
+  }
+}
+
 /**
  * Fast, strictly read-only browser readiness probe for `scaffold_project` and early checks.
  * Never installs binaries, never installs OS packages, and never invokes `sudo`.
@@ -715,10 +762,12 @@ export async function probeFastBrowserReadiness(
     env,
   )
   if (!installation) {
+    const setup = projectPinnedPlaywrightSetupGuidance(projectRoot, options.stepDir)
     return {
       status: 'not-installed',
       browser,
-      summary: `Playwright is not installed in node_modules yet; install dependencies and run check_project({ steps: "preflight-browser" }).`,
+      fixCommand: setup.fixCommand,
+      summary: setup.summary,
     }
   }
 
@@ -829,14 +878,16 @@ export async function runStandalonePlaywrightPreflight(
 
   let installation = resolveProjectPlaywrightInstallation(root, stepDir, browser, env)
   if (!installation) {
+    const setup = projectPinnedPlaywrightSetupGuidance(root, stepDir)
     return {
       ready: false,
       installed: false,
       installedDeps: false,
       browser,
       reason: 'not-installed',
+      fixCommand: setup.fixCommand,
       requiresPrivilegedInstall: false,
-      summary: `Playwright is not installed in this project; install @molecule/app-e2e-playwright or playwright first.`,
+      summary: setup.summary,
       capturedLog: '',
     }
   }
@@ -995,7 +1046,10 @@ export async function runStandalonePlaywrightPreflight(
         ? ` (${libs.slice(0, 4).join(', ')}${libs.length > 4 ? `, +${libs.length - 4} more` : ''})`
         : ''
 
-    if (options.installDeps !== true) {
+    const allowInstallDeps =
+      options.installDeps === true ||
+      (options.installDeps !== false && env.MOL_E2E_INSTALL_DEPS === '1')
+    if (!allowInstallDeps) {
       return {
         ready: false,
         installed: installedBinary,

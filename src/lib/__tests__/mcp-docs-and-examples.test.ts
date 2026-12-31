@@ -1983,6 +1983,190 @@ describe('add_package batch budget and chatter stripping', () => {
     const plainJson = JSON.parse(textOf(plainRes)) as { browserReadiness?: unknown }
     expect(plainJson.browserReadiness).toBeUndefined()
   })
+
+  it('Wave 27 P0.3/P0.4/P1.3: honors nested max_chars identically across stdio & hosted MCP, advertises framework:"none", and preserves browserReadiness through tight scaffold compaction', async (ctx) => {
+    if (skipped(ctx)) return
+    const root = temp()
+
+    // Install two local packages with rich declarations so nested max_chars differences are observable.
+    const installPkg = (short: string, fields: number): void => {
+      const dir = join(root, 'node_modules', '@molecule', short)
+      mkdirSync(join(dir, 'dist'), { recursive: true })
+      writeFileSync(
+        join(dir, 'package.json'),
+        JSON.stringify({
+          name: `@molecule/${short}`,
+          version: '2.1.0',
+          exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+        }),
+      )
+      const symBase = short.replace(/-/g, '_')
+      writeFileSync(
+        join(dir, 'dist', 'index.d.ts'),
+        Array.from({ length: 6 }, (_, g) =>
+          [
+            `export interface Config_${symBase}_${g} {`,
+            ...Array.from(
+              { length: Math.max(8, Math.floor(fields / 4)) },
+              (_, i) =>
+                `  /** Option ${g}_${i} configuration detail for ${short}. */\n  opt_${g}_${i}?: string;`,
+            ),
+            '}',
+            `export declare function init_${symBase}_${g}(cfg: Config_${symBase}_${g}): Promise<{ ok: boolean; id: string }>;`,
+          ].join('\n'),
+        ).join('\n'),
+      )
+      writeFileSync(
+        join(dir, 'README.md'),
+        `# @molecule/${short}\n\nSummary for ${short}.\n\n## Quick Start\n\n\`\`\`ts\nimport { init_${symBase}_0 } from '@molecule/${short}'\nawait init_${symBase}_0({ opt_0_0: "quoted \\"val\\"" })\n\`\`\`\n`,
+      )
+    }
+    installPkg('api-budget-alpha', 45)
+    installPkg('api-budget-beta', 35)
+
+    const call = await connect()
+
+    // 1. Singleton batch nested `max_chars: 6000` is honored (NOT discarded down to 2,000!).
+    const bareDefault = textOf(
+      await call('read_package_doc', {
+        directory: root,
+        packages: [{ name: '@molecule/api-budget-alpha' }],
+      }),
+    )
+    const nestedSingleton = textOf(
+      await call('read_package_doc', {
+        directory: root,
+        packages: [{ name: '@molecule/api-budget-alpha', max_chars: 6_000 }],
+      }),
+    )
+    expect(bareDefault.length).toBeLessThanOrEqual(2_000)
+    expect(nestedSingleton.length).toBeGreaterThan(2_200)
+    expect(nestedSingleton.length).toBeLessThanOrEqual(6_000)
+
+    // 2. Smaller of explicit outer and inner `max_chars` wins!
+    const outerSmallerRes = await call('read_package_doc', {
+      directory: root,
+      max_chars: 900,
+      packages: [{ name: '@molecule/api-budget-alpha', max_chars: 6_000 }],
+    })
+    expect(JSON.stringify(outerSmallerRes).length).toBeLessThanOrEqual(900)
+    expect((textOf(outerSmallerRes).match(/^\s*```/gm)?.length ?? 0) % 2).toBe(0)
+
+    const innerSmallerRes = await call('read_package_doc', {
+      directory: root,
+      max_chars: 6_000,
+      packages: [{ name: '@molecule/api-budget-alpha', max_chars: 900 }],
+    })
+    expect(JSON.stringify(innerSmallerRes).length).toBeLessThanOrEqual(900)
+    expect((textOf(innerSmallerRes).match(/^\s*```/gm)?.length ?? 0) % 2).toBe(0)
+
+    // 3. Multi-entry batch: inner ceiling caps entry 1 and redistributes unused space to entry 2.
+    const mixedCapRes = await call('read_package_doc', {
+      directory: root,
+      max_chars: 4_200,
+      packages: [
+        { name: '@molecule/api-budget-alpha', max_chars: 700 },
+        { name: '@molecule/api-budget-beta' },
+      ],
+    })
+    expect(JSON.stringify(mixedCapRes).length).toBeLessThanOrEqual(4_200)
+    const mixedCapText = textOf(mixedCapRes)
+    const [alphaPart, betaPart] = mixedCapText.split('\n\n===\n\n')
+    expect((alphaPart ?? '').length).toBeLessThanOrEqual(750)
+    expect((betaPart ?? '').length).toBeGreaterThan(1_000)
+
+    // 4. Schema advertises `framework: "none"` AND nested `max_chars` on BOTH stdio & remote MCP!
+    const { createStdioServer } = await import('../../../mcp/src/server.js')
+    const { buildRemoteServer } = await import('../../../mcp/src/remote.js')
+    const { Client } = await import(join(SDK_ESM, 'client', 'index.js'))
+    const { InMemoryTransport } = await import(join(SDK_ESM, 'inMemory.js'))
+
+    const [scTransport, ssTransport] = InMemoryTransport.createLinkedPair()
+    await createStdioServer().connect(ssTransport)
+    const stdioClient = new Client({ name: 'wave27-stdio-schema', version: '0.0.0' })
+    await stdioClient.connect(scTransport)
+    const [rcTransport, rsTransport] = InMemoryTransport.createLinkedPair()
+    await buildRemoteServer().connect(rsTransport)
+    const remoteClient = new Client({ name: 'wave27-remote-schema', version: '0.0.0' })
+    await remoteClient.connect(rcTransport)
+    try {
+      const stdioTools = (await stdioClient.listTools()).tools
+      const remoteTools = (await remoteClient.listTools()).tools
+      for (const toolsList of [stdioTools, remoteTools]) {
+        const searchTool = toolsList.find((t) => t.name === 'search_packages')
+        expect(JSON.stringify(searchTool)).toContain('none')
+        const docTool = toolsList.find((t) => t.name === 'read_package_doc')
+        expect(JSON.stringify(docTool)).toContain('max_chars')
+      }
+
+      // Remote MCP honors nested `max_chars` & smaller-of-outer-inner on singleton + batch.
+      const remoteSmaller = (await remoteClient.callTool({
+        name: 'read_package_doc',
+        arguments: {
+          max_chars: 6_000,
+          packages: [{ name: '@molecule/api-nonexistent-wave27', max_chars: 600 }],
+        },
+      })) as ToolResult
+      expect(JSON.stringify(remoteSmaller).length).toBeLessThanOrEqual(600)
+    } finally {
+      await stdioClient.close()
+      await remoteClient.close()
+    }
+
+    // 5. P1.3: `scaffold_project` preserves actual `browserReadiness` state AND concrete
+    //    `fixCommand` even when the compacted scaffold payload sits right at the 4,500-char limit!
+    const compactWorkspace = temp()
+    const fullProject = join(compactWorkspace, 'full-near-cap')
+    mkdirSync(join(fullProject, 'node_modules', 'playwright-core'), { recursive: true })
+    writeFileSync(
+      join(fullProject, 'package.json'),
+      JSON.stringify({ name: 'full-near-cap', devDependencies: { '@playwright/test': '1.64.1' } }),
+    )
+    writeFileSync(
+      join(fullProject, 'node_modules', 'playwright-core', 'package.json'),
+      JSON.stringify({ name: 'playwright-core', version: '1.64.1' }),
+    )
+    writeFileSync(
+      join(fullProject, 'node_modules', 'playwright-core', 'browsers.json'),
+      JSON.stringify({ browsers: [{ name: 'chromium-headless-shell', revision: '9999' }] }),
+    )
+    writeFileSync(
+      join(fullProject, 'node_modules', 'playwright-core', 'index.cjs'),
+      'module.exports = { chromium: { executablePath: () => "/nonexistent/chromium-9999/chrome" } }\n',
+    )
+
+    const heavyScaffoldCli = join(temp(), 'heavy-scaffold-mlcl.mjs')
+    writeFileSync(
+      heavyScaffoldCli,
+      [
+        '#!/usr/bin/env node',
+        'import { resolve } from "node:path";',
+        'const name = process.argv[3];',
+        'const path = resolve(process.cwd(), name);',
+        // Emit a near-4,500-char JSON payload so attaching browserReadiness MUST shed prose instead of dropping readiness!
+        'const payload = { ok: true, name, path, note: "Scaffold guidance detail. ".repeat(168), nextSteps: ["Step one", "Step two"] };',
+        'process.stdout.write(JSON.stringify(payload));',
+      ].join('\n'),
+    )
+    chmodSync(heavyScaffoldCli, 0o755)
+    const callHeavy = await connect(heavyScaffoldCli)
+    const heavyRes = await callHeavy('scaffold_project', {
+      name: 'full-near-cap',
+      e2e: true,
+      directory: compactWorkspace,
+    })
+    const heavyText = textOf(heavyRes)
+    expect(heavyText.length).toBeLessThanOrEqual(4_500)
+    const heavyJson = JSON.parse(heavyText) as {
+      path?: string
+      browserReadiness?: { status?: string; fixCommand?: string }
+    }
+    expect(heavyJson.path).toBe(fullProject)
+    expect(heavyJson.browserReadiness).toBeDefined()
+    expect(heavyJson.browserReadiness?.status).toBe('missing-binary')
+    expect(heavyJson.browserReadiness?.fixCommand).toContain('playwright install')
+    expect(heavyText).not.toContain('\u2014')
+  })
 })
 
 describe('remove_package singular name alias', () => {

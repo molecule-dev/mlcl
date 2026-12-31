@@ -45,10 +45,12 @@ import {
   CONTRACT_BATCH_MAX_CHARS,
   CONTRACT_SINGLE_HARD_MAX_CHARS,
   CONTRACT_SINGLE_MAX_CHARS,
+  DOC_MAX_CHARS_HARD_CAP,
   findClosestReadmeHeadings,
   type NormalizedPackageDocRequest,
   normalizePackageDocRequests,
   type PackageContract,
+  resolveDocBatchBudgets,
   resolveReadPackageDocRawInputs,
   SCALAR_DOC_DEFAULT_MAX_CHARS,
   SCALAR_DOC_FULL_MAX_CHARS,
@@ -68,6 +70,7 @@ import {
   packageDocView,
   paginateDocAtCleanBoundary,
   renderSinglePassBatchDocs,
+  repackWholeUnitsForSerializedBudget,
   type SinglePassBatchDocEntry,
   stripGeneratedReferenceBoilerplate,
 } from './package-doc-view.js'
@@ -146,7 +149,7 @@ const cache = new Map<string, { at: number; data: unknown }>()
 const README_CACHE_TTL_MS = 10 * 60_000
 /** Cached packages kept before the least-recently-used entry is evicted (see the cap logic below). */
 export const README_CACHE_LIMIT = 50
-const readmeCache = new Map<string, { at: number; readme: string }>()
+const readmeCache = new Map<string, { at: number; readme: string; version?: string }>()
 
 /**
  * What is being FETCHED right now, keyed like the caches above (`json:<key>` /
@@ -222,40 +225,29 @@ export function clearRemoteCaches(): void {
  *   passed this process). The local server passes the one npm uses in the project.
  * @returns The published README, or undefined when the registry has none.
  */
-export async function fetchPackageReadme(
+/**
+ * Fetch a package's published README and version from the same npm registry payload, cached per
+ * package so callers never mix a README and version across separate sources.
+ */
+export async function fetchPackageReadmeWithMeta(
   short: string,
   timeoutMs: number = FETCH_TIMEOUT_MS,
   registry?: string,
-): Promise<string | undefined> {
+): Promise<{ readme: string; version?: string } | undefined> {
   const generation = cacheGeneration
-  // One entry per registry and package: a mirror may serve another version than the public one.
   const cached = registry ? `${registry} ${short}` : short
   const hit = readmeCache.get(cached)
   if (hit) {
     if (Date.now() - hit.at < README_CACHE_TTL_MS) {
-      // Move the entry to the END of the map's order ("used most recently"),
-      // the same access order the rate limiter's buckets keep: the cap below
-      // evicts its FIRST key, and a Map does not move a key when it is
-      // re-set. Without this the cap evicted by INSERTION order — a session
-      // walking more than {@link README_CACHE_LIMIT} packages evicted the
-      // package it had just read, so the very working set the cache exists for
-      // (a client asking about the same packages repeatedly) still re-fetched
-      // the whole ~270 kB packument per call.
       readmeCache.delete(cached)
       readmeCache.set(cached, hit)
-      return hit.readme
+      return { readme: hit.readme, ...(hit.version ? { version: hit.version } : {}) }
     }
-    // Stale: drop it now so the fresh entry below lands at the end rather than
-    // inheriting the old position.
     readmeCache.delete(cached)
   }
-  // One outbound fetch per uncached package, however many callers ask at once
-  // (see {@link inFlight}) — and only among the callers of THIS generation: work
-  // started before a {@link clearRemoteCaches} belongs to the callers of that
-  // era, not to this one.
   const key = `readme:${generation}:${cached}`
   const pending = inFlight.get(key)
-  if (pending) return pending as Promise<string | undefined>
+  if (pending) return pending as Promise<{ readme: string; version?: string } | undefined>
   const work = fetchPackageReadmeUncached(short, timeoutMs, generation, registry, cached)
   inFlight.set(key, work)
   try {
@@ -265,29 +257,21 @@ export async function fetchPackageReadme(
   }
 }
 
-/**
- * The network half of {@link fetchPackageReadme} — see {@link inFlight} for why
- * it is split out.
- *
- * `generation` is the {@link cacheGeneration} this fetch was started under: the
- * README it returns is published only while that generation is still current,
- * so a fetch that was in flight when {@link clearRemoteCaches} ran cannot write
- * the bytes it read BEFORE the reset into the map the reset just emptied.
- *
- * @param short - Package name WITHOUT the `@molecule/` scope.
- * @param timeoutMs - Abort bound for the outbound fetch.
- * @param generation - The cache generation this fetch belongs to.
- * @param registry - The registry to read (see {@link fetchPackageReadme}).
- * @param cached - The cache key of this registry and package.
- * @returns The published README, or undefined when the registry has none.
- */
+export async function fetchPackageReadme(
+  short: string,
+  timeoutMs: number = FETCH_TIMEOUT_MS,
+  registry?: string,
+): Promise<string | undefined> {
+  return (await fetchPackageReadmeWithMeta(short, timeoutMs, registry))?.readme
+}
+
 async function fetchPackageReadmeUncached(
   short: string,
   timeoutMs: number,
   generation: number,
   registry: string | undefined,
   cached: string,
-): Promise<string | undefined> {
+): Promise<{ readme: string; version?: string } | undefined> {
   // A registry error is a FAILURE, not a package without a README (fetchPublishedReadme throws
   // on any non-2xx but a 404): an outage must not read as "doc not fetched" for every package.
   const published = await fetchPublishedReadme(short, {
@@ -295,14 +279,17 @@ async function fetchPackageReadmeUncached(
     ...(registry ? { registry } : {}),
   })
   if (!published) return undefined
-  const meta = { readme: published.readme }
-  if (generation !== cacheGeneration) return meta.readme
+  const meta = {
+    readme: published.readme,
+    ...(published.version ? { version: published.version } : {}),
+  }
+  if (generation !== cacheGeneration) return meta
   if (readmeCache.size >= README_CACHE_LIMIT && !readmeCache.has(cached)) {
     const oldest = readmeCache.keys().next().value
     if (oldest !== undefined) readmeCache.delete(oldest)
   }
-  readmeCache.set(cached, { at: Date.now(), readme: meta.readme })
-  return meta.readme
+  readmeCache.set(cached, { at: Date.now(), ...meta })
+  return meta
 }
 
 /**
@@ -516,7 +503,8 @@ const text = (t: string): { content: Array<{ type: 'text'; text: string }> } => 
 
 /**
  * Guarantee that the FINAL serialized hosted MCP tool JSON strictly obeys
- * `JSON.stringify(result).length <= maxChars` when `maxChars` is provided.
+ * `JSON.stringify(result).length <= maxChars` when `maxChars` is provided, repacking whole
+ * semantic units after serialization so fences and continuations are NEVER cut mid-expression.
  */
 function mcpRemoteTextWithinBudget(
   rawText: string,
@@ -527,9 +515,9 @@ function mcpRemoteTextWithinBudget(
   const serializedLen = (s: string): number => JSON.stringify(text(s)).length
   let cur = rawText
   if (serializedLen(cur) <= maxChars) return text(cur)
-  for (let pass = 0; pass < 4 && serializedLen(cur) > maxChars; pass++) {
+  for (let pass = 0; pass < 6 && serializedLen(cur) > maxChars; pass++) {
     const overflow = serializedLen(cur) - maxChars
-    const nextBudget = Math.max(80, cur.length - overflow)
+    const nextBudget = Math.max(80, cur.length - overflow - (pass > 0 ? 8 : 0))
     if (rerender && nextBudget >= 200) {
       const next = rerender(nextBudget)
       if (next.length < cur.length) {
@@ -537,15 +525,10 @@ function mcpRemoteTextWithinBudget(
         continue
       }
     }
-    const bounded =
-      nextBudget >= 100
-        ? boundedAtCleanBoundary(cur, nextBudget, 'narrow selector')
-        : cur.slice(0, nextBudget)
-    cur = bounded.length < cur.length ? bounded : cur.slice(0, nextBudget)
+    break
   }
-  while (cur.length > 0 && serializedLen(cur) > maxChars) {
-    const overflow = serializedLen(cur) - maxChars
-    cur = cur.slice(0, Math.max(0, cur.length - Math.max(1, overflow)))
+  if (serializedLen(cur) > maxChars) {
+    cur = repackWholeUnitsForSerializedBudget(cur, maxChars, serializedLen, 'narrow selector')
   }
   return text(cur)
 }
@@ -565,7 +548,7 @@ export function buildRemoteServer(): McpServer {
       _meta: LOAD_UP_FRONT,
       title: 'Search @molecule packages',
       description:
-        'Search @molecule/* packages by capability or name. Top 3 hits include exports and Quick Starts (enough to compose directly). Batch up to 6 queries (strings or `{ query, stack?, framework? }`) via `queries`, or pass `query` with limit: 6.',
+        'Search @molecule/* packages by capability or name. Top 3 hits include exports and Quick Starts (enough to compose directly). Batch up to 6 queries (strings or `{ query, stack?, framework? }`) via `queries`, or pass `query` with limit: 6. Pass `framework: "none"` for framework-free/static app UI.',
       inputSchema: {
         // Bounded: the scorer splits the query on whitespace and runs one pass
         // over EVERY fleet package (~900) for each token, so the work one
@@ -612,7 +595,7 @@ export function buildRemoteServer(): McpServer {
           .regex(/^[a-z][a-z0-9-]*$/)
           .max(40)
           .optional()
-          .describe('App framework (react, vue, svelte, solid, angular, react-native)'),
+          .describe('App framework (react, vue, svelte, solid, angular, react-native, or "none")'),
         limit: z
           .number()
           .int()
@@ -785,14 +768,15 @@ export function buildRemoteServer(): McpServer {
     }
     const short = entry.packageName.replace(/^@molecule\//, '')
     try {
-      const doc = await fetchPackageReadme(short)
-      if (doc) {
-        const note =
-          'Published README (prospective: installed declaration files are unavailable on this host).'
+      const fetched = await fetchPackageReadmeWithMeta(short)
+      if (fetched?.readme) {
+        const doc = fetched.readme
+        const versionTag = fetched.version ? `@${fetched.version}` : ''
+        const note = `Published README from npm (${entry.packageName}${versionTag}, prospective: installed declaration files are unavailable on this host).`
         return {
           kind: 'prospective',
-          label: entry.importPath,
-          estimatedChars: Math.min(doc.length + note.length, 2_500),
+          label: `${entry.importPath}${versionTag}`,
+          estimatedChars: Math.min(doc.length + note.length, DOC_MAX_CHARS_HARD_CAP),
           renderToBudget: (budget: number) => {
             const avail = Math.max(180, budget - note.length - 2)
             if (entry.symbols?.length) {
@@ -1079,7 +1063,18 @@ export function buildRemoteServer(): McpServer {
         page,
       }) => {
         const resolvedInputs = resolveReadPackageDocRawInputs(
-          { name, subpath, view, symbols, members, search, section, sections, packages },
+          {
+            name,
+            subpath,
+            view,
+            symbols,
+            members,
+            search,
+            section,
+            sections,
+            max_chars: maxChars,
+            packages,
+          },
           { defaultScope: '@molecule' },
         )
         if (!resolvedInputs.ok) {
@@ -1104,16 +1099,22 @@ export function buildRemoteServer(): McpServer {
         const firstHasExplicitDoc = Boolean(
           firstReq && (firstReq.sections.length > 0 || firstReq.search.length > 0),
         )
-        const scalarCap =
-          view === 'full'
-            ? clampDocMaxChars(maxChars, SCALAR_DOC_FULL_MAX_CHARS, SCALAR_DOC_FULL_MAX_CHARS)
-            : firstHasExplicitDoc
-              ? clampDocMaxChars(
-                  maxChars,
-                  SCALAR_DOC_DEFAULT_MAX_CHARS,
-                  CONTRACT_BATCH_HARD_MAX_CHARS,
-                )
-              : clampDocMaxChars(maxChars, OVERVIEW_VIEW_MAX_CHARS, OVERVIEW_VIEW_MAX_CHARS)
+        const scalarBudgetInfo = resolveDocBatchBudgets(normalized, maxChars, {
+          defaultSingle:
+            view === 'full'
+              ? SCALAR_DOC_FULL_MAX_CHARS
+              : firstHasExplicitDoc
+                ? SCALAR_DOC_DEFAULT_MAX_CHARS
+                : OVERVIEW_VIEW_MAX_CHARS,
+          defaultBatch: BATCH_DOC_DEFAULT_MAX_CHARS,
+          hardSingle:
+            view === 'full'
+              ? SCALAR_DOC_FULL_MAX_CHARS
+              : firstHasExplicitDoc
+                ? CONTRACT_BATCH_HARD_MAX_CHARS
+                : OVERVIEW_VIEW_MAX_CHARS,
+        })
+        const scalarCap = scalarBudgetInfo.totalBudget
 
         const worker = async (): Promise<void> => {
           while (nextIdx < normalized.length) {
@@ -1149,7 +1150,9 @@ export function buildRemoteServer(): McpServer {
                             : []),
                         ...(req.search.length > 0 ? [`search: ${JSON.stringify(req.search)}`] : []),
                         `view: "full"`,
-                        ...(maxChars !== undefined ? [`max_chars: ${maxChars}`] : []),
+                        ...(scalarBudgetInfo.explicitTotal !== undefined
+                          ? [`max_chars: ${scalarBudgetInfo.explicitTotal}`]
+                          : []),
                         `page: ${nextPage}`,
                       ]
                       return `read_package_doc({ ${fields.join(', ')} })`
@@ -1174,22 +1177,27 @@ export function buildRemoteServer(): McpServer {
             (item) =>
               (item.contractRes as { kind: 'contract'; contract: PackageContract }).contract,
           )
-          const contractCap =
-            contracts.length === 1
-              ? clampDocMaxChars(
-                  maxChars,
-                  CONTRACT_SINGLE_MAX_CHARS,
-                  CONTRACT_SINGLE_HARD_MAX_CHARS,
-                )
-              : clampDocMaxChars(maxChars, CONTRACT_BATCH_MAX_CHARS, CONTRACT_BATCH_HARD_MAX_CHARS)
+          const { totalBudget: contractCap, entryCaps } = resolveDocBatchBudgets(
+            normalized,
+            maxChars,
+            {
+              defaultSingle: CONTRACT_SINGLE_MAX_CHARS,
+              defaultBatch: CONTRACT_BATCH_MAX_CHARS,
+              hardSingle: CONTRACT_SINGLE_HARD_MAX_CHARS,
+              hardBatch: CONTRACT_BATCH_HARD_MAX_CHARS,
+            },
+          )
           const renderContracts = (budget: number): string =>
             renderPackageContractsBatch(contracts, {
               maxChars: budget,
+              ...(contracts.length > 1 && entryCaps.some((c) => c !== undefined)
+                ? { entryMaxChars: entryCaps }
+                : {}),
               toolStyle: 'mcp',
             })
           return mcpRemoteTextWithinBudget(
             renderContracts(contractCap),
-            maxChars !== undefined ? contractCap : undefined,
+            contractCap,
             renderContracts,
           )
         }
@@ -1197,24 +1205,31 @@ export function buildRemoteServer(): McpServer {
         if (!isBatchCall && prepared.length === 1) {
           const only = prepared[0]!
           if (!only.req.includeContract) {
-            return mcpRemoteTextWithinBudget(
-              only.docBody ?? '',
-              maxChars !== undefined ? scalarCap : undefined,
-            )
+            return mcpRemoteTextWithinBudget(only.docBody ?? '', scalarCap)
           }
           const cRes = only.contractRes!
           if (cRes.kind === 'invalid') return text(cRes.message)
           const wantsDocToo = only.req.sections.length > 0 || only.req.search.length > 0
-          const combinedCap = wantsDocToo
-            ? clampDocMaxChars(
-                maxChars,
-                view === 'full' ? SCALAR_DOC_FULL_MAX_CHARS : SCALAR_DOC_DEFAULT_MAX_CHARS,
-                CONTRACT_BATCH_HARD_MAX_CHARS,
-              )
-            : clampDocMaxChars(maxChars, CONTRACT_SINGLE_MAX_CHARS, CONTRACT_SINGLE_HARD_MAX_CHARS)
+          const { totalBudget: combinedCap, explicitTotal } = resolveDocBatchBudgets(
+            normalized,
+            maxChars,
+            {
+              defaultSingle: wantsDocToo
+                ? view === 'full'
+                  ? SCALAR_DOC_FULL_MAX_CHARS
+                  : SCALAR_DOC_DEFAULT_MAX_CHARS
+                : CONTRACT_SINGLE_MAX_CHARS,
+              defaultBatch: CONTRACT_BATCH_MAX_CHARS,
+              hardSingle: wantsDocToo
+                ? CONTRACT_BATCH_HARD_MAX_CHARS
+                : CONTRACT_SINGLE_HARD_MAX_CHARS,
+            },
+          )
           const contractCap = wantsDocToo
             ? Math.min(
-                maxChars !== undefined ? CONTRACT_SINGLE_HARD_MAX_CHARS : CONTRACT_SINGLE_MAX_CHARS,
+                explicitTotal !== undefined
+                  ? CONTRACT_SINGLE_HARD_MAX_CHARS
+                  : CONTRACT_SINGLE_MAX_CHARS,
                 Math.floor(combinedCap * 0.6),
               )
             : combinedCap
@@ -1245,14 +1260,10 @@ export function buildRemoteServer(): McpServer {
                     'narrow symbols/members, section, or search (or increase max_chars)',
                   )
                 : merged,
-              maxChars !== undefined ? combinedCap : undefined,
+              combinedCap,
             )
           }
-          return mcpRemoteTextWithinBudget(
-            contractText,
-            maxChars !== undefined ? combinedCap : undefined,
-            renderSingle,
-          )
+          return mcpRemoteTextWithinBudget(contractText, combinedCap, renderSingle)
         }
 
         const allContractOnly = prepared.every(
@@ -1268,24 +1279,31 @@ export function buildRemoteServer(): McpServer {
             item.req.sections.length > 0 ||
             item.req.search.length > 0,
         )
-        const totalBudget = clampDocMaxChars(
-          maxChars,
-          allContractOnly
+        const { totalBudget, entryCaps } = resolveDocBatchBudgets(normalized, maxChars, {
+          defaultSingle: allContractOnly
+            ? CONTRACT_SINGLE_MAX_CHARS
+            : hasExplicitSelector
+              ? SCALAR_DOC_DEFAULT_MAX_CHARS
+              : OVERVIEW_VIEW_MAX_CHARS,
+          defaultBatch: allContractOnly
             ? CONTRACT_BATCH_MAX_CHARS
             : hasExplicitSelector
               ? BATCH_DOC_EXPLICIT_MAX_CHARS
               : BATCH_DOC_DEFAULT_MAX_CHARS,
-          CONTRACT_BATCH_HARD_MAX_CHARS,
-        )
+          hardSingle: CONTRACT_SINGLE_HARD_MAX_CHARS,
+          hardBatch: CONTRACT_BATCH_HARD_MAX_CHARS,
+        })
 
         const batchEntries: SinglePassBatchDocEntry[] = prepared.map(
-          ({ req, contractRes, docBody }) => {
+          ({ req, contractRes, docBody }, idx) => {
             const short = (req.valid ? req.packageName : req.rawName).replace(/^@molecule\//, '')
             const wantsDocToo = req.sections.length > 0 || req.search.length > 0
+            const entryCap = entryCaps[idx]
             if (req.includeContract && contractRes) {
               if (contractRes.kind === 'invalid') {
                 return {
                   short,
+                  ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
                   estimatedChars: contractRes.message.length,
                   renderToBudget: () => contractRes.message,
                 }
@@ -1306,6 +1324,7 @@ export function buildRemoteServer(): McpServer {
               return {
                 short,
                 heading,
+                ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
                 estimatedChars: contractEst + (wantsDocToo ? (docBody?.length ?? 600) : 0),
                 renderToBudget: (entryBudget) => {
                   const contractShare = hasExplicitSymbols ? 0.7 : 0.6
@@ -1338,7 +1357,8 @@ export function buildRemoteServer(): McpServer {
             return {
               short,
               heading: `## @molecule/${short} (prospective catalog: project installation unverified)`,
-              estimatedChars: Math.min(body.length, 2_500),
+              ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
+              estimatedChars: Math.min(body.length, DOC_MAX_CHARS_HARD_CAP),
               renderToBudget: (entryBudget) =>
                 body.length > entryBudget
                   ? boundedAtCleanBoundary(
@@ -1352,7 +1372,7 @@ export function buildRemoteServer(): McpServer {
         )
         return mcpRemoteTextWithinBudget(
           renderSinglePassBatchDocs(batchEntries, totalBudget, 'mcp'),
-          maxChars !== undefined ? totalBudget : undefined,
+          totalBudget,
           (budget) => renderSinglePassBatchDocs(batchEntries, budget, 'mcp'),
         )
       },

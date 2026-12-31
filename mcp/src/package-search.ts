@@ -786,6 +786,191 @@ function namesVendorAndCapability(
  * @param options - Optional stack and framework restrictions and result limit.
  * @returns Ranked hits (score stripped), at most `limit` of them.
  */
+/** Static-site / plain-HTML framing words stripped when measuring residual UI/interaction relevance. */
+const STATIC_BUILD_FRAMING_WORDS = new Set([
+  'static',
+  'site',
+  'sites',
+  'website',
+  'websites',
+  'web',
+  'html',
+  'build',
+  'builds',
+  'builder',
+  'building',
+  'generate',
+  'generator',
+  'generated',
+  'ssg',
+  'node',
+  'nodejs',
+  'plain',
+  'vanilla',
+  'js',
+  'javascript',
+  'framework',
+  'frameworks',
+  'free',
+  'agnostic',
+  'less',
+  'none',
+  'no',
+  'without',
+  'zero',
+  'page',
+  'pages',
+  'react',
+  'vue',
+  'svelte',
+  'solid',
+  'angular',
+  'native',
+])
+
+/** Broad, generic web UI / browser interaction terms used to gate static-site app discovery. */
+const UI_INTERACTION_SIGNAL_WORDS = new Set([
+  'ui',
+  'ux',
+  'dom',
+  'browser',
+  'client',
+  'interactive',
+  'interaction',
+  'widget',
+  'component',
+  'layout',
+  'reading',
+  'guide',
+  'tour',
+  'stepper',
+  'navigation',
+  'nav',
+  'menu',
+  'tab',
+  'accordion',
+  'drawer',
+  'sidebar',
+  'modal',
+  'dialog',
+  'overlay',
+  'popover',
+  'tooltip',
+  'dropdown',
+  'callout',
+  'disclosure',
+  'collapsible',
+  'expandable',
+  'toggle',
+  'switcher',
+  'filter',
+  'search',
+  'palette',
+  'scroll',
+  'scrollspy',
+  'toc',
+  'outline',
+  'footnote',
+  'sidenote',
+  'annotation',
+  'margin',
+  'note',
+  'highlight',
+  'focus',
+  'keyboard',
+  'shortcut',
+  'gesture',
+  'drag',
+  'pointer',
+  'gallery',
+  'carousel',
+  'lightbox',
+  'chart',
+  'diagram',
+  'map',
+  'editor',
+  'theme',
+  'dark',
+  'copy',
+  'clipboard',
+  'toast',
+  'banner',
+  'badge',
+  'card',
+  'table',
+  'grid',
+  'tree',
+  'viewer',
+  'preview',
+  'panel',
+  'split',
+  'progress',
+])
+
+/** True when a query explicitly requests a UI framework (ignoring negated forms like "without react"). */
+function queryExplicitlyRequestsUiFramework(query: string, frameworks: readonly string[]): boolean {
+  if (frameworks.length === 0) return false
+  const withoutNegated = query
+    .toLowerCase()
+    .replace(/\b(?:without|no|not|non|zero)[-\s]+(?:a\s+)?[a-z0-9-]+(?:\s+native)?\b/g, ' ')
+  const positiveWords = withoutNegated
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+    .split(' ')
+    .filter(Boolean)
+  return frameworks.some((fw) => fw.split('-').every((part) => positiveWords.includes(part)))
+}
+
+/** True when a query targets a static site / plain HTML / framework-free web build. */
+function isStaticSiteBuildQuery(query: string, words: readonly string[]): boolean {
+  if (
+    /\b(?:static\s+(?:site|sites|html|page|pages|web|website|build|generator|docs|guide|blog|export)|plain\s+html|ssg|vanilla\s+(?:js|html|dom)|no[- ]framework|framework[- ](?:free|agnostic|less)|without\s+(?:react|vue|svelte|angular|solid|a\s+framework))\b/i.test(
+      query,
+    )
+  ) {
+    return true
+  }
+  return (
+    words.includes('static') &&
+    words.some((w) =>
+      [
+        'site',
+        'sites',
+        'html',
+        'page',
+        'pages',
+        'website',
+        'build',
+        'generator',
+        'docs',
+        'guide',
+        'blog',
+      ].includes(w),
+    )
+  )
+}
+
+/** Non-static capability words remaining after removing static-site / framework framing words. */
+function extractResidualStaticQueryWords(words: readonly string[]): string[] {
+  const out: string[] = []
+  for (const w of words) {
+    if (w.length < 2 || HINT_STOP_WORDS.has(w) || STATIC_BUILD_FRAMING_WORDS.has(w)) continue
+    if (w.length === 2 && !UI_INTERACTION_SIGNAL_WORDS.has(w)) continue
+    if (!out.some((prev) => sameWord(prev, w))) out.push(w)
+  }
+  return out
+}
+
+/** True when residual query terms carry genuine UI or browser interaction intent. */
+function hasUiOrInteractionSignal(residualWords: readonly string[]): boolean {
+  return residualWords.some((w) => {
+    for (const signal of UI_INTERACTION_SIGNAL_WORDS) {
+      if (sameWord(w, signal)) return true
+    }
+    return false
+  })
+}
+
 function stripSearchEmDashes(text: string): string {
   return text.replace(/\s*\u2014\s*/g, ': ').replace(/\u2014/g, '-')
 }
@@ -981,9 +1166,12 @@ export function searchPackages(
       isDefaultProvider(b) - isDefaultProvider(a) ||
       a.name.localeCompare(b.name),
   )
+  const frameworkKeys = Object.keys(appFrameworks ?? {})
+  const staticBuildQuery = isStaticSiteBuildQuery(query, words)
+  const requestsUiFramework = queryExplicitlyRequestsUiFramework(query, frameworkKeys)
   const ordered = accepted
     ? ranked
-    : onePlacePerFeature(ranked, Object.keys(appFrameworks ?? {}), words)
+    : onePlacePerFeature(ranked, frameworkKeys, query, staticBuildQuery && !requestsUiFramework)
   // For multi-capability queries (4+ distinct substantive words spanning multiple categories)
   // that do not name a single exact package, symbol, or single category without secondary
   // requested capabilities, reserve slots for independently matched capability categories and
@@ -1098,6 +1286,105 @@ export function searchPackages(
   const sliced = shouldDiversify
     ? diversifyByFamily(ordered, limit, independentSecondaryFamilies)
     : ordered.slice(0, limit)
+
+  // When an unfiltered (or framework-free) query targets a static site/build AND expresses
+  // UI/interaction intent beyond static-build framing, offer ONE separate, deduplicated
+  // framework-free (`framework: "none"`) app package if none with genuine positive residual
+  // relevance already survived inside `limit`. Preserves exact matches, explicit `stack: "api"`,
+  // explicit UI frameworks, visibility filters (`isOfferedPackage`), and `limit`.
+  let promotedNeutralAppName: string | undefined
+  if (
+    stack === undefined &&
+    (framework === undefined || framework === 'none') &&
+    limit >= 2 &&
+    !isExactSingleTarget &&
+    staticBuildQuery &&
+    !requestsUiFramework
+  ) {
+    const residualWords = extractResidualStaticQueryWords(words)
+    if (residualWords.length > 0 && hasUiOrInteractionSignal(residualWords)) {
+      const residualQuery = residualWords.join(' ')
+      const isFrameworkFreeAppEntry = (entry: SearchSourceEntry | undefined): boolean => {
+        if (!entry || !isOfferedPackage(entry) || resolveStack(entry) !== 'app') return false
+        const written = appFrameworks
+          ? packageFramework(entry, appFrameworks)
+          : typeof entry.framework === 'string'
+            ? entry.framework
+            : undefined
+        return !written || written === 'none'
+      }
+      const hasRelevantNeutralInWindow = sliced.some((hit) => {
+        const entry = byName.get(hit.name)
+        return isFrameworkFreeAppEntry(entry) && scoreSearchEntry(entry!, residualQuery) >= 12
+      })
+      if (!hasRelevantNeutralInWindow) {
+        const neutralCandidates = searchPackages(all, residualQuery, {
+          stack: 'app',
+          framework: 'none',
+          appFrameworks,
+          limit: 8,
+        })
+        const slicedNames = new Set(sliced.map((h) => h.name))
+        const topNeutral = neutralCandidates.find((cand) => {
+          if (slicedNames.has(cand.name)) return false
+          const entry = byName.get(cand.name)
+          return isFrameworkFreeAppEntry(entry) && scoreSearchEntry(entry!, residualQuery) >= 12
+        })
+        if (topNeutral) {
+          const existingRanked = ordered.find((h) => h.name === topNeutral.name)
+          const entry = byName.get(topNeutral.name)!
+          const promotedHit = existingRanked ?? {
+            name: topNeutral.name,
+            stack: 'app' as const,
+            category: topNeutral.category,
+            label: topNeutral.label,
+            description: topNeutral.description,
+            ...(topNeutral.configuration ? { configuration: topNeutral.configuration } : {}),
+            ...(typeof entry.quickStart === 'string' && entry.quickStart
+              ? { quickStart: entry.quickStart }
+              : {}),
+            ...(topNeutral.exports ? { exports: topNeutral.exports } : {}),
+            ...(topNeutral.envVars ? { envVars: topNeutral.envVars } : {}),
+            ...includesOf(entry, byName),
+            ...(topNeutral.supersedes ? { supersedes: topNeutral.supersedes } : {}),
+            ...(topNeutral.supersededBy ? { supersededBy: topNeutral.supersededBy } : {}),
+            score: scoreSearchEntry(entry, residualQuery),
+            dependsOn: Array.isArray(entry.runtimeDependencies) ? entry.runtimeDependencies : [],
+            namedCore: false,
+            namedVendor: false,
+            aggregatesNamedSiblings: false,
+            isProvider: entry.type === 'provider',
+            ...(typeof entry.implements === 'string' && entry.implements
+              ? { implementsTarget: entry.implements }
+              : {}),
+          }
+          if (sliced.length < limit) {
+            sliced.push(promotedHit)
+            promotedNeutralAppName = promotedHit.name
+          } else {
+            let replaceIdx = -1
+            for (let idx = sliced.length - 1; idx >= 1; idx--) {
+              const cur = sliced[idx]!
+              if (
+                cur.score < 400 &&
+                !cur.namedCore &&
+                !cur.namedVendor &&
+                !cur.aggregatesNamedSiblings
+              ) {
+                replaceIdx = idx
+                break
+              }
+            }
+            if (replaceIdx >= 1) {
+              sliced[replaceIdx] = promotedHit
+              promotedNeutralAppName = promotedHit.name
+            }
+          }
+        }
+      }
+    }
+  }
+
   const topCategory = sliced[0]?.category
   const topImplements = sliced[0]?.implementsTarget ?? sliced[0]?.name
   const quickStartFamilies = new Set<string>()
@@ -1118,6 +1405,7 @@ export function searchPackages(
       index,
     ) => {
       const fam = hit.category || implementsTarget || hit.name
+      const isPromotedNeutral = hit.name === promotedNeutralAppName
       const isSiblingProvider =
         index < 3 &&
         (Boolean(topCategory && hit.category === topCategory) ||
@@ -1125,12 +1413,15 @@ export function searchPackages(
       const includeExports =
         index < EXPORTS_HITS ||
         isSiblingProvider ||
+        isPromotedNeutral ||
         (shouldDiversify && independentSecondaryFamilies.has(fam) && !quickStartFamilies.has(fam))
       const eligibleForQuickStart =
         Boolean(quickStart) &&
         !quickStartFamilies.has(fam) &&
         quickStartFamilies.size < QUICK_START_HITS &&
-        (index < QUICK_START_HITS || (shouldDiversify && independentSecondaryFamilies.has(fam)))
+        (index < QUICK_START_HITS ||
+          isPromotedNeutral ||
+          (shouldDiversify && independentSecondaryFamilies.has(fam)))
       if (eligibleForQuickStart) quickStartFamilies.add(fam)
       if (!includeExports && !eligibleForQuickStart) return hit
       return {
@@ -2892,24 +3183,26 @@ export function declaredFramework(
 function onePlacePerFeature<T extends { name: string; score: number }>(
   ranked: T[],
   frameworks: string[],
-  queryWords: readonly string[] = [],
+  query = '',
+  preferFrameworkFree = false,
 ): T[] {
   if (frameworks.length === 0) return ranked
-  // Recognize `-html` alongside the UI framework keys so a framework-agnostic HTML variant
-  // (e.g. @molecule/app-margin-notes-html) shares its feature slot with framework bindings and
-  // leads when no UI framework is requested or named in the query.
-  const allKeys = frameworks.includes('html') ? frameworks : [...frameworks, 'html']
+  // Recognize `-html` and `-dom` alongside the UI framework keys so a framework-agnostic
+  // variant shares its feature slot with framework bindings and leads when no UI framework
+  // is requested or named in the query.
+  const allKeys = [...frameworks]
+  for (const neutralSuffix of ['html', 'dom']) {
+    if (!allKeys.includes(neutralSuffix)) allKeys.push(neutralSuffix)
+  }
   // The longest key first, so `-react-native-web` is not read as `-web` or `-react`.
   const suffixes = [...allKeys].sort((a, b) => b.length - a.length)
-  const queryNamesUiFramework = frameworks.some((fw) =>
-    fw.split('-').every((part) => queryWords.includes(part)),
-  )
+  const queryNamesUiFramework = queryExplicitlyRequestsUiFramework(query, frameworks)
   const counterpart = (
     name: string,
   ): { feature: string; rank: number; isAgnostic: boolean } | undefined => {
     const key = suffixes.find((framework) => name.endsWith(`-${framework}`))
     if (!key) return undefined
-    const isAgnostic = key === 'html'
+    const isAgnostic = key === 'html' || key === 'dom'
     return {
       feature: name.slice(0, -key.length - 1),
       rank: isAgnostic ? -1 : frameworks.indexOf(key),
@@ -2940,8 +3233,9 @@ function onePlacePerFeature<T extends { name: string; score: number }>(
     const [lead, ...others] = [...members]
       .sort((a, b) => {
         if (!queryNamesUiFramework && a.isAgnostic !== b.isAgnostic) {
-          const aClose = a.isAgnostic && a.hit.score >= bestScore * 0.8
-          const bClose = b.isAgnostic && b.hit.score >= bestScore * 0.8
+          const threshold = preferFrameworkFree ? 0.5 : 0.8
+          const aClose = a.isAgnostic && a.hit.score >= bestScore * threshold
+          const bClose = b.isAgnostic && b.hit.score >= bestScore * threshold
           if (aClose !== bClose) return aClose ? -1 : 1
         }
         return b.hit.score - a.hit.score || a.rank - b.rank

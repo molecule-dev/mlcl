@@ -10,10 +10,12 @@ import {
   findUnbondedCores,
   MAX_CAPABILITY_SOURCE_HEADER_CHARS,
   readProjectCapabilityMap,
+  readProjectSourceContracts,
   refreshAgentsCapabilityMap,
   renderCapabilityBondHeader,
   renderCapabilityMap,
   renderProjectCapabilityMap,
+  renderProjectSourceContracts,
   stampCapabilityBondHeaders,
   stampCapabilitySourceHeaders,
 } from '../capability-map.js'
@@ -448,6 +450,229 @@ describe('installed packages summary and unbonded core detection', () => {
       for (const sym of entry.lookupSymbols ?? []) {
         expect(validSymbols.has(sym), `${entry.name} lookup symbol ${sym}`).toBe(true)
       }
+    }
+  })
+
+  it('Wave 27 P1.1: derives source-backed project contracts across create, add, remove, and swap and omits unverified facts on customized/incomplete projects', async () => {
+    // 1. Create: realistic full-stack layout with DTO ownership, mounted routes + defaults,
+    //    caller-visible errors, auth callbacks, starter API/UI test helpers, and resource module calls.
+    await writeFile(
+      join(dir, 'package.json'),
+      JSON.stringify({ private: true, workspaces: ['api', 'app'] }),
+    )
+    await mkdir(join(dir, 'api', 'src', 'handlers'), { recursive: true })
+    await mkdir(join(dir, 'api', 'src', 'types'), { recursive: true })
+    await mkdir(join(dir, 'api', 'src', 'test-utils'), { recursive: true })
+    await mkdir(join(dir, 'app', 'src', 'types'), { recursive: true })
+    await mkdir(join(dir, 'app', 'src', 'bonds'), { recursive: true })
+    await mkdir(join(dir, 'app', 'src', 'pages'), { recursive: true })
+    await mkdir(join(dir, 'app', 'src', 'locales', 'en'), { recursive: true })
+    await mkdir(join(dir, 'app', 'src', 'resources'), { recursive: true })
+    await mkdir(join(dir, 'app', 'src', 'test-utils'), { recursive: true })
+
+    await writeFile(
+      join(dir, 'api', 'package.json'),
+      JSON.stringify({
+        dependencies: {
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+          '@molecule/api-resource-article': '1.0.0',
+        },
+      }),
+    )
+    await writeFile(
+      join(dir, 'app', 'package.json'),
+      JSON.stringify({
+        dependencies: {
+          '@molecule/app-auth': '1.0.0',
+          '@molecule/app-http': '1.0.0',
+          '@molecule/app-query-react': '1.0.0',
+        },
+      }),
+    )
+    await writeFile(
+      join(dir, 'api', 'src', 'types', 'contracts.ts'),
+      [
+        'export interface AuthUser { id: string }',
+        'export interface ApiErrorResponse { error: string; errorKey?: string }',
+      ].join('\n') + '\n',
+    )
+    await writeFile(
+      join(dir, 'app', 'src', 'types', 'api.d.ts'),
+      "export type * from '../../../api/src/types/contracts.js'\n",
+    )
+    await writeFile(
+      join(dir, 'api', 'src', 'server.ts'),
+      [
+        'export async function create() {',
+        "  app.use('/api', (_req, res) => { res.status(404).json({ error: 'Not found.' }) })",
+        '  if (errStatus === 400 || errStatus === 401 || errStatus === 413) {',
+        "    res.status(errStatus).json({ error: 'Bad Request' })",
+        '  }',
+        "  res.status(500).json({ error: 'Internal Server Error' })",
+        '}',
+      ].join('\n') + '\n',
+    )
+    await writeFile(
+      join(dir, 'api', 'src', 'handlers', 'index.ts'),
+      "import articlesRouter from './articles.js'\nrouter.use('/', articlesRouter)\n",
+    )
+    await writeFile(
+      join(dir, 'api', 'src', 'handlers', 'articles.ts'),
+      [
+        "import { createArticleRouter } from '@molecule/api-resource-article/express'",
+        'export default createArticleRouter({ enableFeed: false })',
+      ].join('\n') + '\n',
+    )
+    await writeFile(
+      join(dir, 'api', 'src', 'test-utils', 'testServer.ts'),
+      [
+        'export interface TestApiHandle {',
+        '  createClient(options?: { cookies?: boolean }): unknown',
+        '  signupUser(input: { email: string; password: string }, client?: unknown): Promise<unknown>',
+        '  assertLogoutRevokes(tokenOrOptions?: string): Promise<unknown>',
+        '  restart(): Promise<unknown>',
+        '  resetRateLimits(): Promise<void>',
+        '  cleanup(): Promise<void>',
+        '}',
+        'export async function startTestApi(): Promise<TestApiHandle> { return {} as TestApiHandle }',
+      ].join('\n') + '\n',
+    )
+    await writeFile(
+      join(dir, 'app', 'src', 'bonds', 'http-default.ts'),
+      [
+        "import { createFetchClient, setAuthGate, setAuthTokenSource, setClient } from '@molecule/app-http'",
+        "import { getQueryClient } from '@molecule/app-query'",
+        "import { authClient } from './auth-default.js'",
+        'export const httpClient = createFetchClient({ baseURL: "/api", withCredentials: true })',
+        'setAuthTokenSource(() => authClient.getAccessToken())',
+        'httpClient.onAuthError(() => { void authClient.validateSession?.() })',
+        'authClient.addEventListener((e) => { if (e.type === "logout") getQueryClient().clear() })',
+        'export function setupHttp() { setClient(httpClient); setAuthGate(() => authClient.whenRestored?.() ?? Promise.resolve()) }',
+      ].join('\n') + '\n',
+    )
+    await writeFile(
+      join(dir, 'app', 'src', 'config.ts'),
+      "export const authConfig = { storage: 'memory' as const, autoRefresh: false, currentUserEndpoint: '/users/me' }\n",
+    )
+    await writeFile(join(dir, 'app', 'src', 'App.tsx'), 'export function App() { return null }\n')
+    await writeFile(
+      join(dir, 'app', 'src', 'pages', 'Home.tsx'),
+      'export function Home() { return null }\n',
+    )
+    await writeFile(
+      join(dir, 'app', 'src', 'locales', 'en', 'ui.ts'),
+      'export default {} as const\n',
+    )
+    await writeFile(
+      join(dir, 'app', 'src', 'resources', 'articles.ts'),
+      'export function useArticles() { return null }\nexport async function createArticle() { return null }\n',
+    )
+    await writeFile(
+      join(dir, 'app', 'src', 'test-utils', 'renderApp.tsx'),
+      'export async function renderRoute() {}\nexport async function renderApp() {}\nexport async function waitForCondition() {}\n',
+    )
+
+    await ensureAgentsMd(dir)
+    const createdMap = await readFile(join(dir, CAPABILITY_MAP_PATH), 'utf8')
+    expect(createdMap).toContain('## Project contracts')
+    expect(createdMap).not.toContain('\u2014')
+    expect(createdMap).toContain('`api/src/types/contracts.ts` -> `app/src/types/api.d.ts`')
+    expect(createdMap).toContain('`api/src/handlers/articles.ts`')
+    expect(createdMap).toContain('`createArticleRouter`')
+    expect(createdMap).toContain('opts(enableFeed:false)')
+    expect(createdMap).toContain('`{ error, errorKey? }`')
+    expect(createdMap).toContain('statuses `400/401/404/413/500`')
+    expect(createdMap).toContain('onAuthError(validateSession)')
+    expect(createdMap).toContain('setAuthGate(whenRestored)')
+    expect(createdMap).toContain('authEvents->queryCache.clear')
+    expect(createdMap).toContain("storage:'memory'")
+    expect(createdMap).toContain('`startTestApi()`')
+    expect(createdMap).toContain('`signupUser(input, client?)`')
+    expect(createdMap).toContain('`createClient(options?)`')
+    expect(createdMap).toContain('`assertLogoutRevokes(tokenOrOptions?)`')
+    expect(createdMap).toContain('`renderRoute`')
+    expect(createdMap).toContain('`useArticles`')
+
+    // 2. Add: adding a second resource handler updates declared-capabilities.md via refreshAgentsCapabilityMap.
+    await writeFile(
+      join(dir, 'api', 'src', 'handlers', 'notes.ts'),
+      "router.get('/notes', listNotes)\nrouter.post('/notes', createNote)\n",
+    )
+    expect(await refreshAgentsCapabilityMap(dir)).toBe(true)
+    const afterAdd = await readFile(join(dir, CAPABILITY_MAP_PATH), 'utf8')
+    expect(afterAdd).toContain('`api/src/handlers/notes.ts`')
+    expect(afterAdd).toContain('GET /api/notes')
+
+    // 3. Swap: swapping auth config storage/endpoint reflects the new source values immediately.
+    await writeFile(
+      join(dir, 'app', 'src', 'config.ts'),
+      "export const authConfig = { authScheme: 'Token', storage: 'localStorage' as const, autoRefresh: true }\n",
+    )
+    expect(await refreshAgentsCapabilityMap(dir)).toBe(true)
+    const afterSwap = await readFile(join(dir, CAPABILITY_MAP_PATH), 'utf8')
+    expect(afterSwap).toContain("authScheme:'Token'")
+    expect(afterSwap).toContain('autoRefresh:true')
+    expect(afterSwap).not.toContain("storage:'memory'")
+
+    // 4. Remove: removing a handler and resource module clears them cleanly on refresh.
+    await rm(join(dir, 'api', 'src', 'handlers', 'notes.ts'))
+    await rm(join(dir, 'app', 'src', 'resources', 'articles.ts'))
+    expect(await refreshAgentsCapabilityMap(dir)).toBe(true)
+    const afterRemove = await readFile(join(dir, CAPABILITY_MAP_PATH), 'utf8')
+    expect(afterRemove).not.toContain('api/src/handlers/notes.ts')
+    expect(afterRemove).not.toContain('useArticles')
+
+    // 5. Customized / incomplete project omission: never fabricate missing DTO re-exports,
+    //    error shapes, auth callbacks, or removed testServer helpers.
+    const customDir = await mkdtemp(join(tmpdir(), 'mlcl-cap-custom-'))
+    try {
+      await mkdir(join(customDir, 'api', 'src', 'test-utils'), { recursive: true })
+      await mkdir(join(customDir, 'app', 'src', 'types'), { recursive: true })
+      await writeFile(
+        join(customDir, 'api', 'package.json'),
+        JSON.stringify({ dependencies: { '@molecule/api-database-sqlite': '1.0.0' } }),
+      )
+      await writeFile(
+        join(customDir, 'api', 'src', 'server.ts'),
+        'export async function create() { return null }\n',
+      )
+      // Customized api.d.ts does NOT re-export contracts.ts.
+      await writeFile(
+        join(customDir, 'app', 'src', 'types', 'api.d.ts'),
+        'export interface LocalOnly { ok: boolean }\n',
+      )
+      // Customized testServer.ts defines ONLY createClient + cleanup (no signupUser, no assertLogoutRevokes).
+      await writeFile(
+        join(customDir, 'api', 'src', 'test-utils', 'testServer.ts'),
+        [
+          'export async function startTestApi() {',
+          '  const opts = { signupUser: false, assertLogoutRevokes: false }',
+          '  void opts',
+          '  return { createClient: () => ({}), cleanup: async () => {} }',
+          '}',
+        ].join('\n') + '\n',
+      )
+
+      const contracts = await readProjectSourceContracts(customDir, registry)
+      expect(contracts.dtoOwnership).toBeUndefined()
+      expect(contracts.callerVisibleErrors).toBeUndefined()
+      expect(contracts.authCallbacks).toBeUndefined()
+      expect(contracts.mountedRoutes).toEqual([])
+      expect(contracts.apiTestHelpers?.helpers.map((h) => h.name)).toEqual([
+        'createClient',
+        'cleanup',
+      ])
+      const renderedCustom = renderProjectSourceContracts(contracts)
+      expect(renderedCustom).toContain('`createClient()`')
+      expect(renderedCustom).toContain('`cleanup()`')
+      expect(renderedCustom).not.toContain('signupUser')
+      expect(renderedCustom).not.toContain('assertLogoutRevokes')
+      expect(renderedCustom).not.toContain('DTOs:')
+      expect(renderedCustom).not.toContain('Errors:')
+      expect(renderedCustom).not.toContain('Auth:')
+    } finally {
+      await rm(customDir, { recursive: true, force: true })
     }
   })
 })

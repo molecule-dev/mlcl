@@ -639,7 +639,10 @@ describe('compactScaffoldResult', () => {
     expect(out.trust).toContain('static-site')
     expect(out.trust).toContain('build-time @molecule/api-* packages')
     expect(out.trust).toContain('framework-free @molecule/app-* HTML UI packages')
-    expect(out.trust).toContain('search independently across applicable layers')
+    expect(out.trust).toContain(
+      'search_packages({ query: "<interaction>", stack: "app", framework: "none" })',
+    )
+    expect(out.trust).not.toContain('search independently across applicable layers')
     expect(out.trust).not.toContain('margin-notes')
     expect(out.trust).not.toContain('\u2014')
     expect(out.trust).not.toContain('migrations')
@@ -674,7 +677,10 @@ describe('compactScaffoldResult', () => {
     expect(out.trust).toContain('src/{site,content,render,site-hooks}.ts')
     expect(out.trust).toContain('build-time @molecule/api-* packages')
     expect(out.trust).toContain('framework-free @molecule/app-* HTML UI packages')
-    expect(out.trust).toContain('search independently across applicable layers')
+    expect(out.trust).toContain(
+      'search_packages({ query: "<interaction>", stack: "app", framework: "none" })',
+    )
+    expect(out.trust).not.toContain('search independently across applicable layers')
     expect(out.trust).not.toContain('margin-notes')
     expect(out.trust).not.toContain('\u2014')
     expect(out.editPoints.static).toContain('src/site-hooks.ts')
@@ -6593,6 +6599,262 @@ describe('compactScaffoldResult', () => {
         alreadyWired?: Record<string, string>
       }
       assertAllEmittedPathsExist(staticDir, staticParsed)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('Wave 27 P0.1/P0.4/P1.1: removes routine /users/me 401 E2E advice, emits concrete framework-free static UI discovery without project-name inference, and surfaces source-derived full-stack contracts within budgets', async () => {
+    const { addPackages, createApiProject, createAppProject, createStaticNodeProject } =
+      await import('../scaffold.js')
+    const regFile = join(import.meta.dirname, '..', '..', '..', 'registry.json')
+    const dir = mkdtempSync(join(tmpdir(), 'scaffold-compact-wave27-'))
+
+    try {
+      // 1. P0.1 + P1.1: Real full-stack React + auth + E2E project stays <= 4,500 chars,
+      //    never suggests expecting routine GET /api/users/me 401s in E2E tests, and surfaces
+      //    source-derived DTO ownership, caller-visible errors, auth callbacks, and starter API test helpers.
+      const fsDir = join(dir, 'full-stack-e2e')
+      await createApiProject(join(fsDir, 'api'), 'notes-api')
+      await addPackages(join(fsDir, 'api'), [
+        '@molecule/api-database-sqlite',
+        '@molecule/api-resource-user',
+      ])
+      await createAppProject(join(fsDir, 'app'), 'notes-app', 'react', false, '', {}, [
+        '@molecule/app-auth',
+        '@molecule/app-http',
+        '@molecule/app-ui-react',
+        '@molecule/app-query-react',
+        '@molecule/app-routing-react-router',
+      ])
+      mkdirSync(join(fsDir, 'app', 'src', 'types'), { recursive: true })
+      writeFileSync(
+        join(fsDir, 'app', 'src', 'types', 'api.d.ts'),
+        "export type * from '../../../api/src/types/contracts.js'\n",
+      )
+      mkdirSync(join(fsDir, 'app', 'src', 'bonds'), { recursive: true })
+      writeFileSync(
+        join(fsDir, 'app', 'src', 'bonds', 'http-default.ts'),
+        [
+          "import { createFetchClient, setAuthGate, setAuthTokenSource, setClient } from '@molecule/app-http'",
+          "import { getQueryClient } from '@molecule/app-query'",
+          "import { authClient } from './auth-default.js'",
+          'export const httpClient = createFetchClient({ baseURL: "/api", withCredentials: true })',
+          'setAuthTokenSource(() => authClient.getAccessToken())',
+          'httpClient.onAuthError(() => { void authClient.validateSession?.() })',
+          'authClient.addEventListener((e) => { if (e.type === "logout") getQueryClient().clear() })',
+          'export function setupHttp() { setClient(httpClient); setAuthGate(() => authClient.whenRestored?.() ?? Promise.resolve()) }',
+        ].join('\n') + '\n',
+      )
+      mkdirSync(join(fsDir, 'app', 'e2e'), { recursive: true })
+      writeFileSync(join(fsDir, 'app', 'playwright.config.ts'), 'export default {}\n')
+      writeFileSync(join(fsDir, 'app', 'e2e', 'global-setup.ts'), 'export default async () => {}\n')
+      writeFileSync(join(fsDir, 'app', 'e2e', 'smoke.spec.ts'), 'export {}\n')
+
+      const fsRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'notes',
+          path: fsDir,
+          type: 'full-stack',
+          framework: 'react',
+          packages: [
+            '@molecule/api-database-sqlite',
+            '@molecule/api-resource-user',
+            '@molecule/app-auth',
+            '@molecule/app-http',
+            '@molecule/app-ui-react',
+            '@molecule/app-query-react',
+            '@molecule/app-routing-react-router',
+            '@playwright/test',
+          ],
+        }),
+        regFile,
+      )
+      expect(fsRaw.length).toBeLessThanOrEqual(4_500)
+      expect(fsRaw).not.toContain('\u2014')
+      // P0.1: never suggest expecting a routine GET /api/users/me 401 in E2E guidance.
+      expect(fsRaw).not.toContain('GET /api/users/me')
+
+      const fsParsed = JSON.parse(fsRaw) as {
+        contracts?: { api?: string; auth?: string; tests?: string }
+        alreadyWired?: Record<string, string>
+        editPoints?: { verify?: string }
+      }
+      expect(fsParsed.contracts?.tests).toContain('expectHttpResponse')
+      expect(fsParsed.contracts?.tests).toContain('intentional error actions')
+      expect(fsParsed.contracts?.tests).not.toContain('/api/users/me')
+      expect(fsParsed.editPoints?.verify).toContain('expectHttpResponse')
+      expect(fsParsed.editPoints?.verify).not.toContain('/api/users/me')
+      // P1.1: source-derived DTO ownership, caller-visible errors, auth callbacks, and starter API helpers.
+      expect(fsParsed.contracts?.api).toContain(
+        'DTO:api/src/types/contracts.ts->app/src/types/api.d.ts',
+      )
+      expect(fsParsed.contracts?.api).toContain('err:{error,errorKey?}(400/401/403/404/413/500)')
+      expect(fsParsed.contracts?.auth).toContain('onAuthError(validateSession)')
+      expect(fsParsed.contracts?.auth).toContain('setAuthGate(whenRestored)')
+      expect(fsParsed.contracts?.auth).toContain('authEvents->queryCache.clear')
+      expect(fsParsed.contracts?.tests).toContain('signupUser')
+      expect(fsParsed.contracts?.tests).toContain('createClient() per actor')
+      expect(fsParsed.contracts?.tests).toContain('assertLogoutRevokes')
+      expect(fsParsed.alreadyWired?.['api/src/test-utils/testServer.ts']).toContain('signupUser')
+      expect(fsParsed.alreadyWired?.['api/src/test-utils/testServer.ts']).toContain(
+        'assertLogoutRevokes',
+      )
+
+      // 2. P1.1 omission control: customized project with trimmed testServer.ts & no contracts/bonds
+      //    NEVER fabricates removed helpers, DTO re-exports, error shapes, or auth callbacks.
+      const customDir = join(dir, 'custom-incomplete')
+      mkdirSync(join(customDir, 'api', 'src', 'test-utils'), { recursive: true })
+      mkdirSync(join(customDir, 'app', 'src'), { recursive: true })
+      writeFileSync(
+        join(customDir, 'api', 'src', 'server.ts'),
+        'export async function create() { return null }\n',
+      )
+      writeFileSync(
+        join(customDir, 'api', 'src', 'test-utils', 'testServer.ts'),
+        [
+          'export async function startTestApi() {',
+          '  return { createClient: () => ({}), cleanup: async () => {} }',
+          '}',
+        ].join('\n') + '\n',
+      )
+      const customRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'custom-app',
+          path: customDir,
+          type: 'full-stack',
+          framework: 'react',
+          packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
+        }),
+        regFile,
+      )
+      expect(customRaw.length).toBeLessThanOrEqual(4_500)
+      const customParsed = JSON.parse(customRaw) as {
+        contracts?: { api?: string; auth?: string; tests?: string }
+        alreadyWired?: Record<string, string>
+        editPoints?: { api?: string }
+      }
+      expect(customParsed.contracts?.api).toBeUndefined()
+      expect(customParsed.contracts?.auth).toBeUndefined()
+      expect(customParsed.contracts?.tests).toContain('createClient() per actor')
+      expect(customParsed.contracts?.tests).not.toContain('signupUser')
+      expect(customParsed.contracts?.tests).not.toContain('assertLogoutRevokes')
+      expect(customParsed.alreadyWired?.['api/src/test-utils/testServer.ts']).toBe(
+        'startTestApi(): createClient/actor,cleanup',
+      )
+
+      // 3. P0.4 static-node discovery:
+      //    (a) Never infers intent from project_name and stays <= 2,500 chars with concrete lookup hint.
+      const snDir = join(dir, 'static-node')
+      await createStaticNodeProject(snDir, 'sticky-margin-notes-reader')
+      const snNoIntentRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'sticky-margin-notes-reader',
+          path: snDir,
+          type: 'static',
+          framework: 'none',
+          packages: [
+            '@molecule/api-static-site',
+            '@molecule/api-content-markdown',
+            '@molecule/app-markdown-marked',
+          ],
+        }),
+        regFile,
+      )
+      expect(snNoIntentRaw.length).toBeLessThanOrEqual(2_500)
+      expect(snNoIntentRaw).not.toContain('\u2014')
+      const snNoIntent = JSON.parse(snNoIntentRaw) as { trust: string }
+      expect(snNoIntent.trust).toContain(
+        'search_packages({ query: "<interaction>", stack: "app", framework: "none" })',
+      )
+      expect(snNoIntent.trust).not.toContain('search independently across applicable layers')
+      expect(snNoIntent.trust).not.toContain('@molecule/app-margin-notes-html')
+
+      //    (b) Shows installed framework-free @molecule/app-* matches FIRST (capped at 2),
+      //        excludes framework-bound and hidden packages, and stays <= 2,500 chars using neutral mock registry.
+      const mockRegFile = join(dir, 'mock-static-registry.json')
+      writeFileSync(
+        mockRegFile,
+        JSON.stringify({
+          appFrameworks: {
+            react: { dependencies: { react: '19.0.0', 'react-dom': '19.0.0' } },
+          },
+          packages: {
+            '@molecule/app-accordion-html': {
+              stack: 'app',
+              type: 'feature',
+              label: 'Accordion HTML',
+              description: 'Framework-free collapsible sections for static pages',
+              runtimeDependencies: [],
+            },
+            '@molecule/app-lightbox-html': {
+              stack: 'app',
+              type: 'feature',
+              label: 'Lightbox HTML',
+              description: 'Framework-free zoomable gallery overlay for static pages',
+              runtimeDependencies: [],
+            },
+            '@molecule/app-toc-drawer-html': {
+              stack: 'app',
+              type: 'feature',
+              label: 'TOC Drawer HTML',
+              description: 'Framework-free slide-out outline drawer',
+              runtimeDependencies: [],
+            },
+            '@molecule/app-hidden-widget-html': {
+              stack: 'app',
+              type: 'feature',
+              selection: 'scaffold-only',
+              label: 'Hidden Widget',
+              description: 'Internal scaffold-only helper',
+              runtimeDependencies: [],
+            },
+            '@molecule/app-gallery-react': {
+              stack: 'app',
+              type: 'feature',
+              framework: 'react',
+              label: 'Gallery React',
+              description: 'React gallery widget',
+              runtimeDependencies: ['react'],
+            },
+          },
+        }),
+      )
+      const snInstalledRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'field-guide',
+          path: snDir,
+          type: 'static',
+          framework: 'none',
+          packages: [
+            '@molecule/api-static-site',
+            '@molecule/api-content-markdown',
+            '@molecule/app-markdown-marked',
+            '@molecule/app-accordion-html',
+            '@molecule/app-lightbox-html',
+            '@molecule/app-toc-drawer-html',
+            '@molecule/app-hidden-widget-html',
+            '@molecule/app-gallery-react',
+          ],
+        }),
+        mockRegFile,
+      )
+      expect(snInstalledRaw.length).toBeLessThanOrEqual(2_500)
+      const snInstalled = JSON.parse(snInstalledRaw) as { trust: string }
+      expect(snInstalled.trust).toContain(
+        'Installed: @molecule/app-accordion-html (Accordion HTML), @molecule/app-lightbox-html (Lightbox HTML).',
+      )
+      // Capped at 2 installed items; 3rd item, hidden package, and React-bound package are excluded.
+      expect(snInstalled.trust).not.toContain('@molecule/app-toc-drawer-html')
+      expect(snInstalled.trust).not.toContain('@molecule/app-hidden-widget-html')
+      expect(snInstalled.trust).not.toContain('@molecule/app-gallery-react')
+      expect(snInstalled.trust).toContain(
+        'search_packages({ query: "<interaction>", stack: "app", framework: "none" })',
+      )
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

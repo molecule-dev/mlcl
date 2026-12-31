@@ -17,6 +17,7 @@ import {
   packageDocView,
   paginateDocAtCleanBoundary,
   renderSinglePassBatchDocs,
+  repackWholeUnitsForSerializedBudget,
 } from '../package-doc-view.js'
 
 const HINT = 'npx mlcl docs @molecule/api-demo --section "<heading>"'
@@ -633,5 +634,196 @@ describe('Wave 23: deterministic pagination, compact missing sections, and omitS
 
     const closest = findClosestReadmeHeadings('Styling', doc, 3)
     expect(closest[0]).toBe('Layout Geometry & Custom Properties')
+  })
+})
+
+describe('Wave 27 P0.3: prospective reads, lossless code fragments, and serialized unit repacking', () => {
+  it('sets footer and index reservations to zero when omitSectionIndex is true and prioritizes source/version, public imports, shortest runnable example, then prose', () => {
+    const longPreamble = 'Detailed prose explanation about this resource. '.repeat(85)
+    const readmeText = [
+      '# @acme/blog-engine',
+      '',
+      longPreamble,
+      '',
+      '## Quick Start',
+      '',
+      '```ts',
+      "import { createEngineRouter } from '@acme/blog-engine/express'",
+      '',
+      'export const router = createEngineRouter({',
+      '  drafts: true,',
+      '  pageSize: 20,',
+      '  preserveSlug: "published",',
+      '  customRoutes: (r) => {',
+      '    r.get("/featured", (_req, res) => res.json({ data: [] }))',
+      '  },',
+      '})',
+      '```',
+      '',
+      '```ts',
+      "import { createEngineRouter } from '@acme/blog-engine/express'",
+      'export default createEngineRouter({ drafts: true })',
+      '```',
+      '',
+      '```ts',
+      "import { publishEntry } from '@acme/blog-engine'",
+      'await publishEntry({ title: "Hello", body: "World" })',
+      '```',
+      '',
+      '## API',
+      '',
+      ...Array.from({ length: 40 }, (_, i) => `#### \`op_${i}()\`\n\nOperation ${i} details.\n`),
+    ].join('\n')
+
+    // Tight 900-char prospective slot: footer/index take ZERO bytes, picks the shortest complete
+    // self-contained runnable example covering the principal API (`createEngineRouter`), preserves
+    // public subpath boundaries (`@acme/blog-engine/express` vs `@acme/blog-engine`), and includes
+    // source + version without implying installed types.
+    const view = packageDocView(readmeText, {
+      sectionHint: HINT,
+      maxChars: 900,
+      omitSectionIndex: true,
+      sourceLabel: 'npm',
+      version: '2.4.0',
+    })
+    expect(view.found).toBe(true)
+    expect(view.text.length).toBeLessThanOrEqual(900)
+    expect(view.text).toContain('npm@2.4.0')
+    expect(view.text).toContain('prospective')
+    expect(view.text).toContain("from '@acme/blog-engine/express'")
+    expect(view.text).toContain("from '@acme/blog-engine'")
+    expect(view.text).toContain('export default createEngineRouter({ drafts: true })')
+    // Must not reserve or emit footer/TOC boilerplate in omitSectionIndex mode.
+    expect(view.text).not.toContain('This README is')
+    expect(view.text).not.toContain('#### `op_')
+    // Balanced fences & zero em-dashes.
+    expect((view.text.match(/^\s*```/gm)?.length ?? 0) % 2).toBe(0)
+    expect(view.text).not.toContain('\u2014')
+
+    // Even tighter slot where principal example doesn't fit but a shorter runnable example does.
+    const hugePrincipal = [
+      '# @acme/blog-engine',
+      '',
+      'Short summary.',
+      '',
+      '## Quick Start',
+      '',
+      '```ts',
+      "import { createGiantRouter } from '@acme/blog-engine/express'",
+      ...Array.from({ length: 30 }, (_, i) => `const opt_${i} = ${i}`),
+      'export default createGiantRouter({ opt_0 })',
+      '```',
+      '',
+      '```ts',
+      "import { listItems } from '@acme/blog-engine'",
+      'const rows = await listItems({ limit: 10 })',
+      '```',
+      '',
+      '## API',
+      '',
+      'z'.repeat(4_000),
+    ].join('\n')
+    const tightView = packageDocView(hugePrincipal, {
+      sectionHint: HINT,
+      maxChars: 500,
+      omitSectionIndex: true,
+    })
+    expect(tightView.text.length).toBeLessThanOrEqual(500)
+    expect(tightView.text).toContain('const rows = await listItems({ limit: 10 })')
+    expect((tightView.text.match(/^\s*```/gm)?.length ?? 0) % 2).toBe(0)
+  })
+
+  it('paginates oversized runnable fences into lossless ordered fragments without false runnable labels', () => {
+    const originalLines = Array.from(
+      { length: 120 },
+      (_, i) => `export const entry_${String(i).padStart(3, '0')} = (x: number) => x + ${i};`,
+    )
+    const oversizedDoc = [
+      '# Oversized Example',
+      '',
+      '## Example',
+      '',
+      '```ts',
+      ...originalLines,
+      '```',
+      '',
+      '## Tail',
+      '',
+      'END_MARKER',
+    ].join('\n')
+
+    const p1 = paginateDocAtCleanBoundary(oversizedDoc, 2_200, 1, (n) => `page: ${n}`)
+    expect(p1.totalPages).toBeGreaterThanOrEqual(3)
+
+    const reassembledLines: string[] = []
+    for (let page = 1; page <= p1.totalPages; page++) {
+      const res = paginateDocAtCleanBoundary(oversizedDoc, 2_200, page, (n) => `page: ${n}`)
+      expect(res.text.length).toBeLessThanOrEqual(2_200)
+      expect(res.text).not.toContain('\u2014')
+      expect((res.text.match(/^\s*```/gm)?.length ?? 0) % 2).toBe(0)
+      // Fragments must NEVER carry a false runnable ```ts fence label.
+      expect(res.text).not.toContain('```ts\n')
+      const fragMatches = [
+        ...res.text.matchAll(
+          /\[code fragment (\d+)\/(\d+) \(ts\), lines (\d+)-(\d+); not runnable standalone;[^\]]+\]\n```text\n([\s\S]*?)\n```/g,
+        ),
+      ]
+      for (const m of fragMatches) {
+        reassembledLines.push(...m[5]!.split('\n'))
+      }
+    }
+
+    // Lossless ordered reassembly: zero gaps, zero duplicates, byte-for-byte match.
+    expect(reassembledLines).toEqual(originalLines)
+  })
+
+  it('repacks whole semantic units for serialized budgets without cutting plain or numbered fences and reallocates unused single-pass slots', () => {
+    const withNumberedFence = [
+      '### Search: "render"',
+      '',
+      'README.md:10: section "Quick Start"',
+      '10: ```ts',
+      ...Array.from({ length: 18 }, (_, i) => `${11 + i}: const line_${i} = "quoted \\"val\\""`),
+      '29: ```',
+      '',
+      'Trailing summary line.',
+    ].join('\n')
+
+    const measureJson = (s: string): number => JSON.stringify({ content: [{ text: s }] }).length
+    const repacked = repackWholeUnitsForSerializedBudget(withNumberedFence, 450, measureJson)
+    expect(measureJson(repacked)).toBeLessThanOrEqual(450)
+    // Either the numbered fence was kept complete or omitted whole (never unbalanced).
+    const numFences = repacked.match(/^\s*(?:\d+:\s*)?```/gm) ?? []
+    expect(numFences.length % 2).toBe(0)
+    expect(repacked).not.toContain('\u2014')
+
+    // Water-fill reallocation with per-entry maxChars ceiling in renderSinglePassBatchDocs.
+    const seenBudgets: Record<string, number> = {}
+    const batch = renderSinglePassBatchDocs(
+      [
+        {
+          short: 'alpha-rich',
+          estimatedChars: 1_500,
+          renderToBudget: (budget) => {
+            seenBudgets['alpha-rich'] = Math.max(seenBudgets['alpha-rich'] ?? 0, budget)
+            return `Alpha body ${'a'.repeat(Math.max(0, Math.min(900, budget - 20)))}`
+          },
+        },
+        {
+          short: 'beta-capped',
+          maxChars: 240,
+          estimatedChars: 1_500,
+          renderToBudget: (budget) => {
+            seenBudgets['beta-capped'] = Math.max(seenBudgets['beta-capped'] ?? 0, budget)
+            return `Beta body ${'b'.repeat(Math.max(0, Math.min(400, budget - 20)))}`
+          },
+        },
+      ],
+      1_400,
+      'mcp',
+    )
+    expect(batch.length).toBeLessThanOrEqual(1_400)
+    expect(seenBudgets['beta-capped']).toBeLessThanOrEqual(240)
+    expect(seenBudgets['alpha-rich']).toBeGreaterThan(800)
   })
 })

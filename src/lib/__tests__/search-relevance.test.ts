@@ -952,4 +952,186 @@ describe('search capability and symbol relevance', () => {
     expect(realEmailProviders[0]).toBeDefined()
     expect(realEmailProviders[0]).not.toBe('@molecule/api-emails-capture')
   })
+
+  it('Wave 27 P0.4: surfaces a separate deduplicated framework-free app UI hit on unfiltered static-site queries only when UI/interaction relevance is positive, preserving exact matches, API-only, React, limits, and hidden packages', () => {
+    const mockAppFrameworks = {
+      react: { dependencies: { react: '19.0.0', 'react-dom': '19.0.0' } },
+      vue: { dependencies: { vue: '3.5.0' } },
+    }
+    const entries: SearchSourceEntry[] = [
+      // Static-site / deploy / feed API packages that crowd static queries.
+      {
+        name: '@molecule/api-static-site',
+        stack: 'api',
+        type: 'core',
+        category: 'static-site',
+        label: 'Static Site Builder',
+        description: 'Static site generator for HTML builds.',
+        intentHints: ['static site generator', 'static html build'],
+      },
+      {
+        name: '@molecule/api-static-verify',
+        stack: 'api',
+        type: 'feature',
+        category: 'static-verify',
+        label: 'Static Site Verify',
+        description: 'Verify static site HTML output and links.',
+        intentHints: ['verify static site', 'static html check'],
+      },
+      {
+        name: '@molecule/api-deploy-target-s3',
+        stack: 'api',
+        type: 'provider',
+        category: 'deploy-target',
+        label: 'S3 Static Deploy',
+        description: 'Deploy static site builds to S3.',
+        intentHints: ['deploy static site'],
+      },
+      {
+        name: '@molecule/api-deploy-target-cf',
+        stack: 'api',
+        type: 'provider',
+        category: 'deploy-target',
+        label: 'Cloudflare Static Deploy',
+        description: 'Deploy static site builds to Cloudflare Pages.',
+        intentHints: ['static site hosting'],
+      },
+      {
+        name: '@molecule/api-feed-rss',
+        stack: 'api',
+        type: 'feature',
+        category: 'feed-rss',
+        label: 'RSS & Atom Feeds',
+        description: 'Generate RSS and Atom XML feeds for a static site.',
+        intentHints: ['rss atom feed', 'static site feed'],
+      },
+      // Hidden scaffold-only package MUST stay hidden!
+      {
+        name: '@molecule/static-site-thin',
+        stack: 'api',
+        type: 'bundle',
+        selection: 'scaffold-only',
+        category: 'static-site',
+        label: 'Static Site Thin Bundle',
+        description: 'Internal scaffold-only static site bundle.',
+        intentHints: ['static site interactive guide collapsible drawer'],
+      },
+      // Hidden neutral app UI package MUST also stay hidden!
+      {
+        name: '@molecule/app-hidden-drawer-html',
+        stack: 'app',
+        type: 'feature',
+        selection: 'scaffold-only',
+        category: 'drawer',
+        label: 'Hidden Drawer',
+        description: 'Collapsible interactive guide drawer for static HTML.',
+        intentHints: ['interactive guide collapsible drawer'],
+      },
+      // Mock second framework-free neutral UI package (unseen interaction!).
+      {
+        name: '@molecule/app-drawer-html',
+        stack: 'app',
+        type: 'feature',
+        category: 'drawer',
+        label: 'Collapsible Guide Drawer (HTML)',
+        description:
+          'Accessible collapsible disclosure drawer for interactive guides without React.',
+        intentHints: ['interactive guide collapsible drawer', 'static html drawer'],
+        exports: ['renderGuideDrawer', 'guideDrawerScript'],
+        quickStart:
+          "import { renderGuideDrawer } from '@molecule/app-drawer-html'\nconst html = renderGuideDrawer({ title: 'Guide', items: [] })",
+      },
+      // Framework-bound React counterpart for the same feature.
+      {
+        name: '@molecule/app-drawer-react',
+        stack: 'app',
+        type: 'feature',
+        framework: 'react',
+        category: 'drawer',
+        label: 'Collapsible Guide Drawer (React)',
+        description: 'React collapsible disclosure drawer for interactive guides.',
+        intentHints: ['interactive guide collapsible drawer', 'react drawer'],
+        runtimeDependencies: ['react'],
+      },
+      // Higher-ranked unrelated API package matching static+site.
+      {
+        name: '@molecule/api-static-sitemap',
+        stack: 'api',
+        type: 'feature',
+        category: 'sitemap',
+        label: 'Static Sitemap',
+        description: 'Generate XML sitemaps for static sites.',
+        intentHints: ['static site sitemap xml'],
+      },
+    ]
+
+    // 1. Unfiltered static-site query with genuine UI/interaction intent (`interactive guide collapsible drawer`)
+    //    within tight `limit: 4` surfaces the separate deduplicated framework-free `@molecule/app-drawer-html`
+    //    and NEVER surfaces hidden packages (`static-site-thin` / `app-hidden-drawer-html`).
+    const interactiveHits = searchPackages(
+      entries,
+      'static site build interactive guide collapsible drawer',
+      { appFrameworks: mockAppFrameworks, limit: 4 },
+    )
+    expect(interactiveHits).toHaveLength(4)
+    expect(interactiveHits.map((h) => h.name)).toContain('@molecule/app-drawer-html')
+    expect(interactiveHits.map((h) => h.name)).not.toContain('@molecule/static-site-thin')
+    expect(interactiveHits.map((h) => h.name)).not.toContain('@molecule/app-hidden-drawer-html')
+    // Deduplicated: no duplicate package names and React counterpart does not duplicate the slot.
+    expect(new Set(interactiveHits.map((h) => h.name)).size).toBe(interactiveHits.length)
+    expect(interactiveHits.map((h) => h.name)).not.toContain('@molecule/app-drawer-react')
+
+    // 2. Negative control: feed-only output (`static site rss atom feed`) must NOT promote any
+    //    irrelevant framework-free app UI package!
+    const feedOnly = searchPackages(entries, 'static site rss atom feed', {
+      appFrameworks: mockAppFrameworks,
+      limit: 5,
+    })
+    expect(feedOnly.map((h) => h.name)).toContain('@molecule/api-feed-rss')
+    expect(feedOnly.map((h) => h.name)).not.toContain('@molecule/app-drawer-html')
+    expect(feedOnly.map((h) => h.name)).not.toContain('@molecule/static-site-thin')
+
+    // 3. Explicit `stack: "api"` preserves API-only results (zero app packages).
+    const apiOnly = searchPackages(
+      entries,
+      'static site build interactive guide collapsible drawer',
+      { stack: 'api', appFrameworks: mockAppFrameworks, limit: 5 },
+    )
+    expect(apiOnly.every((h) => h.stack === 'api')).toBe(true)
+    expect(apiOnly.map((h) => h.name)).not.toContain('@molecule/app-drawer-html')
+
+    // 4. Explicit `framework: "react"` preserves React results.
+    const reactOnly = searchPackages(
+      entries,
+      'static site build interactive guide collapsible drawer',
+      { stack: 'app', framework: 'react', appFrameworks: mockAppFrameworks, limit: 5 },
+    )
+    expect(reactOnly.map((h) => h.name)).toContain('@molecule/app-drawer-react')
+
+    // 5. Explicit `framework: "none"` excludes React bindings while keeping framework-free app UI.
+    const noneOnly = searchPackages(entries, 'interactive guide collapsible drawer', {
+      stack: 'app',
+      framework: 'none',
+      appFrameworks: mockAppFrameworks,
+      limit: 5,
+    })
+    expect(noneOnly.map((h) => h.name)).toContain('@molecule/app-drawer-html')
+    expect(noneOnly.map((h) => h.name)).not.toContain('@molecule/app-drawer-react')
+
+    // 6. Exact package name and `limit: 1` are preserved untouched.
+    const exact = searchPackages(entries, '@molecule/api-static-site', {
+      appFrameworks: mockAppFrameworks,
+      limit: 1,
+    })
+    expect(exact).toHaveLength(1)
+    expect(exact[0]?.name).toBe('@molecule/api-static-site')
+
+    // 7. Negated framework query ("without react") prefers framework-free counterpart over `-react`.
+    const withoutReact = searchPackages(entries, 'static site collapsible drawer without react', {
+      appFrameworks: mockAppFrameworks,
+      limit: 4,
+    })
+    expect(withoutReact.map((h) => h.name)).toContain('@molecule/app-drawer-html')
+    expect(withoutReact.map((h) => h.name)).not.toContain('@molecule/app-drawer-react')
+  })
 })

@@ -218,6 +218,9 @@ describe('compact rendered AGENTS.md byte ceilings, provisional document, and pr
       expect(Buffer.byteLength(staticMd, 'utf8')).toBeLessThanOrEqual(2_000)
       expect(staticMd).not.toContain('\u2014')
       expect(staticMd).toContain('.agents/skills/<name>/SKILL.md')
+      expect(staticMd).toContain(
+        'search_packages({ query: "<interaction>", stack: "app", framework: "none" })',
+      )
 
       // 4. App-only and 5. API-only
       for (const [projectType, deps] of [

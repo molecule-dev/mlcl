@@ -32,7 +32,11 @@ import {
   revokeDevice,
   whoami,
 } from './auth.js'
-import { probeFastBrowserReadiness } from './browser-readiness.js'
+import {
+  type FastBrowserReadinessResult,
+  probeFastBrowserReadiness,
+  projectPinnedPlaywrightSetupGuidance,
+} from './browser-readiness.js'
 import { CLI_TIMEOUT_DEFAULT_MS, type CliCommand, cliCommand, forgetCli } from './cli-command.js'
 import {
   docMaxCharsSchema,
@@ -72,6 +76,7 @@ import {
   normalizePackageDocRequests,
   type PackageContract,
   type PackageWiringInfo,
+  resolveDocBatchBudgets,
   resolveReadPackageDocRawInputs,
   SCALAR_DOC_DEFAULT_MAX_CHARS,
   SCALAR_DOC_FULL_MAX_CHARS,
@@ -97,6 +102,7 @@ import {
   OVERVIEW_VIEW_MAX_CHARS,
   packageDocView,
   paginateDocAtCleanBoundary,
+  repackWholeUnitsForSerializedBudget,
   stripGeneratedReferenceBoilerplate,
 } from './package-doc-view.js'
 import { formatBatchSearchResults, isOfferedPackage } from './package-search.js'
@@ -112,7 +118,7 @@ import {
   sessionRejected,
   sessionToken,
 } from './platform-session.js'
-import { fetchPackageReadme } from './remote.js'
+import { fetchPackageReadme, fetchPackageReadmeWithMeta } from './remote.js'
 import {
   compactScaffoldResult,
   SCAFFOLD_COMPACT_MAX_CHARS,
@@ -804,7 +810,8 @@ const text = (t: string): { content: Array<{ type: 'text'; text: string }> } => 
  * Guarantee that the FINAL serialized MCP tool JSON (`{"content":[{"type":"text","text":"..."}]}`)
  * strictly obeys `serialized.length <= maxChars` when `maxChars` is provided, accounting for JSON
  * envelope + `\n`/`\"` escaping. When a `rerender` callback is supplied (e.g. contract renderer),
- * re-budgets cleanly at the exact raw text allowance instead of post-truncating.
+ * re-budgets cleanly at the exact raw text allowance; otherwise repacks whole semantic units so
+ * fenced code blocks and search continuations are NEVER cut mid-expression or mid-fence.
  */
 function mcpTextWithinBudget(
   rawText: string,
@@ -825,23 +832,10 @@ function mcpTextWithinBudget(
         continue
       }
     }
-    const bounded =
-      nextBudget >= 100
-        ? boundedAtCleanBoundary(cur, nextBudget, 'narrow selector')
-        : cur.slice(0, nextBudget)
-    cur = bounded.length < cur.length ? bounded : cur.slice(0, nextBudget)
+    break
   }
-  while (cur.length > 0 && serializedLen(cur) > maxChars) {
-    const overflow = serializedLen(cur) - maxChars
-    const nextLen = Math.max(0, cur.length - Math.max(1, overflow))
-    if (nextLen >= 100) {
-      const cleanlyBounded = boundedAtCleanBoundary(cur, nextLen, 'narrow selector')
-      if (cleanlyBounded.length < cur.length) {
-        cur = cleanlyBounded
-        continue
-      }
-    }
-    cur = cur.slice(0, nextLen)
+  if (serializedLen(cur) > maxChars) {
+    cur = repackWholeUnitsForSerializedBudget(cur, maxChars, serializedLen, 'narrow selector')
   }
   return text(cur)
 }
@@ -1158,16 +1152,12 @@ server.registerTool(
     _meta: LOAD_UP_FRONT,
     title: 'Search @molecule packages',
     description:
-      'Search @molecule/* packages. Batch 1-6 queries via `queries` (deduplicates Quick Starts), or pass `query` with limit: 6.',
+      'Search @molecule/* packages. Batch 1-6 via `queries`, or `query` with limit: 6; `framework: "none"` for static UI.',
     inputSchema: {
       // Bounded, and passed to the CLI as an argv word: an unbounded query is a
       // scoring pass over the whole fleet per whitespace-separated token, and a
       // long enough one is an argv too large for the child process to spawn.
-      query: z
-        .string()
-        .max(200)
-        .optional()
-        .describe('Capability or package-name query (or use `queries` batch)'),
+      query: z.string().max(200).optional().describe('Capability or package name'),
       queries: z
         .array(
           z.union([
@@ -1186,7 +1176,7 @@ server.registerTool(
         .min(1)
         .max(6)
         .optional()
-        .describe('Batch 1-6 queries (strings or `{ query, stack?, framework? }`)'),
+        .describe('1-6 queries (string or {query,stack?,framework?})'),
       stack: z.enum(['api', 'app']).optional(),
       // Without it the CLI reads the framework of the project it runs in.
       // The CLI checks it against the registry's appFrameworks; the pattern keeps
@@ -1196,14 +1186,8 @@ server.registerTool(
         .regex(/^[a-z][a-z0-9-]*$/)
         .max(40)
         .optional()
-        .describe('App framework (react, vue, svelte, solid, angular, react-native)'),
-      limit: z
-        .number()
-        .int()
-        .min(1)
-        .max(100)
-        .optional()
-        .describe('Max results per query (pass 5-6)'),
+        .describe('react, vue, svelte, solid, angular, react-native, none'),
+      limit: z.number().int().min(1).max(100).optional().describe('Max hits per query (5-6)'),
     },
   },
   tracked('search_packages', async ({ query, queries, stack, framework, limit }) => {
@@ -1393,23 +1377,28 @@ function wiringInfoFromRegistry(
 async function fetchNpmReadmeWithRetry(
   short: string,
   base: string,
-): Promise<{ readme?: string; registry: string; failure?: string }> {
+): Promise<{ readme?: string; version?: string; registry: string; failure?: string }> {
   const registry = npmRegistryUrl(process.env, base)
   let readme: string | undefined
+  let version: string | undefined
   let failure: string | undefined
   for (let attempt = 0; attempt < 2 && !readme; attempt++) {
     failure = undefined
-    readme = await fetchPackageReadme(short, undefined, registry).catch((error: unknown) => {
-      failure = error instanceof Error ? error.message : String(error)
-      return undefined
-    })
+    const fetched = await fetchPackageReadmeWithMeta(short, undefined, registry).catch(
+      (error: unknown) => {
+        failure = error instanceof Error ? error.message : String(error)
+        return undefined
+      },
+    )
+    readme = fetched?.readme
+    version = fetched?.version
     if (!readme && attempt === 0 && failure && /\bHTTP (429|503)\b/.test(failure)) {
       await new Promise((resolve) => setTimeout(resolve, 1000))
     } else {
       break
     }
   }
-  return { readme, registry, failure }
+  return { readme, ...(version ? { version } : {}), registry, failure }
 }
 
 async function missingReadmeMessage(
@@ -1845,11 +1834,15 @@ async function resolveContractOrFallback(
     }
   }
   const publishedReadme = fetched.readme
-  const prospectiveNote = `Published README from npm (prospective: ${entry.packageName} is not installed near ${echoOf(base)}; install it to resolve exact TypeScript contracts).`
+  const versionTag = fetched.version ? `@${fetched.version}` : ''
+  const prospectiveNote = `Published README from npm (${entry.packageName}${versionTag}, prospective: not installed near ${echoOf(base)}; install it to resolve exact TypeScript contracts).`
   return {
     kind: 'prospective',
-    label: entry.importPath,
-    estimatedChars: Math.min(publishedReadme.length + prospectiveNote.length, 2_500),
+    label: `${entry.importPath}${versionTag}`,
+    estimatedChars: Math.min(
+      publishedReadme.length + prospectiveNote.length,
+      DOC_MAX_CHARS_HARD_CAP,
+    ),
     renderToBudget: (budget: number) => {
       const avail = Math.max(200, budget - prospectiveNote.length - 2)
       if (entry.symbols?.length) {
@@ -1878,7 +1871,7 @@ server.registerTool(
     _meta: LOAD_UP_FRONT,
     title: 'Read package doc',
     description:
-      'Read @molecule/* options, behavior, defaults, styling tokens, examples, or signatures instead of reading node_modules/@molecule/*. Bare `name` or `packages` batch defaults to compact contract view; pass `symbols`/`members`, `section`/`sections`, or `search` to narrow.',
+      'Read @molecule/* options, behavior, defaults, styling tokens, examples, or signatures instead of reading node_modules/@molecule/*. Contract view by default; narrow with symbols/members, section/sections, or search.',
     inputSchema: {
       name: z.string().max(200).optional().describe('Package'),
       subpath: docSubpathSchema.optional(),
@@ -1911,12 +1904,19 @@ server.registerTool(
       page,
     }) => {
       const base = directory ?? process.cwd()
-      const effectiveRequestedMaxChars =
-        maxChars !== undefined
-          ? clampDocMaxChars(maxChars, DOC_MAX_CHARS_HARD_CAP, DOC_MAX_CHARS_HARD_CAP)
-          : undefined
       const resolvedInputs = resolveReadPackageDocRawInputs(
-        { name, subpath, view, symbols, members, search, section, sections, packages },
+        {
+          name,
+          subpath,
+          view,
+          symbols,
+          members,
+          search,
+          section,
+          sections,
+          max_chars: maxChars,
+          packages,
+        },
         { defaultScope: '@molecule' },
       )
       if (!resolvedInputs.ok) {
@@ -1972,21 +1972,22 @@ server.registerTool(
         const contracts = prepared.map(
           (item) => (item.contractRes as { kind: 'contract'; contract: PackageContract }).contract,
         )
-        const contractCap =
-          contracts.length === 1
-            ? clampDocMaxChars(
-                effectiveRequestedMaxChars,
-                CONTRACT_SINGLE_MAX_CHARS,
-                CONTRACT_SINGLE_HARD_MAX_CHARS,
-              )
-            : clampDocMaxChars(
-                effectiveRequestedMaxChars,
-                CONTRACT_BATCH_MAX_CHARS,
-                CONTRACT_BATCH_HARD_MAX_CHARS,
-              )
+        const { totalBudget: contractCap, entryCaps } = resolveDocBatchBudgets(
+          normalized,
+          maxChars,
+          {
+            defaultSingle: CONTRACT_SINGLE_MAX_CHARS,
+            defaultBatch: CONTRACT_BATCH_MAX_CHARS,
+            hardSingle: CONTRACT_SINGLE_HARD_MAX_CHARS,
+            hardBatch: CONTRACT_BATCH_HARD_MAX_CHARS,
+          },
+        )
         const renderContracts = (budget: number): string =>
           renderPackageContractsBatch(contracts, {
             maxChars: budget,
+            ...(contracts.length > 1 && entryCaps.some((c) => c !== undefined)
+              ? { entryMaxChars: entryCaps }
+              : {}),
             toolStyle: 'mcp',
           })
         return mcpTextWithinBudget(renderContracts(contractCap), contractCap, renderContracts)
@@ -1995,6 +1996,22 @@ server.registerTool(
       // 2. Scalar single-entry path (doc-only, invalid/prospective contract, or contract + sections/search).
       if (!isBatchCall && prepared.length === 1) {
         const only = prepared[0]!
+        const hasExplicitDocSelector = only.req.sections.length > 0 || only.req.search.length > 0
+        const scalarBudgetInfo = resolveDocBatchBudgets(normalized, maxChars, {
+          defaultSingle:
+            view === 'full'
+              ? SCALAR_DOC_FULL_MAX_CHARS
+              : hasExplicitDocSelector
+                ? SCALAR_DOC_DEFAULT_MAX_CHARS
+                : OVERVIEW_VIEW_MAX_CHARS,
+          defaultBatch: BATCH_DOC_DEFAULT_MAX_CHARS,
+          hardSingle:
+            view === 'full'
+              ? SCALAR_DOC_FULL_MAX_CHARS
+              : hasExplicitDocSelector
+                ? CONTRACT_BATCH_HARD_MAX_CHARS
+                : OVERVIEW_VIEW_MAX_CHARS,
+        })
         const pageHint = (nextPage: number): string => {
           const fields: string[] = [
             `name: ${JSON.stringify(only.req.packageName)}`,
@@ -2006,8 +2023,8 @@ server.registerTool(
                 : []),
             ...(only.req.search.length > 0 ? [`search: ${JSON.stringify(only.req.search)}`] : []),
             `view: "full"`,
-            ...(effectiveRequestedMaxChars !== undefined
-              ? [`max_chars: ${effectiveRequestedMaxChars}`]
+            ...(scalarBudgetInfo.explicitTotal !== undefined
+              ? [`max_chars: ${scalarBudgetInfo.explicitTotal}`]
               : []),
             `page: ${nextPage}`,
           ]
@@ -2015,62 +2032,45 @@ server.registerTool(
         }
         if (!only.req.includeContract) {
           const doc = only.docRes!
-          const hasExplicitDocSelector = only.req.sections.length > 0 || only.req.search.length > 0
-          const scalarCap =
-            view === 'full'
-              ? clampDocMaxChars(
-                  effectiveRequestedMaxChars,
-                  SCALAR_DOC_FULL_MAX_CHARS,
-                  SCALAR_DOC_FULL_MAX_CHARS,
-                )
-              : hasExplicitDocSelector
-                ? clampDocMaxChars(
-                    effectiveRequestedMaxChars,
-                    SCALAR_DOC_DEFAULT_MAX_CHARS,
-                    CONTRACT_BATCH_HARD_MAX_CHARS,
-                  )
-                : clampDocMaxChars(
-                    effectiveRequestedMaxChars,
-                    OVERVIEW_VIEW_MAX_CHARS,
-                    OVERVIEW_VIEW_MAX_CHARS,
-                  )
-          const rawDocOut = doc.ok
-            ? renderLoadedDocSectionsAndSearch(doc, only.req.sections, only.req.search, scalarCap, {
-                preserveOverviewCap: view !== 'full',
-                fullPaginate: view === 'full',
-                page,
-                pageHint,
-              })
-            : doc.message
-          return mcpTextWithinBudget(rawDocOut, scalarCap)
+          const scalarCap = scalarBudgetInfo.totalBudget
+          const renderScalarDoc = (budget: number): string =>
+            doc.ok
+              ? renderLoadedDocSectionsAndSearch(doc, only.req.sections, only.req.search, budget, {
+                  preserveOverviewCap: view !== 'full',
+                  fullPaginate: view === 'full',
+                  page,
+                  pageHint,
+                })
+              : doc.message
+          return mcpTextWithinBudget(renderScalarDoc(scalarCap), scalarCap, renderScalarDoc)
         }
         const cRes = only.contractRes!
         if (cRes.kind === 'invalid') return text(cRes.message)
         const wantsDocToo = only.req.sections.length > 0 || only.req.search.length > 0
-        const combinedCap = wantsDocToo
-          ? clampDocMaxChars(
-              effectiveRequestedMaxChars,
-              view === 'full' ? SCALAR_DOC_FULL_MAX_CHARS : SCALAR_DOC_DEFAULT_MAX_CHARS,
-              CONTRACT_BATCH_HARD_MAX_CHARS,
-            )
-          : cRes.kind === 'local-readme'
-            ? clampDocMaxChars(
-                effectiveRequestedMaxChars,
-                OVERVIEW_VIEW_MAX_CHARS,
-                OVERVIEW_VIEW_MAX_CHARS,
-              )
-            : clampDocMaxChars(
-                effectiveRequestedMaxChars,
-                CONTRACT_SINGLE_MAX_CHARS,
-                CONTRACT_SINGLE_HARD_MAX_CHARS,
-              )
+        const { totalBudget: combinedCap } = resolveDocBatchBudgets(normalized, maxChars, {
+          defaultSingle: wantsDocToo
+            ? view === 'full'
+              ? SCALAR_DOC_FULL_MAX_CHARS
+              : SCALAR_DOC_DEFAULT_MAX_CHARS
+            : cRes.kind === 'local-readme'
+              ? OVERVIEW_VIEW_MAX_CHARS
+              : CONTRACT_SINGLE_MAX_CHARS,
+          defaultBatch: CONTRACT_BATCH_MAX_CHARS,
+          hardSingle: wantsDocToo
+            ? CONTRACT_BATCH_HARD_MAX_CHARS
+            : cRes.kind === 'local-readme'
+              ? OVERVIEW_VIEW_MAX_CHARS
+              : CONTRACT_SINGLE_HARD_MAX_CHARS,
+        })
         if (cRes.kind === 'contract' && wantsDocToo && only.docRes) {
           const singleJoint: JointBatchDocItem[] = [
             {
               kind: 'contract',
               contract: cRes.contract,
               docSupplement: {
-                estimatedChars: only.docRes.ok ? Math.min(only.docRes.readme.length, 2_500) : 200,
+                estimatedChars: only.docRes.ok
+                  ? Math.min(only.docRes.readme.length, DOC_MAX_CHARS_HARD_CAP)
+                  : 200,
                 renderToBudget: (docBudget) =>
                   only.docRes!.ok
                     ? renderLoadedDocSectionsAndSearch(
@@ -2125,9 +2125,9 @@ server.registerTool(
         return mcpTextWithinBudget(renderSingle(combinedCap), combinedCap, renderSingle)
       }
 
-      // 3. Multi-entry mixed or doc batch (or coalesced batch): canonical joint batch allocator
-      //    shared with `mlcl docs`, allocating all contracts jointly in strict priority order
-      //    while reserving compact entries for every package and redistributing unused surplus.
+      // 3. Multi-entry mixed or doc batch (or coalesced/singleton batch): canonical joint batch
+      //    allocator shared with `mlcl docs`, honoring nested `max_chars` ceilings on singleton
+      //    and multi-entry batches while redistributing unused slot budget across siblings.
       const allContractOnly = prepared.every(
         (item) =>
           item.req.includeContract &&
@@ -2141,25 +2141,32 @@ server.registerTool(
           item.req.sections.length > 0 ||
           item.req.search.length > 0,
       )
-      const totalBudget = clampDocMaxChars(
-        effectiveRequestedMaxChars,
-        allContractOnly
+      const { totalBudget, entryCaps } = resolveDocBatchBudgets(normalized, maxChars, {
+        defaultSingle: allContractOnly
+          ? CONTRACT_SINGLE_MAX_CHARS
+          : hasExplicitSelector
+            ? SCALAR_DOC_DEFAULT_MAX_CHARS
+            : OVERVIEW_VIEW_MAX_CHARS,
+        defaultBatch: allContractOnly
           ? CONTRACT_BATCH_MAX_CHARS
           : hasExplicitSelector
             ? BATCH_DOC_EXPLICIT_MAX_CHARS
             : BATCH_DOC_DEFAULT_MAX_CHARS,
-        CONTRACT_BATCH_HARD_MAX_CHARS,
-      )
+        hardSingle: CONTRACT_SINGLE_HARD_MAX_CHARS,
+        hardBatch: CONTRACT_BATCH_HARD_MAX_CHARS,
+      })
 
-      const jointItems: JointBatchDocItem[] = prepared.map(({ req, contractRes, docRes }) => {
+      const jointItems: JointBatchDocItem[] = prepared.map(({ req, contractRes, docRes }, idx) => {
         const short = (req.valid ? req.packageName : req.rawName).replace(/^@molecule\//, '')
         const wantsDocToo = req.sections.length > 0 || req.search.length > 0
+        const entryCap = entryCaps[idx]
 
         if (req.includeContract && contractRes) {
           if (contractRes.kind === 'contract') {
             return {
               kind: 'contract',
               contract: contractRes.contract,
+              ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
               ...(wantsDocToo && docRes
                 ? {
                     docSupplement: {
@@ -2182,6 +2189,7 @@ server.registerTool(
             return {
               kind: 'doc',
               short,
+              ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
               estimatedChars: contractRes.message.length,
               renderToBudget: () => contractRes.message,
             }
@@ -2190,6 +2198,7 @@ server.registerTool(
             kind: 'doc',
             short,
             heading: `## ${contractRes.label}`,
+            ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
             estimatedChars: contractRes.estimatedChars + (wantsDocToo ? 900 : 0),
             renderToBudget: (entryBudget: number) => {
               const contractBudget = wantsDocToo
@@ -2213,12 +2222,19 @@ server.registerTool(
 
         if (!docRes || !docRes.ok) {
           const msg = docRes ? docRes.message : `No README found for @molecule/${short}.`
-          return { kind: 'doc', short, estimatedChars: msg.length, renderToBudget: () => msg }
+          return {
+            kind: 'doc',
+            short,
+            ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
+            estimatedChars: msg.length,
+            renderToBudget: () => msg,
+          }
         }
         return {
           kind: 'doc',
           short,
-          estimatedChars: Math.min(docRes.readme.length, 2_500),
+          ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
+          estimatedChars: Math.min(docRes.readme.length, DOC_MAX_CHARS_HARD_CAP),
           renderToBudget: (entryBudget: number) =>
             renderLoadedDocSectionsAndSearch(docRes, req.sections, req.search, entryBudget),
         }
@@ -2687,6 +2703,9 @@ server.registerTool(
                 ...(r.name ? { name: r.name } : { kind: r.kind }),
                 status: 'skipped',
                 ...(typeof r.reason === 'string' && r.reason ? { reason: r.reason } : {}),
+                ...(typeof r.fixCommand === 'string' && r.fixCommand
+                  ? { fixCommand: r.fixCommand }
+                  : {}),
               }
             }
             if (
@@ -2737,6 +2756,102 @@ server.registerTool(
     ),
   ),
 )
+
+/**
+ * Attach actual browser readiness state and its concrete next command onto a compacted
+ * `scaffold_project` JSON payload strictly within `maxChars`, shedding low-priority optional
+ * scaffold prose if needed so `browserReadiness` is NEVER silently dropped at budget boundaries.
+ */
+function attachBrowserReadinessWithinBudget(
+  parsed: Record<string, unknown>,
+  readiness: FastBrowserReadinessResult,
+  candidatePath: string,
+  maxChars: number,
+  browserSelected: boolean,
+): string | null {
+  if (readiness.status === 'not-applicable') return null
+  if (readiness.status === 'skipped' && !browserSelected) return null
+
+  const nextCommand =
+    readiness.fixCommand ??
+    (readiness.status === 'not-installed'
+      ? projectPinnedPlaywrightSetupGuidance(candidatePath).fixCommand
+      : readiness.status === 'missing-binary'
+        ? 'check_project({ steps: "preflight-browser" })'
+        : undefined)
+
+  const fullField: Record<string, unknown> = {
+    status: readiness.status,
+    ...(readiness.browser ? { browser: readiness.browser } : {}),
+    ...(readiness.playwrightVersion ? { playwrightVersion: readiness.playwrightVersion } : {}),
+    ...(readiness.revision ? { revision: readiness.revision } : {}),
+    ...(readiness.missingLibs?.length ? { missingLibs: readiness.missingLibs.slice(0, 4) } : {}),
+    ...(nextCommand ? { fixCommand: nextCommand } : {}),
+    summary: readiness.summary,
+  }
+  const withFull = JSON.stringify({ ...parsed, browserReadiness: fullField })
+  if (withFull.length <= maxChars) return withFull
+
+  const compactField: Record<string, unknown> = {
+    status: readiness.status,
+    ...(readiness.browser ? { browser: readiness.browser } : {}),
+    ...(readiness.missingLibs?.length ? { missingLibs: readiness.missingLibs.slice(0, 2) } : {}),
+    ...(nextCommand ? { fixCommand: nextCommand } : {}),
+    ...(readiness.status === 'ready' || readiness.status === 'skipped'
+      ? { summary: readiness.summary }
+      : {}),
+  }
+  const withCompact = JSON.stringify({ ...parsed, browserReadiness: compactField })
+  if (withCompact.length <= maxChars) return withCompact
+
+  // When the compacted scaffold JSON itself sits right at `maxChars`, shed lowest-priority
+  // optional prose fields rather than silently dropping `browserReadiness` state/next command.
+  const working: Record<string, unknown> = { ...parsed, browserReadiness: compactField }
+  const trimProse = (val: string, target: number): string => {
+    if (target <= 16) return ''
+    if (val.length <= target) return val
+    const slice = val.slice(0, target - 3)
+    const ws = slice.lastIndexOf(' ')
+    return `${(ws > target / 2 ? slice.slice(0, ws) : slice).trimEnd()}...`
+  }
+
+  const stringFieldsToTrim = ['note', 'guidance', 'docs', 'summary'] as const
+  for (const key of stringFieldsToTrim) {
+    const cur = JSON.stringify(working)
+    if (cur.length <= maxChars) return cur
+    if (typeof working[key] !== 'string') continue
+    const overflow = cur.length - maxChars
+    const trimmed = trimProse(
+      working[key] as string,
+      (working[key] as string).length - overflow - 8,
+    )
+    if (trimmed) working[key] = trimmed
+    else delete working[key]
+  }
+
+  const optionalKeysToShed = [
+    'warnings',
+    'note',
+    'guidance',
+    'docs',
+    'nextSteps',
+    'alreadyWired',
+    'resourceModels',
+    'editMap',
+    'routes',
+    'hooks',
+    'envVars',
+  ] as const
+  for (const key of optionalKeysToShed) {
+    const cur = JSON.stringify(working)
+    if (cur.length <= maxChars) return cur
+    if (Object.hasOwn(working, key)) {
+      delete working[key]
+    }
+  }
+  const finalJson = JSON.stringify(working)
+  return finalJson.length <= maxChars ? finalJson : null
+}
 
 server.registerTool(
   'scaffold_project',
@@ -2802,32 +2917,18 @@ server.registerTool(
           const readiness = await probeFastBrowserReadiness(candidatePath, {
             force: browserSelected,
           })
-          if (readiness.status !== 'not-applicable' && readiness.status !== 'skipped') {
-            const fullField: Record<string, unknown> = {
-              status: readiness.status,
-              ...(readiness.browser ? { browser: readiness.browser } : {}),
-              ...(readiness.playwrightVersion
-                ? { playwrightVersion: readiness.playwrightVersion }
-                : {}),
-              ...(readiness.revision ? { revision: readiness.revision } : {}),
-              ...(readiness.missingLibs?.length
-                ? { missingLibs: readiness.missingLibs.slice(0, 4) }
-                : {}),
-              ...(readiness.fixCommand ? { fixCommand: readiness.fixCommand } : {}),
-              summary: readiness.summary,
-            }
-            const withFull = JSON.stringify({ ...parsed, browserReadiness: fullField })
-            if (withFull.length <= SCAFFOLD_COMPACT_MAX_CHARS) {
-              return text(withFull)
-            }
-            const withCompact = JSON.stringify({
-              ...parsed,
-              browserReadiness: `${readiness.status}: ${readiness.summary}`,
-            })
-            if (withCompact.length <= SCAFFOLD_COMPACT_MAX_CHARS) {
-              return text(withCompact)
-            }
-          }
+          const scaffoldBudget =
+            options.type === 'static'
+              ? Math.min(SCAFFOLD_COMPACT_MAX_CHARS, 2_500)
+              : SCAFFOLD_COMPACT_MAX_CHARS
+          const withReadiness = attachBrowserReadinessWithinBudget(
+            parsed,
+            readiness,
+            candidatePath,
+            scaffoldBudget,
+            browserSelected,
+          )
+          if (withReadiness) return text(withReadiness)
         }
       }
     } catch (_error) {

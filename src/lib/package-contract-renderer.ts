@@ -146,6 +146,8 @@ function astMemberDisplayName(ts: TS, sf: tsTypes.SourceFile, member: tsTypes.Ty
 export interface RenderContractOptions {
   /** Unified total character budget for the entire rendered output. */
   maxChars?: number
+  /** Optional per-entry character ceilings (parallel to `contracts`) within `maxChars`. */
+  entryMaxChars?: ReadonlyArray<number | undefined>
   /** Tool style for continuation hints (`'mcp'` default, `'ide'`, or `'cli'`). */
   toolStyle?: 'mcp' | 'ide' | 'cli'
   /** Whether to include runnable examples when remaining budget allows (default true). */
@@ -204,14 +206,37 @@ function deduplicateSuggestions(diags: readonly ContractDiagnostic[], limit = 5)
 }
 
 /**
- * Format `missing_symbol` and `missing_member` diagnostics into compact, deduplicated lines.
- * When `includeSuggestions` is false, emits only the bare missing target list so missing names
- * are always disclosed without crowding out usable declarations and direct input/output types.
+ * Format a single missing-export suggestion concisely, preserving its actual subpath when
+ * the candidate lives on another public entry point of the same package
+ * (e.g. `"CreateArticleRouterOptions (@molecule/api-resource-article/express)"` ->
+ * `"./express: CreateArticleRouterOptions"`).
  */
-function formatMissingDiagnostics(
-  contract: PackageContract,
-  includeSuggestions: boolean,
-): string[] {
+function formatMissingSuggestion(raw: string, packageName: string): string {
+  const clean = stripEmDashes(raw).trim()
+  const prefix = `${packageName}/`
+  const parenStart = clean.lastIndexOf(' (')
+  if (parenStart > 0 && clean.endsWith(')')) {
+    const sym = clean.slice(0, parenStart).trim()
+    const importPath = clean.slice(parenStart + 2, -1).trim()
+    if (importPath.startsWith(prefix)) {
+      const sub = importPath.slice(prefix.length)
+      if (sub) return `./${sub}: ${sym}`
+    }
+    if (importPath === packageName) {
+      return `.: ${sym}`
+    }
+  }
+  return clean
+}
+
+/**
+ * Format `missing_symbol` and `missing_member` diagnostics into compact, deduplicated lines.
+ * When `maxSuggestions` is `0`, emits only the bare missing target list so missing names
+ * are always disclosed without crowding out usable declarations and direct input/output types.
+ * When `maxSuggestions >= 1`, includes up to `maxSuggestions` deduplicated candidates formatted
+ * with their actual subpath when cross-subpath (never silently substituting a near match).
+ */
+function formatMissingDiagnostics(contract: PackageContract, maxSuggestions: number): string[] {
   const lines: string[] = []
   const missingSymbols = contract.diagnostics.filter((d) => d.code === 'missing_symbol')
   if (missingSymbols.length > 0) {
@@ -220,8 +245,10 @@ function formatMissingDiagnostics(
     ]
     const label = targets.length === 1 ? 'Missing export' : 'Missing exports'
     const targetList = targets.map((t) => JSON.stringify(t)).join(', ')
-    if (includeSuggestions) {
-      const sugg = deduplicateSuggestions(missingSymbols, 3)
+    if (maxSuggestions > 0) {
+      const sugg = deduplicateSuggestions(missingSymbols, maxSuggestions).map((s) =>
+        formatMissingSuggestion(s, contract.packageName),
+      )
       lines.push(
         sugg.length > 0
           ? `${label}: ${targetList} (closest: ${sugg.join(', ')}).`
@@ -258,8 +285,10 @@ function formatMissingDiagnostics(
       const label =
         members.length === 1 ? `Missing member on ${owner}` : `Missing members on ${owner}`
       const memberList = members.map((m) => JSON.stringify(m)).join(', ')
-      if (includeSuggestions) {
-        const sugg = deduplicateSuggestions(group, 3)
+      if (maxSuggestions > 0) {
+        const sugg = deduplicateSuggestions(group, maxSuggestions).map((s) =>
+          formatMissingSuggestion(s, contract.packageName),
+        )
         lines.push(
           sugg.length > 0
             ? `${label}: ${memberList} (closest: ${sugg.join(', ')}).`
@@ -276,6 +305,7 @@ function formatMissingDiagnostics(
 
 interface PackageRenderState {
   contract: PackageContract
+  entryCap?: number
   headerLines: string[]
   compactHeaderLines: string[]
   useCompactHeader: boolean
@@ -294,7 +324,7 @@ interface PackageRenderState {
   compactRefDecls: Map<number, string>
   includedBehaviorNotes: Set<number>
   includeTopics: boolean
-  includeMissingSuggestions: boolean
+  missingSuggestionsLimit: number
   includeExample: boolean
   showExamplePointer: boolean
   omittedSymbolsForBudget: string[]
@@ -783,7 +813,7 @@ function renderOnePackage(
 
   // When symbols resolved, disclose missing symbol/member targets AFTER declarations/behavior.
   if (contract.symbols.length > 0) {
-    footerLines.push(...formatMissingDiagnostics(contract, state.includeMissingSuggestions))
+    footerLines.push(...formatMissingDiagnostics(contract, state.missingSuggestionsLimit))
   }
 
   if (compactFooters) {
@@ -960,7 +990,7 @@ function buildHeaderLines(contract: PackageContract): string[] {
 
   // If ZERO symbols resolved, show compact deduplicated missing-symbol/member suggestions right away.
   if (contract.symbols.length === 0) {
-    lines.push(...formatMissingDiagnostics(contract, true))
+    lines.push(...formatMissingDiagnostics(contract, 3))
   }
 
   return lines
@@ -989,7 +1019,7 @@ function buildCompactHeaderLines(contract: PackageContract): string[] {
     lines.push(`${prefix}: ${stripEmDashes(diag.message)}`)
   }
   if (contract.symbols.length === 0) {
-    lines.push(...formatMissingDiagnostics(contract, false))
+    lines.push(...formatMissingDiagnostics(contract, 1))
   }
   return lines
 }
@@ -1174,31 +1204,39 @@ function renderPackageContractsBatchDetailed(
   const toolStyle = options.toolStyle ?? 'mcp'
   const allowExamples = options.includeExamples !== false
 
-  const states: PackageRenderState[] = contracts.map((contract) => ({
-    contract,
-    headerLines: buildHeaderLines(contract),
-    compactHeaderLines: buildCompactHeaderLines(contract),
-    useCompactHeader: false,
-    suppressNonCriticalFooters: false,
-    symbolSlots: contract.symbols.map((symbol) => ({
-      symbol,
-      includeDecl: false,
-      includedMemberIndices: new Set<number>(),
-      compactMembers: false,
-      dropMemberDocs: false,
-      includeExpanded: false,
-      includeNotes: false,
-    })),
-    includedTypes: new Set<number>(),
-    compactRefDecls: new Map<number, string>(),
-    includedBehaviorNotes: new Set<number>(),
-    includeTopics: false,
-    includeMissingSuggestions: false,
-    includeExample: false,
-    showExamplePointer: false,
-    omittedSymbolsForBudget: [],
-    omittedTypesForBudget: [],
-  }))
+  const states: PackageRenderState[] = contracts.map((contract, idx) => {
+    const rawEntryCap = options.entryMaxChars?.[idx]
+    const entryCap =
+      rawEntryCap !== undefined && Number.isFinite(rawEntryCap)
+        ? Math.min(maxChars, Math.max(200, Math.floor(rawEntryCap)))
+        : undefined
+    return {
+      contract,
+      ...(entryCap !== undefined ? { entryCap } : {}),
+      headerLines: buildHeaderLines(contract),
+      compactHeaderLines: buildCompactHeaderLines(contract),
+      useCompactHeader: false,
+      suppressNonCriticalFooters: false,
+      symbolSlots: contract.symbols.map((symbol) => ({
+        symbol,
+        includeDecl: false,
+        includedMemberIndices: new Set<number>(),
+        compactMembers: false,
+        dropMemberDocs: false,
+        includeExpanded: false,
+        includeNotes: false,
+      })),
+      includedTypes: new Set<number>(),
+      compactRefDecls: new Map<number, string>(),
+      includedBehaviorNotes: new Set<number>(),
+      includeTopics: false,
+      missingSuggestionsLimit: 0,
+      includeExample: false,
+      showExamplePointer: false,
+      omittedSymbolsForBudget: [],
+      omittedTypesForBudget: [],
+    }
+  })
 
   const isBatch = states.length > 1
   const omitBatchFooter = options.omitBatchFooter === true
@@ -1313,9 +1351,13 @@ function renderPackageContractsBatchDetailed(
   }
 
   const fitsStateBudget = (st: PackageRenderState, pkgCap?: number): boolean => {
-    if (pkgCap !== undefined) {
-      const oneLen = renderOnePackage(st, toolStyle, useCompactAllocation, true).text.length
-      if (oneLen > pkgCap) return false
+    const effectiveCap =
+      st.entryCap !== undefined && pkgCap !== undefined
+        ? Math.min(st.entryCap, pkgCap)
+        : (st.entryCap ?? pkgCap)
+    if (effectiveCap !== undefined) {
+      const oneLen = renderOnePackage(st, toolStyle, useCompactAllocation, isBatch).text.length
+      if (oneLen > effectiveCap) return false
     }
     return fits(maxChars, useCompactAllocation)
   }
@@ -1407,9 +1449,13 @@ function renderPackageContractsBatchDetailed(
     slot.compactDecls = undefined
     const baseline = renderAll(compactModeFlag).length
     let avail = maxChars - baseline - 16
-    if (pkgCap !== undefined) {
-      const pkgBaseline = renderOnePackage(st, toolStyle, compactModeFlag, true).text.length
-      avail = Math.min(avail, pkgCap - pkgBaseline - 16)
+    const effectiveCap =
+      st.entryCap !== undefined && pkgCap !== undefined
+        ? Math.min(st.entryCap, pkgCap)
+        : (st.entryCap ?? pkgCap)
+    if (effectiveCap !== undefined) {
+      const pkgBaseline = renderOnePackage(st, toolStyle, compactModeFlag, isBatch).text.length
+      avail = Math.min(avail, effectiveCap - pkgBaseline - 16)
     }
     for (let attempt = 0; attempt < 2 && avail >= 72; attempt++) {
       const perDeclBudget = Math.floor(avail / slot.symbol.declarations.length)
@@ -1429,11 +1475,11 @@ function renderPackageContractsBatchDetailed(
       slot.includeDecl = true
       const actualLen = renderAll(compactModeFlag).length
       const actualPkgLen =
-        pkgCap !== undefined
-          ? renderOnePackage(st, toolStyle, compactModeFlag, true).text.length
+        effectiveCap !== undefined
+          ? renderOnePackage(st, toolStyle, compactModeFlag, isBatch).text.length
           : 0
       const globalOverflow = actualLen - maxChars
-      const pkgOverflow = pkgCap !== undefined ? actualPkgLen - pkgCap : 0
+      const pkgOverflow = effectiveCap !== undefined ? actualPkgLen - effectiveCap : 0
       if (globalOverflow <= 0 && pkgOverflow <= 0) return true
       slot.compactDecls = undefined
       slot.includeDecl = false
@@ -1458,9 +1504,13 @@ function renderPackageContractsBatchDetailed(
     st.compactRefDecls.delete(refIdx)
     const baseline = renderAll(compactModeFlag).length
     let avail = maxChars - baseline - 20
-    if (pkgCap !== undefined) {
-      const pkgBaseline = renderOnePackage(st, toolStyle, compactModeFlag, true).text.length
-      avail = Math.min(avail, pkgCap - pkgBaseline - 20)
+    const effectiveCap =
+      st.entryCap !== undefined && pkgCap !== undefined
+        ? Math.min(st.entryCap, pkgCap)
+        : (st.entryCap ?? pkgCap)
+    if (effectiveCap !== undefined) {
+      const pkgBaseline = renderOnePackage(st, toolStyle, compactModeFlag, isBatch).text.length
+      avail = Math.min(avail, effectiveCap - pkgBaseline - 20)
     }
     for (let attempt = 0; attempt < 2 && avail >= 72; attempt++) {
       const summary = summarizeObjectDeclarationCompact(refType.declaration, avail)
@@ -1469,11 +1519,11 @@ function renderPackageContractsBatchDetailed(
       st.includedTypes.add(refIdx)
       const actualLen = renderAll(compactModeFlag).length
       const actualPkgLen =
-        pkgCap !== undefined
-          ? renderOnePackage(st, toolStyle, compactModeFlag, true).text.length
+        effectiveCap !== undefined
+          ? renderOnePackage(st, toolStyle, compactModeFlag, isBatch).text.length
           : 0
       const globalOverflow = actualLen - maxChars
-      const pkgOverflow = pkgCap !== undefined ? actualPkgLen - pkgCap : 0
+      const pkgOverflow = effectiveCap !== undefined ? actualPkgLen - effectiveCap : 0
       if (globalOverflow <= 0 && pkgOverflow <= 0) return true
       st.includedTypes.delete(refIdx)
       st.compactRefDecls.delete(refIdx)
@@ -1516,6 +1566,24 @@ function renderPackageContractsBatchDetailed(
         if (recordOmissions && !st.omittedSymbolsForBudget.includes(slot.symbol.name)) {
           st.omittedSymbolsForBudget.push(slot.symbol.name)
         }
+      }
+    }
+
+    // Layer 1A-ii: Reserve at least ONE high-confidence missing-symbol/member candidate (with its
+    // actual subpath when cross-subpath, e.g. `./express: CreateArticleRouterOptions`) BEFORE
+    // optional secondary prop/type expansion so verbose sibling types never crowd out a compact
+    // cross-subpath pointer. Keeps every miss explicit and never silently substitutes a near match.
+    for (const st of states) {
+      if (st.contract.symbols.length === 0 || st.missingSuggestionsLimit >= 1) continue
+      const hasMissingWithSuggestions = st.contract.diagnostics.some(
+        (d) =>
+          (d.code === 'missing_symbol' || d.code === 'missing_member') &&
+          (d.suggestions?.length ?? 0) > 0,
+      )
+      if (!hasMissingWithSuggestions) continue
+      st.missingSuggestionsLimit = 1
+      if (!fitsStateBudget(st, pkgCap)) {
+        st.missingSuggestionsLimit = 0
       }
     }
 
@@ -1703,19 +1771,20 @@ function renderPackageContractsBatchDetailed(
       }
     }
 
-    // Layer 2b: Deduplicated missing-symbol/member closest suggestions (<=3 suggestions, compact;
-    // placed after Layer 1 usable contracts + direct depth-1 types, before verbose package notes).
+    // Layer 2b: Optional expansion of missing-symbol/member suggestions (1 -> up to 3) when
+    // remaining budget permits, without ever discarding the reserved top candidate from Layer 1D.
     for (const st of states) {
-      if (st.contract.symbols.length === 0 || st.includeMissingSuggestions) continue
+      if (st.contract.symbols.length === 0 || st.missingSuggestionsLimit >= 3) continue
       const hasMissingWithSuggestions = st.contract.diagnostics.some(
         (d) =>
           (d.code === 'missing_symbol' || d.code === 'missing_member') &&
           (d.suggestions?.length ?? 0) > 0,
       )
       if (!hasMissingWithSuggestions) continue
-      st.includeMissingSuggestions = true
+      const prevLimit = st.missingSuggestionsLimit
+      st.missingSuggestionsLimit = 3
       if (!fitsStateBudget(st, pkgCap)) {
-        st.includeMissingSuggestions = false
+        st.missingSuggestionsLimit = prevLimit
       }
     }
 
@@ -1803,7 +1872,7 @@ function renderPackageContractsBatchDetailed(
       st.includedTypes.clear()
       st.compactRefDecls.clear()
       st.includedBehaviorNotes.clear()
-      st.includeMissingSuggestions = false
+      st.missingSuggestionsLimit = 0
       for (const slot of st.symbolSlots) {
         slot.includeDecl = false
         slot.compactDecls = undefined
@@ -1833,7 +1902,7 @@ function renderPackageContractsBatchDetailed(
         continue
       }
       st.includedTypes.add(refIdx)
-      if (!fits(maxChars, useCompactAllocation)) {
+      if (!fitsStateBudget(st, undefined)) {
         st.includedTypes.delete(refIdx)
         if (
           !tryIncludeCompactRefType(st, refIdx, useCompactAllocation) &&
@@ -1851,7 +1920,7 @@ function renderPackageContractsBatchDetailed(
       const slot = st.symbolSlots[symIdx]
       if (!slot || !slot.includeDecl || !slot.symbol.notes?.length) continue
       slot.includeNotes = true
-      if (!fits(maxChars, useCompactAllocation)) {
+      if (!fitsStateBudget(st, undefined)) {
         slot.includeNotes = false
       }
     }
@@ -1863,7 +1932,7 @@ function renderPackageContractsBatchDetailed(
       const refType = st.contract.referencedTypes[refIdx]
       if (!refType || !isFrameworkPlumbingRef(refType) || st.includedTypes.has(refIdx)) continue
       st.includedTypes.add(refIdx)
-      if (!fits(maxChars, useCompactAllocation)) {
+      if (!fitsStateBudget(st, undefined)) {
         st.includedTypes.delete(refIdx)
         if (!st.omittedTypesForBudget.includes(refType.name)) {
           st.omittedTypesForBudget.push(refType.name)
@@ -1876,7 +1945,7 @@ function renderPackageContractsBatchDetailed(
   for (const st of states) {
     if (!st.contract.topics?.length) continue
     st.includeTopics = true
-    if (!fits(maxChars, useCompactAllocation)) {
+    if (!fitsStateBudget(st, undefined)) {
       st.includeTopics = false
     }
   }
@@ -1886,11 +1955,70 @@ function renderPackageContractsBatchDetailed(
     for (const st of states) {
       if (!st.contract.example) continue
       st.includeExample = true
-      if (!fits(maxChars, useCompactAllocation)) {
+      if (!fitsStateBudget(st, undefined)) {
         st.includeExample = false
         st.showExamplePointer = true
-        if (!fits(maxChars, useCompactAllocation)) {
+        if (!fitsStateBudget(st, undefined)) {
           st.showExamplePointer = false
+        }
+      }
+    }
+  }
+
+  // Layer 5a: Enforce explicit per-entry `entryCap` ceilings strictly AFTER omission footers
+  // are known so an inner-capped entry never overflows its requested `max_chars` ceiling.
+  for (const st of states) {
+    if (st.entryCap === undefined) continue
+    const cap = st.entryCap
+    const lenOf = (): number =>
+      renderOnePackage(st, toolStyle, useCompactAllocation, isBatch).text.length
+    if (lenOf() <= cap) continue
+    if (st.includeTopics) st.includeTopics = false
+    if (lenOf() <= cap) continue
+    if (st.showExamplePointer) st.showExamplePointer = false
+    if (lenOf() <= cap) continue
+    if (st.includeExample) st.includeExample = false
+    if (lenOf() <= cap) continue
+    for (const slot of st.symbolSlots) {
+      if (slot.includeNotes) {
+        slot.includeNotes = false
+        if (lenOf() <= cap) break
+      }
+    }
+    if (lenOf() <= cap) continue
+    for (const idx of [...st.includedBehaviorNotes].sort((a, b) => b - a)) {
+      st.includedBehaviorNotes.delete(idx)
+      if (lenOf() <= cap) break
+    }
+    if (lenOf() <= cap) continue
+    if (st.missingSuggestionsLimit > 1) st.missingSuggestionsLimit = 1
+    if (lenOf() <= cap) continue
+    for (const idx of [...st.includedTypes].sort((a, b) => b - a)) {
+      st.includedTypes.delete(idx)
+      st.compactRefDecls.delete(idx)
+      const victimName = st.contract.referencedTypes[idx]!.name
+      if (!st.omittedTypesForBudget.includes(victimName)) {
+        st.omittedTypesForBudget.push(victimName)
+      }
+      if (lenOf() <= cap) break
+    }
+    if (lenOf() <= cap) continue
+    st.useCompactHeader = true
+    if (lenOf() <= cap) continue
+    st.suppressNonCriticalFooters = true
+    if (lenOf() <= cap) continue
+    for (let s = st.symbolSlots.length - 1; s >= 0 && lenOf() > cap; s--) {
+      const slot = st.symbolSlots[s]!
+      if (slot.includeExpanded) {
+        slot.includeExpanded = false
+        if (lenOf() <= cap) break
+      }
+      if (!slot.symbol.requested && (slot.includeDecl || slot.includedMemberIndices.size > 0)) {
+        slot.includeDecl = false
+        slot.compactDecls = undefined
+        slot.includedMemberIndices.clear()
+        if (!st.omittedSymbolsForBudget.includes(slot.symbol.name)) {
+          st.omittedSymbolsForBudget.push(slot.symbol.name)
         }
       }
     }
@@ -1959,8 +2087,8 @@ function renderPackageContractsBatchDetailed(
     }
   }
   for (let i = states.length - 1; i >= 0 && out.length > maxChars; i--) {
-    if (states[i]!.includeMissingSuggestions) {
-      states[i]!.includeMissingSuggestions = false
+    if (states[i]!.missingSuggestionsLimit > 1) {
+      states[i]!.missingSuggestionsLimit = 1
       reRender()
     }
   }
@@ -2036,6 +2164,12 @@ function renderPackageContractsBatchDetailed(
   for (let i = states.length - 1; i >= 0 && out.length > maxChars; i--) {
     if (!states[i]!.suppressNonCriticalFooters) {
       states[i]!.suppressNonCriticalFooters = true
+      reRender()
+    }
+  }
+  for (let i = states.length - 1; i >= 0 && out.length > maxChars; i--) {
+    if (states[i]!.missingSuggestionsLimit > 0) {
+      states[i]!.missingSuggestionsLimit = 0
       reRender()
     }
   }
@@ -2212,6 +2346,8 @@ export type JointBatchDocItem =
   | {
       kind: 'contract'
       contract: PackageContract
+      /** Optional explicit per-entry character ceiling within the aggregate batch budget. */
+      maxChars?: number
       /** Optional accompanying README section/search text rendered beneath this contract. */
       docSupplement?: {
         estimatedChars?: number
@@ -2222,6 +2358,8 @@ export type JointBatchDocItem =
       kind: 'doc'
       short: string
       heading?: string
+      /** Optional explicit per-entry character ceiling within the aggregate batch budget. */
+      maxChars?: number
       estimatedChars?: number
       renderToBudget: (budget: number) => string
     }
@@ -2246,9 +2384,12 @@ export function renderJointDocBatch(
       item.kind === 'contract' && !item.docSupplement,
   )
   if (isPureContracts) {
+    const entryMaxChars = items.some((item) => item.maxChars !== undefined)
+      ? items.map((item) => item.maxChars)
+      : options.entryMaxChars
     return renderPackageContractsBatch(
       items.map((item) => item.contract),
-      options,
+      { ...options, ...(entryMaxChars ? { entryMaxChars } : {}) },
     )
   }
 
@@ -2279,33 +2420,52 @@ export function renderJointDocBatch(
   )
 
   // Pass 1: Render compact guaranteed floors for doc-only items and contract docSupplements so
-  // exact unused characters flow immediately into the joint contract budget.
-  const docBodies = new Map<number, { header: string; body: string; capped: boolean }>()
-  const suppBodies = new Map<number, { body: string; capped: boolean }>()
+  // exact unused characters flow immediately into the joint contract budget (and back into
+  // expandable siblings in Pass 3).
+  const docBodies = new Map<
+    number,
+    { header: string; body: string; capped: boolean; maxBody?: number }
+  >()
+  const suppBodies = new Map<number, { body: string; capped: boolean; maxSupp?: number }>()
   const contractIndices: number[] = []
   let reservedNonContractChars = 0
 
   for (let i = 0; i < items.length; i++) {
     const item = items[i]!
+    const itemSlot = item.maxChars !== undefined ? Math.min(fairSlot, item.maxChars) : fairSlot
     if (item.kind === 'doc') {
       const header = docHeaderOf(item)
-      const bodyCap = Math.max(80, fairSlot - header.length)
+      const maxBody =
+        item.maxChars !== undefined ? Math.max(60, item.maxChars - header.length) : undefined
+      const rawBodyCap = Math.max(80, itemSlot - header.length)
+      const bodyCap = maxBody !== undefined ? Math.min(rawBodyCap, maxBody) : rawBodyCap
       const raw = item.renderToBudget(bodyCap).trimEnd()
       const bounded =
         raw.length <= bodyCap
           ? raw
           : boundedAtCleanBoundary(raw, bodyCap, `narrow selector for ${itemLabelOf(item)}`)
+      const atMax = maxBody !== undefined && bodyCap >= maxBody
       const capped =
-        raw.length > bodyCap ||
-        (item.estimatedChars !== undefined && item.estimatedChars > bodyCap) ||
-        bounded.includes('...(')
-      docBodies.set(i, { header, body: bounded, capped })
+        !atMax &&
+        (raw.length > bodyCap ||
+          (item.estimatedChars !== undefined && item.estimatedChars > bounded.length) ||
+          bounded.includes('...(') ||
+          bounded.includes('omitted'))
+      docBodies.set(i, {
+        header,
+        body: bounded,
+        capped,
+        ...(maxBody !== undefined ? { maxBody } : {}),
+      })
       reservedNonContractChars += header.length + bounded.length
       continue
     }
     contractIndices.push(i)
     if (item.docSupplement) {
-      const suppCap = Math.max(140, Math.floor(fairSlot * (items.length === 1 ? 0.45 : 0.4)))
+      const maxSupp =
+        item.maxChars !== undefined ? Math.max(100, Math.floor(item.maxChars * 0.5)) : undefined
+      const rawSuppCap = Math.max(140, Math.floor(itemSlot * (items.length === 1 ? 0.45 : 0.4)))
+      const suppCap = maxSupp !== undefined ? Math.min(rawSuppCap, maxSupp) : rawSuppCap
       const rawSupp = item.docSupplement.renderToBudget(suppCap).trimEnd()
       const boundedSupp =
         rawSupp.length <= suppCap
@@ -2315,12 +2475,19 @@ export function renderJointDocBatch(
               suppCap,
               `narrow section/search for ${item.contract.importPath}`,
             )
+      const atMax = maxSupp !== undefined && suppCap >= maxSupp
       const capped =
-        rawSupp.length > suppCap ||
-        (item.docSupplement.estimatedChars !== undefined &&
-          item.docSupplement.estimatedChars > suppCap) ||
-        boundedSupp.includes('...(')
-      suppBodies.set(i, { body: boundedSupp, capped })
+        !atMax &&
+        (rawSupp.length > suppCap ||
+          (item.docSupplement.estimatedChars !== undefined &&
+            item.docSupplement.estimatedChars > boundedSupp.length) ||
+          boundedSupp.includes('...(') ||
+          boundedSupp.includes('omitted'))
+      suppBodies.set(i, {
+        body: boundedSupp,
+        capped,
+        ...(maxSupp !== undefined ? { maxSupp } : {}),
+      })
       reservedNonContractChars += 7 + boundedSupp.length
     }
   }
@@ -2339,6 +2506,12 @@ export function renderJointDocBatch(
     const contractContracts = contractIndices.map(
       (idx) => (items[idx] as Extract<JointBatchDocItem, { kind: 'contract' }>).contract,
     )
+    const contractEntryCaps = contractIndices.map((idx) => {
+      const cItem = items[idx] as Extract<JointBatchDocItem, { kind: 'contract' }>
+      if (cItem.maxChars === undefined) return undefined
+      const suppLen = suppBodies.get(idx)?.body.length ?? 0
+      return suppLen > 0 ? Math.max(200, cItem.maxChars - suppLen - 7) : cItem.maxChars
+    })
     const contractSepSavings = Math.max(0, contractIndices.length - 1) * SEP.length
     const contractBudget = Math.max(
       200,
@@ -2347,6 +2520,9 @@ export function renderJointDocBatch(
     const detailed = renderPackageContractsBatchDetailed(contractContracts, {
       ...options,
       maxChars: contractBudget,
+      ...(contractEntryCaps.some((c) => c !== undefined)
+        ? { entryMaxChars: contractEntryCaps }
+        : {}),
       omitBatchFooter: true,
     })
     omittedContractPackages = detailed.omittedPackages
@@ -2364,8 +2540,8 @@ export function renderJointDocBatch(
     }
   }
 
-  // Pass 3: Redistribute any unused surplus from contracts back into truncated doc items and
-  // docSupplements so no budget sits idle while requested sections/search were clipped.
+  // Pass 3: Reallocate unused slot budget across ALL expandable siblings (multi-round water-fill)
+  // so no budget sits idle while prospective docs, sections, or search supplements were clipped.
   const assembleBody = (): { blocks: Array<{ idx: number; text: string }>; joined: string } => {
     const blocks: Array<{ idx: number; text: string }> = []
     for (let i = 0; i < items.length; i++) {
@@ -2404,62 +2580,100 @@ export function renderJointDocBatch(
   let current = assembleBody()
   let surplus = maxChars - current.joined.length - initialFooterReserve
 
-  if (surplus >= 80) {
+  for (let round = 0; round < 3 && surplus >= 40; round++) {
     const expandable: Array<{ idx: number; isSupp: boolean }> = []
     for (const [idx, d] of docBodies) {
-      if (d.capped) expandable.push({ idx, isSupp: false })
+      if (d.capped && (d.maxBody === undefined || d.body.length < d.maxBody)) {
+        expandable.push({ idx, isSupp: false })
+      }
     }
     for (const [idx, s] of suppBodies) {
-      if (s.capped) expandable.push({ idx, isSupp: true })
+      if (s.capped && (s.maxSupp === undefined || s.body.length < s.maxSupp)) {
+        expandable.push({ idx, isSupp: true })
+      }
     }
-    if (expandable.length > 0) {
-      for (let k = 0; k < expandable.length && surplus >= 40; k++) {
-        const target = expandable[k]!
-        const share = Math.floor(surplus / (expandable.length - k))
-        if (target.isSupp) {
-          const item = items[target.idx] as Extract<JointBatchDocItem, { kind: 'contract' }>
-          const prev = suppBodies.get(target.idx)!
-          const nextBudget = prev.body.length + share
-          const rawNext = item.docSupplement!.renderToBudget(nextBudget).trimEnd()
-          const nextBody =
-            rawNext.length <= nextBudget
-              ? rawNext
-              : boundedAtCleanBoundary(
-                  rawNext,
-                  nextBudget,
-                  `narrow section/search for ${item.contract.importPath}`,
-                )
-          const delta = nextBody.length - prev.body.length
-          if (delta > 0 && delta <= surplus) {
-            suppBodies.set(target.idx, { body: nextBody, capped: rawNext.length > nextBudget })
-            surplus -= delta
-          }
+    if (expandable.length === 0) break
+    let grewAny = false
+    for (let k = 0; k < expandable.length && surplus >= 40; k++) {
+      const target = expandable[k]!
+      const share = Math.floor(surplus / (expandable.length - k))
+      if (target.isSupp) {
+        const item = items[target.idx] as Extract<JointBatchDocItem, { kind: 'contract' }>
+        const prev = suppBodies.get(target.idx)!
+        const rawTarget = prev.body.length + share
+        const nextBudget =
+          prev.maxSupp !== undefined ? Math.min(rawTarget, prev.maxSupp) : rawTarget
+        if (nextBudget <= prev.body.length) {
+          suppBodies.set(target.idx, { ...prev, capped: false })
+          continue
+        }
+        const rawNext = item.docSupplement!.renderToBudget(nextBudget).trimEnd()
+        const nextBody =
+          rawNext.length <= nextBudget
+            ? rawNext
+            : boundedAtCleanBoundary(
+                rawNext,
+                nextBudget,
+                `narrow section/search for ${item.contract.importPath}`,
+              )
+        const delta = nextBody.length - prev.body.length
+        if (delta > 0 && delta <= surplus) {
+          const atMax = prev.maxSupp !== undefined && nextBudget >= prev.maxSupp
+          suppBodies.set(target.idx, {
+            ...prev,
+            body: nextBody,
+            capped:
+              !atMax &&
+              (rawNext.length > nextBudget ||
+                nextBody.includes('...(') ||
+                nextBody.includes('omitted')),
+          })
+          surplus -= delta
+          grewAny = true
         } else {
-          const item = items[target.idx] as Extract<JointBatchDocItem, { kind: 'doc' }>
-          const prev = docBodies.get(target.idx)!
-          const nextBudget = prev.body.length + share
-          const rawNext = item.renderToBudget(nextBudget).trimEnd()
-          const nextBody =
-            rawNext.length <= nextBudget
-              ? rawNext
-              : boundedAtCleanBoundary(
-                  rawNext,
-                  nextBudget,
-                  `narrow selector for ${itemLabelOf(item)}`,
-                )
-          const delta = nextBody.length - prev.body.length
-          if (delta > 0 && delta <= surplus) {
-            docBodies.set(target.idx, {
-              header: prev.header,
-              body: nextBody,
-              capped: rawNext.length > nextBudget,
-            })
-            surplus -= delta
-          }
+          suppBodies.set(target.idx, { ...prev, capped: false })
+        }
+      } else {
+        const item = items[target.idx] as Extract<JointBatchDocItem, { kind: 'doc' }>
+        const prev = docBodies.get(target.idx)!
+        const rawTarget = prev.body.length + share
+        const nextBudget =
+          prev.maxBody !== undefined ? Math.min(rawTarget, prev.maxBody) : rawTarget
+        if (nextBudget <= prev.body.length) {
+          docBodies.set(target.idx, { ...prev, capped: false })
+          continue
+        }
+        const rawNext = item.renderToBudget(nextBudget).trimEnd()
+        const nextBody =
+          rawNext.length <= nextBudget
+            ? rawNext
+            : boundedAtCleanBoundary(
+                rawNext,
+                nextBudget,
+                `narrow selector for ${itemLabelOf(item)}`,
+              )
+        const delta = nextBody.length - prev.body.length
+        if (delta > 0 && delta <= surplus) {
+          const atMax = prev.maxBody !== undefined && nextBudget >= prev.maxBody
+          docBodies.set(target.idx, {
+            ...prev,
+            body: nextBody,
+            capped:
+              !atMax &&
+              (rawNext.length > nextBudget ||
+                nextBody.includes('...(') ||
+                nextBody.includes('omitted')),
+          })
+          surplus -= delta
+          grewAny = true
+        } else {
+          docBodies.set(target.idx, { ...prev, capped: false })
         }
       }
-      current = assembleBody()
     }
+    if (!grewAny) break
+    current = assembleBody()
+    surplus = maxChars - current.joined.length - initialFooterReserve
   }
 
   const withFooter = (joinedText: string, footerText: string): string =>

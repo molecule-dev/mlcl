@@ -1129,4 +1129,85 @@ describe('withQuickStarts', () => {
     expect(plainOutput).not.toContain('defineSiteHooks({')
     expect(plainOutput).not.toContain('\u2014')
   })
+
+  it('Wave 27 P0.4: promoted framework-free static app UI hit keeps exports and Quick Start while hidden packages stay hidden and feed-only stays clean', () => {
+    const appFrameworks = {
+      react: { dependencies: { react: '19.0.0', 'react-dom': '19.0.0' } },
+    }
+    const entries = [
+      {
+        name: '@molecule/api-static-site',
+        stack: 'api' as const,
+        type: 'core',
+        category: 'static-site',
+        label: 'Static Site',
+        description: 'Static site generator.',
+        intentHints: ['static site generator'],
+      },
+      {
+        name: '@molecule/api-static-verify',
+        stack: 'api' as const,
+        type: 'feature',
+        category: 'static-verify',
+        label: 'Static Verify',
+        description: 'Verify static site HTML.',
+        intentHints: ['static site verify'],
+      },
+      {
+        name: '@molecule/api-deploy-target-s3',
+        stack: 'api' as const,
+        type: 'provider',
+        category: 'deploy-target',
+        label: 'S3 Deploy',
+        description: 'Deploy static site to S3.',
+        intentHints: ['static site deploy'],
+      },
+      {
+        name: '@molecule/api-feed-rss',
+        stack: 'api' as const,
+        type: 'feature',
+        category: 'feed-rss',
+        label: 'RSS Feed',
+        description: 'RSS and Atom feeds for static sites.',
+        intentHints: ['rss atom feed'],
+      },
+      {
+        name: '@molecule/static-site-thin',
+        stack: 'api' as const,
+        selection: 'scaffold-only',
+        category: 'static-site',
+        label: 'Hidden Static Bundle',
+        description: 'Internal scaffold-only static bundle.',
+        intentHints: ['static site interactive tabs'],
+      },
+      {
+        name: '@molecule/app-tabs-html',
+        stack: 'app' as const,
+        type: 'feature',
+        category: 'tabs',
+        label: 'Accessible HTML Tabs',
+        description: 'Framework-free interactive tabs widget for static HTML guides.',
+        intentHints: ['interactive guide tabs', 'static html tabs'],
+        exports: ['renderTabsHtml', 'tabsScript'],
+        quickStart:
+          "import { renderTabsHtml } from '@molecule/app-tabs-html'\nconst out = renderTabsHtml([{ id: 'a', label: 'Intro', body: '<p>Hi</p>' }])",
+      },
+    ]
+
+    const found = searchPackages(entries, 'static site build interactive guide tabs', {
+      appFrameworks,
+      limit: 4,
+    })
+    const tabs = found.find((h) => h.name === '@molecule/app-tabs-html')
+    expect(tabs).toBeDefined()
+    expect(tabs?.exports).toContain('renderTabsHtml')
+    expect(tabs?.quickStart).toContain('renderTabsHtml')
+    expect(found.some((h) => h.name === '@molecule/static-site-thin')).toBe(false)
+
+    const feedOnly = searchPackages(entries, 'static site rss atom feed', {
+      appFrameworks,
+      limit: 4,
+    })
+    expect(feedOnly.some((h) => h.name === '@molecule/app-tabs-html')).toBe(false)
+  })
 })

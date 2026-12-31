@@ -6,6 +6,14 @@ import { basename, dirname, join, resolve, sep } from 'node:path'
 import { CLI_COMMAND } from '#cli-command'
 import type * as ts from 'typescript'
 
+import {
+  type AppFrameworkInstalls,
+  isOfferedPackage,
+  packageFramework,
+  searchPackages,
+  type SearchSourceEntry,
+} from './package-search.js'
+
 /** Hard aggregate serialized character cap on MCP `scaffold_project` output. */
 export const SCAFFOLD_COMPACT_MAX_CHARS = 7_800
 
@@ -186,13 +194,13 @@ function buildStaticNodeContractsNote(projectPath: string | undefined): string {
       : 'buildSite, mergeBuildSiteHooks, verifyStagedOutput'
 
   return (
-    `Contracts (from src/): ` +
-    `src/site.ts: ${siteList} (mountBasePath mounts dist/<basePath>/); ` +
+    `src/: ` +
+    `src/site.ts: ${siteList} (mountBasePath->dist/<basePath>/); ` +
     `src/content.ts: ${contentList} (Post fields: ${postList}; @molecule/api-content-markdown [slugFrom: 'frontMatter'|'filename' default 'frontMatter', includeDrafts: false, date-desc then slug-asc] + @molecule/app-markdown-marked); ` +
-    `src/render.ts: ${renderList} (renderLayout accepts headStyles [loaded BEFORE site.css], headExtra, bodyEndExtra); ` +
+    `src/render.ts: ${renderList} (renderLayout: headStyles [loaded BEFORE site.css], headExtra, bodyEndExtra); ` +
     `src/site-hooks.ts: ${hooksList} (routes?: Partial<SiteRoutePolicy>; enrichPosts(posts,site)=>Post[]; renderPost({site,post,neighbors,routes,defaultRender})=>string|Promise<string>; extraFiles({site,posts,tags,routes})=>Record<string,string>; watchDirs(site)=>string[]; validateDist(emitRoot,ctx)=>void); ` +
-    `src/build.ts: ${buildList} (@molecule/api-static-site atomic staging -> emitRoot + RSS/Atom/sitemap + llms.txt + posts.json + secret/asset checks); ` +
-    `src/dev.ts, public/site.css, posts/*.md, vitest.config.ts (excludes dist/ and e2e/), src/__tests__/build.test.ts. ` +
+    `src/build.ts: ${buildList} (@molecule/api-static-site atomic staging->emitRoot, RSS/Atom/sitemap/llms.txt/posts.json, secret/asset checks); ` +
+    `posts/*.md, vitest.config.ts (excludes dist/ and e2e/). ` +
     `Batch search_packages({ queries }) and add_package({ names }).`
   )
 }
@@ -440,8 +448,18 @@ interface RegistryRouteEntry {
 
 /** Subset of registry package metadata read by compactScaffoldResult. */
 interface RegistryPackageMeta {
+  stack?: 'api' | 'app' | 'tooling'
   type?: string
   category?: string
+  label?: string
+  description?: string
+  framework?: string
+  runtimeDependencies?: readonly string[]
+  alwaysInclude?: boolean
+  replacedBy?: string
+  selection?: string
+  intentHints?: readonly string[]
+  exports?: readonly string[]
   implements?: string
   supersedes?: readonly string[]
   routes?: RegistryRouteEntry[]
@@ -488,10 +506,661 @@ export function findSupersededPackageOverlaps(
 }
 
 /** Subset of registry `appFrameworks` metadata read by compactScaffoldResult. */
-interface RegistryAppFrameworkMeta {
-  uiFramework?: string
+interface RegistryAppFrameworkMeta extends AppFrameworkInstalls {
   sharedCodeDir?: string
   templateRequires?: readonly string[]
+}
+
+const STATIC_UI_DISCOVERY_LOOKUP =
+  'search_packages({ query: "<interaction>", stack: "app", framework: "none" })'
+
+const STATIC_BASE_APP_PLUMBING = new Set([
+  '@molecule/app-bond',
+  '@molecule/app-bonds-default',
+  '@molecule/app-config',
+  '@molecule/app-device',
+  '@molecule/app-e2e',
+  '@molecule/app-e2e-fixtures-default',
+  '@molecule/app-fonts',
+  '@molecule/app-i18n',
+  '@molecule/app-i18n-default',
+  '@molecule/app-icons',
+  '@molecule/app-locales-legal-default',
+  '@molecule/app-logger',
+  '@molecule/app-logger-console',
+  '@molecule/app-markdown',
+  '@molecule/app-markdown-marked',
+  '@molecule/app-platform',
+  '@molecule/app-pwa-default',
+  '@molecule/app-service-worker-default',
+  '@molecule/app-storage',
+  '@molecule/app-storage-localstorage',
+  '@molecule/app-styling',
+  '@molecule/app-styling-tailwind',
+  '@molecule/app-theme',
+  '@molecule/app-theme-css-variables',
+  '@molecule/app-ui',
+  '@molecule/app-ui-tailwind',
+  '@molecule/app-utilities',
+  '@molecule/app-version',
+  '@molecule/app-vite-config-default',
+  '@molecule/app-window',
+])
+
+const FRAMEWORK_SUFFIX_RE = /-(?:react|vue|svelte|solid|angular|preact|react-native)$/
+
+function cleanShortPurpose(meta: RegistryPackageMeta | undefined, maxLen = 44): string {
+  const raw = (meta?.label || meta?.description || '')
+    .replace(/\s*\u2014\s*/g, ': ')
+    .replace(/\u2014/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!raw) return ''
+  const firstClause = raw.split(/[.;(]/)[0]?.trim() || raw
+  if (firstClause.length <= maxLen) return firstClause
+  return `${firstClause.slice(0, maxLen - 3).trimEnd()}...`
+}
+
+function isStaticFrameworkFreeAppUiCandidate(
+  pkg: string,
+  meta: RegistryPackageMeta | undefined,
+  appFrameworks: Readonly<RegistryAppFrameworks>,
+): boolean {
+  if (!pkg.startsWith('@molecule/app-')) return false
+  if (STATIC_BASE_APP_PLUMBING.has(pkg)) return false
+  if (
+    pkg.includes('-locales-') ||
+    pkg.includes('-e2e-') ||
+    pkg.includes('-testing-') ||
+    pkg.includes('-vite-config-') ||
+    pkg.includes('-bonds-default')
+  ) {
+    return false
+  }
+  if (meta) {
+    if (
+      !isOfferedPackage({
+        stack: meta.stack ?? 'app',
+        replacedBy: meta.replacedBy,
+        selection: meta.selection,
+      })
+    ) {
+      return false
+    }
+    const fw = packageFramework(
+      {
+        stack: meta.stack ?? 'app',
+        framework: meta.framework,
+        runtimeDependencies: meta.runtimeDependencies,
+        alwaysInclude: meta.alwaysInclude,
+      },
+      appFrameworks as Record<string, AppFrameworkInstalls>,
+    )
+    return fw === undefined
+  }
+  return !FRAMEWORK_SUFFIX_RE.test(pkg)
+}
+
+/**
+ * Build a concrete, compact framework-free `@molecule/app-*` UI discovery hint for static sites.
+ * Shows installed framework-free matches first (capped at 2). Never infers intent from
+ * `project_name` and never unsolicitedly installs packages; suggests up to 2 total names/purposes
+ * only when an explicit `intent` string is supplied alongside the scaffold result.
+ */
+function buildStaticUiDiscoveryNote(
+  effectivePkgs: ReadonlySet<string>,
+  catalog: RegistryCatalog,
+  searchCatalog: RegistryCatalog,
+  appFrameworks: Readonly<RegistryAppFrameworks>,
+  explicitIntent: string | undefined,
+): { full: string; compact: string } {
+  const implementedCores = new Set<string>()
+  for (const pkg of effectivePkgs) {
+    const target = catalog[pkg]?.implements
+    if (target) implementedCores.add(target)
+  }
+
+  const installed: Array<{ name: string; purpose: string }> = []
+  for (const pkg of [...effectivePkgs].sort()) {
+    if (installed.length >= 2) break
+    if (implementedCores.has(pkg)) continue
+    const meta = catalog[pkg]
+    if (!isStaticFrameworkFreeAppUiCandidate(pkg, meta, appFrameworks)) continue
+    installed.push({ name: pkg, purpose: cleanShortPurpose(meta) })
+  }
+
+  const suggested: Array<{ name: string; purpose: string }> = []
+  const remainingSlots = Math.max(0, 2 - installed.length)
+  if (remainingSlots > 0 && explicitIntent) {
+    const installedNames = new Set(installed.map((i) => i.name))
+    const entries: SearchSourceEntry[] = []
+    for (const [name, meta] of Object.entries(searchCatalog)) {
+      if (installedNames.has(name)) continue
+      if (!isStaticFrameworkFreeAppUiCandidate(name, meta, appFrameworks)) continue
+      entries.push({
+        name,
+        stack: meta.stack ?? 'app',
+        type: meta.type,
+        category: meta.category,
+        label: meta.label,
+        description: meta.description,
+        framework: meta.framework,
+        runtimeDependencies: meta.runtimeDependencies,
+        replacedBy: meta.replacedBy,
+        selection: meta.selection,
+        intentHints: meta.intentHints,
+        exports: meta.exports,
+      })
+    }
+    const hits = searchPackages(entries, explicitIntent, {
+      stack: 'app',
+      framework: 'none',
+      appFrameworks: appFrameworks as Record<string, AppFrameworkInstalls>,
+      limit: remainingSlots,
+    })
+    for (const hit of hits.slice(0, remainingSlots)) {
+      suggested.push({
+        name: hit.name,
+        purpose: cleanShortPurpose(
+          searchCatalog[hit.name] ?? { label: hit.label, description: hit.description },
+        ),
+      })
+    }
+  }
+
+  const formatEntry = (item: { name: string; purpose: string }): string =>
+    item.purpose ? `${item.name} (${item.purpose})` : item.name
+
+  const parts: string[] = []
+  if (installed.length > 0) {
+    parts.push(`Installed: ${installed.map(formatEntry).join(', ')}.`)
+  }
+  if (suggested.length > 0) {
+    parts.push(`Options (not installed): ${suggested.map(formatEntry).join(', ')}.`)
+  }
+  const lookupText =
+    installed.length > 0
+      ? `More HTML/CSS UI: ${STATIC_UI_DISCOVERY_LOOKUP}.`
+      : `For interactive HTML/CSS UI, call ${STATIC_UI_DISCOVERY_LOOKUP}.`
+  parts.push(lookupText)
+
+  const compactParts: string[] = []
+  if (installed.length > 0) {
+    compactParts.push(`UI: ${installed.map((i) => i.name).join(', ')}.`)
+  }
+  compactParts.push(`HTML/CSS UI: ${STATIC_UI_DISCOVERY_LOOKUP}.`)
+  return {
+    full: parts.join(' '),
+    compact: compactParts.join(' '),
+  }
+}
+
+const TRACKED_SCAFFOLD_TEST_HELPERS = [
+  'signupUser',
+  'createClient',
+  'assertLogoutRevokes',
+  'restart',
+  'resetRateLimits',
+  'cleanup',
+] as const
+
+interface ExtractedTestServerInfo {
+  present: boolean
+  /** True when inspected from non-empty TypeScript source; false for 0-byte test stubs. */
+  verified: boolean
+  hasStartTestApi: boolean
+  helpers: string[]
+}
+
+/**
+ * Inspect `api/src/test-utils/testServer.ts` (when present) to verify `startTestApi` and
+ * which helper methods (`signupUser`, `createClient`, `assertLogoutRevokes`, `restart`,
+ * `resetRateLimits`, `cleanup`) actually exist in source.
+ */
+function extractTestServerHelpers(
+  testServerPath: string | undefined,
+  tsMod: typeof ts | null,
+): ExtractedTestServerInfo | null {
+  if (!testServerPath || !existsSync(testServerPath)) return null
+  let src: string
+  try {
+    src = readFileSync(testServerPath, 'utf8')
+  } catch (_error) {
+    return null
+  }
+  if (!src.trim()) {
+    return {
+      present: true,
+      verified: false,
+      hasStartTestApi: true,
+      helpers: [...TRACKED_SCAFFOLD_TEST_HELPERS],
+    }
+  }
+  const found = new Set<string>()
+  let hasStartTestApi = false
+  if (tsMod) {
+    const sf = tsMod.createSourceFile(
+      'testServer.ts',
+      src,
+      tsMod.ScriptTarget.Latest,
+      true,
+      tsMod.ScriptKind.TS,
+    )
+    const hasExport = (node: ts.Node): boolean =>
+      tsMod.canHaveModifiers(node) &&
+      Boolean(tsMod.getModifiers(node)?.some((m) => m.kind === tsMod.SyntaxKind.ExportKeyword))
+    const propName = (name: ts.PropertyName): string | undefined =>
+      tsMod.isIdentifier(name) || tsMod.isStringLiteral(name) || tsMod.isNumericLiteral(name)
+        ? name.text
+        : undefined
+    const record = (name: string | undefined): void => {
+      if (name && (TRACKED_SCAFFOLD_TEST_HELPERS as readonly string[]).includes(name)) {
+        found.add(name)
+      }
+    }
+    const scanReturnedObjects = (body: ts.Node): void => {
+      const objectVars = new Map<string, ts.ObjectLiteralExpression>()
+      const returned: ts.ObjectLiteralExpression[] = []
+      const walk = (node: ts.Node): void => {
+        if (
+          tsMod.isVariableDeclaration(node) &&
+          tsMod.isIdentifier(node.name) &&
+          node.initializer
+        ) {
+          const init = unwrapTsExpr(node.initializer, tsMod)
+          if (tsMod.isObjectLiteralExpression(init)) objectVars.set(node.name.text, init)
+        }
+        if (tsMod.isReturnStatement(node) && node.expression) {
+          const ret = unwrapTsExpr(node.expression, tsMod)
+          if (tsMod.isObjectLiteralExpression(ret)) returned.push(ret)
+          else if (tsMod.isIdentifier(ret) && objectVars.has(ret.text)) {
+            returned.push(objectVars.get(ret.text)!)
+          }
+        }
+        if (
+          node !== body &&
+          (tsMod.isFunctionDeclaration(node) ||
+            tsMod.isFunctionExpression(node) ||
+            tsMod.isArrowFunction(node) ||
+            tsMod.isMethodDeclaration(node))
+        ) {
+          return
+        }
+        tsMod.forEachChild(node, walk)
+      }
+      walk(body)
+      for (const obj of returned) {
+        for (const prop of obj.properties) {
+          if (tsMod.isMethodDeclaration(prop) || tsMod.isPropertyAssignment(prop)) {
+            record(propName(prop.name))
+          } else if (tsMod.isShorthandPropertyAssignment(prop)) {
+            record(prop.name.text)
+          }
+        }
+      }
+    }
+    for (const stmt of sf.statements) {
+      if (
+        tsMod.isExportDeclaration(stmt) &&
+        stmt.exportClause &&
+        tsMod.isNamedExports(stmt.exportClause)
+      ) {
+        if (stmt.exportClause.elements.some((el) => el.name.text === 'startTestApi')) {
+          hasStartTestApi = true
+        }
+      } else if (tsMod.isFunctionDeclaration(stmt) && stmt.name?.text === 'startTestApi') {
+        if (hasExport(stmt)) hasStartTestApi = true
+        if (stmt.body) scanReturnedObjects(stmt.body)
+      } else if (tsMod.isVariableStatement(stmt) && hasExport(stmt)) {
+        for (const decl of stmt.declarationList.declarations) {
+          if (tsMod.isIdentifier(decl.name) && decl.name.text === 'startTestApi') {
+            hasStartTestApi = true
+            if (decl.initializer) {
+              const init = unwrapTsExpr(decl.initializer, tsMod)
+              if (tsMod.isArrowFunction(init) || tsMod.isFunctionExpression(init)) {
+                scanReturnedObjects(init.body)
+              }
+            }
+          }
+        }
+      } else if (tsMod.isInterfaceDeclaration(stmt) && stmt.name.text === 'TestApiHandle') {
+        for (const member of stmt.members) {
+          if (member.name) record(propName(member.name))
+        }
+      }
+    }
+  } else {
+    hasStartTestApi = /\bexport\s+(?:async\s+)?(?:function|const)\s+startTestApi\b/.test(src)
+    for (const helper of TRACKED_SCAFFOLD_TEST_HELPERS) {
+      if (new RegExp(`\\b${helper}\\s*(?:\\(|:)`).test(src)) found.add(helper)
+    }
+  }
+  return {
+    present: true,
+    verified: true,
+    hasStartTestApi,
+    helpers: hasStartTestApi ? TRACKED_SCAFFOLD_TEST_HELPERS.filter((name) => found.has(name)) : [],
+  }
+}
+
+/** Derive compact DTO ownership note ONLY from real `contracts.ts` (and verified `api.d.ts` re-export). */
+function extractDtoOwnershipNote(
+  apiRoot: string | undefined,
+  appRoot: string | undefined,
+  apiPrefix: string,
+  appPrefix: string,
+  contractExports: readonly string[] | undefined,
+): string | undefined {
+  if (!apiRoot || !contractExports || contractExports.length === 0) return undefined
+  const contractsPath = join(apiRoot, 'src', 'types', 'contracts.ts')
+  if (!existsSync(contractsPath)) return undefined
+  let reexports = false
+  if (appRoot) {
+    const apiDtsPath = join(appRoot, 'src', 'types', 'api.d.ts')
+    if (existsSync(apiDtsPath)) {
+      try {
+        const dts = readFileSync(apiDtsPath, 'utf8')
+        reexports =
+          /export\s+(?:type\s+)?(?:\*|\{[^}]+\})\s+from\s+['"][^'"]*contracts(?:\.[cm]?[jt]s)?['"]/.test(
+            dts,
+          )
+      } catch (_error) {
+        reexports = false
+      }
+    }
+  }
+  return reexports
+    ? `DTO:${apiPrefix}src/types/contracts.ts->${appPrefix}src/types/api.d.ts`
+    : `DTO:${apiPrefix}src/types/contracts.ts`
+}
+
+/** Derive caller-visible error shape and statuses strictly from `contracts.ts` and `server.ts`. */
+function extractCallerVisibleErrorsNote(
+  apiRoot: string | undefined,
+  tsMod: typeof ts | null,
+): string | undefined {
+  if (!apiRoot) return undefined
+  let errorFields: string[] = []
+  const contractsPath = join(apiRoot, 'src', 'types', 'contracts.ts')
+  if (existsSync(contractsPath)) {
+    try {
+      const src = readFileSync(contractsPath, 'utf8')
+      if (src.includes('ApiErrorResponse')) {
+        if (tsMod) {
+          const sf = tsMod.createSourceFile(
+            'contracts.ts',
+            src,
+            tsMod.ScriptTarget.Latest,
+            true,
+            tsMod.ScriptKind.TS,
+          )
+          for (const stmt of sf.statements) {
+            if (tsMod.isInterfaceDeclaration(stmt) && stmt.name.text === 'ApiErrorResponse') {
+              errorFields = stmt.members
+                .filter(tsMod.isPropertySignature)
+                .map((m) =>
+                  m.name && (tsMod.isIdentifier(m.name) || tsMod.isStringLiteral(m.name))
+                    ? `${m.name.text}${m.questionToken ? '?' : ''}`
+                    : '',
+                )
+                .filter(Boolean)
+            }
+          }
+        } else {
+          const m = /export\s+interface\s+ApiErrorResponse\s*\{([\s\S]*?)\}/.exec(src)
+          if (m?.[1]) {
+            for (const line of m[1].split('\n')) {
+              const f = /^\s*([A-Za-z_$][\w$]*)(\?)?\s*:/.exec(line)
+              if (f?.[1]) errorFields.push(`${f[1]}${f[2] ?? ''}`)
+            }
+          }
+        }
+      }
+    } catch (_error) {
+      // Ignore unreadable contracts.ts.
+    }
+  }
+
+  const statuses = new Set<number>()
+  const serverPath = join(apiRoot, 'src', 'server.ts')
+  if (existsSync(serverPath)) {
+    try {
+      const src = readFileSync(serverPath, 'utf8')
+      if (src.trim()) {
+        if (tsMod) {
+          const sf = tsMod.createSourceFile(
+            'server.ts',
+            src,
+            tsMod.ScriptTarget.Latest,
+            true,
+            tsMod.ScriptKind.TS,
+          )
+          const collectCondStatuses = (node: ts.Node, ident: string): void => {
+            if (
+              tsMod.isBinaryExpression(node) &&
+              (node.operatorToken.kind === tsMod.SyntaxKind.EqualsEqualsEqualsToken ||
+                node.operatorToken.kind === tsMod.SyntaxKind.EqualsEqualsToken)
+            ) {
+              const l = unwrapTsExpr(node.left, tsMod)
+              const r = unwrapTsExpr(node.right, tsMod)
+              if (tsMod.isIdentifier(l) && l.text === ident && tsMod.isNumericLiteral(r)) {
+                const n = Number(r.text)
+                if (n >= 400 && n < 600) statuses.add(n)
+              } else if (tsMod.isIdentifier(r) && r.text === ident && tsMod.isNumericLiteral(l)) {
+                const n = Number(l.text)
+                if (n >= 400 && n < 600) statuses.add(n)
+              }
+            }
+            tsMod.forEachChild(node, (c) => collectCondStatuses(c, ident))
+          }
+          const walk = (node: ts.Node, ifs: readonly ts.IfStatement[]): void => {
+            const nextIfs = tsMod.isIfStatement(node) ? [...ifs, node] : ifs
+            if (
+              tsMod.isCallExpression(node) &&
+              tsMod.isPropertyAccessExpression(node.expression) &&
+              node.expression.name.text === 'json' &&
+              node.arguments.length >= 1
+            ) {
+              const recv = unwrapTsExpr(node.expression.expression, tsMod)
+              if (
+                tsMod.isCallExpression(recv) &&
+                tsMod.isPropertyAccessExpression(recv.expression) &&
+                recv.expression.name.text === 'status' &&
+                recv.arguments.length === 1
+              ) {
+                const payload = unwrapTsExpr(node.arguments[0]!, tsMod)
+                const hasErrorProp =
+                  tsMod.isObjectLiteralExpression(payload) &&
+                  payload.properties.some(
+                    (p) =>
+                      (tsMod.isPropertyAssignment(p) || tsMod.isShorthandPropertyAssignment(p)) &&
+                      (tsMod.isIdentifier(p.name) || tsMod.isStringLiteral(p.name)) &&
+                      p.name.text === 'error',
+                  )
+                if (hasErrorProp) {
+                  const statusArg = unwrapTsExpr(recv.arguments[0]!, tsMod)
+                  if (tsMod.isNumericLiteral(statusArg)) {
+                    const n = Number(statusArg.text)
+                    if (n >= 400 && n < 600) statuses.add(n)
+                  } else if (tsMod.isIdentifier(statusArg)) {
+                    for (const ifStmt of ifs) collectCondStatuses(ifStmt.expression, statusArg.text)
+                  }
+                }
+              }
+            }
+            tsMod.forEachChild(node, (c) => walk(c, nextIfs))
+          }
+          walk(sf, [])
+        } else {
+          for (const m of src.matchAll(/\.status\(\s*(\d{3})\s*\)\.json\(\s*\{\s*error\b/g)) {
+            const n = Number(m[1])
+            if (n >= 400 && n < 600) statuses.add(n)
+          }
+        }
+      }
+    } catch (_error) {
+      // Ignore unreadable server.ts.
+    }
+  }
+
+  const sortedStatuses = [...statuses].sort((a, b) => a - b)
+  if (errorFields.length === 0 && sortedStatuses.length === 0) return undefined
+  const shape = errorFields.length > 0 ? `{${errorFields.join(',')}}` : '{error}'
+  return sortedStatuses.length > 0 ? `err:${shape}(${sortedStatuses.join('/')})` : `err:${shape}`
+}
+
+/** Derive wired auth callbacks and config options strictly from `app/src/bonds/*.ts` and `config.ts`. */
+function extractAuthCallbacksNote(
+  appRoot: string | undefined,
+  fwSharedDir: string | undefined,
+  tsMod: typeof ts | null,
+): string | undefined {
+  if (!appRoot) return undefined
+  const srcRoots = fwSharedDir ? ['src', `src/${fwSharedDir}`] : ['src']
+  const callbacks: string[] = []
+  const pushCb = (label: string): void => {
+    if (!callbacks.includes(label)) callbacks.push(label)
+  }
+  const configPairs: string[] = []
+
+  const scanBond = (src: string): void => {
+    if (!src.trim()) return
+    if (tsMod) {
+      const sf = tsMod.createSourceFile(
+        'bond.ts',
+        src,
+        tsMod.ScriptTarget.Latest,
+        true,
+        tsMod.ScriptKind.TS,
+      )
+      const hasCall = (node: ts.Node, target: string): boolean => {
+        let hit = false
+        const scan = (cur: ts.Node): void => {
+          if (hit) return
+          if (tsMod.isCallExpression(cur)) {
+            const expr = unwrapTsExpr(cur.expression, tsMod)
+            if (
+              (tsMod.isIdentifier(expr) && expr.text === target) ||
+              (tsMod.isPropertyAccessExpression(expr) && expr.name.text === target)
+            ) {
+              hit = true
+            }
+          }
+          if (!hit) tsMod.forEachChild(cur, scan)
+        }
+        scan(node)
+        return hit
+      }
+      const walk = (node: ts.Node): void => {
+        if (tsMod.isCallExpression(node)) {
+          const callee = unwrapTsExpr(node.expression, tsMod)
+          if (tsMod.isIdentifier(callee)) {
+            if (callee.text === 'setAuthTokenSource') pushCb('setAuthTokenSource')
+            else if (callee.text === 'setAuthGate') {
+              pushCb(
+                node.arguments[0] && hasCall(node.arguments[0], 'whenRestored')
+                  ? 'setAuthGate(whenRestored)'
+                  : 'setAuthGate',
+              )
+            } else if (callee.text === 'createDefaultAuthClientWithFetchClient') {
+              pushCb('createDefaultAuthClientWithFetchClient')
+            }
+          } else if (tsMod.isPropertyAccessExpression(callee)) {
+            const method = callee.name.text
+            if (method === 'onAuthError') {
+              pushCb(
+                node.arguments[0] && hasCall(node.arguments[0], 'validateSession')
+                  ? 'onAuthError(validateSession)'
+                  : 'onAuthError',
+              )
+            } else if (method === 'addEventListener') {
+              const recv = unwrapTsExpr(callee.expression, tsMod)
+              if (tsMod.isIdentifier(recv) && /auth/i.test(recv.text)) {
+                pushCb(
+                  node.arguments[0] && hasCall(node.arguments[0], 'clear')
+                    ? 'authEvents->queryCache.clear'
+                    : 'authEvents',
+                )
+              }
+            } else if (
+              method === 'addResponseInterceptor' &&
+              node.arguments[0] &&
+              (hasCall(node.arguments[0], 'invalidate') || hasCall(node.arguments[0], 'clear'))
+            ) {
+              pushCb('responseInterceptor->queryCache')
+            }
+          }
+        }
+        tsMod.forEachChild(node, walk)
+      }
+      walk(sf)
+    }
+  }
+
+  const scanConfig = (src: string): void => {
+    if (!src.trim() || configPairs.length > 0 || !tsMod) return
+    const sf = tsMod.createSourceFile(
+      'config.ts',
+      src,
+      tsMod.ScriptTarget.Latest,
+      true,
+      tsMod.ScriptKind.TS,
+    )
+    const keys = new Set(['storage', 'autoRefresh', 'authScheme', 'currentUserEndpoint'])
+    for (const stmt of sf.statements) {
+      if (!tsMod.isVariableStatement(stmt)) continue
+      for (const decl of stmt.declarationList.declarations) {
+        if (
+          !tsMod.isIdentifier(decl.name) ||
+          decl.name.text !== 'authConfig' ||
+          !decl.initializer
+        ) {
+          continue
+        }
+        const init = unwrapTsExpr(decl.initializer, tsMod)
+        if (!tsMod.isObjectLiteralExpression(init)) continue
+        for (const prop of init.properties) {
+          if (!tsMod.isPropertyAssignment(prop)) continue
+          const name =
+            tsMod.isIdentifier(prop.name) || tsMod.isStringLiteral(prop.name)
+              ? prop.name.text
+              : undefined
+          if (!name || !keys.has(name)) continue
+          const valNode = unwrapTsExpr(prop.initializer, tsMod)
+          let val: string | undefined
+          if (tsMod.isStringLiteral(valNode) || tsMod.isNoSubstitutionTemplateLiteral(valNode)) {
+            val = `'${valNode.text}'`
+          } else if (valNode.kind === tsMod.SyntaxKind.TrueKeyword) val = 'true'
+          else if (valNode.kind === tsMod.SyntaxKind.FalseKeyword) val = 'false'
+          if (val) configPairs.push(`${name}:${val}`)
+        }
+      }
+    }
+  }
+
+  for (const srcRoot of srcRoots) {
+    const bondsDir = join(appRoot, srcRoot, 'bonds')
+    for (const file of listFiles(bondsDir, ['.ts', '.tsx']) ?? []) {
+      try {
+        scanBond(readFileSync(join(bondsDir, file), 'utf8'))
+      } catch (_error) {
+        // Ignore unreadable bond file.
+      }
+    }
+    const cfgPath = join(appRoot, srcRoot, 'config.ts')
+    if (existsSync(cfgPath)) {
+      try {
+        scanConfig(readFileSync(cfgPath, 'utf8'))
+      } catch (_error) {
+        // Ignore unreadable config.ts.
+      }
+    }
+  }
+
+  const parts: string[] = []
+  if (callbacks.length > 0) parts.push(`bonds:${callbacks.join(',')}`)
+  if (configPairs.length > 0) parts.push(`config:${configPairs.join(',')}`)
+  return parts.length > 0 ? parts.join(';') : undefined
 }
 
 type RegistryCatalog = Record<string, RegistryPackageMeta>
@@ -3626,6 +4295,46 @@ function extractResourceAccessPolicy(
   return undefined
 }
 
+/** Extract caller-visible 4xx error statuses strictly from installed resource handlers or expressRouter. */
+function extractResourceErrorStatuses(
+  pkg: string,
+  entry: RegistryCatalog[string] | undefined,
+  searchRoots: readonly (string | undefined)[],
+): string | undefined {
+  const statuses = new Set<number>()
+  const scan = (src: string): void => {
+    for (const m of src.matchAll(/\.status\(\s*(4\d\d)\s*\)/g)) {
+      const code = Number(m[1])
+      if (code >= 400 && code < 500) statuses.add(code)
+    }
+  }
+  const pkgDir = findInstalledPackageDir(pkg, searchRoots)
+  if (pkgDir) {
+    const handlersDir = join(pkgDir, 'dist', 'handlers')
+    for (const file of listFiles(handlersDir, '.js') ?? []) {
+      try {
+        scan(readFileSync(join(handlersDir, file), 'utf8'))
+      } catch (_error) {
+        // Ignore unreadable handler file.
+      }
+    }
+    for (const rel of ['dist/router.js', 'dist/express.js']) {
+      const p = join(pkgDir, rel)
+      if (!existsSync(p)) continue
+      try {
+        scan(readFileSync(p, 'utf8'))
+      } catch (_error) {
+        // Ignore unreadable router file.
+      }
+    }
+  }
+  if (statuses.size === 0 && entry?.expressRouter) {
+    scan(entry.expressRouter)
+  }
+  if (statuses.size === 0) return undefined
+  return `err:${[...statuses].sort((a, b) => a - b).join('/')}`
+}
+
 /** Derive compact, general resource contract notes purely from installed packages, registry metadata, and mounted handler options. */
 function buildResourceContractsNote(
   effectivePkgs: ReadonlySet<string>,
@@ -3704,6 +4413,8 @@ function buildResourceContractsNote(
     }
     const defaults = extractPackageRouterDefaults(pkg, entry, searchRoots, factory?.options ?? {})
     if (defaults.length > 0) parts.push(`defaults(${defaults.join(',')})`)
+    const errorStatuses = extractResourceErrorStatuses(pkg, entry, searchRoots)
+    if (errorStatuses) parts.push(errorStatuses)
     if (parts.length > 0) notes.push(` ${label}:${parts.join(';')}.`)
   }
   return notes.join('')
@@ -4399,6 +5110,21 @@ function enforceScaffoldBudget(
   )
     return out
   if (tryStep(() => delete compact.infra, true)) return out
+  if (
+    tryStep(() => {
+      const c = compact.contracts as Record<string, unknown> | undefined
+      if (
+        c &&
+        typeof c === 'object' &&
+        typeof c.api === 'string' &&
+        !c.api.includes('->') &&
+        !c.api.includes('err:')
+      ) {
+        delete c.api
+      }
+    }, true)
+  )
+    return out
   if (tryStep(() => delete compact.resourceModels, true)) return out
   if (ep && typeof ep === 'object') {
     if (
@@ -4460,6 +5186,16 @@ function enforceScaffoldBudget(
     tryStep(() => {
       const c = compact.contracts as Record<string, unknown> | undefined
       if (c && typeof c === 'object') delete c.header
+    })
+  )
+    return out
+  if (
+    tryStep(() => {
+      const c = compact.contracts as Record<string, unknown> | undefined
+      if (c && typeof c === 'object') {
+        delete c.auth
+        delete c.api
+      }
     })
   )
     return out
@@ -5117,12 +5853,20 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
       : isSqlite
         ? `SQLITE_PATH ${apiPrefix}data/app.db`
         : 'DATABASE_URL'
+    const tsModForProject = loadTypeScript(apiRoot ?? appRoot ?? projectPath)
+    const testServerPath = apiRoot ? join(apiRoot, 'src', 'test-utils', 'testServer.ts') : undefined
+    const testServerInfo =
+      !isNonExpressRuntime && isSqlite
+        ? extractTestServerHelpers(testServerPath, tsModForProject)
+        : null
     const hasTestServer =
       !isNonExpressRuntime &&
       isSqlite &&
-      (!apiRoot ||
-        !existsSync(join(apiRoot, 'src', 'server.ts')) ||
-        existsSync(join(apiRoot, 'src', 'test-utils', 'testServer.ts')))
+      (testServerInfo !== null
+        ? testServerInfo.hasStartTestApi
+        : !apiRoot || !existsSync(join(apiRoot, 'src', 'server.ts')))
+    const testServerHasHelper = (name: string): boolean =>
+      testServerInfo ? testServerInfo.helpers.includes(name) : true
     const dbApiRule = isD1
       ? 'DB(@molecule/api-database,zod):portable $1,$2,"camelCase"(no rowid;ISO);query<T>->{rows:T[],rowCount:number|null}(Cloudflare D1 single-statement/batch execution).'
       : isSqlite
@@ -5231,11 +5975,32 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
         : isNestjsApi || isHonoApi
           ? ` Tests:Vitest via the ${detectedRuntimeKey ?? 'runtime'} server factory in src/server.ts (env from ${detectedRuntimeMeta?.settingsFile ?? '.env.local'});>=4 tests,exact status codes.`
           : hasTestServer
-            ? !hasAuth
-              ? " Tests:import { startTestApi } from '../test-utils/testServer.js' (await startTestApi();TestResponse<T>{status,ok,body,headers,text,setCookies};createClient({headers?,cookies?});isolated rate-limits;restart();cleanup());>=4 tests,exact status codes."
-              : authContractInfo.isCustom
-                ? ` Tests:import { startTestApi } from '../test-utils/testServer.js' (await startTestApi();TestResponse<T>{status,ok,body,headers,text,setCookies};call contract auth routes${authContractInfo.signupHint ? ` (${authContractInfo.signupHint})` : ''} via client;createClient({headers?,cookies?});isolated rate-limits;restart();cleanup());>=4 tests,exact status codes.`
-                : " Tests:import { startTestApi } from '../test-utils/testServer.js' (await startTestApi();TestResponse<T>{status,ok,body,headers,text,setCookies};signupUser(input,client?)->{response,user,accessToken};createClient({headers?,cookies?});isolated rate-limits;restart();cleanup());>=4 tests,exact status codes."
+            ? (() => {
+                const parts: string[] = [
+                  'await startTestApi()',
+                  'TestResponse<T>{status,ok,body,headers,text,setCookies}',
+                ]
+                if (hasAuth && authContractInfo.isCustom) {
+                  parts.push(
+                    `call contract auth routes${authContractInfo.signupHint ? ` (${authContractInfo.signupHint})` : ''} via client`,
+                  )
+                } else if (hasAuth && testServerHasHelper('signupUser')) {
+                  parts.push('signupUser(input,client?)->{response,user,accessToken}')
+                }
+                if (testServerHasHelper('createClient'))
+                  parts.push('createClient({headers?,cookies?})')
+                if (
+                  hasAuth &&
+                  !authContractInfo.isCustom &&
+                  testServerHasHelper('assertLogoutRevokes')
+                ) {
+                  parts.push('assertLogoutRevokes()')
+                }
+                if (testServerHasHelper('resetRateLimits')) parts.push('isolated rate-limits')
+                if (testServerHasHelper('restart')) parts.push('restart()')
+                if (testServerHasHelper('cleanup')) parts.push('cleanup()')
+                return ` Tests:import { startTestApi } from '../test-utils/testServer.js' (${parts.join(';')});>=4 tests,exact status codes.`
+              })()
             : isSqlite
               ? " Tests:tmpdir SQLITE_PATH;import { create } from '../server.js' (await create(0), returns http.Server);closeDefaultPool() '@molecule/api-database-sqlite';>=4 tests,exact status codes."
               : " Tests:DATABASE_URL;import { create } from '../server.js' (await create(0), returns http.Server);>=4 tests,exact status codes."
@@ -5281,12 +6046,31 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
     const appAuthUiSegment = hasAppAuthUi ? ',Login/Signup/UserMenu/AuthGuard' : ''
     const noBulkCatNote =
       'Trust already-wired scaffold files and editMap contracts; only open files you are about to edit (never bulk-cat boilerplate files).'
+    const effectiveCatalogForMetadata = fallbackRegData
+      ? { ...fallbackRegData.packages, ...catalog }
+      : catalog
+    const staticUiSearchCatalog =
+      registryFile && Object.keys(loadedRegistry.packages).length > 0
+        ? loadedRegistry.packages
+        : effectiveCatalogForMetadata
+    const explicitStaticIntent =
+      typeof parsed.intent === 'string' && parsed.intent.trim() ? parsed.intent.trim() : undefined
+    const staticUiDiscovery =
+      isStatic || isStaticNode
+        ? buildStaticUiDiscoveryNote(
+            effectivePkgs,
+            effectiveCatalogForMetadata,
+            staticUiSearchCatalog,
+            appFrameworks,
+            explicitStaticIntent,
+          )
+        : undefined
     const trust = isEdgeWorker
       ? `${scaffoldState}. Cloudflare Workers edge project (Wrangler + KV, no Node Express server or SQLite). Scripts: npm run dev (wrangler dev :8787), test (vitest), build (tsc), deploy (wrangler deploy). Edit src/index.ts and wrangler.toml.`
       : isStaticNode
-        ? `Node + TypeScript static-site generator on @molecule/api-static-site (+/dev), @molecule/api-content, @molecule/app-markdown, @molecule/api-sitemap. Pair build-time @molecule/api-* packages with framework-free @molecule/app-* HTML UI packages; search independently across applicable layers. Edit src/{site,content,render,site-hooks}.ts, public/site.css, posts/*.md; check_project({ steps: "${verifySteps}", fix: true }).`
+        ? `Node + TypeScript static-site generator (@molecule/api-static-site +/dev). Pair build-time @molecule/api-* packages with framework-free @molecule/app-* HTML UI packages. ${staticUiDiscovery!.full} Edit src/{site,content,render,site-hooks}.ts, public/site.css, posts/*.md; check_project({ steps: "${verifySteps}", fix: true }).`
         : isStatic
-          ? 'Complete static-site app (Vite + React prerendered to dist/, no API server). Static projects can pair build-time @molecule/api-* packages with framework-free @molecule/app-* HTML UI packages; search independently across applicable layers. Only read files you plan to edit; trust untouched Vite/shell/locale files, then run check_project({ steps: "typecheck,lint,build,unit", fix: true }).'
+          ? `Complete static-site app (Vite + React prerendered to dist/, no API server). Pair build-time @molecule/api-* packages with framework-free @molecule/app-* HTML UI packages. ${staticUiDiscovery!.full} Only read files you plan to edit; trust untouched Vite/shell/locale files, then run check_project({ steps: "typecheck,lint,build,unit", fix: true }).`
           : isTemplate
             ? `Complete template app${templateVerifiedSuffix}. Trust server, bonds, auth, migrations, and pages: edit only what needs adapting, then run check_project({ steps: "typecheck,lint,build,unit", fix: true }).`
             : !hasApi
@@ -5303,21 +6087,47 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
     const uiApiCheatSheet =
       "cm.flex({direction:'row'|'col'})/cm.container({size});Icon('trash'|'plus'|'search'|'check'|'user',NOT 'edit');Input(leftElement,rightElement)/Textarea/Select(onValueChange;Textarea supports rows,maxLength)/Badge(color,variant:'solid'|'outline'|'subtle')/Alert(status)."
     const e2ePolicyNote = hasE2E
-      ? "Playwright E2E is configured (check_project e2e; expectHttpResponse({method,path,status,phase,count},fn) from '@molecule/app-e2e-fixtures-default' for expected 401s like GET /api/users/me; unexpected 401s fail)."
+      ? "Playwright E2E is configured (check_project e2e; use expectHttpResponse({method,path,status,phase,count},fn) from '@molecule/app-e2e-fixtures-default' only for intentional error actions such as invalid login or unauthorized access; unexpected 401s fail)."
       : 'No Playwright/dev-server curls.'
     const uiKitPkg = resolveFrameworkUiPackage(framework, effectiveCatalogForUi, appFrameworks)
     const reactUiKitPkg = uiKitPkg === '@molecule/app-ui' ? '@molecule/app-ui-react' : uiKitPkg
     const apiTestsContractPart = hasApi
       ? hasTestServer
-        ? "API:import { startTestApi } from '../test-utils/testServer.js' (startTestApi());createClient() per actor;restart():new port,re-acquire createClient;isolated rate-limits; "
+        ? (() => {
+            const parts: string[] = [
+              "API:import { startTestApi } from '../test-utils/testServer.js' (startTestApi())",
+            ]
+            const helpers: string[] = []
+            if (hasAuth && !authContractInfo.isCustom && testServerHasHelper('signupUser')) {
+              helpers.push('signupUser')
+            }
+            if (testServerHasHelper('createClient')) helpers.push('createClient() per actor')
+            if (
+              hasAuth &&
+              !authContractInfo.isCustom &&
+              testServerHasHelper('assertLogoutRevokes')
+            ) {
+              helpers.push('assertLogoutRevokes')
+            }
+            if (helpers.length > 0) parts.push(helpers.join(','))
+            if (testServerHasHelper('restart')) {
+              parts.push(
+                testServerHasHelper('createClient')
+                  ? 'restart():re-acquire createClient'
+                  : 'restart()',
+              )
+            }
+            if (testServerHasHelper('resetRateLimits')) parts.push('isolated rate-limits')
+            return `${parts.join(';')}; `
+          })()
         : isCloudflareApi
           ? 'API:Vitest(Workers/D1); '
           : "API:import { create } from '../server.js' (create(0)); "
       : ''
     const e2eContractPart = hasE2E
-      ? " E2E:expectHttpResponse({method,path,status,phase,count},fn) ('@molecule/app-e2e-fixtures-default') for expected 401s (e.g. GET /api/users/me); unexpected 401s fail."
+      ? " E2E:expectHttpResponse({method,path,status,phase,count},fn) ('@molecule/app-e2e-fixtures-default') only for intentional error actions (e.g. invalid login, unauthorized access); unexpected 401s fail."
       : ''
-    const reactTestsContract = `${apiTestsContractPart}UI:import { renderRoute, renderApp, waitForCondition } from '../test-utils/renderApp.js' (renderRoute(initialPath${hasAppAuthUi ? ',{session?}' : ''})|renderApp(el)),opts.fetch+auto unmount cleanup,getQueryClient().clear() ('@molecule/app-query');cover custom pages.${e2eContractPart}`
+    const reactTestsContract = `${apiTestsContractPart}UI:import { renderRoute, renderApp, waitForCondition } from '../test-utils/renderApp.js' (renderRoute(initialPath${hasAppAuthUi ? ',{session?}' : ''})|renderApp(el)),getQueryClient().clear() ('@molecule/app-query');cover custom pages.${e2eContractPart}`
     const otherFwTestsContract = `${apiTestsContractPart}UI: setupProviders(), getQueryClient().clear(); cover custom pages.${e2eContractPart}`
     const hasAppEntryFile = Boolean(appRoot && existsSync(join(appRoot, 'src', 'App.tsx')))
     const hasBrandingFile = Boolean(appRoot && existsSync(join(appRoot, 'src', 'branding.ts')))
@@ -5343,6 +6153,25 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
         : []),
       ...(hasBrandingFile ? [`i18n:${appLocalePath}`] : []),
     ]
+    const dtoOwnershipNote =
+      !isStatic && !isEdgeWorker && hasApi
+        ? extractDtoOwnershipNote(
+            apiRoot,
+            hasApp ? appRoot : undefined,
+            apiPrefix,
+            appPrefix,
+            contractExports,
+          )
+        : undefined
+    const callerVisibleErrorsNote =
+      !isStatic && !isEdgeWorker && hasApi
+        ? extractCallerVisibleErrorsNote(apiRoot, tsModForProject)
+        : undefined
+    const apiSourceContract = [dtoOwnershipNote, callerVisibleErrorsNote].filter(Boolean).join('; ')
+    const authCallbacksNote =
+      !isStatic && !isEdgeWorker && hasApp
+        ? extractAuthCallbacksNote(appRoot, fwSharedDir, tsModForProject)
+        : undefined
     const contracts =
       !isStatic && !isEdgeWorker && hasApp
         ? isReact
@@ -5350,11 +6179,13 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
               ui: `Use ${reactUiKitPkg} + getClassMap() inside components; no custom page/component .css files or raw Tailwind; palette vars in theme.css; custom effects via @utility in index.css + AppStyles + cm.appStyle(); lists use useListRoute().`,
               ...(reactShellParts.length > 0 ? { shell: `${reactShellParts.join('; ')}.` } : {}),
               header: hasAppAuthUi
-                ? "<AppHeader appName={APP_NAME} userMenu={<UserMenu />} />('@molecule/app-header-react';guest hides private nav,aria-current,no custom <nav>,themeToggle={null})."
+                ? "<AppHeader appName={APP_NAME} userMenu={<UserMenu />} />('@molecule/app-header-react';aria-current,no custom <nav>,themeToggle={null})."
                 : "<AppHeader appName={APP_NAME} />('@molecule/app-header-react';aria-current,no custom <nav>,themeToggle={null}).",
               forms: "<Form noValidate onFormSubmit={...}>('@molecule/app-ui-react').",
               pagination:
                 '<Pagination page={page} totalPages={totalPages} onChange={setPage}/>(useListRoute(),never useState(1)).',
+              ...(apiSourceContract ? { api: apiSourceContract } : {}),
+              ...(authCallbacksNote ? { auth: authCallbacksNote } : {}),
               tests: reactTestsContract,
             }
           : {
@@ -5363,9 +6194,13 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
                 ? { shell: `${otherFwShellParts.join('; ')}.` }
                 : {}),
               forms: `Use ${uiKitPkg} form controls and ${appLocalePath} for i18n keys.`,
+              ...(apiSourceContract ? { api: apiSourceContract } : {}),
+              ...(authCallbacksNote ? { auth: authCallbacksNote } : {}),
               tests: otherFwTestsContract,
             }
-        : undefined
+        : !isStatic && !isEdgeWorker && hasApi && apiSourceContract
+          ? { api: apiSourceContract }
+          : undefined
     const searchMigrationSuffix = isSqlite ? ';@molecule/api-search-sqlite' : ''
     const migrationDialectsNote = isSqlite ? 'portable,no FTS5;' : 'portable;'
     const hasApiResourceCore = effectivePkgs.has('@molecule/api-resource')
@@ -5416,9 +6251,9 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
                 ? `${readmeNote};check_project({steps:"${verifySteps}",fix: true}). ${e2ePolicyNote}`
                 : isReact
                   ? hasAppAuthUi
-                    ? `${readmeNote};check_project({steps:"${verifySteps}",fix: true}). UI(jsdom):import { renderRoute, renderApp } from "../test-utils/renderApp.js" (renderRoute(initialPath,{session?}) auto-cleans query/auth/fetch;renderApp(el)+MemoryRouter ("@molecule/app-routing-react-router")+setupProviders()/getQueryClient().clear());fetch(503 retries x2;no @testing-library/react);cover custom pages. ${e2ePolicyNote}`
-                    : `${readmeNote};check_project({steps:"${verifySteps}",fix: true}). UI(jsdom):import { renderRoute, renderApp } from "../test-utils/renderApp.js" (renderRoute(initialPath) auto-cleans query/fetch;renderApp(el)+MemoryRouter signInPath={false} ("@molecule/app-routing-react-router")+setupProviders()/getQueryClient().clear());fetch(503 retries x2;no @testing-library/react);cover custom pages. ${e2ePolicyNote}`
-                  : `${readmeNote};check_project({steps:"${verifySteps}",fix: true}). UI tests: setupProviders(), getQueryClient().clear() ('@molecule/app-query'); cover custom pages. ${e2ePolicyNote}`,
+                    ? `${readmeNote};check_project({steps:"${verifySteps}",fix: true}). UI(jsdom):import { renderRoute, renderApp } from "../test-utils/renderApp.js" (renderRoute(initialPath,{session?});renderApp(el)+MemoryRouter ("@molecule/app-routing-react-router")+setupProviders()/getQueryClient().clear());fetch(503 retries x2;no @testing-library/react). ${e2ePolicyNote}`
+                    : `${readmeNote};check_project({steps:"${verifySteps}",fix: true}). UI(jsdom):import { renderRoute, renderApp } from "../test-utils/renderApp.js" (renderRoute(initialPath);renderApp(el)+MemoryRouter signInPath={false} ("@molecule/app-routing-react-router")+setupProviders()/getQueryClient().clear());fetch(503 retries x2;no @testing-library/react). ${e2ePolicyNote}`
+                  : `${readmeNote};check_project({steps:"${verifySteps}",fix: true}). UI tests: setupProviders(), getQueryClient().clear() ('@molecule/app-query'). ${e2ePolicyNote}`,
             }
     const {
       packages: _p,
@@ -5564,11 +6399,29 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
                   : 'create(port?) (Express /api,/health,CSRF,static;devSeed.ts)',
               )
               if (hasTestServer) {
+                const wiredHelpers: string[] = []
+                if (hasAuth && !authContractInfo.isCustom && testServerHasHelper('signupUser')) {
+                  wiredHelpers.push('signupUser')
+                }
+                if (testServerHasHelper('createClient')) wiredHelpers.push('createClient/actor')
+                if (
+                  hasAuth &&
+                  !authContractInfo.isCustom &&
+                  testServerHasHelper('assertLogoutRevokes')
+                ) {
+                  wiredHelpers.push('assertLogoutRevokes')
+                }
+                if (testServerHasHelper('restart')) {
+                  wiredHelpers.push(
+                    testServerHasHelper('createClient') ? 'restart[re-acquire]' : 'restart',
+                  )
+                }
+                if (testServerHasHelper('resetRateLimits'))
+                  wiredHelpers.push('rate-limit isolation')
+                if (testServerHasHelper('cleanup')) wiredHelpers.push('cleanup')
                 addIfExists(
                   `${apiPrefix}src/test-utils/testServer.ts`,
-                  hasAuth && !authContractInfo.isCustom
-                    ? 'startTestApi(): signupUser,createClient/actor,restart[re-acquire],rate-limit isolation,cleanup (get..delete,assertLogoutRevokes,resetRateLimits)'
-                    : 'startTestApi(): createClient/actor,restart[re-acquire],rate-limit isolation,cleanup (get..delete,resetRateLimits)',
+                  `startTestApi(): ${wiredHelpers.join(',')}`,
                 )
               }
             }
@@ -5647,14 +6500,11 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
             addIfExists(`${e2ePrefix}global-setup.ts`, 'default globalSetup(config)')
             addIfExists(
               `${e2ePrefix}smoke.spec.ts`,
-              "Playwright smoke (expectHttpResponse({method,path,status,phase,count},fn) from '@molecule/app-e2e-fixtures-default' for expected 401s)",
+              "Playwright smoke (expectHttpResponse({method,path,status,phase,count},fn) from '@molecule/app-e2e-fixtures-default' only for intentional error actions)",
             )
             return Object.keys(entries).length > 0 ? entries : undefined
           })()
         : undefined
-    const effectiveCatalogForMetadata = fallbackRegData
-      ? { ...fallbackRegData.packages, ...catalog }
-      : catalog
     const packageOverlaps = findSupersededPackageOverlaps(
       effectivePkgs,
       effectiveCatalogForMetadata,
@@ -5795,7 +6645,7 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
       : SCAFFOLD_COMPACT_TARGET_CHARS
     const continuationParts = [
       'read_package_doc({ name, symbols: ["<sym>"] }) for package APIs',
-      ...(hasApi ? [`${apiPrefix}src/types/contracts.ts`] : []),
+      ...(hasApi && !dtoOwnershipNote ? [`${apiPrefix}src/types/contracts.ts`] : []),
     ]
     const continuationHint = `More: ${continuationParts.join('; ')}`
     const compactNoBulkCat = alreadyWired
@@ -5808,13 +6658,13 @@ export function compactScaffoldResult(out: string, registryFile?: string): strin
     const compactTrustFallback = isEdgeWorker
       ? `${scaffoldState}. Cloudflare Workers edge project (wrangler dev, test, build, deploy).`
       : isStaticNode
-        ? `${scaffoldState}. Static Node generator on @molecule/api-static-site (+/dev); pair @molecule/api-* with framework-free @molecule/app-* HTML UI packages.`
+        ? `${scaffoldState}. Static Node generator (@molecule/api-static-site +/dev). ${staticUiDiscovery!.compact}`
         : hasAuth
           ? `${scaffoldState}. ${fallbackAuthNote};principal:String(user.id)|'anonymous'|'public'. ${compactNoBulkCat}`
           : `${scaffoldState}. No auth/login;principal:'public'. ${compactNoBulkCat}`
     const verifyFallback = hasApp
       ? hasE2E
-        ? `${readmeNote};check_project({steps:"${verifySteps}",fix:true});cover custom pages. Playwright E2E is configured (expectHttpResponse() for expected 401s).`
+        ? `${readmeNote};check_project({steps:"${verifySteps}",fix:true});cover custom pages. Playwright E2E is configured (expectHttpResponse() only for intentional error actions).`
         : `${readmeNote};check_project({steps:"${verifySteps}",fix:true});cover custom pages`
       : `${readmeNote};check_project({steps:"${verifySteps}",fix:true})`
     return enforceScaffoldBudget(
