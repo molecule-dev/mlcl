@@ -98,7 +98,7 @@
       "@molecule/app-ui-react-native": "2.8.4",
       "@molecule/app-ui-tailwind": "1.9.2",
       "@molecule/app-version": "1.2.0",
-      "@molecule/app-vite-config-default": "1.14.3",
+      "@molecule/app-vite-config-default": "1.14.4",
       "@molecule/eslint-config": "2.0.6"
     }
   },
@@ -2373,9 +2373,9 @@
       }
     },
     "node_modules/@molecule/app-vite-config-default": {
-      "version": "1.14.3",
-      "resolved": "https://registry.npmjs.org/@molecule/app-vite-config-default/-/app-vite-config-default-1.14.3.tgz",
-      "integrity": "sha512-1Z+01RFO0pEBlrTRnTpbfNHUQ9QJntdHbfEnkOnrUz3qP53KKIKGbnzDB8W0SCbt7X74blFEfmhH4u0CDTmRLA==",
+      "version": "1.14.4",
+      "resolved": "https://registry.npmjs.org/@molecule/app-vite-config-default/-/app-vite-config-default-1.14.4.tgz",
+      "integrity": "sha512-gvT2mlY3Hb3htdewBUZsl0KDL2W7m9aIbU0pDiHCdofzC1q/1JCJ+sFog5CaRw3bqMrPb/0mi6FmRgKB4h8N7g==",
       "dev": true,
       "license": "Apache-2.0",
       "dependencies": {

@@ -80,9 +80,9 @@
       "@molecule/app-overlay-dom": "1.1.1",
       "@molecule/app-platform": "1.1.1",
       "@molecule/app-pointer-events-dom": "1.3.0",
-      "@molecule/app-query": "1.5.1",
-      "@molecule/app-query-memory": "1.2.0",
-      "@molecule/app-query-solid": "1.6.0",
+      "@molecule/app-query": "1.6.0",
+      "@molecule/app-query-memory": "1.2.1",
+      "@molecule/app-query-solid": "1.6.1",
       "@molecule/app-routing": "1.5.4",
       "@molecule/app-routing-solid-router": "1.5.0",
       "@molecule/app-shell-layout-solid": "1.2.0",
@@ -98,7 +98,7 @@
       "@molecule/app-ui-solid": "1.17.0",
       "@molecule/app-ui-tailwind": "1.9.2",
       "@molecule/app-version": "1.2.0",
-      "@molecule/app-vite-config-default": "1.14.3",
+      "@molecule/app-vite-config-default": "1.14.4",
       "@molecule/eslint-config": "2.0.6"
     }
   },
@@ -2090,33 +2090,33 @@
       }
     },
     "node_modules/@molecule/app-query": {
-      "version": "1.5.1",
-      "resolved": "https://registry.npmjs.org/@molecule/app-query/-/app-query-1.5.1.tgz",
-      "integrity": "sha512-1gvxFZkrBgf7fXPYQdCsj4DArV9MAOFJNcJf+GAmv3p64tmHMG32vybbFE9c3tWM+6BB0v+P0rrSdgbTTETWaw==",
+      "version": "1.6.0",
+      "resolved": "https://registry.npmjs.org/@molecule/app-query/-/app-query-1.6.0.tgz",
+      "integrity": "sha512-TZtjtVMRMAKIdUXyG8CcGfqVtjX3nrVJWPH1ne0Fbi20oh5hZLNDztf6yl54BiyLA0O4Q068qxzzF40tNwJvRA==",
       "license": "Apache-2.0",
       "peerDependencies": {
         "@molecule/app-bond": "^1.0.1"
       }
     },
     "node_modules/@molecule/app-query-memory": {
-      "version": "1.2.0",
-      "resolved": "https://registry.npmjs.org/@molecule/app-query-memory/-/app-query-memory-1.2.0.tgz",
-      "integrity": "sha512-XyZ4bX9uluSPxA48k30mfLjvLIwVBcYw2+aaW1JFVlmkfox2/kI6FZtK7vTPOeCrnSnaZUGe5HUd8naQfkgO1Q==",
+      "version": "1.2.1",
+      "resolved": "https://registry.npmjs.org/@molecule/app-query-memory/-/app-query-memory-1.2.1.tgz",
+      "integrity": "sha512-v2d4fAvJLz1SETxNolcKRnTJHiV1gjkUyF0Dk1Jf06gc9X24ComXtn/kPkqCY+SRzJmTy6J0F2AOeninlyNZfA==",
       "license": "Apache-2.0",
       "peerDependencies": {
-        "@molecule/app-query": "^1.4.0"
+        "@molecule/app-query": "^1.6.0"
       }
     },
     "node_modules/@molecule/app-query-solid": {
-      "version": "1.6.0",
-      "resolved": "https://registry.npmjs.org/@molecule/app-query-solid/-/app-query-solid-1.6.0.tgz",
-      "integrity": "sha512-GFaALQ7ctg2FYXy4RpsW5sfKv77sIjzjjyXFAmqEPJUX/5ieKqdiy2TwhPNp+Y+6GD8KZt3aQP3mpu6G2nj1Bw==",
+      "version": "1.6.1",
+      "resolved": "https://registry.npmjs.org/@molecule/app-query-solid/-/app-query-solid-1.6.1.tgz",
+      "integrity": "sha512-K4uvwVXE6+DdG+X6Dnqy3rHKjwKwlvzBVJfQO2W5iUdIn1OFF85XunYHKJlqKgZqEi4P764cQAkWP+zPkh8yGA==",
       "license": "Apache-2.0",
       "engines": {
         "node": ">=20"
       },
       "peerDependencies": {
-        "@molecule/app-query": "^1.4.0",
+        "@molecule/app-query": "^1.6.0",
         "solid-js": "^1.8.0"
       }
     },
@@ -2362,9 +2362,9 @@
       }
     },
     "node_modules/@molecule/app-vite-config-default": {
-      "version": "1.14.3",
-      "resolved": "https://registry.npmjs.org/@molecule/app-vite-config-default/-/app-vite-config-default-1.14.3.tgz",
-      "integrity": "sha512-1Z+01RFO0pEBlrTRnTpbfNHUQ9QJntdHbfEnkOnrUz3qP53KKIKGbnzDB8W0SCbt7X74blFEfmhH4u0CDTmRLA==",
+      "version": "1.14.4",
+      "resolved": "https://registry.npmjs.org/@molecule/app-vite-config-default/-/app-vite-config-default-1.14.4.tgz",
+      "integrity": "sha512-gvT2mlY3Hb3htdewBUZsl0KDL2W7m9aIbU0pDiHCdofzC1q/1JCJ+sFog5CaRw3bqMrPb/0mi6FmRgKB4h8N7g==",
       "dev": true,
       "license": "Apache-2.0",
       "dependencies": {
