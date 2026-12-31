@@ -100,7 +100,7 @@
     "@molecule/app-version": "1.2.0",
     "@molecule/app-virtual-scroll": "1.1.0",
     "@molecule/app-virtual-scroll-tanstack": "1.1.0",
-    "@molecule/app-vite-config-default": "1.14.3",
+    "@molecule/app-vite-config-default": "1.14.4",
     "@tanstack/virtual-core": "3.19.7",
     "react": "19.3.1",
     "react-dom": "19.3.1",

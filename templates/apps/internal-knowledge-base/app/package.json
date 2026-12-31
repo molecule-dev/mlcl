@@ -98,7 +98,7 @@
     "@molecule/app-utilities": "1.2.0",
     "@molecule/app-version": "1.2.0",
     "@molecule/app-virtual-scroll": "1.1.0",
-    "@molecule/app-vite-config-default": "1.14.3",
+    "@molecule/app-vite-config-default": "1.14.4",
     "dompurify": "3.5.1",
     "marked": "14.0.0",
     "marked-footnote": "1.4.0",
