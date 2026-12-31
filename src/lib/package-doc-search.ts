@@ -115,7 +115,48 @@ function allocateTermBudgets(
 }
 
 const EXPORTED_SYMBOL_RE =
-  /^\s*(?:(?:export|declare|default|abstract)\s+)+(?:interface|type|class|function|const|let|var|enum|namespace)\s+([A-Za-z_$][A-Za-z0-9_$]*)\b/
+  /^\s*(?:(?:export|declare|default|abstract)\s+)+(interface|type|class|function|const|let|var|enum|namespace)\s+([A-Za-z_$][A-Za-z0-9_$]*)\b/
+
+const SEARCH_STOP_WORDS = new Set([
+  'a',
+  'an',
+  'and',
+  'are',
+  'as',
+  'at',
+  'be',
+  'by',
+  'can',
+  'do',
+  'does',
+  'for',
+  'from',
+  'has',
+  'have',
+  'how',
+  'if',
+  'in',
+  'into',
+  'is',
+  'it',
+  'its',
+  'of',
+  'on',
+  'or',
+  'should',
+  'that',
+  'the',
+  'their',
+  'this',
+  'to',
+  'via',
+  'what',
+  'when',
+  'where',
+  'which',
+  'with',
+  'without',
+])
 
 const GENERIC_SYMBOL_TOKENS = new Set([
   'config',
@@ -164,6 +205,54 @@ function symbolTokenSimilarity(a: string, b: string): number {
   if (singularSymbolToken(a) === singularSymbolToken(b)) return 0.95
   if (a.length >= 3 && b.length >= 3 && (a.startsWith(b) || b.startsWith(a))) return 0.75
   return 0
+}
+
+/**
+ * Extract deduplicated substantive query tokens for multi-word natural-language queries
+ * (ignoring stop words). Single-word queries return `[]` so symbol-lookup behavior stays exact.
+ */
+function extractFallbackQueryTokens(term: string): string[] {
+  const trimmed = term.trim()
+  if (!/\s/.test(trimmed)) return []
+  const rawWords = trimmed.split(/\s+/).filter(Boolean)
+  if (rawWords.length < 2) return []
+  const out: string[] = []
+  const seen = new Set<string>()
+  for (const raw of rawWords) {
+    for (const tok of splitSymbolTokens(raw)) {
+      if (tok.length < 2 || SEARCH_STOP_WORDS.has(tok)) continue
+      const canon = singularSymbolToken(tok)
+      if (seen.has(canon)) continue
+      seen.add(canon)
+      out.push(tok)
+    }
+  }
+  return out.length >= 2 ? out : []
+}
+
+/** Match substantive query tokens against a candidate token list (exact, singular, or strong prefix). */
+function matchFallbackTokens(
+  queryTokens: readonly string[],
+  candidateTokens: readonly string[],
+): string[] {
+  if (candidateTokens.length === 0) return []
+  const exactSet = new Set(candidateTokens)
+  const singularSet = new Set(candidateTokens.map(singularSymbolToken))
+  const matched: string[] = []
+  for (const qt of queryTokens) {
+    const qSing = singularSymbolToken(qt)
+    if (exactSet.has(qt) || singularSet.has(qSing)) {
+      matched.push(qt)
+      continue
+    }
+    if (
+      qt.length >= 4 &&
+      candidateTokens.some((ct) => ct.startsWith(qt) || (ct.length >= 4 && qt.startsWith(ct)))
+    ) {
+      matched.push(qt)
+    }
+  }
+  return matched
 }
 
 /** Extract a bare symbol name from queries like `MarkdownBlock`, `interface MarkdownBlock`, or `createProvider(`. */
@@ -339,9 +428,11 @@ export function searchPackageDoc(
   // return close exported symbol suggestions in the same call.
   type ExportedSymbolDecl = {
     symbol: string
+    kind: string
     tokens: string[]
     file: (typeof files)[number]
     start: number
+    declLine: number
     end: number
   }
   const exportedSymbols: ExportedSymbolDecl[] = []
@@ -350,15 +441,18 @@ export function searchPackageDoc(
     for (const [start, end] of file.ranges) {
       for (let i = start; i <= end; i++) {
         const match = EXPORTED_SYMBOL_RE.exec(file.lines[i])
-        const symbol = match?.[1]
-        if (!symbol) continue
+        const kind = match?.[1]
+        const symbol = match?.[2]
+        if (!symbol || !kind) continue
         if (!seenExportedSymbols.has(symbol)) {
           seenExportedSymbols.add(symbol)
           exportedSymbols.push({
             symbol,
+            kind,
             tokens: splitSymbolTokens(symbol),
             file,
             start,
+            declLine: i,
             end,
           })
         }
@@ -1063,13 +1157,284 @@ export function searchPackageDoc(
     const bodyChunks = hasExactSymbolHit
       ? [...declarationHits, ...readmeHits]
       : [...readmeHits, ...declarationHits]
+
+    // Ranked token-based fallback: runs ONLY when exact substring/phrase matching returned 0 hits
+    // for a multi-word natural-language query, ranking .d.ts symbols and README headings/excerpts
+    // by matched distinct tokens and symbol-name boosts while clearly labeling results.
+    const noExactHits =
+      !readmeHits.length &&
+      !declarationHits.length &&
+      !readmeCut &&
+      !declarationCut &&
+      !alreadyShownReadme
+    const fallbackTokens = noExactHits ? extractFallbackQueryTokens(term) : []
+    if (fallbackTokens.length >= 2) {
+      type RankedDeclFallback = {
+        decl: ExportedSymbolDecl
+        score: number
+        matchedTokens: string[]
+        nameMatches: string[]
+      }
+      const rankedDecls: RankedDeclFallback[] = []
+      for (const decl of exportedSymbols) {
+        const nameMatches = matchFallbackTokens(fallbackTokens, decl.tokens)
+        const bodyText = decl.file.lines.slice(decl.start, decl.end + 1).join('\n')
+        const bodyMatches = matchFallbackTokens(fallbackTokens, splitSymbolTokens(bodyText))
+        const matchedTokens = [...new Set([...nameMatches, ...bodyMatches])]
+        const hasNonGeneric = matchedTokens.some((t) => !GENERIC_SYMBOL_TOKENS.has(t))
+        const nonGenericNameMatches = nameMatches.filter((t) => !GENERIC_SYMBOL_TOKENS.has(t))
+        const passes =
+          hasNonGeneric &&
+          (matchedTokens.length >= 2 ||
+            (fallbackTokens.length === 2 && nonGenericNameMatches.length >= 1))
+        if (!passes) continue
+        let score =
+          matchedTokens.length * 10 + nameMatches.length * 20 + nonGenericNameMatches.length * 10
+        if (decl.kind === 'function' || decl.kind === 'const' || decl.kind === 'class') {
+          score += 8
+        }
+        rankedDecls.push({ decl, score, matchedTokens, nameMatches })
+      }
+      rankedDecls.sort(
+        (a, b) =>
+          b.score - a.score ||
+          b.matchedTokens.length - a.matchedTokens.length ||
+          b.nameMatches.length - a.nameMatches.length ||
+          a.decl.symbol.length - b.decl.symbol.length ||
+          a.decl.symbol.localeCompare(b.decl.symbol),
+      )
+
+      type RankedSectionFallback = {
+        section: ReadmeSection
+        score: number
+        matchedTokens: string[]
+        headingMatches: string[]
+      }
+      const rankedSections: RankedSectionFallback[] = []
+      for (const section of readmeSections) {
+        if (section.isBoilerplate) continue
+        const headingMatches = matchFallbackTokens(
+          fallbackTokens,
+          splitSymbolTokens(section.heading),
+        )
+        const secText = readmeLines.slice(section.start, section.end + 1).join('\n')
+        const secMatches = matchFallbackTokens(fallbackTokens, splitSymbolTokens(secText))
+        const matchedTokens = [...new Set([...headingMatches, ...secMatches])]
+        const hasNonGeneric = matchedTokens.some((t) => !GENERIC_SYMBOL_TOKENS.has(t))
+        const nonGenericHeadingMatches = headingMatches.filter((t) => !GENERIC_SYMBOL_TOKENS.has(t))
+        const passes =
+          hasNonGeneric &&
+          (matchedTokens.length >= 2 ||
+            (fallbackTokens.length === 2 && nonGenericHeadingMatches.length >= 1))
+        if (!passes) continue
+        let score =
+          matchedTokens.length * 10 +
+          headingMatches.length * 18 +
+          nonGenericHeadingMatches.length * 8
+        if (section.end - section.start <= 60) score += 5
+        if (section.isHeading) score += 2
+        rankedSections.push({ section, score, matchedTokens, headingMatches })
+      }
+      rankedSections.sort(
+        (a, b) =>
+          b.score - a.score ||
+          b.matchedTokens.length - a.matchedTokens.length ||
+          b.headingMatches.length - a.headingMatches.length ||
+          a.section.start - b.section.start,
+      )
+
+      if (rankedDecls.length > 0 || rankedSections.length > 0) {
+        const sanitizeFallbackText = (s: string): string =>
+          s.replace(/\s*\u2014\s*/g, ': ').replace(/\u2014/g, '-')
+        const banner = `No exact substring match; showing ranked token-matched results (tokens: ${fallbackTokens.join(', ')}):`
+        let fbRemaining = Math.max(0, contentBudget - banner.length - 2)
+        const fbDeclHits: string[] = []
+        const fbReadmeHits: string[] = []
+
+        const declShare =
+          rankedDecls.length > 0 && rankedSections.length > 0
+            ? Math.min(SOURCE_CHARS, Math.floor(fbRemaining * 0.55))
+            : Math.min(SOURCE_CHARS, fbRemaining)
+        let fbDeclUsed = 0
+        for (const item of rankedDecls.slice(0, 3)) {
+          const declKey = `${item.decl.file.path}:${item.decl.start}`
+          if (emittedKeysThisTerm.has(declKey)) continue
+          const sepCost = fbDeclHits.length > 0 ? 2 : 0
+          const avail = declShare - fbDeclUsed - sepCost
+          if (avail < 80) break
+          const priorTerm = deliveredDeclarations.get(declKey)
+          if (priorTerm) {
+            const ref = `${item.decl.file.path}:${item.decl.start + 1} (token match: ${item.matchedTokens.join(', ')}; already shown above under ${JSON.stringify(priorTerm)})`
+            hadPriorReference = true
+            if (ref.length <= avail) {
+              fbDeclHits.push(ref)
+              fbDeclUsed += sepCost + ref.length
+              emittedKeysThisTerm.add(declKey)
+            }
+            continue
+          }
+          const rawText = sanitizeFallbackText(
+            item.decl.file.lines
+              .slice(item.decl.start, item.decl.end + 1)
+              .join('\n')
+              .trimEnd(),
+          )
+          const sigText = sanitizeFallbackText(
+            item.decl.file.lines
+              .slice(item.decl.declLine, item.decl.end + 1)
+              .join('\n')
+              .trimEnd(),
+          )
+          let lineNum = item.decl.start + 1
+          const hitHeadFor = (ln: number): string =>
+            `${item.decl.file.path}:${ln} (token match: ${item.matchedTokens.join(', ')})`
+          let hitHead = hitHeadFor(lineNum)
+          const maxBody = Math.min(DECLARATION_CHARS, avail - hitHead.length - 1)
+          let body = rawText
+          let clipped = false
+          if (body.length > maxBody) {
+            // Preserve the actual exported signature lines first (never slicing off `export declare ...`
+            // underneath a verbose leading JSDoc block).
+            lineNum = item.decl.declLine + 1
+            hitHead = hitHeadFor(lineNum)
+            const sigMaxBody = Math.min(DECLARATION_CHARS, avail - hitHead.length - 1)
+            const docSummaryLine =
+              item.decl.declLine > item.decl.start
+                ? sanitizeFallbackText(
+                    item.decl.file.lines
+                      .slice(item.decl.start, item.decl.declLine)
+                      .map((l) => l.replace(/^\s*(?:\/\*\*?|\*\/?)\s?/, '').trim())
+                      .find((l) => l.length > 0 && !l.startsWith('@')) ?? '',
+                  )
+                : ''
+            const docPrefix = docSummaryLine ? `/** ${docSummaryLine} */\n` : ''
+            const sigWithSummary =
+              docPrefix && docPrefix.length + sigText.length <= sigMaxBody
+                ? `${docPrefix}${sigText}`
+                : sigText
+            if (sigWithSummary.length <= sigMaxBody) {
+              body = sigWithSummary
+              clipped = item.decl.declLine > item.decl.start
+            } else {
+              const clipAvail = sigMaxBody - truncatedDeclHint.length - 1
+              if (clipAvail < 60) continue
+              body = `${sliceAtCleanLineBoundary(sigText, clipAvail)}\n${truncatedDeclHint}`
+              clipped = true
+            }
+          }
+          const hit = `${hitHead}\n${body}`
+          if (hit.length > avail) continue
+          fbDeclHits.push(hit)
+          fbDeclUsed += sepCost + hit.length
+          emittedKeysThisTerm.add(declKey)
+          if (!clipped) deliveredThisTerm.push(declKey)
+        }
+        fbRemaining = Math.max(0, fbRemaining - (fbDeclHits.length > 0 ? fbDeclUsed + 2 : 0))
+
+        const readmeShare = Math.min(SOURCE_CHARS, fbRemaining)
+        let fbReadmeUsed = 0
+        for (const item of rankedSections.slice(0, 3)) {
+          const { section, matchedTokens } = item
+          const sepCost = fbReadmeHits.length > 0 ? 2 : 0
+          const avail = readmeShare - fbReadmeUsed - sepCost
+          if (avail < 80) break
+          const hitHead = sanitizeFallbackText(
+            `README.md:${section.start + 1}: section ${JSON.stringify(section.heading)} (token match: ${matchedTokens.join(', ')})`,
+          )
+
+          // Try compact section whole first.
+          let trimmedEnd = section.end
+          while (trimmedEnd > section.start && !readmeLines[trimmedEnd]!.trim()) trimmedEnd--
+          const sectionIndices: number[] = []
+          for (let lineIdx = section.start; lineIdx <= trimmedEnd; lineIdx++) {
+            sectionIndices.push(lineIdx)
+          }
+          const hasOversizedLine = sectionIndices.some(
+            (idx) => readmeLines[idx]!.length > MATCH_LINE_CHARS,
+          )
+          const overlapsPrior = sectionIndices.some((idx) => deliveredReadmeLines.has(idx))
+          if (!hasOversizedLine && !overlapsPrior && sectionIndices.length >= 2) {
+            const formatted = sectionIndices.map(
+              (idx) => `${idx + 1}: ${sanitizeFallbackText(readmeLines[idx]!)}`,
+            )
+            const whole = `${hitHead}\n${formatted.join('\n')}`
+            if (whole.length <= COMPACT_SECTION_MAX_CHARS && whole.length <= avail) {
+              fbReadmeHits.push(whole)
+              fbReadmeUsed += sepCost + whole.length
+              for (const idx of sectionIndices) deliveredReadmeThisTerm.push(idx)
+              continue
+            }
+          }
+
+          // Otherwise extract top token-matching non-fence lines (plus heading line) within avail.
+          const scoredLines: Array<{ idx: number; count: number }> = []
+          for (let lineIdx = section.start; lineIdx <= trimmedEnd; lineIdx++) {
+            if (deliveredReadmeLines.has(lineIdx) || fenceAtLine[lineIdx]) continue
+            const lineHits = matchFallbackTokens(
+              fallbackTokens,
+              splitSymbolTokens(readmeLines[lineIdx]!),
+            )
+            if (lineHits.length > 0) scoredLines.push({ idx: lineIdx, count: lineHits.length })
+          }
+          scoredLines.sort((a, b) => b.count - a.count || a.idx - b.idx)
+          const chosenLineSet = new Set<number>()
+          if (section.isHeading && !deliveredReadmeLines.has(section.start)) {
+            chosenLineSet.add(section.start)
+          }
+          for (const sl of scoredLines.slice(0, 6)) chosenLineSet.add(sl.idx)
+          const orderedLineIndices = [...chosenLineSet].sort((a, b) => a - b)
+          const excerptHead = `${hitHead} (excerpt)`
+          const bodyLines: string[] = []
+          const includedLines: number[] = []
+          let used = excerptHead.length
+          for (let k = 0; k < orderedLineIndices.length; k++) {
+            const lineIdx = orderedLineIndices[k]!
+            const rawLine = sanitizeFallbackText(readmeLines[lineIdx]!)
+            const firstHitTok =
+              matchFallbackTokens(fallbackTokens, splitSymbolTokens(rawLine))[0] ??
+              fallbackTokens[0]!
+            const rendered = `${lineIdx + 1}: ${searchLine(rawLine, firstHitTok, MATCH_LINE_CHARS)}`
+            const gap = k > 0 && lineIdx > orderedLineIndices[k - 1]! + 1 ? 4 : 0
+            if (used + gap + 1 + rendered.length > avail) break
+            if (gap > 0) {
+              bodyLines.push('...')
+              used += 4
+            }
+            bodyLines.push(rendered)
+            used += 1 + rendered.length
+            includedLines.push(lineIdx)
+          }
+          if (bodyLines.length > 0) {
+            const hit = `${excerptHead}\n${bodyLines.join('\n')}`
+            fbReadmeHits.push(hit)
+            fbReadmeUsed += sepCost + hit.length
+            for (const idx of includedLines) deliveredReadmeThisTerm.push(idx)
+          }
+        }
+
+        if (fbDeclHits.length > 0 || fbReadmeHits.length > 0) {
+          bodyChunks.push(banner)
+          const declLeads =
+            fbDeclHits.length > 0 &&
+            (fbReadmeHits.length === 0 ||
+              (rankedDecls[0]?.nameMatches.length ?? 0) > 0 ||
+              (rankedDecls[0]?.score ?? 0) >= (rankedSections[0]?.score ?? 0))
+          if (declLeads) {
+            bodyChunks.push(...fbDeclHits, ...fbReadmeHits)
+          } else {
+            bodyChunks.push(...fbReadmeHits, ...fbDeclHits)
+          }
+        }
+      }
+    }
+
     if (isSharedCapped && (readmeCut || declarationCut)) {
       bodyChunks.push('…(total search cap reached)')
     } else {
       if (readmeCut) bodyChunks.push('…(README matches truncated by the per-term cap)')
       if (declarationCut) bodyChunks.push('…(declaration matches truncated by the per-term cap)')
     }
-    if (!readmeHits.length && !declarationHits.length && !readmeCut && !declarationCut) {
+    if (bodyChunks.length === 0) {
       bodyChunks.push('No matches in README.md or dist/**/*.d.ts.')
     }
     if (suggestionChunks.length > 0) bodyChunks.push(...suggestionChunks)

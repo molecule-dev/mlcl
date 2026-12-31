@@ -4033,7 +4033,8 @@ describe('Wave 26 P1.4: browser readiness preflight, version/revision resolution
     expect(fast.status).toBe('missing-binary')
     expect(fast.playwrightVersion).toBe('1.64.1')
     expect(fast.revision).toBe('1248')
-    expect(fast.fixCommand).toContain('playwright install')
+    expect(fast.nextAction).toBe('check_project({ steps: "preflight-browser", fix: true })')
+    expect(fast.fixCommand).toBeUndefined()
     expect(fast.summary).not.toContain('\u2014')
   })
 
@@ -4404,5 +4405,51 @@ describe('Wave 26 P1.4: browser readiness preflight, version/revision resolution
     expect(failedReprobe.capturedLog).toContain('Setting up libnspr4')
     expect(failedReprobe.summary).not.toContain('Setting up libnspr4')
     expect(failedReprobe.summary).not.toContain('\u2014')
+  })
+
+  it('Wave 29c Stream 13a: extracts actionable Playwright E2E assertion, Expected/Received, strict-mode candidates, and hydration errors directly into errors[]', () => {
+    const playwrightLog = [
+      'Running 2 tests using 1 worker',
+      '',
+      'Console error: Hydration failed because the server rendered HTML did not match the client.',
+      '',
+      '  1) [chromium] › e2e/items.spec.ts:14:5 › filters catalog items ──────────────────────',
+      '',
+      '    Error: expect(locator).toHaveText(expected) failed',
+      '',
+      "    Locator: getByRole('heading', { level: 1 })",
+      '    Expected: "Inventory"',
+      '    Received: "Loading..."',
+      '    Timeout: 10000ms',
+      '    Error: element(s) not found',
+      '',
+      '      at /proj/app/e2e/items.spec.ts:29:12',
+      '',
+      '  2) [chromium] › e2e/nav.spec.ts:8:3 › opens primary navigation link ─────────────────',
+      '',
+      "    Error: locator.click: Error: strict mode violation: getByRole('link', { name: 'Home' }) resolved to 2 elements:",
+      "        1) <a href=\"/\">Brand Home</a> aka getByRole('link', { name: 'Brand Home' })",
+      "        2) <a href=\"/\">Home</a> aka getByRole('navigation').getByRole('link', { name: 'Home' })",
+      '',
+      '    Call log:',
+      "      - waiting for getByRole('link', { name: 'Home' })",
+      '',
+      '  2 failed',
+    ].join('\n')
+
+    const extracted = extractStepErrors('e2e', playwrightLog, '/proj', '/proj/app', true)
+    const joined = extracted.errors.join('\n')
+    expect(extracted.summary).toBe('2 failed')
+    expect(joined).toContain('app/e2e/items.spec.ts:29')
+    expect(joined).toContain('filters catalog items')
+    expect(joined).toContain("Locator: getByRole('heading', { level: 1 })")
+    expect(joined).toContain('Expected: "Inventory"')
+    expect(joined).toContain('Received: "Loading..."')
+    expect(joined).toContain('Error: element(s) not found')
+    expect(joined).toContain('strict mode violation')
+    expect(joined).toContain('1) <a href="/">Brand Home</a>')
+    expect(joined).toContain('2) <a href="/">Home</a>')
+    expect(joined).toContain('Hydration failed')
+    expect(joined).not.toContain('\u2014')
   })
 })

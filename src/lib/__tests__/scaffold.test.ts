@@ -1061,8 +1061,39 @@ describe('ensureScratchDir', () => {
       // It has to say WHY, or it is just an empty folder someone deletes.
       expect(text).toMatch(/git-ignored/i)
       expect(text).toMatch(/discards nothing|confirmation/i)
+      expect(text).toContain('/tmp/mol-scratch')
+      expect(text).not.toContain('\u2014')
     } finally {
       await rm(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('uses import type * as UserMenuModule in all 5 Header.test.tsx.tpl templates to avoid consistent-type-imports warnings', async () => {
+    const templatesRoot = join(
+      dirname(fileURLToPath(import.meta.url)),
+      '..',
+      '..',
+      '..',
+      'templates',
+    )
+    const authGated = [
+      'app/react/components/Header.test.tsx.tpl',
+      'app/nextjs/components/Header.test.tsx.tpl',
+      'app/astro/components/Header.test.tsx.tpl',
+      'api/runtime/react/components/Header.test.tsx.tpl',
+    ]
+    const alwaysAuth = ['rust/full-stack/src/components/Header.test.tsx.tpl']
+    for (const rel of [...authGated, ...alwaysAuth]) {
+      const text = await readFile(join(templatesRoot, rel), 'utf-8')
+      expect(text, rel).not.toContain("typeof import('./UserMenu.js')")
+      expect(text, rel).toContain("import type * as UserMenuModule from './UserMenu.js'")
+      expect(text, rel).toContain('importOriginal<typeof UserMenuModule>()')
+      expect(text, rel).not.toContain('\u2014')
+      if (authGated.includes(rel)) {
+        expect(text, rel).toMatch(
+          /\{\{#feature auth\}\}\r?\nimport type \* as UserMenuModule from '\.\/UserMenu\.js'\r?\n\{\{\/feature\}\}/,
+        )
+      }
     }
   })
 

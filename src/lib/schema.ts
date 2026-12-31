@@ -775,6 +775,20 @@ export const MoleculeMetadata = z.object({
       'Lowercase concept phrases ("social login", "pagination") that map user intent to this package. ' +
         'Consumed by generate-agent-catalog to produce intent-grouped SKILL.md output.',
     ),
+  relatedCapabilities: z
+    .array(
+      z.union([
+        z.string().min(1),
+        z.object({
+          package: z.string().min(1),
+          when: z.string().min(1).optional(),
+        }),
+      ]),
+    )
+    .optional()
+    .describe(
+      'Bounded related higher-level capability pointers surfaced beside search hits without displacing primary matches.',
+    ),
   quickStart: z
     .string()
     .optional()
@@ -1334,6 +1348,20 @@ export const RegistryEntry = z.object({
     .describe(
       'Lowercase concept phrases ("social login", "pagination") that map user intent to this package. ' +
         'Consumed by generate-agent-catalog to produce intent-grouped SKILL.md output.',
+    ),
+  relatedCapabilities: z
+    .array(
+      z.union([
+        z.string().min(1),
+        z.object({
+          package: z.string().min(1),
+          when: z.string().min(1).optional(),
+        }),
+      ]),
+    )
+    .optional()
+    .describe(
+      'Bounded related higher-level capability pointers surfaced beside search hits without displacing primary matches.',
     ),
   quickStart: z
     .string()

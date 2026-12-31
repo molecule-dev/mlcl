@@ -28,13 +28,16 @@ export const DOC_VIEW_MAX_CHARS = 5_500
 /** A README this long or shorter is returned whole; longer READMEs return a bounded overview within this budget. */
 export const OVERVIEW_VIEW_MAX_CHARS = 2_000
 
-/** Maximum total characters for a bare multi-package `read_package_doc` batch. */
-export const BATCH_DOC_DEFAULT_MAX_CHARS = 6_000
+/** Default aggregate character budget for a bare prospective multi-package `read_package_doc` batch. */
+export const BATCH_DOC_PROSPECTIVE_DEFAULT_MAX_CHARS = 3_600
 
-/** Default maximum total characters for an explicit multi-package contract/section batch. */
+/** Maximum total characters for a bare installed multi-package `read_package_doc` batch. */
+export const BATCH_DOC_DEFAULT_MAX_CHARS = 5_000
+
+/** Default maximum total characters for an explicit detailed multi-package contract/section batch. */
 export const BATCH_DOC_EXPLICIT_DEFAULT_MAX_CHARS = 10_000
 
-/** Maximum total characters for an explicit expanded multi-package `read_package_doc` batch. */
+/** Maximum total characters for an explicit `view: "full"` multi-package `read_package_doc` batch. */
 export const BATCH_DOC_EXPLICIT_MAX_CHARS = 15_600
 
 /** The longest overview printed above the Quick Start and index of a long README. */

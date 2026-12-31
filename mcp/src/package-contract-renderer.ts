@@ -36,8 +36,11 @@ import type * as tsTypes from 'typescript'
 import {
   CONTRACT_BATCH_HARD_MAX_CHARS,
   CONTRACT_BATCH_MAX_CHARS,
+  CONTRACT_PROSPECTIVE_BATCH_MAX_CHARS,
   CONTRACT_SINGLE_HARD_MAX_CHARS,
   CONTRACT_SINGLE_MAX_CHARS,
+  CONTRACT_TARGETED_BATCH_DEFAULT_MAX_CHARS,
+  CONTRACT_TARGETED_BATCH_HARD_MAX_CHARS,
   type ContractDiagnostic,
   type ContractReferencedType,
   type ContractSymbol,
@@ -756,30 +759,45 @@ function formatSymbolLines(
   }
   const selectedMembers = symbol.selectedMembers
   if (selectedMembers && selectedMembers.length > 0 && slot.includedMemberIndices.size > 0) {
-    out.push(
-      slot.includeDecl
-        ? `// Selected members on ${symbol.name}:`
-        : slot.compactMembers
-          ? `// Selected members on ${symbol.name}:`
-          : `// Selected members on ${symbol.name} (parent declaration omitted for budget):`,
-    )
     const orderedIndices = [...slot.includedMemberIndices].sort((a, b) => a - b)
+    const groups: Array<{ key: string; header: string; indices: number[] }> = []
+    const byGroupKey = new Map<string, { key: string; header: string; indices: number[] }>()
     for (const idx of orderedIndices) {
       const member = selectedMembers[idx]!
-      const ro = member.readonly ? 'readonly ' : ''
-      const opt = member.optional ? '?' : ''
-      const typeText = slot.compactMembers
-        ? compactMemberTypeText(member.type)
-        : stripEmDashes(member.type)
-      const docText = slot.dropMemberDocs
-        ? undefined
-        : slot.compactMembers
-          ? compactMemberDocText(member.doc)
-          : member.doc
-            ? stripEmDashes(member.doc)
-            : undefined
-      const docSuffix = docText ? ` // ${docText}` : ''
-      out.push(`//   ${ro}${member.name}${opt}: ${typeText}${docSuffix}`)
+      const shared = member.sharedBy && member.sharedBy.length > 1 ? member.sharedBy : undefined
+      const key = shared ? `shared:${shared.join(',')}` : 'own'
+      let group = byGroupKey.get(key)
+      if (!group) {
+        const header = shared
+          ? `// Selected members shared by ${shared.join(', ')}:`
+          : slot.includeDecl || slot.compactMembers
+            ? `// Selected members on ${symbol.name}:`
+            : `// Selected members on ${symbol.name} (parent declaration omitted for budget):`
+        group = { key, header, indices: [] }
+        byGroupKey.set(key, group)
+        groups.push(group)
+      }
+      group.indices.push(idx)
+    }
+    for (const group of groups) {
+      out.push(group.header)
+      for (const idx of group.indices) {
+        const member = selectedMembers[idx]!
+        const ro = member.readonly ? 'readonly ' : ''
+        const opt = member.optional ? '?' : ''
+        const typeText = slot.compactMembers
+          ? compactMemberTypeText(member.type)
+          : stripEmDashes(member.type)
+        const docText = slot.dropMemberDocs
+          ? undefined
+          : slot.compactMembers
+            ? compactMemberDocText(member.doc)
+            : member.doc
+              ? stripEmDashes(member.doc)
+              : undefined
+        const docSuffix = docText ? ` // ${docText}` : ''
+        out.push(`//   ${ro}${member.name}${opt}: ${typeText}${docSuffix}`)
+      }
     }
     if (slot.includedMemberIndices.size < selectedMembers.length) {
       const omittedNames = selectedMembers
@@ -1032,12 +1050,16 @@ function renderOnePackage(
   if (compactFooters) {
     const omittedParts: string[] = []
     if (state.omittedSymbolsForBudget.length > 0) {
-      const shown = state.omittedSymbolsForBudget.slice(0, 4).join(', ')
-      const more =
-        state.omittedSymbolsForBudget.length > 4
-          ? `, +${state.omittedSymbolsForBudget.length - 4}`
-          : ''
-      omittedParts.push(`symbols: ${shown}${more}`)
+      const requestedNameSet = new Set(
+        contract.symbols.filter((s) => s.requested).map((s) => s.name),
+      )
+      const omittedRequested = state.omittedSymbolsForBudget.filter((n) => requestedNameSet.has(n))
+      const omittedAuto = state.omittedSymbolsForBudget.filter((n) => !requestedNameSet.has(n))
+      const autoLimit = Math.max(0, 4 - omittedRequested.length)
+      const shownList = [...omittedRequested, ...omittedAuto.slice(0, autoLimit)]
+      const hiddenAuto = Math.max(0, omittedAuto.length - autoLimit)
+      const more = hiddenAuto > 0 ? `, +${hiddenAuto}` : ''
+      omittedParts.push(`symbols: ${shownList.join(', ')}${more}`)
     }
     if (!state.suppressNonCriticalFooters && state.omittedTypesForBudget.length > 0) {
       const shown = state.omittedTypesForBudget.slice(0, 4).join(', ')
@@ -1485,7 +1507,11 @@ function renderPackageContractsBatchDetailed(
     return { entries: [], omittedPackages: [], trailingLines: [], fullText: '' }
   }
   const defaultBudget =
-    contracts.length === 1 ? CONTRACT_SINGLE_MAX_CHARS : CONTRACT_BATCH_MAX_CHARS
+    contracts.length === 1
+      ? CONTRACT_SINGLE_MAX_CHARS
+      : contracts.every((c) => c.source !== 'installed')
+        ? CONTRACT_PROSPECTIVE_BATCH_MAX_CHARS
+        : CONTRACT_BATCH_MAX_CHARS
   const hardCeiling =
     contracts.length === 1 ? CONTRACT_SINGLE_HARD_MAX_CHARS : CONTRACT_BATCH_HARD_MAX_CHARS
   const maxChars = Math.min(hardCeiling, Math.max(200, options.maxChars ?? defaultBudget))
@@ -1563,12 +1589,27 @@ function renderPackageContractsBatchDetailed(
     const joined = rendered.map((r) => r.text).join(SEP)
     const pkgOmitLine = omittedPackagesLine()
     if (compactFooters || omitBatchFooter) {
-      const trailing = pkgOmitLine ? [pkgOmitLine] : []
+      const trailing: string[] = []
+      if (pkgOmitLine) trailing.push(pkgOmitLine)
+      if (!omitBatchFooter && isBatch) {
+        const omittedExamples = [
+          ...new Set(
+            states
+              .filter((st) => !st.includeExample && st.showExamplePointer && st.contract.example)
+              .map((st) => st.contract.example!.sourcePackage),
+          ),
+        ]
+        if (omittedExamples.length > 0) {
+          trailing.push(
+            `Examples omitted for budget (read section "Quick Start"): ${omittedExamples.join(', ')}.`,
+          )
+        }
+      }
       return {
         entries,
         omittedPackages: [...omittedPackagesForBudget],
         trailingLines: trailing,
-        fullText: pkgOmitLine ? `${joined}\n\n${pkgOmitLine}` : joined,
+        fullText: trailing.length > 0 ? `${joined}\n\n${trailing.join('\n')}` : joined,
       }
     }
     const trailingLines: string[] = []
@@ -1686,10 +1727,22 @@ function renderPackageContractsBatchDetailed(
     return fits(globalBudget, useCompactAllocation)
   }
 
-  // Reserve expanded detailed-batch headroom above `CONTRACT_BATCH_MAX_CHARS` (6,000) for
+  // Reserve expanded detailed-batch headroom above `CONTRACT_BATCH_MAX_CHARS` (5,000) for
   // high-priority symbols, types, compact aliases, operational guarantees, and runnable examples
   // instead of backfilling low-priority prose, JSDoc blurbs, plumbing types, or topic indexes.
+  // In targeted batches expanding into 6,500..8,000, reserve that band for requested contracts
+  // rather than optional depth-2+ non-alias trees.
   const lowPriorityBatchBudget = isBatch ? Math.min(maxChars, CONTRACT_BATCH_MAX_CHARS) : maxChars
+  const hasAnyRequestedSymbol = states.some((st) =>
+    st.symbolSlots.some((slot) => Boolean(slot.symbol.requested)),
+  )
+  const optionalNestedBatchBudget =
+    isBatch &&
+    hasAnyRequestedSymbol &&
+    maxChars > CONTRACT_TARGETED_BATCH_DEFAULT_MAX_CHARS &&
+    maxChars <= CONTRACT_TARGETED_BATCH_HARD_MAX_CHARS
+      ? CONTRACT_TARGETED_BATCH_DEFAULT_MAX_CHARS
+      : maxChars
 
   const computeFairPkgFloor = (): number | undefined => {
     if (states.length <= 1) return undefined
@@ -1887,6 +1940,10 @@ function renderPackageContractsBatchDetailed(
         if (!slot || !slot.symbol.requested) continue
         if (slot.includeDecl || slot.includedMemberIndices.size > 0) continue
         const hasMembers = Boolean(slot.symbol.selectedMembers?.length)
+        if (!hasMembers && slot.symbol.sharedSelectedMembers?.length) {
+          // All requested members on this symbol were deduplicated onto an earlier shared entry.
+          continue
+        }
         if (hasMembers) {
           if (allocateRequestedMembersFirst(st, slot, pkgCap)) continue
           slot.includeDecl = true
@@ -1972,7 +2029,21 @@ function renderPackageContractsBatchDetailed(
                 60 &&
                 (pkgCap ?? st.entryCap ?? maxChars) >= 1_200)),
           ) && !slot.includeOwnIndex
-        if (!wantsInherited && !wantsOwnIndex) continue
+        const canUpgradeInheritance =
+          pkgCap === undefined &&
+          (slot.includeInherited || slot.includeOwnIndex) &&
+          slot.inheritanceBudget < 1_350
+        if (!wantsInherited && !wantsOwnIndex && !canUpgradeInheritance) continue
+        if (canUpgradeInheritance) {
+          const prevBudget = slot.inheritanceBudget
+          for (const bud of [1_350, 1_220]) {
+            if (bud <= prevBudget) continue
+            slot.inheritanceBudget = bud
+            if (fitsStateBudget(st, pkgCap)) break
+            slot.inheritanceBudget = prevBudget
+          }
+          if (!wantsInherited && !wantsOwnIndex) continue
+        }
         const exactAvail = Math.max(
           300,
           Math.min(
@@ -2061,8 +2132,8 @@ function renderPackageContractsBatchDetailed(
           allowExamples &&
           Boolean(st.contract.example) &&
           !st.includeExample &&
-          rawExampleCost <= Math.floor(entryTargetCap * 0.56) &&
-          entryTargetCap - rawExampleCost >= 750
+          rawExampleCost <= Math.floor(entryTargetCap * 0.62) &&
+          entryTargetCap - rawExampleCost >= 620
             ? rawExampleCost
             : 0
         const directCap =
@@ -2527,7 +2598,7 @@ function renderPackageContractsBatchDetailed(
         continue
       }
       st.includedTypes.add(refIdx)
-      if (!fitsStateBudget(st, undefined)) {
+      if (!fitsStateBudget(st, undefined, optionalNestedBatchBudget)) {
         st.includedTypes.delete(refIdx)
         if (
           !tryIncludeCompactRefType(st, refIdx, useCompactAllocation) &&
@@ -2846,6 +2917,13 @@ function renderPackageContractsBatchDetailed(
     }
     reRender()
   }
+  // Before shedding complete runnable Quick Start examples in a multi-package batch, switch to
+  // compact explicit footers so verbose footer prose never evicts a runnable example while still
+  // preserving every omitted requested symbol, missing export, and depth-truncation marker.
+  if (hasBatchExamplesToProtect && out.length > maxChars && !compactMode) {
+    compactMode = true
+    reRender()
+  }
   for (let i = states.length - 1; i >= 0 && out.length > maxChars; i--) {
     if (states[i]!.includeExample) {
       states[i]!.includeExample = false
@@ -2854,6 +2932,33 @@ function renderPackageContractsBatchDetailed(
       if (out.length > maxChars) {
         states[i]!.showExamplePointer = false
         reRender()
+      }
+    }
+  }
+  // If shedding freed surplus budget, restore omitted-example continuation pointers and upgrade
+  // any compacted inheritance summary (e.g. UIClassMap) that previously stopped below 1,220 chars.
+  if (out.length <= maxChars) {
+    for (const st of states) {
+      if (!st.includeExample && !st.showExamplePointer && st.contract.example) {
+        st.showExamplePointer = true
+        reRender()
+        if (out.length > maxChars) {
+          st.showExamplePointer = false
+          reRender()
+        }
+      }
+    }
+    for (const st of states) {
+      for (const slot of st.symbolSlots) {
+        if ((slot.includeInherited || slot.includeOwnIndex) && slot.inheritanceBudget < 1_220) {
+          const prev = slot.inheritanceBudget
+          slot.inheritanceBudget = 1_220
+          reRender()
+          if (out.length > maxChars) {
+            slot.inheritanceBudget = prev
+            reRender()
+          }
+        }
       }
     }
   }
@@ -3181,7 +3286,15 @@ export function renderJointDocBatch(
     )
   }
 
-  const defaultBudget = items.length === 1 ? CONTRACT_SINGLE_MAX_CHARS : CONTRACT_BATCH_MAX_CHARS
+  const allProspectiveJoint =
+    items.length > 1 &&
+    items.every((item) => item.kind === 'doc' || item.contract.source !== 'installed')
+  const defaultBudget =
+    items.length === 1
+      ? CONTRACT_SINGLE_MAX_CHARS
+      : allProspectiveJoint
+        ? CONTRACT_PROSPECTIVE_BATCH_MAX_CHARS
+        : CONTRACT_BATCH_MAX_CHARS
   const hardCeiling =
     items.length === 1 ? CONTRACT_SINGLE_HARD_MAX_CHARS : CONTRACT_BATCH_HARD_MAX_CHARS
   const maxChars = Math.min(hardCeiling, Math.max(200, options.maxChars ?? defaultBudget))

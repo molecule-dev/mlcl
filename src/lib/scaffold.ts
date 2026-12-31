@@ -620,18 +620,20 @@ export async function stampDemoContentNotices(
   await walk(srcDir)
 }
 
-/** What `.mol-scratch/` is for, written where whoever opens the project will see it. */
+/** What `.mol-scratch/` is for, written where whoever opens a sandbox project will see it. */
 const SCRATCH_README = `# .mol-scratch
 
-Throwaway scripts live here: a probe, a one-off measurement, a scratch fixture.
-Write it, run it, delete it.
+Small throwaway probes live here when running inside a platform sandbox.
+Write it, run it, delete it. Do not leave generated build trees (HTML, JS, CSS,
+JSON, or dist outputs) inside the repository; write scratch build output to
+workspace-external scratch (\`/tmp/mol-scratch\`) instead.
 
 This directory is git-ignored (the project's \`.gitignore\` ignores \`.mol-*\`), and
 that is the point. Deleting a file the repository does not track discards nothing,
 so it happens without stopping to ask anyone. A throwaway written NEXT TO the
 app's source is tracked the moment it is committed, and removing it then looks
-exactly like discarding real work — which is why it interrupts with a
-confirmation, every time.
+exactly like discarding real work, which is why it interrupts with a
+confirmation every time.
 
 Nothing here is part of the app. It is never imported, never built, never
 deployed.
@@ -3118,8 +3120,9 @@ export async function copyTemplateInstance(
   // the user's own content REPLACES them. Same in-file channel as the headers
   // above, one place for all flagships.
   await stampDemoContentNotices(join(destDir, 'app'), join(destDir, 'api'))
-  // The throwaway-script convention the system prompt names, made real.
-  await ensureScratchDir(destDir)
+  // Only create `.mol-scratch/` inside a platform sandbox where runtime markers expect it;
+  // local scaffolds keep the repository clean and use workspace-external scratch (`/tmp/mol-scratch`).
+  if (existsSync('/etc/mol/app-root')) await ensureScratchDir(destDir)
 
   // index.html identity (tab title, social/PWA meta, theme-color) was already
   // synced from branding.ts by syncIdentityFromBranding(...) above — that one
@@ -5559,7 +5562,7 @@ export async function copyTemplateDomainFiles(
   // This path copies the template's handlers (its seed module among them), so
   // it needs the same demo-content notices the `--template` fast path stamps.
   await stampDemoContentNotices(appPath, apiPath)
-  await ensureScratchDir(dirname(appPath))
+  if (existsSync('/etc/mol/app-root')) await ensureScratchDir(dirname(appPath))
 }
 
 /**

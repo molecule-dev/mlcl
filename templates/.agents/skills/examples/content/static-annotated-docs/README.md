@@ -38,6 +38,15 @@ npm install \
 For browser E2E verification, install `@molecule/app-e2e-fixtures-default` (already
 installed when E2E is enabled on the scaffold).
 
+## Package-owned reusable building blocks
+
+Use the package-owned subpaths directly in new annotated static documentation sites so you do not have to copy boilerplate helpers by hand:
+
+- **`@molecule/api-static-site/annotated`**: exports `prepareAnnotatedDocument`, `createAnnotatedSiteHooks`, `createFixtureSummarizer`, and `createMemorySummaryCache` for build-time summary caching, strict provenance, declared transcript containment, and `siteHooks` wiring.
+- **`@molecule/app-margin-notes-html/testing`**: exports `assertMarginNotesDesktopGeometry`, `assertMarginNotesSwitchToggle`, `assertMarginNotesPhonePanel`, and `assertMarginNotesTapTargets` for desktop sticky/switch/parity and phone touch Playwright verification.
+
+The local reference files in this example (`api/lib/document-pipeline.ts`, `api/lib/site-hooks.ts`, and `app/e2e/margin-notes-assertions.ts`) remain standalone-compilable reference implementations showing how every layer composes end to end.
+
 ## Files in this example
 
 | Path | What it does |
@@ -65,10 +74,16 @@ installed when E2E is enabled on the scaffold).
    in JSON and `provenance.auxiliary` while being filtered out of reader-facing
    margin notes (or failing loudly under `failurePolicy: 'throw'` /
    `'throw-on-provider-error'`).
-3. **Provenance (`createPublishedProvenance(..., { mode: 'strict' })`):** load
-   only explicitly declared transcripts with `resolveDeclaredTranscripts`
-   (realpath root containment + `readTranscriptFiles` + `prepareTranscriptArtifacts`),
-   map each `PublishedSummary` row into an auxiliary entry (`sectionId: row.id`,
+3. **Provenance (`createPublishedProvenance(..., { mode: 'strict' })`):** validate
+   that `transcriptsDir` stays inside `site.rootDir`, then pass
+   `rootDir: transcriptsDir` (not `site.rootDir`) to `prepareAnnotatedDocument`
+   / `resolveDeclaredTranscripts` so explicitly declared transcripts stay
+   strictly contained inside `transcriptsDir` (realpath containment +
+   `readTranscriptFiles` + `prepareTranscriptArtifacts`). When rendering HTML
+   links to published transcript artifacts, encode the filename segment with
+   `encodeURIComponent(artifact.outputName)` first, then escape the full href
+   with `escapeHtml(...)` (see `renderTranscriptLinks` in `api/lib/site-hooks.ts`).
+   Map each `PublishedSummary` row into an auxiliary entry (`sectionId: row.id`,
    `contentHash: row.contentKey`), and serialize in strict mode. Original
    `words`, `aiWords`, `aiShare`, `models`, and `spans` cover original authored
    prose only; never mutate span origins without recomputing totals or fall back
@@ -79,12 +94,18 @@ installed when E2E is enabled on the scaffold).
    nested lists, blockquotes, and table rows annotate unambiguously without
    `indexOf` or regex HTML surgery. Load `margin-notes.css` BEFORE `site.css`
    on every reading page, and load `margin-notes.js` with `defer` only when
-   `layout.hasNotes` is true.
-5. **Reusable Playwright verification (`app/e2e/margin-notes-assertions.ts`):**
-   reuse `assertDesktopStickyPositioning`, `assertDesktopSwitchStates`,
-   `assertDesktopTwoWayParity`, `assertEmptyGutterBehavior`,
-   `createPhoneTouchContext`, `assertPhoneReadingLineTracking`, and
-   `assertPhoneTapDismissal` across static docs projects.
+   `layout.hasNotes` is true. Keep `summary` on `panel: 'follow'` (active while
+   switched on) and `provenance` on `panel: 'tap'` (follows when switched on,
+   tap-to-reveal on marked passages when switched off).
+5. **Reusable Playwright verification (`@molecule/app-margin-notes-html/testing` and `app/e2e/margin-notes-assertions.ts`):**
+   prefer `@molecule/app-margin-notes-html/testing`
+   (`assertMarginNotesDesktopGeometry`, `assertMarginNotesSwitchToggle`,
+   `assertMarginNotesPhonePanel`, `assertMarginNotesTapTargets`) or the local
+   reference helpers (`assertDesktopStickyPositioning`,
+   `assertDesktopSwitchStates`, `assertDesktopTwoWayParity`,
+   `assertEmptyGutterBehavior`, `createPhoneTouchContext`,
+   `assertPhoneReadingLineTracking`, and `assertPhoneTapDismissal`) across
+   static docs projects.
 
 ## Anti-patterns
 

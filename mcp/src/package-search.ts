@@ -104,6 +104,16 @@ export interface SearchSourceEntry {
   quickStart?: string
   /** The environment variables it reads, as the registry declares them (`required` defaults to true). */
   secrets?: readonly { name?: unknown; required?: unknown }[]
+  /** Optional higher-level or companion capabilities related to this package. */
+  relatedCapabilities?: readonly ({ package?: unknown; when?: unknown } | string)[]
+  /** Optional shorthand list of related package names. */
+  related?: readonly string[]
+}
+
+/** Compact pointer to a higher-level or companion capability attached to a search hit. */
+export interface RelatedCapabilityHint {
+  package: string
+  when?: string
 }
 
 /**
@@ -146,6 +156,11 @@ export interface SearchHit {
    * Offered packages that already supersede this package (include its capability built in).
    */
   supersededBy?: string[]
+  /**
+   * Compact pointer(s) to higher-level or companion capabilities declared via
+   * `relatedCapabilities` / `related`, attached without displacing primary hits.
+   */
+  related?: RelatedCapabilityHint[]
 }
 
 /**
@@ -975,6 +990,61 @@ function stripSearchEmDashes(text: string): string {
   return text.replace(/\s*\u2014\s*/g, ': ').replace(/\u2014/g, '-')
 }
 
+function relatedOf(
+  entry: SearchSourceEntry,
+  byName: ReadonlyMap<string, SearchSourceEntry>,
+  stack: 'api' | 'app' | undefined,
+  accepted: ReadonlySet<string> | null,
+  appFrameworks: Record<string, AppFrameworkInstalls> | undefined,
+): RelatedCapabilityHint[] {
+  const out: RelatedCapabilityHint[] = []
+  const seen = new Set<string>()
+  const pushRaw = (raw: unknown): void => {
+    if (out.length >= 4 || raw === null || raw === undefined) return
+    let pkg = ''
+    let when: string | undefined
+    if (typeof raw === 'string') {
+      pkg = raw.trim()
+    } else if (typeof raw === 'object') {
+      const rec = raw as { package?: unknown; when?: unknown }
+      if (typeof rec.package === 'string') pkg = rec.package.trim()
+      if (typeof rec.when === 'string' && rec.when.trim()) {
+        when = stripSearchEmDashes(rec.when.trim())
+      }
+    }
+    if (!pkg || pkg === entry.name || seen.has(pkg)) return
+    const target = byName.get(pkg)
+    if (target) {
+      if (!isOfferedPackage(target)) return
+      if (stack && target.stack && target.stack !== stack) return
+      if (accepted) {
+        const written = appFrameworks
+          ? packageFramework(target, appFrameworks)
+          : typeof target.framework === 'string'
+            ? target.framework
+            : undefined
+        if (written && !accepted.has(written)) return
+      }
+    }
+    seen.add(pkg)
+    out.push(when ? { package: pkg, when } : { package: pkg })
+  }
+  const collectFrom = (source: SearchSourceEntry | undefined): void => {
+    if (!source) return
+    if (Array.isArray(source.relatedCapabilities)) {
+      for (const item of source.relatedCapabilities) pushRaw(item)
+    }
+    if (Array.isArray(source.related)) {
+      for (const item of source.related) pushRaw(item)
+    }
+  }
+  collectFrom(entry)
+  if (entry.type === 'provider' && typeof entry.implements === 'string' && entry.implements) {
+    collectFrom(byName.get(entry.implements))
+  }
+  return out
+}
+
 export function searchPackages(
   entries: Iterable<SearchSourceEntry>,
   query: string,
@@ -1069,6 +1139,7 @@ export function searchPackages(
     const supersededBy = [...(supersededByMap.get(entry.name) ?? [])].sort((a, b) =>
       a.localeCompare(b),
     )
+    const related = relatedOf(entry, byName, stack, accepted, appFrameworks)
     ranked.push({
       name: entry.name,
       stack: resolveStack(entry),
@@ -1086,6 +1157,7 @@ export function searchPackages(
       ...includesOf(entry, byName),
       ...(supersedes.length > 0 ? { supersedes } : {}),
       ...(supersededBy.length > 0 ? { supersededBy } : {}),
+      ...(related.length > 0 ? { related } : {}),
       score,
       dependsOn: Array.isArray(entry.runtimeDependencies) ? entry.runtimeDependencies : [],
       namedCore:
@@ -1434,6 +1506,7 @@ export function searchPackages(
             ...includesOf(entry, byName),
             ...(topNeutral.supersedes ? { supersedes: topNeutral.supersedes } : {}),
             ...(topNeutral.supersededBy ? { supersededBy: topNeutral.supersededBy } : {}),
+            ...(topNeutral.related ? { related: topNeutral.related } : {}),
             score: scoreSearchEntry(entry, residualQuery),
             dependsOn: Array.isArray(entry.runtimeDependencies) ? entry.runtimeDependencies : [],
             namedCore: false,
@@ -2825,6 +2898,9 @@ export function formatBatchSearchResults(
       if (Array.isArray(raw.supersededBy) && raw.supersededBy.length > 0) {
         out.supersededBy = raw.supersededBy
       }
+      if (idx < 3 && Array.isArray(raw.related) && raw.related.length > 0) {
+        out.related = raw.related
+      }
 
       const bundlesClause = bundlesClauseOf(raw.includes)
       if (idx < 2) {
@@ -3122,6 +3198,7 @@ export function formatBatchSearchResults(
         delete hit.configuration
         delete hit.supersedes
         delete hit.supersededBy
+        delete hit.related
       }
     },
   ]

@@ -3288,5 +3288,36 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       else process.env.STRICT_CONTENT = prevStrict
     }
     expect(readFileSync(join(rootOut, 'index.html'), 'utf8')).toBe(priorHome)
+
+    // 6. STRICT_CONTENT=1 and { strict: true } both override CONTENT_DEFAULTS = { requireDescription: false, requireTags: false }.
+    contentMod.CONTENT_DEFAULTS.requireDescription = false
+    contentMod.CONTENT_DEFAULTS.requireTags = false
+    try {
+      // Non-strict call remains permissive when CONTENT_DEFAULTS disables both.
+      const permissiveMissingDesc = await contentMod.loadPosts(missingDescDir)
+      expect(permissiveMissingDesc).toHaveLength(1)
+      const permissiveMissingTags = await contentMod.loadPosts(missingTagsDir)
+      expect(permissiveMissingTags).toHaveLength(1)
+
+      // Explicit per-call { strict: true } overrides CONTENT_DEFAULTS for BOTH description and tags.
+      await expect(contentMod.loadPosts(missingDescDir, { strict: true })).rejects.toThrow(
+        /description/i,
+      )
+      await expect(contentMod.loadPosts(missingTagsDir, { strict: true })).rejects.toThrow(/tags/i)
+
+      // Env STRICT_CONTENT=1 overrides CONTENT_DEFAULTS for BOTH description and tags.
+      const savedStrict = process.env.STRICT_CONTENT
+      process.env.STRICT_CONTENT = '1'
+      try {
+        await expect(contentMod.loadPosts(missingDescDir)).rejects.toThrow(/description/i)
+        await expect(contentMod.loadPosts(missingTagsDir)).rejects.toThrow(/tags/i)
+      } finally {
+        if (savedStrict === undefined) delete process.env.STRICT_CONTENT
+        else process.env.STRICT_CONTENT = savedStrict
+      }
+    } finally {
+      delete contentMod.CONTENT_DEFAULTS.requireDescription
+      delete contentMod.CONTENT_DEFAULTS.requireTags
+    }
   })
 })

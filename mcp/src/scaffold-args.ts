@@ -1186,8 +1186,270 @@ function extractHeaderContract(
     : '<AppHeader appName={APP_NAME} />'
   const toggleNote = themeToggleDisabled
     ? 'themeToggle={null} set (remove if dark styles exist)'
-    : 'themeToggle={null} only for single-theme apps without dark-mode CSS,keep toggle if dark styles exist'
+    : 'themeToggle={null} only without dark-mode CSS;keep toggle with dark styles'
   return `${filePrefix}${tag}('@molecule/app-header-react';aria-current,no custom <nav>;${toggleNote}).`
+}
+
+const STARTER_PAGE_STEMS = new Set([
+  'Home',
+  'Login',
+  'Signup',
+  'ForgotPassword',
+  'ResetPassword',
+  'PlanUpdated',
+  'Settings',
+  'About',
+  'NotFound',
+])
+
+/**
+ * Derive the domain-page test coverage requirement consistently with `check-quality.ts`:
+ * at least `Math.min(domainPages >= 4 ? 3 : 2, domainPages)` custom domain pages must be
+ * covered via unit `renderRoute` or Playwright E2E. Never dropped under compaction.
+ */
+function deriveDomainPageCoverageHint(appRoot: string | undefined, isReact: boolean): string {
+  const via = isReact ? 'via unit renderRoute or e2e' : 'via unit or e2e'
+  let domainPageCount = 0
+  if (appRoot) {
+    const pagesDir = join(appRoot, 'src', 'pages')
+    if (existsSync(pagesDir)) {
+      try {
+        for (const name of readdirSync(pagesDir)) {
+          if (!/\.(?:tsx|jsx|vue|svelte)$/.test(name) || /\.(?:test|spec)\./.test(name)) continue
+          const stem = name.slice(0, name.lastIndexOf('.'))
+          if (!STARTER_PAGE_STEMS.has(stem)) domainPageCount += 1
+        }
+      } catch (_error) {
+        // Non-fatal orientation helper.
+      }
+    }
+  }
+  if (domainPageCount >= 4) {
+    const required = Math.min(3, domainPageCount)
+    return `cover >= ${required} of ${domainPageCount} custom domain pages ${via}`
+  }
+  if (domainPageCount === 1) {
+    return `cover custom domain page ${via}`
+  }
+  return `cover >= 2 custom domain pages ${via}`
+}
+
+function findTsDeclarationRange(
+  src: string,
+  fileName: string,
+  tsMod: typeof ts | null,
+  symbolNames: readonly string[],
+): { start: number; end: number; matched?: string } | null {
+  if (tsMod) {
+    try {
+      const sf = tsMod.createSourceFile(
+        fileName,
+        src,
+        tsMod.ScriptTarget.Latest,
+        true,
+        fileName.endsWith('.tsx') ? tsMod.ScriptKind.TSX : tsMod.ScriptKind.TS,
+      )
+      for (const wanted of symbolNames) {
+        for (const stmt of sf.statements) {
+          if (wanted === 'default' && tsMod.isExportAssignment(stmt)) {
+            return {
+              start: sf.getLineAndCharacterOfPosition(stmt.getStart(sf)).line + 1,
+              end: sf.getLineAndCharacterOfPosition(stmt.getEnd()).line + 1,
+              matched: 'default',
+            }
+          }
+          if (tsMod.isFunctionDeclaration(stmt) && stmt.name?.text === wanted) {
+            return {
+              start: sf.getLineAndCharacterOfPosition(stmt.getStart(sf)).line + 1,
+              end: sf.getLineAndCharacterOfPosition(stmt.getEnd()).line + 1,
+              matched: wanted,
+            }
+          }
+          if (tsMod.isVariableStatement(stmt)) {
+            for (const decl of stmt.declarationList.declarations) {
+              if (tsMod.isIdentifier(decl.name) && decl.name.text === wanted) {
+                return {
+                  start: sf.getLineAndCharacterOfPosition(stmt.getStart(sf)).line + 1,
+                  end: sf.getLineAndCharacterOfPosition(stmt.getEnd()).line + 1,
+                  matched: wanted,
+                }
+              }
+            }
+          }
+        }
+      }
+    } catch (_error) {
+      // Fall through to line-based fallback below.
+    }
+  }
+  const lines = src.split('\n')
+  for (const wanted of symbolNames) {
+    const re =
+      wanted === 'default'
+        ? /^export\s+default\b/
+        : new RegExp(`^export\\s+(?:async\\s+)?(?:const|let|function|class)\\s+${wanted}\\b`)
+    const startIdx = lines.findIndex((line) => re.test(line))
+    if (startIdx !== -1) {
+      return { start: startIdx + 1, end: lines.length, matched: wanted }
+    }
+  }
+  return null
+}
+
+function findCssEditableRange(src: string): { start: number; end: number; hasRules: boolean } {
+  const lines = src.split('\n')
+  while (lines.length > 1 && lines[lines.length - 1]!.trim() === '') lines.pop()
+  let inComment = false
+  let firstRule = -1
+  let lastRule = -1
+  for (let i = 0; i < lines.length; i += 1) {
+    let line = lines[i]!
+    if (inComment) {
+      const endIdx = line.indexOf('*/')
+      if (endIdx === -1) continue
+      inComment = false
+      line = line.slice(endIdx + 2)
+    }
+    while (true) {
+      const startIdx = line.indexOf('/*')
+      if (startIdx === -1) break
+      const endIdx = line.indexOf('*/', startIdx + 2)
+      if (endIdx === -1) {
+        line = line.slice(0, startIdx)
+        inComment = true
+        break
+      }
+      line = line.slice(0, startIdx) + line.slice(endIdx + 2)
+    }
+    if (line.trim().length > 0) {
+      if (firstRule === -1) firstRule = i + 1
+      lastRule = i + 1
+    }
+  }
+  if (firstRule !== -1) return { start: firstRule, end: lastRule, hasRules: true }
+  const total = Math.max(1, lines.length)
+  return { start: total, end: total, hasRules: false }
+}
+
+/**
+ * Derive concise editable boundaries (real export names and 1-based line ranges) from actual
+ * generated starter files on disk so agents jump straight to editable regions without full-file reads.
+ */
+function extractStarterEditBoundaries(options: {
+  appRoot?: string
+  apiRoot?: string
+  apiPrefix: string
+  tsMod: typeof ts | null
+}): string[] | undefined {
+  const { appRoot, apiRoot, apiPrefix, tsMod } = options
+  const entries: string[] = []
+
+  const readLines = (absPath: string): { src: string; totalLines: number } | null => {
+    if (!existsSync(absPath)) return null
+    try {
+      const src = readFileSync(absPath, 'utf8')
+      if (!src.trim()) return null
+      const lines = src.split('\n')
+      while (lines.length > 1 && lines[lines.length - 1]!.trim() === '') lines.pop()
+      return { src, totalLines: Math.max(1, lines.length) }
+    } catch (_error) {
+      return null
+    }
+  }
+
+  if (appRoot) {
+    const appPath = join(appRoot, 'src', 'App.tsx')
+    const appFile = readLines(appPath)
+    if (appFile) {
+      const exports = extractExportedSymbols(appPath)
+      const range = findTsDeclarationRange(appFile.src, 'App.tsx', tsMod, ['routes', 'App'])
+      const rStart = range?.start ?? 1
+      const rEnd = range?.end ?? appFile.totalLines
+      const label = range?.matched ?? exports[0] ?? 'routes'
+      const extraExports = exports.filter((e) => e !== label).slice(0, 2)
+      const expSuffix = extraExports.length > 0 ? `(${extraExports.join(',')})` : ''
+      entries.push(`App.tsx:L${rStart}-${rEnd} ${label}${expSuffix}`)
+    }
+
+    const headerPath = join(appRoot, 'src', 'components', 'Header.tsx')
+    const headerFile = readLines(headerPath)
+    if (headerFile) {
+      const exports = extractExportedSymbols(headerPath)
+      const range = findTsDeclarationRange(headerFile.src, 'Header.tsx', tsMod, [
+        'Header',
+        ...exports.slice(0, 1),
+      ])
+      const rStart = range?.start ?? 1
+      const rEnd = range?.end ?? headerFile.totalLines
+      const label = exports.length > 0 ? exports.slice(0, 2).join(',') : 'Header'
+      entries.push(`Header.tsx:L${rStart}-${rEnd} ${label}`)
+    }
+
+    const homePath = join(appRoot, 'src', 'pages', 'Home.tsx')
+    const homeFile = readLines(homePath)
+    if (homeFile) {
+      const exports = extractExportedSymbols(homePath)
+      const range = findTsDeclarationRange(homeFile.src, 'Home.tsx', tsMod, [
+        'Home',
+        ...exports.slice(0, 1),
+      ])
+      const rStart = range?.start ?? 1
+      const rEnd = range?.end ?? homeFile.totalLines
+      const label = exports.length > 0 ? exports.slice(0, 2).join(',') : 'Home'
+      entries.push(`Home.tsx:L${rStart}-${rEnd} ${label}`)
+    }
+
+    const themePath = join(appRoot, 'src', 'theme.css')
+    const themeFile = readLines(themePath)
+    if (themeFile) {
+      const cssRange = findCssEditableRange(themeFile.src)
+      entries.push(
+        cssRange.hasRules
+          ? `theme.css:L${cssRange.start}-${cssRange.end} vars`
+          : `theme.css:L${cssRange.end}+ vars`,
+      )
+    }
+
+    const indexCssPath = join(appRoot, 'src', 'index.css')
+    const indexCssFile = readLines(indexCssPath)
+    if (indexCssFile) {
+      const cssRange = findCssEditableRange(indexCssFile.src)
+      entries.push(`index.css:L${cssRange.start}-${cssRange.end} @utility`)
+    }
+  }
+
+  if (apiRoot) {
+    const handlersPath = join(apiRoot, 'src', 'handlers', 'index.ts')
+    const handlersFile = readLines(handlersPath)
+    if (handlersFile) {
+      const exports = extractExportedSymbols(handlersPath)
+      const hasDefault = /^export\s+default\b/m.test(handlersFile.src)
+      const lines = handlersFile.src.split('\n')
+      let start = 1
+      let end = handlersFile.totalLines
+      const routerStartIdx = lines.findIndex((l) => /\brouter\b|\bRouter\s*\(/.test(l))
+      if (routerStartIdx !== -1) start = routerStartIdx + 1
+      const defaultIdx = lines.findIndex((l) => /^export\s+default\b/.test(l))
+      if (defaultIdx !== -1) end = defaultIdx + 1
+      const label =
+        exports.length > 0 ? exports.slice(0, 2).join(',') : hasDefault ? 'default' : 'router'
+      entries.push(`${apiPrefix}src/handlers/index.ts:L${start}-${end} ${label}`)
+    }
+
+    const contractsPath = join(apiRoot, 'src', 'types', 'contracts.ts')
+    const contractsFile = readLines(contractsPath)
+    if (contractsFile) {
+      const contractNames = extractContractExports(contractsPath) ?? []
+      const lines = contractsFile.src.split('\n')
+      const firstExportIdx = lines.findIndex((l) => /^export\b/.test(l))
+      const start = firstExportIdx !== -1 ? firstExportIdx + 1 : 1
+      const end = contractsFile.totalLines
+      const label = contractNames.length > 0 ? contractNames.slice(0, 2).join(',') : 'types'
+      entries.push(`${apiPrefix}src/types/contracts.ts:L${start}-${end} ${label}`)
+    }
+  }
+
+  return entries.length > 0 ? entries : undefined
 }
 
 /**
@@ -5050,6 +5312,7 @@ const PRESERVED_ROOT_KEYS = new Set([
   'configuredCapabilities',
   'existingFiles',
   'editMap',
+  'editBoundaries',
   'alreadyWired',
   'mountedRoutes',
   'appResources',
@@ -5154,6 +5417,7 @@ function enforceScaffoldBudget(
   shortFallbacks: {
     trust?: string
     verify: string
+    verifyMinimal?: string
     migrations?: string
     api?: string
     app?: string
@@ -5472,14 +5736,6 @@ function enforceScaffoldBudget(
     return out
   if (
     tryStep(() => {
-      if (ep && typeof ep === 'object' && typeof ep.verify === 'string') {
-        ep.verify = ep.verify.replace(/;cover custom pages/g, '')
-      }
-    }, true)
-  )
-    return out
-  if (
-    tryStep(() => {
       if (compact.brandingCommand !== undefined) delete compact.brandingCommand
     }, true)
   )
@@ -5524,7 +5780,6 @@ function enforceScaffoldBudget(
           .replace(/;isolated rate-limits/g, '')
           .replace(/,opts\.fetch\+auto unmount cleanup/g, '')
           .replace(/,getQueryClient\(\)\.clear\(\) \('@molecule\/app-query'\)/g, '')
-          .replace(/;cover custom pages/g, '')
           .replace(/,authClient\.logout\(\)/g, '')
         if (tighter !== c.tests) c.tests = tighter
       }
@@ -5541,7 +5796,7 @@ function enforceScaffoldBudget(
           .replace(/userMenu=\{<UserMenu \/>\}/, 'userMenu={<UserMenu/>}')
           .replace(/,no custom <nav>/, ',no <nav>')
           .replace(
-            /only for single-theme apps without dark-mode CSS,keep toggle if dark styles exist/,
+            /only without dark-mode CSS;keep toggle with dark styles/,
             'only without dark CSS',
           )
         if (next !== c.header) {
@@ -5910,8 +6165,8 @@ function enforceScaffoldBudget(
       }
       if (ep && typeof ep === 'object' && typeof ep.verify === 'string') {
         const nextVerify = ep.verify.replace(
-          /check_project\(\{steps:"typecheck,lint,build,unit,e2e",fix:true\}\)\. Playwright E2E is configured \(preflight-browser,e2e\)\./,
-          'check_project({steps:"typecheck,lint,build,unit,preflight-browser,e2e",fix:true}).',
+          /check_project\(\{steps:"typecheck,lint,build,unit,e2e",fix:true\}\)(;[^.]+)?\. Playwright E2E is configured \(preflight-browser,e2e\)\./,
+          'check_project({steps:"typecheck,lint,build,unit,preflight-browser,e2e",fix:true})$1.',
         )
         if (nextVerify !== ep.verify) {
           ep.verify = nextVerify
@@ -6063,6 +6318,41 @@ function enforceScaffoldBudget(
     }, true)
   )
     return out
+  if (
+    tryStep(() => {
+      const c = compact.contracts as Record<string, unknown> | undefined
+      if (c && typeof c === 'object' && typeof c.forms === 'string') {
+        const tighter = c.forms.replace(/;<Form role="search" onFormSubmit>\.$/, '.')
+        if (tighter !== c.forms) c.forms = tighter
+      }
+      const eb = compact.editBoundaries as string[] | undefined
+      if (Array.isArray(eb) && eb.length > 0) {
+        const tightened = eb.map((entry) => entry.replace(/\([^)]*\)/g, ''))
+        if (tightened.some((t, idx) => t !== eb[idx])) {
+          compact.editBoundaries = tightened
+        }
+      }
+    }, true)
+  )
+    return out
+  if (
+    tryStep(() => {
+      const c = compact.contracts as Record<string, unknown> | undefined
+      if (c && typeof c === 'object' && typeof c.tests === 'string') {
+        const next = c.tests
+          .replace(/;cover >= 2 custom domain pages via unit renderRoute or e2e\./, '.')
+          .replace(/;cover >= \d+ of \d+ custom domain pages via unit renderRoute or e2e\./, '.')
+          .replace(/;cover custom domain page via unit renderRoute or e2e\./, '.')
+        // Only strip duplicate coverage hint from `contracts.tests` when `editPoints.verify` STILL holds it!
+        const verifyText =
+          ep && typeof ep === 'object' && typeof ep.verify === 'string' ? ep.verify : ''
+        if (next !== c.tests && verifyText.includes('custom domain page')) {
+          c.tests = next
+        }
+      }
+    }, true)
+  )
+    return out
   // Only under sustained overflow after all prose & duplicate trimming: shed edit-contract fields
   // gradually, keeping `theme.css`/`index.css`/`branding.ts`/`Header.tsx` ahead of bare pruning.
   if (
@@ -6090,6 +6380,72 @@ function enforceScaffoldBudget(
       if (withoutMinor.length > 0 && withoutMinor.length < em.app.length) {
         em.app = withoutMinor
       }
+    }, true)
+  )
+    return out
+  if (
+    tryStep(() => {
+      const c = compact.contracts as Record<string, unknown> | undefined
+      let changed = false
+      if (c && typeof c === 'object') {
+        if (typeof c.ui === 'string') {
+          const next = c.ui.replace(
+            /; no custom page\/component \.css files or raw Tailwind;/,
+            ';no custom .css/raw Tailwind;',
+          )
+          if (next !== c.ui) {
+            c.ui = next
+            changed = true
+          }
+        }
+        if (typeof c.header === 'string') {
+          const next = c.header
+            .replace(/\('@molecule\/app-header-react';/, '(')
+            .replace(/;themeToggle=\{null\} only without dark CSS\)\./, ';themeToggle).')
+          if (next !== c.header) {
+            c.header = next
+            changed = true
+          }
+        }
+        if (typeof c.shell === 'string') {
+          const next = c.shell.replace(
+            /^App\.tsx:AppRoot\+routes:AppRoute\[\];/,
+            'App.tsx:AppRoot,routes;',
+          )
+          if (next !== c.shell) {
+            c.shell = next
+            changed = true
+          }
+        }
+        if (typeof c.tests === 'string') {
+          const next = c.tests
+            .replace(/TestResponse\{status,ok,body,headers,setCookies\};/g, '')
+            .replace(/;createClient\(\) per actor/g, '')
+            .replace(/;restart\(\):re-acquire createClient/g, '')
+            .replace(/,\{container,rerender,unmount\}/g, '')
+            .replace(
+              /E2E:expectHttpResponse\(\{method,path,status,phase,count\},fn\) '@molecule\/app-e2e-fixtures-default'\(intentional errors only;401s fail\)\./,
+              "E2E:expectHttpResponse(opts,fn) '@molecule/app-e2e-fixtures-default'.",
+            )
+          if (next !== c.tests) {
+            c.tests = next
+            changed = true
+          }
+        }
+      }
+      const eb = compact.editBoundaries as string[] | undefined
+      if (Array.isArray(eb) && eb.length > 0) {
+        const tightened = eb.map((entry) =>
+          entry
+            .replace(/\([^)]*\)/g, '')
+            .replace(/^((?:api\/)?src\/types\/contracts\.ts:L\d+-\d+)\s+\S+$/, '$1 types'),
+        )
+        if (tightened.some((t, idx) => t !== eb[idx])) {
+          compact.editBoundaries = tightened
+          changed = true
+        }
+      }
+      if (!changed) return
     }, true)
   )
     return out
@@ -6236,17 +6592,28 @@ function enforceScaffoldBudget(
     return out
 
   // 7. Final hard mathematical ceiling (after Step 6 has already dropped `trust`): shed lower-priority
-  // structures and tighten diagnostics BEFORE ever touching mandatory `contracts.ui`.
+  // structures and tighten diagnostics BEFORE ever touching mandatory `contracts.ui` or minimal `editPoints.verify`.
+  if (
+    shortFallbacks.verifyMinimal &&
+    tryStep(() => {
+      const epObj = compact.editPoints as Record<string, string> | undefined
+      if (epObj && typeof epObj === 'object') {
+        compact.editPoints = { verify: shortFallbacks.verifyMinimal }
+      }
+    })
+  )
+    return out
   for (const key of [
     'continuation',
     'verification',
     'packages',
     'alreadyWired',
     'infra',
+    'editBoundaries',
     'editMap',
-    'editPoints',
     'appResources',
     'mountedRoutes',
+    'editPoints',
   ]) {
     if (tryStep(() => delete compact[key])) return out
   }
@@ -7144,7 +7511,7 @@ export function compactScaffoldResult(
     const e2ePolicyNote = hasE2E
       ? 'Playwright E2E is configured (check_project({steps:"preflight-browser,e2e"}); use expectHttpResponse({method,path,status,phase,count},fn) from \'@molecule/app-e2e-fixtures-default\' only for intentional error actions such as invalid login or unauthorized access; unexpected 401s fail).'
       : hasApp
-        ? 'No Playwright/dev-server curls; for browser checks use e2e:true or local @playwright/test + check_project({steps:"preflight-browser,e2e"}) (no /tmp Playwright).'
+        ? 'No Playwright/dev-server curls; browser: e2e:true or local @playwright/test + check_project({steps:"preflight-browser,e2e"}) (no /tmp).'
         : 'No Playwright/dev-server curls.'
     const uiKitPkg = resolveFrameworkUiPackage(framework, effectiveCatalogForUi, appFrameworks)
     const reactUiKitPkg = uiKitPkg === '@molecule/app-ui' ? '@molecule/app-ui-react' : uiKitPkg
@@ -7200,8 +7567,12 @@ export function compactScaffoldResult(
     const e2eContractPart = hasE2E
       ? " E2E:expectHttpResponse({method,path,status,phase,count},fn) ('@molecule/app-e2e-fixtures-default') only for intentional error actions (e.g. invalid login, unauthorized access); unexpected 401s fail."
       : ''
-    const reactTestsContract = `${apiTestsContractPart}UI:import { renderRoute, renderApp, waitForCondition } from '../test-utils/renderApp.js' (renderRoute(initialPath${hasAppAuthUi ? ',{session?}' : ''})|renderApp(el)),resp:MountedApp{container,rerender,unmount},opts:{fetch?,clearQueryCache?}${renderAppCustomSuffix},getQueryClient().clear() ('@molecule/app-query');cover custom pages.${e2eContractPart}`
-    const otherFwTestsContract = `${apiTestsContractPart}UI: setupProviders(), getQueryClient().clear(); cover custom pages.${e2eContractPart}`
+    const domainPageCoverageHint =
+      hasApp && !isStatic && !isEdgeWorker
+        ? deriveDomainPageCoverageHint(appRoot, isReact)
+        : undefined
+    const reactTestsContract = `${apiTestsContractPart}UI:import { renderRoute, renderApp, waitForCondition } from '../test-utils/renderApp.js' (renderRoute(initialPath${hasAppAuthUi ? ',{session?}' : ''})|renderApp(el)),resp:MountedApp{container,rerender,unmount},opts:{fetch?,clearQueryCache?}${renderAppCustomSuffix},getQueryClient().clear() ('@molecule/app-query');${domainPageCoverageHint ?? 'cover >= 2 custom domain pages via unit renderRoute or e2e'}.${e2eContractPart}`
+    const otherFwTestsContract = `${apiTestsContractPart}UI: setupProviders(), getQueryClient().clear(); ${domainPageCoverageHint ?? 'cover >= 2 custom domain pages via unit or e2e'}.${e2eContractPart}`
     const hasAppEntryFile = Boolean(appRoot && existsSync(join(appRoot, 'src', 'App.tsx')))
     const brandingContract = extractBrandingContract(appRoot, appPrefix)
     const hasBrandingFile = Boolean(brandingContract)
@@ -7280,7 +7651,8 @@ export function compactScaffoldResult(
               ui: `Use ${reactUiKitPkg} + getClassMap() ${classMapKeyPatterns}; no custom page/component .css files or raw Tailwind; ${themeCssContract}; @utility in index.css + AppStyles + cm.appStyle(); useListRoute().`,
               ...(reactShellParts.length > 0 ? { shell: `${reactShellParts.join('; ')}.` } : {}),
               header: headerContract!,
-              forms: "<Form noValidate onFormSubmit={...}>('@molecule/app-ui-react').",
+              forms:
+                '<Form noValidate onFormSubmit={...}>(\'@molecule/app-ui-react\');<Form role="search" onFormSubmit>.',
               pagination:
                 '<Pagination page={page} totalPages={totalPages} onChange={setPage}/>(useListRoute(),never useState(1)).',
               ...(queryStateContract ? { query: queryStateContract } : {}),
@@ -7490,6 +7862,15 @@ export function compactScaffoldResult(
               ...(appFiles.length > 0 ? { app: appFiles } : {}),
             }
           })()
+        : undefined
+    const editBoundaries =
+      projectPath && !isTemplate && !isEdgeWorker && !isStaticNode && !isStatic
+        ? extractStarterEditBoundaries({
+            appRoot: hasApp ? appRoot : undefined,
+            apiRoot: hasApi ? apiRoot : undefined,
+            apiPrefix,
+            tsMod: tsModForProject,
+          })
         : undefined
     const alreadyWired =
       projectPath && !isTemplate && !isStatic && !isStaticNode && !isEdgeWorker
@@ -7756,6 +8137,7 @@ export function compactScaffoldResult(
       ...(configuredCapabilities.length > 0 ? { configuredCapabilities } : {}),
       ...(existingFiles ? { existingFiles } : {}),
       ...(editMap ? { editMap } : {}),
+      ...(editBoundaries ? { editBoundaries } : {}),
       ...(alreadyWired ? { alreadyWired } : {}),
       ...(mountedRoutes ? { mountedRoutes } : {}),
       ...(appResources ? { appResources } : {}),
@@ -7797,15 +8179,20 @@ export function compactScaffoldResult(
         : `README;check_project({steps:"${verifySteps}",fix:true}). Browser checks: e2e:true or local @playwright/test + preflight-browser,e2e (no /tmp).`
       : hasApp
         ? hasE2E
-          ? `${readmeNote};check_project({steps:"${verifySteps}",fix:true});cover custom pages. Playwright E2E is configured (preflight-browser,e2e; expectHttpResponse() only for intentional error actions).`
-          : `${readmeNote};check_project({steps:"${verifySteps}",fix:true});cover custom pages. Browser UI checks: e2e:true at scaffold or local @playwright/test + check_project({steps:"preflight-browser,e2e"}) (no /tmp Playwright).`
+          ? `${readmeNote};check_project({steps:"${verifySteps}",fix:true});${domainPageCoverageHint}. Playwright E2E is configured (preflight-browser,e2e; expectHttpResponse() only for intentional error actions).`
+          : `${readmeNote};check_project({steps:"${verifySteps}",fix:true});${domainPageCoverageHint}. Browser UI checks: e2e:true at scaffold or local @playwright/test + check_project({steps:"preflight-browser,e2e"}) (no /tmp Playwright).`
         : `${readmeNote};check_project({steps:"${verifySteps}",fix:true})`
+    const verifyMinimal =
+      hasApp && domainPageCoverageHint
+        ? `check_project({steps:"${verifySteps}",fix:true});${domainPageCoverageHint}.`
+        : `check_project({steps:"${verifySteps}",fix:true})`
     return enforceScaffoldBudget(
       compact,
       budgetChars,
       {
         trust: compactTrustFallback,
         verify: verifyFallback,
+        verifyMinimal,
         ...(isStaticNode
           ? {
               static:

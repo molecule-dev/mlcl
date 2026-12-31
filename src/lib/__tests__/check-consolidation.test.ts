@@ -356,11 +356,16 @@ describe('Wave 28 L4: consolidated check_project verification path', () => {
           if (fs.existsSync(${JSON.stringify(childPidFile)})) {
             fs.writeFileSync(${JSON.stringify(envOut)}, JSON.stringify({
               PORT: process.env.PORT,
+              API_PORT: process.env.API_PORT,
               VITE_PORT: process.env.VITE_PORT,
+              APP_PORT: process.env.APP_PORT,
               VITE_HOST: process.env.VITE_HOST,
               VITE_OPEN: process.env.VITE_OPEN,
               VITE_API_PROXY_TARGET: process.env.VITE_API_PROXY_TARGET,
               MLCL_CHECK_ISOLATED_E2E: process.env.MLCL_CHECK_ISOLATED_E2E,
+              MOL_E2E_ISOLATED: process.env.MOL_E2E_ISOLATED,
+              SQLITE_PATH: process.env.SQLITE_PATH,
+              DATABASE_PATH: process.env.DATABASE_PATH,
             }))
             console.log('  1 passed (0.1s)')
             process.exit(0)
@@ -372,11 +377,21 @@ describe('Wave 28 L4: consolidated check_project verification path', () => {
     })
 
     const savedPort = process.env.PORT
+    const savedApiPort = process.env.API_PORT
     const savedVitePort = process.env.VITE_PORT
+    const savedAppPort = process.env.APP_PORT
     const savedAppBase = process.env.APP_BASE
+    const savedSqlitePath = process.env.SQLITE_PATH
+    const savedDatabasePath = process.env.DATABASE_PATH
+    const savedDatabaseUrl = process.env.DATABASE_URL
     delete process.env.PORT
+    delete process.env.API_PORT
     delete process.env.VITE_PORT
+    delete process.env.APP_PORT
     delete process.env.APP_BASE
+    delete process.env.SQLITE_PATH
+    delete process.env.DATABASE_PATH
+    delete process.env.DATABASE_URL
     try {
       const res = await runCheckLocal(
         root,
@@ -388,21 +403,29 @@ describe('Wave 28 L4: consolidated check_project verification path', () => {
 
       const captured = JSON.parse(readFileSync(envOut, 'utf8')) as Record<string, string>
       expect(Number(captured.PORT)).toBeGreaterThan(0)
+      expect(captured.API_PORT).toBe(captured.PORT)
       expect(Number(captured.VITE_PORT)).toBeGreaterThan(0)
+      expect(captured.APP_PORT).toBe(captured.VITE_PORT)
       expect(captured.PORT).not.toBe(captured.VITE_PORT)
       expect(Number(captured.PORT)).not.toBe(busy1.port)
       expect(Number(captured.VITE_PORT)).not.toBe(busy2.port)
       expect(captured.VITE_API_PROXY_TARGET).toBe(`http://127.0.0.1:${captured.PORT}`)
       expect(captured.VITE_OPEN).toBe('false')
       expect(captured.MLCL_CHECK_ISOLATED_E2E).toBe('1')
+      expect(captured.MOL_E2E_ISOLATED).toBe('1')
+      expect(captured.SQLITE_PATH).toBeTruthy()
+      expect(captured.SQLITE_PATH).not.toContain('data/app.db')
+      expect(captured.DATABASE_PATH).toBe(captured.SQLITE_PATH)
 
       // Lingering background server spawned inside E2E was cleanly reaped on exit.
       const childPid = Number(readFileSync(childPidFile, 'utf8'))
       expect(processIsRunning(childPid)).toBe(false)
 
-      // Custom PORT/VITE_PORT overrides are honored cleanly while still isolating E2E.
-      process.env.PORT = '4010'
-      process.env.VITE_PORT = '3010'
+      // Custom API_PORT/APP_PORT/DATABASE_PATH overrides are honored cleanly while still isolating E2E.
+      const explicitDb = join(externalDir, 'explicit-e2e.db')
+      process.env.API_PORT = '4010'
+      process.env.APP_PORT = '3010'
+      process.env.DATABASE_PATH = explicitDb
       const customRes = await runCheckLocal(
         root,
         { steps: ['e2e'], noCache: true },
@@ -412,16 +435,31 @@ describe('Wave 28 L4: consolidated check_project verification path', () => {
       expect(customRes.ok).toBe(true)
       const customCaptured = JSON.parse(readFileSync(envOut, 'utf8')) as Record<string, string>
       expect(customCaptured.PORT).toBe('4010')
+      expect(customCaptured.API_PORT).toBe('4010')
       expect(customCaptured.VITE_PORT).toBe('3010')
+      expect(customCaptured.APP_PORT).toBe('3010')
       expect(customCaptured.VITE_API_PROXY_TARGET).toBe('http://127.0.0.1:4010')
       expect(customCaptured.MLCL_CHECK_ISOLATED_E2E).toBe('1')
+      expect(customCaptured.MOL_E2E_ISOLATED).toBe('1')
+      expect(customCaptured.SQLITE_PATH).toBe(explicitDb)
+      expect(customCaptured.DATABASE_PATH).toBe(explicitDb)
     } finally {
       if (savedPort === undefined) delete process.env.PORT
       else process.env.PORT = savedPort
+      if (savedApiPort === undefined) delete process.env.API_PORT
+      else process.env.API_PORT = savedApiPort
       if (savedVitePort === undefined) delete process.env.VITE_PORT
       else process.env.VITE_PORT = savedVitePort
+      if (savedAppPort === undefined) delete process.env.APP_PORT
+      else process.env.APP_PORT = savedAppPort
       if (savedAppBase === undefined) delete process.env.APP_BASE
       else process.env.APP_BASE = savedAppBase
+      if (savedSqlitePath === undefined) delete process.env.SQLITE_PATH
+      else process.env.SQLITE_PATH = savedSqlitePath
+      if (savedDatabasePath === undefined) delete process.env.DATABASE_PATH
+      else process.env.DATABASE_PATH = savedDatabasePath
+      if (savedDatabaseUrl === undefined) delete process.env.DATABASE_URL
+      else process.env.DATABASE_URL = savedDatabaseUrl
     }
   })
 

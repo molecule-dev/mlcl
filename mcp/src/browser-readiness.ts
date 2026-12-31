@@ -269,6 +269,9 @@ export interface ProjectPlaywrightInstallation {
   executableExists: boolean
 }
 
+/** Primary structured MCP action for quiet, bounded browser remediation. */
+const QUIET_PREFLIGHT_NEXT_ACTION = 'check_project({ steps: "preflight-browser", fix: true })'
+
 /** Compact readiness result suitable for fast preflight probes and `scaffold_project` output. */
 export interface FastBrowserReadinessResult {
   status:
@@ -279,6 +282,9 @@ export interface FastBrowserReadinessResult {
   revision?: string
   executablePath?: string
   missingLibs?: string[]
+  /** Preferred quiet remediation action when automatic preflight can proceed. */
+  nextAction?: string
+  /** Shell fallback only when automatic remediation cannot proceed (e.g. missing npm package). */
   fixCommand?: string
   summary: string
 }
@@ -792,7 +798,7 @@ export function projectPinnedPlaywrightSetupGuidance(
     return {
       declared: true,
       fixCommand,
-      summary: `Playwright is declared in package.json but not installed in node_modules (preflight cannot install npm packages). Run \`${fixCommand}\` and then check_project({ steps: "preflight-browser" }).`,
+      summary: `Playwright is declared in package.json but not installed in node_modules (preflight cannot install npm packages). Run \`${fixCommand}\` and then ${QUIET_PREFLIGHT_NEXT_ACTION}.`,
     }
   }
   const hasAppWorkspace = existsSync(join(absRoot, 'app', 'package.json'))
@@ -802,7 +808,7 @@ export function projectPinnedPlaywrightSetupGuidance(
   return {
     declared: false,
     fixCommand,
-    summary: `Playwright (@playwright/test) is not installed in this project (preflight cannot supply a missing npm package; never install Playwright in /tmp). Pin Playwright to this project with \`${fixCommand}\`, then run check_project({ steps: "preflight-browser" }).`,
+    summary: `Playwright (@playwright/test) is not installed in this project (preflight cannot supply a missing npm package; never install Playwright in /tmp). Pin Playwright to this project with \`${fixCommand}\`, then run ${QUIET_PREFLIGHT_NEXT_ACTION}.`,
   }
 }
 
@@ -940,7 +946,6 @@ export async function probeFastBrowserReadiness(
 
   const tag = versionTag(installation)
   if (!installation.executableExists || !installation.executablePath) {
-    const installCmd = localInstallCommand(installation, 'install')
     const missingHostLibs = await probeHostLinuxBrowserSharedLibs(
       browser,
       installation.projectDir,
@@ -948,12 +953,6 @@ export async function probeFastBrowserReadiness(
       deps,
     )
     if (missingHostLibs.length > 0) {
-      const depsFixCmd = formatBoundedInstallDepsCommand(
-        localInstallCommand(installation, 'install-deps'),
-      )
-      const combinedFixCmd = formatBoundedInstallDepsCommand(
-        `${installCmd} && ${localInstallCommand(installation, 'install-deps')}`,
-      )
       const listed = missingHostLibs.slice(0, 3).join(', ')
       const extra = missingHostLibs.length > 3 ? `, +${missingHostLibs.length - 3} more` : ''
       return {
@@ -964,9 +963,9 @@ export async function probeFastBrowserReadiness(
           : {}),
         ...(installation.revision ? { revision: installation.revision } : {}),
         missingLibs: missingHostLibs,
-        fixCommand: combinedFixCmd,
+        nextAction: QUIET_PREFLIGHT_NEXT_ACTION,
         summary: boundBrowserDiagnosticSummary(
-          `Playwright ${browser}${tag} binary is missing & Linux libs (${listed}${extra}) missing. Run check_project({ steps: "preflight-browser" }) first or \`${depsFixCmd}\`.`,
+          `Playwright ${browser}${tag} binary and Linux libs (${listed}${extra}) are missing. Run ${QUIET_PREFLIGHT_NEXT_ACTION} to install quietly.`,
         ),
       }
     }
@@ -977,9 +976,9 @@ export async function probeFastBrowserReadiness(
         ? { playwrightVersion: installation.playwrightVersion }
         : {}),
       ...(installation.revision ? { revision: installation.revision } : {}),
-      fixCommand: installCmd,
+      nextAction: QUIET_PREFLIGHT_NEXT_ACTION,
       summary: boundBrowserDiagnosticSummary(
-        `Playwright ${browser}${tag} binary is missing. Run check_project({ steps: "preflight-browser" }) before manual install (or \`${installCmd}\`).`,
+        `Playwright ${browser}${tag} binary is missing. Run ${QUIET_PREFLIGHT_NEXT_ACTION} to install quietly.`,
       ),
     }
   }
@@ -993,9 +992,6 @@ export async function probeFastBrowserReadiness(
     const combined = `${lddRes.stdout}\n${lddRes.stderr}`
     const missingLibs = extractMissingPlaywrightSharedLibs(combined)
     if (missingLibs.length > 0) {
-      const fixCommand = formatBoundedInstallDepsCommand(
-        localInstallCommand(installation, 'install-deps'),
-      )
       const listed = missingLibs.slice(0, 4).join(', ')
       const extra = missingLibs.length > 4 ? `, +${missingLibs.length - 4} more` : ''
       return {
@@ -1007,9 +1003,9 @@ export async function probeFastBrowserReadiness(
         ...(installation.revision ? { revision: installation.revision } : {}),
         executablePath: installation.executablePath,
         missingLibs,
-        fixCommand,
+        nextAction: QUIET_PREFLIGHT_NEXT_ACTION,
         summary: boundBrowserDiagnosticSummary(
-          `Playwright ${browser}${tag} missing Linux libs (${listed}${extra}). Run check_project({ steps: "preflight-browser" }) or \`${fixCommand}\`.`,
+          `Playwright ${browser}${tag} missing Linux libs (${listed}${extra}). Run ${QUIET_PREFLIGHT_NEXT_ACTION} to install quietly.`,
         ),
       }
     }
@@ -1189,7 +1185,7 @@ export async function runStandalonePlaywrightPreflight(
           fixCommand: combinedFixCmd,
           requiresPrivilegedInstall: true,
           summary: boundBrowserDiagnosticSummary(
-            `Playwright ${browser}${tag} binary is missing & Linux libs (${listed}${extra}) missing. Run check_project({ steps: "preflight-browser" }) or \`${depsFixCmd}\`.`,
+            `Playwright ${browser}${tag} binary and Linux libs (${listed}${extra}) are missing. Run ${QUIET_PREFLIGHT_NEXT_ACTION} or fallback \`${depsFixCmd}\`.`,
           ),
           capturedLog: logChunks.join('\n\n'),
         }
@@ -1207,7 +1203,7 @@ export async function runStandalonePlaywrightPreflight(
         fixCommand: installFixCmd,
         requiresPrivilegedInstall: false,
         summary: boundBrowserDiagnosticSummary(
-          `Playwright ${browser}${tag} executable is not installed. Run check_project({ steps: "preflight-browser" }) or \`${installFixCmd}\`.`,
+          `Playwright ${browser}${tag} executable is not installed. Run ${QUIET_PREFLIGHT_NEXT_ACTION} or fallback \`${installFixCmd}\`.`,
         ),
         capturedLog: logChunks.join('\n\n'),
       }

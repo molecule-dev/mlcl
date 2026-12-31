@@ -4196,6 +4196,7 @@ function resolveRequestedMembersAcrossTypes(
   seenTypes: Set<tsTypes.Type>,
 ): {
   selected: ContractMemberSummary[]
+  dedupKeys: Array<string | null>
   missing: string[]
   allPropNames: string[]
 } {
@@ -4250,6 +4251,7 @@ function resolveRequestedMembersAcrossTypes(
   })
 
   const selected: ContractMemberSummary[] = []
+  const dedupKeys: Array<string | null> = []
   const missing: string[] = []
 
   for (const memberName of requestedMembers) {
@@ -4260,6 +4262,8 @@ function resolveRequestedMembersAcrossTypes(
       optional: boolean
       readonly: boolean
       isLiteral: boolean
+      declIds: string[]
+      overloadSigs: string[]
       armName?: string
       armTag?: string
       doc?: string
@@ -4285,15 +4289,36 @@ function resolveRequestedMembersAcrossTypes(
       // concise declared `(params) => ret` signatures directly from `.d.ts` AST declarations
       // so overloaded methods (e.g. `sp`) keep every overload cleanly and named union aliases
       // (e.g. `MaxWidthScale | Length`) stay concise while `collectTypeReferences` follows them.
+      // When inherited from a generic ancestor interface (distinct generic substitution), use
+      // checker-instantiated call signatures so concrete substituted type arguments are preserved.
       const methodDecls = (prop.getDeclarations() ?? []).filter((d): d is tsTypes.MethodSignature =>
         ts.isMethodSignature(d),
       )
-      const hasGenericTypeArgs =
-        (arm.flags & ts.TypeFlags.Object) !== 0 &&
-        Boolean((arm as tsTypes.TypeReference).typeArguments?.length)
-      if (
+      const armDecl = arm.getSymbol()?.declarations?.[0]
+      const hasGenericSubstitution =
+        ((arm.flags & ts.TypeFlags.Object) !== 0 &&
+          Boolean((arm as tsTypes.TypeReference).typeArguments?.length)) ||
+        methodDecls.some(
+          (mDecl) =>
+            ts.isInterfaceDeclaration(mDecl.parent) &&
+            Boolean(mDecl.parent.typeParameters?.length) &&
+            mDecl.parent !== armDecl,
+        )
+      const callSigs = pType.getCallSignatures()
+      const overloadSigs = callSigs.map((sig) =>
+        checker
+          .signatureToString(sig, entryFile, ts.TypeFormatFlags.NoTruncation)
+          .replace(/\s+/g, ' ')
+          .trim(),
+      )
+      if (methodDecls.length > 0 && hasGenericSubstitution && callSigs.length > 1) {
+        const instantiatedSigs = overloadSigs.filter(Boolean)
+        if (instantiatedSigs.length > 0) {
+          typeStr = instantiatedSigs.join('; ')
+        }
+      } else if (
         methodDecls.length > 0 &&
-        !hasGenericTypeArgs &&
+        !hasGenericSubstitution &&
         (methodDecls.length > 1 || typeStr.length > 180)
       ) {
         const declaredSigs: string[] = []
@@ -4335,6 +4360,9 @@ function resolveRequestedMembersAcrossTypes(
               : undefined
         if (cleanNamed) typeStr = cleanNamed
       }
+      const declIds = (prop.getDeclarations() ?? [])
+        .map((d) => `${d.getSourceFile().fileName}:${d.getStart()}:${d.getEnd()}`)
+        .sort()
       hits.push({
         prop,
         pType,
@@ -4342,6 +4370,8 @@ function resolveRequestedMembersAcrossTypes(
         optional: isOpt,
         readonly: isRo,
         isLiteral: isLiteralMemberType(ts, pType),
+        declIds,
+        overloadSigs,
         armName: armNames[armIdx],
         armTag: armTags[armIdx],
         doc: extractConciseNotes(ts, checker, prop)[0],
@@ -4363,6 +4393,18 @@ function resolveRequestedMembersAcrossTypes(
         type: only.typeStr,
         ...(only.doc ? { doc: only.doc } : {}),
       })
+      dedupKeys.push(
+        only.declIds.length > 0
+          ? JSON.stringify({
+              name: memberName,
+              declIds: only.declIds,
+              optional: only.optional,
+              readonly: only.readonly,
+              type: only.typeStr.replace(/\s+/g, ' ').trim(),
+              overloads: only.overloadSigs,
+            })
+          : null,
+      )
       continue
     }
 
@@ -4408,9 +4450,78 @@ function resolveRequestedMembersAcrossTypes(
       type: combinedType,
       ...(doc ? { doc } : {}),
     })
+    dedupKeys.push(
+      hits.every((h) => h.declIds.length > 0)
+        ? JSON.stringify({
+            name: memberName,
+            armDeclIds: hits.map((h) => h.declIds),
+            optional,
+            readonly,
+            type: combinedType.replace(/\s+/g, ' ').trim(),
+            overloads: hits.map((h) => h.overloadSigs),
+            doc: doc ?? '',
+          })
+        : null,
+    )
   }
 
-  return { selected, missing, allPropNames }
+  return { selected, dedupKeys, missing, allPropNames }
+}
+
+/**
+ * Resolution-time deduplication for inherited selected members across multiple requested
+ * symbols from the same package entry point. Only collapses members that match on ALL of:
+ * canonical declaration identity, normalized signature, optionality, readonly modifier, and
+ * overload set; preserves genuine overrides, distinct generic substitutions, optionality,
+ * and overload differences.
+ */
+function deduplicateSharedSelectedMembers(
+  symbols: readonly ContractSymbol[],
+  dedupKeysBySymbol: ReadonlyMap<ContractSymbol, ReadonlyArray<string | null>>,
+): void {
+  if (symbols.length < 2) return
+  const firstSeen = new Map<string, { member: ContractMemberSummary; owners: string[] }>()
+  for (const sym of symbols) {
+    const selected = sym.selectedMembers
+    const keys = dedupKeysBySymbol.get(sym)
+    if (!selected || !keys || selected.length === 0) continue
+    const kept: ContractMemberSummary[] = []
+    const sharedNames: string[] = []
+    for (let i = 0; i < selected.length; i++) {
+      const member = selected[i]!
+      const rawKey = keys[i]
+      if (!rawKey) {
+        kept.push(member)
+        continue
+      }
+      const scopedKey = `${sym.importPath}\0${rawKey}`
+      const existing = firstSeen.get(scopedKey)
+      if (!existing) {
+        firstSeen.set(scopedKey, { member, owners: [sym.name] })
+        kept.push(member)
+      } else {
+        if (!existing.owners.includes(sym.name)) {
+          existing.owners.push(sym.name)
+        }
+        if (!sharedNames.includes(member.name)) {
+          sharedNames.push(member.name)
+        }
+      }
+    }
+    if (sharedNames.length > 0) {
+      sym.sharedSelectedMembers = sharedNames
+      if (kept.length > 0) {
+        sym.selectedMembers = kept
+      } else {
+        delete sym.selectedMembers
+      }
+    }
+  }
+  for (const entry of firstSeen.values()) {
+    if (entry.owners.length > 1) {
+      entry.member.sharedBy = entry.owners
+    }
+  }
 }
 
 /**
@@ -5452,6 +5563,7 @@ function resolvePackageContractInternal(
   }
 
   const symbols: ContractSymbol[] = []
+  const memberDedupKeysBySymbol = new Map<ContractSymbol, ReadonlyArray<string | null>>()
 
   for (const exportName of chosenNames) {
     const rawSym = exportMap.get(exportName)!
@@ -5501,7 +5613,7 @@ function resolvePackageContractInternal(
       const propsType = extractComponentPropsType(ts, checker, symType, entryFile)
       if (propsType) {
         if (requestedMembers) {
-          const { selected, missing, allPropNames } = resolveRequestedMembersAcrossTypes(
+          const { selected, dedupKeys, missing, allPropNames } = resolveRequestedMembersAcrossTypes(
             ts,
             checker,
             [propsType],
@@ -5511,7 +5623,10 @@ function resolvePackageContractInternal(
             discoveredRefs,
             seenTypes,
           )
-          if (selected.length > 0) symEntry.selectedMembers = selected
+          if (selected.length > 0) {
+            symEntry.selectedMembers = selected
+            memberDedupKeysBySymbol.set(symEntry, dedupKeys)
+          }
           if (missing.length > 0) {
             symEntry.missingMembers = missing
             for (const m of missing) {
@@ -5664,7 +5779,7 @@ function resolvePackageContractInternal(
       }
 
       if (requestedMembers && memberTargetTypes.length > 0) {
-        const { selected, missing, allPropNames } = resolveRequestedMembersAcrossTypes(
+        const { selected, dedupKeys, missing, allPropNames } = resolveRequestedMembersAcrossTypes(
           ts,
           checker,
           memberTargetTypes,
@@ -5674,7 +5789,10 @@ function resolvePackageContractInternal(
           discoveredRefs,
           seenTypes,
         )
-        if (selected.length > 0) symEntry.selectedMembers = selected
+        if (selected.length > 0) {
+          symEntry.selectedMembers = selected
+          memberDedupKeysBySymbol.set(symEntry, dedupKeys)
+        }
         if (missing.length > 0) {
           symEntry.missingMembers = missing
           for (const m of missing) {
@@ -5773,7 +5891,7 @@ function resolvePackageContractInternal(
       const hasAnyArmProps =
         props.length > 0 || memberArms.some((arm) => checker.getPropertiesOfType(arm).length > 0)
       if (requestedMembers && hasAnyArmProps) {
-        const { selected, missing, allPropNames } = resolveRequestedMembersAcrossTypes(
+        const { selected, dedupKeys, missing, allPropNames } = resolveRequestedMembersAcrossTypes(
           ts,
           checker,
           [symType],
@@ -5783,7 +5901,10 @@ function resolvePackageContractInternal(
           discoveredRefs,
           seenTypes,
         )
-        if (selected.length > 0) symEntry.selectedMembers = selected
+        if (selected.length > 0) {
+          symEntry.selectedMembers = selected
+          memberDedupKeysBySymbol.set(symEntry, dedupKeys)
+        }
         if (missing.length > 0) {
           symEntry.missingMembers = missing
           for (const m of missing) {
@@ -5919,6 +6040,9 @@ function resolvePackageContractInternal(
           return ordered
         })()
       : symbols
+
+  // Deduplicate identical inherited selected members across requested symbols BEFORE budget allocation.
+  deduplicateSharedSelectedMembers(finalSymbols, memberDedupKeysBySymbol)
 
   // BFS transitive type-following (depth 1 -> maxDepth, bounded by maxReferencedTypes).
   // Process all domain types before framework plumbing types so plumbing never steals domain slots.

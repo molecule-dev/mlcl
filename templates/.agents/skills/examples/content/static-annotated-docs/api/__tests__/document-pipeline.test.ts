@@ -9,6 +9,7 @@ import type { AISummarizationProvider } from '@molecule/api-ai-summarization'
 import { createFileSummaryCache } from '@molecule/api-ai-summarization-llm'
 import { DEFAULT_SITE_ROUTES, resolveSiteConfig } from '@molecule/api-static-site'
 import { ProvenancePublicationError } from '@molecule/api-text-provenance'
+import { escapeHtml } from '@molecule/app-margin-notes-html'
 import { parseMarkdownBlocks } from '@molecule/app-markdown-marked'
 
 import { prepareAnnotatedDocument, processAnnotatedDocument } from '../lib/document-pipeline.js'
@@ -16,6 +17,7 @@ import {
   type AnnotatablePost,
   createAnnotatedAssetTags,
   createAnnotatedSiteHooks,
+  renderTranscriptLinks,
 } from '../lib/site-hooks.js'
 
 const tempDirs: string[] = []
@@ -371,5 +373,44 @@ describe('static annotated documentation pipeline (M1 + M2 + M3)', () => {
     expect(tags.headStyles).toContain('/docs/margin-notes.css')
     expect(tags.bodyEndExtra).toContain('/docs/margin-notes.js')
     expect(hooks.watchDirs!(site)).toEqual([transcriptsDir])
+
+    const rawName = 'guide #1 & <draft>.md'
+    const linksHtml = renderTranscriptLinks(site, DEFAULT_SITE_ROUTES.postPath('storage-guide'), [
+      { outputName: rawName },
+    ])
+    expect(linksHtml).toContain(
+      'href="/docs/posts/storage-guide/transcripts/guide%20%231%20%26%20%3Cdraft%3E.md"',
+    )
+    expect(linksHtml).not.toContain('<draft>')
+    expect(linksHtml).toContain(`>${escapeHtml(rawName)}</a>`)
+
+    // Escaping transcriptsDir outside site.rootDir is rejected by siteHooks.
+    const outsideDir = makeTempDir()
+    writeFileSync(
+      join(outsideDir, 'outside.md'),
+      '# Codex conversation\nModel: m\n\n## User\nHi\n\n## Assistant\nOk\n',
+    )
+    const escapingHooks = createAnnotatedSiteHooks({
+      transcriptsDir: outsideDir,
+      summarizers: [],
+    })
+    await expect(
+      escapingHooks.enrichPosts!(
+        [{ ...loadedPost, frontMatter: { transcripts: ['outside.md'] } }],
+        site,
+      ),
+    ).rejects.toThrow(/escapes site root/i)
+
+    // Declaring a parent-relative file trying to escape transcriptsDir into site.rootDir is rejected.
+    writeFileSync(
+      join(dir, 'root-secret.md'),
+      '# Codex conversation\nModel: m\n\n## User\nHi\n\n## Assistant\nSecret\n',
+    )
+    await expect(
+      hooks.enrichPosts!(
+        [{ ...loadedPost, frontMatter: { transcripts: ['../root-secret.md'] } }],
+        site,
+      ),
+    ).rejects.toThrow()
   })
 })

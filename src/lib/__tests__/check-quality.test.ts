@@ -5318,6 +5318,45 @@ describe('envExampleLines & server log path', () => {
     expect(custom5173Res.errors.filter((e) => e.includes('5173'))).toEqual([])
   })
 
+  it('flags populated .mol-scratch/ generated build artifacts non-destructively while ignoring empty/README-only scratch and .cache/summaries.json', () => {
+    // 1. Populated .mol-scratch/ with generated HTML/JS/dist tree emits a clear warning advising /tmp/mol-scratch and leaves files intact.
+    const dirtyRoot = makeWorkspace({
+      'package.json': JSON.stringify({
+        name: 'docs-site',
+        dependencies: { '@molecule/api-static-site': '1.0.0' },
+      }),
+      'src/index.ts': 'export const ok = true\n',
+      '.mol-scratch/README.md': '# .mol-scratch\n',
+      '.mol-scratch/dist/index.html': '<!doctype html><h1>Build</h1>\n',
+      '.mol-scratch/bundle.js': 'console.log(1)\n',
+    })
+    const dirtyRes = runStaticQualityChecks(dirtyRoot, dirtyRoot)
+    const scratchWarnings = dirtyRes.warnings.filter((w) => w.includes('.mol-scratch/'))
+    expect(scratchWarnings).toHaveLength(1)
+    expect(scratchWarnings[0]).toContain('/tmp/mol-scratch')
+    expect(scratchWarnings[0]).toContain('dist/index.html')
+    expect(scratchWarnings[0]).toContain('bundle.js')
+    expect(scratchWarnings[0]).not.toContain('\u2014')
+    // Non-destructive: generated files remain untouched on disk.
+    expect(readFileSync(join(dirtyRoot, '.mol-scratch', 'bundle.js'), 'utf8')).toContain(
+      'console.log(1)',
+    )
+
+    // 2. Empty or README-only .mol-scratch/ + legitimate .cache/summaries.json emit zero scratch warnings.
+    const cleanRoot = makeWorkspace({
+      'package.json': JSON.stringify({
+        name: 'docs-site',
+        dependencies: { '@molecule/api-static-site': '1.0.0' },
+      }),
+      'src/index.ts': 'export const ok = true\n',
+      '.mol-scratch/README.md': '# .mol-scratch\n',
+      '.cache/summaries.json': JSON.stringify({ version: 1, entries: {} }),
+    })
+    const cleanRes = runStaticQualityChecks(cleanRoot, cleanRoot)
+    expect(cleanRes.warnings.filter((w) => w.includes('.mol-scratch/'))).toEqual([])
+    expect(cleanRes.errors.filter((e) => e.includes('.mol-scratch/'))).toEqual([])
+  })
+
   it('emits zero em-dashes across check-quality.ts diagnostics', () => {
     const src = readFileSync(join(import.meta.dirname, '..', 'check-quality.ts'), 'utf8')
     expect(src).not.toContain('\u2014')

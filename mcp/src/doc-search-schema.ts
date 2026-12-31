@@ -9,8 +9,6 @@
 
 import { z } from 'zod'
 
-import { DOC_BATCH_HARD_MAX_CHARS, DOC_MAX_CHARS_HARD_CAP } from './package-contract.js'
-
 const nonEmptyTrimmed = (value: string): boolean => value.trim().length > 0
 
 const searchTermStrict = z.string().max(200).refine(nonEmptyTrimmed)
@@ -41,18 +39,18 @@ const subpathValue = z.string().max(120)
 
 const viewValue = z.enum(['contract', 'doc', 'full'])
 
+const positiveInt = z.number().min(1).refine(Number.isInteger, 'Expected integer')
+
 /** Output view mode for `read_package_doc`. */
 export const docViewSchema = viewValue
 
-/** Optional character budget for `read_package_doc` (clamped cleanly to [500, 7800] single or [500, 15600] batch). */
-export const docMaxCharsSchema = z
-  .number()
-  .int()
-  .min(1)
-  .describe(`500-${DOC_MAX_CHARS_HARD_CAP} (${DOC_BATCH_HARD_MAX_CHARS} batch)`)
+/** Optional output ceiling for `read_package_doc` (omit for automatic sizing; use view="full" for reference pages). */
+export const docMaxCharsSchema = positiveInt.describe(
+  'Optional output ceiling. Omit for automatic sizing. Use view="full" for reference pages.',
+)
 
 /** Optional 1-indexed page number for explicit `view: "full"` pagination. */
-export const docPageSchema = z.number().int().min(1)
+export const docPageSchema = positiveInt
 
 /** Exported symbols to resolve in contract view. */
 export const docSymbolsSchema = symbolsValue
@@ -85,7 +83,7 @@ export const docPackageRequestSchema = z.object({
   search: optionalSearchValue.optional(),
   section: sectionValue.optional(),
   sections: sectionsValue.optional(),
-  max_chars: z.number().int().min(1).optional(),
+  max_chars: positiveInt.optional(),
 })
 
 /** Up to 8 packages to read in one batched `read_package_doc` call (strings or per-package objects). */
@@ -93,4 +91,3 @@ export const docPackagesBatchSchema = z
   .array(z.union([z.string().max(200).refine(nonEmptyTrimmed), docPackageRequestSchema]))
   .max(8)
   .refine((items) => items.length > 0)
-  .describe('<=8 packages')

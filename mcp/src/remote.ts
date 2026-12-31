@@ -1276,7 +1276,12 @@ export function buildRemoteServer(): McpServer {
             item.req.sections.length > 0 ||
             item.req.search.length > 0,
         )
-        const { totalBudget, entryCaps } = resolveDocBatchBudgets(normalized, maxChars, {
+        const allProspective =
+          prepared.length > 1 && prepared.every((item) => item.contractRes?.kind !== 'contract')
+        const budgetRequests = allProspective
+          ? normalized.map((req) => ({ ...req, prospective: true }))
+          : normalized
+        const { totalBudget, entryCaps } = resolveDocBatchBudgets(budgetRequests, maxChars, {
           defaultSingle: allContractOnly
             ? CONTRACT_SINGLE_MAX_CHARS
             : hasExplicitSelector
@@ -1285,6 +1290,7 @@ export function buildRemoteServer(): McpServer {
           defaultBatch: allContractOnly ? CONTRACT_BATCH_MAX_CHARS : BATCH_DOC_DEFAULT_MAX_CHARS,
           hardSingle: CONTRACT_SINGLE_HARD_MAX_CHARS,
           hardBatch: CONTRACT_BATCH_HARD_MAX_CHARS,
+          ...(allProspective ? { prospective: true } : {}),
         })
 
         const batchEntries: SinglePassBatchDocEntry[] = prepared.map(

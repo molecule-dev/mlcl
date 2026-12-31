@@ -5618,6 +5618,16 @@
         "language model api",
         "llm provider"
       ],
+      "relatedCapabilities": [
+        {
+          "package": "@molecule/api-ai-summarization-llm",
+          "when": "cached, length-bounded summaries over any bonded @molecule/api-ai provider with offline cache reuse (summarizers: [])"
+        },
+        {
+          "package": "@molecule/api-ai-summarization",
+          "when": "swappable AISummarizationProvider core interface"
+        }
+      ],
       "quickStart": "import { requireProvider } from '@molecule/api-ai'\nimport type { ChatParams } from '@molecule/api-ai'\n\nconst ai = requireProvider()\nconst params: ChatParams = {\n  messages: [{ role: 'user', content: 'Hello!' }],\n  stream: true,\n}\nlet reply = ''\nfor await (const event of ai.chat(params)) {\n  if (event.type === 'text') reply += event.content // or forward the chunk to the client (SSE)\n}\nconsole.log(reply)"
     },
     "@molecule/api-ai-agents": {
@@ -6602,6 +6612,12 @@
         "deepseek",
         "deepseek llm",
         "deepseek ai"
+      ],
+      "relatedCapabilities": [
+        {
+          "package": "@molecule/api-ai-summarization-llm",
+          "when": "cached, length-bounded summaries composed over DeepSeek via createProvider({ aiProvider })"
+        }
       ],
       "quickStart": "// npm install @molecule/api-ai-deepseek --workspace=api\nimport { setProvider, requireProvider } from '@molecule/api-ai'\nimport { provider } from '@molecule/api-ai-deepseek'\n\n// Named registration — several AI providers can be bonded side by side\n// (getProviderByName('deepseek') targets this one); the FIRST one\n// registered also answers requireProvider() (see @molecule/api-ai).\nsetProvider('deepseek', provider) // reads DEEPSEEK_API_KEY from the environment\n\nlet reply = ''\nfor await (const event of requireProvider().chat({\n  messages: [{ role: 'user', content: 'Hello!' }],\n})) {\n  if (event.type === 'text') reply += event.content // or forward the chunk to the client (SSE)\n}",
       "egressHosts": [
@@ -8002,6 +8018,12 @@
         "gpt-4",
         "gpt",
         "openai api"
+      ],
+      "relatedCapabilities": [
+        {
+          "package": "@molecule/api-ai-summarization-llm",
+          "when": "cached, length-bounded summaries composed over OpenAI via createProvider({ aiProvider })"
+        }
       ],
       "quickStart": "// npm install @molecule/api-ai-openai --workspace=api\nimport { setProvider, requireProvider } from '@molecule/api-ai'\nimport { provider } from '@molecule/api-ai-openai'\n\n// Named registration — several AI providers can be bonded side by side\n// (getProviderByName('openai') targets this one); the FIRST one\n// registered also answers requireProvider() (see @molecule/api-ai).\nsetProvider('openai', provider) // reads OPENAI_API_KEY from the environment\n\nlet reply = ''\nfor await (const event of requireProvider().chat({\n  messages: [{ role: 'user', content: 'Hello!' }],\n})) {\n  if (event.type === 'text') reply += event.content // or forward the chunk to the client (SSE)\n}",
       "egressHosts": [
@@ -43783,11 +43805,14 @@
       "path": "packages/api/resources/user",
       "declare": [
         "createAccount",
+        "provisionUser",
         "signIn",
         "checkPassword",
         "issueSession",
         "getPublicProfiles",
         "CreateAccountInput",
+        "ProvisionUserInput",
+        "ProvisionUserResult",
         "SessionContext",
         "AccountResult",
         "AccountSession",
@@ -43802,6 +43827,8 @@
         "AccountResult": "type AccountResult = AccountSession | AccountFailure;",
         "AccountSession": "interface AccountSession {\n  ok: true;\n  user: types.Props;\n  token: string;\n}",
         "CreateAccountInput": "interface CreateAccountInput {\n  username?: string;\n  email?: string;\n  name?: string;\n  password: string;\n  deviceName?: string;\n}",
+        "ProvisionUserInput": "interface ProvisionUserInput {\n  props: ProvisionUserProps;\n  password?: string;\n  completeId?: string;\n}",
+        "ProvisionUserResult": "type ProvisionUserResult = {\n  status: 'created';\n  id: string;\n  props: SafeProps;\n  hasPassword: boolean;\n} | {\n  status: 'completed';\n  id: string;\n  props: SafeProps;\n  hasPassword: boolean;\n} | {\n  status: 'existing';\n  id: string;\n  props: SafeProps;\n  hasPassword: boolean;\n} | {\n  status: 'partial';\n  reason: 'credentialsFailed';\n  errorKey: string;\n  error: string;\n  id: string;\n  recovery: {\n    id: string;\n    passwordRequired: boolean;\n  };\n} | {\n  status: 'failed';\n  reason: ProvisionUserFailureReason;\n  errorKey: string;\n  error: string;\n  id?: string;\n};",
         "PublicProfile": "interface PublicProfile {\n  id: string;\n  username: string | null;\n  name: string | null;\n  bio: string | null;\n  avatar: string | null;\n}",
         "SessionContext": "interface SessionContext {\n  req: MoleculeRequest;\n  res: MoleculeResponse;\n}",
         "SignInInput": "interface SignInInput {\n  username?: string;\n  email?: string;\n  password: string;\n  twoFactorToken?: string;\n  deviceName?: string;\n}",
@@ -43809,6 +43836,7 @@
         "createAccount": "function createAccount(input: CreateAccountInput, context: SessionContext, resource?: types.HandlerResource): Promise<AccountResult>;",
         "getPublicProfiles": "function getPublicProfiles(userIds: readonly string[], resource?: Pick<HandlerResource, 'tableName'>): Promise<Map<string, PublicProfile>>;",
         "issueSession": "function issueSession(userId: string, context: SessionContext, options?: {\n  deviceName?: string;\n}): Promise<string>;",
+        "provisionUser": "function provisionUser({ name, tableName, schema = propsSchema }: types.HandlerResource, { props, password, completeId }: ProvisionUserInput): Promise<ProvisionUserResult>;",
         "signIn": "function signIn(input: SignInInput, context: SessionContext, resource?: types.HandlerResource): Promise<AccountResult>;"
       },
       "decisionGuide": {
@@ -47769,6 +47797,12 @@
         "static preview server",
         "live reload sse",
         "rss atom sitemap llms"
+      ],
+      "relatedCapabilities": [
+        {
+          "package": "@molecule/app-margin-notes-html",
+          "when": "framework-free margin-notes reading layout and ./testing Playwright geometry assertions (pair with @molecule/api-static-site/annotated)"
+        }
       ],
       "quickStart": "import { buildSite, defineSiteHooks, resolveSiteConfig } from '@molecule/api-static-site'\n\nconst hooks = defineSiteHooks({\n  routes: { postPath: (slug) => `docs/${encodeURIComponent(slug)}/` },\n})\nconst site = resolveSiteConfig({ rootDir: process.cwd(), title: 'Docs' })\nconst summary = await buildSite({\n  site,\n  hooks,\n  loadPosts: () => [{ slug: 'intro', title: 'Intro', description: 'Start here.', tags: [] }],\n  render: {\n    homePage: () => '<!doctype html><html><body><h1>Docs</h1></body></html>',\n    postPage: (_s, post) => `<!doctype html><html><body><h1>${post.title}</h1></body></html>`,\n  },\n})\nconsole.log(summary.fileCount, summary.outDir)"
     },

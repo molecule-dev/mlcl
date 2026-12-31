@@ -79,9 +79,10 @@ async function toPost(
 export async function loadPosts(postsDir: string, opt: LoadPostsOptions = {}): Promise<Post[]> {
   initContentBonds()
   const c = { ...CONTENT_DEFAULTS, ...opt }
-  const strict = c.strict ?? /^(?:1|true)$/.test(process.env.STRICT_CONTENT ?? '')
-  const reqDesc = c.requireDescription ?? strict
-  const reqTags = c.requireTags ?? strict
+  const strict =
+    opt.strict ?? (/^(?:1|true)$/.test(process.env.STRICT_CONTENT ?? '') || CONTENT_DEFAULTS.strict === true)
+  const reqDesc = strict || c.requireDescription === true
+  const reqTags = strict || c.requireTags === true
   const req = [
     ...new Set([
       'title',

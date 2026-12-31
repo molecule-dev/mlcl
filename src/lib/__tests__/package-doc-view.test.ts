@@ -12,6 +12,7 @@ import { findClosestReadmeHeadings } from '../package-contract.js'
 import {
   BATCH_DOC_DEFAULT_MAX_CHARS,
   BATCH_DOC_EXPLICIT_DEFAULT_MAX_CHARS,
+  BATCH_DOC_PROSPECTIVE_DEFAULT_MAX_CHARS,
   boundedAtCleanBoundary,
   DOC_VIEW_MAX_CHARS,
   docHeadings,
@@ -833,9 +834,10 @@ describe('Wave 27 P0.3: prospective reads, lossless code fragments, and serializ
 })
 
 describe('Wave 29b: inherited interface resolution in section lookups and reshaped overview/batch defaults', () => {
-  it('sets compact single overview default to 2,000 and explicit batch default to 10,000', () => {
+  it('sets compact single overview default to 2,000, bare batch defaults to 3,600 prospective / 5,000 installed, and mixed explicit default to 10,000', () => {
     expect(OVERVIEW_VIEW_MAX_CHARS).toBe(2_000)
-    expect(BATCH_DOC_DEFAULT_MAX_CHARS).toBe(6_000)
+    expect(BATCH_DOC_PROSPECTIVE_DEFAULT_MAX_CHARS).toBe(3_600)
+    expect(BATCH_DOC_DEFAULT_MAX_CHARS).toBe(5_000)
     expect(BATCH_DOC_EXPLICIT_DEFAULT_MAX_CHARS).toBe(10_000)
   })
 

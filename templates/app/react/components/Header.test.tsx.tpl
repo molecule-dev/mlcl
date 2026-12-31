@@ -15,6 +15,9 @@ import { MemoryRouter } from '@molecule/app-routing-react-router'
 
 import { renderApp } from '../test-utils/renderApp.js'
 import { Header } from './Header.js'
+{{#feature auth}}
+import type * as UserMenuModule from './UserMenu.js'
+{{/feature}}
 
 vi.mock('@molecule/app-header-react', async () => {
   const { Link } = await import('react-router')
@@ -44,7 +47,7 @@ vi.mock('@molecule/app-react', async (importOriginal) => ({
 
 {{#feature auth}}
 vi.mock('./UserMenu.js', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./UserMenu.js')>()),
+  ...(await importOriginal<typeof UserMenuModule>()),
   UserMenu: () => null,
 }))
 

@@ -48,6 +48,7 @@ export function toSearchEntry(pkg: RegistryPackage): SearchSourceEntry {
     // written for is read from them, and an equal score goes to the package others build on.
     runtimeDependencies: pkg.molecule?.runtimeDependencies,
     intentHints: pkg.molecule?.intentHints,
+    relatedCapabilities: pkg.molecule?.relatedCapabilities,
     decisionGuide: pkg.molecule?.decisionGuide,
     quickStart: pkg.molecule?.quickStart,
     secrets: pkg.molecule?.secrets,

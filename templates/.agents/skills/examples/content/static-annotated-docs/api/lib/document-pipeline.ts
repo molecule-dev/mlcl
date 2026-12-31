@@ -54,6 +54,15 @@ export const DEFAULT_SECTION_POLICY = {
   format: 'tldr' as SummarizeInput['format'],
 } as const
 
+/**
+ * Default margin-note kinds for annotated static documentation:
+ * - `summary` (`defaultOn: true`, `panel: 'follow'`): enabled by default; desktop displays notes
+ *   in the gutter and phone follows the active reading-line section in the bottom panel while on.
+ * - `provenance` (`defaultOn: false`, `panel: 'tap'`): starts off to keep reading uncluttered;
+ *   switching it on displays notes in the desktop gutter and follows active sections on phone,
+ *   while leaving it off allows tap-to-reveal pinning of marked passages on demand (dismissed by
+ *   tapping the passage again, pressing Escape, or tapping the dismiss button).
+ */
 export const DEFAULT_MARGIN_NOTE_KINDS: readonly MarginNoteKind[] = [
   { id: 'summary', label: 'Summaries', barLabel: 'Summary', defaultOn: true, panel: 'follow' },
   { id: 'provenance', label: 'Provenance', barLabel: 'Origin', defaultOn: false, panel: 'tap' },

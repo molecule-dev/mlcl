@@ -2159,12 +2159,14 @@ describe('add_package batch budget and chatter stripping', () => {
     expect(heavyText.length).toBeLessThanOrEqual(6_200)
     const heavyJson = JSON.parse(heavyText) as {
       path?: string
-      browserReadiness?: { status?: string; fixCommand?: string }
+      browserReadiness?: { status?: string; nextAction?: string; fixCommand?: string }
     }
     expect(heavyJson.path).toBe(fullProject)
     expect(heavyJson.browserReadiness).toBeDefined()
     expect(heavyJson.browserReadiness?.status).toBe('missing-binary')
-    expect(heavyJson.browserReadiness?.fixCommand).toContain('playwright install')
+    const remediation =
+      heavyJson.browserReadiness?.nextAction ?? heavyJson.browserReadiness?.fixCommand ?? ''
+    expect(remediation).toContain('preflight-browser')
     expect(heavyText).not.toContain('\u2014')
 
     // Wave 28 L3: stdio MCP `add_package` explicitly lists exact created/modified files and

@@ -153,8 +153,11 @@ describe('browser readiness (Wave 29 L2)', () => {
     expect(fast.status).toBe('missing-binary')
     expect(fast.playwrightVersion).toBe('1.64.1')
     expect(fast.revision).toBe('1248')
-    expect(fast.fixCommand).toBe('npx --no-install playwright install --only-shell chromium')
+    expect(fast.nextAction).toBe('check_project({ steps: "preflight-browser", fix: true })')
+    expect(fast.fixCommand).toBeUndefined()
     expect(fast.summary).toContain('binary is missing')
+    expect(fast.summary).toContain('check_project({ steps: "preflight-browser", fix: true })')
+    expect(fast.summary).not.toContain('npx --no-install playwright install')
     expect(fast.summary.length).toBeLessThanOrEqual(320)
     expect(fast.summary).not.toContain('\u2014')
 
@@ -207,10 +210,11 @@ describe('browser readiness (Wave 29 L2)', () => {
     })
     expect(fast.status).toBe('missing-libs')
     expect(fast.missingLibs).toHaveLength(6)
-    expect(fast.fixCommand).toContain("bash -o pipefail -c '")
-    expect(fast.fixCommand).toContain('tail -n 20')
+    expect(fast.nextAction).toBe('check_project({ steps: "preflight-browser", fix: true })')
+    expect(fast.fixCommand).toBeUndefined()
     expect(fast.summary).toContain('+2 more')
-    expect(fast.summary).toContain('check_project({ steps: "preflight-browser" })')
+    expect(fast.summary).toContain('check_project({ steps: "preflight-browser", fix: true })')
+    expect(fast.summary).not.toContain('playwright install-deps')
     expect(fast.summary.length).toBeLessThanOrEqual(320)
     expect(fast.summary).not.toContain('\u2014')
 
@@ -410,13 +414,12 @@ describe('browser readiness (Wave 29 L2)', () => {
     expect(fast.status).toBe('missing-binary')
     expect(fast.missingLibs).toContain('libnspr4.so')
     expect(fast.missingLibs).toContain('libnss3.so')
-    expect(fast.fixCommand).toContain(
-      '{ npx --no-install playwright install --only-shell chromium &&',
-    )
-    expect(fast.fixCommand).toContain('playwright install-deps chromium; } 2>&1 | tail -n 20')
-    expect(fast.summary).toContain('binary is missing')
+    expect(fast.nextAction).toBe('check_project({ steps: "preflight-browser", fix: true })')
+    expect(fast.fixCommand).toBeUndefined()
+    expect(fast.summary).toContain('binary and Linux libs')
     expect(fast.summary).toContain('libnspr4.so')
-    expect(fast.summary).toContain('check_project({ steps: "preflight-browser" })')
+    expect(fast.summary).toContain('check_project({ steps: "preflight-browser", fix: true })')
+    expect(fast.summary).not.toContain('playwright install')
     expect(fast.summary.length).toBeLessThanOrEqual(320)
     expect(fast.summary).not.toContain('\u2014')
 
@@ -435,7 +438,7 @@ describe('browser readiness (Wave 29 L2)', () => {
     expect(preflight.requiresPrivilegedInstall).toBe(true)
     expect(preflight.missingLibs).toContain('libnspr4.so')
     expect(preflight.summary).toContain('libnspr4.so')
-    expect(preflight.summary).toContain('check_project({ steps: "preflight-browser" })')
+    expect(preflight.summary).toContain('check_project({ steps: "preflight-browser", fix: true })')
     expect(preflight.summary.length).toBeLessThanOrEqual(320)
     expect(preflight.summary).not.toContain('\u2014')
 
@@ -450,7 +453,9 @@ describe('browser readiness (Wave 29 L2)', () => {
     })
     expect(noLdconfig.status).toBe('missing-binary')
     expect(noLdconfig.missingLibs).toBeUndefined()
-    expect(noLdconfig.summary).toContain('check_project({ steps: "preflight-browser" })')
+    expect(noLdconfig.nextAction).toBe('check_project({ steps: "preflight-browser", fix: true })')
+    expect(noLdconfig.fixCommand).toBeUndefined()
+    expect(noLdconfig.summary).toContain('check_project({ steps: "preflight-browser", fix: true })')
     expect(noLdconfig.summary.length).toBeLessThanOrEqual(320)
     expect(noLdconfig.summary).not.toContain('\u2014')
 
@@ -467,5 +472,23 @@ describe('browser readiness (Wave 29 L2)', () => {
     ).toBe(
       "bash -o pipefail -c '{ npx --no-install playwright install --only-shell chromium && npx --no-install playwright install-deps chromium; } 2>&1 | tail -n 20'",
     )
+  })
+
+  it('Wave 29c Stream 8: keeps fixCommand for non-auto-fixable not-installed state while routing missing-binary and missing-libs through nextAction', async () => {
+    const dir = makeTempDir('mlcl-not-installed-')
+    writeFileSync(
+      join(dir, 'package.json'),
+      JSON.stringify({ name: 'web', devDependencies: { '@playwright/test': '1.64.1' } }),
+    )
+    const notInstalled = await probeFastBrowserReadiness(dir, {
+      deps: { platform: 'linux', env: {}, uid: 1000 },
+    })
+    expect(notInstalled.status).toBe('not-installed')
+    expect(notInstalled.fixCommand).toBe('npm install')
+    expect(notInstalled.nextAction).toBeUndefined()
+    expect(notInstalled.summary).toContain(
+      'check_project({ steps: "preflight-browser", fix: true })',
+    )
+    expect(notInstalled.summary).not.toContain('\u2014')
   })
 })

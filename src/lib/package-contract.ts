@@ -14,17 +14,31 @@ export const CONTRACT_SINGLE_MAX_CHARS = 2_000
 /** Hard character ceiling for a single-package contract view when caller expands `max_chars`. */
 export const CONTRACT_SINGLE_HARD_MAX_CHARS = 7_800
 
-/** Default character budget for a bare multi-package batched contract view. */
-export const CONTRACT_BATCH_MAX_CHARS = 6_000
+/** Default aggregate character budget for a bare prospective multi-package batch (not installed). */
+export const CONTRACT_PROSPECTIVE_BATCH_MAX_CHARS = 3_600
+
+/** Default aggregate character budget for a bare installed multi-package batched contract view. */
+export const CONTRACT_BATCH_MAX_CHARS = 5_000
+
+/** Minimum automatic aggregate character budget for a targeted `symbols`/`members` batch. */
+export const CONTRACT_TARGETED_BATCH_MIN_CHARS = 3_500
+
+/** Standard automatic aggregate character budget ceiling for a targeted `symbols`/`members` batch. */
+export const CONTRACT_TARGETED_BATCH_DEFAULT_MAX_CHARS = 6_500
+
+/** Hard automatic expansion ceiling for targeted `symbols`/`members` batches needing room for requested contracts. */
+export const CONTRACT_TARGETED_BATCH_HARD_MAX_CHARS = 8_000
+
+/** Default automatic aggregate character budget for a detailed mixed batch (`sections`/`search` + `symbols`). */
+export const CONTRACT_MIXED_BATCH_DEFAULT_MAX_CHARS = 8_000
 
 /**
- * Default aggregate character budget for an explicit multi-package contract batch
- * (`symbols` / `members` / `section` / `search` across 2+ packages without `view: "full"`
- * or explicit higher `max_chars`).
+ * Automatic aggregate ceiling for a detailed mixed multi-package contract/doc batch
+ * (`sections`/`search` + `symbols` across 2+ packages without `view: "full"`).
  */
 export const CONTRACT_EXPLICIT_BATCH_DEFAULT_MAX_CHARS = 10_000
 
-/** Hard aggregate character ceiling for an explicit expanded multi-package batch. */
+/** Hard aggregate character ceiling for explicit `view: "full"` multi-package reference batches. */
 export const CONTRACT_BATCH_HARD_MAX_CHARS = 15_600
 
 /** Default aggregate character budget for scalar `read_package_doc` section/search responses. */
@@ -36,11 +50,8 @@ export const SCALAR_DOC_FULL_MAX_CHARS = 7_800
 /** Hard single-entry ceiling accepted for `max_chars` / `--max-chars` across CLI and MCP. */
 export const DOC_MAX_CHARS_HARD_CAP = 7_800
 
-/** Hard aggregate ceiling accepted for explicit detailed multi-package batches across CLI and MCP. */
+/** Hard aggregate ceiling accepted for explicit `view: "full"` multi-package batches across CLI and MCP. */
 export const DOC_BATCH_HARD_MAX_CHARS = 15_600
-
-/** Default per-entry allocation target for explicit contract entries inside a multi-package batch. */
-const DETAILED_BATCH_PER_ENTRY_TARGET_CHARS = 4_000
 
 /**
  * Clamp an optional caller-supplied `max_chars` value to `[500, hardCap]`, returning `undefined`
@@ -100,15 +111,17 @@ export interface DocBudgetRequestLike {
   sections?: readonly string[]
   search?: readonly string[]
   fullView?: boolean
+  /** True when this package entry is prospective (not installed on disk). */
+  prospective?: boolean
 }
 
 /**
  * True when a package entry in a multi-package batch explicitly requests detailed material
- * (`symbols`, `members`, `section`/`sections`, `search`, `view: "full"`, or explicit `max_chars`).
+ * (`symbols`, `members`, `section`/`sections`, `search`, or `view: "full"`).
+ * Supplying `max_chars` is strictly a hard output ceiling, never a request for more detail.
  */
 export function isDetailedDocBatchRequest(req: DocBudgetRequestLike): boolean {
   return (
-    req.maxChars !== undefined ||
     req.fullView === true ||
     (req.symbols?.length ?? 0) > 0 ||
     (req.members?.length ?? 0) > 0 ||
@@ -117,20 +130,29 @@ export function isDetailedDocBatchRequest(req: DocBudgetRequestLike): boolean {
   )
 }
 
+function hasTargetedContractSelectors(req: DocBudgetRequestLike): boolean {
+  return (req.symbols?.length ?? 0) > 0 || (req.members?.length ?? 0) > 0
+}
+
+function hasDocSectionOrSearchSelectors(req: DocBudgetRequestLike): boolean {
+  return (req.sections?.length ?? 0) > 0 || (req.search?.length ?? 0) > 0
+}
+
 /**
  * Compute unified total and per-entry character budgets for a normalized `read_package_doc`
- * or `mlcl docs` call:
- * - Single-entry calls (scalar or singleton `packages: [{ ... }]`) inherit nested `max_chars`
- *   and stay bounded by the single-entry hard ceiling (7,800). When both outer and nested
- *   limits are explicit, the smaller wins.
- * - Bare multi-package batches (2+ entries with no `symbols`, `members`, `section`/`sections`,
- *   `search`, `view: "full"`, or explicit `max_chars`) stay compact at `defaultBatch` (6,000).
- * - Explicit contract batches (`symbols`, `members`, `section`/`sections`, or `search` across
- *   2+ packages without `view: "full"` or explicit higher `max_chars`) scale cleanly to
- *   `defaultExplicitBatch` (8,000-10,000, capped at 10,000).
- * - Explicit expanded reference batches (`view: "full"` or explicit higher outer/per-entry
- *   `max_chars`) retain the `hardBatch` (15,600) ceiling, with per-entry ceilings
- *   `<= hardSingle` (7,800) and fair redistribution of unused budget across siblings.
+ * or `mlcl docs` call, strictly separating caller detail intent from `max_chars` ceilings:
+ * - Single-entry calls (scalar or singleton `packages: [{ ... }]`) default to `defaultSingle`
+ *   (2,000 bare, 3,500 section/search, 7,800 `view: "full"`), and honor explicit `max_chars`
+ *   up to `hardSingle` (7,800). When both outer and nested limits are explicit, the smaller wins.
+ * - Bare prospective batches (2+ bare packages, not installed): 3,600 automatic aggregate.
+ *   Passing `max_chars` only caps downward (never expands above 3,600 without selectors or `view: "full"`).
+ * - Bare installed batches (2+ bare packages, installed): 5,000 automatic aggregate.
+ *   Passing `max_chars` only caps downward (never expands above 5,000 without selectors or `view: "full"`).
+ * - Targeted `symbols` or `members` batches (no `sections`/`search`/`view: "full"`):
+ *   3,500 to 6,500 automatic aggregate (expanding within 8,000 only when requested contracts need room).
+ * - Detailed mixed batches (`sections`/`search` with or without `symbols`, no `view: "full"`):
+ *   8,000 automatic aggregate (scaling up to 10,000 for essential requested material).
+ * - Explicit `view: "full"` reference batches: retain 7,800 single / 15,600 batch with continuation.
  */
 export function resolveDocBatchBudgets(
   requests: ReadonlyArray<DocBudgetRequestLike>,
@@ -138,9 +160,13 @@ export function resolveDocBatchBudgets(
   defaults: {
     defaultSingle: number
     defaultBatch: number
+    defaultProspectiveBatch?: number
+    defaultTargetedBatch?: number
     defaultExplicitBatch?: number
     hardSingle?: number
     hardBatch?: number
+    /** True when this batch resolves prospective (not installed) packages. */
+    prospective?: boolean
   },
 ): { totalBudget: number; entryCaps: Array<number | undefined>; explicitTotal?: number } {
   const hardSingle = Math.max(
@@ -162,24 +188,27 @@ export function resolveDocBatchBudgets(
     500,
     Math.min(defaults.hardBatch ?? DOC_BATCH_HARD_MAX_CHARS, DOC_BATCH_HARD_MAX_CHARS),
   )
-  const defaultExplicitBatch = Math.max(
-    500,
-    Math.min(defaults.defaultExplicitBatch ?? CONTRACT_EXPLICIT_BATCH_DEFAULT_MAX_CHARS, hardBatch),
-  )
   const clampedOuter = clampExplicitDocMaxChars(outerMaxChars, hardBatch)
-  const isDetailedBatch =
-    clampedOuter !== undefined || requests.some((req) => isDetailedDocBatchRequest(req))
+  const isDetailedBatch = requests.some((req) => isDetailedDocBatchRequest(req))
+  const sepReserve = Math.max(0, requests.length - 1) * 7
+  const allExplicitItemCaps = requests.every((req) => req.maxChars !== undefined)
+  const sumExplicitItemCaps = allExplicitItemCaps
+    ? requests.reduce(
+        (sum, req) => sum + (clampExplicitDocMaxChars(req.maxChars, hardSingle) ?? hardSingle),
+        0,
+      )
+    : undefined
 
-  if (!isDetailedBatch) {
-    const totalBudget = Math.max(500, Math.min(defaults.defaultBatch, hardBatch))
-    return {
-      totalBudget,
-      entryCaps: requests.map(() => undefined),
+  const applyHardCeilings = (
+    automaticBudget: number,
+  ): { totalBudget: number; entryCaps: Array<number | undefined>; explicitTotal?: number } => {
+    let totalBudget = Math.max(500, Math.min(automaticBudget, hardBatch))
+    if (clampedOuter !== undefined) {
+      totalBudget = Math.max(500, Math.min(totalBudget, clampedOuter))
     }
-  }
-
-  if (clampedOuter !== undefined) {
-    const totalBudget = clampDocMaxChars(clampedOuter, defaults.defaultBatch, hardBatch)
+    if (sumExplicitItemCaps !== undefined) {
+      totalBudget = Math.max(500, Math.min(totalBudget, sumExplicitItemCaps + sepReserve))
+    }
     const entryCaps = requests.map((req) => {
       const itemCap = clampExplicitDocMaxChars(req.maxChars, hardSingle)
       if (itemCap !== undefined) return Math.min(itemCap, totalBudget)
@@ -188,44 +217,83 @@ export function resolveDocBatchBudgets(
     return {
       totalBudget,
       entryCaps,
-      explicitTotal: totalBudget,
+      ...(clampedOuter !== undefined ? { explicitTotal: totalBudget } : {}),
     }
   }
 
-  // Detailed multi-package batch with omitted outer `max_chars`:
-  // - Explicit expanded references (`view: "full"` or explicit per-entry `max_chars` whose
-  //   combined demand exceeds `defaultExplicitBatch`) scale up to `hardBatch` (15,600).
-  // - Standard explicit contract batches (`symbols` / `members` / `section` / `search`) cap
-  //   at `defaultExplicitBatch` (10,000), scaling cleanly from 8,000 (2 packages) to 10,000.
-  const perEntryDemands = requests.map((req) => {
-    const explicitItem = clampExplicitDocMaxChars(req.maxChars, hardSingle)
-    if (explicitItem !== undefined) return explicitItem
-    return isDetailedDocBatchRequest(req)
-      ? Math.min(DETAILED_BATCH_PER_ENTRY_TARGET_CHARS, hardSingle)
-      : CONTRACT_SINGLE_MAX_CHARS
-  })
-  const demandSum = perEntryDemands.reduce((sum, n) => sum + n, 0)
-  const allExplicitItemCaps = requests.every((req) => req.maxChars !== undefined)
-  const hasExplicitFullView = requests.some((req) => req.fullView === true)
-  const hasExplicitItemCaps = requests.some((req) => req.maxChars !== undefined)
-  const batchCap =
-    hasExplicitFullView || allExplicitItemCaps || hasExplicitItemCaps
-      ? hardBatch
-      : defaultExplicitBatch
-  const sepReserve = Math.max(0, requests.length - 1) * 7
-  const totalBudget = allExplicitItemCaps
-    ? Math.max(500, Math.min(batchCap, demandSum + sepReserve))
-    : Math.max(Math.min(defaults.defaultBatch, batchCap), Math.min(batchCap, demandSum))
-
-  const entryCaps = requests.map((req) => {
-    const itemCap = clampExplicitDocMaxChars(req.maxChars, hardSingle)
-    if (itemCap !== undefined) return Math.min(itemCap, totalBudget)
-    return totalBudget > hardSingle ? hardSingle : undefined
-  })
-  return {
-    totalBudget,
-    entryCaps,
+  if (!isDetailedBatch) {
+    const isProspectiveBatch =
+      defaults.prospective === true ||
+      (defaults.prospective !== false && requests.every((req) => req.prospective === true))
+    const prospectiveDefault = Math.max(
+      500,
+      Math.min(
+        defaults.defaultProspectiveBatch ?? CONTRACT_PROSPECTIVE_BATCH_MAX_CHARS,
+        defaults.defaultBatch,
+        hardBatch,
+      ),
+    )
+    const installedDefault = Math.max(500, Math.min(defaults.defaultBatch, hardBatch))
+    const bareBudget = isProspectiveBatch ? prospectiveDefault : installedDefault
+    return applyHardCeilings(bareBudget)
   }
+
+  const hasExplicitFullView = requests.some((req) => req.fullView === true)
+  if (hasExplicitFullView) {
+    return applyHardCeilings(hardBatch)
+  }
+
+  const hasDocSelectors = requests.some((req) => hasDocSectionOrSearchSelectors(req))
+  if (hasDocSelectors) {
+    // Detailed mixed batch (`sections`/`search` with or without `symbols`):
+    // 8,000 automatic aggregate, scaling up to 10,000 for essential requested material.
+    const mixedBase = Math.max(500, Math.min(CONTRACT_MIXED_BATCH_DEFAULT_MAX_CHARS, hardBatch))
+    const mixedCap = Math.max(
+      mixedBase,
+      Math.min(
+        defaults.defaultExplicitBatch ?? CONTRACT_EXPLICIT_BATCH_DEFAULT_MAX_CHARS,
+        hardBatch,
+      ),
+    )
+    const mixedDemand = requests.reduce((sum, req) => {
+      const hasDoc = hasDocSectionOrSearchSelectors(req)
+      const hasTargeted = hasTargetedContractSelectors(req)
+      if (hasDoc && hasTargeted) return sum + 3_000
+      if (hasDoc || hasTargeted) return sum + 2_500
+      return sum + 1_200
+    }, 0)
+    const autoMixed = Math.max(mixedBase, Math.min(mixedCap, mixedDemand))
+    return applyHardCeilings(autoMixed)
+  }
+
+  // Targeted `symbols` or `members` batch: 3,500 to 6,500 automatic aggregate, expanding
+  // within 8,000 only when requested contracts need room (5+ targeted entries or 6+ selectors).
+  const targetedMin = Math.max(500, Math.min(CONTRACT_TARGETED_BATCH_MIN_CHARS, hardBatch))
+  const targetedSoftCap = Math.max(
+    targetedMin,
+    Math.min(defaults.defaultTargetedBatch ?? CONTRACT_TARGETED_BATCH_DEFAULT_MAX_CHARS, hardBatch),
+  )
+  const targetedHardCap = Math.max(
+    targetedSoftCap,
+    Math.min(CONTRACT_TARGETED_BATCH_HARD_MAX_CHARS, hardBatch),
+  )
+  let targetedEntries = 0
+  let totalSelectors = 0
+  let rawDemand = 0
+  for (const req of requests) {
+    const selCount = (req.symbols?.length ?? 0) + (req.members?.length ?? 0)
+    if (selCount > 0) {
+      targetedEntries++
+      totalSelectors += selCount
+      rawDemand += Math.min(3_200, 1_750 + Math.max(0, selCount - 1) * 350)
+    } else {
+      rawDemand += 1_000
+    }
+  }
+  const needsExpansionRoom = targetedEntries >= 5 || totalSelectors >= 6
+  const targetedCap = needsExpansionRoom ? targetedHardCap : targetedSoftCap
+  const autoTargeted = Math.max(targetedMin, Math.min(targetedCap, rawDemand))
+  return applyHardCeilings(autoTargeted)
 }
 
 /** Default maximum number of symbols auto-selected when callers omit `symbols`. */
@@ -273,6 +341,8 @@ export interface PackageWiringInfo {
   needsProvider?: string[]
   /** Environment variables read by this package. */
   envVars?: Array<{ name: string; required: boolean }>
+  /** Transitive `@molecule/*` runtime install closure required for clean installs. */
+  installClosure?: string[]
 }
 
 /** A single resolved member on a symbol's props, return, or object type. */
@@ -284,6 +354,12 @@ export interface ContractMemberSummary {
   type: string
   /** Optional concise JSDoc summary. */
   doc?: string
+  /**
+   * Requested symbol names in the same contract that expose this identical resolved member
+   * (same canonical declaration identity, normalized signature, optionality, readonly flag,
+   * and overload set). Set during resolution-time deduplication when 2+ symbols share it.
+   */
+  sharedBy?: string[]
 }
 
 /** Category of an exported symbol for prioritization and rendering. */
@@ -415,6 +491,11 @@ export interface ContractSymbol {
   }
   /** Focused member signatures when the caller requested specific `members`. */
   selectedMembers?: ContractMemberSummary[]
+  /**
+   * Requested member names whose identical inherited signatures were deduplicated onto
+   * another requested symbol in the same contract (annotated via `sharedBy`).
+   */
+  sharedSelectedMembers?: string[]
   /** Requested `members` not present on this symbol's type. */
   missingMembers?: string[]
   /** Concise behavioral defaults, thrown errors, and constraints from JSDoc. */

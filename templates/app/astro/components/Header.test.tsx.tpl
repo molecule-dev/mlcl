@@ -13,6 +13,9 @@ import { createMemoryRouter } from '@molecule/app-routing'
 import { createEchoClassMap, setClassMap } from '@molecule/app-ui'
 
 import { Header } from './Header.js'
+{{#feature auth}}
+import type * as UserMenuModule from './UserMenu.js'
+{{/feature}}
 
 setClassMap(createEchoClassMap())
 
@@ -41,7 +44,7 @@ vi.mock('@molecule/app-react', async (importOriginal) => ({
 
 {{#feature auth}}
 vi.mock('./UserMenu.js', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./UserMenu.js')>()),
+  ...(await importOriginal<typeof UserMenuModule>()),
   UserMenu: () => null,
 }))
 

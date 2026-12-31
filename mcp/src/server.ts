@@ -2142,7 +2142,12 @@ server.registerTool(
           item.req.sections.length > 0 ||
           item.req.search.length > 0,
       )
-      const { totalBudget, entryCaps } = resolveDocBatchBudgets(normalized, maxChars, {
+      const allProspective =
+        prepared.length > 1 && prepared.every((item) => item.contractRes?.kind !== 'contract')
+      const budgetRequests = allProspective
+        ? normalized.map((req) => ({ ...req, prospective: true }))
+        : normalized
+      const { totalBudget, entryCaps } = resolveDocBatchBudgets(budgetRequests, maxChars, {
         defaultSingle: allContractOnly
           ? CONTRACT_SINGLE_MAX_CHARS
           : hasExplicitSelector
@@ -2151,6 +2156,7 @@ server.registerTool(
         defaultBatch: allContractOnly ? CONTRACT_BATCH_MAX_CHARS : BATCH_DOC_DEFAULT_MAX_CHARS,
         hardSingle: CONTRACT_SINGLE_HARD_MAX_CHARS,
         hardBatch: CONTRACT_BATCH_HARD_MAX_CHARS,
+        ...(allProspective ? { prospective: true } : {}),
       })
 
       const jointItems: JointBatchDocItem[] = prepared.map(({ req, contractRes, docRes }, idx) => {
@@ -2799,13 +2805,12 @@ function attachBrowserReadinessWithinBudget(
   if (readiness.status === 'not-applicable') return null
   if (readiness.status === 'skipped' && !browserSelected) return null
 
-  const nextCommand =
+  const nextAction = readiness.nextAction
+  const fixCommand =
     readiness.fixCommand ??
-    (readiness.status === 'not-installed'
+    (!nextAction && readiness.status === 'not-installed'
       ? projectPinnedPlaywrightSetupGuidance(candidatePath).fixCommand
-      : readiness.status === 'missing-binary'
-        ? 'check_project({ steps: "preflight-browser" })'
-        : undefined)
+      : undefined)
 
   const fullField: Record<string, unknown> = {
     status: readiness.status,
@@ -2813,7 +2818,8 @@ function attachBrowserReadinessWithinBudget(
     ...(readiness.playwrightVersion ? { playwrightVersion: readiness.playwrightVersion } : {}),
     ...(readiness.revision ? { revision: readiness.revision } : {}),
     ...(readiness.missingLibs?.length ? { missingLibs: readiness.missingLibs.slice(0, 4) } : {}),
-    ...(nextCommand ? { fixCommand: nextCommand } : {}),
+    ...(nextAction ? { nextAction } : {}),
+    ...(fixCommand ? { fixCommand } : {}),
     summary: readiness.summary,
   }
   const withFull = JSON.stringify({ ...parsed, browserReadiness: fullField })
@@ -2823,7 +2829,8 @@ function attachBrowserReadinessWithinBudget(
     status: readiness.status,
     ...(readiness.browser ? { browser: readiness.browser } : {}),
     ...(readiness.missingLibs?.length ? { missingLibs: readiness.missingLibs.slice(0, 3) } : {}),
-    ...(nextCommand ? { fixCommand: nextCommand } : {}),
+    ...(nextAction ? { nextAction } : {}),
+    ...(fixCommand ? { fixCommand } : {}),
     summary: readiness.summary,
   }
   const withCompact = JSON.stringify({ ...parsed, browserReadiness: compactField })

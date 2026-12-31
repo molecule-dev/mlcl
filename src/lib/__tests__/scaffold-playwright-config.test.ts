@@ -1,5 +1,6 @@
 import * as nodeFs from 'node:fs'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import * as nodeOs from 'node:os'
 import { tmpdir } from 'node:os'
 import * as nodePath from 'node:path'
 import { dirname, join } from 'node:path'
@@ -74,6 +75,7 @@ function evaluateTemplate(
       return {
         existsSync: (p: string) => (p === '/etc/mol/app-root' ? false : nodeFs.existsSync(p)),
       }
+    if (spec === 'node:os') return nodeOs
     if (spec === 'node:path') return nodePath
     if (spec === 'node:url') return nodeUrl
     if (spec === '@playwright/test') {
@@ -173,5 +175,44 @@ describe('app/shared/playwright.config.ts.tpl standalone webServer', () => {
       timeout: 60_000,
     })
     expect(process.env.VITE_API_PROXY_TARGET).toBe('http://127.0.0.1:4010')
+  })
+
+  it('respects MOL_E2E_ISOLATED=1, API_PORT, APP_PORT, and DATABASE_PATH so local E2E runs never mutate api/data/app.db', () => {
+    const configPath = makeTempProject('full-stack-node')
+    const isolatedDb = join(dirname(dirname(configPath)), 'custom-e2e.db')
+    setEnv({
+      APP_BASE: undefined,
+      PORT: undefined,
+      API_PORT: '4123',
+      VITE_PORT: undefined,
+      APP_PORT: '3123',
+      VITE_HOST: '127.0.0.1',
+      VITE_API_PROXY_TARGET: undefined,
+      MLCL_CHECK_ISOLATED_E2E: undefined,
+      MOL_E2E_ISOLATED: '1',
+      DATABASE_PATH: isolatedDb,
+      SQLITE_PATH: undefined,
+      DATABASE_URL: undefined,
+    })
+    const cfg = evaluateTemplate(configPath)
+    expect(cfg.use?.baseURL).toBe('http://127.0.0.1:3123')
+    expect(cfg.webServer?.reuseExistingServer).toBe(false)
+    expect(process.env.PORT).toBe('4123')
+    expect(process.env.VITE_PORT).toBe('3123')
+    expect(process.env.VITE_API_PROXY_TARGET).toBe('http://127.0.0.1:4123')
+    expect(process.env.SQLITE_PATH).toBe(isolatedDb)
+    expect(process.env.DATABASE_PATH).toBe(isolatedDb)
+
+    // When MOL_E2E_ISOLATED=1 with no explicit DATABASE_PATH/SQLITE_PATH, auto-isolates to tmpdir (never api/data/app.db).
+    setEnv({
+      DATABASE_PATH: undefined,
+      SQLITE_PATH: undefined,
+      DATABASE_URL: undefined,
+      MOL_E2E_ISOLATED: '1',
+    })
+    evaluateTemplate(configPath)
+    expect(process.env.SQLITE_PATH).toBeTruthy()
+    expect(process.env.SQLITE_PATH).not.toContain('data/app.db')
+    expect(process.env.DATABASE_PATH).toBe(process.env.SQLITE_PATH)
   })
 })

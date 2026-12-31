@@ -30,6 +30,7 @@ import {
   existsSync,
   lstatSync,
   mkdirSync,
+  mkdtempSync,
   readdirSync,
   readFileSync,
   readlinkSync,
@@ -41,7 +42,7 @@ import {
 } from 'node:fs'
 import { createRequire } from 'node:module'
 import { createServer } from 'node:net'
-import { homedir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
@@ -1383,6 +1384,16 @@ const ERROR_LINE = /^\s*((?:\w*Error|Error)(?:\s*\[\w+\])?:\s*.+|Expected[:\s].+
 const VITEST_AT = /^\s*❯\s+(\S+?):(\d+):\d+/
 /** Playwright list reporter failure header, `  1) [chromium] › e2e/a.spec.ts:10:5 › title ───`. */
 const PLAYWRIGHT_FAIL = /^\s*\d+\)\s+(?:\[[^\]]+\]\s+›\s+)?(\S+?):(\d+):\d+\s+›\s+(.+?)\s*─*\s*$/
+const PLAYWRIGHT_LOCATOR_LINE = /^\s*Locator:\s*(.+)$/
+const PLAYWRIGHT_EXPECTED_LINE =
+  /^\s*(Expected(?:\s+(?:string|substring|pattern|value|length|number))?:\s*.+)$/
+const PLAYWRIGHT_RECEIVED_LINE = /^\s*(Received(?:\s+(?:string|value|length|number))?:\s*.+)$/
+const PLAYWRIGHT_STRICT_CANDIDATE = /^\s+(\d+\)\s+.+)$/
+const PLAYWRIGHT_BROWSER_ERROR =
+  /(?:hydration(?:\s+(?:failed|mismatch|error))?|minified react error #(?:418|422|423|425)|did not match what was rendered|text content does not match|\bconsole\.error\b|\bconsole error\b|\bpageerror\b|\bpage error\b|unexpected\s+(?:console|page)(?:\s+error)?|\[browser console error\])/i
+const PLAYWRIGHT_SPEC_STACK_FRAME =
+  /^\s+at\s+(?:.*\()?([^():\s]+\.(?:spec|test)\.[cm]?[jt]sx?):(\d+):\d+\)?\s*$/
+const PLAYWRIGHT_TALLY_LINE = /^\s*\d+\s+(?:failed|passed|flaky|skipped|did not run|interrupted)\b/
 
 /** Strip ANSI color escape sequences (Vite / tsc / eslint output is colorized). */
 const stripAnsi = (s: string): string =>
@@ -4042,10 +4053,103 @@ export function extractStepErrors(
     }
     m = PLAYWRIGHT_FAIL.exec(line)
     if (m) {
-      const error = nextError(i + 1)
-      if (isDuplicatePlaywrightLaunchError(error)) continue
-      if (!setupFailure || !error?.includes(setupFailure))
-        push(`${displayPath(m[1], root, dir)}:${m[2]} › ${m[3]}${error ? ` — ${error}` : ''}`)
+      let blockEnd = Math.min(lines.length, i + 65)
+      for (let j = i + 1; j < blockEnd; j++) {
+        if (PLAYWRIGHT_FAIL.test(lines[j]) || PLAYWRIGHT_TALLY_LINE.test(lines[j])) {
+          blockEnd = j
+          break
+        }
+      }
+      const blockLines = lines.slice(i + 1, blockEnd)
+      const primaryError = blockLines.map((l) => ERROR_LINE.exec(l)?.[1]).find(Boolean) ?? null
+      if (isDuplicatePlaywrightLaunchError(primaryError)) {
+        i = blockEnd - 1
+        continue
+      }
+      if (setupFailure && primaryError?.includes(setupFailure)) {
+        i = blockEnd - 1
+        continue
+      }
+      const specFile = displayPath(m[1], root, dir)
+      let specLine = m[2]
+      let locator: string | null = null
+      let expected: string | null = null
+      let received: string | null = null
+      let detailError: string | null = null
+      const strictCandidates: string[] = []
+      const browserErrors: string[] = []
+      const isStrictMode = blockLines.some((l) =>
+        /strict mode violation|resolved to \d+ elements/i.test(l),
+      )
+      let seenPrimary = false
+      for (const bl of blockLines) {
+        const trimmed = bl.trim()
+        if (!trimmed) continue
+        const errMatch = ERROR_LINE.exec(bl)
+        if (errMatch) {
+          if (!seenPrimary && errMatch[1] === primaryError) {
+            seenPrimary = true
+          } else if (
+            !detailError &&
+            errMatch[1] !== primaryError &&
+            !PLAYWRIGHT_EXPECTED_LINE.test(bl) &&
+            !isDuplicatePlaywrightLaunchError(errMatch[1])
+          ) {
+            detailError = errMatch[1]
+          }
+        }
+        if (!locator) {
+          const lm = PLAYWRIGHT_LOCATOR_LINE.exec(bl)
+          if (lm) locator = lm[1].trim()
+        }
+        if (!expected) {
+          const em = PLAYWRIGHT_EXPECTED_LINE.exec(bl)
+          if (em) expected = em[1].trim()
+        }
+        if (!received) {
+          const rm = PLAYWRIGHT_RECEIVED_LINE.exec(bl)
+          if (rm) received = rm[1].trim()
+        }
+        if (isStrictMode && strictCandidates.length < 3 && !PLAYWRIGHT_FAIL.test(bl)) {
+          const sc = PLAYWRIGHT_STRICT_CANDIDATE.exec(bl)
+          if (sc) strictCandidates.push(sc[1].trim())
+        }
+        if (
+          browserErrors.length < 2 &&
+          PLAYWRIGHT_BROWSER_ERROR.test(trimmed) &&
+          trimmed !== primaryError &&
+          !browserErrors.includes(trimmed)
+        ) {
+          browserErrors.push(trimmed)
+        }
+        if (specLine === m[2]) {
+          const frame = PLAYWRIGHT_SPEC_STACK_FRAME.exec(bl)
+          if (frame && displayPath(frame[1], root, dir) === specFile) {
+            specLine = frame[2]
+          }
+        }
+      }
+      const loc = `${specFile}:${specLine}`
+      push(`${loc} › ${m[3]}${primaryError ? `: ${primaryError}` : ''}`)
+      const assertionParts = [
+        locator ? `Locator: ${locator}` : null,
+        expected,
+        received,
+        detailError,
+      ].filter((part): part is string => Boolean(part))
+      if (assertionParts.length > 0) {
+        push(`${loc}: ${assertionParts.join(' | ')}`, MAX_LINT_RULE_ERROR_LINE_CHARS)
+      }
+      if (strictCandidates.length > 0) {
+        push(
+          `${loc}: strict mode candidates: ${strictCandidates.join('; ')}`,
+          MAX_LINT_RULE_ERROR_LINE_CHARS,
+        )
+      }
+      for (const bErr of browserErrors) {
+        push(`${loc}: browser: ${bErr}`)
+      }
+      i = blockEnd - 1
       continue
     }
     m = VITEST_FAIL.exec(line)
@@ -4084,6 +4188,20 @@ export function extractStepErrors(
   // FAIL lines that never showed an error under them still count.
   for (const name of failedTests) {
     if (!found.some((e) => e.includes(name.split(' > ').pop() ?? name))) push(`FAIL ${name}`)
+  }
+
+  // Surface top-level browser console / hydration errors emitted during a failed E2E run
+  // even when printed outside a test failure block (for example in pageerror/console listeners).
+  if (kind === 'e2e' && failed && !playwrightLaunchDiag) {
+    let addedBrowserErrors = 0
+    for (const rawLine of lines) {
+      if (addedBrowserErrors >= 2) break
+      const trimmed = rawLine.trim()
+      if (!trimmed || !PLAYWRIGHT_BROWSER_ERROR.test(trimmed)) continue
+      if (found.some((existing) => existing.includes(trimmed))) continue
+      push(`Browser error: ${trimmed}`)
+      addedBrowserErrors += 1
+    }
   }
 
   let summary: string | undefined
@@ -5559,10 +5677,12 @@ async function resolveIsolatedE2EEnv(
   step: ScriptCheckStep,
   packages: readonly CheckPackage[],
   sandboxMarkerPath?: string,
-): Promise<Record<string, string>> {
-  if (process.env.APP_BASE?.trim()) return {}
-  if (resolveEffectiveE2EProvider(process.env, sandboxMarkerPath) !== 'playwright') return {}
-  if (existsSync(sandboxMarkerPath ?? '/etc/mol/app-root')) return {}
+): Promise<{ env: Record<string, string>; cleanup?: () => void }> {
+  if (process.env.APP_BASE?.trim()) return { env: {} }
+  if (resolveEffectiveE2EProvider(process.env, sandboxMarkerPath) !== 'playwright') {
+    return { env: {} }
+  }
+  if (existsSync(sandboxMarkerPath ?? '/etc/mol/app-root')) return { env: {} }
 
   const hasApi = packages.some((pkg) => pkg.rel === 'api' && !pkg.runtime)
   const hasApp = packages.some((pkg) => pkg.rel === 'app')
@@ -5570,20 +5690,39 @@ async function resolveIsolatedE2EEnv(
   const host = process.env.VITE_HOST?.trim() || process.env.HOST?.trim() || '127.0.0.1'
 
   if (isFullStackNode) {
-    const apiPort = process.env.PORT?.trim()
-      ? Number(process.env.PORT.trim())
-      : await availableLoopbackPort()
-    const appPort = process.env.VITE_PORT?.trim()
-      ? Number(process.env.VITE_PORT.trim())
-      : await availableDistinctPort(apiPort)
+    const rawApiPort = process.env.API_PORT?.trim() || process.env.PORT?.trim()
+    const apiPort = rawApiPort ? Number(rawApiPort) : await availableLoopbackPort()
+    const rawAppPort = process.env.APP_PORT?.trim() || process.env.VITE_PORT?.trim()
+    const appPort = rawAppPort ? Number(rawAppPort) : await availableDistinctPort(apiPort)
+    const explicitDbPath = process.env.DATABASE_PATH?.trim() || process.env.SQLITE_PATH?.trim()
+    let tempDbDir: string | undefined
+    let dbEnv: Record<string, string> = {}
+    if (explicitDbPath) {
+      dbEnv = { SQLITE_PATH: explicitDbPath, DATABASE_PATH: explicitDbPath }
+    } else if (!process.env.DATABASE_URL?.trim()) {
+      tempDbDir = mkdtempSync(join(tmpdir(), 'mlcl-e2e-db-'))
+      const isolatedDbPath = join(tempDbDir, 'e2e.db')
+      dbEnv = { SQLITE_PATH: isolatedDbPath, DATABASE_PATH: isolatedDbPath }
+    }
     return {
-      PORT: String(apiPort),
-      VITE_PORT: String(appPort),
-      VITE_HOST: host,
-      VITE_OPEN: 'false',
-      VITE_API_PROXY_TARGET:
-        process.env.VITE_API_PROXY_TARGET?.trim() || `http://127.0.0.1:${apiPort}`,
-      MLCL_CHECK_ISOLATED_E2E: '1',
+      env: {
+        PORT: String(apiPort),
+        API_PORT: String(apiPort),
+        VITE_PORT: String(appPort),
+        APP_PORT: String(appPort),
+        VITE_HOST: host,
+        VITE_OPEN: 'false',
+        VITE_API_PROXY_TARGET:
+          process.env.VITE_API_PROXY_TARGET?.trim() || `http://127.0.0.1:${apiPort}`,
+        MLCL_CHECK_ISOLATED_E2E: '1',
+        MOL_E2E_ISOLATED: '1',
+        ...dbEnv,
+      },
+      cleanup: tempDbDir
+        ? () => {
+            rmSync(tempDbDir, { recursive: true, force: true })
+          }
+        : undefined,
     }
   }
 
@@ -5591,24 +5730,30 @@ async function resolveIsolatedE2EEnv(
     resolve(step.dir) === resolve(root) &&
     (existsSync(join(root, 'src', 'dev.ts')) || existsSync(join(root, 'src', 'build.ts')))
   if (isStaticNode) {
-    const port = process.env.PORT?.trim()
-      ? Number(process.env.PORT.trim())
-      : await availableLoopbackPort()
+    const rawPort = process.env.APP_PORT?.trim() || process.env.PORT?.trim()
+    const port = rawPort ? Number(rawPort) : await availableLoopbackPort()
     return {
-      PORT: String(port),
-      HOST: host,
-      MLCL_CHECK_ISOLATED_E2E: '1',
+      env: {
+        PORT: String(port),
+        APP_PORT: String(port),
+        HOST: host,
+        MLCL_CHECK_ISOLATED_E2E: '1',
+        MOL_E2E_ISOLATED: '1',
+      },
     }
   }
 
-  const appPort = process.env.VITE_PORT?.trim()
-    ? Number(process.env.VITE_PORT.trim())
-    : await availableLoopbackPort()
+  const rawAppPort = process.env.APP_PORT?.trim() || process.env.VITE_PORT?.trim()
+  const appPort = rawAppPort ? Number(rawAppPort) : await availableLoopbackPort()
   return {
-    VITE_PORT: String(appPort),
-    VITE_HOST: host,
-    VITE_OPEN: 'false',
-    MLCL_CHECK_ISOLATED_E2E: '1',
+    env: {
+      VITE_PORT: String(appPort),
+      APP_PORT: String(appPort),
+      VITE_HOST: host,
+      VITE_OPEN: 'false',
+      MLCL_CHECK_ISOLATED_E2E: '1',
+      MOL_E2E_ISOLATED: '1',
+    },
   }
 }
 
@@ -6108,18 +6253,22 @@ async function executePlannedCheck(
               ([otherStep, res]) =>
                 otherStep.kind === 'build' && otherStep.dir === step.dir && res.status === 'passed',
             )
-            const isolatedEnv = await resolveIsolatedE2EEnv(
+            const isolated = await resolveIsolatedE2EEnv(
               root,
               step,
               packages,
               options.sandboxMarkerPath,
             )
             step.extraEnv = {
-              ...isolatedEnv,
+              ...isolated.env,
               ...step.extraEnv,
               ...(builtInDir ? { MLCL_CHECK_BUILT: '1' } : {}),
             }
-            return run(step)
+            try {
+              return await run(step)
+            } finally {
+              isolated.cleanup?.()
+            }
           })
         }
         if (step.kind === 'typecheck') {

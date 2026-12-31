@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -10,19 +11,36 @@ import { e2eRunnerDefaults, resolveE2EProviderName } from '@molecule/app-e2e'
 // 5173; elsewhere Vite's scaffolded 3000. Set on process.env so the spec workers
 // and the e2e helpers, which read VITE_PORT themselves, see the same port.
 const inSandbox = existsSync('/etc/mol/app-root')
-process.env.VITE_PORT ||= inSandbox ? '5173' : '3000'
+const configuredAppPort = process.env.APP_PORT?.trim() || process.env.VITE_PORT?.trim()
+process.env.VITE_PORT = configuredAppPort || (inSandbox ? '5173' : '3000')
 const VITE_PORT = process.env.VITE_PORT
 const rawHost = process.env.VITE_HOST?.trim()
 const VITE_HOST = rawHost && rawHost !== '0.0.0.0' && rawHost !== '::' ? rawHost : 'localhost'
 const devOrigin = `http://${VITE_HOST}:${VITE_PORT}`
-const isolatedE2E = process.env.MLCL_CHECK_ISOLATED_E2E === '1'
+const isolatedE2E =
+  process.env.MOL_E2E_ISOLATED === '1' || process.env.MLCL_CHECK_ISOLATED_E2E === '1'
 const configDir = dirname(fileURLToPath(import.meta.url))
 const rootDir = join(configDir, '..')
 const hasRootWorkspace = existsSync(join(rootDir, 'package.json'))
 const hasApiDir = existsSync(join(rootDir, 'api'))
 const hasNodeApi = existsSync(join(rootDir, 'api', 'package.json'))
-if (hasNodeApi && process.env.PORT?.trim() && !process.env.VITE_API_PROXY_TARGET?.trim()) {
-  process.env.VITE_API_PROXY_TARGET = `http://${VITE_HOST}:${process.env.PORT.trim()}`
+const configuredApiPort = process.env.API_PORT?.trim() || process.env.PORT?.trim()
+if (hasNodeApi && configuredApiPort) {
+  process.env.PORT = configuredApiPort
+  if (!process.env.VITE_API_PROXY_TARGET?.trim()) {
+    process.env.VITE_API_PROXY_TARGET = `http://${VITE_HOST}:${configuredApiPort}`
+  }
+}
+if (hasNodeApi) {
+  const explicitDbPath = process.env.DATABASE_PATH?.trim() || process.env.SQLITE_PATH?.trim()
+  if (explicitDbPath) {
+    process.env.SQLITE_PATH = explicitDbPath
+    process.env.DATABASE_PATH = explicitDbPath
+  } else if (isolatedE2E && !process.env.DATABASE_URL?.trim()) {
+    const isolatedDbPath = join(tmpdir(), `mol-e2e-${process.pid}.db`)
+    process.env.SQLITE_PATH = isolatedDbPath
+    process.env.DATABASE_PATH = isolatedDbPath
+  }
 }
 
 /**

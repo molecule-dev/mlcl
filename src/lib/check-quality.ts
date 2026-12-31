@@ -5295,6 +5295,49 @@ const PLACEHOLDER_README_TITLE_RE = /^#\s+(?:project|my-app)\s*$/i
 const PLACEHOLDER_HTML_TITLE_RE = /<title>\s*(?:Project|Molecule App|App)\s*<\/title>/i
 
 /** Result of {@link runStaticQualityChecks}. */
+const SCRATCH_GENERATED_FILE_RE = /\.(?:html?|m?c?js|css|json|map|xml|wasm|gz|br)$/i
+const SCRATCH_BUILD_DIR_RE =
+  /(?:^|\/)(?:dist|build|out|public|_site|assets|coverage|storybook-static)(?:\/|$)/i
+const SCRATCH_BENIGN_ROOT_FILES = new Set(['readme.md', '.gitignore', '.gitkeep'])
+
+/**
+ * Inspect a project-local `.mol-scratch/` directory non-destructively for generated output
+ * or build trees (HTML/JS/CSS/JSON/dist artifacts), ignoring an empty directory or a benign
+ * top-level `README.md`. Never touches `.cache/` or deletes any files.
+ */
+function findScratchGeneratedArtifacts(scratchDir: string): string[] {
+  if (!existsSync(scratchDir)) return []
+  const found: string[] = []
+  const maxEntries = 200
+  let visited = 0
+  const walk = (absDir: string, relPrefix: string, depth: number): void => {
+    if (depth > 6 || visited >= maxEntries) return
+    let entries
+    try {
+      entries = readdirSync(absDir, { withFileTypes: true })
+    } catch (_error) {
+      return
+    }
+    for (const entry of entries) {
+      if (visited >= maxEntries) return
+      visited += 1
+      const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name
+      if (entry.isDirectory()) {
+        if (entry.name === 'node_modules' || entry.name === '.git') continue
+        walk(join(absDir, entry.name), rel, depth + 1)
+        continue
+      }
+      if (!entry.isFile()) continue
+      if (depth === 0 && SCRATCH_BENIGN_ROOT_FILES.has(entry.name.toLowerCase())) continue
+      if (SCRATCH_GENERATED_FILE_RE.test(entry.name) || SCRATCH_BUILD_DIR_RE.test(rel)) {
+        found.push(rel)
+      }
+    }
+  }
+  walk(scratchDir, '', 0)
+  return found.sort()
+}
+
 export interface StaticQualityResult {
   /** Blocking defects that fail the `lint` check step. */
   errors: string[]
@@ -8275,6 +8318,22 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
     resolve(dir) === resolve(root) ||
     hasMoleculeUi ||
     (!existsSync(join(root, 'app', 'package.json')) && hasMoleculeApi)
+  const scratchDirsToCheck = [join(dir, '.mol-scratch')]
+  if (checkRootReadme && resolve(dir) !== resolve(root)) {
+    scratchDirsToCheck.push(join(root, '.mol-scratch'))
+  }
+  for (const scratchDir of scratchDirsToCheck) {
+    const artifacts = findScratchGeneratedArtifacts(scratchDir)
+    if (artifacts.length > 0) {
+      const sample = artifacts.slice(0, 4).join(', ')
+      const extra = artifacts.length > 4 ? ` (+${artifacts.length - 4} more)` : ''
+      reportWarning(
+        scratchDir,
+        1,
+        `Project-local .mol-scratch/ contains generated output/build artifacts (${sample}${extra}): write throwaway build trees to workspace-external scratch (/tmp/mol-scratch) instead of leaving generated artifacts in the repo.`,
+      )
+    }
+  }
   const readmePath = join(root, 'README.md')
   if (checkRootReadme && existsSync(readmePath)) {
     const rootScoped = gitScopedFiles(root)

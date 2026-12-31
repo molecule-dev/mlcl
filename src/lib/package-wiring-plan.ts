@@ -32,6 +32,12 @@ export interface WiringRegistryEntry {
   exports?: readonly string[]
   secrets?: ReadonlyArray<{ name?: string; required?: boolean }>
   quickStart?: string
+  /** Runtime dependencies recorded in registry metadata (used to compute `@molecule/*` install closures). */
+  runtimeDependencies?: readonly string[]
+  /** Required `@molecule/*` peer packages recorded in registry metadata. */
+  moleculePeers?: readonly string[]
+  /** Default provider package for a core interface, if any. */
+  defaultProvider?: string
 }
 
 /** Classification of how a package wires into its core interface or app. */
@@ -69,8 +75,81 @@ export interface WiringPlan {
   note?: string
   /** Environment variables declared on this package. */
   envVars: Array<{ name: string; required: boolean }>
+  /**
+   * Transitive `@molecule/*` runtime install closure required so clean installs never hit
+   * `ERR_MODULE_NOT_FOUND` on transitive `@molecule/*` runtime or peer dependencies.
+   */
+  installClosure: string[]
   /** Machine-readable reason when `kind === 'unresolved'`. */
   unresolvedReason?: string
+}
+
+function normalizeMoleculePackageName(specifier: string): string | undefined {
+  const trimmed = specifier.trim()
+  if (!trimmed.startsWith('@molecule/')) return undefined
+  const parts = trimmed.split('/')
+  return parts.length >= 2 && parts[1] ? `${parts[0]}/${parts[1]}` : undefined
+}
+
+/**
+ * Compute the deterministic, cycle-safe transitive `@molecule/*` runtime install closure for a
+ * package from registry metadata: includes the package itself, its `implements` core, any
+ * `@molecule/*` modules imported by wiring snippets, all declared `@molecule/*` entries in
+ * `runtimeDependencies` and `moleculePeers`, and any transitive `@molecule/*` dependencies
+ * reachable via `coreEntry` or `registry`.
+ */
+export function resolveMoleculeInstallClosure(
+  pkgName: string,
+  entry: WiringRegistryEntry | undefined,
+  options?: {
+    coreEntry?: WiringRegistryEntry
+    registry?: Readonly<Record<string, WiringRegistryEntry | undefined>>
+    extraPackages?: readonly string[]
+  },
+): string[] {
+  const rootName = normalizeMoleculePackageName(pkgName) ?? pkgName.trim()
+  if (!rootName) return []
+  const visited = new Set<string>([rootName])
+  const queue: string[] = [rootName]
+  const transitive: string[] = []
+
+  const enqueue = (raw: string | undefined): void => {
+    if (!raw) return
+    const norm = normalizeMoleculePackageName(raw)
+    if (!norm || visited.has(norm)) return
+    visited.add(norm)
+    transitive.push(norm)
+    queue.push(norm)
+  }
+
+  for (const extra of options?.extraPackages ?? []) {
+    enqueue(extra)
+  }
+
+  while (queue.length > 0) {
+    const cur = queue.shift()!
+    const meta =
+      cur === rootName
+        ? entry
+        : cur === entry?.implements && options?.coreEntry
+          ? options.coreEntry
+          : options?.registry?.[cur]
+    if (!meta) continue
+    enqueue(meta.implements)
+    if (Array.isArray(meta.runtimeDependencies)) {
+      for (const dep of meta.runtimeDependencies) {
+        if (typeof dep === 'string') enqueue(dep)
+      }
+    }
+    if (Array.isArray(meta.moleculePeers)) {
+      for (const peer of meta.moleculePeers) {
+        if (typeof peer === 'string') enqueue(peer)
+      }
+    }
+  }
+
+  transitive.sort((a, b) => a.localeCompare(b))
+  return [rootName, ...transitive]
 }
 
 function toPascalCase(str: string): string {
@@ -660,7 +739,8 @@ function pickPrimaryProviderExport(
 }
 
 /**
- * Compute the canonical wiring plan for a package using registry metadata.
+ * Compute the canonical wiring plan for a package using registry metadata, including the
+ * transitive `@molecule/*` runtime install closure (`installClosure`).
  *
  * Every symbol placed into `imports` and `snippet` is verified against `entry.exports`
  * and `coreEntry.exports` (or `'bond'` on `@molecule/api-bond`/`@molecule/app-bond`).
@@ -669,7 +749,25 @@ export function planPackageWiring(
   pkgName: string,
   entry: WiringRegistryEntry | undefined,
   coreEntry?: WiringRegistryEntry,
+  registry?: Readonly<Record<string, WiringRegistryEntry | undefined>>,
 ): WiringPlan {
+  const basePlan = planPackageWiringCore(pkgName, entry, coreEntry)
+  const installClosure = resolveMoleculeInstallClosure(pkgName, entry, {
+    coreEntry,
+    registry,
+    extraPackages: basePlan.imports.map((imp) => imp.from),
+  })
+  return {
+    ...basePlan,
+    installClosure,
+  }
+}
+
+function planPackageWiringCore(
+  pkgName: string,
+  entry: WiringRegistryEntry | undefined,
+  coreEntry?: WiringRegistryEntry,
+): Omit<WiringPlan, 'installClosure'> {
   if (!entry) {
     return {
       kind: 'unresolved',
@@ -1052,6 +1150,7 @@ export function wiringInfoFromPlan(plan: WiringPlan): PackageWiringInfo | undefi
     ...(snippetOrNote ? { snippet: snippetOrNote } : {}),
     ...(plan.snippet && plan.note ? { note: plan.note } : {}),
     ...(plan.envVars.length > 0 ? { envVars: plan.envVars } : {}),
+    ...(plan.installClosure.length > 1 ? { installClosure: plan.installClosure } : {}),
   }
 }
 

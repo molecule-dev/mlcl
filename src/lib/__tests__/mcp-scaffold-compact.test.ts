@@ -6419,7 +6419,9 @@ describe('compactScaffoldResult', () => {
       expect(reactAuth.contracts?.shell).toContain('app/src/locales/en/ui.ts')
       expect(reactAuth.contracts?.tests).toContain('expectHttpResponse')
       expect(reactAuth.contracts?.tests).toContain('isolated rate-limits')
-      expect(reactAuth.contracts?.tests).toContain('cover custom pages')
+      expect(reactAuth.contracts?.tests).toContain(
+        'cover >= 2 custom domain pages via unit renderRoute or e2e',
+      )
       expect(reactAuth.contracts?.tests).not.toContain('authClient.logout')
       expect(reactAuth.editPoints?.verify).not.toContain('authClient.logout')
       expect(reactAuth.editPoints?.verify).toContain('expectHttpResponse')

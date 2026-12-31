@@ -534,8 +534,8 @@ describe('Wave 29b Stream F: Usable Scaffold Edit Contracts & Unified Browser Re
         browserReadiness?: { status?: string; summary?: string }
       }
       expect(parsedWithE2E.browserReadiness?.status).toBe('missing-binary')
-      expect(parsedWithE2E.browserReadiness?.summary).toContain(
-        'check_project({ steps: "preflight-browser" })',
+      expect(parsedWithE2E.browserReadiness?.summary).toMatch(
+        /check_project\(\{ steps: "preflight-browser"(?:, fix: true)? \}\)/,
       )
       expect((parsedWithE2E.browserReadiness?.summary ?? '').length).toBeLessThanOrEqual(320)
       expect(parsedWithE2E.editPoints?.static).toContain('src/site-hooks.ts')
@@ -563,5 +563,102 @@ describe('Wave 29b Stream F: Usable Scaffold Edit Contracts & Unified Browser Re
       if (prevDnt === undefined) delete process.env.DO_NOT_TRACK
       else process.env.DO_NOT_TRACK = prevDnt
     }
+  })
+
+  it('Wave 29c Stream 6b: preserves domain-page coverage requirement under tight compaction and emits real line-range editBoundaries from disk', async () => {
+    const dir = makeTempDir('mlcl-stream-6b-boundaries-')
+    await createApiProject(join(dir, 'api'), 'tracker-api')
+    await addPackages(join(dir, 'api'), [
+      '@molecule/api-database-sqlite',
+      '@molecule/api-resource-user',
+    ])
+    await createAppProject(join(dir, 'app'), 'tracker-app', 'react', false, '', {}, [
+      '@molecule/app-auth',
+      '@molecule/app-http',
+      '@molecule/app-ui-react',
+      '@molecule/app-query',
+      '@molecule/app-query-react',
+      '@molecule/app-routing-react-router',
+    ])
+    mkdirSync(join(dir, 'api', 'src', 'handlers'), { recursive: true })
+    writeFileSync(
+      join(dir, 'api', 'src', 'handlers', 'index.ts'),
+      "import { Router } from 'express'\nconst router = Router()\nexport default router\n",
+    )
+    mkdirSync(join(dir, 'api', 'src', 'types'), { recursive: true })
+    writeFileSync(
+      join(dir, 'api', 'src', 'types', 'contracts.ts'),
+      'export interface Issue { id: string; title: string }\nexport interface Label { id: string }\n',
+    )
+
+    const payload = JSON.stringify({
+      ok: true,
+      project: 'tracker',
+      path: dir,
+      type: 'full-stack',
+      framework: 'react',
+      packages: [
+        '@molecule/api-database-sqlite',
+        '@molecule/api-resource-user',
+        '@molecule/app-auth',
+        '@molecule/app-http',
+        '@molecule/app-ui-react',
+        '@molecule/app-query',
+        '@molecule/app-query-react',
+        '@molecule/app-routing-react-router',
+        ...Array.from({ length: 45 }, (_, i) => `@molecule/pkg-${i}`),
+      ],
+    })
+
+    // 1. Default budget emits real starter editBoundaries with 1-based line ranges + export names,
+    //    keyed-editor/search-form guidance, and domain-page coverage requirement.
+    const raw = compactScaffoldResult(payload, REGISTRY_PATH)
+    expect(raw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_MAX_CHARS)
+    expect(raw).not.toContain('\u2014')
+    const parsed = JSON.parse(raw) as {
+      editBoundaries?: string[]
+      contracts?: { forms?: string; tests?: string }
+      editPoints?: { verify?: string }
+    }
+    const boundaries = parsed.editBoundaries ?? []
+    expect(boundaries.some((b) => /^App\.tsx:L\d+-\d+\s+routes\b/.test(b))).toBe(true)
+    expect(boundaries.some((b) => /^Header\.tsx:L\d+-\d+\s+Header\b/.test(b))).toBe(true)
+    expect(boundaries.some((b) => /^Home\.tsx:L\d+-\d+\s+Home\b/.test(b))).toBe(true)
+    expect(boundaries.some((b) => /^theme\.css:L\d+(?:-\d+|\+)\s+vars\b/.test(b))).toBe(true)
+    expect(boundaries.some((b) => /^index\.css:L\d+-\d+\s+@utility\b/.test(b))).toBe(true)
+    expect(
+      boundaries.some((b) => /^api\/src\/handlers\/index\.ts:L\d+-\d+\s+default\b/.test(b)),
+    ).toBe(true)
+    expect(boundaries.some((b) => /^api\/src\/types\/contracts\.ts:L\d+-\d+\s+/.test(b))).toBe(true)
+
+    // Verify App.tsx line range actually matches `export const routes` on disk!
+    const appLines = readFileSync(join(dir, 'app', 'src', 'App.tsx'), 'utf8').split('\n')
+    const expectedRoutesStart = appLines.findIndex((l) => /^export const routes\b/.test(l)) + 1
+    expect(boundaries.find((b) => b.startsWith('App.tsx:'))).toContain(
+      `App.tsx:L${expectedRoutesStart}-`,
+    )
+
+    expect(raw).toContain('cover >= 2 custom domain pages via unit renderRoute or e2e')
+
+    // 2. Under tight compaction (2,200 and 1,500 chars), domain-page coverage requirement STILL survives!
+    for (const tightCap of [2_200, 1_500]) {
+      const tightRaw = compactScaffoldResult(payload, REGISTRY_PATH, tightCap)
+      expect(tightRaw.length).toBeLessThanOrEqual(tightCap)
+      expect(tightRaw).not.toContain('\u2014')
+      expect(tightRaw).toContain('cover >= 2 custom domain pages via unit renderRoute or e2e')
+    }
+
+    // 3. With >= 4 custom domain pages on disk, requirement scales to >= 3 consistently with check-quality.ts.
+    for (const page of ['Issues', 'IssueDetail', 'Labels', 'Milestones']) {
+      writeFileSync(
+        join(dir, 'app', 'src', 'pages', `${page}.tsx`),
+        `export function ${page}() { return null }\n`,
+      )
+    }
+    const fourPagesRaw = compactScaffoldResult(payload, REGISTRY_PATH, 2_200)
+    expect(fourPagesRaw.length).toBeLessThanOrEqual(2_200)
+    expect(fourPagesRaw).toContain(
+      'cover >= 3 of 4 custom domain pages via unit renderRoute or e2e',
+    )
   })
 })

@@ -1,5 +1,7 @@
-import { join } from 'node:path'
+import { existsSync, realpathSync } from 'node:fs'
+import { join, resolve, sep } from 'node:path'
 
+import type { PublishedTranscriptArtifact } from '@molecule/api-agent-transcript-autodetect'
 import type { AISummarizationProvider } from '@molecule/api-ai-summarization'
 import {
   createFileSummaryCache,
@@ -85,6 +87,27 @@ function defaultDeclaredTranscripts(post: AnnotatablePost): readonly string[] {
 }
 
 /**
+ * Verify that `transcriptsDir` stays strictly inside `rootDir` after symlink resolution
+ * before resolving individual declared transcript files within `transcriptsDir`.
+ */
+function assertTranscriptsDirInsideRoot(transcriptsDir: string, rootDir: string): void {
+  const resolvedRoot = resolve(rootDir)
+  const resolvedDir = resolve(transcriptsDir)
+  if (!existsSync(resolvedRoot)) {
+    throw new Error(`Site root directory does not exist: ${resolvedRoot}`)
+  }
+  if (!existsSync(resolvedDir)) {
+    throw new Error(`Transcript directory does not exist: ${resolvedDir}`)
+  }
+  const rootReal = realpathSync(resolvedRoot)
+  const dirReal = realpathSync(resolvedDir)
+  const rootPrefix = rootReal.endsWith(sep) ? rootReal : `${rootReal}${sep}`
+  if (dirReal !== rootReal && !dirReal.startsWith(rootPrefix)) {
+    throw new Error(`Transcript directory "${transcriptsDir}" escapes site root "${rootDir}"`)
+  }
+}
+
+/**
  * Builds strict-CSP asset tags for `renderLayout`'s `headStyles` (before
  * `site.css` on every reading page) and `bodyEndExtra` (deferred script only
  * when `hasNotes` is true).
@@ -99,6 +122,28 @@ export function createAnnotatedAssetTags(
     headStyles: `<link rel="stylesheet" href="${cssHref}" />`,
     bodyEndExtra: hasNotes ? `<script src="${jsHref}" defer></script>` : '',
   }
+}
+
+/**
+ * Render safe HTML links to published transcript artifacts under a post directory.
+ * Encodes each output filename segment with `encodeURIComponent(artifact.outputName)`
+ * first, then escapes the full URL and label with `escapeHtml(...)`.
+ */
+export function renderTranscriptLinks(
+  site: Pick<SiteConfig, 'basePath'>,
+  postPath: string,
+  artifacts: readonly Pick<PublishedTranscriptArtifact, 'outputName'>[],
+): string {
+  if (artifacts.length === 0) return ''
+  const postDir = postPath.replace(/^\/+|\/+$/g, '')
+  const prefix = postDir ? `${postDir}/` : ''
+  const items = artifacts.map((artifact) => {
+    const encodedSegment = encodeURIComponent(artifact.outputName)
+    const href = escapeHtml(withBase(`${prefix}transcripts/${encodedSegment}`, site.basePath))
+    const label = escapeHtml(artifact.outputName)
+    return `<li><a href="${href}">${label}</a></li>`
+  })
+  return `<ul>${items.join('')}</ul>`
 }
 
 /**
@@ -132,15 +177,20 @@ export function createAnnotatedSiteHooks<TPost extends AnnotatablePost = Annotat
       const shouldSave = options.saveCache ?? summarizers.length > 0
 
       const enriched: TPost[] = []
+      let validatedTranscriptsDir = false
       for (const post of posts) {
         const declaredFiles = getDeclaredTranscripts(post)
+        if (declaredFiles.length > 0 && !validatedTranscriptsDir) {
+          assertTranscriptsDirInsideRoot(transcriptsDir, site.rootDir)
+          validatedTranscriptsDir = true
+        }
         const prepared = await prepareAnnotatedDocument({
           markdown: post.body,
           blocks: post.blocks,
           basePath: site.basePath,
           sectionPolicy: options.sectionPolicy,
           transcripts: {
-            rootDir: site.rootDir,
+            rootDir: transcriptsDir,
             dir: transcriptsDir,
             files: declaredFiles,
           },

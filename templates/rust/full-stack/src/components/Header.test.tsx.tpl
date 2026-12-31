@@ -12,6 +12,7 @@ import { MemoryRouter } from '@molecule/app-routing-react-router'
 import { setupAppUiTailwind } from '../bonds/app-ui-tailwind.js'
 import { mountApp } from '../test-utils/renderApp.js'
 import { Header } from './Header.js'
+import type * as UserMenuModule from './UserMenu.js'
 
 vi.mock('@molecule/app-header-react', async () => {
   const { Link } = await import('react-router')
@@ -37,7 +38,7 @@ vi.mock('@molecule/app-react', async (importOriginal) => ({
 }))
 
 vi.mock('./UserMenu.js', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./UserMenu.js')>()),
+  ...(await importOriginal<typeof UserMenuModule>()),
   UserMenu: () => null,
 }))
 

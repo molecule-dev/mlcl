@@ -534,8 +534,12 @@ export default class Docs extends Command {
     } else if (results.length > 1) {
       // Multi-package non-JSON output (doc or mixed contract+doc): enforce one aggregate budget
       // so `--max-chars 500` across multiple packages NEVER exceeds 500 chars!
+      const allProspective = results.every((r) => r.source !== 'installed')
+      const budgetRequests = allProspective
+        ? normalized.map((req) => ({ ...req, prospective: true }))
+        : normalized
       const { totalBudget: batchBudget, entryCaps } = resolveDocBatchBudgets(
-        normalized,
+        budgetRequests,
         rawMaxCharsFlag,
         {
           defaultSingle: CONTRACT_SINGLE_MAX_CHARS,
@@ -543,6 +547,7 @@ export default class Docs extends Command {
           defaultExplicitBatch: CONTRACT_EXPLICIT_BATCH_DEFAULT_MAX_CHARS,
           hardSingle: CONTRACT_SINGLE_HARD_MAX_CHARS,
           hardBatch: CONTRACT_BATCH_HARD_MAX_CHARS,
+          ...(allProspective ? { prospective: true } : {}),
         },
       )
       const jointItems: JointBatchDocItem[] = results.map((result, idx) => {
