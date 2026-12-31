@@ -221,6 +221,11 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     expect(contentTs).toContain('parseMarkdownBlocks')
     expect(contentTs).toContain('blocks: MarkdownBlock[]')
     expect(contentTs).toContain('sourcePath: string')
+    expect(contentTs).not.toContain('function checkDate')
+    const siteHooksTs = readFileSync(join(dir, 'src', 'site-hooks.ts'), 'utf8')
+    expect(siteHooksTs).toContain('@molecule/api-static-verify')
+    expect(siteHooksTs).toContain('http://localhost:3000')
+    expect(siteHooksTs).not.toContain('\u2014')
 
     const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as {
       scripts: Record<string, string>
@@ -244,6 +249,11 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     expect(smokeSpec).toContain("const response = await page.goto('./')")
     expect(smokeSpec).toContain('expect(response?.status() ?? 200).toBeLessThan(400)')
     expect(smokeSpec).not.toContain("await page.goto('/')")
+    expect(smokeSpec).toContain("getByRole('navigation', { name: 'Primary' })")
+    expect(smokeSpec).toContain("getByRole('link', { name: 'Posts' })")
+    expect(smokeSpec).not.toContain('/api/users/me')
+    expect(smokeSpec).not.toContain('AuthGuard')
+    expect(smokeSpec).not.toContain('\u2014')
   })
 
   it('derives Playwright baseURL and webServer.url from resolveSiteConfig (BASE_PATH, PORT, APP_BASE)', async () => {

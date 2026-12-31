@@ -23,6 +23,7 @@ import {
   CONTRACT_BATCH_MAX_CHARS,
   CONTRACT_SINGLE_HARD_MAX_CHARS,
   CONTRACT_SINGLE_MAX_CHARS,
+  DOC_BATCH_HARD_MAX_CHARS,
   DOC_MAX_CHARS_HARD_CAP,
   extractQuickStartImportSymbols,
   findClosestReadmeHeadings,
@@ -32,6 +33,7 @@ import {
   type PackageContract,
   type PackageWiringInfo,
   type RawPackageDocRequest,
+  resolveDocBatchBudgets,
   SCALAR_DOC_DEFAULT_MAX_CHARS,
   SCALAR_DOC_FULL_MAX_CHARS,
   validateDocPageRequest,
@@ -49,7 +51,6 @@ import { fetchPublishedReadme, localPackageDoc, npmRegistryUrl } from '../lib/pa
 import { parseDocSearch, searchPackageDoc } from '../lib/package-doc-search.js'
 import {
   BATCH_DOC_DEFAULT_MAX_CHARS,
-  BATCH_DOC_EXPLICIT_MAX_CHARS,
   boundedAtCleanBoundary,
   DOC_VIEW_MAX_CHARS,
   formatCompactMissingSectionResponse,
@@ -267,7 +268,7 @@ export default class Docs extends Command {
       options: ['contract', 'doc', 'full'],
     }),
     'max-chars': Flags.integer({
-      description: `Optional character budget ceiling (clamped to 500-${DOC_MAX_CHARS_HARD_CAP})`,
+      description: `Optional character budget ceiling (500-${DOC_MAX_CHARS_HARD_CAP}, or up to ${DOC_BATCH_HARD_MAX_CHARS} for multi-package batches)`,
       min: 1,
     }),
     page: Flags.integer({
@@ -337,10 +338,7 @@ export default class Docs extends Command {
     }
 
     const viewFlag = flags.view as 'contract' | 'doc' | 'full' | undefined
-    const maxCharsFlag =
-      flags['max-chars'] !== undefined
-        ? clampDocMaxChars(flags['max-chars'], DOC_MAX_CHARS_HARD_CAP, DOC_MAX_CHARS_HARD_CAP)
-        : undefined
+    const rawMaxCharsFlag = flags['max-chars']
     const pageFlag = flags.page
     const pageCheck = validateDocPageRequest({
       page: pageFlag,
@@ -369,6 +367,14 @@ export default class Docs extends Command {
     }
 
     const normalized = normalizePackageDocRequests(rawInputs, { defaultScope: '@molecule' })
+    const maxCharsFlag =
+      rawMaxCharsFlag !== undefined
+        ? clampDocMaxChars(
+            rawMaxCharsFlag,
+            normalized.length > 1 ? DOC_BATCH_HARD_MAX_CHARS : DOC_MAX_CHARS_HARD_CAP,
+            normalized.length > 1 ? DOC_BATCH_HARD_MAX_CHARS : DOC_MAX_CHARS_HARD_CAP,
+          )
+        : undefined
 
     // Multi-package non-JSON view (pure contract OR mixed contract/doc): resolve once and allocate
     // jointly via the canonical `renderJointDocBatch` engine shared with MCP `read_package_doc`.
@@ -376,39 +382,38 @@ export default class Docs extends Command {
       const allPureContract = normalized.every(
         (req) => req.includeContract && req.sections.length === 0 && req.search.length === 0,
       )
-      const hasExplicitSelector = normalized.some(
-        (req) => req.includeContract || req.sections.length > 0 || req.search.length > 0,
-      )
-      const batchBudget = clampDocMaxChars(
-        maxCharsFlag,
-        allPureContract
-          ? CONTRACT_BATCH_MAX_CHARS
-          : hasExplicitSelector
-            ? BATCH_DOC_EXPLICIT_MAX_CHARS
-            : BATCH_DOC_DEFAULT_MAX_CHARS,
-        CONTRACT_BATCH_HARD_MAX_CHARS,
+      const { totalBudget: batchBudget, entryCaps } = resolveDocBatchBudgets(
+        normalized,
+        rawMaxCharsFlag,
+        {
+          defaultSingle: CONTRACT_SINGLE_MAX_CHARS,
+          defaultBatch: allPureContract ? CONTRACT_BATCH_MAX_CHARS : BATCH_DOC_DEFAULT_MAX_CHARS,
+          hardSingle: CONTRACT_SINGLE_HARD_MAX_CHARS,
+          hardBatch: CONTRACT_BATCH_HARD_MAX_CHARS,
+        },
       )
 
       const prepared = await Promise.all(
-        normalized.map(async (req) => {
+        normalized.map(async (req, idx) => {
           const short = req.packageName.replace(/^@molecule\//, '')
           const wantsDocToo =
             !req.includeContract || req.sections.length > 0 || req.search.length > 0
+          const itemCap = entryCaps[idx] ?? Math.min(batchBudget, CONTRACT_SINGLE_HARD_MAX_CHARS)
           const contractRes = req.includeContract
-            ? await this.resolveContract(req, batchBudget)
+            ? await this.resolveContract(req, itemCap)
             : undefined
           const docPart = wantsDocToo
-            ? await this.readDocPart(short, req.sections, req.search, batchBudget, {
+            ? await this.readDocPart(short, req.sections, req.search, itemCap, {
                 preserveOverviewCap: viewFlag !== 'full',
               })
             : undefined
-          return { req, short, contractRes, docPart }
+          return { req, short, contractRes, docPart, entryCap: entryCaps[idx] }
         }),
       )
 
       let anyMissing = false
       const jointItems: JointBatchDocItem[] = prepared.map(
-        ({ req, short, contractRes, docPart }) => {
+        ({ req, short, contractRes, docPart, entryCap }) => {
           const wantsDocSupplement = req.sections.length > 0 || req.search.length > 0
           if (contractRes && !contractRes.found) anyMissing = true
           if (docPart && !docPart.found) anyMissing = true
@@ -418,6 +423,7 @@ export default class Docs extends Command {
               return {
                 kind: 'contract',
                 contract: contractRes.contract,
+                ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
                 ...(wantsDocSupplement && docPart
                   ? {
                       docSupplement: {
@@ -443,6 +449,7 @@ export default class Docs extends Command {
               kind: 'doc',
               short,
               heading: `## ${req.importPath}`,
+              ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
               estimatedChars: combined.length,
               renderToBudget: (budget: number) =>
                 combined.length > budget
@@ -468,6 +475,7 @@ export default class Docs extends Command {
             kind: 'doc',
             short,
             heading: `## ${req.importPath} (${from})`,
+            ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
             estimatedChars: body.length,
             renderToBudget: (budget: number) =>
               body.length > budget
@@ -504,7 +512,9 @@ export default class Docs extends Command {
 
     if (flags.json) {
       if (maxCharsFlag !== undefined) {
-        const cap = Math.max(500, Math.min(maxCharsFlag, DOC_MAX_CHARS_HARD_CAP))
+        const jsonHardCap =
+          normalized.length > 1 ? DOC_BATCH_HARD_MAX_CHARS : DOC_MAX_CHARS_HARD_CAP
+        const cap = Math.max(500, Math.min(maxCharsFlag, jsonHardCap))
         this.log(serializeDocsJsonWithinBudget(results, cap))
       } else {
         this.log(JSON.stringify(results, null, 2))
@@ -512,15 +522,17 @@ export default class Docs extends Command {
     } else if (results.length > 1) {
       // Multi-package non-JSON output (doc or mixed contract+doc): enforce one aggregate budget
       // so `--max-chars 500` across multiple packages NEVER exceeds 500 chars!
-      const hasExplicitSelector = normalized.some(
-        (req) => req.includeContract || req.sections.length > 0 || req.search.length > 0,
+      const { totalBudget: batchBudget, entryCaps } = resolveDocBatchBudgets(
+        normalized,
+        rawMaxCharsFlag,
+        {
+          defaultSingle: CONTRACT_SINGLE_MAX_CHARS,
+          defaultBatch: BATCH_DOC_DEFAULT_MAX_CHARS,
+          hardSingle: CONTRACT_SINGLE_HARD_MAX_CHARS,
+          hardBatch: CONTRACT_BATCH_HARD_MAX_CHARS,
+        },
       )
-      const batchBudget = clampDocMaxChars(
-        maxCharsFlag,
-        hasExplicitSelector ? BATCH_DOC_EXPLICIT_MAX_CHARS : BATCH_DOC_DEFAULT_MAX_CHARS,
-        CONTRACT_BATCH_HARD_MAX_CHARS,
-      )
-      const jointItems: JointBatchDocItem[] = results.map((result) => {
+      const jointItems: JointBatchDocItem[] = results.map((result, idx) => {
         const from =
           result.source === 'installed'
             ? 'installed copy'
@@ -529,10 +541,12 @@ export default class Docs extends Command {
               : 'not found'
         const title = result.importPath ?? `@molecule/${result.package}`
         const body = result.text.trimEnd()
+        const entryCap = entryCaps[idx]
         return {
           kind: 'doc',
           short: result.package,
           heading: `## ${title} (${from})`,
+          ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
           estimatedChars: body.length,
           renderToBudget: (budget) =>
             body.length > budget
@@ -1012,7 +1026,7 @@ export default class Docs extends Command {
           ? clampDocMaxChars(
               maxCharsFlag,
               SCALAR_DOC_DEFAULT_MAX_CHARS,
-              CONTRACT_BATCH_HARD_MAX_CHARS,
+              CONTRACT_SINGLE_HARD_MAX_CHARS,
             )
           : clampDocMaxChars(maxCharsFlag, OVERVIEW_VIEW_MAX_CHARS, OVERVIEW_VIEW_MAX_CHARS)
     const pageHint = (nextPage: number): string => {
@@ -1031,7 +1045,7 @@ export default class Docs extends Command {
         ? clampDocMaxChars(
             maxCharsFlag,
             viewFlag === 'full' ? SCALAR_DOC_FULL_MAX_CHARS : SCALAR_DOC_DEFAULT_MAX_CHARS,
-            CONTRACT_BATCH_HARD_MAX_CHARS,
+            CONTRACT_SINGLE_HARD_MAX_CHARS,
           )
         : clampDocMaxChars(maxCharsFlag, CONTRACT_SINGLE_MAX_CHARS, CONTRACT_SINGLE_HARD_MAX_CHARS)
       const combinedCap =

@@ -2985,9 +2985,10 @@ function extractInstalledReadmeTopics(readmeText: string | null): string[] {
 function extractInstalledQuickStartExample(
   readmeText: string | null,
   packageName: string,
+  entryFileText = '',
 ): { sourcePackage: string; code: string } | undefined {
-  if (!readmeText) return undefined
-  const snippets = extractInstalledExampleSnippets('', readmeText)
+  if (!readmeText && !entryFileText) return undefined
+  const snippets = extractInstalledExampleSnippets(entryFileText, readmeText)
   for (const raw of snippets) {
     const code = stripEmDashes(raw.trim())
     if (!code || code.length > 1_400) continue
@@ -3952,6 +3953,7 @@ function scoreAutoExport(
   prioritySignals: ReadonlyMap<string, ExportPrioritySignal>,
 ): number {
   if (exportName === 'default') return -100
+  if (FRAMEWORK_PLUMBING_TYPE_NAMES.has(exportName)) return -200
 
   const decls = target.declarations ?? []
   const isOwnPackage = decls.some((d) => d.getSourceFile().fileName.startsWith(realPkgRoot + sep))
@@ -4617,9 +4619,17 @@ function resolvePackageContractInternal(
     CONTRACT_HARD_MAX_DEPTH,
     Math.max(1, request.maxDepth ?? CONTRACT_DEFAULT_MAX_DEPTH),
   )
+  const requestedSymCount = request.symbols?.filter((s) => s.trim().length > 0).length ?? 0
+  const defaultMaxRefs =
+    requestedSymCount > 2
+      ? Math.min(
+          CONTRACT_HARD_MAX_REFERENCED_TYPES,
+          Math.max(CONTRACT_DEFAULT_MAX_REFERENCED_TYPES, requestedSymCount * 4),
+        )
+      : CONTRACT_DEFAULT_MAX_REFERENCED_TYPES
   const maxReferencedTypes = Math.min(
     CONTRACT_HARD_MAX_REFERENCED_TYPES,
-    Math.max(0, request.maxReferencedTypes ?? CONTRACT_DEFAULT_MAX_REFERENCED_TYPES),
+    Math.max(0, request.maxReferencedTypes ?? defaultMaxRefs),
   )
   const maxAutoSymbols = Math.max(
     1,
@@ -5062,7 +5072,9 @@ function resolvePackageContractInternal(
       }
     })
     scored.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
-    chosenNames = scored.slice(0, maxAutoSymbols).map((item) => item.name)
+    const nonPlumbing = scored.filter((item) => !FRAMEWORK_PLUMBING_TYPE_NAMES.has(item.name))
+    const autoPool = nonPlumbing.length > 0 ? nonPlumbing : scored
+    chosenNames = autoPool.slice(0, maxAutoSymbols).map((item) => item.name)
   }
 
   const chosenSet = new Set(chosenNames)
@@ -5110,6 +5122,16 @@ function resolvePackageContractInternal(
     return false
   }
 
+  const isCompactTypeAliasSymbol = (sym: tsTypes.Symbol): boolean => {
+    const decl = sym.declarations?.find((d): d is tsTypes.TypeAliasDeclaration =>
+      ts.isTypeAliasDeclaration(d),
+    )
+    if (!decl) return false
+    if (ts.isTypeLiteralNode(decl.type) && decl.type.members.length > 4) return false
+    const raw = decl.getText()
+    return raw.length > 0 && raw.length <= 240
+  }
+
   const enqueueRef = (sym: tsTypes.Symbol, depth: number, expandChildren = true): string | null => {
     const resolved = resolveAliasSafe(ts, checker, sym)
     if (rootTargets.has(resolved)) return null
@@ -5134,6 +5156,18 @@ function resolvePackageContractInternal(
     visitedRefSymbols.set(resolved, { depth, expandChildren })
     if (FRAMEWORK_PLUMBING_TYPE_NAMES.has(name)) {
       plumbingRefQueue.push({ symbol: resolved, depth, expandChildren: false })
+    } else if (isCompactTypeAliasSymbol(resolved)) {
+      // Place compact direct type aliases (such as `type ListQuerySource<T> = T;`) ahead of
+      // heavier object interfaces at the same depth so `maxReferencedTypes` never starves them.
+      const insertAt = refQueue.findIndex(
+        (item) =>
+          item.depth > depth || (item.depth === depth && !isCompactTypeAliasSymbol(item.symbol)),
+      )
+      if (insertAt === -1) {
+        refQueue.push({ symbol: resolved, depth, expandChildren })
+      } else {
+        refQueue.splice(insertAt, 0, { symbol: resolved, depth, expandChildren })
+      }
     } else {
       refQueue.push({ symbol: resolved, depth, expandChildren })
     }
@@ -5826,7 +5860,9 @@ function resolvePackageContractInternal(
     const names = [...depthStoppedTypes].slice(0, 8)
     diagnostics.push({
       code: 'depth_limit',
-      message: `Stopped following nested types past depth ${maxDepth}: ${names.join(', ')}${depthStoppedTypes.size > names.length ? ', ...' : ''}.`,
+      target: names.join(', '),
+      message: `Depth truncation (depth ${maxDepth}): stopped following nested types past depth ${maxDepth}: ${names.join(', ')}${depthStoppedTypes.size > names.length ? ', ...' : ''}.`,
+      suggestions: names,
     })
   }
   if (cappedTypes.length > 0) {
@@ -5834,7 +5870,9 @@ function resolvePackageContractInternal(
     const names = cappedTypes.slice(0, 8)
     diagnostics.push({
       code: 'depth_limit',
-      message: `Stopped after ${maxReferencedTypes} referenced types; additional types omitted: ${names.join(', ')}${cappedTypes.length > names.length ? ', ...' : ''}.`,
+      target: names.join(', '),
+      message: `Depth truncation (type cap ${maxReferencedTypes}): stopped after ${maxReferencedTypes} referenced types; nested types not expanded: ${names.join(', ')}${cappedTypes.length > names.length ? ', ...' : ''}.`,
+      suggestions: names,
     })
   }
 
@@ -5854,7 +5892,11 @@ function resolvePackageContractInternal(
   const topics = extractInstalledReadmeTopics(installedReadme?.text ?? null)
   const fallbackExample =
     !request.example && !request.symbols?.length
-      ? extractInstalledQuickStartExample(installedReadme?.text ?? null, spec.packageName)
+      ? extractInstalledQuickStartExample(
+          installedReadme?.text ?? null,
+          spec.packageName,
+          entryFile.getFullText(),
+        )
       : undefined
   const resolvedExample = request.example ?? fallbackExample
 

@@ -263,6 +263,7 @@ export interface ProjectPlaywrightInstallation {
 export interface FastBrowserReadinessResult {
   status:
     'ready' | 'missing-binary' | 'missing-libs' | 'not-installed' | 'skipped' | 'not-applicable'
+  reason?: 'api-only' | 'opt-out' | 'no-tooling' | 'remote-provider'
   browser?: string
   playwrightVersion?: string
   revision?: string
@@ -338,6 +339,79 @@ function declaresAnyPlaywrightPkg(dir: string): boolean {
 
 function hasPlaywrightConfigIn(dir: string): boolean {
   return PLAYWRIGHT_CONFIG_NAMES.some((name) => existsSync(join(dir, name)))
+}
+
+const UI_FRAMEWORK_DEPS = new Set([
+  'react',
+  'react-dom',
+  'vue',
+  'svelte',
+  'solid-js',
+  'preact',
+  '@angular/core',
+  'vite',
+  'next',
+  'nuxt',
+  'astro',
+])
+
+const API_ONLY_SIGNAL_DEPS = new Set(['express', 'fastify', 'hono', 'koa', '@hapi/hapi'])
+
+function isApiOnlyProject(projectRoot: string): boolean {
+  const absRoot = resolve(projectRoot)
+  if (
+    existsSync(join(absRoot, 'app', 'package.json')) ||
+    existsSync(join(absRoot, 'web', 'package.json')) ||
+    existsSync(join(absRoot, 'index.html'))
+  ) {
+    return false
+  }
+  const pkg = readJsonSafe(join(absRoot, 'package.json'))
+  if (!pkg) return false
+  const moleculeMeta = pkg.molecule as { projectType?: unknown } | undefined
+  if (moleculeMeta?.projectType === 'api') return true
+  if (
+    moleculeMeta?.projectType === 'app' ||
+    moleculeMeta?.projectType === 'full-stack' ||
+    moleculeMeta?.projectType === 'static'
+  ) {
+    return false
+  }
+  if (Array.isArray(pkg.workspaces)) {
+    const ws = pkg.workspaces.filter((w): w is string => typeof w === 'string')
+    if (ws.some((w) => /(?:^|\/)(?:app|web)$/.test(w))) return false
+  }
+  let hasApiDep = false
+  for (const field of ['dependencies', 'devDependencies', 'optionalDependencies'] as const) {
+    const deps = pkg[field]
+    if (!deps || typeof deps !== 'object') continue
+    for (const name of Object.keys(deps as Record<string, unknown>)) {
+      if (name.startsWith('@molecule/app-') || UI_FRAMEWORK_DEPS.has(name)) return false
+      if (name.startsWith('@molecule/api-') || API_ONLY_SIGNAL_DEPS.has(name)) hasApiDep = true
+    }
+  }
+  if (hasApiDep) return true
+  return (
+    existsSync(join(absRoot, 'src', 'server.ts')) ||
+    existsSync(join(absRoot, 'src', 'handlers')) ||
+    (typeof pkg.name === 'string' && /(?:^|[-_])api(?:[-_]|$)/i.test(pkg.name))
+  )
+}
+
+function isExplicitBrowserOptOut(optOut: boolean | undefined, env: NodeJS.ProcessEnv): boolean {
+  if (optOut === true) return true
+  const provider = env.MOL_E2E_PROVIDER?.trim().toLowerCase()
+  return provider === 'none' || provider === 'off' || env.MOL_E2E_SKIP === '1'
+}
+
+/** Keep user-facing browser readiness summaries strictly single-line, bounded, and free of em-dashes. */
+function boundBrowserDiagnosticSummary(summary: string, maxChars = 320): string {
+  const normalized = stripVTControlCharacters(summary)
+    .replace(/\u2014/g, ':')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (normalized.length <= maxChars) return normalized
+  return `${normalized.slice(0, maxChars - 3).trimEnd()}...`
 }
 
 /** Candidate project directories checked for Playwright tooling (root + common app/e2e workspaces). */
@@ -718,7 +792,7 @@ export function projectPinnedPlaywrightSetupGuidance(
   return {
     declared: false,
     fixCommand,
-    summary: `Playwright (@playwright/test) is not installed in this project (preflight cannot supply a missing npm package). Pin Playwright to this project with \`${fixCommand}\`, then run check_project({ steps: "preflight-browser" }).`,
+    summary: `Playwright (@playwright/test) is not installed in this project (preflight cannot supply a missing npm package; never install Playwright in /tmp). Pin Playwright to this project with \`${fixCommand}\`, then run check_project({ steps: "preflight-browser" }).`,
   }
 }
 
@@ -732,26 +806,57 @@ export async function probeFastBrowserReadiness(
     stepDir?: string
     browser?: string
     force?: boolean
+    optOut?: boolean
+    projectType?: string
     sandboxMarkerPath?: string
     deps?: Partial<BrowserReadinessDeps>
   } = {},
 ): Promise<FastBrowserReadinessResult> {
   const deps = defaultReadinessDeps(options.deps)
   const env = deps.env
-  const dirs = candidatePlaywrightDirs(projectRoot, options.stepDir)
-  const hasTooling =
-    options.force === true ||
-    dirs.some((dir) => declaresAnyPlaywrightPkg(dir) || hasPlaywrightConfigIn(dir))
 
+  if (isExplicitBrowserOptOut(options.optOut, env)) {
+    return {
+      status: 'skipped',
+      reason: 'opt-out',
+      summary: 'Browser E2E checks explicitly opted out.',
+    }
+  }
+
+  const dirs = candidatePlaywrightDirs(projectRoot, options.stepDir)
+  const hasExplicitTooling = dirs.some(
+    (dir) => declaresAnyPlaywrightPkg(dir) || hasPlaywrightConfigIn(dir),
+  )
+  const hasTooling = options.force === true || hasExplicitTooling
+
+  if (
+    !hasExplicitTooling &&
+    (options.projectType === 'api' || (!hasTooling && isApiOnlyProject(projectRoot)))
+  ) {
+    return {
+      status: 'not-applicable',
+      reason: 'api-only',
+      summary: 'API-only project; browser E2E runtime is not applicable.',
+    }
+  }
   if (!hasTooling) {
-    return { status: 'not-applicable', summary: 'No browser E2E tooling selected.' }
+    return {
+      status: 'not-applicable',
+      reason: 'no-tooling',
+      summary:
+        'No browser E2E tooling selected. Pass e2e: true at scaffold or pin @playwright/test locally + check_project({ steps: "preflight-browser,e2e" }) instead of installing Playwright in /tmp.',
+    }
   }
   if (
     env.MOL_E2E_PROVIDER?.trim() === 'preview' ||
     env.PW_TEST_CONNECT_WS_ENDPOINT ||
     env.SELENIUM_REMOTE_URL
   ) {
-    return { status: 'skipped', summary: 'Remote or preview E2E provider configured.' }
+    return {
+      status: 'skipped',
+      reason: 'remote-provider',
+      summary: 'Remote or preview E2E provider configured.',
+    }
   }
 
   const browser = options.browser?.trim() || env.MOL_E2E_BROWSER?.trim() || 'chromium'
@@ -767,7 +872,7 @@ export async function probeFastBrowserReadiness(
       status: 'not-installed',
       browser,
       fixCommand: setup.fixCommand,
-      summary: setup.summary,
+      summary: boundBrowserDiagnosticSummary(setup.summary),
     }
   }
 
@@ -782,7 +887,9 @@ export async function probeFastBrowserReadiness(
         : {}),
       ...(installation.revision ? { revision: installation.revision } : {}),
       fixCommand,
-      summary: `Playwright ${browser}${tag} binary is missing. Run \`${fixCommand}\` or check_project({ steps: "preflight-browser" }).`,
+      summary: boundBrowserDiagnosticSummary(
+        `Playwright ${browser}${tag} binary is missing. Run \`${fixCommand}\` or check_project({ steps: "preflight-browser" }).`,
+      ),
     }
   }
 
@@ -810,7 +917,9 @@ export async function probeFastBrowserReadiness(
         executablePath: installation.executablePath,
         missingLibs,
         fixCommand,
-        summary: `Playwright ${browser}${tag} is missing Linux shared libraries (${listed}${extra}). Run \`${fixCommand}\`.`,
+        summary: boundBrowserDiagnosticSummary(
+          `Playwright ${browser}${tag} is missing Linux shared libraries (${listed}${extra}). Run \`${fixCommand}\`.`,
+        ),
       }
     }
   }
@@ -823,20 +932,30 @@ export async function probeFastBrowserReadiness(
       : {}),
     ...(installation.revision ? { revision: installation.revision } : {}),
     executablePath: installation.executablePath,
-    summary: `Playwright ${browser}${tag} is ready.`,
+    summary: boundBrowserDiagnosticSummary(
+      `Playwright ${browser}${tag} is ready. Reuse project-local Playwright via check_project({ steps: "e2e" }) instead of installing in /tmp.`,
+    ),
   }
 }
 
 /** Result of full standalone browser readiness preflight & optional quiet remediation. */
 export interface StandaloneBrowserPreflightResult {
   ready: boolean
+  skipped?: boolean
   installed: boolean
   installedDeps: boolean
   browser: string
   playwrightVersion?: string
   revision?: string
   executablePath?: string
-  reason?: 'missing-binary' | 'missing-libs' | 'launch-failed' | 'not-installed' | 'install-failed'
+  reason?:
+    | 'missing-binary'
+    | 'missing-libs'
+    | 'launch-failed'
+    | 'not-installed'
+    | 'install-failed'
+    | 'opt-out'
+    | 'api-only'
   missingLibs?: string[]
   fixCommand?: string
   requiresPrivilegedInstall: boolean
@@ -862,6 +981,8 @@ export async function runStandalonePlaywrightPreflight(
     browser?: string
     autoInstall?: boolean
     installDeps?: boolean
+    optOut?: boolean
+    projectType?: string
     signal?: AbortSignal
     note?: (text: string) => void
     deps?: Partial<BrowserReadinessDeps>
@@ -876,8 +997,35 @@ export async function runStandalonePlaywrightPreflight(
     logChunks.push(`=== ${label} ===\n${text.trim()}`)
   }
 
+  if (isExplicitBrowserOptOut(options.optOut, env)) {
+    return {
+      ready: true,
+      skipped: true,
+      installed: false,
+      installedDeps: false,
+      browser,
+      reason: 'opt-out',
+      requiresPrivilegedInstall: false,
+      summary: 'Browser E2E preflight skipped by explicit opt-out.',
+      capturedLog: '',
+    }
+  }
+
   let installation = resolveProjectPlaywrightInstallation(root, stepDir, browser, env)
   if (!installation) {
+    if (options.projectType === 'api' || isApiOnlyProject(root)) {
+      return {
+        ready: true,
+        skipped: true,
+        installed: false,
+        installedDeps: false,
+        browser,
+        reason: 'api-only',
+        requiresPrivilegedInstall: false,
+        summary: 'API-only project; browser E2E preflight is not applicable.',
+        capturedLog: '',
+      }
+    }
     const setup = projectPinnedPlaywrightSetupGuidance(root, stepDir)
     return {
       ready: false,
@@ -887,7 +1035,7 @@ export async function runStandalonePlaywrightPreflight(
       reason: 'not-installed',
       fixCommand: setup.fixCommand,
       requiresPrivilegedInstall: false,
-      summary: setup.summary,
+      summary: boundBrowserDiagnosticSummary(setup.summary),
       capturedLog: '',
     }
   }

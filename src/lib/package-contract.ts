@@ -14,11 +14,11 @@ export const CONTRACT_SINGLE_MAX_CHARS = 2_000
 /** Hard character ceiling for a single-package contract view when caller expands `max_chars`. */
 export const CONTRACT_SINGLE_HARD_MAX_CHARS = 7_800
 
-/** Default character budget for a multi-package batched contract view. */
+/** Default character budget for a bare multi-package batched contract view. */
 export const CONTRACT_BATCH_MAX_CHARS = 6_000
 
-/** Hard aggregate character ceiling for any multi-package batch or paged full-doc response. */
-export const CONTRACT_BATCH_HARD_MAX_CHARS = 7_800
+/** Hard aggregate character ceiling for an explicit detailed multi-package batch. */
+export const CONTRACT_BATCH_HARD_MAX_CHARS = 15_600
 
 /** Default aggregate character budget for scalar `read_package_doc` section/search responses. */
 export const SCALAR_DOC_DEFAULT_MAX_CHARS = 3_500
@@ -26,28 +26,40 @@ export const SCALAR_DOC_DEFAULT_MAX_CHARS = 3_500
 /** Hard per-page character cap for explicit `view: "full"` scalar doc responses (with continuation). */
 export const SCALAR_DOC_FULL_MAX_CHARS = 7_800
 
-/** Hard ceiling accepted for `max_chars` / `--max-chars` across CLI and MCP. */
+/** Hard single-entry ceiling accepted for `max_chars` / `--max-chars` across CLI and MCP. */
 export const DOC_MAX_CHARS_HARD_CAP = 7_800
 
+/** Hard aggregate ceiling accepted for explicit detailed multi-package batches across CLI and MCP. */
+export const DOC_BATCH_HARD_MAX_CHARS = 15_600
+
+/** Default per-entry allocation target for explicit detailed entries inside a multi-package batch. */
+const DETAILED_BATCH_PER_ENTRY_TARGET_CHARS = 3_900
+
 /**
- * Clamp an optional caller-supplied `max_chars` value to `[500, 7800]`, returning `undefined`
- * when omitted or non-finite.
+ * Clamp an optional caller-supplied `max_chars` value to `[500, hardCap]`, returning `undefined`
+ * when omitted or non-finite. Defaults to the single-entry ceiling ({@link DOC_MAX_CHARS_HARD_CAP}, 7,800);
+ * pass {@link DOC_BATCH_HARD_MAX_CHARS} (15,600) for explicit multi-package aggregate budgets.
  */
-export function clampExplicitDocMaxChars(requested: number | undefined): number | undefined {
+export function clampExplicitDocMaxChars(
+  requested: number | undefined,
+  hardCap: number = DOC_MAX_CHARS_HARD_CAP,
+): number | undefined {
   if (requested === undefined || !Number.isFinite(requested)) return undefined
-  return Math.max(500, Math.min(Math.floor(requested), DOC_MAX_CHARS_HARD_CAP))
+  const safeCap = Math.max(500, Math.min(Math.floor(hardCap), DOC_BATCH_HARD_MAX_CHARS))
+  return Math.max(500, Math.min(Math.floor(requested), safeCap))
 }
 
 /**
  * Combine two optional explicit `max_chars` limits (e.g. outer and nested item ceilings):
- * clamps each explicit limit to `[500, 7800]` and keeps the smaller when both are specified.
+ * clamps each explicit limit to `[500, hardCap]` and keeps the smaller when both are specified.
  */
 export function combineExplicitMaxChars(
   outer: number | undefined,
   inner: number | undefined,
+  hardCap: number = DOC_MAX_CHARS_HARD_CAP,
 ): number | undefined {
-  const clampedOuter = clampExplicitDocMaxChars(outer)
-  const clampedInner = clampExplicitDocMaxChars(inner)
+  const clampedOuter = clampExplicitDocMaxChars(outer, hardCap)
+  const clampedInner = clampExplicitDocMaxChars(inner, hardCap)
   if (clampedOuter !== undefined && clampedInner !== undefined) {
     return Math.min(clampedOuter, clampedInner)
   }
@@ -58,31 +70,60 @@ export function combineExplicitMaxChars(
  * Clamp a caller-supplied `max_chars` budget against a mode's default and hard ceiling.
  * When omitted, returns `defaultMax` (keeping default responses compact). When explicitly
  * provided, permits both tightening and expanding within `[500, hardMax]` up to
- * {@link DOC_MAX_CHARS_HARD_CAP} (7,800).
+ * {@link DOC_BATCH_HARD_MAX_CHARS} (15,600), with single-entry callers passing
+ * {@link DOC_MAX_CHARS_HARD_CAP} (7,800) as `hardMax`.
  */
 export function clampDocMaxChars(
   requested: number | undefined,
   defaultMax: number,
   hardMax: number = defaultMax,
 ): number {
-  const safeHard = Math.max(500, Math.min(hardMax, DOC_MAX_CHARS_HARD_CAP))
+  const safeHard = Math.max(500, Math.min(hardMax, DOC_BATCH_HARD_MAX_CHARS))
   const safeDefault = Math.max(500, Math.min(defaultMax, safeHard))
-  const clamped = clampExplicitDocMaxChars(requested)
+  const clamped = clampExplicitDocMaxChars(requested, safeHard)
   if (clamped === undefined) return safeDefault
   return Math.min(clamped, safeHard)
 }
 
+/** Minimal selector shape inspected to distinguish bare batches from explicit detailed batches. */
+export interface DocBudgetRequestLike {
+  maxChars?: number
+  symbols?: readonly string[]
+  members?: readonly string[]
+  sections?: readonly string[]
+  search?: readonly string[]
+  fullView?: boolean
+}
+
+/**
+ * True when a package entry in a multi-package batch explicitly requests detailed material
+ * (`symbols`, `members`, `section`/`sections`, `search`, `view: "full"`, or explicit `max_chars`).
+ */
+export function isDetailedDocBatchRequest(req: DocBudgetRequestLike): boolean {
+  return (
+    req.maxChars !== undefined ||
+    req.fullView === true ||
+    (req.symbols?.length ?? 0) > 0 ||
+    (req.members?.length ?? 0) > 0 ||
+    (req.sections?.length ?? 0) > 0 ||
+    (req.search?.length ?? 0) > 0
+  )
+}
+
 /**
  * Compute unified total and per-entry character budgets for a normalized `read_package_doc`
- * call, matching IDE semantics:
- * - Single-entry calls (scalar or singleton `packages: [{ ... }]`) inherit nested `max_chars`.
- * - When both outer and nested limits are explicit, the smaller wins.
- * - Multi-entry batches apply per-entry inner ceilings within one outer or default total budget
- *   (never summing inner caps) so unused space redistributes to uncapped siblings.
- * - Explicit limits clamp to `[500, 7800]` while bare defaults remain unchanged (e.g. 2,000).
+ * or `mlcl docs` call:
+ * - Single-entry calls (scalar or singleton `packages: [{ ... }]`) inherit nested `max_chars`
+ *   and stay bounded by the single-entry hard ceiling (7,800). When both outer and nested
+ *   limits are explicit, the smaller wins.
+ * - Bare multi-package batches (2+ entries with no `symbols`, `members`, `section`/`sections`,
+ *   `search`, `view: "full"`, or explicit `max_chars`) stay compact at `defaultBatch` (6,000).
+ * - Explicit detailed multi-package batches receive up to `hardBatch` (15,600) aggregate chars,
+ *   with per-entry ceilings `<= hardSingle` (7,800) and fair redistribution of unused budget
+ *   across siblings.
  */
 export function resolveDocBatchBudgets(
-  requests: ReadonlyArray<{ maxChars?: number }>,
+  requests: ReadonlyArray<DocBudgetRequestLike>,
   outerMaxChars: number | undefined,
   defaults: {
     defaultSingle: number
@@ -91,11 +132,14 @@ export function resolveDocBatchBudgets(
     hardBatch?: number
   },
 ): { totalBudget: number; entryCaps: Array<number | undefined>; explicitTotal?: number } {
-  const clampedOuter = clampExplicitDocMaxChars(outerMaxChars)
+  const hardSingle = Math.max(
+    500,
+    Math.min(defaults.hardSingle ?? DOC_MAX_CHARS_HARD_CAP, DOC_MAX_CHARS_HARD_CAP),
+  )
   if (requests.length <= 1) {
-    const inner = requests[0]?.maxChars
-    const explicit = combineExplicitMaxChars(clampedOuter, inner)
-    const hardSingle = defaults.hardSingle ?? DOC_MAX_CHARS_HARD_CAP
+    const clampedOuter = clampExplicitDocMaxChars(outerMaxChars, hardSingle)
+    const inner = clampExplicitDocMaxChars(requests[0]?.maxChars, hardSingle)
+    const explicit = combineExplicitMaxChars(clampedOuter, inner, hardSingle)
     const totalBudget = clampDocMaxChars(explicit, defaults.defaultSingle, hardSingle)
     return {
       totalBudget,
@@ -103,16 +147,61 @@ export function resolveDocBatchBudgets(
       ...(explicit !== undefined ? { explicitTotal: totalBudget } : {}),
     }
   }
-  const hardBatch = defaults.hardBatch ?? DOC_MAX_CHARS_HARD_CAP
-  const totalBudget = clampDocMaxChars(clampedOuter, defaults.defaultBatch, hardBatch)
+  const hardBatch = Math.max(
+    500,
+    Math.min(defaults.hardBatch ?? DOC_BATCH_HARD_MAX_CHARS, DOC_BATCH_HARD_MAX_CHARS),
+  )
+  const clampedOuter = clampExplicitDocMaxChars(outerMaxChars, hardBatch)
+  const isDetailedBatch =
+    clampedOuter !== undefined || requests.some((req) => isDetailedDocBatchRequest(req))
+
+  if (!isDetailedBatch) {
+    const totalBudget = Math.max(500, Math.min(defaults.defaultBatch, hardBatch))
+    return {
+      totalBudget,
+      entryCaps: requests.map(() => undefined),
+    }
+  }
+
+  if (clampedOuter !== undefined) {
+    const totalBudget = clampDocMaxChars(clampedOuter, defaults.defaultBatch, hardBatch)
+    const entryCaps = requests.map((req) => {
+      const itemCap = clampExplicitDocMaxChars(req.maxChars, hardSingle)
+      if (itemCap !== undefined) return Math.min(itemCap, totalBudget)
+      return totalBudget > hardSingle ? hardSingle : undefined
+    })
+    return {
+      totalBudget,
+      entryCaps,
+      explicitTotal: totalBudget,
+    }
+  }
+
+  // Detailed multi-package batch with omitted outer `max_chars`: scale aggregate allowance from
+  // explicit per-entry caps and detailed-entry demand up to `hardBatch` (15,600), keeping every
+  // individual entry capped at `<= hardSingle` (7,800).
+  const perEntryDemands = requests.map((req) => {
+    const explicitItem = clampExplicitDocMaxChars(req.maxChars, hardSingle)
+    if (explicitItem !== undefined) return explicitItem
+    return isDetailedDocBatchRequest(req)
+      ? Math.min(DETAILED_BATCH_PER_ENTRY_TARGET_CHARS, hardSingle)
+      : CONTRACT_SINGLE_MAX_CHARS
+  })
+  const demandSum = perEntryDemands.reduce((sum, n) => sum + n, 0)
+  const allExplicitItemCaps = requests.every((req) => req.maxChars !== undefined)
+  const sepReserve = Math.max(0, requests.length - 1) * 7
+  const totalBudget = allExplicitItemCaps
+    ? Math.max(500, Math.min(hardBatch, demandSum + sepReserve))
+    : Math.max(Math.min(defaults.defaultBatch, hardBatch), Math.min(hardBatch, demandSum))
+
   const entryCaps = requests.map((req) => {
-    const combined = combineExplicitMaxChars(clampedOuter, req.maxChars)
-    return combined !== undefined ? Math.min(combined, totalBudget) : undefined
+    const itemCap = clampExplicitDocMaxChars(req.maxChars, hardSingle)
+    if (itemCap !== undefined) return Math.min(itemCap, totalBudget)
+    return totalBudget > hardSingle ? hardSingle : undefined
   })
   return {
     totalBudget,
     entryCaps,
-    ...(clampedOuter !== undefined ? { explicitTotal: totalBudget } : {}),
   }
 }
 
@@ -721,8 +810,9 @@ function hasAnyValidSelectorFields(fields: {
 function normalizeOptionalSelectors(
   raw: Omit<RawPackageDocRequest, 'name'>,
   hasSiblingBatchEntry = false,
+  maxCharsHardCap: number = DOC_MAX_CHARS_HARD_CAP,
 ): { ok: true; cleaned: Omit<RawPackageDocRequest, 'name'> } | { ok: false; error: string } {
-  const cleanedMaxChars = combineExplicitMaxChars(raw.maxChars, raw.max_chars)
+  const cleanedMaxChars = combineExplicitMaxChars(raw.maxChars, raw.max_chars, maxCharsHardCap)
   const cleaned: Omit<RawPackageDocRequest, 'name'> = {
     subpath: cleanOptionalString(raw.subpath),
     view: raw.view,
@@ -783,6 +873,7 @@ export function resolveReadPackageDocRawInputs(
     }
   }
 
+  const hasBatchSiblings = Boolean(hasPackages && packages.length > 1)
   const topSelectors = normalizeOptionalSelectors(
     {
       subpath: call.subpath,
@@ -795,7 +886,8 @@ export function resolveReadPackageDocRawInputs(
       maxChars: call.maxChars,
       max_chars: call.max_chars,
     },
-    Boolean(hasPackages && packages.length > 1),
+    hasBatchSiblings,
+    hasBatchSiblings ? DOC_BATCH_HARD_MAX_CHARS : DOC_MAX_CHARS_HARD_CAP,
   )
   if (!topSelectors.ok) {
     return topSelectors
@@ -867,13 +959,19 @@ export function resolveReadPackageDocRawInputs(
         search,
         section,
         sections,
-        ...(outerMaxChars !== undefined ? { maxChars: outerMaxChars } : {}),
+        ...(!hasSiblings && outerMaxChars !== undefined ? { maxChars: outerMaxChars } : {}),
       })
       continue
     }
     const itemName = raw.name?.trim()
-    const itemExplicitMax = combineExplicitMaxChars(raw.maxChars, raw.max_chars)
-    const effectiveItemMax = combineExplicitMaxChars(outerMaxChars, itemExplicitMax)
+    const itemExplicitMax = combineExplicitMaxChars(
+      raw.maxChars,
+      raw.max_chars,
+      DOC_MAX_CHARS_HARD_CAP,
+    )
+    const effectiveItemMax = hasSiblings
+      ? itemExplicitMax
+      : combineExplicitMaxChars(outerMaxChars, itemExplicitMax, DOC_MAX_CHARS_HARD_CAP)
     const itemSelectors = normalizeOptionalSelectors(
       {
         subpath: raw.subpath ?? subpath,
@@ -886,6 +984,7 @@ export function resolveReadPackageDocRawInputs(
         ...(effectiveItemMax !== undefined ? { maxChars: effectiveItemMax } : {}),
       },
       hasSiblings,
+      DOC_MAX_CHARS_HARD_CAP,
     )
     if (!itemSelectors.ok) {
       return itemSelectors
@@ -932,7 +1031,7 @@ export function resolveReadPackageDocRawInputs(
         search,
         section,
         sections,
-        ...(outerMaxChars !== undefined ? { maxChars: outerMaxChars } : {}),
+        ...(!hasSiblings && outerMaxChars !== undefined ? { maxChars: outerMaxChars } : {}),
       })
     }
   }
@@ -961,6 +1060,8 @@ export interface NormalizedPackageDocRequest {
   sections: string[]
   /** Requested literal search terms (deduplicated, preserving order). */
   search: string[]
+  /** True when the caller explicitly requested `view: "full"`. */
+  fullView?: boolean
   /** Optional explicit per-entry character budget ceiling (clamped to `[500, 7800]`). */
   maxChars?: number
 }
@@ -1082,7 +1183,12 @@ export function normalizePackageDocRequests(
     if (typeof raw.search === 'string') appendUniqueCaseInsensitive(cleanSearch, [raw.search])
     else appendUniqueCaseInsensitive(cleanSearch, raw.search)
     const autoSelectSymbols = includeContract && cleanSymbols.length === 0
-    const itemMaxChars = combineExplicitMaxChars(raw.maxChars, raw.max_chars)
+    const fullView = raw.view === 'full'
+    const itemMaxChars = combineExplicitMaxChars(
+      raw.maxChars,
+      raw.max_chars,
+      DOC_MAX_CHARS_HARD_CAP,
+    )
 
     if (!spec.valid) {
       out.push({
@@ -1099,6 +1205,7 @@ export function normalizePackageDocRequests(
         ...(cleanMembers.length > 0 ? { members: cleanMembers } : {}),
         sections: cleanSections,
         search: cleanSearch,
+        ...(fullView ? { fullView: true } : {}),
         ...(itemMaxChars !== undefined ? { maxChars: itemMaxChars } : {}),
       })
       continue
@@ -1120,6 +1227,7 @@ export function normalizePackageDocRequests(
         ...(cleanMembers.length > 0 ? { members: cleanMembers } : {}),
         sections: cleanSections,
         search: cleanSearch,
+        ...(fullView ? { fullView: true } : {}),
         ...(itemMaxChars !== undefined ? { maxChars: itemMaxChars } : {}),
       }
       byKey.set(key, normalized)
@@ -1130,6 +1238,7 @@ export function normalizePackageDocRequests(
     existing.includeContract = existing.includeContract || includeContract
     existing.explicitContract = existing.explicitContract || explicitContract
     existing.autoSelectSymbols = existing.autoSelectSymbols || autoSelectSymbols
+    if (fullView) existing.fullView = true
     if (cleanSymbols.length > 0) {
       existing.symbols ??= []
       appendUniqueStrings(existing.symbols, cleanSymbols)

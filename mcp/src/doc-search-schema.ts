@@ -9,7 +9,7 @@
 
 import { z } from 'zod'
 
-import { DOC_MAX_CHARS_HARD_CAP } from './package-contract.js'
+import { DOC_BATCH_HARD_MAX_CHARS, DOC_MAX_CHARS_HARD_CAP } from './package-contract.js'
 
 const nonEmptyTrimmed = (value: string): boolean => value.trim().length > 0
 
@@ -44,8 +44,12 @@ const viewValue = z.enum(['contract', 'doc', 'full'])
 /** Output view mode for `read_package_doc`. */
 export const docViewSchema = viewValue
 
-/** Optional character budget for `read_package_doc` (positive integer; clamped cleanly to [500, 7800]). */
-export const docMaxCharsSchema = z.number().int().min(1).describe(`500-${DOC_MAX_CHARS_HARD_CAP}`)
+/** Optional character budget for `read_package_doc` (clamped cleanly to [500, 7800] single or [500, 15600] batch). */
+export const docMaxCharsSchema = z
+  .number()
+  .int()
+  .min(1)
+  .describe(`500-${DOC_MAX_CHARS_HARD_CAP} (${DOC_BATCH_HARD_MAX_CHARS} batch)`)
 
 /** Optional 1-indexed page number for explicit `view: "full"` pagination. */
 export const docPageSchema = z.number().int().min(1)

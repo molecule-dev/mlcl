@@ -26,11 +26,11 @@ export const DOC_VIEW_MAX_CHARS = 5_500
 /** A README this long or shorter is returned whole; longer READMEs return a bounded overview within this budget. */
 export const OVERVIEW_VIEW_MAX_CHARS = 2_500
 
-/** Maximum total characters for a default multi-package `read_package_doc` batch. */
+/** Maximum total characters for a bare multi-package `read_package_doc` batch. */
 export const BATCH_DOC_DEFAULT_MAX_CHARS = 6_000
 
-/** Maximum total characters for an explicit section/search multi-package `read_package_doc` batch. */
-export const BATCH_DOC_EXPLICIT_MAX_CHARS = 7_800
+/** Maximum total characters for an explicit detailed multi-package `read_package_doc` batch. */
+export const BATCH_DOC_EXPLICIT_MAX_CHARS = 15_600
 
 /** The longest overview printed above the Quick Start and index of a long README. */
 const OVERVIEW_MAX_CHARS = 600
@@ -1447,7 +1447,7 @@ export function packageDocView(
     }
   }
 
-  const overview = bounded(
+  let overview = bounded(
     cleanedOverview,
     Math.min(OVERVIEW_MAX_CHARS, Math.max(120, Math.floor(overviewMax * 0.35))),
     'the index below lists the rest',
@@ -1463,21 +1463,34 @@ export function packageDocView(
   const baseUsed = overview.length + 2 + footer.length + 2
   const remaining = Math.max(0, overviewMax - baseUsed)
 
-  // Include a concise Quick Start only if it fits completely (or cleanly before a second overflowing
-  // fenced block) without ever cutting inside a fenced code block mid-statement.
+  // Include a complete runnable Quick Start BEFORE long overview prose: if the full overview
+  // prose prevented Quick Start's fenced example from fitting, trim overview prose to a concise
+  // opening summary first so complete runnable examples survive inside overview budgets.
   let quickStartPart: string | null = null
   if (quick !== -1) {
     const qsRaw = sectionText(readme, headings, quick)
     const minIndexRoom = Math.min(fullIndex.length, Math.min(650, Math.floor(overviewMax * 0.35)))
-    const qsRoom = remaining - minIndexRoom - 2
     const hasFence = /^\s*(```+|~~~+)/m.test(qsRaw)
-    if (qsRoom >= 200) {
-      const candidate = boundedAtCleanBoundary(qsRaw, qsRoom, `read it whole with ${qsHint}`)
-      // If the Quick Start contains fenced code and NOT EVEN ONE complete fenced block fit,
-      // emit a crisp 1-line pointer instead of a barren heading.
+    const tryFitQuickStart = (avail: number): string | null => {
+      if (avail < 160) return null
+      const candidate = boundedAtCleanBoundary(qsRaw, avail, `read it whole with ${qsHint}`)
       const keptCompleteFence = (candidate.match(/^\s*(```+|~~~+)/gm)?.length ?? 0) >= 2
-      if (!hasFence || keptCompleteFence) {
-        quickStartPart = candidate
+      return !hasFence || keptCompleteFence ? candidate : null
+    }
+    const qsRoom = remaining - minIndexRoom - 2
+    const fitted = tryFitQuickStart(qsRoom)
+    if (fitted) {
+      quickStartPart = fitted
+    } else if (overview.length > 220) {
+      const compactOverview = bounded(cleanedOverview, 200, 'the index below lists the rest')
+      const compactRemaining = Math.max(
+        0,
+        overviewMax - (compactOverview.length + 2 + footer.length + 2),
+      )
+      const compactFitted = tryFitQuickStart(compactRemaining - minIndexRoom - 2)
+      if (compactFitted) {
+        overview = compactOverview
+        quickStartPart = compactFitted
       } else {
         quickStartPart = `Quick Start omitted from overview (exceeds overview budget): read it whole with ${qsHint}`
       }

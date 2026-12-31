@@ -2205,6 +2205,257 @@ describe('add_package batch budget and chatter stripping', () => {
     expect(addOut).toContain('Added @molecule/api-resource-comment to dependencies')
     expect(addOut).not.toContain('\u2014')
   })
+
+  it('Wave 29 L1: enforces single 7,800 ceiling, bare 6,000 default, and explicit detailed 2/4/6-package batches up to 15,600 across stdio and remote MCP', async (ctx) => {
+    if (skipped(ctx)) return
+    const root = temp()
+
+    // Install 6 substantial general fixture packages (each with ~2.5 KB of declarations + depth-3 types + Quick Start).
+    const pkgNames = Array.from({ length: 6 }, (_, idx) => `@molecule/api-ledger-mod-${idx}`)
+    for (let idx = 0; idx < pkgNames.length; idx++) {
+      const short = `api-ledger-mod-${idx}`
+      const dir = join(root, 'node_modules', '@molecule', short)
+      mkdirSync(join(dir, 'dist'), { recursive: true })
+      writeFileSync(
+        join(dir, 'package.json'),
+        JSON.stringify({
+          name: `@molecule/${short}`,
+          version: `1.${idx}.0`,
+          exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+        }),
+      )
+      writeFileSync(
+        join(dir, 'dist', 'index.d.ts'),
+        [
+          `export interface DeepLeaf_${idx} { leafToken: string; leafCode: number; }`,
+          `export interface NestedDetail_${idx} { leaf: DeepLeaf_${idx}; summary: string; tags: string[]; }`,
+          `export type SourceAlias_${idx}<T> = T;`,
+          `export type SourceMap_${idx}<V> = { readonly [K in keyof V]: SourceAlias_${idx}<V[K]>; };`,
+          `export interface PrimaryInput_${idx} {`,
+          ...Array.from({ length: 18 }, (_, f) => `  field_${idx}_${f}: string;`),
+          `  nested: NestedDetail_${idx};`,
+          '}',
+          `export interface SecondaryInput_${idx} {`,
+          ...Array.from({ length: 18 }, (_, f) => `  extra_${idx}_${f}?: number;`),
+          '}',
+          `export declare function executePrimary_${idx}<V>(input: PrimaryInput_${idx}, map: SourceMap_${idx}<V>): Promise<PrimaryInput_${idx}>;`,
+          `export declare function executeSecondary_${idx}(opts: SecondaryInput_${idx}): Promise<boolean>;`,
+        ].join('\n'),
+      )
+      writeFileSync(
+        join(dir, 'README.md'),
+        [
+          `# @molecule/${short}`,
+          '',
+          `General ledger module ${idx}.`,
+          '',
+          '## Quick Start',
+          '',
+          '```ts',
+          `import { executePrimary_${idx} } from '@molecule/${short}'`,
+          `await executePrimary_${idx}({ ${Array.from({ length: 10 }, (_, f) => `field_${idx}_${f}: "v"`).join(', ')}, nested: { leaf: { leafToken: "t", leafCode: 1 }, summary: "ok", tags: [] } }, {})`,
+          '```',
+          '',
+          '## Guide',
+          '',
+          ...Array.from(
+            { length: 30 },
+            (_, n) => `Guide line ${idx}_${n}: structured workflow detail ${n}.`,
+          ),
+        ].join('\n'),
+      )
+    }
+
+    const call = await connect()
+
+    // 1. Single-entry ceiling stays strictly <= 7,800 even when max_chars: 15_600 is passed.
+    const singleBig = await call('read_package_doc', {
+      directory: root,
+      name: pkgNames[0],
+      symbols: ['executePrimary_0', 'executeSecondary_0'],
+      max_chars: 15_600,
+    })
+    expect(singleBig.isError).not.toBe(true)
+    expect(JSON.stringify(singleBig).length).toBeLessThanOrEqual(7_800)
+    expect(textOf(singleBig)).toContain('type SourceAlias_0<T> = T;')
+
+    // 2. Bare multi-package batch (4 packages, no symbols/section/search/max_chars) stays <= 6,000.
+    const bare4 = await call('read_package_doc', {
+      directory: root,
+      packages: pkgNames.slice(0, 4),
+    })
+    expect(bare4.isError).not.toBe(true)
+    expect(JSON.stringify(bare4).length).toBeLessThanOrEqual(6_000)
+
+    // 3. Explicit detailed 2-package, 4-package, and 6-package batches scale beyond 7,800 up to 15,600
+    //    while keeping every individual entry <= 7,800 and distinguishing missing vs depth vs budget.
+    const detailed2 = await call('read_package_doc', {
+      directory: root,
+      packages: [
+        {
+          name: pkgNames[0],
+          symbols: ['executePrimary_0', 'executeSecondary_0'],
+          max_chars: 7_800,
+        },
+        {
+          name: pkgNames[1],
+          symbols: ['executePrimary_1', 'executeSecondary_1'],
+          max_chars: 7_800,
+        },
+      ],
+    })
+    expect(detailed2.isError).not.toBe(true)
+    expect(JSON.stringify(detailed2).length).toBeLessThanOrEqual(15_600)
+    const detailed2Text = textOf(detailed2)
+    expect(detailed2Text).toContain('function executePrimary_0')
+    expect(detailed2Text).toContain('function executePrimary_1')
+    expect(detailed2Text).toContain('type SourceAlias_0<T> = T;')
+    expect(detailed2Text).toContain('type SourceAlias_1<T> = T;')
+
+    const detailed4 = await call('read_package_doc', {
+      directory: root,
+      packages: [
+        {
+          name: pkgNames[0],
+          symbols: ['executePrimary_0', 'executeSecondary_0', 'absentExport_0'],
+          max_chars: 6_000,
+        },
+        {
+          name: pkgNames[1],
+          symbols: ['executePrimary_1', 'executeSecondary_1'],
+          max_chars: 6_000,
+        },
+        {
+          name: pkgNames[2],
+          symbols: ['executePrimary_2', 'executeSecondary_2'],
+          max_chars: 6_000,
+        },
+        { name: pkgNames[3], section: 'Quick Start', max_chars: 5_000 },
+      ],
+    })
+    expect(detailed4.isError).not.toBe(true)
+    expect(JSON.stringify(detailed4).length).toBeLessThanOrEqual(15_600)
+    const detailed4Text = textOf(detailed4)
+    expect(detailed4Text).toContain('Missing export: "absentExport_0"')
+    expect(detailed4Text).toContain('Depth truncation')
+    expect(detailed4Text).toContain('DeepLeaf_0')
+    expect(detailed4Text).toContain('function executePrimary_2')
+    expect(detailed4Text).toContain('await executePrimary_3(')
+    expect(detailed4Text).not.toContain('\u2014')
+
+    const detailed6 = await call('read_package_doc', {
+      directory: root,
+      packages: pkgNames.map((name, idx) => ({
+        name,
+        symbols: [`executePrimary_${idx}`, `executeSecondary_${idx}`],
+        max_chars: 4_500,
+      })),
+    })
+    expect(detailed6.isError).not.toBe(true)
+    const detailed6SerLen = JSON.stringify(detailed6).length
+    expect(detailed6SerLen).toBeGreaterThan(7_800)
+    expect(detailed6SerLen).toBeLessThanOrEqual(15_600)
+    const detailed6Text = textOf(detailed6)
+    expect(detailed6Text).not.toContain('\u2014')
+    expect((detailed6Text.match(/^\s*```/gm)?.length ?? 0) % 2).toBe(0)
+    for (let idx = 0; idx < 6; idx++) {
+      expect(detailed6Text).toContain(`function executePrimary_${idx}`)
+      expect(detailed6Text).toContain(`function executeSecondary_${idx}`)
+      expect(detailed6Text).toContain(`type SourceAlias_${idx}<T> = T;`)
+    }
+    // Each entry stays strictly <= 7,800 chars.
+    for (const part of detailed6Text.split('\n\n===\n\n')) {
+      expect(part.length).toBeLessThanOrEqual(7_800)
+    }
+
+    // 4. Hosted/remote MCP enforces identical bare 6,000 default, single 7,800 cap, and explicit detailed
+    //    multi-package batch up to 15,600 with per-entry ceilings <= 7,800 and fair redistribution.
+    const makeBigReadme = (pkg: string): string =>
+      [
+        `# ${pkg}`,
+        '',
+        '## Guide',
+        '',
+        ...Array.from(
+          { length: 80 },
+          (_, n) =>
+            `Paragraph ${n} for ${pkg}: deterministic protocol guidance line ${n} with extra details.`,
+        ),
+      ].join('\n')
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL) => {
+        const url = String(input)
+        const match = /%2F([^/?]+)|\/([^/?]+)$/.exec(url)
+        const short = match?.[1] ?? match?.[2] ?? 'remote-pkg'
+        return new Response(JSON.stringify({ readme: makeBigReadme(`@molecule/${short}`) }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      }),
+    )
+    try {
+      vi.resetModules()
+      const { buildRemoteServer, clearRemoteCaches } = await import('../../../mcp/src/remote.js')
+      clearRemoteCaches()
+      const { Client } = await import(join(SDK_ESM, 'client', 'index.js'))
+      const { InMemoryTransport } = await import(join(SDK_ESM, 'inMemory.js'))
+      const [rcTransport, rsTransport] = InMemoryTransport.createLinkedPair()
+      await buildRemoteServer().connect(rsTransport)
+      const remoteClient = new Client({ name: 'wave29-remote-l1', version: '0.0.0' })
+      await remoteClient.connect(rcTransport)
+      try {
+        // Remote single entry with max_chars: 15_600 stays <= 7,800.
+        const remoteSingle = (await remoteClient.callTool({
+          name: 'read_package_doc',
+          arguments: {
+            name: '@molecule/api-remote-alpha',
+            section: 'Guide',
+            max_chars: 15_600,
+          },
+        })) as ToolResult
+        expect(JSON.stringify(remoteSingle).length).toBeLessThanOrEqual(7_800)
+
+        // Remote bare 4-package batch stays <= 6,000.
+        const remoteBare4 = (await remoteClient.callTool({
+          name: 'read_package_doc',
+          arguments: {
+            packages: [
+              '@molecule/api-remote-b0',
+              '@molecule/api-remote-b1',
+              '@molecule/api-remote-b2',
+              '@molecule/api-remote-b3',
+            ],
+          },
+        })) as ToolResult
+        expect(JSON.stringify(remoteBare4).length).toBeLessThanOrEqual(6_000)
+
+        // Remote explicit detailed 4-package batch scales beyond 7,800 up to 15,600 with per-entry <= 7,800.
+        const remoteDetailed4 = (await remoteClient.callTool({
+          name: 'read_package_doc',
+          arguments: {
+            packages: [
+              { name: '@molecule/api-remote-d0', section: 'Guide', max_chars: 4_500 },
+              { name: '@molecule/api-remote-d1', section: 'Guide', max_chars: 4_500 },
+              { name: '@molecule/api-remote-d2', section: 'Guide', max_chars: 4_500 },
+              { name: '@molecule/api-remote-d3', section: 'Guide', max_chars: 4_500 },
+            ],
+          },
+        })) as ToolResult
+        const remoteDetailed4Len = JSON.stringify(remoteDetailed4).length
+        expect(remoteDetailed4Len).toBeGreaterThan(7_800)
+        expect(remoteDetailed4Len).toBeLessThanOrEqual(15_600)
+        for (const section of textOf(remoteDetailed4).split('\n\n===\n\n')) {
+          expect(section.length).toBeLessThanOrEqual(7_800)
+        }
+      } finally {
+        await remoteClient.close()
+      }
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 })
 
 describe('remove_package singular name alias', () => {

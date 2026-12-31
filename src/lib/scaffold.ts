@@ -2684,24 +2684,45 @@ export async function ensureRootFormatterConfig(projectRoot: string): Promise<vo
 export async function scaffoldSecurityWorkflow(
   projectRoot: string,
   projectName: string,
+  options?: { projectType?: string },
 ): Promise<void> {
-  const vars = { PROJECT_NAME: projectName }
+  const trimmedName = projectName.trim()
+  const isGenericName = !trimmedName || /^project$/i.test(trimmedName)
+  const gitleaksName = isGenericName ? 'this repository' : trimmedName
+  const securitySubject = isGenericName ? 'This repository' : trimmedName
+  let isStaticProject = options?.projectType === 'static'
+  if (!isStaticProject) {
+    const rootManifestPath = join(projectRoot, 'package.json')
+    if (existsSync(rootManifestPath)) {
+      try {
+        const rootManifest = JSON.parse(await readFile(rootManifestPath, 'utf8')) as {
+          molecule?: { projectType?: string }
+        }
+        isStaticProject = rootManifest.molecule?.projectType === 'static'
+      } catch (_error) {
+        // Ignore malformed package.json when resolving security template flavor.
+      }
+    }
+  }
+  const workflowVars = { PROJECT_NAME: gitleaksName }
   await mkdir(join(projectRoot, '.github', 'workflows'), { recursive: true })
   await writeFile(
     join(projectRoot, '.github', 'workflows', 'security.yml'),
-    await loadTemplate('shared/github-security-workflow.yml.tpl', vars),
+    await loadTemplate('shared/github-security-workflow.yml.tpl', workflowVars),
   )
   await writeFile(
     join(projectRoot, '.github', 'dependabot.yml'),
-    await loadTemplate('shared/github-dependabot.yml.tpl', vars),
+    await loadTemplate('shared/github-dependabot.yml.tpl', workflowVars),
   )
   await writeFile(
     join(projectRoot, '.gitleaks.toml'),
-    await loadTemplate('shared/gitleaks.toml.tpl', vars),
+    await loadTemplate('shared/gitleaks.toml.tpl', { PROJECT_NAME: gitleaksName }),
   )
   await writeFile(
     join(projectRoot, 'SECURITY.md'),
-    await loadTemplate('shared/SECURITY.md.tpl', vars),
+    await loadTemplate(isStaticProject ? 'static/node/SECURITY.md.tpl' : 'shared/SECURITY.md.tpl', {
+      PROJECT_NAME: securitySubject,
+    }),
   )
 
   // Local pre-commit secret scan (defense-in-depth alongside the CI gitleaks gate).
@@ -2710,7 +2731,7 @@ export async function scaffoldSecurityWorkflow(
   await mkdir(join(projectRoot, 'scripts'), { recursive: true })
   await writeFile(
     join(projectRoot, 'scripts', 'precommit-secret-scan.mjs'),
-    await loadTemplate('shared/precommit-secret-scan.mjs.tpl', vars),
+    await loadTemplate('shared/precommit-secret-scan.mjs.tpl', workflowVars),
   )
   // husky v9 hook format: just the command(s) — the `#!/usr/bin/env sh` + sourcing
   // boilerplate was deprecated in 9.1. git runs hooks from the repo root, so the
@@ -3467,7 +3488,7 @@ export async function ensureStaticNodeE2EFiles(projectPath: string): Promise<voi
   if (fresh) {
     await writeFile(
       join(e2eDir, 'smoke.spec.ts'),
-      await loadTemplateUnsorted('app/shared/e2e/smoke.spec.ts.tpl'),
+      await loadTemplateUnsorted('static/node/e2e/smoke.spec.ts.tpl'),
     )
   }
   const config = join(projectPath, 'playwright.config.ts')
@@ -3695,13 +3716,48 @@ async function syncIdentityFromBranding(destDir: string, projectName: string): P
         appDescription && appDescription !== appName ? `${appName}: ${appDescription}` : appName
     }
   })
-  // App / API: name → <projectName>-app / <projectName>-api.
+  // App / API: name -> <projectName>-app / <projectName>-api.
   await editJson(join(destDir, 'app', 'package.json'), (j) => {
     if (typeof j.name === 'string') j.name = `${projectName}-app`
   })
   await editJson(join(destDir, 'api', 'package.json'), (j) => {
     if (typeof j.name === 'string') j.name = `${projectName}-api`
   })
+
+  // Keep generic placeholder labels in .gitleaks.toml and SECURITY.md aligned with appName.
+  if (appName && !/^project$/i.test(appName.trim())) {
+    const gitleaksPath = join(destDir, '.gitleaks.toml')
+    if (existsSync(gitleaksPath)) {
+      try {
+        const before = await readFile(gitleaksPath, 'utf-8')
+        const after = before
+          .replace(
+            /# gitleaks configuration for (?:project|this repository)\./,
+            () => `# gitleaks configuration for ${appName}.`,
+          )
+          .replace(
+            /title = "(?:project|this repository) secret-scan config"/,
+            () => `title = "${appName.replace(/"/g, '')} secret-scan config"`,
+          )
+        if (after !== before) await writeGuarded(gitleaksPath, after)
+      } catch (_error) {
+        // Intentional noop: never fail a scaffold over cosmetic security metadata sync.
+      }
+    }
+    const securityPath = join(destDir, 'SECURITY.md')
+    if (existsSync(securityPath)) {
+      try {
+        const before = await readFile(securityPath, 'utf-8')
+        const after = before.replace(
+          /^(?:project|This repository) ships secure-by-default\./m,
+          () => `${appName} ships secure-by-default.`,
+        )
+        if (after !== before) await writeGuarded(securityPath, after)
+      } catch (_error) {
+        // Intentional noop: never fail a scaffold over cosmetic security metadata sync.
+      }
+    }
+  }
 }
 
 /**
@@ -4029,6 +4085,7 @@ export async function createApiProject(
   npmOverrides: Record<string, string> = {},
   selectedFeatures: readonly string[] = [],
   apiRuntime?: string,
+  selectedPackages: readonly string[] = [],
 ): Promise<void> {
   mlclDebug(`[scaffold] createApiProject: ${projectPath} (framework: ${apiFramework})`)
   await mkdir(projectPath, { recursive: true })
@@ -4166,6 +4223,16 @@ export async function createApiProject(
       join(projectPath, 'src', 'test-utils', 'testServer.ts'),
       await loadTemplate('api/test-utils/testServer.ts.tpl'),
     )
+    const hasAuth =
+      selectedFeatures.includes('auth') || selectedPackages.includes('@molecule/api-resource-user')
+    const hasSqlite = selectedPackages.includes('@molecule/api-database-sqlite')
+    if (hasAuth && hasSqlite) {
+      await mkdir(join(projectPath, 'src', '__tests__'), { recursive: true })
+      await writeFile(
+        join(projectPath, 'src', '__tests__', 'auth.test.ts'),
+        await loadTemplate('api/__tests__/auth.test.ts.tpl'),
+      )
+    }
   }
   if (runtime) {
     const settings = join(projectPath, runtime.settingsFile)
@@ -4550,6 +4617,7 @@ export async function createFullStackProject(
     {},
     selectedFeatures,
     apiRuntime,
+    selectedPackages,
   )
   const authContract = extraVars.AUTH_CONTRACT_JSON
     ? parseAuthContract(JSON.parse(extraVars.AUTH_CONTRACT_JSON))

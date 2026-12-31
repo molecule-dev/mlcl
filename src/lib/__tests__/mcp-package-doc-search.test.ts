@@ -785,7 +785,7 @@ describe('read_package_doc MCP search consumers', () => {
       })
       expect(result.isError).not.toBe(true)
       const out = text(result)
-      expect(out.length).toBeLessThanOrEqual(6_000)
+      expect(out.length).toBeLessThanOrEqual(15_600)
       expect(out).not.toContain('\u2014')
       expect(out).toContain('## @molecule/app-ui-react@')
       expect(out).toContain('submitError?: unknown;')

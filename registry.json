@@ -9092,7 +9092,21 @@
         "meetsCap",
         "resolveEffectiveConstraints",
         "LlmSummarizationConfig",
-        "provider"
+        "provider",
+        "toPublishedSummaryRecord",
+        "createPublishedSummaries",
+        "PublishedSummaryUnavailableReason",
+        "PublishedSummaryAvailable",
+        "PublishedSummaryUnavailable",
+        "StrictMetadataPublishedSummaryAvailable",
+        "StrictMetadataPublishedSummary",
+        "PublishedSummary",
+        "PublishedSummaryOptions",
+        "PublishedSummaryFailure",
+        "PublishedSummariesStats",
+        "CreatePublishedSummariesOptions",
+        "PublishedSummariesResult",
+        "StrictMetadataPublishedSummariesResult"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -9116,7 +9130,7 @@
         "build time summaries",
         "cache summaries by hash"
       ],
-      "quickStart": "import {\n  summarizeCachedStrict,\n  createFileSummaryCache,\n  createProvider as createSummarizer,\n} from '@molecule/api-ai-summarization-llm'\nimport { createProvider as createOpenai } from '@molecule/api-ai-openai'\n\nconst apiKey = process.env.OPENAI_API_KEY?.trim()\nconst summarizers = apiKey ? [createSummarizer({ aiProvider: createOpenai({ apiKey }) })] : []\nconst cache = createFileSummaryCache('.cache/summaries.json')\n\n// Empty summarizers: [] is cache-first and offline by default.\nconst single = await summarizeCachedStrict(\n  { text: 'Long section prose to summarize.', format: 'tldr', maxWords: 25, maxCharacters: 160 },\n  { cache, summarizers, prompt: 'section-tldr-v1' },\n)\nif (single.available) console.log(single.summary, single.model)"
+      "quickStart": "import {\n  createFileSummaryCache,\n  createProvider as createSummarizer,\n  createPublishedSummaries,\n} from '@molecule/api-ai-summarization-llm'\nimport { createProvider as createOpenai } from '@molecule/api-ai-openai'\n\nconst apiKey = process.env.OPENAI_API_KEY?.trim()\nconst summarizers = apiKey ? [createSummarizer({ aiProvider: createOpenai({ apiKey }) })] : []\nconst cache = createFileSummaryCache('.cache/summaries.json')\n\n// Pass summarizers (even []) without short-circuiting; publish accepted rows directly.\nconst { items } = await createPublishedSummaries(\n  [{ id: 'intro', input: { text: 'Long section prose to summarize.' } }],\n  {\n    cache,\n    summarizers,\n    defaults: { format: 'tldr', maxWords: 25 },\n    prompt: 'tldr-v1',\n    saveCache: true,\n  },\n)\nfor (const row of items) if (row.available) console.log(row.id, row.summary, row.model)"
     },
     "@molecule/api-ai-summarization-molecule": {
       "language": "typescript",
@@ -38332,7 +38346,7 @@
         "integer comment ids",
         "numbered comments"
       ],
-      "quickStart": "// Quick Start: configure the Express router in api/src/handlers/comments.ts\nimport { createCommentRouter } from '@molecule/api-resource-comment/express'\n\n// Mounts:\n// POST   /:resourceType/:resourceId/comments\n// GET    /:resourceType/:resourceId/comments\n// GET    /:resourceType/:resourceId/comments/count\n// GET    /comments/:commentId\n// PUT    /comments/:commentId\n// DELETE /comments/:commentId\n// GET    /comments/:commentId/replies\nexport default createCommentRouter({\n  allowGuestComments: true, // default is false (401 for unauthenticated POST)\n  allowedResourceTypes: ['article'],\n})"
+      "quickStart": "// Quick Start: configure the Express router in api/src/handlers/comments.ts\nimport { createCommentRouter } from '@molecule/api-resource-comment/express'\n\n// Mounts POST/GET /:resourceType/:resourceId/comments (+ /count)\n// and GET/PUT/DELETE /comments/:commentId (+ /replies).\n// DELETE /comments/:commentId status matrix:\n// - 204: comment author OR parent-resource owner/moderator (action: 'moderate')\n// - 403: signed-in non-owner/non-moderator\n// - 401: signed out; 404: missing comment or parent access closed/denied\n// PUT /comments/:commentId: 200 comment author only (403 non-author/parent owner/guest)\nexport default createCommentRouter({\n  allowGuestComments: true, // default is false (401 for unauthenticated POST)\n  allowedResourceTypes: ['article'],\n})"
     },
     "@molecule/api-resource-course": {
       "language": "typescript",
@@ -48723,6 +48737,9 @@
         "withAuxiliaryContent",
         "appendAuxiliaryContent",
         "collectAuthorshipModels",
+        "serializeAttributionProjection",
+        "createPublishedProvenance",
+        "ProvenancePublicationError",
         "setProvider",
         "getProvider",
         "hasProvider",
@@ -48737,7 +48754,18 @@
         "AuxiliaryProvenanceItem",
         "AuxiliaryProvenanceInput",
         "DocumentAttributionProjection",
-        "CreateAttributionProjectionInput"
+        "CreateAttributionProjectionInput",
+        "ProvenancePublicationMode",
+        "ProvenancePublicationDiagnostic",
+        "SerializeAttributionProjectionOptions",
+        "PublishedProvenanceSpan",
+        "StrictPublishedProvenanceSpan",
+        "PublishedAuxiliaryItemAvailable",
+        "PublishedAuxiliaryItemUnavailable",
+        "PublishedAuxiliaryItem",
+        "PublishedProvenance",
+        "StrictPublishedProvenance",
+        "CreatePublishedProvenanceInput"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -48762,7 +48790,7 @@
         "human or ai authorship",
         "written with ai disclosure"
       ],
-      "quickStart": "import {\n  createAttributionProjection,\n  withAuxiliaryContent,\n  collectAuthorshipModels,\n  setProvider as setAttribution,\n} from '@molecule/api-text-provenance'\nimport { readTranscriptFiles } from '@molecule/api-agent-transcript-autodetect'\nimport { provider as overlap } from '@molecule/api-text-provenance-overlap'\n\nsetAttribution(overlap)\n\nconst loaded = readTranscriptFiles('./transcripts', ['s1.md'])\nconst base = createAttributionProjection({\n  paragraphs: ['Article prose.'],\n  sessions: loaded.map((f) => f.session),\n  requireMetadata: true,\n})\nconst p = withAuxiliaryContent(base, [{ id: 's', kind: 'summary', text: 'TL;DR.' }])\nconsole.log(p.aiShare, collectAuthorshipModels(p))"
+      "quickStart": "import {\n  createAttributionProjection,\n  serializeAttributionProjection,\n  setProvider as setAttribution,\n  withAuxiliaryContent,\n} from '@molecule/api-text-provenance'\nimport { provider as overlap } from '@molecule/api-text-provenance-overlap'\n\nsetAttribution(overlap)\n\nconst base = createAttributionProjection({\n  paragraphs: ['Human authored article prose.'],\n  sessions: [],\n})\nconst dto = serializeAttributionProjection(\n  withAuxiliaryContent(base, [\n    { id: 'sum-intro', kind: 'summary', sectionId: 'intro', contentHash: 'h1', text: 'TL;DR.' },\n  ]),\n)\nconsole.log(dto.words, dto.models, dto.auxiliary)"
     },
     "@molecule/api-text-provenance-overlap": {
       "language": "typescript",
@@ -108168,17 +108196,24 @@
       "exports": [
         "attachMarginNotes",
         "marginNotesScriptTag",
+        "getMarginNotesReadingLineTop",
+        "scrollMarginNotesSectionIntoView",
         "marginNotesScript",
+        "ScrollMarginNotesSectionOptions",
         "escapeHtml",
         "buildMarginNotesTargetAttrs",
         "mergeMarginNotesTargetAttrs",
         "serializeMarginNotesTargetAttrs",
         "marginNotesTargetAttrs",
+        "createMarginNotesPieceAttributes",
         "renderMarginNotes",
         "MarginNotesTargetAttrsOptions",
         "MarginNotesTargetAttrValue",
         "MarginNotesTargetAttrMap",
         "MarginNotesTargetAttrsSource",
+        "MarginNotesPieceLike",
+        "MarginNotesBlockLike",
+        "CreateMarginNotesPieceAttributesOptions",
         "buildRows",
         "mergeRepeatedNotes",
         "defaultShownKinds",
@@ -108474,13 +108509,17 @@
         "isSafeUrl",
         "parseMarkdownBlocks",
         "createProvider",
-        "MarkdownBlockKind",
-        "MarkdownBlockPieceKind",
-        "MarkdownBlockPiece",
         "MarkdownBlock",
+        "MarkdownBlockKind",
+        "MarkdownBlockPiece",
+        "MarkdownBlockPieceKind",
         "ParsedMarkdownBlocks",
         "provider",
         "MarkedConfig",
+        "MarkdownPieceAttributeValue",
+        "MarkdownPieceAttributeMap",
+        "MarkdownPieceAttributesResolver",
+        "MarkdownPieceAttributes",
         "MarkedRenderOptions",
         "MarkedProvider"
       ],
@@ -108511,7 +108550,7 @@
         "markdown in node",
         "static site markdown rendering"
       ],
-      "quickStart": "import { requireProvider, setProvider } from '@molecule/app-markdown'\nimport { parseMarkdownBlocks, provider } from '@molecule/app-markdown-marked'\n\nsetProvider(provider) // once, at startup (bonds.ts) or in a build script\n\nconst { html, toc } = requireProvider().render('## Hello\\n\\n| a | b |\\n| - | - |\\n| 1 | 2 |')\n// html === '<h2 id=\"hello\">Hello</h2>\\n<table>...</table>'\n// toc  === [{ id: 'hello', text: 'Hello', level: 2 }]\n\n// Single-parse canonical top-level blocks with nested pieces and resolved reference links:\nconst doc = parseMarkdownBlocks(\n  '## Intro\\n\\n> Quoted line one.\\n>\\n> Quoted line two.\\n\\nSee [docs][ref].\\n\\n[ref]: https://example.com',\n)\n// doc.blocks[0] => { id: 'intro', kind: 'heading', depth: 2, text: 'Intro', proseText: 'Intro', ... }\n// doc.blocks[1].pieces => [\n//   { id: 'block-1-p0', kind: 'blockquote-paragraph', html: '<p>Quoted line one.</p>\\n', text: 'Quoted line one.', proseText: 'Quoted line one.' },\n//   { id: 'block-1-p1', kind: 'blockquote-paragraph', html: '<p>Quoted line two.</p>\\n', text: 'Quoted line two.', proseText: 'Quoted line two.' },\n// ]\n// doc.blocks[2].html => '<p>See <a href=\"https://example.com\">docs</a>.</p>\\n'"
+      "quickStart": "import { requireProvider, setProvider } from '@molecule/app-markdown'\nimport { parseMarkdownBlocks, provider } from '@molecule/app-markdown-marked'\n\nsetProvider(provider) // once, at startup (bonds.ts) or in a build script\n\nconst { html, toc } = requireProvider().render('## Hello\\n\\n| a | b |\\n| - | - |\\n| 1 | 2 |')\n// html === '<h2 id=\"hello\">Hello</h2>\\n<table>...</table>'\n// toc  === [{ id: 'hello', text: 'Hello', level: 2 }]\n\n// Single-parse blocks with safe render-time per-piece attributes:\nconst doc = parseMarkdownBlocks('> Quote one.\\n>\\n> Quote two.', {\n  pieceAttributes: (piece) =>\n    piece.id === 'block-0-p1'\n      ? { 'data-mn-target': true, 'data-mn-notes': 'n1', tabindex: '0', 'data-mn-marked': true }\n      : undefined,\n})\nconsole.log(html.length, toc.length, doc.blocks[0]?.html)"
     },
     "@molecule/app-markdown-react-markdown": {
       "language": "typescript",
@@ -117836,7 +117875,7 @@
         "query record form",
         "record action waits for a loaded id"
       ],
-      "quickStart": "import { getClient } from '@molecule/app-http'\nimport { useQuery } from '@molecule/app-query-react'\n\nexport function PackageCard({ name }: { name: string }) {\n  const { data, status } = useQuery<{ name: string; description: string }>({\n    key: ['package', name],\n    fetch: async (signal: AbortSignal) =>\n      (\n        await getClient().get<{ name: string; description: string }>(`/api/packages/${name}`, {\n          signal,\n        })\n      ).data,\n  })\n  if (status === 'error') return <p role=\"alert\">Unable to load package.</p>\n  if (status === 'idle' || status === 'loading') return <p role=\"status\">Loading...</p>\n  if (!data) return <p>Package not found.</p>\n  return (\n    <article>\n      <h1>{data.name}</h1>\n      <p>{data.description}</p>\n    </article>\n  )\n}"
+      "quickStart": "import { getClient } from '@molecule/app-http'\nimport { useQuery } from '@molecule/app-query-react'\n\nexport function PackageCard({ name }: { name: string }) {\n  const { data, status, isLoading } = useQuery<{ name: string; description: string }>({\n    key: ['package', name],\n    fetch: async (signal: AbortSignal) =>\n      (\n        await getClient().get<{ name: string; description: string }>(`/api/packages/${name}`, {\n          signal,\n        })\n      ).data,\n  })\n  if (status === 'error') return <p role=\"alert\">Unable to load package.</p>\n  if (isLoading || status === 'idle') return <p role=\"status\">Loading...</p>\n  if (!data) return <p>Package not found.</p>\n  return (\n    <article>\n      <h1>{data.name}</h1>\n      <p>{data.description}</p>\n    </article>\n  )\n}"
     },
     "@molecule/app-query-solid": {
       "language": "typescript",

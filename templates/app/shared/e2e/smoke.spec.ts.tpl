@@ -8,9 +8,12 @@
  * Assert on what the app DOES, never on the sample content it ships with. A
  * spec that names a seeded row ("Acme Corp", a demo post's title, "6 items")
  * fails the day that content is replaced, even on an app that is working.
- * Anchor on a role, a `data-mol-id`, a route, or a non-empty list; when a test
- * needs a specific record, read it from the same endpoint the page reads, or
- * create it through the UI first.
+ * Anchor on an accessible role (`page.getByRole('navigation', { name: ... }).getByRole('link', { name: ... })`),
+ * a `data-mol-id`, a route, or a non-empty list; avoid bare `header a[href="/"]`
+ * or `a[href="/"]`, which collide in strict mode when both the brand link and a
+ * primary navigation link point to `/`. When a test needs a specific record,
+ * read it from the same endpoint the page reads, or create it through the UI
+ * first.
  *
  * Expected HTTP error responses (console guard):
  * `@molecule/app-e2e-fixtures-default` fails any test that emits browser console

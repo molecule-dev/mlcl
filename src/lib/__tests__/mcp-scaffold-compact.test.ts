@@ -7071,4 +7071,358 @@ describe('compactScaffoldResult', () => {
       rmSync(dir, { recursive: true, force: true })
     }
   })
+
+  it('Wave 29 L2: preserves alreadyWired behavioral summaries, ClassMap patterns, /health/ready startup polling, and browser verification discoverability on realistic multi-resource full-stack scaffolds', async () => {
+    const { addPackages, createApiProject, createAppProject, createStaticNodeProject } =
+      await import('../scaffold.js')
+    const regFile = join(import.meta.dirname, '..', '..', '..', 'registry.json')
+    const dir = mkdtempSync(join(tmpdir(), 'scaffold-compact-wave29-l2-'))
+
+    try {
+      // 1. Realistic multi-resource full-stack scaffold (articles + auth + comments, 21 mountedRoutes,
+      //    14 typed appResources, 86 packages) WITHOUT and WITH E2E enabled.
+      const fsDir = join(dir, 'fieldnotes-multi')
+      await createApiProject(join(fsDir, 'api'), 'fieldnotes-api')
+      await addPackages(join(fsDir, 'api'), [
+        '@molecule/api-database-sqlite',
+        '@molecule/api-search-sqlite',
+        '@molecule/api-resource-user',
+        '@molecule/api-resource-article',
+        '@molecule/api-resource-comment',
+      ])
+      await createAppProject(join(fsDir, 'app'), 'fieldnotes-app', 'react', false, '', {}, [
+        '@molecule/app-auth',
+        '@molecule/app-http',
+        '@molecule/app-ui-react',
+        '@molecule/app-query',
+        '@molecule/app-query-react',
+        '@molecule/app-routing-react-router',
+        '@molecule/app-tag-input-react',
+      ])
+      writeFileSync(
+        join(fsDir, 'api', 'src', 'App', 'router.ts'),
+        [
+          "import { Router } from 'express'",
+          "import handlers from '../handlers/index.js'",
+          'export const router = Router()',
+          'router.use(handlers)',
+        ].join('\n') + '\n',
+      )
+      mkdirSync(join(fsDir, 'api', 'src', 'handlers'), { recursive: true })
+      writeFileSync(
+        join(fsDir, 'api', 'src', 'handlers', 'articles.ts'),
+        "import { createArticleRouter } from '@molecule/api-resource-article'\nexport default createArticleRouter({ enableFeed: false })\n",
+      )
+      writeFileSync(
+        join(fsDir, 'api', 'src', 'handlers', 'comments.ts'),
+        "import { createCommentRouter } from '@molecule/api-resource-comment'\nexport default createCommentRouter({ allowGuestComments: false })\n",
+      )
+      writeFileSync(
+        join(fsDir, 'api', 'src', 'handlers', 'auth.ts'),
+        [
+          "import { Router } from 'express'",
+          'const router = Router()',
+          "router.post('/users', h)",
+          "router.post('/users/log-in', h)",
+          "router.post('/users/logout', h)",
+          "router.get('/users/me', h)",
+          "router.get('/users/:id', h)",
+          "router.patch('/users/:id', h)",
+          "router.delete('/users/:id', h)",
+          "router.patch('/users/:id/password', h)",
+          'export default router',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(fsDir, 'api', 'src', 'handlers', 'index.ts'),
+        [
+          "import { Router } from 'express'",
+          "import articlesRouter from './articles.js'",
+          "import authRouter from './auth.js'",
+          "import commentsRouter from './comments.js'",
+          'const router = Router()',
+          'router.use(articlesRouter)',
+          'router.use(authRouter)',
+          'router.use(commentsRouter)',
+          'export default router',
+        ].join('\n') + '\n',
+      )
+      mkdirSync(join(fsDir, 'app', 'src', 'types'), { recursive: true })
+      writeFileSync(
+        join(fsDir, 'app', 'src', 'types', 'api.d.ts'),
+        "export type * from '../../../api/src/types/contracts.js'\n",
+      )
+      mkdirSync(join(fsDir, 'app', 'src', 'bonds'), { recursive: true })
+      writeFileSync(
+        join(fsDir, 'app', 'src', 'bonds', 'http-default.ts'),
+        [
+          "import { createFetchClient, setAuthGate, setAuthTokenSource, setClient } from '@molecule/app-http'",
+          "import { getQueryClient } from '@molecule/app-query'",
+          'setAuthTokenSource(() => null)',
+          'httpClient.onAuthError(() => { void authClient.validateSession?.() })',
+          'authClient.addEventListener((e) => { if (e.type === "logout") getQueryClient().clear() })',
+          'setAuthGate(() => authClient.whenRestored?.() ?? Promise.resolve())',
+        ].join('\n') + '\n',
+      )
+      mkdirSync(join(fsDir, 'app', 'src', 'resources'), { recursive: true })
+      writeFileSync(
+        join(fsDir, 'app', 'src', 'resources', 'articles.ts'),
+        [
+          'export function useArticles(params?: QueryParams): Query<Article[]> { return null as never }',
+          'export function useArticlesPage(params?: QueryParams): Query<PaginatedResponse<Article>> { return null as never }',
+          'export function useArticle(id: string | number | null | undefined): Query<Article | null> { return null as never }',
+          'export function useArticleTags(params?: QueryParams): Query<TagCount[]> { return null as never }',
+          'export async function createArticle(input: CreateArticleInput): Promise<Article> { return null as never }',
+          'export async function updateArticle(id: string | number, input: UpdateArticleInput): Promise<Article> { return null as never }',
+          'export async function deleteArticle(id: string | number): Promise<void> {}',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(fsDir, 'app', 'src', 'resources', 'comments.ts'),
+        [
+          'export function useComments(resourceType: string | null | undefined, resourceId: string | null | undefined, params?: QueryParams): Query<Comment[]> { return null as never }',
+          'export function useCommentsPage(resourceType: string | null | undefined, resourceId: string | null | undefined, params?: QueryParams): Query<PaginatedResponse<Comment>> { return null as never }',
+          'export function useComment(resourceType: string | null | undefined, resourceId: string | null | undefined, id: string | number | null | undefined): Query<Comment | null> { return null as never }',
+          'export function useCommentCount(resourceType: string | null | undefined, resourceId: string | null | undefined, params?: QueryParams): Query<{ count: number }> { return null as never }',
+          'export async function createComment(resourceType: string, resourceId: string, input: CreateCommentInput): Promise<Comment> { return null as never }',
+          'export async function updateComment(resourceType: string, resourceId: string, id: string | number, input: UpdateCommentInput): Promise<Comment> { return null as never }',
+          'export async function deleteComment(resourceType: string, resourceId: string, id: string | number): Promise<void> {}',
+        ].join('\n') + '\n',
+      )
+
+      const basePayload = {
+        ok: true,
+        project: 'fieldnotes',
+        path: fsDir,
+        type: 'full-stack',
+        framework: 'react',
+        template: null,
+        packages: [
+          '@molecule/api-database-sqlite',
+          '@molecule/api-search-sqlite',
+          '@molecule/api-resource-user',
+          '@molecule/api-resource-article',
+          '@molecule/api-resource-comment',
+          '@molecule/app-auth',
+          '@molecule/app-http',
+          '@molecule/app-ui-react',
+          '@molecule/app-query',
+          '@molecule/app-query-react',
+          '@molecule/app-routing-react-router',
+          '@molecule/app-tag-input-react',
+          ...Array.from({ length: 74 }, (_, i) => `@molecule/pkg-${i}`),
+        ],
+      }
+
+      // 1a. Without E2E: stays <= 6,200 chars, preserves alreadyWired behavioral summaries (NOT bare filenames!),
+      //     ClassMap key patterns, /health/ready 503 polling, DTO ownership, auth, tests, and local browser check hint.
+      const noE2ERaw = compactScaffoldResult(JSON.stringify(basePayload), regFile)
+      expect(noE2ERaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
+      expect(noE2ERaw).not.toContain('\u2014')
+      const noE2E = JSON.parse(noE2ERaw) as {
+        alreadyWired?: Record<string, string> | string[]
+        mountedRoutes?: Record<string, string[]>
+        appResources?: Record<string, string[]>
+        contracts?: {
+          ui?: string
+          api?: string
+          auth?: string
+          runtime?: string
+          tests?: string
+        }
+        trust?: string
+        editPoints?: { verify?: string }
+      }
+      expect(Object.keys(noE2E.mountedRoutes ?? {})).toEqual([
+        'articles.ts',
+        'auth.ts',
+        'comments.ts',
+      ])
+      expect(Object.keys(noE2E.appResources ?? {})).toEqual(['articles.ts', 'comments.ts'])
+      expect(Array.isArray(noE2E.alreadyWired)).toBe(false)
+      const wiredNoE2E = noE2E.alreadyWired as Record<string, string>
+      expect(wiredNoE2E['api/src/server.ts']).toContain('/health/ready')
+      expect(wiredNoE2E['api/src/server.ts']).toContain('503')
+      expect(wiredNoE2E['api/src/test-utils/testServer.ts']).toContain('startTestApi()')
+      expect(wiredNoE2E['api/src/test-utils/testServer.ts']).toContain('signupUser')
+      expect(wiredNoE2E['api/src/test-utils/testServer.ts']).toContain('assertLogoutRevokes')
+      expect(wiredNoE2E['app/src/components/UserMenu.tsx']).toContain('/login,/signup')
+      expect(wiredNoE2E['app/src/test-utils/renderApp.tsx']).toContain('renderRoute')
+      expect(noE2E.contracts?.ui).toContain("borderWidth(1,'top')")
+      expect(noE2E.contracts?.ui).toContain("flex({direction:'col',wrap:'wrap'})")
+      expect(noE2E.contracts?.ui).toContain("when({from:'md'}).flexDirection('row')")
+      expect(noE2E.contracts?.ui).toContain('wordBreak(')
+      expect(noE2E.contracts?.api).toContain(
+        'DTO:api/src/types/contracts.ts->app/src/types/api.d.ts',
+      )
+      expect(noE2E.contracts?.runtime).toContain('/health/ready')
+      expect(noE2E.contracts?.runtime).toContain('503')
+      expect(noE2E.contracts?.tests).toContain('startTestApi')
+      expect(noE2E.contracts?.tests).toContain('renderRoute')
+      expect(noE2E.editPoints?.verify).toContain('e2e:true')
+      expect(noE2E.editPoints?.verify).toContain('preflight-browser,e2e')
+      expect(noE2E.editPoints?.verify).toContain('/tmp')
+      expect(noE2E.trust).toContain('alreadyWired')
+
+      // 1b. With E2E enabled: ALSO stays <= 6,200 chars and STILL retains alreadyWired behavioral summaries!
+      mkdirSync(join(fsDir, 'app', 'e2e'), { recursive: true })
+      writeFileSync(join(fsDir, 'app', 'playwright.config.ts'), 'export default {}\n')
+      writeFileSync(join(fsDir, 'app', 'e2e', 'global-setup.ts'), 'export default async () => {}\n')
+      writeFileSync(join(fsDir, 'app', 'e2e', 'smoke.spec.ts'), 'export {}\n')
+      const withE2ERaw = compactScaffoldResult(
+        JSON.stringify({
+          ...basePayload,
+          packages: [...basePayload.packages, '@playwright/test'],
+        }),
+        regFile,
+      )
+      expect(withE2ERaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
+      expect(withE2ERaw).not.toContain('\u2014')
+      const withE2E = JSON.parse(withE2ERaw) as {
+        alreadyWired?: Record<string, string> | string[]
+        contracts?: { ui?: string; runtime?: string; tests?: string }
+        editPoints?: { verify?: string }
+      }
+      expect(Array.isArray(withE2E.alreadyWired)).toBe(false)
+      const wiredWithE2E = withE2E.alreadyWired as Record<string, string>
+      expect(wiredWithE2E['api/src/server.ts']).toContain('/health/ready')
+      expect(wiredWithE2E['api/src/test-utils/testServer.ts']).toContain('startTestApi()')
+      expect(wiredWithE2E['app/e2e/smoke.spec.ts']).toContain('expectHttpResponse')
+      expect(withE2E.contracts?.tests).toContain('expectHttpResponse')
+      expect(withE2E.editPoints?.verify).toContain('preflight-browser,e2e')
+
+      // 2. Non-blog multi-resource counterexample (inventory + orders + auth) proves generality.
+      const invDir = join(dir, 'warehouse-multi')
+      await createApiProject(join(invDir, 'api'), 'warehouse-api')
+      await addPackages(join(invDir, 'api'), [
+        '@molecule/api-database-sqlite',
+        '@molecule/api-resource-user',
+      ])
+      await createAppProject(join(invDir, 'app'), 'warehouse-app', 'react', false, '', {}, [
+        '@molecule/app-auth',
+        '@molecule/app-http',
+        '@molecule/app-ui-react',
+        '@molecule/app-query-react',
+        '@molecule/app-routing-react-router',
+      ])
+      writeFileSync(
+        join(invDir, 'api', 'src', 'App', 'router.ts'),
+        "import { Router } from 'express'\nimport handlers from '../handlers/index.js'\nexport const router = Router()\nrouter.use(handlers)\n",
+      )
+      mkdirSync(join(invDir, 'api', 'src', 'handlers'), { recursive: true })
+      writeFileSync(
+        join(invDir, 'api', 'src', 'handlers', 'inventory.ts'),
+        "import { Router } from 'express'\nconst r = Router()\nr.get('/items', h)\nr.post('/items', h)\nr.patch('/items/:id', h)\nr.delete('/items/:id', h)\nexport default r\n",
+      )
+      writeFileSync(
+        join(invDir, 'api', 'src', 'handlers', 'orders.ts'),
+        "import { Router } from 'express'\nconst r = Router()\nr.get('/orders', h)\nr.post('/orders', h)\nr.patch('/orders/:id', h)\nexport default r\n",
+      )
+      writeFileSync(
+        join(invDir, 'api', 'src', 'handlers', 'index.ts'),
+        "import { Router } from 'express'\nimport inv from './inventory.js'\nimport ord from './orders.js'\nconst r = Router()\nr.use(inv)\nr.use(ord)\nexport default r\n",
+      )
+      mkdirSync(join(invDir, 'app', 'src', 'resources'), { recursive: true })
+      writeFileSync(
+        join(invDir, 'app', 'src', 'resources', 'items.ts'),
+        'export function useItems(params?: QueryParams): Query<Item[]> { return null as never }\nexport async function createItem(input: CreateItemInput): Promise<Item> { return null as never }\n',
+      )
+      writeFileSync(
+        join(invDir, 'app', 'src', 'resources', 'orders.ts'),
+        'export function useOrders(params?: QueryParams): Query<Order[]> { return null as never }\nexport async function createOrder(input: CreateOrderInput): Promise<Order> { return null as never }\n',
+      )
+      const invRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'warehouse',
+          path: invDir,
+          type: 'full-stack',
+          framework: 'react',
+          packages: [
+            '@molecule/api-database-sqlite',
+            '@molecule/api-resource-user',
+            '@molecule/app-auth',
+            '@molecule/app-http',
+            '@molecule/app-ui-react',
+            '@molecule/app-query-react',
+            '@molecule/app-routing-react-router',
+          ],
+        }),
+        regFile,
+      )
+      expect(invRaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
+      expect(invRaw).not.toContain('\u2014')
+      const invParsed = JSON.parse(invRaw) as {
+        alreadyWired?: Record<string, string> | string[]
+        contracts?: { ui?: string; runtime?: string }
+      }
+      expect(Array.isArray(invParsed.alreadyWired)).toBe(false)
+      expect((invParsed.alreadyWired as Record<string, string>)['api/src/server.ts']).toContain(
+        '/health/ready',
+      )
+      expect(invParsed.contracts?.ui).toContain("borderWidth(1,'top')")
+      expect(invParsed.contracts?.runtime).toContain('/health/ready')
+
+      // 3. API-only project: reports /health/ready startup polling and emits ZERO Playwright/browser noise.
+      const apiOnlyDir = join(dir, 'orders-api-only')
+      await createApiProject(apiOnlyDir, 'orders-api')
+      const apiOnlyRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'orders-api',
+          path: apiOnlyDir,
+          type: 'api',
+          packages: ['@molecule/api-database-sqlite'],
+        }),
+        regFile,
+      )
+      expect(apiOnlyRaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
+      expect(apiOnlyRaw).not.toContain('\u2014')
+      const apiOnly = JSON.parse(apiOnlyRaw) as {
+        alreadyWired?: Record<string, string>
+        contracts?: { runtime?: string }
+        editPoints?: { verify?: string }
+      }
+      expect(apiOnly.alreadyWired?.['src/server.ts']).toContain('/health/ready')
+      expect(apiOnly.contracts?.runtime).toContain('/health/ready')
+      expect(apiOnly.editPoints?.verify).not.toContain('preflight-browser')
+      expect(apiOnly.editPoints?.verify).not.toContain('e2e:true')
+
+      // 4. Static-node project stays <= 2,500 chars and surfaces project-local browser check option.
+      const staticDir = join(dir, 'docs-static')
+      await createStaticNodeProject(staticDir, 'docs-static')
+      const staticRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'docs-static',
+          path: staticDir,
+          type: 'static',
+          framework: 'none',
+          packages: ['@molecule/api-content-markdown', '@molecule/app-markdown-marked'],
+        }),
+        regFile,
+      )
+      expect(staticRaw.length).toBeLessThanOrEqual(2_500)
+      expect(staticRaw).not.toContain('\u2014')
+
+      // 5. Extreme constrained cap keeps syncTrustFieldReferences 100% consistent.
+      const tightRaw = compactScaffoldResult(JSON.stringify(basePayload), regFile, 1_500)
+      expect(tightRaw.length).toBeLessThanOrEqual(1_500)
+      const tight = JSON.parse(tightRaw) as {
+        alreadyWired?: unknown
+        editMap?: unknown
+        trust?: string
+        contracts?: { ui?: string }
+      }
+      expect(tight.contracts?.ui).toContain('@molecule/app-ui-react')
+      if (!tight.alreadyWired && tight.trust) {
+        expect(tight.trust).not.toContain('alreadyWired')
+      }
+      if (!tight.editMap && tight.trust) {
+        expect(tight.trust).not.toContain('editMap')
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
 })

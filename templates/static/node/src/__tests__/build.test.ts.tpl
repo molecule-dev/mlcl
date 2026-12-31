@@ -265,4 +265,147 @@ describe('buildSite', () => {
       ).rejects.toThrow(pattern)
     }
   })
+
+  it('validates front-matter dates via @molecule/api-content-markdown (rejecting invalid dates with filename and accepting valid leap/RFC-2822 dates)', async () => {
+    const valid = makeFixture({
+      'leap-day.md': '---\ntitle: Leap Day\ndate: 2024-02-29\n---\n\nValid leap date.\n',
+      'rfc-date.md':
+        '---\ntitle: RFC Date\ndate: "Fri, 01 May 2026 12:00:00 GMT"\n---\n\nValid RFC-2822 date.\n',
+    })
+    const summary = await buildSite({
+      rootDir: valid.root,
+      postsDir: valid.postsDir,
+      publicDir: valid.publicDir,
+      outDir: valid.outDir,
+      siteUrl: 'https://notes.example.com',
+    })
+    expect(summary.postCount).toBe(2)
+
+    const relativeDate = makeFixture({
+      'bad-relative.md': '---\ntitle: Bad Relative\ndate: next week\n---\n\nInvalid date.\n',
+    })
+    await expect(
+      buildSite({
+        rootDir: relativeDate.root,
+        postsDir: relativeDate.postsDir,
+        publicDir: relativeDate.publicDir,
+        outDir: relativeDate.outDir,
+      }),
+    ).rejects.toThrow(/bad-relative\.md.*not a date/i)
+
+    const nonLeapDate = makeFixture({
+      'non-leap.md': '---\ntitle: Non Leap\ndate: 2025-02-29\n---\n\nInvalid leap day.\n',
+    })
+    await expect(
+      buildSite({
+        rootDir: nonLeapDate.root,
+        postsDir: nonLeapDate.postsDir,
+        publicDir: nonLeapDate.publicDir,
+        outDir: nonLeapDate.outDir,
+      }),
+    ).rejects.toThrow(/non-leap\.md.*valid calendar date/i)
+  })
+
+  it('allows localhost mentions in technical prose and code blocks while rejecting localhost deployment URLs', async () => {
+    const routes = effectiveRoutes()
+    const proseRelIndex = relIndexPath(routes.postPath('local-dev-guide'))
+    const localExampleUrl = ['http:', '//localhost:3000'].join('')
+    const { root, postsDir, publicDir, outDir } = makeFixture({
+      'local-dev-guide.md': [
+        '---',
+        'title: Local Dev Guide',
+        'date: 2026-05-01',
+        'description: Running the preview locally.',
+        'tags: [dev]',
+        '---',
+        '',
+        `During local development, start the server and open \`${localExampleUrl}\` in your browser.`,
+        '',
+        '```bash',
+        `curl -i ${localExampleUrl}/health`,
+        '```',
+        '',
+      ].join('\n'),
+    })
+    const opts = {
+      rootDir: root,
+      postsDir,
+      publicDir,
+      outDir,
+      siteUrl: 'https://notes.example.com',
+      basePath: '/',
+    }
+
+    await buildSite(opts)
+    const rendered = readFileSync(join(outDir, proseRelIndex), 'utf8')
+    expect(rendered).toContain(localExampleUrl)
+
+    await expect(
+      buildSite(
+        { ...opts, outDir: join(root, 'dist-bad-link') },
+        {
+          renderPost: async ({ defaultRender }) =>
+            (await defaultRender()).replace(
+              '</body>',
+              `<a href="${localExampleUrl}/docs">Broken local link</a></body>`,
+            ),
+        },
+      ),
+    ).rejects.toThrow(/Local deployment URL/i)
+
+    await expect(
+      buildSite(
+        { ...opts, outDir: join(root, 'dist-bad-canonical') },
+        {
+          renderPost: async ({ defaultRender }) =>
+            (await defaultRender()).replace(
+              '</head>',
+              `<link rel="canonical" href="${localExampleUrl}/local-dev-guide/" /></head>`,
+            ),
+        },
+      ),
+    ).rejects.toThrow(/Local deployment URL/i)
+  })
+
+  it('sanitizes hostile Markdown XSS payloads and escapes XML metadata in feeds', async () => {
+    const routes = effectiveRoutes()
+    const hostileRelIndex = relIndexPath(routes.postPath('security-notes'))
+    const { root, postsDir, publicDir, outDir } = makeFixture({
+      'security-notes.md': [
+        '---',
+        'title: "R&D <Security> & \\"Quotes\\" \'2026\'"',
+        'date: 2026-05-02',
+        'description: "Safe handling of <tags> & \\"entities\\"."',
+        'tags: [security]',
+        '---',
+        '',
+        '<script>window.__xss = true</script>',
+        '',
+        'Check [safe label](javascript:alert(1)) and inline <img src="x" onerror="alert(1)">.',
+        '',
+      ].join('\n'),
+    })
+
+    await buildSite({
+      rootDir: root,
+      postsDir,
+      publicDir,
+      outDir,
+      siteUrl: 'https://notes.example.com',
+      basePath: '/',
+    })
+
+    const postHtml = readFileSync(join(outDir, hostileRelIndex), 'utf8')
+    expect(postHtml).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/i)
+    expect(postHtml).not.toMatch(/href\s*=\s*["']\s*javascript:/i)
+    expect(postHtml).not.toMatch(/<img\b[^>]*\bonerror\s*=/i)
+    expect(postHtml).toContain('safe label')
+
+    const rss = readFileSync(join(outDir, 'rss.xml'), 'utf8')
+    const atom = readFileSync(join(outDir, 'atom.xml'), 'utf8')
+    expect(rss).toContain('R&amp;D &lt;Security&gt;')
+    expect(rss).not.toContain('<Security>')
+    expect(atom).toContain('R&amp;D &lt;Security&gt;')
+    expect(atom).not.toContain('<Security>')
+  })
 })

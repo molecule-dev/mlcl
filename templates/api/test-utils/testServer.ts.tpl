@@ -11,6 +11,7 @@ import {
 } from '@molecule/api-testing'
 
 import { create } from '../server.js'
+import type { AuthResponse, AuthUser } from '../types/contracts.js'
 
 /** Credentials accepted by {@link TestApiHandle.signupUser}. */
 export interface TestSignupInput {
@@ -20,12 +21,9 @@ export interface TestSignupInput {
   name?: string
 }
 
-/** Normalized user payload returned by `POST /api/users`. */
-export interface TestSignedUpUser {
+/** Normalized user payload returned by `POST /api/users` (derived from shared {@link AuthUser}). */
+export type TestSignedUpUser = Partial<AuthUser> & {
   id: string
-  email?: string
-  username?: string
-  name?: string
 }
 
 /** Options for {@link TestApiHandle.assertLogoutRevokes}. */
@@ -50,11 +48,7 @@ export interface TestApiHandle extends TestHttpClient {
     input: TestSignupInput,
     client?: TestHttpClient,
   ): Promise<{
-    response: TestResponse<{
-      user?: TestSignedUpUser
-      props?: TestSignedUpUser
-      accessToken?: string
-    }>
+    response: TestResponse<AuthResponse>
     user: TestSignedUpUser | undefined
     accessToken: string | undefined
   }>
@@ -247,11 +241,7 @@ export async function startTestApi(): Promise<TestApiHandle> {
     clearCookies: () => activeApp.clearCookies(),
     createClient: (options) => activeApp.createClient(options),
     async signupUser(input, client = activeApp) {
-      const response = await client.post<{
-        user?: TestSignedUpUser
-        props?: TestSignedUpUser
-        accessToken?: string
-      }>('/api/users', input)
+      const response = await client.post<AuthResponse>('/api/users', input)
       return {
         response,
         user: response.body?.user ?? response.body?.props,

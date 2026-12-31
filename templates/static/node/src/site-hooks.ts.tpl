@@ -13,6 +13,10 @@ export function defineSiteHooks(hooks: BuildSiteHooks = {}): BuildSiteHooks {
 
 /**
  * Project hooks merged by `src/build.ts` (`watchDirs` also read by `src/dev.ts`).
+ * `@molecule/api-static-verify` runs automatically on staged output to check deployment URLs
+ * (`href`/`src`/`canonical`), links, assets, symlinks, and secrets while allowing prose/code
+ * mentioning `http://localhost:3000` (avoid blanket `localhost` string bans in `validateDist`).
+ *
  * @example
  * ```ts
  * import { existsSync } from 'node:fs'

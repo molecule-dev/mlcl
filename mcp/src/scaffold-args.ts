@@ -1102,6 +1102,7 @@ function extractRuntimeUrlContract(
   hasApp: boolean,
   ports: { api?: number; app?: number; worker?: number },
   appRoot: string | undefined,
+  hasHealthReady = hasApi,
 ): string | undefined {
   if (!hasApp && !hasApi) return undefined
   const appPort = ports.app ?? 3000
@@ -1118,13 +1119,16 @@ function extractRuntimeUrlContract(
       }
     }
   }
+  const readySuffix = hasHealthReady
+    ? ';/health/ready 503 at boot:poll w/timeout or check_project({steps:"smoke"})'
+    : ''
   if (hasApi && hasApp) {
-    return `local:app http://localhost:${appPort},api http://localhost:${apiPort},API_BASE_URL=${apiBaseExpr}(Vite proxies /api->:${apiPort};leave VITE_API_URL unset locally or include /api suffix on custom origin;README uses local URLs,never sandbox :5173)`
+    return `local:app http://localhost:${appPort},api http://localhost:${apiPort},API_BASE_URL=${apiBaseExpr}(Vite proxies /api->:${apiPort};leave VITE_API_URL unset locally or include /api suffix on custom origin;README uses local URLs,never sandbox :5173)${readySuffix}`
   }
   if (hasApp) {
     return `local:app http://localhost:${appPort}(README uses local URLs,never sandbox :5173)`
   }
-  return `local:api http://localhost:${apiPort}/api`
+  return `local:api http://localhost:${apiPort}/api${readySuffix}`
 }
 
 /** Derive compact DTO ownership note ONLY from real `contracts.ts` (and verified `api.d.ts` re-export). */
@@ -5364,6 +5368,211 @@ function enforceScaffoldBudget(
     )
       return out
   }
+  // Shed optional scaffold metadata and tighten verbose contract/alreadyWired phrasing BEFORE
+  // dropping `infra`, `resourceModels`, `editPoints.api`, or collapsing `alreadyWired` to bare filenames.
+  if (
+    tryStep(() => {
+      if (compact.template === null) delete compact.template
+    }, true)
+  )
+    return out
+  if (
+    tryStep(() => {
+      if (compact.packageCount !== undefined) delete compact.packageCount
+    }, true)
+  )
+    return out
+  if (
+    tryStep(() => {
+      const c = compact.contracts as Record<string, unknown> | undefined
+      if (!c || typeof c !== 'object') return
+      let changed = false
+      if (typeof c.header === 'string') {
+        const next = c.header
+          .replace(/userMenu=\{<UserMenu \/>\}/, 'userMenu={<UserMenu/>}')
+          .replace(/,no custom <nav>/, ',no <nav>')
+          .replace(
+            /only for single-theme apps without dark-mode CSS,keep toggle if dark styles exist/,
+            'only without dark CSS',
+          )
+        if (next !== c.header) {
+          c.header = next
+          changed = true
+        }
+      }
+      if (typeof c.auth === 'string') {
+        const next = c.auth
+          .replace(/\(no header login\/signup links on auth pages\)/g, '')
+          .replace(/responseInterceptor->queryCache,/g, '')
+          .replace(/logout clears session\+cache\(/g, 'logout(')
+          .replace(
+            /;config:authScheme:'Bearer',storage:'memory',currentUserEndpoint:'\/users\/me',autoRefresh:false/g,
+            ';cfg:Bearer,memory,/users/me',
+          )
+        if (next !== c.auth) {
+          c.auth = next
+          changed = true
+        }
+      }
+      if (typeof c.query === 'string') {
+        const next = c.query.replace(
+          /\(no isLoading:check status==='idle'\|\|status==='loading'\)/,
+          "(no isLoading:status==='idle'|'loading')",
+        )
+        if (next !== c.query) {
+          c.query = next
+          changed = true
+        }
+      }
+      if (typeof c.tests === 'string') {
+        const next = c.tests
+          .replace(
+            /only for intentional error actions \(e\.g\. invalid login, unauthorized access\); unexpected 401s fail\./,
+            'intentional error actions only; unexpected 401s fail.',
+          )
+          .replace(
+            /,resp:MountedApp\{container,rerender,unmount\},opts:/,
+            ',MountedApp{container,rerender,unmount},',
+          )
+        if (next !== c.tests) {
+          c.tests = next
+          changed = true
+        }
+      }
+      if (typeof c.runtime === 'string') {
+        const next = c.runtime
+          .replace(
+            /Vite proxies \/api->:(\d+);leave VITE_API_URL unset locally or include \/api suffix on custom origin;README uses local URLs,never sandbox :5173/,
+            'Vite /api->:$1;VITE_API_URL unset or +/api;README local,never sandbox :5173',
+          )
+          .replace(
+            /\/health\/ready 503 at boot:poll w\/timeout or check_project\(\{steps:"smoke"\}\)/,
+            '/health/ready 503 at boot:poll w/timeout or check_project smoke',
+          )
+        if (next !== c.runtime) {
+          c.runtime = next
+          changed = true
+        }
+      }
+      if (!changed) return
+    }, true)
+  )
+    return out
+  if (
+    tryStep(() => {
+      const aw = compact.alreadyWired as Record<string, string> | string[] | undefined
+      if (!aw || typeof aw !== 'object' || Array.isArray(aw)) return
+      const tightened: Record<string, string> = {}
+      let changed = false
+      for (const [file, summary] of Object.entries(aw)) {
+        const next = summary
+          .replace(/^starter test:\s*/, 'test:')
+          .replace(
+            /create\(port\?\): Express \/api,\/health\/ready\(503 until ready\),CSRF,static;devSeed\.ts/,
+            'create(port?):/api,/health/ready(503->200),CSRF,static;devSeed',
+          )
+          .replace(
+            /startTestApi\(\): signupUser,createClient\/actor,assertLogoutRevokes,restart\[re-acquire\],rate-limit isolation,cleanup/,
+            'startTestApi():signupUser,createClient,assertLogoutRevokes,restart,cleanup',
+          )
+          .replace(/matched-ancestor access\+publicQuery/, 'matched-ancestor+publicQuery')
+          .replace(
+            /AuthGuard,RouteAccess,AppRoute,privateViews,getSafeRedirectFrom:\s*matched-ancestor\+publicQuery/,
+            'AuthGuard,RouteAccess,AppRoute,privateViews:matched-ancestor',
+          )
+          .replace(
+            /BrowserRouter>AppRoot>AppLayout>RouteAccess>App \+ initializeApp\(\)/,
+            'BrowserRouter>AppRoot>AppLayout>RouteAccess',
+          )
+          .replace(
+            /BrowserRouter\(signInPath=false\)>AppRoot>AppLayout>App \+ initializeApp\(\)/,
+            'BrowserRouter(signInPath=false)>AppRoot>AppLayout',
+          )
+          .replace(
+            /AppLayout\(\{children,routes\}\): layout:'none' opts branch out/,
+            "AppLayout:layout:'none' opts out",
+          )
+          .replace(
+            /UserMenu\(\): guest \/login\+\/signup on public,returns null on \/login,\/signup; authed name\+Log out/,
+            'UserMenu():null on /login,/signup;guest auth,authed Log out',
+          )
+          .replace(
+            /UserMenu\(\): guest \/login\+\/signup on public,returns null on \/login,\/signup; authed drawer\+logout/,
+            'UserMenu():null on /login,/signup;guest auth,authed drawer+logout',
+          )
+          .replace(
+            /renderRoute\(path,\{session\?,fetch\?\}\),createTestSession,jsonResponse,mockFetch,renderApp\(el\),waitForCondition,cleanupMountedApps/,
+            'renderRoute,renderApp,waitForCondition,createTestSession,mockFetch',
+          )
+          .replace(
+            /renderRoute\(path,\{fetch\?\}\),jsonResponse,mockFetch,renderApp\(el\),waitForCondition,cleanupMountedApps/,
+            'renderRoute,renderApp,waitForCondition,mockFetch',
+          )
+          .replace(
+            /private->\/login,omits \/login\+\/signup in header on \/login,public shows \/login\+\/signup,authed nav\+aria-current\+h1/,
+            'private->/login,omits /login+/signup on /login,authed nav+aria-current+h1',
+          )
+          .replace(/default globalSetup\(config\)/, 'globalSetup(config)')
+          .replace(
+            /Playwright smoke \(expectHttpResponse\(\{method,path,status,phase,count\},fn\) from '@molecule\/app-e2e-fixtures-default' only for intentional error actions\)/,
+            'Playwright smoke(expectHttpResponse)',
+          )
+          .trim()
+        tightened[file] = next || summary
+        if (tightened[file] !== summary) changed = true
+      }
+      if (changed) compact.alreadyWired = tightened
+    }, true)
+  )
+    return out
+  if (
+    tryStep(() => {
+      const c = compact.contracts as Record<string, unknown> | undefined
+      if (
+        ep &&
+        typeof ep === 'object' &&
+        typeof ep.verify === 'string' &&
+        c &&
+        typeof c === 'object' &&
+        typeof c.tests === 'string' &&
+        c.tests.includes('expectHttpResponse')
+      ) {
+        const nextVerify = ep.verify.replace(
+          / \(preflight-browser,e2e; expectHttpResponse\(\) only for intentional error actions\)/,
+          ' (preflight-browser,e2e)',
+        )
+        if (nextVerify !== ep.verify) ep.verify = nextVerify
+      }
+    }, true)
+  )
+    return out
+  if (
+    tryStep(() => {
+      const c = compact.contracts as Record<string, unknown> | undefined
+      if (c && typeof c === 'object' && typeof c.shell === 'string') {
+        const compactShell = c.shell
+          .replace(/\(MoleculeProvider awaitSession\)/g, '')
+          .replace(/\(bootstrap\.tsx\)/g, '')
+          .replace(/,LOGO_SIZE,WEBSITE_URL,APP_DESCRIPTION,BRAND_COLOR/g, '')
+          .replace(/; Home\.tsx\(replace \/\)/g, '')
+        if (compactShell !== c.shell) c.shell = compactShell
+      }
+    }, true)
+  )
+    return out
+  if (
+    tryStep(() => {
+      const c = compact.contracts as Record<string, unknown> | undefined
+      if (c && typeof c === 'object' && 'shell' in c) delete c.shell
+    }, true)
+  )
+    return out
+  if (
+    tryStep(() => {
+      if (compact.brandingCommand !== undefined) delete compact.brandingCommand
+    }, true)
+  )
+    return out
   if (
     tryStep(() => {
       if (ep && typeof ep === 'object' && typeof ep.verify === 'string') {
@@ -5397,21 +5606,123 @@ function enforceScaffoldBudget(
     )
       return out
   }
-  // Only collapse `alreadyWired` behavioral summaries to bare filenames or drop `contracts.shell` /
-  // `contracts.header` / `contracts.runtime` / `contracts.query` under tighter constrained budgets
-  // AFTER directory inventories, `infra`, `resourceModels`, and verbose `editPoints` have been shed.
+  // Bound oversized diagnostic fields before ever collapsing `alreadyWired` behavioral summaries
+  // into bare filenames or dropping `contracts.runtime` / `contracts.query` / `contracts.header`.
+  for (const [strCap, listCap] of [
+    [600, 10],
+    [300, 6],
+  ] as const) {
+    if (
+      tryStep(() => {
+        for (const key of DIAGNOSTIC_BOUND_KEYS) {
+          if (compact[key] !== undefined) {
+            compact[key] = boundJsonValue(compact[key], strCap, listCap)
+          }
+        }
+      })
+    )
+      return out
+  }
+  // Secondary concise deduplication BEFORE ever collapsing `alreadyWired` behavioral summaries
+  // into bare filenames: keeps every file mapped to its real behavior while freeing ~220 chars
+  // of headroom for rich multi-resource + E2E scaffolds with long project paths.
   if (
     tryStep(() => {
       const aw = compact.alreadyWired as Record<string, string> | string[] | undefined
-      if (!aw || typeof aw !== 'object' || Array.isArray(aw)) return
-      compact.alreadyWired = Object.keys(aw)
+      const c = compact.contracts as Record<string, unknown> | undefined
+      let changed = false
+      if (aw && typeof aw === 'object' && !Array.isArray(aw)) {
+        const terse: Record<string, string> = {}
+        for (const [file, summary] of Object.entries(aw)) {
+          const next = summary
+            .replace(
+              /^BrowserRouter>AppRoot>AppLayout>RouteAccess$/,
+              'BrowserRouter>AppLayout>RouteAccess',
+            )
+            .replace(/^AppLayout:layout:'none' opts out$/, "layout:'none' opts out")
+            .replace(
+              /^AuthGuard,RouteAccess,AppRoute,privateViews:matched-ancestor$/,
+              'RouteAccess,privateViews:matched-ancestor',
+            )
+            .replace(
+              /^UserMenu\(\):null on \/login,\/signup;guest auth,authed Log out$/,
+              'null on /login,/signup;guest auth,authed logout',
+            )
+            .replace(
+              /^UserMenu\(\):null on \/login,\/signup;guest auth,authed drawer\+logout$/,
+              'null on /login,/signup;guest auth,authed drawer+logout',
+            )
+            .replace(
+              /^renderRoute,renderApp,waitForCondition,createTestSession,mockFetch$/,
+              'renderRoute,renderApp,waitForCondition,mockFetch',
+            )
+            .replace(
+              /^test:private->\/login,omits \/login\+\/signup on \/login,authed nav\+aria-current\+h1$/,
+              'test:private->/login,no /login+/signup on /login,nav+aria-current+h1',
+            )
+            .replace(
+              /^test:hides a\[href="\/"\] signed-out,aria-current signed-in$/,
+              'test:hides a[href="/"] guest,aria-current authed',
+            )
+          terse[file] = next
+          if (next !== summary) changed = true
+        }
+        if (changed) compact.alreadyWired = terse
+      }
+      if (c && typeof c === 'object') {
+        if (
+          typeof c.auth === 'string' &&
+          aw &&
+          typeof aw === 'object' &&
+          !Array.isArray(aw) &&
+          Object.keys(aw).some((k) => k.endsWith('UserMenu.tsx'))
+        ) {
+          const next = c.auth.replace(/;UserMenu returns null on \/login,\/signup$/, '')
+          if (next !== c.auth) {
+            c.auth = next
+            changed = true
+          }
+        }
+        if (typeof c.runtime === 'string') {
+          const next = c.runtime.replace(
+            /local:app http:\/\/localhost:(\d+),api http:\/\/localhost:(\d+),API_BASE_URL=([^()]+)\(Vite \/api->:\2;VITE_API_URL unset or \+\/api;README local,never sandbox :5173\)/,
+            'local:http://localhost:$1(app),:$2(api),API_BASE_URL=$3(Vite /api->:$2;README local,no :5173)',
+          )
+          if (next !== c.runtime) {
+            c.runtime = next
+            changed = true
+          }
+        }
+        if (typeof c.query === 'string') {
+          const next = c.query.replace(
+            /status:'idle'\|'loading'\|'success'\|'error',isFetching,refetch\}\(no isLoading:status==='idle'\|'loading'\)/,
+            "status,isFetching,refetch}(status:'idle'|'loading'|'success'|'error')",
+          )
+          if (next !== c.query) {
+            c.query = next
+            changed = true
+          }
+        }
+        if (typeof c.tests === 'string') {
+          const next = c.tests.replace(
+            /E2E:expectHttpResponse\(\{method,path,status,phase,count\},fn\) \('@molecule\/app-e2e-fixtures-default'\) intentional error actions only; unexpected 401s fail\./,
+            "E2E:expectHttpResponse({method,path,status,phase,count},fn) '@molecule/app-e2e-fixtures-default'(intentional errors only;401s fail).",
+          )
+          if (next !== c.tests) {
+            c.tests = next
+            changed = true
+          }
+        }
+      }
+      if (!changed) return
     }, true)
   )
     return out
   if (
     tryStep(() => {
-      const c = compact.contracts as Record<string, unknown> | undefined
-      if (c && typeof c === 'object' && 'shell' in c) delete c.shell
+      const aw = compact.alreadyWired as Record<string, string> | string[] | undefined
+      if (!aw || typeof aw !== 'object' || Array.isArray(aw)) return
+      compact.alreadyWired = Object.keys(aw)
     }, true)
   )
     return out
@@ -5440,8 +5751,6 @@ function enforceScaffoldBudget(
   // 5. Tightly bound remaining oversized diagnostic fields (preserving diagnostic prefixes + counts)
   // and cap pathological resource/route maps while preserving `contracts` and continuation hints.
   for (const [strCap, listCap] of [
-    [600, 10],
-    [300, 6],
     [140, 4],
     [72, 2],
   ] as const) {
@@ -5551,6 +5860,16 @@ function enforceScaffoldBudget(
   ]) {
     if (tryStep(() => delete compact[key])) return out
   }
+  if (
+    tryStep(() => {
+      const c = compact.contracts as Record<string, unknown> | undefined
+      if (c && typeof c === 'object' && typeof c.ui === 'string') {
+        const tightened = c.ui.replace(/\s+\(cm\.borderWidth\([^;]+\)/, '')
+        if (tightened !== c.ui) c.ui = tightened
+      }
+    })
+  )
+    return out
   for (const [strCap, listCap, keyCap] of [
     [48, 2, 32],
     [32, 1, 20],
@@ -5573,6 +5892,16 @@ function enforceScaffoldBudget(
     const uiReserve = savedUiContract
       ? JSON.stringify({ contracts: { ui: savedUiContract } }).length
       : 0
+    if (
+      tryStep(() => {
+        const c = compact.contracts as Record<string, unknown> | undefined
+        if (c && typeof c === 'object' && typeof c.ui === 'string') {
+          const tightened = c.ui.replace(/\s+\(cm\.borderWidth\([^;]+\)/, '')
+          if (tightened !== c.ui) c.ui = tightened
+        }
+      })
+    )
+      return out
     for (const [strCap, listCap, keyCap] of [
       [200, 3, 64],
       [120, 2, 40],
@@ -6401,8 +6730,10 @@ export function compactScaffoldResult(
     const uiApiCheatSheet =
       "cm.flex({direction:'row'|'col'})/cm.container({size});Icon('trash'|'plus'|'search'|'check'|'user',NOT 'edit');Input(leftElement,rightElement)/Textarea/Select(onValueChange;Textarea supports rows,maxLength)/Badge(color,variant:'solid'|'outline'|'subtle')/Alert(status)."
     const e2ePolicyNote = hasE2E
-      ? "Playwright E2E is configured (check_project e2e; use expectHttpResponse({method,path,status,phase,count},fn) from '@molecule/app-e2e-fixtures-default' only for intentional error actions such as invalid login or unauthorized access; unexpected 401s fail)."
-      : 'No Playwright/dev-server curls.'
+      ? 'Playwright E2E is configured (check_project({steps:"preflight-browser,e2e"}); use expectHttpResponse({method,path,status,phase,count},fn) from \'@molecule/app-e2e-fixtures-default\' only for intentional error actions such as invalid login or unauthorized access; unexpected 401s fail).'
+      : hasApp
+        ? 'No Playwright/dev-server curls; for browser checks use e2e:true or local @playwright/test + check_project({steps:"preflight-browser,e2e"}) (no /tmp Playwright).'
+        : 'No Playwright/dev-server curls.'
     const uiKitPkg = resolveFrameworkUiPackage(framework, effectiveCatalogForUi, appFrameworks)
     const reactUiKitPkg = uiKitPkg === '@molecule/app-ui' ? '@molecule/app-ui-react' : uiKitPkg
     const apiTestsContractPart = hasApi
@@ -6515,13 +6846,21 @@ export function compactScaffoldResult(
         : undefined
     const runtimeUrlContract =
       !isStatic && !isEdgeWorker
-        ? extractRuntimeUrlContract(hasApi, hasApp, effectivePorts, appRoot)
+        ? extractRuntimeUrlContract(
+            hasApi,
+            hasApp,
+            effectivePorts,
+            appRoot,
+            hasApi && !isCloudflareApi,
+          )
         : undefined
+    const classMapKeyPatterns =
+      "(cm.borderWidth(1,'top'),cm.flex({direction:'col',wrap:'wrap'}),cm.when({from:'md'}).flexDirection('row')/.gridColumns(n),cm.grid({cols,gap,responsive?:boolean}),cm.wordBreak('normal'|'words'))"
     const contracts =
       !isStatic && !isEdgeWorker && hasApp
         ? isReact
           ? {
-              ui: `Use ${reactUiKitPkg} + getClassMap() inside components; no custom page/component .css files or raw Tailwind; palette vars in theme.css; custom effects via @utility in index.css + AppStyles + cm.appStyle(); lists use useListRoute().`,
+              ui: `Use ${reactUiKitPkg} + getClassMap() ${classMapKeyPatterns}; no custom page/component .css files or raw Tailwind; theme.css vars; @utility in index.css + AppStyles + cm.appStyle(); useListRoute().`,
               ...(reactShellParts.length > 0 ? { shell: `${reactShellParts.join('; ')}.` } : {}),
               header: hasAppAuthUi
                 ? "<AppHeader appName={APP_NAME} userMenu={<UserMenu />} />('@molecule/app-header-react';aria-current,no custom <nav>;themeToggle={null} only for single-theme apps without dark-mode CSS,keep toggle if dark styles exist)."
@@ -6536,7 +6875,7 @@ export function compactScaffoldResult(
               tests: reactTestsContract,
             }
           : {
-              ui: `Use ${uiKitPkg} + getClassMap() inside components; no custom page/component .css files or raw Tailwind; palette vars in theme.css; custom effects via @utility in index.css + AppStyles + cm.appStyle().`,
+              ui: `Use ${uiKitPkg} + getClassMap() ${classMapKeyPatterns}; no custom page/component .css files or raw Tailwind; theme.css vars; @utility in index.css + AppStyles + cm.appStyle().`,
               ...(otherFwShellParts.length > 0
                 ? { shell: `${otherFwShellParts.join('; ')}.` }
                 : {}),
@@ -6572,7 +6911,7 @@ export function compactScaffoldResult(
             static: buildStaticNodeContractsNote(projectPath),
             verify: hasE2E
               ? `Edit code + Vitest (src/__tests__/) + Playwright (e2e/*.spec.ts) + README.md, then check_project({ steps: "${verifySteps}", fix: true }) (0 errors/warnings). Playwright is already configured against built dist/.`
-              : `Edit code + Vitest + README.md, then check_project({ steps: "${verifySteps}", fix: true }) ONCE (0 errors/warnings). Do NOT install Playwright/Chromium unless requested.`,
+              : `Edit code + Vitest + README.md, then check_project({ steps: "${verifySteps}", fix: true }) ONCE (0 errors/warnings). For browser checks pass e2e:true at scaffold or pin @playwright/test locally + check_project({ steps: "preflight-browser,e2e" }); never install Playwright in /tmp.`,
           }
         : isStatic
           ? {
@@ -6747,8 +7086,8 @@ export function compactScaffoldResult(
               addIfExists(
                 `${apiPrefix}src/server.ts`,
                 isNonExpressRuntime
-                  ? 'server factory (/api,/health)'
-                  : 'create(port?) (Express /api,/health,CSRF,static;devSeed.ts)',
+                  ? 'server factory: /api,/health/ready(503 until ready)'
+                  : 'create(port?): Express /api,/health/ready(503 until ready),CSRF,static;devSeed.ts',
               )
               if (hasTestServer) {
                 const wiredHelpers: string[] = []
@@ -7026,8 +7365,8 @@ export function compactScaffoldResult(
           : `${scaffoldState}. No auth/login;principal:'public'. ${compactNoBulkCat}`
     const verifyFallback = hasApp
       ? hasE2E
-        ? `${readmeNote};check_project({steps:"${verifySteps}",fix:true});cover custom pages. Playwright E2E is configured (expectHttpResponse() only for intentional error actions).`
-        : `${readmeNote};check_project({steps:"${verifySteps}",fix:true});cover custom pages`
+        ? `${readmeNote};check_project({steps:"${verifySteps}",fix:true});cover custom pages. Playwright E2E is configured (preflight-browser,e2e; expectHttpResponse() only for intentional error actions).`
+        : `${readmeNote};check_project({steps:"${verifySteps}",fix:true});cover custom pages. Browser UI checks: e2e:true at scaffold or local @playwright/test + check_project({steps:"preflight-browser,e2e"}) (no /tmp Playwright).`
       : `${readmeNote};check_project({steps:"${verifySteps}",fix:true})`
     return enforceScaffoldBudget(
       compact,

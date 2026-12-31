@@ -1,0 +1,383 @@
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+
+import { afterEach, describe, expect, it } from 'vitest'
+
+import {
+  diagnosePlaywrightLaunchFailure,
+  formatBoundedInstallDepsCommand,
+  probeFastBrowserReadiness,
+  projectPinnedPlaywrightSetupGuidance,
+  runStandalonePlaywrightPreflight,
+} from '../browser-readiness.js'
+
+const tempDirs: string[] = []
+
+function makeTempDir(prefix: string): string {
+  const dir = mkdtempSync(join(tmpdir(), prefix))
+  tempDirs.push(dir)
+  return dir
+}
+
+function makePlaywrightProject(options: {
+  version?: string
+  revision?: string
+  cachedRevision?: string
+  createBinary?: boolean
+}): {
+  root: string
+  browsersPath: string
+  expectedExec: string
+  cliPath: string
+} {
+  const root = makeTempDir('mlcl-browser-readiness-')
+  const browsersPath = makeTempDir('mlcl-browser-cache-')
+  const version = options.version ?? '1.64.1'
+  const revision = options.revision ?? '1248'
+  const cachedRevision = options.cachedRevision ?? revision
+
+  mkdirSync(join(root, 'node_modules', 'playwright-core'), { recursive: true })
+  writeFileSync(
+    join(root, 'package.json'),
+    JSON.stringify({ name: 'ui-app', devDependencies: { '@playwright/test': version } }),
+  )
+  writeFileSync(join(root, 'playwright.config.ts'), 'export default {}\n')
+  writeFileSync(
+    join(root, 'node_modules', 'playwright-core', 'package.json'),
+    JSON.stringify({ name: 'playwright-core', version, main: './index.cjs' }),
+  )
+  writeFileSync(
+    join(root, 'node_modules', 'playwright-core', 'browsers.json'),
+    JSON.stringify({ browsers: [{ name: 'chromium-headless-shell', revision }] }),
+  )
+  const cliPath = join(root, 'node_modules', 'playwright-core', 'cli.js')
+  writeFileSync(cliPath, '#!/usr/bin/env node\nprocess.exit(0)\n')
+  chmodSync(cliPath, 0o755)
+
+  const expectedExec = join(
+    browsersPath,
+    `chromium_headless_shell-${revision}`,
+    'chrome-headless-shell-linux64',
+    'chrome-headless-shell',
+  )
+  const cachedExec = join(
+    browsersPath,
+    `chromium_headless_shell-${cachedRevision}`,
+    'chrome-headless-shell-linux64',
+    'chrome-headless-shell',
+  )
+  writeFileSync(
+    join(root, 'node_modules', 'playwright-core', 'index.cjs'),
+    `module.exports = { chromium: { executablePath: () => ${JSON.stringify(expectedExec)} } }\n`,
+  )
+  if (options.createBinary) {
+    mkdirSync(dirname(cachedExec), { recursive: true })
+    writeFileSync(cachedExec, '#!/bin/sh\nexit 0\n')
+    chmodSync(cachedExec, 0o755)
+  }
+
+  return { root, browsersPath, expectedExec, cliPath }
+}
+
+afterEach(() => {
+  while (tempDirs.length > 0) {
+    rmSync(tempDirs.pop()!, { recursive: true, force: true })
+  }
+})
+
+describe('browser readiness (Wave 29 L2)', () => {
+  it('clean Linux: reports ready with project-local Playwright reuse guidance and zero em-dashes', async () => {
+    const { root, browsersPath, expectedExec } = makePlaywrightProject({ createBinary: true })
+    const env = { PLAYWRIGHT_BROWSERS_PATH: browsersPath }
+    const ran: string[] = []
+
+    const fast = await probeFastBrowserReadiness(root, {
+      deps: {
+        platform: 'linux',
+        env,
+        uid: 1000,
+        runCommand: async (file, args) => {
+          ran.push(`${file} ${args.join(' ')}`)
+          return {
+            exitCode: 0,
+            stdout: [
+              '\tlinux-vdso.so.1 (0x00007fff)',
+              '\tlibnspr4.so => /usr/lib/x86_64-linux-gnu/libnspr4.so',
+              '\tlibnss3.so => /usr/lib/x86_64-linux-gnu/libnss3.so',
+            ].join('\n'),
+            stderr: '',
+          }
+        },
+      },
+    })
+    expect(fast.status).toBe('ready')
+    expect(fast.browser).toBe('chromium')
+    expect(fast.playwrightVersion).toBe('1.64.1')
+    expect(fast.revision).toBe('1248')
+    expect(fast.executablePath).toBe(expectedExec)
+    expect(fast.summary).toContain('is ready')
+    expect(fast.summary).toContain('check_project({ steps: "e2e" })')
+    expect(fast.summary).toContain('/tmp')
+    expect(fast.summary.length).toBeLessThanOrEqual(320)
+    expect(fast.summary).not.toContain('\u2014')
+    expect(ran.some((cmd) => cmd.startsWith('ldd '))).toBe(true)
+
+    const preflight = await runStandalonePlaywrightPreflight(root, root, {
+      deps: {
+        platform: 'linux',
+        env,
+        uid: 1000,
+        runCommand: async () => ({
+          exitCode: 0,
+          stdout: '\tlinux-vdso.so.1 (0x00007fff)\n',
+          stderr: '',
+        }),
+        probeLaunch: async () => ({ ok: true, executablePath: expectedExec }),
+      },
+    })
+    expect(preflight.ready).toBe(true)
+    expect(preflight.installed).toBe(false)
+    expect(preflight.installedDeps).toBe(false)
+    expect(preflight.summary.length).toBeLessThanOrEqual(320)
+    expect(preflight.summary).not.toContain('\u2014')
+  })
+
+  it('missing Chromium binary: distinguishes missing binary cleanly and bounds 30KB installer output', async () => {
+    const { root, browsersPath, expectedExec } = makePlaywrightProject({ createBinary: false })
+    const env = { PLAYWRIGHT_BROWSERS_PATH: browsersPath }
+
+    const fast = await probeFastBrowserReadiness(root, {
+      deps: { platform: 'linux', env, uid: 1000 },
+    })
+    expect(fast.status).toBe('missing-binary')
+    expect(fast.playwrightVersion).toBe('1.64.1')
+    expect(fast.revision).toBe('1248')
+    expect(fast.fixCommand).toBe('npx --no-install playwright install --only-shell chromium')
+    expect(fast.summary).toContain('binary is missing')
+    expect(fast.summary.length).toBeLessThanOrEqual(320)
+    expect(fast.summary).not.toContain('\u2014')
+
+    const hugeProgressDump = '|■■■■■■■■| 10% of 207.9 MiB\n'.repeat(1_200)
+    expect(hugeProgressDump.length).toBeGreaterThan(26_500)
+    const preflight = await runStandalonePlaywrightPreflight(root, root, {
+      autoInstall: true,
+      deps: {
+        platform: 'linux',
+        env,
+        uid: 1000,
+        runCommand: async (file, args) => {
+          if (args.includes('install')) {
+            mkdirSync(dirname(expectedExec), { recursive: true })
+            writeFileSync(expectedExec, '#!/bin/sh\nexit 0\n')
+            chmodSync(expectedExec, 0o755)
+            return { exitCode: 0, stdout: hugeProgressDump, stderr: '' }
+          }
+          return { exitCode: 0, stdout: '\tlinux-vdso.so.1 (0x00007fff)\n', stderr: '' }
+        },
+        probeLaunch: async () => ({ ok: true, executablePath: expectedExec }),
+      },
+    })
+    expect(preflight.ready).toBe(true)
+    expect(preflight.installed).toBe(true)
+    expect(preflight.summary.length).toBeLessThanOrEqual(320)
+    expect(preflight.summary).not.toContain('207.9 MiB')
+    expect(preflight.summary).not.toContain('\u2014')
+  })
+
+  it('missing Linux shared libraries: bounds diagnostics against 30KB raw apt dumps and refuses silent sudo', async () => {
+    const { root, browsersPath } = makePlaywrightProject({ createBinary: true })
+    const env = { PLAYWRIGHT_BROWSERS_PATH: browsersPath }
+    const lddOut = [
+      '\tlibnspr4.so => not found',
+      '\tlibnss3.so => not found',
+      '\tlibgbm.so.1 => not found',
+      '\tlibatk-1.0.so.0 => not found',
+      '\tlibcups.so.2 => not found',
+      '\tlibasound.so.2 => not found',
+    ].join('\n')
+
+    const fast = await probeFastBrowserReadiness(root, {
+      deps: {
+        platform: 'linux',
+        env,
+        uid: 1000,
+        runCommand: async () => ({ exitCode: 0, stdout: lddOut, stderr: '' }),
+      },
+    })
+    expect(fast.status).toBe('missing-libs')
+    expect(fast.missingLibs).toHaveLength(6)
+    expect(fast.fixCommand).toContain("bash -o pipefail -c '")
+    expect(fast.fixCommand).toContain('tail -n 20')
+    expect(fast.summary).toContain('+2 more')
+    expect(fast.summary.length).toBeLessThanOrEqual(320)
+    expect(fast.summary).not.toContain('\u2014')
+
+    const rawAptDump =
+      'Reading package lists...\n' +
+      'Get:1 http://archive.ubuntu.com/ubuntu noble/main amd64 libnspr4 2:4.35 [118 kB]\n'.repeat(
+        400,
+      ) +
+      'Unpacking libnspr4...\nSetting up libnspr4...\n'
+    expect(rawAptDump.length).toBeGreaterThan(30_000)
+
+    // Non-root with installDeps: true refuses sudo and returns bounded remediation command.
+    const nonRoot = await runStandalonePlaywrightPreflight(root, root, {
+      installDeps: true,
+      deps: {
+        platform: 'linux',
+        env,
+        uid: 1000,
+        runCommand: async (file) => {
+          if (file === 'ldd') return { exitCode: 0, stdout: lddOut, stderr: '' }
+          throw new Error(`Unexpected privileged execution: ${file}`)
+        },
+      },
+    })
+    expect(nonRoot.ready).toBe(false)
+    expect(nonRoot.reason).toBe('missing-libs')
+    expect(nonRoot.requiresPrivilegedInstall).toBe(true)
+    expect(nonRoot.summary).toContain('refusing to run sudo')
+    expect(nonRoot.summary.length).toBeLessThanOrEqual(320)
+    expect(nonRoot.fixCommand).toBe(
+      formatBoundedInstallDepsCommand('npx --no-install playwright install-deps chromium'),
+    )
+    expect(nonRoot.summary).not.toContain('\u2014')
+
+    // Root failing install-deps with 30KB raw apt output keeps summary strictly bounded (never dumps apt).
+    const failedDeps = await runStandalonePlaywrightPreflight(root, root, {
+      installDeps: true,
+      deps: {
+        platform: 'linux',
+        env,
+        uid: 0,
+        runCommand: async (file, args) => {
+          if (file === 'ldd') return { exitCode: 0, stdout: lddOut, stderr: '' }
+          if (args.includes('install-deps')) {
+            return { exitCode: 100, stdout: rawAptDump, stderr: 'E: Unable to locate package' }
+          }
+          return { exitCode: 0, stdout: '', stderr: '' }
+        },
+      },
+    })
+    expect(failedDeps.ready).toBe(false)
+    expect(failedDeps.reason).toBe('missing-libs')
+    expect(failedDeps.summary.length).toBeLessThanOrEqual(320)
+    expect(failedDeps.summary).not.toContain('Get:1')
+    expect(failedDeps.summary).not.toContain('Reading package lists')
+    expect(failedDeps.summary).not.toContain('\u2014')
+    expect(failedDeps.capturedLog.length).toBeGreaterThan(26_500)
+
+    // Launch failure diagnosis also collapses huge logs cleanly.
+    const diag = diagnosePlaywrightLaunchFailure(
+      `${rawAptDump}\nchrome-headless-shell: error while loading shared libraries: libnspr4.so: cannot open shared object file`,
+    )
+    expect(diag?.kind).toBe('missing-libs')
+    expect(diag?.diagnostic.length).toBeLessThanOrEqual(320)
+    expect(diag?.diagnostic).not.toContain('Get:1')
+    expect(diag?.fixCommand).toContain('tail -n 20')
+  })
+
+  it('explicit opt-out: skips browser readiness cleanly with zero subprocesses', async () => {
+    const { root, browsersPath } = makePlaywrightProject({ createBinary: true })
+    let ranAnyCommand = false
+    const guardRun = async (): Promise<{ exitCode: number; stdout: string; stderr: string }> => {
+      ranAnyCommand = true
+      return { exitCode: 0, stdout: '', stderr: '' }
+    }
+
+    const optOutFlag = await probeFastBrowserReadiness(root, {
+      optOut: true,
+      deps: {
+        platform: 'linux',
+        env: { PLAYWRIGHT_BROWSERS_PATH: browsersPath },
+        runCommand: guardRun,
+      },
+    })
+    expect(optOutFlag.status).toBe('skipped')
+    expect(optOutFlag.reason).toBe('opt-out')
+    expect(optOutFlag.summary).not.toContain('\u2014')
+
+    const optOutEnv = await probeFastBrowserReadiness(root, {
+      deps: {
+        platform: 'linux',
+        env: { PLAYWRIGHT_BROWSERS_PATH: browsersPath, MOL_E2E_PROVIDER: 'none' },
+        runCommand: guardRun,
+      },
+    })
+    expect(optOutEnv.status).toBe('skipped')
+    expect(optOutEnv.reason).toBe('opt-out')
+
+    const optOutSkipEnv = await runStandalonePlaywrightPreflight(root, root, {
+      deps: {
+        platform: 'linux',
+        env: { PLAYWRIGHT_BROWSERS_PATH: browsersPath, MOL_E2E_SKIP: '1' },
+        runCommand: guardRun,
+      },
+    })
+    expect(optOutSkipEnv.ready).toBe(true)
+    expect(optOutSkipEnv.skipped).toBe(true)
+    expect(optOutSkipEnv.reason).toBe('opt-out')
+    expect(optOutSkipEnv.summary).not.toContain('\u2014')
+    expect(ranAnyCommand).toBe(false)
+  })
+
+  it('API-only vs UI-without-E2E: cleanly distinguishes api-only projects (zero work) from UI projects lacking Playwright', async () => {
+    let ranAnyCommand = false
+    const guardRun = async (): Promise<{ exitCode: number; stdout: string; stderr: string }> => {
+      ranAnyCommand = true
+      return { exitCode: 0, stdout: '', stderr: '' }
+    }
+
+    // 1. API-only project (auto-detected via @molecule/api-* dep and no app/ workspace).
+    const apiDir = makeTempDir('mlcl-api-only-readiness-')
+    writeFileSync(
+      join(apiDir, 'package.json'),
+      JSON.stringify({
+        name: 'billing-api',
+        dependencies: { '@molecule/api-database-sqlite': '1.0.0', express: '5.0.0' },
+      }),
+    )
+    const apiFast = await probeFastBrowserReadiness(apiDir, {
+      deps: { platform: 'linux', env: {}, runCommand: guardRun },
+    })
+    expect(apiFast.status).toBe('not-applicable')
+    expect(apiFast.reason).toBe('api-only')
+    expect(apiFast.summary).toContain('API-only')
+    expect(apiFast.summary).not.toContain('\u2014')
+
+    const apiPreflight = await runStandalonePlaywrightPreflight(apiDir, apiDir, {
+      projectType: 'api',
+      deps: { platform: 'linux', env: {}, runCommand: guardRun },
+    })
+    expect(apiPreflight.ready).toBe(true)
+    expect(apiPreflight.skipped).toBe(true)
+    expect(apiPreflight.reason).toBe('api-only')
+
+    // 2. UI project without Playwright -> reason is `no-tooling` and points to e2e:true / local Playwright (no /tmp).
+    const uiDir = makeTempDir('mlcl-ui-no-e2e-')
+    mkdirSync(join(uiDir, 'app'), { recursive: true })
+    writeFileSync(
+      join(uiDir, 'package.json'),
+      JSON.stringify({ name: 'fieldnotes', workspaces: ['api', 'app'] }),
+    )
+    writeFileSync(
+      join(uiDir, 'app', 'package.json'),
+      JSON.stringify({ name: 'fieldnotes-app', dependencies: { react: '19.0.0' } }),
+    )
+    const uiFast = await probeFastBrowserReadiness(uiDir, {
+      deps: { platform: 'linux', env: {}, runCommand: guardRun },
+    })
+    expect(uiFast.status).toBe('not-applicable')
+    expect(uiFast.reason).toBe('no-tooling')
+    expect(uiFast.summary).toContain('e2e: true')
+    expect(uiFast.summary).toContain('/tmp')
+    expect(uiFast.summary).not.toContain('\u2014')
+
+    const setup = projectPinnedPlaywrightSetupGuidance(uiDir)
+    expect(setup.fixCommand).toBe('npm --prefix app install -D @playwright/test')
+    expect(setup.summary).toContain('/tmp')
+    expect(setup.summary).not.toContain('\u2014')
+    expect(ranAnyCommand).toBe(false)
+  })
+})

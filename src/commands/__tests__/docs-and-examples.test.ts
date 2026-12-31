@@ -894,6 +894,103 @@ describe('mlcl docs', () => {
     expect((parsed[0]!.text.match(/^\s*```/gm)?.length ?? 0) % 2).toBe(0)
     expect(parsed[0]!.text).not.toContain('\u2014')
   })
+
+  it('Wave 29 L1: CLI enforces single 7,800 ceiling, bare 6,000 batch default, explicit detailed 15,600 batch ceiling, and missing vs depth vs budget distinctions', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'mlcl-docs-wave29-l1-'))
+    dirs.push(root)
+
+    const pkgNames = Array.from({ length: 6 }, (_, idx) => `@molecule/api-cli-mod-${idx}`)
+    for (let idx = 0; idx < pkgNames.length; idx++) {
+      const short = `api-cli-mod-${idx}`
+      const dir = join(root, 'node_modules', '@molecule', short)
+      mkdirSync(join(dir, 'dist'), { recursive: true })
+      writeFileSync(
+        join(dir, 'package.json'),
+        JSON.stringify({
+          name: `@molecule/${short}`,
+          version: `2.${idx}.0`,
+          exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+        }),
+      )
+      writeFileSync(
+        join(dir, 'dist', 'index.d.ts'),
+        [
+          `export interface DeepLeaf_${idx} { token: string; weight: number; }`,
+          `export interface MidNode_${idx} { leaf: DeepLeaf_${idx}; caption: string; }`,
+          `export type ValueSource_${idx}<T> = T;`,
+          `export type ValueInputs_${idx}<V> = { readonly [K in keyof V]: ValueSource_${idx}<V[K]>; };`,
+          `export interface RunOpts_${idx} {`,
+          ...Array.from({ length: 18 }, (_, f) => `  prop_${idx}_${f}: string;`),
+          `  node: MidNode_${idx};`,
+          '}',
+          `export interface AuxOpts_${idx} {`,
+          ...Array.from({ length: 18 }, (_, f) => `  aux_${idx}_${f}?: number;`),
+          '}',
+          `export declare function runWork<V>(opts: RunOpts_${idx}, inputs: ValueInputs_${idx}<V>): Promise<RunOpts_${idx}>;`,
+          `export declare function runAux(opts: AuxOpts_${idx}): Promise<boolean>;`,
+        ].join('\n'),
+      )
+      writeFileSync(
+        join(dir, 'README.md'),
+        [
+          `# @molecule/${short}`,
+          '',
+          `Module ${idx} guide.`,
+          '',
+          '## Guide',
+          '',
+          ...Array.from(
+            { length: 100 },
+            (_, n) => `Line ${idx}_${n}: cli guide body entry ${n} with extra details.`,
+          ),
+        ].join('\n'),
+      )
+    }
+    process.chdir(root)
+
+    // 1. Single-entry CLI call with `--max-chars 15600` stays strictly <= 7,800.
+    const singleCapped = await run(Docs, [
+      pkgNames[0]!,
+      '--section',
+      'Guide',
+      '--max-chars',
+      '15600',
+    ])
+    expect(singleCapped.exit).toBe(0)
+    expect(singleCapped.out.trimEnd().length).toBeLessThanOrEqual(7_800)
+
+    // 2. Bare multi-package CLI batch (6 packages, no selectors or --max-chars) stays <= 6,000.
+    const bare6 = await run(Docs, pkgNames)
+    expect(bare6.exit).toBe(0)
+    expect(bare6.out.trimEnd().length).toBeLessThanOrEqual(6_000)
+
+    // 3. Explicit detailed 6-package CLI batch (`--symbols` + `--max-chars 15600`) scales beyond 7,800
+    //    up to 15,600, delivers all 6 packages' symbols + direct generic aliases, keeps per-entry <= 7,800,
+    //    and clearly distinguishes Missing export vs Depth truncation vs Budget omission!
+    const detailed6 = await run(Docs, [
+      ...pkgNames,
+      '--symbols',
+      'runWork,runAux,absentCliSymbol',
+      '--max-chars',
+      '15600',
+    ])
+    expect(detailed6.exit).toBe(0)
+    const detailed6Out = detailed6.out.trimEnd()
+    expect(detailed6Out.length).toBeGreaterThan(7_800)
+    expect(detailed6Out.length).toBeLessThanOrEqual(15_600)
+    expect(detailed6Out).toContain('Missing export: "absentCliSymbol"')
+    expect(detailed6Out).toContain('Depth truncation')
+    expect(detailed6Out).toContain('DeepLeaf_0')
+    expect(detailed6Out).not.toContain('\u2014')
+    expect((detailed6Out.match(/^\s*```/gm)?.length ?? 0) % 2).toBe(0)
+    for (let idx = 0; idx < 6; idx++) {
+      expect(detailed6Out).toContain(`interface RunOpts_${idx}`)
+      expect(detailed6Out).toContain(`type ValueSource_${idx}<T> = T;`)
+    }
+    for (const part of detailed6Out.split('\n\n===\n\n')) {
+      expect(part.length).toBeLessThanOrEqual(7_800)
+    }
+  })
 })
 
 describe('mlcl examples', () => {

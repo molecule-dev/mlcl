@@ -28,14 +28,6 @@ const mdCfg = (bp?: string): MarkedConfig & { basePath?: string } => {
   return t && t !== '/' ? { basePath: t } : {}
 }
 
-function checkDate(raw: unknown, path: string): void {
-  const m = typeof raw === 'string' ? /^(\d{4})-(\d{2})-(\d{2})(?:$|[T ])/.exec(raw.trim()) : null
-  if (!m) return
-  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]))
-  if (d.getUTCFullYear() !== +m[1] || d.getUTCMonth() !== +m[2] - 1 || d.getUTCDate() !== +m[3])
-    throw new Error(`${path}: invalid calendar date ${JSON.stringify(raw)}`)
-}
-
 export function initContentBonds(basePath?: string): void {
   if (!ready) {
     setContent(mdContent)
@@ -56,7 +48,6 @@ async function toPost(
   const slug = r.slug.trim()
   if (!SLUG_RE.test(slug)) throw new Error(`Invalid post slug "${r.slug}" in ${r.path}`)
   if (RESERVED.has(slug.toLowerCase())) throw new Error(`Reserved post slug "${r.slug}" in ${r.path}`)
-  checkDate(r.frontMatter.date, r.path)
   const md = parseMarkdownBlocks(r.body, { gfm: true }, mdCfg(o.basePath))
   const desc = typeof r.frontMatter.description === 'string' ? r.frontMatter.description.trim() : ''
   if (!desc && o.reqDesc) throw new Error(`${r.path}: missing "description"`)

@@ -276,8 +276,26 @@ describe('compact rendered AGENTS.md byte ceilings, provisional document, and pr
     expect(tpl).not.toContain('Never skip `editMap` targets')
     expect(tpl).toContain('`editMap` lists available extension points (open only files you edit)')
     expect(tpl).toContain('src/devSeed.ts')
+    expect(tpl).toContain("borderWidth(1,'top')")
+    expect(tpl).toContain("flexDirection('col')")
+    expect(tpl).toContain("wrap:'wrap'")
+    expect(tpl).toContain('/health/ready')
+    expect(tpl).toContain('503->200')
+    expect(tpl).toContain('preflight-browser,e2e')
+    expect(tpl).toContain('/tmp')
     expect(Buffer.byteLength(tpl, 'utf8')).toBeLessThanOrEqual(2_973)
     expect(tpl).not.toContain('\u2014')
+
+    // agent-init-section.md.tpl (and its mirrored MCP conventions.md) surfaces e2e:true before scaffold,
+    // project-local Playwright reuse (no /tmp), alreadyWired trust, and /health/ready 503 polling.
+    const initSection = readFileSync(join(dirname(TEMPLATE), 'agent-init-section.md.tpl'), 'utf8')
+    expect(initSection).toContain('e2e: true')
+    expect(initSection).toContain('alreadyWired')
+    expect(initSection).toContain('preflight-browser,e2e')
+    expect(initSection).toContain('/tmp')
+    expect(initSection).toContain('/health/ready')
+    expect(initSection).toContain('503')
+    expect(initSection).not.toContain('\u2014')
 
     // README.md.tpl keeps a concise Production section (npm run build, NODE_ENV=production npm start, api/.env.example) with zero em-dashes.
     const readmeTpl = readFileSync(join(dirname(TEMPLATE), 'README.md.tpl'), 'utf8')

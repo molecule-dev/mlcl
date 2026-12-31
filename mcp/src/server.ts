@@ -95,7 +95,6 @@ import { localPackageDoc, npmRegistryUrl } from './package-doc-files.js'
 import { searchPackageDoc } from './package-doc-search.js'
 import {
   BATCH_DOC_DEFAULT_MAX_CHARS,
-  BATCH_DOC_EXPLICIT_MAX_CHARS,
   boundedAtCleanBoundary,
   DOC_VIEW_MAX_CHARS,
   formatCompactMissingSectionResponse,
@@ -2011,7 +2010,7 @@ server.registerTool(
             view === 'full'
               ? SCALAR_DOC_FULL_MAX_CHARS
               : hasExplicitDocSelector
-                ? CONTRACT_BATCH_HARD_MAX_CHARS
+                ? CONTRACT_SINGLE_HARD_MAX_CHARS
                 : OVERVIEW_VIEW_MAX_CHARS,
         })
         const pageHint = (nextPage: number): string => {
@@ -2059,7 +2058,7 @@ server.registerTool(
               : CONTRACT_SINGLE_MAX_CHARS,
           defaultBatch: CONTRACT_BATCH_MAX_CHARS,
           hardSingle: wantsDocToo
-            ? CONTRACT_BATCH_HARD_MAX_CHARS
+            ? CONTRACT_SINGLE_HARD_MAX_CHARS
             : cRes.kind === 'local-readme'
               ? OVERVIEW_VIEW_MAX_CHARS
               : CONTRACT_SINGLE_HARD_MAX_CHARS,
@@ -2149,11 +2148,7 @@ server.registerTool(
           : hasExplicitSelector
             ? SCALAR_DOC_DEFAULT_MAX_CHARS
             : OVERVIEW_VIEW_MAX_CHARS,
-        defaultBatch: allContractOnly
-          ? CONTRACT_BATCH_MAX_CHARS
-          : hasExplicitSelector
-            ? BATCH_DOC_EXPLICIT_MAX_CHARS
-            : BATCH_DOC_DEFAULT_MAX_CHARS,
+        defaultBatch: allContractOnly ? CONTRACT_BATCH_MAX_CHARS : BATCH_DOC_DEFAULT_MAX_CHARS,
         hardSingle: CONTRACT_SINGLE_HARD_MAX_CHARS,
         hardBatch: CONTRACT_BATCH_HARD_MAX_CHARS,
       })
@@ -2867,8 +2862,12 @@ function attachBrowserReadinessWithinBudget(
     'guidance',
     'docs',
     'nextSteps',
-    'alreadyWired',
+    'packageCount',
+    'template',
+    'brandingCommand',
+    'continuation',
     'resourceModels',
+    'alreadyWired',
     'editMap',
     'routes',
     'hooks',
@@ -2917,7 +2916,9 @@ server.registerTool(
       e2e: z
         .boolean()
         .optional()
-        .describe('Enable Playwright E2E only when requested (default false)'),
+        .describe(
+          'Wire project-local Playwright E2E (pass true for UI/full-stack apps needing browser checks; default false)',
+        ),
       directory: z.string().optional().describe('Parent directory'),
     },
   },
@@ -2948,6 +2949,8 @@ server.registerTool(
         if (candidatePath && existsSync(candidatePath)) {
           const readiness = await probeFastBrowserReadiness(candidatePath, {
             force: browserSelected,
+            optOut: options.e2e === false,
+            ...(options.type ? { projectType: options.type } : {}),
           })
           const scaffoldBudget =
             options.type === 'static'

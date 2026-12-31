@@ -25,20 +25,21 @@ the actual code files you copy from.
 
 ### Auth
 
-| Example                           | When users say…                                                                                                                                                                            |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `auth/oauth-google-login/`        | "log in with Google" / "sign up with my Google account" / "let people use SSO" / "use my Google login" / "one-click signup"                                                                |
-| `auth/email-password-login/`      | "let people sign up" / "email and password" / "registration form" / "forgot password" / "reset password" / "create an account"                                                             |
-| `auth/passwordless-magic-link/`   | "passwordless login" / "magic link" / "email me a login link" / "no-password signin" / "login without remembering a password"                                                              |
-| `auth/two-factor-auth/`           | "two-factor authentication" / "2FA" / "MFA" / "TOTP" / "authenticator app" / "make logins more secure"                                                                                     |
-| `auth/api-keys/`                  | "API keys" / "personal access tokens" / "programmatic access" / "let users build integrations" / "service tokens"                                                                          |
-| `auth/role-based-access/`         | "roles / permissions" / "admin vs member vs viewer" / "RBAC" / "restrict access by role" / "permission system"                                                                             |
-| `auth/account-deletion/`          | "delete my account" / "account deletion" / "GDPR right to be forgotten" / "close my account" / "wipe my data"                                                                              |
-| `auth/email-verification/`        | "verify email address" / "confirm email after signup" / "click the link to activate" / "double opt-in" / "make sure email is real"                                                         |
-| `auth/phone-otp-verification/`    | "verify phone number" / "send an SMS code" / "phone OTP / text me a code" / "add a mobile number to my account" / "make sure the phone number is real"                                     |
-| `auth/external-auth-supabase/`    | "my app already uses Supabase auth" / "verify the Supabase JWT on the server" / "protect my API with the Lovable login" / "know which Supabase user is calling" / "keep my existing login" |
-| `auth/kyc-identity-verification/` | "verify identity with a photo ID" / "KYC" / "Stripe Identity" / "ID + selfie check before payouts" / "know your customer compliance"                                                       |
-| `auth/multi-tenant-workspaces/`   | "multi-tenant" / "workspaces / organizations / teams" / "each company only sees its own data" / "invite members to a workspace" / "switch between organizations"                           |
+| Example                             | When users say…                                                                                                                                                                            |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `auth/oauth-google-login/`          | "log in with Google" / "sign up with my Google account" / "let people use SSO" / "use my Google login" / "one-click signup"                                                                |
+| `auth/email-password-login/`        | "let people sign up" / "email and password" / "registration form" / "forgot password" / "reset password" / "create an account"                                                             |
+| `auth/passwordless-magic-link/`     | "passwordless login" / "magic link" / "email me a login link" / "no-password signin" / "login without remembering a password"                                                              |
+| `auth/two-factor-auth/`             | "two-factor authentication" / "2FA" / "MFA" / "TOTP" / "authenticator app" / "make logins more secure"                                                                                     |
+| `auth/api-keys/`                    | "API keys" / "personal access tokens" / "programmatic access" / "let users build integrations" / "service tokens"                                                                          |
+| `auth/role-based-access/`           | "roles / permissions" / "admin vs member vs viewer" / "RBAC" / "restrict access by role" / "permission system"                                                                             |
+| `auth/account-deletion/`            | "delete my account" / "account deletion" / "GDPR right to be forgotten" / "close my account" / "wipe my data"                                                                              |
+| `auth/email-verification/`          | "verify email address" / "confirm email after signup" / "click the link to activate" / "double opt-in" / "make sure email is real"                                                         |
+| `auth/phone-otp-verification/`      | "verify phone number" / "send an SMS code" / "phone OTP / text me a code" / "add a mobile number to my account" / "make sure the phone number is real"                                     |
+| `auth/external-auth-supabase/`      | "my app already uses Supabase auth" / "verify the Supabase JWT on the server" / "protect my API with the Lovable login" / "know which Supabase user is calling" / "keep my existing login" |
+| `auth/kyc-identity-verification/`   | "verify identity with a photo ID" / "KYC" / "Stripe Identity" / "ID + selfie check before payouts" / "know your customer compliance"                                                       |
+| `auth/multi-tenant-workspaces/`     | "multi-tenant" / "workspaces / organizations / teams" / "each company only sees its own data" / "invite members to a workspace" / "switch between organizations"                           |
+| `auth/authenticated-api-e2e-tests/` | "authenticated API HTTP tests" / "logout token revocation 401 test" / "shared DTO contract tests" / "Playwright E2E tests with role locators" / "testServer + restart persistence"         |
 
 (For OAuth providers other than Google: same example, swap the
 provider package name — `@molecule/api-oauth-github`,
@@ -69,6 +70,7 @@ keep that login and verify its tokens on the API with
 | `content/video-player/`           | "play a video" / "video player" / "live stream" / "HLS / .m3u8" / "embed a video" / "watch videos in the app" / "course lesson video"                                                              |
 | `content/image-gallery-lightbox/` | "photo gallery" / "lightbox" / "click a thumbnail to see it full size" / "zoomable full-screen image viewer" / "swipe through album photos"                                                        |
 | `content/pdf-text-extraction/`    | "extract text from a PDF" / "upload a PDF and read it" / "index PDFs for search" / "preview PDF pages" / "parse documents for AI / RAG" (creating PDFs → `@molecule/api-pdf`; scanned pages → OCR) |
+| `content/static-annotated-docs/`  | "static technical documentation with margin notes" / "cached offline section summaries" / "text provenance JSON separating summaries from authorship" / "Markdown block AST annotations"           |
 
 ### Commerce
 

@@ -22,10 +22,17 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import {
   clampDocMaxChars,
+  clampExplicitDocMaxChars,
+  CONTRACT_BATCH_HARD_MAX_CHARS,
   CONTRACT_BATCH_MAX_CHARS,
   CONTRACT_SINGLE_HARD_MAX_CHARS,
   CONTRACT_SINGLE_MAX_CHARS,
+  DOC_BATCH_HARD_MAX_CHARS,
+  DOC_MAX_CHARS_HARD_CAP,
   normalizePackageDocRequests,
+  type PackageContract,
+  resolveDocBatchBudgets,
+  resolveReadPackageDocRawInputs,
 } from '../package-contract.js'
 import {
   renderJointDocBatch,
@@ -3484,5 +3491,239 @@ describe('package contract resolver & renderer', () => {
         expect(tight).toContain('calloutScriptTag()')
       }
     }
+  })
+
+  it('Wave 29 L1: enforces single 7,800 cap, bare 6,000 batch default, explicit detailed 15,600 batch ceiling, direct generic alias priority, runnable example priority, and missing vs depth vs budget distinctions', () => {
+    // 1. Budget allocation policy: single <= 7,800, bare batch = 6,000, explicit detailed batch <= 15,600.
+    expect(DOC_MAX_CHARS_HARD_CAP).toBe(7_800)
+    expect(CONTRACT_SINGLE_HARD_MAX_CHARS).toBe(7_800)
+    expect(CONTRACT_BATCH_MAX_CHARS).toBe(6_000)
+    expect(DOC_BATCH_HARD_MAX_CHARS).toBe(15_600)
+    expect(CONTRACT_BATCH_HARD_MAX_CHARS).toBe(15_600)
+    expect(clampExplicitDocMaxChars(20_000)).toBe(7_800)
+    expect(clampExplicitDocMaxChars(20_000, DOC_BATCH_HARD_MAX_CHARS)).toBe(15_600)
+
+    const budgetDefaults = {
+      defaultSingle: CONTRACT_SINGLE_MAX_CHARS,
+      defaultBatch: CONTRACT_BATCH_MAX_CHARS,
+      hardSingle: CONTRACT_SINGLE_HARD_MAX_CHARS,
+      hardBatch: CONTRACT_BATCH_HARD_MAX_CHARS,
+    }
+
+    // Single-entry hard ceiling stays 7,800 even when caller asks for 15,600.
+    const singleBig = resolveDocBatchBudgets([{ symbols: ['run'] }], 15_600, budgetDefaults)
+    expect(singleBig.totalBudget).toBe(7_800)
+    expect(singleBig.entryCaps).toEqual([7_800])
+
+    // Bare multi-package batch (2, 4, 6 packages without selectors or max_chars) stays at 6,000.
+    for (const count of [2, 4, 6]) {
+      const bareBatch = resolveDocBatchBudgets(
+        Array.from({ length: count }, () => ({})),
+        undefined,
+        budgetDefaults,
+      )
+      expect(bareBatch.totalBudget).toBe(6_000)
+      expect(bareBatch.entryCaps).toEqual(Array.from({ length: count }, () => undefined))
+    }
+
+    // Explicit detailed multi-package batches scale up to 15,600 with per-entry ceilings <= 7,800.
+    const twoDetailed = resolveDocBatchBudgets(
+      [{ symbols: ['a'] }, { symbols: ['b'] }],
+      undefined,
+      budgetDefaults,
+    )
+    expect(twoDetailed.totalBudget).toBe(7_800)
+
+    const fourDetailed = resolveDocBatchBudgets(
+      [{ symbols: ['a'] }, { sections: ['Usage'] }, { search: ['retry'] }, { fullView: true }],
+      undefined,
+      budgetDefaults,
+    )
+    expect(fourDetailed.totalBudget).toBe(15_600)
+    expect(fourDetailed.entryCaps).toEqual([7_800, 7_800, 7_800, 7_800])
+
+    const sixPerEntryCaps = resolveDocBatchBudgets(
+      [
+        { symbols: ['a'], maxChars: 4_500 },
+        { symbols: ['b'], maxChars: 4_000 },
+        { symbols: ['c'], maxChars: 3_500 },
+        { symbols: ['d'], maxChars: 3_500 },
+        { symbols: ['e'], maxChars: 3_000 },
+        { symbols: ['f'], maxChars: 2_500 },
+      ],
+      undefined,
+      budgetDefaults,
+    )
+    expect(sixPerEntryCaps.totalBudget).toBe(15_600)
+    expect(sixPerEntryCaps.entryCaps).toEqual([4_500, 4_000, 3_500, 3_500, 3_000, 2_500])
+
+    // Explicit outer max_chars on multi-package batch is preserved up to 15,600 through raw normalization.
+    const rawOuter15k = resolveReadPackageDocRawInputs({
+      max_chars: 15_600,
+      packages: [
+        { name: '@acme/one', symbols: ['fnA'] },
+        { name: '@acme/two', symbols: ['fnB'], max_chars: 3_200 },
+      ],
+    })
+    expect(rawOuter15k.ok).toBe(true)
+    if (rawOuter15k.ok) {
+      const norm = normalizePackageDocRequests(rawOuter15k.inputs)
+      const resolved = resolveDocBatchBudgets(norm, 15_600, budgetDefaults)
+      expect(resolved.totalBudget).toBe(15_600)
+      expect(resolved.entryCaps).toEqual([7_800, 3_200])
+    }
+
+    // 2. Direct generic type aliases (like `type QuerySource<T> = T;`) survive inside 2,000 chars
+    //    BEFORE general runtime prose, even when referenced at depth 2 behind a mapped input type.
+    const ws = makeWorkspace()
+    installFixturePkg(ws, '@acme/query-hooks', {
+      'package.json': JSON.stringify({
+        name: '@acme/query-hooks',
+        version: '2.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        'export type QuerySource<T> = T;',
+        'export type QueryInputs<Values> = { readonly [K in keyof Values]: QuerySource<Values[K]>; };',
+        'export interface QueryRoute { readonly canLoad: boolean; readonly pageSize: number; readonly offset: number; readonly filters: Record<string, string | undefined>; }',
+        'export interface QueryState<T> { data: T | undefined; status: QueryPhase; error: Error | undefined; isFetching: boolean; updatedAt: number | undefined; }',
+        "export type QueryPhase = 'idle' | 'loading' | 'success' | 'error';",
+        'export interface QueryHookResult<T> extends QueryState<T> { isLoading: boolean; refetch: () => Promise<QueryState<T>>; }',
+        'export interface QueryRequestOptions<T> { key: readonly unknown[]; fetch: () => Promise<T>; staleMs?: number; gcMs?: number; enabled?: boolean; principal?: string; keepPreviousData?: boolean; }',
+        'export declare function useCatalogList<T, Values extends { viewer: string | null }>(route: QueryRoute, inputs: QueryInputs<Values>, build: (values: Values) => QueryRequestOptions<T>): QueryHookResult<T>;',
+      ].join('\n'),
+      'README.md': [
+        '# @acme/query-hooks',
+        '',
+        '## Behavioral Guarantees',
+        '- General overview note A: caches responses per principal and clears stale entries asynchronously after unmount across every mounted tree observer.',
+        '- General overview note B: background retries back off exponentially while preserving previously rendered pagination results across route transitions.',
+        '- General overview note C: hydration seeds state synchronously on initial render before scheduling a quiet freshness verification pass.',
+      ].join('\n'),
+    })
+
+    const aliasContract = resolvePackageContract(
+      { name: '@acme/query-hooks', symbols: ['useCatalogList'] },
+      { fromDir: ws },
+    )
+    const aliasRendered = renderPackageContract(aliasContract, { maxChars: 1_550 })
+    expect(aliasRendered.length).toBeLessThanOrEqual(1_550)
+    expect(aliasRendered).toContain('function useCatalogList')
+    expect(aliasRendered).toContain('type QuerySource<T> = T;')
+    expect(aliasRendered).toContain("type QueryPhase = 'idle' | 'loading' | 'success' | 'error';")
+    expect(aliasRendered).not.toContain('\u2014')
+
+    // 3. Complete runnable Quick Start examples are prioritized BEFORE Topics prose, JSDoc blurbs,
+    //    and framework plumbing types (`MoleculeRequest`, `MoleculeResponse`).
+    installFixturePkg(ws, '@acme/http-resource', {
+      'package.json': JSON.stringify({
+        name: '@acme/http-resource',
+        version: '1.3.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        'export interface MoleculeRequest { method: string; path: string; headers: Record<string, string>; body: unknown; query: Record<string, string>; params: Record<string, string>; ip: string; }',
+        'export interface MoleculeResponse { status(code: number): MoleculeResponse; json(payload: unknown): void; send(body: string): void; setHeader(name: string, value: string): void; }',
+        'export interface WidgetRecord { id: string; title: string; }',
+        'export interface DeepWidgetMeta { revision: number; checksum: string; auditTrail: string[]; ownerRegion: string; }',
+        'export interface WidgetDetail extends WidgetRecord { meta: DeepWidgetMeta; }',
+        'export declare function createWidget(title: string): Promise<WidgetDetail>;',
+        'export declare function handleWidget(req: MoleculeRequest, res: MoleculeResponse): Promise<void>;',
+      ].join('\n'),
+      'README.md': [
+        '# @acme/http-resource',
+        '',
+        '## Quick Start',
+        '',
+        '```ts',
+        "import { createWidget } from '@acme/http-resource'",
+        "const created = await createWidget('Compass')",
+        'console.log(created.id)',
+        '```',
+        '',
+        '## Installation',
+        '',
+        'Install details.',
+        '',
+        '## Advanced Tuning',
+        '',
+        'Tuning details.',
+      ].join('\n'),
+    })
+
+    const exContract = resolvePackageContract({ name: '@acme/http-resource' }, { fromDir: ws })
+    // Budget large enough for declarations + runnable example, but too tight for example + plumbing + Topics.
+    const exRendered = renderPackageContract(exContract, { maxChars: 720 })
+    expect(exRendered.length).toBeLessThanOrEqual(720)
+    expect(exRendered).toContain("const created = await createWidget('Compass')")
+    expect(exRendered).toContain('console.log(created.id)')
+    expect(exRendered).not.toContain('interface MoleculeRequest')
+    expect(exRendered).not.toContain('Topics:')
+    expect(exRendered).not.toContain('\u2014')
+
+    // 4. Unmistakable three-way distinction between missing export, depth truncation, and budget omission
+    //    (with exact continuation call naming omitted targets, and zero duplicated continuation in mixed batches).
+    installFixturePkg(ws, '@acme/deep-ledger', {
+      'package.json': JSON.stringify({
+        name: '@acme/deep-ledger',
+        version: '3.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        'export interface Level3Leaf { leafCode: string; leafWeight: number; }',
+        'export interface Level2Node { leaf: Level3Leaf; label: string; auditHash: string; regionTag: string; batchRef: string; externalKey: string; notesText: string; }',
+        'export interface Level1Root { node: Level2Node; accountId: string; amountCents: number; currency: string; memo: string; referenceCode: string; postingDate: string; ledgerBook: string; costCenter: string; }',
+        'export interface SecondaryReport { reportId: string; rows: string[]; generatedAt: string; summaryText: string; periodStart: string; periodEnd: string; totalsJson: string; preparedBy: string; }',
+        'export declare function recordEntry(input: Level1Root): Promise<Level1Root>;',
+        'export declare function buildLedgerReport(accountId: string): Promise<SecondaryReport>;',
+      ].join('\n'),
+    })
+
+    const triContract = resolvePackageContract(
+      {
+        name: '@acme/deep-ledger',
+        symbols: ['recordEntry', 'buildLedgerReport', 'missingLedgerExport'],
+      },
+      { fromDir: ws },
+    )
+    expect(triContract.diagnostics.some((d) => d.code === 'missing_symbol')).toBe(true)
+    expect(triContract.diagnostics.some((d) => d.code === 'depth_limit')).toBe(true)
+
+    const triTight = renderPackageContract(triContract, { maxChars: 620, toolStyle: 'mcp' })
+    expect(triTight.length).toBeLessThanOrEqual(620)
+    // Distinct missing export marker
+    expect(triTight).toContain('Missing export: "missingLedgerExport"')
+    // Distinct depth truncation marker (Level3Leaf is at depth 3 > maxDepth 2)
+    expect(triTight).toContain('Depth truncation')
+    expect(triTight).toContain('Level3Leaf')
+    // Distinct budget omission marker
+    expect(triTight).toMatch(/Omitted.*\(budget\)/)
+    expect(triTight).not.toContain('\u2014')
+
+    // Medium budget (>= 1,000 chars for full footers) where Level2Node is omitted for budget:
+    // exact continuation names `Level2Node` (not "<symbol>").
+    const triMedium = renderPackageContract(triContract, { maxChars: 1_000, toolStyle: 'mcp' })
+    expect(triMedium.length).toBeLessThanOrEqual(1_000)
+    expect(triMedium).toContain('Missing export: "missingLedgerExport"')
+    expect(triMedium).toContain('Depth truncation (depth 2):')
+    expect(triMedium).toContain('Omitted referenced types (budget): Level2Node.')
+    expect(triMedium).toContain('symbols: ["Level2Node"]')
+    expect(triMedium).not.toContain('symbols: ["<symbol>"]')
+
+    // Mixed 1-contract + 1-doc joint batch emits ONE consolidated continuation (never duplicated inline).
+    const jointMixed = renderJointDocBatch(
+      [
+        { kind: 'contract', contract: triContract },
+        {
+          kind: 'doc',
+          short: '@acme/guide',
+          estimatedChars: 80,
+          renderToBudget: () => 'Compact guide note.',
+        },
+      ],
+      { maxChars: 900, toolStyle: 'mcp' },
+    )
+    expect((jointMixed.match(/read_package_doc\(/g) ?? []).length).toBeLessThanOrEqual(1)
+    expect(jointMixed).not.toContain('\u2014')
   })
 })
