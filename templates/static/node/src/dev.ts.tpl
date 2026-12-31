@@ -18,7 +18,7 @@ async function main(): Promise<void> {
     watch,
     watchDirs: [site.postsDir, site.publicDir, ...(siteHooks.watchDirs?.(site) ?? [])],
     liveReload: watch,
-    build: () => buildSite({}, siteHooks),
+    build: () => buildSite(),
     onRebuild: (s) => console.log(`[rebuild] ${s.fileCount} files (${s.postCount} posts)`),
     onRebuildError: (e) => console.error('[rebuild failed]', e instanceof Error ? e.message : e),
   })

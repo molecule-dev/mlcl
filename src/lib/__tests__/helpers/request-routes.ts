@@ -708,7 +708,8 @@ function expressionAt(text: string, index: number): string {
  * environment variable) empty. `import.meta.env?.VITE_API_URL || '/api'` is `/api`.
  */
 function baseValue(expression: string, apiBase: string): string {
-  for (const term of expression.split(/\|\||\?\?/)) {
+  const unwrapped = expression.trim().replace(/^resolveApiBaseUrl\(([\s\S]+)\)$/, '$1')
+  for (const term of unwrapped.split(/\|\||\?\?/)) {
     const part = term.trim().replace(/\s+as\s+[\w\s|]+$/, '')
     const value =
       part.match(/^(['"`])([^'"`]*)\1$/)?.[2] ?? (part === 'API_BASE_URL' ? apiBase : '')

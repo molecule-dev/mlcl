@@ -2,7 +2,31 @@ import { getProvider as getI18nProvider, registerContent } from '@molecule/app-i
 
 import { loadLocaleContent } from './locales/project.js'
 
-export const API_BASE_URL = import.meta.env?.VITE_API_URL || '/api'
+const LOCAL_API_ORIGIN_RE = /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/|$)/i
+
+export function resolveApiBaseUrl(rawUrl?: string, defaultPrefix = '/api'): string {
+  const cleanPrefix = defaultPrefix.trim().replace(/^\/+|\/+$/g, '')
+  const fallback = cleanPrefix ? `/${cleanPrefix}` : '/api'
+  const trimmed = rawUrl?.trim() ?? ''
+  if (!trimmed) return fallback
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed)
+      const path = parsed.pathname.replace(/\/+$/, '')
+      if (!path || path === '/') {
+        return LOCAL_API_ORIGIN_RE.test(parsed.origin) ? fallback : parsed.origin
+      }
+      return `${parsed.origin}${path}`
+    } catch (_error) {
+      return fallback
+    }
+  }
+  const normalized = trimmed.replace(/\/+$/, '')
+  if (!normalized || normalized === '/') return fallback
+  return normalized.startsWith('/') ? normalized : `/${normalized}`
+}
+
+export const API_BASE_URL = resolveApiBaseUrl(import.meta.env?.VITE_API_URL || '/api')
 
 /*
  * What the shared auth client already handles:

@@ -6443,6 +6443,41 @@ export async function createAppProject(
 }
 
 /**
+ * Self-contained browser API base URL normalizer matching `@molecule/app-vite-config-default`:
+ * - Empty/unset values default to `'/api'`.
+ * - Relative prefixes keep a leading slash and drop trailing slashes (`'/v1/'` -> `'/v1'`).
+ * - Origin-only local loopback URLs (`'http://localhost:4010'`) normalize to same-origin `'/api'`
+ *   so browser requests flow through Vite's proxy with cookies and CSRF Host headers intact.
+ * - Explicit paths (`'http://localhost:4010/api/'`) and external origins (`'https://api.example.com/'`)
+ *   preserve their normalized URL without a trailing slash.
+ */
+const WEB_API_BASE_URL_HELPER = `const LOCAL_API_ORIGIN_RE = /^https?:\\/\\/(?:localhost|127\\.0\\.0\\.1|\\[::1\\])(?::\\d+)?(?:\\/|$)/i
+
+export function resolveApiBaseUrl(rawUrl?: string, defaultPrefix = '/api'): string {
+  const cleanPrefix = defaultPrefix.trim().replace(/^\\/+|\\/+$/g, '')
+  const fallback = cleanPrefix ? \`/\${cleanPrefix}\` : '/api'
+  const trimmed = rawUrl?.trim() ?? ''
+  if (!trimmed) return fallback
+  if (/^https?:\\/\\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed)
+      const path = parsed.pathname.replace(/\\/+$/, '')
+      if (!path || path === '/') {
+        return LOCAL_API_ORIGIN_RE.test(parsed.origin) ? fallback : parsed.origin
+      }
+      return \`\${parsed.origin}\${path}\`
+    } catch (_error) {
+      return fallback
+    }
+  }
+  const normalized = trimmed.replace(/\\/+$/, '')
+  if (!normalized || normalized === '/') return fallback
+  return normalized.startsWith('/') ? normalized : \`/\${normalized}\`
+}
+
+`
+
+/**
  * The API base URL an app's generated `config.ts` starts with.
  *
  * A Vite app keeps same-origin requests (`/api`) so its dev proxy forwards them; a
@@ -6510,10 +6545,13 @@ async function copySharedAppFiles(
         loadRegistry().find((pkg) => pkg.name === '@molecule/api-resource-user')!,
       )
   const auth = renderAuthContract(contract, features)
+  const rawApiBaseExpr = fwCfg.apiBaseUrlExpr ?? DEFAULT_API_BASE_URL_EXPR
+  const usesWebApiProxy = fwCfg.bundler !== 'metro'
   const vars: Record<string, string> = {
     PROJECT_NAME: projectName,
     OAUTH_PROVIDERS: '',
-    API_BASE_URL_EXPR: fwCfg.apiBaseUrlExpr ?? DEFAULT_API_BASE_URL_EXPR,
+    API_BASE_URL_HELPER: usesWebApiProxy ? WEB_API_BASE_URL_HELPER : '',
+    API_BASE_URL_EXPR: usesWebApiProxy ? `resolveApiBaseUrl(${rawApiBaseExpr})` : rawApiBaseExpr,
     LOCALE_CONTENT_IMPORT: locales
       ? "import { loadLocaleContent } from './locales/project.js'\n"
       : '',
@@ -8278,8 +8316,14 @@ export async function generateEnvFile(
             '',
           ]
         : [
-            '# Optional API base URL override (leave empty in dev to use the Vite /api proxy)',
+            '# Optional API base URL override (leave empty in dev to use the Vite /api proxy; local origin-only URLs normalize to /api)',
             `${appEnvKey}=`,
+            ...(appEnvKey === 'VITE_API_URL'
+              ? [
+                  '# Optional upstream proxy origin for local custom API ports (defaults to http://localhost:${PORT || 4000})',
+                  '# VITE_API_PROXY_TARGET=',
+                ]
+              : []),
             '',
           ]
     const exampleContent = `${lines.concat(runtimeOptionLines, envExampleLines(secrets)).join('\n')}\n`

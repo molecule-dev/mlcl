@@ -21,6 +21,9 @@ import { AuthGuard, LoadErrorBanner } from '@molecule/app-ui-react'
 
 export { AuthGuard } from '@molecule/app-ui-react'
 
+/** Canonical login route used when an unauthenticated user (or logout) hits a protected route. */
+export const LOGIN_PATH = '/login'
+
 /** Extract a same-origin redirect path from router location state, falling back to `'/'`. */
 export function getSafeRedirectFrom(state: unknown): string {
   if (!state || typeof state !== 'object' || !('from' in state)) return '/'
@@ -76,7 +79,47 @@ export interface RouteAccessProps {
 }
 
 /**
+ * Determine whether `location` requires authentication under `routes` and `views`.
+ * Private ancestors protect all descendants; `views` override matching public paths.
+ */
+export function isPrivateRouteLocation(
+  routes: AppRoute[],
+  location: { pathname: string; search: string },
+  views: readonly RouteView[] = privateViews,
+): boolean {
+  const query = new URLSearchParams(location.search)
+  const matches = (view: RouteView): boolean =>
+    matchPath(view.path, location.pathname) !== null &&
+    Object.entries(view.query ?? {}).every(([name, value]) => query.get(name) === value)
+  const branch = matchRoutes(routes, location)
+  return (
+    views.some(matches) ||
+    !branch?.every(
+      ({ route }) =>
+        route.access === 'public' &&
+        Object.entries(route.publicQuery ?? {}).every(([name, value]) => query.get(name) === value),
+    )
+  )
+}
+
+/**
+ * Explicit logout destination contract:
+ * - Protected routes redirect to `LOGIN_PATH` (`'/login'`).
+ * - Public routes return `null` so the user stays on the current page in guest state.
+ */
+export function logoutDestinationForLocation(
+  routes: AppRoute[],
+  location: { pathname: string; search: string },
+  views: readonly RouteView[] = privateViews,
+): string | null {
+  return isPrivateRouteLocation(routes, location, views) ? LOGIN_PATH : null
+}
+
+/**
  * Enforce the application's private views before any page or list can mount.
+ * Public routes stay mounted in guest state after logout; protected routes hold while
+ * `status === 'loading'`, show `<LoadErrorBanner>` on `status === 'unavailable'`, and
+ * redirect to `LOGIN_PATH` (`'/login'`) on `status === 'unauthenticated'` (including logout).
  * @param props - Page routes and their application-owned access policy.
  * @returns Public routes, authenticated routes, or the session/redirect fallback.
  */
@@ -89,18 +132,7 @@ export function RouteAccess({
   const { status, state } = useAuth()
   const client = useAuthClient()
   const { t } = useTranslation()
-  const query = new URLSearchParams(location.search)
-  const matches = (view: RouteView): boolean =>
-    matchPath(view.path, location.pathname) !== null &&
-    Object.entries(view.query ?? {}).every(([name, value]) => query.get(name) === value)
-  const branch = matchRoutes(routes, location)
-  const isPrivate =
-    views.some(matches) ||
-    !branch?.every(
-      ({ route }) =>
-        route.access === 'public' &&
-        Object.entries(route.publicQuery ?? {}).every(([name, value]) => query.get(name) === value),
-    )
+  const isPrivate = isPrivateRouteLocation(routes, location, views)
   // An unavailable session is not sign-out. Keep the requested private view
   // selected, show its real session error, and prevent a page from substituting
   // public data just because its user has not been confirmed.

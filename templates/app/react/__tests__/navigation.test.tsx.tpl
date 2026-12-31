@@ -6,12 +6,14 @@ import { expect, it } from 'vitest'
 import { getRouter } from '@molecule/app-routing'
 
 import { routes } from '../App.js'
+import { authClient } from '../bonds/index.js'
 import type { AppRoute } from '../components/AuthGuard.js'
 import {
   createTestSession,
   jsonResponse,
   type MockFetchRequest,
   renderRoute,
+  waitForCondition,
 } from '../test-utils/renderApp.js'
 
 const AUTH_PATHS = new Set(['/login', '/signup', '/forgot-password', '/reset-password'])
@@ -176,6 +178,59 @@ it('shows header auth actions on public routes and renders the authenticated she
     expect(host.querySelector('h1')).not.toBeNull()
   } finally {
     await authedView.unmount()
+  }
+})
+
+it('stays guest on public-route logout and redirects protected-route logout to /login', async () => {
+  const publicPath =
+    findRoutePathByAccess(routes, 'public') ?? (hasPublicWildcardRoute(routes) ? '/public' : null)
+  if (publicPath) {
+    const publicView = await renderRoute(publicPath, {
+      session: createTestSession({ id: 'logout-public-user', email: 'public@example.test' }),
+      fetch: navigationFetch,
+    })
+    try {
+      const logoutBtn = publicView.container.querySelector<HTMLButtonElement>(
+        'button[data-mol-id="log-out"]',
+      )
+      await act(async () => {
+        if (logoutBtn) logoutBtn.click()
+        else await authClient.logout()
+      })
+      await waitForCondition(() => {
+        expect(getRouter().getLocation().pathname).toBe(publicPath)
+        expect(publicView.container.querySelectorAll('header a[href="/login"]')).toHaveLength(1)
+        expect(publicView.container.querySelectorAll('header a[href="/signup"]')).toHaveLength(1)
+        return true
+      })
+    } finally {
+      await publicView.unmount()
+    }
+  }
+
+  const privatePath = findRoutePathByAccess(routes, 'private')
+  if (privatePath) {
+    const privateView = await renderRoute(privatePath, {
+      session: createTestSession({ id: 'logout-private-user', email: 'private@example.test' }),
+      fetch: navigationFetch,
+    })
+    try {
+      const logoutBtn = privateView.container.querySelector<HTMLButtonElement>(
+        'button[data-mol-id="log-out"]',
+      )
+      await act(async () => {
+        if (logoutBtn) logoutBtn.click()
+        else await authClient.logout()
+      })
+      await waitForCondition(() => {
+        expect(getRouter().getLocation().pathname).toBe('/login')
+        expect(privateView.container.querySelectorAll('header a[href="/login"]')).toHaveLength(0)
+        expect(privateView.container.querySelectorAll('header a[href="/signup"]')).toHaveLength(0)
+        return true
+      })
+    } finally {
+      await privateView.unmount()
+    }
   }
 })
 {{/feature}}

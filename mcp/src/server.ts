@@ -2560,189 +2560,207 @@ server.registerTool(
     _meta: LOAD_UP_FRONT,
     title: 'Run the project’s checks',
     description:
-      'Run checks (default: typecheck,lint,build; optional: unit, e2e, serve with ready+run) and return one compact report.',
+      'Verify project (early quality, typecheck/lint/build/unit, isolated E2E, smoke) with fingerprinted reuse.',
     inputSchema: {
-      directory: z.string().optional().describe('Project root (default cwd)'),
+      directory: z.string().optional().describe('Project root'),
       steps: z
         .string()
         .optional()
-        .describe('Comma-separated: typecheck, lint, build, unit, e2e, preflight-browser, serve'),
-      fix: z.boolean().optional().describe('Auto-fix safe lint issues before reporting'),
-      ready: z.string().max(500).optional().describe('For serve: localhost readiness URL'),
-      run: z.string().max(4000).optional().describe('For serve: shell assertion once ready'),
-      start: z.string().max(200).optional().describe('For serve: npm start/dev script name'),
-      e2e: z.string().optional().describe('Extra Playwright args (specs, --grep)'),
+        .describe('Steps: typecheck,lint,build,unit,e2e,preflight-browser,serve'),
+      fix: z.boolean().optional().describe('Auto-fix lint issues'),
+      ready: z.string().max(500).optional().describe('Serve readiness URL'),
+      run: z.string().max(4000).optional().describe('Serve shell assertion'),
+      start: z.string().max(200).optional().describe('Serve npm script'),
+      smoke: z.boolean().optional().describe('Production smoke check'),
+      no_cache: z.boolean().optional().describe('Run all steps fresh'),
+      e2e: z.string().optional().describe('Extra Playwright args'),
     },
   },
-  tracked('check_project', async ({ directory, steps, fix, e2e, ready, run, start }) => {
-    const args = ['check']
-    if (steps) args.push('--steps', steps)
-    if (fix) args.push('--fix')
-    if (e2e) args.push('--e2e', e2e)
-    if (ready) args.push('--ready', ready)
-    if (run) args.push('--run', run)
-    if (start) args.push('--start', start)
-    // The report is read from the CLI's OUTPUT, never from a throw:
-    // `mlcl check --json` prints it on stdout and exits 0 even when a step
-    // failed, so a non-zero exit only ever carries the text of a CLI that could
-    // not get that far (a usage error, a crash). Both are the answer here.
-    let out: string
-    try {
-      out = await runCli([...args, '--json'], directory ?? process.cwd())
-    } catch (error) {
-      out = error instanceof Error ? error.message : String(error)
-    }
-    // …but "either way" only holds if an answer that is NOT the report is left
-    // as text. `parseJsonOut` slices from the first `{`/`[`, so a CLI that
-    // failed with a plain-text line (a crash, a usage error, a missing script)
-    // made it `JSON.parse` the last character and throw a bare `SyntaxError`,
-    // and a CLI that answered valid JSON which is not the report — a wrapper's
-    // notice line, a shim's error envelope — came back through the `as T` cast
-    // as the report itself, so the client read `FAILED\nundefined`: the failing
-    // step, the errors and the CLI's own explanation all dropped, in favour of
-    // the word "undefined". The `ok`/`results` pair is what the report IS; the
-    // `parsed ? … : out` fallback below returns anything else verbatim, the
-    // same refusal `readEnvList` applies to an answer that is not its list.
-    let parsed: {
-      ok: boolean
-      results: unknown[]
-      rerun?: string
-      rerunSteps?: unknown
-      rerunHint?: string
-      upgrades?: CheckJsonUpgrades
-      cliUpgrade?: CheckJsonCliUpgrade
-    } | null = null
-    try {
-      const candidate: unknown = parseJsonOut<unknown>(out)
-      if (isCheckReport(candidate)) parsed = candidate
-    } catch (_error) {
-      // Not JSON at all — see above. The text IS the answer.
-      parsed = null
-    }
-    const rerunLine = (() => {
-      if (!parsed || parsed.ok) return null
-      const CANONICAL_STEP_ORDER = [
-        'typecheck',
-        'lint',
-        'build',
-        'unit',
-        'e2e',
-        'preflight-browser',
-        'serve',
-      ] as const
-      const inferStepKind = (item: Record<string, unknown>): string | null => {
-        if (
-          typeof item.kind === 'string' &&
-          (CANONICAL_STEP_ORDER as readonly string[]).includes(item.kind)
-        ) {
-          return item.kind
-        }
-        if (typeof item.name === 'string') {
-          const lower = item.name.trim().toLowerCase()
-          for (const kind of CANONICAL_STEP_ORDER) {
-            if (lower === kind || lower.startsWith(`${kind} `) || lower.startsWith(`${kind}(`)) {
-              return kind
+  tracked(
+    'check_project',
+    async ({ directory, steps, fix, e2e, ready, run, start, smoke, no_cache: noCache }) => {
+      const args = ['check']
+      if (steps) args.push('--steps', steps)
+      if (fix) args.push('--fix')
+      if (e2e) args.push('--e2e', e2e)
+      if (ready) args.push('--ready', ready)
+      if (run) args.push('--run', run)
+      if (start) args.push('--start', start)
+      if (smoke) args.push('--smoke')
+      if (noCache) args.push('--no-cache')
+      // The report is read from the CLI's OUTPUT, never from a throw:
+      // `mlcl check --json` prints it on stdout and exits 0 even when a step
+      // failed, so a non-zero exit only ever carries the text of a CLI that could
+      // not get that far (a usage error, a crash). Both are the answer here.
+      let out: string
+      try {
+        out = await runCli([...args, '--json'], directory ?? process.cwd())
+      } catch (error) {
+        out = error instanceof Error ? error.message : String(error)
+      }
+      // …but "either way" only holds if an answer that is NOT the report is left
+      // as text. `parseJsonOut` slices from the first `{`/`[`, so a CLI that
+      // failed with a plain-text line (a crash, a usage error, a missing script)
+      // made it `JSON.parse` the last character and throw a bare `SyntaxError`,
+      // and a CLI that answered valid JSON which is not the report (a wrapper's
+      // notice line, a shim's error envelope) came back through the `as T` cast
+      // as the report itself, so the client read `FAILED\nundefined`: the failing
+      // step, the errors and the CLI's own explanation all dropped, in favour of
+      // the word "undefined". The `ok`/`results` pair is what the report IS; the
+      // `parsed ? ... : out` fallback below returns anything else verbatim, the
+      // same refusal `readEnvList` applies to an answer that is not its list.
+      let parsed: {
+        ok: boolean
+        results: unknown[]
+        rerun?: string
+        rerunSteps?: unknown
+        rerunHint?: string
+        upgrades?: CheckJsonUpgrades
+        cliUpgrade?: CheckJsonCliUpgrade
+      } | null = null
+      try {
+        const candidate: unknown = parseJsonOut<unknown>(out)
+        if (isCheckReport(candidate)) parsed = candidate
+      } catch (_error) {
+        // Not JSON at all (see above). The text IS the answer.
+        parsed = null
+      }
+      const rerunLine = (() => {
+        if (!parsed || parsed.ok) return null
+        const CANONICAL_STEP_ORDER = [
+          'typecheck',
+          'lint',
+          'build',
+          'unit',
+          'e2e',
+          'preflight-browser',
+          'serve',
+        ] as const
+        const inferStepKind = (item: Record<string, unknown>): string | null => {
+          if (
+            typeof item.kind === 'string' &&
+            (CANONICAL_STEP_ORDER as readonly string[]).includes(item.kind)
+          ) {
+            return item.kind
+          }
+          if (typeof item.name === 'string') {
+            const lower = item.name.trim().toLowerCase()
+            for (const kind of CANONICAL_STEP_ORDER) {
+              if (lower === kind || lower.startsWith(`${kind} `) || lower.startsWith(`${kind}(`)) {
+                return kind
+              }
             }
           }
+          return null
+        }
+        const failedKinds = new Set<string>()
+        const passedKinds = new Set<string>()
+        if (Array.isArray(parsed.rerunSteps)) {
+          for (const step of parsed.rerunSteps) {
+            if (
+              typeof step === 'string' &&
+              (CANONICAL_STEP_ORDER as readonly string[]).includes(step)
+            ) {
+              failedKinds.add(step)
+            }
+          }
+        }
+        for (const item of parsed.results) {
+          if (!item || typeof item !== 'object') continue
+          const r = item as Record<string, unknown>
+          const kind = inferStepKind(r)
+          if (!kind) continue
+          if (
+            r.status === 'failed' ||
+            r.status === 'timeout' ||
+            r.status === 'error' ||
+            (r.status === 'skipped' &&
+              typeof r.reason === 'string' &&
+              r.reason.startsWith('deferred:'))
+          ) {
+            failedKinds.add(kind)
+          } else if (r.status === 'passed') {
+            passedKinds.add(kind)
+          }
+        }
+        const orderedFailed = CANONICAL_STEP_ORDER.filter((k) => failedKinds.has(k))
+        if (orderedFailed.length > 0) {
+          const rerunArgs = orderedFailed.includes('lint')
+            ? `{ steps: "${orderedFailed.join(',')}", fix: true }`
+            : `{ steps: "${orderedFailed.join(',')}" }`
+          const invalidationKinds = (['typecheck', 'build', 'unit'] as const).filter(
+            (k) => passedKinds.has(k) && !failedKinds.has(k),
+          )
+          const invalidationSuffix =
+            invalidationKinds.length > 0
+              ? ` (also rerun "${invalidationKinds.join(',')}" if you edit source files)`
+              : ''
+          return `Rerun after fixing: check_project(${rerunArgs})${invalidationSuffix}.`
+        }
+        const cliRerun =
+          typeof parsed.rerun === 'string' && parsed.rerun.trim().length > 0
+            ? parsed.rerun.trim()
+            : typeof parsed.rerunHint === 'string' && parsed.rerunHint.trim().length > 0
+              ? parsed.rerunHint.trim()
+              : null
+        if (cliRerun) {
+          return `Rerun: ${cliRerun.replace(/\s*\u2014\s*/g, ': ').replace(/\u2014/g, '-')}`
         }
         return null
-      }
-      const failedKinds = new Set<string>()
-      const passedKinds = new Set<string>()
-      if (Array.isArray(parsed.rerunSteps)) {
-        for (const step of parsed.rerunSteps) {
-          if (
-            typeof step === 'string' &&
-            (CANONICAL_STEP_ORDER as readonly string[]).includes(step)
-          ) {
-            failedKinds.add(step)
-          }
-        }
-      }
-      for (const item of parsed.results) {
-        if (!item || typeof item !== 'object') continue
-        const r = item as Record<string, unknown>
-        const kind = inferStepKind(r)
-        if (!kind) continue
-        if (r.status === 'failed' || r.status === 'timeout' || r.status === 'error') {
-          failedKinds.add(kind)
-        } else if (r.status === 'passed') {
-          passedKinds.add(kind)
-        }
-      }
-      const orderedFailed = CANONICAL_STEP_ORDER.filter((k) => failedKinds.has(k))
-      if (orderedFailed.length > 0) {
-        const rerunArgs = orderedFailed.includes('lint')
-          ? `{ steps: "${orderedFailed.join(',')}", fix: true }`
-          : `{ steps: "${orderedFailed.join(',')}" }`
-        const invalidationKinds = (['typecheck', 'build', 'unit'] as const).filter(
-          (k) => passedKinds.has(k) && !failedKinds.has(k),
-        )
-        const invalidationSuffix =
-          invalidationKinds.length > 0
-            ? ` (also rerun "${invalidationKinds.join(',')}" if you edit source files)`
-            : ''
-        return `Rerun after fixing: check_project(${rerunArgs})${invalidationSuffix}.`
-      }
-      const cliRerun =
-        typeof parsed.rerun === 'string' && parsed.rerun.trim().length > 0
-          ? parsed.rerun.trim()
-          : typeof parsed.rerunHint === 'string' && parsed.rerunHint.trim().length > 0
-            ? parsed.rerunHint.trim()
-            : null
-      if (cliRerun) {
-        return `Rerun: ${cliRerun.replace(/\s*\u2014\s*/g, ': ').replace(/\u2014/g, '-')}`
-      }
-      return null
-    })()
-    const body = parsed
-      ? `${parsed.ok ? 'PASSED' : 'FAILED'}\n${JSON.stringify(
-          parsed.results.map((item) => {
-            if (!item || typeof item !== 'object') return item
-            const r = item as Record<string, unknown>
-            if (r.status === 'passed') {
-              const compact: Record<string, unknown> = {
-                ...(r.name ? { name: r.name } : { kind: r.kind }),
-                status: 'passed',
+      })()
+      const body = parsed
+        ? `${parsed.ok ? 'PASSED' : 'FAILED'}\n${JSON.stringify(
+            parsed.results.map((item) => {
+              if (!item || typeof item !== 'object') return item
+              const r = item as Record<string, unknown>
+              if (r.status === 'passed') {
+                const compact: Record<string, unknown> = {
+                  ...(r.name ? { name: r.name } : { kind: r.kind }),
+                  status: 'passed',
+                }
+                if (typeof r.durationMs === 'number') compact.durationMs = r.durationMs
+                if (r.reused === true) compact.reused = true
+                if (typeof r.reuseReason === 'string' && r.reuseReason) {
+                  compact.reuseReason = r.reuseReason
+                }
+                if (typeof r.summary === 'string' && r.summary) compact.summary = r.summary
+                if (Array.isArray(r.buildWarnings) && r.buildWarnings.length > 0) {
+                  compact.warnings = r.buildWarnings
+                }
+                return compact
               }
-              if (typeof r.durationMs === 'number') compact.durationMs = r.durationMs
-              if (typeof r.summary === 'string' && r.summary) compact.summary = r.summary
-              if (Array.isArray(r.buildWarnings) && r.buildWarnings.length > 0) {
-                compact.warnings = r.buildWarnings
+              if (r.status === 'skipped') {
+                return {
+                  ...(r.name ? { name: r.name } : { kind: r.kind }),
+                  status: 'skipped',
+                  ...(typeof r.reason === 'string' && r.reason ? { reason: r.reason } : {}),
+                  ...(typeof r.fixCommand === 'string' && r.fixCommand
+                    ? { fixCommand: r.fixCommand }
+                    : {}),
+                }
               }
-              return compact
-            }
-            if (r.status === 'skipped') {
-              return {
-                ...(r.name ? { name: r.name } : { kind: r.kind }),
-                status: 'skipped',
-                ...(typeof r.reason === 'string' && r.reason ? { reason: r.reason } : {}),
-                ...(typeof r.fixCommand === 'string' && r.fixCommand
-                  ? { fixCommand: r.fixCommand }
-                  : {}),
+              if (
+                Array.isArray(r.errors) &&
+                typeof r.errorTotal === 'number' &&
+                r.errors.length > 0 &&
+                r.errors.length >= r.errorTotal &&
+                r.kind !== 'serve'
+              ) {
+                const { logPath: _omittedLogPath, ...rest } = r
+                return rest
               }
-            }
-            if (
-              Array.isArray(r.errors) &&
-              typeof r.errorTotal === 'number' &&
-              r.errors.length > 0 &&
-              r.errors.length >= r.errorTotal &&
-              r.kind !== 'serve'
-            ) {
-              const { logPath: _omittedLogPath, ...rest } = r
-              return rest
-            }
-            return r
-          }),
-        )}${rerunLine ? `\n${rerunLine}` : ''}`
-      : out
-    const hint = parsed
-      ? await passiveUpgradeHintForDirectory(directory, parsed.upgrades, parsed.cliUpgrade).catch(
-          () => null,
-        )
-      : null
-    return text(appendUpgradeHint(body, hint))
-  }),
+              return r
+            }),
+          )}${rerunLine ? `\n${rerunLine}` : ''}`
+        : out
+      const hint = parsed
+        ? await passiveUpgradeHintForDirectory(directory, parsed.upgrades, parsed.cliUpgrade).catch(
+            () => null,
+          )
+        : null
+      return text(appendUpgradeHint(body, hint))
+    },
+  ),
 )
 
 server.registerTool(

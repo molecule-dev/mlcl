@@ -1,3 +1,4 @@
+// External theme restoration and toggle (strict CSP: zero inline scripts required in HTML).
 ;(function () {
   try {
     var stored = localStorage.getItem('theme')

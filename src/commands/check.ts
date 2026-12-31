@@ -80,11 +80,19 @@ export default class Check extends Command {
       description: 'npm script for serve (defaults to start if declared, otherwise dev)',
       helpValue: '<script>',
     }),
+    smoke: Flags.boolean({
+      description: 'Run an isolated production smoke check after build on an ephemeral port',
+      default: false,
+    }),
+    'no-cache': Flags.boolean({
+      description: 'Disable input-fingerprinted reuse and run every requested step fresh',
+      default: false,
+    }),
     'stop-hook': Flags.string({
       description:
         "Answer this harness's stop hook: type-check and lint when files changed since the last pass, nothing printed on a pass, the errors handed back to the agent on a failure",
       options: [...STOP_HOOK_HARNESSES],
-      exclusive: ['steps', 'e2e', 'json', 'ready', 'run', 'start'],
+      exclusive: ['steps', 'e2e', 'json', 'ready', 'run', 'start', 'smoke', 'no-cache'],
     }),
   }
 
@@ -119,9 +127,13 @@ export default class Check extends Command {
       ready: flags.ready,
       run: flags.run,
       start: flags.start,
+      ...(flags.smoke ? { smoke: true } : {}),
+      ...(flags['no-cache'] ? { noCache: true } : {}),
     }
     const selection = selectedCheckSteps(input)
-    const handlesSignals = 'steps' in selection && selection.steps.includes('serve')
+    const handlesSignals =
+      'steps' in selection &&
+      (selection.steps.includes('serve') || selection.steps.includes('e2e') || flags.smoke === true)
     const controller = new AbortController()
     let exitCode: number | undefined
     const cancel = (signal: NodeJS.Signals): void => {

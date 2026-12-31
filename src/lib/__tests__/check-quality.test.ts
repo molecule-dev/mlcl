@@ -4006,7 +4006,7 @@ describe('envExampleLines & server log path', () => {
     expect(agentsTpl).toContain('<RecordEditor key={record.id} record={record} />')
     expect(agentsTpl).toContain('<Form noValidate onFormSubmit={...}>')
     expect(agentsTpl).not.toContain('`principal` is ALWAYS required')
-    expect(agentsTpl).toContain('requires `principal` whenever `keepPreviousData` can be `true`')
+    expect(agentsTpl).toMatch(/`principal`[^\n]*`keepPreviousData`/)
     expect(agentsTpl).toContain("'anonymous'")
 
     // 5. Compile the exact recommended useListRoute + Pagination composition against installed packages.
@@ -5185,6 +5185,92 @@ describe('envExampleLines & server log path', () => {
     expect(covErr).toContain('at least 3 total')
     expect(covErr).not.toContain('\u2014')
     expect(covErr!.length).toBeLessThan(260)
+  })
+
+  it('accepts READMEs that accurately distinguish local :3000 from labeled sandbox/preview :5173 while still catching wrong local :5173 startup instructions', () => {
+    const baseFiles = {
+      'package.json': JSON.stringify({
+        name: 'catalog-app',
+        scripts: { dev: 'concurrently', build: 'tsc', start: 'node api/dist/server.js' },
+      }),
+      'api/package.json': JSON.stringify({
+        name: 'catalog-api',
+        dependencies: { '@molecule/api-database-sqlite': '1.0.0' },
+      }),
+      'api/src/handlers/items.ts': 'export const list = () => []\n',
+      'app/package.json': JSON.stringify({
+        name: 'catalog-web',
+        dependencies: { '@molecule/app-react': '1.0.0', '@molecule/app-ui': '1.0.0' },
+      }),
+      'app/vite.config.ts': 'export default { server: { port: 3000 } }\n',
+    }
+
+    // 1. Accurately distinguished local :3000 vs explicitly labeled sandbox/preview :5173 is accepted.
+    const accurateRoot = makeWorkspace({
+      ...baseFiles,
+      'README.md': [
+        '# Catalog',
+        '',
+        '## Local development',
+        '',
+        'Run `npm run dev`. The web app runs locally at `http://localhost:3000` (API at `http://localhost:4000`).',
+        'In a hosted sandbox/preview environment (`VITE_PORT=5173`), the preview runs at `http://localhost:5173`.',
+        '',
+        '## Production',
+        '',
+        'Run `npm run build` and `NODE_ENV=production npm start`.',
+        '',
+      ].join('\n'),
+    })
+    const accurateRes = runStaticQualityChecks(accurateRoot, join(accurateRoot, 'app'))
+    expect(accurateRes.errors.filter((e) => e.includes('5173'))).toEqual([])
+
+    // 2. Wrong local startup instruction claiming :5173 is rejected.
+    const wrongLocalRoot = makeWorkspace({
+      ...baseFiles,
+      'README.md': [
+        '# Catalog',
+        '',
+        '## Local development',
+        '',
+        'Run `npm run dev` and open `http://localhost:5173`.',
+        '',
+        '## Production',
+        '',
+        'Run `npm run build` and `NODE_ENV=production npm start`.',
+        '',
+      ].join('\n'),
+    })
+    const wrongLocalRes = runStaticQualityChecks(wrongLocalRoot, join(wrongLocalRoot, 'app'))
+    expect(wrongLocalRes.errors.some((e) => e.includes('sandbox-only port 5173'))).toBe(true)
+
+    // 3. Mentioning :3000 elsewhere does NOT excuse claiming local Vite runs on :5173.
+    const contradictoryRoot = makeWorkspace({
+      ...baseFiles,
+      'README.md': [
+        '# Catalog',
+        '',
+        'Default port 3000 is configured in Vite, or local dev runs on http://localhost:5173 in preview.',
+        '',
+        'Run `npm run build` and `NODE_ENV=production npm start`.',
+        '',
+      ].join('\n'),
+    })
+    const contradictoryRes = runStaticQualityChecks(
+      contradictoryRoot,
+      join(contradictoryRoot, 'app'),
+    )
+    expect(contradictoryRes.errors.some((e) => e.includes('sandbox-only port 5173'))).toBe(true)
+
+    // 4. Explicit port: 5173 in app/vite.config.ts allows documenting :5173.
+    const custom5173Root = makeWorkspace({
+      ...baseFiles,
+      'app/vite.config.ts': 'export default { server: { port: 5173 } }\n',
+      'README.md':
+        '# Catalog\n\nRun `npm run dev` at `http://localhost:5173`.\n\nRun `npm run build` and `NODE_ENV=production npm start`.\n',
+    })
+    const custom5173Res = runStaticQualityChecks(custom5173Root, join(custom5173Root, 'app'))
+    expect(custom5173Res.errors.filter((e) => e.includes('5173'))).toEqual([])
   })
 
   it('emits zero em-dashes across check-quality.ts diagnostics', () => {

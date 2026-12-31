@@ -500,6 +500,8 @@ it('executes PaginatedList multi-pager + empty-page recovery, ValidatedForm noVa
     let activeRoutes: Array<{ path?: string; access: 'public' | 'private'; children?: unknown[] }> =
       []
     const visitedPaths: string[] = []
+    let currentNavPath = '/login'
+    let navLogoutCalls = 0
     let capturedNavFetch:
       ((req: { method: string; url: string; init?: RequestInit }) => Response) | null = null
     compileAndLoad(navAuthSrc, {
@@ -512,7 +514,7 @@ it('executes PaginatedList multi-pager + empty-page recovery, ValidatedForm noVa
       },
       '@molecule/app-routing': {
         getRouter: () => ({
-          getLocation: () => ({ pathname: '/login' }),
+          getLocation: () => ({ pathname: currentNavPath }),
         }),
       },
       '../App.js': {
@@ -520,14 +522,28 @@ it('executes PaginatedList multi-pager + empty-page recovery, ValidatedForm noVa
           return activeRoutes
         },
       },
+      '../bonds/index.js': {
+        authClient: {
+          logout: async () => {
+            navLogoutCalls += 1
+            const matched = activeRoutes.find((r) => r.path === currentNavPath)
+            if (!matched || matched.access === 'private') {
+              currentNavPath = '/login'
+            }
+          },
+        },
+      },
       '../test-utils/renderApp.js': {
         createTestSession,
         jsonResponse,
+        waitForCondition,
         renderRoute: async (
           path: string,
           opts?: { fetch?: (req: { method: string; url: string; init?: RequestInit }) => Response },
         ) => {
           visitedPaths.push(path)
+          const matched = activeRoutes.find((r) => r.path === path)
+          currentNavPath = matched && matched.access === 'public' ? path : '/login'
           if (opts?.fetch) {
             capturedNavFetch = opts.fetch
             const listRes = opts.fetch({ method: 'GET', url: '/api/articles' })
@@ -542,20 +558,33 @@ it('executes PaginatedList multi-pager + empty-page recovery, ValidatedForm noVa
             expect(authedMe.status).toBe(200)
           }
           const emptyList = [] as unknown[]
+          const singleLink = [{}] as unknown[]
           return {
             container: {
-              querySelector: () => ({
-                querySelector: () => null,
-                querySelectorAll: () => emptyList,
-              }),
-              querySelectorAll: () => emptyList,
+              querySelector: (selector: string) =>
+                selector === 'button[data-mol-id="log-out"]'
+                  ? null
+                  : {
+                      querySelector: () => null,
+                      querySelectorAll: () => emptyList,
+                    },
+              querySelectorAll: (selector: string) => {
+                if (
+                  currentNavPath !== '/login' &&
+                  (selector === 'header a[href="/login"]' ||
+                    selector === 'header a[href="/signup"]')
+                ) {
+                  return singleLink
+                }
+                return emptyList
+              },
             },
             unmount: async () => {},
           }
         },
       },
     })
-    expect(navTests).toHaveLength(2)
+    expect(navTests).toHaveLength(3)
     // Starter default: `/` is private -> Test 1 visits `/`.
     activeRoutes = [
       { path: '/login', access: 'public' },
@@ -642,6 +671,13 @@ it('executes PaginatedList multi-pager + empty-page recovery, ValidatedForm noVa
     visitedPaths.length = 0
     await navTests[0]!.fn()
     expect(visitedPaths).toEqual(['/studio'])
+
+    // Logout destination test visits both public `/` (stays guest) and private `/studio` (redirects to `/login`).
+    visitedPaths.length = 0
+    navLogoutCalls = 0
+    await navTests[2]!.fn()
+    expect(visitedPaths).toEqual(['/', '/studio'])
+    expect(navLogoutCalls).toBe(2)
 
     // Parameterized-only private route resolves `:slug` -> `test-id` instead of starting on `/login`.
     activeRoutes = [

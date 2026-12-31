@@ -5,9 +5,24 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { buildSite } from '../build.js'
-import { normalizeBasePath } from '../site.js'
+import { DEFAULT_SITE_ROUTES, type SiteRoutePolicy } from '../render.js'
+import { absoluteUrl, normalizeBasePath, withBase } from '../site.js'
+import { siteHooks } from '../site-hooks.js'
 
 const tempDirs: string[] = []
+
+function effectiveRoutes(): SiteRoutePolicy {
+  return { ...DEFAULT_SITE_ROUTES, ...siteHooks.routes }
+}
+
+function relIndexPath(routePath: string): string {
+  const clean = routePath.replace(/^\/+|\/+$/g, '')
+  return clean ? `${clean}/index.html` : 'index.html'
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
 
 function makeFixture(posts: Record<string, string>): {
   root: string
@@ -38,6 +53,17 @@ afterEach(() => {
 
 describe('buildSite', () => {
   it('builds HTML pages, feeds, sitemap, llms.txt, and posts.json while excluding drafts', async () => {
+    const routes = effectiveRoutes()
+    const helloRelIndex = relIndexPath(routes.postPath('hello'))
+    const draftRelIndex = relIndexPath(routes.postPath('secret-draft'))
+    const helloHref = withBase(routes.postPath('hello'), '/blog/')
+    const helloAbsUrl = absoluteUrl(routes.postPath('hello'), 'https://notes.example.com', '/blog/')
+    const helloMdUrl = absoluteUrl(
+      routes.postMarkdownPath('hello'),
+      'https://notes.example.com',
+      '/blog/',
+    )
+
     const { root, postsDir, publicDir, outDir } = makeFixture({
       'hello.md':
         '---\ntitle: Hello World\ndate: 2026-05-01\ndescription: First post\ntags: [intro]\n---\n\n## Section\n\nBody text.\n',
@@ -57,31 +83,28 @@ describe('buildSite', () => {
     expect(summary.postCount).toBe(1)
     expect(existsSync(join(outDir, 'index.html'))).toBe(true)
     expect(existsSync(join(outDir, 'site.css'))).toBe(true)
-    expect(existsSync(join(outDir, 'posts', 'hello', 'index.html'))).toBe(true)
-    expect(existsSync(join(outDir, 'posts', 'secret-draft', 'index.html'))).toBe(false)
+    expect(existsSync(join(outDir, helloRelIndex))).toBe(true)
+    expect(existsSync(join(outDir, draftRelIndex))).toBe(false)
     expect(existsSync(join(outDir, '404.html'))).toBe(true)
 
     const homeHtml = readFileSync(join(outDir, 'index.html'), 'utf8')
     expect(homeHtml).toContain('Hello World')
     expect(homeHtml).not.toContain('Secret Draft')
-    expect(homeHtml).toContain('/blog/posts/hello/')
+    expect(homeHtml).toContain(helloHref)
     expect(homeHtml).toContain('/blog/site.css')
+    expect(homeHtml).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/i)
 
     for (const file of ['rss.xml', 'atom.xml', 'sitemap.xml']) {
-      expect(readFileSync(join(outDir, file), 'utf8')).toContain(
-        'https://notes.example.com/blog/posts/hello/',
-      )
+      expect(readFileSync(join(outDir, file), 'utf8')).toContain(helloAbsUrl)
     }
     const llmsTxt = readFileSync(join(outDir, 'llms.txt'), 'utf8')
     expect(llmsTxt).toContain('Hello World')
-    expect(llmsTxt).toContain('https://notes.example.com/blog/posts/hello.md')
+    expect(llmsTxt).toContain(helloMdUrl)
 
     // Rebuilding in the same process must not accumulate duplicate sitemap entries.
     await buildSite(opts)
     const rebuiltSitemap = readFileSync(join(outDir, 'sitemap.xml'), 'utf8')
-    expect(
-      rebuiltSitemap.match(/https:\/\/notes\.example\.com\/blog\/posts\/hello\//g),
-    ).toHaveLength(1)
+    expect(rebuiltSitemap.match(new RegExp(escapeRegExp(helloAbsUrl), 'g'))).toHaveLength(1)
 
     const postsJson = JSON.parse(readFileSync(join(outDir, 'posts.json'), 'utf8')) as Array<{
       slug: string
@@ -90,6 +113,8 @@ describe('buildSite', () => {
   })
 
   it('writes nested subpath output when mountBasePath is enabled and rejects traversal paths', async () => {
+    const routes = effectiveRoutes()
+    const helloRelIndex = relIndexPath(routes.postPath('hello'))
     const { root, postsDir, publicDir, outDir } = makeFixture({
       'hello.md': '---\ntitle: Hello Mounted\ndate: 2026-05-01\n---\n\nMounted body.\n',
     })
@@ -105,11 +130,13 @@ describe('buildSite', () => {
 
     expect(existsSync(join(outDir, 'blog', 'index.html'))).toBe(true)
     expect(existsSync(join(outDir, 'blog', 'site.css'))).toBe(true)
-    expect(existsSync(join(outDir, 'blog', 'posts', 'hello', 'index.html'))).toBe(true)
+    expect(existsSync(join(outDir, 'blog', helloRelIndex))).toBe(true)
     expect(() => normalizeBasePath('/../escape/')).toThrow(/Invalid BASE_PATH/)
   })
 
   it('fails staging verification on broken local assets, broken internal links, and leaked secret env vars', async () => {
+    const routes = effectiveRoutes()
+    const brokenRelIndex = relIndexPath(routes.postPath('broken-img'))
     const { root, postsDir, publicDir, outDir } = makeFixture({
       'broken-img.md':
         '---\ntitle: Broken Image\ndate: 2026-05-01\n---\n\n![Missing](/blog/images/missing.png)\n',
@@ -117,7 +144,7 @@ describe('buildSite', () => {
     const opts = { rootDir: root, postsDir, publicDir, outDir, basePath: '/blog/' }
 
     await expect(buildSite(opts)).rejects.toThrow(
-      /Broken local image.*posts\/broken-img\/index\.html.*\/blog\/images\/missing\.png/,
+      new RegExp(`Broken local image.*${escapeRegExp(brokenRelIndex)}.*/blog/images/missing\\.png`),
     )
 
     writeFileSync(
@@ -125,7 +152,9 @@ describe('buildSite', () => {
       '---\ntitle: Broken Link\ndate: 2026-05-01\n---\n\n[Missing page](/blog/does-not-exist/)\n',
     )
     await expect(buildSite(opts)).rejects.toThrow(
-      /Broken local internal link.*posts\/broken-img\/index\.html.*\/blog\/does-not-exist\//,
+      new RegExp(
+        `Broken local internal link.*${escapeRegExp(brokenRelIndex)}.*/blog/does-not-exist/`,
+      ),
     )
 
     const prevKey = process.env.DEEPSEEK_API_KEY
@@ -151,6 +180,12 @@ describe('buildSite', () => {
   })
 
   it('enforces mounted subtree URL ownership for anchors vs embedded resources and relative escapes', async () => {
+    const routes = effectiveRoutes()
+    const helloSubtreeUrl = absoluteUrl(
+      routes.postPath('hello'),
+      'https://notes.example.com',
+      '/team/docs/',
+    )
     const { root, postsDir, publicDir } = makeFixture({
       'hello.md': [
         '---',
@@ -161,7 +196,7 @@ describe('buildSite', () => {
         '## Details',
         '',
         'See [main site](https://notes.example.com/) and [pricing](https://notes.example.com/pricing).',
-        'Also see [in-subtree](https://notes.example.com/team/docs/posts/hello/#details).',
+        `Also see [in-subtree](${helloSubtreeUrl}#details).`,
         '',
       ].join('\n'),
     })
@@ -185,7 +220,7 @@ describe('buildSite', () => {
       ],
       [
         'inside-bad-frag',
-        '<a href="https://notes.example.com/team/docs/posts/hello/#missing-anchor">Bad Frag</a>',
+        `<a href="${helloSubtreeUrl}#missing-anchor">Bad Frag</a>`,
         /target anchor not found/,
       ],
       ['root-relative', '<a href="/pricing">Pricing</a>', /outside configured basePath/],

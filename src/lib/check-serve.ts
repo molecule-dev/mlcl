@@ -42,6 +42,7 @@ function waitForAnswer(
   hosts: readonly string[],
   signal: AbortSignal,
   requireOk: boolean,
+  readyTimeoutMs: number = SERVE_READY_TIMEOUT_MS,
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     signal.throwIfAborted()
@@ -87,10 +88,10 @@ function waitForAnswer(
       () =>
         finish(
           new Error(
-            `The service did not answer at ${url.host}${url.pathname} within ${SERVE_READY_TIMEOUT_MS / 1000}s.`,
+            `The service did not answer at ${url.host}${url.pathname} within ${readyTimeoutMs / 1000}s.`,
           ),
         ),
-      SERVE_READY_TIMEOUT_MS,
+      readyTimeoutMs,
     )
     signal.addEventListener('abort', abort, { once: true })
     poll()
@@ -125,7 +126,15 @@ function outputOf(command: CheckCommand | undefined): string {
 
 /** Start one npm script and keep it alive while running the caller's assertion. */
 export async function runServeCheck(
-  step: { dir: string; command: string; ready: URL; run: string; requireOk?: boolean },
+  step: {
+    dir: string
+    command: string
+    ready: URL
+    run: string
+    requireOk?: boolean
+    extraEnv?: Record<string, string>
+    readyTimeoutMs?: number
+  },
   signal: AbortSignal,
 ): Promise<{ error?: Error; diagnostic: string; log: string }> {
   const hosts = step.ready.hostname === 'localhost' ? ['127.0.0.1', '::1'] : ['127.0.0.1']
@@ -141,7 +150,7 @@ export async function runServeCheck(
     for (const host of hosts) await checkPort(host, port)
     signal.throwIfAborted()
 
-    server = spawnCheckCommand(step.command, step.dir, onOverflow)
+    server = spawnCheckCommand(step.command, step.dir, onOverflow, undefined, step.extraEnv)
     const startup = new AbortController()
     void server.exited.then((exit) => {
       startup.abort(new Error(`The start script ${exitMessage(exit)} before the service answered.`))
@@ -151,10 +160,16 @@ export async function runServeCheck(
       hosts,
       AbortSignal.any([running, startup.signal]),
       step.requireOk ?? false,
+      step.readyTimeoutMs ?? SERVE_READY_TIMEOUT_MS,
     )
 
     running.throwIfAborted()
-    assertion = spawnCheckCommand(step.run, step.dir, onOverflow)
+    const assertionEnv: Record<string, string> = {
+      ...step.extraEnv,
+      MLCL_SERVE_URL: step.ready.href,
+      MLCL_SERVE_PORT: String(port),
+    }
+    assertion = spawnCheckCommand(step.run, step.dir, onOverflow, undefined, assertionEnv)
     const exit = await waitForExit(assertion, running)
     if (exit.code !== 0) error = new Error(`The assertion ${exitMessage(exit)}.`)
   } catch (cause) {

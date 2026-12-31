@@ -519,4 +519,99 @@ describe('check_project — the serve step', () => {
     expect(remoteCore).not.toContain('fixCommand')
     expect(remoteCore).not.toContain('\u2014')
   })
+
+  it('Wave 28 L4: forwards --smoke and --no-cache, preserves reused step metadata, and includes deferred steps in rerun hints', async (ctx) => {
+    if (skipped(ctx)) return
+    const { callTool } = await connect(echoCli())
+
+    const forwarded = textOf(
+      await callTool('check_project', {
+        directory: tmpdir(),
+        steps: 'typecheck,lint,build,unit',
+        smoke: true,
+        no_cache: true,
+      }),
+    )
+    expect(JSON.parse(forwarded)).toEqual([
+      'check',
+      '--steps',
+      'typecheck,lint,build,unit',
+      '--smoke',
+      '--no-cache',
+      '--json',
+    ])
+
+    const { callTool: callReused } = await connect(
+      fakeCli(
+        report(true, [
+          {
+            kind: 'typecheck',
+            name: 'typecheck (app)',
+            status: 'passed',
+            durationMs: 0,
+            reused: true,
+            reuseReason: 'unchanged workspace inputs',
+          },
+          {
+            kind: 'build',
+            name: 'build (app)',
+            status: 'passed',
+            durationMs: 0,
+            reused: true,
+            reuseReason: 'unchanged workspace inputs',
+          },
+        ]),
+        0,
+      ),
+    )
+    const reusedText = textOf(await callReused('check_project', { directory: tmpdir() }))
+    const [reusedStatus, reusedJson] = reusedText.split('\n')
+    expect(reusedStatus).toBe('PASSED')
+    const reusedItems = JSON.parse(reusedJson!) as Array<Record<string, unknown>>
+    expect(reusedItems[0]).toMatchObject({
+      name: 'typecheck (app)',
+      status: 'passed',
+      durationMs: 0,
+      reused: true,
+      reuseReason: 'unchanged workspace inputs',
+    })
+
+    const { callTool: callDeferred } = await connect(
+      fakeCli(
+        report(false, [
+          { kind: 'typecheck', name: 'typecheck (app)', status: 'passed', durationMs: 250 },
+          {
+            kind: 'lint',
+            name: 'lint (app)',
+            status: 'failed',
+            durationMs: 120,
+            errors: ['README.md documents sandbox-only port 5173'],
+            errorTotal: 1,
+          },
+          {
+            kind: 'build',
+            name: 'build (app)',
+            status: 'skipped',
+            durationMs: 0,
+            reason:
+              'deferred: early static quality checks failed (fix quality errors before running build/tests)',
+          },
+          {
+            kind: 'unit',
+            name: 'unit (app)',
+            status: 'skipped',
+            durationMs: 0,
+            reason:
+              'deferred: early static quality checks failed (fix quality errors before running build/tests)',
+          },
+        ]),
+        0,
+      ),
+    )
+    const deferredText = textOf(await callDeferred('check_project', { directory: tmpdir() }))
+    const deferredLines = deferredText.split('\n')
+    expect(deferredLines[0]).toBe('FAILED')
+    expect(deferredLines[2]).toContain('check_project({ steps: "lint,build,unit", fix: true })')
+    expect(deferredLines[2]).not.toContain('\u2014')
+  })
 })

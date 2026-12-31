@@ -12,11 +12,18 @@ import { e2eRunnerDefaults, resolveE2EProviderName } from '@molecule/app-e2e'
 const inSandbox = existsSync('/etc/mol/app-root')
 process.env.VITE_PORT ||= inSandbox ? '5173' : '3000'
 const VITE_PORT = process.env.VITE_PORT
+const rawHost = process.env.VITE_HOST?.trim()
+const VITE_HOST = rawHost && rawHost !== '0.0.0.0' && rawHost !== '::' ? rawHost : 'localhost'
+const devOrigin = `http://${VITE_HOST}:${VITE_PORT}`
+const isolatedE2E = process.env.MLCL_CHECK_ISOLATED_E2E === '1'
 const configDir = dirname(fileURLToPath(import.meta.url))
 const rootDir = join(configDir, '..')
 const hasRootWorkspace = existsSync(join(rootDir, 'package.json'))
 const hasApiDir = existsSync(join(rootDir, 'api'))
 const hasNodeApi = existsSync(join(rootDir, 'api', 'package.json'))
+if (hasNodeApi && process.env.PORT?.trim() && !process.env.VITE_API_PROXY_TARGET?.trim()) {
+  process.env.VITE_API_PROXY_TARGET = `http://${VITE_HOST}:${process.env.PORT.trim()}`
+}
 
 /**
  * Optional browser E2E config (`npm run test:e2e` runs specs in `e2e/`).
@@ -61,7 +68,7 @@ export default defineConfig({
   reporter: [['list']],
   expect: { timeout: 10_000 },
   use: {
-    baseURL: process.env.APP_BASE || `http://localhost:${VITE_PORT}`,
+    baseURL: process.env.APP_BASE || devOrigin,
     // Nothing can capture over the preview: the page comes from the bonded
     // provider, so Playwright creates no browser context and page.screenshot()
     // throws outright there (@molecule/app-e2e-preview).
@@ -75,10 +82,8 @@ export default defineConfig({
         webServer: {
           command: 'npm run dev',
           cwd: hasRootWorkspace && hasApiDir ? rootDir : configDir,
-          url: hasNodeApi
-            ? `http://localhost:${VITE_PORT}/health`
-            : `http://localhost:${VITE_PORT}`,
-          reuseExistingServer: true,
+          url: hasNodeApi ? `${devOrigin}/health` : devOrigin,
+          reuseExistingServer: !isolatedE2E,
           timeout: 60_000,
         },
       }),

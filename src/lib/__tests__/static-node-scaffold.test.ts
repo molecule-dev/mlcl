@@ -140,6 +140,8 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     expect(devTs).toContain('startStaticDevServer')
     expect(devTs).toContain('createStaticPreviewServer')
     expect(devTs).toContain('siteHooks.watchDirs')
+    expect(devTs).toContain('build: () => buildSite()')
+    expect(devTs).not.toContain('buildSite({}, siteHooks)')
     expect(devTs.split('\n').length).toBeLessThan(80)
     const envExample = readFileSync(join(dir, '.env.example'), 'utf8')
     expect(envExample).toContain('MOUNT_BASE_PATH=false')
@@ -529,31 +531,35 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     expect(siteCssAt).toBeGreaterThan(headStylesAt)
     expect(headExtraAt).toBeGreaterThan(siteCssAt)
     expect(layoutHtml).toContain('<script src="/blog/site.js" defer></script>')
-    // Minimal synchronous theme-restore <script> appears BEFORE stylesheets to prevent dark-mode FOUC,
-    // and no other inline <script> blocks exist in the rendered shell.
-    const inlineScripts = [...layoutHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)]
-    expect(inlineScripts).toHaveLength(1)
-    const themeScriptMatch = inlineScripts[0]!
-    expect(themeScriptMatch.index!).toBeLessThan(siteCssAt)
-    expect(themeScriptMatch.index!).toBeLessThan(headStylesAt)
-    const themeScriptBody = themeScriptMatch[1]!
-    expect(themeScriptBody).toContain("localStorage.getItem('theme')")
-    expect(themeScriptBody).toContain('document.documentElement.dataset.theme')
-    expect(themeScriptBody).toContain('try{')
-    expect(themeScriptBody).toContain('catch(')
-    // Execute the inline theme-restore script directly against dark, light, invalid, and throwing storage.
-    const runThemeScript = (getItem: (key: string) => string | null): string | undefined => {
+    // Strict CSP: zero inline <script> blocks exist in the rendered HTML shell.
+    // Theme restoration and toggling live in the external public/site.js script.
+    const inlineScripts = [
+      ...layoutHtml.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi),
+    ]
+    expect(inlineScripts).toHaveLength(0)
+    const siteJsSrc = readFileSync(join(dir, 'public', 'site.js'), 'utf8')
+    const runExternalThemeScript = (
+      getItem: (key: string) => string | null,
+    ): string | undefined => {
       const dataset: Record<string, string> = {}
-      const fn = new Function('localStorage', 'document', themeScriptBody)
-      fn({ getItem }, { documentElement: { dataset } })
+      const fn = new Function('localStorage', 'document', 'window', siteJsSrc)
+      fn(
+        { getItem, setItem: () => undefined },
+        {
+          documentElement: { dataset },
+          readyState: 'complete',
+          querySelector: () => null,
+        },
+        {},
+      )
       return dataset.theme
     }
-    expect(runThemeScript(() => 'dark')).toBe('dark')
-    expect(runThemeScript(() => 'light')).toBe('light')
-    expect(runThemeScript(() => 'system')).toBeUndefined()
-    expect(runThemeScript(() => null)).toBeUndefined()
+    expect(runExternalThemeScript(() => 'dark')).toBe('dark')
+    expect(runExternalThemeScript(() => 'light')).toBe('light')
+    expect(runExternalThemeScript(() => 'system')).toBeUndefined()
+    expect(runExternalThemeScript(() => null)).toBeUndefined()
     expect(
-      runThemeScript(() => {
+      runExternalThemeScript(() => {
         throw new Error('storage disabled')
       }),
     ).toBeUndefined()
@@ -3045,4 +3051,232 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     },
     60_000,
   )
+
+  it('supports both root and mounted hosting layouts, custom route policies, one invocation per hook, strict CSP, strict metadata validation, and preserved output on failed builds', async () => {
+    const dir = makeTempDir()
+    await createStaticNodeProject(dir, 'l6-static-checks')
+    await ensureReadmeMd(dir, 'l6-static-checks', 'static', 'none', [], { hasJwtKeys: false })
+    await ensureAgentsMd(dir)
+    linkStaticNodeTestDeps(dir)
+
+    // Explicit hosting layout docs in .env.example, README.md, and AGENTS.md (zero em-dashes).
+    const envExample = readFileSync(join(dir, '.env.example'), 'utf8')
+    const readmeMd = readFileSync(join(dir, 'README.md'), 'utf8')
+    const agentsMd = readFileSync(join(dir, 'AGENTS.md'), 'utf8')
+    for (const doc of [envExample, readmeMd, agentsMd]) {
+      expect(doc).toContain('MOUNT_BASE_PATH')
+      expect(doc).not.toContain('\u2014')
+    }
+
+    // Scaffolded build.test.ts derives route assertions from effective siteHooks.routes.
+    const buildTestSrc = readFileSync(join(dir, 'src', '__tests__', 'build.test.ts'), 'utf8')
+    expect(buildTestSrc).toContain('effectiveRoutes')
+    expect(buildTestSrc).toContain('siteHooks.routes')
+    expect(buildTestSrc).not.toContain("join(outDir, 'posts', 'hello', 'index.html')")
+    expect(buildTestSrc).not.toContain("join(outDir, 'blog', 'posts', 'hello', 'index.html')")
+
+    const siteMod = (await import(pathToFileURL(join(dir, 'src', 'site.ts')).href)) as {
+      resolveSiteConfig: (overrides?: Record<string, unknown>) => {
+        outDir: string
+        basePath: string
+        mountBasePath: boolean
+      }
+      describeHostingLayout: (site: {
+        outDir: string
+        basePath: string
+        mountBasePath: boolean
+      }) => { mode: 'root' | 'mounted-subpath'; basePath: string; emitDir: string }
+    }
+    const contentMod = (await import(pathToFileURL(join(dir, 'src', 'content.ts')).href)) as {
+      loadPosts: (
+        postsDir: string,
+        options?: {
+          basePath?: string
+          strict?: boolean
+          requiredFields?: readonly string[]
+          requireDescription?: boolean
+          requireTags?: boolean
+        },
+      ) => Promise<Array<{ slug: string; date: string; description: string; tags: string[] }>>
+    }
+    const buildMod = (await import(pathToFileURL(join(dir, 'src', 'build.ts')).href)) as {
+      buildSite: (
+        overrides?: Record<string, unknown>,
+        hooks?: Record<string, unknown>,
+      ) => Promise<{ outDir: string; emitRoot: string; postCount: number; fileCount: number }>
+    }
+    const hooksMod = (await import(pathToFileURL(join(dir, 'src', 'site-hooks.ts')).href)) as {
+      siteHooks: Record<string, unknown>
+    }
+
+    const postsDir = join(dir, 'posts')
+    const publicDir = join(dir, 'public')
+    writeFileSync(
+      join(postsDir, 'guide.md'),
+      '---\ntitle: Guide One\ndate: 2024-02-29\ndescription: Explicit summary\ntags: [guides, notes]\n---\n\n## Intro\n\nValid leap-day post.\n',
+    )
+    rmSync(join(postsDir, 'welcome.md'), { force: true })
+
+    // 1. Both hosting layouts: root (mountBasePath: false) vs mounted subpath (mountBasePath: true).
+    const rootOut = join(dir, 'dist-root-layout')
+    const rootSite = siteMod.resolveSiteConfig({
+      rootDir: dir,
+      postsDir,
+      publicDir,
+      outDir: rootOut,
+      basePath: '/guides/',
+      mountBasePath: false,
+    })
+    expect(siteMod.describeHostingLayout(rootSite)).toEqual({
+      mode: 'root',
+      basePath: '/guides/',
+      emitDir: rootOut,
+    })
+
+    const mountedOut = join(dir, 'dist-mounted-layout')
+    const mountedSite = siteMod.resolveSiteConfig({
+      rootDir: dir,
+      postsDir,
+      publicDir,
+      outDir: mountedOut,
+      basePath: '/guides/',
+      mountBasePath: true,
+    })
+    expect(siteMod.describeHostingLayout(mountedSite)).toEqual({
+      mode: 'mounted-subpath',
+      basePath: '/guides/',
+      emitDir: join(mountedOut, 'guides'),
+    })
+
+    // 2. Custom route policy + strictly one invocation per hook.
+    const counts = { enrichPosts: 0, renderPost: 0, extraFiles: 0, validateDist: 0 }
+    hooksMod.siteHooks.routes = {
+      postPath: (slug: string) => `entries/${encodeURIComponent(slug)}/`,
+      postMarkdownPath: (slug: string) => `entries/${encodeURIComponent(slug)}.md`,
+      tagPath: (tag: string) => `topics/${encodeURIComponent(tag)}/`,
+    }
+    hooksMod.siteHooks.enrichPosts = (posts: unknown[]) => {
+      counts.enrichPosts += 1
+      return posts
+    }
+    hooksMod.siteHooks.renderPost = async ({
+      defaultRender,
+    }: {
+      defaultRender: () => Promise<string> | string
+    }) => {
+      counts.renderPost += 1
+      return defaultRender()
+    }
+    hooksMod.siteHooks.extraFiles = () => {
+      counts.extraFiles += 1
+      return { 'custom-meta.json': '{"ok":true}\n' }
+    }
+    hooksMod.siteHooks.validateDist = () => {
+      counts.validateDist += 1
+    }
+
+    await buildMod.buildSite({
+      rootDir: dir,
+      postsDir,
+      publicDir,
+      outDir: rootOut,
+      basePath: '/guides/',
+      mountBasePath: false,
+    })
+    expect(counts).toEqual({ enrichPosts: 1, renderPost: 1, extraFiles: 1, validateDist: 1 })
+    expect(existsSync(join(rootOut, 'index.html'))).toBe(true)
+    expect(existsSync(join(rootOut, 'entries', 'guide', 'index.html'))).toBe(true)
+    expect(existsSync(join(rootOut, 'entries', 'guide.md'))).toBe(true)
+    expect(existsSync(join(rootOut, 'topics', 'guides', 'index.html'))).toBe(true)
+    expect(existsSync(join(rootOut, 'custom-meta.json'))).toBe(true)
+
+    await buildMod.buildSite({
+      rootDir: dir,
+      postsDir,
+      publicDir,
+      outDir: mountedOut,
+      basePath: '/guides/',
+      mountBasePath: true,
+    })
+    expect(counts).toEqual({ enrichPosts: 2, renderPost: 2, extraFiles: 2, validateDist: 2 })
+    expect(existsSync(join(mountedOut, 'guides', 'index.html'))).toBe(true)
+    expect(existsSync(join(mountedOut, 'guides', 'entries', 'guide', 'index.html'))).toBe(true)
+    expect(existsSync(join(mountedOut, 'guides', 'topics', 'guides', 'index.html'))).toBe(true)
+
+    // 3. Strict CSP: zero inline <script> tags in every emitted HTML file.
+    for (const htmlFile of [
+      join(rootOut, 'index.html'),
+      join(rootOut, 'entries', 'guide', 'index.html'),
+      join(rootOut, 'tags', 'index.html'),
+      join(rootOut, 'topics', 'guides', 'index.html'),
+      join(rootOut, 'about', 'index.html'),
+      join(rootOut, '404.html'),
+    ]) {
+      const html = readFileSync(htmlFile, 'utf8')
+      expect(html, htmlFile).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/i)
+      expect(html, htmlFile).toContain('<script src="/guides/site.js" defer></script>')
+    }
+
+    // 4. Strict content metadata validation & impossible calendar dates.
+    const validStrict = await contentMod.loadPosts(postsDir, { strict: true })
+    expect(validStrict).toHaveLength(1)
+    expect(validStrict[0]!.date).toBe('2024-02-29')
+    expect(validStrict[0]!.description).toBe('Explicit summary')
+    expect(validStrict[0]!.tags).toEqual(['guides', 'notes'])
+
+    const missingDescDir = join(dir, 'posts-missing-desc')
+    mkdirSync(missingDescDir, { recursive: true })
+    writeFileSync(
+      join(missingDescDir, 'no-desc.md'),
+      '---\ntitle: No Desc\ndate: 2026-05-01\ntags: [notes]\n---\n\nFallback paragraph.\n',
+    )
+    await expect(contentMod.loadPosts(missingDescDir, { strict: true })).rejects.toThrow(
+      /description/i,
+    )
+    // Non-strict mode still derives fallback description cleanly.
+    const relaxed = await contentMod.loadPosts(missingDescDir)
+    expect(relaxed[0]!.description).toBe('Fallback paragraph.')
+
+    const missingTagsDir = join(dir, 'posts-missing-tags')
+    mkdirSync(missingTagsDir, { recursive: true })
+    writeFileSync(
+      join(missingTagsDir, 'no-tags.md'),
+      '---\ntitle: No Tags\ndate: 2026-05-01\ndescription: Present\n---\n\nBody.\n',
+    )
+    await expect(contentMod.loadPosts(missingTagsDir, { strict: true })).rejects.toThrow(/tags/i)
+
+    const badDateDir = join(dir, 'posts-bad-date')
+    mkdirSync(badDateDir, { recursive: true })
+    writeFileSync(
+      join(badDateDir, 'impossible.md'),
+      '---\ntitle: Impossible Date\ndate: 2026-02-31\ndescription: Bad date\ntags: [bad]\n---\n\nBody.\n',
+    )
+    await expect(contentMod.loadPosts(badDateDir)).rejects.toThrow(/calendar date|not a date/i)
+
+    writeFileSync(
+      join(badDateDir, 'impossible.md'),
+      '---\ntitle: Non Leap\ndate: 2025-02-29\ndescription: Bad leap\ntags: [bad]\n---\n\nBody.\n',
+    )
+    await expect(contentMod.loadPosts(badDateDir)).rejects.toThrow(/calendar date|not a date/i)
+
+    // 5. Preserved prior output when a subsequent build fails (strict content error or hook failure).
+    const priorHome = readFileSync(join(rootOut, 'index.html'), 'utf8')
+    const prevStrict = process.env.STRICT_CONTENT
+    process.env.STRICT_CONTENT = 'true'
+    try {
+      await expect(
+        buildMod.buildSite({
+          rootDir: dir,
+          postsDir: missingDescDir,
+          publicDir,
+          outDir: rootOut,
+          basePath: '/guides/',
+        }),
+      ).rejects.toThrow(/description/i)
+    } finally {
+      if (prevStrict === undefined) delete process.env.STRICT_CONTENT
+      else process.env.STRICT_CONTENT = prevStrict
+    }
+    expect(readFileSync(join(rootOut, 'index.html'), 'utf8')).toBe(priorHome)
+  })
 })

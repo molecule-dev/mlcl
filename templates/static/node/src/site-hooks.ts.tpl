@@ -12,22 +12,19 @@ export function defineSiteHooks(hooks: BuildSiteHooks = {}): BuildSiteHooks {
 }
 
 /**
- * Project hooks merged by `src/build.ts` and `src/dev.ts`.
- *
+ * Project hooks merged by `src/build.ts` (`watchDirs` also read by `src/dev.ts`).
  * @example
  * ```ts
  * import { existsSync } from 'node:fs'
  * import { join } from 'node:path'
  * import { defineSiteHooks } from './site-hooks.js'
- *
  * export const siteHooks = defineSiteHooks({
- *   enrichPosts: (posts) => posts.map((p) => ({ ...p, title: p.title.trim() })),
+ *   routes: { postPath: (s) => `articles/${encodeURIComponent(s)}/` },
+ *   enrichPosts: (p) => p.map((x) => ({ ...x, title: x.title.trim() })),
  *   renderPost: ({ defaultRender }) => defaultRender(),
- *   extraFiles: ({ posts }) => ({ 'manifest.json': `${JSON.stringify({ count: posts.length })}\n` }),
+ *   extraFiles: ({ posts }) => ({ 'meta.json': `${JSON.stringify({ n: posts.length })}\n` }),
  *   watchDirs: (s) => [join(s.rootDir, 'data')],
- *   validateDist: (d) => {
- *     if (!existsSync(join(d, 'index.html'))) throw new Error('Missing index.html')
- *   },
+ *   validateDist: (d) => { if (!existsSync(join(d, 'index.html'))) throw new Error('Missing index.html') },
  * })
  * ```
  */

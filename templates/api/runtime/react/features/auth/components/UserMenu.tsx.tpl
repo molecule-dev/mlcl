@@ -7,13 +7,21 @@ import { getClassMap } from '@molecule/app-ui'
 import { UserMenu as MoleculeUserMenu, usePanelClose } from '@molecule/app-ui-react'
 
 {{#feature emails}}
-const AUTH_PATHS = new Set(['/login', '/signup', '/forgot-password', '/reset-password'])
+/** Auth routes where the page itself renders login/signup controls and header auth links are omitted. */
+export const AUTH_PATHS: ReadonlySet<string> = new Set([
+  '/login',
+  '/signup',
+  '/forgot-password',
+  '/reset-password',
+])
 {{/feature}}
 {{^feature emails}}
-const AUTH_PATHS = new Set(['/login', '/signup'])
+/** Auth routes where the page itself renders login/signup controls and header auth links are omitted. */
+export const AUTH_PATHS: ReadonlySet<string> = new Set(['/login', '/signup'])
 {{/feature}}
 
-function isAuthPath(pathname: string): boolean {
+/** Returns `true` when `pathname` is a dedicated auth page where `UserMenu` omits header auth links. */
+export function isAuthPath(pathname: string): boolean {
   const normalized =
     pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
   return AUTH_PATHS.has(normalized)
@@ -37,6 +45,13 @@ function UserMenuPanel() {
   )
 }
 
+/**
+ * Header account controls:
+ * - Signed-out on public non-auth routes: renders `Log in` (`/login`) and `Sign up` (`/signup`) links.
+ * - Signed-out on auth pages (`isAuthPath(pathname)`): returns `null` (auth page already renders the form).
+ * - Signed-in: renders `<MoleculeUserMenu>` drawer; logout clears the session so `RouteAccess` keeps
+ *   public routes in guest state and redirects protected routes to `/login`.
+ */
 export function UserMenu() {
   const cm = getClassMap()
   const { isAuthenticated } = useAuth()
@@ -80,23 +95,33 @@ import { getClassMap } from '@molecule/app-ui'
 import { Button } from '@molecule/app-ui-react'
 
 {{#feature emails}}
-const AUTH_PATHS = new Set(['/login', '/signup', '/forgot-password', '/reset-password'])
+/** Auth routes where the page itself renders login/signup controls and header auth links are omitted. */
+export const AUTH_PATHS: ReadonlySet<string> = new Set([
+  '/login',
+  '/signup',
+  '/forgot-password',
+  '/reset-password',
+])
 {{/feature}}
 {{^feature emails}}
-const AUTH_PATHS = new Set(['/login', '/signup'])
+/** Auth routes where the page itself renders login/signup controls and header auth links are omitted. */
+export const AUTH_PATHS: ReadonlySet<string> = new Set(['/login', '/signup'])
 {{/feature}}
 
-function isAuthPath(pathname: string): boolean {
+/** Returns `true` when `pathname` is a dedicated auth page where `UserMenu` omits header auth links. */
+export function isAuthPath(pathname: string): boolean {
   const normalized =
     pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
   return AUTH_PATHS.has(normalized)
 }
 
 /**
- * Header account controls: Log in / Sign up links on non-auth public pages for signed-out
- * visitors (omitted on auth pages where the form already renders them), and the signed-in user's
- * name plus a Log out button when authenticated. A settings page and drawer come with the settings
- * panel package (`npx mlcl add @molecule/app-settings-panel-react --inject`).
+ * Header account controls:
+ * - Signed-out on public non-auth routes: renders `Log in` (`/login`) and `Sign up` (`/signup`) links.
+ * - Signed-out on auth pages (`isAuthPath(pathname)`): returns `null` (auth page already renders the form).
+ * - Signed-in: renders display name plus `Log out`; logout clears the session without hardcoding
+ *   navigation so `RouteAccess` keeps public routes in guest state and redirects protected routes to `/login`.
+ * A settings page and drawer come with `@molecule/app-settings-panel-react`.
  */
 export function UserMenu() {
   const cm = getClassMap()

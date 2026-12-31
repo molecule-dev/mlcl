@@ -8359,6 +8359,45 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         }
       }
       if (hasBuiltProject) {
+        const appViteCfgPath = join(root, 'app', 'vite.config.ts')
+        const rootViteCfgPath = join(root, 'vite.config.ts')
+        const viteCfgPath = existsSync(appViteCfgPath)
+          ? appViteCfgPath
+          : existsSync(rootViteCfgPath)
+            ? rootViteCfgPath
+            : null
+        const viteCfg = viteCfgPath ? readFileSync(viteCfgPath, 'utf8') : ''
+        const uses5173 = /port\s*:\s*5173\b/.test(viteCfg)
+        const hasViteFrontend =
+          Boolean(viteCfgPath) || hasBuiltDomainApi || existsSync(join(root, 'app', 'package.json'))
+        if (hasViteFrontend && !uses5173 && /(?:localhost|127\.0\.0\.1):5173\b/.test(readmeText)) {
+          const docsLocal3000 = /(?:localhost|127\.0\.0\.1):3000\b|\bport\s+3000\b/i.test(
+            readmeText,
+          )
+          const qualifierRe =
+            /\b(?:sandbox|preview|hosted|container|override|alternat\w*|vite_port|port\s*=\s*5173|non-local|instead\s+of|rather\s+than|not\s+(?:(?:the\s+)?local|(?:https?:\/\/)?(?:localhost|127\.0\.0\.1):5173)|when\s+running\s+in|proxied|proxy)\b/i
+          const localClaimRe =
+            /\b(?:local\s+(?:vite|dev|development|frontend|app)\s+(?:runs?|serves?|is|server|url)\s+(?:on|at)\s+(?:https?:\/\/)?(?:localhost|127\.0\.0\.1):5173|visit\s+https?:\/\/(?:localhost|127\.0\.0\.1):5173\s+(?:locally|for\s+local))\b/i
+          const re5173 = /(?:https?:\/\/)?(?:localhost|127\.0\.0\.1):5173\b/g
+          let m5173 = re5173.exec(readmeText)
+          while (m5173) {
+            const lineNo = lineAt(readmeText, m5173.index)
+            const lineText = readmeLines[lineNo - 1] ?? ''
+            const prevLine = lineNo > 1 ? (readmeLines[lineNo - 2] ?? '') : ''
+            const contextText = `${prevLine} ${lineText}`.trim()
+            const accuratelyDistinguished =
+              docsLocal3000 && qualifierRe.test(contextText) && !localClaimRe.test(lineText)
+            if (!accuratelyDistinguished) {
+              reportError(
+                readmePath,
+                lineNo,
+                'README.md documents sandbox-only port 5173: local Vite runs on http://localhost:3000 (API on http://localhost:4000).',
+              )
+              break
+            }
+            m5173 = re5173.exec(readmeText)
+          }
+        }
         const appDeps = readPackageManifest(join(root, 'app')).all
         if (
           /\bVITE_POSTHOG_KEY\b/.test(readmeText) &&

@@ -2,7 +2,7 @@
 import { getProvider as getI18nProvider, registerContent } from '@molecule/app-i18n'
 {{LOCALE_CONTENT_IMPORT}}
 {{/feature}}
-export const API_BASE_URL = {{API_BASE_URL_EXPR}}
+{{API_BASE_URL_HELPER}}export const API_BASE_URL = {{API_BASE_URL_EXPR}}
 
 {{#feature auth}}
 /*

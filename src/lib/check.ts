@@ -23,13 +23,16 @@
  */
 
 import { execFile } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import type { Dirent } from 'node:fs'
 import {
   appendFileSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readdirSync,
   readFileSync,
+  readlinkSync,
   realpathSync,
   renameSync,
   rmSync,
@@ -58,8 +61,8 @@ import {
   type StandaloneBrowserPreflightResult,
 } from './browser-readiness.js'
 import { acquireCheckLock } from './check-lock.js'
-import { spawnCheckCommand } from './check-process.js'
-import { runStaticQualityChecks } from './check-quality.js'
+import { spawnCheckCommand, stopCheckCommand } from './check-process.js'
+import { runStaticQualityChecks, type StaticQualityResult } from './check-quality.js'
 import { readRustCheckPackage } from './check-rust.js'
 import {
   diagnosePlaywrightLaunchFailure,
@@ -225,6 +228,8 @@ interface ServeCheckStep extends CheckStepCommand {
   ready: URL
   run: string
   requireOk?: boolean
+  extraEnv?: Record<string, string>
+  readyTimeoutMs?: number
 }
 
 interface PreflightBrowserCheckStep extends CheckStepCommand {
@@ -263,6 +268,10 @@ export interface CheckStepResult {
   reason?: string
   /** Optional concrete remediation or project-pinned setup command when actionable. */
   fixCommand?: string
+  /** True when a verified passing verdict was reused for matching workspace input fingerprints. */
+  reused?: boolean
+  /** Brief reason a verified passing verdict was reused. */
+  reuseReason?: string
   logPath: string
 }
 
@@ -281,7 +290,17 @@ export interface PlanCheckOptions {
   /** Auto-fix safe lint issues (such as ESLint import sorting) during the lint step. */
   fix?: boolean
   /** Validated inputs for the opt-in service check. */
-  serve?: { ready: URL; run: string; start?: string; apiPort?: number }
+  serve?: {
+    ready: URL
+    run: string
+    start?: string
+    apiPort?: number
+    dir?: string
+    requireOk?: boolean
+    extraEnv?: Record<string, string>
+  }
+  /** Optional skip reason when smoke mode was requested but no start/preview script exists. */
+  smokeSkipReason?: string
   /** The whole call's budget; no step may exceed it. */
   budgetMs: number
 }
@@ -1257,13 +1276,50 @@ export function planCheckSteps(
     }
   }
 
-  if (wanted.has('serve') && root && options.serve) {
-    const { ready, run, start, apiPort } = options.serve
-    const script = start ?? (Object.hasOwn(root.scripts, 'start') ? 'start' : 'dev')
+  if (wanted.has('serve') && options.smokeSkipReason && !options.serve) {
+    skip('serve', 'serve', options.smokeSkipReason)
+  } else if (wanted.has('serve') && root && options.serve) {
+    const { ready, run, start, apiPort, dir: serveDir, requireOk, extraEnv } = options.serve
+    const targetDir = serveDir ?? root.dir
+    const targetPkg = packages.find((pkg) => pkg.dir === targetDir) ?? root
+    const script = start ?? (Object.hasOwn(targetPkg.scripts, 'start') ? 'start' : 'dev')
+    const port = ready.port || '80'
+    const host = ready.hostname || '127.0.0.1'
+    const inferredEnv: Record<string, string> = {}
+    if (!root.runtime && !root.go && !root.python && !members.some((member) => member.go)) {
+      if (script === 'preview') {
+        inferredEnv.PORT = port
+        inferredEnv.VITE_PREVIEW_PORT = port
+        inferredEnv.HOST = host
+        inferredEnv.VITE_HOST = host
+        inferredEnv.VITE_OPEN = 'false'
+      } else if (script === 'dev') {
+        const hasNodeApi = members.some((member) => member.rel === 'api' && !member.runtime)
+        const hasApp = members.some((member) => member.rel === 'app')
+        if (hasNodeApi && hasApp && apiPort) {
+          inferredEnv.PORT = String(apiPort)
+          inferredEnv.VITE_API_PROXY_TARGET = `http://127.0.0.1:${apiPort}`
+          inferredEnv.VITE_PORT = port
+          inferredEnv.VITE_HOST = host
+          inferredEnv.VITE_OPEN = 'false'
+        } else {
+          inferredEnv.PORT = port
+          inferredEnv.VITE_PORT = port
+          inferredEnv.HOST = host
+          inferredEnv.VITE_HOST = host
+          inferredEnv.VITE_OPEN = 'false'
+        }
+      } else if (script === 'start') {
+        inferredEnv.PORT = port
+        inferredEnv.HOST = host
+      }
+    }
+    const mergedExtraEnv =
+      extraEnv || Object.keys(inferredEnv).length > 0 ? { ...inferredEnv, ...extraEnv } : undefined
     const step: ServeCheckStep = {
       kind: 'serve',
       name: 'serve',
-      dir: root.dir,
+      dir: targetDir,
       command: root.python
         ? `uv run --locked --env-file .env uvicorn app:app --no-access-log --host 127.0.0.1 --port ${Number(ready.port || 80)}`
         : `npm run -- ${shellWord(script)}`,
@@ -1271,8 +1327,9 @@ export function planCheckSteps(
       logPath: logDir('serve'),
       ready,
       run,
+      ...(requireOk ? { requireOk: true } : {}),
+      ...(mergedExtraEnv ? { extraEnv: mergedExtraEnv } : {}),
     }
-    const port = ready.port || '80'
     if (root.runtime === 'php') {
       step.command = `php -S 127.0.0.1:${Number(port)} -t public public/index.php`
       step.requireOk = true
@@ -4172,16 +4229,22 @@ export function formatManifest(manifest: { dir: string; count: number; paths: st
 }
 
 /**
- * Unique failed step kinds in canonical order for targeted reruns after fixing errors.
+ * Unique failed (or early-quality-deferred) step kinds in canonical order for targeted reruns
+ * after fixing errors. Never silently drops a requested step that was deferred.
  */
 export function recommendedRerunSteps(results: readonly CheckStepResult[]): CheckStepKind[] {
-  const failed = new Set<CheckStepKind>()
+  const affected = new Set<CheckStepKind>()
   for (const r of results) {
-    if (r.status === 'failed' || r.status === 'timeout' || r.status === 'error') {
-      failed.add(r.kind)
+    if (
+      r.status === 'failed' ||
+      r.status === 'timeout' ||
+      r.status === 'error' ||
+      (r.status === 'skipped' && typeof r.reason === 'string' && r.reason.startsWith('deferred:'))
+    ) {
+      affected.add(r.kind)
     }
   }
-  return CHECK_STEP_KINDS.filter((kind) => failed.has(kind))
+  return CHECK_STEP_KINDS.filter((kind) => affected.has(kind))
 }
 
 /**
@@ -4229,6 +4292,7 @@ export function formatCheckReport(results: readonly CheckStepResult[], totalMs: 
     }
     const tag = { passed: 'PASS', failed: 'FAIL', timeout: 'TIMEOUT', error: 'ERROR' }[r.status]
     const detail = [
+      r.reused ? `reused (${r.reuseReason ?? 'unchanged inputs'})` : null,
       r.summary,
       r.status === 'failed' && r.errorTotal > 0
         ? `${r.errorTotal} error${r.errorTotal === 1 ? '' : 's'}${r.errorTotal > r.errors.length ? ` (first ${r.errors.length})` : ''}`
@@ -4464,12 +4528,13 @@ async function runStep(
   signal: AbortSignal,
   note: (text: string) => void = () => {},
   sandboxMarkerPath?: string,
+  precomputedQuality?: StaticQualityResult,
 ): Promise<CheckStepResult> {
   if (step.kind === 'serve') return runServeStep(root, step, signal)
   if (step.kind === 'preflight-browser') {
     return runPreflightBrowserStep(root, step, signal, note, sandboxMarkerPath)
   }
-  if (step.kind !== 'e2e') return runStepOnce(root, step, signal)
+  if (step.kind !== 'e2e') return runStepOnce(root, step, signal, precomputedQuality)
   const started = Date.now()
   const remaining = (): number => Math.max(1_000, step.timeoutMs - (Date.now() - started))
   const preflight = await preflightPlaywrightReadiness(root, step, signal, note, {
@@ -4659,8 +4724,9 @@ async function runStepOnce(
   root: string,
   step: ScriptCheckStep,
   signal: AbortSignal,
+  precomputedQuality?: StaticQualityResult,
 ): Promise<CheckStepResult> {
-  const { result, log } = await runStepCapture(root, step, signal)
+  const { result, log } = await runStepCapture(root, step, signal, undefined, precomputedQuality)
   writeLogs(step, log)
   return result
 }
@@ -4676,6 +4742,7 @@ async function runStepCapture(
   step: ScriptCheckStep,
   signal: AbortSignal,
   onLine?: (line: string) => void,
+  precomputedQuality?: StaticQualityResult,
 ): Promise<{ result: CheckStepResult; log: string }> {
   writeLogs(
     step,
@@ -4729,7 +4796,7 @@ async function runStepCapture(
   const log = `${stdout}${stderr}`
   const quality =
     step.kind === 'lint'
-      ? runStaticQualityChecks(root, step.dir)
+      ? (precomputedQuality ?? runStaticQualityChecks(root, step.dir))
       : { errors: [] as string[], warnings: [] as string[] }
   if (
     step.kind === 'lint' &&
@@ -4902,6 +4969,10 @@ async function execCheckCommand(
   } finally {
     clearTimeout(timer)
     signal.removeEventListener('abort', abort)
+    // Guarantee clean shutdown of any background dev/API/browser descendants spawned inside an E2E step.
+    if (step.kind === 'e2e') {
+      await stopCheckCommand(command).catch(() => undefined)
+    }
   }
 }
 
@@ -4942,6 +5013,448 @@ export interface CheckInput {
   run?: unknown
   /** npm script for `serve`; defaults to start if declared, otherwise dev. */
   start?: unknown
+  /** Run an isolated production smoke check after build on an ephemeral loopback port. */
+  smoke?: unknown
+  /** Disable input-fingerprinted reuse and force every requested step to run fresh. */
+  noCache?: unknown
+}
+
+const VERDICT_CACHE_SCHEMA_VERSION = 1
+const MAX_FP_FILES = 12_000
+const MAX_FP_BYTES = 64 * 1024 * 1024
+const MAX_LOCKFILE_HASH_BYTES = 5 * 1024 * 1024
+const DEFAULT_BUILD_OUT_DIRS = ['dist', 'build', 'out', '.next', '.output'] as const
+const IGNORED_INPUT_DIRS = new Set([
+  'node_modules',
+  '.git',
+  'dist',
+  'build',
+  'out',
+  '.next',
+  '.output',
+  'test-results',
+  'playwright-report',
+  '.cache',
+  'coverage',
+  '.turbo',
+  '.vite',
+  '.mlcl-build',
+  '.svelte-kit',
+  '.nuxt',
+  '.astro',
+  'target',
+  '__pycache__',
+  '.venv',
+  'venv',
+])
+const CONFIG_OR_MANIFEST_RE =
+  /^(?:package\.json|package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|tsconfig[^/]*\.json|eslint\.config\.[^/]+|\.eslintrc[^/]*|prettier[^/]*|\.prettierrc[^/]*|vite\.config\.[^/]+|vitest\.config\.[^/]+|playwright\.config\.[^/]+|next\.config\.[^/]+|nuxt\.config\.[^/]+|astro\.config\.[^/]+|svelte\.config\.[^/]+|tailwind\.config\.[^/]+|postcss\.config\.[^/]+|\.env(?:\.[^/]+)?|Cargo\.(?:toml|lock)|go\.(?:mod|sum)|pyproject\.toml|uv\.lock|composer\.(?:json|lock)|Gemfile(?:\.lock)?|Package\.swift|pubspec\.yaml|build\.gradle(?:\.kts)?|settings\.gradle(?:\.kts)?|[^/]+\.(?:csproj|slnx))$/i
+const TEST_FILE_PATH_RE =
+  /(?:^|\/)(?:__tests__|tests?|e2e|test-utils)\/|\.(?:test|spec)\.[cm]?[jt]sx?$|_test\.go$|Test\.php$|_spec\.rb$/i
+const DOC_FILE_PATH_RE = /\.mdx?$/i
+const CONTENT_DIR_PATH_RE = /(?:^|\/)(?:posts|content)\//i
+const CACHE_RELEVANT_ENV_KEYS = [
+  'NODE_ENV',
+  'CI',
+  'PATH',
+  'VITE_API_URL',
+  'VITE_API_PROXY_TARGET',
+  'VITE_PORT',
+  'PORT',
+  'APP_BASE',
+  'MOL_E2E_PROVIDER',
+  'MOL_E2E_BROWSER',
+  'STRICT_CONTENT',
+  'BASE_PATH',
+  'SITE_URL',
+  'MOUNT_BASE_PATH',
+] as const
+
+/** Content-hashed workspace input buckets for one discovered package directory. */
+export interface PackageInputFingerprint {
+  dir: string
+  rel: string
+  configAndScripts: string
+  appSource: string
+  testSource: string
+  docs: string
+  installedDeps: string
+}
+
+/** Snapshot of workspace input fingerprints across the root and all discovered packages. */
+export interface WorkspaceFingerprints {
+  rootDir: string
+  byDir: Map<string, PackageInputFingerprint>
+}
+
+interface CachedStepVerdictEntry {
+  inputKey: string
+  kind: ScriptCheckStepKind
+  name: string
+  summary?: string
+  manifest?: string
+  buildWarnings?: string[]
+  logPath: string
+  cachedAt: number
+}
+
+interface VerdictCacheFile {
+  schemaVersion: number
+  entries: Record<string, CachedStepVerdictEntry>
+}
+
+const verdictCachePath = (root: string): string => join(checkLogDir(root), 'verdict-cache.json')
+
+/** Remove any persisted verification reuse cache for a project root. */
+export function invalidateCheckCache(root: string): void {
+  try {
+    rmSync(verdictCachePath(root), { force: true })
+  } catch (_error) {
+    // Best-effort cache invalidation.
+  }
+}
+
+function readVerdictCache(root: string): VerdictCacheFile {
+  try {
+    const raw = JSON.parse(
+      readFileSync(verdictCachePath(root), 'utf8'),
+    ) as Partial<VerdictCacheFile>
+    if (
+      raw &&
+      raw.schemaVersion === VERDICT_CACHE_SCHEMA_VERSION &&
+      raw.entries &&
+      typeof raw.entries === 'object'
+    ) {
+      return { schemaVersion: VERDICT_CACHE_SCHEMA_VERSION, entries: { ...raw.entries } }
+    }
+  } catch (_error) {
+    // Missing or corrupt cache is treated fail-closed as empty.
+  }
+  return { schemaVersion: VERDICT_CACHE_SCHEMA_VERSION, entries: {} }
+}
+
+function writeVerdictCache(root: string, cache: VerdictCacheFile): void {
+  const target = verdictCachePath(root)
+  const partial = `${target}.${process.pid}.partial`
+  try {
+    mkdirSync(dirname(target), { recursive: true })
+    writeFileSync(partial, `${JSON.stringify(cache, null, 2)}\n`)
+    renameSync(partial, target)
+  } catch (_error) {
+    try {
+      rmSync(partial, { force: true })
+    } catch (_cleanup) {
+      // Ignore cleanup failure for partial cache file.
+    }
+  }
+}
+
+function hashInstalledDeps(dir: string): string | null {
+  const hash = createHash('sha256')
+  const nm = join(dir, 'node_modules')
+  if (!existsSync(nm)) {
+    hash.update('no-node-modules')
+    return hash.digest('hex')
+  }
+  const lockPath = join(nm, '.package-lock.json')
+  if (existsSync(lockPath)) {
+    try {
+      const st = statSync(lockPath)
+      hash.update(`lock:${st.size}:`)
+      if (st.size <= MAX_LOCKFILE_HASH_BYTES) {
+        hash.update(readFileSync(lockPath))
+      } else {
+        hash.update(String(st.mtimeMs))
+      }
+    } catch (_error) {
+      return null
+    }
+  }
+  const binDir = join(nm, '.bin')
+  if (existsSync(binDir)) {
+    try {
+      const entries = readdirSync(binDir).sort()
+      for (const name of entries) {
+        const full = join(binDir, name)
+        const lst = lstatSync(full)
+        const linkTarget = lst.isSymbolicLink() ? readlinkSync(full) : ''
+        let targetStat = ''
+        try {
+          const st = statSync(full)
+          targetStat = `${st.size}:${st.mtimeMs}`
+        } catch (_broken) {
+          targetStat = 'broken'
+        }
+        hash.update(`bin:${name}\0${linkTarget}\0${targetStat}\n`)
+      }
+    } catch (_error) {
+      return null
+    }
+  }
+  return hash.digest('hex')
+}
+
+function hashDirectoryFiles(
+  baseDir: string,
+  excludeDirs: ReadonlySet<string>,
+  budget: { files: number; bytes: number },
+): { configAndScripts: string; appSource: string; testSource: string; docs: string } | null {
+  const cfgHash = createHash('sha256')
+  const appHash = createHash('sha256')
+  const testHash = createHash('sha256')
+  const docsHash = createHash('sha256')
+
+  const walk = (currentDir: string, relPrefix: string): boolean => {
+    let entries: Dirent[]
+    try {
+      entries = readdirSync(currentDir, { withFileTypes: true }).sort((a, b) =>
+        a.name.localeCompare(b.name),
+      )
+    } catch (_error) {
+      return false
+    }
+    for (const entry of entries) {
+      const full = join(currentDir, entry.name)
+      const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name
+      if (entry.isDirectory()) {
+        if (
+          IGNORED_INPUT_DIRS.has(entry.name) ||
+          /^\.dist-(?:staging|backup)-/.test(entry.name) ||
+          excludeDirs.has(resolve(full))
+        ) {
+          continue
+        }
+        if (!walk(full, rel)) return false
+        continue
+      }
+      if (!entry.isFile() && !entry.isSymbolicLink()) continue
+      budget.files += 1
+      if (budget.files > MAX_FP_FILES) return false
+      const targetHash = (() => {
+        if (
+          CONFIG_OR_MANIFEST_RE.test(entry.name) ||
+          rel.startsWith('scripts/') ||
+          rel.startsWith('bin/') ||
+          (!relPrefix && /\.(?:[cm]?js|ts|sh)$/i.test(entry.name))
+        ) {
+          return cfgHash
+        }
+        if (TEST_FILE_PATH_RE.test(rel)) return testHash
+        if (DOC_FILE_PATH_RE.test(entry.name) && !CONTENT_DIR_PATH_RE.test(rel)) return docsHash
+        return appHash
+      })()
+      try {
+        if (entry.isSymbolicLink()) {
+          targetHash.update(`L:${rel}\0${readlinkSync(full)}\n`)
+        } else {
+          const st = statSync(full)
+          budget.bytes += st.size
+          if (budget.bytes > MAX_FP_BYTES) return false
+          const content = readFileSync(full)
+          const digest = createHash('sha256').update(content).digest('hex')
+          targetHash.update(`F:${rel}\0${st.size}\0${digest}\n`)
+        }
+      } catch (_error) {
+        return false
+      }
+    }
+    return true
+  }
+
+  if (!walk(baseDir, '')) return null
+  return {
+    configAndScripts: cfgHash.digest('hex'),
+    appSource: appHash.digest('hex'),
+    testSource: testHash.digest('hex'),
+    docs: docsHash.digest('hex'),
+  }
+}
+
+/**
+ * Compute deterministic, content-hashed SHA-256 input fingerprints for the project root and
+ * every discovered workspace package. Fails closed (`null`) if any file cannot be read or the
+ * workspace exceeds the walk budget so stale results are never reused.
+ */
+export function computeWorkspaceFingerprints(
+  root: string,
+  packages: readonly CheckPackage[],
+): WorkspaceFingerprints | null {
+  const resolvedRoot = resolve(root)
+  const memberDirs = new Set(
+    packages.filter((pkg) => pkg.rel !== '.').map((pkg) => resolve(pkg.dir)),
+  )
+  const byDir = new Map<string, PackageInputFingerprint>()
+  const budget = { files: 0, bytes: 0 }
+  const dirsToHash: Array<{ dir: string; rel: string; exclude: ReadonlySet<string> }> = [
+    { dir: resolvedRoot, rel: '.', exclude: memberDirs },
+    ...packages
+      .filter((pkg) => pkg.rel !== '.')
+      .map((pkg) => ({ dir: resolve(pkg.dir), rel: pkg.rel, exclude: new Set<string>() })),
+  ]
+  for (const item of dirsToHash) {
+    const buckets = hashDirectoryFiles(item.dir, item.exclude, budget)
+    const installedDeps = hashInstalledDeps(item.dir)
+    if (!buckets || !installedDeps) return null
+    byDir.set(item.dir, {
+      dir: item.dir,
+      rel: item.rel,
+      ...buckets,
+      installedDeps,
+    })
+  }
+  return { rootDir: resolvedRoot, byDir }
+}
+
+/**
+ * Compute a content-hashed SHA-256 digest of a package's live build output directories.
+ * Returns `null` when no output directory exists or no files were emitted so stale or missing
+ * build artifacts can never pass as reusable.
+ */
+export function computeBuildOutputDigest(
+  dir: string,
+  outDirs: readonly string[] = DEFAULT_BUILD_OUT_DIRS,
+): string | null {
+  const hash = createHash('sha256')
+  const budget = { files: 0, bytes: 0 }
+  let fileCount = 0
+
+  const walkOut = (currentDir: string, relPrefix: string): boolean => {
+    let entries: Dirent[]
+    try {
+      entries = readdirSync(currentDir, { withFileTypes: true }).sort((a, b) =>
+        a.name.localeCompare(b.name),
+      )
+    } catch (_error) {
+      return false
+    }
+    for (const entry of entries) {
+      const full = join(currentDir, entry.name)
+      const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name
+      if (entry.isDirectory()) {
+        if (!walkOut(full, rel)) return false
+        continue
+      }
+      if (!entry.isFile() && !entry.isSymbolicLink()) continue
+      budget.files += 1
+      if (budget.files > MAX_FP_FILES) return false
+      try {
+        if (entry.isSymbolicLink()) {
+          hash.update(`L:${rel}\0${readlinkSync(full)}\n`)
+        } else {
+          const st = statSync(full)
+          budget.bytes += st.size
+          if (budget.bytes > MAX_FP_BYTES) return false
+          const digest = createHash('sha256').update(readFileSync(full)).digest('hex')
+          hash.update(`F:${rel}\0${st.size}\0${digest}\n`)
+        }
+        fileCount += 1
+      } catch (_error) {
+        return false
+      }
+    }
+    return true
+  }
+
+  for (const outDir of [...outDirs].sort()) {
+    const abs = join(dir, outDir)
+    if (!existsSync(abs)) continue
+    try {
+      if (!statSync(abs).isDirectory()) continue
+    } catch (_error) {
+      return null
+    }
+    if (!walkOut(abs, outDir)) return null
+  }
+  return fileCount > 0 ? hash.digest('hex') : null
+}
+
+function stepCacheSlot(step: ScriptCheckStep): string {
+  return `${resolve(step.dir)}\0${step.kind}\0${step.name}`
+}
+
+function computeStepCacheKey(
+  step: ScriptCheckStep,
+  packages: readonly CheckPackage[],
+  fingerprints: WorkspaceFingerprints | null,
+  options: { e2eFilter?: string; overrideBuildOutput?: string | null } = {},
+): string | null {
+  if (!fingerprints) return null
+  if (step.fix === true || step.mutatesFiles === true) return null
+  if (step.kind === 'e2e' && Boolean(process.env.APP_BASE?.trim())) return null
+  const pkgFp = fingerprints.byDir.get(resolve(step.dir))
+  const rootFp = fingerprints.byDir.get(fingerprints.rootDir)
+  if (!pkgFp || !rootFp) return null
+
+  const sortedAll = [...fingerprints.byDir.values()].sort((a, b) => a.rel.localeCompare(b.rel))
+  const envSig = CACHE_RELEVANT_ENV_KEYS.map((key) => `${key}=${process.env[key] ?? ''}`).join('\0')
+  const hash = createHash('sha256')
+  hash.update(
+    `v${VERDICT_CACHE_SCHEMA_VERSION}|${step.kind}|${resolve(step.dir)}|${step.command}|${options.e2eFilter ?? ''}|${process.version}|${envSig}\n`,
+  )
+  hash.update(`root:${rootFp.configAndScripts}:${rootFp.installedDeps}\n`)
+  hash.update(`pkg:${pkgFp.configAndScripts}:${pkgFp.installedDeps}\n`)
+
+  if (step.kind === 'typecheck') {
+    hash.update(`app:${pkgFp.appSource}|test:${pkgFp.testSource}\n`)
+    for (const other of sortedAll) {
+      if (other.dir === pkgFp.dir) continue
+      hash.update(
+        `sib:${other.rel}:${other.configAndScripts}:${other.appSource}:${other.installedDeps}\n`,
+      )
+    }
+    return hash.digest('hex')
+  }
+
+  if (step.kind === 'lint') {
+    for (const p of sortedAll) {
+      hash.update(
+        `all:${p.rel}:${p.configAndScripts}:${p.appSource}:${p.testSource}:${p.docs}:${p.installedDeps}\n`,
+      )
+    }
+    return hash.digest('hex')
+  }
+
+  if (step.kind === 'build') {
+    const outDigest =
+      options.overrideBuildOutput !== undefined
+        ? options.overrideBuildOutput
+        : computeBuildOutputDigest(step.dir, step.outDirs ?? DEFAULT_BUILD_OUT_DIRS)
+    if (!outDigest) return null
+    hash.update(`app:${pkgFp.appSource}|test:${pkgFp.testSource}|out:${outDigest}\n`)
+    for (const other of sortedAll) {
+      if (other.dir === pkgFp.dir) continue
+      hash.update(
+        `sib:${other.rel}:${other.configAndScripts}:${other.appSource}:${other.installedDeps}\n`,
+      )
+    }
+    return hash.digest('hex')
+  }
+
+  if (step.kind === 'unit') {
+    hash.update(`app:${pkgFp.appSource}|test:${pkgFp.testSource}\n`)
+    for (const other of sortedAll) {
+      if (other.dir === pkgFp.dir) continue
+      hash.update(
+        `sib:${other.rel}:${other.configAndScripts}:${other.appSource}:${other.installedDeps}\n`,
+      )
+    }
+    return hash.digest('hex')
+  }
+
+  if (step.kind === 'e2e') {
+    for (const p of sortedAll) {
+      const pkg = packages.find((item) => resolve(item.dir) === p.dir)
+      const outDigest = pkg?.scripts.build
+        ? (computeBuildOutputDigest(p.dir, DEFAULT_BUILD_OUT_DIRS) ?? 'missing')
+        : 'none'
+      hash.update(
+        `e2e:${p.rel}:${p.configAndScripts}:${p.appSource}:${p.testSource}:${p.docs}:${p.installedDeps}:out:${outDigest}\n`,
+      )
+    }
+    return hash.digest('hex')
+  }
+
+  return null
 }
 
 function serveOptions(
@@ -4981,12 +5494,122 @@ function availableLoopbackPort(): Promise<number> {
   })
 }
 
+async function availableDistinctPort(avoid: number): Promise<number> {
+  let port = await availableLoopbackPort()
+  while (port === avoid) {
+    port = await availableLoopbackPort()
+  }
+  return port
+}
+
 async function defaultGoServeInput(input: CheckInput): Promise<CheckInput> {
   if (input.run) return input
   const ready = input.ready ?? `http://127.0.0.1:${await availableLoopbackPort()}/health/ready`
   const assertion =
     'fetch(process.argv[1]).then(response => { process.exitCode = response.ok ? 0 : 1 })'
   return { ...input, ready, run: `node -e ${shellWord(assertion)} ${shellWord(String(ready))}` }
+}
+
+async function defaultSmokeServeOptions(
+  packages: readonly CheckPackage[],
+): Promise<{ serve?: NonNullable<PlanCheckOptions['serve']>; skipReason?: string }> {
+  const root = packages.find((pkg) => pkg.rel === '.')
+  const app = packages.find((pkg) => pkg.rel === 'app')
+  const hasApi = packages.some((pkg) => pkg.rel === 'api')
+  let targetPkg: CheckPackage | undefined
+  let script: string | undefined
+  if (root?.scripts.start) {
+    targetPkg = root
+    script = 'start'
+  } else if (root?.scripts.preview) {
+    targetPkg = root
+    script = 'preview'
+  } else if (app?.scripts.preview) {
+    targetPkg = app
+    script = 'preview'
+  }
+  if (!targetPkg || !script) {
+    return { skipReason: 'no start or preview script for production smoke' }
+  }
+  const port = await availableLoopbackPort()
+  const readyPath = script === 'start' && hasApi ? '/health' : '/'
+  const ready = new URL(`http://127.0.0.1:${port}${readyPath}`)
+  const assertion =
+    'fetch(process.argv[1]).then(r => { if (!r.ok) { console.error("HTTP " + r.status); process.exit(1) } }).catch(e => { console.error(e); process.exit(1) })'
+  return {
+    serve: {
+      ready,
+      run: `node -e ${shellWord(assertion)} ${shellWord(ready.href)}`,
+      start: script,
+      dir: targetPkg.dir,
+      requireOk: true,
+      extraEnv: {
+        PORT: String(port),
+        VITE_PREVIEW_PORT: String(port),
+        HOST: '127.0.0.1',
+        VITE_HOST: '127.0.0.1',
+        VITE_OPEN: 'false',
+      },
+    },
+  }
+}
+
+async function resolveIsolatedE2EEnv(
+  root: string,
+  step: ScriptCheckStep,
+  packages: readonly CheckPackage[],
+  sandboxMarkerPath?: string,
+): Promise<Record<string, string>> {
+  if (process.env.APP_BASE?.trim()) return {}
+  if (resolveEffectiveE2EProvider(process.env, sandboxMarkerPath) !== 'playwright') return {}
+  if (existsSync(sandboxMarkerPath ?? '/etc/mol/app-root')) return {}
+
+  const hasApi = packages.some((pkg) => pkg.rel === 'api' && !pkg.runtime)
+  const hasApp = packages.some((pkg) => pkg.rel === 'app')
+  const isFullStackNode = hasApi && hasApp
+  const host = process.env.VITE_HOST?.trim() || process.env.HOST?.trim() || '127.0.0.1'
+
+  if (isFullStackNode) {
+    const apiPort = process.env.PORT?.trim()
+      ? Number(process.env.PORT.trim())
+      : await availableLoopbackPort()
+    const appPort = process.env.VITE_PORT?.trim()
+      ? Number(process.env.VITE_PORT.trim())
+      : await availableDistinctPort(apiPort)
+    return {
+      PORT: String(apiPort),
+      VITE_PORT: String(appPort),
+      VITE_HOST: host,
+      VITE_OPEN: 'false',
+      VITE_API_PROXY_TARGET:
+        process.env.VITE_API_PROXY_TARGET?.trim() || `http://127.0.0.1:${apiPort}`,
+      MLCL_CHECK_ISOLATED_E2E: '1',
+    }
+  }
+
+  const isStaticNode =
+    resolve(step.dir) === resolve(root) &&
+    (existsSync(join(root, 'src', 'dev.ts')) || existsSync(join(root, 'src', 'build.ts')))
+  if (isStaticNode) {
+    const port = process.env.PORT?.trim()
+      ? Number(process.env.PORT.trim())
+      : await availableLoopbackPort()
+    return {
+      PORT: String(port),
+      HOST: host,
+      MLCL_CHECK_ISOLATED_E2E: '1',
+    }
+  }
+
+  const appPort = process.env.VITE_PORT?.trim()
+    ? Number(process.env.VITE_PORT.trim())
+    : await availableLoopbackPort()
+  return {
+    VITE_PORT: String(appPort),
+    VITE_HOST: host,
+    VITE_OPEN: 'false',
+    MLCL_CHECK_ISOLATED_E2E: '1',
+  }
 }
 
 /**
@@ -5013,11 +5636,13 @@ export function selectedCheckSteps(
     }
   }
   const e2e = typeof input.e2e === 'string' ? input.e2e : undefined
-  return {
-    steps: rawSteps.length
-      ? (rawSteps as CheckStepKind[])
-      : [...DEFAULT_CHECK_STEPS, ...(e2e ? (['e2e'] as const) : [])],
+  const baseSteps: CheckStepKind[] = rawSteps.length
+    ? (rawSteps as CheckStepKind[])
+    : [...DEFAULT_CHECK_STEPS, ...(e2e ? (['e2e'] as const) : [])]
+  if (input.smoke === true && !baseSteps.includes('serve')) {
+    return { steps: [...baseSteps, 'serve'] }
   }
+  return { steps: baseSteps }
 }
 
 /** A step starting, or finishing with its result, as {@link runCheckLocal} reports it. */
@@ -5028,16 +5653,15 @@ export type CheckProgress =
   | { type: 'finish'; step: PlannedCheckStep; result: CheckStepResult }
 
 /**
- * Run the project's checks concurrently (e2e and serve once the build is done) and
- * return one report — the local twin of the IDE `check` tool's loop.
+ * Run the project's checks concurrently (with early cheap static quality checks, fail-closed
+ * input-fingerprinted reuse, isolated E2E custom ports, and optional production smoke) and
+ * return one report.
  *
  * @param root - The project root to check (default cwd).
  * @param input - `steps` (subset; {@link DEFAULT_CHECK_STEPS} when empty, plus e2e when an
- *   `e2e` filter is given), `e2e` (spec filter) and `ready`, `run`, `start` for a service check.
- * @param options - `budgetMs` for the steps (default 15 min, counted once no other check of the
- *   project runs: see check-lock.ts), `signal` for cancellation, `onProgress`, called as each
- *   step starts and finishes, and when a step starts work besides its command, and `onWait`, called
- *   with the other check's pid when this one waits for it.
+ *   `e2e` filter is given), `e2e` (spec filter), `smoke` (ephemeral production smoke), `noCache`
+ *   (force fresh run), and `ready`, `run`, `start` for an explicit service check.
+ * @param options - `budgetMs`, `signal`, `onProgress`, `onWait`, `sandboxMarkerPath`, `noCache`.
  * @returns `{ ok, report, results }`, or `{ error }` when nothing could be discovered.
  */
 export async function runCheckLocal(
@@ -5049,6 +5673,7 @@ export async function runCheckLocal(
     onProgress?: (event: CheckProgress) => void
     onWait?: (holder: number) => void
     sandboxMarkerPath?: string
+    noCache?: boolean
   } = {},
 ): Promise<{ ok: boolean; report: string; results: CheckStepResult[] } | { error: string }> {
   const budgetMs = options.budgetMs ?? 15 * 60_000
@@ -5058,16 +5683,6 @@ export async function runCheckLocal(
   const e2e = typeof input.e2e === 'string' ? input.e2e : undefined
   const standAloneGo = isGoProject(root)
   const fullStackGo = !standAloneGo && isGoProject(join(root, 'api'))
-  const serve = steps.includes('serve')
-    ? serveOptions(standAloneGo || fullStackGo ? await defaultGoServeInput(input) : input)
-    : undefined
-  if (serve && 'error' in serve) return serve
-  if (serve?.start && standAloneGo) return { error: 'Go APIs start with go run .; omit --start.' }
-  if (serve && fullStackGo && !process.env.PORT) {
-    do {
-      serve.apiPort = await availableLoopbackPort()
-    } while (serve.apiPort === Number(serve.ready.port || '80'))
-  }
 
   const packages = discoverPackages(root)
   if (
@@ -5088,8 +5703,39 @@ export async function runCheckLocal(
   if (packages.length === 0) {
     return { error: `check could not read a package.json under ${root}.` }
   }
-  if (serve && !packages.some((pkg) => pkg.rel === '.'))
+
+  let serve: NonNullable<PlanCheckOptions['serve']> | undefined
+  let smokeSkipReason: string | undefined
+  if (steps.includes('serve')) {
+    const hasExplicitServeArgs =
+      input.ready !== undefined || input.run !== undefined || input.start !== undefined
+    if (input.smoke === true && !hasExplicitServeArgs && !standAloneGo && !fullStackGo) {
+      const smoke = await defaultSmokeServeOptions(packages)
+      serve = smoke.serve
+      smokeSkipReason = smoke.skipReason
+    } else {
+      const resolved = serveOptions(
+        standAloneGo || fullStackGo ? await defaultGoServeInput(input) : input,
+      )
+      if ('error' in resolved) return resolved
+      if (resolved.start && standAloneGo) {
+        return { error: 'Go APIs start with go run .; omit --start.' }
+      }
+      serve = resolved
+      const isFullStackNode =
+        packages.some((pkg) => pkg.rel === 'api' && !pkg.runtime) &&
+        packages.some((pkg) => pkg.rel === 'app')
+      const rootPkg = packages.find((pkg) => pkg.rel === '.')
+      const effectiveScript =
+        serve.start ?? (rootPkg && Object.hasOwn(rootPkg.scripts, 'start') ? 'start' : 'dev')
+      if ((fullStackGo || (isFullStackNode && effectiveScript === 'dev')) && !process.env.PORT) {
+        serve.apiPort = await availableDistinctPort(Number(serve.ready.port || '80'))
+      }
+    }
+  }
+  if (serve && !packages.some((pkg) => pkg.rel === '.')) {
     return { error: 'The serve step needs a package.json in the project root.' }
+  }
 
   let release: () => Promise<void>
   try {
@@ -5110,6 +5756,8 @@ export async function runCheckLocal(
       return { error: error instanceof Error ? error.message : String(error) }
     }
     const remaining = budgetMs - (Date.now() - started)
+    const noCache =
+      options.noCache === true || input.noCache === true || process.env.MLCL_CHECK_NO_CACHE === '1'
     return await runPlannedCheck(
       root,
       packages,
@@ -5118,6 +5766,8 @@ export async function runCheckLocal(
         e2e,
         fix: input.fix === true,
         serve,
+        smokeSkipReason,
+        noCache,
         budgetMs: remaining,
         kotlinUnit: input.steps === undefined,
         flutterUnit: input.steps === undefined,
@@ -5149,7 +5799,9 @@ async function executePlannedCheck(
     swiftDefaults: boolean
     e2e: string | undefined
     fix?: boolean
-    serve: Exclude<ReturnType<typeof serveOptions>, { error: string }> | undefined
+    serve: NonNullable<PlanCheckOptions['serve']> | undefined
+    smokeSkipReason?: string
+    noCache?: boolean
     budgetMs: number
   },
   options: {
@@ -5159,12 +5811,13 @@ async function executePlannedCheck(
   },
 ): Promise<{ ok: boolean; report: string; results: CheckStepResult[] }> {
   const started = Date.now()
-  const { steps, e2e, fix, serve, budgetMs } = selection
+  const { steps, e2e, fix, serve, smokeSkipReason, noCache, budgetMs } = selection
   const plan = planCheckSteps(packages, {
     steps,
     e2e,
     fix,
     serve,
+    smokeSkipReason,
     budgetMs,
     kotlinUnit: selection.kotlinUnit,
     flutterUnit: selection.flutterUnit,
@@ -5179,8 +5832,140 @@ async function executePlannedCheck(
   const timer = remaining > 0 ? setTimeout(expire, remaining) : undefined
   timer?.unref?.()
   if (remaining <= 0) expire()
+
   const results = new Map<PlannedCheckStep, CheckStepResult>()
+  const useCache = noCache !== true
+  const fingerprints = useCache ? computeWorkspaceFingerprints(root, packages) : null
+  const verdictCache = useCache ? readVerdictCache(root) : null
+  let cacheDirty = false
+  const initialCacheKeys = new Map<ScriptCheckStep, string>()
+
+  // Pre-compute fail-closed input keys BEFORE mutating extraEnv with ephemeral ports.
+  if (useCache && fingerprints && verdictCache) {
+    for (const step of plan.steps) {
+      if (step.kind === 'serve' || step.kind === 'preflight-browser') continue
+      const key = computeStepCacheKey(step, packages, fingerprints, { e2eFilter: e2e })
+      if (key) initialCacheKeys.set(step, key)
+    }
+  }
+
+  const reusedSteps = new Set<PlannedCheckStep>()
+  const tryReuseStep = (step: PlannedCheckStep): boolean => {
+    if (!useCache || !verdictCache) return false
+    if (step.kind === 'serve' || step.kind === 'preflight-browser') return false
+    const key = initialCacheKeys.get(step)
+    if (!key) return false
+    const slot = stepCacheSlot(step)
+    const cached = verdictCache.entries[slot]
+    if (!cached || cached.inputKey !== key) return false
+    reusedSteps.add(step)
+    const reusedResult: CheckStepResult = {
+      kind: step.kind,
+      name: step.name,
+      status: 'passed',
+      durationMs: 0,
+      errors: [],
+      errorTotal: 0,
+      reused: true,
+      reuseReason: 'unchanged workspace inputs',
+      ...(cached.summary ? { summary: cached.summary } : {}),
+      ...(cached.manifest ? { manifest: cached.manifest } : {}),
+      ...(cached.buildWarnings?.length ? { buildWarnings: cached.buildWarnings } : {}),
+      logPath: cached.logPath,
+    }
+    options.onProgress?.({ type: 'start', step })
+    results.set(step, reusedResult)
+    options.onProgress?.({ type: 'finish', step, result: reusedResult })
+    return true
+  }
+
+  // Stage 1: Run inexpensive cross-file static quality checks EARLY before launching expensive
+  // builds, unit suites, E2E browser runs, or serve smoke checks.
+  const precomputedQuality = new Map<PlannedCheckStep, StaticQualityResult>()
+  let earlyQualityFailed = false
+  if (!controller.signal.aborted) {
+    for (const step of plan.steps) {
+      if (step.kind !== 'lint') continue
+      if (step.fix === true || step.mutatesFiles === true) continue
+      if (tryReuseStep(step)) continue
+      const quality = runStaticQualityChecks(root, step.dir)
+      precomputedQuality.set(step, quality)
+      if (quality.errors.length > 0) {
+        earlyQualityFailed = true
+      }
+    }
+  }
+
+  // Defer expensive downstream steps when early static quality checks already found errors,
+  // while still running lint and typecheck so the caller fixes all static + type errors in one pass.
+  const deferredSteps = new Set<PlannedCheckStep>()
+  if (earlyQualityFailed) {
+    for (const step of plan.steps) {
+      if (
+        step.kind === 'build' ||
+        step.kind === 'unit' ||
+        step.kind === 'e2e' ||
+        step.kind === 'serve'
+      ) {
+        deferredSteps.add(step)
+        const deferredResult: CheckStepResult = {
+          kind: step.kind,
+          name: step.name,
+          status: 'skipped',
+          durationMs: 0,
+          errors: [],
+          errorTotal: 0,
+          reason:
+            'deferred: early static quality checks failed (fix quality errors before running build/tests)',
+          logPath: '',
+        }
+        results.set(step, deferredResult)
+      }
+    }
+  }
+
+  const recordStepVerdict = (step: PlannedCheckStep, result: CheckStepResult): void => {
+    if (!useCache || !verdictCache) return
+    if (step.kind === 'serve' || step.kind === 'preflight-browser') return
+    if (step.fix === true || step.mutatesFiles === true) return
+    const slot = stepCacheSlot(step)
+    if (result.status !== 'passed') {
+      if (slot in verdictCache.entries) {
+        delete verdictCache.entries[slot]
+        cacheDirty = true
+      }
+      return
+    }
+    let key: string | null = initialCacheKeys.get(step) ?? null
+    if (step.kind === 'build') {
+      const postDigest = computeBuildOutputDigest(step.dir, step.outDirs ?? DEFAULT_BUILD_OUT_DIRS)
+      if (!postDigest) return
+      const freshFp = computeWorkspaceFingerprints(root, packages)
+      key = computeStepCacheKey(step, packages, freshFp, {
+        e2eFilter: e2e,
+        overrideBuildOutput: postDigest,
+      })
+    } else if (step.kind === 'e2e') {
+      const freshFp = computeWorkspaceFingerprints(root, packages)
+      key = computeStepCacheKey(step, packages, freshFp, { e2eFilter: e2e })
+    }
+    if (!key) return
+    verdictCache.entries[slot] = {
+      inputKey: key,
+      kind: step.kind,
+      name: step.name,
+      ...(result.summary ? { summary: result.summary } : {}),
+      ...(result.manifest ? { manifest: result.manifest } : {}),
+      ...(result.buildWarnings?.length ? { buildWarnings: result.buildWarnings } : {}),
+      logPath: result.logPath,
+      cachedAt: Date.now(),
+    }
+    cacheDirty = true
+  }
+
   const run = async (step: PlannedCheckStep): Promise<void> => {
+    if (reusedSteps.has(step) || deferredSteps.has(step)) return
+    if (tryReuseStep(step)) return
     options.onProgress?.({ type: 'start', step })
     const stepStarted = Date.now()
     let result: CheckStepResult
@@ -5191,6 +5976,7 @@ async function executePlannedCheck(
         controller.signal,
         (text) => options.onProgress?.({ type: 'note', step, text }),
         options.sandboxMarkerPath,
+        precomputedQuality.get(step),
       )
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error)
@@ -5205,8 +5991,10 @@ async function executePlannedCheck(
       }
     }
     results.set(step, result)
+    recordStepVerdict(step, result)
     options.onProgress?.({ type: 'finish', step, result })
   }
+
   const serialDirs = new Set(
     packages
       .filter((pkg) => pkg.go || pkg.runtime === 'java' || pkg.runtime === 'swift')
@@ -5312,20 +6100,31 @@ async function executePlannedCheck(
         if (step.kind === 'serve') return serveReady.then(() => run(step))
         if (step.kind === 'preflight-browser') return run(step)
         if (step.kind === 'e2e') {
-          return e2eReady.then(() => {
+          return e2eReady.then(async () => {
+            if (deferredSteps.has(step)) return
+            // Try reuse BEFORE injecting random ephemeral ports so unchanged E2E passes can reuse.
+            if (tryReuseStep(step)) return
             const builtInDir = [...results.entries()].some(
               ([otherStep, res]) =>
                 otherStep.kind === 'build' && otherStep.dir === step.dir && res.status === 'passed',
             )
-            if (builtInDir) {
-              step.extraEnv = { ...step.extraEnv, MLCL_CHECK_BUILT: '1' }
+            const isolatedEnv = await resolveIsolatedE2EEnv(
+              root,
+              step,
+              packages,
+              options.sandboxMarkerPath,
+            )
+            step.extraEnv = {
+              ...isolatedEnv,
+              ...step.extraEnv,
+              ...(builtInDir ? { MLCL_CHECK_BUILT: '1' } : {}),
             }
             return run(step)
           })
         }
         if (step.kind === 'typecheck') {
           const matchingBuild = buildByDir.get(step.dir)
-          if (matchingBuild?.step.typecheckFromBuild) {
+          if (matchingBuild?.step.typecheckFromBuild && !deferredSteps.has(matchingBuild.step)) {
             return matchingBuild.done.then(() => {
               const buildResult = results.get(matchingBuild.step)
               if (buildResult?.status === 'passed') {
@@ -5341,6 +6140,7 @@ async function executePlannedCheck(
                   summary: 'completed by the build',
                 }
                 results.set(step, credited)
+                recordStepVerdict(step, credited)
                 options.onProgress?.({ type: 'finish', step, result: credited })
                 return
               }
@@ -5357,6 +6157,9 @@ async function executePlannedCheck(
   await Promise.allSettled(running)
   options.signal?.removeEventListener('abort', cancel)
   if (timer) clearTimeout(timer)
+  if (useCache && verdictCache && cacheDirty) {
+    writeVerdictCache(root, verdictCache)
+  }
 
   const all: CheckStepResult[] = plan.steps.map(
     (step) =>

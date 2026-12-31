@@ -152,4 +152,26 @@ describe('app/shared/playwright.config.ts.tpl standalone webServer', () => {
     expect(inPreview.webServer).toBeUndefined()
     expect(inPreview.use?.screenshot).toBe('off')
   })
+
+  it('supports custom PORT, VITE_PORT, VITE_HOST, and isolated E2E runs without reusing concurrent servers', () => {
+    const configPath = makeTempProject('full-stack-node')
+    setEnv({
+      APP_BASE: undefined,
+      PORT: '4010',
+      VITE_PORT: '3010',
+      VITE_HOST: '127.0.0.1',
+      VITE_API_PROXY_TARGET: undefined,
+      MLCL_CHECK_ISOLATED_E2E: '1',
+    })
+    const cfg = evaluateTemplate(configPath)
+    expect(cfg.use?.baseURL).toBe('http://127.0.0.1:3010')
+    expect(cfg.webServer).toEqual({
+      command: 'npm run dev',
+      cwd: dirname(dirname(configPath)),
+      url: 'http://127.0.0.1:3010/health',
+      reuseExistingServer: false,
+      timeout: 60_000,
+    })
+    expect(process.env.VITE_API_PROXY_TARGET).toBe('http://127.0.0.1:4010')
+  })
 })
