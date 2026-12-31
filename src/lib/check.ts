@@ -785,6 +785,61 @@ export function buildStepCommand(
 const E2E_RUNNER_RE = /\b(?:playwright|cypress)\b/i
 const UNIT_RUNNER_RE = /\b(?:vitest|jest|mocha|ava|tap|uvu|node\s+--test)\b/i
 
+const VITEST_WORKER_FLAG_RE =
+  /(?:^|\s)(?:--maxWorkers|--max-workers|--minWorkers|--min-workers|--maxThreads|--maxForks|--poolOptions|--no-file-parallelism|--single-thread)\b/i
+const DIRECT_VITEST_SCRIPT_RE =
+  /^(?:(?:CI=1\s+|NODE_ENV=\S+\s+)*)(?:npx\s+(?:--no-install\s+)?)?vitest\b/i
+
+/**
+ * Bound Vitest worker concurrency when `check` runs multiple steps in parallel so concurrent
+ * `tsc`, `eslint`, `vite build`, and sibling test suites do not starve unit test timeouts.
+ * Preserves any explicit `VITEST_MAX_WORKERS` env var or Vitest worker CLI flag already configured.
+ */
+export function boundParallelVitestStep(
+  step: ScriptCheckStep,
+  pkg: CheckPackage | undefined,
+  env: NodeJS.ProcessEnv = process.env,
+  maxWorkers = 2,
+): ScriptCheckStep {
+  if (step.kind !== 'unit') return step
+  const existingEnvLimit =
+    step.extraEnv?.VITEST_MAX_WORKERS?.trim() || env.VITEST_MAX_WORKERS?.trim()
+  if (existingEnvLimit) return step
+
+  let boundedCommand = step.command
+  const isSimpleVitestScript = (raw: string | undefined): boolean =>
+    Boolean(raw && DIRECT_VITEST_SCRIPT_RE.test(raw.trim()) && !/[;&|]/.test(raw))
+
+  if (step.command === 'CI=1 npm run --silent test:unit') {
+    const raw = pkg?.scripts['test:unit']?.trim()
+    if (isSimpleVitestScript(raw) && !VITEST_WORKER_FLAG_RE.test(raw!)) {
+      boundedCommand = `${step.command} -- --maxWorkers=${maxWorkers}`
+    }
+  } else if (step.command === 'CI=1 npm run --silent test') {
+    const raw = pkg?.scripts.test?.trim()
+    if (isSimpleVitestScript(raw) && !VITEST_WORKER_FLAG_RE.test(raw!)) {
+      boundedCommand = `${step.command} -- --maxWorkers=${maxWorkers}`
+    }
+  } else {
+    const execMatch = /^CI=1 npm exec --silent --no -c '([^']+)'$/.exec(step.command)
+    if (execMatch) {
+      const inner = execMatch[1]!
+      if (isSimpleVitestScript(inner) && !VITEST_WORKER_FLAG_RE.test(inner)) {
+        boundedCommand = `CI=1 npm exec --silent --no -c ${shellWord(`${inner} --maxWorkers=${maxWorkers}`)}`
+      }
+    }
+  }
+
+  return {
+    ...step,
+    command: boundedCommand,
+    extraEnv: {
+      ...step.extraEnv,
+      VITEST_MAX_WORKERS: String(maxWorkers),
+    },
+  }
+}
+
 /**
  * Resolve the command to run for a package's `unit` check step.
  * - Prefers an explicit `test:unit` script.
@@ -5031,6 +5086,12 @@ async function runServeStep(
   const { errors, total } = error
     ? extractStepErrors('serve', diagnostic, root, step.dir, true)
     : { errors: [], total: 0 }
+  const smokeNote = !error
+    ? log
+        .split(/\r?\n/)
+        .map((line) => /^MLCL_SMOKE_NOTE:\s*(.+)$/.exec(line.trim())?.[1])
+        .find(Boolean)
+    : undefined
   return {
     kind: 'serve',
     name: step.name,
@@ -5038,6 +5099,7 @@ async function runServeStep(
     durationMs: Date.now() - started,
     errors: error ? [clip(error.message), ...errors.slice(0, MAX_REPORTED_ERRORS - 1)] : [],
     errorTotal: error ? 1 + total : 0,
+    ...(smokeNote ? { summary: clip(smokeNote) } : {}),
     logPath: step.logPath,
   }
 }
@@ -5137,7 +5199,7 @@ export interface CheckInput {
   noCache?: unknown
 }
 
-const VERDICT_CACHE_SCHEMA_VERSION = 1
+const VERDICT_CACHE_SCHEMA_VERSION = 2
 const MAX_FP_FILES = 12_000
 const MAX_FP_BYTES = 64 * 1024 * 1024
 const MAX_LOCKFILE_HASH_BYTES = 5 * 1024 * 1024
@@ -5199,10 +5261,24 @@ export interface PackageInputFingerprint {
   installedDeps: string
 }
 
+/** Proven cross-package dependency closure for a workspace member directory. */
+export interface PackageDependencyClosure {
+  /** Sorted absolute directories of sibling packages this package transitively depends on. */
+  siblings: string[]
+  /** True when this package references non-member source files under the workspace root. */
+  dependsOnRootSource: boolean
+}
+
 /** Snapshot of workspace input fingerprints across the root and all discovered packages. */
 export interface WorkspaceFingerprints {
   rootDir: string
   byDir: Map<string, PackageInputFingerprint>
+  /**
+   * Proven transitive sibling dependency closure per package directory.
+   * `null` means dependency scope is uncertain (or the package is the workspace root or a
+   * non-Node runtime), so cache keys conservatively include all sibling packages.
+   */
+  dependenciesByDir: Map<string, PackageDependencyClosure | null>
 }
 
 interface CachedStepVerdictEntry {
@@ -5316,6 +5392,7 @@ function hashDirectoryFiles(
   baseDir: string,
   excludeDirs: ReadonlySet<string>,
   budget: { files: number; bytes: number },
+  onFile?: (absPath: string, rel: string, content: Buffer) => void,
 ): { configAndScripts: string; appSource: string; testSource: string; docs: string } | null {
   const cfgHash = createHash('sha256')
   const appHash = createHash('sha256')
@@ -5369,6 +5446,7 @@ function hashDirectoryFiles(
           budget.bytes += st.size
           if (budget.bytes > MAX_FP_BYTES) return false
           const content = readFileSync(full)
+          onFile?.(full, rel, content)
           const digest = createHash('sha256').update(content).digest('hex')
           targetHash.update(`F:${rel}\0${st.size}\0${digest}\n`)
         }
@@ -5388,39 +5466,332 @@ function hashDirectoryFiles(
   }
 }
 
+const JS_TS_SOURCE_EXT_RE = /\.(?:[cm]?[jt]sx?|vue|svelte|astro)$/i
+const TEST_OR_BUNDLER_CONFIG_RE = /^(?:vite|vitest|jest)\.config\.[cm]?[jt]s$/i
+const STATIC_MODULE_SPEC_RE =
+  /(?:^|[\s;{}()])(?:import|export)\s+(?:type\s+)?(?:[\s\S]*?\s+from\s+)?['"]([^'"\r\n]+)['"]/g
+const DYNAMIC_MODULE_SPEC_RE = /\b(?:import|require)\s*\(\s*['"]([^'"\r\n]+)['"]\s*\)/g
+const RELATIVE_PARENT_LITERAL_RE = /['"](\.\.\/[^'"\r\n]+)['"]/g
+
+function isPathWithin(parentDir: string, candidatePath: string): boolean {
+  const rel = relative(parentDir, candidatePath)
+  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))
+}
+
+function packageNameFromSpecifier(specifier: string): string | null {
+  if (
+    !specifier ||
+    specifier.startsWith('.') ||
+    specifier.startsWith('/') ||
+    specifier.startsWith('#')
+  ) {
+    return null
+  }
+  if (specifier.startsWith('@')) {
+    const parts = specifier.split('/')
+    return parts.length >= 2 ? `${parts[0]}/${parts[1]}` : null
+  }
+  return specifier.split('/')[0] ?? null
+}
+
+function stripGlobTail(pattern: string): string | null {
+  const globIndex = pattern.search(/[*?[{]/)
+  const raw = globIndex === -1 ? pattern : pattern.slice(0, globIndex)
+  const trimmed = raw.replace(/\/+$/, '')
+  return trimmed || null
+}
+
 /**
  * Compute deterministic, content-hashed SHA-256 input fingerprints for the project root and
- * every discovered workspace package. Fails closed (`null`) if any file cannot be read or the
- * workspace exceeds the walk budget so stale results are never reused.
+ * every discovered workspace package, plus proven per-package dependency closures for
+ * workspace members. Fails closed (`null`) if any file cannot be read or the workspace exceeds
+ * the walk budget so stale results are never reused.
  */
 export function computeWorkspaceFingerprints(
   root: string,
   packages: readonly CheckPackage[],
 ): WorkspaceFingerprints | null {
   const resolvedRoot = resolve(root)
-  const memberDirs = new Set(
-    packages.filter((pkg) => pkg.rel !== '.').map((pkg) => resolve(pkg.dir)),
-  )
+  const memberPackages = packages.filter((pkg) => pkg.rel !== '.')
+  const memberDirs = new Set(memberPackages.map((pkg) => resolve(pkg.dir)))
+  const memberByName = new Map<string, string>()
+
+  for (const pkg of memberPackages) {
+    const pkgDir = resolve(pkg.dir)
+    const pkgJsonPath = join(pkgDir, 'package.json')
+    if (!existsSync(pkgJsonPath)) continue
+    try {
+      const parsed = JSON.parse(readFileSync(pkgJsonPath, 'utf8')) as { name?: unknown }
+      if (typeof parsed.name === 'string' && parsed.name.trim()) {
+        memberByName.set(parsed.name.trim(), pkgDir)
+      }
+    } catch (_error) {
+      // Unparseable manifests are flagged as uncertain below.
+    }
+  }
+
+  const resolveSiblingForPath = (absPath: string, ownDir: string): string | null => {
+    for (const memberDir of memberDirs) {
+      if (memberDir === ownDir) continue
+      if (isPathWithin(memberDir, absPath)) return memberDir
+    }
+    return null
+  }
+
+  interface DirectDepRecord {
+    siblings: Set<string>
+    dependsOnRootSource: boolean
+    uncertain: boolean
+  }
+
+  const directDeps = new Map<string, DirectDepRecord | null>()
   const byDir = new Map<string, PackageInputFingerprint>()
   const budget = { files: 0, bytes: 0 }
-  const dirsToHash: Array<{ dir: string; rel: string; exclude: ReadonlySet<string> }> = [
-    { dir: resolvedRoot, rel: '.', exclude: memberDirs },
-    ...packages
-      .filter((pkg) => pkg.rel !== '.')
-      .map((pkg) => ({ dir: resolve(pkg.dir), rel: pkg.rel, exclude: new Set<string>() })),
-  ]
-  for (const item of dirsToHash) {
-    const buckets = hashDirectoryFiles(item.dir, item.exclude, budget)
-    const installedDeps = hashInstalledDeps(item.dir)
+
+  // Root package: root-level steps conservatively depend on the full workspace.
+  const rootBuckets = hashDirectoryFiles(resolvedRoot, memberDirs, budget)
+  const rootInstalledDeps = hashInstalledDeps(resolvedRoot)
+  if (!rootBuckets || !rootInstalledDeps) return null
+  byDir.set(resolvedRoot, {
+    dir: resolvedRoot,
+    rel: '.',
+    ...rootBuckets,
+    installedDeps: rootInstalledDeps,
+  })
+  directDeps.set(resolvedRoot, null)
+
+  for (const pkg of memberPackages) {
+    const pkgDir = resolve(pkg.dir)
+    const isJsNodeMember = !pkg.go && !pkg.python && !pkg.runtime
+    const record: DirectDepRecord | null = isJsNodeMember
+      ? { siblings: new Set<string>(), dependsOnRootSource: false, uncertain: false }
+      : null
+
+    const recordExternalPath = (
+      baseDir: string,
+      rawPath: string,
+      allowRootConfigOnly: boolean,
+    ): void => {
+      if (!record || record.uncertain) return
+      const trimmed = rawPath.trim()
+      if (!trimmed) return
+      if (/^\.\.(?:\/\*+|\/*)$/.test(trimmed)) {
+        record.uncertain = true
+        return
+      }
+      const cleaned = stripGlobTail(trimmed)
+      if (!cleaned) {
+        record.uncertain = true
+        return
+      }
+      const resolvedTarget = resolve(baseDir, cleaned)
+      if (isPathWithin(pkgDir, resolvedTarget)) return
+      const sibling = resolveSiblingForPath(resolvedTarget, pkgDir)
+      if (sibling) {
+        record.siblings.add(sibling)
+        return
+      }
+      if (isPathWithin(resolvedRoot, resolvedTarget)) {
+        const relToRoot = relative(resolvedRoot, resolvedTarget)
+        const isTopRootConfig =
+          allowRootConfigOnly && !relToRoot.includes('/') && CONFIG_OR_MANIFEST_RE.test(relToRoot)
+        if (!isTopRootConfig) {
+          record.dependsOnRootSource = true
+        }
+        return
+      }
+      record.uncertain = true
+    }
+
+    const inspectMemberFile = (absPath: string, rel: string, content: Buffer): void => {
+      if (!record || record.uncertain) return
+      if (rel === 'package.json') {
+        try {
+          const parsed = JSON.parse(content.toString('utf8')) as Record<string, unknown>
+          for (const field of [
+            'dependencies',
+            'devDependencies',
+            'peerDependencies',
+            'optionalDependencies',
+          ] as const) {
+            const depsObj = parsed[field]
+            if (!depsObj || typeof depsObj !== 'object' || Array.isArray(depsObj)) continue
+            for (const [depName, depSpec] of Object.entries(depsObj as Record<string, unknown>)) {
+              const sibByName = memberByName.get(depName)
+              if (sibByName && sibByName !== pkgDir) {
+                record.siblings.add(sibByName)
+              }
+              if (typeof depSpec === 'string' && /^(?:file|link):/i.test(depSpec.trim())) {
+                const targetRel = depSpec.trim().replace(/^(?:file|link):/i, '')
+                recordExternalPath(pkgDir, targetRel, false)
+              }
+            }
+          }
+        } catch (_error) {
+          record.uncertain = true
+        }
+        return
+      }
+
+      if (!rel.includes('/') && /^tsconfig[^/]*\.json$/i.test(rel)) {
+        const parsed = ts.parseConfigFileTextToJson(absPath, content.toString('utf8'))
+        if (parsed.error || !parsed.config || typeof parsed.config !== 'object') {
+          record.uncertain = true
+          return
+        }
+        const cfg = parsed.config as {
+          extends?: unknown
+          references?: unknown
+          include?: unknown
+          files?: unknown
+          compilerOptions?: { paths?: unknown; rootDirs?: unknown }
+        }
+        const extendsList = Array.isArray(cfg.extends)
+          ? cfg.extends
+          : typeof cfg.extends === 'string'
+            ? [cfg.extends]
+            : []
+        for (const ext of extendsList) {
+          if (typeof ext === 'string' && ext.startsWith('.')) {
+            recordExternalPath(pkgDir, ext, true)
+          } else if (typeof ext === 'string') {
+            const extPkg = packageNameFromSpecifier(ext)
+            const sib = extPkg ? memberByName.get(extPkg) : undefined
+            if (sib && sib !== pkgDir) record.siblings.add(sib)
+          }
+        }
+        if (Array.isArray(cfg.references)) {
+          for (const ref of cfg.references) {
+            if (
+              ref &&
+              typeof ref === 'object' &&
+              typeof (ref as { path?: unknown }).path === 'string'
+            ) {
+              recordExternalPath(pkgDir, (ref as { path: string }).path, false)
+            } else {
+              record.uncertain = true
+            }
+          }
+        }
+        for (const list of [cfg.include, cfg.files, cfg.compilerOptions?.rootDirs]) {
+          if (!Array.isArray(list)) continue
+          for (const entry of list) {
+            if (typeof entry === 'string' && (entry.startsWith('..') || entry.includes('../'))) {
+              recordExternalPath(pkgDir, entry, false)
+            }
+          }
+        }
+        if (
+          cfg.compilerOptions?.paths &&
+          typeof cfg.compilerOptions.paths === 'object' &&
+          !Array.isArray(cfg.compilerOptions.paths)
+        ) {
+          for (const targets of Object.values(
+            cfg.compilerOptions.paths as Record<string, unknown>,
+          )) {
+            if (!Array.isArray(targets)) continue
+            for (const target of targets) {
+              if (
+                typeof target === 'string' &&
+                (target.startsWith('..') || target.includes('../'))
+              ) {
+                recordExternalPath(pkgDir, target, false)
+              }
+            }
+          }
+        }
+        return
+      }
+
+      if (!JS_TS_SOURCE_EXT_RE.test(rel)) return
+      const text = content.toString('utf8')
+      const stripped = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
+      const fileDir = dirname(absPath)
+      const inspectSpecifier = (spec: string): void => {
+        if (!spec || record.uncertain) return
+        if (spec.startsWith('.')) {
+          recordExternalPath(fileDir, spec, false)
+          return
+        }
+        const pkgName = packageNameFromSpecifier(spec)
+        const sib = pkgName ? memberByName.get(pkgName) : undefined
+        if (sib && sib !== pkgDir) {
+          record.siblings.add(sib)
+        }
+      }
+      for (const m of stripped.matchAll(STATIC_MODULE_SPEC_RE)) {
+        if (m[1]) inspectSpecifier(m[1])
+      }
+      for (const m of stripped.matchAll(DYNAMIC_MODULE_SPEC_RE)) {
+        if (m[1]) inspectSpecifier(m[1])
+      }
+      if (!rel.includes('/') && TEST_OR_BUNDLER_CONFIG_RE.test(rel)) {
+        for (const m of stripped.matchAll(RELATIVE_PARENT_LITERAL_RE)) {
+          if (m[1]) recordExternalPath(fileDir, m[1], true)
+        }
+      }
+    }
+
+    const buckets = hashDirectoryFiles(
+      pkgDir,
+      new Set<string>(),
+      budget,
+      record ? inspectMemberFile : undefined,
+    )
+    const installedDeps = hashInstalledDeps(pkgDir)
     if (!buckets || !installedDeps) return null
-    byDir.set(item.dir, {
-      dir: item.dir,
-      rel: item.rel,
+    byDir.set(pkgDir, {
+      dir: pkgDir,
+      rel: pkg.rel,
       ...buckets,
       installedDeps,
     })
+    if (record && !existsSync(join(pkgDir, 'package.json'))) {
+      record.uncertain = true
+    }
+    directDeps.set(pkgDir, record && !record.uncertain ? record : null)
   }
-  return { rootDir: resolvedRoot, byDir }
+
+  // Compute transitive sibling dependency closure per package directory (fail-closed to null).
+  const dependenciesByDir = new Map<string, PackageDependencyClosure | null>()
+  for (const dir of byDir.keys()) {
+    const start = directDeps.get(dir)
+    if (!start) {
+      dependenciesByDir.set(dir, null)
+      continue
+    }
+    const visited = new Set<string>([dir])
+    const queue = [...start.siblings]
+    const siblings = new Set<string>()
+    let dependsOnRootSource = start.dependsOnRootSource
+    let uncertain = false
+    while (queue.length > 0) {
+      const next = queue.shift()!
+      if (visited.has(next)) continue
+      visited.add(next)
+      siblings.add(next)
+      const depRecord = directDeps.get(next)
+      if (!depRecord) {
+        uncertain = true
+        break
+      }
+      if (depRecord.dependsOnRootSource) dependsOnRootSource = true
+      for (const transitive of depRecord.siblings) {
+        if (!visited.has(transitive)) queue.push(transitive)
+      }
+    }
+    dependenciesByDir.set(
+      dir,
+      uncertain
+        ? null
+        : {
+            siblings: [...siblings].sort((a, b) => a.localeCompare(b)),
+            dependsOnRootSource,
+          },
+    )
+  }
+
+  return { rootDir: resolvedRoot, byDir, dependenciesByDir }
 }
 
 /**
@@ -5512,14 +5883,45 @@ function computeStepCacheKey(
   hash.update(`root:${rootFp.configAndScripts}:${rootFp.installedDeps}\n`)
   hash.update(`pkg:${pkgFp.configAndScripts}:${pkgFp.installedDeps}\n`)
 
-  if (step.kind === 'typecheck') {
-    hash.update(`app:${pkgFp.appSource}|test:${pkgFp.testSource}\n`)
-    for (const other of sortedAll) {
-      if (other.dir === pkgFp.dir) continue
+  const hashScopedDependencies = (): void => {
+    const closure = fingerprints.dependenciesByDir.get(pkgFp.dir)
+    if (!closure) {
+      hash.update('scope:all\n')
+      if (pkgFp.dir !== rootFp.dir) {
+        hash.update(`rootApp:${rootFp.appSource}\n`)
+      }
+      for (const other of sortedAll) {
+        if (other.dir === pkgFp.dir) continue
+        hash.update(
+          `sib:${other.rel}:${other.configAndScripts}:${other.appSource}:${other.installedDeps}\n`,
+        )
+      }
+      return
+    }
+    hash.update(`scope:closure:${closure.dependsOnRootSource ? 'rootApp' : 'isolated'}\n`)
+    if (closure.dependsOnRootSource) {
+      hash.update(`rootApp:${rootFp.appSource}\n`)
+    }
+    for (const sibDir of closure.siblings) {
+      const other = fingerprints.byDir.get(sibDir)
+      if (!other) {
+        for (const fallback of sortedAll) {
+          if (fallback.dir === pkgFp.dir) continue
+          hash.update(
+            `sib:${fallback.rel}:${fallback.configAndScripts}:${fallback.appSource}:${fallback.installedDeps}\n`,
+          )
+        }
+        return
+      }
       hash.update(
-        `sib:${other.rel}:${other.configAndScripts}:${other.appSource}:${other.installedDeps}\n`,
+        `dep:${other.rel}:${other.configAndScripts}:${other.appSource}:${other.installedDeps}\n`,
       )
     }
+  }
+
+  if (step.kind === 'typecheck') {
+    hash.update(`app:${pkgFp.appSource}|test:${pkgFp.testSource}\n`)
+    hashScopedDependencies()
     return hash.digest('hex')
   }
 
@@ -5539,23 +5941,13 @@ function computeStepCacheKey(
         : computeBuildOutputDigest(step.dir, step.outDirs ?? DEFAULT_BUILD_OUT_DIRS)
     if (!outDigest) return null
     hash.update(`app:${pkgFp.appSource}|test:${pkgFp.testSource}|out:${outDigest}\n`)
-    for (const other of sortedAll) {
-      if (other.dir === pkgFp.dir) continue
-      hash.update(
-        `sib:${other.rel}:${other.configAndScripts}:${other.appSource}:${other.installedDeps}\n`,
-      )
-    }
+    hashScopedDependencies()
     return hash.digest('hex')
   }
 
   if (step.kind === 'unit') {
     hash.update(`app:${pkgFp.appSource}|test:${pkgFp.testSource}\n`)
-    for (const other of sortedAll) {
-      if (other.dir === pkgFp.dir) continue
-      hash.update(
-        `sib:${other.rel}:${other.configAndScripts}:${other.appSource}:${other.installedDeps}\n`,
-      )
-    }
+    hashScopedDependencies()
     return hash.digest('hex')
   }
 
@@ -5629,6 +6021,7 @@ async function defaultGoServeInput(input: CheckInput): Promise<CheckInput> {
 }
 
 async function defaultSmokeServeOptions(
+  projectRoot: string,
   packages: readonly CheckPackage[],
 ): Promise<{ serve?: NonNullable<PlanCheckOptions['serve']>; skipReason?: string }> {
   const root = packages.find((pkg) => pkg.rel === '.')
@@ -5652,16 +6045,134 @@ async function defaultSmokeServeOptions(
   const port = await availableLoopbackPort()
   const readyPath = script === 'start' && hasApi ? '/health' : '/'
   const ready = new URL(`http://127.0.0.1:${port}${readyPath}`)
-  const assertion =
-    'fetch(process.argv[1]).then(r => { if (!r.ok) { console.error("HTTP " + r.status); process.exit(1) } }).catch(e => { console.error(e); process.exit(1) })'
+  const pageUrl = new URL(`http://127.0.0.1:${port}/`)
+  const hasFrontend =
+    Boolean(app) ||
+    script === 'preview' ||
+    (!hasApi && !root?.go && !root?.python && !root?.runtime)
+
+  let playwrightPkgJson = ''
+  let playwrightEntry = ''
+  let browserName = process.env.MOL_E2E_BROWSER?.trim() || 'chromium'
+  let browserSkipNote = ''
+  if (!hasFrontend) {
+    browserSkipNote = 'API-only project'
+  } else if (process.env.MOL_SMOKE_SKIP_BROWSER === '1') {
+    browserSkipNote = 'MOL_SMOKE_SKIP_BROWSER=1'
+  } else {
+    const browserStepDir = app?.dir ?? projectRoot
+    const readiness = await probeFastBrowserReadiness(projectRoot, {
+      stepDir: browserStepDir,
+      browser: browserName,
+    })
+    if (readiness.status === 'ready') {
+      const installation = resolveProjectPlaywrightInstallation(
+        projectRoot,
+        browserStepDir,
+        browserName,
+        process.env,
+      )
+      if (installation?.runtimeEntryPath) {
+        playwrightPkgJson = join(installation.projectDir, 'package.json')
+        playwrightEntry = installation.runtimeEntryPath
+        browserName = installation.browser
+      } else {
+        browserSkipNote = `Playwright ${browserName} runtime entry unavailable`
+      }
+    } else if (readiness.status === 'not-applicable') {
+      browserSkipNote = 'no browser E2E tooling configured'
+    } else if (readiness.status === 'skipped') {
+      browserSkipNote = readiness.reason ?? 'browser check opted out'
+    } else {
+      browserSkipNote = `Playwright ${browserName} unavailable (${readiness.status})`
+    }
+  }
+
+  const assertion = [
+    'const [readyUrl, pageUrl, pwPkgJson, pwEntry, browserName, skipNote, checkPage] = process.argv.slice(1);',
+    '(async () => {',
+    '  const r = await fetch(readyUrl);',
+    '  if (!r.ok) { console.error("HTTP " + r.status + " at " + readyUrl); process.exit(1); }',
+    '  if (checkPage === "1" && pageUrl !== readyUrl) {',
+    '    const pr = await fetch(pageUrl);',
+    '    if (!pr.ok) { console.error("HTTP " + pr.status + " at " + pageUrl); process.exit(1); }',
+    '  }',
+    '  if (!pwEntry) {',
+    '    if (skipNote) console.log("MLCL_SMOKE_NOTE: production browser smoke skipped (" + skipNote + ")");',
+    '    return;',
+    '  }',
+    '  const { createRequire } = await import("node:module");',
+    '  const req = createRequire(pwPkgJson);',
+    '  const pw = req(pwEntry);',
+    '  const bt = pw && pw[browserName];',
+    '  if (!bt || typeof bt.launch !== "function") {',
+    '    console.log("MLCL_SMOKE_NOTE: production browser smoke skipped (Playwright " + browserName + " launcher unavailable)");',
+    '    return;',
+    '  }',
+    '  const browser = await bt.launch({ headless: true });',
+    '  const pageErrors = [];',
+    '  const consoleErrors = [];',
+    '  try {',
+    '    const context = await browser.newContext();',
+    '    const page = await context.newPage();',
+    '    await page.addInitScript(() => {',
+    '      globalThis.__mlclSmokeCsp = [];',
+    '      document.addEventListener("securitypolicyviolation", (ev) => {',
+    '        globalThis.__mlclSmokeCsp.push({',
+    '          directive: ev.effectiveDirective || ev.violatedDirective || "unknown",',
+    '          blockedURI: ev.blockedURI || "",',
+    '        });',
+    '      });',
+    '    });',
+    '    page.on("pageerror", (err) => pageErrors.push(err && err.message ? err.message : String(err)));',
+    '    page.on("console", (msg) => { if (msg.type() === "error") consoleErrors.push(msg.text()); });',
+    '    const nav = await page.goto(pageUrl, { waitUntil: "domcontentloaded", timeout: 15000 });',
+    '    if (nav && nav.status() >= 400) {',
+    '      console.error("Browser navigation HTTP " + nav.status() + " at " + pageUrl);',
+    '      process.exit(1);',
+    '    }',
+    '    await page.waitForLoadState("networkidle", { timeout: 3000 }).catch(() => {});',
+    '    await page.waitForTimeout(150);',
+    '    const cspViolations = await page.evaluate(() => globalThis.__mlclSmokeCsp || []);',
+    '    const failures = [];',
+    '    for (const v of cspViolations) failures.push("CSP violation (" + v.directive + "): blocked " + (v.blockedURI || "inline"));',
+    '    for (const e of pageErrors) failures.push("Page error: " + e);',
+    '    for (const e of consoleErrors) failures.push("Console error: " + e);',
+    '    if (failures.length > 0) {',
+    '      for (const f of failures) console.error(f);',
+    '      process.exit(1);',
+    '    }',
+    '    console.log("MLCL_SMOKE_NOTE: production browser smoke passed (0 CSP violations, 0 page errors, 0 console errors)");',
+    '  } finally {',
+    '    await browser.close().catch(() => {});',
+    '  }',
+    '})().catch((e) => { console.error(e && e.message ? e.message : String(e)); process.exit(1); });',
+  ].join(' ')
+
+  const smokeArgs = [
+    ready.href,
+    pageUrl.href,
+    playwrightPkgJson,
+    playwrightEntry,
+    browserName,
+    browserSkipNote,
+    hasFrontend ? '1' : '0',
+  ]
+    .map(shellWord)
+    .join(' ')
+
   return {
     serve: {
       ready,
-      run: `node -e ${shellWord(assertion)} ${shellWord(ready.href)}`,
+      run: `node -e ${shellWord(assertion)} ${smokeArgs}`,
       start: script,
       dir: targetPkg.dir,
       requireOk: true,
       extraEnv: {
+        NODE_ENV: 'production',
+        ...(script === 'start' && hasFrontend && process.env.SERVE_STATIC === undefined
+          ? { SERVE_STATIC: '1' }
+          : {}),
         PORT: String(port),
         VITE_PREVIEW_PORT: String(port),
         HOST: '127.0.0.1',
@@ -5855,7 +6366,7 @@ export async function runCheckLocal(
     const hasExplicitServeArgs =
       input.ready !== undefined || input.run !== undefined || input.start !== undefined
     if (input.smoke === true && !hasExplicitServeArgs && !standAloneGo && !fullStackGo) {
-      const smoke = await defaultSmokeServeOptions(packages)
+      const smoke = await defaultSmokeServeOptions(root, packages)
       serve = smoke.serve
       smokeSkipReason = smoke.skipReason
     } else {
@@ -6108,16 +6619,24 @@ async function executePlannedCheck(
     cacheDirty = true
   }
 
+  const packagesByDir = new Map(packages.map((pkg) => [pkg.dir, pkg]))
+  const hasParallelSteps =
+    plan.steps.filter((s) => s.kind !== 'serve' && s.kind !== 'preflight-browser').length > 1
+
   const run = async (step: PlannedCheckStep): Promise<void> => {
     if (reusedSteps.has(step) || deferredSteps.has(step)) return
     if (tryReuseStep(step)) return
     options.onProgress?.({ type: 'start', step })
     const stepStarted = Date.now()
     let result: CheckStepResult
+    const execStep =
+      hasParallelSteps && step.kind === 'unit'
+        ? boundParallelVitestStep(step, packagesByDir.get(step.dir))
+        : step
     try {
       result = await runStep(
         root,
-        step,
+        execStep,
         controller.signal,
         (text) => options.onProgress?.({ type: 'note', step, text }),
         options.sandboxMarkerPath,
@@ -6168,7 +6687,6 @@ async function executePlannedCheck(
   // When a lint step mutates workspace files (via `--fix`/`--write` on the command line or
   // inside its resolved npm script), let it finish writing files in that workspace before
   // compile/build/test steps read those same files.
-  const packagesByDir = new Map(packages.map((pkg) => [pkg.dir, pkg]))
   const fixingLintByDir = new Map<string, Promise<void>>()
   const registerFixingLint = (dir: string, done: Promise<void>): void => {
     const prev = fixingLintByDir.get(dir)

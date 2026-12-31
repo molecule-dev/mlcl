@@ -9,20 +9,18 @@ keywords: [static site, margin notes, provenance, summaries, summary cache, mark
 planPhrases: [margin notes with summaries, static document provenance, cached section summaries]
 ---
 
-# Static Annotated Documentation (M1 summaries + M2 provenance + M3 margin notes)
+# Static Annotated Documentation
 
-**When to copy this example:** you are building a static Markdown documentation
-site, research archive, or technical handbook that needs cached section
-summaries, machine-readable authorship provenance from declared transcripts,
-responsive margin notes with strict-CSP external assets, and browser E2E
-coverage for desktop and phone touch interactions.
+**When to use this example:** you are building a static Markdown documentation
+site or research archive that combines cached per-section summaries, strict
+authorship provenance over explicitly declared transcripts, strict-CSP margin
+notes, and Playwright desktop/phone E2E checks.
 
 ## What you'll install
 
-From a `--type static --framework none` project (which already includes
-`@molecule/api-static-site`, `@molecule/api-content`, `@molecule/api-content-markdown`,
-and `@molecule/app-markdown-marked`), add the summarization, provenance,
-transcript, and margin-notes packages:
+From a `--type static --framework none` project (`@molecule/api-static-site`,
+`@molecule/api-content`, `@molecule/api-content-markdown`,
+`@molecule/app-markdown-marked`), add:
 
 ```bash
 npm install \
@@ -35,94 +33,47 @@ npm install \
   @molecule/app-margin-notes-html
 ```
 
-For browser E2E verification, install `@molecule/app-e2e-fixtures-default` (already
-installed when E2E is enabled on the scaffold).
+Browser E2E tests use `@molecule/app-e2e-fixtures-default` (included when E2E
+is enabled on the scaffold).
 
-## Package-owned reusable building blocks
+## Package-owned building blocks
 
-Use the package-owned subpaths directly in new annotated static documentation sites so you do not have to copy boilerplate helpers by hand:
+Import the package-owned subpaths directly rather than hand-writing pipeline or
+Playwright geometry code:
 
-- **`@molecule/api-static-site/annotated`**: exports `prepareAnnotatedDocument`, `createAnnotatedSiteHooks`, `createFixtureSummarizer`, and `createMemorySummaryCache` for build-time summary caching, strict provenance, declared transcript containment, and `siteHooks` wiring.
-- **`@molecule/app-margin-notes-html/testing`**: exports `assertMarginNotesDesktopGeometry`, `assertMarginNotesSwitchToggle`, `assertMarginNotesPhonePanel`, and `assertMarginNotesTapTargets` for desktop sticky/switch/parity and phone touch Playwright verification.
-
-The local reference files in this example (`api/lib/document-pipeline.ts`, `api/lib/site-hooks.ts`, and `app/e2e/margin-notes-assertions.ts`) remain standalone-compilable reference implementations showing how every layer composes end to end.
+- **`@molecule/api-static-site/annotated`**: `prepareAnnotatedDocument`,
+  `createAnnotatedSiteHooks`, `createAnnotatedAssetTags`,
+  `createTranscriptHref`, `createFixtureSummarizer`, and
+  `createMemorySummaryCache`.
+- **`@molecule/app-margin-notes-html/testing`**:
+  `assertMarginNotesDesktopGeometry`, `assertMarginNotesSwitchToggle`,
+  `assertMarginNotesPhonePanel`, `assertMarginNotesTapTargets`, and
+  `assertMarginNotesPlainDocument`.
 
 ## Files in this example
 
 | Path | What it does |
 | ---- | ------------ |
-| `api/lib/document-pipeline.ts` | Generalized `prepareAnnotatedDocument` composition accepting pre-parsed Markdown blocks or raw Markdown, configurable `sectionPolicy` (`headingLevel`, `minWords`, `maxWords`, `maxCharacters`), root-contained declared `transcripts`, injected `summarizers`/`cache`/`failurePolicy`, and configurable `presentation` (`kinds`, `align`, `markLabel`). |
-| `api/lib/site-hooks.ts` | Connects `prepareAnnotatedDocument` through `siteHooks.enrichPosts`, `extraFiles`, and `watchDirs` while keeping `loadPosts` (`src/content.ts`) purely responsible for reading and validating Markdown. |
-| `api/__tests__/document-pipeline.test.ts` | Unit tests covering warm offline cache reuse (`summarizers: []`), configurable heading/word policies, terminal failure policies (`'omit'`, `'throw'`, `'throw-on-provider-error'`), root-contained declared transcripts, strict unresolved-metadata rejection, and `siteHooks` integration. |
-| `app/e2e/margin-notes-assertions.ts` | Reusable Playwright browser assertion helpers for desktop sticky positioning, switch state sync, two-way hover/focus parity, empty-gutter behavior, and phone (`390px`, `hasTouch: true`) reading-line scroll tracking and tap dismissal. |
-| `app/e2e/annotated-docs.spec.ts` | Browser E2E spec combining accessible Playwright role locators (`getByRole`) with the reusable helpers in `app/e2e/margin-notes-assertions.ts`. |
+| `api/lib/document-pipeline.ts` | Thin consumer re-exporting `@molecule/api-static-site/annotated` (`prepareAnnotatedDocument`, `createFixtureSummarizer`, `createMemorySummaryCache`, section/transcript helpers). |
+| `api/lib/site-hooks.ts` | Connects `createAnnotatedSiteHooks`, `createAnnotatedAssetTags`, and `createTranscriptHref` from `@molecule/api-static-site/annotated` into `siteHooks` while keeping `src/content.ts` (`loadPosts`) pure. |
+| `api/__tests__/document-pipeline.test.ts` | Zero-cast unit tests using `createFixtureSummarizer`, `createMemorySummaryCache`, file-cache offline reuse (`summarizers: []`), declared transcript containment, strict unresolved provenance rejection, and `createAnnotatedSiteHooks`. |
+| `app/e2e/margin-notes-assertions.ts` | Thin Playwright wrapper re-exporting `@molecule/app-margin-notes-html/testing` assertions plus a touch-enabled `390x844` phone context helper. |
+| `app/e2e/annotated-docs.spec.ts` | Playwright E2E spec combining `getByRole` locators with `@molecule/app-margin-notes-html/testing` for desktop geometry, switch toggling, plain-page rendering, and phone panel/tap targets. |
 
-## How the layers compose
+## Snap-together flow
 
-1. **Keep `loadPosts` pure; enrich inside `siteHooks.enrichPosts`:** leave
-   `src/content.ts` focused on reading and validating Markdown into `Post`
-   records (`body`, `blocks`, `frontMatter`). Run `prepareAnnotatedDocument`
-   inside `siteHooks.enrichPosts` (opening the summary cache once per build),
+1. **Keep `loadPosts` pure; enrich inside `siteHooks`:** wire
+   `createAnnotatedSiteHooks` in `src/site-hooks.ts` to populate `post.annotated`,
    emit `margin-notes.css`, `margin-notes.js`, `provenance.json`,
-   `summaries.json`, and declared `transcripts/*` from `siteHooks.extraFiles`,
-   and register the transcripts folder in `siteHooks.watchDirs`.
-2. **Summaries (`createPublishedSummaries`):** pass `summarizers` straight
-   through, including `summarizers: []` in keyless builds. Verified `.cache`
-   entries resolve to `{ available: true, cached: true, summary, model, prompt, contentKey }`
-   and publish `row.summary` unchanged (never post-processed with regex
-   sentence splitters). Uncached sections stay as `{ available: false, reason, contentKey }`
-   in JSON and `provenance.auxiliary` while being filtered out of reader-facing
-   margin notes (or failing loudly under `failurePolicy: 'throw'` /
-   `'throw-on-provider-error'`).
-3. **Provenance (`createPublishedProvenance(..., { mode: 'strict' })`):** validate
-   that `transcriptsDir` stays inside `site.rootDir`, then pass
-   `rootDir: transcriptsDir` (not `site.rootDir`) to `prepareAnnotatedDocument`
-   / `resolveDeclaredTranscripts` so explicitly declared transcripts stay
-   strictly contained inside `transcriptsDir` (realpath containment +
-   `readTranscriptFiles` + `prepareTranscriptArtifacts`). When rendering HTML
-   links to published transcript artifacts, encode the filename segment with
-   `encodeURIComponent(artifact.outputName)` first, then escape the full href
-   with `escapeHtml(...)` (see `renderTranscriptLinks` in `api/lib/site-hooks.ts`).
-   Map each `PublishedSummary` row into an auxiliary entry (`sectionId: row.id`,
-   `contentHash: row.contentKey`), and serialize in strict mode. Original
-   `words`, `aiWords`, `aiShare`, `models`, and `spans` cover original authored
-   prose only; never mutate span origins without recomputing totals or fall back
-   to unrelated session models.
-4. **Render-time Markdown + Margin Notes (`parseMarkdownBlocks` + `createMarginNotesPieceAttributes` + `renderMarginNotes`):**
-   attach `data-mn-target`, `data-mn-notes`, and `data-mn-marked` during the
-   Markdown AST render pass by piece identity so repeated identical paragraphs,
-   nested lists, blockquotes, and table rows annotate unambiguously without
-   `indexOf` or regex HTML surgery. Load `margin-notes.css` BEFORE `site.css`
-   on every reading page, and load `margin-notes.js` with `defer` only when
-   `layout.hasNotes` is true. Keep `summary` on `panel: 'follow'` (active while
-   switched on) and `provenance` on `panel: 'tap'` (follows when switched on,
-   tap-to-reveal on marked passages when switched off).
-5. **Reusable Playwright verification (`@molecule/app-margin-notes-html/testing` and `app/e2e/margin-notes-assertions.ts`):**
-   prefer `@molecule/app-margin-notes-html/testing`
-   (`assertMarginNotesDesktopGeometry`, `assertMarginNotesSwitchToggle`,
-   `assertMarginNotesPhonePanel`, `assertMarginNotesTapTargets`) or the local
-   reference helpers (`assertDesktopStickyPositioning`,
-   `assertDesktopSwitchStates`, `assertDesktopTwoWayParity`,
-   `assertEmptyGutterBehavior`, `createPhoneTouchContext`,
-   `assertPhoneReadingLineTracking`, and `assertPhoneTapDismissal`) across
-   static docs projects.
-
-## Anti-patterns
-
-- Do not stuff summarization, provenance, or transcript I/O into `src/content.ts`
-  (`loadPosts`): run cross-post and async enrichment inside `siteHooks.enrichPosts`.
-- Do not short-circuit before opening the summary cache when no API key is set:
-  pass `summarizers: []` into `createPublishedSummaries` so committed cache
-  entries still serve offline.
-- Do not copy source prose or headings as a fallback summary or post-process
-  accepted `row.summary` text with regex sentence splitters: keep
-  `{ available: false }` in JSON and omit unavailable items from margin notes.
-- Do not mix generated summary models into top-level provenance `models`,
-  mutate span origins after `createPublishedProvenance`, or sweep undeclared
-  transcript files from disk.
-- Do not patch rendered HTML strings with `indexOf` or regexes to insert
-  `data-mn-target`: pass `createMarginNotesPieceAttributes(...)` to
-  `parseMarkdownBlocks`.
-- Do not call Playwright `page.tap()` without `hasTouch: true` in the browser
-  context, and do not assume `headingTop - 120` activates a section when a
-  heading-free lead still intersects below `--mn-sticky-top`.
+   `summaries.json`, and declared `transcripts/*` via `extraFiles`, and watch
+   the transcripts directory via `watchDirs`.
+2. **Offline-safe summaries:** always pass `summarizers` straight through
+   (including `summarizers: []` in keyless builds) so committed `.cache` hits
+   resolve offline and unavailable sections stay `{ available: false }` in JSON
+   without falling back to source prose.
+3. **Strict CSP assets:** call `createAnnotatedAssetTags(site, hasNotes)` so
+   `margin-notes.css` loads before `site.css` on every reading page and
+   `margin-notes.js` loads with `defer` only when `hasNotes` is true.
+4. **Playwright verification:** import the five assertions from
+   `@molecule/app-margin-notes-html/testing` (or `./margin-notes-assertions.js`)
+   and use a `hasTouch: true` mobile context (`390x844`) for phone tap checks.

@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { METHODS as nodeHttpMethods } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -7423,6 +7423,169 @@ describe('compactScaffoldResult', () => {
       if (!tight.editMap && tight.trust) {
         expect(tight.trust).not.toContain('editMap')
       }
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('preserves the untruncated snap-together trust rule through compaction, browserReadiness attachment, and turn-0 host instructions', async () => {
+    const { attachBrowserReadinessWithinBudget } = await import('../../../mcp/src/server.js')
+    const dir = mkdtempSync(join(tmpdir(), 'scaffold-trust-preserve-'))
+    try {
+      const apiHandlersDir = join(dir, 'api', 'src', 'handlers')
+      const appResDir = join(dir, 'app', 'src', 'resources')
+      const appCompDir = join(dir, 'app', 'src', 'components')
+      const appPagesDir = join(dir, 'app', 'src', 'pages')
+      const appE2eDir = join(dir, 'app', 'e2e')
+      for (const d of [apiHandlersDir, appResDir, appCompDir, appPagesDir, appE2eDir]) {
+        mkdirSync(d, { recursive: true })
+      }
+      writeFileSync(join(dir, 'api', 'src', 'server.ts'), 'export function create() {}\n')
+      writeFileSync(join(apiHandlersDir, 'index.ts'), 'export const handlers = []\n')
+      writeFileSync(
+        join(apiHandlersDir, 'articles.ts'),
+        [
+          "router.post('/api/articles', create)",
+          "router.get('/api/articles', list)",
+          "router.get('/api/articles/:slug', read)",
+          "router.put('/api/articles/:slug', update)",
+          "router.delete('/api/articles/:slug', del)",
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(apiHandlersDir, 'comments.ts'),
+        [
+          "router.post('/api/:resourceType/:resourceId/comments', create)",
+          "router.get('/api/:resourceType/:resourceId/comments', list)",
+          "router.delete('/api/comments/:commentId', del)",
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(appResDir, 'articles.ts'),
+        [
+          'export function useArticles(params?: Record<string, unknown>) { return params }',
+          'export function useArticlesPage(params?: Record<string, unknown>) { return params }',
+          'export function useArticle(id: string | null) { return id }',
+          'export async function createArticle(input: Record<string, unknown>) { return input }',
+          'export async function updateArticle(id: string, input: Record<string, unknown>) { return { id, input } }',
+          'export async function deleteArticle(id: string) { return id }',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(
+        join(appResDir, 'comments.ts'),
+        [
+          'export function useComments(type: string, id: string) { return { type, id } }',
+          'export async function createComment(type: string, id: string, input: Record<string, unknown>) { return { type, id, input } }',
+          'export async function deleteComment(id: string) { return id }',
+        ].join('\n') + '\n',
+      )
+      writeFileSync(join(appPagesDir, 'Login.tsx'), 'export function Login() { return null }\n')
+      writeFileSync(join(appPagesDir, 'Signup.tsx'), 'export function Signup() { return null }\n')
+      writeFileSync(join(appPagesDir, 'Home.tsx'), 'export function Home() { return null }\n')
+      writeFileSync(join(appCompDir, 'Header.tsx'), 'export function Header() { return null }\n')
+      writeFileSync(
+        join(appCompDir, 'UserMenu.tsx'),
+        'export function UserMenu() { return null }\n',
+      )
+      writeFileSync(
+        join(appCompDir, 'AuthGuard.tsx'),
+        'export function AuthGuard() { return null }\n',
+      )
+      writeFileSync(join(appE2eDir, 'smoke.spec.ts'), 'export {}\n')
+
+      const compacted = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'margins',
+          path: dir,
+          type: 'full-stack',
+          framework: 'react',
+          e2e: true,
+          packages: [
+            '@molecule/api-database-sqlite',
+            '@molecule/api-search-sqlite',
+            '@molecule/api-resource-user',
+            '@molecule/api-resource-article',
+            '@molecule/api-resource-comment',
+            '@molecule/app-ui-react',
+            '@molecule/app-header-react',
+            '@molecule/app-theme-css-variables',
+          ],
+        }),
+      )
+      const withReadiness = attachBrowserReadinessWithinBudget(
+        JSON.parse(compacted) as Record<string, unknown>,
+        {
+          status: 'missing-libs',
+          browser: 'chromium',
+          missingLibs: ['libnspr4.so', 'libnss3.so', 'libgbm.so.1'],
+          requiresPrivilegedInstall: true,
+          fixCommand:
+            "bash -o pipefail -c 'sudo npx playwright install-deps chromium 2>&1 | tail -n 20'",
+          summary:
+            'Playwright chromium missing Linux libs (libnspr4.so, libnss3.so, libgbm.so.1). Install OS libs with administrator privileges.',
+        },
+        dir,
+        SCAFFOLD_COMPACT_TARGET_CHARS,
+        true,
+      )
+      expect(withReadiness).not.toBeNull()
+      expect(withReadiness!.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
+      const parsed = JSON.parse(withReadiness!) as {
+        trust?: string
+        alreadyWired?: Record<string, string>
+        editMap?: Record<string, string[]>
+        browserReadiness?: { requiresPrivilegedInstall?: boolean; nextAction?: string }
+      }
+      expect(parsed.trust).toBeDefined()
+      expect(parsed.trust!).not.toMatch(/\.\.\.$/)
+      expect(parsed.trust!).toMatch(/only open (?:edited files|files you are about to edit)/)
+      expect(parsed.trust!).toMatch(
+        /Trust (?:alreadyWired\+editMap|alreadyWired|editMap|already-wired scaffold files)/,
+      )
+      expect(parsed.alreadyWired).toBeDefined()
+      expect(parsed.editMap).toBeDefined()
+      expect(parsed.browserReadiness?.requiresPrivilegedInstall).toBe(true)
+      expect(parsed.browserReadiness?.nextAction).toBeUndefined()
+
+      // Even under tight pressure where readiness pushes past the cap, `trust` must NEVER be sliced with `...`.
+      const tightBudget = Math.max(4_500, compacted.length + 40)
+      const tightWithReadiness = attachBrowserReadinessWithinBudget(
+        JSON.parse(compacted) as Record<string, unknown>,
+        {
+          status: 'missing-libs',
+          browser: 'chromium',
+          missingLibs: ['libnspr4.so', 'libnss3.so', 'libgbm.so.1'],
+          requiresPrivilegedInstall: true,
+          fixCommand:
+            "bash -o pipefail -c 'sudo npx playwright install-deps chromium 2>&1 | tail -n 20'",
+          summary:
+            'Playwright chromium missing Linux libs (libnspr4.so, libnss3.so, libgbm.so.1). Install OS libs with administrator privileges.',
+        },
+        dir,
+        tightBudget,
+        true,
+      )
+      expect(tightWithReadiness).not.toBeNull()
+      expect(tightWithReadiness!.length).toBeLessThanOrEqual(tightBudget)
+      const tightParsed = JSON.parse(tightWithReadiness!) as {
+        trust?: string
+        browserReadiness?: { requiresPrivilegedInstall?: boolean; nextAction?: string }
+      }
+      expect(tightParsed.trust).toBeDefined()
+      expect(tightParsed.trust!).not.toMatch(/\.\.\.$/)
+      expect(tightParsed.trust!).toMatch(/only open (?:edited files|files you are about to edit)/)
+      expect(tightParsed.browserReadiness?.requiresPrivilegedInstall).toBe(true)
+      expect(tightParsed.browserReadiness?.nextAction).toBeUndefined()
+
+      // Turn-0 host instructions must surface the snap-together trust rule directly.
+      const agentInitTpl = readFileSync(
+        join(import.meta.dirname, '../../../templates/shared/agent-init-section.md.tpl'),
+        'utf8',
+      )
+      expect(agentInitTpl).toContain('Trust the scaffold')
+      expect(agentInitTpl).toContain('alreadyWired')
+      expect(agentInitTpl).not.toContain('\u2014')
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

@@ -6174,9 +6174,7 @@ function enforceScaffoldBudget(
         }
       }
       if (typeof compact.trust === 'string') {
-        const nextTrust = compact.trust
-          .replace(/^Installed scaffold\.\s*/, '')
-          .replace(/;\s*only open edited files\.$/, '.')
+        const nextTrust = compact.trust.replace(/^Installed scaffold\.\s*/, '')
         if (nextTrust !== compact.trust) {
           compact.trust = nextTrust
           changed = true
@@ -8171,8 +8169,8 @@ export function compactScaffoldResult(
       : isStaticNode
         ? `${scaffoldState}. Static Node generator (@molecule/api-static-site +/dev). ${staticUiDiscovery!.compact}`
         : hasAuth
-          ? `${scaffoldState}. ${fallbackAuthNote};principal:String(user.id)|'anonymous'|'public'. ${compactNoBulkCat}`
-          : `${scaffoldState}. No auth/login;principal:'public'. ${compactNoBulkCat}`
+          ? `${compactNoBulkCat} ${fallbackAuthNote};principal:String(user.id)|'anonymous'|'public'.`
+          : `${compactNoBulkCat} No auth/login;principal:'public'.`
     const verifyFallback = isStaticNode
       ? hasE2E
         ? `README;check_project({steps:"${verifySteps}",fix:true}). Playwright is already configured (preflight-browser,e2e).`

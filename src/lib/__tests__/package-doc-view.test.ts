@@ -186,10 +186,10 @@ describe('packageDocView', () => {
       short,
       body: makeBlock(short),
     }))
-    const batch = formatBatchPackageDocs(entries)
-    expect(batch.length).toBeLessThanOrEqual(BATCH_DOC_DEFAULT_MAX_CHARS)
+    const batch = formatBatchPackageDocs(entries, 6_000)
+    expect(batch.length).toBeLessThanOrEqual(6_000)
     expect(batch).toContain('trimmed for batch budget')
-    expect(batch).not.toContain('—')
+    expect(batch).not.toContain('\u2014')
     for (const { short } of entries) {
       expect(batch).toContain(`## @molecule/${short}`)
     }
@@ -502,7 +502,7 @@ describe('Wave 23: deterministic pagination, compact missing sections, and omitS
       ['Styling & CSS variables', 'Selectors for tests', 'Browser Behavior', 'Extra Fourth'],
     )
     expect(compact).toBe(
-      'No section "Styling & DOM Hooks" in this README. Closest sections: "Styling & CSS variables", "Selectors for tests", "Browser Behavior".',
+      'No section "Styling & DOM Hooks" in this README. Closest sections: "Styling & CSS variables", "Selectors for tests", "Browser Behavior". Available sections: A, B, C.',
     )
     expect(compact).not.toContain('Its sections:')
     expect(compact).not.toContain('Extra Fourth')
@@ -834,11 +834,11 @@ describe('Wave 27 P0.3: prospective reads, lossless code fragments, and serializ
 })
 
 describe('Wave 29b: inherited interface resolution in section lookups and reshaped overview/batch defaults', () => {
-  it('sets compact single overview default to 2,000, bare batch defaults to 3,600 prospective / 5,000 installed, and mixed explicit default to 10,000', () => {
+  it('sets Wave 29d overview default to 2,000 and batch soft/hard ceilings to 16,000 / 24,000', () => {
     expect(OVERVIEW_VIEW_MAX_CHARS).toBe(2_000)
-    expect(BATCH_DOC_PROSPECTIVE_DEFAULT_MAX_CHARS).toBe(3_600)
-    expect(BATCH_DOC_DEFAULT_MAX_CHARS).toBe(5_000)
-    expect(BATCH_DOC_EXPLICIT_DEFAULT_MAX_CHARS).toBe(10_000)
+    expect(BATCH_DOC_PROSPECTIVE_DEFAULT_MAX_CHARS).toBe(16_000)
+    expect(BATCH_DOC_DEFAULT_MAX_CHARS).toBe(16_000)
+    expect(BATCH_DOC_EXPLICIT_DEFAULT_MAX_CHARS).toBe(16_000)
   })
 
   it('resolves inherited members when querying section: "ChildConfig" in a synthetic README', () => {

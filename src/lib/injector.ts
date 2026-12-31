@@ -2945,8 +2945,16 @@ function generateAppThemeBondSetup(
     defaultProviderFor(pkg.molecule.implements, entries, [], framework) === pkg.name
   // A scoped factory keeps its configuration shape when selected explicitly on another renderer.
   const scope = entries.get(pkg.name)?.framework ?? pkg.molecule.framework
-  const documentOption = scope ? '' : '\n  applyToDocument: false,'
+  // Web CSS-variables providers use CSP-safe external CSS / mode-only application
+  // (`applyToDocument: false` prevents runtime `<style>` injection under strict
+  // `style-src 'self'`, while `setup*()` syncs `data-mol-theme`, `data-mol-mode`,
+  // and `applyMode()` for dark-mode toggling).
+  const isBrowserModeOnly = !scope
+  const documentOption = isBrowserModeOnly ? '\n  applyToDocument: false,' : ''
 
+  const stylingImport = isBrowserModeOnly
+    ? "import { applyMode } from '@molecule/app-styling'\n"
+    : ''
   const typeImport = `import type { Theme } from '${pkg.molecule.implements}'`
   const setterImport = `import { setProvider } from '${pkg.molecule.implements}'`
 
@@ -2994,7 +3002,7 @@ ${colorEntries}
 export const themeProvider = ${createFn}({
   themes: [defaultLightTheme, darkTheme],
   defaultTheme: 'light',
-  systemDefault: true,
+  systemDefault: true,${documentOption}
   persistKey: 'molecule-theme',
 })`
     } else {
@@ -3003,7 +3011,7 @@ export const themeProvider = ${createFn}({
 export const themeProvider = ${createFn}({
   themes: [lightTheme, darkTheme],
   defaultTheme: 'light',
-  systemDefault: true,
+  systemDefault: true,${documentOption}
   persistKey: 'molecule-theme',
 })`
     }
@@ -3019,10 +3027,33 @@ export const themeProvider = ${createFn}({
   }
 
   // Only include the `Theme` type import when the generated code actually
-  // references it — i.e. the custom-colors branch that declares a typed
-  // `defaultLightTheme` constant. Without this, projects that have no
+  // references it (the custom-colors branch that declares a typed
+  // `defaultLightTheme` constant). Without this, projects that have no
   // theme.css color overrides get a dead import (TS6133).
   const needsTypeImport = usesThemeType
+  const modeSyncBlock = isBrowserModeOnly
+    ? `
+function applyDocumentThemeMode(theme: { name: string; mode: string }): void {
+  if (typeof document === 'undefined') return
+  const root = document.documentElement
+  root.setAttribute('data-mol-theme', theme.name)
+  root.setAttribute('data-mol-mode', theme.mode)
+  applyMode(root, theme.mode)
+}
+
+let modeSubscriptionCleanup: (() => void) | undefined
+
+export function setup${pascal}(): void {
+  setProvider(themeProvider)
+  applyDocumentThemeMode(themeProvider.getTheme())
+  if (!modeSubscriptionCleanup) {
+    modeSubscriptionCleanup = themeProvider.subscribe(applyDocumentThemeMode)
+  }
+}`
+    : `
+export function setup${pascal}(): void {
+  setProvider(themeProvider)
+}`
 
   return `/**
  * ${pascal} bond setup
@@ -3031,12 +3062,9 @@ export const themeProvider = ${createFn}({
  * Exports themeProvider for use in MoleculeProvider.
  */
 
-${needsTypeImport ? `${typeImport}\n` : ''}${setterImport}
+${stylingImport}${needsTypeImport ? `${typeImport}\n` : ''}${setterImport}
 ${importStatement(imports, pkg.name)}
-${themeSetup}
-export function setup${pascal}(): void {
-  setProvider(themeProvider)
-}
+${themeSetup}${modeSyncBlock}
 `
 }
 

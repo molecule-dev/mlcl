@@ -17,7 +17,12 @@ import { ts } from 'ts-morph'
 
 import { createApiExtractionSession } from './api-extraction-session.js'
 import { type ExtractedModule, extractPackageApi } from './api-extractor.js'
-import { generateMoleculeMd, type PackageJson } from './docs-generator.js'
+import {
+  buildEntryPointIndex,
+  type EntryPointIndexItem,
+  generateMoleculeMd,
+  type PackageJson,
+} from './docs-generator.js'
 import { stripFrameworkSuffix } from './features.js'
 import { formatGeneratedMarkdown } from './format.js'
 import type { Registry, RegistryEntry } from './schema.js'
@@ -44,6 +49,8 @@ export interface GeneratedDoc {
   readmePath: string
   /** Full generated markdown content. */
   md: string
+  /** Machine-readable entry-point index (root `.` plus any concrete typed subpath exports). */
+  entryPoints?: EntryPointIndexItem[]
 }
 
 /**
@@ -368,11 +375,13 @@ export async function generateDocs(
     if (unknown.length) misnamed.push(`  ${entry.path}/README.md (${name}): ${unknown.join(', ')}`)
 
     const readmePath = join(pkgDir, 'README.md')
+    const entryPoints = buildEntryPointIndex(name, extracted)
     docs.push({
       name,
       entry,
       readmePath,
       md: await formatGeneratedMarkdown(md, readmePath),
+      ...(entryPoints.length > 0 ? { entryPoints } : {}),
     })
   }
 

@@ -275,9 +275,11 @@ export interface FastBrowserReadinessResult {
   revision?: string
   executablePath?: string
   missingLibs?: string[]
-  /** Preferred quiet remediation action when automatic preflight can proceed. */
+  /** True when missing Linux OS shared libraries require privileged (root/admin) installation. */
+  requiresPrivilegedInstall?: boolean
+  /** Preferred quiet remediation action when automatic preflight can proceed without failing. */
   nextAction?: string
-  /** Shell fallback only when automatic remediation cannot proceed (e.g. missing npm package). */
+  /** Shell command when manual or administrator remediation is required (e.g. missing npm package or OS libs). */
   fixCommand?: string
   summary: string
 }
@@ -938,6 +940,7 @@ export async function probeFastBrowserReadiness(
   }
 
   const tag = versionTag(installation)
+  const isNonRootPosix = deps.platform !== 'win32' && deps.uid !== 0
   if (!installation.executableExists || !installation.executablePath) {
     const missingHostLibs = await probeHostLinuxBrowserSharedLibs(
       browser,
@@ -948,6 +951,28 @@ export async function probeFastBrowserReadiness(
     if (missingHostLibs.length > 0) {
       const listed = missingHostLibs.slice(0, 3).join(', ')
       const extra = missingHostLibs.length > 3 ? `, +${missingHostLibs.length - 3} more` : ''
+      const depsCmd = formatBoundedInstallDepsCommand(
+        localInstallCommand(installation, 'install-deps'),
+      )
+      const combinedCmd = formatBoundedInstallDepsCommand(
+        `${localInstallCommand(installation, 'install')} && ${localInstallCommand(installation, 'install-deps')}`,
+      )
+      if (isNonRootPosix) {
+        return {
+          status: 'missing-binary',
+          browser,
+          ...(installation.playwrightVersion
+            ? { playwrightVersion: installation.playwrightVersion }
+            : {}),
+          ...(installation.revision ? { revision: installation.revision } : {}),
+          missingLibs: missingHostLibs,
+          requiresPrivilegedInstall: true,
+          fixCommand: combinedCmd,
+          summary: boundBrowserDiagnosticSummary(
+            `Playwright ${browser}${tag} binary and Linux libs (${listed}${extra}) are missing; root/admin setup is required for OS libs (refusing automatic sudo). Have an admin run \`${depsCmd}\`, then install the browser binary.`,
+          ),
+        }
+      }
       return {
         status: 'missing-binary',
         browser,
@@ -956,7 +981,9 @@ export async function probeFastBrowserReadiness(
           : {}),
         ...(installation.revision ? { revision: installation.revision } : {}),
         missingLibs: missingHostLibs,
+        requiresPrivilegedInstall: true,
         nextAction: QUIET_PREFLIGHT_NEXT_ACTION,
+        fixCommand: combinedCmd,
         summary: boundBrowserDiagnosticSummary(
           `Playwright ${browser}${tag} binary and Linux libs (${listed}${extra}) are missing. Run ${QUIET_PREFLIGHT_NEXT_ACTION} to install quietly.`,
         ),
@@ -969,6 +996,7 @@ export async function probeFastBrowserReadiness(
         ? { playwrightVersion: installation.playwrightVersion }
         : {}),
       ...(installation.revision ? { revision: installation.revision } : {}),
+      requiresPrivilegedInstall: false,
       nextAction: QUIET_PREFLIGHT_NEXT_ACTION,
       summary: boundBrowserDiagnosticSummary(
         `Playwright ${browser}${tag} binary is missing. Run ${QUIET_PREFLIGHT_NEXT_ACTION} to install quietly.`,
@@ -987,6 +1015,26 @@ export async function probeFastBrowserReadiness(
     if (missingLibs.length > 0) {
       const listed = missingLibs.slice(0, 4).join(', ')
       const extra = missingLibs.length > 4 ? `, +${missingLibs.length - 4} more` : ''
+      const depsCmd = formatBoundedInstallDepsCommand(
+        localInstallCommand(installation, 'install-deps'),
+      )
+      if (isNonRootPosix) {
+        return {
+          status: 'missing-libs',
+          browser,
+          ...(installation.playwrightVersion
+            ? { playwrightVersion: installation.playwrightVersion }
+            : {}),
+          ...(installation.revision ? { revision: installation.revision } : {}),
+          executablePath: installation.executablePath,
+          missingLibs,
+          requiresPrivilegedInstall: true,
+          fixCommand: depsCmd,
+          summary: boundBrowserDiagnosticSummary(
+            `Playwright ${browser}${tag} missing Linux libs (${listed}${extra}); root/admin privileges are required (refusing automatic sudo). Have an admin run \`${depsCmd}\`.`,
+          ),
+        }
+      }
       return {
         status: 'missing-libs',
         browser,
@@ -996,7 +1044,9 @@ export async function probeFastBrowserReadiness(
         ...(installation.revision ? { revision: installation.revision } : {}),
         executablePath: installation.executablePath,
         missingLibs,
+        requiresPrivilegedInstall: true,
         nextAction: QUIET_PREFLIGHT_NEXT_ACTION,
+        fixCommand: depsCmd,
         summary: boundBrowserDiagnosticSummary(
           `Playwright ${browser}${tag} missing Linux libs (${listed}${extra}). Run ${QUIET_PREFLIGHT_NEXT_ACTION} to install quietly.`,
         ),
@@ -1012,6 +1062,7 @@ export async function probeFastBrowserReadiness(
       : {}),
     ...(installation.revision ? { revision: installation.revision } : {}),
     executablePath: installation.executablePath,
+    requiresPrivilegedInstall: false,
     summary: boundBrowserDiagnosticSummary(
       `Playwright ${browser}${tag} is ready. Reuse project-local Playwright via check_project({ steps: "e2e" }) instead of installing in /tmp.`,
     ),
@@ -1164,6 +1215,7 @@ export async function runStandalonePlaywrightPreflight(
         )
         const listed = missingHostLibs.slice(0, 3).join(', ')
         const extra = missingHostLibs.length > 3 ? `, +${missingHostLibs.length - 3} more` : ''
+        const isNonRootPosix = deps.platform !== 'win32' && deps.uid !== 0
         return {
           ready: false,
           installed: false,
@@ -1178,7 +1230,9 @@ export async function runStandalonePlaywrightPreflight(
           fixCommand: combinedFixCmd,
           requiresPrivilegedInstall: true,
           summary: boundBrowserDiagnosticSummary(
-            `Playwright ${browser}${tag} binary and Linux libs (${listed}${extra}) are missing. Run ${QUIET_PREFLIGHT_NEXT_ACTION} or fallback \`${depsFixCmd}\`.`,
+            isNonRootPosix
+              ? `Playwright ${browser}${tag} binary and Linux libs (${listed}${extra}) are missing; root/admin setup is required for OS libs (refusing automatic sudo). Have an admin run \`${depsFixCmd}\`, then install the browser binary.`
+              : `Playwright ${browser}${tag} binary and Linux libs (${listed}${extra}) are missing. Run ${QUIET_PREFLIGHT_NEXT_ACTION} or fallback \`${depsFixCmd}\`.`,
           ),
           capturedLog: logChunks.join('\n\n'),
         }
@@ -1314,6 +1368,7 @@ export async function runStandalonePlaywrightPreflight(
     const allowInstallDeps =
       options.installDeps === true ||
       (options.installDeps !== false && env.MOL_E2E_INSTALL_DEPS === '1')
+    const isNonRootPosix = deps.platform !== 'win32' && deps.uid !== 0
     if (!allowInstallDeps) {
       return {
         ready: false,
@@ -1330,13 +1385,14 @@ export async function runStandalonePlaywrightPreflight(
         fixCommand: boundedDepsCmd,
         requiresPrivilegedInstall: true,
         summary: boundBrowserDiagnosticSummary(
-          `Playwright ${browser}${tag} missing Linux libs${libsSummary}. Run \`${boundedDepsCmd}\` and re-run.`,
+          isNonRootPosix
+            ? `Playwright ${browser}${tag} missing Linux libs${libsSummary}; root/admin privileges are required (refusing automatic sudo). Have an admin run \`${boundedDepsCmd}\`.`
+            : `Playwright ${browser}${tag} missing Linux libs${libsSummary}. Run ${QUIET_PREFLIGHT_NEXT_ACTION} or \`${boundedDepsCmd}\` and re-run.`,
         ),
         capturedLog: logChunks.join('\n\n'),
       }
     }
 
-    const isNonRootPosix = deps.platform !== 'win32' && deps.uid !== 0
     if (isNonRootPosix) {
       return {
         ready: false,

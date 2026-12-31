@@ -20,7 +20,12 @@
 
 import { CLI_COMMAND } from '#cli-command'
 
-import { stripEmDashes, summarizeGroupedMemberNames } from './package-contract.js'
+import {
+  DOC_BATCH_HARD_MAX_CHARS,
+  DOC_BATCH_SOFT_MAX_CHARS,
+  stripEmDashes,
+  summarizeGroupedMemberNames,
+} from './package-contract.js'
 
 /** Maximum characters for an explicit single-section view (`section: "..."`). */
 export const DOC_VIEW_MAX_CHARS = 5_500
@@ -28,17 +33,17 @@ export const DOC_VIEW_MAX_CHARS = 5_500
 /** A README this long or shorter is returned whole; longer READMEs return a bounded overview within this budget. */
 export const OVERVIEW_VIEW_MAX_CHARS = 2_000
 
-/** Default aggregate character budget for a bare prospective multi-package `read_package_doc` batch. */
-export const BATCH_DOC_PROSPECTIVE_DEFAULT_MAX_CHARS = 3_600
+/** Default aggregate soft ceiling for a bare prospective multi-package `read_package_doc` batch. */
+export const BATCH_DOC_PROSPECTIVE_DEFAULT_MAX_CHARS = DOC_BATCH_SOFT_MAX_CHARS
 
-/** Maximum total characters for a bare installed multi-package `read_package_doc` batch. */
-export const BATCH_DOC_DEFAULT_MAX_CHARS = 5_000
+/** Default aggregate soft ceiling for a multi-package `read_package_doc` batch. */
+export const BATCH_DOC_DEFAULT_MAX_CHARS = DOC_BATCH_SOFT_MAX_CHARS
 
-/** Default maximum total characters for an explicit detailed multi-package contract/section batch. */
-export const BATCH_DOC_EXPLICIT_DEFAULT_MAX_CHARS = 10_000
+/** Default aggregate soft ceiling for an explicit detailed multi-package contract/section batch. */
+export const BATCH_DOC_EXPLICIT_DEFAULT_MAX_CHARS = DOC_BATCH_SOFT_MAX_CHARS
 
-/** Maximum total characters for an explicit `view: "full"` multi-package `read_package_doc` batch. */
-export const BATCH_DOC_EXPLICIT_MAX_CHARS = 15_600
+/** Expanded hard ceiling for multi-package `read_package_doc` batches when required floors exceed soft ceiling. */
+export const BATCH_DOC_EXPLICIT_MAX_CHARS = DOC_BATCH_HARD_MAX_CHARS
 
 /** The longest overview printed above the Quick Start and index of a long README. */
 const OVERVIEW_MAX_CHARS = 600
@@ -697,28 +702,196 @@ function sectionIndex(headings: DocHeading[], maxChars: number = INDEX_MAX_CHARS
 }
 
 /**
- * Format a missing-section response compactly: when close heading matches exist, return ONLY
- * the concise missing-section diagnostic + up to 3 closest matches (without dumping the entire
- * heading tree or repeating the README overview). When no close match exists, keep the bounded
- * section index fallback.
+ * Extract compact, deduplicated H2 and H3 section heading names from a README
+ * (outside code fences) for concise missing-section diagnostics.
+ */
+export function extractAvailableSectionHeadings(readme: string, limit = 12): string[] {
+  const cleaned = stripGeneratedReferenceBoilerplate(readme.replace(/^\s*<!--[\s\S]*?-->\s*/, ''))
+  const headings = docHeadings(cleaned)
+  const out: string[] = []
+  const seen = new Set<string>()
+  for (const h of headings) {
+    if (h.level < 2 || h.level > 3) continue
+    const label = stripEmDashes(headingText(h.title))
+    const key = label.toLowerCase()
+    if (!label || seen.has(key)) continue
+    seen.add(key)
+    out.push(label)
+    if (out.length >= limit) break
+  }
+  return out
+}
+
+function normalizeSubpathSlug(raw: string): string {
+  return raw
+    .replace(/`/g, '')
+    .trim()
+    .toLowerCase()
+    .replace(/^\.\//, '')
+    .replace(/^\//, '')
+    .replace(/\.(?:[cm]?js|tsx?|d\.[cm]?ts)$/, '')
+    .replace(/[^a-z0-9/]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+/**
+ * Match a section/subpath query (such as `"Annotated"`, `"./annotated"`, `"Testing"`, or
+ * `"query-guards"`) to the UNIQUE public non-root subpath in `availableSubpaths`.
+ * Returns `null` when 0 or 2+ subpaths match so ambiguous requests never guess.
+ */
+export function matchUniqueSubpathForQuery(
+  query: string,
+  availableSubpaths: readonly string[],
+): string | null {
+  const cleanQuery = normalizeSubpathSlug(query)
+  if (!cleanQuery) return null
+  const nonRoot = [...new Set(availableSubpaths.filter((s) => s && s !== '.'))]
+  if (nonRoot.length === 0) return null
+
+  const exactMatches: string[] = []
+  const segmentMatches: string[] = []
+  for (const sub of nonRoot) {
+    const fullSlug = normalizeSubpathSlug(sub)
+    const flatFull = fullSlug.replace(/\//g, '-')
+    if (fullSlug === cleanQuery || flatFull === cleanQuery) {
+      exactMatches.push(sub)
+      continue
+    }
+    const lastSeg = fullSlug.split('/').pop() ?? ''
+    if (lastSeg && lastSeg === cleanQuery) {
+      segmentMatches.push(sub)
+    }
+  }
+  if (exactMatches.length === 1) return exactMatches[0]!
+  if (exactMatches.length > 1) return null
+  return segmentMatches.length === 1 ? segmentMatches[0]! : null
+}
+
+/** Extract concrete non-root subpath entries listed in a README's `## Entry Points` table or subpath headings. */
+export function extractDocumentedSubpathsFromReadme(readme: string): string[] {
+  const cleaned = stripGeneratedReferenceBoilerplate(readme.replace(/^\s*<!--[\s\S]*?-->\s*/, ''))
+  const headings = docHeadings(cleaned)
+  const out: string[] = []
+  const add = (sub: string): void => {
+    const trimmed = sub.trim()
+    if (!trimmed || trimmed === '.' || !trimmed.startsWith('./') || trimmed.includes('*')) return
+    if (!out.includes(trimmed)) out.push(trimmed)
+  }
+
+  for (const h of headings) {
+    if (h.level < 2 || h.level > 3) continue
+    for (const m of h.title.matchAll(/`(\.\/[A-Za-z0-9._/-]+)`/g)) {
+      if (m[1]) add(m[1])
+    }
+  }
+
+  const epIdx = headings.findIndex((h) => h.level === 2 && plain(h.title) === 'entry points')
+  if (epIdx !== -1) {
+    const epText = sectionText(cleaned, headings, epIdx)
+    for (const line of epText.split('\n')) {
+      const m = /^\|\s*`(\.\/[A-Za-z0-9._/-]+)`\s*\|/.exec(line.trim())
+      if (m?.[1]) add(m[1])
+    }
+  }
+  return out
+}
+
+/**
+ * Find the dedicated subpath documentation section inside a README for a concrete subpath
+ * (e.g. `## Annotated (\`./annotated\`)`, `## Subpath: \`./annotated\``, or `## \`./annotated\``).
+ * Returns `{ found: false }` when no dedicated section exists; never returns root docs.
+ */
+export function extractSubpathDocSection(
+  readme: string,
+  subpath: string,
+): { found: boolean; heading?: string; text?: string } {
+  if (!subpath || subpath === '.') return { found: false }
+  const cleaned = stripGeneratedReferenceBoilerplate(readme.replace(/^\s*<!--[\s\S]*?-->\s*/, ''))
+  const headings = docHeadings(cleaned)
+  const targetSlug = normalizeSubpathSlug(subpath)
+  if (!targetSlug) return { found: false }
+
+  const candidates: number[] = []
+  for (let i = 0; i < headings.length; i++) {
+    const h = headings[i]!
+    if (h.level < 2 || h.level > 3) continue
+    const backtickSub = h.title.match(/`(\.\/[A-Za-z0-9._/-]+)`/)?.[1]
+    if (backtickSub && normalizeSubpathSlug(backtickSub) === targetSlug) {
+      candidates.push(i)
+      continue
+    }
+    const subPrefix = /^subpath:\s*(.+)$/i.exec(headingText(h.title))?.[1]
+    if (subPrefix && normalizeSubpathSlug(subPrefix) === targetSlug) {
+      candidates.push(i)
+      continue
+    }
+    const pkgSubMatch = /@[^/\s]+\/[^/\s]+\/([A-Za-z0-9._/-]+)/.exec(headingText(h.title))?.[1]
+    if (pkgSubMatch && normalizeSubpathSlug(pkgSubMatch) === targetSlug) {
+      candidates.push(i)
+      continue
+    }
+    if (normalizeSubpathSlug(headingText(h.title)) === targetSlug) {
+      candidates.push(i)
+    }
+  }
+
+  if (candidates.length === 0) return { found: false }
+  const chosenIdx = candidates[0]!
+  return {
+    found: true,
+    heading: stripEmDashes(headingText(headings[chosenIdx]!.title)),
+    text: sectionText(cleaned, headings, chosenIdx),
+  }
+}
+
+function extractAvailableFromMissingViewText(viewText: string, limit = 12): string[] {
+  const out: string[] = []
+  const seen = new Set<string>()
+  for (const line of viewText.split('\n')) {
+    const m = /^\s*-\s+(.+)$/.exec(line)
+    if (!m?.[1]) continue
+    const label = stripEmDashes(headingText(m[1]))
+    const key = label.toLowerCase()
+    if (!label || seen.has(key)) continue
+    seen.add(key)
+    out.push(label)
+    if (out.length >= limit) break
+  }
+  return out
+}
+
+/**
+ * Format a missing-section response concisely while ALWAYS surfacing both close verified
+ * matches (when any exist) and available README section headings so callers can jump straight
+ * to a real heading without guessing.
  */
 export function formatCompactMissingSectionResponse(
   section: string,
   view: { found: boolean; text: string },
   closestHeadings: readonly string[],
+  availableHeadings?: readonly string[],
 ): string {
   const topClosest = closestHeadings.slice(0, 3)
-  if (topClosest.length === 0) return view.text
-  const formatted = topClosest.map((h) => JSON.stringify(h)).join(', ')
+  const formattedClosest = topClosest.map((h) => JSON.stringify(h)).join(', ')
+  const rawAvail =
+    availableHeadings && availableHeadings.length > 0
+      ? availableHeadings.slice(0, 12)
+      : extractAvailableFromMissingViewText(view.text, 12)
+  const availFormatted = rawAvail.map((h) => stripEmDashes(h)).join(', ')
+
   if (!view.found) {
-    return `No section ${JSON.stringify(section)} in this README. Closest sections: ${formatted}.`
+    const parts = [`No section ${JSON.stringify(section)} in this README.`]
+    if (topClosest.length > 0) parts.push(`Closest sections: ${formattedClosest}.`)
+    if (availFormatted) parts.push(`Available sections: ${availFormatted}.`)
+    return parts.join(' ')
   }
-  if (view.text.startsWith('No section is named ')) {
+  if (topClosest.length > 0 && view.text.startsWith('No section is named ')) {
     const nl = view.text.indexOf('\n')
+    const closeLine = `Closest sections: ${formattedClosest}.${availFormatted ? ` Available sections: ${availFormatted}.` : ''}`
     if (nl >= 0) {
-      return `${view.text.slice(0, nl)}\nClosest sections: ${formatted}.${view.text.slice(nl)}`
+      return `${view.text.slice(0, nl)}\n${closeLine}${view.text.slice(nl)}`
     }
-    return `${view.text}\nClosest sections: ${formatted}.`
+    return `${view.text}\n${closeLine}`
   }
   return view.text
 }
@@ -1552,9 +1725,14 @@ export function packageDocView(
     sectionHint: string
     maxChars?: number
     omitSectionIndex?: boolean
+    omitTitle?: boolean
     sourceLabel?: string
     version?: string
     catalogExports?: readonly string[]
+    /** Known concrete public subpaths from package.json exports (e.g. `['.', './annotated']`). */
+    availableSubpaths?: readonly string[]
+    /** Optional resolver returning subpath documentation when a section query uniquely matches a public subpath. */
+    resolveSubpathSection?: (subpath: string) => string | null
   },
 ): { text: string; found: boolean } {
   // The generated READMEs open with a comment and a generated-reference blockquote boilerplate.
@@ -1582,6 +1760,38 @@ export function packageDocView(
         .find((at) => at !== -1) ?? -1
     const index = exactIndex !== -1 ? exactIndex : resolveSectionAliasHeadingIndex(headings, wants)
     if (index === -1) {
+      // Subpath resolution: when `section: "Annotated"` (or `"./annotated"`) misses exact headings,
+      // match it to the unique public `./annotated` subpath entry/section when present.
+      const readmeSubpaths = extractDocumentedSubpathsFromReadme(readme)
+      const allKnownSubpaths = [
+        ...new Set([...(options.availableSubpaths ?? []), ...readmeSubpaths]),
+      ]
+      const uniqueSubpath = matchUniqueSubpathForQuery(section, allKnownSubpaths)
+      if (uniqueSubpath) {
+        const subDoc = extractSubpathDocSection(readme, uniqueSubpath)
+        if (subDoc.found && subDoc.text) {
+          return {
+            found: true,
+            text: bounded(
+              subDoc.text,
+              sectionMax,
+              `ask for a narrower section: ${options.sectionHint}`,
+            ),
+          }
+        }
+        const resolvedSub = options.resolveSubpathSection?.(uniqueSubpath)
+        if (resolvedSub && resolvedSub.trim().length > 0) {
+          return {
+            found: true,
+            text: bounded(
+              resolvedSub.trimEnd(),
+              sectionMax,
+              `ask for a narrower section: ${options.sectionHint}`,
+            ),
+          }
+        }
+      }
+
       // A name the reader guessed: the sections named like it, else the passages that mention it.
       const named = containingSections(readme, headings, wants, options.sectionHint)
       if (named)
@@ -1616,10 +1826,14 @@ export function packageDocView(
             `ask for a narrower section: ${options.sectionHint}`,
           ),
         }
+      const subpathHint =
+        uniqueSubpath !== null
+          ? ` Matching public subpath available: "${uniqueSubpath}" (request subpath: "${uniqueSubpath}").`
+          : ''
       return {
         found: false,
         text: [
-          `No section "${section}" in this README. Its sections:`,
+          `No section "${section}" in this README.${subpathHint} Its sections:`,
           '',
           sectionIndex(headings, Math.min(INDEX_MAX_CHARS, Math.max(180, sectionMax - 80))),
         ].join('\n'),
@@ -1659,7 +1873,13 @@ export function packageDocView(
       text: bounded(rawSec, sectionMax, `ask for a narrower section: ${options.sectionHint}`),
     }
   }
-  if (readme.length <= overviewMax) return { found: true, text: readme }
+  if (readme.length <= overviewMax) {
+    if (options.omitTitle) {
+      const stripped = readme.replace(/^#\s+[^\n]+\n+/, '').trimStart()
+      return { found: true, text: stripped || readme }
+    }
+    return { found: true, text: readme }
+  }
   const firstSection = headings.find((heading) => heading.level >= 2)
   const cleanedOverview = readme.slice(0, firstSection?.start ?? readme.length).trimEnd()
   const quick = headings.findIndex(
@@ -1668,9 +1888,8 @@ export function packageDocView(
   const qsHint = options.sectionHint.split('<heading>').join('Quick Start')
 
   // Prospective mode (`omitSectionIndex: true`): zero footer reservation, zero index reservation.
-  // Priority order: source + version (if known) -> compact public imports (or explicitly labeled
-  // catalog exports) -> ONE complete runnable example that fits (preferring shortest self-contained
-  // covering the principal API) -> optional prose fitted into remaining budget.
+  // Priority order: source + version (when not already in batch header) -> atomic runnable Quick Start
+  // -> compact public imports (or explicitly labeled catalog exports) -> optional prose fitted into remaining budget.
   if (options.omitSectionIndex) {
     const parts: string[] = []
     let used = 0
@@ -1683,43 +1902,64 @@ export function packageDocView(
     }
 
     const overviewBlocks = splitMarkdownBlocks(cleanedOverview)
-    const titleBlock = overviewBlocks.find((b) => b.isHeading && b.text.startsWith('# '))
-    if (titleBlock) {
-      const verSuffix = options.version ? `@${options.version}` : ''
-      const sourceSuffix = options.sourceLabel
-        ? ` (${options.sourceLabel}${verSuffix}, prospective: not installed)`
-        : verSuffix
-          ? ` (${verSuffix}, prospective)`
-          : ''
-      const titleLine = sourceSuffix ? `${titleBlock.text}${sourceSuffix}` : titleBlock.text
-      tryPush(titleLine)
-    } else if (options.sourceLabel || options.version) {
-      const verSuffix = options.version ? `@${options.version}` : ''
-      tryPush(
-        `Source: ${options.sourceLabel ?? 'published'}${verSuffix} (prospective: install package for exact TypeScript contracts)`,
-      )
+    if (!options.omitTitle) {
+      const titleBlock = overviewBlocks.find((b) => b.isHeading && b.text.startsWith('# '))
+      if (titleBlock) {
+        const verSuffix = options.version ? `@${options.version}` : ''
+        const sourceSuffix = options.sourceLabel
+          ? ` (${options.sourceLabel}${verSuffix}, prospective: not installed)`
+          : verSuffix
+            ? ` (${verSuffix}, prospective)`
+            : ''
+        const titleLine = sourceSuffix ? `${titleBlock.text}${sourceSuffix}` : titleBlock.text
+        tryPush(titleLine)
+      } else if (options.sourceLabel || options.version) {
+        const verSuffix = options.version ? `@${options.version}` : ''
+        tryPush(
+          `Source: ${options.sourceLabel ?? 'published'}${verSuffix} (prospective: install package for exact TypeScript contracts)`,
+        )
+      }
     }
 
     const compactImports = extractCompactReadmeImports(
       readme,
       Math.min(260, Math.max(120, Math.floor((overviewMax - used) * 0.35))),
     )
-    if (compactImports) {
-      tryPush(compactImports)
-    } else if (options.catalogExports && options.catalogExports.length > 0) {
-      const listed = options.catalogExports.slice(0, 8).join(', ')
-      tryPush(`Catalog exports (prospective, unverified before install): ${listed}`)
-    }
+    const fallbackExports =
+      !compactImports && options.catalogExports && options.catalogExports.length > 0
+        ? `Catalog exports (prospective, unverified before install): ${options.catalogExports.slice(0, 8).join(', ')}`
+        : null
+    const importLine = compactImports ?? fallbackExports
 
-    const exampleBudget = Math.max(0, overviewMax - used - (parts.length > 0 ? 2 : 0))
-    const bestExample = selectBestFittingRunnableExample(readme, headings, exampleBudget)
-    if (bestExample) {
-      const exBlock = bestExample.heading
-        ? `${bestExample.heading}\n\n${bestExample.fenceText}`
-        : bestExample.fenceText
+    // Reserve the atomic runnable Quick Start BEFORE optional prose (and if tight, ensure the
+    // Quick Start still fits even if compact imports have to defer).
+    const roomWithImports = Math.max(
+      0,
+      overviewMax - used - (parts.length > 0 ? 2 : 0) - (importLine ? importLine.length + 2 : 0),
+    )
+    const roomWithoutImports = Math.max(0, overviewMax - used - (parts.length > 0 ? 2 : 0))
+    const exampleWithImports = selectBestFittingRunnableExample(readme, headings, roomWithImports)
+    const exampleWithoutImports = exampleWithImports
+      ? null
+      : selectBestFittingRunnableExample(readme, headings, roomWithoutImports)
+
+    if (exampleWithImports) {
+      if (importLine) tryPush(importLine)
+      const exBlock = exampleWithImports.heading
+        ? `${exampleWithImports.heading}\n\n${exampleWithImports.fenceText}`
+        : exampleWithImports.fenceText
       tryPush(exBlock)
-    } else if (quick !== -1) {
-      tryPush(`Quick Start omitted (exceeds budget): read it whole with ${qsHint}`)
+    } else if (exampleWithoutImports) {
+      const exBlock = exampleWithoutImports.heading
+        ? `${exampleWithoutImports.heading}\n\n${exampleWithoutImports.fenceText}`
+        : exampleWithoutImports.fenceText
+      tryPush(exBlock)
+      if (importLine) tryPush(importLine)
+    } else {
+      if (importLine) tryPush(importLine)
+      if (quick !== -1) {
+        tryPush(`Quick Start omitted (exceeds budget): read it whole with ${qsHint}`)
+      }
     }
 
     // Fit optional prose (non-heading, non-fence paragraphs from overview) into whatever remains.
@@ -1897,8 +2137,26 @@ export interface SinglePassBatchDocEntry {
   renderToBudget: (budget: number) => string
   /** Estimated natural length (used for fair water-fill ordering without pre-truncating). */
   estimatedChars?: number
+  /** Optional Wave 29d per-entry target allowance (used for order-independent fair share). */
+  allowance?: number
   /** Optional explicit per-entry character ceiling (including its heading). */
   maxChars?: number
+}
+
+/**
+ * Estimate the minimum content character floor required for a bare prospective README
+ * so its atomic runnable Quick Start and compact import summary fit cleanly without omission.
+ */
+export function estimateProspectiveReadmeFloor(readme: string): number {
+  const cleaned = stripGeneratedReferenceBoilerplate(readme.replace(/^\s*<!--[\s\S]*?-->\s*/, ''))
+  const headings = docHeadings(cleaned)
+  const bestExample = selectBestFittingRunnableExample(cleaned, headings, 2_000)
+  if (bestExample) {
+    const exLen =
+      (bestExample.heading ? bestExample.heading.length + 2 : 0) + bestExample.fenceText.length
+    return Math.min(2_000, Math.max(400, exLen + 280))
+  }
+  return Math.min(2_000, Math.max(300, Math.min(cleaned.length, 1_200)))
 }
 
 /**
@@ -2013,8 +2271,13 @@ export function renderSinglePassBatchDocs(
   for (let i = 0; i < order.length; i++) {
     const { index } = order[i]!
     const entry = entries[index]!
-    const remainingCount = order.length - i
-    const fairShare = Math.max(0, Math.floor(remainingBudget / remainingCount))
+    const remainingEntries = order.slice(i)
+    const remainingWeight = remainingEntries.reduce(
+      (sum, item) => sum + Math.max(1, entries[item.index]!.allowance ?? 1),
+      0,
+    )
+    const entryWeight = Math.max(1, entry.allowance ?? 1)
+    const fairShare = Math.max(0, Math.floor((remainingBudget * entryWeight) / remainingWeight))
     const entryBodyCap = bodyCapFor(entry)
     const share = entryBodyCap !== undefined ? Math.min(fairShare, entryBodyCap) : fairShare
     const raw = entry.renderToBudget(share)

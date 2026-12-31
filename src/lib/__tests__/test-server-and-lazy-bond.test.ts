@@ -734,4 +734,203 @@ export const provider = (globalThis[SINGLETON_KEY] ??= createProvider())
     expect(smokeTpl).toContain('phase:')
     expect(smokeTpl).toContain('count: 1')
   })
+
+  it('Wave 29d: invalidates stale clients created before api.restart() with an actionable error and serves fresh clients without silently transferring auth', async () => {
+    const dir = makeTempDir('mlcl-test-server-restart-lifetime-')
+    await createApiProject(dir, 'restart-lifetime-api')
+
+    const localMolDir = join(dir, 'node_modules', '@molecule')
+    mkdirSync(localMolDir, { recursive: true })
+    const workspaceTestingPkg = resolve(
+      import.meta.dirname,
+      '../../../../node_modules/@molecule/api-testing',
+    )
+    if (existsSync(workspaceTestingPkg)) {
+      symlinkSync(workspaceTestingPkg, join(localMolDir, 'api-testing'))
+    } else {
+      const stubDir = join(localMolDir, 'api-testing')
+      mkdirSync(stubDir, { recursive: true })
+      writeFileSync(
+        join(stubDir, 'package.json'),
+        JSON.stringify({ name: '@molecule/api-testing', type: 'module', main: './index.mjs' }),
+      )
+      writeFileSync(
+        join(stubDir, 'index.mjs'),
+        `export async function createTestApp(server, opts = {}) {
+  if (!server.listening) {
+    await new Promise((res, rej) => { server.once('error', rej); server.listen(0, '127.0.0.1', () => res()) })
+  }
+  const baseUrl = 'http://127.0.0.1:' + server.address().port
+  const makeClient = (clientOpts = {}) => {
+    const track = clientOpts.cookies ?? true
+    const headersBase = clientOpts.headers ?? {}
+    const jar = new Map()
+    const request = async (method, path, reqOpts = {}) => {
+      const headers = new Headers(headersBase)
+      for (const [k, v] of Object.entries(reqOpts.headers ?? {})) headers.set(k, v)
+      if (track && jar.size > 0 && !headers.has('cookie')) {
+        headers.set('cookie', [...jar.entries()].map(([k, v]) => k + '=' + v).join('; '))
+      }
+      const body = reqOpts.body !== undefined ? JSON.stringify(reqOpts.body) : undefined
+      if (body !== undefined && !headers.has('content-type')) headers.set('content-type', 'application/json')
+      const res = await fetch(baseUrl + path, { method, headers, body, redirect: 'manual' })
+      const setCookies = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : []
+      if (track) {
+        for (const h of setCookies) {
+          const [pair] = h.split(';').map((s) => s.trim())
+          const eq = pair.indexOf('=')
+          if (eq > 0) jar.set(pair.slice(0, eq), pair.slice(eq + 1))
+        }
+      }
+      const text = await res.text()
+      let parsed
+      try { parsed = text ? JSON.parse(text) : undefined } catch {}
+      return { status: res.status, ok: res.ok, headers: res.headers, text, body: parsed, setCookies }
+    }
+    return {
+      baseUrl, request,
+      get: (p, o) => request('GET', p, o),
+      post: (p, b, o) => request('POST', p, { ...o, body: b }),
+      put: (p, b, o) => request('PUT', p, { ...o, body: b }),
+      patch: (p, b, o) => request('PATCH', p, { ...o, body: b }),
+      delete: (p, o) => request('DELETE', p, o),
+      getCookies: () => Object.fromEntries(jar.entries()),
+      clearCookies: () => jar.clear(),
+    }
+  }
+  const root = makeClient(opts)
+  return {
+    ...root, server,
+    createClient: (co = {}) => makeClient({ headers: { ...(opts.headers ?? {}), ...(co.headers ?? {}) }, cookies: co.cookies ?? (opts.cookies ?? true) }),
+    close: () => new Promise((res, rej) => server.listening ? server.close((e) => e ? rej(e) : res()) : res()),
+  }
+}
+`,
+      )
+    }
+
+    writeFileSync(
+      join(dir, 'src', 'server.ts'),
+      [
+        "import { createServer } from 'node:http'",
+        'let bootCount = 0',
+        'export async function create() {',
+        '  const boot = ++bootCount',
+        '  return createServer((req, res) => {',
+        '    const url = req.url ?? "/"',
+        '    const method = req.method ?? "GET"',
+        '    if (method === "POST" && url === "/api/users") {',
+        '      res.writeHead(201, { "content-type": "application/json", "set-cookie": "sid=tok-1; Path=/; HttpOnly" })',
+        '      res.end(JSON.stringify({ user: { id: "u1", email: "a@b.com" }, accessToken: "tok-1" }))',
+        '      return',
+        '    }',
+        '    if (method === "GET" && url === "/api/users/me") {',
+        '      const hasAuth = req.headers.authorization === "Bearer tok-1" || (req.headers.cookie ?? "").includes("sid=tok-1")',
+        '      res.writeHead(hasAuth ? 200 : 401, { "content-type": "application/json" })',
+        '      res.end(JSON.stringify({ boot, authenticated: hasAuth }))',
+        '      return',
+        '    }',
+        '    res.writeHead(200, { "content-type": "application/json" })',
+        '    res.end(JSON.stringify({ boot }))',
+        '  })',
+        '}',
+      ].join('\n'),
+    )
+
+    const helperPath = join(dir, 'src', 'test-utils', 'testServer.ts')
+    const helperSrc = readFileSync(helperPath, 'utf8')
+    expect(helperSrc).not.toContain('\u2014')
+
+    type ClientLike = {
+      baseUrl: string
+      get: (
+        path: string,
+      ) => Promise<{ status: number; body?: { boot?: number; authenticated?: boolean } }>
+      post: (path: string, body?: unknown) => Promise<{ status: number }>
+      put: (path: string, body?: unknown) => Promise<{ status: number }>
+      patch: (path: string, body?: unknown) => Promise<{ status: number }>
+      delete: (path: string) => Promise<{ status: number }>
+      request: (method: string, path: string) => Promise<{ status: number }>
+      getCookies: () => Record<string, string>
+    }
+    const mod = (await import(pathToFileURL(helperPath).href)) as {
+      startTestApi: () => Promise<{
+        baseUrl: string
+        createClient: (opts?: { headers?: Record<string, string> }) => ClientLike
+        client: (opts?: { headers?: Record<string, string> }) => ClientLike
+        signupUser: (
+          input: { email: string; password: string },
+          client?: ClientLike,
+        ) => Promise<{ accessToken?: string }>
+        restart: () => Promise<{
+          createClient: (opts?: { headers?: Record<string, string> }) => ClientLike
+        }>
+        cleanup: () => Promise<void>
+      }>
+    }
+
+    const api = await mod.startTestApi()
+    let freshAfterRestart: ClientLike | undefined
+    try {
+      const oldCreateClient = api.createClient()
+      const oldClientAlias = api.client()
+      const { accessToken } = await api.signupUser(
+        { email: 'author@example.com', password: 'Password123!' },
+        oldCreateClient,
+      )
+      expect(accessToken).toBe('tok-1')
+      expect(oldCreateClient.getCookies().sid).toBe('tok-1')
+      expect((await oldCreateClient.get('/api/users/me')).status).toBe(200)
+      expect((await oldClientAlias.get('/api/ping')).body?.boot).toBe(1)
+
+      const oldBaseUrl = api.baseUrl
+      const restartedApp = await api.restart()
+      expect(api.baseUrl).not.toBe(oldBaseUrl)
+
+      // Stale clients created before restart MUST throw an explicit actionable error across every HTTP verb.
+      const expectedErr =
+        /Test client was created before api\.restart\(\); call api\.client\(\) to create a fresh client for the restarted server/
+      await expect(oldCreateClient.get('/api/users/me')).rejects.toThrow(expectedErr)
+      await expect(oldCreateClient.post('/api/items', {})).rejects.toThrow(expectedErr)
+      await expect(oldCreateClient.put('/api/items/1', {})).rejects.toThrow(expectedErr)
+      await expect(oldCreateClient.patch('/api/items/1', {})).rejects.toThrow(expectedErr)
+      await expect(oldCreateClient.delete('/api/items/1')).rejects.toThrow(expectedErr)
+      await expect(oldCreateClient.request('GET', '/api/ping')).rejects.toThrow(expectedErr)
+      await expect(oldClientAlias.get('/api/ping')).rejects.toThrow(expectedErr)
+
+      // Fresh client after restart succeeds against the new port with ZERO silently transferred auth!
+      freshAfterRestart = api.client()
+      expect(freshAfterRestart.getCookies()).toEqual({})
+      const unauthMe = await freshAfterRestart.get('/api/users/me')
+      expect(unauthMe.status).toBe(401)
+      expect(unauthMe.body?.boot).toBe(2)
+
+      // Explicit auth header on fresh client (and restartedApp.createClient()) works cleanly.
+      const authedFresh = api.createClient({
+        headers: { Authorization: `Bearer ${accessToken}` },
+      })
+      const authedRes = await authedFresh.get('/api/users/me')
+      expect(authedRes.status).toBe(200)
+      expect(authedRes.body?.boot).toBe(2)
+
+      const fromRestarted = restartedApp.createClient()
+      const pingRes = await fromRestarted.get('/api/ping')
+      expect(pingRes.status).toBe(200)
+      expect(pingRes.body?.boot).toBe(2)
+
+      // A second restart invalidates clients created from restartedApp too.
+      await api.restart()
+      await expect(fromRestarted.get('/api/ping')).rejects.toThrow(expectedErr)
+      await expect(freshAfterRestart.get('/api/ping')).rejects.toThrow(expectedErr)
+      freshAfterRestart = api.client()
+      expect((await freshAfterRestart.get('/api/ping')).body?.boot).toBe(3)
+    } finally {
+      await api.cleanup()
+    }
+
+    // After cleanup(), clients fail explicitly rather than hitting a dead socket.
+    await expect(freshAfterRestart!.get('/api/ping')).rejects.toThrow(
+      /Test client cannot be used after api\.cleanup\(\)/,
+    )
+  })
 })

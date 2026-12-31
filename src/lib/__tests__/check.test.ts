@@ -16,9 +16,11 @@ import { delimiter, dirname, join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  boundParallelVitestStep,
   buildCoversTscTypecheck,
   type CheckPackage,
   type CheckStepResult,
+  computeWorkspaceFingerprints,
   detectConfiguredPlaywrightBrowsers,
   diagnosePlaywrightLaunchFailure,
   discoverPackages,
@@ -4451,5 +4453,376 @@ describe('Wave 26 P1.4: browser readiness preflight, version/revision resolution
     expect(joined).toContain('2) <a href="/">Home</a>')
     expect(joined).toContain('Hydration failed')
     expect(joined).not.toContain('\u2014')
+  })
+})
+
+describe('Wave 29d: dependency-aware check cache, parallel Vitest worker cap, and production browser smoke', () => {
+  it('reuses api cached typecheck/build/unit when app/ changes, invalidates dependents on api/shared/root edits, and falls back conservatively on uncertain configs', async () => {
+    const externalDir = mkdtempSync(join(tmpdir(), 'mlcl-dep-cache-'))
+    dirs.push(externalDir)
+    const runLog = join(externalDir, 'runs.log')
+    const rec = (name: string, extra = ''): string =>
+      `node -e "require('node:fs').appendFileSync('${runLog}', '${name}\\n'); ${extra}"`
+    const count = (name: string): number =>
+      existsSync(runLog)
+        ? readFileSync(runLog, 'utf8')
+            .trim()
+            .split('\n')
+            .filter((line) => line === name).length
+        : 0
+
+    const root = fixtureDir({
+      'package.json': JSON.stringify({
+        name: 'fullstack-dep-cache',
+        workspaces: ['core', 'shared', 'api', 'app'],
+      }),
+      'tsconfig.base.json': JSON.stringify({ compilerOptions: { strict: true } }),
+      'core/package.json': JSON.stringify({
+        name: '@demo/core',
+        scripts: {
+          typecheck: rec('tc-core'),
+          build: rec(
+            'build-core',
+            "require('node:fs').mkdirSync('dist',{recursive:true});require('node:fs').writeFileSync('dist/index.js','1')",
+          ),
+          test: rec('unit-core'),
+        },
+      }),
+      'core/src/index.ts': 'export const CORE_V = 1\n',
+      'shared/package.json': JSON.stringify({
+        name: '@demo/shared',
+        dependencies: { '@demo/core': '1.0.0' },
+        scripts: {
+          typecheck: rec('tc-shared'),
+          build: rec(
+            'build-shared',
+            "require('node:fs').mkdirSync('dist',{recursive:true});require('node:fs').writeFileSync('dist/index.js','1')",
+          ),
+          test: rec('unit-shared'),
+        },
+      }),
+      'shared/src/index.ts':
+        "import { CORE_V } from '@demo/core'\nexport const SHARED_V = CORE_V\n",
+      'api/package.json': JSON.stringify({
+        name: '@demo/api',
+        scripts: {
+          typecheck: rec('tc-api'),
+          build: rec(
+            'build-api',
+            "require('node:fs').mkdirSync('dist',{recursive:true});require('node:fs').writeFileSync('dist/server.js','1')",
+          ),
+          test: rec('unit-api'),
+        },
+      }),
+      'api/tsconfig.json': JSON.stringify({ extends: '../tsconfig.base.json' }),
+      // Mirror server.ts.tpl's runtime string path to ../../app/dist (NOT a module import!).
+      'api/src/server.ts':
+        "import { resolve } from 'node:path'\nexport const appDist = resolve('../../app/dist')\n",
+      'app/package.json': JSON.stringify({
+        name: '@demo/app',
+        dependencies: { '@demo/shared': '1.0.0' },
+        scripts: {
+          typecheck: rec('tc-app'),
+          build: rec(
+            'build-app',
+            "require('node:fs').mkdirSync('dist',{recursive:true});require('node:fs').writeFileSync('dist/index.html','ok')",
+          ),
+          test: rec('unit-app'),
+        },
+      }),
+      'app/tsconfig.json': JSON.stringify({ extends: '../tsconfig.base.json' }),
+      'app/src/Home.tsx':
+        "import { SHARED_V } from '@demo/shared'\nexport const Home = () => SHARED_V\n",
+    })
+
+    // 1. Cold run executes all 4 packages.
+    const r1 = await runCheckLocal(
+      root,
+      { steps: ['typecheck', 'build', 'unit'] },
+      { budgetMs: 30_000 },
+    )
+    if ('error' in r1) throw new Error(r1.error)
+    expect(r1.ok).toBe(true)
+    expect(count('tc-api')).toBe(1)
+    expect(count('build-api')).toBe(1)
+    expect(count('unit-api')).toBe(1)
+    expect(count('tc-app')).toBe(1)
+    expect(count('build-app')).toBe(1)
+    expect(count('unit-app')).toBe(1)
+
+    // 2. Editing app/ reuses api/, shared/, and core/ cached typecheck/build/unit!
+    writeFileSync(
+      join(root, 'app', 'src', 'Home.tsx'),
+      "import { SHARED_V } from '@demo/shared'\nexport const Home = () => SHARED_V + 1\n",
+    )
+    const r2 = await runCheckLocal(
+      root,
+      { steps: ['typecheck', 'build', 'unit'] },
+      { budgetMs: 30_000 },
+    )
+    if ('error' in r2) throw new Error(r2.error)
+    expect(r2.ok).toBe(true)
+    expect(r2.results.find((s) => s.name === 'typecheck (api)')?.reused).toBe(true)
+    expect(r2.results.find((s) => s.name === 'build (api)')?.reused).toBe(true)
+    expect(r2.results.find((s) => s.name === 'unit (api)')?.reused).toBe(true)
+    expect(r2.results.find((s) => s.name === 'typecheck (app)')?.reused).toBeUndefined()
+    expect(r2.results.find((s) => s.name === 'build (app)')?.reused).toBeUndefined()
+    expect(r2.results.find((s) => s.name === 'unit (app)')?.reused).toBeUndefined()
+    expect(count('tc-api')).toBe(1)
+    expect(count('build-api')).toBe(1)
+    expect(count('unit-api')).toBe(1)
+    expect(count('tc-app')).toBe(2)
+
+    // 3. Transitive edit: editing core/ invalidates core/, shared/, AND app/, while independent api/ still reuses!
+    writeFileSync(join(root, 'core', 'src', 'index.ts'), 'export const CORE_V = 2\n')
+    const r3 = await runCheckLocal(
+      root,
+      { steps: ['typecheck', 'build', 'unit'] },
+      { budgetMs: 30_000 },
+    )
+    if ('error' in r3) throw new Error(r3.error)
+    expect(r3.results.find((s) => s.name === 'typecheck (api)')?.reused).toBe(true)
+    expect(r3.results.find((s) => s.name === 'typecheck (core)')?.reused).toBeUndefined()
+    expect(r3.results.find((s) => s.name === 'typecheck (shared)')?.reused).toBeUndefined()
+    expect(r3.results.find((s) => s.name === 'typecheck (app)')?.reused).toBeUndefined()
+    expect(count('tc-api')).toBe(1)
+    expect(count('tc-shared')).toBe(2)
+    expect(count('tc-app')).toBe(3)
+
+    // 4. Relative cross-package import: once app imports from ../../api/src/server.js, editing api/
+    //    invalidates BOTH api/ and app/!
+    writeFileSync(
+      join(root, 'app', 'src', 'Home.tsx'),
+      "import { appDist } from '../../api/src/server.js'\nexport const Home = () => appDist\n",
+    )
+    const r4a = await runCheckLocal(root, { steps: ['typecheck'] }, { budgetMs: 30_000 })
+    if ('error' in r4a) throw new Error(r4a.error)
+    expect(r4a.results.find((s) => s.name === 'typecheck (api)')?.reused).toBe(true)
+    expect(r4a.results.find((s) => s.name === 'typecheck (app)')?.reused).toBeUndefined()
+
+    writeFileSync(
+      join(root, 'api', 'src', 'server.ts'),
+      "import { resolve } from 'node:path'\nexport const appDist = resolve('../../app/dist') + '/'\n",
+    )
+    const r4b = await runCheckLocal(root, { steps: ['typecheck'] }, { budgetMs: 30_000 })
+    if ('error' in r4b) throw new Error(r4b.error)
+    expect(r4b.results.find((s) => s.name === 'typecheck (api)')?.reused).toBeUndefined()
+    expect(r4b.results.find((s) => s.name === 'typecheck (app)')?.reused).toBeUndefined()
+    expect(r4b.results.find((s) => s.name === 'typecheck (core)')?.reused).toBe(true)
+
+    // 5. Shared root config edit invalidates ALL packages conservatively.
+    writeFileSync(
+      join(root, 'tsconfig.base.json'),
+      JSON.stringify({ compilerOptions: { strict: true, noImplicitOverride: true } }),
+    )
+    const r5 = await runCheckLocal(root, { steps: ['typecheck'] }, { budgetMs: 30_000 })
+    if ('error' in r5) throw new Error(r5.error)
+    expect(r5.results.every((s) => !s.reused)).toBe(true)
+
+    // 6. Uncertain dependency scope (unparseable tsconfig.json in api/) falls back conservatively
+    //    so editing core/ invalidates api/ instead of falsely reusing it!
+    writeFileSync(join(root, 'api', 'tsconfig.json'), '{ invalid json')
+    const fpUncertain = computeWorkspaceFingerprints(root, discoverPackages(root))
+    expect(fpUncertain?.dependenciesByDir.get(join(root, 'api'))).toBeNull()
+    const r6a = await runCheckLocal(root, { steps: ['typecheck'] }, { budgetMs: 30_000 })
+    if ('error' in r6a) throw new Error(r6a.error)
+    writeFileSync(join(root, 'core', 'src', 'index.ts'), 'export const CORE_V = 3\n')
+    const r6b = await runCheckLocal(root, { steps: ['typecheck'] }, { budgetMs: 30_000 })
+    if ('error' in r6b) throw new Error(r6b.error)
+    expect(r6b.results.find((s) => s.name === 'typecheck (api)')?.reused).toBeUndefined()
+  })
+
+  it('bounds concurrent Vitest workers under parallel check runs while preserving explicit overrides', async () => {
+    const unitStep = {
+      kind: 'unit' as const,
+      name: 'unit (app)',
+      dir: '/proj/app',
+      command: 'CI=1 npm run --silent test',
+      timeoutMs: 60_000,
+      logPath: '/tmp/unit.log',
+    }
+    const vitestPkg = pkg({ dir: '/proj/app', rel: 'app', scripts: { test: 'vitest run' } })
+    const bounded = boundParallelVitestStep(unitStep, vitestPkg, {})
+    expect(bounded.command).toBe('CI=1 npm run --silent test -- --maxWorkers=2')
+    expect(bounded.extraEnv?.VITEST_MAX_WORKERS).toBe('2')
+
+    // Respects explicit CLI worker cap in package.json script.
+    const alreadyCapped = boundParallelVitestStep(
+      unitStep,
+      pkg({ dir: '/proj/app', rel: 'app', scripts: { test: 'vitest run --maxWorkers=1' } }),
+      {},
+    )
+    expect(alreadyCapped.command).toBe('CI=1 npm run --silent test')
+    expect(alreadyCapped.extraEnv?.VITEST_MAX_WORKERS).toBe('2')
+
+    // Respects explicit VITEST_MAX_WORKERS env override.
+    const envOverride = boundParallelVitestStep(unitStep, vitestPkg, { VITEST_MAX_WORKERS: '4' })
+    expect(envOverride.command).toBe('CI=1 npm run --silent test')
+    expect(envOverride.extraEnv?.VITEST_MAX_WORKERS).toBeUndefined()
+
+    // Live parallel runCheckLocal injects --maxWorkers=2 and VITEST_MAX_WORKERS=2 into parallel unit steps.
+    const externalDir = mkdtempSync(join(tmpdir(), 'mlcl-worker-cap-'))
+    dirs.push(externalDir)
+    const argsOut = join(externalDir, 'vitest-args.json')
+    const root = fixtureDir({
+      'package.json': JSON.stringify({ name: 'worker-cap-ws', workspaces: ['api', 'app'] }),
+      'api/package.json': JSON.stringify({
+        name: 'api',
+        scripts: { test: 'node -e "process.exit(0)"' },
+      }),
+      'app/package.json': JSON.stringify({
+        name: 'app',
+        scripts: { test: 'vitest run' },
+      }),
+      'app/node_modules/.bin/vitest': `#!/usr/bin/env node
+const fs = require('node:fs');
+fs.writeFileSync(${JSON.stringify(argsOut)}, JSON.stringify({ argv: process.argv.slice(2), env: process.env.VITEST_MAX_WORKERS || null }));
+console.log(' Tests  1 passed (1)');
+`,
+    })
+    chmodSync(join(root, 'app', 'node_modules', '.bin', 'vitest'), 0o755)
+    const prevMax = process.env.VITEST_MAX_WORKERS
+    delete process.env.VITEST_MAX_WORKERS
+    try {
+      const res = await runCheckLocal(
+        root,
+        { steps: ['unit'], noCache: true },
+        { budgetMs: 30_000 },
+      )
+      if ('error' in res) throw new Error(res.error)
+      expect(res.ok).toBe(true)
+      const captured = JSON.parse(readFileSync(argsOut, 'utf8')) as {
+        argv: string[]
+        env: string | null
+      }
+      expect(captured.argv).toContain('--maxWorkers=2')
+      expect(captured.env).toBe('2')
+    } finally {
+      if (prevMax === undefined) delete process.env.VITEST_MAX_WORKERS
+      else process.env.VITEST_MAX_WORKERS = prevMax
+    }
+  })
+
+  it('production smoke runs browser CSP/error check when Playwright is ready and cleanly skips with note when unavailable', async () => {
+    // 1. Project without Playwright: HTTP smoke passes and emits explicit browser-skip note.
+    const noBrowserRoot = fixtureDir({
+      'package.json': JSON.stringify({
+        name: 'smoke-no-pw',
+        scripts: { start: 'node server.cjs' },
+      }),
+      'server.cjs': `
+        const http = require('node:http');
+        http.createServer((_req, res) => {
+          res.writeHead(200, { 'content-type': 'text/html' });
+          res.end('<!doctype html><html><body>ok</body></html>');
+        }).listen(Number(process.env.PORT), '127.0.0.1');
+      `,
+    })
+    const noBrowserRes = await runCheckLocal(
+      noBrowserRoot,
+      { steps: ['serve'], smoke: true },
+      { budgetMs: 30_000 },
+    )
+    if ('error' in noBrowserRes) throw new Error(noBrowserRes.error)
+    expect(noBrowserRes.ok).toBe(true)
+    const serveStep = noBrowserRes.results.find((r) => r.kind === 'serve')
+    expect(serveStep?.status).toBe('passed')
+    expect(serveStep?.summary).toContain('production browser smoke skipped')
+    expect(serveStep?.summary).not.toContain('\u2014')
+
+    // 2. Project with stubbed ready Playwright runtime: fails loudly when a CSP violation occurs
+    //    and passes with explicit summary when clean.
+    const makeStubbedPwProject = (cspViolation: boolean): string => {
+      const fakeCache = mkdtempSync(join(tmpdir(), 'mlcl-smoke-pw-cache-'))
+      dirs.push(fakeCache)
+      const fakeExec = join(
+        fakeCache,
+        'chromium_headless_shell-1248',
+        'chrome-headless-shell-linux64',
+        'chrome-headless-shell',
+      )
+      mkdirSync(dirname(fakeExec), { recursive: true })
+      writeFileSync(fakeExec, '#!/bin/sh\nexit 0\n')
+      chmodSync(fakeExec, 0o755)
+      const project = fixtureDir({
+        'package.json': JSON.stringify({
+          name: 'smoke-with-pw',
+          devDependencies: { 'playwright-core': '1.64.1' },
+          scripts: { start: 'node server.cjs' },
+        }),
+        'playwright.config.ts': 'export default {}\n',
+        'server.cjs': `
+          const http = require('node:http');
+          http.createServer((_req, res) => {
+            res.writeHead(200, { 'content-type': 'text/html' });
+            res.end('<!doctype html><html><body>ok</body></html>');
+          }).listen(Number(process.env.PORT), '127.0.0.1');
+        `,
+        'node_modules/playwright-core/package.json': JSON.stringify({
+          name: 'playwright-core',
+          version: '1.64.1',
+          main: './index.cjs',
+        }),
+        'node_modules/playwright-core/browsers.json': JSON.stringify({
+          browsers: [{ name: 'chromium-headless-shell', revision: '1248' }],
+        }),
+        'node_modules/playwright-core/index.cjs': `
+          module.exports = {
+            chromium: {
+              executablePath: () => ${JSON.stringify(fakeExec)},
+              async launch() {
+                return {
+                  async newContext() {
+                    return {
+                      async newPage() {
+                        return {
+                          async addInitScript() {},
+                          on() {},
+                          async goto() { return { status: () => 200 }; },
+                          async waitForLoadState() {},
+                          async waitForTimeout() {},
+                          async evaluate() {
+                            return ${cspViolation ? '[{ directive: "style-src", blockedURI: "inline" }]' : '[]'};
+                          },
+                        };
+                      },
+                    };
+                  },
+                  async close() {},
+                };
+              },
+            },
+          };
+        `,
+      })
+      return project
+    }
+
+    const prevBrowsersPath = process.env.PLAYWRIGHT_BROWSERS_PATH
+    try {
+      const cleanRoot = makeStubbedPwProject(false)
+      const cleanRes = await runCheckLocal(
+        cleanRoot,
+        { steps: ['serve'], smoke: true },
+        { budgetMs: 30_000 },
+      )
+      if ('error' in cleanRes) throw new Error(cleanRes.error)
+      expect(cleanRes.ok).toBe(true)
+      expect(cleanRes.results[0]?.summary).toContain('production browser smoke passed')
+      expect(cleanRes.results[0]?.summary).toContain('0 CSP violations')
+
+      const dirtyRoot = makeStubbedPwProject(true)
+      const dirtyRes = await runCheckLocal(
+        dirtyRoot,
+        { steps: ['serve'], smoke: true },
+        { budgetMs: 30_000 },
+      )
+      if ('error' in dirtyRes) throw new Error(dirtyRes.error)
+      expect(dirtyRes.ok).toBe(false)
+      expect(dirtyRes.results[0]?.errors.join('\n')).toContain('CSP violation (style-src)')
+    } finally {
+      if (prevBrowsersPath === undefined) delete process.env.PLAYWRIGHT_BROWSERS_PATH
+      else process.env.PLAYWRIGHT_BROWSERS_PATH = prevBrowsersPath
+    }
   })
 })

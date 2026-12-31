@@ -210,11 +210,14 @@ describe('browser readiness (Wave 29 L2)', () => {
     })
     expect(fast.status).toBe('missing-libs')
     expect(fast.missingLibs).toHaveLength(6)
-    expect(fast.nextAction).toBe('check_project({ steps: "preflight-browser", fix: true })')
-    expect(fast.fixCommand).toBeUndefined()
+    expect(fast.requiresPrivilegedInstall).toBe(true)
+    expect(fast.nextAction).toBeUndefined()
+    expect(fast.fixCommand).toBe(
+      formatBoundedInstallDepsCommand('npx --no-install playwright install-deps chromium'),
+    )
     expect(fast.summary).toContain('+2 more')
-    expect(fast.summary).toContain('check_project({ steps: "preflight-browser", fix: true })')
-    expect(fast.summary).not.toContain('playwright install-deps')
+    expect(fast.summary).toContain('refusing automatic sudo')
+    expect(fast.summary).not.toContain('check_project({ steps: "preflight-browser", fix: true })')
     expect(fast.summary.length).toBeLessThanOrEqual(320)
     expect(fast.summary).not.toContain('\u2014')
 
@@ -414,16 +417,18 @@ describe('browser readiness (Wave 29 L2)', () => {
     expect(fast.status).toBe('missing-binary')
     expect(fast.missingLibs).toContain('libnspr4.so')
     expect(fast.missingLibs).toContain('libnss3.so')
-    expect(fast.nextAction).toBe('check_project({ steps: "preflight-browser", fix: true })')
-    expect(fast.fixCommand).toBeUndefined()
+    expect(fast.requiresPrivilegedInstall).toBe(true)
+    expect(fast.nextAction).toBeUndefined()
+    expect(fast.fixCommand).toContain('playwright install-deps chromium')
     expect(fast.summary).toContain('binary and Linux libs')
     expect(fast.summary).toContain('libnspr4.so')
-    expect(fast.summary).toContain('check_project({ steps: "preflight-browser", fix: true })')
-    expect(fast.summary).not.toContain('playwright install')
+    expect(fast.summary).toContain('refusing automatic sudo')
+    expect(fast.summary).not.toContain('check_project({ steps: "preflight-browser", fix: true })')
     expect(fast.summary.length).toBeLessThanOrEqual(320)
     expect(fast.summary).not.toContain('\u2014')
 
-    // Standalone preflight with autoInstall: false also combines missing binary + missing host libs.
+    // Standalone preflight with autoInstall: false also combines missing binary + missing host libs
+    // without recommending a guaranteed-failing fix: true call for non-root POSIX users.
     const preflight = await runStandalonePlaywrightPreflight(root, root, {
       autoInstall: false,
       deps: {
@@ -438,7 +443,9 @@ describe('browser readiness (Wave 29 L2)', () => {
     expect(preflight.requiresPrivilegedInstall).toBe(true)
     expect(preflight.missingLibs).toContain('libnspr4.so')
     expect(preflight.summary).toContain('libnspr4.so')
-    expect(preflight.summary).toContain('check_project({ steps: "preflight-browser", fix: true })')
+    expect(preflight.summary).not.toContain(
+      'check_project({ steps: "preflight-browser", fix: true })',
+    )
     expect(preflight.summary.length).toBeLessThanOrEqual(320)
     expect(preflight.summary).not.toContain('\u2014')
 
@@ -474,7 +481,7 @@ describe('browser readiness (Wave 29 L2)', () => {
     )
   })
 
-  it('Wave 29c Stream 8: keeps fixCommand for non-auto-fixable not-installed state while routing missing-binary and missing-libs through nextAction', async () => {
+  it('Wave 29c Stream 8: keeps fixCommand for non-auto-fixable not-installed state', async () => {
     const dir = makeTempDir('mlcl-not-installed-')
     writeFileSync(
       join(dir, 'package.json'),
@@ -490,5 +497,192 @@ describe('browser readiness (Wave 29 L2)', () => {
       'check_project({ steps: "preflight-browser", fix: true })',
     )
     expect(notInstalled.summary).not.toContain('\u2014')
+  })
+
+  it('Wave 29d: privilege-aware readiness matrix (root/non-root x binary present/missing x libs present/missing) emits zero guaranteed-failing nextAction recommendations', async () => {
+    const fullLdconfig = [
+      "120 libs found in cache `/etc/ld.so.cache'",
+      '\tlibnspr4.so (libc6,x86-64) => /usr/lib/x86_64-linux-gnu/libnspr4.so',
+      '\tlibnss3.so (libc6,x86-64) => /usr/lib/x86_64-linux-gnu/libnss3.so',
+      '\tlibgbm.so.1 (libc6,x86-64) => /usr/lib/x86_64-linux-gnu/libgbm.so.1',
+      '\tlibatk-1.0.so.0 (libc6,x86-64) => /usr/lib/x86_64-linux-gnu/libatk-1.0.so.0',
+      '\tlibxkbcommon.so.0 (libc6,x86-64) => /usr/lib/x86_64-linux-gnu/libxkbcommon.so.0',
+    ].join('\n')
+    const strippedLdconfig = [
+      "120 libs found in cache `/etc/ld.so.cache'",
+      '\tlibc.so.6 (libc6,x86-64) => /lib/x86_64-linux-gnu/libc.so.6',
+    ].join('\n')
+    const cleanLdd = '\tlinux-vdso.so.1 (0x00007fff)\n\tlibnspr4.so => /usr/lib/libnspr4.so\n'
+    const missingLdd = '\tlibnspr4.so => not found\n\tlibnss3.so => not found\n'
+
+    type MatrixCase = {
+      label: string
+      platform: NodeJS.Platform
+      uid: number
+      createBinary: boolean
+      libsPresent: boolean
+      expectedStatus: string
+      expectNextAction: boolean
+      expectPrivileged: boolean
+    }
+    const cases: MatrixCase[] = [
+      {
+        label: 'linux non-root + binary present + libs present',
+        platform: 'linux',
+        uid: 1000,
+        createBinary: true,
+        libsPresent: true,
+        expectedStatus: 'ready',
+        expectNextAction: false,
+        expectPrivileged: false,
+      },
+      {
+        label: 'linux root + binary present + libs present',
+        platform: 'linux',
+        uid: 0,
+        createBinary: true,
+        libsPresent: true,
+        expectedStatus: 'ready',
+        expectNextAction: false,
+        expectPrivileged: false,
+      },
+      {
+        label: 'linux non-root + binary missing + libs present (user install succeeds)',
+        platform: 'linux',
+        uid: 1000,
+        createBinary: false,
+        libsPresent: true,
+        expectedStatus: 'missing-binary',
+        expectNextAction: true,
+        expectPrivileged: false,
+      },
+      {
+        label: 'linux root + binary missing + libs present',
+        platform: 'linux',
+        uid: 0,
+        createBinary: false,
+        libsPresent: true,
+        expectedStatus: 'missing-binary',
+        expectNextAction: true,
+        expectPrivileged: false,
+      },
+      {
+        label: 'linux non-root + binary present + libs missing (must NOT recommend fix:true)',
+        platform: 'linux',
+        uid: 1000,
+        createBinary: true,
+        libsPresent: false,
+        expectedStatus: 'missing-libs',
+        expectNextAction: false,
+        expectPrivileged: true,
+      },
+      {
+        label: 'linux root + binary present + libs missing (root can install-deps)',
+        platform: 'linux',
+        uid: 0,
+        createBinary: true,
+        libsPresent: false,
+        expectedStatus: 'missing-libs',
+        expectNextAction: true,
+        expectPrivileged: true,
+      },
+      {
+        label: 'linux non-root + binary missing + libs missing (must NOT recommend fix:true)',
+        platform: 'linux',
+        uid: 1000,
+        createBinary: false,
+        libsPresent: false,
+        expectedStatus: 'missing-binary',
+        expectNextAction: false,
+        expectPrivileged: true,
+      },
+      {
+        label: 'linux root + binary missing + libs missing (root can install both)',
+        platform: 'linux',
+        uid: 0,
+        createBinary: false,
+        libsPresent: false,
+        expectedStatus: 'missing-binary',
+        expectNextAction: true,
+        expectPrivileged: true,
+      },
+      {
+        label: 'darwin non-root + binary missing (user install succeeds without Linux libs)',
+        platform: 'darwin',
+        uid: 501,
+        createBinary: false,
+        libsPresent: false,
+        expectedStatus: 'missing-binary',
+        expectNextAction: true,
+        expectPrivileged: false,
+      },
+    ]
+
+    for (const tc of cases) {
+      const { root, browsersPath } = makePlaywrightProject({ createBinary: tc.createBinary })
+      const ranFiles: string[] = []
+      const res = await probeFastBrowserReadiness(root, {
+        deps: {
+          platform: tc.platform,
+          uid: tc.uid,
+          env: { PLAYWRIGHT_BROWSERS_PATH: browsersPath },
+          runCommand: async (file) => {
+            ranFiles.push(file)
+            if (file === 'ldconfig' || file === '/sbin/ldconfig') {
+              return {
+                exitCode: 0,
+                stdout: tc.libsPresent ? fullLdconfig : strippedLdconfig,
+                stderr: '',
+              }
+            }
+            if (file === 'ldd') {
+              return { exitCode: 0, stdout: tc.libsPresent ? cleanLdd : missingLdd, stderr: '' }
+            }
+            return { exitCode: 0, stdout: '', stderr: '' }
+          },
+        },
+      })
+
+      expect(res.status, tc.label).toBe(tc.expectedStatus)
+      expect(res.requiresPrivilegedInstall, tc.label).toBe(tc.expectPrivileged)
+      if (tc.expectNextAction) {
+        expect(res.nextAction, tc.label).toBe(
+          'check_project({ steps: "preflight-browser", fix: true })',
+        )
+      } else {
+        expect(res.nextAction, tc.label).toBeUndefined()
+        if (tc.expectPrivileged) {
+          expect(res.fixCommand, tc.label).toContain('playwright install-deps chromium')
+          expect(res.missingLibs?.length ?? 0, tc.label).toBeGreaterThan(0)
+          expect(res.summary, tc.label).not.toContain('preflight-browser')
+        }
+      }
+      expect(ranFiles, tc.label).not.toContain('sudo')
+      expect(res.summary.length, tc.label).toBeLessThanOrEqual(320)
+      expect(res.summary, tc.label).not.toContain('\u2014')
+    }
+
+    // Standalone preflight with installDeps: false on non-root missing-libs also refuses sudo
+    // and never recommends preflight-browser fix: true.
+    const { root: nonRootRoot, browsersPath: nonRootCache } = makePlaywrightProject({
+      createBinary: true,
+    })
+    const nonRootNoFix = await runStandalonePlaywrightPreflight(nonRootRoot, nonRootRoot, {
+      installDeps: false,
+      deps: {
+        platform: 'linux',
+        uid: 1000,
+        env: { PLAYWRIGHT_BROWSERS_PATH: nonRootCache },
+        runCommand: async (file) => {
+          if (file === 'ldd') return { exitCode: 0, stdout: missingLdd, stderr: '' }
+          throw new Error(`Unexpected command: ${file}`)
+        },
+      },
+    })
+    expect(nonRootNoFix.ready).toBe(false)
+    expect(nonRootNoFix.requiresPrivilegedInstall).toBe(true)
+    expect(nonRootNoFix.fixCommand).toContain('playwright install-deps chromium')
+    expect(nonRootNoFix.summary).not.toContain('preflight-browser')
+    expect(nonRootNoFix.summary).not.toContain('\u2014')
   })
 })

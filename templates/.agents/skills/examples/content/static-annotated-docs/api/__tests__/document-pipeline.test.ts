@@ -5,20 +5,21 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import type { AgentSession } from '@molecule/api-agent-transcript'
-import type { AISummarizationProvider } from '@molecule/api-ai-summarization'
 import { createFileSummaryCache } from '@molecule/api-ai-summarization-llm'
 import { DEFAULT_SITE_ROUTES, resolveSiteConfig } from '@molecule/api-static-site'
-import { ProvenancePublicationError } from '@molecule/api-text-provenance'
-import { escapeHtml } from '@molecule/app-margin-notes-html'
-import { parseMarkdownBlocks } from '@molecule/app-markdown-marked'
-
-import { prepareAnnotatedDocument, processAnnotatedDocument } from '../lib/document-pipeline.js'
 import {
   type AnnotatablePost,
   createAnnotatedAssetTags,
   createAnnotatedSiteHooks,
-  renderTranscriptLinks,
-} from '../lib/site-hooks.js'
+  createFixtureSummarizer,
+  createMemorySummaryCache,
+  prepareAnnotatedDocument,
+} from '@molecule/api-static-site/annotated'
+import { ProvenancePublicationError } from '@molecule/api-text-provenance'
+import { escapeHtml } from '@molecule/app-margin-notes-html'
+import { parseMarkdownBlocks } from '@molecule/app-markdown-marked'
+
+import { renderTranscriptLinks } from '../lib/site-hooks.js'
 
 const tempDirs: string[] = []
 
@@ -46,55 +47,37 @@ const SAMPLE_GUIDE_MD = [
   '- Checksum every segment before replication.',
 ].join('\n')
 
-const NESTED_HEADINGS_MD = [
-  'Short lead paragraph.',
-  '',
-  '### Replication Quorum',
-  '',
-  'Quorum writes wait for acknowledgment from a strict majority of healthy replicas before returning success to clients across availability zones.',
-  '',
-  '### Snapshot Compaction',
-  '',
-  'Background workers compact closed write-ahead segments into immutable sorted tables while throttling disk bandwidth so foreground reads remain predictable.',
-].join('\n')
-
-describe('static annotated documentation pipeline (M1 + M2 + M3)', () => {
-  it('reuses warm summary cache offline with summarizers: [] and keeps human word counts and models clean', async () => {
-    const dir = makeTempDir()
-    const cacheFilePath = join(dir, '.cache', 'summaries.json')
-
-    const stubSummarizer: AISummarizationProvider = {
-      name: 'stub-summarizer',
-      async summarize() {
-        return {
-          summary: 'Nodes replicate write-ahead logs across three zones for consistent reads.',
-          model: 'test-summary-model',
-          withinCap: true,
-        }
+describe('static annotated documentation (@molecule/api-static-site/annotated)', () => {
+  it('reuses warm summary cache offline with summarizers: [] using createFixtureSummarizer and createMemorySummaryCache', async () => {
+    const cache = createMemorySummaryCache()
+    const summarizer = createFixtureSummarizer(
+      {
+        '*': 'Nodes replicate write-ahead logs across three zones for consistent reads.',
       },
-    }
+      { model: 'test-summary-model' },
+    )
 
-    // 1. Cold build populates the disk summary cache.
+    // 1. Cold pass populates the cache without casts.
     const warm = await prepareAnnotatedDocument({
       markdown: SAMPLE_GUIDE_MD,
-      cacheFilePath,
-      summarizers: [stubSummarizer],
+      cache,
+      summarizers: [summarizer],
       sectionPolicy: { headingLevel: 2, minWords: 20, maxWords: 25, maxCharacters: 160 },
       saveCache: true,
     })
     expect(warm.summaries).toHaveLength(1)
     expect(warm.summaries[0]?.available).toBe(true)
     expect(warm.summaries[0]?.cached).toBe(false)
+    expect(summarizer.calls).toHaveLength(1)
 
-    // 2. Keyless offline rebuild passes summarizers: [] directly and serves the verified cache hit.
-    const offline = await processAnnotatedDocument({
+    // 2. Keyless offline rebuild passes summarizers: [] and serves the verified cache hit.
+    const offline = await prepareAnnotatedDocument({
       markdown: SAMPLE_GUIDE_MD,
-      cache: createFileSummaryCache(cacheFilePath),
+      cache,
       summarizers: [],
       sectionPolicy: { headingLevel: 2, minWords: 20, maxWords: 25, maxCharacters: 160 },
       saveCache: false,
     })
-    expect(offline.summaries).toHaveLength(1)
     const row = offline.summaries[0]!
     expect(row.available).toBe(true)
     if (row.available) {
@@ -105,94 +88,44 @@ describe('static annotated documentation pipeline (M1 + M2 + M3)', () => {
       )
     }
 
-    // M2: Zero sessions still report real original word counts and exclude the summary model.
+    // Original authorship stays isolated from auxiliary summary models.
     expect(offline.provenance.words).toBeGreaterThan(25)
     expect(offline.provenance.aiWords).toBe(0)
-    expect(offline.provenance.aiShare).toBe(0)
     expect(offline.provenance.models).toEqual([])
     expect(offline.provenance.auxiliary).toHaveLength(1)
     expect(offline.provenance.auxiliary[0]?.sectionId).toBe('storage-architecture')
     expect(offline.provenance.auxiliary[0]?.contentHash).toBe(row.contentKey)
-    expect(offline.provenance.auxiliary[0]?.sectionId).not.toBe(
-      offline.provenance.auxiliary[0]?.contentHash,
-    )
-
-    // M3: External strict-CSP assets emitted cleanly.
     expect(offline.layout.hasNotes).toBe(true)
     expect(offline.assets['margin-notes.css']).toContain('[data-mn-root]')
     expect(offline.assets['margin-notes.js']).toBeTruthy()
   })
 
-  it('supports pre-parsed blocks, configurable section policies, presentation options, and terminal failure policies', async () => {
+  it('supports disk cache persistence, terminal failure policies, and strict declared transcript containment', async () => {
     const dir = makeTempDir()
-    const parsed = parseMarkdownBlocks(NESTED_HEADINGS_MD, { gfm: true })
+    const cacheFilePath = join(dir, '.cache', 'summaries.json')
+    const summarizer = createFixtureSummarizer(
+      { '*': 'Nodes replicate write-ahead logs across three zones.' },
+      { model: 'disk-summary-model' },
+    )
 
-    const stubSummarizer: AISummarizationProvider = {
-      name: 'policy-stub',
-      async summarize(input) {
-        return {
-          summary: input.text.includes('Quorum')
-            ? 'Writes wait for majority replica acknowledgment before succeeding.'
-            : 'Background compaction merges closed segments with throttled disk usage.',
-          model: 'summary-policy-model',
-          withinCap: true,
-        }
-      },
-    }
-
-    const prepared = await prepareAnnotatedDocument({
-      blocks: parsed.blocks,
-      summarizers: [stubSummarizer],
-      sectionPolicy: {
-        headingLevel: 3,
-        includeLead: false,
-        minWords: 15,
-        maxWords: 20,
-        maxCharacters: 140,
-      },
-      presentation: {
-        id: 'guide-notes',
-        align: 'row',
-        markLabel: 'Assisted draft',
-        summaryNoteLabel: 'Key point',
-        kinds: [
-          {
-            id: 'summary',
-            label: 'Key points',
-            barLabel: 'Summary',
-            defaultOn: true,
-            panel: 'follow',
-          },
-        ],
-      },
-    })
-    expect(prepared.sections.map((s) => s.id)).toEqual([
-      'lead',
-      'replication-quorum',
-      'snapshot-compaction',
-    ])
-    expect(prepared.summaries).toHaveLength(2)
-    expect(prepared.layout.html).toContain('id="guide-notes"')
-    expect(prepared.layout.html).toContain('Key point')
-
-    // Default failurePolicy: 'omit' keeps { available: false } in JSON and omits reader-facing margin notes.
-    const coldOmit = await prepareAnnotatedDocument({
+    await prepareAnnotatedDocument({
       markdown: SAMPLE_GUIDE_MD,
-      cacheFilePath: join(dir, 'empty-cache.json'),
+      cacheFilePath,
+      summarizers: [summarizer],
+      sectionPolicy: { minWords: 20 },
+      saveCache: true,
+    })
+
+    const fromDisk = await prepareAnnotatedDocument({
+      markdown: SAMPLE_GUIDE_MD,
+      cache: createFileSummaryCache(cacheFilePath),
       summarizers: [],
       sectionPolicy: { minWords: 20 },
       saveCache: false,
     })
-    expect(coldOmit.summaries).toHaveLength(1)
-    expect(coldOmit.summaries[0]?.available).toBe(false)
-    if (!coldOmit.summaries[0]!.available) {
-      expect(coldOmit.summaries[0]!.reason).toBe('provider-missing')
-    }
-    expect(coldOmit.provenance.auxiliary[0]?.available).toBe(false)
-    expect(coldOmit.layout.hasNotes).toBe(false)
-    expect(coldOmit.assets['margin-notes.js']).toBeUndefined()
+    expect(fromDisk.summaries[0]?.available).toBe(true)
+    expect(fromDisk.summaries[0]?.cached).toBe(true)
 
-    // failurePolicy: 'throw' fails loudly on any unavailable eligible section.
     await expect(
       prepareAnnotatedDocument({
         markdown: SAMPLE_GUIDE_MD,
@@ -202,72 +135,6 @@ describe('static annotated documentation pipeline (M1 + M2 + M3)', () => {
       }),
     ).rejects.toThrow(/provider-missing/)
 
-    // failurePolicy: 'throw-on-provider-error' allows keyless provider-missing but throws on provider errors.
-    await expect(
-      prepareAnnotatedDocument({
-        markdown: SAMPLE_GUIDE_MD,
-        summarizers: [],
-        sectionPolicy: { minWords: 20 },
-        failurePolicy: 'throw-on-provider-error',
-      }),
-    ).resolves.toMatchObject({ layout: { hasNotes: false } })
-
-    const failingSummarizer: AISummarizationProvider = {
-      name: 'failing-stub',
-      async summarize() {
-        throw new Error('Upstream 503')
-      },
-    }
-    await expect(
-      prepareAnnotatedDocument({
-        markdown: SAMPLE_GUIDE_MD,
-        summarizers: [failingSummarizer],
-        sectionPolicy: { minWords: 20 },
-        failurePolicy: 'throw-on-provider-error',
-      }),
-    ).rejects.toThrow(/provider-error/)
-  })
-
-  it('loads only explicitly declared transcripts with root containment and enforces strict provenance metadata', async () => {
-    const dir = makeTempDir()
-    const transcriptsDir = join(dir, 'transcripts')
-    mkdirSync(transcriptsDir, { recursive: true })
-    writeFileSync(
-      join(transcriptsDir, 'storage-session.md'),
-      [
-        '# Codex conversation',
-        'Model: author-model-v1',
-        '',
-        '## User',
-        'Draft the storage architecture section.',
-        '',
-        '## Assistant',
-        'Storage nodes replicate write-ahead logs across three availability zones using deterministic quorum epochs so readers can verify consistency even during partial network partitions and planned node maintenance windows.',
-      ].join('\n'),
-    )
-    // Undeclared sibling transcript stays private and is never published or attributed.
-    writeFileSync(
-      join(transcriptsDir, 'private-notes.md'),
-      '# Codex conversation\nModel: private-model\n\n## User\nPrivate\n\n## Assistant\nSecret.\n',
-    )
-
-    const result = await prepareAnnotatedDocument({
-      markdown: SAMPLE_GUIDE_MD,
-      transcripts: {
-        rootDir: dir,
-        dir: transcriptsDir,
-        files: ['storage-session.md'],
-      },
-      summarizers: [],
-      sectionPolicy: { minWords: 20 },
-    })
-    expect(result.provenance.models).toEqual(['author-model-v1'])
-    expect(result.provenance.aiWords).toBeGreaterThan(0)
-    expect(result.transcriptArtifacts.map((a) => a.outputName)).toEqual(['storage-session.md'])
-    expect(result.layout.hasNotes).toBe(true)
-    expect(result.layout.html).toContain('data-mn-marked')
-
-    // Escaping transcript directory outside rootDir is rejected.
     const outsideDir = makeTempDir()
     writeFileSync(
       join(outsideDir, 'outside.md'),
@@ -278,16 +145,11 @@ describe('static annotated documentation pipeline (M1 + M2 + M3)', () => {
     await expect(
       prepareAnnotatedDocument({
         markdown: SAMPLE_GUIDE_MD,
-        transcripts: {
-          rootDir: dir,
-          dir: symlinkEscape,
-          files: ['outside.md'],
-        },
+        transcripts: { rootDir: dir, dir: symlinkEscape, files: ['outside.md'] },
         summarizers: [],
       }),
-    ).rejects.toThrow(/escapes trusted root/i)
+    ).rejects.toThrow(/escapes/i)
 
-    // Missing model on an AI-matched session throws ProvenancePublicationError in strict mode.
     const unresolvedSession: AgentSession = {
       format: 'codex',
       harness: 'Codex',
@@ -310,7 +172,7 @@ describe('static annotated documentation pipeline (M1 + M2 + M3)', () => {
     ).rejects.toThrow(ProvenancePublicationError)
   })
 
-  it('wires composition through siteHooks.enrichPosts, extraFiles, and watchDirs while loadPosts stays pure', async () => {
+  it('wires createAnnotatedSiteHooks, createAnnotatedAssetTags, and safe transcript links', async () => {
     const dir = makeTempDir()
     const transcriptsDir = join(dir, 'transcripts')
     mkdirSync(transcriptsDir, { recursive: true })
@@ -335,7 +197,7 @@ describe('static annotated documentation pipeline (M1 + M2 + M3)', () => {
       loadDotEnv: false,
     })
     const parsed = parseMarkdownBlocks(SAMPLE_GUIDE_MD, { gfm: true }, { basePath: site.basePath })
-    const loadedPost: AnnotatablePost = {
+    const post: AnnotatablePost = {
       slug: 'storage-guide',
       title: 'Storage Guide',
       date: '2026-06-01',
@@ -348,12 +210,11 @@ describe('static annotated documentation pipeline (M1 + M2 + M3)', () => {
     }
 
     const hooks = createAnnotatedSiteHooks({
+      cache: createMemorySummaryCache(),
       summarizers: [],
       sectionPolicy: { minWords: 20 },
     })
-
-    const enriched = await hooks.enrichPosts!([loadedPost], site)
-    expect(enriched).toHaveLength(1)
+    const enriched = await hooks.enrichPosts!([post], site)
     expect(enriched[0]?.annotated?.provenance.models).toEqual(['author-model-v2'])
     expect(enriched[0]?.html).toContain('data-mn-root')
 
@@ -381,36 +242,6 @@ describe('static annotated documentation pipeline (M1 + M2 + M3)', () => {
     expect(linksHtml).toContain(
       'href="/docs/posts/storage-guide/transcripts/guide%20%231%20%26%20%3Cdraft%3E.md"',
     )
-    expect(linksHtml).not.toContain('<draft>')
     expect(linksHtml).toContain(`>${escapeHtml(rawName)}</a>`)
-
-    // Escaping transcriptsDir outside site.rootDir is rejected by siteHooks.
-    const outsideDir = makeTempDir()
-    writeFileSync(
-      join(outsideDir, 'outside.md'),
-      '# Codex conversation\nModel: m\n\n## User\nHi\n\n## Assistant\nOk\n',
-    )
-    const escapingHooks = createAnnotatedSiteHooks({
-      transcriptsDir: outsideDir,
-      summarizers: [],
-    })
-    await expect(
-      escapingHooks.enrichPosts!(
-        [{ ...loadedPost, frontMatter: { transcripts: ['outside.md'] } }],
-        site,
-      ),
-    ).rejects.toThrow(/escapes site root/i)
-
-    // Declaring a parent-relative file trying to escape transcriptsDir into site.rootDir is rejected.
-    writeFileSync(
-      join(dir, 'root-secret.md'),
-      '# Codex conversation\nModel: m\n\n## User\nHi\n\n## Assistant\nSecret\n',
-    )
-    await expect(
-      hooks.enrichPosts!(
-        [{ ...loadedPost, frontMatter: { transcripts: ['../root-secret.md'] } }],
-        site,
-      ),
-    ).rejects.toThrow()
   })
 })

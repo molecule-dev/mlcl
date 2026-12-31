@@ -1662,8 +1662,8 @@ describe('package contract resolver & renderer', () => {
     // `interface PaginatedResult<T>` appears ONLY ONCE across the whole batch; second package references it via `import type`.
     expect(rendered.match(/interface PaginatedResult<T>/g)).toHaveLength(1)
     expect(rendered).toContain('import type { PaginatedResult } from "@acme/articles"')
-    // Continuation footer appears AT MOST ONCE across the entire batch!
-    expect(rendered.match(/Inspect more symbols via/g) ?? []).toHaveLength(1)
+    // Wave 29d: unsolicited continuation footers are omitted when zero requested symbols/types were cut!
+    expect(rendered.match(/Inspect more symbols via/g) ?? []).toHaveLength(0)
     // Both packages still compile cleanly against ONLY the deduplicated rendered contract.
     const compileErrors = compileAgainstContractOnly(
       rendered,
@@ -1733,7 +1733,7 @@ describe('package contract resolver & renderer', () => {
         { fromDir: workspaceRoot },
       )
       const rendered = renderPackageContract(uiContract, { maxChars: CONTRACT_SINGLE_MAX_CHARS })
-      expect(rendered.length).toBeLessThanOrEqual(2_000)
+      expect(rendered.length).toBeLessThanOrEqual(CONTRACT_SINGLE_MAX_CHARS)
       expect(rendered).not.toContain('\u2014')
       expect(rendered).not.toContain('import { provider }')
       expect(rendered).toContain('const Button: ForwardRefExoticComponent<')
@@ -2242,13 +2242,15 @@ describe('package contract resolver & renderer', () => {
     const batch6 = renderPackageContractsBatch(contracts.slice(0, 6), { maxChars: 500 })
     expect(batch6.length).toBeLessThanOrEqual(500)
     expect(batch6).toContain('function runBatch_0(opts: BatchOpts_0): Promise<void>;')
-    expect(batch6).toContain('Omitted (budget): symbols: runBatch_2.')
+    // Wave 29d compact envelope fits 4 packages and reports exact omitted packages + selectors + required min!
+    expect(batch6).toMatch(/Omitted packages \(budget 500 chars, required min ~\d+ chars\):/)
+    expect(batch6).toContain('@acme/batch-pkg-4')
     expect(batch6).not.toContain('\u2014')
 
     const batch500 = renderPackageContractsBatch(contracts, { maxChars: 500 })
     expect(batch500.length).toBeLessThanOrEqual(500)
     expect(batch500).toContain('function runBatch_0(opts: BatchOpts_0): Promise<void>;')
-    expect(batch500).toContain('Omitted packages (budget 500 chars):')
+    expect(batch500).toMatch(/Omitted packages \(budget 500 chars/)
     expect(batch500).not.toContain('\u2014')
 
     // H10: Hosted catalog contracts MUST clearly label prospective provenance (never claim local install).
@@ -3498,19 +3500,19 @@ describe('package contract resolver & renderer', () => {
   })
 
   it('Wave 29 L1: enforces single 7,800 cap, bare 6,000 batch default, explicit detailed 15,600 batch ceiling, direct generic alias priority, runnable example priority, and missing vs depth vs budget distinctions', () => {
-    // 1. Budget allocation policy (Wave 29c): single <= 7,800, bare prospective = 3,600,
-    //    bare installed = 5,000, targeted symbols/members = 3,500-6,500 (expanding <= 8,000),
-    //    mixed sections/search + symbols = 8,000-10,000, explicit view: "full" batch <= 15,600.
+    // 1. Budget allocation policy (Wave 29d): single <= 7,800 (2,000 bare prospective, 3,000 bare installed,
+    //    4,000+600*(k-1) targeted, 4,000 section/search, 7,800 full), automatic batch soft ceiling 16,000,
+    //    expanded batch hard ceiling 24,000 when sum(requiredFloors) > 16,000, serialized caps 10k / 32k.
     expect(DOC_MAX_CHARS_HARD_CAP).toBe(7_800)
     expect(CONTRACT_SINGLE_HARD_MAX_CHARS).toBe(7_800)
-    expect(CONTRACT_PROSPECTIVE_BATCH_MAX_CHARS).toBe(3_600)
-    expect(CONTRACT_BATCH_MAX_CHARS).toBe(5_000)
-    expect(CONTRACT_TARGETED_BATCH_DEFAULT_MAX_CHARS).toBe(6_500)
-    expect(CONTRACT_TARGETED_BATCH_HARD_MAX_CHARS).toBe(8_000)
-    expect(DOC_BATCH_HARD_MAX_CHARS).toBe(15_600)
-    expect(CONTRACT_BATCH_HARD_MAX_CHARS).toBe(15_600)
-    expect(clampExplicitDocMaxChars(20_000)).toBe(7_800)
-    expect(clampExplicitDocMaxChars(20_000, DOC_BATCH_HARD_MAX_CHARS)).toBe(15_600)
+    expect(CONTRACT_PROSPECTIVE_BATCH_MAX_CHARS).toBe(16_000)
+    expect(CONTRACT_BATCH_MAX_CHARS).toBe(16_000)
+    expect(CONTRACT_TARGETED_BATCH_DEFAULT_MAX_CHARS).toBe(16_000)
+    expect(CONTRACT_TARGETED_BATCH_HARD_MAX_CHARS).toBe(24_000)
+    expect(DOC_BATCH_HARD_MAX_CHARS).toBe(24_000)
+    expect(CONTRACT_BATCH_HARD_MAX_CHARS).toBe(24_000)
+    expect(clampExplicitDocMaxChars(30_000)).toBe(7_800)
+    expect(clampExplicitDocMaxChars(30_000, DOC_BATCH_HARD_MAX_CHARS)).toBe(24_000)
 
     const budgetDefaults = {
       defaultSingle: CONTRACT_SINGLE_MAX_CHARS,
@@ -3524,40 +3526,39 @@ describe('package contract resolver & renderer', () => {
     expect(singleBig.totalBudget).toBe(7_800)
     expect(singleBig.entryCaps).toEqual([7_800])
 
-    // Bare multi-package batch (2, 4, 6 packages without selectors or view: "full") stays at 5,000 installed (3,600 prospective).
+    // Bare multi-package batches scale cleanly with package count up to 16,000 soft ceiling:
+    // installed = min(16_000, 3_000 * count), prospective = min(16_000, 2_000 * count).
     for (const count of [2, 4, 6]) {
       const bareBatch = resolveDocBatchBudgets(
         Array.from({ length: count }, () => ({})),
         undefined,
         budgetDefaults,
       )
-      expect(bareBatch.totalBudget).toBe(5_000)
-      expect(bareBatch.entryCaps).toEqual(Array.from({ length: count }, () => undefined))
+      expect(bareBatch.totalBudget).toBe(Math.min(16_000, 3_000 * count))
 
       const bareProspective = resolveDocBatchBudgets(
         Array.from({ length: count }, () => ({ prospective: true })),
-        15_600,
+        undefined,
         budgetDefaults,
       )
-      expect(bareProspective.totalBudget).toBe(3_600)
+      expect(bareProspective.totalBudget).toBe(Math.min(16_000, 2_000 * count))
     }
 
-    // Targeted symbols batches stay in 3,500-6,500 (expanding <= 8,000 for heavy targeted batches);
-    // detailed mixed batches scale 8,000-10,000; explicit view: "full" keeps 15,600.
+    // Targeted symbols batches scale per item allowance up to 16,000 soft ceiling;
+    // explicit per-item ceilings stay honored without expanding single items past 7,800.
     const twoDetailed = resolveDocBatchBudgets(
       [{ symbols: ['a'] }, { symbols: ['b'] }],
       undefined,
       budgetDefaults,
     )
-    expect(twoDetailed.totalBudget).toBeGreaterThanOrEqual(3_500)
-    expect(twoDetailed.totalBudget).toBeLessThanOrEqual(6_500)
+    expect(twoDetailed.totalBudget).toBe(8_000)
 
     const fourExplicitContracts = resolveDocBatchBudgets(
       [{ symbols: ['a'] }, { sections: ['Usage'] }, { search: ['retry'] }, { symbols: ['d'] }],
       undefined,
       budgetDefaults,
     )
-    expect(fourExplicitContracts.totalBudget).toBe(10_000)
+    expect(fourExplicitContracts.totalBudget).toBe(16_000)
     expect(fourExplicitContracts.entryCaps).toEqual([7_800, 7_800, 7_800, 7_800])
 
     const fourDetailed = resolveDocBatchBudgets(
@@ -3565,10 +3566,10 @@ describe('package contract resolver & renderer', () => {
       undefined,
       budgetDefaults,
     )
-    expect(fourDetailed.totalBudget).toBe(15_600)
+    expect(fourDetailed.totalBudget).toBe(16_000)
     expect(fourDetailed.entryCaps).toEqual([7_800, 7_800, 7_800, 7_800])
 
-    // Per-entry maxChars ceilings cap entries without expanding a targeted batch beyond 8,000.
+    // Per-entry maxChars ceilings cap entries while batch soft ceiling stays <= 16,000.
     const sixPerEntryCaps = resolveDocBatchBudgets(
       [
         { symbols: ['a'], maxChars: 4_500 },
@@ -3581,10 +3582,10 @@ describe('package contract resolver & renderer', () => {
       undefined,
       budgetDefaults,
     )
-    expect(sixPerEntryCaps.totalBudget).toBe(8_000)
+    expect(sixPerEntryCaps.totalBudget).toBe(16_000)
     expect(sixPerEntryCaps.entryCaps).toEqual([4_500, 4_000, 3_500, 3_500, 3_000, 2_500])
 
-    // Explicit outer max_chars acts strictly as a ceiling (15,600 applies only with view: "full").
+    // Explicit outer max_chars remains authoritative (bounded by sum of explicit item caps if all set).
     const rawOuter15k = resolveReadPackageDocRawInputs({
       max_chars: 15_600,
       packages: [
@@ -3680,8 +3681,8 @@ describe('package contract resolver & renderer', () => {
 
     const exContract = resolvePackageContract({ name: '@acme/http-resource' }, { fromDir: ws })
     // Budget large enough for declarations + runnable example, but too tight for example + plumbing + Topics.
-    const exRendered = renderPackageContract(exContract, { maxChars: 720 })
-    expect(exRendered.length).toBeLessThanOrEqual(720)
+    const exRendered = renderPackageContract(exContract, { maxChars: 650 })
+    expect(exRendered.length).toBeLessThanOrEqual(650)
     expect(exRendered).toContain("const created = await createWidget('Compass')")
     expect(exRendered).toContain('console.log(created.id)')
     expect(exRendered).not.toContain('interface MoleculeRequest')
@@ -3698,7 +3699,7 @@ describe('package contract resolver & renderer', () => {
       }),
       'dist/index.d.ts': [
         'export interface Level3Leaf { leafCode: string; leafWeight: number; }',
-        'export interface Level2Node { leaf: Level3Leaf; label: string; auditHash: string; regionTag: string; batchRef: string; externalKey: string; notesText: string; }',
+        'export interface Level2Node { leaf: Level3Leaf; label: string; auditHash: string; regionTag: string; batchRef: string; externalKey: string; notesText: string; correlationId: string; traceSpan: string; ledgerPartition: string; verifiedAt: string; }',
         'export interface Level1Root { node: Level2Node; accountId: string; amountCents: number; currency: string; memo: string; referenceCode: string; postingDate: string; ledgerBook: string; costCenter: string; }',
         'export interface SecondaryReport { reportId: string; rows: string[]; generatedAt: string; summaryText: string; periodStart: string; periodEnd: string; totalsJson: string; preparedBy: string; }',
         'export declare function recordEntry(input: Level1Root): Promise<Level1Root>;',
@@ -3868,16 +3869,15 @@ describe('package contract resolver & renderer', () => {
       hardBatch: CONTRACT_BATCH_HARD_MAX_CHARS,
     }
 
-    // 2-package targeted symbols batch stays within 3,500-6,500; 5-package targeted symbols batch
-    // expands cleanly within 8,000; explicit fullView retains 15,600 while outer max_chars alone
-    // never expands above the intent tier.
+    // Wave 29d: 2-package targeted symbols batch gets 8,000 (4,000 each); 5-package targeted
+    // symbols batch gets 16,000 soft ceiling (expanding up to 24,000 when requiredFloors exceed 16k),
+    // and explicit outer max_chars remains authoritative without padding compact packages.
     const twoTargeted = resolveDocBatchBudgets(
       [{ symbols: ['a'] }, { symbols: ['b'] }],
       undefined,
       budgetDefaults,
     )
-    expect(twoTargeted.totalBudget).toBeGreaterThanOrEqual(3_500)
-    expect(twoTargeted.totalBudget).toBeLessThanOrEqual(6_500)
+    expect(twoTargeted.totalBudget).toBe(8_000)
     const fiveSpec = [
       { name: '@molecule/api-text-provenance', symbols: ['createPublishedProvenance'] },
       { name: '@molecule/app-margin-notes-html', symbols: ['renderMarginNotes'] },
@@ -3890,24 +3890,21 @@ describe('package contract resolver & renderer', () => {
       undefined,
       budgetDefaults,
     )
-    expect(fiveBudgets.totalBudget).toBe(8_000)
+    expect(fiveBudgets.totalBudget).toBe(16_000)
     expect(
       resolveDocBatchBudgets(
         fiveSpec.map((s) => ({ symbols: s.symbols })),
         15_600,
         budgetDefaults,
       ).totalBudget,
-    ).toBe(8_000)
+    ).toBe(15_600)
     expect(
       resolveDocBatchBudgets(
-        fiveSpec.map((s, idx) => ({
-          symbols: s.symbols,
-          ...(idx === 0 ? { fullView: true } : {}),
-        })),
-        15_600,
+        fiveSpec.map((s) => ({ symbols: s.symbols, requiredFloor: 4_500 })),
+        undefined,
         budgetDefaults,
       ).totalBudget,
-    ).toBe(15_600)
+    ).toBe(22_500)
 
     // Compact packages are never inflated to consume max_chars.
     const ws = makeWorkspace()
@@ -3940,7 +3937,7 @@ describe('package contract resolver & renderer', () => {
         maxChars: fiveBudgets.totalBudget,
         entryMaxChars: fiveBudgets.entryCaps,
       })
-      expect(rendered.length).toBeLessThanOrEqual(8_000)
+      expect(rendered.length).toBeLessThanOrEqual(fiveBudgets.totalBudget)
       expect(rendered).not.toContain('\u2014')
 
       // Every requested symbol signature survives.

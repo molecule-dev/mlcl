@@ -37,13 +37,16 @@ export interface AssertLogoutRevokesOptions {
 /**
  * Handle returned by {@link startTestApi} for real-HTTP API integration tests.
  * Requests return `TestResponse<T>` (`{ status, ok, body, headers, text, setCookies }`).
- * Call `api.createClient()` (`import type { TestHttpClient } from '@molecule/api-testing'`)
- * per distinct actor so cookie jar mutations never bleed across users; re-acquire after `restart()`.
+ * Call `api.createClient()` or `api.client()` (`import type { TestHttpClient } from '@molecule/api-testing'`)
+ * per distinct actor so cookie jar mutations never bleed across users. Clients created before
+ * `api.restart()` are invalidated on restart and must be re-acquired via `api.client()` / `api.createClient()`.
  */
 export interface TestApiHandle extends TestHttpClient {
   app: TestApp
   readonly dbPath: string
   createClient: TestApp['createClient']
+  /** Concise alias for {@link createClient}; returns a fresh actor client bound to the current server generation. */
+  client: TestApp['createClient']
   signupUser(
     input: TestSignupInput,
     client?: TestHttpClient,
@@ -58,7 +61,11 @@ export interface TestApiHandle extends TestHttpClient {
     logout: TestResponse<unknown>
     after: TestResponse<unknown>
   }>
-  /** Reboot server + DB pool against the same {@link dbPath} with fresh in-memory rate-limit buckets (re-acquire clients afterward). */
+  /**
+   * Reboot server + DB pool against the same {@link dbPath} with fresh in-memory rate-limit buckets.
+   * Invalidates clients created before restart without silently transferring auth tokens; returns the
+   * restarted `TestApp` (whose `createClient` / `api.client()` produces fresh clients for the new port).
+   */
   restart(): Promise<TestApp>
   /** Re-bond a fresh in-memory rate-limit provider so repeated auth/write tests do not bleed counters. */
   resetRateLimits(): Promise<void>
@@ -220,6 +227,101 @@ export async function startTestApi(): Promise<TestApiHandle> {
     throw error
   }
 
+  let generation = 1
+  let closed = false
+
+  const assertServerOpen = (): void => {
+    if (closed) {
+      throw new Error(
+        'Test server has been closed via api.cleanup(); call startTestApi() to start a new server.',
+      )
+    }
+  }
+
+  const wrapClient = (rawClient: TestHttpClient, createdGeneration: number): TestHttpClient => {
+    const assertCurrentGeneration = (): void => {
+      if (closed) {
+        throw new Error(
+          'Test client cannot be used after api.cleanup(); call startTestApi() to start a new server.',
+        )
+      }
+      if (createdGeneration !== generation) {
+        throw new Error(
+          'Test client was created before api.restart(); call api.client() to create a fresh client for the restarted server (or api.createClient()).',
+        )
+      }
+    }
+
+    return {
+      get baseUrl() {
+        return rawClient.baseUrl
+      },
+      async request(method, path, options) {
+        assertCurrentGeneration()
+        return rawClient.request(method, path, options)
+      },
+      async get(path, options) {
+        assertCurrentGeneration()
+        return rawClient.get(path, options)
+      },
+      async post(path, body, options) {
+        assertCurrentGeneration()
+        return rawClient.post(path, body, options)
+      },
+      async put(path, body, options) {
+        assertCurrentGeneration()
+        return rawClient.put(path, body, options)
+      },
+      async patch(path, body, options) {
+        assertCurrentGeneration()
+        return rawClient.patch(path, body, options)
+      },
+      async delete(path, options) {
+        assertCurrentGeneration()
+        return rawClient.delete(path, options)
+      },
+      getCookies: () => rawClient.getCookies(),
+      clearCookies: () => rawClient.clearCookies(),
+    }
+  }
+
+  const createGenerationClient: TestApp['createClient'] = (options) => {
+    assertServerOpen()
+    return wrapClient(activeApp.createClient(options), generation)
+  }
+
+  const wrapApp = (rawApp: TestApp, appGeneration: number): TestApp => {
+    const guarded = wrapClient(rawApp, appGeneration)
+    return {
+      ...rawApp,
+      get baseUrl() {
+        return guarded.baseUrl
+      },
+      request: guarded.request,
+      get: guarded.get,
+      post: guarded.post,
+      put: guarded.put,
+      patch: guarded.patch,
+      delete: guarded.delete,
+      getCookies: guarded.getCookies,
+      clearCookies: guarded.clearCookies,
+      createClient: (options) => {
+        if (closed) {
+          throw new Error(
+            'Test client cannot be used after api.cleanup(); call startTestApi() to start a new server.',
+          )
+        }
+        if (appGeneration !== generation) {
+          throw new Error(
+            'Test app handle was created before api.restart(); call api.client() to create a fresh client for the restarted server (or api.createClient()).',
+          )
+        }
+        return wrapClient(rawApp.createClient(options), appGeneration)
+      },
+      close: () => rawApp.close(),
+    }
+  }
+
   const handle: TestApiHandle = {
     get app() {
       return activeApp
@@ -231,16 +333,36 @@ export async function startTestApi(): Promise<TestApiHandle> {
     get baseUrl() {
       return activeApp.baseUrl
     },
-    request: (method, path, options) => activeApp.request(method, path, options),
-    get: (path, options) => activeApp.get(path, options),
-    post: (path, body, options) => activeApp.post(path, body, options),
-    put: (path, body, options) => activeApp.put(path, body, options),
-    patch: (path, body, options) => activeApp.patch(path, body, options),
-    delete: (path, options) => activeApp.delete(path, options),
+    request: async (method, path, options) => {
+      assertServerOpen()
+      return activeApp.request(method, path, options)
+    },
+    get: async (path, options) => {
+      assertServerOpen()
+      return activeApp.get(path, options)
+    },
+    post: async (path, body, options) => {
+      assertServerOpen()
+      return activeApp.post(path, body, options)
+    },
+    put: async (path, body, options) => {
+      assertServerOpen()
+      return activeApp.put(path, body, options)
+    },
+    patch: async (path, body, options) => {
+      assertServerOpen()
+      return activeApp.patch(path, body, options)
+    },
+    delete: async (path, options) => {
+      assertServerOpen()
+      return activeApp.delete(path, options)
+    },
     getCookies: () => activeApp.getCookies(),
     clearCookies: () => activeApp.clearCookies(),
-    createClient: (options) => activeApp.createClient(options),
+    createClient: createGenerationClient,
+    client: createGenerationClient,
     async signupUser(input, client = activeApp) {
+      assertServerOpen()
       const response = await client.post<AuthResponse>('/api/users', input)
       return {
         response,
@@ -249,6 +371,7 @@ export async function startTestApi(): Promise<TestApiHandle> {
       }
     },
     async assertLogoutRevokes(tokenOrOptions) {
+      assertServerOpen()
       const opts: AssertLogoutRevokesOptions =
         typeof tokenOrOptions === 'string'
           ? { accessToken: tokenOrOptions }
@@ -300,17 +423,22 @@ export async function startTestApi(): Promise<TestApiHandle> {
       return { before, logout, after }
     },
     async restart() {
+      assertServerOpen()
+      generation += 1
       await activeApp.close()
       await closeActiveDatabasePool()
       const nextServer = await create(0)
       await isolateMemoryRateLimitProvider()
       activeApp = await createTestApp(nextServer)
-      return activeApp
+      return wrapApp(activeApp, generation)
     },
     async resetRateLimits() {
+      assertServerOpen()
       await isolateMemoryRateLimitProvider(true)
     },
     async cleanup() {
+      closed = true
+      generation += 1
       try {
         await activeApp.close()
       } finally {

@@ -283,18 +283,30 @@ describe('read_package_doc', () => {
           packages: pkgNames.map((pkg) => `@molecule/${pkg}`),
         }),
       )
-      expect(doc.length).toBeLessThanOrEqual(6_000)
-      expect(doc).toContain('trimmed for batch budget')
-      expect(doc).not.toContain('—')
+      // Wave 29d: 5 bare installed packages get up to 5 * 3,000 = 15,000 (<= 16,000 soft cap)
+      // so all 5 preserve intact code blocks; explicit tight max_chars still trims cleanly at fence boundaries.
+      expect(doc.length).toBeLessThanOrEqual(16_000)
+      expect(doc).not.toContain('\u2014')
       for (const pkg of pkgNames) expect(doc).toContain(`## @molecule/${pkg}`)
+      const tightDoc = textOf(
+        await call('read_package_doc', {
+          directory: project,
+          max_chars: 6_000,
+          packages: pkgNames.map((pkg) => `@molecule/${pkg}`),
+        }),
+      )
+      expect(tightDoc.length).toBeLessThanOrEqual(6_000)
+      expect(tightDoc).not.toContain('\u2014')
       // Never cuts mid-statement inside a fenced block: for every package, its fenced code block
       // is either preserved in full (line_0 AND line_31 both present) or omitted whole (neither present).
-      const fenceLines = doc.split('\n').filter((line) => /^\s*```/.test(line))
-      expect(fenceLines.length % 2).toBe(0)
-      for (const pkg of pkgNames) {
-        const hasFirst = doc.includes(`export const line_0 = "${pkg}_`)
-        const hasLast = doc.includes(`export const line_31 = "${pkg}_`)
-        expect(hasFirst).toBe(hasLast)
+      for (const sample of [doc, tightDoc]) {
+        const fenceLines = sample.split('\n').filter((line) => /^\s*```/.test(line))
+        expect(fenceLines.length % 2).toBe(0)
+        for (const pkg of pkgNames) {
+          const hasFirst = sample.includes(`export const line_0 = "${pkg}_`)
+          const hasLast = sample.includes(`export const line_31 = "${pkg}_`)
+          expect(hasFirst).toBe(hasLast)
+        }
       }
     })
 
@@ -1112,8 +1124,9 @@ describe('add_package batch budget and chatter stripping', () => {
     expect(capped.split('### Search:')[0]).not.toContain('\u2014')
     expect(capped).toContain('### Runtime contract')
     expect(capped).toContain('### Styling & CSS variables')
-    // Missed section "Styling & DOM Hooks" MUST include closest real headings!
-    expect(capped).toContain('Closest:')
+    // Missed section "Styling & DOM Hooks" MUST include closest real headings AND available sections!
+    expect(capped).toContain('Closest sections:')
+    expect(capped).toContain('Available sections:')
     expect(capped).toContain('Selectors for tests')
 
     // 2. Opt-in `view: "full"` delivers bounded <= 7,800-char pages with deterministic continuation
@@ -1235,7 +1248,8 @@ describe('add_package batch budget and chatter stripping', () => {
           })) as ToolResult,
         )
         expect(remoteCapped.length).toBeLessThanOrEqual(8_000)
-        expect(remoteCapped).toContain('Closest:')
+        expect(remoteCapped).toContain('Closest sections:')
+        expect(remoteCapped).toContain('Available sections:')
         expect(remoteCapped).toContain('Selectors for tests')
 
         // M2: page > 50 (e.g. 85 for large Angular UI READMEs) is accepted by read_package_doc schema,
@@ -1281,7 +1295,7 @@ describe('add_package batch budget and chatter stripping', () => {
             arguments: { name: '@molecule/api-resource-user', view: 'contract', max_chars: 7_800 },
           }),
         )
-        expect(bareContractDefault.length).toBeLessThanOrEqual(2_000)
+        expect(bareContractDefault.length).toBeLessThanOrEqual(3_000)
         expect(bareContract7800.length).toBeGreaterThan(bareContractDefault.length)
         expect(bareContract7800.length).toBeLessThanOrEqual(7_800)
 
@@ -1461,7 +1475,7 @@ describe('add_package batch budget and chatter stripping', () => {
 
     const call = await connect()
 
-    // 1. Default without max_chars stays compact (<= 3,500 chars).
+    // 1. Default without max_chars stays within Wave 29d section/search allowance (<= 4,000 chars).
     const defaultContractSections = textOf(
       await call('read_package_doc', {
         name: '@molecule/api-resource-article',
@@ -1470,7 +1484,7 @@ describe('add_package batch budget and chatter stripping', () => {
         sections: ['HTTP Routes', 'API'],
       }),
     )
-    expect(defaultContractSections.length).toBeLessThanOrEqual(3_500)
+    expect(defaultContractSections.length).toBeLessThanOrEqual(4_000)
 
     // 2. Explicit max_chars: 7000 expands well past the 3,500-char default without premature truncation.
     const expanded7000 = textOf(
@@ -2026,7 +2040,7 @@ describe('add_package batch budget and chatter stripping', () => {
 
     const call = await connect()
 
-    // 1. Singleton batch nested `max_chars: 6000` is honored (NOT discarded down to 2,000!).
+    // 1. Singleton batch nested `max_chars: 6000` is honored above Wave 29d bare installed default (3,000).
     const bareDefault = textOf(
       await call('read_package_doc', {
         directory: root,
@@ -2039,7 +2053,7 @@ describe('add_package batch budget and chatter stripping', () => {
         packages: [{ name: '@molecule/api-budget-alpha', max_chars: 6_000 }],
       }),
     )
-    expect(bareDefault.length).toBeLessThanOrEqual(2_000)
+    expect(bareDefault.length).toBeLessThanOrEqual(3_000)
     expect(nestedSingleton.length).toBeGreaterThan(2_200)
     expect(nestedSingleton.length).toBeLessThanOrEqual(6_000)
 
@@ -2281,16 +2295,18 @@ describe('add_package batch budget and chatter stripping', () => {
     expect(JSON.stringify(singleBig).length).toBeLessThanOrEqual(7_800)
     expect(textOf(singleBig)).toContain('type SourceAlias_0<T> = T;')
 
-    // 2. Bare multi-package batch (4 packages, no symbols/section/search/max_chars) stays <= 6,000.
+    // 2. Bare multi-package batch (4 installed packages: 4 * 3,000 = 12,000 content cap, never padded).
     const bare4 = await call('read_package_doc', {
       directory: root,
       packages: pkgNames.slice(0, 4),
     })
     expect(bare4.isError).not.toBe(true)
-    expect(JSON.stringify(bare4).length).toBeLessThanOrEqual(6_000)
+    expect(textOf(bare4).length).toBeLessThanOrEqual(12_000)
+    expect(JSON.stringify(bare4).length).toBeLessThanOrEqual(32_000)
 
-    // 3. Explicit detailed 2-package, 4-package, and 6-package batches scale beyond 7,800 up to 15,600
-    //    while keeping every individual entry <= 7,800 and distinguishing missing vs depth vs budget.
+    // 3. Explicit detailed 2-package, 4-package, and 6-package batches allocate up to 16,000 soft
+    //    (and up to 24,000 hard when required floors exceed 16k), serialized <= 32,000,
+    //    keeping every individual entry <= 7,800 and distinguishing missing vs depth vs budget.
     const detailed2 = await call('read_package_doc', {
       directory: root,
       packages: [
@@ -2307,7 +2323,8 @@ describe('add_package batch budget and chatter stripping', () => {
       ],
     })
     expect(detailed2.isError).not.toBe(true)
-    expect(JSON.stringify(detailed2).length).toBeLessThanOrEqual(15_600)
+    expect(textOf(detailed2).length).toBeLessThanOrEqual(16_000)
+    expect(JSON.stringify(detailed2).length).toBeLessThanOrEqual(32_000)
     const detailed2Text = textOf(detailed2)
     expect(detailed2Text).toContain('function executePrimary_0')
     expect(detailed2Text).toContain('function executePrimary_1')
@@ -2336,7 +2353,8 @@ describe('add_package batch budget and chatter stripping', () => {
       ],
     })
     expect(detailed4.isError).not.toBe(true)
-    expect(JSON.stringify(detailed4).length).toBeLessThanOrEqual(15_600)
+    expect(textOf(detailed4).length).toBeLessThanOrEqual(16_000)
+    expect(JSON.stringify(detailed4).length).toBeLessThanOrEqual(32_000)
     const detailed4Text = textOf(detailed4)
     expect(detailed4Text).toContain('Missing export: "absentExport_0"')
     expect(detailed4Text).toContain('Depth truncation')
@@ -2354,9 +2372,11 @@ describe('add_package batch budget and chatter stripping', () => {
       })),
     })
     expect(detailed6.isError).not.toBe(true)
+    const detailed6TextLen = textOf(detailed6).length
     const detailed6SerLen = JSON.stringify(detailed6).length
-    expect(detailed6SerLen).toBeGreaterThan(7_800)
-    expect(detailed6SerLen).toBeLessThanOrEqual(15_600)
+    expect(detailed6TextLen).toBeGreaterThan(7_800)
+    expect(detailed6TextLen).toBeLessThanOrEqual(24_000)
+    expect(detailed6SerLen).toBeLessThanOrEqual(32_000)
     const detailed6Text = textOf(detailed6)
     expect(detailed6Text).not.toContain('\u2014')
     expect((detailed6Text.match(/^\s*```/gm)?.length ?? 0) % 2).toBe(0)
@@ -2419,7 +2439,7 @@ describe('add_package batch budget and chatter stripping', () => {
         })) as ToolResult
         expect(JSON.stringify(remoteSingle).length).toBeLessThanOrEqual(7_800)
 
-        // Remote bare 4-package batch stays <= 6,000.
+        // Remote bare 4-package prospective batch: 4 * 2,000 = 8,000 content cap, serialized <= 32,000.
         const remoteBare4 = (await remoteClient.callTool({
           name: 'read_package_doc',
           arguments: {
@@ -2431,9 +2451,11 @@ describe('add_package batch budget and chatter stripping', () => {
             ],
           },
         })) as ToolResult
-        expect(JSON.stringify(remoteBare4).length).toBeLessThanOrEqual(6_000)
+        expect(textOf(remoteBare4).length).toBeLessThanOrEqual(8_000)
+        expect(JSON.stringify(remoteBare4).length).toBeLessThanOrEqual(32_000)
 
-        // Remote explicit detailed 4-package batch scales beyond 7,800 up to 15,600 with per-entry <= 7,800.
+        // Remote explicit detailed 4-package batch scales up to 16,000 content cap (serialized <= 32,000)
+        // with per-entry <= 7,800.
         const remoteDetailed4 = (await remoteClient.callTool({
           name: 'read_package_doc',
           arguments: {
@@ -2445,9 +2467,10 @@ describe('add_package batch budget and chatter stripping', () => {
             ],
           },
         })) as ToolResult
-        const remoteDetailed4Len = JSON.stringify(remoteDetailed4).length
-        expect(remoteDetailed4Len).toBeGreaterThan(7_800)
-        expect(remoteDetailed4Len).toBeLessThanOrEqual(15_600)
+        const remoteDetailed4TextLen = textOf(remoteDetailed4).length
+        expect(remoteDetailed4TextLen).toBeGreaterThan(7_800)
+        expect(remoteDetailed4TextLen).toBeLessThanOrEqual(16_000)
+        expect(JSON.stringify(remoteDetailed4).length).toBeLessThanOrEqual(32_000)
         for (const section of textOf(remoteDetailed4).split('\n\n===\n\n')) {
           expect(section.length).toBeLessThanOrEqual(7_800)
         }

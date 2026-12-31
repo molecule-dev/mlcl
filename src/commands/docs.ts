@@ -24,6 +24,8 @@ import {
   CONTRACT_EXPLICIT_BATCH_DEFAULT_MAX_CHARS,
   CONTRACT_SINGLE_HARD_MAX_CHARS,
   CONTRACT_SINGLE_MAX_CHARS,
+  DOC_ALLOWANCE_BARE_INSTALLED,
+  DOC_ALLOWANCE_BARE_PROSPECTIVE,
   DOC_BATCH_HARD_MAX_CHARS,
   DOC_MAX_CHARS_HARD_CAP,
   extractQuickStartImportSymbols,
@@ -40,12 +42,16 @@ import {
   validateDocPageRequest,
 } from '../lib/package-contract.js'
 import {
+  estimateContractRequiredFloor,
   formatContractInheritedSummary,
   type JointBatchDocItem,
   renderJointDocBatch,
   renderPackageContractsBatch,
 } from '../lib/package-contract-renderer.js'
 import {
+  inspectInstalledPackageSubpaths,
+  resolveLocalOverlayPackageDoc,
+  resolvePackageContract,
   resolvePackageContractAsync,
   waitForActiveProjectInstall,
 } from '../lib/package-contract-resolver.js'
@@ -55,6 +61,10 @@ import {
   BATCH_DOC_DEFAULT_MAX_CHARS,
   boundedAtCleanBoundary,
   DOC_VIEW_MAX_CHARS,
+  estimateProspectiveReadmeFloor,
+  extractAvailableSectionHeadings,
+  extractDocumentedSubpathsFromReadme,
+  extractSubpathDocSection,
   formatCompactMissingSectionResponse,
   OVERVIEW_VIEW_MAX_CHARS,
   packageDocView,
@@ -77,8 +87,9 @@ interface PackageDocResult {
   importPath?: string
   subpath?: string
   view?: 'contract' | 'doc'
-  source: 'installed' | 'npm' | null
+  source: 'installed' | 'local-overlay' | 'npm' | null
   version?: string
+  overlayDigest?: string
   found: boolean
   text: string
 }
@@ -390,43 +401,63 @@ export default class Docs extends Command {
     // Multi-package non-JSON view (pure contract OR mixed contract/doc): resolve once and allocate
     // jointly via the canonical `renderJointDocBatch` engine shared with MCP `read_package_doc`.
     if (!flags.json && normalized.length > 1) {
-      const allPureContract = normalized.every(
-        (req) => req.includeContract && req.sections.length === 0 && req.search.length === 0,
-      )
-      const { totalBudget: batchBudget, entryCaps } = resolveDocBatchBudgets(
-        normalized,
-        rawMaxCharsFlag,
-        {
-          defaultSingle: CONTRACT_SINGLE_MAX_CHARS,
-          defaultBatch: allPureContract ? CONTRACT_BATCH_MAX_CHARS : BATCH_DOC_DEFAULT_MAX_CHARS,
-          defaultExplicitBatch: CONTRACT_EXPLICIT_BATCH_DEFAULT_MAX_CHARS,
-          hardSingle: CONTRACT_SINGLE_HARD_MAX_CHARS,
-          hardBatch: CONTRACT_BATCH_HARD_MAX_CHARS,
-        },
-      )
-
       const prepared = await Promise.all(
-        normalized.map(async (req, idx) => {
+        normalized.map(async (req) => {
           const short = req.packageName.replace(/^@molecule\//, '')
           const wantsDocToo =
             !req.includeContract || req.sections.length > 0 || req.search.length > 0
-          const itemCap = entryCaps[idx] ?? Math.min(batchBudget, CONTRACT_SINGLE_HARD_MAX_CHARS)
           const contractRes = req.includeContract
-            ? await this.resolveContract(req, itemCap)
+            ? await this.resolveContract(req, DOC_MAX_CHARS_HARD_CAP)
             : undefined
           const docPart = wantsDocToo
-            ? await this.readDocPart(short, req.sections, req.search, itemCap, {
+            ? await this.readDocPart(short, req.subpath, req.sections, req.search, undefined, {
                 preserveOverviewCap: viewFlag !== 'full',
               })
             : undefined
-          return { req, short, contractRes, docPart, entryCap: entryCaps[idx] }
+          return { req, short, contractRes, docPart }
         }),
       )
 
+      const allPureContract = normalized.every(
+        (req) => req.includeContract && req.sections.length === 0 && req.search.length === 0,
+      )
+      const budgetRequests = prepared.map(({ req, contractRes, docPart }) => {
+        const isProspective = req.includeContract
+          ? contractRes?.kind !== 'contract' && contractRes?.source !== 'installed'
+          : docPart?.source === 'npm'
+        const requiredFloor =
+          contractRes?.kind === 'contract'
+            ? contractRes.requiredFloor +
+              (req.sections.length > 0 || req.search.length > 0 ? 600 : 0)
+            : contractRes?.kind === 'fallback'
+              ? contractRes.requiredFloor
+              : docPart
+                ? estimateProspectiveReadmeFloor(docPart.text)
+                : undefined
+        return {
+          ...req,
+          prospective: isProspective,
+          ...(requiredFloor !== undefined ? { requiredFloor } : {}),
+        }
+      })
+      const {
+        totalBudget: batchBudget,
+        entryCaps,
+        itemAllowances,
+      } = resolveDocBatchBudgets(budgetRequests, rawMaxCharsFlag, {
+        defaultSingle: CONTRACT_SINGLE_MAX_CHARS,
+        defaultBatch: allPureContract ? CONTRACT_BATCH_MAX_CHARS : BATCH_DOC_DEFAULT_MAX_CHARS,
+        defaultExplicitBatch: CONTRACT_EXPLICIT_BATCH_DEFAULT_MAX_CHARS,
+        hardSingle: CONTRACT_SINGLE_HARD_MAX_CHARS,
+        hardBatch: CONTRACT_BATCH_HARD_MAX_CHARS,
+      })
+
       let anyMissing = false
       const jointItems: JointBatchDocItem[] = prepared.map(
-        ({ req, short, contractRes, docPart, entryCap }) => {
+        ({ req, short, contractRes, docPart }, idx) => {
           const wantsDocSupplement = req.sections.length > 0 || req.search.length > 0
+          const entryCap = entryCaps[idx]
+          const allowance = itemAllowances[idx]
           if (contractRes && !contractRes.found) anyMissing = true
           if (docPart && !docPart.found) anyMissing = true
 
@@ -435,6 +466,7 @@ export default class Docs extends Command {
               return {
                 kind: 'contract',
                 contract: contractRes.contract,
+                ...(allowance !== undefined ? { allowance } : {}),
                 ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
                 ...(wantsDocSupplement && docPart
                   ? {
@@ -453,24 +485,39 @@ export default class Docs extends Command {
                   : {}),
               }
             }
-            const combined =
-              wantsDocSupplement && docPart
-                ? `${contractRes.text.trimEnd()}\n\n---\n\n${docPart.text.trimEnd()}`
-                : contractRes.text.trimEnd()
+            const labelVersion = contractRes.version ? `@${contractRes.version}` : ''
+            const heading =
+              contractRes.source === 'npm'
+                ? `## ${req.importPath}${labelVersion} (prospective, Published README from npm)`
+                : contractRes.source === 'local-overlay'
+                  ? `## ${req.importPath}${labelVersion} (local-overlay)`
+                  : `## ${req.importPath}`
             return {
               kind: 'doc',
               short,
-              heading: `## ${req.importPath}`,
+              heading,
+              ...(allowance !== undefined ? { allowance } : {}),
               ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
-              estimatedChars: combined.length,
-              renderToBudget: (budget: number) =>
-                combined.length > budget
-                  ? boundedAtCleanBoundary(
-                      combined,
-                      budget,
-                      `run ${CLI_COMMAND} docs ${req.importPath} --section "<heading>"`,
-                    )
-                  : combined,
+              estimatedChars:
+                contractRes.estimatedChars +
+                (wantsDocSupplement && docPart ? docPart.text.length : 0),
+              renderToBudget: (budget: number) => {
+                const body = contractRes.renderToBudget(
+                  wantsDocSupplement && docPart ? Math.max(200, Math.floor(budget * 0.65)) : budget,
+                  { inBatch: true },
+                )
+                if (!wantsDocSupplement || !docPart) return body
+                const docBudget = Math.max(120, budget - body.length - 7)
+                const docBody =
+                  docPart.text.length > docBudget
+                    ? boundedAtCleanBoundary(
+                        docPart.text,
+                        docBudget,
+                        `run ${CLI_COMMAND} docs ${req.importPath} --section "<heading>"`,
+                      )
+                    : docPart.text
+                return `${body}\n\n---\n\n${docBody}`
+              },
             }
           }
 
@@ -479,14 +526,17 @@ export default class Docs extends Command {
           const from =
             source === 'installed'
               ? 'installed copy'
-              : source === 'npm'
-                ? `npm${version ? `, ${version}` : ''}`
-                : 'not found'
+              : source === 'local-overlay'
+                ? `local-overlay${version ? `, ${version}` : ''}`
+                : source === 'npm'
+                  ? `npm${version ? `, ${version}` : ''}`
+                  : 'not found'
           const body = (docPart?.text ?? '').trimEnd()
           return {
             kind: 'doc',
             short,
             heading: `## ${req.importPath} (${from})`,
+            ...(allowance !== undefined ? { allowance } : {}),
             ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
             estimatedChars: body.length,
             renderToBudget: (budget: number) =>
@@ -581,15 +631,20 @@ export default class Docs extends Command {
       )
     } else {
       for (const result of results) {
-        if (result.view === 'contract' && result.source === 'installed') {
+        if (
+          result.view === 'contract' &&
+          (result.source === 'installed' || result.source === 'local-overlay')
+        ) {
           this.log(`${result.text.trimEnd()}\n`)
         } else {
           const from =
             result.source === 'installed'
               ? 'installed copy'
-              : result.source === 'npm'
-                ? `npm${result.version ? `, ${result.version}` : ''}`
-                : 'not found'
+              : result.source === 'local-overlay'
+                ? `local-overlay${result.version ? `, ${result.version}` : ''}`
+                : result.source === 'npm'
+                  ? `npm${result.version ? `, ${result.version}` : ''}`
+                  : 'not found'
           const title = result.importPath ?? `@molecule/${result.package}`
           const header = `# ${title} (${from})\n\n`
           let body = result.text.trimEnd()
@@ -622,13 +677,23 @@ export default class Docs extends Command {
     req: NormalizedPackageDocRequest,
     maxChars?: number,
   ): Promise<
-    | { kind: 'contract'; contract: PackageContract; naturalChars: number; found: boolean }
+    | {
+        kind: 'contract'
+        contract: PackageContract
+        naturalChars: number
+        requiredFloor: number
+        found: boolean
+      }
     | {
         kind: 'fallback'
-        source: 'installed' | 'npm' | null
+        source: 'installed' | 'local-overlay' | 'npm' | null
         version?: string
+        overlayDigest?: string
         found: boolean
         text: string
+        estimatedChars: number
+        requiredFloor?: number
+        renderToBudget: (budget: number, opts?: { inBatch?: boolean }) => string
       }
   > {
     const useExplicitSymbols = !req.autoSelectSymbols && (req.symbols?.length ?? 0) > 0
@@ -655,22 +720,62 @@ export default class Docs extends Command {
       { fromDir: process.cwd() },
     )
     const short = req.packageName.replace(/^@molecule\//, '')
+    const isVerifiedLocal = contract.source === 'installed' || contract.source === 'local-overlay'
     const hasNoDecls =
-      contract.source === 'installed' &&
+      isVerifiedLocal &&
       contract.symbols.length === 0 &&
       contract.diagnostics.some((d) => d.code === 'no_declarations')
-    if (!req.explicitContract && (contract.source !== 'installed' || hasNoDecls)) {
-      const local = localPackageDoc(short, process.cwd())
-      if (local?.readme) {
-        const cap = Math.min(OVERVIEW_VIEW_MAX_CHARS, maxChars ?? OVERVIEW_VIEW_MAX_CHARS)
-        const view = packageDocView(local.readme, {
-          sectionHint: `${CLI_COMMAND} docs ${req.packageName} --section "<heading>"`,
-          maxChars: cap,
-        })
-        return { kind: 'fallback', source: 'installed', found: true, text: view.text }
+    if (!req.explicitContract && req.subpath === '.' && (!isVerifiedLocal || hasNoDecls)) {
+      if (contract.source !== 'local-overlay') {
+        const local = localPackageDoc(short, process.cwd())
+        if (local?.readme) {
+          const readmeText = local.readme
+          const cap = Math.min(OVERVIEW_VIEW_MAX_CHARS, maxChars ?? OVERVIEW_VIEW_MAX_CHARS)
+          const renderToBudget = (budget: number, opts?: { inBatch?: boolean }): string =>
+            packageDocView(readmeText, {
+              sectionHint: `${CLI_COMMAND} docs ${req.packageName} --section "<heading>"`,
+              maxChars: Math.min(DOC_ALLOWANCE_BARE_INSTALLED, budget),
+              ...(opts?.inBatch ? { omitTitle: true } : {}),
+            }).text
+          const textOut = renderToBudget(cap)
+          return {
+            kind: 'fallback',
+            source: 'installed',
+            found: true,
+            text: textOut,
+            estimatedChars: Math.min(readmeText.length, DOC_ALLOWANCE_BARE_INSTALLED),
+            requiredFloor: estimateProspectiveReadmeFloor(readmeText),
+            renderToBudget,
+          }
+        }
+      }
+      if (contract.source === 'local-overlay') {
+        const overlay = resolveLocalOverlayPackageDoc(short, '.')
+        if (overlay?.readme) {
+          const readmeText = overlay.readme
+          const cap = Math.min(OVERVIEW_VIEW_MAX_CHARS, maxChars ?? OVERVIEW_VIEW_MAX_CHARS)
+          const renderToBudget = (budget: number, opts?: { inBatch?: boolean }): string =>
+            packageDocView(readmeText, {
+              sectionHint: `${CLI_COMMAND} docs ${req.packageName} --section "<heading>"`,
+              maxChars: Math.min(DOC_ALLOWANCE_BARE_INSTALLED, budget),
+              ...(opts?.inBatch ? { omitTitle: true } : {}),
+            }).text
+          const textOut = renderToBudget(cap)
+          return {
+            kind: 'fallback',
+            source: 'local-overlay',
+            version: overlay.version,
+            overlayDigest: overlay.overlayDigest,
+            found: true,
+            text: textOut,
+            estimatedChars: Math.min(readmeText.length, DOC_ALLOWANCE_BARE_INSTALLED),
+            requiredFloor: estimateProspectiveReadmeFloor(readmeText),
+            renderToBudget,
+          }
+        }
       }
     }
-    if (contract.source === 'installed') {
+    if (isVerifiedLocal) {
       const hasFatalDiag = contract.diagnostics.some(
         (d) =>
           d.code === 'missing_subpath' ||
@@ -686,6 +791,7 @@ export default class Docs extends Command {
         kind: 'contract',
         contract,
         naturalChars,
+        requiredFloor: estimateContractRequiredFloor(contract),
         found: !hasFatalDiag && !allRequestedMissing,
       }
     }
@@ -693,57 +799,93 @@ export default class Docs extends Command {
     try {
       published = await publishedReadme(short)
     } catch (error) {
+      const msg = `Could not read ${req.packageName} from npm: ${error instanceof Error ? error.message : String(error)}`
       return {
         kind: 'fallback',
         source: null,
         found: false,
-        text: `Could not read ${req.packageName} from npm: ${error instanceof Error ? error.message : String(error)}`,
+        text: msg,
+        estimatedChars: msg.length,
+        renderToBudget: () => msg,
       }
     }
     if (!published?.readme) {
+      const msg = `${req.packageName} is not installed here and npm has no README for it. \`${CLI_COMMAND} search <capability>\` lists the packages.`
       return {
         kind: 'fallback',
         source: null,
         found: false,
-        text: `${req.packageName} is not installed here and npm has no README for it. \`${CLI_COMMAND} search <capability>\` lists the packages.`,
+        text: msg,
+        estimatedChars: msg.length,
+        renderToBudget: () => msg,
       }
     }
+    // Never substitute root README when an unavailable subpath was requested.
+    let targetReadme = published.readme
+    if (req.subpath !== '.') {
+      const subDoc = extractSubpathDocSection(published.readme, req.subpath)
+      if (!subDoc.found || !subDoc.text) {
+        const documented = extractDocumentedSubpathsFromReadme(published.readme)
+        const availNote =
+          documented.length > 0
+            ? ` Documented subpaths in published README: ${documented.join(', ')}.`
+            : ''
+        const missingMsg =
+          `Subpath "${req.subpath}" of ${req.packageName} is not installed here and has no dedicated section in the published README.${availNote} ` +
+          `Root documentation is not substituted for an unavailable subpath; install ${req.packageName} to verify its package.json exports.`
+        return {
+          kind: 'fallback',
+          source: 'npm',
+          version: published.version,
+          found: false,
+          text: missingMsg,
+          estimatedChars: missingMsg.length,
+          renderToBudget: () => missingMsg,
+        }
+      }
+      targetReadme = subDoc.text
+    }
     const versionTag = published.version ? `@${published.version}` : ''
-    const note = `Prospective published README from npm (${req.packageName}${versionTag} is not installed here; install it to resolve exact TypeScript contracts).`
-    const bodyCap = maxChars !== undefined ? Math.max(120, maxChars - note.length - 2) : undefined
-    const body = req.symbols?.length
-      ? searchPackageDoc(
-          published.readme,
-          req.symbols.slice(0, 6),
-          [],
-          undefined,
-          bodyCap !== undefined ? { maxTotalChars: bodyCap } : undefined,
-        ).doc
-      : packageDocView(published.readme, {
-          sectionHint: `${CLI_COMMAND} docs ${req.packageName} --section "<heading>"`,
-          omitSectionIndex: true,
-          ...(bodyCap !== undefined ? { maxChars: bodyCap } : {}),
-        }).text
-    const combinedFallback = `${note}\n\n${body}`
-    const boundedFallback =
-      maxChars !== undefined && combinedFallback.length > maxChars
+    const singleNote = `Prospective published README from npm (${req.importPath}${versionTag}).`
+    const renderToBudget = (budget: number, opts?: { inBatch?: boolean }): string => {
+      const inBatch = opts?.inBatch === true
+      const prefix = inBatch ? '' : `${singleNote}\n\n`
+      const avail = Math.max(180, budget - prefix.length)
+      const body = req.symbols?.length
+        ? searchPackageDoc(targetReadme, req.symbols.slice(0, 6), [], undefined, {
+            maxTotalChars: avail,
+          }).doc
+        : packageDocView(targetReadme, {
+            sectionHint: `${CLI_COMMAND} docs ${req.importPath} --section "<heading>"`,
+            omitSectionIndex: true,
+            omitTitle: true,
+            maxChars: avail,
+          }).text
+      const combined = `${prefix}${body}`
+      return combined.length > budget
         ? boundedAtCleanBoundary(
-            combinedFallback,
-            maxChars,
-            `run ${CLI_COMMAND} docs ${req.packageName} --section "<heading>"`,
+            combined,
+            budget,
+            `run ${CLI_COMMAND} docs ${req.importPath} --section "<heading>"`,
           )
-        : combinedFallback
+        : combined
+    }
+    const defaultCap = maxChars ?? DOC_ALLOWANCE_BARE_PROSPECTIVE
     return {
       kind: 'fallback',
       source: 'npm',
       version: published.version,
       found: true,
-      text: boundedFallback,
+      text: renderToBudget(defaultCap),
+      estimatedChars: Math.min(targetReadme.length, DOC_MAX_CHARS_HARD_CAP),
+      requiredFloor: estimateProspectiveReadmeFloor(targetReadme),
+      renderToBudget,
     }
   }
 
   private async readDocPart(
     short: string,
+    subpath: string,
     sections: readonly string[],
     search: readonly string[],
     maxChars?: number,
@@ -756,11 +898,14 @@ export default class Docs extends Command {
       jsonMode?: boolean
     } = {},
   ): Promise<{
-    source: 'installed' | 'npm' | null
+    source: 'installed' | 'local-overlay' | 'npm' | null
     version?: string
+    overlayDigest?: string
     found: boolean
     text: string
   }> {
+    const pkgName = `@molecule/${short}`
+    const importPath = subpath === '.' ? pkgName : `${pkgName}/${subpath.slice(2)}`
     let local = localPackageDoc(short, process.cwd())
     if (!local || local.declarations.length === 0) {
       const waited = await waitForActiveProjectInstall(process.cwd(), {
@@ -773,34 +918,183 @@ export default class Docs extends Command {
         local = localPackageDoc(short, process.cwd())
       }
     }
-    let readme = local?.readme
+    const installedInfo = inspectInstalledPackageSubpaths(short, process.cwd())
+    let source: 'installed' | 'local-overlay' | 'npm' | null = null
+    let readme: string | undefined
+    let declarations: Array<{ path: string; text: string }> = []
+    let note: string | undefined
     let version: string | undefined
+    let overlayDigest: string | undefined
+    let availableSubpaths: string[] = []
+
+    const renderSubpathContractDoc = (
+      targetSubpath: string,
+      maxBudget = DOC_VIEW_MAX_CHARS,
+    ): string | null => {
+      const resolved = resolvePackageContract(
+        { name: pkgName, subpath: targetSubpath },
+        { fromDir: process.cwd() },
+      )
+      if (
+        (resolved.source !== 'installed' && resolved.source !== 'local-overlay') ||
+        resolved.diagnostics.some(
+          (d) =>
+            d.code === 'missing_subpath' ||
+            d.code === 'no_declarations' ||
+            d.code === 'invalid_specifier',
+        )
+      ) {
+        return null
+      }
+      return renderPackageContractsBatch([resolved], { maxChars: maxBudget, toolStyle: 'cli' })
+    }
+
+    if (local?.readme || installedInfo) {
+      source = 'installed'
+      version = installedInfo?.version
+      declarations = local?.declarations ?? []
+      note = local?.note
+      availableSubpaths =
+        installedInfo?.availableSubpaths ??
+        (local?.readme ? extractDocumentedSubpathsFromReadme(local.readme) : [])
+      if (subpath !== '.') {
+        const subStatus = installedInfo?.subpathStatus(subpath)
+        if (subStatus === 'missing_subpath' || subStatus === 'escaped') {
+          const avail = availableSubpaths.length > 0 ? availableSubpaths.join(', ') : '.'
+          return {
+            source: 'installed',
+            ...(version ? { version } : {}),
+            found: false,
+            text: `Subpath "${subpath}" is not exported by installed ${pkgName}. Available subpaths: ${avail}. Root documentation is not substituted for an unavailable subpath.`,
+          }
+        }
+        const fromReadme = local?.readme
+          ? extractSubpathDocSection(local.readme, subpath)
+          : { found: false }
+        if (fromReadme.found && fromReadme.text) {
+          readme = fromReadme.text
+        } else {
+          const fromContract = renderSubpathContractDoc(subpath, maxChars ?? DOC_VIEW_MAX_CHARS)
+          if (fromContract) {
+            readme = fromContract
+          } else {
+            const avail = availableSubpaths.length > 0 ? availableSubpaths.join(', ') : '.'
+            return {
+              source: 'installed',
+              ...(version ? { version } : {}),
+              found: false,
+              text: `Subpath "${subpath}" of installed ${pkgName} has no declarations or subpath docs. Available subpaths: ${avail}.`,
+            }
+          }
+        }
+      } else {
+        readme = local?.readme
+      }
+    }
+
+    if (!readme) {
+      const overlay = resolveLocalOverlayPackageDoc(short, subpath)
+      if (overlay) {
+        source = 'local-overlay'
+        version = overlay.version
+        overlayDigest = overlay.overlayDigest
+        declarations = overlay.declarations
+        availableSubpaths = overlay.availableSubpaths
+        note = `Local dev overlay (${pkgName}@${overlay.version}, digest ${overlay.overlayDigest}).`
+        if (subpath !== '.') {
+          if (overlay.subpathStatus === 'missing_subpath' || overlay.subpathStatus === 'escaped') {
+            const avail =
+              overlay.availableSubpaths.length > 0 ? overlay.availableSubpaths.join(', ') : '.'
+            return {
+              source: 'local-overlay',
+              version: overlay.version,
+              overlayDigest: overlay.overlayDigest,
+              found: false,
+              text: `Subpath "${subpath}" is not exported by local-overlay ${pkgName}@${overlay.version}. Available subpaths: ${avail}. Root documentation is not substituted for an unavailable subpath.`,
+            }
+          }
+          const fromReadme = overlay.readme
+            ? extractSubpathDocSection(overlay.readme, subpath)
+            : { found: false }
+          if (fromReadme.found && fromReadme.text) {
+            readme = fromReadme.text
+          } else if (overlay.subpathStatus === 'found') {
+            const fromContract = renderSubpathContractDoc(subpath, maxChars ?? DOC_VIEW_MAX_CHARS)
+            if (fromContract) readme = fromContract
+          }
+          if (!readme) {
+            const avail =
+              overlay.availableSubpaths.length > 0 ? overlay.availableSubpaths.join(', ') : '.'
+            return {
+              source: 'local-overlay',
+              version: overlay.version,
+              overlayDigest: overlay.overlayDigest,
+              found: false,
+              text: `Subpath "${subpath}" of local-overlay ${pkgName}@${overlay.version} has no subpath docs or declarations. Available subpaths: ${avail}.`,
+            }
+          }
+        } else if (overlay.readme) {
+          readme = overlay.readme
+        }
+      }
+    }
+
     if (!readme) {
       try {
         const published = await publishedReadme(short)
-        readme = published?.readme
-        version = published?.version
+        if (published?.readme) {
+          source = 'npm'
+          version = published.version
+          availableSubpaths = extractDocumentedSubpathsFromReadme(published.readme)
+          if (subpath !== '.') {
+            const subDoc = extractSubpathDocSection(published.readme, subpath)
+            if (!subDoc.found || !subDoc.text) {
+              const availNote =
+                availableSubpaths.length > 0
+                  ? ` Documented subpaths: ${availableSubpaths.join(', ')}.`
+                  : ''
+              return {
+                source: 'npm',
+                ...(version ? { version } : {}),
+                found: false,
+                text: `Subpath "${subpath}" of ${pkgName} is not installed here and has no dedicated section in the published README.${availNote} Root documentation is not substituted for an unavailable subpath.`,
+              }
+            }
+            readme = subDoc.text
+          } else {
+            readme = published.readme
+          }
+        }
       } catch (error) {
         return {
           source: null,
           found: false,
-          text: `Could not read @molecule/${short} from npm: ${error instanceof Error ? error.message : String(error)}`,
+          text: `Could not read ${pkgName} from npm: ${error instanceof Error ? error.message : String(error)}`,
         }
       }
     }
-    if (!readme) {
+    if (!readme || !source) {
       return {
         source: null,
         found: false,
-        text: `@molecule/${short} is not installed here and npm has no README for it. \`${CLI_COMMAND} search <capability>\` lists the packages.`,
+        text: `${pkgName} is not installed here and npm has no README for it. \`${CLI_COMMAND} search <capability>\` lists the packages.`,
       }
     }
-    const source = local ? 'installed' : 'npm'
+    const resolveSubpathSection =
+      source === 'installed' || source === 'local-overlay'
+        ? (matchedSubpath: string): string | null => renderSubpathContractDoc(matchedSubpath)
+        : undefined
     const hasSections = sections.length > 0
     const hasSearch = search.length > 0
     const capHint = 'narrow --symbols/--members, --section, or --search (or increase --max-chars)'
+    const availableHeadings = extractAvailableSectionHeadings(readme, 12)
     const attachClosest = (sec: string, view: { found: boolean; text: string }): string =>
-      formatCompactMissingSectionResponse(sec, view, findClosestReadmeHeadings(sec, readme!, 3))
+      formatCompactMissingSectionResponse(
+        sec,
+        view,
+        findClosestReadmeHeadings(sec, readme!, 3),
+        availableHeadings,
+      )
 
     if (options.fullPaginate) {
       const basePageCap = clampDocMaxChars(
@@ -812,8 +1106,12 @@ export default class Docs extends Command {
       // BEFORE paginating so EVERY page stays strictly <= maxChars AND 100% of every character is
       // recovered across pages with zero post-clipping loss.
       const fromLabel =
-        source === 'installed' ? 'installed copy' : `npm${version ? `, ${version}` : ''}`
-      const textHeaderLen = `# @molecule/${short} (${fromLabel})\n\n`.length
+        source === 'installed'
+          ? 'installed copy'
+          : source === 'local-overlay'
+            ? `local-overlay${version ? `, ${version}` : ''}`
+            : `npm${version ? `, ${version}` : ''}`
+      const textHeaderLen = `# ${importPath} (${fromLabel})\n\n`.length
       const outerReserve = options.jsonMode
         ? Math.min(
             Math.floor(basePageCap * 0.4),
@@ -824,13 +1122,9 @@ export default class Docs extends Command {
       let found = true
       let fullText: string
       if (hasSearch && !hasSections) {
-        fullText = searchPackageDoc(
-          readme,
-          search.slice(0, 6),
-          local?.declarations ?? [],
-          local?.note,
-          { maxTotalChars: 256_000 },
-        ).doc
+        fullText = searchPackageDoc(readme, search.slice(0, 6), declarations, note, {
+          maxTotalChars: 256_000,
+        }).doc
       } else if (!hasSections && !hasSearch) {
         fullText = stripGeneratedReferenceBoilerplate(
           readme.replace(/^\s*<!--[\s\S]*?-->\s*/, ''),
@@ -838,21 +1132,19 @@ export default class Docs extends Command {
       } else {
         const parts: string[] = []
         const missing: string[] = []
-        let firstMissing = ''
         for (const sec of sections) {
-          // Do NOT prematurely clip large sections (e.g. Angular UI's 498 KB API section) before
-          // pagination: pass Number.MAX_SAFE_INTEGER so paginateDocAtCleanBoundary keeps 100% reachable.
           const view = packageDocView(readme, {
             section: sec,
-            sectionHint: `${CLI_COMMAND} docs @molecule/${short} --section "<heading>"`,
+            sectionHint: `${CLI_COMMAND} docs ${importPath} --section "<heading>"`,
             maxChars: Number.MAX_SAFE_INTEGER,
+            availableSubpaths,
+            resolveSubpathSection,
           })
           if (view.found) {
             parts.push(attachClosest(sec, view))
           } else {
             found = false
             missing.push(sec)
-            if (!firstMissing) firstMissing = view.text
           }
         }
         if (missing.length > 0) {
@@ -865,29 +1157,19 @@ export default class Docs extends Command {
                 : null
             })
             .filter((x): x is string => x !== null)
-          if (closestNotes.length > 0) {
-            parts.push(
-              `No section ${missingList} in this README. Closest: ${closestNotes.join('; ')}.`,
-            )
-          } else {
-            const nl = firstMissing.indexOf('\n')
-            const idxBody = nl >= 0 ? firstMissing.slice(nl + 1).trim() : ''
-            parts.push(
-              idxBody
-                ? `No section ${missingList} in this README. Its sections:\n\n${boundedAtCleanBoundary(idxBody, 500, 'request a heading listed above')}`
-                : `No section ${missingList} in this README.`,
-            )
+          const missParts = [`No section ${missingList} in this README.`]
+          if (closestNotes.length > 0)
+            missParts.push(`Closest sections: ${closestNotes.join('; ')}.`)
+          if (availableHeadings.length > 0) {
+            missParts.push(`Available sections: ${availableHeadings.join(', ')}.`)
           }
+          parts.push(missParts.join(' '))
         }
         fullText = parts.join('\n\n---\n\n')
         if (hasSearch) {
-          const searchRes = searchPackageDoc(
-            readme,
-            search.slice(0, 6),
-            local?.declarations ?? [],
-            local?.note,
-            { maxTotalChars: 256_000 },
-          )
+          const searchRes = searchPackageDoc(readme, search.slice(0, 6), declarations, note, {
+            maxTotalChars: 256_000,
+          })
           fullText = `${fullText}\n\n---\n\n${searchRes.doc}`
         }
       }
@@ -897,22 +1179,34 @@ export default class Docs extends Command {
         options.page ?? 1,
         options.pageHint,
       )
-      return { source, ...(version ? { version } : {}), found, text: paged.text }
+      return {
+        source,
+        ...(version ? { version } : {}),
+        ...(overlayDigest ? { overlayDigest } : {}),
+        found,
+        text: paged.text,
+      }
     }
 
     if (hasSearch && !hasSections) {
       const res = searchPackageDoc(
         readme,
         search.slice(0, 6),
-        local?.declarations ?? [],
-        local?.note,
+        declarations,
+        note,
         maxChars !== undefined ? { maxTotalChars: maxChars } : undefined,
       )
       const textOut =
         maxChars !== undefined && res.doc.length > maxChars
           ? boundedAtCleanBoundary(res.doc, maxChars, capHint)
           : res.doc
-      return { source, ...(version ? { version } : {}), found: true, text: textOut }
+      return {
+        source,
+        ...(version ? { version } : {}),
+        ...(overlayDigest ? { overlayDigest } : {}),
+        found: true,
+        text: textOut,
+      }
     }
 
     const sectionBudget =
@@ -929,7 +1223,6 @@ export default class Docs extends Command {
     if (sections.length > 1) {
       const parts: string[] = []
       const missing: string[] = []
-      let firstMissing = ''
       let remainingBudget = sectionBudget
       for (let i = 0; i < sections.length; i++) {
         const sec = sections[i]!
@@ -941,7 +1234,9 @@ export default class Docs extends Command {
             : undefined
         const view = packageDocView(readme, {
           section: sec,
-          sectionHint: `${CLI_COMMAND} docs @molecule/${short} --section "<heading>"`,
+          sectionHint: `${CLI_COMMAND} docs ${importPath} --section "<heading>"`,
+          availableSubpaths,
+          resolveSubpathSection,
           ...(perSec !== undefined ? { maxChars: perSec } : {}),
         })
         if (view.found) {
@@ -953,7 +1248,6 @@ export default class Docs extends Command {
         } else {
           found = false
           missing.push(sec)
-          if (!firstMissing) firstMissing = view.text
         }
       }
       if (missing.length > 0) {
@@ -966,28 +1260,12 @@ export default class Docs extends Command {
               : null
           })
           .filter((x): x is string => x !== null)
-        if (closestNotes.length > 0) {
-          parts.push(
-            `No section ${missingList} in this README. Closest: ${closestNotes.join('; ')}.`,
-          )
-        } else {
-          const nl = firstMissing.indexOf('\n')
-          const idxBody = nl >= 0 ? firstMissing.slice(nl + 1).trim() : ''
-          const header = `No section ${missingList} in this README.`
-          if (idxBody) {
-            const idxBudget =
-              remainingBudget !== undefined
-                ? Math.min(500, Math.max(160, remainingBudget - header.length - 20))
-                : 500
-            const boundedIdx =
-              idxBody.length > idxBudget
-                ? boundedAtCleanBoundary(idxBody, idxBudget, 'request a heading listed above')
-                : idxBody
-            parts.push(`${header} Its sections:\n\n${boundedIdx}`)
-          } else {
-            parts.push(header)
-          }
+        const missParts = [`No section ${missingList} in this README.`]
+        if (closestNotes.length > 0) missParts.push(`Closest sections: ${closestNotes.join('; ')}.`)
+        if (availableHeadings.length > 0) {
+          missParts.push(`Available sections: ${availableHeadings.join(', ')}.`)
         }
+        parts.push(missParts.join(' '))
       }
       sectionTextOut = parts.join('\n\n---\n\n')
     } else {
@@ -1003,25 +1281,24 @@ export default class Docs extends Command {
             : undefined
       const view = packageDocView(readme, {
         section: sections[0],
-        sectionHint: `${CLI_COMMAND} docs @molecule/${short} --section "<heading>"`,
+        sectionHint: `${CLI_COMMAND} docs ${importPath} --section "<heading>"`,
+        availableSubpaths,
+        resolveSubpathSection,
         ...(singleCap !== undefined ? { maxChars: singleCap } : {}),
       })
       found = view.found
       sectionTextOut = sections[0] !== undefined ? attachClosest(sections[0], view) : view.text
-      // When `--section <InterfaceName>` targets an installed exported interface with inherited
-      // members, enrich with the TypeScript-resolved inherited member index if the README alone
-      // did not already include it (e.g. parent interfaces declared in another file/package).
       const reqSec = sections[0]?.trim()
       if (
         found &&
         reqSec &&
         /^[A-Za-z_$][\w$]*$/.test(reqSec) &&
-        local &&
+        (source === 'installed' || source === 'local-overlay') &&
         !sectionTextOut.includes('### Inherited members') &&
         !sectionTextOut.includes('Inherited members (')
       ) {
         const resolved = await resolvePackageContractAsync(
-          { name: `@molecule/${short}`, symbols: [reqSec] },
+          { name: pkgName, subpath, symbols: [reqSec] },
           { fromDir: process.cwd() },
         )
         const sym = resolved.symbols.find((s) => s.name === reqSec)
@@ -1056,8 +1333,8 @@ export default class Docs extends Command {
         const searchRes = searchPackageDoc(
           readme,
           search.slice(0, 6),
-          local?.declarations ?? [],
-          local?.note,
+          declarations,
+          note,
           searchBudget !== undefined ? { maxTotalChars: searchBudget } : undefined,
         )
         combined = `${sectionTextOut}\n\n---\n\n${searchRes.doc}`
@@ -1066,7 +1343,13 @@ export default class Docs extends Command {
     if (maxChars !== undefined && combined.length > maxChars) {
       combined = boundedAtCleanBoundary(combined, maxChars, capHint)
     }
-    return { source, ...(version ? { version } : {}), found, text: combined }
+    return {
+      source,
+      ...(version ? { version } : {}),
+      ...(overlayDigest ? { overlayDigest } : {}),
+      found,
+      text: combined,
+    }
   }
 
   private async readOneNormalized(
@@ -1101,26 +1384,40 @@ export default class Docs extends Command {
     }
     if (req.includeContract) {
       const wantsDocToo = req.sections.length > 0 || req.search.length > 0
+      const singleBudgetInfo = resolveDocBatchBudgets([req], maxCharsFlag, {
+        hardSingle: CONTRACT_SINGLE_HARD_MAX_CHARS,
+      })
       const baseCombinedCap = wantsDocToo
         ? clampDocMaxChars(
             maxCharsFlag,
             viewFlag === 'full' ? SCALAR_DOC_FULL_MAX_CHARS : SCALAR_DOC_DEFAULT_MAX_CHARS,
             CONTRACT_SINGLE_HARD_MAX_CHARS,
           )
-        : clampDocMaxChars(maxCharsFlag, CONTRACT_SINGLE_MAX_CHARS, CONTRACT_SINGLE_HARD_MAX_CHARS)
+        : singleBudgetInfo.totalBudget
       const combinedCap =
         jsonReserve > 0 ? Math.max(200, baseCombinedCap - jsonReserve) : baseCombinedCap
       const res = await this.resolveContract(req, combinedCap)
-      const source = res.kind === 'contract' ? 'installed' : res.source
+      const source =
+        res.kind === 'contract'
+          ? res.contract.source === 'local-overlay'
+            ? 'local-overlay'
+            : 'installed'
+          : res.source
       const version = res.kind === 'contract' ? res.contract.version : res.version
+      const overlayDigest = res.kind === 'contract' ? res.contract.overlayDigest : res.overlayDigest
       let found = res.found
       const contractCapHint =
         'narrow --symbols/--members, --section, or --search (or increase --max-chars)'
       let fullText: string
       if (res.kind === 'contract' && wantsDocToo && source !== null) {
-        const docPart = await this.readDocPart(short, req.sections, req.search, combinedCap, {
-          jsonMode: outputMode.jsonMode,
-        })
+        const docPart = await this.readDocPart(
+          short,
+          req.subpath,
+          req.sections,
+          req.search,
+          combinedCap,
+          { jsonMode: outputMode.jsonMode },
+        )
         if (!docPart.found) found = false
         fullText = renderJointDocBatch(
           [
@@ -1153,7 +1450,7 @@ export default class Docs extends Command {
                 maxChars: contractCap,
                 toolStyle: 'cli',
               })
-            : res.text
+            : res.renderToBudget(contractCap)
         const contractText =
           rawContractText.length > contractCap
             ? boundedAtCleanBoundary(rawContractText, contractCap, contractCapHint)
@@ -1161,9 +1458,14 @@ export default class Docs extends Command {
         fullText = contractText
         if (wantsDocToo && source !== null) {
           const docBudget = Math.max(120, combinedCap - contractText.length - 7)
-          const docPart = await this.readDocPart(short, req.sections, req.search, docBudget, {
-            jsonMode: outputMode.jsonMode,
-          })
+          const docPart = await this.readDocPart(
+            short,
+            req.subpath,
+            req.sections,
+            req.search,
+            docBudget,
+            { jsonMode: outputMode.jsonMode },
+          )
           if (!docPart.found) found = false
           fullText = `${contractText}\n\n---\n\n${docPart.text}`
           if (fullText.length > combinedCap) {
@@ -1178,23 +1480,32 @@ export default class Docs extends Command {
         view: res.kind === 'contract' ? 'contract' : 'doc',
         source,
         ...(version ? { version } : {}),
+        ...(overlayDigest ? { overlayDigest } : {}),
         found,
         text: fullText,
       }
     }
 
-    const docPart = await this.readDocPart(short, req.sections, req.search, scalarCap, {
-      preserveOverviewCap: viewFlag !== 'full',
-      fullPaginate: viewFlag === 'full',
-      page: pageFlag,
-      pageHint,
-      jsonMode: outputMode.jsonMode,
-    })
+    const docPart = await this.readDocPart(
+      short,
+      req.subpath,
+      req.sections,
+      req.search,
+      scalarCap,
+      {
+        preserveOverviewCap: viewFlag !== 'full',
+        fullPaginate: viewFlag === 'full',
+        page: pageFlag,
+        pageHint,
+        jsonMode: outputMode.jsonMode,
+      },
+    )
     return {
       package: short,
       ...(req.subpath !== '.' ? { importPath: req.importPath, subpath: req.subpath } : {}),
       source: docPart.source,
       ...(docPart.version ? { version: docPart.version } : {}),
+      ...(docPart.overlayDigest ? { overlayDigest: docPart.overlayDigest } : {}),
       found: docPart.found,
       text: docPart.text,
     }

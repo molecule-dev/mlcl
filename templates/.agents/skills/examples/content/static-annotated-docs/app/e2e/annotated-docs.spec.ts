@@ -1,24 +1,22 @@
 import { expect, test } from '@molecule/app-e2e-fixtures-default'
-
 import {
-  assertDesktopStickyPositioning,
-  assertDesktopSwitchStates,
-  assertDesktopTwoWayParity,
-  assertEmptyGutterBehavior,
-  assertPhoneReadingLineTracking,
-  assertPhoneTapDismissal,
-  createPhoneTouchContext,
-} from './margin-notes-assertions.js'
+  assertMarginNotesDesktopGeometry,
+  assertMarginNotesPhonePanel,
+  assertMarginNotesPlainDocument,
+  assertMarginNotesSwitchToggle,
+  assertMarginNotesTapTargets,
+} from '@molecule/app-margin-notes-html/testing'
+
+import { createPhoneTouchContext } from './margin-notes-assertions.js'
 
 test.describe('annotated technical docs margin notes', () => {
-  test('verifies desktop sticky layout, switch states, two-way hover/focus parity, and empty-gutter behavior', async ({
+  test('verifies desktop geometry, switch toggles, tap targets, and plain-document rendering', async ({
     page,
   }) => {
     const response = await page.goto('./')
     expect(response?.status() ?? 200).toBeLessThan(400)
 
-    // Scope link lookups to the named navigation landmark so the brand link and primary
-    // nav link pointing to the home route never collide in Playwright strict mode.
+    // Scope link lookups to the named navigation landmark so brand and nav links never collide.
     const primaryNav = page.getByRole('navigation', { name: 'Primary' })
     await expect(primaryNav).toBeVisible()
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
@@ -30,19 +28,30 @@ test.describe('annotated technical docs margin notes', () => {
     const root = page.locator('[data-mn-root]').first()
     if ((await root.count()) > 0) {
       if ((await root.getAttribute('data-mn-has-notes')) !== null) {
-        await assertDesktopStickyPositioning(page)
-        await assertDesktopSwitchStates(page)
-        await assertDesktopTwoWayParity(page, { neutralHoverSelector: 'header' })
+        const geometry = await assertMarginNotesDesktopGeometry(page)
+        expect(geometry.checkedNoteCount).toBeGreaterThan(0)
+        expect(geometry.horizontalOverflowPx).toBeLessThanOrEqual(1)
+
+        const firstKind = await page
+          .locator('[data-mn-switches="side"] [data-mn-switch]')
+          .first()
+          .getAttribute('data-mn-kind')
+        if (firstKind) {
+          const toggled = await assertMarginNotesSwitchToggle(page, firstKind)
+          expect(toggled.noteCount).toBeGreaterThan(0)
+        }
+        await assertMarginNotesTapTargets(page)
+      } else {
+        const plain = await assertMarginNotesPlainDocument(page)
+        expect(plain.horizontalOverflowPx).toBeLessThanOrEqual(1)
       }
-      await assertEmptyGutterBehavior(page)
     }
   })
 
-  test('verifies phone touch reading-line scroll tracking and tap dismissal', async ({
+  test('verifies phone touch bottom panel, tap dismissal, and touch target sizes', async ({
     browser,
     baseURL,
   }) => {
-    // Enable touch support explicitly before using tap() in Playwright.
     const context = await createPhoneTouchContext(browser, { baseURL })
     const page = await context.newPage()
     try {
@@ -55,13 +64,15 @@ test.describe('annotated technical docs margin notes', () => {
 
       const annotatedRoot = page.locator('[data-mn-root][data-mn-has-notes]').first()
       if ((await annotatedRoot.count()) > 0) {
-        await assertPhoneReadingLineTracking(page)
-        await assertPhoneTapDismissal(page)
+        const phone = await assertMarginNotesPhonePanel(page)
+        expect(phone.horizontalOverflowPx).toBeLessThanOrEqual(1)
+        const targets = await assertMarginNotesTapTargets(page)
+        expect(targets.checkedCount).toBeGreaterThan(0)
       } else {
-        const overflow = await page.evaluate(
-          () => document.documentElement.scrollWidth - window.innerWidth,
-        )
-        expect(overflow).toBeLessThanOrEqual(1)
+        const plainRoot = page.locator('[data-mn-root]').first()
+        if ((await plainRoot.count()) > 0) {
+          await assertMarginNotesPlainDocument(page)
+        }
       }
     } finally {
       await context.close()

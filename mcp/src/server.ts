@@ -69,6 +69,7 @@ import {
   CONTRACT_BATCH_MAX_CHARS,
   CONTRACT_SINGLE_HARD_MAX_CHARS,
   CONTRACT_SINGLE_MAX_CHARS,
+  DOC_ALLOWANCE_BARE_INSTALLED,
   DOC_MAX_CHARS_HARD_CAP,
   extractQuickStartImportSymbols,
   findClosestReadmeHeadings,
@@ -78,25 +79,31 @@ import {
   type PackageWiringInfo,
   resolveDocBatchBudgets,
   resolveReadPackageDocRawInputs,
-  SCALAR_DOC_DEFAULT_MAX_CHARS,
   SCALAR_DOC_FULL_MAX_CHARS,
   validateDocPageRequest,
 } from './package-contract.js'
 import {
+  estimateContractRequiredFloor,
   type JointBatchDocItem,
   renderJointDocBatch,
   renderPackageContractsBatch,
 } from './package-contract-renderer.js'
 import {
+  inspectInstalledPackageSubpaths,
+  resolveLocalOverlayPackageDoc,
+  resolvePackageContract,
   resolvePackageContractAsync,
   waitForActiveProjectInstall,
 } from './package-contract-resolver.js'
 import { localPackageDoc, npmRegistryUrl } from './package-doc-files.js'
 import { searchPackageDoc } from './package-doc-search.js'
 import {
-  BATCH_DOC_DEFAULT_MAX_CHARS,
   boundedAtCleanBoundary,
   DOC_VIEW_MAX_CHARS,
+  estimateProspectiveReadmeFloor,
+  extractAvailableSectionHeadings,
+  extractDocumentedSubpathsFromReadme,
+  extractSubpathDocSection,
   formatCompactMissingSectionResponse,
   OVERVIEW_VIEW_MAX_CHARS,
   packageDocView,
@@ -1435,10 +1442,17 @@ async function missingReadmeMessage(
 
 interface LoadedReadmeDoc {
   ok: true
+  source: 'installed' | 'local-overlay' | 'npm'
+  packageName: string
+  subpath: string
+  version?: string
+  overlayDigest?: string
   readme: string
   declarations: Array<{ path: string; text: string }>
   note?: string
   isLocal: boolean
+  availableSubpaths: string[]
+  resolveSubpathSection?: (subpath: string) => string | null
 }
 
 interface MissingReadmeDoc {
@@ -1449,6 +1463,7 @@ interface MissingReadmeDoc {
 async function loadReadmeForDoc(
   short: string,
   base: string,
+  subpath = '.',
 ): Promise<LoadedReadmeDoc | MissingReadmeDoc> {
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(short)) {
     return {
@@ -1456,9 +1471,32 @@ async function loadReadmeForDoc(
       message: `Invalid package name "${short}": expected a plain @molecule/<name>.`,
     }
   }
+  const pkgName = `@molecule/${short}`
+  const renderSubpathContractDoc = (
+    targetSubpath: string,
+    maxBudget = DOC_VIEW_MAX_CHARS,
+  ): string | null => {
+    const resolved = resolvePackageContract(
+      { name: pkgName, subpath: targetSubpath },
+      { fromDir: base },
+    )
+    if (
+      (resolved.source !== 'installed' && resolved.source !== 'local-overlay') ||
+      resolved.diagnostics.some(
+        (d) =>
+          d.code === 'missing_subpath' ||
+          d.code === 'no_declarations' ||
+          d.code === 'invalid_specifier',
+      )
+    ) {
+      return null
+    }
+    return renderPackageContractsBatch([resolved], { maxChars: maxBudget, toolStyle: 'mcp' })
+  }
+
   let local = localPackageDoc(short, base)
   // If an install is actively running in this project and the package or its declarations
-  // have not finished unpacking yet, wait briefly before falling back to npm.
+  // have not finished unpacking yet, wait briefly before falling back to local overlay or npm.
   if (!local || local.declarations.length === 0) {
     const waitResult = await waitForActiveProjectInstall(base, {
       untilReady: () => {
@@ -1470,15 +1508,128 @@ async function loadReadmeForDoc(
       local = localPackageDoc(short, base)
     }
   }
-  if (local?.readme) {
-    return {
-      ok: true,
-      readme: local.readme,
-      declarations: local.declarations,
-      note: local.note,
-      isLocal: true,
+  const installedInfo = inspectInstalledPackageSubpaths(short, base)
+
+  // 1. Installed package matching the active project installation (highest priority).
+  if (local?.readme || installedInfo) {
+    const availableSubpaths =
+      installedInfo?.availableSubpaths ??
+      (local?.readme ? extractDocumentedSubpathsFromReadme(local.readme) : [])
+    if (subpath !== '.') {
+      const subStatus = installedInfo?.subpathStatus(subpath)
+      if (subStatus === 'missing_subpath' || subStatus === 'escaped') {
+        const avail = availableSubpaths.length > 0 ? availableSubpaths.join(', ') : '.'
+        return {
+          ok: false,
+          message: `Subpath "${subpath}" is not exported by installed ${pkgName}. Available subpaths: ${avail}. Root documentation is not substituted for an unavailable subpath.`,
+        }
+      }
+      const fromReadme = local?.readme
+        ? extractSubpathDocSection(local.readme, subpath)
+        : { found: false }
+      const subpathText =
+        fromReadme.found && fromReadme.text ? fromReadme.text : renderSubpathContractDoc(subpath)
+      if (!subpathText) {
+        const avail = availableSubpaths.length > 0 ? availableSubpaths.join(', ') : '.'
+        return {
+          ok: false,
+          message: `Subpath "${subpath}" of installed ${pkgName} has no declarations or subpath docs. Available subpaths: ${avail}.`,
+        }
+      }
+      return {
+        ok: true,
+        source: 'installed',
+        packageName: pkgName,
+        subpath,
+        ...(installedInfo?.version ? { version: installedInfo.version } : {}),
+        readme: subpathText,
+        declarations: local?.declarations ?? [],
+        note: local?.note,
+        isLocal: true,
+        availableSubpaths,
+        resolveSubpathSection: (matchedSubpath) => renderSubpathContractDoc(matchedSubpath),
+      }
+    }
+    if (local?.readme) {
+      return {
+        ok: true,
+        source: 'installed',
+        packageName: pkgName,
+        subpath: '.',
+        ...(installedInfo?.version ? { version: installedInfo.version } : {}),
+        readme: local.readme,
+        declarations: local.declarations,
+        note: local.note,
+        isLocal: true,
+        availableSubpaths,
+        resolveSubpathSection: (matchedSubpath) => renderSubpathContractDoc(matchedSubpath),
+      }
     }
   }
+
+  // 2. Opt-in read-only local dev overlay artifact (MOL_DEV_OVERLAY_DIR / MOL_DEV_OVERLAY_DOCS_DIR).
+  const overlay = resolveLocalOverlayPackageDoc(short, subpath)
+  if (overlay) {
+    if (subpath !== '.') {
+      if (overlay.subpathStatus === 'missing_subpath' || overlay.subpathStatus === 'escaped') {
+        const avail =
+          overlay.availableSubpaths.length > 0 ? overlay.availableSubpaths.join(', ') : '.'
+        return {
+          ok: false,
+          message: `Subpath "${subpath}" is not exported by local-overlay ${pkgName}@${overlay.version}. Available subpaths: ${avail}. Root documentation is not substituted for an unavailable subpath.`,
+        }
+      }
+      const fromReadme = overlay.readme
+        ? extractSubpathDocSection(overlay.readme, subpath)
+        : { found: false }
+      const subpathText =
+        fromReadme.found && fromReadme.text
+          ? fromReadme.text
+          : overlay.subpathStatus === 'found'
+            ? renderSubpathContractDoc(subpath)
+            : null
+      if (!subpathText) {
+        const avail =
+          overlay.availableSubpaths.length > 0 ? overlay.availableSubpaths.join(', ') : '.'
+        return {
+          ok: false,
+          message: `Subpath "${subpath}" of local-overlay ${pkgName}@${overlay.version} has no subpath docs or declarations. Available subpaths: ${avail}.`,
+        }
+      }
+      return {
+        ok: true,
+        source: 'local-overlay',
+        packageName: pkgName,
+        subpath,
+        version: overlay.version,
+        overlayDigest: overlay.overlayDigest,
+        readme: subpathText,
+        declarations: overlay.declarations,
+        note: `Local dev overlay (${pkgName}@${overlay.version}, digest ${overlay.overlayDigest}).`,
+        isLocal: true,
+        availableSubpaths: overlay.availableSubpaths,
+        resolveSubpathSection: (matchedSubpath) => renderSubpathContractDoc(matchedSubpath),
+      }
+    }
+    if (overlay.readme) {
+      return {
+        ok: true,
+        source: 'local-overlay',
+        packageName: pkgName,
+        subpath: '.',
+        version: overlay.version,
+        overlayDigest: overlay.overlayDigest,
+        readme: overlay.readme,
+        declarations: overlay.declarations,
+        note: `Local dev overlay (${pkgName}@${overlay.version}, digest ${overlay.overlayDigest}).`,
+        isLocal: true,
+        availableSubpaths: overlay.availableSubpaths,
+        resolveSubpathSection: (matchedSubpath) => renderSubpathContractDoc(matchedSubpath),
+      }
+    }
+  }
+
+  // 3. Published npm README (never substitutes root docs for an unavailable subpath).
   const fetched = await fetchNpmReadmeWithRetry(short, base)
   if (!fetched.readme) {
     return {
@@ -1486,12 +1637,32 @@ async function loadReadmeForDoc(
       message: await missingReadmeMessage(short, base, fetched.registry, fetched.failure),
     }
   }
+  const availableSubpaths = extractDocumentedSubpathsFromReadme(fetched.readme)
+  let targetReadme = fetched.readme
+  if (subpath !== '.') {
+    const subDoc = extractSubpathDocSection(fetched.readme, subpath)
+    if (!subDoc.found || !subDoc.text) {
+      const availNote =
+        availableSubpaths.length > 0 ? ` Documented subpaths: ${availableSubpaths.join(', ')}.` : ''
+      return {
+        ok: false,
+        message: `Subpath "${subpath}" of ${pkgName} is not installed near ${echoOf(base)} and has no dedicated section in the published README.${availNote} Root documentation is not substituted for an unavailable subpath.`,
+      }
+    }
+    targetReadme = subDoc.text
+  }
+  const versionTag = fetched.version ? `@${fetched.version}` : ''
   return {
     ok: true,
-    readme: fetched.readme,
+    source: 'npm',
+    packageName: pkgName,
+    subpath,
+    ...(fetched.version ? { version: fetched.version } : {}),
+    readme: targetReadme,
     declarations: [],
-    note: 'Published README from npm: the package is not installed here.',
+    note: `Published README from npm (${pkgName}${versionTag}, prospective).`,
     isLocal: false,
+    availableSubpaths,
   }
 }
 
@@ -1501,7 +1672,8 @@ function attachClosestHeadingsNote(
   view: { found: boolean; text: string },
 ): string {
   const closest = findClosestReadmeHeadings(section, readme, 3)
-  return formatCompactMissingSectionResponse(section, view, closest)
+  const available = extractAvailableSectionHeadings(readme, 12)
+  return formatCompactMissingSectionResponse(section, view, closest, available)
 }
 
 function renderLoadedDocSectionsAndSearch(
@@ -1514,6 +1686,9 @@ function renderLoadedDocSectionsAndSearch(
     fullPaginate?: boolean
     page?: number
     pageHint?: (nextPage: number) => string
+    explicitMaxChars?: boolean
+    omitNote?: boolean
+    omitTitle?: boolean
   } = {},
 ): string {
   const hasSection = sections.length > 0
@@ -1525,12 +1700,32 @@ function renderLoadedDocSectionsAndSearch(
     SCALAR_DOC_FULL_MAX_CHARS,
     SCALAR_DOC_FULL_MAX_CHARS,
   )
-  // Reserve exact MCP JSON envelope + escaping headroom BEFORE paginating when `maxChars` is set
-  // so every serialized MCP page stays <= maxChars AND 100% of pages recover with zero post-clipping.
+  // Only deduct MCP JSON envelope + escaping headroom before paginating when the caller supplied
+  // an explicit `max_chars` ceiling. Automatic `view: "full"` uses the full 7,800 content page
+  // under the independent 10,000 serialized ceiling.
   const pageCap =
-    maxChars !== undefined
+    options.explicitMaxChars && maxChars !== undefined
       ? Math.max(240, rawPageCap - Math.min(220, Math.max(56, Math.ceil(rawPageCap * 0.04) + 48)))
       : rawPageCap
+  const showPrefixNote = !options.omitNote && (!loaded.isLocal || loaded.source === 'local-overlay')
+  const availableHeadings = extractAvailableSectionHeadings(loaded.readme, 12)
+  const formatMultiSectionMiss = (missingSections: readonly string[]): string => {
+    const missingList = missingSections.map((s) => JSON.stringify(s)).join(', ')
+    const closestNotes = missingSections
+      .map((sec) => {
+        const closest = findClosestReadmeHeadings(sec, loaded.readme, 3)
+        return closest.length > 0
+          ? `${JSON.stringify(sec)} -> ${closest.map((h) => JSON.stringify(h)).join(', ')}`
+          : null
+      })
+      .filter((x): x is string => x !== null)
+    const parts = [`No section ${missingList} in this README.`]
+    if (closestNotes.length > 0) parts.push(`Closest sections: ${closestNotes.join('; ')}.`)
+    if (availableHeadings.length > 0) {
+      parts.push(`Available sections: ${availableHeadings.join(', ')}.`)
+    }
+    return parts.join(' ')
+  }
 
   if (fullPaginate) {
     // Render the full requested sections/search (or full README) without premature clipping,
@@ -1548,52 +1743,29 @@ function renderLoadedDocSectionsAndSearch(
       const cleaned = stripGeneratedReferenceBoilerplate(
         loaded.readme.replace(/^\s*<!--[\s\S]*?-->\s*/, ''),
       ).trimEnd()
-      fullText = loaded.isLocal ? cleaned : `${loaded.note}\n\n${cleaned}`
+      fullText = showPrefixNote && loaded.note ? `${loaded.note}\n\n${cleaned}` : cleaned
     } else {
       const parts: string[] = []
       const missingSections: string[] = []
-      let firstMissingText = ''
       for (const sec of sections) {
-        // Do NOT prematurely clip large sections (e.g. Angular UI's 498 KB API section) before
-        // pagination: pass Number.MAX_SAFE_INTEGER so paginateDocAtCleanBoundary keeps 100% reachable.
         const view = packageDocView(loaded.readme, {
           section: sec,
           sectionHint: `read_package_doc with sections: ["<heading>"]`,
           maxChars: Number.MAX_SAFE_INTEGER,
+          availableSubpaths: loaded.availableSubpaths,
+          resolveSubpathSection: loaded.resolveSubpathSection,
         })
         if (view.found) {
           parts.push(attachClosestHeadingsNote(sec, loaded.readme, view))
         } else {
           missingSections.push(sec)
-          if (!firstMissingText) firstMissingText = view.text
         }
       }
       if (missingSections.length > 0) {
-        const missingList = missingSections.map((s) => JSON.stringify(s)).join(', ')
-        const closestNotes = missingSections
-          .map((sec) => {
-            const closest = findClosestReadmeHeadings(sec, loaded.readme, 3)
-            return closest.length > 0
-              ? `${JSON.stringify(sec)} -> ${closest.map((h) => JSON.stringify(h)).join(', ')}`
-              : null
-          })
-          .filter((x): x is string => x !== null)
-        if (closestNotes.length > 0) {
-          parts.push(
-            `No section ${missingList} in this README. Closest: ${closestNotes.join('; ')}.`,
-          )
-        } else {
-          const nl = firstMissingText.indexOf('\n')
-          const indexBody = nl >= 0 ? firstMissingText.slice(nl + 1).trim() : ''
-          parts.push(
-            indexBody
-              ? `No section ${missingList} in this README. Its sections:\n\n${boundedAtCleanBoundary(indexBody, 500, 'request a heading listed above')}`
-              : `No section ${missingList} in this README.`,
-          )
-        }
+        parts.push(formatMultiSectionMiss(missingSections))
       }
       const joined = parts.join('\n\n---\n\n')
-      let combinedFull = loaded.isLocal ? joined : `${loaded.note}\n\n${joined}`
+      let combinedFull = showPrefixNote && loaded.note ? `${loaded.note}\n\n${joined}` : joined
       if (hasSearch) {
         const searchOut = searchPackageDoc(
           loaded.readme,
@@ -1621,7 +1793,7 @@ function renderLoadedDocSectionsAndSearch(
       ? boundedAtCleanBoundary(res, maxChars, capHint)
       : res
   }
-  const noteOverhead = loaded.isLocal ? 0 : (loaded.note?.length ?? 0) + 2
+  const noteOverhead = showPrefixNote && loaded.note ? loaded.note.length + 2 : 0
   const availableAfterNote =
     maxChars !== undefined ? Math.max(200, maxChars - noteOverhead) : undefined
   const sectionBudget =
@@ -1639,7 +1811,6 @@ function renderLoadedDocSectionsAndSearch(
   if (sections.length > 1) {
     const foundParts: string[] = []
     const missingSections: string[] = []
-    let firstMissingText = ''
     let remainingBudget = sectionBudget
     for (let i = 0; i < sections.length; i++) {
       const sec = sections[i]!
@@ -1652,6 +1823,8 @@ function renderLoadedDocSectionsAndSearch(
       const view = packageDocView(loaded.readme, {
         section: sec,
         sectionHint: `read_package_doc with sections: ["<heading>"]`,
+        availableSubpaths: loaded.availableSubpaths,
+        resolveSubpathSection: loaded.resolveSubpathSection,
         ...(perSecBudget !== undefined ? { maxChars: perSecBudget } : {}),
       })
       if (view.found) {
@@ -1662,44 +1835,13 @@ function renderLoadedDocSectionsAndSearch(
         }
       } else {
         missingSections.push(sec)
-        if (!firstMissingText) firstMissingText = view.text
       }
     }
     if (missingSections.length > 0) {
-      const missingList = missingSections.map((s) => JSON.stringify(s)).join(', ')
-      const closestNotes = missingSections
-        .map((sec) => {
-          const closest = findClosestReadmeHeadings(sec, loaded.readme, 3)
-          return closest.length > 0
-            ? `${JSON.stringify(sec)} -> ${closest.map((h) => JSON.stringify(h)).join(', ')}`
-            : null
-        })
-        .filter((x): x is string => x !== null)
-      if (closestNotes.length > 0) {
-        foundParts.push(
-          `No section ${missingList} in this README. Closest: ${closestNotes.join('; ')}.`,
-        )
-      } else {
-        const nl = firstMissingText.indexOf('\n')
-        const indexBody = nl >= 0 ? firstMissingText.slice(nl + 1).trim() : ''
-        const header = `No section ${missingList} in this README.`
-        if (indexBody) {
-          const indexBudget =
-            remainingBudget !== undefined
-              ? Math.min(500, Math.max(160, remainingBudget - header.length - 20))
-              : 500
-          const boundedIndex =
-            indexBody.length > indexBudget
-              ? boundedAtCleanBoundary(indexBody, indexBudget, 'request a heading listed above')
-              : indexBody
-          foundParts.push(`${header} Its sections:\n\n${boundedIndex}`)
-        } else {
-          foundParts.push(header)
-        }
-      }
+      foundParts.push(formatMultiSectionMiss(missingSections))
     }
     const joined = foundParts.join('\n\n---\n\n')
-    sectionOutput = loaded.isLocal ? joined : `${loaded.note}\n\n${joined}`
+    sectionOutput = showPrefixNote && loaded.note ? `${loaded.note}\n\n${joined}` : joined
   } else {
     const singleSectionCap =
       sections.length === 0 && options.preserveOverviewCap
@@ -1714,13 +1856,16 @@ function renderLoadedDocSectionsAndSearch(
     const view = packageDocView(loaded.readme, {
       section: sections[0],
       sectionHint: `read_package_doc with section: "<heading>"`,
+      availableSubpaths: loaded.availableSubpaths,
+      resolveSubpathSection: loaded.resolveSubpathSection,
+      ...(options.omitTitle ? { omitTitle: true } : {}),
       ...(singleSectionCap !== undefined ? { maxChars: singleSectionCap } : {}),
     })
     const formatted =
       sections[0] !== undefined
         ? attachClosestHeadingsNote(sections[0], loaded.readme, view)
         : view.text
-    sectionOutput = loaded.isLocal ? formatted : `${loaded.note}\n\n${formatted}`
+    sectionOutput = showPrefixNote && loaded.note ? `${loaded.note}\n\n${formatted}` : formatted
   }
   let combined = sectionOutput
   if (hasSearch) {
@@ -1745,19 +1890,23 @@ function renderLoadedDocSectionsAndSearch(
 }
 
 type ResolvedContractResult =
-  | { kind: 'contract'; contract: PackageContract; naturalChars: number }
+  | { kind: 'contract'; contract: PackageContract; naturalChars: number; requiredFloor: number }
   | { kind: 'invalid'; message: string; label: string }
   | {
       kind: 'local-readme'
+      source: 'installed' | 'local-overlay'
       label: string
       estimatedChars: number
-      renderToBudget: (budget: number) => string
+      requiredFloor: number
+      renderToBudget: (budget: number, opts?: { inBatch?: boolean }) => string
     }
   | {
       kind: 'prospective'
       label: string
+      hasPublishedReadme: boolean
       estimatedChars: number
-      renderToBudget: (budget: number) => string
+      requiredFloor: number
+      renderToBudget: (budget: number, opts?: { inBatch?: boolean }) => string
     }
 
 async function resolveContractOrFallback(
@@ -1796,72 +1945,131 @@ async function resolveContractOrFallback(
     { fromDir: base },
   )
   const short = entry.packageName.replace(/^@molecule\//, '')
+  const isVerifiedLocal = contract.source === 'installed' || contract.source === 'local-overlay'
   const hasNoDecls =
-    contract.source === 'installed' &&
+    isVerifiedLocal &&
     contract.symbols.length === 0 &&
     contract.diagnostics.some((d) => d.code === 'no_declarations')
-  if (!entry.explicitContract && (contract.source !== 'installed' || hasNoDecls)) {
-    const local = localPackageDoc(short, base)
-    if (local?.readme) {
-      const localReadme = local.readme
-      return {
-        kind: 'local-readme',
-        label: entry.importPath,
-        estimatedChars: Math.min(localReadme.length, OVERVIEW_VIEW_MAX_CHARS),
-        renderToBudget: (budget: number) =>
-          packageDocView(localReadme, {
-            sectionHint: `read_package_doc with section: "<heading>"`,
-            maxChars: Math.min(OVERVIEW_VIEW_MAX_CHARS, budget),
-          }).text,
+  if (!entry.explicitContract && entry.subpath === '.' && (!isVerifiedLocal || hasNoDecls)) {
+    if (contract.source !== 'local-overlay') {
+      const local = localPackageDoc(short, base)
+      if (local?.readme) {
+        const localReadme = local.readme
+        return {
+          kind: 'local-readme',
+          source: 'installed',
+          label: entry.importPath,
+          estimatedChars: Math.min(localReadme.length, DOC_ALLOWANCE_BARE_INSTALLED),
+          requiredFloor: estimateProspectiveReadmeFloor(localReadme),
+          renderToBudget: (budget: number, opts?: { inBatch?: boolean }) =>
+            packageDocView(localReadme, {
+              sectionHint: `read_package_doc with section: "<heading>"`,
+              maxChars: Math.min(DOC_ALLOWANCE_BARE_INSTALLED, budget),
+              ...(opts?.inBatch ? { omitTitle: true } : {}),
+            }).text,
+        }
+      }
+    }
+    if (contract.source === 'local-overlay') {
+      const overlay = resolveLocalOverlayPackageDoc(short, '.')
+      if (overlay?.readme) {
+        const overlayReadme = overlay.readme
+        const overlayNote = `Local dev overlay (${entry.packageName}@${overlay.version}, digest ${overlay.overlayDigest}).`
+        return {
+          kind: 'local-readme',
+          source: 'local-overlay',
+          label: `${entry.importPath}@${overlay.version} (local-overlay)`,
+          estimatedChars: Math.min(overlayReadme.length, DOC_ALLOWANCE_BARE_INSTALLED),
+          requiredFloor: estimateProspectiveReadmeFloor(overlayReadme),
+          renderToBudget: (budget: number, opts?: { inBatch?: boolean }) => {
+            const prefix = opts?.inBatch ? '' : `${overlayNote}\n\n`
+            const avail = Math.max(200, budget - prefix.length)
+            return `${prefix}${
+              packageDocView(overlayReadme, {
+                sectionHint: `read_package_doc with section: "<heading>"`,
+                maxChars: Math.min(DOC_ALLOWANCE_BARE_INSTALLED, avail),
+                omitTitle: true,
+              }).text
+            }`
+          },
+        }
       }
     }
   }
-  if (contract.source === 'installed') {
+  if (isVerifiedLocal) {
     const naturalChars = renderPackageContractsBatch([contract], {
       maxChars: CONTRACT_SINGLE_MAX_CHARS,
       toolStyle: 'mcp',
     }).length
-    return { kind: 'contract', contract, naturalChars }
+    return {
+      kind: 'contract',
+      contract,
+      naturalChars,
+      requiredFloor: estimateContractRequiredFloor(contract),
+    }
   }
-  // Not installed locally: fall back to published README labeled as prospective.
+  // Not installed locally and not in local overlay: fall back to published npm README.
   const fetched = await fetchNpmReadmeWithRetry(short, base)
   if (!fetched.readme) {
     const missingMsg = await missingReadmeMessage(short, base, fetched.registry, fetched.failure)
     return {
       kind: 'prospective',
       label: entry.importPath,
+      hasPublishedReadme: false,
       estimatedChars: missingMsg.length,
+      requiredFloor: missingMsg.length,
       renderToBudget: () => missingMsg,
     }
   }
-  const publishedReadme = fetched.readme
+  // Never substitute root README for an unavailable subpath.
+  let targetReadme = fetched.readme
+  if (entry.subpath !== '.') {
+    const subDoc = extractSubpathDocSection(fetched.readme, entry.subpath)
+    if (!subDoc.found || !subDoc.text) {
+      const documented = extractDocumentedSubpathsFromReadme(fetched.readme)
+      const availNote =
+        documented.length > 0
+          ? ` Documented subpaths in published README: ${documented.join(', ')}.`
+          : ''
+      const missingSubMsg =
+        `Subpath "${entry.subpath}" of ${entry.packageName} is not installed near ${echoOf(base)} and has no dedicated section in the published README.${availNote} ` +
+        `Root documentation is not substituted for an unavailable subpath; install ${entry.packageName} to verify its package.json exports.`
+      return {
+        kind: 'prospective',
+        label: entry.importPath,
+        hasPublishedReadme: false,
+        estimatedChars: missingSubMsg.length,
+        requiredFloor: missingSubMsg.length,
+        renderToBudget: () => missingSubMsg,
+      }
+    }
+    targetReadme = subDoc.text
+  }
   const versionTag = fetched.version ? `@${fetched.version}` : ''
-  const prospectiveNote = `Published README from npm (${entry.packageName}${versionTag}, prospective: not installed near ${echoOf(base)}; install it to resolve exact TypeScript contracts).`
+  const singleNote = `Published README from npm (${entry.importPath}${versionTag}, prospective).`
   return {
     kind: 'prospective',
     label: `${entry.importPath}${versionTag}`,
-    estimatedChars: Math.min(
-      publishedReadme.length + prospectiveNote.length,
-      DOC_MAX_CHARS_HARD_CAP,
-    ),
-    renderToBudget: (budget: number) => {
-      const avail = Math.max(200, budget - prospectiveNote.length - 2)
+    hasPublishedReadme: true,
+    estimatedChars: Math.min(targetReadme.length, DOC_MAX_CHARS_HARD_CAP),
+    requiredFloor: estimateProspectiveReadmeFloor(targetReadme),
+    renderToBudget: (budget: number, opts?: { inBatch?: boolean }) => {
+      const inBatch = opts?.inBatch === true
+      const prefix = inBatch ? '' : `${singleNote}\n\n`
+      const avail = Math.max(180, budget - prefix.length)
       if (entry.symbols?.length) {
-        const searched = searchPackageDoc(
-          publishedReadme,
-          entry.symbols.slice(0, 6),
-          [],
-          undefined,
-          { maxTotalChars: avail },
-        ).doc
-        return `${prospectiveNote}\n\n${searched}`
+        const searched = searchPackageDoc(targetReadme, entry.symbols.slice(0, 6), [], undefined, {
+          maxTotalChars: avail,
+        }).doc
+        return `${prefix}${searched}`
       }
-      const view = packageDocView(publishedReadme, {
+      const view = packageDocView(targetReadme, {
         sectionHint: `read_package_doc with section: "<heading>"`,
         maxChars: avail,
         omitSectionIndex: true,
+        omitTitle: true,
       }).text
-      return `${prospectiveNote}\n\n${view}`
+      return `${prefix}${view}`
     },
   }
 }
@@ -1954,6 +2162,7 @@ server.registerTool(
               ? await loadReadmeForDoc(
                   (req.valid ? req.packageName : req.rawName).replace(/^@molecule\//, ''),
                   base,
+                  req.subpath,
                 )
               : undefined
           prepared[i] = { req, contractRes, docRes }
@@ -1961,7 +2170,8 @@ server.registerTool(
       }
       await Promise.all(Array.from({ length: Math.min(2, normalized.length) }, () => worker()))
 
-      // 1. Pure installed-contract path (scalar OR multi-package batch): render in ONE shared budget!
+      // 1. Pure installed / local-overlay contract path (scalar OR multi-package batch):
+      //    separate content budget (`totalBudget`) from final serialized ceiling (`serializedCap`).
       const allPureInstalledContracts = prepared.every(
         (item) =>
           item.req.includeContract &&
@@ -1973,46 +2183,46 @@ server.registerTool(
         const contracts = prepared.map(
           (item) => (item.contractRes as { kind: 'contract'; contract: PackageContract }).contract,
         )
-        const { totalBudget: contractCap, entryCaps } = resolveDocBatchBudgets(
-          normalized,
-          maxChars,
-          {
-            defaultSingle: CONTRACT_SINGLE_MAX_CHARS,
-            defaultBatch: CONTRACT_BATCH_MAX_CHARS,
-            hardSingle: CONTRACT_SINGLE_HARD_MAX_CHARS,
-            hardBatch: CONTRACT_BATCH_HARD_MAX_CHARS,
-          },
+        const requiredFloors = prepared.map(
+          (item) => (item.contractRes as { kind: 'contract'; requiredFloor: number }).requiredFloor,
         )
+        const budgetInfo = resolveDocBatchBudgets(normalized, maxChars, {
+          defaultSingle: CONTRACT_SINGLE_MAX_CHARS,
+          defaultBatch: CONTRACT_BATCH_MAX_CHARS,
+          hardSingle: CONTRACT_SINGLE_HARD_MAX_CHARS,
+          hardBatch: CONTRACT_BATCH_HARD_MAX_CHARS,
+          requiredFloors,
+        })
         const renderContracts = (budget: number): string =>
           renderPackageContractsBatch(contracts, {
             maxChars: budget,
-            ...(contracts.length > 1 && entryCaps.some((c) => c !== undefined)
-              ? { entryMaxChars: entryCaps }
+            itemAllowances: budgetInfo.itemAllowances,
+            ...(contracts.length > 1 && budgetInfo.entryCaps.some((c) => c !== undefined)
+              ? { entryMaxChars: budgetInfo.entryCaps }
               : {}),
             toolStyle: 'mcp',
           })
-        return mcpTextWithinBudget(renderContracts(contractCap), contractCap, renderContracts)
+        return mcpTextWithinBudget(
+          renderContracts(budgetInfo.totalBudget),
+          budgetInfo.serializedCap,
+          renderContracts,
+        )
       }
 
       // 2. Scalar single-entry path (doc-only, invalid/prospective contract, or contract + sections/search).
       if (!isBatchCall && prepared.length === 1) {
         const only = prepared[0]!
-        const hasExplicitDocSelector = only.req.sections.length > 0 || only.req.search.length > 0
-        const scalarBudgetInfo = resolveDocBatchBudgets(normalized, maxChars, {
-          defaultSingle:
-            view === 'full'
-              ? SCALAR_DOC_FULL_MAX_CHARS
-              : hasExplicitDocSelector
-                ? SCALAR_DOC_DEFAULT_MAX_CHARS
-                : OVERVIEW_VIEW_MAX_CHARS,
-          defaultBatch: BATCH_DOC_DEFAULT_MAX_CHARS,
-          hardSingle:
-            view === 'full'
-              ? SCALAR_DOC_FULL_MAX_CHARS
-              : hasExplicitDocSelector
-                ? CONTRACT_SINGLE_HARD_MAX_CHARS
-                : OVERVIEW_VIEW_MAX_CHARS,
-        })
+        const isProspectiveScalar = only.req.includeContract
+          ? only.contractRes?.kind === 'prospective'
+          : Boolean(only.docRes?.ok && only.docRes.source === 'npm')
+        const scalarBudgetInfo = resolveDocBatchBudgets(
+          [{ ...only.req, prospective: isProspectiveScalar }],
+          maxChars,
+          {
+            hardSingle: CONTRACT_SINGLE_HARD_MAX_CHARS,
+            prospective: isProspectiveScalar,
+          },
+        )
         const pageHint = (nextPage: number): string => {
           const fields: string[] = [
             `name: ${JSON.stringify(only.req.packageName)}`,
@@ -2041,28 +2251,19 @@ server.registerTool(
                   fullPaginate: view === 'full',
                   page,
                   pageHint,
+                  explicitMaxChars: scalarBudgetInfo.explicitTotal !== undefined,
                 })
               : doc.message
-          return mcpTextWithinBudget(renderScalarDoc(scalarCap), scalarCap, renderScalarDoc)
+          return mcpTextWithinBudget(
+            renderScalarDoc(scalarCap),
+            scalarBudgetInfo.serializedCap,
+            renderScalarDoc,
+          )
         }
         const cRes = only.contractRes!
         if (cRes.kind === 'invalid') return text(cRes.message)
         const wantsDocToo = only.req.sections.length > 0 || only.req.search.length > 0
-        const { totalBudget: combinedCap } = resolveDocBatchBudgets(normalized, maxChars, {
-          defaultSingle: wantsDocToo
-            ? view === 'full'
-              ? SCALAR_DOC_FULL_MAX_CHARS
-              : SCALAR_DOC_DEFAULT_MAX_CHARS
-            : cRes.kind === 'local-readme'
-              ? OVERVIEW_VIEW_MAX_CHARS
-              : CONTRACT_SINGLE_MAX_CHARS,
-          defaultBatch: CONTRACT_BATCH_MAX_CHARS,
-          hardSingle: wantsDocToo
-            ? CONTRACT_SINGLE_HARD_MAX_CHARS
-            : cRes.kind === 'local-readme'
-              ? OVERVIEW_VIEW_MAX_CHARS
-              : CONTRACT_SINGLE_HARD_MAX_CHARS,
-        })
+        const combinedCap = scalarBudgetInfo.totalBudget
         if (cRes.kind === 'contract' && wantsDocToo && only.docRes) {
           const singleJoint: JointBatchDocItem[] = [
             {
@@ -2086,7 +2287,11 @@ server.registerTool(
           ]
           const renderCombined = (budget: number): string =>
             renderJointDocBatch(singleJoint, { maxChars: budget, toolStyle: 'mcp' })
-          return mcpTextWithinBudget(renderCombined(combinedCap), combinedCap, renderCombined)
+          return mcpTextWithinBudget(
+            renderCombined(combinedCap),
+            scalarBudgetInfo.serializedCap,
+            renderCombined,
+          )
         }
         const renderSingle = (budget: number): string => {
           if (!wantsDocToo || !only.docRes) {
@@ -2123,52 +2328,50 @@ server.registerTool(
               )
             : merged
         }
-        return mcpTextWithinBudget(renderSingle(combinedCap), combinedCap, renderSingle)
+        return mcpTextWithinBudget(
+          renderSingle(combinedCap),
+          scalarBudgetInfo.serializedCap,
+          renderSingle,
+        )
       }
 
-      // 3. Multi-entry mixed or doc batch (or coalesced/singleton batch): canonical joint batch
-      //    allocator shared with `mlcl docs`, honoring nested `max_chars` ceilings on singleton
-      //    and multi-entry batches while redistributing unused slot budget across siblings.
-      const allContractOnly = prepared.every(
-        (item) =>
-          item.req.includeContract &&
-          item.req.sections.length === 0 &&
-          item.req.search.length === 0,
-      )
-      const hasExplicitSelector = prepared.some(
-        (item) =>
-          item.req.explicitContract ||
-          item.contractRes?.kind === 'contract' ||
-          item.req.sections.length > 0 ||
-          item.req.search.length > 0,
-      )
-      const allProspective =
-        prepared.length > 1 && prepared.every((item) => item.contractRes?.kind !== 'contract')
-      const budgetRequests = allProspective
-        ? normalized.map((req) => ({ ...req, prospective: true }))
-        : normalized
-      const { totalBudget, entryCaps } = resolveDocBatchBudgets(budgetRequests, maxChars, {
-        defaultSingle: allContractOnly
-          ? CONTRACT_SINGLE_MAX_CHARS
-          : hasExplicitSelector
-            ? SCALAR_DOC_DEFAULT_MAX_CHARS
-            : OVERVIEW_VIEW_MAX_CHARS,
-        defaultBatch: allContractOnly ? CONTRACT_BATCH_MAX_CHARS : BATCH_DOC_DEFAULT_MAX_CHARS,
+      // 3. Multi-entry mixed, doc, or prospective batch: canonical Wave 29d joint allocator.
+      const budgetRequests = prepared.map(({ req, contractRes, docRes }) => {
+        const wantsDocToo = req.sections.length > 0 || req.search.length > 0
+        const isProspective = req.includeContract
+          ? contractRes?.kind === 'prospective'
+          : Boolean(docRes?.ok && docRes.source === 'npm')
+        const requiredFloor =
+          contractRes?.kind === 'contract'
+            ? contractRes.requiredFloor + (wantsDocToo ? 600 : 0)
+            : contractRes?.kind === 'prospective' || contractRes?.kind === 'local-readme'
+              ? contractRes.requiredFloor + (wantsDocToo ? 400 : 0)
+              : docRes?.ok
+                ? estimateProspectiveReadmeFloor(docRes.readme)
+                : undefined
+        return {
+          ...req,
+          prospective: isProspective,
+          ...(requiredFloor !== undefined ? { requiredFloor } : {}),
+        }
+      })
+      const budgetInfo = resolveDocBatchBudgets(budgetRequests, maxChars, {
         hardSingle: CONTRACT_SINGLE_HARD_MAX_CHARS,
         hardBatch: CONTRACT_BATCH_HARD_MAX_CHARS,
-        ...(allProspective ? { prospective: true } : {}),
       })
 
       const jointItems: JointBatchDocItem[] = prepared.map(({ req, contractRes, docRes }, idx) => {
         const short = (req.valid ? req.packageName : req.rawName).replace(/^@molecule\//, '')
         const wantsDocToo = req.sections.length > 0 || req.search.length > 0
-        const entryCap = entryCaps[idx]
+        const entryCap = budgetInfo.entryCaps[idx]
+        const allowance = budgetInfo.itemAllowances[idx]
 
         if (req.includeContract && contractRes) {
           if (contractRes.kind === 'contract') {
             return {
               kind: 'contract',
               contract: contractRes.contract,
+              ...(allowance !== undefined ? { allowance } : {}),
               ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
               ...(wantsDocToo && docRes
                 ? {
@@ -2181,6 +2384,7 @@ server.registerTool(
                               req.sections,
                               req.search,
                               docBudget,
+                              { omitNote: true, omitTitle: true },
                             )
                           : docRes.message,
                     },
@@ -2192,22 +2396,28 @@ server.registerTool(
             return {
               kind: 'doc',
               short,
+              ...(allowance !== undefined ? { allowance } : {}),
               ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
               estimatedChars: contractRes.message.length,
               renderToBudget: () => contractRes.message,
             }
           }
+          const heading =
+            contractRes.kind === 'prospective' && contractRes.hasPublishedReadme
+              ? `## ${contractRes.label} (prospective, Published README from npm)`
+              : `## ${contractRes.label}`
           return {
             kind: 'doc',
             short,
-            heading: `## ${contractRes.label}`,
+            heading,
+            ...(allowance !== undefined ? { allowance } : {}),
             ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
             estimatedChars: contractRes.estimatedChars + (wantsDocToo ? 900 : 0),
             renderToBudget: (entryBudget: number) => {
               const contractBudget = wantsDocToo
                 ? Math.min(contractRes.estimatedChars, Math.max(200, Math.floor(entryBudget * 0.6)))
                 : entryBudget
-              const contractBody = contractRes.renderToBudget(contractBudget)
+              const contractBody = contractRes.renderToBudget(contractBudget, { inBatch: true })
               if (!wantsDocToo || !docRes) return contractBody
               const remainingForDoc = Math.max(120, entryBudget - contractBody.length - 7)
               const docBody = docRes.ok
@@ -2216,6 +2426,7 @@ server.registerTool(
                     req.sections,
                     req.search,
                     remainingForDoc,
+                    { omitNote: true, omitTitle: true },
                   )
                 : docRes.message
               return `${contractBody}\n\n---\n\n${docBody}`
@@ -2228,25 +2439,41 @@ server.registerTool(
           return {
             kind: 'doc',
             short,
+            ...(allowance !== undefined ? { allowance } : {}),
             ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
             estimatedChars: msg.length,
             renderToBudget: () => msg,
           }
         }
+        const docHeading =
+          docRes.source === 'npm'
+            ? `## ${req.importPath}${docRes.version ? `@${docRes.version}` : ''} (prospective, Published README from npm)`
+            : docRes.source === 'local-overlay'
+              ? `## ${req.importPath}${docRes.version ? `@${docRes.version}` : ''} (local-overlay)`
+              : `## ${req.importPath}${docRes.version ? `@${docRes.version}` : ''}`
         return {
           kind: 'doc',
           short,
+          heading: docHeading,
+          ...(allowance !== undefined ? { allowance } : {}),
           ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
           estimatedChars: Math.min(docRes.readme.length, DOC_MAX_CHARS_HARD_CAP),
           renderToBudget: (entryBudget: number) =>
-            renderLoadedDocSectionsAndSearch(docRes, req.sections, req.search, entryBudget),
+            renderLoadedDocSectionsAndSearch(docRes, req.sections, req.search, entryBudget, {
+              omitNote: true,
+              omitTitle: true,
+            }),
         }
       })
 
       const renderBatch = (budget: number): string =>
         renderJointDocBatch(jointItems, { maxChars: budget, toolStyle: 'mcp' })
 
-      return mcpTextWithinBudget(renderBatch(totalBudget), totalBudget, renderBatch)
+      return mcpTextWithinBudget(
+        renderBatch(budgetInfo.totalBudget),
+        budgetInfo.serializedCap,
+        renderBatch,
+      )
     },
   ),
 )
@@ -2794,10 +3021,14 @@ server.registerTool(
  * Attach actual browser readiness state and its concrete next command onto a compacted
  * `scaffold_project` JSON payload strictly within `maxChars`, shedding low-priority optional
  * scaffold prose if needed so `browserReadiness` is NEVER silently dropped at budget boundaries.
+ *
+ * Preserves `requiresPrivilegedInstall`, `missingLibs`, and `fixCommand` across full and compact
+ * encodings, and NEVER synthesizes or re-injects `check_project({ steps: "preflight-browser", fix: true })`
+ * when privileged OS dependency installation is required or `browser-readiness.ts` omitted `nextAction`.
  */
-function attachBrowserReadinessWithinBudget(
+export function attachBrowserReadinessWithinBudget(
   parsed: Record<string, unknown>,
-  readiness: FastBrowserReadinessResult,
+  readiness: FastBrowserReadinessResult & { requiresPrivilegedInstall?: boolean },
   candidatePath: string,
   maxChars: number,
   browserSelected: boolean,
@@ -2805,7 +3036,14 @@ function attachBrowserReadinessWithinBudget(
   if (readiness.status === 'not-applicable') return null
   if (readiness.status === 'skipped' && !browserSelected) return null
 
-  const nextAction = readiness.nextAction
+  const requiresPrivilegedInstall = readiness.requiresPrivilegedInstall
+  const rawNextAction = readiness.nextAction
+  const isPrivilegedAutoFix =
+    requiresPrivilegedInstall === true &&
+    typeof rawNextAction === 'string' &&
+    /\bpreflight-browser\b/i.test(rawNextAction) &&
+    /\bfix\s*:\s*true\b/i.test(rawNextAction)
+  const nextAction = isPrivilegedAutoFix ? undefined : rawNextAction
   const fixCommand =
     readiness.fixCommand ??
     (!nextAction && readiness.status === 'not-installed'
@@ -2818,6 +3056,7 @@ function attachBrowserReadinessWithinBudget(
     ...(readiness.playwrightVersion ? { playwrightVersion: readiness.playwrightVersion } : {}),
     ...(readiness.revision ? { revision: readiness.revision } : {}),
     ...(readiness.missingLibs?.length ? { missingLibs: readiness.missingLibs.slice(0, 4) } : {}),
+    ...(typeof requiresPrivilegedInstall === 'boolean' ? { requiresPrivilegedInstall } : {}),
     ...(nextAction ? { nextAction } : {}),
     ...(fixCommand ? { fixCommand } : {}),
     summary: readiness.summary,
@@ -2829,6 +3068,7 @@ function attachBrowserReadinessWithinBudget(
     status: readiness.status,
     ...(readiness.browser ? { browser: readiness.browser } : {}),
     ...(readiness.missingLibs?.length ? { missingLibs: readiness.missingLibs.slice(0, 3) } : {}),
+    ...(typeof requiresPrivilegedInstall === 'boolean' ? { requiresPrivilegedInstall } : {}),
     ...(nextAction ? { nextAction } : {}),
     ...(fixCommand ? { fixCommand } : {}),
     summary: readiness.summary,
@@ -2836,9 +3076,21 @@ function attachBrowserReadinessWithinBudget(
   const withCompact = JSON.stringify({ ...parsed, browserReadiness: compactField })
   if (withCompact.length <= maxChars) return withCompact
 
+  const minimalField: Record<string, unknown> = {
+    status: readiness.status,
+    ...(readiness.browser ? { browser: readiness.browser } : {}),
+    ...(readiness.missingLibs?.length ? { missingLibs: readiness.missingLibs.slice(0, 3) } : {}),
+    ...(typeof requiresPrivilegedInstall === 'boolean' ? { requiresPrivilegedInstall } : {}),
+    ...(nextAction ? { nextAction } : {}),
+    ...(fixCommand ? { fixCommand } : {}),
+  }
+  const withMinimal = JSON.stringify({ ...parsed, browserReadiness: minimalField })
+  if (withMinimal.length <= maxChars) return withMinimal
+
   // When the compacted scaffold JSON itself sits right at `maxChars`, shed lowest-priority
-  // optional prose fields rather than silently dropping `browserReadiness` state/next command.
-  const working: Record<string, unknown> = { ...parsed, browserReadiness: compactField }
+  // optional prose fields rather than silently dropping `browserReadiness` state/next command
+  // or slicing the core `trust` rule.
+  const working: Record<string, unknown> = { ...parsed, browserReadiness: minimalField }
   const trimProse = (val: string, target: number): string => {
     if (target <= 16) return ''
     if (val.length <= target) return val
@@ -2847,7 +3099,7 @@ function attachBrowserReadinessWithinBudget(
     return `${(ws > target / 2 ? slice.slice(0, ws) : slice).trimEnd()}...`
   }
 
-  const stringFieldsToTrim = ['note', 'guidance', 'docs', 'summary', 'trust'] as const
+  const stringFieldsToTrim = ['note', 'guidance', 'docs', 'summary'] as const
   for (const key of stringFieldsToTrim) {
     const cur = JSON.stringify(working)
     if (cur.length <= maxChars) return cur

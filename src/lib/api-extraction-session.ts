@@ -4,9 +4,30 @@ import { dirname, join, resolve, sep } from 'node:path'
 
 import { createWrappedNode, Project, type SourceFile, ts } from 'ts-morph'
 
+/** A concrete typed subpath export mapped to its TypeScript entry file under `src/`. */
+export interface TypedSubpathEntry {
+  /** Package subpath key from package.json exports, e.g. `./annotated` or `./testing`. */
+  subpath: string
+  /** Absolute path to the resolved TypeScript entry file under `<packageDir>/src`. */
+  sourcePath: string
+}
+
+/** One extracted entry point file from a package program (`.` or `./<subpath>`). */
+export interface ExtractedEntryPointFile {
+  /** Export subpath key (`.` for root index, or `./<subpath>`). */
+  subpath: string
+  /** Wrapped ts-morph SourceFile bound to the package's type checker. */
+  sourceFile: SourceFile
+}
+
 /** A read-only source snapshot. Discard it before generating from changed inputs. */
 export interface ApiExtractionSession {
   getIndexFile(packageDir: string): SourceFile | undefined
+  /**
+   * Resolve root (`.`) plus all concrete typed subpath exports declared in `package.json`
+   * within a single TypeScript program so subpath extraction adds no extra program build.
+   */
+  getEntryPointFiles?(packageDir: string): ExtractedEntryPointFile[]
 }
 
 // Syntax trees and bound symbols cost much more than their source text. Keep
@@ -154,7 +175,136 @@ export function createApiExtractionSession(
       const index = program.getSourceFile(indexPath)!
       return createWrappedNode(index, { typeChecker: program.getTypeChecker(), compilerOptions })
     },
+    getEntryPointFiles(packageDir) {
+      const srcDir = join(packageDir, 'src')
+      const indexPath = join(srcDir, 'index.ts')
+      const globNames = project.getFileSystem().globSync([join(srcDir, '**/*.{ts,tsx}')])
+      const subpaths = enumerateTypedSubpathEntries(packageDir)
+      const rootNameSet = new Set(globNames)
+      const hasIndex = rootNameSet.has(indexPath)
+      for (const sp of subpaths) {
+        rootNameSet.add(sp.sourcePath)
+      }
+      if (!hasIndex && subpaths.length === 0) return []
+      const rootNames = [...rootNameSet]
+      const program = ts.createProgram({ rootNames, options: compilerOptions, host })
+      const typeChecker = program.getTypeChecker()
+      const entries: ExtractedEntryPointFile[] = []
+      if (hasIndex) {
+        const indexSf = program.getSourceFile(indexPath)
+        if (indexSf) {
+          entries.push({
+            subpath: '.',
+            sourceFile: createWrappedNode(indexSf, { typeChecker, compilerOptions }),
+          })
+        }
+      }
+      for (const sp of subpaths) {
+        const sf = program.getSourceFile(sp.sourcePath)
+        if (sf) {
+          entries.push({
+            subpath: sp.subpath,
+            sourceFile: createWrappedNode(sf, { typeChecker, compilerOptions }),
+          })
+        }
+      }
+      return entries
+    },
   }
+}
+
+/** Non-TypeScript asset extensions skipped when enumerating typed subpath exports. */
+const NON_TS_EXPORT_EXT_RE =
+  /\.(?:css|scss|sass|less|json|svg|png|jpe?g|gif|webp|ico|woff2?|ttf|eot|wasm|sql|html|txt|md)$/i
+
+/**
+ * Enumerate concrete typed subpath exports declared in a package's `package.json` `exports`
+ * field (e.g. `./annotated`, `./testing`, `./dev`), skipping root `.`, `./package.json`,
+ * `./dist*`, wildcards (`*`), and non-TypeScript assets (CSS/JSON/images).
+ *
+ * Each subpath is resolved to its actual TypeScript source entry under `<packageDir>/src`.
+ */
+export function enumerateTypedSubpathEntries(packageDir: string): TypedSubpathEntry[] {
+  const pkgPath = join(packageDir, 'package.json')
+  if (!existsSync(pkgPath)) return []
+  let pkg: { exports?: unknown }
+  try {
+    pkg = JSON.parse(readFileSync(pkgPath, 'utf8')) as { exports?: unknown }
+  } catch (_error) {
+    // Best-effort manifest inspection: unreadable or invalid package.json yields no subpath entries.
+    return []
+  }
+  if (!pkg.exports || typeof pkg.exports !== 'object' || Array.isArray(pkg.exports)) return []
+
+  const srcDir = resolve(join(packageDir, 'src'))
+  const srcPrefix = srcDir.endsWith(sep) ? srcDir : srcDir + sep
+  const rootIndexPath = resolve(join(srcDir, 'index.ts'))
+  const rootIndexTsxPath = resolve(join(srcDir, 'index.tsx'))
+  const entries: TypedSubpathEntry[] = []
+
+  for (const [key, value] of Object.entries(pkg.exports)) {
+    if (key === '.' || !key.startsWith('./')) continue
+    if (key === './package.json' || key.includes('*')) continue
+    if (key === './dist' || key.startsWith('./dist/')) continue
+    if (NON_TS_EXPORT_EXT_RE.test(key)) continue
+
+    const sourcePath = resolveSubpathSourcePath(packageDir, srcPrefix, value)
+    if (!sourcePath) continue
+    // Avoid duplicating root src/index.ts if a manifest aliases an extra key directly to root.
+    if (sourcePath === rootIndexPath || sourcePath === rootIndexTsxPath) continue
+    entries.push({ subpath: key, sourcePath })
+  }
+
+  entries.sort((a, b) => a.subpath.localeCompare(b.subpath))
+  return entries
+}
+
+/** Collect manifest target strings prioritizing TypeScript `types` before runtime conditions. */
+function collectPrioritizedTargetStrings(value: unknown): string[] {
+  if (typeof value === 'string') return [value]
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return []
+  const record = value as Record<string, unknown>
+  const orderedKeys = [
+    ...['types', 'import', 'default'].filter((k) => k in record),
+    ...Object.keys(record).filter((k) => k !== 'types' && k !== 'import' && k !== 'default'),
+  ]
+  const out: string[] = []
+  for (const k of orderedKeys) {
+    for (const item of collectPrioritizedTargetStrings(record[k])) {
+      if (!out.includes(item)) out.push(item)
+    }
+  }
+  return out
+}
+
+/** Map a package.json subpath export value to an existing TypeScript entry under `src/`. */
+function resolveSubpathSourcePath(
+  packageDir: string,
+  srcPrefix: string,
+  value: unknown,
+): string | undefined {
+  const rawTargets = collectPrioritizedTargetStrings(value)
+  for (const raw of rawTargets) {
+    if (!/^(?:\.\/)?(?:dist|src)\//.test(raw)) continue
+    if (NON_TS_EXPORT_EXT_RE.test(raw)) continue
+    const relSrc = raw
+      .replace(/^(?:\.\/)?dist\//, 'src/')
+      .replace(/^\.\//, '')
+      .replace(/\.(?:d\.[mc]?ts|[mc]?js|tsx?|mts|cts)$/, '')
+    const base = resolve(join(packageDir, relSrc))
+    const candidates = [
+      `${base}.ts`,
+      `${base}.tsx`,
+      `${base}.mts`,
+      join(base, 'index.ts'),
+      join(base, 'index.tsx'),
+    ]
+    for (const candidate of candidates) {
+      if (!candidate.startsWith(srcPrefix)) continue
+      if (existsSync(candidate)) return candidate
+    }
+  }
+  return undefined
 }
 
 /** The directory of the nearest `package.json` above a file. */

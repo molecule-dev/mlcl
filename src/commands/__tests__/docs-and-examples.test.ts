@@ -959,10 +959,10 @@ describe('mlcl docs', () => {
     expect(singleCapped.exit).toBe(0)
     expect(singleCapped.out.trimEnd().length).toBeLessThanOrEqual(7_800)
 
-    // 2. Bare multi-package CLI batch (6 packages, no selectors or --max-chars) stays <= 6,000.
+    // 2. Bare multi-package CLI batch (6 installed packages, no selectors) stays <= 16,000 soft cap (never padded).
     const bare6 = await run(Docs, pkgNames)
     expect(bare6.exit).toBe(0)
-    expect(bare6.out.trimEnd().length).toBeLessThanOrEqual(6_000)
+    expect(bare6.out.trimEnd().length).toBeLessThanOrEqual(16_000)
 
     // 3. Explicit detailed 6-package CLI batch (`--symbols` + `--max-chars 15600`) scales beyond 7,800
     //    up to 15,600, delivers all 6 packages' symbols + direct generic aliases, keeps per-entry <= 7,800,

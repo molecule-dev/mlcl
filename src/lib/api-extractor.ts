@@ -23,7 +23,11 @@ import {
   type VariableDeclaration,
 } from 'ts-morph'
 
-import { type ApiExtractionSession, createApiExtractionSession } from './api-extraction-session.js'
+import {
+  type ApiExtractionSession,
+  createApiExtractionSession,
+  enumerateTypedSubpathEntries,
+} from './api-extraction-session.js'
 
 // ============================================================================
 // Types
@@ -95,6 +99,22 @@ interface ExtractContext {
   depth: number
 }
 
+/** Extracted public API surface of a concrete package subpath export (e.g. `./annotated`). */
+export interface ExtractedSubpathModule {
+  /** Package subpath key from package.json exports, e.g. `./annotated`. */
+  subpath: string
+  /** Module-level JSDoc description from the subpath entry source file. */
+  description?: string
+  /** @example blocks from subpath module-level JSDoc. */
+  examples?: string[]
+  /** @remarks block from subpath module-level JSDoc. */
+  remarks?: string
+  /** @e2e block from subpath module-level JSDoc. */
+  e2e?: string
+  /** All public exports of this subpath entry point. */
+  exports: ExtractedExport[]
+}
+
 export interface ExtractedModule {
   /** Module-level JSDoc description from src/index.ts */
   description?: string
@@ -110,6 +130,8 @@ export interface ExtractedModule {
   e2e?: string
   /** All public exports with their JSDoc + type info */
   exports: ExtractedExport[]
+  /** Concrete typed subpath exports declared in package.json exports (e.g. `./annotated`, `./testing`). */
+  subpaths?: ExtractedSubpathModule[]
 }
 
 // ============================================================================
@@ -140,6 +162,55 @@ export function extractPackageApi(
     [...(options.sourcePackages ?? [])].map(([name, dir]) => [join(dir, 'src'), name]),
   )
   const session = options.session ?? createApiExtractionSession(options.sourcePackages)
+  const typedSubpaths = enumerateTypedSubpathEntries(packageDir)
+
+  if (typedSubpaths.length > 0 && typeof session.getEntryPointFiles === 'function') {
+    const entryFiles = session.getEntryPointFiles(packageDir)
+    const rootEntry = entryFiles.find((e) => e.subpath === '.')
+    const subpaths: ExtractedSubpathModule[] = []
+
+    for (const entry of entryFiles) {
+      if (entry.subpath === '.') continue
+      const subJsDoc = extractModuleJsDoc(entry.sourceFile)
+      const subExports = extractExports(entry.sourceFile, srcDir, rootDir, sourcePackageNames)
+      if (
+        subExports.length === 0 &&
+        !subJsDoc.description &&
+        subJsDoc.examples.length === 0 &&
+        !subJsDoc.remarks &&
+        !subJsDoc.e2e
+      ) {
+        continue
+      }
+      subpaths.push({
+        subpath: entry.subpath,
+        description: subJsDoc.description,
+        examples: subJsDoc.examples.length > 0 ? subJsDoc.examples : undefined,
+        remarks: subJsDoc.remarks,
+        e2e: subJsDoc.e2e,
+        exports: subExports,
+      })
+    }
+
+    if (!rootEntry && subpaths.length === 0) {
+      return { exports: [] }
+    }
+
+    const moduleJsDoc = rootEntry ? extractModuleJsDoc(rootEntry.sourceFile) : { examples: [] }
+    const exports = rootEntry
+      ? extractExports(rootEntry.sourceFile, srcDir, rootDir, sourcePackageNames)
+      : []
+
+    return {
+      description: moduleJsDoc.description,
+      examples: moduleJsDoc.examples.length > 0 ? moduleJsDoc.examples : undefined,
+      remarks: moduleJsDoc.remarks,
+      e2e: moduleJsDoc.e2e,
+      exports,
+      ...(subpaths.length > 0 ? { subpaths } : {}),
+    }
+  }
+
   const indexFile = session.getIndexFile(packageDir)
   if (!indexFile) {
     return { exports: [] }

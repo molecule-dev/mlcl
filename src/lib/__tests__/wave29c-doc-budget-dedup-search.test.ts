@@ -26,13 +26,10 @@ import {
   CONTRACT_BATCH_HARD_MAX_CHARS,
   CONTRACT_BATCH_MAX_CHARS,
   CONTRACT_EXPLICIT_BATCH_DEFAULT_MAX_CHARS,
-  CONTRACT_MIXED_BATCH_DEFAULT_MAX_CHARS,
   CONTRACT_PROSPECTIVE_BATCH_MAX_CHARS,
   CONTRACT_SINGLE_HARD_MAX_CHARS,
   CONTRACT_SINGLE_MAX_CHARS,
   CONTRACT_TARGETED_BATCH_DEFAULT_MAX_CHARS,
-  CONTRACT_TARGETED_BATCH_HARD_MAX_CHARS,
-  CONTRACT_TARGETED_BATCH_MIN_CHARS,
   isDetailedDocBatchRequest,
   resolveDocBatchBudgets,
 } from '../package-contract.js'
@@ -111,105 +108,89 @@ describe('Wave 29c Stream 1: caller intent vs max_chars ceiling & automatic batc
     expect(docMaxCharsSchema.safeParse(12.5).success).toBe(false)
   })
 
-  it('bounds a bare 6-package prospective batch <= 3,600 and bare installed batch <= 5,000 even when max_chars: 15600 is passed', () => {
+  it('computes Wave 29d per-item allowances, 16,000 soft batch ceiling, 24,000 hard expansion, and authoritative explicit max_chars', () => {
     const bareSixProspective = Array.from({ length: 6 }, () => ({ prospective: true }))
     const bareSixInstalled = Array.from({ length: 6 }, () => ({}))
 
-    // Bare prospective batch: 3,600 automatic AND stays <= 3,600 when max_chars: 15600 is passed.
+    // Bare prospective batch: 6 * 2,000 = 12,000 automatic; explicit max_chars remains authoritative.
     expect(resolveDocBatchBudgets(bareSixProspective, undefined, budgetDefaults).totalBudget).toBe(
-      3_600,
+      12_000,
     )
-    expect(resolveDocBatchBudgets(bareSixProspective, 15_600, budgetDefaults).totalBudget).toBe(
-      3_600,
-    )
-    expect(
-      resolveDocBatchBudgets(
-        Array.from({ length: 6 }, () => ({})),
-        15_600,
-        { ...budgetDefaults, prospective: true },
-      ).totalBudget,
-    ).toBe(3_600)
-    // Nested max_chars on bare prospective entries never escalates above 3,600.
-    expect(
-      resolveDocBatchBudgets(
-        Array.from({ length: 6 }, () => ({ prospective: true, maxChars: 6_000 })),
-        15_600,
-        budgetDefaults,
-      ).totalBudget,
-    ).toBe(3_600)
-    // Downward ceiling still works.
     expect(resolveDocBatchBudgets(bareSixProspective, 1_800, budgetDefaults).totalBudget).toBe(
       1_800,
     )
-
-    // Bare installed batch: 5,000 automatic AND stays <= 5,000 when max_chars: 15600 is passed.
-    expect(resolveDocBatchBudgets(bareSixInstalled, undefined, budgetDefaults).totalBudget).toBe(
-      5_000,
+    expect(resolveDocBatchBudgets(bareSixProspective, 15_600, budgetDefaults).totalBudget).toBe(
+      15_600,
     )
-    expect(resolveDocBatchBudgets(bareSixInstalled, 15_600, budgetDefaults).totalBudget).toBe(5_000)
-    expect(
-      resolveDocBatchBudgets(
-        Array.from({ length: 6 }, () => ({ maxChars: 6_000 })),
-        undefined,
-        budgetDefaults,
-      ).totalBudget,
-    ).toBe(5_000)
+
+    // Bare installed batch: min(16,000, 6 * 3,000) = 16,000 automatic; downward ceiling still works.
+    expect(resolveDocBatchBudgets(bareSixInstalled, undefined, budgetDefaults).totalBudget).toBe(
+      16_000,
+    )
     expect(resolveDocBatchBudgets(bareSixInstalled, 2_200, budgetDefaults).totalBudget).toBe(2_200)
 
-    // Bare single package: 2,000 automatic, explicit max_chars up to 7,800.
-    expect(resolveDocBatchBudgets([{}], undefined, budgetDefaults).totalBudget).toBe(2_000)
+    // Bare single package: 3,000 installed (2,000 prospective), explicit max_chars up to 7,800.
+    expect(resolveDocBatchBudgets([{}], undefined, budgetDefaults).totalBudget).toBe(3_000)
+    expect(
+      resolveDocBatchBudgets([{ prospective: true }], undefined, budgetDefaults).totalBudget,
+    ).toBe(2_000)
     expect(resolveDocBatchBudgets([{}], 5_500, budgetDefaults).totalBudget).toBe(5_500)
     expect(resolveDocBatchBudgets([{}], 15_600, budgetDefaults).totalBudget).toBe(7_800)
 
-    // Targeted symbols/members batch: 3,500-6,500 automatic, expanding within 8,000 for large batches.
+    // Targeted symbols/members batch: 4,000 + 600*(k-1) per item up to 16,000 soft ceiling;
+    // expands up to 24,000 hard ceiling when sum(requiredFloors) exceeds 16,000.
     const twoTargeted = resolveDocBatchBudgets(
       [{ symbols: ['a'] }, { symbols: ['b'] }],
       undefined,
       budgetDefaults,
     )
-    expect(twoTargeted.totalBudget).toBeGreaterThanOrEqual(CONTRACT_TARGETED_BATCH_MIN_CHARS)
-    expect(twoTargeted.totalBudget).toBeLessThanOrEqual(CONTRACT_TARGETED_BATCH_DEFAULT_MAX_CHARS)
+    expect(twoTargeted.totalBudget).toBe(8_000)
 
     const threeTargeted = resolveDocBatchBudgets(
       [{ symbols: ['a'] }, { members: ['b'] }, { symbols: ['c'] }],
       undefined,
       budgetDefaults,
     )
-    expect(threeTargeted.totalBudget).toBeGreaterThanOrEqual(CONTRACT_TARGETED_BATCH_MIN_CHARS)
-    expect(threeTargeted.totalBudget).toBeLessThanOrEqual(CONTRACT_TARGETED_BATCH_DEFAULT_MAX_CHARS)
+    expect(threeTargeted.totalBudget).toBe(12_000)
 
     const heavyTargeted = resolveDocBatchBudgets(
-      Array.from({ length: 6 }, (_, i) => ({ symbols: [`sym${i}`, `helper${i}`] })),
+      Array.from({ length: 6 }, (_, i) => ({
+        symbols: [`sym${i}`, `helper${i}`],
+        requiredFloor: 3_500,
+      })),
       undefined,
       budgetDefaults,
     )
-    expect(heavyTargeted.totalBudget).toBeGreaterThan(CONTRACT_TARGETED_BATCH_DEFAULT_MAX_CHARS)
-    expect(heavyTargeted.totalBudget).toBeLessThanOrEqual(CONTRACT_TARGETED_BATCH_HARD_MAX_CHARS)
-    // Passing max_chars: 15600 without view: "full" never expands targeted batch above 8,000.
+    expect(heavyTargeted.totalBudget).toBe(21_000)
+    expect(heavyTargeted.serializedCap).toBe(32_000)
+    // Explicit aggregate max_chars remains authoritative (clamped to hardBatch 24,000).
     expect(
       resolveDocBatchBudgets(
-        Array.from({ length: 6 }, (_, i) => ({ symbols: [`sym${i}`, `helper${i}`] })),
+        Array.from({ length: 6 }, (_, i) => ({
+          symbols: [`sym${i}`, `helper${i}`],
+          requiredFloor: 3_500,
+        })),
         15_600,
         budgetDefaults,
       ).totalBudget,
-    ).toBeLessThanOrEqual(CONTRACT_TARGETED_BATCH_HARD_MAX_CHARS)
+    ).toBe(15_600)
 
-    // Detailed mixed batch (sections/search + symbols): 8,000 automatic, up to 10,000.
+    // Detailed mixed batch (sections/search + symbols): sum of item allowances (4k + 4k = 8k, up to 16k soft cap).
     const mixed2 = resolveDocBatchBudgets(
       [{ symbols: ['a'] }, { sections: ['Quick Start'] }],
       undefined,
       budgetDefaults,
     )
-    expect(mixed2.totalBudget).toBe(CONTRACT_MIXED_BATCH_DEFAULT_MAX_CHARS)
+    expect(mixed2.totalBudget).toBe(8_000)
 
     const mixed4 = resolveDocBatchBudgets(
       [{ symbols: ['a'] }, { sections: ['Usage'] }, { search: ['retry'] }, { symbols: ['b'] }],
       15_600,
       budgetDefaults,
     )
-    expect(mixed4.totalBudget).toBe(CONTRACT_EXPLICIT_BATCH_DEFAULT_MAX_CHARS)
+    expect(mixed4.totalBudget).toBe(15_600)
 
-    // Explicit view: "full" retains 15,600 batch ceiling (and honors downward max_chars).
+    // Explicit view: "full" (7,800 per item) sums cleanly to 15,600 for 2 items (and honors downward max_chars).
     const fullBatch = resolveDocBatchBudgets(
       [{ fullView: true }, { fullView: true }],
       undefined,

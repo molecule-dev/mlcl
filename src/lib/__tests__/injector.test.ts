@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import type * as FsPromises from 'node:fs/promises'
 import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -1510,6 +1511,156 @@ describe('synthesizeAppProjectFiles', () => {
     )
     expect(withOwnPalette).toContain("primary: '#123456'")
     expect(withOwnPalette).not.toContain('#abcdef')
+  })
+
+  it('Wave 29d: generates CSP-safe theme bond (applyToDocument: false + applyMode/data-mol-mode sync) across all web branches without runtime <style> injection', async () => {
+    const themePkg = registryPackages.find((p) => p.name === '@molecule/app-theme-css-variables')
+    expect(themePkg).toBeDefined()
+
+    // 1. Default provider WITHOUT custom theme.css colors.
+    const plainWs = join(tempDir, 'theme-csp-plain')
+    await mkdir(join(plainWs, 'src'), { recursive: true })
+    const plainCode = await generateBondSetupCode(
+      themePkg!,
+      'app-theme-css-variables',
+      '@molecule/app-theme',
+      plainWs,
+    )
+    expect(plainCode).toContain('applyToDocument: false,')
+    expect(plainCode).toContain("import { applyMode } from '@molecule/app-styling'")
+    expect(plainCode).toContain("root.setAttribute('data-mol-theme', theme.name)")
+    expect(plainCode).toContain("root.setAttribute('data-mol-mode', theme.mode)")
+    expect(plainCode).toContain('applyMode(root, theme.mode)')
+    expect(plainCode).toContain('themeProvider.subscribe(applyDocumentThemeMode)')
+    expect(plainCode).not.toContain('import type { Theme }')
+    expect(plainCode).not.toContain('\u2014')
+
+    // 2. Default provider WITH custom theme.css colors.
+    const customWs = join(tempDir, 'theme-csp-custom')
+    await mkdir(join(customWs, 'src'), { recursive: true })
+    await writeFile(
+      join(customWs, 'src', 'theme.css'),
+      ':root { --mol-color-primary: #1a8917; }\n[data-mol-mode="dark"] { --mol-color-primary: #4ade80; }\n',
+    )
+    const customCode = await generateBondSetupCode(
+      themePkg!,
+      'app-theme-css-variables',
+      '@molecule/app-theme',
+      customWs,
+    )
+    expect(customCode).toContain("import type { Theme } from '@molecule/app-theme'")
+    expect(customCode).toContain("primary: '#1a8917'")
+    expect(customCode).toContain('applyToDocument: false,')
+    expect(customCode).toContain("import { applyMode } from '@molecule/app-styling'")
+    expect(customCode).toContain('applyMode(root, theme.mode)')
+    expect(customCode).not.toContain('\u2014')
+
+    // 3. Real runtime check: importing the generated bond performs zero DOM writes, and calling
+    //    setupAppThemeCssVariables() + toggleMode() updates data-mol-mode/data-mol-theme/applyMode
+    //    while NEVER creating an inline <style> tag (0 CSP style-src violations).
+    const bondFile = join(customWs, 'src', 'app-theme-css-variables.ts')
+    await writeFile(bondFile, customCode)
+    const attrs: Record<string, string> = {}
+    const createElementSpy = vi.fn(() => {
+      throw new Error('CSP violation: unexpected <style> element creation')
+    })
+    const modeCalls: Array<[unknown, string]> = []
+    const stylingMod = await import('@molecule/app-styling')
+    stylingMod.setModeMarker((root, mode) => {
+      modeCalls.push([root, mode])
+    })
+    const docStub = {
+      documentElement: {
+        setAttribute: (k: string, v: string) => {
+          attrs[k] = v
+        },
+        classList: { toggle: vi.fn() },
+      },
+      head: { firstChild: null, insertBefore: vi.fn() },
+      createElement: createElementSpy,
+      getElementById: vi.fn(() => null),
+    }
+    vi.stubGlobal('document', docStub)
+    try {
+      const { pathToFileURL } = await import('node:url')
+      const mod = (await import(`${pathToFileURL(bondFile).href}?t=${Date.now()}`)) as {
+        themeProvider: { toggleMode: () => void; setTheme: (name: string) => void }
+        setupAppThemeCssVariables: () => void
+      }
+      // Import-only must perform zero DOM writes.
+      expect(createElementSpy).not.toHaveBeenCalled()
+      expect(Object.keys(attrs)).toEqual([])
+      expect(modeCalls).toEqual([])
+
+      // Setup syncs initial mode without creating <style>.
+      mod.setupAppThemeCssVariables()
+      expect(createElementSpy).not.toHaveBeenCalled()
+      expect(attrs['data-mol-theme']).toBe('light')
+      expect(attrs['data-mol-mode']).toBe('light')
+      expect(modeCalls.at(-1)?.[1]).toBe('light')
+
+      // Toggling dark mode updates attributes + applyMode with zero <style> injection.
+      mod.themeProvider.toggleMode()
+      expect(createElementSpy).not.toHaveBeenCalled()
+      expect(attrs['data-mol-theme']).toBe('dark')
+      expect(attrs['data-mol-mode']).toBe('dark')
+      expect(modeCalls.at(-1)?.[1]).toBe('dark')
+
+      // Repeated setup calls do not leak duplicate subscriptions.
+      const beforeCount = modeCalls.length
+      mod.setupAppThemeCssVariables()
+      mod.themeProvider.toggleMode()
+      expect(modeCalls.length - beforeCount).toBe(2)
+      expect(attrs['data-mol-mode']).toBe('light')
+    } finally {
+      stylingMod.setModeMarker(null)
+      vi.unstubAllGlobals()
+    }
+
+    // 4. Strict TypeScript compilation check against real @molecule packages (0 errors, including noUnusedLocals).
+    const workspaceRoot = join(import.meta.dirname, '..', '..', '..', '..')
+    if (
+      existsSync(join(workspaceRoot, 'node_modules', '@molecule', 'app-theme-css-variables')) &&
+      existsSync(join(workspaceRoot, 'node_modules', '@molecule', 'app-styling')) &&
+      existsSync(join(workspaceRoot, 'node_modules', '@molecule', 'app-theme'))
+    ) {
+      const { ts } = await import('ts-morph')
+      for (const [label, code] of [
+        ['plain', plainCode],
+        ['custom', customCode],
+      ] as const) {
+        const virtualPath = join(workspaceRoot, `__theme_csp_${label}_check__.ts`)
+        const opts: Parameters<typeof ts.createCompilerHost>[0] = {
+          target: ts.ScriptTarget.ESNext,
+          module: ts.ModuleKind.NodeNext,
+          moduleResolution: ts.ModuleResolutionKind.NodeNext,
+          strict: true,
+          noUnusedLocals: true,
+          noUnusedParameters: true,
+          skipLibCheck: true,
+          noEmit: true,
+        }
+        const host = ts.createCompilerHost(opts)
+        const origGet = host.getSourceFile.bind(host)
+        const origExists = host.fileExists.bind(host)
+        const origRead = host.readFile.bind(host)
+        host.getSourceFile = (fileName, lang, onErr, shouldCreate) =>
+          fileName === virtualPath
+            ? ts.createSourceFile(fileName, code, lang, true)
+            : origGet(fileName, lang, onErr, shouldCreate)
+        host.fileExists = (fileName) => fileName === virtualPath || origExists(fileName)
+        host.readFile = (fileName) => (fileName === virtualPath ? code : origRead(fileName))
+        const domLibPath = join(workspaceRoot, 'node_modules', 'typescript', 'lib', 'lib.dom.d.ts')
+        const rootNames = existsSync(domLibPath) ? [virtualPath, domLibPath] : [virtualPath]
+        const program = ts.createProgram(rootNames, opts, host)
+        const sf = program.getSourceFile(virtualPath)!
+        const diags = [
+          ...program.getSyntacticDiagnostics(sf),
+          ...program.getSemanticDiagnostics(sf),
+        ].map((d) => `TS${d.code}: ${ts.flattenDiagnosticMessageText(d.messageText, ' ')}`)
+        expect(diags, `${label} generated theme bond must compile strictly`).toEqual([])
+      }
+    }
   })
 
   it('emits the deferred-attach stub for realtime bonds (bondSetup.generatorType=realtime-deferred)', async () => {

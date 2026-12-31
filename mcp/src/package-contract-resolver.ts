@@ -31,6 +31,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import type * as tsTypes from 'typescript'
 
 import {
+  buildDocScopeKey,
   CONTRACT_DEFAULT_MAX_AUTO_SYMBOLS,
   CONTRACT_DEFAULT_MAX_DEPTH,
   CONTRACT_DEFAULT_MAX_REFERENCED_TYPES,
@@ -48,6 +49,7 @@ import {
   normalizePackageSpecifier,
   type PackageContract,
   type PackageContractRequest,
+  type PackageContractSource,
   stripEmDashes,
 } from './package-contract.js'
 import {
@@ -451,6 +453,295 @@ export function resolveInstalledPackageRoot(
 }
 
 /**
+ * Return the explicitly configured opt-in local development overlay directory from
+ * `MOL_DEV_OVERLAY_DIR` or `MOL_DEV_OVERLAY_DOCS_DIR`, or `null` when unset.
+ */
+export function getConfiguredLocalOverlayDir(env: NodeJS.ProcessEnv = process.env): string | null {
+  const raw = env.MOL_DEV_OVERLAY_DIR?.trim() || env.MOL_DEV_OVERLAY_DOCS_DIR?.trim()
+  return raw && raw.length > 0 ? raw : null
+}
+
+/**
+ * Resolve a verified, confined package directory inside an opt-in local dev overlay root.
+ * Supports `<overlayDir>/<shortName>` (for `@molecule/<shortName>`) and `<overlayDir>/<packageName>`,
+ * validating realpath confinement, readable `package.json`, exact `name` match, and string `version`.
+ */
+export function resolveVerifiedLocalOverlayRoot(
+  packageName: string,
+  overlayDir: string,
+  io: typeof fs = fs,
+): string | null {
+  const spec = normalizePackageSpecifier(packageName, undefined, { defaultScope: '@molecule' })
+  if (!spec.valid || spec.subpath !== '.') return null
+  let realOverlayRoot: string
+  try {
+    if (!io.existsSync(overlayDir)) return null
+    realOverlayRoot = io.realpathSync(overlayDir)
+    if (!io.statSync(realOverlayRoot).isDirectory()) return null
+  } catch (_error) {
+    return null
+  }
+
+  const shortName = spec.packageName.startsWith('@molecule/')
+    ? spec.packageName.slice('@molecule/'.length)
+    : null
+  const candidateRelPaths = [...(shortName ? [shortName] : []), spec.packageName]
+
+  for (const relPath of candidateRelPaths) {
+    const candidate = resolve(realOverlayRoot, relPath)
+    if (!candidate.startsWith(realOverlayRoot + sep)) continue
+    try {
+      if (!io.existsSync(candidate)) continue
+      const realPkgRoot = io.realpathSync(candidate)
+      if (!realPkgRoot.startsWith(realOverlayRoot + sep)) continue
+      if (!io.statSync(realPkgRoot).isDirectory()) continue
+      const pkgJson = readConfinedPackageJson(realPkgRoot, io)
+      if (!pkgJson) continue
+      if (pkgJson.name !== spec.packageName) continue
+      if (typeof pkgJson.version !== 'string' || !pkgJson.version.trim()) continue
+      return realPkgRoot
+    } catch (_error) {
+      continue
+    }
+  }
+  return null
+}
+
+/** Read the optional runtime entry file (`.js`/`.mjs`/`.cjs`) for a subpath export inside `realRoot`. */
+function resolveConfinedRuntimeEntryFile(
+  realRoot: string,
+  pkgJson: RawPackageJson,
+  subpath: string,
+  conditions: readonly string[],
+  io: typeof fs,
+): string | undefined {
+  let target: string | undefined
+  if (pkgJson.exports !== undefined && pkgJson.exports !== null) {
+    const match = matchExportsEntry(pkgJson.exports, subpath)
+    if (match.matched) {
+      const picked = pickConditionalExportTarget(match.target, conditions, false)
+      target =
+        picked && match.wildcardReplacement !== undefined
+          ? picked.replace(/\*/g, match.wildcardReplacement)
+          : picked
+    }
+  } else if (subpath === '.' && typeof pkgJson.main === 'string') {
+    target = pkgJson.main
+  }
+  if (!target) return undefined
+  const checked = confineDeclarationFile(realRoot, target, io)
+  return checked.path
+}
+
+/**
+ * Compute a deterministic digest over a package's manifest, README, resolved subpath `.d.ts`,
+ * and optional runtime entry file so identical semver overlays with different exports/files
+ * never collide in caches.
+ */
+function computeOverlayArtifactDigest(
+  realRoot: string,
+  pkgJson: RawPackageJson,
+  subpath: string,
+  conditions: readonly string[],
+  entryFile: string | undefined,
+  readme: { text: string; sha256: string } | null,
+  io: typeof fs,
+): string {
+  const hash = createHash('sha256')
+  hash.update(`overlay\0${subpath}\n`)
+  try {
+    const pkgBytes = io.readFileSync(join(realRoot, 'package.json'), 'utf8')
+    hash.update(`pkg:${sha256Text(pkgBytes)}\n`)
+  } catch (_error) {
+    hash.update('pkg:missing\n')
+  }
+  if (readme) hash.update(`readme:${readme.sha256}\n`)
+  if (entryFile) {
+    try {
+      const dtsBytes = io.readFileSync(entryFile, 'utf8')
+      hash.update(`dts:${relative(realRoot, entryFile)}:${sha256Text(dtsBytes)}\n`)
+    } catch (_error) {
+      hash.update(`dts:${relative(realRoot, entryFile)}:unreadable\n`)
+    }
+  }
+  const runtimeEntry = resolveConfinedRuntimeEntryFile(realRoot, pkgJson, subpath, conditions, io)
+  if (runtimeEntry) {
+    try {
+      const jsBytes = io.readFileSync(runtimeEntry, 'utf8')
+      hash.update(`runtime:${relative(realRoot, runtimeEntry)}:${sha256Text(jsBytes)}\n`)
+    } catch (_error) {
+      // Non-fatal if runtime file is unreadable.
+    }
+  }
+  return hash.digest('hex').slice(0, 24)
+}
+
+/** Read confined `.d.ts` files under `dist/` (bounded) for local-overlay search parity. */
+function readConfinedOverlayDeclarations(
+  realRoot: string,
+  io: typeof fs,
+): Array<{ path: string; text: string }> {
+  const declarations: Array<{ path: string; text: string }> = []
+  let remaining = 524_288
+  let visited = 0
+  const walk = (relDir: string, depth: number): void => {
+    if (depth > 8 || visited >= 512 || declarations.length >= 128 || remaining <= 0) return
+    let entries: fs.Dirent[]
+    try {
+      entries = io.readdirSync(join(realRoot, relDir), { withFileTypes: true })
+    } catch (_error) {
+      return
+    }
+    for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+      if (++visited > 512 || declarations.length >= 128 || remaining <= 0) break
+      const relPath = `${relDir}/${entry.name}`
+      if (entry.isSymbolicLink()) continue
+      if (entry.isDirectory()) {
+        walk(relPath, depth + 1)
+        continue
+      }
+      if (!entry.isFile() || !/\.(?:d\.ts|d\.mts|d\.cts)$/.test(entry.name)) continue
+      try {
+        const canonical = io.realpathSync(join(realRoot, relPath))
+        if (!canonical.startsWith(realRoot + sep)) continue
+        const stat = io.statSync(canonical)
+        if (!stat.isFile() || stat.size > Math.min(262_144, remaining)) continue
+        const text = io.readFileSync(canonical, 'utf8')
+        declarations.push({ path: relPath, text })
+        remaining -= stat.size
+      } catch (_error) {
+        continue
+      }
+    }
+  }
+  walk('dist', 0)
+  return declarations
+}
+
+/** Verified local development overlay documentation & manifest snapshot. */
+export interface ResolvedLocalOverlayPackageDoc {
+  source: 'local-overlay'
+  packageName: string
+  version: string
+  realRoot: string
+  readme: string | null
+  availableSubpaths: string[]
+  subpathStatus: 'found' | 'missing_subpath' | 'no_declarations' | 'escaped'
+  entryFile?: string
+  declarations: Array<{ path: string; text: string }>
+  overlayDigest: string
+}
+
+/**
+ * Inspect an opt-in read-only local dev overlay directory for a package's verified manifest,
+ * `exports`, `README.md`, and subpath `.d.ts` declarations. Returns `null` whenever no overlay
+ * directory is configured or the package is absent/invalid in the overlay.
+ */
+export function resolveLocalOverlayPackageDoc(
+  packageNameOrShort: string,
+  subpath = '.',
+  options: {
+    overlayDir?: string | null
+    conditions?: readonly string[]
+    fsImpl?: typeof fs
+    env?: NodeJS.ProcessEnv
+  } = {},
+): ResolvedLocalOverlayPackageDoc | null {
+  const io = options.fsImpl ?? fs
+  const overlayDir =
+    options.overlayDir !== undefined
+      ? options.overlayDir
+      : getConfiguredLocalOverlayDir(options.env)
+  if (!overlayDir) return null
+  const spec = normalizePackageSpecifier(packageNameOrShort, subpath, {
+    defaultScope: '@molecule',
+  })
+  if (!spec.valid) return null
+  const realRoot = resolveVerifiedLocalOverlayRoot(spec.packageName, overlayDir, io)
+  if (!realRoot) return null
+  const pkgJson = readConfinedPackageJson(realRoot, io)
+  if (!pkgJson || typeof pkgJson.version !== 'string') return null
+  const conditions = options.conditions?.length ? options.conditions : DEFAULT_EXPORT_CONDITIONS
+  const entryRes = resolveSubpathDeclarationEntry(realRoot, pkgJson, spec.subpath, conditions, io)
+  const readmeInfo = readConfinedPackageReadme(realRoot, io)
+  // Require at least a README or a valid subpath declaration entry (or explicit missing_subpath
+  // from a valid exports map so an unavailable subpath never falls back to stale npm).
+  if (!readmeInfo && entryRes.status === 'no_declarations') return null
+  const overlayDigest = computeOverlayArtifactDigest(
+    realRoot,
+    pkgJson,
+    spec.subpath,
+    conditions,
+    entryRes.entryFile,
+    readmeInfo,
+    io,
+  )
+  const declarations =
+    entryRes.status === 'found' && entryRes.entryFile && spec.subpath !== '.'
+      ? (() => {
+          try {
+            return [
+              {
+                path: relative(realRoot, entryRes.entryFile),
+                text: io.readFileSync(entryRes.entryFile, 'utf8'),
+              },
+            ]
+          } catch (_error) {
+            return readConfinedOverlayDeclarations(realRoot, io)
+          }
+        })()
+      : readConfinedOverlayDeclarations(realRoot, io)
+
+  return {
+    source: 'local-overlay',
+    packageName: spec.packageName,
+    version: pkgJson.version,
+    realRoot,
+    readme: readmeInfo?.text ?? null,
+    availableSubpaths: entryRes.availableSubpaths,
+    subpathStatus: entryRes.status,
+    ...(entryRes.entryFile ? { entryFile: entryRes.entryFile } : {}),
+    declarations,
+    overlayDigest,
+  }
+}
+
+/**
+ * Inspect an installed package's `package.json` to list public subpaths and check whether a
+ * concrete subpath is exported (used by doc-mode handlers so unavailable subpaths never fall
+ * back to root documentation and `section: "Annotated"` can match `./annotated`).
+ */
+export function inspectInstalledPackageSubpaths(
+  packageNameOrShort: string,
+  fromDir: string,
+  io: typeof fs = fs,
+): {
+  realRoot: string
+  packageName: string
+  version?: string
+  availableSubpaths: string[]
+  subpathStatus: (subpath: string) => 'found' | 'missing_subpath' | 'no_declarations' | 'escaped'
+} | null {
+  const spec = normalizePackageSpecifier(packageNameOrShort, undefined, {
+    defaultScope: '@molecule',
+  })
+  if (!spec.valid) return null
+  const realRoot = resolveInstalledPackageRoot(spec.packageName, fromDir, io)
+  if (!realRoot) return null
+  const pkgJson = readConfinedPackageJson(realRoot, io)
+  if (!pkgJson) return null
+  return {
+    realRoot,
+    packageName: spec.packageName,
+    ...(typeof pkgJson.version === 'string' ? { version: pkgJson.version } : {}),
+    availableSubpaths: listPublicSubpaths(pkgJson),
+    subpathStatus: (subpath: string) =>
+      resolveSubpathDeclarationEntry(realRoot, pkgJson, subpath, DEFAULT_EXPORT_CONDITIONS, io)
+        .status,
+  }
+}
+
+/**
  * List public subpaths declared in `package.json` `exports`.
  */
 export function listPublicSubpaths(pkgJson: RawPackageJson): string[] {
@@ -785,7 +1076,7 @@ function barePackageNameOf(specifier: string): string | null {
   return specifier.split('/')[0] ?? null
 }
 
-/** Build or reuse a confined TypeScript Program rooted at an installed package's entry `.d.ts`. */
+/** Build or reuse a confined TypeScript Program rooted at an installed or overlay package's entry `.d.ts`. */
 function loadConfinedProgram(
   ts: TS,
   realPkgRoot: string,
@@ -797,8 +1088,10 @@ function loadConfinedProgram(
   fromDir: string,
   io: typeof fs,
   allowCache = true,
+  overlayDir: string | null = null,
+  sourceKind: PackageContractSource = 'installed',
 ): CachedProgramEntry {
-  const cacheKey = `${realPkgRoot}\0${entryFilePath}\0${subpath}\0${conditions.join(',')}`
+  const cacheKey = `${sourceKind}\0${pkgName}\0${pkgVersion ?? ''}\0${realPkgRoot}\0${entryFilePath}\0${subpath}\0${conditions.join(',')}\0${overlayDir ?? ''}`
   if (allowCache) {
     const existing = programCache.get(cacheKey)
     if (existing && !existing.scanIncomplete && isProgramCacheFresh(existing, io)) {
@@ -844,7 +1137,8 @@ function loadConfinedProgram(
     }
     const found =
       resolveInstalledPackageRoot(depName, searchFrom, io) ??
-      resolveInstalledPackageRoot(depName, fromDir, io)
+      resolveInstalledPackageRoot(depName, fromDir, io) ??
+      (overlayDir ? resolveVerifiedLocalOverlayRoot(depName, overlayDir, io) : null)
     if (!found) return undefined
     const existingRoot = packageRoots.get(found)
     if (existingRoot) return existingRoot
@@ -4087,6 +4381,13 @@ export interface ResolvePackageContractOptions {
   fromDir?: string
   /** Already-resolved installed package directory (skips `node_modules` walk when provided). */
   packageDir?: string
+  /**
+   * Optional read-only local dev overlay root (`MOL_DEV_OVERLAY_DIR` / `MOL_DEV_OVERLAY_DOCS_DIR`).
+   * Used ONLY when the package is not installed in `fromDir`; pass `null` to disable.
+   */
+  overlayDir?: string | null
+  /** Internal override preserving `local-overlay` provenance across recursive subpath scans. */
+  resolvedSourceOverride?: PackageContractSource
   /** Optional default npm scope for bare names (e.g. `'@molecule'`). */
   defaultScope?: string
   /** Filesystem implementation override (primarily for tests). */
@@ -5050,7 +5351,13 @@ function resolvePackageContractInternal(
     ? options.isInstallActive(fromDir)
     : detectActiveProjectInstall(fromDir, io, { ignoreSelf: options.ignoreSelfLock ?? true })
 
+  const configuredOverlayDir =
+    options.overlayDir !== undefined
+      ? options.overlayDir
+      : getConfiguredLocalOverlayDir(process.env)
+
   let realPkgRoot: string | null = null
+  let resolvedSource: PackageContractSource = options.resolvedSourceOverride ?? 'installed'
   if (options.packageDir) {
     try {
       realPkgRoot = io.realpathSync(options.packageDir)
@@ -5058,10 +5365,20 @@ function resolvePackageContractInternal(
       realPkgRoot = null
     }
   } else {
+    // Strict priority: 1. Installed package matching the active project -> 2. Verified local overlay.
     realPkgRoot = resolveInstalledPackageRoot(spec.packageName, fromDir, io)
+    if (realPkgRoot) {
+      resolvedSource = 'installed'
+    } else if (configuredOverlayDir) {
+      realPkgRoot = resolveVerifiedLocalOverlayRoot(spec.packageName, configuredOverlayDir, io)
+      if (realPkgRoot) {
+        resolvedSource = 'local-overlay'
+      }
+    }
   }
 
   const underActiveInstall = Boolean(
+    resolvedSource === 'installed' &&
     activeInstall?.active &&
     (!realPkgRoot || isPathInsideDir(realPkgRoot, activeInstall.projectRoot)),
   )
@@ -5108,7 +5425,7 @@ function resolvePackageContractInternal(
       importPath: spec.importPath,
       subpath: spec.subpath,
       version,
-      source: 'installed',
+      source: resolvedSource,
       packageRoot: realPkgRoot,
       availableSubpaths: [],
       allExports: [],
@@ -5119,7 +5436,7 @@ function resolvePackageContractInternal(
       diagnostics: [
         {
           code: 'no_declarations',
-          message: `${spec.packageName} has no readable package.json at its installed location.`,
+          message: `${spec.packageName} has no readable package.json at its ${resolvedSource === 'local-overlay' ? 'local overlay' : 'installed'} location.`,
           target: spec.packageName,
         },
         ...(underActiveInstall && activeInstall
@@ -5144,6 +5461,19 @@ function resolvePackageContractInternal(
     conditions,
     io,
   )
+  const installedReadme = readConfinedPackageReadme(realPkgRoot, io)
+  const overlayDigest =
+    resolvedSource === 'local-overlay'
+      ? computeOverlayArtifactDigest(
+          realPkgRoot,
+          pkgJson,
+          spec.subpath,
+          conditions,
+          entryRes.entryFile,
+          installedReadme,
+          io,
+        )
+      : undefined
   if (entryRes.status !== 'found' || !entryRes.entryFile) {
     const diag: ContractDiagnostic =
       entryRes.status === 'missing_subpath'
@@ -5156,7 +5486,7 @@ function resolvePackageContractInternal(
         : entryRes.status === 'escaped'
           ? {
               code: 'scan_incomplete',
-              message: `Declaration entry for ${spec.importPath} points outside the installed package root and was blocked.`,
+              message: `Declaration entry for ${spec.importPath} points outside the package root and was blocked.`,
               target: spec.subpath,
             }
           : {
@@ -5178,7 +5508,7 @@ function resolvePackageContractInternal(
       importPath: spec.importPath,
       subpath: spec.subpath,
       version,
-      source: 'installed',
+      source: resolvedSource,
       packageRoot: realPkgRoot,
       availableSubpaths: entryRes.availableSubpaths,
       allExports: [],
@@ -5190,6 +5520,7 @@ function resolvePackageContractInternal(
       omittedExports: [],
       unresolvedTypes: [],
       incomplete: entryRes.status === 'escaped' || underActiveInstall,
+      ...(overlayDigest ? { overlayDigest, contentDigest: overlayDigest } : {}),
     }
   }
 
@@ -5205,13 +5536,26 @@ function resolvePackageContractInternal(
     fromDir,
     io,
     !underActiveInstall,
+    configuredOverlayDir,
+    resolvedSource,
   )
-  const installedReadme = readConfinedPackageReadme(realPkgRoot, io)
 
-  // Check contract-level cache keyed by content hash + README hash + normalized selector request.
+  const contentDigest = overlayDigest
+    ? `${loaded.contentHash}:${overlayDigest}`
+    : loaded.contentHash
+  // Scope contract cache strictly by (packageName, version, resolvedSubpath, source, selectors, contentDigest).
+  const scopeKey = buildDocScopeKey({
+    packageName: spec.packageName,
+    version,
+    resolvedSubpath: spec.subpath,
+    source: resolvedSource,
+    selectors: {
+      symbols: request.symbols,
+      members: request.members,
+    },
+    contentDigest,
+  })
   const requestFingerprint = JSON.stringify({
-    symbols: request.symbols ?? null,
-    members: request.members ?? null,
     prioritySymbols: request.prioritySymbols ?? null,
     maxAutoSymbols,
     maxDepth,
@@ -5220,7 +5564,7 @@ function resolvePackageContractInternal(
     example: request.example ?? null,
     readmeHash: installedReadme?.sha256 ?? null,
   })
-  const fullCacheKey = `${loaded.contentHash}\0${requestFingerprint}`
+  const fullCacheKey = `${scopeKey}\0${requestFingerprint}`
   if (!underActiveInstall) {
     const cachedContract = contractCache.get(fullCacheKey)
     if (cachedContract) {
@@ -5388,7 +5732,11 @@ function resolvePackageContractInternal(
             maxReferencedTypes,
             conditions,
           },
-          { ...options, packageDir: realPkgRoot },
+          {
+            ...options,
+            packageDir: realPkgRoot,
+            resolvedSourceOverride: resolvedSource,
+          },
           false,
         )
         // Record every public export discovered on scanned subpaths so missing-symbol
@@ -6360,7 +6708,7 @@ function resolvePackageContractInternal(
     importPath: spec.importPath,
     subpath: spec.subpath,
     version,
-    source: 'installed',
+    source: resolvedSource,
     packageRoot: realPkgRoot,
     availableSubpaths: entryRes.availableSubpaths,
     allExports,
@@ -6374,7 +6722,9 @@ function resolvePackageContractInternal(
     omittedExports,
     unresolvedTypes: [...unresolvedTypes].sort(),
     incomplete,
-    cacheKey: loaded.contentHash,
+    cacheKey: scopeKey,
+    contentDigest,
+    ...(overlayDigest ? { overlayDigest } : {}),
   }
 
   // Never cache incomplete, mid-install, cross-subpath-merged, or error-only contracts as authoritative.
@@ -6410,7 +6760,7 @@ export async function resolvePackageContractAsync(
   let contract = resolvePackageContract(request, options)
 
   const isComplete = (c: PackageContract): boolean =>
-    c.source === 'installed' &&
+    (c.source === 'installed' || c.source === 'local-overlay') &&
     !c.incomplete &&
     !c.diagnostics.some(
       (d) =>

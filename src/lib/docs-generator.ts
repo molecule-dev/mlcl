@@ -16,7 +16,7 @@ import { join } from 'node:path'
 
 import { ts } from 'ts-morph'
 
-import type { ExtractedExport, ExtractedModule } from './api-extractor.js'
+import type { ExtractedExport, ExtractedModule, ExtractedSubpathModule } from './api-extractor.js'
 import {
   compactDeclarationComments,
   countComments,
@@ -35,10 +35,65 @@ export interface PackageJson {
   name: string
   version: string
   description?: string
+  exports?: unknown
   dependencies?: Record<string, string>
   peerDependencies?: Record<string, string>
   peerDependenciesMeta?: Record<string, { optional?: boolean }>
   devDependencies?: Record<string, string>
+}
+
+/** Machine-readable entry-point summary for a package's root or subpath export. */
+export interface EntryPointIndexItem {
+  /** Export key in package.json (`.` or `./subpath`). */
+  subpath: string
+  /** Exact public import specifier (e.g. `@molecule/app-markdown/annotated`). */
+  importPath: string
+  /** Exported symbol names from this entry point. */
+  exports: string[]
+}
+
+/** Build the exact public import path for a package entry point (`.` or `./subpath`). */
+export function subpathImportPath(packageName: string, subpath: string): string {
+  if (!subpath || subpath === '.') return packageName
+  const clean = subpath.startsWith('./') ? subpath.slice(2) : subpath.replace(/^\/+/, '')
+  return clean ? `${packageName}/${clean}` : packageName
+}
+
+/** Build a human-navigable heading title for a subpath export (e.g. `./annotated` -> `Annotated`). */
+export function formatSubpathHeadingTitle(subpath: string): string {
+  const clean = subpath
+    .replace(/^\.\//, '')
+    .replace(/\.[mc]?js$/i, '')
+    .trim()
+  if (!clean) return 'Subpath'
+  return clean
+    .split(/[/_-]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ')
+}
+
+/** Build a machine-readable entry-point index from an extracted package module. */
+export function buildEntryPointIndex(
+  packageName: string,
+  extracted: ExtractedModule,
+): EntryPointIndexItem[] {
+  const items: EntryPointIndexItem[] = []
+  if (extracted.exports.length > 0 || !extracted.subpaths || extracted.subpaths.length === 0) {
+    items.push({
+      subpath: '.',
+      importPath: packageName,
+      exports: extracted.exports.map((e) => e.name),
+    })
+  }
+  for (const sub of extracted.subpaths ?? []) {
+    items.push({
+      subpath: sub.subpath,
+      importPath: subpathImportPath(packageName, sub.subpath),
+      exports: sub.exports.map((e) => e.name),
+    })
+  }
+  return items
 }
 
 export interface GeneratorOptions {
@@ -212,6 +267,20 @@ function generateStandardMd(
   // 6. API (from exports)
   if (extracted.exports.length > 0) {
     sections.push(generateApiSection(extracted.exports, pkg.name))
+  }
+
+  // 6b. Concrete typed subpath exports: machine-readable index + navigable per-subpath docs.
+  if (extracted.subpaths && extracted.subpaths.length > 0) {
+    const entryPointsSection = generateEntryPointsIndexSection(pkg.name, extracted)
+    if (entryPointsSection) {
+      sections.push(entryPointsSection)
+    }
+    const rootExportKeys = new Set(
+      extracted.exports.map((e) => `${e.name}\u0000${e.sourceFile ?? e.externalSource ?? ''}`),
+    )
+    for (const sub of extracted.subpaths) {
+      sections.push(generateSubpathSection(sub, pkg.name, rootExportKeys))
+    }
   }
 
   // 7. Available Providers — ANY package with registered providers lists them,
@@ -811,29 +880,107 @@ function paramAndReturnLines(fn: ExtractedExport): string | undefined {
   return parts.length > 0 ? parts.join('\n\n') : undefined
 }
 
+/**
+ * Kind ordering for API sections. Kept as a single module constant so root API docs
+ * and subpath API docs stay aligned with `api-extractor.ts`'s `kind` union.
+ */
+const API_EXPORT_GROUPS: ReadonlyArray<{ title: string; kind: ExtractedExport['kind'] }> = [
+  { title: '### Interfaces', kind: 'interface' },
+  { title: '### Types', kind: 'type' },
+  { title: '### Classes', kind: 'class' },
+  { title: '### Enums', kind: 'enum' },
+  { title: '### Functions', kind: 'function' },
+  { title: '### Constants', kind: 'const' },
+  { title: '### Namespaces', kind: 'namespace' },
+]
+
 function generateApiSection(exports: ExtractedExport[], packageName: string): string {
   const sections: string[] = ['## API']
   const ctx: ExportBlockContext = { level: 4, packageName }
 
-  // Group by kind — the order the reader looks for things in, and the order the
-  // extractor already sorted each group into (source order within the kind).
-  const groups: Array<{ title: string; kind: ExtractedExport['kind'] }> = [
-    { title: '### Interfaces', kind: 'interface' },
-    { title: '### Types', kind: 'type' },
-    { title: '### Classes', kind: 'class' },
-    { title: '### Enums', kind: 'enum' },
-    { title: '### Functions', kind: 'function' },
-    { title: '### Constants', kind: 'const' },
-    { title: '### Namespaces', kind: 'namespace' },
-  ]
-
-  for (const group of groups) {
+  for (const group of API_EXPORT_GROUPS) {
     const matching = exports.filter((e) => e.kind === group.kind)
     if (matching.length === 0) continue
     sections.push(group.title)
     for (const exp of matching) {
       sections.push(formatExportBlock(exp, ctx))
     }
+  }
+
+  return sections.join('\n\n')
+}
+
+function generateEntryPointsIndexSection(
+  packageName: string,
+  extracted: ExtractedModule,
+): string | null {
+  const index = buildEntryPointIndex(packageName, extracted)
+  if (index.length === 0) return null
+  const rows = index.map((item) => {
+    const preview =
+      item.exports.length === 0
+        ? '(types only)'
+        : item.exports
+            .slice(0, 8)
+            .map((name) => `\`${name}\``)
+            .join(', ') + (item.exports.length > 8 ? `, +${item.exports.length - 8} more` : '')
+    return `| \`${item.subpath}\` | \`${item.importPath}\` | ${preview} |`
+  })
+  return (
+    `## Entry Points\n\n` +
+    `| Subpath | Import | Exports |\n|---------|--------|---------|\n` +
+    rows.join('\n')
+  )
+}
+
+function generateSubpathSection(
+  sub: ExtractedSubpathModule,
+  packageName: string,
+  rootExportKeys: ReadonlySet<string>,
+): string {
+  const title = formatSubpathHeadingTitle(sub.subpath)
+  const importPath = subpathImportPath(packageName, sub.subpath)
+  const sections: string[] = [`## ${title} (\`${sub.subpath}\`)`, `Import from \`${importPath}\`.`]
+
+  if (sub.description) {
+    sections.push(sub.description)
+  }
+
+  if (sub.examples && sub.examples.length > 0) {
+    const blocks = sub.examples.map((example) =>
+      example.includes('```') ? example : `\`\`\`typescript\n${example}\n\`\`\``,
+    )
+    sections.push(`### Quick Start\n\n${blocks.join('\n\n')}`)
+  }
+
+  const uniqueExports: ExtractedExport[] = []
+  const reexportedFromRoot: string[] = []
+  for (const exp of sub.exports) {
+    const key = `${exp.name}\u0000${exp.sourceFile ?? exp.externalSource ?? ''}`
+    if (rootExportKeys.has(key)) {
+      reexportedFromRoot.push(exp.name)
+    } else {
+      uniqueExports.push(exp)
+    }
+  }
+
+  const ctx: ExportBlockContext = { level: 4, packageName }
+  for (const group of API_EXPORT_GROUPS) {
+    const matching = uniqueExports.filter((e) => e.kind === group.kind)
+    if (matching.length === 0) continue
+    sections.push(group.title)
+    for (const exp of matching) {
+      sections.push(formatExportBlock(exp, ctx))
+    }
+  }
+
+  if (reexportedFromRoot.length > 0) {
+    const names = reexportedFromRoot.map((name) => `\`${name}\``).join(', ')
+    sections.push(`Also re-exports from root (\`${packageName}\`): ${names}.`)
+  }
+
+  if (sub.remarks) {
+    sections.push(sub.remarks)
   }
 
   return sections.join('\n\n')
