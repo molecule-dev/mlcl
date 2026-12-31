@@ -29,7 +29,7 @@
     "@molecule/api-cron": "1.0.4",
     "@molecule/api-cron-node-cron": "1.0.5",
     "@molecule/api-database": "1.4.0",
-    "@molecule/api-database-postgresql": "1.4.7",
+    "@molecule/api-database-postgresql": "1.4.8",
     "@molecule/api-email-templates": "1.0.5",
     "@molecule/api-emails": "1.0.4",
     "@molecule/api-emails-capture": "1.0.5",
@@ -111,7 +111,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@molecule/eslint-config": "2.0.5",
+    "@molecule/eslint-config": "2.0.6",
     "@types/express": "5.0.6",
     "@types/jsonwebtoken": "9.0.10",
     "@types/node": "26.6.5",

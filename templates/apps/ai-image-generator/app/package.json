@@ -23,7 +23,7 @@
     "@molecule/app-analytics": "1.1.4",
     "@molecule/app-analytics-posthog": "1.0.6",
     "@molecule/app-analytics-react": "1.1.1",
-    "@molecule/app-auth": "3.7.1",
+    "@molecule/app-auth": "3.7.2",
     "@molecule/app-auth-shell-react": "5.1.0",
     "@molecule/app-auth-ui-react": "4.3.0",
     "@molecule/app-billing-react": "4.4.0",
@@ -108,7 +108,7 @@
     "tailwind-merge": "3.7.0"
   },
   "devDependencies": {
-    "@molecule/eslint-config": "2.0.5",
+    "@molecule/eslint-config": "2.0.6",
     "@playwright/test": "1.64.1",
     "@tailwindcss/typography": "0.5.20",
     "@tailwindcss/vite": "4.3.3",
