@@ -468,7 +468,7 @@ describe('read_package_doc MCP search consumers', () => {
     })
     const text = (missingRes.content ?? []).map((b) => b.text ?? '').join('\n')
     expect(text).toContain('No section "Styling", "CSS variables", "Browser Behavior"')
-    expect(text.match(/Its sections:/g)).toHaveLength(1)
+    expect(text.match(/Available sections:/g)).toHaveLength(1)
 
     const remoteMissing = await remoteCall({
       name: 'api-storage-example',
@@ -476,7 +476,7 @@ describe('read_package_doc MCP search consumers', () => {
     })
     const remoteText = (remoteMissing.content ?? []).map((b) => b.text ?? '').join('\n')
     expect(remoteText).toContain('No section "Styling", "CSS variables", "Browser Behavior"')
-    expect(remoteText.match(/Its sections:/g)).toHaveLength(1)
+    expect(remoteText.match(/Available sections:/g)).toHaveLength(1)
   })
 
   it('suggests close exported symbols and inlines the top match when a symbol lookup misses, while rejecting generic-only matches', () => {

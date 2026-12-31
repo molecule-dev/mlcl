@@ -11,6 +11,7 @@
     "@molecule/api-locales-secrets": "1.0.3",
     "@molecule/api-oauth-github": "1.2.3",
     "@molecule/api-rate-limit-memory": "1.1.0",
+    "@molecule/api-testing": "1.1.0",
     "@molecule/app-locales-clipboard": "1.1.0",
     "@molecule/app-locales-filesystem": "1.1.0",
     "@molecule/app-locales-lifecycle": "1.2.0",

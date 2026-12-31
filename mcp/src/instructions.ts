@@ -49,7 +49,7 @@ const GAPS = `- Gaps: when \`search_packages\` has no fit for a reusable package
 const LOCAL_BASE = [
   ...WHEN,
   `- Packages: \`search_packages\` (\`queries\` <=6 or \`query\`, \`limit: 6\`); \`add_package\` installs/wires/prints contracts; \`swap_provider\`; \`remove_package\`; \`read_package_doc\` (contract-first; \`packages\`/\`name\`, \`symbols\`/\`members\`/\`section\`/\`search\`); \`find_example\` (\`query\`/\`slice\`) for working feature slices. ${ADD}`,
-  '- New app: call `scaffold_project` (`name: "."`, optional `intent`). Static: `type: "static", framework: "none"` (Node) or `template: "static-site"` (React SPA). SQLite full-stack: `@molecule/api-database-sqlite`, `@molecule/api-resource-user` (includes Login/Signup), `@molecule/api-search-sqlite`, plus matching `@molecule/*` (`framework: "react"`). Use `list_templates` only when a template fits. Trust `scaffold_project` `alreadyWired`+`contracts` (`editMap` lists available extension seams; open only edited files); verify via `check_project`.',
+  '- New app: call `scaffold_project` (`name: "."`, optional `intent`). Static: `type: "static", framework: "none"` (Node) or `template: "static-site"` (React SPA). SQLite full-stack: `@molecule/api-database-sqlite`, `@molecule/api-resource-user` (includes Login/Signup), `@molecule/api-search-sqlite`, plus matching `@molecule/*` (`framework: "react"`). Use `list_templates` only when a template covers the core of the request. Trust `scaffold_project` `alreadyWired`+`contracts` (`editMap` lists available extension seams; open only edited files); verify via `check_project`.',
   '- Long tools: scaffold_project, add_package, remove_package, and check_project take 10 to 60 seconds; let the call block to completion instead of polling.',
   GAPS,
 ]

@@ -39,7 +39,10 @@ describe('authentication HTTP contract', () => {
   it('authenticates valid logins, rejects bad passwords, and revokes tokens server-side on logout', async () => {
     const email = 'revoke-check@example.test'
     const password = 'StarterPassword123!'
-    const signup = await api.signupUser({ email, password, name: 'Revoke Check' }, api.createClient())
+    const signup = await api.signupUser(
+      { email, password, name: 'Revoke Check' },
+      api.createClient(),
+    )
     expect(signup.response.status).toBe(201)
 
     const badLogin = await api.createClient().post<ApiErrorResponse>('/api/users/log-in', {

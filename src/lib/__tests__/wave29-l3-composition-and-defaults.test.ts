@@ -435,7 +435,12 @@ describe('Wave 29 L3: full-stack template defaults (non-blog domain, DTOs, logou
     expect(qc.errors.some((e) => e.includes('restart persistence'))).toBe(true)
 
     // 6. Execute the generated starter auth.test.ts against a live revoking HTTP auth server!
-    const workspaceTestingPkg = resolve(MLCL_ROOT, '../node_modules/@molecule/api-testing')
+    const testingCandidates = [
+      resolve(MLCL_ROOT, 'node_modules/@molecule/api-testing'),
+      resolve(MLCL_ROOT, '../node_modules/@molecule/api-testing'),
+    ]
+    const workspaceTestingPkg =
+      testingCandidates.find((p) => existsSync(p)) ?? testingCandidates[0]!
     const localMolDir = join(apiDir, 'node_modules', '@molecule')
     mkdirSync(localMolDir, { recursive: true })
     if (existsSync(workspaceTestingPkg)) {

@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
 /**
- * Focused Header navigation unit test: keeps `UserMenu` stubbed and uses an
- * isolated in-memory auth client so header tests stay fast and deterministic
- * without real HTTP requests or timer waits. Full authenticated shell, route
- * guard, and logout flows live in `src/__tests__/navigation.test.tsx` via
+ * Focused Header navigation unit test: keeps header tests fast and
+ * deterministic without real HTTP requests or timer waits. Full shell and
+ * route flows live in `src/__tests__/navigation.test.tsx` via
  * `renderRoute(...)`.
  */
 

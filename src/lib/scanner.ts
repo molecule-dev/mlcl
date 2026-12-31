@@ -1165,6 +1165,44 @@ function literalDefaultType(init: ts.Expression): ts.TypeNode | undefined {
 }
 
 /**
+ * Strip default initializers nested inside destructured parameter bindings
+ * (e.g. `{ name, schema = propsSchema }: HandlerResource` -> `{ name, schema }: HandlerResource`),
+ * because TypeScript rejects initializers anywhere in declaration signatures (TS2371).
+ */
+function stripBindingInitializers(name: ts.BindingName): ts.BindingName {
+  const f = ts.factory
+  if (ts.isIdentifier(name)) return name
+  if (ts.isObjectBindingPattern(name)) {
+    return f.updateObjectBindingPattern(
+      name,
+      name.elements.map((el) =>
+        f.updateBindingElement(
+          el,
+          el.dotDotDotToken,
+          el.propertyName,
+          stripBindingInitializers(el.name),
+          undefined,
+        ),
+      ),
+    )
+  }
+  return f.updateArrayBindingPattern(
+    name,
+    name.elements.map((el) =>
+      ts.isOmittedExpression(el)
+        ? el
+        : f.updateBindingElement(
+            el,
+            el.dotDotDotToken,
+            el.propertyName,
+            stripBindingInitializers(el.name),
+            undefined,
+          ),
+    ),
+  )
+}
+
+/**
  * Parameters as a signature declares them: a default value becomes `?` (or `| undefined` when
  * a required parameter follows it), keeping its type or the type of a literal default, and a
  * parameter property loses its `public`/`private`/`readonly` (only an implementation may
@@ -1179,12 +1217,13 @@ function signatureParameters(
     -1,
   )
   return parameters.map((p, index) => {
+    const cleanName = stripBindingInitializers(p.name)
     if (!p.initializer)
       return f.updateParameterDeclaration(
         p,
         undefined, // a parameter property is shown as a member (classParameterProperties)
         p.dotDotDotToken,
-        p.name,
+        cleanName,
         p.questionToken,
         p.type,
         undefined,
@@ -1195,7 +1234,7 @@ function signatureParameters(
         p,
         undefined, // a parameter property is shown as a member (classParameterProperties)
         p.dotDotDotToken,
-        p.name,
+        cleanName,
         undefined,
         type &&
           f.createUnionTypeNode([type, f.createKeywordTypeNode(ts.SyntaxKind.UndefinedKeyword)]),
@@ -1205,7 +1244,7 @@ function signatureParameters(
       p,
       undefined, // a parameter property is shown as a member (classParameterProperties)
       p.dotDotDotToken,
-      p.name,
+      cleanName,
       f.createToken(ts.SyntaxKind.QuestionToken),
       type,
       undefined,

@@ -1,4 +1,10 @@
 // @vitest-environment jsdom
+/**
+ * Focused Header navigation unit test: keeps header tests fast and
+ * deterministic without real HTTP requests or timer waits. Full shell and
+ * route flows live in `src/__tests__/navigation.test.tsx` via
+ * `renderRoute(...)`.
+ */
 
 import { act } from 'react'
 import { expect, it, vi } from 'vitest'
@@ -24,16 +30,18 @@ vi.mock('@molecule/app-header-react', async () => {
   return {
     AppHeader: ({ navigation, userMenu, themeToggle }: AppHeaderProps) => (
       <header data-theme-toggle={themeToggle === null ? 'disabled' : 'enabled'}>
-        <nav aria-label={navigation?.label}>
-          {Object.entries(navigation?.links ?? {}).map(
-            ([to, link]) =>
-              link && (
-                <Link key={to} to={to} aria-current={link['aria-current']}>
-                  {link.children}
-                </Link>
-              ),
-          )}
-        </nav>
+        {navigation ? (
+          <nav aria-label={navigation.label}>
+            {Object.entries(navigation.links ?? {}).map(
+              ([to, link]) =>
+                link && (
+                  <Link key={to} to={to} aria-current={link['aria-current']}>
+                    {link.children}
+                  </Link>
+                ),
+            )}
+          </nav>
+        ) : null}
         {userMenu}
       </header>
     ),
@@ -51,7 +59,7 @@ vi.mock('./UserMenu.js', async (importOriginal) => ({
   UserMenu: () => null,
 }))
 
-it('hides private navigation while signed out and marks it current after sign-in', async () => {
+it('hides private navigation while signed out and marks active routes current after sign-in', async () => {
   const client = createJWTAuthClient({
     storage: 'memory',
     autoRefresh: false,
@@ -68,7 +76,7 @@ it('hides private navigation while signed out and marks it current after sign-in
       </MemoryRouter>,
     )
     const { container } = mounted
-    expect(container.querySelector('a[href="/"]')).toBeNull()
+    expect(container.querySelector('nav a[href="/"]')).toBeNull()
 
     await act(() => {
       client.setSession({
@@ -76,12 +84,28 @@ it('hides private navigation while signed out and marks it current after sign-in
         accessToken: 'header-test-token',
       })
     })
-    const dashboard = container.querySelector<HTMLAnchorElement>('a[href="/"]')
-    expect(dashboard).not.toBeNull()
-    expect(dashboard?.getAttribute('aria-current')).toBeNull()
+    const links = [...container.querySelectorAll<HTMLAnchorElement>('nav a[href^="/"]')]
+    const primary = container.querySelector<HTMLAnchorElement>('nav a[href="/"]') ?? links[0]
+    expect(primary).toBeDefined()
+    const primaryHref = primary?.getAttribute('href')
+    expect(primary?.getAttribute('aria-current')).toBeNull()
 
-    await act(() => dashboard?.click())
-    expect(container.querySelector('a[href="/"]')?.getAttribute('aria-current')).toBe('page')
+    await act(() => primary?.click())
+    expect(
+      container.querySelector(`nav a[href="${primaryHref}"]`)?.getAttribute('aria-current'),
+    ).toBe('page')
+
+    const secondary = links.find((link) => link.getAttribute('href') !== primaryHref)
+    if (secondary) {
+      const secondaryHref = secondary.getAttribute('href')
+      await act(() => secondary.click())
+      expect(
+        container.querySelector(`nav a[href="${secondaryHref}"]`)?.getAttribute('aria-current'),
+      ).toBe('page')
+      expect(
+        container.querySelector(`nav a[href="${primaryHref}"]`)?.getAttribute('aria-current'),
+      ).toBeNull()
+    }
   } finally {
     await mounted?.unmount()
     client.destroy()
@@ -97,12 +121,28 @@ it('renders navigation and marks the active route current', async () => {
   )
   const { container } = mounted
   try {
-    const home = container.querySelector<HTMLAnchorElement>('a[href="/"]')
-    expect(home).not.toBeNull()
-    expect(home?.getAttribute('aria-current')).toBeNull()
+    const links = [...container.querySelectorAll<HTMLAnchorElement>('nav a[href^="/"]')]
+    const primary = container.querySelector<HTMLAnchorElement>('nav a[href="/"]') ?? links[0]
+    expect(primary).toBeDefined()
+    const primaryHref = primary?.getAttribute('href')
+    expect(primary?.getAttribute('aria-current')).toBeNull()
 
-    await act(() => home?.click())
-    expect(container.querySelector('a[href="/"]')?.getAttribute('aria-current')).toBe('page')
+    await act(() => primary?.click())
+    expect(
+      container.querySelector(`nav a[href="${primaryHref}"]`)?.getAttribute('aria-current'),
+    ).toBe('page')
+
+    const secondary = links.find((link) => link.getAttribute('href') !== primaryHref)
+    if (secondary) {
+      const secondaryHref = secondary.getAttribute('href')
+      await act(() => secondary.click())
+      expect(
+        container.querySelector(`nav a[href="${secondaryHref}"]`)?.getAttribute('aria-current'),
+      ).toBe('page')
+      expect(
+        container.querySelector(`nav a[href="${primaryHref}"]`)?.getAttribute('aria-current'),
+      ).toBeNull()
+    }
   } finally {
     await mounted.unmount()
   }

@@ -15,6 +15,8 @@ import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
 
+import { CLI_COMMAND } from '#cli-command'
+
 /** Structured compact diagnostic for a Playwright browser launch failure. */
 export interface PlaywrightLaunchDiagnostic {
   kind: 'missing-libs' | 'missing-binary'
@@ -969,7 +971,7 @@ export async function probeFastBrowserReadiness(
           requiresPrivilegedInstall: true,
           fixCommand: combinedCmd,
           summary: boundBrowserDiagnosticSummary(
-            `Playwright ${browser}${tag} binary and Linux libs (${listed}${extra}) are missing; root/admin setup is required for OS libs (refusing automatic sudo). Run \`mlcl doctor --fix\` or have an admin run \`${depsCmd}\`.`,
+            `Playwright ${browser}${tag} binary and Linux libs (${listed}${extra}) are missing; root/admin setup is required for OS libs (refusing automatic sudo). Run \`${CLI_COMMAND} doctor --fix\` or have an admin run \`${depsCmd}\`.`,
           ),
         }
       }
@@ -1031,7 +1033,7 @@ export async function probeFastBrowserReadiness(
           requiresPrivilegedInstall: true,
           fixCommand: depsCmd,
           summary: boundBrowserDiagnosticSummary(
-            `Playwright ${browser}${tag} missing Linux libs (${listed}${extra}); root/admin privileges are required (refusing automatic sudo). Run \`mlcl doctor --fix\` or have an admin run \`${depsCmd}\`.`,
+            `Playwright ${browser}${tag} missing Linux libs (${listed}${extra}); root/admin privileges are required (refusing automatic sudo). Run \`${CLI_COMMAND} doctor --fix\` or have an admin run \`${depsCmd}\`.`,
           ),
         }
       }

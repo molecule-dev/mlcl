@@ -527,13 +527,14 @@ export function findUnusedMoleculePackages(
         enqueue(optDep)
       }
     }
+    const optionalSet = new Set(installedDeps.optional)
     const meta = rawRegistry.packages[current]
     if (!meta) continue
     for (const peer of meta.moleculePeers ?? []) {
-      enqueue(peer)
+      if (!optionalSet.has(peer)) enqueue(peer)
     }
     for (const dep of meta.runtimeDependencies ?? []) {
-      enqueue(dep)
+      if (!optionalSet.has(dep)) enqueue(dep)
     }
     if (meta.implements) {
       enqueue(meta.implements)

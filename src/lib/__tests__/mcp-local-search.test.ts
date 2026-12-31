@@ -284,6 +284,11 @@ describe('the stdio search_packages tool', () => {
         label: 'Uploads',
         description: 'file uploads',
         install: 'npx mlcl add @molecule/api-uploads --inject',
+        exampleSlice: {
+          slice: 'uploads/profile-photo-upload',
+          call: 'find_example({ slice: "uploads/profile-photo-upload" })',
+          import: '@molecule/api-uploads',
+        },
       },
     ])
   })

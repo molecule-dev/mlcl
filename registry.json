@@ -43863,7 +43863,7 @@
         "createAccount": "function createAccount(input: CreateAccountInput, context: SessionContext, resource?: types.HandlerResource): Promise<AccountResult>;",
         "getPublicProfiles": "function getPublicProfiles(userIds: readonly string[], resource?: Pick<HandlerResource, 'tableName'>): Promise<Map<string, PublicProfile>>;",
         "issueSession": "function issueSession(userId: string, context: SessionContext, options?: {\n  deviceName?: string;\n}): Promise<string>;",
-        "provisionUser": "function provisionUser({ name, tableName, schema = propsSchema }: types.HandlerResource, { props, password, completeId }: ProvisionUserInput): Promise<ProvisionUserResult>;",
+        "provisionUser": "function provisionUser({ name, tableName, schema }: types.HandlerResource, { props, password, completeId }: ProvisionUserInput): Promise<ProvisionUserResult>;",
         "signIn": "function signIn(input: SignInInput, context: SessionContext, resource?: types.HandlerResource): Promise<AccountResult>;"
       },
       "decisionGuide": {

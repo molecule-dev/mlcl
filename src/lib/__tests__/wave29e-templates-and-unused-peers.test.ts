@@ -251,7 +251,11 @@ describe('Wave 29e Stream E4: full-stack templates', () => {
     expect(nestedResult.diagnostics.length).toBeGreaterThan(0)
 
     // 2. Real TypeScript check against @molecule/app-ui accepts declared 'hero-glow' and rejects undeclared key.
-    const appUiTypes = join(WORKSPACE_NODE_MODULES, '@molecule', 'app-ui', 'dist', 'index.d.ts')
+    const appUiTypesCandidates = [
+      join(MLCL_ROOT, 'node_modules', '@molecule', 'app-ui', 'dist', 'index.d.ts'),
+      join(WORKSPACE_NODE_MODULES, '@molecule', 'app-ui', 'dist', 'index.d.ts'),
+    ]
+    const appUiTypes = appUiTypesCandidates.find((p) => existsSync(p)) ?? appUiTypesCandidates[0]!
     expect(existsSync(appUiTypes)).toBe(true)
 
     const augFile = join(dir, 'src', 'app-styles-check.d.ts')
