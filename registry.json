@@ -5231,7 +5231,10 @@
       "implements": "@molecule/api-agent-transcript",
       "exports": [
         "readTranscriptFiles",
+        "prepareTranscriptArtifacts",
         "LoadedTranscriptFile",
+        "PublishedTranscriptArtifact",
+        "PrepareTranscriptArtifactsOptions",
         "ReadTranscriptFilesOptions",
         "createReader",
         "harnessReaders",
@@ -5260,7 +5263,7 @@
         "read transcripts from several ai harnesses",
         "detect transcript format"
       ],
-      "quickStart": "import { readTranscript, setProvider } from '@molecule/api-agent-transcript'\nimport { createReader, harnessReaders, provider } from '@molecule/api-agent-transcript-autodetect'\n\nsetProvider(provider)\nconst claude = readTranscript({\n  text: 'Claude Code v2\\nModel: claude-haiku-4-5\\n\\n❯ Hi\\n\\n● Ok.\\n',\n})\nconst codex = readTranscript({ text: '# Codex conversation\\n## User\\nHi\\n## Assistant\\nOk\\n' })\nconst ide = readTranscript({ text: '# Molecule IDE conversation\\n## User\\nHi\\n## Assistant\\nOk\\n' })\nconst harnessOnly = createReader(harnessReaders)\nconsole.log(claude.format, codex.format, ide.format, harnessOnly.format, harnessOnly.label)"
+      "quickStart": "import { setProvider as setReader } from '@molecule/api-agent-transcript'\nimport {\n  readTranscriptFiles,\n  prepareTranscriptArtifacts,\n  provider as autodetect,\n} from '@molecule/api-agent-transcript-autodetect'\n\nsetReader(autodetect)\n\n// Load ONLY explicitly declared transcript files (undeclared files stay private).\nconst loaded = readTranscriptFiles('./transcripts', ['session-1.md'])\nconst artifacts = prepareTranscriptArtifacts(loaded)\nconsole.log(artifacts.map((a) => `${a.outputName}: ${a.session.model ?? 'unknown'}`))"
     },
     "@molecule/api-agent-transcript-claude-code": {
       "language": "typescript",
@@ -9066,11 +9069,16 @@
         "createFileSummaryCache",
         "summarizeCached",
         "summarizeCachedStrict",
+        "summarizeBatchStrict",
         "satisfiesSummaryCaps",
         "StrictSummary",
         "summarizeStrict",
         "SummarizeStrictOptions",
         "SummaryUnavailableReason",
+        "SummaryFailureInfo",
+        "BatchSummaryItem",
+        "BatchSummaryFailure",
+        "SummarizeBatchStrictOptions",
         "CachedSummary",
         "SummaryCache",
         "SummarizeCachedOptions",
@@ -9108,7 +9116,7 @@
         "build time summaries",
         "cache summaries by hash"
       ],
-      "quickStart": "import { createProvider as createOpenai } from '@molecule/api-ai-openai'\nimport {\n  createFileSummaryCache,\n  createProvider as createSummarizer,\n  summarizeCachedStrict,\n} from '@molecule/api-ai-summarization-llm'\n\nconst apiKey = process.env.OPENAI_API_KEY?.trim()\nconst summarizers = apiKey ? [createSummarizer({ aiProvider: createOpenai({ apiKey }) })] : []\nconst cache = createFileSummaryCache('.cache/summaries.json')\n// Pass summarizers directly without an early empty guard: summarizers: [] is\n// cache-first and network-free by default, returning valid cached summaries.\nconst res = await summarizeCachedStrict(\n  { text: 'Long section prose to summarize.', format: 'tldr', maxWords: 25, maxCharacters: 160 },\n  { cache, summarizers, prompt: 'section-tldr-v1' },\n)\ncache.save()\nif (res.available) console.log(res.summary, res.model, res.prompt)"
+      "quickStart": "import {\n  summarizeCachedStrict,\n  createFileSummaryCache,\n  createProvider as createSummarizer,\n} from '@molecule/api-ai-summarization-llm'\nimport { createProvider as createOpenai } from '@molecule/api-ai-openai'\n\nconst apiKey = process.env.OPENAI_API_KEY?.trim()\nconst summarizers = apiKey ? [createSummarizer({ aiProvider: createOpenai({ apiKey }) })] : []\nconst cache = createFileSummaryCache('.cache/summaries.json')\n\n// Empty summarizers: [] is cache-first and offline by default.\nconst single = await summarizeCachedStrict(\n  { text: 'Long section prose to summarize.', format: 'tldr', maxWords: 25, maxCharacters: 160 },\n  { cache, summarizers, prompt: 'section-tldr-v1' },\n)\nif (single.available) console.log(single.summary, single.model)"
     },
     "@molecule/api-ai-summarization-molecule": {
       "language": "typescript",
@@ -15198,11 +15206,12 @@
       "stack": "api",
       "implements": "@molecule/api-content",
       "exports": [
-        "SLUG_RE",
         "contentError",
         "splitFrontMatter",
         "parseFrontMatter",
+        "isValidCalendarDate",
         "createProvider",
+        "SLUG_RE",
         "provider",
         "MarkdownContentConfig"
       ],
@@ -47753,12 +47762,14 @@
       "description": "Static site output verification, safe public asset copying, atomic staging with rollback, and reusable publication assertions.",
       "stack": "api",
       "exports": [
+        "isLocalDeploymentUrl",
         "decodeHtmlEntities",
         "parseSrcsetUrls",
         "collectHtmlInfo",
         "normalizeBasePath",
         "resolveMountedDir",
         "assertPublishedLinks",
+        "assertNoLocalDeploymentUrls",
         "assertMountedAssets",
         "assertOutputOwnership",
         "assertDraftsExcluded",
@@ -47783,6 +47794,7 @@
         "DecodeHtmlEntitiesOptions",
         "SanitizeUrlOptions",
         "HtmlReference",
+        "HtmlDeploymentUrl",
         "ParsedHtmlInfo",
         "VerifyStagedOutputOptions",
         "CopyPublicDirOptions",
@@ -47792,6 +47804,7 @@
         "PublishStagedBuildOptions",
         "PublishStagedBuildResult",
         "AssertPublishedLinksOptions",
+        "AssertNoLocalDeploymentUrlsOptions",
         "AssertMountedAssetsOptions",
         "MountedAssetsAssertionResult",
         "AssertOutputOwnershipOptions",
@@ -47800,6 +47813,7 @@
         "SourceSnapshot",
         "AssertPublishedSiteOptions",
         "PublishedSiteAssertionSummary",
+        "verifyHtmlDeploymentUrls",
         "verifyStagedOutput"
       ],
       "secrets": [],
@@ -48708,6 +48722,7 @@
         "createAttributionProjection",
         "withAuxiliaryContent",
         "appendAuxiliaryContent",
+        "collectAuthorshipModels",
         "setProvider",
         "getProvider",
         "hasProvider",
@@ -48747,7 +48762,7 @@
         "human or ai authorship",
         "written with ai disclosure"
       ],
-      "quickStart": "import { setProvider as setReader } from '@molecule/api-agent-transcript'\nimport {\n  provider as autodetect,\n  readTranscriptFiles,\n} from '@molecule/api-agent-transcript-autodetect'\nimport { createAttributionProjection, setProvider } from '@molecule/api-text-provenance'\nimport { provider as overlap } from '@molecule/api-text-provenance-overlap'\n\nsetReader(autodetect)\nsetProvider(overlap)\nconst loaded = readTranscriptFiles('/path/to/transcripts', ['session.jsonl'])\nconst proj = createAttributionProjection({\n  paragraphs: ['First paragraph.', 'Second paragraph drafted by AI.'],\n  sessions: loaded.map((f) => f.session),\n  auxiliary: [{ id: 's0', kind: 'summary', text: 'Overview.', unitIndex: 0 }],\n})\nconsole.log(proj.aiShare, proj.auxiliary)"
+      "quickStart": "import {\n  createAttributionProjection,\n  withAuxiliaryContent,\n  collectAuthorshipModels,\n  setProvider as setAttribution,\n} from '@molecule/api-text-provenance'\nimport { readTranscriptFiles } from '@molecule/api-agent-transcript-autodetect'\nimport { provider as overlap } from '@molecule/api-text-provenance-overlap'\n\nsetAttribution(overlap)\n\nconst loaded = readTranscriptFiles('./transcripts', ['session-1.md'])\nconst base = createAttributionProjection({\n  paragraphs: ['Original article paragraph.'],\n  sessions: loaded.map((f) => f.session),\n  requireMetadata: true,\n})\nconst projection = withAuxiliaryContent(base, [{ id: 'tldr', kind: 'summary', text: 'Summary.' }])\nconsole.log(projection.aiShare, collectAuthorshipModels(projection))"
     },
     "@molecule/api-text-provenance-overlap": {
       "language": "typescript",
@@ -108194,7 +108209,7 @@
         "sticky section notes in vanilla html",
         "web annotations that follow the reader on scroll"
       ],
-      "quickStart": "import {\n  escapeHtml,\n  marginNotesScriptTag,\n  marginNotesStyleTag,\n  renderMarginNotes,\n} from '@molecule/app-margin-notes-html'\n\nconst layout = renderMarginNotes({\n  align: 'first-target',\n  blocks: [\n    { id: 'b0', section: 'intro', html: '<h2>Overview</h2>', noteIds: ['s0'] },\n    {\n      id: 'b1',\n      section: 'intro',\n      html: '<p>Drafted text.</p>',\n      noteIds: ['s0', 'p0'],\n      marked: true,\n    },\n  ],\n  notes: [\n    { id: 's0', kind: 'summary', label: 'TL;DR', html: `<p>${escapeHtml('Summary.')}</p>` },\n    { id: 'p0', kind: 'note', label: 'Note', html: `<p>${escapeHtml('Context.')}</p>` },\n  ],\n  kinds: [\n    { id: 'summary', label: 'Summaries', defaultOn: true, panel: 'follow' },\n    { id: 'note', label: 'Notes', defaultOn: false, panel: 'tap' },\n  ],\n})\nconst head = marginNotesStyleTag()\nconst body = `${layout.switchesHtml}${layout.html}${layout.hasNotes ? marginNotesScriptTag() : ''}`"
+      "quickStart": "import {\n  renderMarginNotes,\n  marginNotesCss,\n  marginNotesScript,\n  escapeHtml,\n} from '@molecule/app-margin-notes-html'\n\nconst layout = renderMarginNotes({\n  align: 'first-target',\n  blocks: [{ id: 'b0', section: 's', html: '<p>Text.</p>', noteIds: ['n0'], marked: true }],\n  notes: [{ id: 'n0', kind: 'summary', label: 'TL;DR', html: `<p>${escapeHtml('Brief.')}</p>` }],\n  kinds: [{ id: 'summary', label: 'Summaries', barLabel: 'Summary', defaultOn: true }],\n})\n\n// Emit external assets for strict CSP; load margin-notes.css BEFORE site.css.\nconst assets = { 'margin-notes.css': marginNotesCss, 'margin-notes.js': marginNotesScript }\nconsole.log(Object.keys(assets), layout.hasNotes, layout.switchesHtml, layout.html)"
     },
     "@molecule/app-margin-notes-react": {
       "language": "typescript",
@@ -136079,6 +136094,8 @@
       "exports": [
         "createDefaultViteConfig",
         "DefaultViteConfigOptions",
+        "resolveApiBaseUrl",
+        "resolveViteApiConfig",
         "singleReactAliases",
         "isInstalled",
         "globToRegExp",
@@ -136089,6 +136106,8 @@
         "FrameworkViteConfigRegisterPwaOptions",
         "FrameworkViteConfigPwaOptions",
         "FrameworkViteConfigOptions",
+        "ViteApiEnv",
+        "ResolvedViteApiConfig",
         "isMoleculePackageScript",
         "moleculeDistWithoutSourcemap",
         "createPushSwSource",
@@ -144909,7 +144928,6 @@
       "express@5.3.0": ">= 18",
       "fast-xml-parser@5.12.1": null,
       "fastify@5.12.9": null,
-      "glob@14.0.7": "18 || 20 || >=22",
       "glob@15.0.20": "20 || >=22",
       "globals@17.13.0": ">=18",
       "h3@1.15.11": null,
