@@ -951,6 +951,18 @@ export function searchPackageDoc(
           if (sectionCut) break
         }
         for (const [, [fStart, fEnd]] of omittedFences) {
+          const fenceMatches = freshMatches.filter((m) => m > fStart && m <= fEnd)
+          for (const m of fenceMatches.slice(0, 2)) {
+            const rawLine = readmeLines[m]!
+            // Never emit a fence delimiter line inside an excerpt of an oversized/unclosed block.
+            if (/^\s*(?:```+|~~~+)/.test(rawLine)) continue
+            const rendered = `${m + 1}: ${searchLine(rawLine, needle, MATCH_LINE_CHARS)}`
+            if (used + 1 + rendered.length <= remaining) {
+              bodyLines.push(rendered)
+              used += 1 + rendered.length
+              includedLines.push(m)
+            }
+          }
           const selectorLine = `[code example lines ${fStart + 1}-${fEnd + 1} omitted (exceeds excerpt budget): read section ${JSON.stringify(section.heading)} whole]`
           const gap = bodyLines.length > 0 ? 1 : 0
           if (used + gap + 1 + selectorLine.length <= remaining) {

@@ -880,7 +880,7 @@ export function renderCapabilityMap(
       })
       lines.push(`- Binding: ${renderedBindings.join('; ')}.`)
     }
-    const decisionLine = conciseOneLine(entry.description || entry.configuration[0] || '', 140)
+    const decisionLine = conciseOneLine(entry.description || entry.configuration[0] || '', 96)
     if (decisionLine) lines.push(`- Use: ${decisionLine}`)
     lines.push('')
   }
@@ -2415,35 +2415,35 @@ export function renderProjectSourceContracts(
   if (contracts.editPoints.length > 0) {
     bullets.push(
       `- Edit: ${contracts.editPoints
-        .slice(0, 6)
+        .slice(0, 4)
         .map((p) => `\`${p}\``)
         .join(', ')}.`,
     )
   }
   if (contracts.dtoOwnership) {
     const { sourceFile, reexportedBy, exports } = contracts.dtoOwnership
-    const shown = exports.slice(0, 5).map((name) => `\`${name}\``)
-    const suffix = exports.length > 5 ? `, +${exports.length - 5}` : ''
+    const shown = exports.slice(0, 4).map((name) => `\`${name}\``)
+    const suffix = exports.length > 4 ? `, +${exports.length - 4}` : ''
     const owner = reexportedBy ? `\`${sourceFile}\` -> \`${reexportedBy}\`` : `\`${sourceFile}\``
     bullets.push(`- DTOs: ${owner} (${shown.join(', ')}${suffix}).`)
   }
   if (contracts.mountedRoutes.length > 0) {
-    const routeSummaries = contracts.mountedRoutes.slice(0, 3).map((item) => {
+    const routeSummaries = contracts.mountedRoutes.slice(0, 2).map((item) => {
       const detail: string[] = []
       if (item.factory) detail.push(`\`${item.factory}\``)
       if (item.options && Object.keys(item.options).length > 0) {
         const pairs = Object.entries(item.options)
-          .slice(0, 3)
+          .slice(0, 2)
           .map(([k, v]) => `${k}:${v}`)
           .join(',')
         detail.push(`opts(${pairs})`)
       }
       if (item.defaults && item.defaults.length > 0) {
-        detail.push(`defaults(${item.defaults.slice(0, 3).join(',')})`)
+        detail.push(`defaults(${item.defaults.slice(0, 2).join(',')})`)
       }
       if (item.routes.length > 0) {
-        const listed = item.routes.slice(0, 3).join(', ')
-        const extra = item.routes.length > 3 ? `, +${item.routes.length - 3}` : ''
+        const listed = item.routes.slice(0, 2).join(', ')
+        const extra = item.routes.length > 2 ? `, +${item.routes.length - 2}` : ''
         detail.push(`${listed}${extra}`)
       }
       return `\`${item.file}\` (${detail.join('; ')})`
@@ -2458,22 +2458,23 @@ export function renderProjectSourceContracts(
       )
     }
     if (contracts.callerVisibleErrors.statuses.length > 0) {
-      parts.push(
-        `statuses \`${contracts.callerVisibleErrors.statuses.join('/')}\` (\`${contracts.callerVisibleErrors.sourceFile}\`)`,
-      )
+      parts.push(`statuses \`${contracts.callerVisibleErrors.statuses.join('/')}\``)
     }
     if (parts.length > 0) bullets.push(`- Errors: ${parts.join('; ')}.`)
   }
   if (contracts.authCallbacks) {
     const parts: string[] = []
     if (contracts.authCallbacks.callbacks.length > 0) {
-      const bondLabel = contracts.authCallbacks.bondFiles.map((f) => `\`${f}\``).join(', ')
-      parts.push(`${bondLabel} (${contracts.authCallbacks.callbacks.join(', ')})`)
+      const bondLabel = contracts.authCallbacks.bondFiles
+        .slice(0, 2)
+        .map((f) => `\`${f}\``)
+        .join(', ')
+      parts.push(`${bondLabel} (${contracts.authCallbacks.callbacks.slice(0, 4).join(', ')})`)
     }
     const cfgEntries = Object.entries(contracts.authCallbacks.configOptions)
     if (cfgEntries.length > 0 && contracts.authCallbacks.configFile) {
       const summary = cfgEntries
-        .slice(0, 4)
+        .slice(0, 3)
         .map(([k, v]) => `${k}:${v}`)
         .join(', ')
       parts.push(`\`${contracts.authCallbacks.configFile}\` (${summary})`)
@@ -2491,16 +2492,19 @@ export function renderProjectSourceContracts(
   }
   if (contracts.appTestHelpers) {
     bullets.push(
-      `- UI tests (\`${contracts.appTestHelpers.file}\`): ${contracts.appTestHelpers.helpers.map((h) => `\`${h}\``).join(', ')}.`,
+      `- UI tests (\`${contracts.appTestHelpers.file}\`): ${contracts.appTestHelpers.helpers
+        .slice(0, 4)
+        .map((h) => `\`${h}\``)
+        .join(', ')}.`,
     )
   }
   const uncoveredResources = contracts.resourceModuleCalls.filter(
     (mod) => !coveredResourcePaths.has(mod.path),
   )
   if (uncoveredResources.length > 0) {
-    const formatted = uncoveredResources.slice(0, 4).map((mod) => {
-      const shown = mod.names.slice(0, 4).map((n) => `\`${n}\``)
-      const extra = mod.names.length > 4 ? `, +${mod.names.length - 4}` : ''
+    const formatted = uncoveredResources.slice(0, 3).map((mod) => {
+      const shown = mod.names.slice(0, 3).map((n) => `\`${n}\``)
+      const extra = mod.names.length > 3 ? `, +${mod.names.length - 3}` : ''
       return `\`${mod.path}\` (${shown.join(', ')}${extra})`
     })
     bullets.push(`- Resources: ${formatted.join('; ')}.`)
