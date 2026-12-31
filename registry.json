@@ -48762,7 +48762,7 @@
         "human or ai authorship",
         "written with ai disclosure"
       ],
-      "quickStart": "import {\n  createAttributionProjection,\n  withAuxiliaryContent,\n  collectAuthorshipModels,\n  setProvider as setAttribution,\n} from '@molecule/api-text-provenance'\nimport { readTranscriptFiles } from '@molecule/api-agent-transcript-autodetect'\nimport { provider as overlap } from '@molecule/api-text-provenance-overlap'\n\nsetAttribution(overlap)\n\nconst loaded = readTranscriptFiles('./transcripts', ['session-1.md'])\nconst base = createAttributionProjection({\n  paragraphs: ['Original article paragraph.'],\n  sessions: loaded.map((f) => f.session),\n  requireMetadata: true,\n})\nconst projection = withAuxiliaryContent(base, [{ id: 'tldr', kind: 'summary', text: 'Summary.' }])\nconsole.log(projection.aiShare, collectAuthorshipModels(projection))"
+      "quickStart": "import {\n  createAttributionProjection,\n  withAuxiliaryContent,\n  collectAuthorshipModels,\n  setProvider as setAttribution,\n} from '@molecule/api-text-provenance'\nimport { readTranscriptFiles } from '@molecule/api-agent-transcript-autodetect'\nimport { provider as overlap } from '@molecule/api-text-provenance-overlap'\n\nsetAttribution(overlap)\n\nconst loaded = readTranscriptFiles('./transcripts', ['s1.md'])\nconst base = createAttributionProjection({\n  paragraphs: ['Article prose.'],\n  sessions: loaded.map((f) => f.session),\n  requireMetadata: true,\n})\nconst p = withAuxiliaryContent(base, [{ id: 's', kind: 'summary', text: 'TL;DR.' }])\nconsole.log(p.aiShare, collectAuthorshipModels(p))"
     },
     "@molecule/api-text-provenance-overlap": {
       "language": "typescript",
