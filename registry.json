@@ -5230,8 +5230,10 @@
       "stack": "api",
       "implements": "@molecule/api-agent-transcript",
       "exports": [
+        "resolveTranscriptFilePath",
         "readTranscriptFiles",
         "prepareTranscriptArtifacts",
+        "ResolvedTranscriptFilePath",
         "LoadedTranscriptFile",
         "PublishedTranscriptArtifact",
         "PrepareTranscriptArtifactsOptions",
@@ -5263,7 +5265,7 @@
         "read transcripts from several ai harnesses",
         "detect transcript format"
       ],
-      "quickStart": "import { setProvider as setReader } from '@molecule/api-agent-transcript'\nimport {\n  readTranscriptFiles,\n  prepareTranscriptArtifacts,\n  provider as autodetect,\n} from '@molecule/api-agent-transcript-autodetect'\n\nsetReader(autodetect)\n\n// Load ONLY explicitly declared transcript files (undeclared files stay private).\nconst loaded = readTranscriptFiles('./transcripts', ['session-1.md'])\nconst artifacts = prepareTranscriptArtifacts(loaded)\nconsole.log(artifacts.map((a) => `${a.outputName}: ${a.session.model ?? 'unknown'}`))"
+      "quickStart": "import { setProvider as setReader } from '@molecule/api-agent-transcript'\nimport {\n  readTranscriptFiles,\n  prepareTranscriptArtifacts,\n  provider as autodetect,\n} from '@molecule/api-agent-transcript-autodetect'\n\nsetReader(autodetect)\n\n// Resolve mixed bare & prefixed paths independently against explicit permitted roots.\nconst loaded = readTranscriptFiles(\n  ['./transcripts/my-post', './transcripts'],\n  ['session-1.md', 'my-post/session-2.md'],\n)\nconst artifacts = prepareTranscriptArtifacts(loaded)\nconsole.log(artifacts.map((a) => `${a.outputName}: ${a.session.model ?? 'unknown'}`))"
     },
     "@molecule/api-agent-transcript-claude-code": {
       "language": "typescript",
@@ -9093,9 +9095,12 @@
         "resolveEffectiveConstraints",
         "LlmSummarizationConfig",
         "provider",
+        "isProviderFailureReason",
         "toPublishedSummaryRecord",
         "createPublishedSummaries",
         "PublishedSummaryUnavailableReason",
+        "PublishedSummaryFailurePolicy",
+        "PublishedSummaryProviderError",
         "PublishedSummaryAvailable",
         "PublishedSummaryUnavailable",
         "StrictMetadataPublishedSummaryAvailable",
@@ -9130,7 +9135,7 @@
         "build time summaries",
         "cache summaries by hash"
       ],
-      "quickStart": "import {\n  createFileSummaryCache,\n  createProvider as createSummarizer,\n  createPublishedSummaries,\n} from '@molecule/api-ai-summarization-llm'\nimport { createProvider as createOpenai } from '@molecule/api-ai-openai'\n\nconst apiKey = process.env.OPENAI_API_KEY?.trim()\nconst summarizers = apiKey ? [createSummarizer({ aiProvider: createOpenai({ apiKey }) })] : []\nconst cache = createFileSummaryCache('.cache/summaries.json')\n\n// Pass summarizers (even []) without short-circuiting; publish accepted rows directly.\nconst { items } = await createPublishedSummaries(\n  [{ id: 'intro', input: { text: 'Long section prose to summarize.' } }],\n  {\n    cache,\n    summarizers,\n    defaults: { format: 'tldr', maxWords: 25 },\n    prompt: 'tldr-v1',\n    saveCache: true,\n  },\n)\nfor (const row of items) if (row.available) console.log(row.id, row.summary, row.model)"
+      "quickStart": "import {\n  createFileSummaryCache,\n  createProvider as createSummarizer,\n  createPublishedSummaries,\n} from '@molecule/api-ai-summarization-llm'\nimport { createProvider as createOpenai } from '@molecule/api-ai-openai'\n\nconst apiKey = process.env.OPENAI_API_KEY?.trim()\nconst summarizers = apiKey ? [createSummarizer({ aiProvider: createOpenai({ apiKey }) })] : []\nconst cache = createFileSummaryCache('.cache/summaries.json')\nconst { items } = await createPublishedSummaries(\n  [{ id: 'intro', input: { text: 'Long section prose to summarize.' } }],\n  {\n    cache,\n    summarizers,\n    prompt: 'tldr-v1',\n    requireMetadata: true,\n    onProviderError: 'throw',\n    saveCache: true,\n    defaults: { format: 'tldr', maxWords: 25, maxCharacters: 180, sentences: 1, attempts: 3 },\n  },\n)\nfor (const row of items) if (row.available) console.log(row.id, row.summary, row.model)"
     },
     "@molecule/api-ai-summarization-molecule": {
       "language": "typescript",
@@ -48738,6 +48743,9 @@
         "appendAuxiliaryContent",
         "collectAuthorshipModels",
         "serializeAttributionProjection",
+        "withPublishedAuxiliary",
+        "projectAuxiliarySpans",
+        "projectPublishedProvenance",
         "createPublishedProvenance",
         "ProvenancePublicationError",
         "setProvider",
@@ -48763,6 +48771,8 @@
         "PublishedAuxiliaryItemAvailable",
         "PublishedAuxiliaryItemUnavailable",
         "PublishedAuxiliaryItem",
+        "PublishedAuxiliarySpan",
+        "PublishedProvenanceView",
         "PublishedProvenance",
         "StrictPublishedProvenance",
         "CreatePublishedProvenanceInput"
@@ -48790,7 +48800,7 @@
         "human or ai authorship",
         "written with ai disclosure"
       ],
-      "quickStart": "import {\n  createAttributionProjection,\n  serializeAttributionProjection,\n  setProvider as setAttribution,\n  withAuxiliaryContent,\n} from '@molecule/api-text-provenance'\nimport { provider as overlap } from '@molecule/api-text-provenance-overlap'\n\nsetAttribution(overlap)\n\nconst base = createAttributionProjection({\n  paragraphs: ['Human authored article prose.'],\n  sessions: [],\n})\nconst dto = serializeAttributionProjection(\n  withAuxiliaryContent(base, [\n    { id: 'sum-intro', kind: 'summary', sectionId: 'intro', contentHash: 'h1', text: 'TL;DR.' },\n  ]),\n)\nconsole.log(dto.words, dto.models, dto.auxiliary)"
+      "quickStart": "import {\n  createPublishedProvenance,\n  projectAuxiliarySpans,\n  setProvider as setAttribution,\n} from '@molecule/api-text-provenance'\nimport { provider as overlap } from '@molecule/api-text-provenance-overlap'\n\nsetAttribution(overlap)\n\nconst dto = createPublishedProvenance({\n  paragraphs: ['Human authored article prose.'],\n  sessions: [],\n  auxiliary: [\n    { id: 'sum-intro', kind: 'summary', sectionId: 'intro', contentHash: 'h1', text: 'TL;DR.' },\n  ],\n})\n// { version: 1, words, aiWords, aiShare, models, prompts, spans, auxiliary }\nconst auxSpans = projectAuxiliarySpans(dto)\nconsole.log(dto.version, dto.words, dto.aiWords, dto.aiShare, dto.models, auxSpans)"
     },
     "@molecule/api-text-provenance-overlap": {
       "language": "typescript",
@@ -79879,7 +79889,7 @@
         "api client",
         "response interceptors"
       ],
-      "quickStart": "// In a React component, get the configured client from context and call it.\n// The hook is exported by the framework binding (@molecule/app-react), not\n// this core package. Use the configured client for the visitor's session.\nimport { useHttpClient } from '@molecule/app-react'\n\nfunction Plants() {\n  const http = useHttpClient()\n  const load = async () => {\n    const res = await http.get<Plant[]>('/plants') // the bonded client's baseURL ('/api') is prepended\n    setPlants(res.data)\n  }\n  // Body-carrying verbs take the body as the SECOND argument:\n  //   http.post('/plants', plant)      — wire body is `plant`\n  //   http.post('/plants', { data: plant })  — WRONG: wire body is `{\"data\": plant}`\n  // http.put(url, body), http.patch(url, body) and http.delete(url) are also available.\n}"
+      "quickStart": "// In a React component, get the configured client from context and call it.\n// The hook is exported by the framework binding (@molecule/app-react), not\n// this core package. Use the configured client for the visitor's session.\nimport { useHttpClient } from '@molecule/app-react'\n\nfunction Plants() {\n  const http = useHttpClient()\n  const load = async () => {\n    const res = await http.get<Plant[]>('/plants') // the bonded client's baseURL ('/api') is prepended\n    setPlants(res.data)\n  }\n  // Body-carrying verbs take the body as the SECOND argument:\n  //   http.post('/plants', plant)            -> wire body is `plant`\n  //   http.post('/plants', { data: plant })  -> WRONG: wire body is `{\"data\": plant}`\n  // http.put(url, body), http.patch(url, body) and http.delete(url) are also available.\n}"
     },
     "@molecule/app-http-axios": {
       "language": "typescript",
@@ -108244,7 +108254,7 @@
         "sticky section notes in vanilla html",
         "web annotations that follow the reader on scroll"
       ],
-      "quickStart": "import {\n  renderMarginNotes,\n  marginNotesCss,\n  marginNotesScript,\n  escapeHtml,\n} from '@molecule/app-margin-notes-html'\n\nconst layout = renderMarginNotes({\n  align: 'first-target',\n  blocks: [{ id: 'b0', section: 's', html: '<p>Text.</p>', noteIds: ['n0'], marked: true }],\n  notes: [{ id: 'n0', kind: 'summary', label: 'TL;DR', html: `<p>${escapeHtml('Brief.')}</p>` }],\n  kinds: [{ id: 'summary', label: 'Summaries', barLabel: 'Summary', defaultOn: true }],\n})\n\n// Emit external assets for strict CSP; load margin-notes.css BEFORE site.css.\nconst assets = { 'margin-notes.css': marginNotesCss, 'margin-notes.js': marginNotesScript }\nconsole.log(Object.keys(assets), layout.hasNotes, layout.switchesHtml, layout.html)"
+      "quickStart": "import { parseMarkdownBlocks } from '@molecule/app-markdown-marked'\nimport {\n  createMarginNotesPieceAttributes,\n  escapeHtml,\n  renderMarginNotes,\n} from '@molecule/app-margin-notes-html'\n\nconst doc = parseMarkdownBlocks('## Intro\\n\\n> Lead.\\n>\\n> Quoted.', {\n  pieceAttributes: createMarginNotesPieceAttributes((p) =>\n    p.id === 'block-1-p1' ? { noteIds: ['s0', 'n0'], marked: true } : undefined,\n  ),\n})\nconst layout = renderMarginNotes({\n  align: 'first-target',\n  blocks: doc.blocks.map((b) => ({\n    id: b.id,\n    section: 's',\n    html: b.html,\n    targetsInHtml: b.pieces.length > 1,\n    noteIds: ['s0', 'n0'],\n  })),\n  notes: [\n    { id: 's0', kind: 'summary', html: `<p>${escapeHtml('TL;DR.')}</p>` },\n    { id: 'n0', kind: 'note', html: `<p>${escapeHtml('Context.')}</p>` },\n  ],\n  kinds: [\n    { id: 'summary', label: 'Summaries', defaultOn: true },\n    { id: 'note', label: 'Notes', defaultOn: false, panel: 'tap' },\n  ],\n})"
     },
     "@molecule/app-margin-notes-react": {
       "language": "typescript",

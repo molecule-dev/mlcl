@@ -17,7 +17,14 @@ export const CONTRACT_SINGLE_HARD_MAX_CHARS = 7_800
 /** Default character budget for a bare multi-package batched contract view. */
 export const CONTRACT_BATCH_MAX_CHARS = 6_000
 
-/** Hard aggregate character ceiling for an explicit detailed multi-package batch. */
+/**
+ * Default aggregate character budget for an explicit multi-package contract batch
+ * (`symbols` / `members` / `section` / `search` across 2+ packages without `view: "full"`
+ * or explicit higher `max_chars`).
+ */
+export const CONTRACT_EXPLICIT_BATCH_DEFAULT_MAX_CHARS = 10_000
+
+/** Hard aggregate character ceiling for an explicit expanded multi-package batch. */
 export const CONTRACT_BATCH_HARD_MAX_CHARS = 15_600
 
 /** Default aggregate character budget for scalar `read_package_doc` section/search responses. */
@@ -32,8 +39,8 @@ export const DOC_MAX_CHARS_HARD_CAP = 7_800
 /** Hard aggregate ceiling accepted for explicit detailed multi-package batches across CLI and MCP. */
 export const DOC_BATCH_HARD_MAX_CHARS = 15_600
 
-/** Default per-entry allocation target for explicit detailed entries inside a multi-package batch. */
-const DETAILED_BATCH_PER_ENTRY_TARGET_CHARS = 3_900
+/** Default per-entry allocation target for explicit contract entries inside a multi-package batch. */
+const DETAILED_BATCH_PER_ENTRY_TARGET_CHARS = 4_000
 
 /**
  * Clamp an optional caller-supplied `max_chars` value to `[500, hardCap]`, returning `undefined`
@@ -118,9 +125,12 @@ export function isDetailedDocBatchRequest(req: DocBudgetRequestLike): boolean {
  *   limits are explicit, the smaller wins.
  * - Bare multi-package batches (2+ entries with no `symbols`, `members`, `section`/`sections`,
  *   `search`, `view: "full"`, or explicit `max_chars`) stay compact at `defaultBatch` (6,000).
- * - Explicit detailed multi-package batches receive up to `hardBatch` (15,600) aggregate chars,
- *   with per-entry ceilings `<= hardSingle` (7,800) and fair redistribution of unused budget
- *   across siblings.
+ * - Explicit contract batches (`symbols`, `members`, `section`/`sections`, or `search` across
+ *   2+ packages without `view: "full"` or explicit higher `max_chars`) scale cleanly to
+ *   `defaultExplicitBatch` (8,000-10,000, capped at 10,000).
+ * - Explicit expanded reference batches (`view: "full"` or explicit higher outer/per-entry
+ *   `max_chars`) retain the `hardBatch` (15,600) ceiling, with per-entry ceilings
+ *   `<= hardSingle` (7,800) and fair redistribution of unused budget across siblings.
  */
 export function resolveDocBatchBudgets(
   requests: ReadonlyArray<DocBudgetRequestLike>,
@@ -128,6 +138,7 @@ export function resolveDocBatchBudgets(
   defaults: {
     defaultSingle: number
     defaultBatch: number
+    defaultExplicitBatch?: number
     hardSingle?: number
     hardBatch?: number
   },
@@ -150,6 +161,10 @@ export function resolveDocBatchBudgets(
   const hardBatch = Math.max(
     500,
     Math.min(defaults.hardBatch ?? DOC_BATCH_HARD_MAX_CHARS, DOC_BATCH_HARD_MAX_CHARS),
+  )
+  const defaultExplicitBatch = Math.max(
+    500,
+    Math.min(defaults.defaultExplicitBatch ?? CONTRACT_EXPLICIT_BATCH_DEFAULT_MAX_CHARS, hardBatch),
   )
   const clampedOuter = clampExplicitDocMaxChars(outerMaxChars, hardBatch)
   const isDetailedBatch =
@@ -177,9 +192,11 @@ export function resolveDocBatchBudgets(
     }
   }
 
-  // Detailed multi-package batch with omitted outer `max_chars`: scale aggregate allowance from
-  // explicit per-entry caps and detailed-entry demand up to `hardBatch` (15,600), keeping every
-  // individual entry capped at `<= hardSingle` (7,800).
+  // Detailed multi-package batch with omitted outer `max_chars`:
+  // - Explicit expanded references (`view: "full"` or explicit per-entry `max_chars` whose
+  //   combined demand exceeds `defaultExplicitBatch`) scale up to `hardBatch` (15,600).
+  // - Standard explicit contract batches (`symbols` / `members` / `section` / `search`) cap
+  //   at `defaultExplicitBatch` (10,000), scaling cleanly from 8,000 (2 packages) to 10,000.
   const perEntryDemands = requests.map((req) => {
     const explicitItem = clampExplicitDocMaxChars(req.maxChars, hardSingle)
     if (explicitItem !== undefined) return explicitItem
@@ -189,10 +206,16 @@ export function resolveDocBatchBudgets(
   })
   const demandSum = perEntryDemands.reduce((sum, n) => sum + n, 0)
   const allExplicitItemCaps = requests.every((req) => req.maxChars !== undefined)
+  const hasExplicitFullView = requests.some((req) => req.fullView === true)
+  const hasExplicitItemCaps = requests.some((req) => req.maxChars !== undefined)
+  const batchCap =
+    hasExplicitFullView || allExplicitItemCaps || hasExplicitItemCaps
+      ? hardBatch
+      : defaultExplicitBatch
   const sepReserve = Math.max(0, requests.length - 1) * 7
   const totalBudget = allExplicitItemCaps
-    ? Math.max(500, Math.min(hardBatch, demandSum + sepReserve))
-    : Math.max(Math.min(defaults.defaultBatch, hardBatch), Math.min(hardBatch, demandSum))
+    ? Math.max(500, Math.min(batchCap, demandSum + sepReserve))
+    : Math.max(Math.min(defaults.defaultBatch, batchCap), Math.min(batchCap, demandSum))
 
   const entryCaps = requests.map((req) => {
     const itemCap = clampExplicitDocMaxChars(req.maxChars, hardSingle)
@@ -276,6 +299,85 @@ export type ContractSymbolKind =
   | 'namespace'
   | 'unknown'
 
+/** Resolved inherited public members grouped by ancestor interface. */
+export interface ContractInheritedGroup {
+  /** Ancestor interface name (e.g. `BaseConfig`, `UIClassMapPrimitives`). */
+  parentName: string
+  /** Owning package name when inherited from another package. */
+  packageName?: string
+  /** Exact member signatures (all members when compact; representative signatures when large). */
+  signatures: string[]
+  /** Inherited public method names from this ancestor (excluding overridden members). */
+  methodNames: string[]
+  /** Inherited public property names from this ancestor (excluding overridden members). */
+  propertyNames: string[]
+  /** Total inherited public members from this ancestor (excluding overridden members). */
+  totalMembers: number
+}
+
+/**
+ * Summarize a list of member names cleanly within `budget` characters:
+ * - Lists every name verbatim when the joined list fits.
+ * - Otherwise groups camelCase families sharing a leading word stem (`>= 3` members) into
+ *   compact `stem*(a, b, +N)` entries and ranks concise core tokens ahead of verbose compound
+ *   names while preserving declaration order on ties.
+ */
+export function summarizeGroupedMemberNames(names: readonly string[], budget: number): string {
+  if (names.length === 0 || budget <= 0) return ''
+  const full = names.join(', ')
+  if (full.length <= budget) return full
+
+  const byPrefix = new Map<string, string[]>()
+  for (const name of names) {
+    const match = /^([a-z]+)/.exec(name)
+    const stem = match ? match[1]! : name
+    const list = byPrefix.get(stem) ?? []
+    list.push(name)
+    byPrefix.set(stem, list)
+  }
+
+  const items: Array<{ text: string; rankLen: number; order: number }> = []
+  const emittedPrefix = new Set<string>()
+  for (let i = 0; i < names.length; i++) {
+    const name = names[i]!
+    const match = /^([a-z]+)/.exec(name)
+    const stem = match ? match[1]! : name
+    const group = byPrefix.get(stem)!
+    if (group.length >= 3) {
+      if (emittedPrefix.has(stem)) continue
+      emittedPrefix.add(stem)
+      const byShort = [...group].sort((a, b) => a.length - b.length)
+      const sample = byShort.slice(0, 2).join(', ')
+      items.push({
+        text: `${stem}*(${sample}, +${group.length - 2})`,
+        rankLen: byShort[0]!.length,
+        order: i,
+      })
+    } else {
+      items.push({ text: name, rankLen: name.length, order: i })
+    }
+  }
+
+  items.sort((a, b) => a.rankLen - b.rankLen || a.order - b.order)
+  const out: string[] = []
+  let len = 0
+  let omitted = 0
+  for (const item of items) {
+    const add = (out.length > 0 ? 2 : 0) + item.text.length
+    if (len + add + 16 > budget) {
+      omitted++
+      continue
+    }
+    out.push(item.text)
+    len += add
+  }
+  if (out.length === 0) {
+    const first = items[0]!.text
+    return first.length <= budget ? first : `${first.slice(0, Math.max(1, budget - 3))}...`
+  }
+  return omitted > 0 ? `${out.join(', ')}, +${omitted} more` : out.join(', ')
+}
+
 /** One resolved public export of a package entry point. */
 export interface ContractSymbol {
   /** Exported name as imported from `importPath`. */
@@ -303,6 +405,13 @@ export interface ContractSymbol {
     omittedInheritedDomCount?: number
     /** True when `declaration` already includes an inline summary comment for omitted/inherited props. */
     summarizedInheritedDom?: boolean
+  }
+  /** Resolved inherited public members grouped by ancestor interface (for `interface X extends ...`). */
+  inheritedGroups?: ContractInheritedGroup[]
+  /** Compact own member-name inventory when a large interface/class has many own members. */
+  ownMemberIndex?: {
+    methods: string[]
+    properties: string[]
   }
   /** Focused member signatures when the caller requested specific `members`. */
   selectedMembers?: ContractMemberSummary[]

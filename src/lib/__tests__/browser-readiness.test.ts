@@ -210,6 +210,7 @@ describe('browser readiness (Wave 29 L2)', () => {
     expect(fast.fixCommand).toContain("bash -o pipefail -c '")
     expect(fast.fixCommand).toContain('tail -n 20')
     expect(fast.summary).toContain('+2 more')
+    expect(fast.summary).toContain('check_project({ steps: "preflight-browser" })')
     expect(fast.summary.length).toBeLessThanOrEqual(320)
     expect(fast.summary).not.toContain('\u2014')
 
@@ -379,5 +380,92 @@ describe('browser readiness (Wave 29 L2)', () => {
     expect(setup.summary).toContain('/tmp')
     expect(setup.summary).not.toContain('\u2014')
     expect(ranAnyCommand).toBe(false)
+  })
+
+  it('Wave 29b Stream F: surfaces missing host Linux shared libraries alongside missing binary within <= 320 chars and < 1.5s', async () => {
+    const { root, browsersPath } = makePlaywrightProject({ createBinary: false })
+    const env = { PLAYWRIGHT_BROWSERS_PATH: browsersPath }
+    const strippedLdconfig = [
+      "120 libs found in cache `/etc/ld.so.cache'",
+      '\tlibc.so.6 (libc6,x86-64) => /lib/x86_64-linux-gnu/libc.so.6',
+      '\tlibpthread.so.0 (libc6,x86-64) => /lib/x86_64-linux-gnu/libpthread.so.0',
+      '\tlibm.so.6 (libc6,x86-64) => /lib/x86_64-linux-gnu/libm.so.6',
+    ].join('\n')
+    const ran: string[] = []
+    const t0 = Date.now()
+    const fast = await probeFastBrowserReadiness(root, {
+      deps: {
+        platform: 'linux',
+        env,
+        uid: 1000,
+        runCommand: async (file, args) => {
+          ran.push(`${file} ${args.join(' ')}`)
+          return { exitCode: 0, stdout: strippedLdconfig, stderr: '' }
+        },
+      },
+    })
+    const elapsedMs = Date.now() - t0
+    expect(elapsedMs).toBeLessThan(1_500)
+    expect(ran).toEqual(['ldconfig -p'])
+    expect(fast.status).toBe('missing-binary')
+    expect(fast.missingLibs).toContain('libnspr4.so')
+    expect(fast.missingLibs).toContain('libnss3.so')
+    expect(fast.fixCommand).toContain(
+      '{ npx --no-install playwright install --only-shell chromium &&',
+    )
+    expect(fast.fixCommand).toContain('playwright install-deps chromium; } 2>&1 | tail -n 20')
+    expect(fast.summary).toContain('binary is missing')
+    expect(fast.summary).toContain('libnspr4.so')
+    expect(fast.summary).toContain('check_project({ steps: "preflight-browser" })')
+    expect(fast.summary.length).toBeLessThanOrEqual(320)
+    expect(fast.summary).not.toContain('\u2014')
+
+    // Standalone preflight with autoInstall: false also combines missing binary + missing host libs.
+    const preflight = await runStandalonePlaywrightPreflight(root, root, {
+      autoInstall: false,
+      deps: {
+        platform: 'linux',
+        env,
+        uid: 1000,
+        runCommand: async () => ({ exitCode: 0, stdout: strippedLdconfig, stderr: '' }),
+      },
+    })
+    expect(preflight.ready).toBe(false)
+    expect(preflight.reason).toBe('missing-binary')
+    expect(preflight.requiresPrivilegedInstall).toBe(true)
+    expect(preflight.missingLibs).toContain('libnspr4.so')
+    expect(preflight.summary).toContain('libnspr4.so')
+    expect(preflight.summary).toContain('check_project({ steps: "preflight-browser" })')
+    expect(preflight.summary.length).toBeLessThanOrEqual(320)
+    expect(preflight.summary).not.toContain('\u2014')
+
+    // Unavailable ldconfig never false-positives missing host libraries.
+    const noLdconfig = await probeFastBrowserReadiness(root, {
+      deps: {
+        platform: 'linux',
+        env,
+        uid: 1000,
+        runCommand: async () => ({ exitCode: 127, stdout: '', stderr: 'ldconfig: not found' }),
+      },
+    })
+    expect(noLdconfig.status).toBe('missing-binary')
+    expect(noLdconfig.missingLibs).toBeUndefined()
+    expect(noLdconfig.summary).toContain('check_project({ steps: "preflight-browser" })')
+    expect(noLdconfig.summary.length).toBeLessThanOrEqual(320)
+    expect(noLdconfig.summary).not.toContain('\u2014')
+
+    // formatBoundedInstallDepsCommand groups chained commands cleanly without breaking single commands.
+    expect(
+      formatBoundedInstallDepsCommand('npx --no-install playwright install-deps chromium'),
+    ).toBe(
+      "bash -o pipefail -c 'npx --no-install playwright install-deps chromium 2>&1 | tail -n 20'",
+    )
+    expect(
+      formatBoundedInstallDepsCommand(
+        'npx --no-install playwright install --only-shell chromium && npx --no-install playwright install-deps chromium',
+      ),
+    ).toBe(
+      "bash -o pipefail -c '{ npx --no-install playwright install --only-shell chromium && npx --no-install playwright install-deps chromium; } 2>&1 | tail -n 20'",
+    )
   })
 })

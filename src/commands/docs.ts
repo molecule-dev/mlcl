@@ -21,6 +21,7 @@ import {
   clampDocMaxChars,
   CONTRACT_BATCH_HARD_MAX_CHARS,
   CONTRACT_BATCH_MAX_CHARS,
+  CONTRACT_EXPLICIT_BATCH_DEFAULT_MAX_CHARS,
   CONTRACT_SINGLE_HARD_MAX_CHARS,
   CONTRACT_SINGLE_MAX_CHARS,
   DOC_BATCH_HARD_MAX_CHARS,
@@ -39,6 +40,7 @@ import {
   validateDocPageRequest,
 } from '../lib/package-contract.js'
 import {
+  formatContractInheritedSummary,
   type JointBatchDocItem,
   renderJointDocBatch,
   renderPackageContractsBatch,
@@ -187,6 +189,7 @@ function registryMetadataForContract(
   pkgName: string,
   importPath: string,
   includeExample: boolean,
+  targetSymbols?: readonly string[],
 ): {
   wiring?: PackageWiringInfo
   example?: { sourcePackage: string; code: string }
@@ -209,8 +212,16 @@ function registryMetadataForContract(
       providerExports.find((sym) => /^create[A-Z]/.test(sym))
     const qsSource = entry.quickStart ? pkgName : coreEntry?.quickStart ? core! : undefined
     const qsCode = entry.quickStart ?? coreEntry?.quickStart
+    const matchesTarget =
+      !targetSymbols?.length ||
+      Boolean(
+        qsCode &&
+        targetSymbols.some((sym) =>
+          new RegExp(`\\b${sym.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(qsCode),
+        ),
+      )
     const example =
-      includeExample && qsSource && qsCode?.trim()
+      includeExample && matchesTarget && qsSource && qsCode?.trim()
         ? { sourcePackage: qsSource, code: qsCode }
         : undefined
     const prioritySymbols: string[] = []
@@ -388,6 +399,7 @@ export default class Docs extends Command {
         {
           defaultSingle: CONTRACT_SINGLE_MAX_CHARS,
           defaultBatch: allPureContract ? CONTRACT_BATCH_MAX_CHARS : BATCH_DOC_DEFAULT_MAX_CHARS,
+          defaultExplicitBatch: CONTRACT_EXPLICIT_BATCH_DEFAULT_MAX_CHARS,
           hardSingle: CONTRACT_SINGLE_HARD_MAX_CHARS,
           hardBatch: CONTRACT_BATCH_HARD_MAX_CHARS,
         },
@@ -528,6 +540,7 @@ export default class Docs extends Command {
         {
           defaultSingle: CONTRACT_SINGLE_MAX_CHARS,
           defaultBatch: BATCH_DOC_DEFAULT_MAX_CHARS,
+          defaultExplicitBatch: CONTRACT_EXPLICIT_BATCH_DEFAULT_MAX_CHARS,
           hardSingle: CONTRACT_SINGLE_HARD_MAX_CHARS,
           hardBatch: CONTRACT_BATCH_HARD_MAX_CHARS,
         },
@@ -614,7 +627,12 @@ export default class Docs extends Command {
       }
   > {
     const useExplicitSymbols = !req.autoSelectSymbols && (req.symbols?.length ?? 0) > 0
-    const meta = registryMetadataForContract(req.packageName, req.importPath, !useExplicitSymbols)
+    const meta = registryMetadataForContract(
+      req.packageName,
+      req.importPath,
+      !req.members?.length,
+      useExplicitSymbols ? req.symbols : undefined,
+    )
     const mergedPriorities = [
       ...(req.autoSelectSymbols && req.symbols ? req.symbols : []),
       ...(meta.prioritySymbols ?? []),
@@ -985,6 +1003,43 @@ export default class Docs extends Command {
       })
       found = view.found
       sectionTextOut = sections[0] !== undefined ? attachClosest(sections[0], view) : view.text
+      // When `--section <InterfaceName>` targets an installed exported interface with inherited
+      // members, enrich with the TypeScript-resolved inherited member index if the README alone
+      // did not already include it (e.g. parent interfaces declared in another file/package).
+      const reqSec = sections[0]?.trim()
+      if (
+        found &&
+        reqSec &&
+        /^[A-Za-z_$][\w$]*$/.test(reqSec) &&
+        local &&
+        !sectionTextOut.includes('### Inherited members') &&
+        !sectionTextOut.includes('Inherited members (')
+      ) {
+        const resolved = await resolvePackageContractAsync(
+          { name: `@molecule/${short}`, symbols: [reqSec] },
+          { fromDir: process.cwd() },
+        )
+        const sym = resolved.symbols.find((s) => s.name === reqSec)
+        if (sym?.inheritedGroups?.length) {
+          const effectiveCap = singleCap ?? DOC_VIEW_MAX_CHARS
+          const summaryBudget = Math.min(1_500, Math.floor(effectiveCap * 0.42))
+          const inhSummary = formatContractInheritedSummary(sym, {
+            includeOwnIndex: Boolean(
+              sym.ownMemberIndex && sectionTextOut.length >= effectiveCap * 0.8,
+            ),
+            includeInherited: true,
+            maxChars: summaryBudget,
+          })
+          if (inhSummary) {
+            const bodyCap = Math.max(200, effectiveCap - inhSummary.length - 2)
+            const trimmedBody =
+              sectionTextOut.length > bodyCap
+                ? boundedAtCleanBoundary(sectionTextOut, bodyCap, capHint)
+                : sectionTextOut
+            sectionTextOut = `${trimmedBody}\n\n${inhSummary}`
+          }
+        }
+      }
     }
 
     let combined = sectionTextOut

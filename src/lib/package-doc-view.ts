@@ -13,16 +13,21 @@
 
 import { CLI_COMMAND } from '#cli-command'
 
+import { stripEmDashes, summarizeGroupedMemberNames } from './package-contract.js'
+
 /** Maximum characters for an explicit single-section view (`section: "..."`). */
 export const DOC_VIEW_MAX_CHARS = 5_500
 
 /** A README this long or shorter is returned whole; longer READMEs return a bounded overview within this budget. */
-export const OVERVIEW_VIEW_MAX_CHARS = 2_500
+export const OVERVIEW_VIEW_MAX_CHARS = 2_000
 
 /** Maximum total characters for a bare multi-package `read_package_doc` batch. */
 export const BATCH_DOC_DEFAULT_MAX_CHARS = 6_000
 
-/** Maximum total characters for an explicit detailed multi-package `read_package_doc` batch. */
+/** Default maximum total characters for an explicit multi-package contract/section batch. */
+export const BATCH_DOC_EXPLICIT_DEFAULT_MAX_CHARS = 10_000
+
+/** Maximum total characters for an explicit expanded multi-package `read_package_doc` batch. */
 export const BATCH_DOC_EXPLICIT_MAX_CHARS = 15_600
 
 /** The longest overview printed above the Quick Start and index of a long README. */
@@ -1236,6 +1241,285 @@ function selectBestFittingRunnableExample(
   return { heading: best.heading, fenceText: best.fenceText }
 }
 
+const README_BUILTIN_BASE_INTERFACES = new Set([
+  'Object',
+  'Record',
+  'Partial',
+  'Required',
+  'Readonly',
+  'Pick',
+  'Omit',
+  'Array',
+  'ReadonlyArray',
+  'Map',
+  'Set',
+  'Error',
+  'EventTarget',
+  'HTMLElement',
+  'HTMLAttributes',
+  'AllHTMLAttributes',
+  'AriaAttributes',
+  'DOMAttributes',
+  'ButtonHTMLAttributes',
+  'InputHTMLAttributes',
+  'TextareaHTMLAttributes',
+  'LabelHTMLAttributes',
+  'FormHTMLAttributes',
+  'SelectHTMLAttributes',
+  'AnchorHTMLAttributes',
+])
+
+interface ParsedReadmeInterfaceBlock {
+  name: string
+  parents: string[]
+  methods: string[]
+  properties: string[]
+  signatures: string[]
+}
+
+/**
+ * Parse a top-level `interface Name extends ParentA, ParentB { ... }` declaration inside a
+ * README section's TypeScript fence (pure, no compiler dependency).
+ */
+function parseReadmeInterfaceFromSection(secText: string): ParsedReadmeInterfaceBlock | null {
+  const blocks = splitMarkdownBlocks(secText)
+  for (const block of blocks) {
+    if (!block.isFence) continue
+    const lines = block.text.split('\n')
+    const lang = (lines[0] ?? '')
+      .replace(/^\s*(?:```+|~~~+)/, '')
+      .trim()
+      .toLowerCase()
+    if (lang && !['ts', 'tsx', 'typescript'].includes(lang)) continue
+    const body = lines.slice(1, -1).join('\n')
+    const headerMatch =
+      /(?:^|\n)\s*(?:export\s+)?(?:declare\s+)?interface\s+([A-Za-z_$][\w$]*)(?:<[^>{]*>)?(?:\s+extends\s+([^{]+))?\s*\{/.exec(
+        body,
+      )
+    if (!headerMatch) continue
+    const name = headerMatch[1]!
+    const rawExtends = headerMatch[2] ?? ''
+    const parents: string[] = []
+    if (rawExtends.trim()) {
+      // Split top-level comma-separated parent heritage entries outside `<...>`.
+      let depth = 0
+      let start = 0
+      const parts: string[] = []
+      for (let i = 0; i < rawExtends.length; i++) {
+        const ch = rawExtends[i]!
+        if (ch === '<') depth++
+        else if (ch === '>' && depth > 0) depth--
+        else if (ch === ',' && depth === 0) {
+          parts.push(rawExtends.slice(start, i).trim())
+          start = i + 1
+        }
+      }
+      parts.push(rawExtends.slice(start).trim())
+      for (const p of parts) {
+        const baseName = p
+          .replace(/<[\s\S]*$/, '')
+          .replace(/^.*\./, '')
+          .trim()
+        if (
+          /^[A-Za-z_$][\w$]*$/.test(baseName) &&
+          !README_BUILTIN_BASE_INTERFACES.has(baseName) &&
+          !parents.includes(baseName)
+        ) {
+          parents.push(baseName)
+        }
+      }
+    }
+
+    // Extract top-level members inside the interface body (brace depth 1).
+    const bodyStart = headerMatch.index + headerMatch[0].length
+    const inner = body.slice(bodyStart)
+    const methods: string[] = []
+    const properties: string[] = []
+    const signatures: string[] = []
+    const seen = new Set<string>()
+    let braceDepth = 1
+    let parenDepth = 0
+    let inBlockComment = false
+    for (const rawLine of inner.split('\n')) {
+      let line = rawLine
+      if (inBlockComment) {
+        const endC = line.indexOf('*/')
+        if (endC === -1) continue
+        line = line.slice(endC + 2)
+        inBlockComment = false
+      }
+      const trimmed = line.trim()
+      if (!trimmed || trimmed.startsWith('//') || trimmed.startsWith('*')) continue
+      if (trimmed.startsWith('/*')) {
+        const endC = trimmed.indexOf('*/', 2)
+        if (endC === -1) {
+          inBlockComment = true
+          continue
+        }
+        line = trimmed.slice(endC + 2)
+      }
+      const cleanLine = line
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/\/\/.*$/, '')
+        .trim()
+      if (braceDepth === 1 && parenDepth === 0) {
+        const memMatch = /^(?:readonly\s+)?([A-Za-z_$][\w$]*)(\?)?(\s*\(|\s*<|\s*:)/.exec(cleanLine)
+        if (memMatch) {
+          const mName = memMatch[1]!
+          const isMethod = memMatch[3]!.trim() !== ':'
+          if (!seen.has(mName)) {
+            seen.add(mName)
+            if (isMethod) methods.push(mName)
+            else properties.push(mName)
+            const sig = stripEmDashes(cleanLine.replace(/[;,]\s*$/, '').trim())
+            if (sig && sig.length <= 160 && !sig.endsWith('{') && !sig.endsWith('(')) {
+              signatures.push(sig)
+            }
+          }
+        }
+      }
+      for (const ch of cleanLine) {
+        if (ch === '{') braceDepth++
+        else if (ch === '}') {
+          braceDepth--
+          if (braceDepth <= 0) break
+        } else if (ch === '(') parenDepth++
+        else if (ch === ')' && parenDepth > 0) parenDepth--
+      }
+      if (braceDepth <= 0) break
+    }
+    return { name, parents, methods, properties, signatures }
+  }
+  return null
+}
+
+/**
+ * Resolve inherited public members for an interface section directly from other sections in
+ * the same README so pure `packageDocView(readme, { section: "ChildInterface" })` calls never
+ * stop at `extends ParentInterface`.
+ */
+function buildReadmeSectionInheritedSummary(
+  readme: string,
+  headings: DocHeading[],
+  rawSectionText: string,
+  sectionWasBounded: boolean,
+  budget: number,
+): string | null {
+  const parsed = parseReadmeInterfaceFromSection(rawSectionText)
+  if (!parsed || parsed.parents.length === 0 || budget < 180) return null
+
+  const visited = new Set<string>([parsed.name])
+  const claimed = new Set<string>([...parsed.methods, ...parsed.properties])
+  const queue = [...parsed.parents]
+  const parentGroups: Array<{
+    parentName: string
+    methods: string[]
+    properties: string[]
+    signatures: string[]
+    total: number
+  }> = []
+
+  while (queue.length > 0 && parentGroups.length < 8) {
+    const parentName = queue.shift()!
+    if (visited.has(parentName)) continue
+    visited.add(parentName)
+    const pLower = parentName.toLowerCase()
+    const pIdx = headings.findIndex((h) => plain(h.title) === pLower)
+    if (pIdx === -1) continue
+    const pParsed = parseReadmeInterfaceFromSection(sectionText(readme, headings, pIdx))
+    if (!pParsed) continue
+    for (const gp of pParsed.parents) {
+      if (!visited.has(gp)) queue.push(gp)
+    }
+    const methods = pParsed.methods.filter((m) => !claimed.has(m))
+    const properties = pParsed.properties.filter((p) => !claimed.has(p))
+    for (const m of methods) claimed.add(m)
+    for (const p of properties) claimed.add(p)
+    const total = methods.length + properties.length
+    if (total === 0) continue
+    const sigs = pParsed.signatures.filter((s) => {
+      const m = /^(?:readonly\s+)?([A-Za-z_$][\w$]*)/.exec(s)
+      return Boolean(m && (methods.includes(m[1]!) || properties.includes(m[1]!)))
+    })
+    parentGroups.push({ parentName, methods, properties, signatures: sigs, total })
+  }
+
+  if (parentGroups.length === 0) return null
+  const blocks: string[] = []
+  let used = 0
+
+  const ownTotal = parsed.methods.length + parsed.properties.length
+  if (sectionWasBounded && ownTotal > 24) {
+    const ownBudget = Math.floor(budget * 0.48)
+    const lines = [
+      `### Own member index (${parsed.name}, ${ownTotal}: ${parsed.methods.length} methods, ${parsed.properties.length} props)`,
+    ]
+    let rem = Math.max(60, ownBudget - lines[0]!.length - 4)
+    if (parsed.methods.length > 0 && rem > 28) {
+      const mShare = parsed.properties.length > parsed.methods.length * 3 ? 0.34 : 0.52
+      const mText = summarizeGroupedMemberNames(
+        parsed.methods,
+        Math.max(24, Math.floor(rem * mShare) - 11),
+      )
+      if (mText) {
+        const line = `- methods: ${mText}`
+        lines.push(line)
+        rem = Math.max(0, rem - line.length - 1)
+      }
+    }
+    if (parsed.properties.length > 0 && rem > 28) {
+      const pText = summarizeGroupedMemberNames(parsed.properties, Math.max(24, rem - 9))
+      if (pText) lines.push(`- props: ${pText}`)
+    }
+    if (lines.length > 1) {
+      const block = lines.join('\n')
+      blocks.push(block)
+      used += block.length + 2
+    }
+  }
+
+  const ordered = [...parentGroups].sort((a, b) => b.total - a.total)
+  const inhLines = [`### Inherited members (${parsed.name})`]
+  let rem = Math.max(80, budget - used - inhLines[0]!.length - 2)
+  for (let i = 0; i < ordered.length && rem > 36; i++) {
+    const g = ordered[i]!
+    if (g.total <= 12 && g.signatures.length > 0) {
+      const fullLine = `- From \`${g.parentName}\` (${g.total}): ${g.signatures.map((s) => `\`${s}\``).join('; ')}`
+      if (fullLine.length <= rem) {
+        inhLines.push(fullLine)
+        rem = Math.max(0, rem - fullLine.length - 1)
+        continue
+      }
+    }
+    const share = i < ordered.length - 1 ? Math.max(120, rem - (ordered.length - i - 1) * 100) : rem
+    const head = `- From \`${g.parentName}\` (${g.total}: ${g.methods.length} methods, ${g.properties.length} props):`
+    const sub = [head]
+    let gRem = Math.max(40, share - head.length - 2)
+    if (g.methods.length > 0 && gRem > 28) {
+      const mText = summarizeGroupedMemberNames(
+        g.methods,
+        Math.max(24, Math.floor(gRem * (g.properties.length > 0 ? 0.68 : 0.9)) - 11),
+      )
+      if (mText) {
+        const line = `  methods: ${mText}`
+        sub.push(line)
+        gRem = Math.max(0, gRem - line.length - 1)
+      }
+    }
+    if (g.properties.length > 0 && gRem > 24) {
+      const pText = summarizeGroupedMemberNames(g.properties, Math.max(20, gRem - 9))
+      if (pText) sub.push(`  props: ${pText}`)
+    }
+    if (sub.length > 1) {
+      const joined = sub.join('\n')
+      inhLines.push(joined)
+      rem = Math.max(0, rem - joined.length - 1)
+    }
+  }
+  if (inhLines.length > 1) blocks.push(inhLines.join('\n'))
+  return blocks.length > 0 ? stripEmDashes(blocks.join('\n\n')) : null
+}
+
 /**
  * A view of a README.
  *
@@ -1331,13 +1615,38 @@ export function packageDocView(
         ].join('\n'),
       }
     }
+    const rawSec = sectionText(readme, headings, index)
+    const sectionOverflows = rawSec.length > sectionMax
+    const inhReserve =
+      sectionMax >= 900
+        ? Math.min(1_500, Math.floor(sectionMax * 0.42))
+        : Math.floor(sectionMax * 0.4)
+    const inhSummary = buildReadmeSectionInheritedSummary(
+      readme,
+      headings,
+      rawSec,
+      sectionOverflows,
+      inhReserve,
+    )
+    if (inhSummary) {
+      const bodyMax = Math.max(200, sectionMax - inhSummary.length - 2)
+      const boundedBody = bounded(
+        rawSec,
+        bodyMax,
+        `ask for a narrower section: ${options.sectionHint}`,
+      )
+      const combined = `${boundedBody}\n\n${inhSummary}`
+      return {
+        found: true,
+        text:
+          combined.length <= sectionMax
+            ? combined
+            : bounded(combined, sectionMax, `ask for a narrower section: ${options.sectionHint}`),
+      }
+    }
     return {
       found: true,
-      text: bounded(
-        sectionText(readme, headings, index),
-        sectionMax,
-        `ask for a narrower section: ${options.sectionHint}`,
-      ),
+      text: bounded(rawSec, sectionMax, `ask for a narrower section: ${options.sectionHint}`),
     }
   }
   if (readme.length <= overviewMax) return { found: true, text: readme }

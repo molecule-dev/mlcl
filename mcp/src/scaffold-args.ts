@@ -18,8 +18,8 @@ import {
 /** Hard aggregate serialized character cap on MCP `scaffold_project` output. */
 export const SCAFFOLD_COMPACT_MAX_CHARS = 7_800
 
-/** Target serialized character budget for representative full-stack, app, and API scaffolds. */
-export const SCAFFOLD_COMPACT_TARGET_CHARS = 6_200
+/** Target serialized character budget for representative full-stack, app, and API scaffolds (leaving headroom <= 6,800 with browserReadiness). */
+export const SCAFFOLD_COMPACT_TARGET_CHARS = 6_500
 
 /** Target serialized character budget for lean static-node scaffolds. */
 export const SCAFFOLD_STATIC_NODE_TARGET_CHARS = 2_500
@@ -196,12 +196,12 @@ function buildStaticNodeContractsNote(projectPath: string | undefined): string {
 
   return (
     `src/: ` +
-    `src/site.ts: ${siteList} (mountBasePath->dist/<basePath>/); ` +
-    `src/content.ts: ${contentList} (Post fields: ${postList}; @molecule/api-content-markdown [slugFrom: 'frontMatter'|'filename' default 'frontMatter', includeDrafts: false, date-desc then slug-asc] + @molecule/app-markdown-marked); ` +
-    `src/render.ts: ${renderList} (renderLayout: headStyles [loaded BEFORE site.css], headExtra, bodyEndExtra); ` +
-    `src/site-hooks.ts: ${hooksList} (routes?: Partial<SiteRoutePolicy>; enrichPosts(posts,site)=>Post[]; renderPost({site,post,neighbors,routes,defaultRender})=>string|Promise<string>; extraFiles({site,posts,tags,routes})=>Record<string,string>; watchDirs(site)=>string[]; validateDist(emitRoot,ctx)=>void); ` +
-    `src/build.ts: ${buildList} (@molecule/api-static-site atomic staging->emitRoot, RSS/Atom/sitemap/llms.txt/posts.json, secret/asset checks); ` +
-    `posts/*.md, vitest.config.ts (excludes dist/ and e2e/). ` +
+    `src/site.ts: ${siteList} (config/origin/basePath,mountBasePath->dist/<basePath>/); ` +
+    `src/content.ts: ${contentList} (pure Markdown loader; Post fields: ${postList}; @molecule/api-content-markdown [slugFrom: 'frontMatter'|'filename' default 'frontMatter', includeDrafts: false, date-desc then slug-asc] + @molecule/app-markdown-marked); ` +
+    `src/render.ts: ${renderList} (renderLayout: headStyles [loaded BEFORE site.css],headExtra,bodyEndExtra); ` +
+    `src/site-hooks.ts: ${hooksList} (routes?;enrichPosts(posts,site);renderPost({site,post,neighbors,routes,defaultRender});extraFiles({site,posts,tags,routes});watchDirs(site);validateDist(emitRoot,ctx)[@molecule/api-static-verify validates deployment URLs]); ` +
+    `src/build.ts: ${buildList} (@molecule/api-static-site atomic staging,RSS/Atom/sitemap/llms.txt/posts.json); ` +
+    `public/site.css, public/site.js, posts/*.md, vitest.config.ts (excludes dist/ and e2e/). ` +
     `Batch search_packages({ queries }) and add_package({ names }).`
   )
 }
@@ -396,7 +396,31 @@ function inferResourceReturnTypeFromBody(
   return inferred
 }
 
-/** Extract exported hooks, mutations (with exact TS signatures when annotated), and record types from generated app/src/resources/*.ts clients. */
+/**
+ * Extract the query-cache invalidation key prefix from a generated `app/src/resources/*.ts` module
+ * (from `createQueryResource({ name: ... })` or explicit `getQueryClient().invalidate([...])`).
+ */
+function extractResourceCacheInvalidationPrefix(src: string): string | undefined {
+  const resourceMatch =
+    /\bcreate(?:Query)?Resource(?:<[^({]+>)?\s*\(\s*\{[\s\S]{0,400}?\bname\s*:\s*(['"`])([^'"`]+)\1/.exec(
+      src,
+    )
+  if (resourceMatch?.[2]) {
+    const normalized = resourceMatch[2]
+      .replace(/\$\{\s*encodeURIComponent\(\s*([A-Za-z_$][\w$]*)\s*\)\s*\}/g, '<$1>')
+      .replace(/\$\{\s*([A-Za-z_$][\w$]*)\s*\}/g, '<$1>')
+      .trim()
+    if (normalized) return `invalidate(['${normalized}'])`
+  }
+  const explicitMatch = /\bgetQueryClient\(\)\.invalidate\(\s*\[\s*(['"`])([^'"`]+)\1/.exec(src)
+  if (explicitMatch?.[2]) {
+    const normalized = explicitMatch[2].replace(/\$\{\s*([A-Za-z_$][\w$]*)\s*\}/g, '<$1>').trim()
+    if (normalized) return `invalidate(['${normalized}'])`
+  }
+  return undefined
+}
+
+/** Extract exported hooks, mutations (with exact TS signatures when annotated), cache invalidation prefix, and record types from generated app/src/resources/*.ts clients. */
 function extractAppResources(
   resourcesDir: string | undefined,
   contractExports?: readonly string[],
@@ -424,6 +448,10 @@ function extractAppResources(
           }
         }
         items = [...new Set(items)]
+      }
+      const cachePrefix = extractResourceCacheInvalidationPrefix(src)
+      if (cachePrefix && items.length > 0 && !items.includes(cachePrefix)) {
+        items.push(cachePrefix)
       }
       if (items.length > 0) out[file] = items
     } catch (_error) {
@@ -1004,6 +1032,183 @@ function extractRenderAppHelpers(
     present: true,
     helpers: TRACKED_RENDER_APP_HELPERS.filter((h) => found.has(h)),
     customHelpers: custom.slice(0, 6),
+  }
+}
+
+const AUTH_I18N_ENGLISH_LABELS: Record<string, string> = {
+  'auth.login.email': 'Email',
+  'auth.login.password': 'Password',
+  'auth.login.logIn': 'Log in',
+  'auth.login.twoFactor': 'Two-Factor Token (If enabled)',
+  'auth.signup.email': 'Email (Required)',
+  'auth.signup.password': 'Password (Required)',
+  'auth.signup.name': 'Name (optional)',
+  'auth.signup.signUp': 'Sign up',
+}
+
+/**
+ * Derive exact input IDs, accessible labels, submit button label, and redirect helper
+ * from `app/src/pages/Login.tsx` or `Signup.tsx` so agents and E2E tests never guess
+ * labels like `"Password"` instead of `"Password (Required)"` or bulk-`cat` starter pages.
+ */
+function extractAuthPageContract(filePath: string, kind: 'login' | 'signup'): string {
+  const defaultSummary =
+    kind === 'login'
+      ? 'Login: #login-email "Email", #login-password "Password", submit "Log in"; redirects via getSafeRedirectFrom'
+      : 'Signup: #signup-email "Email (Required)", #signup-password "Password (Required)", #signup-name "Name (optional)", submit "Sign up"; redirects via getSafeRedirectFrom'
+  if (!existsSync(filePath)) return defaultSummary
+  let src: string
+  try {
+    src = readFileSync(filePath, 'utf8')
+  } catch (_error) {
+    return defaultSummary
+  }
+  if (!src.trim()) return defaultSummary
+
+  const resolveLabelExpr = (expr: string): string | undefined => {
+    const keyMatch = /t\(\s*['"]([^'"]+)['"]/.exec(expr)
+    if (keyMatch?.[1]) {
+      const mapped = AUTH_I18N_ENGLISH_LABELS[keyMatch[1]]
+      if (mapped) return mapped
+      const defMatch = /defaultValue\s*:\s*['"]([^'"]+)['"]/.exec(expr)
+      if (defMatch?.[1]) return defMatch[1]
+    }
+    const litMatch = /^['"]([^'"]+)['"]$/.exec(expr.trim())
+    return litMatch?.[1]
+  }
+
+  const fields: string[] = []
+  const inputRe = /<(?:FloatingInput|Input|input)\b([\s\S]*?)\/>/g
+  for (const m of src.matchAll(inputRe)) {
+    const attrs = m[1] ?? ''
+    const idMatch = /\bid\s*=\s*['"]([^'"]+)['"]/.exec(attrs)
+    if (!idMatch?.[1]) continue
+    const id = idMatch[1]
+    const labelProp = /\b(?:label|placeholder)\s*=\s*(?:\{([^}]+)\}|(['"][^'"]+['"]))/.exec(attrs)
+    const resolvedLabel = labelProp
+      ? resolveLabelExpr(labelProp[1] ?? labelProp[2] ?? '')
+      : undefined
+    const nameMatch = /\bname\s*=\s*['"]([^'"]+)['"]/.exec(attrs)
+    const label = resolvedLabel ?? nameMatch?.[1]
+    fields.push(label ? `#${id} "${label}"` : `#${id}`)
+  }
+  if (fields.length === 0) return defaultSummary
+
+  let submitLabel: string | undefined
+  const submitMatch =
+    /<(?:Button|button)\b[^>]*\btype\s*=\s*['"]submit['"][^>]*>([\s\S]*?)<\/(?:Button|button)>/.exec(
+      src,
+    )
+  if (submitMatch?.[1]) {
+    const body = submitMatch[1]
+    const keyMatches = [...body.matchAll(/t\(\s*['"]([^'"]+)['"]/g)].map((k) => k[1]!)
+    for (const k of keyMatches.reverse()) {
+      if (AUTH_I18N_ENGLISH_LABELS[k]) {
+        submitLabel = AUTH_I18N_ENGLISH_LABELS[k]
+        break
+      }
+    }
+    if (!submitLabel) {
+      const plain = body
+        .replace(/<[^>]+>/g, '')
+        .replace(/\{[^}]*\}/g, '')
+        .trim()
+      if (plain) submitLabel = plain
+    }
+  }
+  const fallbackSubmit = kind === 'login' ? 'Log in' : 'Sign up'
+  const usesSafeRedirect = /\bgetSafeRedirectFrom\b/.test(src)
+  const heading = kind === 'login' ? 'Login' : 'Signup'
+  const redirectSuffix = usesSafeRedirect ? '; redirects via getSafeRedirectFrom' : ''
+  return `${heading}: ${fields.join(', ')}, submit "${submitLabel ?? fallbackSubmit}"${redirectSuffix}`
+}
+
+/**
+ * Inspect `app/src/theme.css` (stripping comments first so header examples never false-positive)
+ * to surface exact CSS custom properties and whether a dark-mode selector is currently active.
+ */
+function extractThemeCssContract(appRoot: string | undefined, appPrefix: string): string {
+  const relPath = `${appPrefix}src/theme.css`
+  if (!appRoot) return "theme.css vars([data-mol-mode='dark'])"
+  const absPath = join(appRoot, 'src', 'theme.css')
+  if (!existsSync(absPath)) return "theme.css vars([data-mol-mode='dark'])"
+  try {
+    const stripped = readFileSync(absPath, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    const hasDarkSelector =
+      /\[data-mol-mode\s*=\s*['"]dark['"]\]|\[data-theme\s*=\s*['"]dark['"]\]|\.dark(?![\w-])|@media[^{]*prefers-color-scheme\s*:\s*['"]?dark/.test(
+        stripped,
+      )
+    const vars: string[] = []
+    for (const m of stripped.matchAll(/(--(?:color|mol|font)-[a-z0-9-]+)\s*:/gi)) {
+      const v = m[1]!
+      if (!vars.includes(v)) vars.push(v)
+      if (vars.length >= 4) break
+    }
+    const darkState = hasDarkSelector
+      ? "[data-mol-mode='dark'] active"
+      : "no [data-mol-mode='dark'] active"
+    if (vars.length > 0) {
+      return `${relPath}(vars:${vars.join(',')};${darkState})`
+    }
+    return `${relPath}(CSS vars;${darkState})`
+  } catch (_error) {
+    return `${relPath} vars([data-mol-mode='dark'])`
+  }
+}
+
+/**
+ * Derive exact `Header.tsx` edit contract (`AppHeader`, optional `UserMenu`, `themeToggle`)
+ * directly from the generated component on disk when available.
+ */
+function extractHeaderContract(
+  appRoot: string | undefined,
+  appPrefix: string,
+  hasAppAuthUi: boolean,
+): string {
+  const headerPath = appRoot ? join(appRoot, 'src', 'components', 'Header.tsx') : undefined
+  const hasFile = Boolean(headerPath && existsSync(headerPath))
+  let hasUserMenu = hasAppAuthUi
+  let themeToggleDisabled = false
+  if (hasFile && headerPath) {
+    try {
+      const src = readFileSync(headerPath, 'utf8')
+      if (src.trim()) {
+        hasUserMenu = hasAppAuthUi || /\bUserMenu\b/.test(src)
+        themeToggleDisabled = /\bthemeToggle\s*=\s*\{\s*null\s*\}/.test(src)
+      }
+    } catch (_error) {
+      // Fall back to capability-derived Header contract.
+    }
+  }
+  const filePrefix = hasFile ? `${appPrefix}src/components/Header.tsx:` : ''
+  const tag = hasUserMenu
+    ? '<AppHeader appName={APP_NAME} userMenu={<UserMenu />} />'
+    : '<AppHeader appName={APP_NAME} />'
+  const toggleNote = themeToggleDisabled
+    ? 'themeToggle={null} set (remove if dark styles exist)'
+    : 'themeToggle={null} only for single-theme apps without dark-mode CSS,keep toggle if dark styles exist'
+  return `${filePrefix}${tag}('@molecule/app-header-react';aria-current,no custom <nav>;${toggleNote}).`
+}
+
+/**
+ * Derive exact exported brand constants from `app/src/branding.ts` when present.
+ */
+function extractBrandingContract(
+  appRoot: string | undefined,
+  appPrefix: string,
+): string | undefined {
+  if (!appRoot) return undefined
+  const absPath = join(appRoot, 'src', 'branding.ts')
+  if (!existsSync(absPath)) return undefined
+  const fallback = `${appPrefix}src/branding.ts:APP_NAME,LOGO_SIZE,WEBSITE_URL,APP_DESCRIPTION,BRAND_COLOR`
+  try {
+    const src = readFileSync(absPath, 'utf8')
+    if (!src.trim()) return fallback
+    const names = [...src.matchAll(/^export\s+const\s+([A-Z][A-Z0-9_]*)\b/gm)].map((m) => m[1]!)
+    if (names.length === 0) return fallback
+    return `${appPrefix}src/branding.ts:${names.slice(0, 6).join(',')}`
+  } catch (_error) {
+    return fallback
   }
 }
 
@@ -5048,13 +5253,28 @@ function enforceScaffoldBudget(
   if (tryStep(() => delete compact.configuredCapabilities, true)) return out
   if (
     tryStep(() => {
-      if (Array.isArray(compact.packages) && (compact.contracts || compact.editMap)) {
+      if (
+        Array.isArray(compact.packages) &&
+        (compact.contracts || compact.editMap || compact.editPoints)
+      ) {
         delete compact.packages
       }
     }, true)
   )
     return out
   if (tryStep(() => delete compact.contractExports, true)) return out
+  if (
+    tryStep(() => {
+      if (compact.template === null) delete compact.template
+    }, true)
+  )
+    return out
+  if (
+    tryStep(() => {
+      if (compact.packageCount !== undefined) delete compact.packageCount
+    }, true)
+  )
+    return out
   if (
     tryStep(() => {
       for (const key of Object.keys(compact)) {
@@ -5078,9 +5298,10 @@ function enforceScaffoldBudget(
   )
     return out
 
-  // 3. Compact verbose prose in `editPoints`, repetitive `appResources` signatures, `contracts.tests`
-  // inline snippet, and `trust` BEFORE shrinking `alreadyWired` edit-critical summaries or touching
-  // `contracts`, `mountedRoutes`, `resourceModels`, or `editMap`.
+  // 3. Trim redundant prose, duplicate metadata, and whitespace FIRST, before shedding usable
+  // edit contracts (`editMap.app` styling/branding paths, `contracts.shell`/`header`/`auth`,
+  // `alreadyWired` Login/Signup/AppLayout contracts, `resourceModels`, `editPoints.api` DTO inputs,
+  // `appResources` hook signatures + cache invalidation prefixes, or `editPoints.static`).
   if (
     tryStep(() => {
       const c = compact.contracts as Record<string, unknown> | undefined
@@ -5094,9 +5315,8 @@ function enforceScaffoldBudget(
     })
   )
     return out
-  // Collapse repetitive resource hook/mutation signatures and redundant whitespace in
-  // `resourceModels` early so multi-resource apps retain edit-critical shell/test facts
-  // inside the 4,500-char cap without losing types or nullability.
+  // Tighten whitespace in `resourceModels` and `appResources` without dropping any DTO fields,
+  // nullability, callable signatures, or cache invalidation prefixes.
   if (
     tryStep(() => {
       const rm = compact.resourceModels as Record<string, string> | undefined
@@ -5125,28 +5345,20 @@ function enforceScaffoldBudget(
       if (!ar || typeof ar !== 'object') return
       let changed = false
       for (const [file, items] of Object.entries(ar)) {
-        if (items.length < 4) continue
-        const callables = items.filter((item) => item.includes('('))
-        const source = callables.length > 0 ? callables : items
-        const collapsed = source.map((sig) =>
-          sig
+        const tight = items.map((s) =>
+          s
             .replace(/:\s+/g, ':')
             .replace(/,\s+/g, ',')
             .replace(/;\s+/g, ';')
-            .replace(/\s*\|\s*/g, '|')
-            .replace(/Record<string,unknown>/g, 'Obj')
-            .replace(/Promise<\{[^}]+\}>/g, 'Promise<Obj>'),
+            .replace(/\s*\|\s*/g, '|'),
         )
-        if (
-          collapsed.length !== items.length ||
-          collapsed.some((next, idx) => next !== items[idx])
-        ) {
-          ar[file] = collapsed
+        if (tight.some((t, i) => t !== items[i])) {
+          ar[file] = tight
           changed = true
         }
       }
       if (!changed) return
-    }, true)
+    })
   )
     return out
   const needsContinuationRoom = (): boolean =>
@@ -5191,6 +5403,14 @@ function enforceScaffoldBudget(
       shortFallbacks.static &&
       ep.static &&
       tryStep(() => {
+        if (typeof compact.infra === 'string') delete compact.infra
+      }, true)
+    )
+      return out
+    if (
+      shortFallbacks.static &&
+      ep.static &&
+      tryStep(() => {
         ep.static = shortFallbacks.static!
       }, true)
     )
@@ -5212,12 +5432,6 @@ function enforceScaffoldBudget(
       })
     )
       return out
-    if (
-      tryStep(() => {
-        delete ep.static
-      }, true)
-    )
-      return out
   }
   if (
     tryStep(() => {
@@ -5226,7 +5440,8 @@ function enforceScaffoldBudget(
       const shortened: Record<string, string> = {}
       let changed = false
       for (const [file, summary] of Object.entries(aw)) {
-        const compactSummary = summary.replace(/\s+\([^)]*\)$/, '').trim()
+        const isAuthPage = /(?:^|\/)pages\/(?:Login|Signup)\.tsx$/.test(file)
+        const compactSummary = isAuthPage ? summary : summary.replace(/\s+\([^)]*\)$/, '').trim()
         shortened[file] = compactSummary || summary
         if (shortened[file] !== summary) changed = true
       }
@@ -5234,102 +5449,38 @@ function enforceScaffoldBudget(
     })
   )
     return out
-
-  // 4. Trim secondary resource shapes & non-callable re-exports while keeping `contracts`
-  // (`forms`, `pagination`, `header`, `shell`, `auth`, `runtime`, `query`, `tests`),
-  // `mountedRoutes`, primary callable `appResources`, `editMap`, `alreadyWired` behavioral
-  // summaries, auth/viewer defaults, and `editPoints.verify` intact as long as possible.
-  // Never drop `alreadyWired` here while `trust` still tells the caller to trust `alreadyWired`.
-  if (
-    tryStep(() => {
-      const ar = compact.appResources as Record<string, string[]> | undefined
-      if (!ar || typeof ar !== 'object') return
-      for (const [file, items] of Object.entries(ar)) {
-        const callables = items.filter((item) => item.includes('('))
-        if (callables.length > 0) ar[file] = callables
-      }
-    }, true)
-  )
-    return out
-  if (
-    tryStep(() => {
-      const rm = compact.resourceModels as Record<string, string> | undefined
-      if (!rm || typeof rm !== 'object') return
-      let changed = false
-      for (const [k, v] of Object.entries(rm)) {
-        const tight = v
-          .replace(/\s*\|\s*/g, '|')
-          .replace(/,\s+/g, ',')
-          .replace(/;\s+/g, ';')
-          .replace(/:\s+/g, ':')
-          .replace(/\{\s+/g, '{')
-          .replace(/\s+\}/g, '}')
-        if (tight !== v) {
-          rm[k] = tight
-          changed = true
-        }
-      }
-      if (!changed) return
-    }, true)
-  )
-    return out
-  if (
-    tryStep(() => {
-      const ar = compact.appResources as Record<string, string[]> | undefined
-      if (!ar || typeof ar !== 'object') return
-      let changed = false
-      for (const [file, items] of Object.entries(ar)) {
-        const tight = items.map((s) =>
-          s
-            .replace(/:\s+/g, ':')
-            .replace(/,\s+/g, ',')
-            .replace(/;\s+/g, ';')
-            .replace(/\s*\|\s*/g, '|'),
-        )
-        if (tight.some((t, i) => t !== items[i])) {
-          ar[file] = tight
-          changed = true
-        }
-      }
-      if (!changed) return
-    })
-  )
-    return out
   if (
     tryStep(() => {
       const c = compact.contracts as Record<string, unknown> | undefined
-      if (c && typeof c === 'object' && typeof c.tests === 'string') {
-        // Shed only optional trailing cleanup & inline snippet hints; NEVER rewrite valid ESM import
-        // statements or call signatures into invalid path-as-argument syntax.
-        const tighter = c.tests
-          .replace(
-            /;const a=await startTestApi\(\);try\{[^}]*\}finally\{await a\.cleanup\(\)\}/g,
-            '',
-          )
-          .replace(/;isolated rate-limits/g, '')
-          .replace(/,opts\.fetch\+auto unmount cleanup/g, '')
-          .replace(/,getQueryClient\(\)\.clear\(\) \('@molecule\/app-query'\)/g, '')
-          .replace(/;cover custom pages/g, '')
-          .replace(/,authClient\.logout\(\)/g, '')
-        if (tighter !== c.tests) c.tests = tighter
+      if (
+        ep &&
+        typeof ep === 'object' &&
+        typeof ep.verify === 'string' &&
+        c &&
+        typeof c === 'object' &&
+        typeof c.tests === 'string' &&
+        c.tests.includes('expectHttpResponse')
+      ) {
+        const nextVerify = ep.verify.replace(
+          / \(preflight-browser,e2e; expectHttpResponse\(\) only for intentional error actions\)/,
+          ' (preflight-browser,e2e)',
+        )
+        if (nextVerify !== ep.verify) ep.verify = nextVerify
       }
     }, true)
   )
     return out
   if (
     tryStep(() => {
-      const em = compact.editMap as { api?: string[]; app?: string[] } | undefined
-      if (!em || typeof em !== 'object' || !Array.isArray(em.app) || em.app.length <= 3) return
-      // Shed secondary styling/brand paths already referenced in contracts.ui while keeping
-      // primary entry points (App, Home, locale table).
-      const primary = em.app.filter((p) =>
-        /(?:^|\/)(?:App\.(?:tsx|vue|svelte)|app\.component\.ts|pages\/Home\.tsx|locales\/[^/]+\/ui\.ts)$/.test(
-          p,
-        ),
-      )
-      if (primary.length > 0 && primary.length < em.app.length) {
-        em.app = primary
+      if (ep && typeof ep === 'object' && typeof ep.verify === 'string') {
+        ep.verify = ep.verify.replace(/;cover custom pages/g, '')
       }
+    }, true)
+  )
+    return out
+  if (
+    tryStep(() => {
+      if (compact.brandingCommand !== undefined) delete compact.brandingCommand
     }, true)
   )
     return out
@@ -5355,30 +5506,28 @@ function enforceScaffoldBudget(
     }, true)
   )
     return out
-  if (
-    ep &&
-    typeof ep === 'object' &&
-    typeof ep.api === 'string' &&
-    /;(?:create|update):\{[^}]+\}/.test(ep.api)
-  ) {
-    if (
-      tryStep(() => {
-        ep.api = ep.api.replace(/;(?:create|update):\{[^}]+\}/g, '')
-      }, true)
-    )
-      return out
-  }
-  // Shed optional scaffold metadata and tighten verbose contract/alreadyWired phrasing BEFORE
-  // dropping `infra`, `resourceModels`, `editPoints.api`, or collapsing `alreadyWired` to bare filenames.
+  if (tryStep(() => delete compact.infra, true)) return out
+  // Compact verbose prose in `contracts` and `alreadyWired` (preserving every usable edit contract:
+  // Login/Signup IDs & exact accessible labels, AppLayout `layout:'none'`, UserMenu `/login,/signup`,
+  // server `/health/ready`, testServer/renderApp/smoke contracts, theme.css/Header/branding).
   if (
     tryStep(() => {
-      if (compact.template === null) delete compact.template
-    }, true)
-  )
-    return out
-  if (
-    tryStep(() => {
-      if (compact.packageCount !== undefined) delete compact.packageCount
+      const c = compact.contracts as Record<string, unknown> | undefined
+      if (c && typeof c === 'object' && typeof c.tests === 'string') {
+        // Shed only optional trailing cleanup & inline snippet hints; NEVER rewrite valid ESM import
+        // statements or call signatures into invalid path-as-argument syntax.
+        const tighter = c.tests
+          .replace(
+            /;const a=await startTestApi\(\);try\{[^}]*\}finally\{await a\.cleanup\(\)\}/g,
+            '',
+          )
+          .replace(/;isolated rate-limits/g, '')
+          .replace(/,opts\.fetch\+auto unmount cleanup/g, '')
+          .replace(/,getQueryClient\(\)\.clear\(\) \('@molecule\/app-query'\)/g, '')
+          .replace(/;cover custom pages/g, '')
+          .replace(/,authClient\.logout\(\)/g, '')
+        if (tighter !== c.tests) c.tests = tighter
+      }
     }, true)
   )
     return out
@@ -5525,27 +5674,46 @@ function enforceScaffoldBudget(
     }, true)
   )
     return out
+  // Trim duplicate stock `/api/users/*` auth endpoints in `mountedRoutes` when stock auth routes
+  // are already documented in `trust`, preserving the handler key and all non-auth resource routes.
   if (
     tryStep(() => {
-      const c = compact.contracts as Record<string, unknown> | undefined
-      if (
-        ep &&
-        typeof ep === 'object' &&
-        typeof ep.verify === 'string' &&
-        c &&
-        typeof c === 'object' &&
-        typeof c.tests === 'string' &&
-        c.tests.includes('expectHttpResponse')
-      ) {
-        const nextVerify = ep.verify.replace(
-          / \(preflight-browser,e2e; expectHttpResponse\(\) only for intentional error actions\)/,
-          ' (preflight-browser,e2e)',
-        )
-        if (nextVerify !== ep.verify) ep.verify = nextVerify
+      const mr = compact.mountedRoutes as Record<string, string[]> | undefined
+      if (!mr || typeof mr !== 'object') return
+      let changed = false
+      for (const [file, routes] of Object.entries(mr)) {
+        if (
+          Array.isArray(routes) &&
+          routes.length > 4 &&
+          routes.every((r) => /^(?:GET|POST|PUT|PATCH|DELETE)\s+\/api\/users(?:\/|$)/i.test(r))
+        ) {
+          const core = routes.filter((r) =>
+            /^(?:POST\s+\/api\/users(?:\/log-in|\/logout)?|GET\s+\/api\/users\/me)$/i.test(r),
+          )
+          if (core.length > 0 && core.length < routes.length) {
+            mr[file] = [...core, `... (+${routes.length - core.length} /api/users/:id)`]
+            changed = true
+          }
+        }
       }
+      if (!changed) return
     }, true)
   )
     return out
+  if (
+    ep &&
+    typeof ep === 'object' &&
+    shortFallbacks.static &&
+    ep.static &&
+    tryStep(() => {
+      ep.static = shortFallbacks.static!
+    }, true)
+  )
+    return out
+
+  // 4. Secondary edit-contract tightening (preserving Login/Signup labels, styling/theme/branding,
+  // `appResources` hooks + invalidation prefixes, `resourceModels`, and `editMap.app` as long as
+  // possible before ever shedding any edit contract).
   if (
     tryStep(() => {
       const c = compact.contracts as Record<string, unknown> | undefined
@@ -5562,52 +5730,30 @@ function enforceScaffoldBudget(
     return out
   if (
     tryStep(() => {
-      const c = compact.contracts as Record<string, unknown> | undefined
-      if (c && typeof c === 'object' && 'shell' in c) delete c.shell
-    }, true)
-  )
-    return out
-  if (
-    tryStep(() => {
-      if (compact.brandingCommand !== undefined) delete compact.brandingCommand
-    }, true)
-  )
-    return out
-  if (
-    tryStep(() => {
-      if (ep && typeof ep === 'object' && typeof ep.verify === 'string') {
-        ep.verify = ep.verify.replace(/;cover custom pages/g, '')
+      const ar = compact.appResources as Record<string, string[]> | undefined
+      if (!ar || typeof ar !== 'object') return
+      let changed = false
+      for (const [file, items] of Object.entries(ar)) {
+        const callables = items.filter((item) => item.includes('('))
+        const source = callables.length > 0 ? callables : items
+        const collapsed = source.map((sig) =>
+          sig
+            .replace(/Record<string,unknown>/g, 'Obj')
+            .replace(/Promise<\{[^}]+\}>/g, 'Promise<Obj>'),
+        )
+        if (
+          collapsed.length !== items.length ||
+          collapsed.some((next, idx) => next !== items[idx])
+        ) {
+          ar[file] = collapsed
+          changed = true
+        }
       }
+      if (!changed) return
     }, true)
   )
     return out
-  if (tryStep(() => delete compact.infra, true)) return out
-  if (
-    tryStep(() => {
-      const c = compact.contracts as Record<string, unknown> | undefined
-      if (
-        c &&
-        typeof c === 'object' &&
-        typeof c.api === 'string' &&
-        !c.api.includes('->') &&
-        !c.api.includes('err:')
-      ) {
-        delete c.api
-      }
-    }, true)
-  )
-    return out
-  if (tryStep(() => delete compact.resourceModels, true)) return out
-  if (ep && typeof ep === 'object') {
-    if (
-      tryStep(() => {
-        delete ep.api
-      }, true)
-    )
-      return out
-  }
-  // Bound oversized diagnostic fields before ever collapsing `alreadyWired` behavioral summaries
-  // into bare filenames or dropping `contracts.runtime` / `contracts.query` / `contracts.header`.
+  // Bound oversized diagnostic fields before touching secondary edit contracts or `alreadyWired`.
   for (const [strCap, listCap] of [
     [600, 10],
     [300, 6],
@@ -5623,9 +5769,9 @@ function enforceScaffoldBudget(
     )
       return out
   }
-  // Secondary concise deduplication BEFORE ever collapsing `alreadyWired` behavioral summaries
-  // into bare filenames: keeps every file mapped to its real behavior while freeing ~220 chars
-  // of headroom for rich multi-resource + E2E scaffolds with long project paths.
+  // Secondary concise deduplication BEFORE shedding any `editMap`, `resourceModels`, `contracts.shell`,
+  // or collapsing `alreadyWired` into bare filenames: preserves Login/Signup labels, AppLayout
+  // `layout:'none'`, and real per-file behavior while freeing headroom for rich multi-resource apps.
   if (
     tryStep(() => {
       const aw = compact.alreadyWired as Record<string, string> | string[] | undefined
@@ -5636,34 +5782,44 @@ function enforceScaffoldBudget(
         for (const [file, summary] of Object.entries(aw)) {
           const next = summary
             .replace(
-              /^BrowserRouter>AppRoot>AppLayout>RouteAccess$/,
-              'BrowserRouter>AppLayout>RouteAccess',
+              /^create\(port\?\):\/api,\/health\/ready\(503->200\),CSRF,static;devSeed$/,
+              'create():/api,/health/ready(503->200),CSRF',
             )
-            .replace(/^AppLayout:layout:'none' opts out$/, "layout:'none' opts out")
+            .replace(
+              /^startTestApi\(\):signupUser,createClient,assertLogoutRevokes,restart,cleanup$/,
+              'startTestApi():signupUser,assertLogoutRevokes',
+            )
+            .replace(/^BrowserRouter>AppRoot>AppLayout>RouteAccess$/, 'AppLayout>RouteAccess')
+            .replace(/^AppLayout:layout:'none' opts out$/, "layout:'none'")
             .replace(
               /^AuthGuard,RouteAccess,AppRoute,privateViews:matched-ancestor$/,
-              'RouteAccess,privateViews:matched-ancestor',
+              'RouteAccess,privateViews',
             )
             .replace(
               /^UserMenu\(\):null on \/login,\/signup;guest auth,authed Log out$/,
-              'null on /login,/signup;guest auth,authed logout',
+              'null on /login,/signup;authed logout',
             )
             .replace(
               /^UserMenu\(\):null on \/login,\/signup;guest auth,authed drawer\+logout$/,
-              'null on /login,/signup;guest auth,authed drawer+logout',
+              'null on /login,/signup;authed drawer+logout',
             )
             .replace(
               /^renderRoute,renderApp,waitForCondition,createTestSession,mockFetch$/,
-              'renderRoute,renderApp,waitForCondition,mockFetch',
+              'renderRoute,renderApp',
             )
             .replace(
               /^test:private->\/login,omits \/login\+\/signup on \/login,authed nav\+aria-current\+h1$/,
-              'test:private->/login,no /login+/signup on /login,nav+aria-current+h1',
+              'test:nav+aria-current',
             )
             .replace(
               /^test:hides a\[href="\/"\] signed-out,aria-current signed-in$/,
-              'test:hides a[href="/"] guest,aria-current authed',
+              'test:a[href="/"]',
             )
+            .replace(/^globalSetup\(config\)$/, 'globalSetup')
+            .replace(/^Playwright smoke\(expectHttpResponse\)$/, 'smoke(expectHttpResponse)')
+            .replace(/^(?:Login|Signup):\s*/, '')
+            .replace(/;\s*redirects via getSafeRedirectFrom$/, ';getSafeRedirectFrom')
+            .replace(/,\s+(?=#|submit\s+")/g, ',')
           terse[file] = next
           if (next !== summary) changed = true
         }
@@ -5704,17 +5860,273 @@ function enforceScaffoldBudget(
           }
         }
         if (typeof c.tests === 'string') {
-          const next = c.tests.replace(
-            /E2E:expectHttpResponse\(\{method,path,status,phase,count\},fn\) \('@molecule\/app-e2e-fixtures-default'\) intentional error actions only; unexpected 401s fail\./,
-            "E2E:expectHttpResponse({method,path,status,phase,count},fn) '@molecule/app-e2e-fixtures-default'(intentional errors only;401s fail).",
-          )
+          const next = c.tests
+            .replace(
+              /E2E:expectHttpResponse\(\{method,path,status,phase,count\},fn\) \('@molecule\/app-e2e-fixtures-default'\) intentional error actions only; unexpected 401s fail\./,
+              "E2E:expectHttpResponse({method,path,status,phase,count},fn) '@molecule/app-e2e-fixtures-default'(intentional errors only;401s fail).",
+            )
+            .replace(
+              /resp:TestResponse<T>\{status,ok,body,headers,text,setCookies\}/,
+              'TestResponse{status,ok,body,headers,setCookies}',
+            )
+            .replace(
+              /signupUser\(\{email,password,username\?,name\?\},client\?\)->\{response,user,accessToken\}/,
+              'signupUser(input)->{user,accessToken}',
+            )
+            .replace(
+              /createClient\(\) per actor \(\{headers\?,cookies\?\}\)/,
+              'createClient() per actor',
+            )
+            .replace(
+              /assertLogoutRevokes\(tokenOrOpts\?\)->\{before,logout,after\}/,
+              'assertLogoutRevokes()',
+            )
+            .replace(
+              /,MountedApp\{container,rerender,unmount\},\{fetch\?,clearQueryCache\?\}/,
+              ',{container,rerender,unmount}',
+            )
           if (next !== c.tests) {
             c.tests = next
             changed = true
           }
         }
       }
+      if (
+        ep &&
+        typeof ep === 'object' &&
+        typeof ep.api === 'string' &&
+        c &&
+        typeof c === 'object' &&
+        typeof c.api === 'string' &&
+        c.api.includes('err:')
+      ) {
+        const nextApi = ep.api
+          .replace(/;err:[0-9/]+/g, '')
+          .replace(/\(:resourceType=singular lowercase\)/g, '(:resourceType=singular)')
+        if (nextApi !== ep.api) {
+          ep.api = nextApi
+          changed = true
+        }
+      }
+      if (ep && typeof ep === 'object' && typeof ep.verify === 'string') {
+        const nextVerify = ep.verify.replace(
+          /check_project\(\{steps:"typecheck,lint,build,unit,e2e",fix:true\}\)\. Playwright E2E is configured \(preflight-browser,e2e\)\./,
+          'check_project({steps:"typecheck,lint,build,unit,preflight-browser,e2e",fix:true}).',
+        )
+        if (nextVerify !== ep.verify) {
+          ep.verify = nextVerify
+          changed = true
+        }
+      }
+      if (typeof compact.trust === 'string') {
+        const nextTrust = compact.trust
+          .replace(/^Installed scaffold\.\s*/, '')
+          .replace(/;\s*only open edited files\.$/, '.')
+        if (nextTrust !== compact.trust) {
+          compact.trust = nextTrust
+          changed = true
+        }
+      }
       if (!changed) return
+    }, true)
+  )
+    return out
+  // Merge same-path HTTP methods in `mountedRoutes` (e.g. GET|PUT|DELETE /api/items/:id) BEFORE
+  // shedding `contracts.shell`, `resourceModels`, `editPoints.api` DTO shapes, or `editMap.app`.
+  if (
+    tryStep(() => {
+      const mr = compact.mountedRoutes as Record<string, string[]> | undefined
+      if (!mr || typeof mr !== 'object') return
+      let changed = false
+      for (const [file, routes] of Object.entries(mr)) {
+        if (!Array.isArray(routes) || routes.length < 2) continue
+        const byPath = new Map<string, string[]>()
+        const passthrough: string[] = []
+        for (const r of routes) {
+          const m = /^([A-Z]+)\s+(\S+)$/.exec(r)
+          if (!m) {
+            passthrough.push(r)
+            continue
+          }
+          const methods = byPath.get(m[2]!) ?? []
+          if (!methods.includes(m[1]!)) methods.push(m[1]!)
+          byPath.set(m[2]!, methods)
+        }
+        const merged = [
+          ...[...byPath.entries()].map(([p, ms]) => `${ms.join('|')} ${p}`),
+          ...passthrough,
+        ]
+        if (merged.length < routes.length) {
+          mr[file] = merged
+          changed = true
+        }
+      }
+      if (!changed) return
+    }, true)
+  )
+    return out
+  // Deduplicate repeated nested object shapes in `resourceModels` (e.g. identical `author?:{...}|null`
+  // across models) and tighten secondary `contracts` boilerplate BEFORE shedding `contracts.shell`,
+  // `resourceModels`, or `editMap.app`.
+  if (
+    tryStep(() => {
+      let changed = false
+      const rm = compact.resourceModels as Record<string, string> | undefined
+      if (rm && typeof rm === 'object') {
+        const seenNested = new Map<string, string>()
+        for (const [modelName, rawFields] of Object.entries(rm)) {
+          let next = rawFields.replace(/Record<string,unknown>/g, 'Obj')
+          next = next.replace(
+            /\b([a-z][A-Za-z0-9]*)(\??):(\{[^}]{32,}\}(?:\|null)?)/g,
+            (full, prop: string, opt: string, shape: string) => {
+              const firstRef = seenNested.get(shape)
+              if (firstRef) return `${prop}${opt}:${firstRef}`
+              seenNested.set(shape, `${modelName}['${prop}']`)
+              return full
+            },
+          )
+          if (next !== rawFields) {
+            rm[modelName] = next
+            changed = true
+          }
+        }
+      }
+      const c = compact.contracts as Record<string, unknown> | undefined
+      if (c && typeof c === 'object') {
+        if (typeof c.auth === 'string') {
+          const next = c.auth
+            .replace(/^setAuthTokenSource,/, '')
+            .replace(/;cfg:Bearer,memory,\/users\/me/, '')
+          if (next !== c.auth) {
+            c.auth = next
+            changed = true
+          }
+        }
+        if (typeof c.runtime === 'string') {
+          const next = c.runtime
+            .replace(/^local:http:\/\/localhost:(\d+)\(app\),:(\d+)\(api\),/, ':$1(app),:$2(api),')
+            .replace(
+              /\/health\/ready 503 at boot:poll w\/timeout or check_project smoke/,
+              '/health/ready 503:poll or smoke',
+            )
+          if (next !== c.runtime) {
+            c.runtime = next
+            changed = true
+          }
+        }
+        if (typeof c.query === 'string') {
+          const next = c.query.replace(
+            /;getQueryClient\(\)\.invalidate\(prefix\)$/,
+            ';invalidate(prefix)',
+          )
+          if (next !== c.query) {
+            c.query = next
+            changed = true
+          }
+        }
+        if (typeof c.tests === 'string') {
+          const next = c.tests.replace(/\|renderApp\(el\)/, '')
+          if (next !== c.tests) {
+            c.tests = next
+            changed = true
+          }
+        }
+        if (typeof c.shell === 'string') {
+          const emApp = (compact.editMap as { app?: string[] } | undefined)?.app
+          const hasLocaleInEditMap =
+            Array.isArray(emApp) && emApp.some((p) => /locales\/[^/]+\/ui\.ts$/.test(p))
+          const next = (hasLocaleInEditMap ? c.shell.replace(/;\s*i18n:[^.;]+/, '') : c.shell)
+            .replace(/;\s+/g, ';')
+            .replace(/\.$/, '')
+          if (next !== c.shell) {
+            c.shell = next
+            changed = true
+          }
+        }
+      }
+      if (!changed) return
+    }, true)
+  )
+    return out
+  if (
+    tryStep(() => {
+      const c = compact.contracts as Record<string, unknown> | undefined
+      if (
+        c &&
+        typeof c === 'object' &&
+        typeof c.api === 'string' &&
+        !c.api.includes('->') &&
+        !c.api.includes('err:')
+      ) {
+        delete c.api
+      }
+    }, true)
+  )
+    return out
+  // Only under sustained overflow after all prose & duplicate trimming: shed edit-contract fields
+  // gradually, keeping `theme.css`/`index.css`/`branding.ts`/`Header.tsx` ahead of bare pruning.
+  if (
+    ep &&
+    typeof ep === 'object' &&
+    typeof ep.api === 'string' &&
+    /;(?:create|update):\{[^}]+\}/.test(ep.api)
+  ) {
+    if (
+      tryStep(() => {
+        ep.api = ep.api.replace(/;(?:create|update):\{[^}]+\}/g, '')
+      }, true)
+    )
+      return out
+  }
+  if (
+    tryStep(() => {
+      const em = compact.editMap as { api?: string[]; app?: string[] } | undefined
+      if (!em || typeof em !== 'object' || !Array.isArray(em.app) || em.app.length <= 4) return
+      // First shed only non-styling/non-branding helper paths (`routes.tsx`, `locales/brand.ts`)
+      // while preserving `App`, `Home`, `Header.tsx`, `branding.ts`, `theme.css`, `index.css`, and `ui.ts`.
+      const withoutMinor = em.app.filter(
+        (p) => !/(?:^|\/)(?:routes\.tsx?|locales\/brand\.ts)$/.test(p),
+      )
+      if (withoutMinor.length > 0 && withoutMinor.length < em.app.length) {
+        em.app = withoutMinor
+      }
+    }, true)
+  )
+    return out
+  if (
+    tryStep(() => {
+      const c = compact.contracts as Record<string, unknown> | undefined
+      if (c && typeof c === 'object' && 'shell' in c) delete c.shell
+    }, true)
+  )
+    return out
+  if (tryStep(() => delete compact.resourceModels, true)) return out
+  if (ep && typeof ep === 'object') {
+    if (
+      tryStep(() => {
+        delete ep.api
+      }, true)
+    )
+      return out
+    if (
+      tryStep(() => {
+        delete ep.static
+      }, true)
+    )
+      return out
+  }
+  if (
+    tryStep(() => {
+      const em = compact.editMap as { api?: string[]; app?: string[] } | undefined
+      if (!em || typeof em !== 'object' || !Array.isArray(em.app) || em.app.length <= 3) return
+      const primary = em.app.filter((p) =>
+        /(?:^|\/)(?:App\.(?:tsx|vue|svelte)|app\.component\.ts|pages\/Home\.tsx|locales\/[^/]+\/ui\.ts)$/.test(
+          p,
+        ),
+      )
+      if (primary.length > 0 && primary.length < em.app.length) {
+        em.app = primary
+      }
     }, true)
   )
     return out
@@ -6791,7 +7203,8 @@ export function compactScaffoldResult(
     const reactTestsContract = `${apiTestsContractPart}UI:import { renderRoute, renderApp, waitForCondition } from '../test-utils/renderApp.js' (renderRoute(initialPath${hasAppAuthUi ? ',{session?}' : ''})|renderApp(el)),resp:MountedApp{container,rerender,unmount},opts:{fetch?,clearQueryCache?}${renderAppCustomSuffix},getQueryClient().clear() ('@molecule/app-query');cover custom pages.${e2eContractPart}`
     const otherFwTestsContract = `${apiTestsContractPart}UI: setupProviders(), getQueryClient().clear(); cover custom pages.${e2eContractPart}`
     const hasAppEntryFile = Boolean(appRoot && existsSync(join(appRoot, 'src', 'App.tsx')))
-    const hasBrandingFile = Boolean(appRoot && existsSync(join(appRoot, 'src', 'branding.ts')))
+    const brandingContract = extractBrandingContract(appRoot, appPrefix)
+    const hasBrandingFile = Boolean(brandingContract)
     const hasHomePageFile = Boolean(
       appRoot && existsSync(join(appRoot, 'src', 'pages', 'Home.tsx')),
     )
@@ -6803,17 +7216,21 @@ export function compactScaffoldResult(
           ]
         : []),
       ...(hasHomePageFile ? ['Home.tsx(replace /)'] : []),
-      ...(hasBrandingFile
-        ? ['branding.ts:APP_NAME,LOGO_SIZE,WEBSITE_URL,APP_DESCRIPTION,BRAND_COLOR']
-        : []),
+      ...(brandingContract ? [brandingContract] : []),
       ...(hasAppEntryFile || hasBrandingFile ? [`i18n:${appLocalePath}`] : []),
     ]
     const otherFwShellParts = [
-      ...(hasBrandingFile
-        ? ['branding.ts:APP_NAME,LOGO_SIZE,WEBSITE_URL,APP_DESCRIPTION,BRAND_COLOR']
-        : []),
+      ...(brandingContract ? [brandingContract] : []),
       ...(hasBrandingFile ? [`i18n:${appLocalePath}`] : []),
     ]
+    const themeCssContract =
+      !isStatic && !isEdgeWorker && hasApp
+        ? extractThemeCssContract(appRoot, appPrefix)
+        : "theme.css vars([data-mol-mode='dark'])"
+    const headerContract =
+      !isStatic && !isEdgeWorker && hasApp && isReact
+        ? extractHeaderContract(appRoot, appPrefix, hasAppAuthUi)
+        : undefined
     const dtoOwnershipNote =
       !isStatic && !isEdgeWorker && hasApi
         ? extractDtoOwnershipNote(
@@ -6860,11 +7277,9 @@ export function compactScaffoldResult(
       !isStatic && !isEdgeWorker && hasApp
         ? isReact
           ? {
-              ui: `Use ${reactUiKitPkg} + getClassMap() ${classMapKeyPatterns}; no custom page/component .css files or raw Tailwind; theme.css vars; @utility in index.css + AppStyles + cm.appStyle(); useListRoute().`,
+              ui: `Use ${reactUiKitPkg} + getClassMap() ${classMapKeyPatterns}; no custom page/component .css files or raw Tailwind; ${themeCssContract}; @utility in index.css + AppStyles + cm.appStyle(); useListRoute().`,
               ...(reactShellParts.length > 0 ? { shell: `${reactShellParts.join('; ')}.` } : {}),
-              header: hasAppAuthUi
-                ? "<AppHeader appName={APP_NAME} userMenu={<UserMenu />} />('@molecule/app-header-react';aria-current,no custom <nav>;themeToggle={null} only for single-theme apps without dark-mode CSS,keep toggle if dark styles exist)."
-                : "<AppHeader appName={APP_NAME} />('@molecule/app-header-react';aria-current,no custom <nav>;themeToggle={null} only for single-theme apps without dark-mode CSS,keep toggle if dark styles exist).",
+              header: headerContract!,
               forms: "<Form noValidate onFormSubmit={...}>('@molecule/app-ui-react').",
               pagination:
                 '<Pagination page={page} totalPages={totalPages} onChange={setPage}/>(useListRoute(),never useState(1)).',
@@ -6875,7 +7290,7 @@ export function compactScaffoldResult(
               tests: reactTestsContract,
             }
           : {
-              ui: `Use ${uiKitPkg} + getClassMap() ${classMapKeyPatterns}; no custom page/component .css files or raw Tailwind; theme.css vars; @utility in index.css + AppStyles + cm.appStyle().`,
+              ui: `Use ${uiKitPkg} + getClassMap() ${classMapKeyPatterns}; no custom page/component .css files or raw Tailwind; ${themeCssContract}; @utility in index.css + AppStyles + cm.appStyle().`,
               ...(otherFwShellParts.length > 0
                 ? { shell: `${otherFwShellParts.join('; ')}.` }
                 : {}),
@@ -7027,6 +7442,7 @@ export function compactScaffoldResult(
                 'src/build.ts',
                 'src/dev.ts',
                 'public/site.css',
+                'public/site.js',
                 'vitest.config.ts',
                 'playwright.config.ts',
                 'src/__tests__/build.test.ts',
@@ -7146,8 +7562,20 @@ export function compactScaffoldResult(
                   ? `UserMenu(): guest /login+/signup on public${authPageClause}; authed drawer+logout`
                   : `UserMenu(): guest /login+/signup on public${authPageClause}; authed name+Log out`,
               )
-              addIfExists(`${appPrefix}src/pages/Login.tsx`, 'Login()')
-              addIfExists(`${appPrefix}src/pages/Signup.tsx`, 'Signup()')
+              addIfExists(
+                `${appPrefix}src/pages/Login.tsx`,
+                extractAuthPageContract(
+                  join(projectPath, `${appPrefix}src/pages/Login.tsx`),
+                  'login',
+                ),
+              )
+              addIfExists(
+                `${appPrefix}src/pages/Signup.tsx`,
+                extractAuthPageContract(
+                  join(projectPath, `${appPrefix}src/pages/Signup.tsx`),
+                  'signup',
+                ),
+              )
               addIfExists(
                 `${appPrefix}src/test-utils/renderApp.tsx`,
                 hasAppAuthUi
@@ -7363,11 +7791,15 @@ export function compactScaffoldResult(
         : hasAuth
           ? `${scaffoldState}. ${fallbackAuthNote};principal:String(user.id)|'anonymous'|'public'. ${compactNoBulkCat}`
           : `${scaffoldState}. No auth/login;principal:'public'. ${compactNoBulkCat}`
-    const verifyFallback = hasApp
+    const verifyFallback = isStaticNode
       ? hasE2E
-        ? `${readmeNote};check_project({steps:"${verifySteps}",fix:true});cover custom pages. Playwright E2E is configured (preflight-browser,e2e; expectHttpResponse() only for intentional error actions).`
-        : `${readmeNote};check_project({steps:"${verifySteps}",fix:true});cover custom pages. Browser UI checks: e2e:true at scaffold or local @playwright/test + check_project({steps:"preflight-browser,e2e"}) (no /tmp Playwright).`
-      : `${readmeNote};check_project({steps:"${verifySteps}",fix:true})`
+        ? `README;check_project({steps:"${verifySteps}",fix:true}). Playwright is already configured (preflight-browser,e2e).`
+        : `README;check_project({steps:"${verifySteps}",fix:true}). Browser checks: e2e:true or local @playwright/test + preflight-browser,e2e (no /tmp).`
+      : hasApp
+        ? hasE2E
+          ? `${readmeNote};check_project({steps:"${verifySteps}",fix:true});cover custom pages. Playwright E2E is configured (preflight-browser,e2e; expectHttpResponse() only for intentional error actions).`
+          : `${readmeNote};check_project({steps:"${verifySteps}",fix:true});cover custom pages. Browser UI checks: e2e:true at scaffold or local @playwright/test + check_project({steps:"preflight-browser,e2e"}) (no /tmp Playwright).`
+        : `${readmeNote};check_project({steps:"${verifySteps}",fix:true})`
     return enforceScaffoldBudget(
       compact,
       budgetChars,
@@ -7377,7 +7809,7 @@ export function compactScaffoldResult(
         ...(isStaticNode
           ? {
               static:
-                'Edit src/site.ts, src/content.ts, src/render.ts (headStyles before site.css), src/site-hooks.ts, src/build.ts, public/site.css, posts/*.md.',
+                'src/site.ts (config/origin/basePath), src/content.ts (pure Markdown loader), src/site-hooks.ts (enrichPosts, extraFiles, watchDirs, validateDist; @molecule/api-static-verify already validates deployment URLs), src/render.ts (headStyles before site.css), src/build.ts, public/site.css, public/site.js, posts/*.md.',
             }
           : {}),
         ...(hasApi

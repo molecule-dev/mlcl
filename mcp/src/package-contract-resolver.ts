@@ -37,6 +37,7 @@ import {
   CONTRACT_HARD_MAX_DEPTH,
   CONTRACT_HARD_MAX_REFERENCED_TYPES,
   type ContractDiagnostic,
+  type ContractInheritedGroup,
   type ContractMemberSummary,
   type ContractReferencedType,
   type ContractSymbol,
@@ -2978,7 +2979,9 @@ function extractInstalledReadmeTopics(readmeText: string | null): string[] {
 
 /**
  * Extract a compact runnable Quick Start code example directly from an installed README when
- * no registry `quickStart` snippet was supplied (e.g. bare contract lookup on installed packages).
+ * no registry `quickStart` snippet was supplied. When `targetSymbols` are supplied (targeted
+ * `symbols` lookup), prefers the first complete runnable snippet mentioning at least one
+ * requested symbol; returns `undefined` if no snippet mentions any requested symbol.
  * Never truncates an executable example mid-statement: accepts complete snippets up to 1,400 chars
  * and lets the budget-aware renderer keep the whole block or omit it cleanly with a pointer.
  */
@@ -2986,14 +2989,20 @@ function extractInstalledQuickStartExample(
   readmeText: string | null,
   packageName: string,
   entryFileText = '',
+  targetSymbols?: readonly string[],
 ): { sourcePackage: string; code: string } | undefined {
   if (!readmeText && !entryFileText) return undefined
   const snippets = extractInstalledExampleSnippets(entryFileText, readmeText)
+  const targetRes =
+    targetSymbols && targetSymbols.length > 0
+      ? targetSymbols.map((s) => new RegExp(`\\b${s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`))
+      : null
   for (const raw of snippets) {
     const code = stripEmDashes(raw.trim())
     if (!code || code.length > 1_400) continue
     // Skip shell install blocks (`npm install ...`, `pnpm add ...`, `mlcl add ...`).
     if (/^(?:\$\s*)?(?:npm|pnpm|yarn|bun|npx|mlcl)\s+(?:i|install|add)\b/i.test(code)) continue
+    if (targetRes && !targetRes.some((re) => re.test(code))) continue
     return { sourcePackage: packageName, code }
   }
   return undefined
@@ -4272,18 +4281,56 @@ function resolveRequestedMembersAcrossTypes(
       if (isOpt && typeStr.endsWith(' | undefined')) {
         typeStr = typeStr.slice(0, -' | undefined'.length)
       }
+      // For overloaded or verbose method signatures on non-generic interfaces, render the
+      // concise declared `(params) => ret` signatures directly from `.d.ts` AST declarations
+      // so overloaded methods (e.g. `sp`) keep every overload cleanly and named union aliases
+      // (e.g. `MaxWidthScale | Length`) stay concise while `collectTypeReferences` follows them.
+      const methodDecls = (prop.getDeclarations() ?? []).filter((d): d is tsTypes.MethodSignature =>
+        ts.isMethodSignature(d),
+      )
+      const hasGenericTypeArgs =
+        (arm.flags & ts.TypeFlags.Object) !== 0 &&
+        Boolean((arm as tsTypes.TypeReference).typeArguments?.length)
+      if (
+        methodDecls.length > 0 &&
+        !hasGenericTypeArgs &&
+        (methodDecls.length > 1 || typeStr.length > 180)
+      ) {
+        const declaredSigs: string[] = []
+        for (const mDecl of methodDecls) {
+          const sf = mDecl.getSourceFile()
+          const tParams = mDecl.typeParameters?.length
+            ? `<${mDecl.typeParameters.map((tp) => tp.getText(sf)).join(', ')}>`
+            : ''
+          const params = mDecl.parameters
+            .map((p) => p.getText(sf).replace(/\s+/g, ' ').trim())
+            .join(', ')
+          const ret = mDecl.type ? mDecl.type.getText(sf).replace(/\s+/g, ' ').trim() : 'void'
+          const sig = `${tParams}(${params}) => ${ret}`
+          if (!declaredSigs.includes(sig)) declaredSigs.push(sig)
+        }
+        if (declaredSigs.length > 0) {
+          typeStr = declaredSigs.join('; ')
+        }
+      }
       // Prefer a concise named type/alias (e.g. `Props` on `AccountSession.user`) when TS expands
       // an Omit/Pick alias into a huge >100-char anonymous object literal; `collectTypeReferences`
-      // still follows the full definition into `referencedTypes`.
-      if (typeStr.length > 100 && typeStr.startsWith('{')) {
+      // still follows the full definition into `referencedTypes`. Never collapse callable or
+      // overloaded method types into their own member name.
+      if (
+        typeStr.length > 100 &&
+        typeStr.startsWith('{') &&
+        pType.getCallSignatures().length === 0
+      ) {
         const aliasName = pType.aliasSymbol?.getName()
         const symName = pType.getSymbol()?.getName()
         const cleanNamed =
           aliasName &&
           !aliasName.startsWith('__') &&
+          aliasName !== memberName &&
           !['Omit', 'Pick', 'Partial', 'Required', 'Readonly', 'Record'].includes(aliasName)
             ? aliasName
-            : symName && !symName.startsWith('__') && symName !== 'Object'
+            : symName && !symName.startsWith('__') && symName !== 'Object' && symName !== memberName
               ? symName
               : undefined
         if (cleanNamed) typeStr = cleanNamed
@@ -4593,6 +4640,231 @@ function verifyWiringSnippetTypeCompatibility(
     }
   }
   return { ok: true }
+}
+
+/**
+ * Resolve own member inventory (when large) and inherited public members grouped by ancestor
+ * interface via the TypeScript type checker (`checker.getBaseTypes` + `checker.getPropertiesOfType`),
+ * skipping external DOM/platform lib bases and deduplicating child overrides.
+ */
+function resolveInterfaceInheritanceSummary(
+  ts: TS,
+  checker: tsTypes.TypeChecker,
+  target: tsTypes.Symbol,
+  symType: tsTypes.Type,
+  entryFile: tsTypes.SourceFile,
+  packageRoots: ReadonlyMap<string, AllowedPackage>,
+  realPkgRoot: string,
+): {
+  ownMemberIndex?: { methods: string[]; properties: string[] }
+  inheritedGroups?: ContractInheritedGroup[]
+} {
+  const memberNameOf = (member: tsTypes.TypeElement): string | null => {
+    if (!member.name) return null
+    if (
+      ts.isIdentifier(member.name) ||
+      ts.isStringLiteral(member.name) ||
+      ts.isNumericLiteral(member.name)
+    ) {
+      return member.name.text
+    }
+    return null
+  }
+  const isMethodElement = (member: tsTypes.TypeElement): boolean =>
+    ts.isMethodSignature(member) ||
+    (ts.isPropertySignature(member) && Boolean(member.type && ts.isFunctionTypeNode(member.type)))
+
+  const ownMethods: string[] = []
+  const ownProperties: string[] = []
+  const claimedNames = new Set<string>()
+  const targetIfaces = (target.declarations ?? []).filter((d): d is tsTypes.InterfaceDeclaration =>
+    ts.isInterfaceDeclaration(d),
+  )
+  for (const iface of targetIfaces) {
+    for (const member of iface.members) {
+      const name = memberNameOf(member)
+      if (!name || claimedNames.has(name)) continue
+      claimedNames.add(name)
+      if (isMethodElement(member)) ownMethods.push(name)
+      else ownProperties.push(name)
+    }
+  }
+  const ownMemberIndex =
+    ownMethods.length + ownProperties.length > MAX_DECL_MEMBERS_FULL
+      ? { methods: ownMethods, properties: ownProperties }
+      : undefined
+
+  if ((symType.flags & ts.TypeFlags.Object) === 0) {
+    return { ...(ownMemberIndex ? { ownMemberIndex } : {}) }
+  }
+
+  let initialBases: tsTypes.BaseType[]
+  try {
+    initialBases = checker.getBaseTypes(symType as tsTypes.InterfaceType)
+  } catch (_error) {
+    initialBases = []
+  }
+  if (initialBases.length === 0) {
+    return { ...(ownMemberIndex ? { ownMemberIndex } : {}) }
+  }
+
+  const visitedBases = new Set<tsTypes.Symbol>([target])
+  const queue: tsTypes.Type[] = [...initialBases]
+  const inheritedGroups: ContractInheritedGroup[] = []
+
+  while (queue.length > 0 && inheritedGroups.length < 12) {
+    const baseType = queue.shift()!
+    const rawBaseSym = baseType.symbol
+    if (!rawBaseSym) continue
+    const baseSym = resolveAliasSafe(ts, checker, rawBaseSym)
+    if (visitedBases.has(baseSym)) continue
+    visitedBases.add(baseSym)
+
+    const baseName = baseSym.getName()
+    if (!baseName || baseName.startsWith('__') || DOM_PLUMBING_INTERFACE_NAMES.has(baseName)) {
+      continue
+    }
+    const baseDecls = baseSym.declarations ?? []
+    if (
+      baseDecls.length > 0 &&
+      baseDecls.every((d) => isExternalPlatformDeclarationFile(d.getSourceFile().fileName))
+    ) {
+      continue
+    }
+
+    // Queue transitive ancestor interfaces before processing this parent's members.
+    if ((baseType.flags & ts.TypeFlags.Object) !== 0) {
+      try {
+        for (const grandBase of checker.getBaseTypes(baseType as tsTypes.InterfaceType)) {
+          queue.push(grandBase)
+        }
+      } catch (_error) {
+        // Ignore non-interface base types.
+      }
+    }
+
+    const baseTypeArgs =
+      (baseType.flags & ts.TypeFlags.Object) !== 0 &&
+      ((baseType as tsTypes.ObjectType).objectFlags & ts.ObjectFlags.Reference) !== 0
+        ? checker.getTypeArguments(baseType as tsTypes.TypeReference)
+        : []
+    const hasGenericInstantiation = baseTypeArgs.length > 0
+
+    const methodNames: string[] = []
+    const propertyNames: string[] = []
+    const sigsByMember = new Map<string, string[]>()
+    const memberOrder: string[] = []
+
+    const formatInstantiatedProp = (propSym: tsTypes.Symbol): string => {
+      const pName = propSym.getName()
+      const isOpt = (propSym.flags & ts.SymbolFlags.Optional) !== 0
+      const isRo =
+        propSym.valueDeclaration !== undefined &&
+        ts.canHaveModifiers(propSym.valueDeclaration) &&
+        (ts.getModifiers(propSym.valueDeclaration) ?? []).some(
+          (m) => m.kind === ts.SyntaxKind.ReadonlyKeyword,
+        )
+      const pType = checker.getTypeOfSymbolAtLocation(propSym, entryFile)
+      let typeStr = formatTypeClean(ts, checker, pType, entryFile)
+      if (isOpt && typeStr.endsWith(' | undefined')) {
+        typeStr = typeStr.slice(0, -' | undefined'.length)
+      }
+      const key = /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(pName) ? pName : JSON.stringify(pName)
+      return `${isRo ? 'readonly ' : ''}${key}${isOpt ? '?' : ''}: ${typeStr}`
+    }
+
+    const baseIfaces = baseDecls.filter((d): d is tsTypes.InterfaceDeclaration =>
+      ts.isInterfaceDeclaration(d),
+    )
+    if (baseIfaces.length > 0) {
+      for (const baseIface of baseIfaces) {
+        const sf = baseIface.getSourceFile()
+        for (const member of baseIface.members) {
+          const mName = memberNameOf(member)
+          if (!mName || claimedNames.has(mName)) continue
+          const isNew = !sigsByMember.has(mName)
+          if (isNew) {
+            memberOrder.push(mName)
+            if (isMethodElement(member)) methodNames.push(mName)
+            else propertyNames.push(mName)
+            sigsByMember.set(mName, [])
+          }
+          if (hasGenericInstantiation) {
+            if (isNew) {
+              const instProp = symType.getProperty(mName) ?? baseType.getProperty(mName)
+              if (instProp) sigsByMember.get(mName)!.push(formatInstantiatedProp(instProp))
+            }
+          } else {
+            const printed = sanitizeTypeText(
+              printAstNode(ts, member, sf).replace(/\s+/g, ' ').replace(/;\s*$/, '').trim(),
+            )
+            if (printed && !sigsByMember.get(mName)!.includes(printed)) {
+              sigsByMember.get(mName)!.push(printed)
+            }
+          }
+        }
+      }
+    } else {
+      for (const prop of checker.getPropertiesOfType(baseType)) {
+        const mName = prop.getName()
+        if (!mName || claimedNames.has(mName) || sigsByMember.has(mName)) continue
+        const pType = checker.getTypeOfSymbolAtLocation(prop, entryFile)
+        memberOrder.push(mName)
+        if (pType.getCallSignatures().length > 0) methodNames.push(mName)
+        else propertyNames.push(mName)
+        sigsByMember.set(mName, [formatInstantiatedProp(prop)])
+      }
+    }
+
+    for (const mName of memberOrder) claimedNames.add(mName)
+    const totalMembers = memberOrder.length
+    if (totalMembers === 0) continue
+
+    const signatures: string[] = []
+    if (totalMembers <= 12) {
+      for (const mName of memberOrder) {
+        for (const sig of sigsByMember.get(mName) ?? []) {
+          if (signatures.length >= 16) break
+          signatures.push(sig)
+        }
+      }
+    } else {
+      // For large ancestor interfaces, pick up to 6 concise representative signatures
+      // (first declared member plus shortest core methods/properties, purely structural).
+      const ranked = memberOrder.map((mName, idx) => ({
+        mName,
+        idx,
+        sig: sigsByMember.get(mName)?.[0] ?? '',
+      }))
+      ranked.sort((a, b) => {
+        if (a.idx === 0) return -1
+        if (b.idx === 0) return 1
+        return a.mName.length - b.mName.length || a.idx - b.idx
+      })
+      for (const item of ranked) {
+        if (signatures.length >= 6) break
+        if (item.sig && item.sig.length <= 160) signatures.push(item.sig)
+      }
+    }
+
+    const baseOwner = baseDecls[0]
+      ? ownerPackageOfFile(baseDecls[0].getSourceFile().fileName, packageRoots)
+      : undefined
+    const packageName = baseOwner && baseOwner.root !== realPkgRoot ? baseOwner.name : undefined
+    inheritedGroups.push({
+      parentName: baseName,
+      ...(packageName ? { packageName } : {}),
+      signatures,
+      methodNames,
+      propertyNames,
+      totalMembers,
+    })
+  }
+
+  return {
+    ...(ownMemberIndex ? { ownMemberIndex } : {}),
+    ...(inheritedGroups.length > 0 ? { inheritedGroups } : {}),
+  }
 }
 
 /**
@@ -5562,6 +5834,20 @@ function resolvePackageContractInternal(
               )
             }
           }
+          // Resolve own member inventory (when large) and inherited public members grouped by ancestor interface.
+          if (kind === 'interface') {
+            const inheritance = resolveInterfaceInheritanceSummary(
+              ts,
+              checker,
+              target,
+              symType,
+              entryFile,
+              packageRoots,
+              realPkgRoot,
+            )
+            if (inheritance.ownMemberIndex) symEntry.ownMemberIndex = inheritance.ownMemberIndex
+            if (inheritance.inheritedGroups) symEntry.inheritedGroups = inheritance.inheritedGroups
+          }
           // Follow base types (inheritance) and AST-referenced types.
           if ((symType.flags & ts.TypeFlags.Object) !== 0) {
             try {
@@ -5890,12 +6176,15 @@ function resolvePackageContractInternal(
     resourceHttpSummary,
   )
   const topics = extractInstalledReadmeTopics(installedReadme?.text ?? null)
+  const exampleTargetSymbols =
+    requestedSymbols && !requestedMembers?.length ? finalSymbols.map((s) => s.name) : undefined
   const fallbackExample =
-    !request.example && !request.symbols?.length
+    !request.example && !requestedMembers?.length
       ? extractInstalledQuickStartExample(
           installedReadme?.text ?? null,
           spec.packageName,
           entryFile.getFullText(),
+          exampleTargetSymbols,
         )
       : undefined
   const resolvedExample = request.example ?? fallbackExample

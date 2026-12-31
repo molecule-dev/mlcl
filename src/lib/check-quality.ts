@@ -5529,7 +5529,19 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           }
         }
       }
-      if (hasMoleculeApi) {
+      const hasHttpApiServerDep = [...deps].some(
+        (d) =>
+          d === 'express' ||
+          d === 'fastify' ||
+          d === 'koa' ||
+          d === 'hono' ||
+          d.startsWith('@molecule/api-server-') ||
+          d.startsWith('@molecule/api-resource-') ||
+          d.startsWith('@molecule/api-database-'),
+      )
+      const isPureStaticSite =
+        (isStatic || deps.has('@molecule/api-static-site')) && !hasHttpApiServerDep
+      if (hasMoleculeApi && !isPureStaticSite) {
         const hardLocal = /['"`]https?:\/\/(?:localhost|127\.0\.0\.1):(?:4000|3000|5173)\b/.exec(
           stripped,
         )
@@ -5540,6 +5552,8 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             `API test hardcodes a live dev server URL (${hardLocal[0].slice(1)}): start an ephemeral in-process HTTP server (server.listen(0)) against a temp SQLite DB so npm test runs standalone without ECONNREFUSED.`,
           )
         }
+      }
+      if (hasMoleculeApi) {
         const envLoad =
           /\b(?:process\.)?loadEnvFile\s*\(|readFileSync\s*\([^\n)]{0,120}\.env['"`)]/.exec(
             stripped,
@@ -8141,7 +8155,14 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           )
         }
       }
-      if (customHandlerFiles.length > 0 && !/\b403\b/.test(combined)) {
+      const isAuthOnlyStarterTest = (entry: { file: string; stripped: string }): boolean =>
+        /[\\/]__tests__[\\/]auth\.test\.[cm]?[jt]sx?$/.test(entry.file) &&
+        !/['"`]\/(?!api\/users\b)[a-z0-9_-]/i.test(entry.stripped)
+      const domainCombined = authoredApiTests
+        .filter((e) => !isAuthOnlyStarterTest(e))
+        .map((e) => e.stripped)
+        .join('\n')
+      if (customHandlerFiles.length > 0 && !/\b403\b/.test(domainCombined)) {
         reportError(
           scopedHttpTestFiles[0].file,
           1,

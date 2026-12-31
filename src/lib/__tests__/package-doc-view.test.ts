@@ -3,11 +3,15 @@
  * `@molecule/*` README can pass 90 KB; printed whole, most of it fills an agent's context to find
  * one function. A short README still comes back whole.
  */
+import * as fs from 'node:fs'
+import { dirname, join } from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
 import { findClosestReadmeHeadings } from '../package-contract.js'
 import {
   BATCH_DOC_DEFAULT_MAX_CHARS,
+  BATCH_DOC_EXPLICIT_DEFAULT_MAX_CHARS,
   boundedAtCleanBoundary,
   DOC_VIEW_MAX_CHARS,
   docHeadings,
@@ -825,5 +829,79 @@ describe('Wave 27 P0.3: prospective reads, lossless code fragments, and serializ
     expect(batch.length).toBeLessThanOrEqual(1_400)
     expect(seenBudgets['beta-capped']).toBeLessThanOrEqual(240)
     expect(seenBudgets['alpha-rich']).toBeGreaterThan(800)
+  })
+})
+
+describe('Wave 29b: inherited interface resolution in section lookups and reshaped overview/batch defaults', () => {
+  it('sets compact single overview default to 2,000 and explicit batch default to 10,000', () => {
+    expect(OVERVIEW_VIEW_MAX_CHARS).toBe(2_000)
+    expect(BATCH_DOC_DEFAULT_MAX_CHARS).toBe(6_000)
+    expect(BATCH_DOC_EXPLICIT_DEFAULT_MAX_CHARS).toBe(10_000)
+  })
+
+  it('resolves inherited members when querying section: "ChildConfig" in a synthetic README', () => {
+    const syntheticReadme = [
+      '# @acme/config',
+      '',
+      '## API',
+      '',
+      '### Interfaces',
+      '',
+      '#### `BaseConfig`',
+      '',
+      '```typescript',
+      'interface BaseConfig {',
+      '  host: string;',
+      "  mode?: 'strict' | 'lenient';",
+      '  connect(timeoutMs?: number): Promise<void>;',
+      '}',
+      '```',
+      '',
+      '#### `ChildConfig`',
+      '',
+      '```typescript',
+      'interface ChildConfig extends BaseConfig {',
+      '  serviceName: string;',
+      '}',
+      '```',
+    ].join('\n')
+
+    const view = packageDocView(syntheticReadme, { section: 'ChildConfig', sectionHint: HINT })
+    expect(view.found).toBe(true)
+    expect(view.text).toContain('interface ChildConfig extends BaseConfig')
+    expect(view.text).toContain('### Inherited members (ChildConfig)')
+    expect(view.text).toContain('From `BaseConfig`')
+    expect(view.text).toContain('host: string')
+    expect(view.text).toContain("mode?: 'strict' | 'lenient'")
+    expect(view.text).toContain('connect(timeoutMs?: number): Promise<void>')
+    expect(view.text).not.toContain('\u2014')
+  })
+
+  it('surfaces inherited UIClassMapPrimitives members when querying section: "UIClassMap" on @molecule/app-ui README', () => {
+    const appUiReadmePath = join(
+      dirname(process.cwd()),
+      'node_modules',
+      '@molecule',
+      'app-ui',
+      'README.md',
+    )
+    if (!fs.existsSync(appUiReadmePath)) return
+    const appUiReadme = fs.readFileSync(appUiReadmePath, 'utf8')
+    const view = packageDocView(appUiReadme, {
+      section: 'UIClassMap',
+      sectionHint: HINT,
+      maxChars: 3_500,
+    })
+    expect(view.found).toBe(true)
+    expect(view.text).toContain('### Own member index (UIClassMap')
+    expect(view.text).toContain('### Inherited members (UIClassMap)')
+    expect(view.text).toContain('From `UIClassMapPrimitives`')
+    for (const token of ['flex', 'grid', 'sp', 'maxW', 'textMuted', 'surface', 'when']) {
+      expect(view.text, `section UIClassMap surfaces ${token}`).toMatch(
+        new RegExp(`\\b${token}\\b`),
+      )
+    }
+    const inheritedSection = view.text.slice(view.text.indexOf('### Own member index'))
+    expect(inheritedSection).not.toContain('\u2014')
   })
 })

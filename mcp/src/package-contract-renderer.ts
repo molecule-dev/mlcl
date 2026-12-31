@@ -10,18 +10,20 @@
  *
  * Allocates layers across the whole response ONCE in strict priority order:
  *   Layer 0: Package identity header (importPath + version), wiring/env, fatal diagnostics
- *   Layer 1: Indivisible usable contract unit per symbol: requested signature + requested
- *            members + expanded component/schema/mapped shape + required direct depth-1
- *            input/output types
- *   Layer 2: Remaining depth-1 types and installed-package runtime behavior notes (~500-900 chars)
- *   Layer 3: Deduplicated missing-symbol/member suggestions, nested depth-2+ types, JSDoc notes
- *   Layer 4: Complete minimal runnable examples (omitted whole if they do not fit; never sliced)
- *   Layer 5: Explicit omission, unresolved-type, missing-target, and continuation markers
+ *   Layer 1: Exact requested signatures, requested members, expanded shapes, resolved
+ *            inherited interface members, compact direct aliases/discriminants, and required
+ *            direct depth-1 input/output types
+ *   Layer 2: Complete runnable Quick Start examples (whole, never sliced) and high-signal
+ *            behavioral guarantees (HTTP routes, status codes, access rules, CSS/DOM tokens)
+ *   Layer 3: Remaining optional depth-1 types, nested depth-2+ types, general runtime notes,
+ *            JSDoc notes, plumbing types, and topic indexes
+ *   Layer 4: Explicit omission (missing export vs depth limit vs budget cap), unresolved-type,
+ *            and continuation markers
  *
  * Never renders individual documents at full length only to chop them afterwards,
  * never slices a declaration or runnable example mid-statement, never lets verbose
- * missing-symbol suggestions starve usable contracts, never drops explicit omission
- * markers, and emits zero em-dashes (`\u2014`).
+ * missing-symbol suggestions or nested type trees starve usable contracts or runnable
+ * examples, never drops explicit omission markers, and emits zero em-dashes (`\u2014`).
  *
  * @module
  */
@@ -42,6 +44,7 @@ import {
   FRAMEWORK_PLUMBING_TYPE_NAMES,
   type PackageContract,
   stripEmDashes,
+  summarizeGroupedMemberNames,
 } from './package-contract.js'
 import { boundedAtCleanBoundary } from './package-doc-view.js'
 
@@ -310,6 +313,182 @@ function formatMissingDiagnostics(contract: PackageContract, maxSuggestions: num
   return lines.map(stripEmDashes)
 }
 
+/**
+ * Format compact grouped own-member index (for huge truncated interfaces) and resolved inherited
+ * public members (exact signatures for small parents; compact grouped index plus representative
+ * signatures for large parents) cleanly within `maxChars` with zero em-dashes.
+ */
+export function formatContractInheritedSummary(
+  symbol: Pick<ContractSymbol, 'name' | 'ownMemberIndex' | 'inheritedGroups'>,
+  options: { includeOwnIndex?: boolean; includeInherited?: boolean; maxChars?: number } = {},
+): string {
+  const includeOwn = Boolean(options.includeOwnIndex && symbol.ownMemberIndex)
+  const groups = options.includeInherited !== false ? (symbol.inheritedGroups ?? []) : []
+  if (!includeOwn && groups.length === 0) return ''
+  const maxChars = Math.max(180, options.maxChars ?? 1_350)
+  const blocks: string[] = []
+  let used = 0
+
+  if (includeOwn && symbol.ownMemberIndex) {
+    const { methods, properties } = symbol.ownMemberIndex
+    const total = methods.length + properties.length
+    if (total > 0) {
+      const inheritedTotal = groups.reduce((sum, g) => sum + g.totalMembers, 0)
+      const ownRatio =
+        groups.length > 0
+          ? Math.max(0.35, Math.min(0.55, total / Math.max(1, total + inheritedTotal)))
+          : 1
+      const ownBudget = Math.floor(maxChars * ownRatio)
+      const header = `Own member index (${symbol.name}, ${total}: ${methods.length} methods, ${properties.length} props):`
+      const lines = [header]
+      let ownRemaining = Math.max(80, ownBudget - header.length - 4)
+      if (methods.length > 0 && ownRemaining > 32) {
+        const methodShareRatio = properties.length > methods.length * 3 ? 0.3 : 0.52
+        const mBudget =
+          properties.length > 0
+            ? Math.min(methods.join(', ').length + 14, Math.floor(ownRemaining * methodShareRatio))
+            : ownRemaining
+        const mSummary = summarizeGroupedMemberNames(methods, Math.max(24, mBudget - 11))
+        if (mSummary) {
+          const line = `- methods: ${mSummary}`
+          lines.push(line)
+          ownRemaining = Math.max(0, ownRemaining - line.length - 1)
+        }
+      }
+      if (properties.length > 0 && ownRemaining > 32) {
+        const pSummary = summarizeGroupedMemberNames(properties, Math.max(24, ownRemaining - 9))
+        if (pSummary) {
+          lines.push(`- props: ${pSummary}`)
+        }
+      }
+      if (lines.length > 1) {
+        const block = lines.join('\n')
+        blocks.push(block)
+        used += block.length
+      }
+    }
+  }
+
+  if (groups.length > 0) {
+    const header = `Inherited members (${symbol.name}):`
+    const inhBudget = Math.max(120, maxChars - used - (blocks.length > 0 ? 2 : 0))
+    const lines = [header]
+    let rem = Math.max(60, inhBudget - header.length - 2)
+    // Allocate proportionally when large and small parent interfaces coexist so one verbose small
+    // parent's full signatures never starve a 100+ member sibling parent (while small-only
+    // inheritance hierarchies like `ChildConfig extends BaseConfig` keep every exact signature).
+    const orderedGroups = [...groups].sort((a, b) => b.totalMembers - a.totalMembers)
+    const hasLargeParent = orderedGroups.some((g) => g.totalMembers > 12)
+    for (let gi = 0; gi < orderedGroups.length && rem > 36; gi++) {
+      const group = orderedGroups[gi]!
+      const remainingGroups = orderedGroups.length - gi
+      const parentLabel = group.packageName
+        ? `${group.parentName} (from ${group.packageName})`
+        : group.parentName
+      if (group.totalMembers <= 12 && group.signatures.length > 0) {
+        const smallCap =
+          hasLargeParent && remainingGroups > 1
+            ? Math.min(rem, Math.max(110, Math.floor(rem * 0.3)))
+            : rem
+        const formattedSigs = group.signatures.map((s) => `\`${stripEmDashes(s)}\``)
+        const fullLine = `- From \`${parentLabel}\` (${group.totalMembers}): ${formattedSigs.join('; ')}`
+        if (fullLine.length <= smallCap) {
+          lines.push(fullLine)
+          rem = Math.max(0, rem - fullLine.length - 1)
+          continue
+        }
+        // Fit as many complete exact signatures as budget allows; if none fit compactly beside a
+        // large sibling parent, emit the parent's compact member names cleanly.
+        const keptSigs: string[] = []
+        const prefix = `- From \`${parentLabel}\` (${group.totalMembers}): `
+        let curLen = prefix.length
+        for (const sig of formattedSigs) {
+          const add = (keptSigs.length > 0 ? 2 : 0) + sig.length
+          if (curLen + add + 16 > smallCap) break
+          keptSigs.push(sig)
+          curLen += add
+        }
+        if (keptSigs.length > 0) {
+          const extra = formattedSigs.length - keptSigs.length
+          const line = `${prefix}${keptSigs.join('; ')}${extra > 0 ? `; +${extra} more` : ''}`
+          lines.push(line)
+          rem = Math.max(0, rem - line.length - 1)
+          continue
+        }
+        const allNames = [...group.methodNames, ...group.propertyNames]
+        const nameLine = `${prefix}${summarizeGroupedMemberNames(allNames, Math.max(24, smallCap - prefix.length))}`
+        lines.push(nameLine)
+        rem = Math.max(0, rem - nameLine.length - 1)
+        continue
+      }
+
+      const reserveForTail = (remainingGroups - 1) * 110
+      const groupShare = remainingGroups > 1 ? Math.max(140, rem - reserveForTail) : rem
+      const groupHead = `- From \`${parentLabel}\` (${group.totalMembers}: ${group.methodNames.length} methods, ${group.propertyNames.length} props):`
+      const groupLines = [groupHead]
+      let gRem = Math.max(40, groupShare - groupHead.length - 2)
+      if (group.methodNames.length > 0 && gRem > 28) {
+        const mShare =
+          group.propertyNames.length > 0 ? Math.floor(gRem * 0.68) : Math.floor(gRem * 0.85)
+        const mText = summarizeGroupedMemberNames(group.methodNames, Math.max(24, mShare - 11))
+        if (mText) {
+          const mLine = `  methods: ${mText}`
+          groupLines.push(mLine)
+          gRem = Math.max(0, gRem - mLine.length - 1)
+        }
+      }
+      if (group.propertyNames.length > 0 && gRem > 28) {
+        const pShare = group.signatures.length > 0 ? Math.floor(gRem * 0.65) : gRem
+        const pText = summarizeGroupedMemberNames(group.propertyNames, Math.max(20, pShare - 9))
+        if (pText) {
+          const pLine = `  props: ${pText}`
+          groupLines.push(pLine)
+          gRem = Math.max(0, gRem - pLine.length - 1)
+        }
+      }
+      if (group.signatures.length > 0 && gRem > 56) {
+        const sigPrefix = '  key signatures: '
+        const kept: string[] = []
+        let sigLen = sigPrefix.length
+        for (const rawSig of group.signatures.slice(0, 4)) {
+          const item = `\`${stripEmDashes(rawSig)}\``
+          const add = (kept.length > 0 ? 2 : 0) + item.length
+          if (sigLen + add > gRem) break
+          kept.push(item)
+          sigLen += add
+        }
+        if (kept.length > 0) {
+          const sLine = `${sigPrefix}${kept.join('; ')}`
+          groupLines.push(sLine)
+        }
+      }
+      if (groupLines.length > 1) {
+        const joinedGroup = groupLines.join('\n')
+        lines.push(joinedGroup)
+        rem = Math.max(0, rem - joinedGroup.length - 1)
+      }
+    }
+    if (lines.length > 1) {
+      blocks.push(lines.join('\n'))
+    }
+  }
+
+  return stripEmDashes(blocks.join('\n\n'))
+}
+
+function coveredInheritedParentNames(st: PackageRenderState): Set<string> {
+  const covered = new Set<string>()
+  for (const slot of st.symbolSlots) {
+    if (!slot.includeInherited || !slot.symbol.inheritedGroups) continue
+    for (const group of slot.symbol.inheritedGroups) {
+      if (group.totalMembers > 12 || group.signatures.length >= group.totalMembers) {
+        covered.add(group.parentName)
+      }
+    }
+  }
+  return covered
+}
+
 interface PackageRenderState {
   contract: PackageContract
   entryCap?: number
@@ -325,6 +504,9 @@ interface PackageRenderState {
     compactMembers: boolean
     dropMemberDocs: boolean
     includeExpanded: boolean
+    includeInherited: boolean
+    includeOwnIndex: boolean
+    inheritanceBudget: number
     includeNotes: boolean
   }>
   includedTypes: Set<number>
@@ -769,6 +951,17 @@ function renderOnePackage(
     if (isValidTypeScriptBlock(tsCode)) {
       sections.push(['```ts', tsCode, '```'].join('\n'))
     }
+  }
+
+  // Resolved inherited members & compact own-member index for inherited/oversized interfaces (Priority 2)
+  for (const slot of state.symbolSlots) {
+    if (!slot.includeInherited && !slot.includeOwnIndex) continue
+    const summary = formatContractInheritedSummary(slot.symbol, {
+      includeOwnIndex: slot.includeOwnIndex,
+      includeInherited: slot.includeInherited,
+      maxChars: slot.inheritanceBudget,
+    })
+    if (summary) sections.push(summary)
   }
 
   // Installed runtime behavior notes (~500-900 chars when present and within budget)
@@ -1319,6 +1512,9 @@ function renderPackageContractsBatchDetailed(
         compactMembers: false,
         dropMemberDocs: false,
         includeExpanded: false,
+        includeInherited: false,
+        includeOwnIndex: false,
+        inheritanceBudget: 1_200,
         includeNotes: false,
       })),
       includedTypes: new Set<number>(),
@@ -1590,8 +1786,18 @@ function renderPackageContractsBatchDetailed(
       const pkgBaseline = renderOnePackage(st, toolStyle, compactModeFlag, isBatch).text.length
       avail = Math.min(avail, effectiveCap - pkgBaseline - 16)
     }
+    const hasInheritanceSummary = Boolean(
+      slot.symbol.kind === 'interface' &&
+      slot.symbol.inheritedGroups?.length &&
+      (effectiveCap ?? maxChars) >= 1_000,
+    )
+    const declHeadCap = hasInheritanceSummary
+      ? Math.max(220, Math.min(340, Math.floor((effectiveCap ?? maxChars) * 0.18)))
+      : undefined
     for (let attempt = 0; attempt < 2 && avail >= 72; attempt++) {
-      const perDeclBudget = Math.floor(avail / slot.symbol.declarations.length)
+      const rawPerDecl = Math.floor(avail / slot.symbol.declarations.length)
+      const perDeclBudget =
+        declHeadCap !== undefined ? Math.min(rawPerDecl, declHeadCap) : rawPerDecl
       let anyCompacted = false
       const compacted: string[] = []
       for (const decl of slot.symbol.declarations) {
@@ -1746,6 +1952,57 @@ function renderPackageContractsBatchDetailed(
       }
     }
 
+    // Layer 1B-i-b: Surface resolved inherited public members (and compact own-member index when
+    // an oversized interface declaration was compacted) right after requested signatures so
+    // `interface X extends ParentA, ParentB` never stops at `extends ParentA, ParentB`.
+    for (let symIdx = 0; symIdx < curMaxSymCount; symIdx++) {
+      for (const st of states) {
+        const slot = st.symbolSlots[symIdx]
+        if (!slot || (!slot.includeDecl && slot.includedMemberIndices.size === 0)) continue
+        if (slot.symbol.selectedMembers?.length) continue
+        const wantsInherited =
+          Boolean(slot.symbol.inheritedGroups?.length) && !slot.includeInherited
+        const wantsOwnIndex =
+          Boolean(
+            slot.symbol.ownMemberIndex &&
+            slot.compactDecls &&
+            (slot.symbol.inheritedGroups?.length ||
+              (slot.symbol.ownMemberIndex.methods.length +
+                slot.symbol.ownMemberIndex.properties.length >
+                60 &&
+                (pkgCap ?? st.entryCap ?? maxChars) >= 1_200)),
+          ) && !slot.includeOwnIndex
+        if (!wantsInherited && !wantsOwnIndex) continue
+        const exactAvail = Math.max(
+          300,
+          Math.min(
+            1_550,
+            (pkgCap ?? st.entryCap ?? maxChars) - renderAll(useCompactAllocation).length - 36,
+          ),
+        )
+        const candidateBudgets = [
+          ...new Set([exactAvail, 1_350, 1_220, 1_080, 920, 740, 560, 400, 280]),
+        ].sort((a, b) => b - a)
+        for (const bud of candidateBudgets) {
+          slot.inheritanceBudget = bud
+          if (wantsInherited) slot.includeInherited = true
+          if (wantsOwnIndex) slot.includeOwnIndex = true
+          if (fitsStateBudget(st, pkgCap)) break
+          if (wantsInherited) slot.includeInherited = false
+          if (wantsOwnIndex) slot.includeOwnIndex = false
+        }
+        // If both together did not fit, prioritize inherited members alone.
+        if (wantsInherited && !slot.includeInherited) {
+          for (const bud of candidateBudgets) {
+            slot.inheritanceBudget = bud
+            slot.includeInherited = true
+            if (fitsStateBudget(st, pkgCap)) break
+            slot.includeInherited = false
+          }
+        }
+      }
+    }
+
     // Layer 1B-ii-a: Reserve compact direct type aliases (including generic aliases like
     // `type ListQuerySource<T> = T;` and union aliases like `type ArticleStatus = ...;`) for
     // included requested symbols FIRST so large sibling interfaces never starve tiny direct aliases.
@@ -1772,8 +2029,11 @@ function renderPackageContractsBatchDetailed(
       }
     }
 
-    // Layer 1B-ii-b: Expand remaining direct depth-1 input/output types (and remaining expanded shapes)
-    // for explicitly requested symbols that fit in Pass 1A, round-robin across packages and symbols.
+    // Layer 1B-ii-b: Expand required direct depth-1 input/output types & discriminant branches
+    // for explicitly requested symbols. When a package carries a compact runnable Quick Start
+    // example that fits within the current entry's headroom, reserve room for that Quick Start
+    // ahead of oversized optional option-interface fields (compacting large depth-1 types via
+    // `tryIncludeCompactRefType` rather than letting them starve Priority 3 examples).
     for (let symIdx = 0; symIdx < curMaxSymCount; symIdx++) {
       for (const st of states) {
         const slot = st.symbolSlots[symIdx]
@@ -1784,27 +2044,47 @@ function renderPackageContractsBatchDetailed(
         ) {
           continue
         }
+        // Inherited interfaces that already surfaced their compact own/inherited member summary
+        // defer secondary member-parameter types to Layer 2 (Priority 4) so they never crowd out
+        // sibling packages' runnable Quick Starts in a batch.
+        if (slot.includeInherited && isBatch) continue
+        const coveredParents = coveredInheritedParentNames(st)
         const hasExpanded = Boolean(slot.symbol.expanded) && !slot.includeExpanded
         const directRefs = directDepth1IndicesForSymbol(st.contract, symIdx, slot.symbol).filter(
-          (idx) => !st.includedTypes.has(idx),
+          (idx) =>
+            !st.includedTypes.has(idx) &&
+            !coveredParents.has(st.contract.referencedTypes[idx]!.name),
         )
-        for (const idx of directRefs) {
+        const entryTargetCap = pkgCap ?? st.entryCap ?? maxChars
+        const rawExampleCost = (st.contract.example?.code.length ?? 0) + 40
+        const exampleReserve =
+          allowExamples &&
+          Boolean(st.contract.example) &&
+          !st.includeExample &&
+          rawExampleCost <= Math.floor(entryTargetCap * 0.56) &&
+          entryTargetCap - rawExampleCost >= 750
+            ? rawExampleCost
+            : 0
+        const directCap =
+          exampleReserve > 0 ? Math.max(750, entryTargetCap - exampleReserve) : pkgCap
+        const primaryLimit = exampleReserve > 0 ? 4 : directRefs.length
+        for (const idx of directRefs.slice(0, primaryLimit)) {
           st.includedTypes.add(idx)
-          if (!fitsStateBudget(st, pkgCap)) {
+          if (!fitsStateBudget(st, directCap)) {
             st.includedTypes.delete(idx)
-            tryIncludeCompactRefType(st, idx, useCompactAllocation, pkgCap)
+            tryIncludeCompactRefType(st, idx, useCompactAllocation, directCap)
           }
         }
         if (hasExpanded) {
           slot.includeExpanded = true
-          if (!fitsStateBudget(st, pkgCap)) slot.includeExpanded = false
+          if (!fitsStateBudget(st, directCap)) slot.includeExpanded = false
         }
       }
     }
 
-    // Layer 1B-ii-c: Reserve compact depth-2 direct type aliases (such as `type ListQuerySource<T> = T;`
-    // referenced inside a depth-1 mapped input type) for requested-symbol entries BEFORE overview
-    // prose or unrelated nested types.
+    // Layer 1B-ii-c: Reserve compact depth-2 direct type aliases & discriminants (such as
+    // `type ListQuerySource<T> = T;` and `type AccountFailureReason = ...;`) for requested-symbol
+    // entries as part of Priority 2 BEFORE Quick Start, behavioral guarantees, or nested object trees.
     const curMaxRefCountL1 = Math.max(0, ...states.map((st) => st.contract.referencedTypes.length))
     for (let refIdx = 0; refIdx < curMaxRefCountL1; refIdx++) {
       for (const st of states) {
@@ -1821,6 +2101,75 @@ function renderPackageContractsBatchDetailed(
         st.includedTypes.add(refIdx)
         if (!fitsStateBudget(st, pkgCap)) {
           st.includedTypes.delete(refIdx)
+        }
+      }
+    }
+
+    // Layer 1B-iii: Reserve Priority 3 (complete runnable Quick Start example) for explicitly
+    // requested symbol entries BEFORE optional secondary types or runtime behavior prose.
+    if (allowExamples) {
+      for (const st of states) {
+        if (!st.contract.example || st.includeExample) continue
+        if (!st.symbolSlots.some((slot) => slot.symbol.requested)) continue
+        st.includeExample = true
+        if (!fitsStateBudget(st, pkgCap)) {
+          st.includeExample = false
+        }
+      }
+    }
+    // If an entry did NOT consume its reserved Quick Start headroom (no example, or example
+    // did not fit), restore any direct depth-1 types that were compacted only to reserve
+    // example room AND admit remaining direct depth-1 input/output/discriminant types BEFORE
+    // runtime behavior prose so required result branches (e.g. `AccountFailure`, `ListRouteResult`)
+    // are never displaced by prose bullets or sibling optional types.
+    for (const st of states) {
+      if (st.includeExample || st.compactRefDecls.size === 0) continue
+      for (const [refIdx, prevCompact] of [...st.compactRefDecls.entries()]) {
+        if (!st.includedTypes.has(refIdx)) continue
+        st.compactRefDecls.delete(refIdx)
+        if (!fitsStateBudget(st, pkgCap)) {
+          st.compactRefDecls.set(refIdx, prevCompact)
+        }
+      }
+    }
+    for (let symIdx = 0; symIdx < curMaxSymCount; symIdx++) {
+      for (const st of states) {
+        if (st.includeExample) continue
+        const slot = st.symbolSlots[symIdx]
+        if (
+          !slot ||
+          !slot.symbol.requested ||
+          (!slot.includeDecl && slot.includedMemberIndices.size === 0)
+        ) {
+          continue
+        }
+        if (slot.includeInherited && isBatch) continue
+        const coveredParents = coveredInheritedParentNames(st)
+        const directRefs = directDepth1IndicesForSymbol(st.contract, symIdx, slot.symbol).filter(
+          (idx) =>
+            !st.includedTypes.has(idx) &&
+            !coveredParents.has(st.contract.referencedTypes[idx]!.name),
+        )
+        for (const idx of directRefs) {
+          st.includedTypes.add(idx)
+          if (!fitsStateBudget(st, pkgCap)) {
+            st.includedTypes.delete(idx)
+            tryIncludeCompactRefType(st, idx, useCompactAllocation, pkgCap)
+          }
+        }
+      }
+    }
+    const maxBehavL1 = Math.max(0, ...states.map((st) => st.contract.behaviorNotes?.length ?? 0))
+    for (let bIdx = 0; bIdx < maxBehavL1; bIdx++) {
+      for (const st of states) {
+        if (!st.symbolSlots.some((slot) => slot.symbol.requested)) continue
+        const note = st.contract.behaviorNotes?.[bIdx]
+        if (!note || st.includedBehaviorNotes.has(bIdx) || !isHighSignalBehaviorLine(note)) {
+          continue
+        }
+        st.includedBehaviorNotes.add(bIdx)
+        if (!fitsStateBudget(st, pkgCap)) {
+          st.includedBehaviorNotes.delete(bIdx)
         }
       }
     }
@@ -1970,6 +2319,18 @@ function renderPackageContractsBatchDetailed(
     }
 
     const curMaxRefCount = Math.max(0, ...states.map((st) => st.contract.referencedTypes.length))
+    // Layer 2a-0: Upgrade any direct depth-1 referenced type that was compacted during Priority 2
+    // (to preserve Quick Start headroom) back to its full declaration when remaining budget permits.
+    for (let refIdx = 0; refIdx < curMaxRefCount; refIdx++) {
+      for (const st of states) {
+        const prevCompact = st.compactRefDecls.get(refIdx)
+        if (prevCompact === undefined || !st.includedTypes.has(refIdx)) continue
+        st.compactRefDecls.delete(refIdx)
+        if (!fitsStateBudget(st, pkgCap)) {
+          st.compactRefDecls.set(refIdx, prevCompact)
+        }
+      }
+    }
     for (let refIdx = 0; refIdx < curMaxRefCount; refIdx++) {
       for (const st of states) {
         const refType = st.contract.referencedTypes[refIdx]
@@ -1977,7 +2338,8 @@ function renderPackageContractsBatchDetailed(
           !refType ||
           refType.depth !== 1 ||
           isFrameworkPlumbingRef(refType) ||
-          st.includedTypes.has(refIdx)
+          st.includedTypes.has(refIdx) ||
+          coveredInheritedParentNames(st).has(refType.name)
         ) {
           continue
         }
@@ -2141,6 +2503,8 @@ function renderPackageContractsBatchDetailed(
         slot.compactMembers = false
         slot.dropMemberDocs = false
         slot.includeExpanded = false
+        slot.includeInherited = false
+        slot.includeOwnIndex = false
         slot.includeNotes = false
       }
     }
@@ -2301,6 +2665,14 @@ function renderPackageContractsBatchDetailed(
         slot.includeExpanded = false
         if (lenOf() <= cap) break
       }
+      if (slot.includeOwnIndex) {
+        slot.includeOwnIndex = false
+        if (lenOf() <= cap) break
+      }
+      if (slot.includeInherited) {
+        slot.includeInherited = false
+        if (lenOf() <= cap) break
+      }
       if (!slot.symbol.requested && (slot.includeDecl || slot.includedMemberIndices.size > 0)) {
         slot.includeDecl = false
         slot.compactDecls = undefined
@@ -2415,6 +2787,65 @@ function renderPackageContractsBatchDetailed(
       reRender()
     }
   }
+  // When a multi-package batch carries runnable Quick Start examples, shed secondary optional
+  // depth-1 types (above 1 per package, or ANY depth-1 type on an inherited interface that
+  // already carries its inherited summary) BEFORE ever dropping a runnable Quick Start example.
+  const hasBatchExamplesToProtect = isBatch && states.some((st) => st.includeExample)
+  while (hasBatchExamplesToProtect && out.length > maxChars) {
+    let bestState: PackageRenderState | null = null
+    let bestExcess = 0
+    let bestVictim = -1
+    for (const st of states) {
+      const hasInhSummary = st.symbolSlots.some((s) => s.includeInherited)
+      const keepFloor = hasInhSummary ? 0 : 1
+      const candidates = [...st.includedTypes]
+        .filter((idx) => {
+          const ref = st.contract.referencedTypes[idx]!
+          return ref.depth === 1 && (hasInhSummary || !isCompactTypeAlias(ref))
+        })
+        .sort((a, b) => b - a)
+      const excess = candidates.length - keepFloor
+      if (excess <= 0) continue
+      if (excess > bestExcess) {
+        bestState = st
+        bestExcess = excess
+        bestVictim = candidates[0]!
+      }
+    }
+    if (!bestState || bestVictim < 0) break
+    bestState.includedTypes.delete(bestVictim)
+    bestState.compactRefDecls.delete(bestVictim)
+    const victimName = bestState.contract.referencedTypes[bestVictim]!.name
+    if (!bestState.omittedTypesForBudget.includes(victimName)) {
+      bestState.omittedTypesForBudget.push(victimName)
+    }
+    reRender()
+  }
+  while (hasBatchExamplesToProtect && out.length > maxChars) {
+    let bestState: PackageRenderState | null = null
+    let bestExcess = 0
+    let bestVictim = -1
+    for (const st of states) {
+      const candidates = [...st.includedTypes]
+        .filter((idx) => st.contract.referencedTypes[idx]!.depth === 1)
+        .sort((a, b) => b - a)
+      const excess = candidates.length - 2
+      if (excess <= 0) continue
+      if (excess > bestExcess) {
+        bestState = st
+        bestExcess = excess
+        bestVictim = candidates[0]!
+      }
+    }
+    if (!bestState || bestVictim < 0) break
+    bestState.includedTypes.delete(bestVictim)
+    bestState.compactRefDecls.delete(bestVictim)
+    const victimName = bestState.contract.referencedTypes[bestVictim]!.name
+    if (!bestState.omittedTypesForBudget.includes(victimName)) {
+      bestState.omittedTypesForBudget.push(victimName)
+    }
+    reRender()
+  }
   for (let i = states.length - 1; i >= 0 && out.length > maxChars; i--) {
     if (states[i]!.includeExample) {
       states[i]!.includeExample = false
@@ -2518,13 +2949,21 @@ function renderPackageContractsBatchDetailed(
   }
   if (out.length <= maxChars) return snapshot
 
-  // Shed expanded shapes, then auto-selected symbols, then explicitly requested symbols whole
+  // Shed expanded shapes, then own-index / inherited summaries, then auto-selected symbols, then explicitly requested symbols whole
   // (dropping parent declarations before shedding individual requested members; NEVER slicing mid-declaration).
   for (let i = states.length - 1; i >= 0 && out.length > maxChars; i--) {
     for (let s = states[i]!.symbolSlots.length - 1; s >= 0 && out.length > maxChars; s--) {
       const slot = states[i]!.symbolSlots[s]!
       if (slot.includeExpanded) {
         slot.includeExpanded = false
+        reRender()
+      }
+      if (out.length > maxChars && slot.includeOwnIndex) {
+        slot.includeOwnIndex = false
+        reRender()
+      }
+      if (out.length > maxChars && slot.includeInherited) {
+        slot.includeInherited = false
         reRender()
       }
     }

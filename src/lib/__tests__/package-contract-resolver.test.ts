@@ -25,6 +25,7 @@ import {
   clampExplicitDocMaxChars,
   CONTRACT_BATCH_HARD_MAX_CHARS,
   CONTRACT_BATCH_MAX_CHARS,
+  CONTRACT_EXPLICIT_BATCH_DEFAULT_MAX_CHARS,
   CONTRACT_SINGLE_HARD_MAX_CHARS,
   CONTRACT_SINGLE_MAX_CHARS,
   DOC_BATCH_HARD_MAX_CHARS,
@@ -3526,13 +3527,22 @@ describe('package contract resolver & renderer', () => {
       expect(bareBatch.entryCaps).toEqual(Array.from({ length: count }, () => undefined))
     }
 
-    // Explicit detailed multi-package batches scale up to 15,600 with per-entry ceilings <= 7,800.
+    // Explicit contract multi-package batches scale from 8,000 to 10,000 by default (unless
+    // caller explicitly asks for fullView or explicit max_chars, which retains 15,600).
     const twoDetailed = resolveDocBatchBudgets(
       [{ symbols: ['a'] }, { symbols: ['b'] }],
       undefined,
       budgetDefaults,
     )
-    expect(twoDetailed.totalBudget).toBe(7_800)
+    expect(twoDetailed.totalBudget).toBe(8_000)
+
+    const fourExplicitContracts = resolveDocBatchBudgets(
+      [{ symbols: ['a'] }, { sections: ['Usage'] }, { search: ['retry'] }, { symbols: ['d'] }],
+      undefined,
+      budgetDefaults,
+    )
+    expect(fourExplicitContracts.totalBudget).toBe(10_000)
+    expect(fourExplicitContracts.entryCaps).toEqual([7_800, 7_800, 7_800, 7_800])
 
     const fourDetailed = resolveDocBatchBudgets(
       [{ symbols: ['a'] }, { sections: ['Usage'] }, { search: ['retry'] }, { fullView: true }],
@@ -3725,5 +3735,209 @@ describe('package contract resolver & renderer', () => {
     )
     expect((jointMixed.match(/read_package_doc\(/g) ?? []).length).toBeLessThanOrEqual(1)
     expect(jointMixed).not.toContain('\u2014')
+  })
+
+  it('Wave 29b: resolves inherited interface members (real @molecule/app-ui UIClassMap and synthetic ChildConfig extends BaseConfig)', () => {
+    const workspaceRoot = dirname(process.cwd())
+    const appUiRoot = join(workspaceRoot, 'node_modules', '@molecule', 'app-ui')
+    if (fs.existsSync(appUiRoot)) {
+      const uiContract = resolvePackageContract(
+        { name: '@molecule/app-ui', symbols: ['UIClassMap'] },
+        { fromDir: workspaceRoot },
+      )
+      const uiSym = uiContract.symbols.find((s) => s.name === 'UIClassMap')
+      expect(uiSym).toBeDefined()
+      expect(uiSym?.inheritedGroups?.length).toBeGreaterThanOrEqual(2)
+      const primitivesGroup = uiSym?.inheritedGroups?.find(
+        (g) => g.parentName === 'UIClassMapPrimitives',
+      )
+      expect(primitivesGroup).toBeDefined()
+      expect(primitivesGroup?.methodNames).toEqual(expect.arrayContaining(['sp', 'maxW', 'when']))
+
+      const renderedUi = renderPackageContract(uiContract, { maxChars: 2_000 })
+      expect(renderedUi.length).toBeLessThanOrEqual(2_000)
+      expect(renderedUi).toContain('interface UIClassMap extends')
+      expect(renderedUi).toContain('Inherited members (UIClassMap):')
+      expect(renderedUi).toContain('From `UIClassMapPrimitives`')
+      for (const token of ['flex', 'grid', 'sp', 'maxW', 'textMuted', 'surface', 'when']) {
+        expect(renderedUi, `UIClassMap summary surfaces ${token}`).toMatch(
+          new RegExp(`\\b${token}\\b`),
+        )
+      }
+      expect(renderedUi).not.toContain('\u2014')
+
+      // Explicit inherited members on UIClassMap keep exact overloaded signatures (never `sp: sp`)
+      // and follow option unions like SpacingProperty / SpacingScale / StyleCondition.
+      const uiMembers = resolvePackageContract(
+        { name: '@molecule/app-ui', symbols: ['UIClassMap'], members: ['sp', 'maxW', 'when'] },
+        { fromDir: workspaceRoot },
+      )
+      const renderedMembers = renderPackageContract(uiMembers, { maxChars: 2_500 })
+      expect(renderedMembers.length).toBeLessThanOrEqual(2_500)
+      expect(renderedMembers).toContain('sp: (property: SpacingProperty')
+      expect(renderedMembers).toContain('overrides: SpacingOverrides')
+      expect(renderedMembers).not.toMatch(/\bsp:\s*sp\b/)
+      expect(renderedMembers).toContain('maxW: (value: MaxWidthScale | Length) => string')
+      expect(renderedMembers).toContain('when: (condition: StyleCondition) => UIClassMapPrimitives')
+      expect(renderedMembers).toContain('type SpacingProperty =')
+      expect(renderedMembers).toContain('interface StyleCondition')
+      expect(renderedMembers).not.toContain('\u2014')
+    }
+
+    // General counterexample: unrelated synthetic inherited interface (`ChildConfig extends BaseConfig`)
+    // with multi-level inheritance, generic ancestor instantiation, option unions, and child overrides.
+    const ws = makeWorkspace()
+    installFixturePkg(ws, '@acme/service-config', {
+      'package.json': JSON.stringify({
+        name: '@acme/service-config',
+        version: '2.1.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        "export type RetryStrategy = 'exponential' | 'linear' | 'none';",
+        'export interface RootAuditConfig {',
+        '  readonly traceEnabled: boolean;',
+        '  flushTrace(): Promise<void>;',
+        '}',
+        'export interface BaseConfig<TContext = string> extends RootAuditConfig {',
+        '  host: string;',
+        '  port: number;',
+        '  retryMode?: RetryStrategy;',
+        '  connect(ctx: TContext): Promise<boolean>;',
+        '  describe(): string;',
+        '}',
+        'export interface ChildConfig extends BaseConfig<{ tenantId: string }> {',
+        '  serviceName: string;',
+        '  /** Overridden on child to narrow return type. */',
+        '  describe(): `svc:${string}`;',
+        '}',
+      ].join('\n'),
+    })
+
+    const childContract = resolvePackageContract(
+      { name: '@acme/service-config', symbols: ['ChildConfig'] },
+      { fromDir: ws },
+    )
+    const childSym = childContract.symbols.find((s) => s.name === 'ChildConfig')
+    expect(childSym?.inheritedGroups?.map((g) => g.parentName)).toEqual(
+      expect.arrayContaining(['BaseConfig', 'RootAuditConfig']),
+    )
+    const baseGroup = childSym?.inheritedGroups?.find((g) => g.parentName === 'BaseConfig')
+    expect(baseGroup?.propertyNames).toEqual(expect.arrayContaining(['host', 'port', 'retryMode']))
+    expect(baseGroup?.methodNames).toContain('connect')
+    // Overridden `describe` belongs to ChildConfig and must not be duplicated in BaseConfig inherited group.
+    expect(baseGroup?.methodNames).not.toContain('describe')
+
+    const renderedChild = renderPackageContract(childContract, { maxChars: 2_000 })
+    expect(renderedChild.length).toBeLessThanOrEqual(2_000)
+    expect(renderedChild).toContain('interface ChildConfig extends BaseConfig')
+    expect(renderedChild).toContain('Inherited members (ChildConfig):')
+    expect(renderedChild).toContain('From `BaseConfig`')
+    expect(renderedChild).toContain('host: string')
+    expect(renderedChild).toContain('retryMode?: RetryStrategy')
+    expect(renderedChild).toContain('connect: (ctx: { tenantId: string; }) => Promise<boolean>')
+    expect(renderedChild).toContain('From `RootAuditConfig`')
+    expect(renderedChild).toContain('flushTrace(): Promise<void>')
+    expect(renderedChild).toContain("type RetryStrategy = 'exponential' | 'linear' | 'none'")
+    expect(renderedChild).not.toContain('\u2014')
+  })
+
+  it('Wave 29b: reshapes L1 batch budgets (8k-10k explicit default, 15.6k full/explicit, never inflates compact) and preserves runnable Quick Starts across a realistic 5-package batch', () => {
+    const budgetDefaults = {
+      defaultSingle: CONTRACT_SINGLE_MAX_CHARS,
+      hardSingle: CONTRACT_SINGLE_HARD_MAX_CHARS,
+      defaultBatch: CONTRACT_BATCH_MAX_CHARS,
+      defaultExplicitBatch: CONTRACT_EXPLICIT_BATCH_DEFAULT_MAX_CHARS,
+      hardBatch: CONTRACT_BATCH_HARD_MAX_CHARS,
+    }
+
+    // 2-package explicit contract batch = 8,000; 5-package explicit contract batch = 10,000;
+    // explicit fullView or explicit outer max_chars = 15,600.
+    expect(
+      resolveDocBatchBudgets([{ symbols: ['a'] }, { symbols: ['b'] }], undefined, budgetDefaults)
+        .totalBudget,
+    ).toBe(8_000)
+    const fiveSpec = [
+      { name: '@molecule/api-text-provenance', symbols: ['createPublishedProvenance'] },
+      { name: '@molecule/app-margin-notes-html', symbols: ['renderMarginNotes'] },
+      { name: '@molecule/api-resource-article', symbols: ['createArticleRouter'] },
+      { name: '@molecule/app-ui', symbols: ['UIClassMap'] },
+      { name: '@molecule/app-query-react', symbols: ['useQuery'] },
+    ]
+    const fiveBudgets = resolveDocBatchBudgets(
+      fiveSpec.map((s) => ({ symbols: s.symbols })),
+      undefined,
+      budgetDefaults,
+    )
+    expect(fiveBudgets.totalBudget).toBe(10_000)
+    expect(
+      resolveDocBatchBudgets(
+        fiveSpec.map((s) => ({ symbols: s.symbols })),
+        15_600,
+        budgetDefaults,
+      ).totalBudget,
+    ).toBe(15_600)
+
+    // Compact packages are never inflated to consume max_chars.
+    const ws = makeWorkspace()
+    installFixturePkg(ws, '@acme/tiny-util', {
+      'package.json': JSON.stringify({
+        name: '@acme/tiny-util',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': 'export declare function clampCount(n: number, max: number): number;\n',
+    })
+    const tiny = resolvePackageContract(
+      { name: '@acme/tiny-util', symbols: ['clampCount'] },
+      { fromDir: ws },
+    )
+    const tinyRendered = renderPackageContract(tiny, { maxChars: 7_800 })
+    expect(tinyRendered.length).toBeLessThan(400)
+    expect(tinyRendered).toContain('function clampCount(n: number, max: number): number;')
+
+    // Replay realistic 5-package contract batch against workspace-installed @molecule/* packages.
+    const workspaceRoot = dirname(process.cwd())
+    const allInstalled = fiveSpec.every((s) =>
+      fs.existsSync(join(workspaceRoot, 'node_modules', ...s.name.split('/'))),
+    )
+    if (allInstalled) {
+      const contracts = fiveSpec.map((s) =>
+        resolvePackageContract({ name: s.name, symbols: s.symbols }, { fromDir: workspaceRoot }),
+      )
+      const rendered = renderPackageContractsBatch(contracts, {
+        maxChars: fiveBudgets.totalBudget,
+        entryCaps: fiveBudgets.entryCaps,
+      })
+      expect(rendered.length).toBeLessThanOrEqual(10_000)
+      expect(rendered).not.toContain('\u2014')
+
+      // Every requested symbol signature survives.
+      expect(rendered).toContain('createPublishedProvenance(')
+      expect(rendered).toContain('renderMarginNotes(')
+      expect(rendered).toContain('createArticleRouter:')
+      expect(rendered).toContain('interface UIClassMap extends')
+      expect(rendered).toContain('function useQuery')
+
+      // Inherited UIClassMap primitives are surfaced inside the batch.
+      for (const token of ['flex', 'grid', 'sp', 'maxW', 'textMuted', 'surface', 'when']) {
+        expect(rendered, `5-pkg batch surfaces UIClassMap.${token}`).toMatch(
+          new RegExp(`\\b${token}\\b`),
+        )
+      }
+
+      // All 4 packages that carry a runnable Quick Start preserve their complete example ahead of
+      // optional nested types.
+      const expectedExamples = contracts.filter((c) => Boolean(c.example))
+      expect(expectedExamples.length).toBeGreaterThanOrEqual(4)
+      for (const c of expectedExamples) {
+        expect(rendered, `runnable Quick Start preserved for ${c.packageName}`).toContain(
+          c.example!.code.slice(0, 48),
+        )
+      }
+
+      // Omissions remain explicit (never silently dropped).
+      expect(rendered).toMatch(/Omitted referenced types \(budget\)|Depth truncation/)
+    }
   })
 })

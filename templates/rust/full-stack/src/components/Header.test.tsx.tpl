@@ -36,7 +36,10 @@ vi.mock('@molecule/app-react', async (importOriginal) => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }))
 
-vi.mock('./UserMenu.js', () => ({ UserMenu: () => null }))
+vi.mock('./UserMenu.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./UserMenu.js')>()),
+  UserMenu: () => null,
+}))
 
 it('shows Account navigation after sign-in and marks it current after clicking', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)

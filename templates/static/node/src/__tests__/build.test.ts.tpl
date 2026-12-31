@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { buildSite } from '../build.js'
+import { loadPosts } from '../content.js'
 import { DEFAULT_SITE_ROUTES, type SiteRoutePolicy } from '../render.js'
 import { absoluteUrl, normalizeBasePath, withBase } from '../site.js'
 import { siteHooks } from '../site-hooks.js'
@@ -132,6 +133,27 @@ describe('buildSite', () => {
     expect(existsSync(join(outDir, 'blog', 'site.css'))).toBe(true)
     expect(existsSync(join(outDir, 'blog', helloRelIndex))).toBe(true)
     expect(() => normalizeBasePath('/../escape/')).toThrow(/Invalid BASE_PATH/)
+
+    // Parallel loadPosts calls with distinct basePath values stay isolated (no shared singleton race).
+    const concurrent = makeFixture({
+      'links.md':
+        '---\ntitle: Links\ndate: 2026-05-01\n---\n\nSee [About](/about/) and ![Diagram](/images/diagram.svg).\n',
+    })
+    const [blogPosts, docsPosts, rootPosts] = await Promise.all([
+      loadPosts(concurrent.postsDir, { basePath: '/blog/' }),
+      loadPosts(concurrent.postsDir, { basePath: '/docs/' }),
+      loadPosts(concurrent.postsDir, { basePath: '/' }),
+    ])
+    expect(blogPosts[0]?.html).toContain('href="/blog/about/"')
+    expect(blogPosts[0]?.html).toContain('src="/blog/images/diagram.svg"')
+    expect(blogPosts[0]?.html).not.toContain('/docs/')
+    expect(docsPosts[0]?.html).toContain('href="/docs/about/"')
+    expect(docsPosts[0]?.html).toContain('src="/docs/images/diagram.svg"')
+    expect(docsPosts[0]?.html).not.toContain('/blog/')
+    expect(rootPosts[0]?.html).toContain('href="/about/"')
+    expect(rootPosts[0]?.html).toContain('src="/images/diagram.svg"')
+    expect(rootPosts[0]?.html).not.toContain('/blog/')
+    expect(rootPosts[0]?.html).not.toContain('/docs/')
   })
 
   it('fails staging verification on broken local assets, broken internal links, and leaked secret env vars', async () => {
@@ -200,7 +222,16 @@ describe('buildSite', () => {
         '',
       ].join('\n'),
     })
-    const nestedOpts = (name: string) => ({
+    const nestedOpts = (
+      name: string,
+    ): {
+      rootDir: string
+      postsDir: string
+      publicDir: string
+      outDir: string
+      siteUrl: string
+      basePath: string
+    } => ({
       rootDir: root,
       postsDir,
       publicDir,

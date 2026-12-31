@@ -13,9 +13,10 @@ export function defineSiteHooks(hooks: BuildSiteHooks = {}): BuildSiteHooks {
 
 /**
  * Project hooks merged by `src/build.ts` (`watchDirs` also read by `src/dev.ts`).
- * `@molecule/api-static-verify` runs automatically on staged output to check deployment URLs
- * (`href`/`src`/`canonical`), links, assets, symlinks, and secrets while allowing prose/code
- * mentioning `http://localhost:3000` (avoid blanket `localhost` string bans in `validateDist`).
+ * Put cross-post/async enrichment (summaries, attribution) in `enrichPosts`, generated outputs in
+ * `extraFiles`, and extra inputs in `watchDirs`. `@molecule/api-static-verify` checks staged
+ * deployment URLs (`href`/`src`/`canonical`), links, assets, symlinks, and secrets while allowing
+ * prose/code mentioning `http://localhost:3000` (avoid blanket `localhost` bans in `validateDist`).
  *
  * @example
  * ```ts
@@ -24,7 +25,7 @@ export function defineSiteHooks(hooks: BuildSiteHooks = {}): BuildSiteHooks {
  * import { defineSiteHooks } from './site-hooks.js'
  * export const siteHooks = defineSiteHooks({
  *   routes: { postPath: (s) => `articles/${encodeURIComponent(s)}/` },
- *   enrichPosts: (p) => p.map((x) => ({ ...x, title: x.title.trim() })),
+ *   enrichPosts: async (posts) => Promise.all(posts.map((p) => Promise.resolve({ ...p, title: p.title.trim() }))),
  *   renderPost: ({ defaultRender }) => defaultRender(),
  *   extraFiles: ({ posts }) => ({ 'meta.json': `${JSON.stringify({ n: posts.length })}\n` }),
  *   watchDirs: (s) => [join(s.rootDir, 'data')],

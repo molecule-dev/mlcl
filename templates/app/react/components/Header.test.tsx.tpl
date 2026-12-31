@@ -43,7 +43,10 @@ vi.mock('@molecule/app-react', async (importOriginal) => ({
 }))
 
 {{#feature auth}}
-vi.mock('./UserMenu.js', () => ({ UserMenu: () => null }))
+vi.mock('./UserMenu.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./UserMenu.js')>()),
+  UserMenu: () => null,
+}))
 
 it('hides private navigation while signed out and marks it current after sign-in', async () => {
   const client = createJWTAuthClient({

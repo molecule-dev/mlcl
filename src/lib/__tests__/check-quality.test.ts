@@ -369,6 +369,51 @@ describe('runStaticQualityChecks', () => {
     expect(appRes.errors.some((m) => m.includes('cover only 1 of 3 domain pages'))).toBe(true)
   })
 
+  it('allows localhost fixture URLs in static-site unit tests without tripping the API dev-server check', () => {
+    const root = makeWorkspace({
+      'package.json': JSON.stringify({
+        name: 'static-site-fixture',
+        molecule: { projectType: 'static' },
+        dependencies: {
+          '@molecule/api-static-site': '1.0.3',
+          '@molecule/api-static-verify': '1.0.1',
+        },
+      }),
+      'src/__tests__/build.test.ts': [
+        "import { expect, it } from 'vitest'",
+        "it('rejects localhost links in built HTML', () => {",
+        '  const sample = \'<a href="http://localhost:3000/docs">Dev</a>\'',
+        '  expect(sample).toContain("localhost")',
+        '})',
+      ].join('\n'),
+    })
+
+    const res = runStaticQualityChecks(root, root)
+    expect(res.errors.some((m) => m.includes('hardcodes a live dev server URL'))).toBe(false)
+
+    // Negative control: a mixed project with both @molecule/api-static-site and an HTTP API server
+    // must still fail when tests hardcode a live dev server URL.
+    const mixedRoot = makeWorkspace({
+      'package.json': JSON.stringify({
+        name: 'mixed-api-static',
+        dependencies: {
+          '@molecule/api-static-site': '1.0.3',
+          '@molecule/api-resource-article': '1.0.0',
+          express: '5.0.0',
+        },
+      }),
+      'src/__tests__/api.test.ts': [
+        "import { expect, it } from 'vitest'",
+        "it('calls live dev server', async () => {",
+        "  const res = await fetch('http://localhost:4000/api/articles')",
+        '  expect(res.status).toBe(200)',
+        '})',
+      ].join('\n'),
+    })
+    const mixedRes = runStaticQualityChecks(mixedRoot, mixedRoot)
+    expect(mixedRes.errors.some((m) => m.includes('hardcodes a live dev server URL'))).toBe(true)
+  })
+
   it('catches v2-r1 regressions (loadEnvFile in API tests, NUL bytes, global rate-limit mutation, express leak in services, users over-fetch, broad SQLITE_CONSTRAINT, non-atomic withTransaction, fat service without repositories, cross-page imports, !isPreviousData blanking)', () => {
     const fatSvcLines = Array.from({ length: 190 }, (_, i) => `const s${i} = ${i}`).join('\n')
     const root = makeWorkspace({

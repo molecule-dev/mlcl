@@ -46,7 +46,7 @@ describe('authentication HTTP contract', () => {
       email,
       password: 'WrongPassword999!',
     })
-    expect(badLogin.ok).toBe(false)
+    expect(badLogin.status).toBe(403)
 
     const loginClient = api.createClient()
     const goodLogin = await loginClient.post<AuthResponse>('/api/users/log-in', {
@@ -57,10 +57,10 @@ describe('authentication HTTP contract', () => {
     const token = goodLogin.body?.accessToken ?? signup.accessToken
     expect(token).toBeTruthy()
 
-    // Prove real server-side revocation: 200 before logout -> 2xx logout -> 401 on replayed token.
+    // Prove real server-side revocation: 200 before logout -> 200 logout -> 401 on replayed token.
     const revocation = await api.assertLogoutRevokes(token)
     expect(revocation.before.status).toBe(200)
-    expect(revocation.logout.ok).toBe(true)
+    expect(revocation.logout.status).toBe(200)
     expect(revocation.after.status).toBe(401)
   })
 })

@@ -1,11 +1,17 @@
 import { expect, test } from '@molecule/app-e2e-fixtures-default'
+
 import {
-  getMarginNotesReadingLineTop,
-  scrollMarginNotesSectionIntoView,
-} from '@molecule/app-margin-notes-html'
+  assertDesktopStickyPositioning,
+  assertDesktopSwitchStates,
+  assertDesktopTwoWayParity,
+  assertEmptyGutterBehavior,
+  assertPhoneReadingLineTracking,
+  assertPhoneTapDismissal,
+  createPhoneTouchContext,
+} from './margin-notes-assertions.js'
 
 test.describe('annotated technical docs margin notes', () => {
-  test('navigates with accessible role locators and switches desktop margin notes', async ({
+  test('verifies desktop sticky layout, switch states, two-way hover/focus parity, and empty-gutter behavior', async ({
     page,
   }) => {
     const response = await page.goto('./')
@@ -21,25 +27,23 @@ test.describe('annotated technical docs margin notes', () => {
     await firstDocLink.click()
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 
-    const summarySwitch = page.locator('[data-mol-id="margin-notes-switch-side-summary"]')
-    if ((await summarySwitch.count()) > 0) {
-      await expect(summarySwitch).toHaveAttribute('aria-checked', 'true')
-      await summarySwitch.click()
-      await expect(summarySwitch).toHaveAttribute('aria-checked', 'false')
+    const root = page.locator('[data-mn-root]').first()
+    if ((await root.count()) > 0) {
+      if ((await root.getAttribute('data-mn-has-notes')) !== null) {
+        await assertDesktopStickyPositioning(page)
+        await assertDesktopSwitchStates(page)
+        await assertDesktopTwoWayParity(page, { neutralHoverSelector: 'header' })
+      }
+      await assertEmptyGutterBehavior(page)
     }
   })
 
-  test('tracks active section on phone viewports using the reading-line contract', async ({
+  test('verifies phone touch reading-line scroll tracking and tap dismissal', async ({
     browser,
     baseURL,
   }) => {
     // Enable touch support explicitly before using tap() in Playwright.
-    const context = await browser.newContext({
-      baseURL,
-      viewport: { width: 390, height: 844 },
-      hasTouch: true,
-      isMobile: true,
-    })
+    const context = await createPhoneTouchContext(browser, { baseURL })
     const page = await context.newPage()
     try {
       const response = await page.goto('./')
@@ -49,34 +53,16 @@ test.describe('annotated technical docs margin notes', () => {
       await firstDocLink.tap()
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 
-      const readingState = await page.evaluate(
-        ({ readTopSource, scrollIntoViewSource }) => {
-          const root = document.querySelector<HTMLElement>('[data-mn-root]')
-          const secondRow = document.querySelectorAll<HTMLElement>('[data-mn-row]')[1]
-          if (!root || !secondRow) return { hasSecondRow: false, topPad: 0 }
-
-          const readTop = new Function(`return (${readTopSource})`)() as (el: HTMLElement) => number
-          const scrollSection = new Function(`return (${scrollIntoViewSource})`)() as (
-            target: HTMLElement,
-          ) => void
-
-          const topPad = readTop(root)
-          scrollSection(secondRow)
-          return { hasSecondRow: true, topPad }
-        },
-        {
-          readTopSource: getMarginNotesReadingLineTop.toString(),
-          scrollIntoViewSource: scrollMarginNotesSectionIntoView.toString(),
-        },
-      )
-
-      if (readingState.hasSecondRow) {
-        expect(readingState.topPad).toBeGreaterThanOrEqual(0)
+      const annotatedRoot = page.locator('[data-mn-root][data-mn-has-notes]').first()
+      if ((await annotatedRoot.count()) > 0) {
+        await assertPhoneReadingLineTracking(page)
+        await assertPhoneTapDismissal(page)
+      } else {
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - window.innerWidth,
+        )
+        expect(overflow).toBeLessThanOrEqual(1)
       }
-      const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth - window.innerWidth,
-      )
-      expect(overflow).toBeLessThanOrEqual(1)
     } finally {
       await context.close()
     }

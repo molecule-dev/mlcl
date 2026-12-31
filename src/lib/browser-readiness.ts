@@ -73,6 +73,9 @@ export function formatBoundedInstallDepsCommand(rawCommand: string): string {
   if (!trimmed) return trimmed
   if (/(?:\|\s*tail\b|>\s*\/dev\/null|pipefail)/i.test(trimmed)) return trimmed
   const escaped = trimmed.replace(/'/g, "'\\''")
+  if (/(?:&&|\|\||;)/.test(trimmed)) {
+    return `bash -o pipefail -c '{ ${escaped}; } 2>&1 | tail -n 20'`
+  }
   return `bash -o pipefail -c '${escaped} 2>&1 | tail -n 20'`
 }
 
@@ -796,6 +799,58 @@ export function projectPinnedPlaywrightSetupGuidance(
   }
 }
 
+const REQUIRED_HOST_LINUX_BROWSER_LIBS: Record<string, readonly string[]> = {
+  chromium: ['libnspr4.so', 'libnss3.so', 'libgbm.so.1', 'libatk-1.0.so.0', 'libxkbcommon.so.0'],
+  firefox: ['libnspr4.so', 'libnss3.so', 'libgtk-3.so.0', 'libasound.so.2'],
+  webkit: ['libgtk-3.so.0', 'libgstreamer-1.0.so.0'],
+}
+
+/**
+ * Fast (<600ms) strictly read-only check of Linux dynamic linker cache (`ldconfig -p`)
+ * when a browser binary is not yet downloaded, so missing host shared libraries (e.g. `libnspr4.so`)
+ * are reported BEFORE the caller wastes a cycle installing Chromium only to crash on launch.
+ * Returns `[]` whenever `ldconfig` is unavailable or returns non-cache output (zero false positives).
+ */
+async function probeHostLinuxBrowserSharedLibs(
+  browser: string,
+  cwd: string,
+  env: NodeJS.ProcessEnv,
+  deps: BrowserReadinessDeps,
+  signal?: AbortSignal,
+): Promise<string[]> {
+  if (deps.platform !== 'linux') return []
+  const required =
+    REQUIRED_HOST_LINUX_BROWSER_LIBS[browser] ?? REQUIRED_HOST_LINUX_BROWSER_LIBS.chromium!
+  let res = await deps.runCommand('ldconfig', ['-p'], {
+    cwd,
+    timeoutMs: 600,
+    env,
+    signal,
+  })
+  if (res.exitCode !== 0 && /ENOENT|not found/i.test(`${res.stderr} ${res.error ?? ''}`)) {
+    res = await deps.runCommand('/sbin/ldconfig', ['-p'], {
+      cwd,
+      timeoutMs: 600,
+      env,
+      signal,
+    })
+  }
+  if (res.exitCode !== 0 || !/=>\s*\//.test(res.stdout)) return []
+  const available = new Set<string>()
+  for (const m of res.stdout.matchAll(/^\s*([A-Za-z0-9._+-]+\.so(?:\.[0-9A-Za-z._-]+)?)\s+\(/gm)) {
+    if (m[1]) available.add(m[1].toLowerCase())
+  }
+  if (available.size === 0) return []
+  return required.filter((lib) => {
+    const target = lib.toLowerCase()
+    if (available.has(target)) return false
+    for (const entry of available) {
+      if (entry.startsWith(`${target}.`)) return false
+    }
+    return true
+  })
+}
+
 /**
  * Fast, strictly read-only browser readiness probe for `scaffold_project` and early checks.
  * Never installs binaries, never installs OS packages, and never invokes `sudo`.
@@ -878,7 +933,36 @@ export async function probeFastBrowserReadiness(
 
   const tag = versionTag(installation)
   if (!installation.executableExists || !installation.executablePath) {
-    const fixCommand = localInstallCommand(installation, 'install')
+    const installCmd = localInstallCommand(installation, 'install')
+    const missingHostLibs = await probeHostLinuxBrowserSharedLibs(
+      browser,
+      installation.projectDir,
+      env,
+      deps,
+    )
+    if (missingHostLibs.length > 0) {
+      const depsFixCmd = formatBoundedInstallDepsCommand(
+        localInstallCommand(installation, 'install-deps'),
+      )
+      const combinedFixCmd = formatBoundedInstallDepsCommand(
+        `${installCmd} && ${localInstallCommand(installation, 'install-deps')}`,
+      )
+      const listed = missingHostLibs.slice(0, 3).join(', ')
+      const extra = missingHostLibs.length > 3 ? `, +${missingHostLibs.length - 3} more` : ''
+      return {
+        status: 'missing-binary',
+        browser,
+        ...(installation.playwrightVersion
+          ? { playwrightVersion: installation.playwrightVersion }
+          : {}),
+        ...(installation.revision ? { revision: installation.revision } : {}),
+        missingLibs: missingHostLibs,
+        fixCommand: combinedFixCmd,
+        summary: boundBrowserDiagnosticSummary(
+          `Playwright ${browser}${tag} binary is missing & Linux libs (${listed}${extra}) missing. Run check_project({ steps: "preflight-browser" }) first or \`${depsFixCmd}\`.`,
+        ),
+      }
+    }
     return {
       status: 'missing-binary',
       browser,
@@ -886,9 +970,9 @@ export async function probeFastBrowserReadiness(
         ? { playwrightVersion: installation.playwrightVersion }
         : {}),
       ...(installation.revision ? { revision: installation.revision } : {}),
-      fixCommand,
+      fixCommand: installCmd,
       summary: boundBrowserDiagnosticSummary(
-        `Playwright ${browser}${tag} binary is missing. Run \`${fixCommand}\` or check_project({ steps: "preflight-browser" }).`,
+        `Playwright ${browser}${tag} binary is missing. Run check_project({ steps: "preflight-browser" }) before manual install (or \`${installCmd}\`).`,
       ),
     }
   }
@@ -896,7 +980,7 @@ export async function probeFastBrowserReadiness(
   if (deps.platform === 'linux') {
     const lddRes = await deps.runCommand('ldd', [installation.executablePath], {
       cwd: installation.projectDir,
-      timeoutMs: 3_000,
+      timeoutMs: 1_200,
       env,
     })
     const combined = `${lddRes.stdout}\n${lddRes.stderr}`
@@ -918,7 +1002,7 @@ export async function probeFastBrowserReadiness(
         missingLibs,
         fixCommand,
         summary: boundBrowserDiagnosticSummary(
-          `Playwright ${browser}${tag} is missing Linux shared libraries (${listed}${extra}). Run \`${fixCommand}\`.`,
+          `Playwright ${browser}${tag} missing Linux libs (${listed}${extra}). Run check_project({ steps: "preflight-browser" }) or \`${fixCommand}\`.`,
         ),
       }
     }
@@ -1068,6 +1152,41 @@ export async function runStandalonePlaywrightPreflight(
   if (!installation.executableExists) {
     const installFixCmd = localInstallCommand(installation, 'install')
     if (options.autoInstall === false || env.MOL_E2E_SKIP_BROWSER_INSTALL === '1') {
+      const missingHostLibs = await probeHostLinuxBrowserSharedLibs(
+        browser,
+        installation.projectDir,
+        env,
+        deps,
+        options.signal,
+      )
+      if (missingHostLibs.length > 0) {
+        const depsFixCmd = formatBoundedInstallDepsCommand(
+          localInstallCommand(installation, 'install-deps'),
+        )
+        const combinedFixCmd = formatBoundedInstallDepsCommand(
+          `${installFixCmd} && ${localInstallCommand(installation, 'install-deps')}`,
+        )
+        const listed = missingHostLibs.slice(0, 3).join(', ')
+        const extra = missingHostLibs.length > 3 ? `, +${missingHostLibs.length - 3} more` : ''
+        return {
+          ready: false,
+          installed: false,
+          installedDeps: false,
+          browser,
+          ...(installation.playwrightVersion
+            ? { playwrightVersion: installation.playwrightVersion }
+            : {}),
+          ...(installation.revision ? { revision: installation.revision } : {}),
+          reason: 'missing-binary',
+          missingLibs: missingHostLibs,
+          fixCommand: combinedFixCmd,
+          requiresPrivilegedInstall: true,
+          summary: boundBrowserDiagnosticSummary(
+            `Playwright ${browser}${tag} binary is missing & Linux libs (${listed}${extra}) missing. Run check_project({ steps: "preflight-browser" }) or \`${depsFixCmd}\`.`,
+          ),
+          capturedLog: logChunks.join('\n\n'),
+        }
+      }
       return {
         ready: false,
         installed: false,
@@ -1080,7 +1199,9 @@ export async function runStandalonePlaywrightPreflight(
         reason: 'missing-binary',
         fixCommand: installFixCmd,
         requiresPrivilegedInstall: false,
-        summary: `Playwright ${browser}${tag} executable is not installed. Run \`${installFixCmd}\` and re-run.`,
+        summary: boundBrowserDiagnosticSummary(
+          `Playwright ${browser}${tag} executable is not installed. Run check_project({ steps: "preflight-browser" }) or \`${installFixCmd}\`.`,
+        ),
         capturedLog: logChunks.join('\n\n'),
       }
     }
@@ -1212,7 +1333,9 @@ export async function runStandalonePlaywrightPreflight(
         ...(libs.length > 0 ? { missingLibs: libs } : {}),
         fixCommand: boundedDepsCmd,
         requiresPrivilegedInstall: true,
-        summary: `Playwright ${browser}${tag} cannot launch due to missing Linux shared libraries${libsSummary}. Run \`${boundedDepsCmd}\` and re-run.`,
+        summary: boundBrowserDiagnosticSummary(
+          `Playwright ${browser}${tag} missing Linux libs${libsSummary}. Run \`${boundedDepsCmd}\` and re-run.`,
+        ),
         capturedLog: logChunks.join('\n\n'),
       }
     }
@@ -1233,7 +1356,9 @@ export async function runStandalonePlaywrightPreflight(
         ...(libs.length > 0 ? { missingLibs: libs } : {}),
         fixCommand: boundedDepsCmd,
         requiresPrivilegedInstall: true,
-        summary: `Playwright ${browser}${tag} needs root privileges to install missing Linux shared libraries${libsSummary}; refusing to run sudo automatically. Run \`${boundedDepsCmd}\`.`,
+        summary: boundBrowserDiagnosticSummary(
+          `Playwright ${browser}${tag} needs root to install Linux libs${libsSummary}; refusing to run sudo automatically. Run \`${boundedDepsCmd}\`.`,
+        ),
         capturedLog: logChunks.join('\n\n'),
       }
     }
@@ -1287,7 +1412,9 @@ export async function runStandalonePlaywrightPreflight(
         ...(libs.length > 0 ? { missingLibs: libs } : {}),
         fixCommand: boundedDepsCmd,
         requiresPrivilegedInstall: true,
-        summary: `Playwright ${browser}${tag} OS dependency installation failed (${reasonText}; missing${libsSummary}). Run \`${boundedDepsCmd}\`.`,
+        summary: boundBrowserDiagnosticSummary(
+          `Playwright ${browser}${tag} OS dependency install failed (${reasonText}; missing${libsSummary}). Run \`${boundedDepsCmd}\`.`,
+        ),
         capturedLog: logChunks.join('\n\n'),
       }
     }
@@ -1327,7 +1454,9 @@ export async function runStandalonePlaywrightPreflight(
       ...(remainingLibs.length > 0 ? { missingLibs: remainingLibs } : {}),
       fixCommand: boundedDepsCmd,
       requiresPrivilegedInstall: remainingLibs.length > 0,
-      summary: `Playwright ${browser}${tag} failed launch re-probe after installing OS dependencies${remainingLibs.length > 0 ? ` (still missing: ${remainingLibs.slice(0, 4).join(', ')})` : ''}.`,
+      summary: boundBrowserDiagnosticSummary(
+        `Playwright ${browser}${tag} failed launch re-probe after OS deps install${remainingLibs.length > 0 ? ` (still missing: ${remainingLibs.slice(0, 4).join(', ')})` : ''}.`,
+      ),
       capturedLog: logChunks.join('\n\n'),
     }
   }
@@ -1366,7 +1495,9 @@ export async function runStandalonePlaywrightPreflight(
     ...(installation.revision ? { revision: installation.revision } : {}),
     reason: 'launch-failed',
     requiresPrivilegedInstall: false,
-    summary: `Playwright ${browser}${tag} failed headless launch check${firstErrLine ? `: ${firstErrLine.slice(0, 180)}` : '.'}`,
+    summary: boundBrowserDiagnosticSummary(
+      `Playwright ${browser}${tag} failed headless launch check${firstErrLine ? `: ${firstErrLine.slice(0, 180)}` : '.'}`,
+    ),
     capturedLog: logChunks.join('\n\n'),
   }
 }

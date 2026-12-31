@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { type ContentRecord, readContentDirectory, setProvider as setContent } from '@molecule/api-content'
 import { provider as mdContent } from '@molecule/api-content-markdown'
 import { setProvider as setMd, type TocEntry } from '@molecule/app-markdown'
-import { createProvider as createMarked, type MarkdownBlock, type MarkedConfig, parseMarkdownBlocks, provider as marked } from '@molecule/app-markdown-marked'
+import { type MarkdownBlock, type MarkedConfig, parseMarkdownBlocks, provider as marked } from '@molecule/app-markdown-marked'
 
 export { collectTags, paginate } from '@molecule/api-static-site'
 
@@ -22,22 +22,16 @@ export const CONTENT_DEFAULTS: Omit<LoadPostsOptions, 'basePath'> = {}
 const SLUG_RE = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/i
 const RESERVED = new Set('about tags page posts 404 index rss atom sitemap'.split(' '))
 let ready = false
-let mdBase: string | undefined
-const mdCfg = (bp?: string): MarkedConfig & { basePath?: string } => {
+const mdCfg = (bp?: string): MarkedConfig => {
   const t = bp?.trim()
   return t && t !== '/' ? { basePath: t } : {}
 }
 
-export function initContentBonds(basePath?: string): void {
+export function initContentBonds(): void {
   if (!ready) {
     setContent(mdContent)
+    setMd(marked)
     ready = true
-  }
-  const norm = basePath?.trim() || '/'
-  if (mdBase !== norm) {
-    const cfg = mdCfg(norm)
-    setMd(cfg.basePath ? createMarked(cfg) : marked)
-    mdBase = norm
   }
 }
 
@@ -81,8 +75,9 @@ async function toPost(
   }
 }
 
+/** Reads/validates Markdown only; put cross-post/async enrichment in `siteHooks.enrichPosts` (`src/site-hooks.ts`). */
 export async function loadPosts(postsDir: string, opt: LoadPostsOptions = {}): Promise<Post[]> {
-  initContentBonds(opt.basePath)
+  initContentBonds()
   const c = { ...CONTENT_DEFAULTS, ...opt }
   const strict = c.strict ?? /^(?:1|true)$/.test(process.env.STRICT_CONTENT ?? '')
   const reqDesc = c.requireDescription ?? strict

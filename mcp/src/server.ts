@@ -2822,11 +2822,9 @@ function attachBrowserReadinessWithinBudget(
   const compactField: Record<string, unknown> = {
     status: readiness.status,
     ...(readiness.browser ? { browser: readiness.browser } : {}),
-    ...(readiness.missingLibs?.length ? { missingLibs: readiness.missingLibs.slice(0, 2) } : {}),
+    ...(readiness.missingLibs?.length ? { missingLibs: readiness.missingLibs.slice(0, 3) } : {}),
     ...(nextCommand ? { fixCommand: nextCommand } : {}),
-    ...(readiness.status === 'ready' || readiness.status === 'skipped'
-      ? { summary: readiness.summary }
-      : {}),
+    summary: readiness.summary,
   }
   const withCompact = JSON.stringify({ ...parsed, browserReadiness: compactField })
   if (withCompact.length <= maxChars) return withCompact
@@ -2842,7 +2840,7 @@ function attachBrowserReadinessWithinBudget(
     return `${(ws > target / 2 ? slice.slice(0, ws) : slice).trimEnd()}...`
   }
 
-  const stringFieldsToTrim = ['note', 'guidance', 'docs', 'summary'] as const
+  const stringFieldsToTrim = ['note', 'guidance', 'docs', 'summary', 'trust'] as const
   for (const key of stringFieldsToTrim) {
     const cur = JSON.stringify(working)
     if (cur.length <= maxChars) return cur
@@ -2866,6 +2864,7 @@ function attachBrowserReadinessWithinBudget(
     'template',
     'brandingCommand',
     'continuation',
+    'infra',
     'resourceModels',
     'alreadyWired',
     'editMap',
@@ -2917,7 +2916,7 @@ server.registerTool(
         .boolean()
         .optional()
         .describe(
-          'Wire project-local Playwright E2E (pass true for UI/full-stack apps needing browser checks; default false)',
+          'Wire project-local Playwright E2E (pass true for UI, full-stack, or browser-tested static sites; default false)',
         ),
       directory: z.string().optional().describe('Parent directory'),
     },
@@ -2931,10 +2930,12 @@ server.registerTool(
     } catch (_error) {
       // Non-fatal: compactScaffoldResult omits registry-derived resourceModels when unavailable.
     }
-    const compacted = compactScaffoldResult(out, registryFile)
     const browserSelected =
       options.e2e === true ||
       Boolean(options.packages && /\b(?:e2e|playwright)\b/i.test(options.packages))
+    const staticReadinessReservedMax =
+      options.type === 'static' && browserSelected ? 2_120 : undefined
+    const compacted = compactScaffoldResult(out, registryFile, staticReadinessReservedMax)
     try {
       const parsed = JSON.parse(compacted) as Record<string, unknown>
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
@@ -2955,7 +2956,7 @@ server.registerTool(
           const scaffoldBudget =
             options.type === 'static'
               ? Math.min(SCAFFOLD_COMPACT_MAX_CHARS, 2_500)
-              : SCAFFOLD_COMPACT_MAX_CHARS
+              : Math.min(SCAFFOLD_COMPACT_MAX_CHARS, 6_800)
           const withReadiness = attachBrowserReadinessWithinBudget(
             parsed,
             readiness,
