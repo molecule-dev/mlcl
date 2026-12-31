@@ -525,11 +525,15 @@ describe('the stdio search_packages tool', () => {
       }
       // Every one of the 4 queries (including the UI/feature query) preserves at least one runnable Quick Start.
       expect(totalQuickStarts).toBeGreaterThanOrEqual(4)
-      // Cross-query duplicate (@molecule/app-tag-input-react) is deduplicated via seenIn ref.
+      // Cross-query duplicates are deduplicated via seenIn refs pointing to their first-seen query.
       const refs = Object.values(grouped)
         .flat()
         .filter((h) => typeof h.seenIn === 'string')
-      expect(refs.some((h) => h.name === '@molecule/app-tag-input-react')).toBe(true)
+      expect(refs.length).toBeGreaterThanOrEqual(1)
+      for (const ref of refs) {
+        const ownerList = grouped[ref.seenIn!] ?? []
+        expect(ownerList.some((owner) => owner.name === ref.name && !owner.seenIn)).toBe(true)
+      }
 
       // Compact bundled provider list (including molecule-ide) is discoverable on
       // @molecule/api-agent-transcript-autodetect search hits.

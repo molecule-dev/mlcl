@@ -7,7 +7,7 @@
 ## The Molecule way
 
 - **Trust already-wired scaffold files and `editMap` contracts; only open files you are about to edit (never bulk-`cat` boilerplate files).** `editMap` lists available extension points (open only files you edit); skip: `router.ts`, `bonds/*`, `node_modules/@molecule/*`, `server.ts` (`create()`; `src/devSeed.ts`), `AuthGuard.tsx` (logout->`/login`), `AppLayout.tsx` (`layout:'none'`), `UserMenu.tsx` (`null` on auth)/`Login.tsx`/`Signup.tsx`, `e2e/global-setup.ts`, `e2e/smoke.spec.ts`.
-  - `testServer.ts`: `import { startTestApi } from '../test-utils/testServer.js'` (`startTestApi()`, `TestResponse`, `signupUser`, `assertLogoutRevokes`, `createClient({headers,cookies:false})`, `restart()`, `cleanup()`).
+  - `testServer.ts`: `import { startTestApi } from '../test-utils/testServer.js'` (`TestResponse`, `signupUser`, `assertLogoutRevokes`, `createClient({ headers: { Authorization: ... }, cookies: false })`, `restart()`, `cleanup()`).
   - `renderApp.tsx`: `import { renderApp, renderRoute, waitForCondition } from '../test-utils/renderApp.js'` (`renderRoute('/path',{session,fetch})`).
 - **Packages & docs**: `{{CLI_COMMAND}} search <topic>`, `add @molecule/<name> --inject`, `docs`/`read_package_doc` for missing options, behavior, defaults, styling tokens, examples, or signatures.
 - **Provider wiring lives in `src/bonds/`** (`api/`, `app/`), one file per wired package, named after it (`database-sqlite.ts`, `app-ui-tailwind.ts`) or `<category>-default.ts` (`auth-default.ts`); `Wired bond:`; `{{CLI_COMMAND}} swap @molecule/<new>`; SDKs in bonds.
