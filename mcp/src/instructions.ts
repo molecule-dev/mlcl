@@ -38,7 +38,7 @@ export const LIST_TEMPLATES_SLUG_DESCRIPTION =
   'Template slug: return its catalog (data model, API handlers, screens) to judge whether it fits'
 
 const WHEN = [
-  'Molecule (molecule.dev): @molecule/* JS/TS packages, new or existing, built with Molecule or not. Bonds: `setProvider`/`createProvider`->core. Check `src/resources/*.ts` & `src/bonds/` first; batch `search_packages` & `read_package_doc` (contract-first; `view: "types"`, `symbols`/`section`/`search`) over node_modules/@molecule/*.',
+  'Molecule (molecule.dev): @molecule/* JS/TS packages, new or existing, built with Molecule or not. Bonds: `setProvider`/`createProvider`->core. Existing projects: check `src/resources/*.ts` & `src/bonds/` first; fresh scaffolds: start from `extensionPoints`/`contractDigest` (skip boilerplate). Batch `search_packages` & `read_package_doc` (contract-first; `view: "types"`, `symbols`/`section`/`search`) over node_modules/@molecule/*.',
 ]
 
 const ADD =
@@ -48,9 +48,9 @@ const GAPS = `- Gaps: if \`search_packages\` has no reusable fit, call \`report_
 
 const LOCAL_BASE = [
   ...WHEN,
-  `- Packages: \`search_packages\` by intent (\`queries\`<=6, \`limit: 6\`); \`add_package\` (batch \`names\`; peers under \`legacy-peer-deps=true\`); \`swap_provider\`; \`remove_package\`; \`read_package_doc\`. ${ADD}`,
-  `- New app: \`scaffold_project\` (\`name:"."\`,\`packages\`;\`type:"static",framework:"none"\` static Node or \`static-site\` SPA). \`list_templates\` only if it covers the core of the request. Omit \`e2e\` for routine full-stack apps and general requests to add tests. Use HTTP integration tests and rendered route tests. Set \`e2e: true\` when browser verification is requested or behavior depends on layout, focus, touch, scrolling or other browser features. When \`e2e\` is omitted, HTTP integration and rendered route tests via \`check_project\` are complete; do not download ad-hoc headless browsers (Playwright or \`@sparticuz/chromium\`) for routine visual checks. Trust \`alreadyWired\`/\`contracts\` (\`editMap\` lists available extension seams, \`renderRoute\`/\`startTestApi\`); verify via \`check_project\`.`,
-  `- Execution: \`read_package_doc\`/\`scaffold_project\`/\`add_package\`/\`remove_package\`/\`check_project\` run synchronously. Await finite doc, build, creation, test calls before reading generated files or installed contracts; allow 120 seconds (no short yield or wait polling loops); batch independent lookups. Browser fix: \`${CLI_COMMAND} doctor --fix\`.`,
+  `- Packages: \`search_packages\` by intent (\`queries\`<=6,\`limit:6\`); \`add_package\` (batch \`names\`;\`legacy-peer-deps=true\`); \`swap_provider\`; \`remove_package\`; \`read_package_doc\`. ${ADD}`,
+  `- New app: \`scaffold_project\` (\`name:"."\`,\`packages\`;\`type:"static",framework:"none"\` static Node or \`static-site\` SPA); \`list_templates\` only if it covers the core. Omit \`e2e\` for routine full-stack apps and general requests to add tests. Use HTTP integration tests and rendered route tests. Set \`e2e: true\` when browser verification is requested or behavior depends on layout, focus, touch, scrolling or other browser features. No ad-hoc headless browsers (Playwright/\`@sparticuz/chromium\`). Write to \`extensionPoints\` and trust \`alreadyWired\`/\`contracts\` (\`editMap\` lists available extension seams, \`renderRoute\`/\`startTestApi\`); verify via \`check_project\`.`,
+  `- Execution: \`read_package_doc\`/\`scaffold_project\`/\`add_package\`/\`remove_package\`/\`check_project\` run synchronously. Await finite doc, build, creation, test calls before reading generated files or installed contracts; allow 120 seconds (no short yield or wait polling loops); batch independent lookups. Browser: \`${CLI_COMMAND} doctor --fix\`.`,
   GAPS,
 ]
 
@@ -61,8 +61,8 @@ const LOCAL_COMPACT = [
 
 const HOSTED = [
   ...WHEN,
-  `- Packages: \`search_packages\` compares (\`queries\`<=6 or \`query\`; top hits include \`exports\`, Quick Starts, env vars); \`read_package_doc\` (contract-first default; batch \`packages\` or \`name\`, optional \`symbols\`/\`members\`/\`section\`/\`search\`). Install: \`${CLI_COMMAND} add @molecule/<name> --inject\` (peers under \`legacy-peer-deps=true\`, incl. static), swap: \`${CLI_COMMAND} swap\`, prune: \`${CLI_COMMAND} remove --unused\`. ${ADD}`,
-  `- New app: \`list_templates\` with \`query\` (<=1-2 \`slug\`s); use a template only if it covers the core of the request, else \`${CLI_COMMAND} create <name> --type full-stack --framework react --packages <list> --no-interactive\` (pass selected packages once; \`@molecule/api-resource-user\` adds Login/Signup). Omit \`e2e\` for routine full-stack apps and general requests to add tests. Use HTTP integration tests and rendered route tests. Set \`e2e: true\` when browser verification is requested or behavior depends on layout, focus, touch, scrolling or other browser features. When \`e2e\` is omitted, HTTP integration and rendered route tests via \`${CLI_COMMAND} check\` are complete; do not download ad-hoc headless browsers (Playwright or \`@sparticuz/chromium\`) for routine visual checks. Await finite doc, build, and test calls synchronously rather than short-yield wait polling. Full rules: \`molecule://conventions\`.`,
+  `- Packages: \`search_packages\` (\`queries\`<=6 or \`query\`; \`exports\`, Quick Starts, env vars); \`read_package_doc\` (contract-first; batch \`packages\`/\`name\`, \`symbols\`/\`members\`/\`section\`/\`search\`). Install: \`${CLI_COMMAND} add @molecule/<name> --inject\` (\`legacy-peer-deps=true\`, incl. static), \`${CLI_COMMAND} swap\`, \`${CLI_COMMAND} remove --unused\`. ${ADD}`,
+  `- New app: \`list_templates\` with \`query\` (<=1-2 \`slug\`s); use only if it covers the core, else \`${CLI_COMMAND} create <name> --type full-stack --framework react --packages <list> --no-interactive\` (\`@molecule/api-resource-user\` adds Login/Signup). Omit \`e2e\` for routine full-stack apps and general requests to add tests. Use HTTP integration tests and rendered route tests. Set \`e2e: true\` when browser verification is requested or behavior depends on layout, focus, touch, scrolling or other browser features. No ad-hoc headless browsers (Playwright/\`@sparticuz/chromium\`). Await finite doc, build, test calls synchronously (no wait polling). Full rules: \`molecule://conventions\`.`,
   GAPS,
 ]
 

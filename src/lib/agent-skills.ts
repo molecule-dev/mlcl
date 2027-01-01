@@ -1,30 +1,30 @@
 /**
- * The agent guidance a scaffolded project receives — ONE path-neutral owner.
+ * The agent guidance a scaffolded project receives: one path-neutral owner.
  *
- * Two artifacts are delivered:
+ * Three artifacts are delivered:
  *
  *  - the canonical shared skills authored under
  *    `templates/.agents/skills/<name>/SKILL.md` (`capability-first` is the
- *    reuse-before-writing workflow). `patterns/` and `examples/` sit beside them
- *    and are copy-source corpora, NOT skills: indexing either would inject it
- *    always-on and crowd the skill budget.
+ *    reuse-before-writing workflow). `patterns/` and `examples/` are reserved
+ *    non-skill directory names (see {@link RESERVED_SKILL_DIRS}) excluded from
+ *    skill indexing.
  *  - the project skills authored under `templates/project-skills/<name>/SKILL.md`
- *    (api-patterns, database, styling, …): how a Molecule project's own code is
+ *    (database, fix-build, security): how a Molecule project's own code is
  *    written. They are the same files the Molecule harness's sandbox scaffold
  *    delivers, so every harness reads one text. Unlike the shared skills,
  *    `mlcl setup` never installs them into a harness, since they describe a
  *    Molecule project's layout and would mislead in any other codebase, and a
  *    project receives only those that fit its shape ({@link PROJECT_SKILL_SCOPE}).
  *  - `molecule-packages/SKILL.md`, the framework-scoped @molecule catalog,
- *    rendered from `registry.json` by the existing `buildCatalog` owner — this
- *    module adds no second scorer.
+ *    rendered from `registry.json` by the existing `buildCatalog` owner (this
+ *    module adds no second scorer).
  *
  * Keys are RELATIVE to `.agents/skills` (`<name>/SKILL.md`) so every caller
- * adapts its own root: a local scaffold writes `<project>/.agents/skills/…` and
+ * adapts its own root: a local scaffold writes `<project>/.agents/skills/...` and
  * molecule-dev maps the same keys under `/workspace/.agents/skills/`. The one
- * per-environment piece is the catalog HEADER — how a package is added and where
+ * per-environment piece is the catalog HEADER (how a package is added and where
  * `node_modules` lives differ between a scaffolded checkout and a pre-installed
- * sandbox — so that text stays with each adapter while the skill bodies and the
+ * sandbox), so that text stays with each adapter while the skill bodies and the
  * catalog body are shared.
  *
  * @module
@@ -208,7 +208,7 @@ function sha256SkillLf(content: string): string {
  * historical stock digest (LF-normalized). Edited, custom same-name, or unknown-version skills
  * always return `false`.
  *
- * @param skillName - Skill directory name (e.g. `bond-system`).
+ * @param skillName - Historical skill directory name to check against retired stock digests.
  * @param content - UTF-8 `SKILL.md` contents.
  * @returns Whether `content` is an unmodified historical stock retired skill.
  */

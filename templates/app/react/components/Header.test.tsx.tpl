@@ -31,6 +31,7 @@ import { MemoryRouter } from '@molecule/app-routing-react-router'
 
 {{#feature auth}}
 import { routes } from '../App.js'
+import { appPrivateViews } from '../routes.js'
 {{/feature}}
 import { renderApp } from '../test-utils/renderApp.js'
 {{#feature auth}}
@@ -86,11 +87,10 @@ vi.mock('./UserMenu.js', async (importOriginal) => ({
 
 function isPrivateHref(href: string): boolean {
   const parsed = new URL(href, 'http://localhost')
-  return isPrivateRouteLocation(
-    routes,
-    { pathname: parsed.pathname, search: parsed.search },
-    privateViews,
-  )
+  return isPrivateRouteLocation(routes, { pathname: parsed.pathname, search: parsed.search }, [
+    ...privateViews,
+    ...appPrivateViews,
+  ])
 }
 
 function hasAuthControls(container: ParentNode): boolean {

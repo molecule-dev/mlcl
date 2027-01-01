@@ -552,6 +552,19 @@ void [publicPage, privatePage, nested, standalone, invalidLayout, missing, missi
         if (name === 'react-router') return router
         if (name === './components/AppLayout.js') return { AppLayout: router.Outlet }
         if (name === './components/AuthGuard.js') return accessModule(client)
+        if (name === './routes.js') {
+          const routesCompiled = ts.transpileModule(readAppTemplate('react', 'routes.tsx.tpl'), {
+            compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+          })
+          const routesExports: Record<string, unknown> = {}
+          new Function('require', 'exports', routesCompiled.outputText)((dep: string) => {
+            if (dep === 'react/jsx-runtime') return jsx
+            if (dep === './components/AuthGuard.js') return accessModule(client)
+            if (dep === './pages/Home.js') return { Home: Page }
+            throw new Error(`Unexpected routes dependency: ${dep}`)
+          }, routesExports)
+          return routesExports
+        }
         if (name === './bonds/index.js' || name.startsWith('@molecule/'))
           return scaffoldDependency(client)(name)
         const page = /^\.\/pages\/(\w+)\.js$/.exec(name)?.[1]

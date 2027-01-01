@@ -3998,6 +3998,379 @@ function routerContentForInjection(
  * - bonds/index.ts (setupBonds function calling all bond + service setups)
  * - Service bond files (device service, payment services)
  */
+interface ConfigurableResourceOptionSlot {
+  /** Valid TS identifier used on `ResourceOptions` and `resourceOptions.<slotKey>`. */
+  slotKey: string
+  /** Imported router factory name (for example `createArticleRouter`). */
+  factoryName: string
+  /** Exact package specifier the router factory is imported from. */
+  moduleSpecifier: string
+}
+
+const RESOURCE_ROUTER_FACTORY_RE = /^create[A-Z][A-Za-z0-9_]*Router$/
+
+function toResourceOptionSlotKey(fileStem: string): string {
+  const cleaned = fileStem.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '')
+  const camel = cleaned.replace(/-+([A-Za-z0-9])/g, (_m, ch: string) => ch.toUpperCase())
+  return /^[A-Za-z_$][\w$]*$/.test(camel) ? camel : 'resource'
+}
+
+/**
+ * Inspect an editable Express resource handler via AST to find a `@molecule/*`
+ * `create*Router(...)` factory call whose options object can accept `...resourceOptions.<slotKey>`.
+ */
+function detectConfigurableRouterFactory(
+  source: string,
+  fileStem: string,
+): {
+  slot: ConfigurableResourceOptionSlot
+  argsStart: number
+  argsEnd: number
+  optionsArg: ts.ObjectLiteralExpression | null
+  alreadySpreadsResourceOptions: boolean
+  hasResourceOptionsImport: boolean
+  lastImportEnd: number
+  sf: ts.SourceFile
+} | null {
+  const sf = ts.createSourceFile('handler.ts', source, ts.ScriptTarget.Latest, true)
+  const importedFactories = new Map<string, { factoryName: string; moduleSpecifier: string }>()
+  let hasResourceOptionsImport = false
+  let lastImportEnd = 0
+  for (const stmt of sf.statements) {
+    if (!ts.isImportDeclaration(stmt)) continue
+    lastImportEnd = stmt.getEnd()
+    if (!ts.isStringLiteral(stmt.moduleSpecifier)) continue
+    const spec = stmt.moduleSpecifier.text
+    if (spec === '../resource-options.js' || spec === '../resource-options') {
+      hasResourceOptionsImport = true
+      continue
+    }
+    if (!spec.startsWith('@molecule/')) continue
+    const nb = stmt.importClause?.namedBindings
+    if (nb && ts.isNamedImports(nb)) {
+      for (const el of nb.elements) {
+        if (el.isTypeOnly) continue
+        const orig = (el.propertyName ?? el.name).text
+        if (RESOURCE_ROUTER_FACTORY_RE.test(orig)) {
+          importedFactories.set(el.name.text, { factoryName: orig, moduleSpecifier: spec })
+        }
+      }
+    }
+  }
+  if (importedFactories.size === 0) return null
+
+  const slotKey = toResourceOptionSlotKey(fileStem)
+  let matchedCall: {
+    factoryName: string
+    moduleSpecifier: string
+    call: ts.CallExpression
+    optionsArg: ts.ObjectLiteralExpression | null
+  } | null = null
+
+  const visit = (node: ts.Node): void => {
+    if (matchedCall) return
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
+      const factory = importedFactories.get(node.expression.text)
+      if (factory && node.arguments.length <= 1) {
+        const firstArg = node.arguments[0]
+        if (!firstArg || ts.isObjectLiteralExpression(firstArg)) {
+          matchedCall = {
+            factoryName: factory.factoryName,
+            moduleSpecifier: factory.moduleSpecifier,
+            call: node,
+            optionsArg: firstArg ?? null,
+          }
+          return
+        }
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  if (!matchedCall) return null
+
+  const found = matchedCall as {
+    factoryName: string
+    moduleSpecifier: string
+    call: ts.CallExpression
+    optionsArg: ts.ObjectLiteralExpression | null
+  }
+  const alreadySpreadsResourceOptions = Boolean(
+    found.optionsArg?.properties.some(
+      (prop) =>
+        ts.isSpreadAssignment(prop) &&
+        prop.expression.getText(sf).replace(/\s+/g, '') === `resourceOptions.${slotKey}`,
+    ),
+  )
+  const openParen = source.indexOf('(', found.call.expression.getEnd())
+  return {
+    slot: {
+      slotKey,
+      factoryName: found.factoryName,
+      moduleSpecifier: found.moduleSpecifier,
+    },
+    argsStart: openParen + 1,
+    argsEnd: found.call.getEnd() - 1,
+    optionsArg: found.optionsArg,
+    alreadySpreadsResourceOptions,
+    hasResourceOptionsImport,
+    lastImportEnd,
+    sf,
+  }
+}
+
+/**
+ * Inject `import { resourceOptions } from '../resource-options.js'` and
+ * `...resourceOptions.<slotKey>` into a newly created `create*Router(...)` handler file.
+ */
+function wireResourceOptionsIntoHandler(
+  source: string,
+  fileStem: string,
+): { content: string; slot: ConfigurableResourceOptionSlot | null } {
+  const info = detectConfigurableRouterFactory(source, fileStem)
+  if (!info) return { content: source, slot: null }
+
+  const edits: Array<{ start: number; end: number; text: string }> = []
+  if (!info.hasResourceOptionsImport && info.lastImportEnd > 0) {
+    edits.push({
+      start: info.lastImportEnd,
+      end: info.lastImportEnd,
+      text: `\n\nimport { resourceOptions } from '../resource-options.js'`,
+    })
+  }
+  if (!info.alreadySpreadsResourceOptions) {
+    const spreadExpr = `...resourceOptions.${info.slot.slotKey}`
+    if (!info.optionsArg) {
+      edits.push({
+        start: info.argsStart,
+        end: info.argsEnd,
+        text: `{ ${spreadExpr} }`,
+      })
+    } else if (info.optionsArg.properties.length === 0) {
+      edits.push({
+        start: info.optionsArg.getStart(info.sf),
+        end: info.optionsArg.getEnd(),
+        text: `{ ${spreadExpr} }`,
+      })
+    } else {
+      const objStart = info.optionsArg.getStart(info.sf)
+      const objEnd = info.optionsArg.getEnd()
+      const objText = source.slice(objStart, objEnd)
+      const lastProp = info.optionsArg.properties[info.optionsArg.properties.length - 1]!
+      const trailingGap = source.slice(lastProp.getEnd(), objEnd - 1)
+      const hasComma = trailingGap.trimStart().startsWith(',')
+      if (objText.includes('\n')) {
+        const firstPropStart = info.optionsArg.properties[0]!.getStart(info.sf)
+        const lineStart = source.lastIndexOf('\n', firstPropStart) + 1
+        const propIndent = /^[ \t]*/.exec(source.slice(lineStart, firstPropStart))?.[0] ?? '  '
+        const insertPos = hasComma
+          ? lastProp.getEnd() + trailingGap.indexOf(',') + 1
+          : lastProp.getEnd()
+        const prefix = hasComma ? '' : ','
+        edits.push({
+          start: insertPos,
+          end: insertPos,
+          text: `${prefix}\n${propIndent}${spreadExpr},`,
+        })
+      } else {
+        const insertPos = objEnd - 1
+        const prefix = hasComma ? ' ' : ', '
+        edits.push({
+          start: insertPos,
+          end: insertPos,
+          text: `${prefix}${spreadExpr} `,
+        })
+      }
+    }
+  }
+
+  if (edits.length === 0) return { content: source, slot: info.slot }
+  edits.sort((a, b) => b.start - a.start)
+  let updated = source
+  for (const edit of edits) {
+    updated = updated.slice(0, edit.start) + edit.text + updated.slice(edit.end)
+  }
+  return { content: updated, slot: info.slot }
+}
+
+/**
+ * Render a fresh `api/src/resource-options.ts` or AST-update an existing one with any newly
+ * installed configurable resource slots while preserving user edits and policies.
+ */
+function synthesizeResourceOptionsContent(
+  existing: string | null,
+  slots: readonly ConfigurableResourceOptionSlot[],
+): string | null {
+  const deduped = new Map<string, ConfigurableResourceOptionSlot>()
+  for (const slot of slots) {
+    if (!deduped.has(slot.slotKey)) deduped.set(slot.slotKey, slot)
+  }
+  const ordered = [...deduped.values()].sort((a, b) => a.slotKey.localeCompare(b.slotKey))
+
+  if (!existing) {
+    if (ordered.length === 0) return null
+    const importLines = [...ordered]
+      .sort((a, b) => a.moduleSpecifier.localeCompare(b.moduleSpecifier))
+      .map((slot) => `import type { ${slot.factoryName} } from '${slot.moduleSpecifier}'`)
+    const fieldLines = ordered.map(
+      (slot) => `  ${slot.slotKey}?: NonNullable<Parameters<typeof ${slot.factoryName}>[0]>`,
+    )
+    return [
+      '/**',
+      ' * Application-owned configuration for installed `@molecule/api-resource-*` routers',
+      ' * and resource access policies.',
+      ' *',
+      ' * Edit this file instead of generated `src/handlers/*.ts` or `src/server.ts`.',
+      ' * `mlcl inject` manages the typed `ResourceOptions` slots while preserving your',
+      ' * configured option values and `registerResourcePolicies()` implementation.',
+      ' */',
+      '',
+      ...importLines,
+      '',
+      '/** Typed router option slots for installed configurable resources. */',
+      'export interface ResourceOptions {',
+      ...fieldLines,
+      '}',
+      '',
+      '/** Router option overrides spread into generated `src/handlers/*.ts` factories. */',
+      'export const resourceOptions: ResourceOptions = {}',
+      '',
+      '/**',
+      ' * Register parent-resource access policies and startup resource hooks.',
+      ' *',
+      ' * `server.ts` awaits this in development, test, and production after `setupBonds()`',
+      ' * and migrations complete, before `seedDevData()` and `server.listen()`.',
+      ' */',
+      'export async function registerResourcePolicies(): Promise<void> {',
+      '  // Register custom resource access policies here.',
+      '}',
+      '',
+    ].join('\n')
+  }
+
+  if (ordered.length === 0) return null
+  const sf = ts.createSourceFile('resource-options.ts', existing, ts.ScriptTarget.Latest, true)
+  let resourceOptionsInterface: ts.InterfaceDeclaration | undefined
+  const existingImports = new Map<string, Set<string>>()
+  const moleculeImportDecls: Array<{ spec: string; start: number; end: number }> = []
+  let firstImportStart: number | null = null
+  let lastImportEnd: number | null = null
+
+  for (const stmt of sf.statements) {
+    if (ts.isImportDeclaration(stmt) && ts.isStringLiteral(stmt.moduleSpecifier)) {
+      const spec = stmt.moduleSpecifier.text
+      if (firstImportStart === null) firstImportStart = stmt.getStart(sf)
+      lastImportEnd = stmt.getEnd()
+      if (spec.startsWith('@molecule/')) {
+        moleculeImportDecls.push({ spec, start: stmt.getStart(sf), end: stmt.getEnd() })
+      }
+      const names = existingImports.get(spec) ?? new Set<string>()
+      const nb = stmt.importClause?.namedBindings
+      if (nb && ts.isNamedImports(nb)) {
+        for (const el of nb.elements) names.add((el.propertyName ?? el.name).text)
+      }
+      existingImports.set(spec, names)
+    } else if (ts.isInterfaceDeclaration(stmt) && stmt.name.text === 'ResourceOptions') {
+      resourceOptionsInterface = stmt
+    }
+  }
+  if (!resourceOptionsInterface) return null
+
+  const existingMembers = new Set<string>()
+  let placeholderMember: ts.PropertySignature | undefined
+  for (const member of resourceOptionsInterface.members) {
+    if (
+      ts.isPropertySignature(member) &&
+      member.name &&
+      (ts.isIdentifier(member.name) || ts.isStringLiteral(member.name))
+    ) {
+      if (member.name.text === '_slot') placeholderMember = member
+      else existingMembers.add(member.name.text)
+    }
+  }
+
+  const missingSlots = ordered.filter((slot) => !existingMembers.has(slot.slotKey))
+  if (missingSlots.length === 0) return null
+
+  const missingImports = missingSlots
+    .filter((slot) => !existingImports.get(slot.moduleSpecifier)?.has(slot.factoryName))
+    .sort((a, b) => a.moduleSpecifier.localeCompare(b.moduleSpecifier))
+  const newFieldLines = missingSlots.map(
+    (slot) => `  ${slot.slotKey}?: NonNullable<Parameters<typeof ${slot.factoryName}>[0]>`,
+  )
+
+  const edits: Array<{ start: number; end: number; text: string }> = []
+  if (placeholderMember) {
+    const memberLineStart = existing.lastIndexOf('\n', placeholderMember.getStart(sf)) + 1
+    let memberLineEnd = placeholderMember.getEnd()
+    if (existing[memberLineEnd] === '\r') memberLineEnd++
+    if (existing[memberLineEnd] === '\n') memberLineEnd++
+    edits.push({
+      start: memberLineStart,
+      end: memberLineEnd,
+      text: `${newFieldLines.join('\n')}\n`,
+    })
+  } else {
+    const ifaceCloseBrace = resourceOptionsInterface.getEnd() - 1
+    const beforeClose = existing.slice(0, ifaceCloseBrace)
+    const needsLeadingNewline = !beforeClose.endsWith('\n')
+    edits.push({
+      start: ifaceCloseBrace,
+      end: ifaceCloseBrace,
+      text: `${needsLeadingNewline ? '\n' : ''}${newFieldLines.join('\n')}\n`,
+    })
+  }
+
+  if (missingImports.length > 0) {
+    const importText = missingImports
+      .map((slot) => `import type { ${slot.factoryName} } from '${slot.moduleSpecifier}'`)
+      .join('\n')
+    if (moleculeImportDecls.length > 0) {
+      const lastMol = moleculeImportDecls[moleculeImportDecls.length - 1]!
+      edits.push({
+        start: lastMol.end,
+        end: lastMol.end,
+        text: `\n${importText}`,
+      })
+    } else if (lastImportEnd !== null) {
+      edits.push({
+        start: lastImportEnd,
+        end: lastImportEnd,
+        text: `\n\n${importText}`,
+      })
+    } else {
+      const insertAt = sf.statements[0] ? sf.statements[0].getFullStart() : 0
+      const leading = sf.statements[0]
+        ? existing.slice(insertAt, sf.statements[0].getStart(sf))
+        : ''
+      // Place imports after any leading file header JSDoc comment, preserving the interface JSDoc.
+      const firstCommentEnd = leading.indexOf('*/')
+      if (firstCommentEnd !== -1 && leading.indexOf('/**', firstCommentEnd + 2) !== -1) {
+        const afterFirstComment = insertAt + firstCommentEnd + 2
+        edits.push({
+          start: afterFirstComment,
+          end: afterFirstComment,
+          text: `\n\n${importText}`,
+        })
+      } else {
+        const pos = sf.statements[0] ? sf.statements[0].getStart(sf) : 0
+        edits.push({
+          start: pos,
+          end: pos,
+          text: `${importText}\n\n`,
+        })
+      }
+    }
+  }
+
+  edits.sort((a, b) => b.start - a.start)
+  let updated = existing
+  for (const edit of edits) {
+    updated = updated.slice(0, edit.start) + edit.text + updated.slice(edit.end)
+  }
+  return updated
+}
+
 export async function synthesizeProjectFiles(
   plans: InjectionPlan[],
   allMolecules: string[],
@@ -4012,6 +4385,7 @@ export async function synthesizeProjectFiles(
   const runtime = projectApiRuntimeConfig(projectPath)
   assertRuntimePackages(runtime, allMolecules)
   const files: FileOperation[] = []
+  const configurableResourceSlots: ConfigurableResourceOptionSlot[] = []
 
   const resourcePlans = plans.filter((p) => p.moleculePackage?.type === 'resource')
 
@@ -4102,7 +4476,10 @@ export async function synthesizeProjectFiles(
           ]
           let finalHandlerContent: string
           if (!targetExists) {
-            finalHandlerContent = routerWithFeatures(source, features, optionalFeatures)
+            const rawHandler = routerWithFeatures(source, features, optionalFeatures)
+            const wired = wireResourceOptionsIntoHandler(rawHandler, resource.file)
+            finalHandlerContent = wired.content
+            if (wired.slot) configurableResourceSlots.push(wired.slot)
             files.push({
               action: 'create',
               createOnly: true,
@@ -4117,6 +4494,13 @@ export async function synthesizeProjectFiles(
               ...(routerDeclarations ? { routerDeclarations } : {}),
             })
             finalHandlerContent = added ?? existing
+            const existingFactory = detectConfigurableRouterFactory(
+              finalHandlerContent,
+              resource.file,
+            )
+            if (existingFactory?.alreadySpreadsResourceOptions) {
+              configurableResourceSlots.push(existingFactory.slot)
+            }
             if (added)
               files.push({
                 action: 'modify',
@@ -4190,6 +4574,27 @@ export async function synthesizeProjectFiles(
       content: generateServerContent(allMolecules, registryPackages, fw),
       description: 'Generate server entry point',
     })
+  }
+
+  // Synthesize or AST-update api/src/resource-options.ts for configurable resource handlers.
+  if (!runtime && fw === 'express' && configurableResourceSlots.length > 0) {
+    const resourceOptionsPath = join(projectPath, 'src', 'resource-options.ts')
+    const existingResourceOptions = await readFile(resourceOptionsPath, 'utf8').catch(() => null)
+    const nextResourceOptions = synthesizeResourceOptionsContent(
+      existingResourceOptions,
+      configurableResourceSlots,
+    )
+    if (nextResourceOptions !== null) {
+      files.push({
+        action: existingResourceOptions === null ? 'create' : 'modify',
+        targetPath: resourceOptionsPath,
+        content: nextResourceOptions,
+        description:
+          existingResourceOptions === null
+            ? 'Generate typed resource-options extension point'
+            : 'Add newly installed resource option slots to resource-options.ts',
+      })
+    }
   }
 
   // Synthesize shared FE/BE API contracts from actual public resource metadata/exports
@@ -6537,6 +6942,27 @@ function generateServerContentHeuristic(
   lines.push(`      getProvider(): { attachHttpServer?: (server: unknown) => void }`)
   lines.push(`    }`)
   lines.push(`    if (realtime.hasProvider()) realtime.getProvider().attachHttpServer?.(server)`)
+  lines.push(`  }`)
+  lines.push(``)
+  lines.push(`  // Optional resource access policy hook: add or edit api/src/resource-options.ts`)
+  lines.push(
+    `  // exporting registerResourcePolicies() to wire policies before devSeed and listen.`,
+  )
+  lines.push(`  {`)
+  lines.push(`    const policyDir = dirname(fileURLToPath(import.meta.url))`)
+  lines.push(`    const resourceOptionsPath = ['resource-options.js', 'resource-options.ts']`)
+  lines.push(`      .map((file) => join(policyDir, file))`)
+  lines.push(`      .find((file) => existsSync(file))`)
+  lines.push(`    if (resourceOptionsPath) {`)
+  lines.push(
+    `      const resourceOptionsMod = (await import(pathToFileURL(resourceOptionsPath).href)) as {`,
+  )
+  lines.push(`        registerResourcePolicies?: () => Promise<void> | void`)
+  lines.push(`      }`)
+  lines.push(`      if (typeof resourceOptionsMod.registerResourcePolicies === 'function') {`)
+  lines.push(`        await resourceOptionsMod.registerResourcePolicies()`)
+  lines.push(`      }`)
+  lines.push(`    }`)
   lines.push(`  }`)
   lines.push(``)
   lines.push(`  // Optional dev-only seed hook: add api/src/devSeed.ts exporting seedDevData`)

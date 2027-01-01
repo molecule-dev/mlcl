@@ -6,7 +6,11 @@ import ts from 'typescript'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { runCheckLocal } from '../check.js'
-import { runStaticQualityChecks, type StaticQualityResult } from '../check-quality.js'
+import {
+  classifyStaticQualityRule,
+  runStaticQualityChecks,
+  type StaticQualityResult,
+} from '../check-quality.js'
 import { analyzeUnusedMoleculePackages, findUnusedMoleculePackages } from '../remove-package.js'
 import { envExampleLines } from '../scaffold.js'
 
@@ -6619,6 +6623,208 @@ describe('envExampleLines & server log path', () => {
           ) && w.includes('instead of removing it'),
       ),
     ).toBe(true)
+  })
+
+  it('Wave 37-09 + W37-03: classifies search/form diagnostics distinctly and inspects routes.tsx and navigation.ts extension points', () => {
+    // 1. Exact classification of search-landmark, search-keystroke-filter, form-trim-validation,
+    //    form-submit-wrapper, and tightened form-novalidate.
+    expect(
+      classifyStaticQualityRule(
+        'Search form omits role="search" or <Input type="search">: use <Form role="search" ...> and <Input type="search" ...> for accessible search landmarks.',
+      ).ruleId,
+    ).toBe('search-landmark')
+    expect(
+      classifyStaticQualityRule(
+        'Do not call setFilters({ q/search/query }) on every keystroke inside onChange: bind search input to local state synced with URL filters and submit via <Form role="search" onFormSubmit={...}>.',
+      ).ruleId,
+    ).toBe('search-keystroke-filter')
+    expect(
+      classifyStaticQualityRule(
+        "Create/edit form submits text fields without client-side .trim() validation: trim and validate required inputs before POST/PUT/PATCH and show inline field errors using <Form noValidate onFormSubmit={...}> from '@molecule/app-ui-react'.",
+      ).ruleId,
+    ).toBe('form-trim-validation')
+    expect(
+      classifyStaticQualityRule(
+        'Page has interactive inputs submitted via <Button type="button" onClick> without <Form>/<form>: wrap inputs in <Form noValidate onFormSubmit={...}>.',
+      ).ruleId,
+    ).toBe('form-submit-wrapper')
+    expect(
+      classifyStaticQualityRule(
+        "Form mixes JS validation with native HTML 'required' without noValidate: use <Form noValidate onFormSubmit={...}> from '@molecule/app-ui-react' (or remove HTML 'required') instead of a raw <form>.",
+      ).ruleId,
+    ).toBe('form-novalidate')
+
+    // End-to-end check: search form missing role="search" emits search-landmark (never form-novalidate),
+    // while real native required without noValidate still emits form-novalidate.
+    const formDiagRoot = makeWorkspace({
+      'app/package.json': JSON.stringify({
+        name: 'blog-app',
+        dependencies: {
+          '@molecule/app-react': '1.0.0',
+          '@molecule/app-ui': '1.0.0',
+          '@molecule/app-ui-react': '1.0.0',
+        },
+      }),
+      'app/src/App.tsx':
+        "export const routes = [{ path: '/', element: null }, { path: '*', element: null }]\n",
+      'app/src/pages/Search.tsx': [
+        "import { Form, Input } from '@molecule/app-ui-react'",
+        'export function Search() {',
+        '  return <Form onFormSubmit={() => {}}><Input name="q" placeholder="Search articles" /></Form>',
+        '}',
+      ].join('\n'),
+      'app/src/pages/Editor.tsx': [
+        "import { useState } from 'react'",
+        "import { Form, Input } from '@molecule/app-ui-react'",
+        'export function Editor() {',
+        "  const [err, setErr] = useState('')",
+        '  return <Form onFormSubmit={() => setErr("Required")}><Input required name="title" />{err}</Form>',
+        '}',
+      ].join('\n'),
+    })
+    const formDiagRes = runStaticQualityChecks(formDiagRoot, join(formDiagRoot, 'app'))
+    const searchDiag = formDiagRes.diagnostics?.find((d) => d.file.endsWith('Search.tsx'))
+    expect(searchDiag?.ruleId).toBe('search-landmark')
+    expect(searchDiag?.ruleId).not.toBe('form-novalidate')
+    const noValidateDiag = formDiagRes.diagnostics?.find(
+      (d) => d.file.endsWith('Editor.tsx') && d.ruleId === 'form-novalidate',
+    )
+    expect(noValidateDiag).toBeDefined()
+
+    // 2. Typed extension points: routes in routes.tsx + nav links in navigation.ts pass cleanly.
+    const cleanExtRoot = makeWorkspace({
+      'api/package.json': JSON.stringify({ name: 'blog-api', dependencies: { express: '5.0.0' } }),
+      'api/src/handlers/articles.ts':
+        "export function mount(router: { get: (p: string, h: () => void) => void }) { router.get('/', () => {}) }\n",
+      'app/package.json': JSON.stringify({
+        name: 'blog-app',
+        dependencies: {
+          '@molecule/app-react': '1.0.0',
+          '@molecule/app-header-react': '1.0.0',
+          '@molecule/app-ui': '1.0.0',
+          '@molecule/app-ui-react': '1.0.0',
+        },
+      }),
+      'app/src/routes.tsx': [
+        "import { Home } from './pages/Home.js'",
+        "import { Articles } from './pages/Articles.js'",
+        "import { Editor } from './pages/Editor.js'",
+        'export const appRoutes = [',
+        "  { path: '/', access: 'public', element: <Home /> },",
+        "  { path: '/articles', access: 'public', element: <Articles /> },",
+        "  { path: '/editor', access: 'private', element: <Editor /> },",
+        ']',
+      ].join('\n'),
+      'app/src/App.tsx': [
+        "import { appRoutes } from './routes.js'",
+        "export const routes = [...appRoutes, { path: '*', access: 'public', element: null }]",
+      ].join('\n'),
+      'app/src/navigation.ts': [
+        'export function getAppNavigation(pathname: string) {',
+        '  return {',
+        "    label: 'Primary navigation',",
+        '    links: {',
+        "      '/': { children: 'Home', 'aria-current': pathname === '/' ? 'page' : undefined },",
+        "      '/articles': { children: 'Articles', 'aria-current': pathname === '/articles' ? 'page' : undefined },",
+        '    },',
+        "    extraAuthPaths: ['/login', '/signup'],",
+        '  }',
+        '}',
+      ].join('\n'),
+      'app/src/components/Header.tsx': [
+        "import { AppHeader } from '@molecule/app-header-react'",
+        "import { getAppNavigation } from '../navigation.js'",
+        "import { UserMenu } from './UserMenu.js'",
+        'export function Header() {',
+        "  return <AppHeader appName='Blog' navigation={getAppNavigation('/')} userMenu={<UserMenu />} />",
+        '}',
+      ].join('\n'),
+      'app/src/components/UserMenu.tsx': 'export function UserMenu() { return null }\n',
+      'app/src/pages/Home.tsx': 'export function Home() { return <main>Home</main> }\n',
+      'app/src/pages/Articles.tsx': 'export function Articles() { return <main>Articles</main> }\n',
+      'app/src/pages/Editor.tsx': 'export function Editor() { return <main>Editor</main> }\n',
+      'app/src/theme.css':
+        ':root { --color-bg: #fff; }\n[data-mol-mode="dark"] { --color-bg: #111; }\n',
+    })
+    const cleanExtRes = runStaticQualityChecks(cleanExtRoot, join(cleanExtRoot, 'app'))
+    expect(cleanExtRes.errors).toEqual([])
+
+    // 3. Extension-point counterexamples: missing 404 across App+routes, private root in routes.tsx,
+    //    duplicate /login link in navigation.ts, and themeToggle: null in navigation.ts are all caught!
+    const badExtRoot = makeWorkspace({
+      'api/package.json': JSON.stringify({ name: 'blog-api', dependencies: { express: '5.0.0' } }),
+      'api/src/handlers/articles.ts':
+        "export function mount(router: { get: (p: string, h: () => void) => void }) { router.get('/', () => {}) }\n",
+      'app/package.json': JSON.stringify({
+        name: 'blog-app',
+        dependencies: {
+          '@molecule/app-react': '1.0.0',
+          '@molecule/app-header-react': '1.0.0',
+          '@molecule/app-ui': '1.0.0',
+          '@molecule/app-ui-react': '1.0.0',
+        },
+      }),
+      'app/src/routes.tsx': [
+        "import { Home } from './pages/Home.js'",
+        "import { Articles } from './pages/Articles.js'",
+        "import { Editor } from './pages/Editor.js'",
+        'export const appRoutes = [',
+        "  { path: '/', access: 'private', element: <Home /> },",
+        "  { path: '/articles', access: 'public', element: <Articles /> },",
+        "  { path: '/editor', access: 'private', element: <Editor /> },",
+        ']',
+      ].join('\n'),
+      'app/src/App.tsx': [
+        "import { appRoutes } from './routes.js'",
+        'export const routes = [...appRoutes]',
+      ].join('\n'),
+      'app/src/navigation.ts': [
+        'export function getAppNavigation() {',
+        '  return {',
+        "    label: 'Primary navigation',",
+        '    items: [',
+        "      { to: '/', label: 'Home' },",
+        "      { to: '/login', label: 'Log in' },",
+        '    ],',
+        '    themeToggle: null,',
+        '  }',
+        '}',
+      ].join('\n'),
+      'app/src/components/Header.tsx': [
+        "import { AppHeader } from '@molecule/app-header-react'",
+        "import { getAppNavigation } from '../navigation.js'",
+        "import { UserMenu } from './UserMenu.js'",
+        'export function Header() {',
+        "  return <AppHeader appName='Blog' navigation={getAppNavigation()} userMenu={<UserMenu />} />",
+        '}',
+      ].join('\n'),
+      'app/src/components/UserMenu.tsx': 'export function UserMenu() { return null }\n',
+      'app/src/pages/Home.tsx': 'export function Home() { return <main>Home</main> }\n',
+      'app/src/pages/Articles.tsx': 'export function Articles() { return <main>Articles</main> }\n',
+      'app/src/pages/Editor.tsx': 'export function Editor() { return <main>Editor</main> }\n',
+      'app/src/theme.css':
+        ':root { --color-bg: #fff; }\n[data-mol-mode="dark"] { --color-bg: #111; }\n',
+    })
+    const badExtRes = runStaticQualityChecks(badExtRoot, join(badExtRoot, 'app'))
+    expect(badExtRes.diagnostics?.some((d) => d.ruleId === 'missing-404-route')).toBe(true)
+    expect(
+      badExtRes.diagnostics?.some(
+        (d) =>
+          d.file.endsWith('routes.tsx') &&
+          d.message.includes("marks path: '/' as access: 'private'"),
+      ),
+    ).toBe(true)
+    expect(
+      badExtRes.diagnostics?.some(
+        (d) => d.file.endsWith('navigation.ts') && d.ruleId === 'header-duplicate-auth-links',
+      ),
+    ).toBe(true)
+    expect(
+      badExtRes.diagnostics?.some(
+        (d) => d.file.endsWith('navigation.ts') && d.ruleId === 'theme-toggle',
+      ),
+    ).toBe(true)
+    expect(badExtRes.diagnostics?.some((d) => d.ruleId === 'header-aria-current')).toBe(true)
   })
 
   it('emits zero em-dashes across check-quality.ts diagnostics', () => {

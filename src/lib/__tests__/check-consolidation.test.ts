@@ -1193,4 +1193,50 @@ describe('Wave 28 L4: consolidated check_project verification path', () => {
     expect(smokeRes.ok, smokeRes.report).toBe(true)
     expect(Number(readFileSync(observedPortFile, 'utf8'))).toBeGreaterThan(0)
   })
+
+  it('Wave 37-09: keeps distinct same-line no-raw-class-names remedies separate while collapsing 60 autofix calls in grouped reports', () => {
+    const rule = 'molecule-local/no-raw-class-names'
+    const autofix = Array.from(
+      { length: 60 },
+      (_, idx) =>
+        `app/src/components/Row.tsx:${idx + 1}: Tailwind class "mt-2 flex" is written as text. Write cm.sp('mt', 2), cm.flex() instead: calls on the class map. (${rule})`,
+    )
+    const sameLineRemedies = [
+      `app/src/pages/Article.tsx:18: Tailwind class "bg-accent" is written as text, and names a colour this app defines ('accent') that is not declared for the type checker. Declare it in \`src/app-colors.d.ts\`: \`export {}\` and \`declare module '@molecule/app-ui' { interface AppColors { 'accent': true } }\`. The fix then writes the call. (${rule})`,
+      `app/src/pages/Article.tsx:18: Tailwind class "font-['Fraunces']" is written as text, and names a font family ('Fraunces') that is not declared for the type checker. Declare it in \`src/app-fonts.d.ts\`: \`export {}\` and \`declare module '@molecule/app-ui' { interface AppFonts { Fraunces: true } }\`. The fix then writes the call. (${rule})`,
+      `app/src/pages/Article.tsx:18: Tailwind class "h-0.5" is written as text, and the class map has no call that returns it: add one to UIClassMap in @molecule/app-ui and the ClassMap bonds. The other classes of its string are cm.sp('p', 4). (${rule})`,
+      `app/src/pages/Article.tsx:18: Class "transform" is written as text, and draws nothing: it is a switch of Tailwind 3, which Tailwind 4 needs for nothing. Remove it. (${rule})`,
+    ]
+
+    const grouped = groupErrorsByRule([...autofix, ...sameLineRemedies])
+    expect(grouped.coveredCount).toBe(64)
+    expect(grouped.lines).toHaveLength(5)
+    expect(grouped.lines[0]).toContain('(60x)')
+    expect(grouped.lines[1]).toContain('src/app-colors.d.ts')
+    expect(grouped.lines[2]).toContain('src/app-fonts.d.ts')
+    expect(grouped.lines[3]).toContain('"h-0.5"')
+    expect(grouped.lines[4]).toContain('draws nothing')
+
+    const report = formatCheckReport(
+      [
+        {
+          kind: 'lint',
+          name: 'lint (app)',
+          status: 'failed',
+          durationMs: 210,
+          errors: grouped.lines,
+          errorTotal: 64,
+          displayedErrorCount: grouped.coveredCount,
+          logPath: '/tmp/lint.log',
+        },
+      ],
+      210,
+    )
+    expect(report).toContain('(60x)')
+    expect(report).toContain('src/app-colors.d.ts')
+    expect(report).toContain('src/app-fonts.d.ts')
+    expect(report).toContain('"h-0.5"')
+    expect(report).toContain('draws nothing')
+    expect(report).not.toContain('\u2014')
+  })
 })

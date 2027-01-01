@@ -399,6 +399,46 @@ describe('find_example (zero-examples compatibility)', () => {
     expect((await call('find_example', { slice: '../../etc' })).isError).toBe(true)
     expect(textOf(await call('find_example', { file: 'a.ts' }))).toContain('Pass slice with file')
   })
+
+  it('Wave 37-04: excludes find_example from default compact MCP tool discovery and strips obsolete example-ranking wiring', async (ctx) => {
+    if (skipped(ctx)) return
+    const { CORE_LOCAL_TOOLS } = await import('../../../mcp/src/tool-loading.js')
+    expect(CORE_LOCAL_TOOLS.has('find_example')).toBe(false)
+
+    vi.resetModules()
+    const { createStdioServer } = await import('../../../mcp/src/server.js')
+    const { Client } = await import(join(SDK_ESM, 'client', 'index.js'))
+    const { InMemoryTransport } = await import(join(SDK_ESM, 'inMemory.js'))
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
+    const compactServer = createStdioServer({ mode: 'compact' })
+    await compactServer.connect(serverTransport)
+    const client = new Client({ name: 'compact-no-find-example', version: '0.0.0' })
+    await client.connect(clientTransport)
+    try {
+      const listed = (await client.listTools()) as { tools: Array<{ name: string }> }
+      const toolNames = listed.tools.map((tool) => tool.name)
+      expect(toolNames).not.toContain('find_example')
+    } finally {
+      await client.close()
+    }
+
+    const exampleSearchSrc = readFileSync(
+      join(MLCL_ROOT, 'src', 'lib', 'example-search.ts'),
+      'utf8',
+    )
+    expect(exampleSearchSrc).not.toContain('find_example')
+    expect(exampleSearchSrc).not.toContain('\u2014')
+
+    const pkgSearchOwnerSrc = readFileSync(
+      join(MLCL_ROOT, 'src', 'lib', 'package-search.ts'),
+      'utf8',
+    )
+    const pkgSearchMcpSrc = readFileSync(join(MLCL_ROOT, 'mcp', 'src', 'package-search.ts'), 'utf8')
+    expect(pkgSearchOwnerSrc).not.toContain('exampleSlice')
+    expect(pkgSearchOwnerSrc).not.toContain('find_example')
+    expect(pkgSearchMcpSrc).not.toContain('exampleSlice')
+    expect(pkgSearchMcpSrc).not.toContain('find_example')
+  })
 })
 
 describe('add_package batch budget and chatter stripping', () => {

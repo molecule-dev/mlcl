@@ -2321,7 +2321,7 @@ function renderProvisionalAgentsMd(projectRoot: string, options: EnsureAgentsMdO
         : hasApiDir
           ? ['`api/src/handlers/`', '`api/migrations/`', '`api/src/bonds/`', '`.env`']
           : hasAppDir
-            ? ['`app/src/bonds/`', '`app/recipes/`', '`.env`']
+            ? ['`app/src/bonds/`', '`.env`']
             : ['`src/handlers/`', '`src/bonds/`', '`migrations/`', '`.env`']
   const activeCommand =
     options.command ?? (isStaticNode ? 'npm install' : `npm install && ${CLI_COMMAND} inject`)
@@ -4244,6 +4244,28 @@ export async function createApiProject(
     join(projectPath, 'src', 'server.ts'),
     await loadTemplate(runtime?.serverTemplate ?? 'api/server.ts.tpl'),
   )
+  if (!runtime) {
+    try {
+      await writeFile(
+        join(projectPath, 'src', 'devSeed.ts'),
+        await loadTemplate('api/devSeed.ts.tpl'),
+        { flag: 'wx' },
+      )
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+    }
+    if (apiFramework === 'express') {
+      try {
+        await writeFile(
+          join(projectPath, 'src', 'resource-options.ts'),
+          await loadTemplate('api/resource-options.ts.tpl'),
+          { flag: 'wx' },
+        )
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+      }
+    }
+  }
   if (!runtime && apiFramework === 'express') {
     await mkdir(join(projectPath, 'src', 'test-utils'), { recursive: true })
     await writeFile(
@@ -4751,6 +4773,8 @@ export async function createFullStackProject(
  * (`create.test.ts` checks it).
  */
 const STATIC_SITE_REMOVES = [
+  'src/routes.tsx',
+  'src/navigation.ts',
   'src/components/Header.test.tsx',
   'src/__tests__/navigation.test.tsx',
   'src/test-utils/renderApp.tsx',
@@ -5754,10 +5778,10 @@ function isResourceRouteMount(line: string): boolean {
  *
  * Flagship templates copy a `src/handlers/index.ts` (a default-exported Express
  * `Router`) and `wireTemplateApiRouters` mounts it. A custom build's base
- * `router.ts.tpl` had no `handlers/` directory at all — resource routes are
- * injected inline — so the two scaffold shapes diverged. The AI executor learns
- * the "register feature endpoints in `handlers/index.ts`" pattern from the
- * scaffolded AGENTS.md + api-patterns skill + every template, so on a custom
+ * `router.ts.tpl` had no `handlers/` directory at all (resource routes are
+ * injected inline), so the two scaffold shapes diverged. The AI executor learns
+ * the "register feature endpoints in `handlers/index.ts`" convention from the
+ * scaffolded AGENTS.md, scaffold contract, and templates, so on a custom
  * build it hit a `read_file: handlers/index.ts: No such file` miss every time.
  * Emitting the same empty anchor makes custom == template structurally.
  *
@@ -6490,6 +6514,10 @@ export async function createAppProject(
   await writeFile(
     join(projectPath, 'src', 'app-colors.d.ts'),
     await loadTemplate('app/shared/app-colors.d.ts.tpl'),
+  )
+  await writeFile(
+    join(projectPath, 'src', 'app-fonts.d.ts'),
+    await loadTemplate('app/shared/app-fonts.d.ts.tpl'),
   )
   await writeFile(
     join(projectPath, 'src', 'app-styles.d.ts'),

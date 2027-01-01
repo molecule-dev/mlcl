@@ -849,15 +849,129 @@ function handlerSourceAllowsMetadata(handlerSource: string): boolean {
   return foundRouterFactoryCall ? allowsViaRouterCall : allowsViaAnyObject
 }
 
-/** Check whether the project's on-disk API handler explicitly configures a `metadataSchema`. */
+function toResourceOptionsSlotKey(collectionName: string): string {
+  const cleaned = collectionName.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '')
+  return cleaned.replace(/-+([A-Za-z0-9])/g, (_m, ch: string) => ch.toUpperCase())
+}
+
+/**
+ * Inspect `api/src/resource-options.ts` via AST to check whether `resourceOptions.<slot>`
+ * explicitly configures a `metadataSchema` option.
+ */
+function resourceOptionsSourceAllowsMetadata(
+  optionsSource: string,
+  collectionName: string,
+): boolean {
+  const sf = ts.createSourceFile('resource-options.ts', optionsSource, ts.ScriptTarget.Latest, true)
+  const candidateKeys = new Set([collectionName, toResourceOptionsSlotKey(collectionName)])
+  let allowed = false
+  const inspectOptionsObject = (expr: ts.Expression): void => {
+    const u = unwrapValueExpr(expr)
+    if (ts.isIdentifier(u)) {
+      const bound = resolveLexicalVarInit(u, u.text)
+      if (bound) inspectOptionsObject(bound)
+      return
+    }
+    if (!ts.isObjectLiteralExpression(u)) return
+    for (const prop of u.properties) {
+      if (ts.isSpreadAssignment(prop)) {
+        inspectOptionsObject(prop.expression)
+        continue
+      }
+      if (ts.isShorthandPropertyAssignment(prop)) {
+        if (candidateKeys.has(prop.name.text)) {
+          const bound = resolveLexicalVarInit(prop.name, prop.name.text)
+          if (bound && objectExprAllowsMetadata(bound) === true) allowed = true
+        }
+        continue
+      }
+      if (ts.isPropertyAssignment(prop)) {
+        const name = prop.name
+        const key =
+          ts.isIdentifier(name) ||
+          ts.isStringLiteral(name) ||
+          ts.isNoSubstitutionTemplateLiteral(name)
+            ? name.text
+            : null
+        if (key && candidateKeys.has(key)) {
+          if (objectExprAllowsMetadata(prop.initializer) === true) allowed = true
+        }
+      }
+    }
+  }
+  for (const stmt of sf.statements) {
+    if (!ts.isVariableStatement(stmt)) continue
+    for (const decl of stmt.declarationList.declarations) {
+      if (ts.isIdentifier(decl.name) && decl.name.text === 'resourceOptions' && decl.initializer) {
+        inspectOptionsObject(decl.initializer)
+      }
+    }
+  }
+  return allowed
+}
+
+function handlerSpreadsResourceOptionsSlot(handlerSource: string, collectionName: string): boolean {
+  const sf = ts.createSourceFile('handler.ts', handlerSource, ts.ScriptTarget.Latest, true)
+  const candidateKeys = new Set([collectionName, toResourceOptionsSlotKey(collectionName)])
+  let spreads = false
+  let explicitlyDisabledAfterSpread = false
+  const visit = (node: ts.Node): void => {
+    if (ts.isObjectLiteralExpression(node)) {
+      let sawSpread = false
+      for (const prop of node.properties) {
+        if (ts.isSpreadAssignment(prop)) {
+          const u = unwrapValueExpr(prop.expression)
+          if (
+            ts.isPropertyAccessExpression(u) &&
+            ts.isIdentifier(u.expression) &&
+            u.expression.text === 'resourceOptions' &&
+            candidateKeys.has(u.name.text)
+          ) {
+            spreads = true
+            sawSpread = true
+          }
+        } else if (sawSpread && ts.isPropertyAssignment(prop)) {
+          const name = prop.name
+          const key =
+            ts.isIdentifier(name) ||
+            ts.isStringLiteral(name) ||
+            ts.isNoSubstitutionTemplateLiteral(name)
+              ? name.text
+              : null
+          if (key === 'metadataSchema' && isMetadataDisabledExpr(prop.initializer)) {
+            explicitlyDisabledAfterSpread = true
+          }
+        }
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  return spreads && !explicitlyDisabledAfterSpread
+}
+
+/** Check whether the project's on-disk API handler or `resource-options.ts` explicitly configures a `metadataSchema`. */
 async function projectHandlerAllowsMetadata(
   projectRoot: string,
   collectionName: string,
 ): Promise<boolean> {
   const handlerPath = join(projectRoot, 'api', 'src', 'handlers', `${collectionName}.ts`)
   const handlerSource = await readFile(handlerPath, 'utf8').catch(() => null)
-  if (!handlerSource) return false
-  return handlerSourceAllowsMetadata(handlerSource)
+  if (handlerSource && handlerSourceAllowsMetadata(handlerSource)) return true
+  if (handlerSource && !handlerSpreadsResourceOptionsSlot(handlerSource, collectionName)) {
+    return false
+  }
+  const optionsPaths = [
+    join(projectRoot, 'api', 'src', 'resource-options.ts'),
+    join(projectRoot, 'src', 'resource-options.ts'),
+  ]
+  for (const optionsPath of optionsPaths) {
+    const optionsSource = await readFile(optionsPath, 'utf8').catch(() => null)
+    if (optionsSource && resourceOptionsSourceAllowsMetadata(optionsSource, collectionName)) {
+      return true
+    }
+  }
+  return false
 }
 
 /**

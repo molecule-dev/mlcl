@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react'
 import { Link, useRoutes } from 'react-router'
+
 import { getClient as getHttpClient } from '@molecule/app-http'
 import { MoleculeProvider, useTranslation } from '@molecule/app-react'
 import { getProvider as getStorageProvider } from '@molecule/app-storage'
 import { getClassMap } from '@molecule/app-ui'
+
 {{#feature auth}}
 import { authClient, i18nProvider, themeProvider } from './bonds/index.js'
-import type { AppRoute } from './components/AuthGuard.js'
+import type { AppRoute, RouteView } from './components/AuthGuard.js'
 {{/feature}}
 {{^feature auth}}
 import { i18nProvider, themeProvider } from './bonds/index.js'
@@ -17,20 +19,25 @@ import { About } from './pages/About.js'
 {{/feature}}
 {{#feature emails}}
 import { ForgotPassword } from './pages/ForgotPassword.js'
-import { ResetPassword } from './pages/ResetPassword.js'
 {{/feature}}
-import { Home } from './pages/Home.js'
 {{#feature auth}}
 import { Login } from './pages/Login.js'
 {{/feature}}
 {{#feature payments}}
 import { PlanUpdated } from './pages/PlanUpdated.js'
 {{/feature}}
+{{#feature emails}}
+import { ResetPassword } from './pages/ResetPassword.js'
+{{/feature}}
 {{#feature settings}}
 import { Settings } from './pages/Settings.js'
 {{/feature}}
 {{#feature auth}}
 import { Signup } from './pages/Signup.js'
+import { appPrivateViews as configuredPrivateViews, appRoutes } from './routes.js'
+{{/feature}}
+{{^feature auth}}
+import { appRoutes } from './routes.js'
 {{/feature}}
 
 // Static page imports are a measured decision: lazy() triggers React's 300ms SUSPENSE_FALLBACK_THROTTLE
@@ -54,8 +61,14 @@ export function AppRoot({ children }: { children: ReactNode }): ReactNode {
   )
 }
 
+{{#feature auth}}
+/** Private query-selected views composed from `routes.tsx` for `RouteAccess`. */
+export const appPrivateViews: readonly RouteView[] = configuredPrivateViews
+
+{{/feature}}
 /**
  * Routes render inside the shared shell (`layout: 'none'` opts a route and its descendants out).
+ * Application routes live in `routes.tsx`; framework auth/account routes and `*` fallback live here.
  * @example
  * ```tsx
  * import type { ReactNode } from 'react'
@@ -69,8 +82,9 @@ export function AppRoot({ children }: { children: ReactNode }): ReactNode {
  * }
  * ```
  */
-export const routes: AppRoute[] = [
 {{#feature auth}}
+export const routes: AppRoute[] = [
+  ...appRoutes,
   { path: '/login', access: 'public', element: <Login /> },
   { path: '/signup', access: 'public', element: <Signup /> },
 {{#feature footer}}
@@ -80,39 +94,40 @@ export const routes: AppRoute[] = [
   { path: '/forgot-password', access: 'public', element: <ForgotPassword /> },
   { path: '/reset-password', access: 'public', element: <ResetPassword /> },
 {{/feature}}
+{{#feature settings}}
   {
     access: 'private',
-{{#feature settings}}
     children: [
-      { path: '/', access: 'private', element: <Home /> },
       { path: '/settings', access: 'private', element: <Settings /> },
 {{#feature payments}}
       { path: '/plan-updated', access: 'private', element: <PlanUpdated /> },
 {{/feature}}
     ],
+  },
 {{/feature}}
 {{^feature settings}}
 {{#feature payments}}
-    children: [
-      { path: '/', access: 'private', element: <Home /> },
-      { path: '/plan-updated', access: 'private', element: <PlanUpdated /> },
-    ],
-{{/feature}}
-{{^feature payments}}
-    children: [{ path: '/', access: 'private', element: <Home /> }],
-{{/feature}}
-{{/feature}}
+  {
+    access: 'private',
+    children: [{ path: '/plan-updated', access: 'private', element: <PlanUpdated /> }],
   },
+{{/feature}}
+{{/feature}}
   { path: '*', access: 'public', element: <NotFound /> },
+]
 {{/feature}}
 {{^feature auth}}
-  { path: '/', element: <Home /> },
 {{#feature footer}}
+export const routes: AppRoute[] = [
+  ...appRoutes,
   { path: '/about', element: <About /> },
-{{/feature}}
   { path: '*', element: <NotFound /> },
-{{/feature}}
 ]
+{{/feature}}
+{{^feature footer}}
+export const routes: AppRoute[] = [...appRoutes, { path: '*', element: <NotFound /> }]
+{{/feature}}
+{{/feature}}
 
 function NotFound(): ReactNode {
   const cm = getClassMap()

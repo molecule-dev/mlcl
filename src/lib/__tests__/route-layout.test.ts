@@ -126,6 +126,8 @@ function mount(
           createElement(router.MemoryRouter, { initialEntries: [url] }, children),
       }
     if (name === './components/AuthGuard.js') return { RouteAccess: passThrough }
+    if (name === './routes.js') return evaluate('app/react/routes.tsx.tpl', baseDependency)
+    if (name === '../navigation.js') return evaluate('app/react/navigation.ts.tpl', baseDependency)
     if (name === '../components/AuthGuard.js')
       return evaluate('app/react/components/AuthGuard.tsx.tpl', baseDependency)
     if (name === './bonds/index.js')

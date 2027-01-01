@@ -2,7 +2,7 @@
 
 <!-- mlcl:scaffold -->
 
-Open only edited files; skip `bonds/*`, `node_modules/@molecule/*`.
+Fresh scaffold (`contractDigest`): write `extensionPoints`. Open only edited files; skip `bonds/*`, `node_modules/@molecule/*`.
 
 ## Molecule
 
@@ -12,10 +12,10 @@ Open only edited files; skip `bonds/*`, `node_modules/@molecule/*`.
 ## Quick Reference
 
 - **UI/Data**: `getClassMap()`, `useQuery` `principal`+`keepPreviousData` (`'anonymous'`|`'public'`), `<RecordEditor key={record.id} record={record} />`, `<Form noValidate onFormSubmit={...}>`.
-- **API/DB**: `api/src/handlers/index.ts`, `getUserId(res)`, `.agents/skills/database/SKILL.md`, `.js` imports.
+- **API/DB**: `resource-options.ts`, `devSeed.ts`, `handlers/index.ts`, `getUserId(res)`, `.agents/skills/database/SKILL.md`, `.js`.
 
 ## Verify
 
 - `{{CLI_COMMAND}} check --steps typecheck,lint,build,unit --fix` (`check --steps serve --ready <url> --run`; `doctor --fix`).
-- `startTestApi` (`../test-utils/testServer.js`: `createClient({ headers: { Authorization: t } })`, `assertLogoutRevokes`); `renderRoute` (`../test-utils/renderApp.js`).
+- `startTestApi` (`../test-utils/testServer.js`); `renderRoute` (`../test-utils/renderApp.js`).
 - Preserve shipped tests (do not edit, invert or delete); put new tests in separate files; exercise changed API routes over HTTP and changed screens.

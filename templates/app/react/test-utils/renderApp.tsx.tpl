@@ -753,12 +753,14 @@ export async function renderRoute(
   const previousRoutePath = activeRoutePath
   activeRoutePath = initialPath
   try {
-    const [{ MemoryRouter }, { App, AppRoot, routes }, { AppLayout }] = await Promise.all([
+    const [{ MemoryRouter }, appModule, { AppLayout }] = await Promise.all([
       import('@molecule/app-routing-react-router'),
       import('../App.js'),
       import('../components/AppLayout.js'),
     ])
+    const { App, AppRoot, routes } = appModule
 {{#feature auth}}
+    const { appPrivateViews } = appModule
     const [{ RouteAccess }, { authClient }] = await Promise.all([
       import('../components/AuthGuard.js'),
       import('../bonds/index.js'),
@@ -783,7 +785,7 @@ export async function renderRoute(
         <MemoryRouter initialEntries={[initialPath]}>
           <AppRoot>
             <AppLayout routes={routes}>
-              <RouteAccess routes={routes}>
+              <RouteAccess routes={routes} views={appPrivateViews}>
                 <App />
               </RouteAccess>
             </AppLayout>

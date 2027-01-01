@@ -14,7 +14,8 @@ import {
 } from '@molecule/api-resource'
 
 import * as ai from '../ai.js'
-import { buildCapabilityMap } from '../capability-map.js'
+import { writeAppResourceModule } from '../app-resource-modules.js'
+import { buildCapabilityMap, readDeclaredPackages } from '../capability-map.js'
 import type { InjectionPlan } from '../injector.js'
 import {
   GENERATED_ROUTER_MARKER,
@@ -358,12 +359,34 @@ export default Router()
       const commentHandler = standalone.find((f) =>
         f.targetPath.endsWith('/handlers/comments.ts'),
       )!.content!
-      expect(articleHandler).toContain('createArticleRouter({})')
+      const resourceOptionsFile = standalone.find((f) =>
+        f.targetPath.endsWith('/src/resource-options.ts'),
+      )!.content!
+      expect(articleHandler).toContain("import { resourceOptions } from '../resource-options.js'")
+      expect(articleHandler).toContain('createArticleRouter({ ...resourceOptions.articles })')
       expect(articleHandler).not.toContain('followsRouter')
       expect(articleHandler).not.toContain('reactionsRouter')
       expect(articleHandler).not.toContain('enableFavoritesFilter')
+      expect(commentHandler).toContain("import { resourceOptions } from '../resource-options.js'")
       expect(commentHandler).toContain('createCommentRouter({')
       expect(commentHandler).toContain('allowGuestComments: false')
+      expect(commentHandler).toContain('...resourceOptions.comments')
+      expect(resourceOptionsFile).toContain(
+        "import type { createArticleRouter } from '@molecule/api-resource-article/express'",
+      )
+      expect(resourceOptionsFile).toContain(
+        "import type { createCommentRouter } from '@molecule/api-resource-comment/express'",
+      )
+      expect(resourceOptionsFile).toContain(
+        'articles?: NonNullable<Parameters<typeof createArticleRouter>[0]>',
+      )
+      expect(resourceOptionsFile).toContain(
+        'comments?: NonNullable<Parameters<typeof createCommentRouter>[0]>',
+      )
+      expect(resourceOptionsFile).toContain('export const resourceOptions: ResourceOptions = {}')
+      expect(resourceOptionsFile).toContain(
+        'export async function registerResourcePolicies(): Promise<void>',
+      )
 
       const social = await synthesizeProjectFiles(
         [articleResource],
@@ -377,12 +400,174 @@ export default Router()
         f.targetPath.endsWith('/handlers/articles.ts'),
       )!.content!
       expect(socialArticle).toContain('enableFavoritesFilter: true')
+      expect(socialArticle).toContain('...resourceOptions.articles')
       expect(socialArticle).toContain('export const followsRouter = createArticleRouter.follows()')
       expect(socialArticle).toContain(
         'export const reactionsRouter = createArticleRouter.reactions()',
       )
+
+      // Re-injecting a newly installed resource preserves user-authored options and policies
+      // in an existing src/resource-options.ts while AST-inserting the new ResourceOptions slot.
+      const reinjectDir = await mkdtemp(join(tmpdir(), 'mlcl-resource-options-reinject-'))
+      try {
+        await mkdir(join(reinjectDir, 'src'), { recursive: true })
+        await writeFile(
+          join(reinjectDir, 'src', 'resource-options.ts'),
+          [
+            "import type { createArticleRouter } from '@molecule/api-resource-article/express'",
+            '',
+            'export interface ResourceOptions {',
+            '  articles?: NonNullable<Parameters<typeof createArticleRouter>[0]>',
+            '}',
+            '',
+            'export const resourceOptions: ResourceOptions = {',
+            '  articles: {',
+            '    defaultLimit: 25,',
+            '  },',
+            '}',
+            '',
+            'export async function registerResourcePolicies(): Promise<void> {',
+            '  // keep custom policy registration',
+            '  await Promise.resolve()',
+            '}',
+            '',
+          ].join('\n'),
+        )
+        const reinjected = await synthesizeProjectFiles(
+          [articleResource, commentResource],
+          [articleResource.molecule, commentResource.molecule],
+          reinjectDir,
+          undefined,
+          'express',
+          { optionalFeatures: new Set() },
+        )
+        const updatedOptions = reinjected.find((f) =>
+          f.targetPath.endsWith('/src/resource-options.ts'),
+        )?.content
+        expect(updatedOptions).toBeDefined()
+        expect(updatedOptions).toContain(
+          "import type { createArticleRouter } from '@molecule/api-resource-article/express'",
+        )
+        expect(updatedOptions).toContain(
+          "import type { createCommentRouter } from '@molecule/api-resource-comment/express'",
+        )
+        expect(updatedOptions).toContain(
+          'comments?: NonNullable<Parameters<typeof createCommentRouter>[0]>',
+        )
+        expect(updatedOptions).toContain('defaultLimit: 25')
+        expect(updatedOptions).toContain('// keep custom policy registration')
+      } finally {
+        await rm(reinjectDir, { recursive: true, force: true })
+      }
     },
   )
+
+  it('detects metadataSchema configured in api/src/resource-options.ts when writing app resource clients', async () => {
+    const projectDir = await mkdtemp(join(tmpdir(), 'mlcl-meta-resource-options-'))
+    try {
+      await mkdir(join(projectDir, 'api', 'src', 'handlers'), { recursive: true })
+      await mkdir(join(projectDir, 'app', 'src'), { recursive: true })
+      await writeFile(
+        join(projectDir, 'package.json'),
+        JSON.stringify({ name: 'meta-check', workspaces: ['api', 'app'] }),
+      )
+      await writeFile(
+        join(projectDir, 'api', 'package.json'),
+        JSON.stringify({
+          name: 'api',
+          dependencies: { '@molecule/api-resource-article': '1.11.1' },
+        }),
+      )
+      await writeFile(
+        join(projectDir, 'app', 'package.json'),
+        JSON.stringify({
+          name: 'app',
+          dependencies: {
+            '@molecule/app-http': '1.0.0',
+            '@molecule/app-query-react': '1.8.0',
+            '@molecule/app-react': '5.0.5',
+          },
+        }),
+      )
+      await writeFile(
+        join(projectDir, 'api', 'src', 'handlers', 'articles.ts'),
+        [
+          "import { createArticleRouter } from '@molecule/api-resource-article/express'",
+          "import { resourceOptions } from '../resource-options.js'",
+          'export default createArticleRouter({ ...resourceOptions.articles })',
+          '',
+        ].join('\n'),
+      )
+
+      // 1. metadataSchema configured inside api/src/resource-options.ts -> metadata enabled in client.
+      await writeFile(
+        join(projectDir, 'api', 'src', 'resource-options.ts'),
+        [
+          "import { z } from 'zod'",
+          'export const resourceOptions = {',
+          '  articles: {',
+          '    metadataSchema: z.object({ subtitle: z.string().optional() }),',
+          '  },',
+          '}',
+          '',
+        ].join('\n'),
+      )
+      const extractCreateInput = (src: string): string =>
+        src.match(/export interface CreateArticleInput \{[\s\S]*?\}/)?.[0] ?? ''
+
+      const declared = await readDeclaredPackages(projectDir)
+      const enabled = await writeAppResourceModule(
+        projectDir,
+        getRawRegistry(),
+        declared,
+        '@molecule/api-resource-article',
+      )
+      const enabledSource = await readFile(join(projectDir, enabled.written[0]!.path), 'utf8')
+      expect(extractCreateInput(enabledSource)).toContain('metadata?: Record<string, unknown>')
+
+      // 2. metadataSchema omitted from api/src/resource-options.ts -> metadata stripped from write inputs.
+      await rm(join(projectDir, enabled.written[0]!.path))
+      await writeFile(
+        join(projectDir, 'api', 'src', 'resource-options.ts'),
+        'export const resourceOptions = { articles: { defaultLimit: 20 } }\n',
+      )
+      const omitted = await writeAppResourceModule(
+        projectDir,
+        getRawRegistry(),
+        declared,
+        '@molecule/api-resource-article',
+      )
+      const omittedSource = await readFile(join(projectDir, omitted.written[0]!.path), 'utf8')
+      expect(extractCreateInput(omittedSource)).not.toContain('metadata?:')
+
+      // 3. Handler does NOT spread resourceOptions.articles -> resource-options.ts metadataSchema ignored.
+      await rm(join(projectDir, omitted.written[0]!.path))
+      await writeFile(
+        join(projectDir, 'api', 'src', 'handlers', 'articles.ts'),
+        "import { createArticleRouter } from '@molecule/api-resource-article/express'\nexport default createArticleRouter({})\n",
+      )
+      await writeFile(
+        join(projectDir, 'api', 'src', 'resource-options.ts'),
+        [
+          "import { z } from 'zod'",
+          'export const resourceOptions = {',
+          '  articles: { metadataSchema: z.object({ subtitle: z.string().optional() }) },',
+          '}',
+          '',
+        ].join('\n'),
+      )
+      const unspread = await writeAppResourceModule(
+        projectDir,
+        getRawRegistry(),
+        declared,
+        '@molecule/api-resource-article',
+      )
+      const unspreadSource = await readFile(join(projectDir, unspread.written[0]!.path), 'utf8')
+      expect(extractCreateInput(unspreadSource)).not.toContain('metadata?:')
+    } finally {
+      await rm(projectDir, { recursive: true, force: true })
+    }
+  })
 
   it('points the declared capability map at the editable article routes', () => {
     const pkg = loadRegistry().find((entry) => entry.name === '@molecule/api-resource-article')!

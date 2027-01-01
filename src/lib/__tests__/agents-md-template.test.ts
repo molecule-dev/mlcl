@@ -316,4 +316,18 @@ describe('compact rendered AGENTS.md byte ceilings, provisional document, and pr
       expect(src, rel).not.toMatch(rolelessAriaRe)
     }
   })
+
+  it('reconciles fresh-scaffold contractDigest/extensionPoints guidance and keeps scaffold.ts free of stale app/recipes or api-patterns refs', () => {
+    expect(tpl).toContain('contractDigest')
+    expect(tpl).toContain('extensionPoints')
+
+    const initSection = readFileSync(join(dirname(TEMPLATE), 'agent-init-section.md.tpl'), 'utf8')
+    expect(initSection).toContain('**Inspect.**')
+    expect(initSection).toContain('contractDigest')
+    expect(initSection).toContain('extensionPoints')
+
+    const scaffoldSrc = readFileSync(join(dirname(TEMPLATE), '../../src/lib/scaffold.ts'), 'utf8')
+    expect(scaffoldSrc).not.toContain('app/recipes/')
+    expect(scaffoldSrc).not.toContain('api-patterns')
+  })
 })

@@ -17,10 +17,10 @@ import {
 } from './package-search.js'
 
 /** Hard aggregate serialized character cap on MCP `scaffold_project` output. */
-export const SCAFFOLD_COMPACT_MAX_CHARS = 7_800
+export const SCAFFOLD_COMPACT_MAX_CHARS = 11_000
 
-/** Target serialized character budget for representative full-stack, app, and API scaffolds (leaving headroom <= 6,800 with browserReadiness). */
-export const SCAFFOLD_COMPACT_TARGET_CHARS = 6_500
+/** Target serialized character budget for representative full-stack, app, and API scaffolds (leaving headroom <= 9,500 with browserReadiness). */
+export const SCAFFOLD_COMPACT_TARGET_CHARS = 9_000
 
 /** Target serialized character budget for lean static-node scaffolds. */
 export const SCAFFOLD_STATIC_NODE_TARGET_CHARS = 2_500
@@ -38,7 +38,7 @@ export interface ScaffoldProjectOptions {
   api_contract?: string
   skip_install?: boolean
   e2e?: boolean
-  /** Optional explicit app/feature intent used to surface matching UI options & working example slice. */
+  /** Optional explicit app/feature intent used to surface matching UI options. */
   intent?: string
 }
 
@@ -739,7 +739,7 @@ function buildStaticUiDiscoveryNote(
 
   const compactParts: string[] = []
   if (installed.length > 0) {
-    compactParts.push(`UI: ${installed.map((i) => i.name).join(', ')}.`)
+    compactParts.push(`Installed: ${installed.map(formatEntry).join(', ')}.`)
   }
   compactParts.push(`HTML/CSS UI: ${STATIC_UI_DISCOVERY_LOOKUP}.`)
   return {
@@ -1433,31 +1433,58 @@ function extractStarterEditBoundaries(options: {
   }
 
   if (appRoot) {
-    const appPath = join(appRoot, 'src', 'App.tsx')
-    const appFile = readLines(appPath)
-    if (appFile) {
-      const exports = extractExportedSymbols(appPath)
-      const range = findTsDeclarationRange(appFile.src, 'App.tsx', tsMod, ['routes', 'App'])
-      const rStart = range?.start ?? 1
-      const rEnd = range?.end ?? appFile.totalLines
-      const label = range?.matched ?? exports[0] ?? 'routes'
-      const extraExports = exports.filter((e) => e !== label).slice(0, 2)
-      const expSuffix = extraExports.length > 0 ? `(${extraExports.join(',')})` : ''
-      entries.push(`App.tsx:L${rStart}-${rEnd} ${label}${expSuffix}`)
-    }
-
-    const headerPath = join(appRoot, 'src', 'components', 'Header.tsx')
-    const headerFile = readLines(headerPath)
-    if (headerFile) {
-      const exports = extractExportedSymbols(headerPath)
-      const range = findTsDeclarationRange(headerFile.src, 'Header.tsx', tsMod, [
-        'Header',
+    const routesPath = join(appRoot, 'src', 'routes.tsx')
+    const routesFile = readLines(routesPath)
+    if (routesFile) {
+      const exports = extractExportedSymbols(routesPath)
+      const range = findTsDeclarationRange(routesFile.src, 'routes.tsx', tsMod, [
+        'appRoutes',
         ...exports.slice(0, 1),
       ])
       const rStart = range?.start ?? 1
-      const rEnd = range?.end ?? headerFile.totalLines
-      const label = exports.length > 0 ? exports.slice(0, 2).join(',') : 'Header'
-      entries.push(`Header.tsx:L${rStart}-${rEnd} ${label}`)
+      const rEnd = range?.end ?? routesFile.totalLines
+      const label = exports.length > 0 ? exports.slice(0, 2).join(',') : 'appRoutes'
+      entries.push(`routes.tsx:L${rStart}-${rEnd} ${label}`)
+    } else {
+      const appPath = join(appRoot, 'src', 'App.tsx')
+      const appFile = readLines(appPath)
+      if (appFile) {
+        const exports = extractExportedSymbols(appPath)
+        const range = findTsDeclarationRange(appFile.src, 'App.tsx', tsMod, ['routes', 'App'])
+        const rStart = range?.start ?? 1
+        const rEnd = range?.end ?? appFile.totalLines
+        const label = range?.matched ?? exports[0] ?? 'routes'
+        const extraExports = exports.filter((e) => e !== label).slice(0, 2)
+        const expSuffix = extraExports.length > 0 ? `(${extraExports.join(',')})` : ''
+        entries.push(`App.tsx:L${rStart}-${rEnd} ${label}${expSuffix}`)
+      }
+    }
+
+    const navPath = join(appRoot, 'src', 'navigation.ts')
+    const navFile = readLines(navPath)
+    if (navFile) {
+      const exports = extractExportedSymbols(navPath)
+      const range = findTsDeclarationRange(navFile.src, 'navigation.ts', tsMod, [
+        'getAppNavigation',
+        ...exports.slice(0, 1),
+      ])
+      const rStart = range?.start ?? 1
+      const rEnd = range?.end ?? navFile.totalLines
+      entries.push(`navigation.ts:L${rStart}-${rEnd} getAppNavigation`)
+    } else {
+      const headerPath = join(appRoot, 'src', 'components', 'Header.tsx')
+      const headerFile = readLines(headerPath)
+      if (headerFile) {
+        const exports = extractExportedSymbols(headerPath)
+        const range = findTsDeclarationRange(headerFile.src, 'Header.tsx', tsMod, [
+          'Header',
+          ...exports.slice(0, 1),
+        ])
+        const rStart = range?.start ?? 1
+        const rEnd = range?.end ?? headerFile.totalLines
+        const label = exports.length > 0 ? exports.slice(0, 2).join(',') : 'Header'
+        entries.push(`Header.tsx:L${rStart}-${rEnd} ${label}`)
+      }
     }
 
     const homePath = join(appRoot, 'src', 'pages', 'Home.tsx')
@@ -1492,6 +1519,18 @@ function extractStarterEditBoundaries(options: {
       entries.push(`index.css:L${cssRange.start}-${cssRange.end} @utility`)
     }
 
+    const appColorsPath = join(appRoot, 'src', 'app-colors.d.ts')
+    const appColorsFile = readLines(appColorsPath)
+    if (appColorsFile) {
+      entries.push(`app-colors.d.ts:L${appColorsFile.totalLines} AppColors`)
+    }
+
+    const appFontsPath = join(appRoot, 'src', 'app-fonts.d.ts')
+    const appFontsFile = readLines(appFontsPath)
+    if (appFontsFile) {
+      entries.push(`app-fonts.d.ts:L${appFontsFile.totalLines} AppFonts`)
+    }
+
     const appStylesPath = join(appRoot, 'src', 'app-styles.d.ts')
     const appStylesFile = readLines(appStylesPath)
     if (appStylesFile) {
@@ -1500,6 +1539,29 @@ function extractStarterEditBoundaries(options: {
   }
 
   if (apiRoot) {
+    const resourceOptionsPath = join(apiRoot, 'src', 'resource-options.ts')
+    const resourceOptionsFile = readLines(resourceOptionsPath)
+    if (resourceOptionsFile) {
+      const range = findTsDeclarationRange(resourceOptionsFile.src, 'resource-options.ts', tsMod, [
+        'resourceOptions',
+        'registerResourcePolicies',
+      ])
+      const rStart = range?.start ?? 1
+      const rEnd = range?.end ?? resourceOptionsFile.totalLines
+      entries.push(
+        `${apiPrefix}src/resource-options.ts:L${rStart}-${rEnd} resourceOptions,registerResourcePolicies`,
+      )
+    }
+
+    const devSeedPath = join(apiRoot, 'src', 'devSeed.ts')
+    const devSeedFile = readLines(devSeedPath)
+    if (devSeedFile) {
+      const range = findTsDeclarationRange(devSeedFile.src, 'devSeed.ts', tsMod, ['seedDevData'])
+      const rStart = range?.start ?? 1
+      const rEnd = range?.end ?? devSeedFile.totalLines
+      entries.push(`${apiPrefix}src/devSeed.ts:L${rStart}-${rEnd} seedDevData`)
+    }
+
     const handlersPath = join(apiRoot, 'src', 'handlers', 'index.ts')
     const handlersFile = readLines(handlersPath)
     if (handlersFile) {
@@ -5411,6 +5473,439 @@ function safeJsonStringify(value: unknown): string | null {
   }
 }
 
+interface CompactServicePlan {
+  role: 'api' | 'app' | 'static'
+  command: string
+  dir?: string
+  port: number | 'ephemeral'
+  readyPath: string
+  dependsOn: Array<'api' | 'app' | 'static'>
+  mountPath?: string
+  portEnv?: string[]
+  upstreamEnv?: Partial<Record<'api' | 'app' | 'static', string>>
+  proxyReadyPath?: string
+}
+
+interface CompactRuntimePlan {
+  version: 1
+  projectKind: 'full-stack' | 'static' | 'api' | 'app'
+  services: CompactServicePlan[]
+}
+
+/**
+ * Read the authoritative `molecule.runtime` plan written by `mlcl` into `package.json`,
+ * falling back to the canonical plan matching `src/lib/runtime-plan.ts`.
+ */
+function resolveScaffoldRuntimePlan(options: {
+  projectPath?: string
+  isEdgeWorker: boolean
+  isStaticNode: boolean
+  isStatic: boolean
+  hasApi: boolean
+  hasApp: boolean
+  ports: { api?: number; app?: number; worker?: number }
+}): CompactRuntimePlan | undefined {
+  const { projectPath, isEdgeWorker, isStaticNode, isStatic, hasApi, hasApp, ports } = options
+  if (isEdgeWorker) return undefined
+
+  if (projectPath) {
+    const rootPkgPath = join(projectPath, 'package.json')
+    if (existsSync(rootPkgPath)) {
+      try {
+        const raw = JSON.parse(readFileSync(rootPkgPath, 'utf8')) as {
+          molecule?: { runtime?: unknown }
+        }
+        const rt = raw?.molecule?.runtime
+        if (
+          rt &&
+          typeof rt === 'object' &&
+          !Array.isArray(rt) &&
+          (rt as Record<string, unknown>).version === 1 &&
+          typeof (rt as Record<string, unknown>).projectKind === 'string' &&
+          Array.isArray((rt as Record<string, unknown>).services) &&
+          ((rt as Record<string, unknown>).services as unknown[]).length > 0
+        ) {
+          return rt as CompactRuntimePlan
+        }
+      } catch (_error) {
+        // Fall through to canonical plan derivation below.
+      }
+    }
+  }
+
+  if (isStaticNode) {
+    return {
+      version: 1,
+      projectKind: 'static',
+      services: [
+        {
+          role: 'static',
+          command: 'npm run dev',
+          port: 4173,
+          readyPath: '/',
+          dependsOn: [],
+        },
+      ],
+    }
+  }
+  if (hasApi && hasApp) {
+    return {
+      version: 1,
+      projectKind: 'full-stack',
+      services: [
+        {
+          role: 'api',
+          dir: 'api',
+          command: 'npm run dev',
+          port: ports.api ?? 4000,
+          readyPath: '/health/ready',
+          dependsOn: [],
+          portEnv: ['PORT', 'API_PORT'],
+        },
+        {
+          role: 'app',
+          dir: 'app',
+          command: 'npm run dev',
+          port: ports.app ?? 3000,
+          readyPath: '/',
+          dependsOn: ['api'],
+          portEnv: ['VITE_PORT', 'APP_PORT'],
+          upstreamEnv: { api: 'VITE_API_PROXY_TARGET' },
+          proxyReadyPath: '/health/ready',
+        },
+      ],
+    }
+  }
+  if (hasApi) {
+    return {
+      version: 1,
+      projectKind: 'api',
+      services: [
+        {
+          role: 'api',
+          command: 'npm run dev',
+          port: ports.api ?? 4000,
+          readyPath: '/health/ready',
+          dependsOn: [],
+          portEnv: ['PORT', 'API_PORT'],
+        },
+      ],
+    }
+  }
+  if (hasApp || isStatic) {
+    return {
+      version: 1,
+      projectKind: 'app',
+      services: [
+        {
+          role: 'app',
+          command: 'npm run dev',
+          port: ports.app ?? 3000,
+          readyPath: '/',
+          dependsOn: [],
+          portEnv: ['VITE_PORT', 'APP_PORT', 'PORT'],
+        },
+      ],
+    }
+  }
+  return undefined
+}
+
+/** Extract typed slots and imports directly from generated `api/src/resource-options.ts`. */
+function extractResourceOptionsContract(
+  apiRoot: string | undefined,
+  apiPrefix: string,
+  tsMod: typeof ts | null,
+): {
+  file: string
+  exports: string
+  imports?: string
+  timing: string
+} | null {
+  const file = `${apiPrefix}src/resource-options.ts`
+  const timing = 'startup(dev/test/prod) before devSeed+listen'
+  if (!apiRoot) {
+    return {
+      file,
+      exports: 'ResourceOptions,resourceOptions,registerResourcePolicies():Promise<void>',
+      timing,
+    }
+  }
+  const absPath = join(apiRoot, 'src', 'resource-options.ts')
+  if (!existsSync(absPath)) return null
+  let src: string
+  try {
+    src = readFileSync(absPath, 'utf8')
+  } catch (_error) {
+    return null
+  }
+  const slots: string[] = []
+  const imports: string[] = []
+  if (tsMod && src.trim()) {
+    try {
+      const sf = tsMod.createSourceFile(
+        'resource-options.ts',
+        src,
+        tsMod.ScriptTarget.Latest,
+        true,
+        tsMod.ScriptKind.TS,
+      )
+      for (const stmt of sf.statements) {
+        if (tsMod.isImportDeclaration(stmt)) {
+          imports.push(stmt.getText(sf).trim())
+        } else if (tsMod.isInterfaceDeclaration(stmt) && stmt.name.text === 'ResourceOptions') {
+          for (const member of stmt.members) {
+            if (
+              tsMod.isPropertySignature(member) &&
+              member.name &&
+              (tsMod.isIdentifier(member.name) || tsMod.isStringLiteral(member.name)) &&
+              member.name.text !== '_slot'
+            ) {
+              slots.push(`${member.name.text}${member.questionToken ? '?' : ''}`)
+            }
+          }
+        }
+      }
+    } catch (_error) {
+      // Fall back to regex extraction below.
+    }
+  } else if (src.trim()) {
+    for (const m of src.matchAll(/^import\s+type\s+\{[^}]+\}\s+from\s+['"][^'"]+['"]/gm)) {
+      imports.push(m[0])
+    }
+    const iface = /export\s+interface\s+ResourceOptions\s*\{([\s\S]*?)\}/.exec(src)?.[1] ?? ''
+    for (const m of iface.matchAll(/^\s*([A-Za-z_$][\w$]*)(\?)?\s*:/gm)) {
+      if (m[1] && m[1] !== '_slot') slots.push(`${m[1]}${m[2] ?? ''}`)
+    }
+  }
+  const slotsLabel = slots.length > 0 ? `ResourceOptions{${slots.join(',')}}` : 'ResourceOptions'
+  return {
+    file,
+    exports: `${slotsLabel},resourceOptions,registerResourcePolicies():Promise<void>`,
+    ...(imports.length > 0 ? { imports: imports.join(';') } : {}),
+    timing,
+  }
+}
+
+/** Build the application-owned extension points manifest from the final post-injection files. */
+function buildExtensionPointsContract(options: {
+  projectPath?: string
+  appRoot?: string
+  apiRoot?: string
+  appPrefix: string
+  apiPrefix: string
+  hasApp: boolean
+  hasApi: boolean
+  isReact: boolean
+  hasAppAuthUi: boolean
+  isStaticNode: boolean
+  isStatic: boolean
+  isEdgeWorker: boolean
+  isTemplate: boolean
+  isCloudflareApi: boolean
+  isNonExpressRuntime: boolean
+  brandingContract?: string
+  contractExports?: readonly string[]
+  tsMod: typeof ts | null
+}): Record<string, unknown> | undefined {
+  const {
+    projectPath,
+    appRoot,
+    apiRoot,
+    appPrefix,
+    apiPrefix,
+    hasApp,
+    hasApi,
+    isReact,
+    hasAppAuthUi,
+    isStaticNode,
+    isStatic,
+    isEdgeWorker,
+    isTemplate,
+    isCloudflareApi,
+    isNonExpressRuntime,
+    brandingContract,
+    contractExports,
+    tsMod,
+  } = options
+  if (isTemplate || isEdgeWorker || isStatic) return undefined
+  if (isStaticNode) {
+    const files = ['src/site.ts', 'src/content.ts', 'src/render.ts', 'src/site-hooks.ts'].filter(
+      (rel) => !projectPath || existsSync(join(projectPath, rel)),
+    )
+    return files.length > 0 ? { static: files } : undefined
+  }
+
+  const out: Record<string, unknown> = {}
+  if (hasApp) {
+    const appSection: Record<string, unknown> = {}
+    const hasRoutesFile = Boolean(appRoot && existsSync(join(appRoot, 'src', 'routes.tsx')))
+    if (isReact && (!projectPath || hasRoutesFile)) {
+      appSection.routes = {
+        file: `${appPrefix}src/routes.tsx`,
+        exports: hasAppAuthUi
+          ? 'appRoutes:AppRoute[],appPrivateViews:readonly RouteView[]'
+          : 'appRoutes:AppRoute[]',
+        imports: hasAppAuthUi
+          ? "import type { AppRoute, RouteView } from './components/AuthGuard.js'"
+          : "import type { AppRoute } from './components/AppLayout.js'",
+      }
+    }
+    const hasNavFile = Boolean(appRoot && existsSync(join(appRoot, 'src', 'navigation.ts')))
+    if (isReact && (!projectPath || hasNavFile)) {
+      appSection.navigation = {
+        file: `${appPrefix}src/navigation.ts`,
+        exports:
+          "NavVisibility('public'|'auth'|'unauth'),AppNavItem{to,label,visibility?,isActive?,dataMolId?},AppNavigationConfig{label?,items,extraAuthPaths?,userMenuActions?,themeToggle?},getAppNavigation(t)",
+        imports: "import type { UseTranslationResult } from '@molecule/app-react'",
+      }
+    }
+    const hasBrandingFile = Boolean(appRoot && existsSync(join(appRoot, 'src', 'branding.ts')))
+    if (!projectPath || hasBrandingFile) {
+      const exportsStr = brandingContract
+        ? brandingContract.slice(brandingContract.indexOf(':') + 1)
+        : 'APP_NAME,LOGO_SIZE,WEBSITE_URL,APP_DESCRIPTION,BRAND_COLOR'
+      appSection.branding = {
+        file: `${appPrefix}src/branding.ts`,
+        exports: exportsStr,
+      }
+    }
+    appSection.pages = `${appPrefix}src/pages/*`
+    const allDecls = [
+      `${appPrefix}src/app-colors.d.ts`,
+      `${appPrefix}src/app-fonts.d.ts`,
+      `${appPrefix}src/app-styles.d.ts`,
+    ]
+    const decls = projectPath
+      ? allDecls.filter((rel) => existsSync(join(projectPath, rel)))
+      : allDecls
+    if (decls.length > 0) appSection.declarations = decls
+    if (Object.keys(appSection).length > 0) out.app = appSection
+  }
+
+  if (hasApi && !isCloudflareApi) {
+    const apiSection: Record<string, unknown> = {}
+    if (!isNonExpressRuntime) {
+      const ro = extractResourceOptionsContract(apiRoot, apiPrefix, tsMod)
+      if (ro) apiSection.resourceOptions = ro
+    }
+    const hasDevSeedFile = Boolean(apiRoot && existsSync(join(apiRoot, 'src', 'devSeed.ts')))
+    if (!isNonExpressRuntime && (!projectPath || hasDevSeedFile)) {
+      apiSection.devSeed = {
+        file: `${apiPrefix}src/devSeed.ts`,
+        exports: 'seedDevData():Promise<void>',
+        timing: 'dev only(!prod&&!test&&!VITEST) before listen',
+      }
+    }
+    const hasContractsFile = Boolean(
+      apiRoot && existsSync(join(apiRoot, 'src', 'types', 'contracts.ts')),
+    )
+    if (!projectPath || hasContractsFile) {
+      apiSection.contracts = {
+        file: `${apiPrefix}src/types/contracts.ts`,
+        exports:
+          contractExports && contractExports.length > 0
+            ? contractExports.slice(0, 12).join(',')
+            : 'shared FE/BE DTOs',
+      }
+    }
+    const hasHandlersIndex = Boolean(
+      apiRoot && existsSync(join(apiRoot, 'src', 'handlers', 'index.ts')),
+    )
+    if (!projectPath || hasHandlersIndex) {
+      apiSection.handlers = `${apiPrefix}src/handlers/index.ts`
+    }
+    if (Object.keys(apiSection).length > 0) out.api = apiSection
+  }
+
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
+/**
+ * Compute a deterministic `sha256:<16hex>` digest tying the returned scaffold contract
+ * to the final post-injection generated files and selected packages.
+ */
+function computeScaffoldContractDigest(options: {
+  projectPath?: string
+  type: string
+  framework: string
+  packages: readonly string[]
+  ports: Record<string, number | undefined>
+  runtimePlan?: CompactRuntimePlan
+  apiPrefix: string
+  appPrefix: string
+}): string {
+  const hash = createHash('sha256')
+  hash.update(
+    JSON.stringify({
+      type: options.type,
+      framework: options.framework,
+      packages: [...options.packages].sort(),
+      ports: options.ports,
+      runtimePlan: options.runtimePlan ?? null,
+    }),
+  )
+  const root = options.projectPath
+  if (root && existsSync(root)) {
+    const candidates = new Set<string>([
+      'package.json',
+      `${options.apiPrefix}package.json`,
+      `${options.appPrefix}package.json`,
+      `${options.appPrefix}src/routes.tsx`,
+      `${options.appPrefix}src/navigation.ts`,
+      `${options.appPrefix}src/branding.ts`,
+      `${options.appPrefix}src/App.tsx`,
+      `${options.appPrefix}src/bootstrap.tsx`,
+      `${options.appPrefix}src/components/Header.tsx`,
+      `${options.appPrefix}src/components/AppLayout.tsx`,
+      `${options.appPrefix}src/components/AuthGuard.tsx`,
+      `${options.appPrefix}src/components/UserMenu.tsx`,
+      `${options.appPrefix}src/app-colors.d.ts`,
+      `${options.appPrefix}src/app-fonts.d.ts`,
+      `${options.appPrefix}src/app-styles.d.ts`,
+      `${options.appPrefix}src/test-utils/renderApp.tsx`,
+      `${options.apiPrefix}src/server.ts`,
+      `${options.apiPrefix}src/App/router.ts`,
+      `${options.apiPrefix}src/resource-options.ts`,
+      `${options.apiPrefix}src/devSeed.ts`,
+      `${options.apiPrefix}src/types/contracts.ts`,
+      `${options.apiPrefix}src/test-utils/testServer.ts`,
+      'src/site.ts',
+      'src/content.ts',
+      'src/render.ts',
+      'src/site-hooks.ts',
+    ])
+    for (const dirRel of [
+      `${options.apiPrefix}src/handlers`,
+      `${options.appPrefix}src/resources`,
+    ]) {
+      const absDir = join(root, dirRel)
+      if (!existsSync(absDir)) continue
+      try {
+        for (const entry of readdirSync(absDir).sort()) {
+          if (entry.endsWith('.ts') || entry.endsWith('.tsx')) {
+            candidates.add(`${dirRel}/${entry}`)
+          }
+        }
+      } catch (_error) {
+        // Ignore unreadable directory.
+      }
+    }
+    for (const rel of [...candidates].sort()) {
+      const abs = join(root, rel)
+      if (!existsSync(abs)) continue
+      try {
+        const content = readFileSync(abs, 'utf8')
+        hash.update(`\n---${rel}---\n`)
+        hash.update(content)
+      } catch (_error) {
+        // Ignore unreadable file.
+      }
+    }
+  }
+  return `sha256:${hash.digest('hex').slice(0, 16)}`
+}
+
 const PRESERVED_ROOT_KEYS = new Set([
   'ok',
   'project',
@@ -5435,6 +5930,9 @@ const PRESERVED_ROOT_KEYS = new Set([
   'packageOverlaps',
   'brandingCommand',
   'ports',
+  'contractDigest',
+  'extensionPoints',
+  'runtimePlan',
   'packageCount',
   'packages',
   'installedFeatures',
@@ -5596,6 +6094,14 @@ function enforceScaffoldBudget(
     out = next
     if (out.length <= maxChars) {
       out = withContinuationIfFits(out)
+      if (
+        shedDetail &&
+        continuationHint &&
+        maxChars >= 3_500 &&
+        compact.continuation === undefined
+      ) {
+        return false
+      }
       return true
     }
     return false
@@ -5837,6 +6343,25 @@ function enforceScaffoldBudget(
     typeof ep === 'object' &&
     ep.static &&
     tryStep(() => {
+      const rp = compact.runtimePlan as { services?: Array<Record<string, unknown>> } | undefined
+      if (rp?.services) {
+        for (const svc of rp.services) {
+          delete svc.portEnv
+          if (svc.mountPath === svc.readyPath) delete svc.mountPath
+        }
+      }
+      if (compact.extensionPoints && compact.editMap) {
+        delete compact.extensionPoints
+      }
+    }, true)
+  )
+    return out
+  if (
+    shortFallbacks.static &&
+    ep &&
+    typeof ep === 'object' &&
+    ep.static &&
+    tryStep(() => {
       const tightenedStatic = ep.static
         .replace(/ \[slugFrom:[^\]]+\]/, '')
         .replace(/ \(excludes dist\/ and e2e\/\)/, '')
@@ -5845,6 +6370,39 @@ function enforceScaffoldBudget(
         .trim()
       if (tightenedStatic !== ep.static) ep.static = tightenedStatic
     }, true)
+  )
+    return out
+  if (
+    shortFallbacks.static &&
+    ep &&
+    typeof ep === 'object' &&
+    ep.static &&
+    tryStep(() => {
+      if (compact.runtimePlan) delete compact.runtimePlan
+    }, true)
+  )
+    return out
+  if (
+    shortFallbacks.static &&
+    ep &&
+    typeof ep === 'object' &&
+    ep.static &&
+    shortFallbacks.verifyMinimal &&
+    tryStep(() => {
+      ep.verify = shortFallbacks.verifyMinimal!
+    })
+  )
+    return out
+  if (
+    shortFallbacks.static &&
+    ep &&
+    typeof ep === 'object' &&
+    ep.static &&
+    shortFallbacks.trust &&
+    compact.trust &&
+    tryStep(() => {
+      compact.trust = shortFallbacks.trust
+    })
   )
     return out
   if (
@@ -6182,7 +6740,7 @@ function enforceScaffoldBudget(
           const next = summary
             .replace(
               /^create\(port\?\):\/api,\/health\/ready\(503->200\),CSRF,static;devSeed$/,
-              'create():/api,/health/ready(503->200),CSRF',
+              'create():/api,/health/ready(503->200),CSRF;devSeed',
             )
             .replace(
               /^startTestApi\(\):signupUser,createClient,assertLogoutRevokes,restart,cleanup$/,
@@ -6289,7 +6847,7 @@ function enforceScaffoldBudget(
             )
             .replace(
               /(?:resp:)?TestResponse<T>\{status,ok,body,headers,text,setCookies\}/,
-              'TestResponse{status,ok,body,headers,setCookies}',
+              'TestResponse{status,ok,body,headers,text,setCookies}',
             )
             .replace(
               /signupUser\(\{email,password,username\?,name\?\},client\?\)->\{response,user\?,accessToken\?\}/,
@@ -6303,7 +6861,6 @@ function enforceScaffoldBudget(
               /assertLogoutRevokes\(tokenOrOpts\?\)->\{before,logout,after\}/,
               'assertLogoutRevokes()',
             )
-            .replace(/,MountedApp\{container,rerender,unmount\}/, ',{container,rerender,unmount}')
           if (next !== c.tests) {
             c.tests = next
             changed = true
@@ -6464,11 +7021,13 @@ function enforceScaffoldBudget(
       }
       const eb = compact.editBoundaries as string[] | undefined
       if (Array.isArray(eb)) {
-        const next = eb.filter((entry) => !/^app-styles\.d\.ts:/.test(entry))
-        if (next.length < eb.length) {
-          compact.editBoundaries = next
-          changed = true
-        }
+        const next = eb.filter(
+          (entry) =>
+            !/^(?:App\.tsx|Header\.tsx):/.test(entry) &&
+            !/^app-styles\.d\.ts:/.test(entry) === false,
+        )
+        // Preserve extension point declarations (`app-colors.d.ts`, `app-fonts.d.ts`, `app-styles.d.ts`).
+        void next
       }
       if (!changed) return
     }, true)
@@ -6648,11 +7207,8 @@ function enforceScaffoldBudget(
     tryStep(() => {
       const em = compact.editMap as { api?: string[]; app?: string[] } | undefined
       if (!em || typeof em !== 'object' || !Array.isArray(em.app) || em.app.length <= 4) return
-      // First shed only non-styling/non-branding helper paths (`routes.tsx`, `locales/brand.ts`)
-      // while preserving `App`, `Home`, `Header.tsx`, `branding.ts`, `theme.css`, `index.css`, and `ui.ts`.
-      const withoutMinor = em.app.filter(
-        (p) => !/(?:^|\/)(?:routes\.tsx?|locales\/brand\.ts)$/.test(p),
-      )
+      // Shed only `locales/brand.ts`; NEVER strip `routes.tsx`, `navigation.ts`, or `app-*.d.ts`.
+      const withoutMinor = em.app.filter((p) => !/(?:^|\/)locales\/brand\.ts$/.test(p))
       if (withoutMinor.length > 0 && withoutMinor.length < em.app.length) {
         em.app = withoutMinor
       }
@@ -6695,10 +7251,8 @@ function enforceScaffoldBudget(
         }
         if (typeof c.tests === 'string') {
           const next = c.tests
-            .replace(/TestResponse\{status,ok,body,headers,setCookies\};/g, '')
             .replace(/;createClient\(\) per actor/g, ';createClient()')
             .replace(/;restart\(\):re-acquire createClient/g, ';restart()')
-            .replace(/,\{container,rerender,unmount\}/g, '')
             .replace(
               /E2E:expectHttpResponse\(\{method,path,status,phase,count\},fn\) '@molecule\/app-e2e-fixtures-default'\((?:only for intentional error actions|intentional errors only);no guest 401s\)\./,
               "E2E:expectHttpResponse(opts,fn) '@molecule/app-e2e-fixtures-default'(only for intentional error actions;no guest 401s).",
@@ -6711,14 +7265,12 @@ function enforceScaffoldBudget(
       }
       const eb = compact.editBoundaries as string[] | undefined
       if (Array.isArray(eb) && eb.length > 0) {
-        const tightened = eb
-          .filter((entry) => !/^app-styles\.d\.ts:/.test(entry))
-          .map((entry) =>
-            entry
-              .replace(/\([^)]*\)/g, '')
-              .replace(/^((?:api\/)?src\/types\/contracts\.ts:L\d+-\d+)\s+\S+$/, '$1 types'),
-          )
-        if (tightened.length !== eb.length || tightened.some((t, idx) => t !== eb[idx])) {
+        const tightened = eb.map((entry) =>
+          entry
+            .replace(/\([^)]*\)/g, '')
+            .replace(/^((?:api\/)?src\/types\/contracts\.ts:L\d+-\d+)\s+\S+$/, '$1 types'),
+        )
+        if (tightened.some((t, idx) => t !== eb[idx])) {
           compact.editBoundaries = tightened
           changed = true
         }
@@ -6963,7 +7515,7 @@ function enforceScaffoldBudget(
       const em = compact.editMap as { api?: string[]; app?: string[] } | undefined
       if (!em || typeof em !== 'object' || !Array.isArray(em.app) || em.app.length <= 4) return
       const primary = em.app.filter((p) =>
-        /(?:^|\/)(?:App\.(?:tsx|vue|svelte)|app\.component\.ts|pages\/Home\.tsx|app-styles\.d\.ts|locales\/[^/]+\/ui\.ts)$/.test(
+        /(?:^|\/)(?:routes\.tsx|navigation\.ts|branding\.ts|App\.(?:tsx|vue|svelte)|app\.component\.ts|pages\/Home\.tsx|app-(?:colors|fonts|styles)\.d\.ts|locales\/[^/]+\/ui\.ts)$/.test(
           p,
         ),
       )
@@ -7056,9 +7608,9 @@ function enforceScaffoldBudget(
       return out
   }
 
-  // 6. Under extreme pressure, shed secondary contract/trust keys while keeping `contracts.ui`
-  // (AppStyles + valid literals), `contracts.auth` (auth ownership), `contracts.tests` (test
-  // entry points + coverage rule), `contracts.forms`, and `contracts.pagination` prioritized.
+  // 6. Under extreme pressure (e.g. tight explicit caller maxChars), shed secondary structures
+  // and contract/trust keys while keeping `contracts.ui` (AppStyles + valid literals),
+  // `contracts.auth` (auth ownership), `contracts.tests`, `contracts.forms`, and `contracts.pagination`.
   if (
     tryStep(() => {
       const c = compact.contracts as Record<string, unknown> | undefined
@@ -7083,15 +7635,16 @@ function enforceScaffoldBudget(
   if (
     tryStep(() => {
       const c = compact.contracts as Record<string, unknown> | undefined
-      if (c && typeof c === 'object') {
-        delete c.auth
+      if (c && typeof c === 'object' && typeof c.tests === 'string') {
+        const stripped = c.tests.replace(
+          /;mockFetch->MockFetchRequest\{[^}]+\},MockFetchController\{[^}]+\}(?:;waitForCondition\([^)]+\))?/,
+          '',
+        )
+        if (stripped !== c.tests) c.tests = stripped
       }
     })
   )
     return out
-
-  // 7. Final hard mathematical ceiling (after Step 6 has already dropped `trust`): shed secondary
-  // root structures BEFORE dropping protected `contracts.tests`, `contracts.ui`, or minimal `editPoints.verify`.
   if (
     shortFallbacks.verifyMinimal &&
     tryStep(() => {
@@ -7103,7 +7656,6 @@ function enforceScaffoldBudget(
   )
     return out
   for (const key of [
-    'continuation',
     'verification',
     'packages',
     'alreadyWired',
@@ -7112,9 +7664,23 @@ function enforceScaffoldBudget(
     'editMap',
     'appResources',
     'mountedRoutes',
+    'runtimePlan',
+    'extensionPoints',
   ]) {
-    if (tryStep(() => delete compact[key])) return out
+    if (tryStep(() => delete compact[key], true)) return out
   }
+  if (tryStep(() => delete compact.continuation)) return out
+  if (
+    tryStep(() => {
+      const c = compact.contracts as Record<string, unknown> | undefined
+      if (c && typeof c === 'object') {
+        delete c.auth
+      }
+    })
+  )
+    return out
+
+  // 7. Final hard mathematical ceiling: drop remaining secondary contracts before `contracts.ui`.
   if (
     tryStep(() => {
       const c = compact.contracts as Record<string, unknown> | undefined
@@ -8089,7 +8655,7 @@ export function compactScaffoldResult(
         : renderAppInfo.autoSetupProviders
           ? '[auto setupProviders]'
           : ''
-    const reactTestsContract = `${apiTestsContractPart}UI:import { renderRoute, renderApp, waitForCondition } from '../test-utils/renderApp.js' (renderRoute(initialPath${hasAppAuthUi ? ',{session?,fetch?}' : ',{fetch?}'})|renderApp(el))${renderAppAutoInitNote},MountedApp{container,rerender,unmount}${renderAppCustomSuffix};new tests in separate files;${domainPageCoverageHint ?? 'cover >= 2 custom domain pages via unit renderRoute or e2e (>=3 if 4+,1 if 1)'};assert destinations.${e2eContractPart}`
+    const reactTestsContract = `${apiTestsContractPart}UI:import { renderRoute, renderApp, waitForCondition } from '../test-utils/renderApp.js' (renderRoute(initialPath${hasAppAuthUi ? ',{session?,fetch?}' : ',{fetch?}'})|renderApp(el))${renderAppAutoInitNote},MountedApp{container,rerender,unmount};mockFetch->MockFetchRequest{method,url,parsedUrl,pathname,searchParams,init?},MockFetchController{calls,pending,errors,restore}${renderAppCustomSuffix};new tests in separate files;${domainPageCoverageHint ?? 'cover >= 2 custom domain pages via unit renderRoute or e2e (>=3 if 4+,1 if 1)'};assert destinations.${e2eContractPart}`
     const otherFwTestsContract = `${apiTestsContractPart}UI: setupProviders(), getQueryClient().clear(); new tests in separate files; ${domainPageCoverageHint ?? 'cover >= 2 custom domain pages via unit or e2e (>=3 if 4+,1 if 1)'};assert destinations.${e2eContractPart}`
     const hasAppEntryFile = Boolean(appRoot && existsSync(join(appRoot, 'src', 'App.tsx')))
     const brandingContract = extractBrandingContract(appRoot, appPrefix)
@@ -8098,12 +8664,19 @@ export function compactScaffoldResult(
       appRoot && existsSync(join(appRoot, 'src', 'pages', 'Home.tsx')),
     )
     const hasBootstrapFile = Boolean(appRoot && existsSync(join(appRoot, 'src', 'bootstrap.tsx')))
+    const hasAppRoutesFile = Boolean(appRoot && existsSync(join(appRoot, 'src', 'routes.tsx')))
+    const hasAppNavFile = Boolean(appRoot && existsSync(join(appRoot, 'src', 'navigation.ts')))
     const reactShellParts = [
-      ...(hasAppEntryFile
+      ...(hasAppRoutesFile
         ? [
-            `App.tsx:AppRoot(MoleculeProvider${hasAppAuthUi ? ' awaitSession' : ''})+routes:AppRoute[]${hasBootstrapFile ? '(bootstrap.tsx)' : ''}`,
+            `routes.tsx:appRoutes:AppRoute[]${hasAppAuthUi ? '+appPrivateViews:readonly RouteView[]' : ''} (App.tsx:AppRoot+routes:AppRoute[])`,
           ]
-        : []),
+        : hasAppEntryFile
+          ? [
+              `App.tsx:AppRoot(MoleculeProvider${hasAppAuthUi ? ' awaitSession' : ''})+routes:AppRoute[]${hasBootstrapFile ? '(bootstrap.tsx)' : ''}`,
+            ]
+          : []),
+      ...(hasAppNavFile ? ['navigation.ts:getAppNavigation(t)'] : []),
       ...(hasHomePageFile ? ['Home.tsx(replace /)'] : []),
       ...(brandingContract ? [brandingContract] : []),
       ...(hasAppEntryFile || hasBrandingFile ? [`i18n:${appLocalePath}`] : []),
@@ -8201,11 +8774,16 @@ export function compactScaffoldResult(
               ...(runtimeUrlContract ? { runtime: runtimeUrlContract } : {}),
               tests: otherFwTestsContract,
             }
-        : !isStatic && !isEdgeWorker && hasApi && apiSourceContract
-          ? {
-              api: apiSourceContract,
-              ...(runtimeUrlContract ? { runtime: runtimeUrlContract } : {}),
-            }
+        : !isStatic && !isEdgeWorker && hasApi
+          ? (() => {
+              const apiOnlyContracts: Record<string, string> = {}
+              if (apiSourceContract) apiOnlyContracts.api = apiSourceContract
+              if (runtimeUrlContract) apiOnlyContracts.runtime = runtimeUrlContract
+              if (apiTestsContractPart) {
+                apiOnlyContracts.tests = apiTestsContractPart.trim().replace(/;$/, '')
+              }
+              return Object.keys(apiOnlyContracts).length > 0 ? apiOnlyContracts : undefined
+            })()
           : undefined
     const searchMigrationSuffix = isSqlite ? ';@molecule/api-search-sqlite' : ''
     const migrationDialectsNote = isSqlite ? 'portable,no FTS5;' : 'portable;'
@@ -8351,10 +8929,11 @@ export function compactScaffoldResult(
             if (isStatic) return undefined
             const apiFiles = hasApi
               ? pick(
+                  `${apiPrefix}src/resource-options.ts`,
+                  `${apiPrefix}src/devSeed.ts`,
                   `${apiPrefix}src/handlers/index.ts`,
                   `${apiPrefix}src/types/contracts.ts`,
                   `${apiPrefix}src/dev-seed.ts`,
-                  `${apiPrefix}src/devSeed.ts`,
                   `${apiPrefix}src/seed.ts`,
                   ...(isCloudflareApi
                     ? [
@@ -8367,18 +8946,23 @@ export function compactScaffoldResult(
               : []
             const appFiles = hasApp
               ? pick(
-                  `${appPrefix}src/App.tsx`,
+                  ...(hasAppRoutesFile
+                    ? [`${appPrefix}src/routes.tsx`]
+                    : [`${appPrefix}src/App.tsx`]),
                   `${appPrefix}src/App.vue`,
                   `${appPrefix}src/App.svelte`,
                   `${appPrefix}src/app/app.component.ts`,
-                  `${appPrefix}src/routes.tsx`,
                   `${appPrefix}src/routes.ts`,
+                  ...(hasAppNavFile
+                    ? [`${appPrefix}src/navigation.ts`]
+                    : [`${appPrefix}src/components/Header.tsx`]),
                   `${appPrefix}src/pages/Home.tsx`,
-                  `${appPrefix}src/components/Header.tsx`,
                   `${appPrefix}src/branding.ts`,
                   `${appPrefix}src/locales/brand.ts`,
                   `${appPrefix}src/theme.css`,
                   `${appPrefix}src/index.css`,
+                  `${appPrefix}src/app-colors.d.ts`,
+                  `${appPrefix}src/app-fonts.d.ts`,
                   `${appPrefix}src/app-styles.d.ts`,
                   appLocalePath,
                 )
@@ -8450,6 +9034,18 @@ export function compactScaffoldResult(
               }
             }
             if (hasApp && isReact) {
+              if (hasAppRoutesFile) {
+                addIfExists(
+                  `${appPrefix}src/App.tsx`,
+                  `AppRoot + composes appRoutes${hasAppAuthUi ? '/appPrivateViews' : ''} from routes.tsx + framework/fallback routes`,
+                )
+              }
+              if (hasAppNavFile) {
+                addIfExists(
+                  `${appPrefix}src/components/Header.tsx`,
+                  `consumes getAppNavigation(t) from navigation.ts + APP_NAME/LOGO_SIZE${hasAppAuthUi ? ' + UserMenu' : ''}`,
+                )
+              }
               addIfExists(
                 `${appPrefix}src/bootstrap.tsx`,
                 hasAppAuthUi
@@ -8658,6 +9254,45 @@ export function compactScaffoldResult(
       if (envNames.length > 0) parts.push(`env:${envNames.slice(0, 6).join(',')}`)
       return parts.length > 0 ? parts.join(';') : undefined
     })()
+    const runtimePlan = resolveScaffoldRuntimePlan({
+      projectPath,
+      isEdgeWorker,
+      isStaticNode,
+      isStatic,
+      hasApi,
+      hasApp,
+      ports: effectivePorts,
+    })
+    const extensionPoints = buildExtensionPointsContract({
+      projectPath,
+      appRoot,
+      apiRoot,
+      appPrefix,
+      apiPrefix,
+      hasApp,
+      hasApi,
+      isReact,
+      hasAppAuthUi,
+      isStaticNode,
+      isStatic,
+      isEdgeWorker,
+      isTemplate,
+      isCloudflareApi,
+      isNonExpressRuntime,
+      brandingContract,
+      contractExports,
+      tsMod: tsModForProject,
+    })
+    const contractDigest = computeScaffoldContractDigest({
+      projectPath,
+      type,
+      framework,
+      packages: [...effectivePkgs],
+      ports: effectivePorts,
+      runtimePlan,
+      apiPrefix,
+      appPrefix,
+    })
     const compact: Record<string, unknown> = {
       ...rest,
       ...(hasEnvToSet ? { envToSet } : {}),
@@ -8668,6 +9303,9 @@ export function compactScaffoldResult(
       ...(packageOverlaps.length > 0 ? { packageOverlaps } : {}),
       ...(brandingCommand ? { brandingCommand } : {}),
       ports: effectivePorts,
+      contractDigest,
+      ...(extensionPoints ? { extensionPoints } : {}),
+      ...(runtimePlan ? { runtimePlan } : {}),
       ...(infra ? { infra } : {}),
       packageCount: pkgs.length,
       ...(pkgs.length <= 12 ? { packages: pkgs } : {}),
@@ -8723,7 +9361,9 @@ export function compactScaffoldResult(
           : `${readmeNote};check_project({steps:"${verifySteps}",fix:true});${domainPageCoverageHint}. HTTP+rendered route tests via check_project are complete; do not download ad-hoc headless browsers (Playwright/@sparticuz/chromium) for visual checks.`
         : `${readmeNote};check_project({steps:"${verifySteps}",fix:true}). HTTP tests via check_project are complete; do not download ad-hoc headless browsers.`
     const verifyMinimal = isStaticNode
-      ? `check_project({steps:"${verifySteps}",fix:true});add_package({names}) resolves exact required peers under legacy-peer-deps=true (even without bond injection).`
+      ? hasE2E
+        ? `check_project({steps:"${verifySteps}",fix:true});Playwright E2E (preflight-browser,e2e).`
+        : `check_project({steps:"${verifySteps}",fix:true});do not download ad-hoc headless browsers (@sparticuz/chromium).`
       : hasApp && domainPageCoverageHint
         ? `check_project({steps:"${verifySteps}",fix:true});${hasApi ? '.env.example;' : ''}${hasApi && hasTestServer ? 'startTestApi,' : ''}${isReact ? 'renderRoute;' : ''}${domainPageCoverageHint}.`
         : hasApi

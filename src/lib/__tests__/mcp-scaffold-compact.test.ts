@@ -10,6 +10,7 @@ import {
   compactScaffoldResult,
   findSupersededPackageOverlaps,
   formatAddPackageFileChanges,
+  SCAFFOLD_COMPACT_MAX_CHARS,
   SCAFFOLD_COMPACT_TARGET_CHARS,
   scaffoldProjectCliArgs,
   snapshotProjectFiles,
@@ -331,7 +332,7 @@ describe('compactScaffoldResult', () => {
         packages: ['@molecule/api-database-sqlite', '@molecule/api-resource-user'],
       }),
     )
-    expect(raw.length).toBeLessThanOrEqual(5500)
+    expect(raw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
     const out = JSON.parse(raw) as {
       trust: string
       contracts?: { header: string; forms: string; pagination: string }
@@ -1089,7 +1090,7 @@ describe('compactScaffoldResult', () => {
       expect(fullStackRaw).toContain("getQueryClient().invalidate(['/path']) '@molecule/app-query'")
       expect(fullStackRaw).toContain("getQueryClient().clear() ('@molecule/app-query')")
       expect(fullStackRaw).not.toContain('Query(@molecule/app-query-react): useQuery(')
-      expect(fullStackRaw.length).toBeLessThanOrEqual(6500)
+      expect(fullStackRaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
 
       const staticRaw = compactScaffoldResult(
         JSON.stringify({
@@ -1657,7 +1658,7 @@ describe('compactScaffoldResult', () => {
         }),
         postSyncRegFile,
       )
-      expect(nodeOver.length).toBeLessThanOrEqual(7_800)
+      expect(nodeOver.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_MAX_CHARS)
       const nodeOverParsed = JSON.parse(nodeOver) as {
         ok?: boolean
         path?: string
@@ -1679,7 +1680,7 @@ describe('compactScaffoldResult', () => {
           pendingSetup: [hugePending],
         }),
       )
-      expect(pythonOver.length).toBeLessThanOrEqual(7_800)
+      expect(pythonOver.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_MAX_CHARS)
       const pythonOverParsed = JSON.parse(pythonOver) as {
         ok?: boolean
         backend?: string
@@ -2598,10 +2599,16 @@ describe('compactScaffoldResult', () => {
         )
         const apiOnly = JSON.parse(apiOnlyRaw) as {
           trust: string
-          contracts?: unknown
+          contracts?: Record<string, string>
           editPoints: { app?: string; verify?: string }
         }
-        expect(apiOnly.contracts).toBeUndefined()
+        expect(apiOnly.contracts?.ui).toBeUndefined()
+        expect(apiOnly.contracts?.forms).toBeUndefined()
+        expect(apiOnly.contracts?.header).toBeUndefined()
+        expect(apiOnly.contracts?.shell).toBeUndefined()
+        expect(apiOnly.contracts?.tests).toMatch(
+          /startTestApi|import \{ create \} from '\.\.\/server\.js'/,
+        )
         expect(apiOnly.editPoints.app).toBeUndefined()
         for (const forbidden of [
           'MemoryRouter',
@@ -5417,8 +5424,10 @@ describe('compactScaffoldResult', () => {
             name: `@molecule/cap-${String(i).padStart(2, '0')}`,
           })),
         }),
+        undefined,
+        7_500,
       )
-      expect(invRaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
+      expect(invRaw.length).toBeLessThanOrEqual(7_500)
       const inv = JSON.parse(invRaw) as {
         ok?: boolean
         mountedRoutes?: Record<string, string[]>
@@ -5991,7 +6000,7 @@ describe('compactScaffoldResult', () => {
         }),
       )
       expect(pathologicalRaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
-      expect(pathologicalRaw.length).toBeLessThanOrEqual(7_800)
+      expect(pathologicalRaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_MAX_CHARS)
       const pathological = JSON.parse(pathologicalRaw) as {
         contracts?: { ui?: string }
         trust?: string
@@ -7847,7 +7856,7 @@ describe('compactScaffoldResult', () => {
           true,
         )
         expect(merged, variant.label).not.toBeNull()
-        expect(merged!.length, variant.label).toBeLessThanOrEqual(6_800)
+        expect(merged!.length, variant.label).toBeLessThanOrEqual(9_500)
         expect(merged!, variant.label).not.toContain('APP_NAME.ts')
         expect(merged!, variant.label).not.toContain('\u2014')
         const parsed = JSON.parse(merged!) as {

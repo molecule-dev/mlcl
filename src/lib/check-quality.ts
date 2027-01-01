@@ -5403,7 +5403,17 @@ const STATIC_QUALITY_RULE_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
     /dangerouslySetInnerHTML|dompurify|sanitize:\s*false|executable DOM HTML injection/i,
     'unsafe-html',
   ],
-  [/noValidate|<Form\b/i, 'form-novalidate'],
+  [/Search form omits role="search"|accessible search landmarks/i, 'search-landmark'],
+  [
+    /Do not call setFilters\(\{ q\/search\/query \}\) on every keystroke/i,
+    'search-keystroke-filter',
+  ],
+  [/submits text fields without client-side \.trim\(\) validation/i, 'form-trim-validation'],
+  [
+    /interactive inputs submitted via <Button type="button" onClick> without <Form>/i,
+    'form-submit-wrapper',
+  ],
+  [/native HTML 'required' without noValidate/i, 'form-novalidate'],
   [/<TagInput>/i, 'tag-input-label'],
   [/repeated.*button.*\.map|\.map\(\).*button/i, 'repeated-map-button'],
   [/catch-all '\*' 404 route|wildcard '\*' 404 fallback route/i, 'missing-404-route'],
@@ -7698,7 +7708,7 @@ function parseAppDomainRouteTable(
   }
 
   const nonDomainRoutes = new Set<string>()
-  const appCandidates = ['App.tsx', 'App.jsx', 'App.ts', 'App.js']
+  const appCandidates = ['App.tsx', 'App.jsx', 'App.ts', 'App.js', 'routes.tsx', 'routes.ts']
     .map((f) => join(srcDir, f))
     .filter((f) => existsSync(f))
   const visitedFiles = new Set<string>()
@@ -9315,6 +9325,33 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           )
         }
       }
+      if (relInSrc === 'navigation.ts' || relInSrc === 'navigation.tsx') {
+        const headerTsxFile = join(srcDir, 'components', 'Header.tsx')
+        if (existsSync(headerTsxFile)) {
+          const hdrStripped = stripCommentsPreservingLines(readFileSync(headerTsxFile, 'utf8'))
+          const hasUnconditionalUserMenu = [...hdrStripped.matchAll(/<UserMenu\b/g)].some(
+            (match) => {
+              const before = hdrStripped.slice(
+                Math.max(0, (match.index ?? 0) - 140),
+                match.index ?? 0,
+              )
+              return !/\b(?:isAuthenticated|user)\s*(?:\?|&&)[^:;{}]*$/.test(before)
+            },
+          )
+          if (
+            hasUnconditionalUserMenu &&
+            /(?:(?:to|href|path)\s*[:=]\s*(?:\{\s*)?['"]\/(?:login|signup)['"]|['"]\/(?:login|signup)['"]\s*:\s*\{|\bnavigate\s*\(\s*['"]\/(?:login|signup)['"])/.test(
+              stripped,
+            )
+          ) {
+            reportError(
+              file,
+              1,
+              'navigation.ts adds /login or /signup links alongside <UserMenu /> in Header.tsx: UserMenu already renders Log in / Sign up when signed out, so adding them to navigation duplicates auth links.',
+            )
+          }
+        }
+      }
       const finallyAwaitMatch = FINALLY_AWAIT_BEFORE_SET_RE.exec(stripped)
       if (finallyAwaitMatch) {
         reportError(
@@ -10810,22 +10847,36 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
     }
 
     // Catch missing 404 route, missing header navigation / aria-current="page", and duplicate <nav>.
+    // Inspect typed extension points (`routes.tsx` alongside `App.tsx`, `navigation.ts` alongside `Header.tsx`).
     const appTsxFile = join(srcDir, 'App.tsx')
-    if (existsSync(appTsxFile)) {
-      const appSrc = stripCommentsPreservingLines(readFileSync(appTsxFile, 'utf8'))
-      const routeCount = (appSrc.match(/\bpath\s*[:=]/g) ?? []).length
-      if (inScope(appTsxFile)) {
-        if (routeCount > 0 && !/path\s*[:=]\s*['"]\*['"]/.test(appSrc)) {
+    const routesTsxFile = join(srcDir, 'routes.tsx')
+    const hasAppTsx = existsSync(appTsxFile)
+    const hasRoutesTsx = existsSync(routesTsxFile)
+    if (hasAppTsx || hasRoutesTsx) {
+      const appSrc = hasAppTsx ? stripCommentsPreservingLines(readFileSync(appTsxFile, 'utf8')) : ''
+      const routesSrc = hasRoutesTsx
+        ? stripCommentsPreservingLines(readFileSync(routesTsxFile, 'utf8'))
+        : ''
+      const combinedRouteSrc = routesSrc ? `${appSrc}\n${routesSrc}` : appSrc
+      const routeCount = (combinedRouteSrc.match(/\bpath\s*[:=]/g) ?? []).length
+      const routeCheckInScope =
+        (hasAppTsx && inScope(appTsxFile)) || (hasRoutesTsx && inScope(routesTsxFile))
+      if (routeCheckInScope) {
+        if (routeCount > 0 && !/path\s*[:=]\s*['"]\*['"]/.test(combinedRouteSrc)) {
           reportError(
-            appTsxFile,
+            hasAppTsx ? appTsxFile : routesTsxFile,
             1,
             "App.tsx defines routes without a catch-all '*' 404 route: add a fallback NotFound route.",
           )
         }
-        const privateRootRoute =
-          /path\s*:\s*['"]\/['"][^}]{0,120}access\s*:\s*['"]private['"]|access\s*:\s*['"]private['"][^}]{0,120}path\s*:\s*['"]\/['"]/.exec(
-            appSrc,
-          )
+        const privateRootRe =
+          /path\s*:\s*['"]\/['"][^}]{0,120}access\s*:\s*['"]private['"]|access\s*:\s*['"]private['"][^}]{0,120}path\s*:\s*['"]\/['"]/
+        const privateRootInApp = hasAppTsx ? privateRootRe.exec(appSrc) : null
+        const privateRootInRoutes =
+          !privateRootInApp && hasRoutesTsx ? privateRootRe.exec(routesSrc) : null
+        const privateRootRoute = privateRootInApp ?? privateRootInRoutes
+        const privateRootFile = privateRootInApp ? appTsxFile : routesTsxFile
+        const privateRootSrc = privateRootInApp ? appSrc : routesSrc
         if (privateRootRoute && existsSync(join(root, 'api', 'src', 'handlers'))) {
           const publicApiHandlers = walkFiles(
             join(root, 'api', 'src', 'handlers'),
@@ -10847,23 +10898,42 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           })
           if (hasPublicCatalogGet) {
             reportError(
-              appTsxFile,
-              lineAt(appSrc, privateRootRoute.index),
+              privateRootFile,
+              lineAt(privateRootSrc, privateRootRoute.index),
               "App.tsx marks path: '/' as access: 'private' even though the catalog API GET / endpoint is public: keep '/' public (access: 'public') so visitors can browse and search without signing in first.",
             )
           }
         }
       }
       const headerTsxFile = join(srcDir, 'components', 'Header.tsx')
-      if (routeCount >= 3 && existsSync(headerTsxFile) && inScope(headerTsxFile)) {
+      const navTsFile = existsSync(join(srcDir, 'navigation.ts'))
+        ? join(srcDir, 'navigation.ts')
+        : existsSync(join(srcDir, 'navigation.tsx'))
+          ? join(srcDir, 'navigation.tsx')
+          : null
+      const headerOrNavInScope =
+        (existsSync(headerTsxFile) && inScope(headerTsxFile)) ||
+        (navTsFile !== null && inScope(navTsFile))
+      if (routeCount >= 3 && existsSync(headerTsxFile) && headerOrNavInScope) {
         const hdrSrc = stripCommentsPreservingLines(readFileSync(headerTsxFile, 'utf8'))
-        if (!/<(?:Link|NavLink|a)\b|\bnavigation\s*=/.test(hdrSrc)) {
+        const navSrc = navTsFile
+          ? stripCommentsPreservingLines(readFileSync(navTsFile, 'utf8'))
+          : ''
+        const combinedNavSrc = navSrc ? `${hdrSrc}\n${navSrc}` : hdrSrc
+        const hasNavLinks =
+          /<(?:Link|NavLink|a)\b|\bnavigation\s*=/.test(hdrSrc) ||
+          (navSrc.length > 0 &&
+            /\bgetAppNavigation\b|\bappNavigation\b|\bnavigation\b/.test(hdrSrc) &&
+            /(?:\bto\s*:\s*['"]\/|\bpath\s*:\s*['"]\/|\bitems\s*:\s*\[|\blinks\s*:\s*\{)/.test(
+              navSrc,
+            ))
+        if (!hasNavLinks) {
           reportError(
             headerTsxFile,
             1,
             'Header.tsx renders no navigation links (<Link>/<NavLink> or AppHeader navigation prop) despite multiple routes in App.tsx: add primary navigation links to the header.',
           )
-        } else if (!/<NavLink\b|aria-current/.test(hdrSrc)) {
+        } else if (!/<NavLink\b|aria-current/.test(combinedNavSrc)) {
           reportError(
             headerTsxFile,
             1,
@@ -10877,12 +10947,21 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             lineAt(hdrSrc, rawInternalAnchor.index),
             "Header.tsx uses native <a href='/...'> for internal navigation (causes full-page reloads): use <Link to='/...'> from '@molecule/app-routing-react-router' or AppHeader navigation prop.",
           )
+        } else if (navTsFile && navSrc) {
+          const navRawInternalAnchor = /<a\b[^>]*\bhref\s*=\s*['"]\/(?!\/)[^'"]*['"]/.exec(navSrc)
+          if (navRawInternalAnchor) {
+            reportError(
+              navTsFile,
+              lineAt(navSrc, navRawInternalAnchor.index),
+              "Header.tsx uses native <a href='/...'> for internal navigation (causes full-page reloads): use <Link to='/...'> from '@molecule/app-routing-react-router' or AppHeader navigation prop.",
+            )
+          }
         }
         const hiddenHeaderNav =
           /\bhidden\b[^'"`\n]{0,60}\b(?:sm|md|lg):(?:block|flex|inline-flex)\b/.exec(hdrSrc)
         if (
           hiddenHeaderNav &&
-          !/\b(?:menuOpen|mobileMenu|drawer|MobileNav|aria-expanded)\b/i.test(hdrSrc)
+          !/\b(?:menuOpen|mobileMenu|drawer|MobileNav|aria-expanded)\b/i.test(combinedNavSrc)
         ) {
           reportError(
             headerTsxFile,
@@ -10903,13 +10982,15 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           )
         }
         const themeCssFile = join(srcDir, 'theme.css')
+        const headerDisablesThemeToggle = /\bthemeToggle\s*=\s*\{\s*null\s*\}/.test(hdrSrc)
+        const navDisablesThemeToggle = /\bthemeToggle\s*:\s*null\b/.test(navSrc)
         if (
-          /\bthemeToggle\s*=\s*\{\s*null\s*\}/.test(hdrSrc) &&
+          (headerDisablesThemeToggle || navDisablesThemeToggle) &&
           existsSync(themeCssFile) &&
           hasDarkThemeSelector(readFileSync(themeCssFile, 'utf8'))
         ) {
           reportError(
-            headerTsxFile,
+            headerDisablesThemeToggle ? headerTsxFile : navTsFile!,
             1,
             'Header.tsx disables themeToggle={null} while theme.css defines a dark-mode selector ([data-mol-mode="dark"], [data-theme="dark"], .dark, or prefers-color-scheme: dark): remove themeToggle={null} so users can switch light/dark mode, or remove the dark-mode rule from theme.css if the app is single-theme.',
           )

@@ -260,4 +260,114 @@ describe('generated server.ts optional dev-only seed hook', () => {
       await new Promise<void>((resolve) => blocker.close(() => resolve()))
     }
   })
+
+  it('awaits registerResourcePolicies() across production, test, VITEST, and development before devSeed and listen', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'mlcl-resource-policies-'))
+    dirs.push(dir)
+    const files = await synthesizeProjectFiles(
+      [],
+      ['@molecule/api-database-sqlite', '@molecule/api-config-dotenv'],
+      dir,
+      loadRegistry(),
+      'express',
+    )
+    const serverOp = files.find((f) => f.targetPath.endsWith('src/server.ts'))
+    expect(serverOp?.content).toBeDefined()
+    const source = serverOp!.content!
+
+    const policyStart = source.indexOf('  // Optional resource access policy hook:')
+    const devSeedStart = source.indexOf('  // Optional dev-only seed hook:')
+    const listenStart = source.indexOf('  const listener = server.listen(')
+    expect(policyStart).toBeGreaterThan(-1)
+    expect(devSeedStart).toBeGreaterThan(policyStart)
+    expect(listenStart).toBeGreaterThan(devSeedStart)
+
+    const hooksTs = source.slice(policyStart, listenStart)
+    expect(hooksTs).not.toContain('\u2014')
+    expect(
+      await prettier.check(`async function _check() {\n${hooksTs.trimEnd()}\n}\n`, {
+        semi: false,
+        singleQuote: true,
+        trailingComma: 'all',
+        printWidth: 100,
+        filepath: join(dir, 'src/server.ts'),
+      }),
+    ).toBe(true)
+
+    // Verify server.ts.tpl also runs registerResourcePolicies() before devSeed and listen.
+    const tplPath = join(
+      dirname(fileURLToPath(import.meta.url)),
+      '..',
+      '..',
+      '..',
+      'templates',
+      'api',
+      'server.ts.tpl',
+    )
+    const tpl = readFileSync(tplPath, 'utf8')
+    expect(tpl.indexOf('registerResourcePolicies')).toBeGreaterThan(-1)
+    expect(tpl.indexOf('registerResourcePolicies')).toBeLessThan(tpl.indexOf('seedDevData'))
+    expect(tpl.indexOf('seedDevData')).toBeLessThan(tpl.indexOf('listener.listen(port)'))
+
+    // Execute the exact emitted policy + devSeed block across production, test, VITEST, and dev.
+    const srcDir = join(dir, 'src')
+    mkdirSync(srcDir, { recursive: true })
+    const fakeServerPath = join(srcDir, 'server.js')
+    const logPath = join(dir, 'events.log')
+    writeFileSync(
+      join(srcDir, 'resource-options.js'),
+      `import { appendFileSync } from 'node:fs'\nexport async function registerResourcePolicies() { appendFileSync(${JSON.stringify(logPath)}, 'policy\\n') }\n`,
+    )
+    writeFileSync(
+      join(srcDir, 'devSeed.js'),
+      `import { appendFileSync } from 'node:fs'\nexport async function seedDevData() { appendFileSync(${JSON.stringify(logPath)}, 'seed\\n') }\n`,
+    )
+
+    const wrapperTs = [
+      'export async function runStartupHooks(readConfig: (k: string) => string | undefined, envProcess: { env: Record<string, string | undefined> }, deps: { dirname: typeof import("node:path").dirname; join: typeof import("node:path").join; existsSync: typeof import("node:fs").existsSync; fileURLToPath: typeof import("node:url").fileURLToPath; pathToFileURL: typeof import("node:url").pathToFileURL; serverUrl: string }) {',
+      '  const { dirname, join, existsSync, fileURLToPath, pathToFileURL, serverUrl } = deps',
+      '  const process = envProcess',
+      hooksTs.replace(/import\.meta\.url/g, 'serverUrl'),
+      '}',
+    ].join('\n')
+    const { outputText } = ts.transpileModule(wrapperTs, {
+      compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+    })
+    const runnerPath = join(dir, 'run-startup-hooks.mjs')
+    writeFileSync(runnerPath, outputText)
+    const { runStartupHooks } = (await import(pathToFileURL(runnerPath).href)) as {
+      runStartupHooks: (
+        readConfig: (k: string) => string | undefined,
+        envProcess: { env: Record<string, string | undefined> },
+        deps: Record<string, unknown>,
+      ) => Promise<void>
+    }
+    const pathMod = await import('node:path')
+    const fsMod = await import('node:fs')
+    const urlMod = await import('node:url')
+    const deps = {
+      dirname: pathMod.dirname,
+      join: pathMod.join,
+      existsSync: fsMod.existsSync,
+      fileURLToPath: urlMod.fileURLToPath,
+      pathToFileURL: urlMod.pathToFileURL,
+      serverUrl: pathToFileURL(fakeServerPath).href,
+    }
+
+    for (const [envName, envObj, expected] of [
+      ['production', { NODE_ENV: 'production' }, ['policy']],
+      ['test', { NODE_ENV: 'test' }, ['policy']],
+      ['vitest', { NODE_ENV: 'development', VITEST: 'true' }, ['policy']],
+      ['development', { NODE_ENV: 'development' }, ['policy', 'seed']],
+    ] as const) {
+      writeFileSync(logPath, '')
+      await runStartupHooks(
+        (k) => (k === 'NODE_ENV' ? envObj.NODE_ENV : undefined),
+        { env: { ...envObj } },
+        deps,
+      )
+      const events = readFileSync(logPath, 'utf8').trim().split('\n').filter(Boolean)
+      expect(events, envName).toEqual(expected)
+    }
+  })
 })

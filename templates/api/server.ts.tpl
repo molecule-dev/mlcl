@@ -4,7 +4,7 @@ import http from 'http'
 import { dirname, join, resolve } from 'path'
 
 import express from 'express'
-import { fileURLToPath } from 'url'
+import { fileURLToPath, pathToFileURL } from 'url'
 
 import { setupBonds } from './bonds/index.js'
 
@@ -284,6 +284,40 @@ export const create = async (port: number = resolvePort(process.env.PORT)) => {
     getProvider(): { attachHttpServer?: (server: unknown) => void }
   }>('@molecule/api-realtime')
   if (realtime?.hasProvider()) realtime.getProvider().attachHttpServer?.(listener)
+
+  // Optional resource access policy hook: register policies before dev seeding and listen.
+  const serverDir = dirname(fileURLToPath(import.meta.url))
+  const resourceOptionsPath = ['resource-options.js', 'resource-options.ts']
+    .map((file) => join(serverDir, file))
+    .find((file) => existsSync(file))
+  if (resourceOptionsPath) {
+    const resourceOptionsMod = (await import(pathToFileURL(resourceOptionsPath).href)) as {
+      registerResourcePolicies?: () => Promise<void> | void
+    }
+    if (typeof resourceOptionsMod.registerResourcePolicies === 'function') {
+      await resourceOptionsMod.registerResourcePolicies()
+    }
+  }
+
+  // Optional dev-only seed hook: replace src/devSeed.ts exporting seedDevData().
+  // Never runs in production, under NODE_ENV=test, or inside Vitest workers.
+  if (
+    process.env.NODE_ENV !== 'production' &&
+    process.env.NODE_ENV !== 'test' &&
+    !process.env.VITEST
+  ) {
+    const devSeedPath = ['devSeed.js', 'devSeed.ts']
+      .map((file) => join(serverDir, file))
+      .find((file) => existsSync(file))
+    if (devSeedPath) {
+      const devSeedMod = (await import(pathToFileURL(devSeedPath).href)) as {
+        seedDevData?: () => Promise<void> | void
+      }
+      if (typeof devSeedMod.seedDevData === 'function') {
+        await devSeedMod.seedDevData()
+      }
+    }
+  }
 
   await new Promise<void>((resolveListen, rejectListen) => {
     const onError = (error: Error) => {

@@ -131,7 +131,9 @@ describe('Template file inventory', () => {
       'features/settings/components/SettingsPanel.tsx.tpl',
       'features/settings/pages/Settings.tsx.tpl',
       'main.tsx.tpl',
+      'navigation.ts.tpl',
       'pages/Home.tsx.tpl',
+      'routes.tsx.tpl',
       'test-utils/renderApp.tsx.tpl',
     ])
   })

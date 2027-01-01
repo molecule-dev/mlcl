@@ -4675,7 +4675,7 @@ server.registerTool(
     _meta: LOAD_UP_FRONT,
     title: 'Scaffold a project',
     description:
-      'Create a Molecule project (template or packages; type:"static",framework:"none" for static sites). Omit `e2e` for routine full-stack apps and general requests to add tests. Use HTTP integration tests and rendered route tests. Set `e2e: true` when browser verification is requested or behavior depends on layout, focus, touch, scrolling or other browser features. Await completion before reading generated files or installed contracts; allow 120s for creation and checks; batch independent lookups. Returns contracts + editMap.',
+      'Create a Molecule project (template or packages; type:"static",framework:"none" for static sites). Omit `e2e` for routine full-stack apps and general requests to add tests. Use HTTP integration tests and rendered route tests. Set `e2e: true` when browser verification is requested or behavior depends on layout, focus, touch, scrolling or other browser features. Await completion before reading generated files or installed contracts; allow 120s for creation and checks; batch independent lookups. Returns contractDigest, extensionPoints, runtimePlan, contracts, and editMap.',
     inputSchema: {
       name: z.string().describe('Slug or "."'),
       project_name: z.string().optional().describe('Slug when "."'),
@@ -4714,7 +4714,7 @@ server.registerTool(
     const readinessReservedMax = browserSelected
       ? options.type === 'static'
         ? 2_120
-        : 6_320
+        : 8_800
       : undefined
     const compacted = compactScaffoldResult(out, registryFile, readinessReservedMax, {
       ...(options.intent ? { intent: options.intent } : {}),
@@ -4737,7 +4737,7 @@ server.registerTool(
           const scaffoldBudget =
             options.type === 'static'
               ? Math.min(SCAFFOLD_COMPACT_MAX_CHARS, 2_500)
-              : Math.min(SCAFFOLD_COMPACT_MAX_CHARS, 6_800)
+              : Math.min(SCAFFOLD_COMPACT_MAX_CHARS, 9_500)
           const installedVersions = collectInstalledMoleculeVersions(candidatePath)
           const hasInstalledVersions = Object.keys(installedVersions).length > 0
           const basePayload: Record<string, unknown> = { ...parsed }

@@ -223,18 +223,56 @@ describe('Wave 29b Stream F: Usable Scaffold Edit Contracts & Unified Browser Re
     // 1. Default custom theme.css (comment-only header -> dark selector absent)
     const raw = compactScaffoldResult(payload, REGISTRY_PATH)
     expect(raw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
-    expect(raw.length).toBeLessThanOrEqual(6_800)
+    expect(raw.length).toBeLessThanOrEqual(9_500)
     expect(raw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_MAX_CHARS)
     expect(raw).not.toContain('\u2014')
 
     const parsed = JSON.parse(raw) as {
+      contractDigest?: string
+      extensionPoints?: {
+        app?: {
+          routes?: { file?: string; exports?: string; imports?: string }
+          navigation?: { file?: string; exports?: string; imports?: string }
+          branding?: { file?: string; exports?: string }
+          pages?: string
+          declarations?: string[]
+        }
+        api?: {
+          resourceOptions?: { file?: string; exports?: string; imports?: string; timing?: string }
+          devSeed?: { file?: string; exports?: string; timing?: string }
+          contracts?: { file?: string; exports?: string }
+        }
+      }
+      runtimePlan?: {
+        version?: number
+        projectKind?: string
+        services?: Array<{ role?: string; port?: number | string; readyPath?: string }>
+      }
       alreadyWired?: Record<string, string>
       editMap?: { api?: string[]; app?: string[] }
       appResources?: Record<string, string[]>
       resourceModels?: Record<string, string>
-      contracts?: { ui?: string; shell?: string; header?: string }
+      contracts?: { ui?: string; shell?: string; header?: string; tests?: string }
       editPoints?: { api?: string }
     }
+
+    // Post-injection contract digest, extension points, runtime plan, and full test harness shapes.
+    expect(parsed.contractDigest).toMatch(/^sha256:[0-9a-f]{16}$/)
+    expect(parsed.extensionPoints?.app?.routes?.file).toBe('app/src/routes.tsx')
+    expect(parsed.extensionPoints?.app?.navigation?.file).toBe('app/src/navigation.ts')
+    expect(parsed.extensionPoints?.app?.declarations).toEqual([
+      'app/src/app-colors.d.ts',
+      'app/src/app-fonts.d.ts',
+      'app/src/app-styles.d.ts',
+    ])
+    expect(parsed.extensionPoints?.api?.resourceOptions?.file).toBe('api/src/resource-options.ts')
+    expect(parsed.extensionPoints?.api?.devSeed?.file).toBe('api/src/devSeed.ts')
+    expect(parsed.runtimePlan?.version).toBe(1)
+    expect(parsed.runtimePlan?.projectKind).toBe('full-stack')
+    expect(parsed.contracts?.tests).toContain('MockFetchRequest')
+    expect(parsed.contracts?.tests).toContain('parsedUrl')
+    expect(parsed.contracts?.tests).toContain('MockFetchController')
+    expect(parsed.contracts?.tests).toContain('errors')
 
     // Auth form contracts replace useless "Login()" / "Signup()" stubs!
     expect(Array.isArray(parsed.alreadyWired)).toBe(false)
@@ -252,11 +290,19 @@ describe('Wave 29b Stream F: Usable Scaffold Edit Contracts & Unified Browser Re
     expect(signupContract).toContain('submit "Sign up"')
     expect(signupContract).toContain('getSafeRedirectFrom')
 
-    // Styling / theme / branding / Header / AppLayout edit contracts are preserved!
+    // Styling / theme / branding / extension-point edit contracts are preserved!
+    expect(parsed.editMap?.app).toContain('app/src/routes.tsx')
+    expect(parsed.editMap?.app).toContain('app/src/navigation.ts')
     expect(parsed.editMap?.app).toContain('app/src/theme.css')
     expect(parsed.editMap?.app).toContain('app/src/index.css')
     expect(parsed.editMap?.app).toContain('app/src/branding.ts')
-    expect(parsed.editMap?.app).toContain('app/src/components/Header.tsx')
+    expect(parsed.editMap?.app).toContain('app/src/app-colors.d.ts')
+    expect(parsed.editMap?.app).toContain('app/src/app-fonts.d.ts')
+    expect(parsed.editMap?.app).toContain('app/src/app-styles.d.ts')
+    expect(parsed.editMap?.api).toContain('api/src/resource-options.ts')
+    expect(parsed.editMap?.api).toContain('api/src/devSeed.ts')
+    expect(parsed.alreadyWired?.['app/src/App.tsx']).toContain('routes.tsx')
+    expect(parsed.alreadyWired?.['app/src/components/Header.tsx']).toContain('navigation.ts')
     expect(parsed.contracts?.ui).toContain('app/src/theme.css')
     expect(parsed.contracts?.ui).toContain("no [data-mol-mode='dark'] active")
     expect(parsed.contracts?.ui).toContain('@utility in index.css')
@@ -358,10 +404,12 @@ describe('Wave 29b Stream F: Usable Scaffold Edit Contracts & Unified Browser Re
     expect(parsed.alreadyWired?.['app/src/pages/Login.tsx']).toBeUndefined()
     expect(parsed.alreadyWired?.['app/src/pages/Signup.tsx']).toBeUndefined()
     expect(parsed.alreadyWired?.['app/src/components/AppLayout.tsx']).toContain("layout:'none'")
+    expect(parsed.editMap?.app).toContain('app/src/routes.tsx')
+    expect(parsed.editMap?.app).toContain('app/src/navigation.ts')
     expect(parsed.editMap?.app).toContain('app/src/theme.css')
     expect(parsed.editMap?.app).toContain('app/src/index.css')
     expect(parsed.editMap?.app).toContain('app/src/branding.ts')
-    expect(parsed.editMap?.app).toContain('app/src/components/Header.tsx')
+    expect(parsed.alreadyWired?.['app/src/components/Header.tsx']).toContain('navigation.ts')
     expect(parsed.contracts?.ui).toContain('app/src/theme.css')
     expect(parsed.contracts?.ui).toContain('@utility in index.css')
     expect(parsed.contracts?.shell).toContain('APP_NAME')
@@ -692,21 +740,32 @@ describe('Wave 29b Stream F: Usable Scaffold Edit Contracts & Unified Browser Re
       editPoints?: { verify?: string }
     }
     const boundaries = parsed.editBoundaries ?? []
-    expect(boundaries.some((b) => /^App\.tsx:L\d+-\d+\s+routes\b/.test(b))).toBe(true)
-    expect(boundaries.some((b) => /^Header\.tsx:L\d+-\d+\s+Header\b/.test(b))).toBe(true)
+    expect(boundaries.some((b) => /^routes\.tsx:L\d+-\d+\s+appRoutes\b/.test(b))).toBe(true)
+    expect(boundaries.some((b) => /^navigation\.ts:L\d+-\d+\s+getAppNavigation\b/.test(b))).toBe(
+      true,
+    )
     expect(boundaries.some((b) => /^Home\.tsx:L\d+-\d+\s+Home\b/.test(b))).toBe(true)
     expect(boundaries.some((b) => /^theme\.css:L\d+(?:-\d+|\+)\s+vars\b/.test(b))).toBe(true)
     expect(boundaries.some((b) => /^index\.css:L\d+-\d+\s+@utility\b/.test(b))).toBe(true)
+    expect(
+      boundaries.some((b) =>
+        /^api\/src\/resource-options\.ts:L\d+-\d+\s+resourceOptions\b/.test(b),
+      ),
+    ).toBe(true)
+    expect(boundaries.some((b) => /^api\/src\/devSeed\.ts:L\d+-\d+\s+seedDevData\b/.test(b))).toBe(
+      true,
+    )
     expect(
       boundaries.some((b) => /^api\/src\/handlers\/index\.ts:L\d+-\d+\s+default\b/.test(b)),
     ).toBe(true)
     expect(boundaries.some((b) => /^api\/src\/types\/contracts\.ts:L\d+-\d+\s+/.test(b))).toBe(true)
 
-    // Verify App.tsx line range actually matches `export const routes` on disk!
-    const appLines = readFileSync(join(dir, 'app', 'src', 'App.tsx'), 'utf8').split('\n')
-    const expectedRoutesStart = appLines.findIndex((l) => /^export const routes\b/.test(l)) + 1
-    expect(boundaries.find((b) => b.startsWith('App.tsx:'))).toContain(
-      `App.tsx:L${expectedRoutesStart}-`,
+    // Verify routes.tsx line range actually matches `export const appRoutes` on disk!
+    const routesLines = readFileSync(join(dir, 'app', 'src', 'routes.tsx'), 'utf8').split('\n')
+    const expectedRoutesStart =
+      routesLines.findIndex((l) => /^export const appRoutes\b/.test(l)) + 1
+    expect(boundaries.find((b) => b.startsWith('routes.tsx:'))).toContain(
+      `routes.tsx:L${expectedRoutesStart}-`,
     )
 
     expect(raw).toContain('cover >= 2 custom domain pages via unit renderRoute or e2e')
@@ -822,8 +881,8 @@ describe('Wave 29b Stream F: Usable Scaffold Edit Contracts & Unified Browser Re
     })
     expect(reg.packages['@molecule/api-resource-article']).toBeDefined()
 
-    const compacted = compactScaffoldResult(b37Payload, REGISTRY_PATH, 6_320)
-    expect(compacted.length).toBeLessThanOrEqual(6_320)
+    const compacted = compactScaffoldResult(b37Payload, REGISTRY_PATH, 8_800)
+    expect(compacted.length).toBeLessThanOrEqual(8_800)
     expect(compacted).not.toContain('APP_NAME.ts')
     expect(compacted).not.toContain('\u2014')
 
@@ -885,11 +944,11 @@ describe('Wave 29b Stream F: Usable Scaffold Edit Contracts & Unified Browser Re
       JSON.parse(compacted) as Record<string, unknown>,
       nonRootMissingLibs,
       dir,
-      SCAFFOLD_COMPACT_TARGET_CHARS,
+      9_500,
       true,
     )
     expect(merged).not.toBeNull()
-    expect(merged!.length).toBeLessThanOrEqual(6_800)
+    expect(merged!.length).toBeLessThanOrEqual(9_500)
     expect(merged!).not.toContain('APP_NAME.ts')
     expect(merged!).not.toContain('\u2014')
 
@@ -927,12 +986,12 @@ describe('Wave 29b Stream F: Usable Scaffold Edit Contracts & Unified Browser Re
     expect(parsed.browserReadiness?.nextAction).toBeUndefined()
 
     // Verify editBoundaries line numbers point to real lines on disk.
-    const appBoundary = (parsed.editBoundaries ?? []).find((b) => b.startsWith('App.tsx:L'))
-    expect(appBoundary).toBeDefined()
-    const appMatch = /^App\.tsx:L(\d+)-(\d+)/.exec(appBoundary!)
-    expect(appMatch).not.toBeNull()
-    const appLines = readFileSync(join(dir, 'app', 'src', 'App.tsx'), 'utf8').split('\n')
-    expect(appLines[Number(appMatch![1]) - 1]).toMatch(/^export const routes\b/)
+    const routesBoundary = (parsed.editBoundaries ?? []).find((b) => b.startsWith('routes.tsx:L'))
+    expect(routesBoundary).toBeDefined()
+    const routesMatch = /^routes\.tsx:L(\d+)-(\d+)/.exec(routesBoundary!)
+    expect(routesMatch).not.toBeNull()
+    const routesLines = readFileSync(join(dir, 'app', 'src', 'routes.tsx'), 'utf8').split('\n')
+    expect(routesLines[Number(routesMatch![1]) - 1]).toMatch(/^export const appRoutes\b/)
 
     // Verify missing-binary remediation message communicates blocking duration cleanly.
     rmSync(expectedExec, { force: true })

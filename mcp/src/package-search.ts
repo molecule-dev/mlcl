@@ -161,39 +161,13 @@ export interface SearchHit {
    * `relatedCapabilities` / `related`, attached without displacing primary hits.
    */
   related?: RelatedCapabilityHint[]
-  /**
-   * Optional matched cross-package integration example slice (with verified composite import
-   * and exact `find_example` invocation), attached to at most one top hit only when the slice
-   * is an eligible multi-package integration (never for superseded CRUD or single-package slices).
-   */
-  exampleSlice?: {
-    slice: string
-    import?: string
-    call: string
-  }
 }
 
 /**
- * Auto-recommendable example slices attached to `search_packages` hits. Empty in zero-examples
- * mode: package contracts and Quick Starts are authoritative. Must stay aligned with
- * `AUTO_RECOMMENDABLE_EXAMPLE_SLUGS` in `mlcl/src/lib/example-search.ts`.
+ * Compatibility export kept empty in zero-examples mode: package contracts and
+ * Quick Starts are authoritative.
  */
 export const AUTO_RECOMMENDABLE_EXAMPLE_SLUGS: ReadonlySet<string> = new Set()
-
-/**
- * Whether a slice slug may be attached automatically to `search_packages` output.
- *
- * @param slug - Candidate `<category>/<feature>` slice slug.
- * @returns True only for verified cross-package integration slices.
- */
-export function isAutoRecommendableExampleSlug(slug: string): boolean {
-  return AUTO_RECOMMENDABLE_EXAMPLE_SLUGS.has(
-    slug
-      .trim()
-      .replace(/^\/+|\/+$/g, '')
-      .toLowerCase(),
-  )
-}
 
 /**
  * The environment variable names an entry declares, an optional one marked `(optional)`.
@@ -3002,15 +2976,6 @@ export function formatBatchSearchResults(
       if (idx < 3 && Array.isArray(raw.related) && raw.related.length > 0) {
         out.related = raw.related
       }
-      if (
-        raw.exampleSlice &&
-        typeof raw.exampleSlice === 'object' &&
-        !Array.isArray(raw.exampleSlice) &&
-        typeof (raw.exampleSlice as { slice?: unknown }).slice === 'string' &&
-        isAutoRecommendableExampleSlug((raw.exampleSlice as { slice: string }).slice)
-      ) {
-        out.exampleSlice = raw.exampleSlice
-      }
 
       const bundlesClause = bundlesClauseOf(raw.includes)
       if (idx < 2) {
@@ -3326,7 +3291,6 @@ export function formatBatchSearchResults(
         delete hit.supersedes
         delete hit.supersededBy
         delete hit.related
-        delete hit.exampleSlice
       }
     },
   ]

@@ -1590,6 +1590,91 @@ function deriveStaticRemediationKey(ruleId: string, message: string): string {
   return `${ruleId}:${digest}`
 }
 
+const NO_RAW_CLASS_NAMES_RULE_RE = /(?:^|\/)no-raw-class-names$/
+
+function extractSortedCommaTokens(raw: string): string[] {
+  return [
+    ...new Set(
+      raw
+        .split(',')
+        .map((part) =>
+          part
+            .trim()
+            .replace(/^['"`]|['"`]$/g, '')
+            .toLowerCase(),
+        )
+        .filter(Boolean),
+    ),
+  ].sort()
+}
+
+/**
+ * Derive a remedy-specific grouping key for an ESLint diagnostic so distinct fixes under
+ * the same rule ID (such as undeclared app colours, undeclared app fonts, unsupported tokens,
+ * no-op Tailwind 3 switches, load-time constants, and auto-fixable class calls under
+ * `molecule-local/no-raw-class-names`) never collapse into one bucket or deduplicate away
+ * sibling remedies on the same `file:line`.
+ */
+export function deriveEslintRemediationKey(ruleId: string, msg: string): string {
+  const normalized = normalizeDiagnosticMessage(msg)
+  if (NO_RAW_CLASS_NAMES_RULE_RE.test(ruleId)) {
+    if (/src\/app-colors\.d\.ts|names a colou?r\b|undeclared colou?r\b/i.test(normalized)) {
+      const parenMatch =
+        /names a colou?r[^(]*\(([^)]+)\)/i.exec(normalized) ??
+        /interface\s+AppColors\s*\{([^}]+)\}/i.exec(normalized)
+      const names = parenMatch
+        ? extractSortedCommaTokens(parenMatch[1]!.replace(/:\s*true\b/gi, '').replace(/;/g, ','))
+        : []
+      return `app-colour:${names.length > 0 ? names.join(',') : 'unknown'}`
+    }
+    if (/src\/app-fonts\.d\.ts|names a font family\b|undeclared font\b/i.test(normalized)) {
+      const parenMatch =
+        /names a font family[^(]*\(([^)]+)\)/i.exec(normalized) ??
+        /interface\s+AppFonts\s*\{([^}]+)\}/i.exec(normalized)
+      const names = parenMatch
+        ? extractSortedCommaTokens(parenMatch[1]!.replace(/:\s*true\b/gi, '').replace(/;/g, ','))
+        : []
+      return `app-font:${names.length > 0 ? names.join(',') : 'unknown'}`
+    }
+    if (/\bdraws nothing\b/i.test(normalized)) {
+      return 'draws-nothing'
+    }
+    if (/\bbuilt from text\b/i.test(normalized)) {
+      return 'built'
+    }
+    if (/module builds as it loads/i.test(normalized)) {
+      return 'load-time'
+    }
+    if (
+      /no call that returns it|Take it from getClassMap\(\)|outside the ClassMap/i.test(normalized)
+    ) {
+      const quoted = /(?:Tailwind|CSS)?\s*class\s+"([^"]+)"/i.exec(normalized)
+      const tokens = quoted
+        ? [
+            ...new Set(
+              quoted[1]!
+                .trim()
+                .split(/\s+/)
+                .map((token) => token.toLowerCase())
+                .filter(Boolean),
+            ),
+          ].sort()
+        : []
+      return `unsupported:${tokens.length > 0 ? tokens.join(',') : 'unknown'}`
+    }
+    if (/\bWrite\b.+\binstead\b/i.test(normalized)) {
+      return 'autofix-calls'
+    }
+  }
+  const template = normalized
+    .toLowerCase()
+    .replace(/'[^']*'/g, "''")
+    .replace(/"[^"]*"/g, '""')
+    .replace(/`[^`]*`/g, '``')
+    .replace(/\b\d+\b/g, 'n')
+  return createHash('sha256').update(`${ruleId}\0${template}`).digest('hex').slice(0, 10)
+}
+
 const MOLECULE_STATIC_QUALITY_RE =
   /^([^\s:][^:]*:\d+):\s+Molecule static quality \[([A-Za-z0-9_@/-]+)\]:\s+(.+)$/
 
@@ -1620,8 +1705,18 @@ function errorCauseKey(line: string): string {
     }
     return code
   }
-  const eslint = /\(([^()\s]+)\)$/.exec(line)
-  if (eslint) return eslint[1]
+  const eslintWithLoc = /^[^\s:][^:]*:\d+:\s+(.+?)\s+\(([^()\s]+)\)$/.exec(line)
+  if (eslintWithLoc) {
+    const rule = eslintWithLoc[2]!
+    return `eslint:${rule}:${deriveEslintRemediationKey(rule, eslintWithLoc[1]!)}`
+  }
+  const eslint = /^(.+?)\s+\(([^()\s]+)\)$/.exec(line)
+  if (eslint) {
+    const rule = eslint[2]!
+    return `eslint:${rule}:${deriveEslintRemediationKey(rule, eslint[1]!)}`
+  }
+  const eslintBare = /\(([^()\s]+)\)$/.exec(line)
+  if (eslintBare) return `eslint:${eslintBare[1]}`
   const fail = /^FAIL\s+([^\s>]+)/.exec(line)
   if (fail) return `FAIL:${fail[1]}`
   const msgOnly = /^[^:]+:\d+:\s+(.+)$/.exec(line)
@@ -1800,12 +1895,16 @@ export function groupErrorsByRule(
     }
     const em = eslintRe.exec(raw)
     if (em) {
-      pushGroup(`eslint:${em[3]}`, {
+      const rule = em[3]!
+      const msg = em[2]!
+      const remediationKey = deriveEslintRemediationKey(rule, msg)
+      pushGroup(`eslint:${rule}:${remediationKey}`, {
         raw,
         kind: 'eslint',
         loc: em[1],
-        msg: em[2]!,
-        rule: em[3],
+        msg,
+        rule,
+        remediationKey,
       })
       continue
     }

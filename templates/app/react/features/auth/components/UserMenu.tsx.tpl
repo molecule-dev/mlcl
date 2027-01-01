@@ -6,6 +6,8 @@ import { useAuth, useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 import { UserMenu as MoleculeUserMenu, usePanelClose } from '@molecule/app-ui-react'
 
+import { getAppNavigation } from '../navigation.js'
+
 {{#feature emails}}
 /** Auth routes where the page itself renders login/signup controls and header auth links are omitted. */
 export const AUTH_PATHS: ReadonlySet<string> = new Set([
@@ -21,10 +23,15 @@ export const AUTH_PATHS: ReadonlySet<string> = new Set(['/login', '/signup'])
 {{/feature}}
 
 /** Returns `true` when `pathname` is a dedicated auth page where `UserMenu` omits header auth links. */
-export function isAuthPath(pathname: string): boolean {
+export function isAuthPath(pathname: string, extraAuthPaths?: readonly string[]): boolean {
   const normalized =
     pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
-  return AUTH_PATHS.has(normalized)
+  if (AUTH_PATHS.has(normalized)) return true
+  if (!extraAuthPaths?.length) return false
+  return extraAuthPaths.some((entry) => {
+    const normalizedEntry = entry.length > 1 && entry.endsWith('/') ? entry.slice(0, -1) : entry
+    return normalizedEntry === normalized
+  })
 }
 
 // The settings panel is split out of the entry: it mounts only when the user
@@ -49,16 +56,18 @@ function UserMenuPanel() {
  * Header account controls:
  * - Signed-out on public non-auth routes: renders `Log in` (`/login`) and `Sign up` (`/signup`) links.
  * - Signed-out on auth pages (`isAuthPath(pathname)`): returns `null` (auth page already renders the form).
- * - Signed-in: renders `<MoleculeUserMenu>` drawer; logout clears the session so `RouteAccess` keeps
- *   public routes in guest state and redirects protected routes to `/login`.
+ * - Signed-in: renders optional `userMenuActions` from `navigation.ts` and `<MoleculeUserMenu>` drawer;
+ *   logout clears the session so `RouteAccess` keeps public routes in guest state and redirects
+ *   protected routes to `/login`.
  */
 export function UserMenu() {
   const cm = getClassMap()
   const { isAuthenticated } = useAuth()
   const { pathname } = useLocation()
   const { t } = useTranslation()
+  const navConfig = getAppNavigation(t)
   if (!isAuthenticated) {
-    if (isAuthPath(pathname)) return null
+    if (isAuthPath(pathname, navConfig.extraAuthPaths)) return null
     return (
       <div className={cm.flex({ direction: 'row', align: 'center', gap: 'sm' })}>
         <Link
@@ -78,10 +87,32 @@ export function UserMenu() {
       </div>
     )
   }
+  const menuActions = (navConfig.userMenuActions ?? []).filter(
+    (item) => (item.visibility ?? 'auth') !== 'unauth',
+  )
+  if (menuActions.length === 0) {
+    return (
+      <MoleculeUserMenu>
+        <UserMenuPanel />
+      </MoleculeUserMenu>
+    )
+  }
   return (
-    <MoleculeUserMenu>
-      <UserMenuPanel />
-    </MoleculeUserMenu>
+    <div className={cm.flex({ direction: 'row', align: 'center', gap: 'sm' })}>
+      {menuActions.map((item) => (
+        <Link
+          key={item.to}
+          to={item.to}
+          className={cm.button({ variant: 'ghost', size: 'sm' })}
+          data-mol-id={item.dataMolId}
+        >
+          {item.label}
+        </Link>
+      ))}
+      <MoleculeUserMenu>
+        <UserMenuPanel />
+      </MoleculeUserMenu>
+    </div>
   )
 }
 {{/feature}}
@@ -93,6 +124,8 @@ import type { UserProfile } from '@molecule/app-auth'
 import { useAuth, useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 import { Button } from '@molecule/app-ui-react'
+
+import { getAppNavigation } from '../navigation.js'
 
 {{#feature emails}}
 /** Auth routes where the page itself renders login/signup controls and header auth links are omitted. */
@@ -109,18 +142,24 @@ export const AUTH_PATHS: ReadonlySet<string> = new Set(['/login', '/signup'])
 {{/feature}}
 
 /** Returns `true` when `pathname` is a dedicated auth page where `UserMenu` omits header auth links. */
-export function isAuthPath(pathname: string): boolean {
+export function isAuthPath(pathname: string, extraAuthPaths?: readonly string[]): boolean {
   const normalized =
     pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
-  return AUTH_PATHS.has(normalized)
+  if (AUTH_PATHS.has(normalized)) return true
+  if (!extraAuthPaths?.length) return false
+  return extraAuthPaths.some((entry) => {
+    const normalizedEntry = entry.length > 1 && entry.endsWith('/') ? entry.slice(0, -1) : entry
+    return normalizedEntry === normalized
+  })
 }
 
 /**
  * Header account controls:
  * - Signed-out on public non-auth routes: renders `Log in` (`/login`) and `Sign up` (`/signup`) links.
  * - Signed-out on auth pages (`isAuthPath(pathname)`): returns `null` (auth page already renders the form).
- * - Signed-in: renders display name plus `Log out`; logout clears the session without hardcoding
- *   navigation so `RouteAccess` keeps public routes in guest state and redirects protected routes to `/login`.
+ * - Signed-in: renders optional `userMenuActions` from `navigation.ts`, display name, and `Log out`;
+ *   logout clears the session without hardcoding navigation so `RouteAccess` keeps public routes in
+ *   guest state and redirects protected routes to `/login`.
  * A settings page and drawer come with `@molecule/app-settings-panel-react`.
  */
 export function UserMenu() {
@@ -129,8 +168,9 @@ export function UserMenu() {
   const { pathname } = useLocation()
   const { t } = useTranslation()
   const [loggingOut, setLoggingOut] = useState(false)
+  const navConfig = getAppNavigation(t)
   if (!isAuthenticated) {
-    if (isAuthPath(pathname)) return null
+    if (isAuthPath(pathname, navConfig.extraAuthPaths)) return null
     return (
       <div className={cm.flex({ direction: 'row', align: 'center', gap: 'sm' })}>
         <Link
@@ -150,6 +190,9 @@ export function UserMenu() {
       </div>
     )
   }
+  const menuActions = (navConfig.userMenuActions ?? []).filter(
+    (item) => (item.visibility ?? 'auth') !== 'unauth',
+  )
   const displayName = user?.name?.trim() || user?.username?.trim() || user?.email?.trim()
   const handleLogout = async (): Promise<void> => {
     if (loggingOut) return
@@ -164,6 +207,16 @@ export function UserMenu() {
   }
   return (
     <div className={cm.flex({ direction: 'row', align: 'center', gap: 'sm' })}>
+      {menuActions.map((item) => (
+        <Link
+          key={item.to}
+          to={item.to}
+          className={cm.button({ variant: 'ghost', size: 'sm' })}
+          data-mol-id={item.dataMolId}
+        >
+          {item.label}
+        </Link>
+      ))}
       {displayName ? (
         <span className={cm.cn(cm.textSize('sm'), cm.textMuted)} data-mol-id="user-display-name">
           {displayName}

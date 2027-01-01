@@ -36,10 +36,11 @@ const flagshipApps = (): string[] => readdirSync(FLAGSHIPS).sort()
 describe('custom scaffold: pages are imported statically (splitting measured slower)', () => {
   it('imports every page statically — no lazy() route, no route Suspense boundary', () => {
     const app = read('react', 'App.tsx.tpl')
+    const routes = read('react', 'routes.tsx.tpl')
+    const combined = `${app}\n${routes}`
     for (const page of [
       'About',
       'ForgotPassword',
-      'Home',
       'Login',
       'PlanUpdated',
       'ResetPassword',
@@ -49,12 +50,14 @@ describe('custom scaffold: pages are imported statically (splitting measured slo
       expect(app).toMatch(new RegExp(`^import \\{ ${page} \\} from '\\./pages/${page}\\.js'$`, 'm'))
       expect(app).not.toContain(`const ${page} = lazy(`)
     }
+    expect(routes).toMatch(/^import \{ Home \} from '\.\/pages\/Home\.js'$/m)
+    expect(routes).not.toContain('const Home = lazy(')
     // A lazy route is what re-introduces React's 300 ms Suspense-fallback
     // throttle on a full page load: no lazy() declaration and no route
     // Suspense boundary (the comment above the code may still name both).
-    expect(app).not.toMatch(/= lazy\(/)
-    expect(app).not.toMatch(/import\('\.\/pages\//)
-    expect(app).not.toContain('<Suspense')
+    expect(combined).not.toMatch(/= lazy\(/)
+    expect(combined).not.toMatch(/import\('\.\/pages\//)
+    expect(combined).not.toContain('<Suspense')
   })
 
   it('documents the measured decision beside the static imports', () => {

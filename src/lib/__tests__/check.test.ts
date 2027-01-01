@@ -21,6 +21,7 @@ import {
   type CheckPackage,
   type CheckStepResult,
   computeWorkspaceFingerprints,
+  deriveEslintRemediationKey,
   detectConfiguredPlaywrightBrowsers,
   diagnosePlaywrightLaunchFailure,
   discoverPackages,
@@ -5152,5 +5153,95 @@ console.log(' Tests  1 passed (1)');
       expect(appSvc?.upstreamEnv).toEqual({ api: 'VITE_API_PROXY_TARGET' })
       expect(appSvc?.proxyReadyPath).toBe('/health/ready')
     }
+  })
+
+  it('Wave 37-09: groups ESLint findings by rule + remedy so distinct no-raw-class-names fixes survive same-line dedup while 60 autofix lines collapse', () => {
+    const rule = 'molecule-local/no-raw-class-names'
+    const aliasRule = '@molecule/no-raw-class-names'
+    const appColourAccent = `app/src/pages/Home.tsx:42: Tailwind class "bg-accent text-on-accent" is written as text, and names a colour this app defines ('accent', 'on-accent') that is not declared for the type checker. Declare it in \`src/app-colors.d.ts\`: \`export {}\` and \`declare module '@molecule/app-ui' { interface AppColors { 'accent': true; 'on-accent': true } }\`. The fix then writes the call. (${rule})`
+    const appColourBrand = `app/src/pages/Home.tsx:50: Tailwind class "bg-brand" is written as text, and names a colour this app defines ('brand') that is not declared for the type checker. Declare it in \`src/app-colors.d.ts\`: \`export {}\` and \`declare module '@molecule/app-ui' { interface AppColors { 'brand': true } }\`. The fix then writes the call. (${rule})`
+    const appFontInter = `app/src/pages/Home.tsx:42: Tailwind class "font-['Inter']" is written as text, and names a font family ('Inter') that is not declared for the type checker. Declare it in \`src/app-fonts.d.ts\`: \`export {}\` and \`declare module '@molecule/app-ui' { interface AppFonts { Inter: true } }\`. The fix then writes the call. (${rule})`
+    const unsupportedHalf = `app/src/pages/Home.tsx:42: Tailwind class "h-0.5" is written as text, and the class map has no call that returns it: add one to UIClassMap in @molecule/app-ui and the ClassMap bonds. The other classes of its string are cm.sp('p', 4). (${rule})`
+    const unsupportedRounded = `app/src/pages/Card.tsx:12: Tailwind class "rounded-xl" is written as text. Take it from getClassMap(): use the \`cm.*\` method that returns it, or add that method to UIClassMap in @molecule/app-ui and the ClassMap bonds. (${aliasRule})`
+    const drawsNothingLine = `app/src/pages/Home.tsx:42: Class "transform" is written as text, and draws nothing: it is a switch of Tailwind 3, which Tailwind 4 needs for nothing. Remove it. (${rule})`
+    const builtLine = `app/src/pages/Home.tsx:60: A class name is built from text here (\`gap-\${n}\`). Pass typed values to a ClassMap method instead, such as cm.gap(n). (${rule})`
+    const loadTimeLine = `app/src/pages/Home.tsx:5: Tailwind class "p-4" is written as text in a value the module builds as it loads, before the app has a class map, so no call can stand there. Write cm.sp('p', 4) instead, inside the function that uses the value. (${rule})`
+    const autofixLines = Array.from(
+      { length: 60 },
+      (_, idx) =>
+        `app/src/pages/List.tsx:${idx + 1}: Tailwind class "p-${(idx % 6) + 1} flex" is written as text. Write cm.sp('p', ${(idx % 6) + 1}), cm.flex() instead: calls on the class map. (${rule})`,
+    )
+
+    expect(deriveEslintRemediationKey(rule, appColourAccent)).toBe('app-colour:accent,on-accent')
+    expect(deriveEslintRemediationKey(rule, appColourBrand)).toBe('app-colour:brand')
+    expect(deriveEslintRemediationKey(rule, appFontInter)).toBe('app-font:inter')
+    expect(deriveEslintRemediationKey(rule, unsupportedHalf)).toBe('unsupported:h-0.5')
+    expect(deriveEslintRemediationKey(aliasRule, unsupportedRounded)).toBe('unsupported:rounded-xl')
+    expect(deriveEslintRemediationKey(rule, drawsNothingLine)).toBe('draws-nothing')
+    expect(deriveEslintRemediationKey(rule, builtLine)).toBe('built')
+    expect(deriveEslintRemediationKey(rule, loadTimeLine)).toBe('load-time')
+    expect(deriveEslintRemediationKey(rule, autofixLines[0]!)).toBe('autofix-calls')
+
+    const allErrors = [
+      ...autofixLines,
+      appColourAccent,
+      appColourBrand,
+      appFontInter,
+      unsupportedHalf,
+      unsupportedRounded,
+      drawsNothingLine,
+      builtLine,
+      loadTimeLine,
+    ]
+
+    // Every distinct remedy survives selectRepresentativeErrors even behind 60 autofix errors.
+    const selected = selectRepresentativeErrors(allErrors, 10)
+    expect(
+      selected.some((line) => line.includes('src/app-colors.d.ts') && line.includes("'accent'")),
+    ).toBe(true)
+    expect(
+      selected.some((line) => line.includes('src/app-colors.d.ts') && line.includes("'brand'")),
+    ).toBe(true)
+    expect(
+      selected.some((line) => line.includes('src/app-fonts.d.ts') && line.includes("'Inter'")),
+    ).toBe(true)
+    expect(selected.some((line) => line.includes('"h-0.5"'))).toBe(true)
+    expect(selected.some((line) => line.includes('"rounded-xl"'))).toBe(true)
+    expect(selected.some((line) => line.includes('draws nothing'))).toBe(true)
+    expect(selected.some((line) => line.includes('built from text'))).toBe(true)
+    expect(selected.some((line) => line.includes('module builds as it loads'))).toBe(true)
+    expect(selected.some((line) => line.includes('app/src/pages/List.tsx:1:'))).toBe(true)
+
+    // groupErrorsByRule keeps all 4 same-line Home.tsx:42 remedies separate while collapsing 60 autofix lines into 1 group.
+    const grouped = groupErrorsByRule(allErrors)
+    expect(grouped.lines).toHaveLength(9)
+    expect(grouped.coveredCount).toBe(68)
+    expect(grouped.lines[0]).toContain('(60x)')
+    expect(
+      grouped.lines.some(
+        (line) => line.includes('Home.tsx:42:') && line.includes('src/app-colors.d.ts'),
+      ),
+    ).toBe(true)
+    expect(
+      grouped.lines.some(
+        (line) => line.includes('Home.tsx:42:') && line.includes('src/app-fonts.d.ts'),
+      ),
+    ).toBe(true)
+    expect(
+      grouped.lines.some((line) => line.includes('Home.tsx:42:') && line.includes('"h-0.5"')),
+    ).toBe(true)
+    expect(
+      grouped.lines.some((line) => line.includes('Home.tsx:42:') && line.includes('draws nothing')),
+    ).toBe(true)
+
+    // Non-no-raw-class-names ESLint rules collapse identical normalized remedies while keeping distinct remedies separate.
+    const otherGrouped = groupErrorsByRule([
+      "src/a.ts:1: 'foo' is defined but never used. (@typescript-eslint/no-unused-vars)",
+      "src/b.ts:2: 'bar' is defined but never used. (@typescript-eslint/no-unused-vars)",
+      "src/a.ts:1: 'foo' is assigned a value but never used. (@typescript-eslint/no-unused-vars)",
+    ])
+    expect(otherGrouped.lines).toHaveLength(2)
+    expect(otherGrouped.lines[0]).toContain('src/a.ts:1, src/b.ts:2 (2x)')
+    expect(otherGrouped.lines[1]).toContain('assigned a value but never used')
   })
 })

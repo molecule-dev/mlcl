@@ -36,7 +36,6 @@ export const CORE_LOCAL_TOOLS: ReadonlySet<string> = new Set([
   ...UP_FRONT_TOOLS,
   'swap_provider',
   'remove_package',
-  'find_example',
   'add_locale',
   'report_capability_gap',
 ])

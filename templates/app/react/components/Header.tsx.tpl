@@ -1,6 +1,6 @@
 import { useLocation } from 'react-router'
 
-import { AppHeader } from '@molecule/app-header-react'
+import { AppHeader, type AppHeaderNavigation } from '@molecule/app-header-react'
 {{#feature auth}}
 import { useIsAuthenticated, useTranslation } from '@molecule/app-react'
 {{/feature}}
@@ -10,9 +10,17 @@ import { useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 
 import { APP_NAME, LOGO_SIZE } from '../branding.js'
+import { type AppNavItem, getAppNavigation } from '../navigation.js'
 {{#feature auth}}
 import { UserMenu } from './UserMenu.js'
 {{/feature}}
+
+function isVisibleNavItem(item: AppNavItem, isAuthenticated: boolean): boolean {
+  const visibility = item.visibility ?? 'public'
+  if (visibility === 'auth') return isAuthenticated
+  if (visibility === 'unauth') return !isAuthenticated
+  return true
+}
 
 export function Header() {
   const cm = getClassMap()
@@ -20,46 +28,39 @@ export function Header() {
   const { t } = useTranslation()
 {{#feature auth}}
   const isAuthenticated = useIsAuthenticated()
-
-  return (
-    <AppHeader
-      appName={APP_NAME}
-      logoSize={LOGO_SIZE}
-      navigation={
-        isAuthenticated
-          ? {
-              label: t('appShell.primaryNav'),
-              listClassName: cm.flex({ direction: 'row', align: 'center', gap: 'md' }),
-              links: {
-                '/': {
-                  children: t('nav.dashboard'),
-                  'aria-current': pathname === '/' ? 'page' : undefined,
-                },
-              },
-            }
-          : undefined
-      }
-      userMenu={<UserMenu />}
-    />
-  )
 {{/feature}}
 {{^feature auth}}
+  const isAuthenticated = false
+{{/feature}}
+  const navConfig = getAppNavigation(t)
+  const visibleItems = navConfig.items.filter((item) => isVisibleNavItem(item, isAuthenticated))
+  const links: Record<string, AppHeaderNavigation['links'][string]> = {}
+  for (const item of visibleItems) {
+    const active = item.isActive ? item.isActive(pathname) : pathname === item.to
+    links[item.to] = {
+      children: item.label,
+      'aria-current': active ? 'page' : undefined,
+      ...(item.dataMolId ? { 'data-mol-id': item.dataMolId } : {}),
+    }
+  }
+  const navigation: AppHeaderNavigation | undefined =
+    visibleItems.length > 0
+      ? {
+          label: navConfig.label ?? t('appShell.primaryNav'),
+          listClassName: cm.flex({ direction: 'row', align: 'center', gap: 'md' }),
+          links,
+        }
+      : undefined
 
   return (
     <AppHeader
       appName={APP_NAME}
       logoSize={LOGO_SIZE}
-      navigation={{
-        label: t('appShell.primaryNav'),
-        listClassName: cm.flex({ direction: 'row', align: 'center', gap: 'md' }),
-        links: {
-          '/': {
-            children: t('nav.dashboard'),
-            'aria-current': pathname === '/' ? 'page' : undefined,
-          },
-        },
-      }}
+      navigation={navigation}
+      themeToggle={navConfig.themeToggle}
+{{#feature auth}}
+      userMenu={<UserMenu />}
+{{/feature}}
     />
   )
-{{/feature}}
 }
