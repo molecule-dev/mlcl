@@ -51,6 +51,8 @@ export const messages: LocaleMessages = {
   'commands.add.messages.featureFiles': 'The app files of {features}:',
   'commands.add.messages.featureFileConflict':
     '{path} has edits where these lines go; apply them by hand:',
+  'commands.add.messages.featureFilesIncomplete':
+    'Feature files for {features} are still incomplete due to merge conflicts. Resolve the conflicts above, then re-run `{command}` to finish.',
   'commands.add.messages.nextSteps': 'Next steps:',
   'commands.add.messages.stepInstall': '1. Run {command}',
   'commands.add.messages.stepInject': '{num}. Run {command} to apply the molecule',

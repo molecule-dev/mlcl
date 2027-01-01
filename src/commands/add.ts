@@ -85,6 +85,18 @@ interface AddRequest {
   stack: ReturnType<typeof getPackageStack>
 }
 
+/** Feature files left incomplete by unresolved merge conflicts, persisted for deterministic retry. */
+interface PendingFeatureFiles {
+  /** Features whose template files had unresolved merge conflicts. */
+  features: string[]
+  /** Provider template vars baseline before the incomplete application (for retry). */
+  varsBefore?: Record<string, string>
+  /** Target provider template vars that had unresolved conflicts. */
+  varsAfter?: Record<string, string>
+  /** App-relative paths that conflicted and kept user edits. */
+  conflicted: string[]
+}
+
 /** An app written from the starter templates, which records the features its files have. */
 interface StarterApp {
   appDir: string
@@ -93,8 +105,43 @@ interface StarterApp {
   framework: string
   projectName: string
   features: Set<string>
+  /** Incomplete feature file changes persisted from a previous conflicted add, if any. */
+  pendingFeatureFiles?: PendingFeatureFiles
   /** The packages the project declared before the add. */
   declared: string[]
+}
+
+/** Extract a string-to-string record from untrusted JSON metadata. */
+function parseStringRecord(raw: unknown): Record<string, string> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  const out: Record<string, string> = {}
+  for (const [key, value] of Object.entries(raw)) {
+    if (typeof value === 'string') out[key] = value
+  }
+  return out
+}
+
+/** Parse `molecule.pendingFeatureFiles` from an app manifest when present and non-empty. */
+function parsePendingFeatureFiles(raw: unknown): PendingFeatureFiles | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  const record = raw as Record<string, unknown>
+  const features = Array.isArray(record.features)
+    ? record.features.filter((name): name is string => typeof name === 'string')
+    : []
+  const conflicted = Array.isArray(record.conflicted)
+    ? record.conflicted.filter((path): path is string => typeof path === 'string')
+    : []
+  const varsBefore = parseStringRecord(record.varsBefore)
+  const varsAfter = parseStringRecord(record.varsAfter)
+  if (features.length === 0 && conflicted.length === 0 && !varsBefore && !varsAfter) {
+    return undefined
+  }
+  return {
+    features,
+    ...(varsBefore !== undefined ? { varsBefore } : {}),
+    ...(varsAfter !== undefined ? { varsAfter } : {}),
+    conflicted,
+  }
 }
 
 /** The package names a workspace's manifest declares, or none without one. */
@@ -134,16 +181,18 @@ function starterAppOf(cwd: string): StarterApp | undefined {
   if (!existsSync(file)) return undefined
   const pkg = JSON.parse(readFileSync(file, 'utf8')) as {
     name?: string
-    molecule?: { framework?: string; templateFeatures?: unknown }
+    molecule?: { framework?: string; templateFeatures?: unknown; pendingFeatureFiles?: unknown }
   }
   const recorded = pkg.molecule?.templateFeatures
   if (!Array.isArray(recorded) || !pkg.molecule?.framework) return undefined
+  const pendingFeatureFiles = parsePendingFeatureFiles(pkg.molecule.pendingFeatureFiles)
   return {
     appDir,
     apiDir,
     framework: pkg.molecule.framework,
     projectName: pkg.name ?? 'app',
     features: new Set(recorded.filter((name): name is string => typeof name === 'string')),
+    ...(pendingFeatureFiles ? { pendingFeatureFiles } : {}),
     declared: [...manifestNames(appDir), ...manifestNames(apiDir)],
   }
 }
@@ -594,13 +643,14 @@ export default class Add extends Command {
     const after = deriveOptionalFeatures(activeInputs, registry, [
       ...before,
       ...selectOptionalFeatures(requested),
+      ...(app.pendingFeatureFiles?.features ?? []),
     ])
-    const added = [...after].filter((feature) => !before.has(feature))
-    const vars = {
-      before: providerTemplateVars(app.declared, registry),
-      after: providerTemplateVars(names, registry),
-    }
-    if (added.length === 0 && JSON.stringify(vars.before) === JSON.stringify(vars.after)) return 0
+    let added = [...after].filter((feature) => !before.has(feature))
+    const varsBefore =
+      app.pendingFeatureFiles?.varsBefore ?? providerTemplateVars(app.declared, registry)
+    const varsAfter = providerTemplateVars(names, registry)
+    const varsChanged = JSON.stringify(varsBefore) !== JSON.stringify(varsAfter)
+    if (added.length === 0 && !varsChanged && !app.pendingFeatureFiles) return 0
     let remaining = flags['max-chars']
     let usedChars = 0
     // The packages only the features' files import (the settings panel brought by billing).
@@ -626,6 +676,7 @@ export default class Add extends Command {
       }
       for (const feature of deriveOptionalFeatures(missing, registry, [...after]))
         after.add(feature)
+      added = [...after].filter((feature) => !before.has(feature))
     }
     const changes = await writeAddedFeatureFiles({
       appDir: app.appDir,
@@ -633,12 +684,32 @@ export default class Add extends Command {
       projectName: app.projectName,
       before,
       after,
-      varsBefore: vars.before,
-      varsAfter: vars.after,
+      varsBefore,
+      varsAfter,
     })
     const manifestPath = join(app.appDir, 'package.json')
-    const manifest = JSON.parse(await readFile(manifestPath, 'utf-8'))
-    manifest.molecule = { ...manifest.molecule, templateFeatures: [...after].sort() }
+    const manifest = JSON.parse(await readFile(manifestPath, 'utf-8')) as {
+      molecule?: Record<string, unknown>
+    }
+    if (changes.conflicted.length > 0) {
+      const pending: PendingFeatureFiles = {
+        features: [...added].sort(),
+        ...(varsChanged ? { varsBefore, varsAfter } : {}),
+        conflicted: changes.conflicted.map((conflict) => conflict.path).sort(),
+      }
+      manifest.molecule = {
+        ...manifest.molecule,
+        templateFeatures: [...before].sort(),
+        pendingFeatureFiles: pending,
+      }
+    } else {
+      const nextMolecule: Record<string, unknown> = {
+        ...manifest.molecule,
+        templateFeatures: [...after].sort(),
+      }
+      delete nextMolecule.pendingFeatureFiles
+      manifest.molecule = nextMolecule
+    }
     await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`)
     const shown = (path: string): string => relative(process.cwd(), join(app.appDir, path))
     if (changes.created.length + changes.merged.length + changes.conflicted.length === 0)
@@ -650,6 +721,7 @@ export default class Add extends Command {
             .map((name) => registry.find((pkg) => pkg.name === name)?.molecule?.optionalFeature)
             .filter((feature): feature is string => Boolean(feature && after.has(feature)))
     const loggedFeatures = [...new Set(reported)].sort()
+    const featureLabel = loggedFeatures.length > 0 ? loggedFeatures.join(', ') : 'pending updates'
     const emitFeatureLine = (line: string): void => {
       const cost = line.length + 1
       if (remaining !== undefined && cost > remaining) return
@@ -659,9 +731,7 @@ export default class Add extends Command {
       usedChars += cost
       this.log(line)
     }
-    emitFeatureLine(
-      t('commands.add.messages.featureFiles', { features: loggedFeatures.join(', ') }),
-    )
+    emitFeatureLine(t('commands.add.messages.featureFiles', { features: featureLabel }))
     for (const path of changes.created) emitFeatureLine(`  + ${shown(path)}`)
     for (const path of changes.merged) emitFeatureLine(`  ~ ${shown(path)}`)
     for (const { path, diff } of changes.conflicted) {
@@ -669,6 +739,16 @@ export default class Add extends Command {
         `  ! ${t('commands.add.messages.featureFileConflict', { path: shown(path) })}`,
       )
       emitFeatureLine(diff)
+    }
+    if (changes.conflicted.length > 0) {
+      const retryArgs = requested.length > 0 ? requested.join(' ') : '<package>'
+      const retryCommand = `${CLI_COMMAND} add ${retryArgs} --inject`
+      emitFeatureLine(
+        t('commands.add.messages.featureFilesIncomplete', {
+          features: featureLabel,
+          command: retryCommand,
+        }),
+      )
     }
     return usedChars
   }

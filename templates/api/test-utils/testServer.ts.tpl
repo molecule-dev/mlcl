@@ -1,7 +1,8 @@
 /**
  * API real-HTTP integration test harness (import directly; no need to read the full file):
- * - `startTestApi()`: boots the API on an ephemeral loopback port with temp `SQLITE_PATH`,
- *   ephemeral RSA JWT keys, and isolated in-memory rate-limit buckets.
+ * - `startTestApi(options?)`: boots the API on an ephemeral loopback port with temp `SQLITE_PATH`
+ *   (or explicit `options.databaseUrl` plus optional `options.env` overrides), ephemeral RSA JWT
+ *   keys, and isolated in-memory rate-limit buckets.
  * - Returns `TestApiHandle` (`get`/`post`/`put`/`patch`/`delete`/`request` returning
  *   `TestResponse<T>` `{ status, ok, body, headers, text, setCookies }`):
  *   - `api.client(opts?)` / `api.createClient(opts?)`: fresh actor client with isolated cookie jar.
@@ -38,6 +39,14 @@ export interface TestSignupInput {
 
 /** Normalized user payload returned by `POST /api/users` (exact alias of shared {@link AuthUser}). */
 export type TestSignedUpUser = AuthUser
+
+/** Optional configuration for {@link startTestApi}. */
+export interface StartTestApiOptions {
+  /** Target an explicit database URL (for example PostgreSQL) instead of forcing a temp `SQLITE_PATH`. */
+  databaseUrl?: string
+  /** Extra environment variable overrides restored automatically on `cleanup()` or startup failure. */
+  env?: Record<string, string | undefined>
+}
 
 /** Options for {@link TestApiHandle.assertLogoutRevokes}. */
 export interface AssertLogoutRevokesOptions {
@@ -129,17 +138,54 @@ function isModuleNotFound(error: unknown): boolean {
   return code === 'ERR_MODULE_NOT_FOUND' || code === 'MODULE_NOT_FOUND'
 }
 
+function isAlreadyClosedPoolError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false
+  return /already (?:ended|closed)|pool has been ended|called end on pool more than once/i.test(
+    error.message,
+  )
+}
+
 async function closeActiveDatabasePool(): Promise<void> {
+  type DefaultPoolBond = {
+    pool?: unknown
+    closeDefaultPool?: () => Promise<void>
+  }
+  const closedDefaultProxies = new Set<unknown>()
+  let firstError: unknown
+  const recordError = (error: unknown): void => {
+    if (firstError === undefined) firstError = error
+  }
+
   const sqlitePkg = '@molecule/api-database-sqlite'
-  let sqlite: { closeDefaultPool?: () => Promise<void> } | null = null
+  let sqlite: DefaultPoolBond | null = null
   try {
-    sqlite = (await import(sqlitePkg)) as { closeDefaultPool?: () => Promise<void> }
+    sqlite = (await import(sqlitePkg)) as DefaultPoolBond
   } catch (error) {
-    if (!isModuleNotFound(error)) throw error
+    if (!isModuleNotFound(error)) recordError(error)
   }
   if (typeof sqlite?.closeDefaultPool === 'function') {
-    await sqlite.closeDefaultPool()
-    return
+    try {
+      await sqlite.closeDefaultPool()
+    } catch (error) {
+      if (!isAlreadyClosedPoolError(error)) recordError(error)
+    }
+    if (sqlite.pool !== undefined) closedDefaultProxies.add(sqlite.pool)
+  }
+
+  const pgPkg = '@molecule/api-database-postgresql'
+  let pgBond: DefaultPoolBond | null = null
+  try {
+    pgBond = (await import(pgPkg)) as DefaultPoolBond
+  } catch (error) {
+    if (!isModuleNotFound(error)) recordError(error)
+  }
+  if (typeof pgBond?.closeDefaultPool === 'function') {
+    try {
+      await pgBond.closeDefaultPool()
+    } catch (error) {
+      if (!isAlreadyClosedPoolError(error)) recordError(error)
+    }
+    if (pgBond.pool !== undefined) closedDefaultProxies.add(pgBond.pool)
   }
 
   const dbPkg = '@molecule/api-database'
@@ -151,11 +197,20 @@ async function closeActiveDatabasePool(): Promise<void> {
   try {
     db = (await import(dbPkg)) as DbModule
   } catch (error) {
-    if (!isModuleNotFound(error)) throw error
+    if (!isModuleNotFound(error)) recordError(error)
   }
   if (db?.hasPool?.()) {
-    await db.getPool?.().end?.()
+    const activePool = db.getPool?.()
+    if (activePool && !closedDefaultProxies.has(activePool)) {
+      try {
+        await activePool.end?.()
+      } catch (error) {
+        if (!isAlreadyClosedPoolError(error)) recordError(error)
+      }
+    }
   }
+
+  if (firstError !== undefined) throw firstError
 }
 
 /**
@@ -206,18 +261,27 @@ async function isolateMemoryRateLimitProvider(force = false): Promise<void> {
 
 /**
  * Boot the API server on an ephemeral loopback port with isolated RSA JWT keys,
- * isolated in-memory rate-limit buckets, and a temp `SQLITE_PATH`. Use
+ * isolated in-memory rate-limit buckets, and a temp `SQLITE_PATH` (or an explicit
+ * `options.databaseUrl` plus optional `options.env` overrides). Use
  * `api.createClient()` per actor (isolated cookie jar) and call `api.cleanup()`
  * in `afterEach`.
  */
-export async function startTestApi(): Promise<TestApiHandle> {
+export async function startTestApi(options?: StartTestApiOptions): Promise<TestApiHandle> {
   const tempDir = mkdtempSync(join(tmpdir(), 'molecule-api-test-'))
   const dbPath = join(tempDir, 'test.db')
-  const savedEnv = {
+  const savedEnv: Record<string, string | undefined> = {
     NODE_ENV: process.env.NODE_ENV,
     SQLITE_PATH: process.env.SQLITE_PATH,
+    DATABASE_URL: process.env.DATABASE_URL,
     JWT_PRIVATE_KEY: process.env.JWT_PRIVATE_KEY,
     JWT_PUBLIC_KEY: process.env.JWT_PUBLIC_KEY,
+  }
+  if (options?.env) {
+    for (const key of Object.keys(options.env)) {
+      if (!(key in savedEnv)) {
+        savedEnv[key] = process.env[key]
+      }
+    }
   }
 
   const restoreEnvAndTempDir = (): void => {
@@ -229,7 +293,18 @@ export async function startTestApi(): Promise<TestApiHandle> {
   }
 
   process.env.NODE_ENV = 'test'
-  process.env.SQLITE_PATH = dbPath
+  if (options?.databaseUrl === undefined) {
+    process.env.SQLITE_PATH = dbPath
+  }
+  if (options?.env) {
+    for (const [key, value] of Object.entries(options.env)) {
+      if (value === undefined) delete process.env[key]
+      else process.env[key] = value
+    }
+  }
+  if (options?.databaseUrl !== undefined) {
+    process.env.DATABASE_URL = options.databaseUrl
+  }
   if (!process.env.JWT_PRIVATE_KEY || !process.env.JWT_PUBLIC_KEY) {
     const keys = getEphemeralJwtKeys()
     process.env.JWT_PRIVATE_KEY = keys.privateKey

@@ -981,3 +981,195 @@ it('Wave 26: renderApp waitForCondition reports route/DOM/alert/loading/fetch di
     Reflect.set(globalThis, 'fetch', originalFetch)
   }
 })
+
+it('W37-11: mockFetch exposes parsedUrl/pathname/searchParams alongside raw url and waitForCondition surfaces thrown handler errors immediately without breaking error-banner tests', async () => {
+  const { copyTemplateFiles } = await import('../scaffold.js')
+  const tmp = await mkdtemp(join(tmpdir(), 'render-app-w37-11-'))
+  let renderAppSrc: string
+  try {
+    await copyTemplateFiles(tmp, 'react', 'demo', {}, new Set(['auth']), ['en'])
+    renderAppSrc = await readFile(join(tmp, 'src/test-utils/renderApp.tsx'), 'utf8')
+  } finally {
+    await rm(tmp, { recursive: true, force: true })
+  }
+
+  expect(renderAppSrc).not.toContain('\u2014')
+  expect(renderAppSrc).toContain('function parseMockFetchUrl(')
+  expect(renderAppSrc).toContain('export interface MockFetchHandlerError')
+  expect(renderAppSrc).toContain('allowFetchHandlerErrors?: boolean')
+
+  type LoadedRequest = {
+    method: string
+    url: string
+    parsedUrl: URL
+    pathname: string
+    searchParams: URLSearchParams
+    init?: RequestInit
+  }
+  type LoadedHandlerError = {
+    readonly method: string
+    readonly url: string
+    readonly error: unknown
+  }
+
+  const { mockFetch, waitForCondition, jsonResponse } = compileAndLoad<{
+    mockFetch: (routes?: unknown) => {
+      readonly calls: ReadonlyArray<LoadedRequest>
+      readonly pending: ReadonlyArray<LoadedRequest>
+      readonly errors: ReadonlyArray<LoadedHandlerError>
+      restore: () => void
+    }
+    waitForCondition: <T>(
+      condition: () => T | Promise<T>,
+      options?: {
+        timeoutMs?: number
+        intervalMs?: number
+        message?: string
+        allowFetchHandlerErrors?: boolean
+      },
+    ) => Promise<T>
+    jsonResponse: (body: unknown, status?: number) => Response
+  }>(renderAppSrc, {
+    react: { act: async (fn: () => Promise<void> | void) => fn() },
+    'react/jsx-runtime': jsxRuntime,
+    'react-dom/client': {
+      createRoot: () => ({ render: () => {}, unmount: () => {} }),
+    },
+    '@molecule/app-ui': { hasClassMap: () => true },
+    '@molecule/app-query': { hasProvider: () => false },
+  })
+
+  const originalFetch = globalThis.fetch
+  const prevLocation = Reflect.get(globalThis, 'location')
+  try {
+    // 1. parseMockFetchUrl resolves relative URLs against HTTP(S) globalThis.location.href,
+    //    falls back to http://localhost when absent/non-HTTP, and preserves absolute & authenticated URLs.
+    const seen: LoadedRequest[] = []
+    const authUrl = ['https://', 'user', ':', 'pass', '@api.example.test/private?mode=strict'].join(
+      '',
+    )
+    const ctl = mockFetch((req: LoadedRequest) => {
+      seen.push(req)
+      return jsonResponse({ pathname: req.pathname, q: req.searchParams.get('tag') })
+    })
+    try {
+      Reflect.set(globalThis, 'location', { href: 'https://portal.example.test/app/feed' })
+      await globalThis.fetch('/api/articles?tag=ts&page=2')
+
+      Reflect.set(globalThis, 'location', { href: 'about:blank' })
+      await globalThis.fetch('/api/items?page=3')
+      await globalThis.fetch('https://api.example.test/v1/posts?limit=5')
+      await globalThis.fetch(authUrl)
+
+      expect(seen).toHaveLength(4)
+      expect(seen[0]!.url).toBe('/api/articles?tag=ts&page=2')
+      expect(seen[0]!.parsedUrl).toBeInstanceOf(URL)
+      expect(seen[0]!.parsedUrl.href).toBe('https://portal.example.test/api/articles?tag=ts&page=2')
+      expect(seen[0]!.pathname).toBe('/api/articles')
+      expect(seen[0]!.searchParams.get('tag')).toBe('ts')
+      expect(seen[0]!.searchParams.get('page')).toBe('2')
+
+      expect(seen[1]!.url).toBe('/api/items?page=3')
+      expect(seen[1]!.parsedUrl.href).toBe('http://localhost/api/items?page=3')
+      expect(seen[1]!.pathname).toBe('/api/items')
+      expect(seen[1]!.searchParams.get('page')).toBe('3')
+
+      expect(seen[2]!.url).toBe('https://api.example.test/v1/posts?limit=5')
+      expect(seen[2]!.pathname).toBe('/v1/posts')
+      expect(seen[2]!.searchParams.get('limit')).toBe('5')
+
+      expect(seen[3]!.url).toBe(authUrl)
+      expect(seen[3]!.parsedUrl.username).toBe('user')
+      expect(seen[3]!.parsedUrl.password).toBe('pass')
+      expect(seen[3]!.pathname).toBe('/private')
+      expect(seen[3]!.searchParams.get('mode')).toBe('strict')
+      expect(ctl.errors).toEqual([])
+    } finally {
+      ctl.restore()
+    }
+
+    // 2. Thrown mock-handler TypeError surfaces IMMEDIATELY in waitForCondition (< 200ms vs 2000ms)
+    //    with the real error message and { cause }, and is recorded on controller.errors.
+    const buggyError = new TypeError('Invalid URL: /api/posts')
+    const buggyCtl = mockFetch(() => {
+      throw buggyError
+    })
+    try {
+      await globalThis.fetch('/api/posts').catch(() => undefined)
+      expect(buggyCtl.errors).toHaveLength(1)
+      expect(buggyCtl.errors[0]).toMatchObject({
+        method: 'GET',
+        url: '/api/posts',
+        error: buggyError,
+      })
+
+      const started = Date.now()
+      let surfaced: Error | undefined
+      try {
+        await waitForCondition(() => false, {
+          timeoutMs: 2_000,
+          intervalMs: 10,
+          message: 'posts list',
+        })
+      } catch (error) {
+        surfaced = error as Error
+      }
+      const elapsed = Date.now() - started
+      expect(elapsed).toBeLessThan(200)
+      expect(surfaced).toBeInstanceOf(Error)
+      expect(surfaced?.message).toContain('Mock fetch handler threw during GET /api/posts')
+      expect(surfaced?.message).toContain('Invalid URL: /api/posts')
+      expect(surfaced?.cause).toBe(buggyError)
+
+      // Explicit opt-out suppresses immediate handler-error failure and runs normal timeout.
+      await expect(
+        waitForCondition(() => false, {
+          timeoutMs: 30,
+          intervalMs: 5,
+          message: 'opt-out check',
+          allowFetchHandlerErrors: true,
+        }),
+      ).rejects.toThrow(/Condition not met within 30ms: opt-out check/)
+    } finally {
+      buggyCtl.restore()
+    }
+
+    // 3. Counterexample: an intentional error-banner test whose mock handler throws and renders
+    //    the error state on microtask tick 1 passes waitForCondition cleanly, AND a subsequent
+    //    retry waitForCondition in the same test does not trip on the earlier handled error.
+    let shouldFail = true
+    const bannerCtl = mockFetch(() => {
+      if (shouldFail) throw new Error('Network offline')
+      return jsonResponse({ ok: true })
+    })
+    try {
+      let alertMessage: string | null = null
+      void globalThis.fetch('/api/feed').catch((error: unknown) => {
+        alertMessage = error instanceof Error ? error.message : String(error)
+      })
+      const renderedAlert = await waitForCondition(() => alertMessage, {
+        timeoutMs: 1_000,
+        intervalMs: 10,
+      })
+      expect(renderedAlert).toBe('Network offline')
+
+      // Retry succeeds asynchronously after 15ms; earlier acknowledged error must NOT cause false fail.
+      shouldFail = false
+      let recovered = false
+      setTimeout(() => {
+        void globalThis.fetch('/api/feed').then(() => {
+          recovered = true
+        })
+      }, 15)
+      expect(await waitForCondition(() => recovered, { timeoutMs: 1_000, intervalMs: 5 })).toBe(
+        true,
+      )
+    } finally {
+      bannerCtl.restore()
+    }
+  } finally {
+    if (prevLocation === undefined) Reflect.deleteProperty(globalThis, 'location')
+    else Reflect.set(globalThis, 'location', prevLocation)
+    Reflect.set(globalThis, 'fetch', originalFetch)
+  }
+})

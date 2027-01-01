@@ -179,7 +179,7 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       (sum, src) => sum + Buffer.byteLength(src, 'utf8'),
       0,
     )
-    expect(totalSrcBytes).toBeLessThan(16_500)
+    expect(totalSrcBytes).toBeLessThan(26_000)
     for (const src of [siteTs, siteHooksTs, buildTs, devTs, contentTs, renderTs]) {
       expect(src).not.toContain('\u2014')
     }
@@ -3451,13 +3451,13 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     const mode = linkStaticNodeTestDeps(dir)
     if (mode === 'stubs') return
 
-    // 1. Scaffold budget (< 16,500 bytes across src/*.ts) and zero em-dashes.
+    // 1. Scaffold budget (< 26,000 bytes across readable src/*.ts) and zero em-dashes.
     const srcNames = ['site.ts', 'site-hooks.ts', 'build.ts', 'dev.ts', 'content.ts', 'render.ts']
     const totalSrcBytes = srcNames.reduce(
       (sum, name) => sum + Buffer.byteLength(readFileSync(join(dir, 'src', name), 'utf8'), 'utf8'),
       0,
     )
-    expect(totalSrcBytes).toBeLessThan(16_500)
+    expect(totalSrcBytes).toBeLessThan(26_000)
     for (const rel of [
       ...srcNames.map((n) => join('src', n)),
       'playwright.config.ts',
@@ -3658,14 +3658,14 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       ['run', 'src/__tests__/build.test.ts', '--maxWorkers=1'],
       { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
     )
-    expect(baseRun).toContain('8 passed')
+    expect(baseRun).toContain('9 passed')
 
     const customRun = execFileSync(
       vitestBin!,
       ['run', 'src/__tests__/custom-handbook.test.ts', '--maxWorkers=1'],
       { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
     )
-    expect(customRun).toMatch(/9 passed|1 passed/)
+    expect(customRun).toMatch(/10 passed|1 passed/)
     rmSync(customTestPath, { force: true })
 
     // 2. Deliberately broken builds fail EACH of the 8 conformance groups independently.
@@ -3847,7 +3847,10 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     const origContent = readFileSync(contentFile, 'utf8')
     writeFileSync(
       contentFile,
-      origContent.replace('if (o.rb && !r.body.trim())', 'if (false && !r.body.trim())'),
+      origContent.replace(
+        'if (options.requireBody && !record.body.trim())',
+        'if (false && !record.body.trim())',
+      ),
       'utf8',
     )
     let failedOnBrokenContent = false
@@ -3863,5 +3866,212 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       expect(errOut).toMatch(/empty body/i)
     }
     expect(failedOnBrokenContent).toBe(true)
+  }, 60_000)
+
+  it('ships readable strongly typed static templates, rejects misspelled Post fields at compile time, enforces draft loading rules, and runs direct posts.json assertions', async () => {
+    const dir = makeTempDir()
+    await createStaticNodeProject(dir, 'readable-typed-notes')
+    await ensureMoleculePeerClosure(dir)
+    const mode = linkStaticNodeTestDeps(dir)
+    if (mode === 'stubs') return
+
+    const renderTs = readFileSync(join(dir, 'src', 'render.ts'), 'utf8')
+    const contentTs = readFileSync(join(dir, 'src', 'content.ts'), 'utf8')
+    const siteHooksTs = readFileSync(join(dir, 'src', 'site-hooks.ts'), 'utf8')
+    const buildTs = readFileSync(join(dir, 'src', 'build.ts'), 'utf8')
+    const siteTs = readFileSync(join(dir, 'src', 'site.ts'), 'utf8')
+    const buildTestTs = readFileSync(join(dir, 'src', '__tests__', 'build.test.ts'), 'utf8')
+
+    // 1. No golfed single-letter aliases or permissive Post index signature.
+    for (const golfedPattern of [
+      /\btype S = string\b/,
+      /\bescapeHtml as e\b/,
+      /\bPost as P\b/,
+      /\bDEFAULT_SITE_ROUTES as R0\b/,
+      /\bSiteConfig as C\b/,
+      /\bBuildSiteHooks as H\b/,
+      /\bdefineSiteHooks as def\b/,
+      /\bbuildSite as run\b/,
+    ]) {
+      expect(renderTs).not.toMatch(golfedPattern)
+      expect(contentTs).not.toMatch(golfedPattern)
+      expect(siteHooksTs).not.toMatch(golfedPattern)
+      expect(buildTs).not.toMatch(golfedPattern)
+      expect(siteTs).not.toMatch(golfedPattern)
+    }
+    expect(contentTs).not.toContain('[key: string]: unknown')
+    expect(contentTs).toContain("from '@molecule/api-static-site/annotated'")
+    expect(contentTs).toContain('export interface PostExtensions')
+    expect(contentTs).toContain('export interface Post extends AnnotatablePost, PostExtensions')
+    expect(contentTs).toContain('includeDrafts?: boolean')
+    expect(renderTs).toContain('wrapElement')
+    expect(renderTs).toContain('renderPostCards')
+    expect(siteHooksTs).toContain("join(site.rootDir, 'transcripts')")
+    expect(siteHooksTs).toContain('page.links.transcripts')
+    expect(siteHooksTs).toContain('margin-notes.css')
+    expect(siteHooksTs).toContain('margin-notes.js')
+    expect(buildTestTs).toContain("describe('published JSON and artifact contracts'")
+    expect(buildTestTs).toContain("'posts.json'")
+
+    // 2. Compile plain, annotated, and custom-enriched consumers cleanly with real TypeScript,
+    //    and prove misspelled Post properties produce TS2339 diagnostics.
+    const ts = await import('typescript')
+    const tsconfig = JSON.parse(readFileSync(join(dir, 'tsconfig.json'), 'utf8')) as Record<
+      string,
+      unknown
+    >
+    const checkFiles = (extraFiles: Record<string, string>): string[] => {
+      const created: string[] = []
+      try {
+        for (const [rel, body] of Object.entries(extraFiles)) {
+          const abs = join(dir, rel)
+          writeFileSync(abs, body, 'utf8')
+          created.push(abs)
+        }
+        const parsed = ts.parseJsonConfigFileContent(tsconfig, ts.sys, dir)
+        const program = ts.createProgram(parsed.fileNames, {
+          ...parsed.options,
+          noEmit: true,
+          skipLibCheck: true,
+        })
+        return ts
+          .getPreEmitDiagnostics(program)
+          .filter((d) => d.file && d.file.fileName.startsWith(resolve(dir)))
+          .map(
+            (d) =>
+              `TS${d.code} ${d.file?.fileName}: ${ts.flattenDiagnosticMessageText(d.messageText, '\n')}`,
+          )
+      } finally {
+        for (const abs of created) rmSync(abs, { force: true })
+      }
+    }
+
+    expect(
+      checkFiles({
+        'src/__annotated-check__.ts': [
+          "import type { Post } from './content.js'",
+          'export function inspectAnnotated(post: Post): { words: number; aiShare: number; firstTranscript?: string } {',
+          '  const words = post.annotated?.provenance.words ?? 0',
+          '  const aiShare = post.annotated?.provenance.aiShare ?? 0',
+          '  const firstTranscript = post.annotated?.transcriptArtifacts[0]?.outputName',
+          '  return { words, aiShare, firstTranscript }',
+          '}',
+          '',
+        ].join('\n'),
+        'src/__custom-enriched-check__.ts': [
+          "import type { Post } from './content.js'",
+          "declare module './content.js' {",
+          '  interface PostExtensions {',
+          '    series?: string',
+          '  }',
+          '}',
+          'export interface CustomPost extends Post {',
+          '  readingLevel: string',
+          '}',
+          'export function describePost(post: CustomPost): string {',
+          "  return `${post.title} (${post.readingLevel}) ${post.series ?? ''}`",
+          '}',
+          '',
+        ].join('\n'),
+      }),
+    ).toEqual([])
+
+    const negativeDiags = checkFiles({
+      'src/__misspelled-post-check__.ts': [
+        "import type { Post } from './content.js'",
+        'export function readMisspelled(post: Post): unknown {',
+        '  return [post.titel, post.anotated]',
+        '}',
+        '',
+      ].join('\n'),
+    })
+    expect(
+      negativeDiags.some(
+        (msg) => /TS(?:2339|2551)/.test(msg) && msg.includes("Property 'titel' does not exist"),
+      ),
+    ).toBe(true)
+    expect(
+      negativeDiags.some(
+        (msg) => /TS(?:2339|2551)/.test(msg) && msg.includes("Property 'anotated' does not exist"),
+      ),
+    ).toBe(true)
+
+    // 3. Draft exclusion stage: default omits drafts, includeDrafts: true keeps them with draft: true,
+    //    and invalid non-boolean draft front matter throws at loadPosts().
+    const contentMod = (await import(
+      `${pathToFileURL(join(dir, 'src', 'content.ts')).href}?t=${Date.now()}`
+    )) as {
+      loadPosts: (
+        postsDir: string,
+        options?: { includeDrafts?: boolean },
+      ) => Promise<Array<{ slug: string; draft?: boolean }>>
+    }
+    const draftTestDir = join(dir, 'draft-stage-posts')
+    mkdirSync(draftTestDir, { recursive: true })
+    writeFileSync(
+      join(draftTestDir, 'live.md'),
+      '---\ntitle: Live\ndate: 2026-07-01\ndescription: Live post.\ntags: [news]\n---\n\nLive body.\n',
+    )
+    writeFileSync(
+      join(draftTestDir, 'wip.md'),
+      '---\ntitle: Work In Progress\ndate: 2026-07-02\ndescription: Draft post.\ntags: [news]\ndraft: true\n---\n\nDraft body.\n',
+    )
+
+    const defaultPosts = await contentMod.loadPosts(draftTestDir)
+    expect(defaultPosts.map((p) => p.slug)).toEqual(['live'])
+
+    const withDrafts = await contentMod.loadPosts(draftTestDir, { includeDrafts: true })
+    expect(withDrafts.map((p) => p.slug).sort()).toEqual(['live', 'wip'])
+    expect(withDrafts.find((p) => p.slug === 'wip')?.draft).toBe(true)
+
+    const invalidDraftDir = join(dir, 'invalid-draft-posts')
+    mkdirSync(invalidDraftDir, { recursive: true })
+    writeFileSync(
+      join(invalidDraftDir, 'bad-draft.md'),
+      '---\ntitle: Bad Draft\ndate: 2026-07-03\ndescription: Bad flag.\ntags: [news]\ndraft: "yes"\n---\n\nBody.\n',
+    )
+    await expect(contentMod.loadPosts(invalidDraftDir)).rejects.toThrow(/draft/i)
+
+    // 4. Direct posts.json assertions in build.test.ts pass cleanly and fail when posts.json is broken.
+    const vitestBin = [
+      resolve(import.meta.dirname, '../../../node_modules/.bin/vitest'),
+      resolve(import.meta.dirname, '../../../../node_modules/.bin/vitest'),
+    ].find((p) => existsSync(p))
+    expect(vitestBin).toBeDefined()
+
+    const passOut = execFileSync(
+      vitestBin!,
+      ['run', 'src/__tests__/build.test.ts', '--maxWorkers=1'],
+      { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+    )
+    expect(passOut).toContain('9 passed')
+
+    const hooksFile = join(dir, 'src', 'site-hooks.ts')
+    const origHooks = readFileSync(hooksFile, 'utf8')
+    writeFileSync(
+      hooksFile,
+      `import { writeFileSync } from 'node:fs'\nimport { join } from 'node:path'\n${origHooks.replace(
+        'export const siteHooks: BuildSiteHooks = defineSiteHooks()',
+        `export const siteHooks: BuildSiteHooks = defineSiteHooks({
+  validateDist: (emitRoot) => {
+    writeFileSync(join(emitRoot, 'posts.json'), JSON.stringify([{ slug: 'corrupted' }]))
+  },
+})`,
+      )}`,
+      'utf8',
+    )
+    let failedOnBrokenPostsJson = false
+    try {
+      execFileSync(vitestBin!, ['run', 'src/__tests__/build.test.ts', '--maxWorkers=1'], {
+        cwd: dir,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      })
+    } catch (error) {
+      failedOnBrokenPostsJson = true
+      const errOut = `${(error as { stdout?: string }).stdout ?? ''}${(error as { stderr?: string }).stderr ?? ''}`
+      expect(errOut).toContain('published JSON and artifact contracts')
+    }
+    expect(failedOnBrokenPostsJson).toBe(true)
   }, 60_000)
 })

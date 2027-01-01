@@ -73,6 +73,29 @@ async function recorded(app: string): Promise<string[]> {
   return pkg.molecule?.templateFeatures ?? []
 }
 
+/** Pending feature files recorded on an app's package.json after a conflicted add, if any. */
+async function pendingFeatureFiles(app: string): Promise<
+  | {
+      features: string[]
+      varsBefore?: Record<string, string>
+      varsAfter?: Record<string, string>
+      conflicted: string[]
+    }
+  | undefined
+> {
+  const pkg = JSON.parse(await readFile(join(app, 'package.json'), 'utf8')) as {
+    molecule?: {
+      pendingFeatureFiles?: {
+        features: string[]
+        varsBefore?: Record<string, string>
+        varsAfter?: Record<string, string>
+        conflicted: string[]
+      }
+    }
+  }
+  return pkg.molecule?.pendingFeatureFiles
+}
+
 let scratch: string
 let fixtureModules: string
 beforeAll(async () => {
@@ -179,7 +202,7 @@ describe("adding an email transport to a full-stack project's api", () => {
   }, 300_000)
 })
 
-describe('an app whose own edit overlaps the lines a feature changes', () => {
+describe('an app whose own edit overlaps the lines a feature changes (conflict + deterministic retry)', () => {
   let app: string
   let userMenu: string
   let output: string
@@ -194,22 +217,72 @@ describe('an app whose own edit overlaps the lines a feature changes', () => {
       '@molecule/app-auth,@molecule/app-routing',
     ])
     await symlink(fixtureModules, join(app, 'node_modules'))
+    // Custom edit away from the feature hunk in App.tsx, plus an intentionally deleted file.
+    const appFile = join(app, 'src', 'App.tsx')
+    await writeFile(appFile, `// Custom app header.\n${await readFile(appFile, 'utf8')}`)
+    await rm(join(app, 'src', '__tests__', 'navigation.test.tsx'), { force: true })
     const file = join(app, 'src', 'components', 'UserMenu.tsx')
     userMenu = (await readFile(file, 'utf8')).replace('variant="outline"', 'variant="ghost"')
     await writeFile(file, userMenu)
     output = await add(app, ['@molecule/app-settings-panel-react'])
   }, 300_000)
 
-  it('leaves that file as it is and prints the change to make', async () => {
+  it('leaves the conflicted file unchanged, keeps templateFeatures unadvanced, and records pendingFeatureFiles', async () => {
     expect(await readFile(join(app, 'src', 'components', 'UserMenu.tsx'), 'utf8')).toBe(userMenu)
     expect(output).toContain('! src/components/UserMenu.tsx has edits where these lines go')
     expect(output).toContain("+  import('./SettingsPanel.js')")
+    expect(output).toContain('Feature files for settings are still incomplete')
+    expect(output).toContain('--inject')
+    expect(output).not.toContain('\u2014')
+    expect(await recorded(app)).not.toContain('settings')
+    expect(await pendingFeatureFiles(app)).toEqual({
+      features: ['settings'],
+      conflicted: ['src/components/UserMenu.tsx'],
+    })
   })
 
-  it('still writes the rest', () => {
+  it('still writes non-conflicting files and keeps intentionally deleted files deleted', async () => {
     expect(existsSync(join(app, 'src', 'pages', 'Settings.tsx'))).toBe(true)
+    expect(existsSync(join(app, 'src', '__tests__', 'navigation.test.tsx'))).toBe(false)
     expect(output).toContain('~ src/App.tsx')
+    const appSrc = await readFile(join(app, 'src', 'App.tsx'), 'utf8')
+    expect(appSrc.startsWith('// Custom app header.\n')).toBe(true)
+    expect(appSrc).toContain("{ path: '/settings', access: 'private', element: <Settings /> }")
   })
+
+  it('deterministically finishes on retry after conflict resolution without re-reporting already-merged files', async () => {
+    const settingsPagePath = join(app, 'src', 'pages', 'Settings.tsx')
+    const customSettingsPage = `// Keep our settings page.\n${await readFile(settingsPagePath, 'utf8')}`
+    await writeFile(settingsPagePath, customSettingsPage)
+    const appSrcBeforeRetry = await readFile(join(app, 'src', 'App.tsx'), 'utf8')
+
+    // Resolve the conflict in UserMenu.tsx so three-way merge succeeds on retry.
+    const menuPath = join(app, 'src', 'components', 'UserMenu.tsx')
+    await writeFile(menuPath, userMenu.replace('variant="ghost"', 'variant="outline"'))
+
+    const retryOutput = await add(app, ['@molecule/app-settings-panel-react'])
+    expect(retryOutput).toContain('~ src/components/UserMenu.tsx')
+    expect(retryOutput).not.toContain('~ src/App.tsx')
+    expect(retryOutput).not.toContain('+ src/pages/Settings.tsx')
+    expect(retryOutput).not.toContain('still incomplete')
+    expect(retryOutput).not.toContain('\u2014')
+
+    const mergedMenu = await readFile(menuPath, 'utf8')
+    expect(mergedMenu).toContain("import('./SettingsPanel.js')")
+    expect(mergedMenu).not.toContain('userMenu.logOut')
+    expect(await readFile(join(app, 'src', 'App.tsx'), 'utf8')).toBe(appSrcBeforeRetry)
+    expect(await readFile(settingsPagePath, 'utf8')).toBe(customSettingsPage)
+    expect(existsSync(join(app, 'src', '__tests__', 'navigation.test.tsx'))).toBe(false)
+    expect(await recorded(app)).toContain('settings')
+    expect(await pendingFeatureFiles(app)).toBeUndefined()
+
+    // Second identical invocation after clean completion is a clean no-op.
+    const thirdOutput = await add(app, ['@molecule/app-settings-panel-react'])
+    expect(thirdOutput).not.toContain('The app files')
+    expect(await readFile(menuPath, 'utf8')).toBe(mergedMenu)
+    expect(await readFile(join(app, 'src', 'App.tsx'), 'utf8')).toBe(appSrcBeforeRetry)
+    expect(await pendingFeatureFiles(app)).toBeUndefined()
+  }, 300_000)
 })
 
 describe('OAuth providers', () => {
@@ -403,4 +476,150 @@ describe('adding a UI-only package (@molecule/app-footer-react) to a customized 
     expect(output).toContain('The app files of footer')
     expect(output).not.toContain('The app files of auth')
   })
+})
+
+describe('provider-var conflict retry on a second OAuth provider', () => {
+  let project: string
+  let configFile: string
+  beforeAll(async () => {
+    project = join(scratch, 'oauth-conflict-retry')
+    create(project, [
+      '--type',
+      'full-stack',
+      '--framework',
+      'react',
+      '--packages',
+      '@molecule/api-database-sqlite,@molecule/api-resource-user,@molecule/app-routing,@molecule/api-oauth-google',
+    ])
+    for (const half of ['api', 'app'])
+      await symlink(fixtureModules, join(project, half, 'node_modules'))
+    configFile = join(project, 'app', 'src', 'config.ts')
+    const customized = `// Custom OAuth config.\n${(await readFile(configFile, 'utf8')).replace(
+      "oauthProviders: ['google'],",
+      "oauthProviders: ['google'], // custom providers",
+    )}`
+    await writeFile(configFile, customized)
+  }, 300_000)
+
+  it('keeps provider-var updates pending until conflict resolution, then merges cleanly on retry', async () => {
+    const beforeConflict = await readFile(configFile, 'utf8')
+    const firstLog = await add(join(project, 'api'), ['@molecule/api-oauth-github'])
+    expect(await readFile(configFile, 'utf8')).toBe(beforeConflict)
+    expect(firstLog).toContain('has edits where these lines go')
+    expect(firstLog).toContain('Feature files for oauth are still incomplete')
+    expect(firstLog).not.toContain('\u2014')
+    expect(await pendingFeatureFiles(join(project, 'app'))).toEqual({
+      features: [],
+      varsBefore: { OAUTH_PROVIDERS: "'google'" },
+      varsAfter: { OAUTH_PROVIDERS: "'github', 'google'" },
+      conflicted: ['src/config.ts'],
+    })
+
+    // Resolve only the conflicting inline comment while preserving the custom header.
+    await writeFile(
+      configFile,
+      beforeConflict.replace(
+        "oauthProviders: ['google'], // custom providers",
+        "oauthProviders: ['google'],",
+      ),
+    )
+
+    const retryLog = await add(join(project, 'api'), ['@molecule/api-oauth-github'])
+    expect(retryLog).not.toContain('still incomplete')
+    expect(retryLog).toContain('config.ts')
+    const mergedConfig = await readFile(configFile, 'utf8')
+    expect(mergedConfig.startsWith('// Custom OAuth config.\n')).toBe(true)
+    expect(mergedConfig).toContain("oauthProviders: ['github', 'google']")
+    expect(await pendingFeatureFiles(join(project, 'app'))).toBeUndefined()
+
+    // Subsequent identical add is a clean no-op.
+    const thirdLog = await add(join(project, 'api'), ['@molecule/api-oauth-github'])
+    expect(thirdLog).not.toContain('The app files')
+    expect(await readFile(configFile, 'utf8')).toBe(mergedConfig)
+  }, 300_000)
+})
+
+describe('Day-2 customized full-stack app adding @molecule/api-two-factor-otplib with Login.tsx conflict', () => {
+  let project: string
+  let loginPath: string
+  let appTsxPath: string
+  beforeAll(async () => {
+    project = join(scratch, 'day2-two-factor-retry')
+    create(project, [
+      '--type',
+      'full-stack',
+      '--framework',
+      'react',
+      '--packages',
+      '@molecule/api-database-sqlite,@molecule/api-resource-user,@molecule/app-routing',
+    ])
+    for (const half of ['api', 'app'])
+      await symlink(fixtureModules, join(project, half, 'node_modules'))
+    appTsxPath = join(project, 'app', 'src', 'App.tsx')
+    await writeFile(appTsxPath, `// Day-2 custom routes.\n${await readFile(appTsxPath, 'utf8')}`)
+    await rm(join(project, 'app', 'src', '__tests__', 'navigation.test.tsx'), { force: true })
+    loginPath = join(project, 'app', 'src', 'pages', 'Login.tsx')
+    const customizedLogin = `// Day-2 custom login.\n${(await readFile(loginPath, 'utf8')).replace(
+      'await login({ email, password })',
+      'await login({ email: email.trim(), password })',
+    )}`
+    await writeFile(loginPath, customizedLogin)
+  }, 300_000)
+
+  it('preserves custom Login.tsx edits on conflict, merges 2FA challenge cleanly on retry, and becomes a no-op', async () => {
+    const appDir = join(project, 'app')
+    const loginBefore = await readFile(loginPath, 'utf8')
+
+    const firstOutput = await add(project, ['@molecule/api-two-factor-otplib'])
+    expect(await readFile(loginPath, 'utf8')).toBe(loginBefore)
+    expect(firstOutput).toContain('Login.tsx has edits where these lines go')
+    const incompleteLine = firstOutput.split('\n').find((line) => line.includes('still incomplete'))
+    expect(incompleteLine).toBeTruthy()
+    expect(incompleteLine).not.toContain('\u2014')
+    expect(await recorded(appDir)).not.toContain('two-factor')
+    expect(await recorded(appDir)).not.toContain('settings')
+    expect(await pendingFeatureFiles(appDir)).toEqual({
+      features: ['settings', 'two-factor'],
+      conflicted: ['src/pages/Login.tsx'],
+    })
+
+    // Non-conflicting files landed and preserved Day-2 App.tsx customization + deleted navigation test.
+    expect(existsSync(join(appDir, 'src', 'pages', 'Settings.tsx'))).toBe(true)
+    expect(existsSync(join(appDir, 'src', 'components', 'SettingsPanel.tsx'))).toBe(true)
+    expect(existsSync(join(appDir, 'src', '__tests__', 'navigation.test.tsx'))).toBe(false)
+    const appTsxAfterFirst = await readFile(appTsxPath, 'utf8')
+    expect(appTsxAfterFirst.startsWith('// Day-2 custom routes.\n')).toBe(true)
+    expect(appTsxAfterFirst).toContain("path: '/settings'")
+
+    // Resolve the conflicting login() line while keeping the custom Day-2 Login.tsx header.
+    await writeFile(
+      loginPath,
+      loginBefore.replace(
+        'await login({ email: email.trim(), password })',
+        'await login({ email, password })',
+      ),
+    )
+
+    const retryOutput = await add(project, ['@molecule/api-two-factor-otplib'])
+    expect(retryOutput).toContain('~ app/src/pages/Login.tsx')
+    expect(retryOutput).not.toContain('~ app/src/App.tsx')
+    expect(retryOutput).not.toContain('+ app/src/pages/Settings.tsx')
+    expect(retryOutput).not.toContain('still incomplete')
+    expect(retryOutput).not.toContain('\u2014')
+
+    const mergedLogin = await readFile(loginPath, 'utf8')
+    expect(mergedLogin.startsWith('// Day-2 custom login.\n')).toBe(true)
+    expect(mergedLogin).toContain('twoFactorRequired')
+    expect(mergedLogin).toContain('login-two-factor')
+    expect(await readFile(appTsxPath, 'utf8')).toBe(appTsxAfterFirst)
+    expect(existsSync(join(appDir, 'src', '__tests__', 'navigation.test.tsx'))).toBe(false)
+    expect(await recorded(appDir)).toEqual(
+      expect.arrayContaining(['auth', 'settings', 'two-factor']),
+    )
+    expect(await pendingFeatureFiles(appDir)).toBeUndefined()
+
+    const thirdOutput = await add(project, ['@molecule/api-two-factor-otplib'])
+    expect(thirdOutput).not.toContain('The app files')
+    expect(await readFile(loginPath, 'utf8')).toBe(mergedLogin)
+  }, 300_000)
 })

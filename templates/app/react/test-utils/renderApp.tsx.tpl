@@ -6,7 +6,9 @@
  *   `mockFetch()` guard. Returns `Promise<MountedApp>` (`{ container, rerender, unmount }`).
  * - `renderApp(element, { setupProviders? = true })`: mounts any React element with auto provider init.
  * - `createTestSession(overrides?)`, `jsonResponse(body, status = 200, headers?)`,
- *   `mockFetch(routes?)`, `waitForCondition(fn, { timeoutMs?, message?, container? })`,
+ *   `mockFetch(routes?)` (passes `parsedUrl`, `pathname`, `searchParams`, and raw `url` to handlers
+ *   and tracks `errors`),
+ *   `waitForCondition(fn, { timeoutMs?, message?, container?, allowFetchHandlerErrors? })`,
  *   `clearQueryCache()`, `cleanupMountedApps()`.
  *
  * @module
@@ -54,7 +56,17 @@ export interface RenderRouteSession {
 export interface MockFetchRequest {
   method: string
   url: string
+  parsedUrl: URL
+  pathname: string
+  searchParams: URLSearchParams
   init?: RequestInit
+}
+
+/** Error recorded when a {@link MockFetchHandler} throws or an unmocked request fires. */
+export interface MockFetchHandlerError {
+  readonly method: string
+  readonly url: string
+  readonly error: unknown
 }
 
 /** JSON response descriptor accepted by {@link mockFetch} and {@link RenderRouteOptions.fetch}. */
@@ -80,6 +92,7 @@ export type MockFetchRoutes =
 export interface MockFetchController {
   readonly calls: ReadonlyArray<MockFetchRequest>
   readonly pending: ReadonlyArray<MockFetchRequest>
+  readonly errors: ReadonlyArray<MockFetchHandlerError>
   restore: () => void
 }
 
@@ -116,6 +129,11 @@ export interface WaitForConditionOptions {
   message?: string
   /** Optional DOM container to summarize in timeout diagnostics (defaults to the active mount or `document.body`). */
   container?: ParentNode | null
+  /**
+   * When `true`, suppress immediate failure when an active {@link mockFetch} handler throws
+   * while waiting for the condition. Defaults to `false`.
+   */
+  allowFetchHandlerErrors?: boolean
 }
 
 /** Handle returned by {@link renderApp} for rerendering and cleanup. */
@@ -128,6 +146,8 @@ export interface MountedApp {
 interface FetchTrackerState {
   readonly pending: MockFetchRequest[]
   readonly recent: Array<{ method: string; url: string; outcome: string }>
+  readonly handlerErrors: MockFetchHandlerError[]
+  acknowledgedErrorCount: number
 }
 
 let providersPromise: Promise<void> | null = null
@@ -202,6 +222,30 @@ export function jsonResponse(
   })
 }
 
+function resolveMockFetchBaseUrl(): string {
+  try {
+    const href = globalThis.location?.href
+    if (typeof href === 'string' && href) {
+      const candidate = new URL(href)
+      if (candidate.protocol === 'http:' || candidate.protocol === 'https:') {
+        return candidate.href
+      }
+    }
+  } catch (_error) {
+    // Fall back to http://localhost when globalThis.location is absent or non-HTTP.
+  }
+  return 'http://localhost'
+}
+
+/**
+ * Parse a relative or absolute request URL for {@link mockFetch}. Relative URLs resolve
+ * against `globalThis.location.href` when it is an HTTP(S) URL, otherwise `http://localhost`.
+ * Absolute URLs (including authenticated URLs and query strings) are preserved intact.
+ */
+function parseMockFetchUrl(rawUrl: string): URL {
+  return new URL(rawUrl, resolveMockFetchBaseUrl())
+}
+
 function matchMockFetchRoute(
   routes: Record<string, Response | MockFetchResponse | MockFetchHandler>,
   method: string,
@@ -210,7 +254,7 @@ function matchMockFetchRoute(
   let pathname = url
   let pathWithQuery = url
   try {
-    const parsed = new URL(url, 'http://localhost')
+    const parsed = parseMockFetchUrl(url)
     pathname = parsed.pathname
     pathWithQuery = `${parsed.pathname}${parsed.search}`
   } catch (_error) {
@@ -261,7 +305,12 @@ function toMockResponse(value: Response | MockFetchResponse): Response {
 export function mockFetch(routes?: MockFetchRoutes): MockFetchController {
   const previousFetch = globalThis.fetch
   const calls: MockFetchRequest[] = []
-  const tracker: FetchTrackerState = { pending: [], recent: [] }
+  const tracker: FetchTrackerState = {
+    pending: [],
+    recent: [],
+    handlerErrors: [],
+    acknowledgedErrorCount: 0,
+  }
   activeFetchTrackers.push(tracker)
   let restored = false
 
@@ -277,7 +326,15 @@ export function mockFetch(routes?: MockFetchRoutes): MockFetchController {
     ).toUpperCase()
     const url =
       typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
-    const req: MockFetchRequest = { method, url, init }
+    const parsedUrl = parseMockFetchUrl(url)
+    const req: MockFetchRequest = {
+      method,
+      url,
+      parsedUrl,
+      pathname: parsedUrl.pathname,
+      searchParams: parsedUrl.searchParams,
+      init,
+    }
     calls.push(req)
     tracker.pending.push(req)
 
@@ -301,6 +358,7 @@ export function mockFetch(routes?: MockFetchRoutes): MockFetchController {
         `Unexpected unmocked HTTP request: ${method} ${url}. Pass a response via mockFetch(...) or renderRoute(path, { fetch: ... }).`,
       )
     } catch (error) {
+      tracker.handlerErrors.push({ method, url, error })
       if (!(
         error instanceof Error && error.message.startsWith('Unexpected unmocked HTTP request:')
       )) {
@@ -321,6 +379,7 @@ export function mockFetch(routes?: MockFetchRoutes): MockFetchController {
   return {
     calls,
     pending: tracker.pending,
+    errors: tracker.handlerErrors,
     restore(): void {
       if (restored) return
       restored = true
@@ -442,10 +501,29 @@ async function collectWaitDiagnostics(explicitContainer?: ParentNode | null): Pr
   return `Diagnostics: ${parts.join('; ')}`
 }
 
+function findUnhandledFetchHandlerError(): MockFetchHandlerError | undefined {
+  for (let i = activeFetchTrackers.length - 1; i >= 0; i -= 1) {
+    const tracker = activeFetchTrackers[i]!
+    if (tracker.pending.length > 0) return undefined
+    if (tracker.handlerErrors.length > tracker.acknowledgedErrorCount) {
+      return tracker.handlerErrors[tracker.acknowledgedErrorCount]
+    }
+  }
+  return undefined
+}
+
+function acknowledgeFetchHandlerErrors(): void {
+  for (const tracker of activeFetchTrackers) {
+    tracker.acknowledgedErrorCount = tracker.handlerErrors.length
+  }
+}
+
 /**
  * Wait for a DOM or state condition inside React `act()` without hardcoded sleep loops.
  * Accepts either a truthy predicate or an assertion callback that throws until ready.
- * On timeout, includes actionable route, active-mount, fetch, alert, loading, and DOM diagnostics.
+ * Surfaces thrown {@link mockFetch} handler errors immediately once microtasks settle
+ * (unless `allowFetchHandlerErrors: true`), and includes route, active-mount, fetch,
+ * alert, loading, and DOM diagnostics on failure.
  */
 export async function waitForCondition<T>(
   condition: () => T | Promise<T>,
@@ -467,11 +545,28 @@ export async function waitForCondition<T>(
         value = await condition()
       })
       if (value !== false && value !== null && value !== undefined) {
+        acknowledgeFetchHandlerErrors()
         return value as Exclude<T, false | null | undefined>
       }
       lastError = undefined
     } catch (error) {
       lastError = error
+    }
+
+    if (!options?.allowFetchHandlerErrors && (microtaskPasses >= 2 || zeroTicked)) {
+      const handlerError = findUnhandledFetchHandlerError()
+      if (handlerError) {
+        const diagnostics = await collectWaitDiagnostics(options?.container)
+        const detail = options?.message ? ` while waiting (${options.message})` : ''
+        const causeMessage =
+          handlerError.error instanceof Error
+            ? handlerError.error.message
+            : String(handlerError.error)
+        throw new Error(
+          `Mock fetch handler threw during ${handlerError.method} ${handlerError.url}${detail}: ${causeMessage}\n${diagnostics}`,
+          { cause: handlerError.error },
+        )
+      }
     }
 
     const elapsed = Date.now() - started

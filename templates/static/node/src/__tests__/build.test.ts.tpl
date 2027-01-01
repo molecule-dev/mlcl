@@ -1,4 +1,8 @@
 import { randomBytes } from 'node:crypto'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { afterEach, describe, expect, it } from 'vitest'
 
 import {
   createStaticSiteFixtureManager,
@@ -8,7 +12,6 @@ import {
   type StaticSiteLocalhostProsePolicy,
   type StaticSitePublicationPolicyCheck,
 } from '@molecule/api-static-site/testing'
-import { afterEach, describe, it } from 'vitest'
 
 import { buildSite } from '../build.js'
 import { loadPosts, type Post } from '../content.js'
@@ -16,24 +19,19 @@ import { DEFAULT_SITE_ROUTES, type SiteRoutePolicy } from '../render.js'
 import { absoluteUrl, normalizeBasePath, withBase } from '../site.js'
 import { composeSiteHooks, defineSiteHooks, siteHooks } from '../site-hooks.js'
 
-const DEFAULT_PUBLIC_FILES = {
-  'site.css': 'body { margin: 0; }\n',
-} as const
+const DEFAULT_PUBLIC_FILES = { 'site.css': 'body { margin: 0; }\n' } as const
 
 const fixtureManager = createStaticSiteFixtureManager({
   prefix: 'static-node-test-',
   publicFiles: DEFAULT_PUBLIC_FILES,
 })
 
-/** Active route policy combining engine defaults with any project `siteHooks.routes` overrides. */
+/** Active route policy combining defaults with project `siteHooks.routes`. */
 export function effectiveRoutes(): SiteRoutePolicy {
   return { ...DEFAULT_SITE_ROUTES, ...siteHooks.routes }
 }
 
-/**
- * Create an isolated temporary static-site fixture (`root`, `postsDir`, `publicDir`, `outDir`)
- * automatically removed after each test. Reuse from additional project test files.
- */
+/** Create a temporary static-site fixture removed after each test. */
 export function makeFixture(
   posts: Record<string, string>,
   options?: Omit<StaticSiteFixtureOptions, 'prefix'>,
@@ -41,20 +39,15 @@ export function makeFixture(
   return fixtureManager.create(posts, options)
 }
 
-/** Remove any temporary directories created via {@link makeFixture}. */
+/** Remove temporary directories created via {@link makeFixture}. */
 export function cleanupFixtures(): void {
   fixtureManager.cleanup()
 }
 
-/**
- * Engine verification allows `http://localhost:3000` in technical prose while rejecting localhost
- * deployment URLs. If your project's `validateDist` intentionally forbids localhost or loopback
- * mentions in prose or feeds, set `{ mode: 'forbid', rejectError: /Loopback hostname/i }`
- * (matching your validator error) so both your strict hook and isolated engine checks run.
- */
+/** Set `{ mode: 'forbid', rejectError: /Loopback hostname/i }` if `validateDist` forbids localhost prose. */
 const localhostProsePolicy: StaticSiteLocalhostProsePolicy = { mode: 'allow' }
 
-/** Add project-specific publication rules here without weakening core engine safety checks. */
+/** Project-specific publication rules alongside core engine checks. */
 const publicationPolicies: readonly StaticSitePublicationPolicyCheck<Post>[] = []
 
 afterEach(() => {
@@ -80,3 +73,47 @@ registerStaticSiteConformanceSuite(
     publicationPolicies,
   },
 )
+
+describe('published JSON and artifact contracts', () => {
+  it('writes typed posts.json, excludes drafts, and emits site.css and post HTML', async () => {
+    const siteUrl = 'https://notes.example.com'
+    const fixture = makeFixture({
+      'published-note.md':
+        '---\ntitle: Published Note\ndate: 2026-07-01\ndescription: Verified JSON.\ntags: [guides, notes]\n---\n\nBody.\n',
+      'draft-note.md':
+        '---\ntitle: Hidden Draft\ndate: 2026-07-02\ndescription: Draft.\ntags: [drafts]\ndraft: true\n---\n\nDraft.\n',
+    })
+    const summary = await buildSite({
+      rootDir: fixture.root,
+      postsDir: fixture.postsDir,
+      publicDir: fixture.publicDir,
+      outDir: fixture.outDir,
+      siteUrl,
+      basePath: '/',
+    })
+    const routes = effectiveRoutes()
+    const rows = JSON.parse(readFileSync(join(summary.emitRoot, 'posts.json'), 'utf8')) as unknown[]
+    expect(Array.isArray(rows)).toBe(true)
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({
+      slug: 'published-note',
+      title: 'Published Note',
+      date: '2026-07-01',
+      description: 'Verified JSON.',
+      tags: ['guides', 'notes'],
+      url: absoluteUrl(routes.postPath('published-note'), siteUrl, '/'),
+    })
+    const htmlPath = (slug: string): string =>
+      join(
+        summary.emitRoot,
+        ...routes
+          .postPath(slug)
+          .replace(/^\/+|\/+$/g, '')
+          .split('/'),
+        'index.html',
+      )
+    expect(existsSync(join(summary.emitRoot, 'site.css'))).toBe(true)
+    expect(existsSync(htmlPath('published-note'))).toBe(true)
+    expect(existsSync(htmlPath('draft-note'))).toBe(false)
+  })
+})

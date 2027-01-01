@@ -172,6 +172,7 @@ export async function writeAddedFeatureFiles(input: {
         changes.conflicted.push({ path, diff: renderingDiff(path, base, theirs) })
         continue
       }
+      if (merged === ours) continue
       await writeFile(target, merged)
       changes.merged.push(path)
     }

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import {
   existsSync,
   mkdirSync,
@@ -11,6 +12,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+import ts from 'typescript'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { compactScaffoldResult } from '../../../mcp/src/scaffold-args.js'
@@ -934,5 +936,320 @@ export const provider = (globalThis[SINGLETON_KEY] ??= createProvider())
     await expect(freshAfterRestart!.get('/api/ping')).rejects.toThrow(
       /Test client cannot be used after api\.cleanup\(\)/,
     )
+  })
+
+  it('Wave 37E: testServer closes both SQLite and bonded PostgreSQL pools without early return and supports optional StartTestApiOptions with DATABASE_URL/env restoration', async () => {
+    const dir = makeTempDir('mlcl-test-server-coexist-')
+    await createApiProject(dir, 'coexist-api')
+
+    const helperPath = join(dir, 'src', 'test-utils', 'testServer.ts')
+    const helperSrc = readFileSync(helperPath, 'utf8')
+    expect(helperSrc).not.toContain('\u2014')
+    expect(helperSrc).toContain('export interface StartTestApiOptions')
+    expect(helperSrc).toContain('export async function startTestApi(options?: StartTestApiOptions)')
+    expect(helperSrc).toContain('DATABASE_URL: process.env.DATABASE_URL')
+    expect(helperSrc).toContain('@molecule/api-database-sqlite')
+    expect(helperSrc).toContain('@molecule/api-database-postgresql')
+    expect(helperSrc).toContain('@molecule/api-database')
+    // Must not early-return immediately after sqlite.closeDefaultPool().
+    expect(helperSrc).not.toMatch(/await\s+sqlite\.closeDefaultPool\(\)\s*\n\s*return\b/)
+
+    // Transpile the generated testServer.ts to ESM JS inside the isolated temp project so Node
+    // resolves @molecule/api-database* purely from dir/node_modules (independent of workspace root).
+    const compiledHelper = ts.transpileModule(helperSrc, {
+      compilerOptions: {
+        module: ts.ModuleKind.ESNext,
+        target: ts.ScriptTarget.ES2022,
+      },
+    }).outputText
+    writeFileSync(join(dir, 'src', 'test-utils', 'testServer.js'), compiledHelper)
+
+    const localMolDir = join(dir, 'node_modules', '@molecule')
+    mkdirSync(localMolDir, { recursive: true })
+    const writeStub = (pkg: string, entry: string, code: string): void => {
+      const stubDir = join(localMolDir, pkg)
+      mkdirSync(stubDir, { recursive: true })
+      writeFileSync(
+        join(stubDir, 'package.json'),
+        JSON.stringify({ name: `@molecule/${pkg}`, type: 'module', main: `./${entry}` }),
+      )
+      writeFileSync(join(stubDir, entry), code)
+    }
+
+    writeStub(
+      'api-testing',
+      'index.mjs',
+      `export async function createTestApp(server) {
+  if (!server.listening) {
+    await new Promise((res, rej) => { server.once('error', rej); server.listen(0, '127.0.0.1', () => res()) })
+  }
+  const baseUrl = 'http://127.0.0.1:' + server.address().port
+  const makeClient = () => ({
+    baseUrl,
+    async request(method, path) {
+      const res = await fetch(baseUrl + path, { method })
+      const text = await res.text()
+      let body
+      try { body = text ? JSON.parse(text) : undefined } catch {}
+      return { status: res.status, ok: res.ok, headers: res.headers, text, body, setCookies: [] }
+    },
+    get(p) { return this.request('GET', p) },
+    post(p) { return this.request('POST', p) },
+    put(p) { return this.request('PUT', p) },
+    patch(p) { return this.request('PATCH', p) },
+    delete(p) { return this.request('DELETE', p) },
+    getCookies: () => ({}),
+    clearCookies: () => {},
+  })
+  const root = makeClient()
+  return {
+    ...root,
+    server,
+    createClient: () => makeClient(),
+    close: () => new Promise((res, rej) => server.listening ? server.close((e) => e ? rej(e) : res()) : res()),
+  }
+}
+`,
+    )
+
+    writeStub(
+      'api-database-sqlite',
+      'index.mjs',
+      `const state = () => globalThis.__mlclW37CoexistPools
+export const pool = {
+  async end() {
+    state().sqliteProxyEndCalls += 1
+    throw new Error('sqlite lazy proxy end() should not be re-invoked after closeDefaultPool()')
+  },
+}
+export async function closeDefaultPool() {
+  state().sqliteCloseCalls += 1
+}
+`,
+    )
+    writeStub(
+      'api-database-postgresql',
+      'index.mjs',
+      `const state = () => globalThis.__mlclW37CoexistPools
+export const pool = {
+  async end() {
+    throw new Error('pg lazy proxy end() should not be re-invoked after closeDefaultPool()')
+  },
+}
+export async function closeDefaultPool() {
+  state().pgCloseCalls += 1
+}
+`,
+    )
+    writeStub(
+      'api-database',
+      'index.mjs',
+      `import { pool as sqlitePool } from '@molecule/api-database-sqlite'
+const state = () => globalThis.__mlclW37CoexistPools
+const customBondedPool = {
+  async end() {
+    state().bondedEndCalls += 1
+    if (state().throwAlreadyClosedOnBondedEnd) {
+      throw new Error('Called end on pool more than once')
+    }
+  },
+}
+export function hasPool() {
+  return true
+}
+export function getPool() {
+  return state().activePoolKind === 'sqlite-proxy' ? sqlitePool : customBondedPool
+}
+`,
+    )
+
+    writeFileSync(
+      join(dir, 'src', 'server.js'),
+      [
+        "import { createServer } from 'node:http'",
+        'export async function create() {',
+        '  if (globalThis.__mlclW37FailBoot) throw new Error("boot-exploded")',
+        '  return createServer((_req, res) => {',
+        '    res.writeHead(200, { "content-type": "application/json" })',
+        '    res.end(JSON.stringify({',
+        '      databaseUrl: process.env.DATABASE_URL ?? null,',
+        '      sqlitePath: process.env.SQLITE_PATH ?? null,',
+        '      customFlag: process.env.W37_CUSTOM_FLAG ?? null,',
+        '      unsetVar: process.env.W37_UNSET_ME ?? null,',
+        '      nodeEnv: process.env.NODE_ENV ?? null,',
+        '    }))',
+        '  })',
+        '}',
+      ].join('\n'),
+    )
+
+    const runnerPath = join(dir, 'verify-coexist.mjs')
+    writeFileSync(
+      runnerPath,
+      `import { startTestApi } from './src/test-utils/testServer.js'
+
+const state = (globalThis.__mlclW37CoexistPools = {
+  sqliteCloseCalls: 0,
+  sqliteProxyEndCalls: 0,
+  pgCloseCalls: 0,
+  bondedEndCalls: 0,
+  throwAlreadyClosedOnBondedEnd: false,
+  activePoolKind: 'custom-pg',
+})
+
+process.env.DATABASE_URL = 'postgresql://orig@localhost:5432/orig'
+delete process.env.SQLITE_PATH
+process.env.NODE_ENV = 'development'
+delete process.env.W37_CUSTOM_FLAG
+process.env.W37_UNSET_ME = 'keep-me'
+
+const results = {}
+
+// 1. Coexistence with databaseUrl + custom env overrides + already-closed pool tolerance.
+const pgApi = await startTestApi({
+  databaseUrl: 'postgresql://test@127.0.0.1:5432/coexist',
+  env: { W37_CUSTOM_FLAG: 'on', W37_UNSET_ME: undefined },
+})
+try {
+  results.pgEnv = (await pgApi.get('/env')).body
+  results.afterBootCounts = { ...state }
+  state.throwAlreadyClosedOnBondedEnd = true
+  await pgApi.restart()
+  results.afterRestartCounts = { ...state }
+} finally {
+  await pgApi.cleanup()
+}
+results.afterCleanupCounts = { ...state }
+results.restoredAfterPg = {
+  databaseUrl: process.env.DATABASE_URL ?? null,
+  sqlitePath: process.env.SQLITE_PATH ?? null,
+  nodeEnv: process.env.NODE_ENV ?? null,
+  customFlag: process.env.W37_CUSTOM_FLAG ?? null,
+  unsetVar: process.env.W37_UNSET_ME ?? null,
+}
+
+// 2. Explicit SQLITE_PATH alongside databaseUrl is honored and restored.
+const dualApi = await startTestApi({
+  databaseUrl: 'postgresql://test@127.0.0.1:5432/dual',
+  env: { SQLITE_PATH: '/explicit/dual.db' },
+})
+try {
+  results.dualEnv = (await dualApi.get('/env')).body
+} finally {
+  await dualApi.cleanup()
+}
+results.restoredAfterDual = {
+  databaseUrl: process.env.DATABASE_URL ?? null,
+  sqlitePath: process.env.SQLITE_PATH ?? null,
+}
+
+// 3. Zero-arg startTestApi() preserves isolated temp SQLITE_PATH and skips re-opening sqlite lazy proxy.
+state.activePoolKind = 'sqlite-proxy'
+state.throwAlreadyClosedOnBondedEnd = false
+const sqliteApi = await startTestApi()
+try {
+  results.sqliteDbPath = sqliteApi.dbPath
+  results.sqliteEnv = (await sqliteApi.get('/env')).body
+} finally {
+  await sqliteApi.cleanup()
+}
+results.sqliteProxyEndCalls = state.sqliteProxyEndCalls
+results.restoredAfterSqlite = {
+  databaseUrl: process.env.DATABASE_URL ?? null,
+  sqlitePath: process.env.SQLITE_PATH ?? null,
+}
+
+// 4. Failed startup with databaseUrl/env still restores DATABASE_URL and custom env cleanly.
+globalThis.__mlclW37FailBoot = true
+let bootFailed = false
+try {
+  await startTestApi({
+    databaseUrl: 'postgresql://fail@127.0.0.1:5432/fail',
+    env: { W37_CUSTOM_FLAG: 'fail-flag', W37_UNSET_ME: undefined },
+  })
+} catch (err) {
+  bootFailed = err instanceof Error && err.message === 'boot-exploded'
+} finally {
+  globalThis.__mlclW37FailBoot = false
+}
+results.bootFailed = bootFailed
+results.restoredAfterBootFail = {
+  databaseUrl: process.env.DATABASE_URL ?? null,
+  sqlitePath: process.env.SQLITE_PATH ?? null,
+  nodeEnv: process.env.NODE_ENV ?? null,
+  customFlag: process.env.W37_CUSTOM_FLAG ?? null,
+  unsetVar: process.env.W37_UNSET_ME ?? null,
+}
+
+console.log(JSON.stringify(results))
+`,
+    )
+
+    const raw = execFileSync(process.execPath, [runnerPath], {
+      cwd: dir,
+      encoding: 'utf8',
+      timeout: 30_000,
+    })
+    const results = JSON.parse(raw.trim()) as {
+      pgEnv: Record<string, string | null>
+      afterBootCounts: Record<string, number>
+      afterRestartCounts: Record<string, number>
+      afterCleanupCounts: Record<string, number>
+      restoredAfterPg: Record<string, string | null>
+      dualEnv: Record<string, string | null>
+      restoredAfterDual: Record<string, string | null>
+      sqliteDbPath: string
+      sqliteEnv: Record<string, string | null>
+      sqliteProxyEndCalls: number
+      restoredAfterSqlite: Record<string, string | null>
+      bootFailed: boolean
+      restoredAfterBootFail: Record<string, string | null>
+    }
+
+    expect(results.pgEnv).toEqual({
+      databaseUrl: 'postgresql://test@127.0.0.1:5432/coexist',
+      sqlitePath: null,
+      customFlag: 'on',
+      unsetVar: null,
+      nodeEnv: 'test',
+    })
+    expect(results.afterBootCounts.sqliteCloseCalls).toBe(1)
+    expect(results.afterBootCounts.pgCloseCalls).toBe(1)
+    expect(results.afterBootCounts.bondedEndCalls).toBe(1)
+    expect(results.afterBootCounts.sqliteProxyEndCalls).toBe(0)
+    expect(results.afterRestartCounts.sqliteCloseCalls).toBe(2)
+    expect(results.afterRestartCounts.pgCloseCalls).toBe(2)
+    expect(results.afterRestartCounts.bondedEndCalls).toBe(2)
+    expect(results.afterCleanupCounts.sqliteCloseCalls).toBe(3)
+    expect(results.afterCleanupCounts.pgCloseCalls).toBe(3)
+    expect(results.afterCleanupCounts.bondedEndCalls).toBe(3)
+    expect(results.restoredAfterPg).toEqual({
+      databaseUrl: 'postgresql://orig@localhost:5432/orig',
+      sqlitePath: null,
+      nodeEnv: 'development',
+      customFlag: null,
+      unsetVar: 'keep-me',
+    })
+    expect(results.dualEnv.databaseUrl).toBe('postgresql://test@127.0.0.1:5432/dual')
+    expect(results.dualEnv.sqlitePath).toBe('/explicit/dual.db')
+    expect(results.restoredAfterDual).toEqual({
+      databaseUrl: 'postgresql://orig@localhost:5432/orig',
+      sqlitePath: null,
+    })
+    expect(results.sqliteEnv.sqlitePath).toBe(results.sqliteDbPath)
+    expect(results.sqliteEnv.databaseUrl).toBe('postgresql://orig@localhost:5432/orig')
+    expect(results.sqliteProxyEndCalls).toBe(0)
+    expect(results.restoredAfterSqlite).toEqual({
+      databaseUrl: 'postgresql://orig@localhost:5432/orig',
+      sqlitePath: null,
+    })
+    expect(results.bootFailed).toBe(true)
+    expect(results.restoredAfterBootFail).toEqual({
+      databaseUrl: 'postgresql://orig@localhost:5432/orig',
+      sqlitePath: null,
+      nodeEnv: 'development',
+      customFlag: null,
+      unsetVar: 'keep-me',
+    })
   })
 })

@@ -9047,6 +9047,8 @@
         "isProviderMissingError",
         "isAbortError",
         "throwIfAborted",
+        "normalizeValidSummaryModel",
+        "isValidSummaryModel",
         "summarizeStrict",
         "EvaluatedSummaryValidation",
         "SummarizeConstraints",
@@ -9084,7 +9086,7 @@
         "ai summary",
         "shorten long text"
       ],
-      "quickStart": "import { setProvider, summarizeStrict } from '@molecule/api-ai-summarization'\nimport { provider as llmSummarizer } from '@molecule/api-ai-summarization-llm'\n\nsetProvider(llmSummarizer)\n\nconst result = await summarizeStrict({\n  text: 'Long article text to summarize.',\n  format: 'tldr',\n  maxWords: 25,\n  maxCharacters: 160,\n})\nif (result.available) {\n  console.log(result.summary, result.model)\n} else {\n  console.log('Unavailable:', result.reason)\n}"
+      "quickStart": "import { summarizeStrict } from '@molecule/api-ai-summarization'\nimport { provider as llmSummarizer } from '@molecule/api-ai-summarization-llm'\n\nconst result = await summarizeStrict(\n  { text: 'Long article text to summarize.', format: 'tldr', maxWords: 25, maxCharacters: 160 },\n  {\n    summarizers: [llmSummarizer],\n    prompt: 'section-tldr-v1',\n    requireMetadata: true,\n    policyId: 'strict-v1',\n    validateSummary: (s) => !s.includes('TBD'),\n  },\n)\nif (result.available) {\n  console.log(result.summary, result.model)\n} else {\n  // Keep unavailable output explicit; never fabricate local prose fallbacks.\n  console.log('Unavailable:', result.reason)\n}"
     },
     "@molecule/api-ai-summarization-llm": {
       "language": "typescript",
@@ -9175,7 +9177,7 @@
         "build time summaries",
         "cache summaries by hash"
       ],
-      "quickStart": "import {\n  createFileSummaryCache,\n  createProvider as createSummarizer,\n  createPublishedSummaries,\n} from '@molecule/api-ai-summarization-llm'\nimport { createProvider as createOpenai } from '@molecule/api-ai-openai'\n\nconst key = process.env.OPENAI_API_KEY?.trim()\nconst { items } = await createPublishedSummaries(\n  [\n    {\n      id: 'intro',\n      input: {\n        text: 'SOURCE_TEXT_SENTINEL: Replicas flush WAL first.',\n        focus: 'FOCUS_SENTINEL: durability',\n      },\n    },\n  ],\n  {\n    cache: createFileSummaryCache('.cache/summaries.json'),\n    summarizers: key ? [createSummarizer({ aiProvider: createOpenai({ apiKey: key }) })] : [],\n    prompt: 'PROVENANCE_PROMPT_SENTINEL: v1',\n    requireMetadata: true,\n    onProviderError: 'throw',\n    saveCache: true,\n    defaults: { format: 'tldr', maxWords: 25, maxCharacters: 180, sentences: 1 },\n  },\n)"
+      "quickStart": "import {\n  createFileSummaryCache,\n  createProvider,\n  createPublishedSummaries,\n  withSummaryPolicy,\n} from '@molecule/api-ai-summarization-llm'\nimport { createProvider as createOpenai } from '@molecule/api-ai-openai'\n\nconst key = process.env.OPENAI_API_KEY?.trim()\nconst summarizers = key\n  ? [\n      withSummaryPolicy(createProvider({ aiProvider: createOpenai({ apiKey: key }) }), {\n        id: 'v1',\n        validate: (s) => !s.includes('TBD'),\n      }),\n    ]\n  : []\nconst { items } = await createPublishedSummaries(\n  [\n    {\n      id: 'intro',\n      input: {\n        text: 'SOURCE_TEXT_SENTINEL: Replicas flush WAL.',\n        focus: 'FOCUS_SENTINEL: durability',\n      },\n    },\n  ],\n  {\n    cache: createFileSummaryCache('.cache/summaries.json'),\n    summarizers,\n    prompt: 'PROVENANCE_PROMPT_SENTINEL: v1',\n    requireMetadata: true,\n    onProviderError: 'throw',\n    saveCache: true,\n    defaults: { format: 'tldr', maxWords: 25, maxCharacters: 180, sentences: 1 },\n  },\n)"
     },
     "@molecule/api-ai-summarization-molecule": {
       "language": "typescript",
@@ -9286,6 +9288,9 @@
         "inlineLocalScriptCommand",
         "inlineScriptRunawaySentence",
         "INLINE_SCRIPT_BUDGET_MS",
+        "hasEditReplacementField",
+        "normalizeEditReplacement",
+        "normalizeExpectedRevision",
         "normalizeToolInput",
         "missingParamError",
         "guardToolExecute",
@@ -9293,6 +9298,10 @@
         "ToolInputError",
         "NormalizableSchema",
         "NormalizedInput",
+        "EDIT_REPLACEMENT_KEY_GROUPS",
+        "EDIT_REPLACEMENT_ALL_KEYS",
+        "NormalizedEditReplacementResult",
+        "NormalizeEditReplacementOptions",
         "GuardOptions",
         "diffLineCount",
         "defaultCanonicalizePath",
@@ -37685,6 +37694,11 @@
       "description": "Booking/reservation resource with availability checking, lifecycle management, rescheduling, and resource-scoped queries.",
       "stack": "api",
       "exports": [
+        "registerBookingAuthorizer",
+        "unregisterBookingAuthorizer",
+        "clearBookingAuthorizers",
+        "getBookingAuthorizer",
+        "authorizeBookingAction",
         "book",
         "cancel",
         "checkAvailability",
@@ -37706,6 +37720,10 @@
         "TimeSlot",
         "BookingQuery",
         "PaginatedResult",
+        "BookingAuthorizationAction",
+        "BookingAuthorizationDecision",
+        "BookingAuthorizationContext",
+        "BookingAuthorizer",
         "BookingRow",
         "toBooking",
         "computeEndTime",
@@ -37856,7 +37874,7 @@
         "appointment booking",
         "book a slot"
       ],
-      "quickStart": "import { routes, requestHandlerMap } from '@molecule/api-resource-booking'\n\n// Wired by mlcl inject (all routes require authenticate):\n// GET    /bookings/availability/:resourceType/:resourceId?date=YYYY-MM-DD[&duration=60]\n// POST   /bookings                       — create (starts 'pending', 409 on overlap)\n// GET    /bookings                       — the caller's bookings\n// GET    /bookings/:id\n// POST   /bookings/:id/cancel | /confirm | /complete\n// PUT    /bookings/:id/reschedule"
+      "quickStart": "import { routes, requestHandlerMap } from '@molecule/api-resource-booking'\n\n// Wired by mlcl inject (all routes require authenticate):\n// GET    /bookings/availability/:resourceType/:resourceId?date=YYYY-MM-DD[&duration=60]\n// POST   /bookings                       (create, starts 'pending', 409 on overlap)\n// GET    /bookings                       (caller's own bookings)\n// GET    /bookings/:id\n// POST   /bookings/:id/cancel | /confirm | /complete\n// PUT    /bookings/:id/reschedule"
     },
     "@molecule/api-resource-bookmark": {
       "language": "typescript",
@@ -47801,6 +47819,7 @@
         "SiteConfigOverrides",
         "SiteRoutePolicy",
         "StaticSitePost",
+        "StaticSitePostWith",
         "PublishedSiteAssets",
         "RenderPostHookContext",
         "ExtraFilesHookContext",
@@ -47869,6 +47888,7 @@
         "assertDraftsExcluded",
         "snapshotSourceFiles",
         "assertSourceFilesUnchanged",
+        "verifyPublishedSite",
         "assertPublishedSite",
         "collectConfiguredSecrets",
         "safeDecodeUri",
@@ -47905,9 +47925,17 @@
         "AssertDraftsExcludedOptions",
         "SnapshotSourcesOptions",
         "SourceSnapshot",
+        "PublishedSitePolicyCheckContext",
+        "PublishedSitePolicyCheck",
+        "PublishedSiteCheckResult",
+        "PublishedSiteVerificationFailure",
+        "PublishedSiteVerificationChecks",
         "AssertPublishedSiteOptions",
+        "VerifyPublishedSiteOptions",
+        "PublishedSiteVerificationResult",
         "PublishedSiteAssertionSummary",
         "verifyHtmlDeploymentUrls",
+        "verifyHtmlUniqueIds",
         "verifyStagedOutput"
       ],
       "secrets": [],

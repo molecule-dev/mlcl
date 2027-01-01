@@ -1,63 +1,204 @@
 import { readFile } from 'node:fs/promises'
 
-import { type ContentRecord, readContentDirectory, setProvider as setContent } from '@molecule/api-content'
-import { provider as mdContent } from '@molecule/api-content-markdown'
-import { setProvider as setMd, type TocEntry } from '@molecule/app-markdown'
-import { type MarkdownBlock, type MarkedConfig, parseMarkdownBlocks, provider as marked } from '@molecule/app-markdown-marked'
+import {
+  type ContentRecord,
+  readContentDirectory,
+  setProvider as setContent,
+} from '@molecule/api-content'
+import { provider as markdownContent } from '@molecule/api-content-markdown'
+import type { AnnotatablePost } from '@molecule/api-static-site/annotated'
+import { setProvider as setMarkdown, type TocEntry } from '@molecule/app-markdown'
+import {
+  type MarkdownBlock,
+  type MarkedConfig,
+  parseMarkdownBlocks,
+  provider as marked,
+} from '@molecule/app-markdown-marked'
 
 export { collectTags, paginate } from '@molecule/api-static-site'
 
-export interface Post {
-  slug: string; title: string; date: string; description: string; tags: string[]
-  body: string; html: string; toc: TocEntry[]; blocks: MarkdownBlock[]; readingMinutes: number
-  sourcePath: string; rawMarkdown: string; frontMatter: Record<string, unknown>; [key: string]: unknown
+/**
+ * Project-specific fields attached to {@link Post} during `siteHooks.enrichPosts`.
+ * Add typed optional fields here (or augment via `declare module './content.js'`) instead of
+ * using an untyped index signature.
+ */
+export interface PostExtensions {
+  annotated?: AnnotatablePost['annotated']
+}
+
+export interface Post extends AnnotatablePost, PostExtensions {
+  slug: string
+  title: string
+  date: string
+  description: string
+  tags: string[]
+  body: string
+  html: string
+  toc: TocEntry[]
+  blocks: MarkdownBlock[]
+  readingMinutes: number
+  sourcePath: string
+  rawMarkdown: string
+  frontMatter: Record<string, unknown>
 }
 
 export interface LoadPostsOptions {
-  basePath?: string; strict?: boolean; requiredFields?: readonly string[]
-  requireDescription?: boolean; requireTags?: boolean; requireBody?: boolean
+  basePath?: string
+  /** Include `draft: true` posts when loading content directly (defaults to `false`). */
+  includeDrafts?: boolean
+  strict?: boolean
+  requiredFields?: readonly string[]
+  requireDescription?: boolean
+  requireTags?: boolean
+  requireBody?: boolean
 }
 
 export const CONTENT_DEFAULTS: Omit<LoadPostsOptions, 'basePath'> = {}
-const SLUG_RE = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/i
-const RESERVED = new Set('about tags page posts 404 index rss atom sitemap'.split(' '))
-let ready = false
-const mdCfg = (bp?: string): MarkedConfig => { const t = bp?.trim(); return t && t !== '/' ? { basePath: t } : {} }
-export const initContentBonds = (): void => { if (!ready) { setContent(mdContent); setMd(marked); ready = true } }
 
-async function toPost(r: ContentRecord, o: { bp?: string; rd: boolean; rt: boolean; rb: boolean }): Promise<Post> {
-  const slug = r.slug.trim()
-  if (!SLUG_RE.test(slug)) throw new Error(`Invalid post slug "${r.slug}" in ${r.path}`)
-  if (RESERVED.has(slug.toLowerCase())) throw new Error(`Reserved post slug "${r.slug}" in ${r.path}`)
-  if (o.rb && !r.body.trim()) throw new Error(`${r.path}: empty body`)
-  const md = parseMarkdownBlocks(r.body, { gfm: true }, mdCfg(o.bp))
-  const fd = r.frontMatter.description
-  if (fd !== undefined && typeof fd !== 'string') throw new Error(`${r.path}: invalid "description"`)
-  const desc = typeof fd === 'string' ? fd.trim() : ''
-  if (!desc && o.rd) throw new Error(`${r.path}: missing "description"`)
-  const plain = desc ? '' : r.body.replace(/```[\s\S]*?```/g, ' ').replace(/[#>*_`[\]()]/g, ' ').replace(/\s+/g, ' ').trim()
-  const ft = r.frontMatter.tags
-  const bt = ft !== undefined && (!Array.isArray(ft) || ft.some((x) => typeof x !== 'string' || !x.trim()))
-  if (bt || (o.rt && (!Array.isArray(ft) || !ft.length))) throw new Error(`${r.path}: invalid "tags"`)
-  const tags = Array.isArray(ft) ? [...new Set(ft.map((x) => String(x).trim().toLowerCase()).filter(Boolean))] : []
-  return {
-    slug, title: r.title ?? slug, date: (r.date ?? '').slice(0, 10),
-    description: desc || (plain.length <= 160 ? plain : `${plain.slice(0, 157).trimEnd()}...`),
-    tags, body: r.body, html: md.html, toc: md.toc, blocks: md.blocks,
-    readingMinutes: Math.max(1, Math.round(r.body.trim().split(/\s+/).filter(Boolean).length / 220)),
-    sourcePath: r.path, rawMarkdown: await readFile(r.path, 'utf8'), frontMatter: r.frontMatter,
+const SLUG_RE = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/i
+const RESERVED_SLUGS = new Set([
+  'about',
+  'tags',
+  'page',
+  'posts',
+  '404',
+  'index',
+  'rss',
+  'atom',
+  'sitemap',
+])
+
+let contentBondsReady = false
+
+function buildMarkedConfig(basePath?: string): MarkedConfig {
+  const trimmed = basePath?.trim()
+  return trimmed && trimmed !== '/' ? { basePath: trimmed } : {}
+}
+
+export function initContentBonds(): void {
+  if (!contentBondsReady) {
+    setContent(markdownContent)
+    setMarkdown(marked)
+    contentBondsReady = true
   }
 }
 
-/** Reads/validates Markdown only; put enrichment in `siteHooks.enrichPosts` (`src/site-hooks.ts`). */
-export async function loadPosts(postsDir: string, opt: LoadPostsOptions = {}): Promise<Post[]> {
+interface PostValidationOptions {
+  basePath?: string
+  requireDescription: boolean
+  requireTags: boolean
+  requireBody: boolean
+}
+
+async function toPost(record: ContentRecord, options: PostValidationOptions): Promise<Post> {
+  const slug = record.slug.trim()
+  if (!SLUG_RE.test(slug)) {
+    throw new Error(`Invalid post slug "${record.slug}" in ${record.path}`)
+  }
+  if (RESERVED_SLUGS.has(slug.toLowerCase())) {
+    throw new Error(`Reserved post slug "${record.slug}" in ${record.path}`)
+  }
+  if (options.requireBody && !record.body.trim()) {
+    throw new Error(`${record.path}: empty body`)
+  }
+
+  const parsedMarkdown = parseMarkdownBlocks(
+    record.body,
+    { gfm: true },
+    buildMarkedConfig(options.basePath),
+  )
+
+  const rawDescription = record.frontMatter.description
+  if (rawDescription !== undefined && typeof rawDescription !== 'string') {
+    throw new Error(`${record.path}: invalid "description"`)
+  }
+  const trimmedDescription = typeof rawDescription === 'string' ? rawDescription.trim() : ''
+  if (!trimmedDescription && options.requireDescription) {
+    throw new Error(`${record.path}: missing "description"`)
+  }
+  const plainText = trimmedDescription
+    ? ''
+    : record.body
+        .replace(/```[\s\S]*?```/g, ' ')
+        .replace(/[#>*_`[\]()]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+  const description =
+    trimmedDescription ||
+    (plainText.length <= 160 ? plainText : `${plainText.slice(0, 157).trimEnd()}...`)
+
+  const rawTags = record.frontMatter.tags
+  const hasInvalidTags =
+    rawTags !== undefined &&
+    (!Array.isArray(rawTags) || rawTags.some((tag) => typeof tag !== 'string' || !tag.trim()))
+  if (
+    hasInvalidTags ||
+    (options.requireTags && (!Array.isArray(rawTags) || rawTags.length === 0))
+  ) {
+    throw new Error(`${record.path}: invalid "tags"`)
+  }
+  const tags = Array.isArray(rawTags)
+    ? [...new Set(rawTags.map((tag) => String(tag).trim().toLowerCase()).filter(Boolean))]
+    : []
+
+  const wordCount = record.body.trim().split(/\s+/).filter(Boolean).length
+
+  return {
+    slug,
+    title: record.title ?? slug,
+    date: (record.date ?? '').slice(0, 10),
+    description,
+    tags,
+    body: record.body,
+    html: parsedMarkdown.html,
+    toc: parsedMarkdown.toc,
+    blocks: parsedMarkdown.blocks,
+    readingMinutes: Math.max(1, Math.round(wordCount / 220)),
+    sourcePath: record.path,
+    rawMarkdown: await readFile(record.path, 'utf8'),
+    frontMatter: record.frontMatter,
+    ...(record.draft ? { draft: true } : {}),
+  }
+}
+
+/**
+ * Reads and validates Markdown posts only; put enrichment in `siteHooks.enrichPosts`
+ * (`src/site-hooks.ts`).
+ *
+ * Draft exclusion stage:
+ * - `loadPosts()` omits `draft: true` posts at read time via `readContentDirectory()` unless
+ *   `options.includeDrafts` is `true`, and throws immediately if front-matter `draft` is not a
+ *   boolean (for example `draft: "yes"`).
+ * - `buildSite()` also re-filters `post.draft === true` before and after `enrichPosts()`.
+ */
+export async function loadPosts(postsDir: string, options: LoadPostsOptions = {}): Promise<Post[]> {
   initContentBonds()
-  const c = { ...CONTENT_DEFAULTS, ...opt }
-  const st = opt.strict ?? (/^(?:1|true)$/.test(process.env.STRICT_CONTENT ?? '') || CONTENT_DEFAULTS.strict === true)
-  const rd = st || c.requireDescription === true
-  const rt = st || c.requireTags === true
-  const rb = st || c.requireBody !== false
-  const req = [...new Set(['title', 'date', ...(c.requiredFields ?? []), ...(rd ? ['description'] : []), ...(rt ? ['tags'] : [])])]
-  const recs = await readContentDirectory(postsDir, { requiredFields: req })
-  return Promise.all(recs.map((r) => toPost(r, { bp: c.basePath, rd, rt, rb })))
+  const config = { ...CONTENT_DEFAULTS, ...options }
+  const strict =
+    options.strict ??
+    (/^(?:1|true)$/.test(process.env.STRICT_CONTENT ?? '') || CONTENT_DEFAULTS.strict === true)
+  const requireDescription = strict || config.requireDescription === true
+  const requireTags = strict || config.requireTags === true
+  const requireBody = strict || config.requireBody !== false
+  const includeDrafts = config.includeDrafts === true
+  const requiredFields = [
+    ...new Set([
+      'title',
+      'date',
+      ...(config.requiredFields ?? []),
+      ...(requireDescription ? ['description'] : []),
+      ...(requireTags ? ['tags'] : []),
+    ]),
+  ]
+  const records = await readContentDirectory(postsDir, { requiredFields, includeDrafts })
+  return Promise.all(
+    records.map((record) =>
+      toPost(record, {
+        basePath: config.basePath,
+        requireDescription,
+        requireTags,
+        requireBody,
+      }),
+    ),
+  )
 }
