@@ -36,7 +36,7 @@
     "@molecule/app-device": "1.1.1",
     "@molecule/app-file-upload": "1.2.0",
     "@molecule/app-filesystem": "1.1.2",
-    "@molecule/app-fonts": "1.4.2",
+    "@molecule/app-fonts": "1.4.3",
     "@molecule/app-fonts-arimo": "1.0.6",
     "@molecule/app-footer-react": "4.6.0",
     "@molecule/app-forms": "2.4.1",
@@ -97,7 +97,7 @@
     "@molecule/app-theme": "1.0.4",
     "@molecule/app-theme-css-variables": "1.1.0",
     "@molecule/app-ui": "1.26.3",
-    "@molecule/app-ui-react": "4.20.2",
+    "@molecule/app-ui-react": "4.20.3",
     "@molecule/app-ui-tailwind": "1.9.2",
     "@molecule/app-utilities": "1.2.0",
     "@molecule/app-version": "1.2.0",
@@ -108,7 +108,7 @@
     "tailwind-merge": "3.7.0"
   },
   "devDependencies": {
-    "@molecule/eslint-config": "2.0.7",
+    "@molecule/eslint-config": "2.0.8",
     "@tailwindcss/typography": "0.5.20",
     "@tailwindcss/vite": "4.3.3",
     "@types/node": "26.6.5",
