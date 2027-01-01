@@ -8,14 +8,14 @@
  */
 
 import { Args, Command, Flags } from '@oclif/core'
+import { CLI_COMMAND } from '#cli-command'
 
 import { EXAMPLES_RETIRED_CLI_MESSAGE } from '../lib/examples.js'
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*\/?$/
 
 export default class Examples extends Command {
-  static override description =
-    'Compatibility entry point: example slices have moved into package documentation (use mlcl search and mlcl docs)'
+  static override description = `Compatibility entry point: example slices have moved into package documentation (use ${CLI_COMMAND} search and ${CLI_COMMAND} docs)`
 
   static override examples = ['<%= config.bin %> examples', '<%= config.bin %> examples --json']
 

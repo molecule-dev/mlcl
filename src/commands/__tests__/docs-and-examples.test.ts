@@ -998,7 +998,7 @@ describe('mlcl examples (zero-examples compatibility)', () => {
     const human = await run(Examples, [])
     expect(human.exit).toBe(0)
     expect(human.out).toContain(
-      'Example slices have moved into package documentation. Use mlcl search and mlcl docs to find the current implementation.',
+      'Example slices have moved into package documentation. Use npx mlcl search and npx mlcl docs to find the current implementation.',
     )
     expect(human.out).not.toContain('\u2014')
 
@@ -1018,7 +1018,7 @@ describe('mlcl examples (zero-examples compatibility)', () => {
     const text = await run(Examples, ['3d', 'printer', 'farm', 'telemetry'])
     expect(text.exit).toBe(0)
     expect(text.out).toContain(
-      'Example slices have moved into package documentation. Use mlcl search and mlcl docs to find the current implementation.',
+      'Example slices have moved into package documentation. Use npx mlcl search and npx mlcl docs to find the current implementation.',
     )
   })
 

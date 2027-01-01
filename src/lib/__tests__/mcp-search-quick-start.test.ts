@@ -327,17 +327,32 @@ describe('withQuickStarts', () => {
     const isValidTsx = (code: string): boolean => parseErrors(code) === 0
 
     // Direct regression for braceless control-flow head (`if (!result.valid)\n  return res...`)
+    const bracelessControlFlowQs = [
+      "import { findOne } from '@molecule/api-database'",
+      "import { issueMagicLink, setProvider, verifyAndConsumeMagicLink } from '@molecule/api-magic-link'",
+      "import { provider } from '@molecule/api-magic-link-default'",
+      '',
+      'setProvider(provider)',
+      'const issued = await issueMagicLink({ email: req.body.email, redirectTo: req.body.redirectTo })',
+      'const result = await verifyAndConsumeMagicLink(issued.token)',
+      'if (!result.valid)',
+      "  return res.status(400).json({ error: 'Invalid or expired magic link token.' })",
+      "const user = await findOne<{ id: string }>('users', [{ field: 'email', operator: '=', value: result.email }])",
+      'return res.json({ user })',
+    ].join('\n')
     const magicLinkQs = registry.packages?.['@molecule/api-magic-link']?.quickStart ?? ''
-    expect(magicLinkQs).toContain('if (!result.valid)')
-    for (const cap of [420, 500, 600, 700, 760, 820]) {
-      const pureTrimmed = trimQuickStart(magicLinkQs, cap)
-      if (pureTrimmed) {
-        expect(parseErrors(pureTrimmed), `pure cap=${cap}`).toBe(0)
-        expect(pureTrimmed).not.toMatch(/if\s*\(!result\.valid\)\s*\n\/\/ \.\.\./)
-      }
-      const validatedTrimmed = trimQuickStart(magicLinkQs, cap, isValidTsx)
-      if (validatedTrimmed) {
-        expect(parseErrors(validatedTrimmed), `validated cap=${cap}`).toBe(0)
+    expect(magicLinkQs.length).toBeGreaterThan(0)
+    for (const sample of [bracelessControlFlowQs, magicLinkQs]) {
+      for (const cap of [420, 500, 600, 700, 760, 820]) {
+        const pureTrimmed = trimQuickStart(sample, cap)
+        if (pureTrimmed) {
+          expect(parseErrors(pureTrimmed), `pure cap=${cap}`).toBe(0)
+          expect(pureTrimmed).not.toMatch(/if\s*\(!result\.valid\)\s*\n\/\/ \.\.\./)
+        }
+        const validatedTrimmed = trimQuickStart(sample, cap, isValidTsx)
+        if (validatedTrimmed) {
+          expect(parseErrors(validatedTrimmed), `validated cap=${cap}`).toBe(0)
+        }
       }
     }
 

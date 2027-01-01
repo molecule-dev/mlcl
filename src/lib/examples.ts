@@ -10,11 +10,12 @@
 
 import { join } from 'node:path'
 
+import { CLI_COMMAND } from '#cli-command'
+
 import type { ExampleSearchEntry } from './example-search.js'
 
 /** Canonical CLI migration message for retired example slices. */
-export const EXAMPLES_RETIRED_CLI_MESSAGE =
-  'Example slices have moved into package documentation. Use mlcl search and mlcl docs to find the current implementation.'
+export const EXAMPLES_RETIRED_CLI_MESSAGE = `Example slices have moved into package documentation. Use ${CLI_COMMAND} search and ${CLI_COMMAND} docs to find the current implementation.`
 
 /** Canonical MCP migration message for retired example slices. */
 export const EXAMPLES_RETIRED_MCP_MESSAGE =
