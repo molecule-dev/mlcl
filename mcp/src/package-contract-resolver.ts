@@ -8310,7 +8310,19 @@ function extractMemberBehaviorSnippets(
     if (!defaultVal && !PROPERTY_BEHAVIOR_DOC_SIGNAL_RE.test(cleaned)) {
       continue
     }
-    notes.push(`${ownerName}.${propName}: ${truncateCleanSentence(cleaned, 280)}`)
+    const sentences = splitCompleteSentences(cleaned)
+    let snippet = ''
+    for (const sentence of sentences) {
+      const candidate = snippet ? `${snippet} ${sentence}` : sentence
+      if (candidate.length <= 280) {
+        snippet = candidate
+      } else {
+        if (!snippet) snippet = sentence
+        break
+      }
+    }
+    if (!snippet) snippet = cleaned
+    notes.push(`${ownerName}.${propName}: ${snippet}`)
   }
   return notes
 }
