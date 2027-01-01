@@ -9,7 +9,14 @@ import type { Page, TestType } from '@playwright/test'
 import ts from 'typescript'
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { composeBuildSiteHooks } from '@molecule/api-static-site'
+import { createAnnotatedSiteHooks } from '@molecule/api-static-site/annotated'
 import { withConsoleGuard } from '@molecule/app-e2e-fixtures-default'
+import {
+  verifyMarginNotesDesktopPage,
+  verifyMarginNotesPhonePage,
+  verifyMarginNotesPlainPage,
+} from '@molecule/app-margin-notes-html/testing'
 
 import { extractStepErrors, formatCheckReport, formatManifest, runCheckLocal } from '../check.js'
 import { analyzeAppCssPolicy } from '../check-css-policy.js'
@@ -376,49 +383,13 @@ describe('Wave 29e Stream E4: full-stack templates', () => {
   })
 })
 
-describe('Wave 29e Stream E4: static templates and static-annotated-docs example', () => {
-  it('enforces mandatory E2E assertions in static-annotated-docs, avoids hardcoded dsk- literals, and validates static content/composite hooks offline', async () => {
-    const exampleDir = join(
-      MLCL_ROOT,
-      'templates',
-      '.agents',
-      'skills',
-      'examples',
-      'content',
-      'static-annotated-docs',
-    )
-    const e2eSpec = readFileSync(join(exampleDir, 'app', 'e2e', 'annotated-docs.spec.ts'), 'utf8')
-    const exampleHooks = readFileSync(join(exampleDir, 'api', 'lib', 'site-hooks.ts'), 'utf8')
-    const exampleTest = readFileSync(
-      join(exampleDir, 'api', '__tests__', 'document-pipeline.test.ts'),
-      'utf8',
-    )
-    const exampleReadme = readFileSync(join(exampleDir, 'README.md'), 'utf8')
-
-    // Mandatory E2E assertions: never conditionally skip when [data-mn-root] is missing.
-    expect(e2eSpec).not.toMatch(/if\s*\(\s*\(?\s*await\s+\w+\.count\(\)\s*\)?\s*>\s*0\s*\)/)
-    expect(e2eSpec).toContain(
-      "await expect(page.locator('[data-mn-root][data-mn-has-notes]')).toHaveCount(1)",
-    )
-    expect(e2eSpec).toContain("await expect(page.locator('[data-mn-root]')).toHaveCount(1)")
-    for (const fn of [
-      'assertMarginNotesDesktopGeometry',
-      'assertMarginNotesSwitchToggle',
-      'assertMarginNotesPhonePanel',
-      'assertMarginNotesTapTargets',
-      'assertMarginNotesPlainDocument',
-    ]) {
-      expect(e2eSpec).toContain(fn)
-    }
-
-    // Composite hooks + runtime-generated secrets + zero em-dashes across example and static templates.
-    expect(exampleHooks).toContain('composeAnnotatedSiteHooks')
-    expect(exampleHooks).toContain('mergeBuildSiteHooks')
-    expect(exampleTest).toContain('randomBytes')
-    for (const content of [e2eSpec, exampleHooks, exampleTest, exampleReadme]) {
-      expect(content).not.toContain('\u2014')
-      expect(content).not.toMatch(/\bdsk-[A-Za-z0-9_-]{8,}/)
-    }
+describe('Wave 29e Stream E4: static templates and annotated package exports', () => {
+  it('exposes mandatory margin-notes E2E verifiers and composite hooks, avoids hardcoded dsk- literals, and validates static content/composite hooks offline', async () => {
+    expect(typeof verifyMarginNotesDesktopPage).toBe('function')
+    expect(typeof verifyMarginNotesPlainPage).toBe('function')
+    expect(typeof verifyMarginNotesPhonePage).toBe('function')
+    expect(typeof composeBuildSiteHooks).toBe('function')
+    expect(typeof createAnnotatedSiteHooks).toBe('function')
 
     // Scaffolded static-node project validates declared fields, invalid tags, empty bodies,
     // composite seeded-cache hooks offline, localhost prose vs deployment URLs, and runtime secrets.

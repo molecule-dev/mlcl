@@ -4,7 +4,7 @@ The [Molecule.dev](https://molecule.dev) MCP server provides structured tools ov
 `mlcl` CLI for any MCP-capable coding agent, across TypeScript, Python, Go,
 Rust, Ruby, Java, Elixir, PHP, C#, Swift, Flutter, Kotlin, and Tauri projects,
 new or existing: search the `@molecule/*` packages by capability, read
-their docs, add and wire them, swap providers, find working examples, run the
+their docs, add and wire them, swap providers, run the
 project's checks, manage env and deploys, and run hosted tasks (web search, PDF
 rendering, image generation, …) with no vendor account. It can also start a new
 app from a custom stack or a template.
@@ -90,7 +90,7 @@ registry listings (one-click).
 | `read_package_doc`                                                | A package's generated usage README (walks up to hoisted node_modules)                  |
 | `add_package`                                                     | Install + wire a package by `name`, or by `query`: a capability in words (`mlcl add --inject`) |
 | `swap_provider`                                                   | Swap a wired provider (`mlcl swap`)                                                    |
-| `find_example`                                                    | A working, tested example of a feature, with where each file goes                      |
+| `find_example`                                                    | Retired compatibility entry point (example slices moved into `search_packages` and `read_package_doc`) |
 | `report_capability_gap`                                           | Anonymously report a missing reusable `@molecule/*` package, UI component, or provider |
 | `check_project`                                                   | Run the project's typecheck, lint, build and tests; one short report                   |
 | `agent_init`                                                      | Write the molecule conventions into this project's agent files                         |

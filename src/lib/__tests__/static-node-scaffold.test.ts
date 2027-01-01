@@ -12,12 +12,14 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs'
-import type { Server } from 'node:http'
+import { createServer as createHttpServer, type Server } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import { afterEach, describe, expect, it } from 'vitest'
+
+import type { StaticSiteConformanceTarget } from '@molecule/api-static-site/testing'
 
 import { preflightPlaywrightReadiness } from '../check.js'
 import { runStaticQualityChecks } from '../check-quality.js'
@@ -164,7 +166,7 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     const tsconfig = JSON.parse(readFileSync(join(dir, 'tsconfig.json'), 'utf8')) as {
       compilerOptions: { lib: string[] }
     }
-    expect(tsconfig.compilerOptions.lib).toEqual(expect.arrayContaining(['ES2022', 'DOM']))
+    expect(tsconfig.compilerOptions.lib).toEqual(expect.arrayContaining(['ES2023', 'DOM']))
 
     // Static quality checks report zero errors and zero unused-package/unbonded-core warnings.
     const qc = runStaticQualityChecks(dir, dir)
@@ -177,28 +179,34 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       ),
     ).toEqual([])
 
-    // Compact static-node AGENTS.md and README.md.
+    // Compact static-node AGENTS.md (Wave 34 P0.2) and README.md.
     const agentsMd = readFileSync(join(dir, 'AGENTS.md'), 'utf8')
+    expect(Buffer.byteLength(agentsMd, 'utf8')).toBeLessThanOrEqual(1_600)
     expect(agentsMd).toContain('--type static --framework none')
     expect(agentsMd).toContain(
       'search_packages({ query: "<interaction>", stack: "app", framework: "none" })',
     )
     expect(agentsMd).not.toContain('prerender.mjs')
-    expect(agentsMd).toContain('headStyles')
-    expect(agentsMd).toContain('playwright.config.ts')
-    expect(agentsMd).toContain('npm run test:e2e')
-    expect(agentsMd).toContain('--no-e2e')
-    expect(agentsMd).not.toContain('—')
+    expect(agentsMd).toContain('src/{site,content,render,site-hooks,build,dev}.ts')
+    expect(agentsMd).toContain('preflight-browser,e2e')
+    expect(agentsMd).not.toContain('\u2014')
     const readmeMd = readFileSync(join(dir, 'README.md'), 'utf8')
     expect(readmeMd).toContain('http://127.0.0.1:4173')
 
-    // Generated build.test.ts verifies site.css (the actual linked stylesheet), not styles.css.
+    // Generated build.test.ts delegates to @molecule/api-static-site/testing in 2-4 KB,
+    // verifies site.css (not styles.css), and exports reusable fixture construction.
     const buildTestTs = readFileSync(join(dir, 'src', '__tests__', 'build.test.ts'), 'utf8')
-    expect(buildTestTs).toContain("join(publicDir, 'site.css')")
-    expect(buildTestTs).toContain("join(outDir, 'site.css')")
-    expect(buildTestTs).toContain("join(outDir, 'blog', 'site.css')")
-    expect(buildTestTs).toContain("expect(homeHtml).toContain('/blog/site.css')")
+    const buildTestBytes = Buffer.byteLength(buildTestTs, 'utf8')
+    expect(buildTestBytes).toBeGreaterThanOrEqual(2_000)
+    expect(buildTestBytes).toBeLessThanOrEqual(4_096)
+    expect(buildTestTs).toContain("from '@molecule/api-static-site/testing'")
+    expect(buildTestTs).toContain('registerStaticSiteConformanceSuite')
+    expect(buildTestTs).toContain('createStaticSiteFixtureManager')
+    expect(buildTestTs).toContain('export function makeFixture')
+    expect(buildTestTs).toContain("stylesheetPath: 'site.css'")
+    expect(buildTestTs).toContain("'site.css':")
     expect(buildTestTs).not.toContain('styles.css')
+    expect(buildTestTs).not.toContain('\u2014')
   })
 
   it('includes extra --packages in root dependencies alongside defaults', async () => {
@@ -243,9 +251,10 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     expect(pwConfig).toContain('npm run build && npx tsx src/dev.ts --no-watch')
     expect(pwConfig).toContain("import { resolveSiteConfig } from './src/site.js'")
     expect(pwConfig).toContain('url: serverUrl')
-    expect(pwConfig).toContain(
-      'baseURL: resolveBaseURL(process.env.APP_BASE, serverUrl, site.basePath)',
-    )
+    expect(pwConfig).toContain('reuseExistingServer: false')
+    expect(pwConfig).toContain('PLAYWRIGHT_BASE_URL')
+    expect(pwConfig).toContain('BASE_URL')
+    expect(pwConfig).toContain('baseURL: resolveBaseURL(externalBase, serverUrl, site.basePath)')
     const smokeSpec = readFileSync(join(dir, 'e2e', 'smoke.spec.ts'), 'utf8')
     expect(smokeSpec).toContain("const response = await page.goto('./')")
     expect(smokeSpec).toContain('expect(response?.status() ?? 200).toBeLessThan(400)')
@@ -257,7 +266,7 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     expect(smokeSpec).not.toContain('\u2014')
   })
 
-  it('derives Playwright baseURL and webServer.url from resolveSiteConfig (BASE_PATH, PORT, APP_BASE)', async () => {
+  it('derives Playwright baseURL and webServer.url from resolveSiteConfig (BASE_PATH, PORT, APP_BASE, PLAYWRIGHT_BASE_URL, BASE_URL) and isolates from stale previews', async () => {
     const dir = makeTempDir()
     await createStaticNodeProject(dir, 'pw-basepath')
     await ensureE2EManifest(dir)
@@ -266,11 +275,29 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
 
     const pwConfigSrc = readFileSync(join(dir, 'playwright.config.ts'), 'utf8')
     const ts = await import('typescript')
+    const childProcessMod = await import('node:child_process')
     const loadConfig = async (
       env: Record<string, string | undefined>,
-    ): Promise<{ use?: { baseURL?: string }; webServer?: { url?: string } }> => {
+    ): Promise<{
+      use?: { baseURL?: string }
+      webServer?: {
+        url?: string
+        reuseExistingServer?: boolean
+        env?: Record<string, string>
+        command?: string
+      }
+    }> => {
+      const envKeys = [
+        'BASE_PATH',
+        'PORT',
+        'APP_BASE',
+        'PLAYWRIGHT_BASE_URL',
+        'BASE_URL',
+        'PLAYWRIGHT_STATIC_PORT',
+        'MOL_E2E_PROVIDER',
+      ]
       const saved: Record<string, string | undefined> = {}
-      for (const key of ['BASE_PATH', 'PORT', 'APP_BASE', 'MOL_E2E_PROVIDER']) {
+      for (const key of envKeys) {
         saved[key] = process.env[key]
         if (env[key] === undefined) delete process.env[key]
         else process.env[key] = env[key]
@@ -284,9 +311,19 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
         const { outputText } = ts.transpileModule(pwConfigSrc, {
           compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
         })
-        const exports: { default?: { use?: { baseURL?: string }; webServer?: { url?: string } } } =
-          {}
+        const exports: {
+          default?: {
+            use?: { baseURL?: string }
+            webServer?: {
+              url?: string
+              reuseExistingServer?: boolean
+              env?: Record<string, string>
+              command?: string
+            }
+          }
+        } = {}
         new Function('require', 'exports', outputText)((spec: string) => {
+          if (spec === 'node:child_process') return childProcessMod
           if (spec === '@playwright/test') {
             return { defineConfig: (cfg: unknown) => cfg, devices: { 'Desktop Chrome': {} } }
           }
@@ -309,10 +346,56 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     const rootCfg = await loadConfig({})
     expect(rootCfg.use?.baseURL).toBe('http://127.0.0.1:4173/')
     expect(rootCfg.webServer?.url).toBe('http://127.0.0.1:4173/')
+    expect(rootCfg.webServer?.reuseExistingServer).toBe(false)
+    expect(rootCfg.webServer?.env?.PORT).toBe('4173')
 
     const subpathCfg = await loadConfig({ BASE_PATH: '/blog/', PORT: '4321' })
     expect(subpathCfg.use?.baseURL).toBe('http://127.0.0.1:4321/blog/')
     expect(subpathCfg.webServer?.url).toBe('http://127.0.0.1:4321/blog/')
+    expect(subpathCfg.webServer?.reuseExistingServer).toBe(false)
+    expect(subpathCfg.webServer?.env?.PORT).toBe('4321')
+
+    // Explicit PLAYWRIGHT_BASE_URL and BASE_URL preserve external targets and omit webServer.
+    const playwrightBaseCfg = await loadConfig({
+      BASE_PATH: '/blog/',
+      PLAYWRIGHT_BASE_URL: 'https://staging.example.com/blog',
+    })
+    expect(playwrightBaseCfg.use?.baseURL).toBe('https://staging.example.com/blog/')
+    expect(playwrightBaseCfg.webServer).toBeUndefined()
+
+    const baseUrlCfg = await loadConfig({
+      BASE_PATH: '/docs/',
+      BASE_URL: 'http://127.0.0.1:5050',
+    })
+    expect(baseUrlCfg.use?.baseURL).toBe('http://127.0.0.1:5050/docs/')
+    expect(baseUrlCfg.webServer).toBeUndefined()
+
+    // Stale running preview occupying the preferred port forces an isolated ephemeral port
+    // with reuseExistingServer: false instead of reusing the stale external preview.
+    const stalePreview = createHttpServer((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+      res.end('<!doctype html><html><body><h1>Stale External Preview</h1></body></html>')
+    })
+    await new Promise<void>((res, rej) => {
+      stalePreview.once('error', rej)
+      stalePreview.listen(0, '127.0.0.1', () => res())
+    })
+    try {
+      const addr = stalePreview.address()
+      if (!addr || typeof addr === 'string') throw new Error('Expected TCP port for stale preview')
+      const busyPort = String(addr.port)
+      const isolatedCfg = await loadConfig({ PORT: busyPort, BASE_PATH: '/handbook/' })
+      expect(isolatedCfg.webServer).toBeDefined()
+      expect(isolatedCfg.webServer?.reuseExistingServer).toBe(false)
+      expect(isolatedCfg.webServer?.env?.PORT).toBeDefined()
+      expect(isolatedCfg.webServer?.env?.PORT).not.toBe(busyPort)
+      expect(isolatedCfg.use?.baseURL).toBe(
+        `http://127.0.0.1:${isolatedCfg.webServer?.env?.PORT}/handbook/`,
+      )
+      expect(isolatedCfg.webServer?.url).toBe(isolatedCfg.use?.baseURL)
+    } finally {
+      await new Promise<void>((res) => stalePreview.close(() => res()))
+    }
 
     const originAppBase = await loadConfig({
       BASE_PATH: '/blog/',
@@ -2592,7 +2675,7 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       expect(missingLibRes.requiresPrivilegedInstall).toBe(true)
       expect(missingLibRes.missingLibs).toEqual(['libnspr4.so'])
       expect(missingLibRes.fixCommand).toBe(
-        "bash -o pipefail -c 'sudo npx playwright install-deps chromium 2>&1 | tail -n 20'",
+        `bash -c '( sudo npx playwright install-deps chromium ) >/tmp/pw-install.log 2>&1 || { rc=$?; tail -n 40 /tmp/pw-install.log; exit "$rc"; }'`,
       )
       expect(missingLibRes.diagnostic.length).toBeLessThanOrEqual(300)
       expect(missingLibRes.detail.length).toBeLessThan(1800)
@@ -3070,14 +3153,16 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     await ensureAgentsMd(dir)
     linkStaticNodeTestDeps(dir)
 
-    // Explicit hosting layout docs in .env.example, README.md, and AGENTS.md (zero em-dashes).
+    // Explicit hosting layout docs in .env.example and README.md, plus compact AGENTS.md (zero em-dashes).
     const envExample = readFileSync(join(dir, '.env.example'), 'utf8')
     const readmeMd = readFileSync(join(dir, 'README.md'), 'utf8')
     const agentsMd = readFileSync(join(dir, 'AGENTS.md'), 'utf8')
-    for (const doc of [envExample, readmeMd, agentsMd]) {
+    for (const doc of [envExample, readmeMd]) {
       expect(doc).toContain('MOUNT_BASE_PATH')
       expect(doc).not.toContain('\u2014')
     }
+    expect(agentsMd).toContain('src/{site,content,render,site-hooks,build,dev}.ts')
+    expect(agentsMd).not.toContain('\u2014')
 
     // Scaffolded build.test.ts derives route assertions from effective siteHooks.routes.
     const buildTestSrc = readFileSync(join(dir, 'src', '__tests__', 'build.test.ts'), 'utf8')
@@ -3321,4 +3406,427 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       delete contentMod.CONTENT_DEFAULTS.requireTags
     }
   })
+
+  it('passes real eslint --max-warnings 0, tsc --noEmit, mounted build, missing-asset check, and stale-preview Playwright isolation on a fresh unrelated static project', async () => {
+    const dir = makeTempDir()
+    await createStaticNodeProject(dir, 'field-handbook')
+    await ensureMoleculePeerClosure(dir)
+    await ensureE2EManifest(dir)
+    await ensureStaticNodeE2EFiles(dir)
+    const mode = linkStaticNodeTestDeps(dir)
+    if (mode === 'stubs') return
+
+    // 1. Scaffold budget (< 16,500 bytes across src/*.ts) and zero em-dashes.
+    const srcNames = ['site.ts', 'site-hooks.ts', 'build.ts', 'dev.ts', 'content.ts', 'render.ts']
+    const totalSrcBytes = srcNames.reduce(
+      (sum, name) => sum + Buffer.byteLength(readFileSync(join(dir, 'src', name), 'utf8'), 'utf8'),
+      0,
+    )
+    expect(totalSrcBytes).toBeLessThan(16_500)
+    for (const rel of [
+      ...srcNames.map((n) => join('src', n)),
+      'playwright.config.ts',
+      join('e2e', 'smoke.spec.ts'),
+    ]) {
+      expect(readFileSync(join(dir, rel), 'utf8'), rel).not.toContain('\u2014')
+    }
+
+    // 2. Real ESLint check under Molecule's installed eslint.config.js with --max-warnings 0.
+    const eslintBin = [
+      resolve(import.meta.dirname, '../../../node_modules/.bin/eslint'),
+      resolve(import.meta.dirname, '../../../../node_modules/.bin/eslint'),
+    ].find((p) => existsSync(p))
+    expect(eslintBin).toBeDefined()
+    const lintOut = execFileSync(eslintBin!, ['.', '--max-warnings', '0'], {
+      cwd: dir,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    expect(lintOut.trim()).toBe('')
+
+    // 3. Full TypeScript check (tsc --noEmit equivalent) across src/, e2e/, and playwright.config.ts.
+    const ts = await import('typescript')
+    const tsconfig = JSON.parse(readFileSync(join(dir, 'tsconfig.json'), 'utf8')) as Record<
+      string,
+      unknown
+    >
+    const parsed = ts.parseJsonConfigFileContent(tsconfig, ts.sys, dir)
+    const program = ts.createProgram(parsed.fileNames, {
+      ...parsed.options,
+      noEmit: true,
+      skipLibCheck: true,
+    })
+    const diags = ts
+      .getPreEmitDiagnostics(program)
+      .filter((d) => d.file && d.file.fileName.startsWith(resolve(dir)))
+      .map((d) => `${d.file?.fileName}: ${ts.flattenDiagnosticMessageText(d.messageText, '\n')}`)
+    expect(diags).toEqual([])
+
+    // 4. Mounted subpath build emits valid directory links and rejects a missing asset.
+    writeFileSync(
+      join(dir, 'posts', 'field-note.md'),
+      '---\ntitle: Field Note\ndate: 2026-07-01\ndescription: Unrelated guide.\ntags: [field]\n---\n\n## Overview\n\nClean mounted guide.\n',
+    )
+    const buildMod = (await import(
+      `${pathToFileURL(join(dir, 'src', 'build.ts')).href}?t=${Date.now()}`
+    )) as {
+      buildSite: (
+        overrides?: Record<string, unknown>,
+        hooks?: Record<string, unknown>,
+      ) => Promise<{ outDir: string; emitRoot: string; postCount: number; fileCount: number }>
+    }
+    const mountedOut = join(dir, 'dist-mounted')
+    const summary = await buildMod.buildSite({
+      rootDir: dir,
+      outDir: mountedOut,
+      basePath: '/handbook/',
+      mountBasePath: true,
+    })
+    expect(summary.emitRoot).toBe(join(mountedOut, 'handbook'))
+    const homeHtml = readFileSync(join(summary.emitRoot, 'index.html'), 'utf8')
+    expect(homeHtml).toContain('href="/handbook/posts/field-note/"')
+    expect(homeHtml).toContain('href="/handbook/site.css"')
+
+    await expect(
+      buildMod.buildSite(
+        {
+          rootDir: dir,
+          outDir: join(dir, 'dist-missing-asset'),
+          basePath: '/handbook/',
+          mountBasePath: true,
+        },
+        {
+          renderPost: async ({
+            defaultRender,
+          }: {
+            defaultRender: () => Promise<string> | string
+          }) =>
+            (await defaultRender()).replace(
+              '</body>',
+              '<img src="/handbook/missing-diagram.svg" alt="Missing" /></body>',
+            ),
+        },
+      ),
+    ).rejects.toThrow(/Broken local image.*missing-diagram\.svg/)
+  }, 30_000)
+
+  it('runs the full generated static scaffold test suite cleanly under both default and strict content policies', async () => {
+    const dir = makeTempDir()
+    await createStaticNodeProject(dir, 'strict-policy-notes')
+    await ensureMoleculePeerClosure(dir)
+    const mode = linkStaticNodeTestDeps(dir)
+    if (mode === 'stubs') return
+
+    const vitestBin = [
+      resolve(import.meta.dirname, '../../../node_modules/.bin/vitest'),
+      resolve(import.meta.dirname, '../../../../node_modules/.bin/vitest'),
+    ].find((p) => existsSync(p))
+    expect(vitestBin).toBeDefined()
+
+    // 1. Default policy (STRICT_CONTENT unset, CONTENT_DEFAULTS = {}).
+    const defaultEnv = { ...process.env }
+    delete defaultEnv.STRICT_CONTENT
+    const defaultRun = execFileSync(vitestBin!, ['run', '--maxWorkers=2'], {
+      cwd: dir,
+      env: defaultEnv,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    expect(defaultRun).toMatch(/passed/i)
+
+    // 2. Strict policy via STRICT_CONTENT=1 env var.
+    const strictEnvRun = execFileSync(vitestBin!, ['run', '--maxWorkers=2'], {
+      cwd: dir,
+      env: { ...defaultEnv, STRICT_CONTENT: '1' },
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    expect(strictEnvRun).toMatch(/passed/i)
+
+    // 3. Strict policy via CONTENT_DEFAULTS = { strict: true } in src/content.ts.
+    const contentPath = join(dir, 'src', 'content.ts')
+    const origContent = readFileSync(contentPath, 'utf8')
+    expect(origContent).toContain(
+      "export const CONTENT_DEFAULTS: Omit<LoadPostsOptions, 'basePath'> = {}",
+    )
+    writeFileSync(
+      contentPath,
+      origContent.replace(
+        "export const CONTENT_DEFAULTS: Omit<LoadPostsOptions, 'basePath'> = {}",
+        "export const CONTENT_DEFAULTS: Omit<LoadPostsOptions, 'basePath'> = { strict: true }",
+      ),
+      'utf8',
+    )
+    const strictDefaultsRun = execFileSync(vitestBin!, ['run', '--maxWorkers=2'], {
+      cwd: dir,
+      env: defaultEnv,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    expect(strictDefaultsRun).toMatch(/passed/i)
+  }, 60_000)
+
+  it('keeps generated build.test.ts within 2-4 KB, runs all 8 conformance groups, exports reusable fixtures, enforces separate project policies, and fails each relevant group on deliberately broken builds', async () => {
+    const dir = makeTempDir()
+    await createStaticNodeProject(dir, 'conformance-handbook')
+    await ensureMoleculePeerClosure(dir)
+    const mode = linkStaticNodeTestDeps(dir)
+    if (mode === 'stubs') return
+
+    const buildTestPath = join(dir, 'src', '__tests__', 'build.test.ts')
+    const buildTestSrc = readFileSync(buildTestPath, 'utf8')
+    const buildTestBytes = Buffer.byteLength(buildTestSrc, 'utf8')
+    expect(buildTestBytes).toBeGreaterThanOrEqual(2_000)
+    expect(buildTestBytes).toBeLessThanOrEqual(4_096)
+    expect(buildTestSrc).toContain("from '@molecule/api-static-site/testing'")
+    expect(buildTestSrc).toContain('export function makeFixture')
+    expect(buildTestSrc).toContain('export function effectiveRoutes')
+    expect(buildTestSrc).toContain('localhostProsePolicy')
+    expect(buildTestSrc).toContain("{ mode: 'forbid', rejectError: /Loopback hostname/i }")
+    expect(buildTestSrc).toContain('publicationPolicies')
+    expect(buildTestSrc).not.toContain('\u2014')
+
+    // 1. Additional project test file can reuse makeFixture exported by build.test.ts.
+    const customTestPath = join(dir, 'src', '__tests__', 'custom-handbook.test.ts')
+    writeFileSync(
+      customTestPath,
+      [
+        "import { readFileSync } from 'node:fs'",
+        "import { join } from 'node:path'",
+        "import { describe, expect, it } from 'vitest'",
+        "import { buildSite } from '../build.js'",
+        "import { makeFixture } from './build.test.js'",
+        '',
+        "describe('custom handbook page', () => {",
+        "  it('reuses makeFixture from build.test.ts', async () => {",
+        '    const { root, postsDir, publicDir, outDir } = makeFixture({',
+        "      'field-manual.md': '---\\ntitle: Field Manual\\ndate: 2026-07-02\\ndescription: Custom fixture test.\\ntags: [ops]\\n---\\n\\nOperational checklist.\\n',",
+        '    })',
+        "    const summary = await buildSite({ rootDir: root, postsDir, publicDir, outDir, siteUrl: 'https://ops.example.com' })",
+        '    expect(summary.postCount).toBe(1)',
+        "    expect(readFileSync(join(outDir, 'posts', 'field-manual', 'index.html'), 'utf8')).toContain('Operational checklist.')",
+        '  })',
+        '})',
+        '',
+      ].join('\n'),
+      'utf8',
+    )
+
+    const vitestBin = [
+      resolve(import.meta.dirname, '../../../node_modules/.bin/vitest'),
+      resolve(import.meta.dirname, '../../../../node_modules/.bin/vitest'),
+    ].find((p) => existsSync(p))
+    expect(vitestBin).toBeDefined()
+
+    const baseRun = execFileSync(
+      vitestBin!,
+      ['run', 'src/__tests__/build.test.ts', '--maxWorkers=1'],
+      { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+    )
+    expect(baseRun).toContain('8 passed')
+
+    const customRun = execFileSync(
+      vitestBin!,
+      ['run', 'src/__tests__/custom-handbook.test.ts', '--maxWorkers=1'],
+      { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+    )
+    expect(customRun).toMatch(/9 passed|1 passed/)
+    rmSync(customTestPath, { force: true })
+
+    // 2. Deliberately broken builds fail EACH of the 8 conformance groups independently.
+    const testingMod = await import('@molecule/api-static-site/testing')
+    const buildMod = (await import(
+      `${pathToFileURL(join(dir, 'src', 'build.ts')).href}?t=${Date.now()}`
+    )) as {
+      buildSite: (
+        overrides?: Record<string, unknown>,
+        hooks?: Record<string, unknown>,
+      ) => Promise<{
+        outDir: string
+        emitRoot: string
+        postCount: number
+        tagCount: number
+        fileCount: number
+      }>
+    }
+    const contentMod = (await import(
+      `${pathToFileURL(join(dir, 'src', 'content.ts')).href}?t=${Date.now()}`
+    )) as {
+      loadPosts: (
+        postsDir: string,
+        options?: Record<string, unknown>,
+      ) => Promise<Array<Record<string, unknown>>>
+    }
+    const hooksMod = (await import(
+      `${pathToFileURL(join(dir, 'src', 'site-hooks.ts')).href}?t=${Date.now()}`
+    )) as {
+      siteHooks: Record<string, unknown>
+      defineSiteHooks: (h?: Record<string, unknown>) => Record<string, unknown>
+      composeSiteHooks: (
+        ...l: Array<Record<string, unknown> | undefined>
+      ) => Record<string, unknown>
+    }
+    const siteMod = (await import(
+      `${pathToFileURL(join(dir, 'src', 'site.ts')).href}?t=${Date.now()}`
+    )) as {
+      normalizeBasePath: (raw?: string) => string
+      withBase: (p: string, b: string) => string
+      absoluteUrl: (p: string, s: string, b: string) => string
+    }
+
+    const liveTarget: StaticSiteConformanceTarget = {
+      buildSite: buildMod.buildSite as never,
+      loadPosts: contentMod.loadPosts as never,
+      siteHooks: hooksMod.siteHooks as never,
+      defineSiteHooks: hooksMod.defineSiteHooks as never,
+      composeSiteHooks: hooksMod.composeSiteHooks as never,
+      normalizeBasePath: siteMod.normalizeBasePath,
+      withBase: siteMod.withBase,
+      absoluteUrl: siteMod.absoluteUrl,
+    }
+
+    const liveChecks = testingMod.createStaticSiteConformanceChecks(liveTarget)
+    expect(liveChecks.map((c) => c.id)).toEqual([
+      'outputs-and-drafts',
+      'mounted-subpath-and-isolation',
+      'staging-verification-safety',
+      'subtree-url-ownership',
+      'frontmatter-dates',
+      'localhost-url-policy',
+      'xss-and-feed-escaping',
+      'metadata-and-offline-hooks',
+    ])
+
+    const fakePassBuild = async (
+      o?: Record<string, unknown>,
+    ): Promise<{
+      outDir: string
+      emitRoot: string
+      postCount: number
+      tagCount: number
+      fileCount: number
+    }> => ({
+      outDir: String(o?.outDir ?? ''),
+      emitRoot: String(o?.outDir ?? ''),
+      postCount: 2,
+      tagCount: 0,
+      fileCount: 2,
+    })
+
+    // Group 1 fails when stylesheet is stripped from home output or drafts leak.
+    await expect(
+      testingMod.assertStaticSiteOutputsAndDraftExclusion({
+        ...liveTarget,
+        buildSite: async (o, h) => {
+          const res = await liveTarget.buildSite(o, h)
+          rmSync(join(res.outDir, 'site.css'), { force: true })
+          return res
+        },
+      }),
+    ).rejects.toThrow(/site\.css/)
+
+    // Group 2 fails when basePath traversal rejection is broken.
+    await expect(
+      testingMod.assertStaticSiteMountedSubpathAndBasePathIsolation({
+        ...liveTarget,
+        normalizeBasePath: (raw) => raw ?? '/',
+      }),
+    ).rejects.toThrow(/traversal/i)
+
+    // Group 3 fails when staging verification stops rejecting broken local images.
+    await expect(
+      testingMod.assertStaticSiteStagingVerificationSafety({
+        ...liveTarget,
+        buildSite: fakePassBuild as never,
+      }),
+    ).rejects.toThrow(/broken local image/i)
+
+    // Group 4 fails when mounted subtree escape checks are disabled.
+    await expect(
+      testingMod.assertStaticSiteSubtreeUrlOwnership({
+        ...liveTarget,
+        buildSite: fakePassBuild as never,
+      }),
+    ).rejects.toThrow(/mounted subtree rejection/i)
+
+    // Group 5 fails when invalid front-matter dates are silently accepted.
+    await expect(
+      testingMod.assertStaticSiteFrontMatterDateValidation({
+        ...liveTarget,
+        buildSite: fakePassBuild as never,
+      }),
+    ).rejects.toThrow(/invalid relative date/i)
+
+    // Group 6 fails when localhost deployment URLs are silently accepted.
+    await expect(
+      testingMod.assertStaticSiteLocalhostUrlPolicy({
+        ...liveTarget,
+        buildSite: async (o, h) =>
+          h?.renderPost ? (fakePassBuild(o) as never) : liveTarget.buildSite(o, h),
+      }),
+    ).rejects.toThrow(/localhost anchor deployment URL/i)
+
+    // Group 7 fails when hostile inline <script> reaches rendered post HTML.
+    await expect(
+      testingMod.assertStaticSiteXssAndFeedEscaping({
+        ...liveTarget,
+        buildSite: (o, h) =>
+          liveTarget.buildSite(o, {
+            ...h,
+            renderPost: async ({ defaultRender }) =>
+              (await defaultRender()).replace('</body>', '<script>window.__xss=1</script></body>'),
+          }),
+      }),
+    ).rejects.toThrow(/inline <script>/i)
+
+    // Group 8 fails when loadPosts stops enforcing declared requiredFields/metadata.
+    await expect(
+      testingMod.assertStaticSiteMetadataValidationAndOfflineHookComposition({
+        ...liveTarget,
+        loadPosts: async () => [],
+      }),
+    ).rejects.toThrow(/missing required field/i)
+
+    // 3. Stricter project-specific publication policy (forbidding localhost even in prose)
+    //    works alongside engine deployment-URL checks without weakening them.
+    hooksMod.siteHooks.validateDist = (distDir: string) => {
+      const guidePath = join(distDir, 'posts', 'local-dev-guide', 'index.html')
+      if (existsSync(guidePath) && readFileSync(guidePath, 'utf8').includes('localhost')) {
+        throw new Error('Project publication policy forbids localhost prose')
+      }
+    }
+    try {
+      await testingMod.assertStaticSiteLocalhostUrlPolicy({
+        ...liveTarget,
+        localhostProsePolicy: {
+          mode: 'forbid',
+          rejectError: /forbids localhost prose/i,
+        },
+      })
+    } finally {
+      delete hooksMod.siteHooks.validateDist
+    }
+
+    // 4. Real Vitest run fails when the generated project's src/content.ts is deliberately broken.
+    const contentFile = join(dir, 'src', 'content.ts')
+    const origContent = readFileSync(contentFile, 'utf8')
+    writeFileSync(
+      contentFile,
+      origContent.replace('if (o.rb && !r.body.trim())', 'if (false && !r.body.trim())'),
+      'utf8',
+    )
+    let failedOnBrokenContent = false
+    try {
+      execFileSync(vitestBin!, ['run', 'src/__tests__/build.test.ts', '--maxWorkers=1'], {
+        cwd: dir,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      })
+    } catch (error) {
+      failedOnBrokenContent = true
+      const errOut = `${(error as { stdout?: string }).stdout ?? ''}${(error as { stderr?: string }).stderr ?? ''}`
+      expect(errOut).toMatch(/empty body/i)
+    }
+    expect(failedOnBrokenContent).toBe(true)
+  }, 60_000)
 })

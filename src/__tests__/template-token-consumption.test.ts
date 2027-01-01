@@ -14,7 +14,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import type * as AppReact from '@molecule/app-react'
-import { BrowserRouter } from '@molecule/app-routing-react-router'
+import { BrowserRouter, useConsumedSearchParam } from '@molecule/app-routing-react-router'
 import type * as AppUi from '@molecule/app-ui'
 
 const { post } = vi.hoisted(() => ({ post: vi.fn().mockRejectedValue(new Error('retry')) }))
@@ -35,7 +35,6 @@ vi.mock('@molecule/app-ui', async (importOriginal) => {
 vi.mock('@molecule/app-legal-pages-react', () => ({ LegalModalLinks: () => null }))
 vi.mock('../../templates/apps/3d-model-viewer/app/src/config.js', () => ({ loadContent: () => '' }))
 
-import { VerifyEmailPage } from '../../templates/.agents/skills/examples/auth/email-verification/app/pages/VerifyEmailPage.js'
 import Reset from '../../templates/apps/3d-model-viewer/app/src/pages/ResetPassword.js'
 import BlogReset from '../../templates/apps/blog/app/src/components/ResetPasswordForm.js'
 import NewsletterReset from '../../templates/apps/newsletter/app/src/components/ResetPasswordForm.js'
@@ -121,11 +120,47 @@ for (const [name, Page] of [
   })
 }
 
-it('keeps the original email-verification token for retry after cleanup', async () => {
+function EmailVerificationConsumer(): React.ReactElement {
+  const token = useConsumedSearchParam('token')
+  const [status, setStatus] = React.useState<'checking' | 'failed' | 'verified'>('checking')
+  const [attempt, setAttempt] = React.useState(0)
+
+  React.useEffect(() => {
+    if (!token) return
+    let active = true
+    void fetch(`/api/verify?token=${encodeURIComponent(token)}`)
+      .then((res) => {
+        if (!active) return
+        setStatus(res.ok ? 'verified' : 'failed')
+      })
+      .catch(() => {
+        if (active) setStatus('failed')
+      })
+    return () => {
+      active = false
+    }
+  }, [token, attempt])
+
+  if (status === 'failed') {
+    return React.createElement(
+      'div',
+      null,
+      React.createElement('p', null, 'Could not check this link'),
+      React.createElement(
+        'button',
+        { type: 'button', onClick: () => setAttempt((n) => n + 1) },
+        'Try again',
+      ),
+    )
+  }
+  return React.createElement('p', null, status)
+}
+
+it('keeps the original verification token via useConsumedSearchParam for retry after cleanup', async () => {
   begin()
   const fetcher = vi.fn().mockResolvedValue(new Response('{}', { status: 503 }))
   vi.stubGlobal('fetch', fetcher)
-  mount(React.createElement(VerifyEmailPage))
+  mount(React.createElement(EmailVerificationConsumer))
   await waitFor(() => expect(screen.getByText('Could not check this link')).toBeTruthy())
 
   expect(window.location.search).not.toContain('reset-secret')

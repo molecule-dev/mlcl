@@ -28,6 +28,7 @@ import {
   formatCheckReport,
   formatPlaywrightReadinessDiagnostic,
   formatRerunRecommendation,
+  groupErrorsByRule,
   missingPlaywrightBrowsers,
   missingPlaywrightSystemLibs,
   mutatingLintDirs,
@@ -37,10 +38,12 @@ import {
   projectPinnedPlaywrightSetupGuidance,
   recommendedRerunSteps,
   resolveEffectiveE2EProvider,
+  resolveMaxConcurrentCheckSteps,
   resolveProjectPlaywrightInstallation,
   runCheckLocal,
   runStandalonePlaywrightPreflight,
   selectRepresentativeErrors,
+  type StaticQualityDiagnostic,
 } from '../check.js'
 
 const dirs: string[] = []
@@ -2480,7 +2483,7 @@ describe('e2e pre-launch Playwright readiness check', () => {
       expect(preflight.missingLibs).toEqual(['libnspr4.so', 'libnss3.so'])
       expect(preflight.requiresPrivilegedInstall).toBe(true)
       expect(preflight.fixCommand).toBe(
-        "bash -o pipefail -c 'sudo npx playwright install-deps chromium 2>&1 | tail -n 20'",
+        'bash -c \'( sudo npx playwright install-deps chromium ) >/tmp/pw-install.log 2>&1 || { rc=$?; tail -n 40 /tmp/pw-install.log; exit "$rc"; }\'',
       )
       expect(preflight.diagnostic).toContain(preflight.fixCommand!)
       expect(preflight.diagnostic.length).toBeLessThanOrEqual(300)
@@ -2516,7 +2519,7 @@ describe('e2e pre-launch Playwright readiness check', () => {
       expect(rawRes.missingLibs).toEqual(['libgtk-3.so.0'])
       expect(rawRes.requiresPrivilegedInstall).toBe(true)
       expect(rawRes.fixCommand).toBe(
-        "bash -o pipefail -c 'npx playwright install-deps firefox 2>&1 | tail -n 20'",
+        'bash -c \'( npx playwright install-deps firefox ) >/tmp/pw-install.log 2>&1 || { rc=$?; tail -n 40 /tmp/pw-install.log; exit "$rc"; }\'',
       )
       expect(rawRes.detail.length).toBeLessThan(1800)
     }
@@ -2613,7 +2616,7 @@ describe('e2e pre-launch Playwright readiness check', () => {
       expect(binThenLibsRes.reason).toBe('missing-libs')
       expect(binThenLibsRes.requiresPrivilegedInstall).toBe(true)
       expect(binThenLibsRes.fixCommand).toContain('sudo npx playwright install-deps chromium')
-      expect(binThenLibsRes.fixCommand).toContain('tail -n 20')
+      expect(binThenLibsRes.fixCommand).toContain('tail -n 40')
       expect(binThenLibsRes.detail.length).toBeLessThan(1800)
     }
     const ensureOpts = JSON.parse(
@@ -3604,7 +3607,7 @@ describe('redundant tsc elimination and --fix lint ordering', () => {
     expect(lddDiag?.diagnostic).toContain('libnspr4.so')
     expect(lddDiag?.diagnostic).toContain('+1 more')
     expect(lddDiag?.diagnostic).toContain(
-      "bash -o pipefail -c 'npx playwright install-deps chromium 2>&1 | tail -n 20'",
+      'bash -c \'( npx playwright install-deps chromium ) >/tmp/pw-install.log 2>&1 || { rc=$?; tail -n 40 /tmp/pw-install.log; exit "$rc"; }\'',
     )
     expect(lddDiag?.diagnostic).not.toContain('\u2014')
 
@@ -4122,8 +4125,8 @@ describe('Wave 26 P1.4: browser readiness preflight, version/revision resolution
     expect(unauth.ready).toBe(false)
     expect(unauth.reason).toBe('missing-libs')
     expect(unauth.missingLibs).toEqual(['libnspr4.so', 'libnss3.so', 'libgbm.so.1'])
-    expect(unauth.fixCommand).toContain("bash -o pipefail -c '")
-    expect(unauth.fixCommand).toContain('tail -n 20')
+    expect(unauth.fixCommand).toContain("bash -c '( ")
+    expect(unauth.fixCommand).toContain('tail -n 40')
     expect(commandsRun.some((c) => c.args.includes('install-deps'))).toBe(false)
     expect(commandsRun.some((c) => c.file === 'sudo')).toBe(false)
 
@@ -4146,8 +4149,8 @@ describe('Wave 26 P1.4: browser readiness preflight, version/revision resolution
     expect(nonRoot.reason).toBe('missing-libs')
     expect(nonRoot.requiresPrivilegedInstall).toBe(true)
     expect(nonRoot.summary).toContain('refusing to run sudo automatically')
-    expect(nonRoot.fixCommand).toContain("bash -o pipefail -c '")
-    expect(nonRoot.fixCommand).toContain('tail -n 20')
+    expect(nonRoot.fixCommand).toContain("bash -c '( ")
+    expect(nonRoot.fixCommand).toContain('tail -n 40')
     expect(commandsRun.some((c) => c.file === 'sudo')).toBe(false)
     expect(commandsRun.some((c) => c.args.includes('install-deps'))).toBe(false)
     expect(nonRoot.summary).not.toContain('\u2014')
@@ -4824,6 +4827,284 @@ console.log(' Tests  1 passed (1)');
     } finally {
       if (prevBrowsersPath === undefined) delete process.env.PLAYWRIGHT_BROWSERS_PATH
       else process.env.PLAYWRIGHT_BROWSERS_PATH = prevBrowsersPath
+    }
+  })
+
+  it('bounds heavy check step concurrency so 2-vCPU boxes do not starve parallel tests', async () => {
+    expect(resolveMaxConcurrentCheckSteps(1)).toBe(2)
+    expect(resolveMaxConcurrentCheckSteps(2)).toBe(2)
+    expect(resolveMaxConcurrentCheckSteps(3)).toBe(3)
+    expect(resolveMaxConcurrentCheckSteps(4)).toBe(4)
+    expect(resolveMaxConcurrentCheckSteps(16)).toBe(4)
+    expect(resolveMaxConcurrentCheckSteps(2, 1)).toBe(1)
+
+    const root = fixtureDir({
+      'package.json': JSON.stringify({
+        name: 'bounded-concurrency',
+        private: true,
+        scripts: {
+          typecheck: 'node -e "setTimeout(() => {}, 180)"',
+          lint: 'node -e "setTimeout(() => {}, 180)"',
+          build: 'node -e "setTimeout(() => {}, 180)"',
+          test: 'node -e "setTimeout(() => {}, 180)"',
+        },
+      }),
+    })
+
+    let active = 0
+    let peakActive = 0
+    const res = await runCheckLocal(
+      root,
+      { steps: ['typecheck', 'lint', 'build', 'unit'], noCache: true },
+      {
+        budgetMs: 30_000,
+        maxConcurrency: 2,
+        onProgress: (ev) => {
+          if (ev.type === 'start') {
+            active++
+            if (active > peakActive) peakActive = active
+          } else if (ev.type === 'finish') {
+            active--
+          }
+        },
+      },
+    )
+    if ('error' in res) throw new Error(res.error)
+    expect(res.ok).toBe(true)
+    expect(res.results).toHaveLength(4)
+    expect(peakActive).toBeLessThanOrEqual(2)
+    expect(peakActive).toBe(2)
+  })
+
+  it('Wave 35 B1: attaches staticDiagnostics on failed lint steps and groups by (ruleId, remediationKey), deduplicates identical locations, and preserves unknown diagnostics individually', async () => {
+    const staticDiagnostics: StaticQualityDiagnostic[] = [
+      {
+        source: 'molecule-static-quality',
+        ruleId: 'query-error-state',
+        severity: 'error',
+        file: 'app/src/pages/Home.tsx',
+        line: 12,
+        remediationKey: 'query-error-state:tags',
+        binding: 'tags',
+        message:
+          '`tags` can fail independently. Show an inline error with a retry calling `tags.refetch`. Keep the main content available.',
+      },
+      {
+        source: 'molecule-static-quality',
+        ruleId: 'query-error-state',
+        severity: 'error',
+        file: 'app/src/pages/Home.tsx',
+        line: 18,
+        remediationKey: 'query-error-state:feed',
+        binding: 'feed',
+        message:
+          '`feed` can fail independently. Show an inline error with a retry calling `feed.refetch`. Keep the main content available.',
+      },
+      {
+        source: 'molecule-static-quality',
+        ruleId: 'domain-page-coverage',
+        severity: 'error',
+        file: 'app/src/__tests__/app.test.tsx',
+        line: 1,
+        remediationKey: 'domain-page-coverage',
+        message:
+          'Frontend unit tests cover only 1 of 4 domain pages (uncovered: /editor (pages/Editor.tsx)): cover 2 more (at least 3 total).',
+      },
+    ]
+
+    const grouped = groupErrorsByRule(
+      [
+        'app/src/pages/Home.tsx:12: Molecule static quality [query-error-state]: `tags` can fail independently. Show an inline error with a retry calling `tags.refetch`. Keep the main content available.',
+        // Exact duplicate location + rule + remediation MUST be deduplicated (not counted 2x)
+        'app/src/pages/Home.tsx:12: Molecule static quality [query-error-state]: `tags` can fail independently. Show an inline error with a retry calling `tags.refetch`. Keep the main content available.',
+        // Distinct remediation under the same rule MUST remain a separate group
+        'app/src/pages/Home.tsx:18: Molecule static quality [query-error-state]: `feed` can fail independently. Show an inline error with a retry calling `feed.refetch`. Keep the main content available.',
+        // Distinct static quality rule MUST never collapse under generic lint
+        'app/src/__tests__/app.test.tsx:1: Molecule static quality [domain-page-coverage]: Frontend unit tests cover only 1 of 4 domain pages (uncovered: /editor (pages/Editor.tsx)): cover 2 more (at least 3 total).',
+        // Same rule + same remediation at two different lines collapses into one 2x group
+        'app/src/pages/A.tsx:4: Molecule static quality [hardcoded-tailwind-color]: Hardcoded Tailwind color breaks dark mode.',
+        'app/src/pages/B.tsx:9: Molecule static quality [hardcoded-tailwind-color]: Hardcoded Tailwind color breaks dark mode.',
+        // Distinct unknown diagnostics preserve individual identity; identical raw whitespace-normalized duplicates deduplicate
+        'app/src/custom.ts:3: Custom check failure alpha',
+        'app/src/custom.ts:3: Custom check failure   alpha',
+        'app/src/custom.ts:7: Custom check failure beta',
+        'Unformatted tool diagnostic one',
+        'Unformatted tool diagnostic   one',
+        'Unformatted tool diagnostic two',
+      ],
+      { staticDiagnostics },
+    )
+
+    expect(grouped.lines).toHaveLength(8)
+    expect(grouped.lines[0]).toContain('[query-error-state]')
+    expect(grouped.lines[0]).toContain('`tags`')
+    expect(grouped.lines[0]).not.toContain('(2x)')
+    expect(grouped.lines[1]).toContain('[query-error-state]')
+    expect(grouped.lines[1]).toContain('`feed`')
+    expect(grouped.lines[2]).toContain('[domain-page-coverage]')
+    expect(grouped.lines[3]).toContain('app/src/pages/A.tsx:4, app/src/pages/B.tsx:9 (2x)')
+    expect(grouped.lines[3]).toContain('[hardcoded-tailwind-color]')
+    expect(grouped.lines[4]).toContain('Custom check failure alpha')
+    expect(grouped.lines[5]).toContain('Custom check failure beta')
+    expect(grouped.lines[6]).toBe('Unformatted tool diagnostic one')
+    expect(grouped.lines[7]).toBe('Unformatted tool diagnostic two')
+    for (const line of grouped.lines) expect(line).not.toContain('\u2014')
+
+    // End-to-end check run attaches structured `staticDiagnostics` on failed lint step
+    const root = fixtureDir({
+      'package.json': JSON.stringify({ name: 'diag-app', workspaces: ['app'] }),
+      'app/package.json': JSON.stringify({
+        name: 'diag-web',
+        scripts: { lint: 'node -e "process.exit(0)"', test: 'vitest run' },
+        dependencies: {
+          '@molecule/app-react': '1.0.0',
+          '@molecule/app-ui': '1.0.0',
+          '@molecule/app-ui-react': '1.0.0',
+          '@molecule/app-query-react': '1.0.0',
+        },
+      }),
+      'app/src/pages/Home.tsx': [
+        "import { useQuery } from '@molecule/app-query-react'",
+        'export function Home() {',
+        "  const tags = useQuery({ key: ['tags'], fetch: (signal) => fetch('/api/tags', { signal }) })",
+        '  return <main>{String(tags.data)}</main>',
+        '}',
+      ].join('\n'),
+      'app/src/pages/Editor.tsx': 'export function Editor() { return <main>Editor</main> }\n',
+      'app/src/pages/Profile.tsx': 'export function Profile() { return <main>Profile</main> }\n',
+      'app/src/__tests__/app.test.tsx': [
+        "import { createRoot } from 'react-dom/client'",
+        "import { it } from 'vitest'",
+        "import { Editor } from '../pages/Editor.js'",
+        "it('mounts editor', () => { createRoot(document.body).render(<Editor />); document.body.click() })",
+      ].join('\n'),
+    })
+    const res = await runCheckLocal(root, { steps: ['lint'], noCache: true }, { budgetMs: 30_000 })
+    if ('error' in res) throw new Error(res.error)
+    expect(res.ok).toBe(false)
+    const lintStep = res.results.find((s) => s.kind === 'lint')
+    expect(lintStep?.staticDiagnostics).toBeDefined()
+    const ruleIds = new Set(lintStep!.staticDiagnostics!.map((d) => d.ruleId))
+    expect(ruleIds.has('query-error-state')).toBe(true)
+    expect(ruleIds.has('domain-page-coverage')).toBe(true)
+    expect(ruleIds.has('lint')).toBe(false)
+    for (const d of lintStep!.staticDiagnostics!) {
+      expect(d.remediationKey).toBeTruthy()
+      expect(d.message).not.toContain('\u2014')
+    }
+    expect(res.report).toContain('[query-error-state]')
+    expect(res.report).toContain('[domain-page-coverage]')
+    expect(res.report).not.toContain('\u2014')
+  })
+
+  it('Wave 35 B2: reports package source and configuration changed paths accurately without calling API edits app source, and reuses all eligible API steps on frontend-only edits', async () => {
+    const root = fixtureDir({
+      'package.json': JSON.stringify({
+        name: 'blog-cache-ws',
+        private: true,
+        workspaces: ['api', 'app'],
+        scripts: { build: 'echo ok', start: 'echo ok' },
+      }),
+      'README.md': '# Blog\n\nRun `npm run build` and `NODE_ENV=production npm start`.\n',
+      'api/package.json': JSON.stringify({
+        name: 'blog-api',
+        scripts: {
+          typecheck: 'node -e "process.exit(0)"',
+          lint: 'node -e "process.exit(0)"',
+          build:
+            "node -e \"const fs=require('node:fs');fs.mkdirSync('dist',{recursive:true});fs.writeFileSync('dist/index.js','export const ok=1\\n')\"",
+          test: 'node -e "console.log(\'Tests  2 passed (2)\')"',
+        },
+        dependencies: { '@molecule/api-http': '1.0.0' },
+      }),
+      'api/tsconfig.json': JSON.stringify({ compilerOptions: { strict: true } }),
+      'api/.env.example': 'PORT=4000\nSQLITE_PATH=./dev.db\n',
+      'api/src/devSeed.ts': 'export const seedVersion = 1\n',
+      'app/package.json': JSON.stringify({
+        name: 'blog-app',
+        scripts: {
+          typecheck: 'node -e "process.exit(0)"',
+          lint: 'node -e "process.exit(0)"',
+          build:
+            "node -e \"const fs=require('node:fs');fs.mkdirSync('dist',{recursive:true});fs.writeFileSync('dist/index.html','<h1>ok</h1>')\"",
+          test: 'node -e "console.log(\'Tests  2 passed (2)\')"',
+        },
+        dependencies: { react: '19.0.0', '@molecule/app-ui-react': '1.0.0' },
+      }),
+      'app/tsconfig.json': JSON.stringify({ compilerOptions: { strict: true } }),
+      'app/src/Home.tsx': 'export const Home = () => "v1"\n',
+    })
+
+    // 1. Cold check populates cache for all API and app steps.
+    const cold = await runCheckLocal(
+      root,
+      { steps: ['typecheck', 'lint', 'build', 'unit'] },
+      { budgetMs: 30_000 },
+    )
+    if ('error' in cold) throw new Error(cold.error)
+    expect(cold.ok, cold.report).toBe(true)
+
+    // 2. Editing BOTH api/src/devSeed.ts and api/.env.example invalidates API steps with accurate label & changed paths.
+    writeFileSync(join(root, 'api', 'src', 'devSeed.ts'), 'export const seedVersion = 2\n')
+    writeFileSync(join(root, 'api', '.env.example'), 'PORT=4000\nSQLITE_PATH=./dev-v2.db\n')
+    const afterApiBoth = await runCheckLocal(
+      root,
+      { steps: ['typecheck', 'lint', 'build', 'unit'] },
+      { budgetMs: 30_000 },
+    )
+    if ('error' in afterApiBoth) throw new Error(afterApiBoth.error)
+    expect(afterApiBoth.ok, afterApiBoth.report).toBe(true)
+    for (const stepName of ['typecheck (api)', 'lint (api)', 'build (api)', 'unit (api)']) {
+      const step = afterApiBoth.results.find((s) => s.name === stepName)
+      expect(step?.reused).toBeUndefined()
+      expect(step?.rerunReason).toBe(
+        'Package source and configuration changed: api/src/devSeed.ts, api/.env.example',
+      )
+      expect(step?.rerunReason).not.toContain('app source')
+    }
+    expect(afterApiBoth.report).not.toContain('app source')
+    expect(afterApiBoth.report).not.toContain('\u2014')
+
+    // 3. Editing ONLY api/src/devSeed.ts reports "Package source changed: api/src/devSeed.ts".
+    writeFileSync(join(root, 'api', 'src', 'devSeed.ts'), 'export const seedVersion = 3\n')
+    const afterApiSrc = await runCheckLocal(
+      root,
+      { steps: ['typecheck', 'unit'] },
+      { budgetMs: 30_000 },
+    )
+    if ('error' in afterApiSrc) throw new Error(afterApiSrc.error)
+    expect(afterApiSrc.results.find((s) => s.name === 'typecheck (api)')?.rerunReason).toBe(
+      'Package source changed: api/src/devSeed.ts',
+    )
+    expect(afterApiSrc.results.find((s) => s.name === 'unit (api)')?.rerunReason).toBe(
+      'Package source changed: api/src/devSeed.ts',
+    )
+
+    // Re-populate full cache before frontend-only edit.
+    const warmed = await runCheckLocal(
+      root,
+      { steps: ['typecheck', 'lint', 'build', 'unit'] },
+      { budgetMs: 30_000 },
+    )
+    if ('error' in warmed) throw new Error(warmed.error)
+    expect(warmed.ok).toBe(true)
+
+    // 4. Exclusively frontend (`app/`) edit MUST reuse ALL eligible API steps (`typecheck`, `lint`, `build`, `unit`).
+    writeFileSync(join(root, 'app', 'src', 'Home.tsx'), 'export const Home = () => "v2"\n')
+    const afterAppOnly = await runCheckLocal(
+      root,
+      { steps: ['typecheck', 'lint', 'build', 'unit'] },
+      { budgetMs: 30_000 },
+    )
+    if ('error' in afterAppOnly) throw new Error(afterAppOnly.error)
+    expect(afterAppOnly.ok, afterAppOnly.report).toBe(true)
+    for (const apiStepName of ['typecheck (api)', 'lint (api)', 'build (api)', 'unit (api)']) {
+      expect(afterAppOnly.results.find((s) => s.name === apiStepName)?.reused).toBe(true)
+    }
+    for (const appStepName of ['typecheck (app)', 'lint (app)', 'build (app)', 'unit (app)']) {
+      const appStep = afterAppOnly.results.find((s) => s.name === appStepName)
+      expect(appStep?.reused).toBeUndefined()
+      expect(appStep?.rerunReason).toBe('Package source changed: app/src/Home.tsx')
     }
   })
 })

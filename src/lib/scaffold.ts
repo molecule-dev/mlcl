@@ -35,6 +35,7 @@ import { fileURLToPath } from 'node:url'
 import {
   buildLocalAgentSkillFiles,
   ensureClaudeSkillsLink,
+  pruneRetiredProjectSkills,
   renderSkillIndex,
   writeAgentSkillFiles,
 } from './agent-skills.js'
@@ -229,9 +230,10 @@ const THEME_CSS_HEADER_TEMPLATE = `/* ==========================================
  *   - Logo / favicon / PWA manifest color -> BRAND_COLOR in app/src/branding.ts
  *     (drives the generated logo SVG, app icons, and <meta theme-color>).
  *   - Font -> set --font-family below and load the family LOCALLY: the
- *     @molecule/app-fonts-* bonds ship 20 families (Source Sans Pro is
- *     source-sans-3, plus Inter, Lora, IBM Plex) and setFont(font) injects
- *     the @font-face (do NOT npm install a webfont package for a covered family).
+ *     @molecule/app-fonts-* bonds ship 28 families (Source Sans Pro is
+ *     source-sans-3, plus Inter, Lora, IBM Plex) and setFont(font) loads
+ *     the @font-face rules via CSP-safe Constructable Stylesheets
+ *     (do NOT npm install a webfont package for a covered family).
  *     A family with no bond goes in app/index.html's <!-- mol:fonts --> block.
  * ============================================================================= */
 `
@@ -2179,7 +2181,9 @@ export async function injectActivityCaptureBoot(apiPath: string): Promise<boolea
   const dependencies = { ...manifest.dependencies }
   dependencies[capture] ??= getMoleculeVersion(capture)
   // The project installs with --legacy-peer-deps, which adds no peers.
-  for (const name of missingMoleculePeers(Object.keys(dependencies))) {
+  for (const name of missingMoleculePeers(Object.keys(dependencies), undefined, undefined, {
+    projectDir: dirname(manifestPath),
+  })) {
     dependencies[name] = getMoleculeVersion(name)
   }
   manifest.dependencies = Object.fromEntries(
@@ -2428,6 +2432,7 @@ export async function ensureAgentSkills(
   projectRoot: string,
   opts: { projectType: string; framework?: string | null },
 ): Promise<void> {
+  await pruneRetiredProjectSkills(projectRoot)
   const files = buildLocalAgentSkillFiles({
     templatesDir: getTemplatesDir(),
     registry: getRawRegistry(),
@@ -3532,7 +3537,9 @@ export async function ensureMoleculePeerClosure(
       mlclDebug(`[scaffold] peer-closure skipped for ${rel}: ${msg}`)
       continue
     }
-    const missing = closeMoleculePeers(manifest, registryPackages)
+    const missing = closeMoleculePeers(manifest, registryPackages, {
+      projectDir: dirname(manifestPath),
+    })
     if (missing.length === 0) continue
     await writeGuarded(manifestPath, JSON.stringify(manifest, null, 2) + '\n')
     added[rel] = missing.sort()
@@ -4165,7 +4172,7 @@ export async function createApiProject(
 
   const tsconfig = {
     compilerOptions: {
-      target: 'ES2022',
+      target: 'ES2023',
       module: 'NodeNext',
       moduleResolution: 'NodeNext',
       types: ['node'],
@@ -6204,7 +6211,7 @@ export async function createAppProject(
 
   // tsconfig.json (framework-specific)
   const tsconfigBase = {
-    target: 'ES2022',
+    target: 'ES2023',
     module: 'ESNext',
     moduleResolution: 'bundler',
     strict: true,
@@ -6216,7 +6223,7 @@ export async function createAppProject(
     resolveJsonModule: true,
     isolatedModules: true,
     noEmit: true,
-    lib: ['DOM', 'DOM.Iterable', 'ES2022'],
+    lib: ['DOM', 'DOM.Iterable', 'ES2023'],
   }
 
   // Use tsconfigOverride from registry if provided (e.g. SvelteKit uses extends),
@@ -8824,7 +8831,7 @@ export async function scaffoldPackage(
   // ---- tsconfig.json ----
   const tsconfig = {
     compilerOptions: {
-      target: 'ES2022',
+      target: 'ES2023',
       module: 'NodeNext',
       moduleResolution: 'NodeNext',
       declaration: true,
@@ -9376,10 +9383,10 @@ export async function createStatusPageEdgeProject(
 
     const tsconfig = {
       compilerOptions: {
-        target: 'ES2022',
+        target: 'ES2023',
         module: 'ESNext',
         moduleResolution: 'Bundler',
-        lib: ['ES2022'],
+        lib: ['ES2023'],
         types: ['@cloudflare/workers-types'],
         strict: true,
         skipLibCheck: true,
@@ -9635,7 +9642,7 @@ export async function createReactNativeAppProject(
   // ---- tsconfig.json (framework-driven from registry) ----
   const tsconfig = {
     compilerOptions: {
-      target: 'ES2022',
+      target: 'ES2023',
       module: 'ESNext',
       moduleResolution: 'bundler',
       declaration: true,
@@ -9646,7 +9653,7 @@ export async function createReactNativeAppProject(
       esModuleInterop: true,
       skipLibCheck: true,
       forceConsistentCasingInFileNames: true,
-      lib: ['ES2022'],
+      lib: ['ES2023'],
       ...(fwConfig.tsconfig ?? {}),
       ...(locales ? { noErrorTruncation: true } : {}),
     },

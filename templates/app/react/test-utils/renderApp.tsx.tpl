@@ -1,3 +1,17 @@
+/**
+ * App jsdom test helpers (import directly; no need to read the full file):
+ * - `renderRoute(initialPath = '/', { session?, fetch?, clearQueryCache? = true, setupProviders? = true, allowUnmockedFetch? })`:
+ *   automatically runs `setupProviders()`, clears `@molecule/app-query` cache before mount and on
+ *   `unmount()`, resets auth locally on `unmount()` without network calls, and installs a fail-fast
+ *   `mockFetch()` guard. Returns `Promise<MountedApp>` (`{ container, rerender, unmount }`).
+ * - `renderApp(element, { setupProviders? = true })`: mounts any React element with auto provider init.
+ * - `createTestSession(overrides?)`, `jsonResponse(body, status = 200, headers?)`,
+ *   `mockFetch(routes?)`, `waitForCondition(fn, { timeoutMs?, message?, container? })`,
+ *   `clearQueryCache()`, `cleanupMountedApps()`.
+ *
+ * @module
+ */
+
 import { act, type ReactElement } from 'react'
 import { createRoot } from 'react-dom/client'
 

@@ -9,9 +9,9 @@ Before building a reusable capability (auth, DB, payments, email, uploads, searc
 
 ## 1. Inspect (on-demand only)
 
-- **Search first:** search the registry (`search_packages` / `find_package` or `npx mlcl search <capability>`) for matching packages with exports, wiring, and runnable Quick Starts. Map every feature in the plan to a matching package when one exists.
-- **Targeted lookup when needed:** use returned contracts and Quick Starts directly. For missing options, behavior, defaults, styling tokens, examples, or signatures, batch targeted doc lookups (`read_package_doc` / `read_molecule_doc` with `section`/`search`, or `npx mlcl docs <pkg>`) instead of inspecting `node_modules/@molecule/*` (or grep `## Declared capability map` in `AGENTS.md` when present). A different storage key, header scheme, or endpoint is configuration to look up, not a bad fit: read its docs before deciding not to use it, and if bypassing a fitting declared package, write `Not using @molecule/<name> because <reason>`.
-- **Trust the scaffold:** existing `src/bonds/` wiring works out of the box; only open a bond file when swapping its vendor or debugging a failure.
+- **Use generated project capabilities first:** use the project's generated resource clients (`app/src/resources/*.ts` or `src/resources/*.ts`) and existing `src/bonds/` wiring first. Existing bonds work out of the box; only open a bond file when swapping its vendor or debugging a failure.
+- **Search for missing capabilities:** search the registry (`search_packages` / `find_package` or `npx mlcl search <capability>`) for matching packages with exports, wiring, and runnable Quick Starts. Map every feature in the plan to a matching package when one exists.
+- **Read installed package contracts:** treat package contracts and Quick Starts as authoritative. For missing options, behavior, defaults, styling tokens, examples, or signatures, batch targeted contract and doc lookups (`read_package_doc` / `read_molecule_doc` with `view: "contract"` or `view: "types"`, `symbols`, `section`, or `search`, or `npx mlcl docs <pkg>`) instead of inspecting `node_modules/@molecule/*` (or grep `## Declared capability map` in `AGENTS.md` when present). A different storage key, header scheme, or endpoint is configuration to look up, not a bad fit: read its docs before deciding not to use it, and if bypassing a fitting declared package, write `Not using @molecule/<name> because <reason>`.
 
 ## 2. Reuse
 

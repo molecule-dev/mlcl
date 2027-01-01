@@ -26,16 +26,61 @@ export const DOC_ALLOWANCE_SECTION_OR_SEARCH = 4_000
 /** Wave 29d content allowance for explicit `view: "full"` and maximum per package. */
 export const DOC_ALLOWANCE_MAX_PER_PACKAGE = 7_800
 
-/** Wave 29d automatic multi-package batch soft ceiling (documentation content chars). */
-export const DOC_BATCH_SOFT_MAX_CHARS = 16_000
+/** Wave 32 content allowance for `view: "types"` exact comment-stripped TypeScript declarations. */
+export const DOC_ALLOWANCE_TYPES_VIEW = 9_600
 
-/** Wave 29d expanded multi-package batch hard ceiling when required floors exceed soft ceiling. */
+/** Wave 32 final serialized UTF-8 byte ceiling for a single explicit full-detail `view: "types"` response. */
+export const DOC_SERIALIZED_TYPES_SINGLE_BYTES = 12_000
+
+/** Wave 34 unified soft ceiling for any normal multi-package batch (including mixed / `view: "types"` batches). */
+export const DOC_TYPES_BATCH_SOFT_MAX_CHARS = 7_200
+
+/** Wave 34 compact MCP default content target for a bare single-package contract. */
+export const MCP_BARE_CONTRACT_TARGET_CHARS = 2_000
+
+/** Wave 34 compact MCP default serialized UTF-8 byte ceiling for a bare single-package contract. */
+export const MCP_BARE_CONTRACT_SERIALIZED_BYTES = 2_500
+
+/** Wave 34 compact MCP default content target for a targeted single-package contract/section/search read. */
+export const MCP_TARGETED_CONTRACT_TARGET_CHARS = 3_200
+
+/** Wave 34 compact MCP default serialized UTF-8 byte ceiling for a targeted single-package contract/section/search read. */
+export const MCP_TARGETED_CONTRACT_SERIALIZED_BYTES = 4_000
+
+/** Wave 34 compact MCP default content target for a targeted single-package `view: "types"` read. */
+export const MCP_TARGETED_TYPES_TARGET_CHARS = 4_800
+
+/** Wave 34 compact MCP default serialized UTF-8 byte ceiling for a targeted single-package `view: "types"` read. */
+export const MCP_TARGETED_TYPES_SERIALIZED_BYTES = 6_000
+
+/** Wave 34 compact MCP default content target for any normal multi-package batch (including mixed / types batches). */
+export const MCP_NORMAL_BATCH_TARGET_CHARS = 7_200
+
+/** Wave 34 compact MCP default serialized UTF-8 byte ceiling for any normal multi-package batch. */
+export const MCP_NORMAL_BATCH_SERIALIZED_BYTES = 8_000
+
+/** Wave 35 adaptive expanded content ceiling for detailed multi-package batches whose required floors exceed 7,200 chars. */
+export const MCP_DETAILED_BATCH_EXPANDED_TARGET_CHARS = 16_000
+
+/** Wave 35 adaptive expanded serialized UTF-8 byte ceiling for detailed multi-package batches whose required floors exceed 7,200 chars. */
+export const MCP_DETAILED_BATCH_EXPANDED_SERIALIZED_BYTES = 20_000
+
+/** Supported output view modes for `read_package_doc` and `mlcl docs`. */
+export type PackageDocView = 'contract' | 'types' | 'doc' | 'full'
+
+/** Wave 30 automatic normal multi-package batch soft ceiling (documentation content chars). */
+export const DOC_BATCH_SOFT_MAX_CHARS = 7_200
+
+/** Wave 30 final serialized normal multi-package batch response cap (envelope + escaping). */
+export const DOC_SERIALIZED_NORMAL_BATCH_MAX_CHARS = 8_000
+
+/** Wave 30 expanded multi-package batch hard ceiling for explicit full-view or large targeted requests. */
 export const DOC_BATCH_HARD_MAX_CHARS = 24_000
 
-/** Wave 29d final serialized single-package response cap (envelope + escaping). */
+/** Wave 30 final serialized single-package response cap (envelope + escaping). */
 export const DOC_SERIALIZED_SINGLE_MAX_CHARS = 10_000
 
-/** Wave 29d final serialized multi-package batch response cap (envelope + escaping). */
+/** Wave 30 final serialized expanded multi-package batch response cap (full-view or large targeted). */
 export const DOC_SERIALIZED_BATCH_MAX_CHARS = 32_000
 
 /** Default character budget for a single-package installed contract view. */
@@ -137,6 +182,8 @@ export interface DocBudgetRequestLike {
   sections?: readonly string[]
   search?: readonly string[]
   fullView?: boolean
+  /** True when the caller explicitly requested `view: "types"` exact declaration delivery. */
+  typesView?: boolean
   /** True when this package entry is prospective (not installed on disk). */
   prospective?: boolean
   /** Minimum content characters required for this item's atomic required declarations or Quick Start. */
@@ -145,11 +192,12 @@ export interface DocBudgetRequestLike {
 
 /**
  * True when a package entry in a multi-package batch explicitly requests detailed material
- * (`symbols`, `members`, `section`/`sections`, `search`, or `view: "full"`).
+ * (`symbols`, `members`, `section`/`sections`, `search`, `view: "types"`, or `view: "full"`).
  * Supplying `max_chars` is strictly a hard output ceiling, never a request for more detail.
  */
 export function isDetailedDocBatchRequest(req: DocBudgetRequestLike): boolean {
   return (
+    req.typesView === true ||
     req.fullView === true ||
     (req.symbols?.length ?? 0) > 0 ||
     (req.members?.length ?? 0) > 0 ||
@@ -159,24 +207,24 @@ export function isDetailedDocBatchRequest(req: DocBudgetRequestLike): boolean {
 }
 
 /**
- * Compute the Wave 29d documentation content allowance for one package request:
- * - Explicit item `maxChars`: authoritative within `[500, hardSingle]`
+ * Compute the natural semantic documentation allowance for one package request (ignoring `maxChars`
+ * ceiling so a large `max_chars` permits genuine required detail without expanding filler):
+ * - Explicit `view: "types"`: `9_600` (comment-stripped TS declarations + compact behavior block)
  * - Explicit `view: "full"`: `7_800`
  * - Targeted `symbols`/`members`: `Math.min(7_800, 4_000 + 600 * Math.max(0, selectorCount - 1))`
  * - Section or search: `4_000`
  * - Bare prospective package: `2_000`
  * - Bare installed package: `3_000`
  */
-export function computeDocItemAllowance(
+export function computeNaturalDocItemAllowance(
   req: DocBudgetRequestLike,
   options: { prospective?: boolean; hardSingle?: number } = {},
 ): number {
+  if (req.typesView === true) return DOC_ALLOWANCE_TYPES_VIEW
   const hardSingle = Math.max(
     500,
     Math.min(options.hardSingle ?? DOC_ALLOWANCE_MAX_PER_PACKAGE, DOC_ALLOWANCE_MAX_PER_PACKAGE),
   )
-  const explicit = clampExplicitDocMaxChars(req.maxChars, hardSingle)
-  if (explicit !== undefined) return explicit
   if (req.fullView === true) return hardSingle
   const selectorCount = (req.symbols?.length ?? 0) + (req.members?.length ?? 0)
   if (selectorCount > 0) {
@@ -197,32 +245,71 @@ export function computeDocItemAllowance(
   )
 }
 
-/** Resolved Wave 29d documentation content budget and independent serialized ceiling. */
+/**
+ * Compute the documentation content allowance for one package request:
+ * - Explicit item `maxChars`: authoritative upper/lower ceiling within `[500, hardSingle]` (or `12_000` for `view: "types"`)
+ * - Explicit `view: "types"`: `9_600`
+ * - Explicit `view: "full"`: `7_800`
+ * - Targeted `symbols`/`members`: `Math.min(7_800, 4_000 + 600 * Math.max(0, selectorCount - 1))`
+ * - Section or search: `4_000`
+ * - Bare prospective package: `2_000`
+ * - Bare installed package: `3_000`
+ */
+export function computeDocItemAllowance(
+  req: DocBudgetRequestLike,
+  options: { prospective?: boolean; hardSingle?: number } = {},
+): number {
+  const hardSingle =
+    req.typesView === true
+      ? DOC_SERIALIZED_TYPES_SINGLE_BYTES
+      : Math.max(
+          500,
+          Math.min(
+            options.hardSingle ?? DOC_ALLOWANCE_MAX_PER_PACKAGE,
+            DOC_ALLOWANCE_MAX_PER_PACKAGE,
+          ),
+        )
+  const explicit = clampExplicitDocMaxChars(req.maxChars, hardSingle)
+  if (explicit !== undefined) return explicit
+  return computeNaturalDocItemAllowance(req, options)
+}
+
+/** Resolved documentation content budget and independent serialized ceiling. */
 export interface ResolvedDocBatchBudgets {
   /** Authoritative documentation content character allowance for the response. */
   totalBudget: number
   /** Per-entry hard content caps (explicit item `max_chars`, or `hardSingle` when batch exceeds it). */
   entryCaps: Array<number | undefined>
-  /** Per-entry Wave 29d content allowances (used for order-independent fair floor allocation). */
+  /** Per-entry natural semantic content allowances (used for order-independent fair floor allocation). */
   itemAllowances: number[]
-  /** Independent final serialized response ceiling (10,000 single / 32,000 batch, or explicit `max_chars`). */
+  /**
+   * Independent final serialized response ceiling:
+   * - Normal single or multi-package batch (including detailed/targeted batches by default): `8,000` (or explicit smaller `max_chars`)
+   * - Single package explicit `view: "full"`: `10,000` (bounded cleanly with pagination)
+   * - Explicit continuation batch (`explicitContinuation: true`): up to `32,000` (or explicit `max_chars`)
+   */
   serializedCap: number
+  /** True when an explicit continuation batch expands past 8,000 serialized chars. */
+  expandedBatch?: boolean
   /** Present when the caller supplied an authoritative explicit aggregate ceiling. */
   explicitTotal?: number
 }
 
 /**
- * Compute unified Wave 29d documentation content budgets and independent serialized ceilings
+ * Compute unified Wave 31 documentation content budgets and independent serialized ceilings
  * for `read_package_doc` and `mlcl docs`:
+ * - Distinguishes required content from maximum allowance (`max_chars` is strictly a downward
+ *   ceiling on default responses and never inflates batches past the 8,000-char serialized cap).
  * - Bare prospective package: 2,000c
  * - Bare installed package: 3,000c
  * - Targeted symbols/members: `min(7_800, 4_000 + 600 * max(0, selectorCount - 1))`
  * - Section or search: 4,000c
- * - Explicit `view: "full"`: 7,800c (maximum per package: 7,800c)
- * - Automatic batch soft ceiling: `min(16_000, sum(itemAllowances))`
- * - Expanded batch hard ceiling: `min(24_000, max(automaticBatch, sum(requiredFloors)))`
- * - Final serialized response caps: 10,000c single / 32,000c batch
- * - Explicit aggregate `max_chars` remains authoritative (never pads responses to allowance).
+ * - Single explicit `view: "full"`: 7,800c per page / `<= 10,000c` serialized with pagination
+ * - Default multi-package batch (bare, targeted with 4+ selectors, mixed, or batch `view: "full"`):
+ *   `<= 7,200c` doc content / `<= 8,000c` serialized ceiling, with deterministic continuation for
+ *   remaining symbols, packages, or pages.
+ * - Explicit continuation (`explicitContinuation: true`): expands up to `24,000c` / `32,000c`.
+ * - Explicit downward `max_chars` always caps strictly; never pads responses to allowance.
  */
 export function resolveDocBatchBudgets(
   requests: ReadonlyArray<DocBudgetRequestLike>,
@@ -240,6 +327,8 @@ export function resolveDocBatchBudgets(
     prospective?: boolean
     /** Optional per-entry minimum content chars required for atomic declarations or Quick Starts. */
     requiredFloors?: ReadonlyArray<number | undefined>
+    /** True ONLY when this call is an explicit continuation request allowed to expand past 8,000 serialized chars. */
+    explicitContinuation?: boolean
   } = {},
 ): ResolvedDocBatchBudgets {
   const hardSingle = Math.max(
@@ -247,24 +336,50 @@ export function resolveDocBatchBudgets(
     Math.min(defaults.hardSingle ?? DOC_ALLOWANCE_MAX_PER_PACKAGE, DOC_ALLOWANCE_MAX_PER_PACKAGE),
   )
   if (requests.length <= 1) {
+    const req = requests[0]
+    if (req?.typesView === true) {
+      const typesHard = DOC_SERIALIZED_TYPES_SINGLE_BYTES
+      const clampedOuter = clampExplicitDocMaxChars(outerMaxChars, typesHard)
+      const inner = clampExplicitDocMaxChars(req.maxChars, typesHard)
+      const explicit = combineExplicitMaxChars(clampedOuter, inner, typesHard)
+      const totalBudget =
+        explicit !== undefined
+          ? Math.min(explicit, DOC_ALLOWANCE_TYPES_VIEW)
+          : DOC_ALLOWANCE_TYPES_VIEW
+      const serializedCap = explicit !== undefined ? Math.min(explicit, typesHard) : typesHard
+      return {
+        totalBudget,
+        entryCaps: [totalBudget],
+        itemAllowances: [DOC_ALLOWANCE_TYPES_VIEW],
+        serializedCap,
+        ...(explicit !== undefined ? { explicitTotal: explicit } : {}),
+      }
+    }
+    const isFullSingle = req?.fullView === true
     const clampedOuter = clampExplicitDocMaxChars(outerMaxChars, hardSingle)
-    const inner = clampExplicitDocMaxChars(requests[0]?.maxChars, hardSingle)
+    const inner = clampExplicitDocMaxChars(req?.maxChars, hardSingle)
     const explicit = combineExplicitMaxChars(clampedOuter, inner, hardSingle)
-    const computedDefault =
+    const rawDefault =
       requests.length === 1
-        ? computeDocItemAllowance(
-            { ...requests[0]!, maxChars: undefined },
-            { prospective: defaults.prospective, hardSingle },
-          )
+        ? computeNaturalDocItemAllowance(req!, { prospective: defaults.prospective, hardSingle })
         : Math.max(
             500,
             Math.min(defaults.defaultSingle ?? DOC_ALLOWANCE_BARE_INSTALLED, hardSingle),
           )
+    const computedDefault = isFullSingle
+      ? rawDefault
+      : Math.min(rawDefault, DOC_BATCH_SOFT_MAX_CHARS)
     const totalBudget = explicit !== undefined ? Math.min(explicit, hardSingle) : computedDefault
+    const defaultSingleSerialized = isFullSingle
+      ? DOC_SERIALIZED_SINGLE_MAX_CHARS
+      : DOC_SERIALIZED_NORMAL_BATCH_MAX_CHARS
     const serializedCap =
       explicit !== undefined
-        ? Math.min(totalBudget, DOC_SERIALIZED_SINGLE_MAX_CHARS)
-        : DOC_SERIALIZED_SINGLE_MAX_CHARS
+        ? Math.min(
+            totalBudget,
+            isFullSingle ? DOC_SERIALIZED_SINGLE_MAX_CHARS : DOC_SERIALIZED_NORMAL_BATCH_MAX_CHARS,
+          )
+        : defaultSingleSerialized
     return {
       totalBudget,
       entryCaps: requests.length === 1 ? [totalBudget] : [],
@@ -282,52 +397,100 @@ export function resolveDocBatchBudgets(
     500,
     Math.min(defaults.softBatch ?? DOC_BATCH_SOFT_MAX_CHARS, hardBatch),
   )
-  const clampedOuter = clampExplicitDocMaxChars(outerMaxChars, hardBatch)
-  const itemAllowances = requests.map((req) =>
-    computeDocItemAllowance(req, { prospective: defaults.prospective, hardSingle }),
+  const hasFullView = requests.some((req) => req.fullView === true)
+  const hasTypesView = requests.some((req) => req.typesView === true)
+  const totalTargetedSelectors = requests.reduce(
+    (sum, req) => sum + (req.symbols?.length ?? 0) + (req.members?.length ?? 0),
+    0,
   )
+  const hasAnyDetailed = requests.some((req) => isDetailedDocBatchRequest(req))
+  const naturalItemAllowances = requests.map((req) =>
+    computeNaturalDocItemAllowance(req, { prospective: defaults.prospective, hardSingle }),
+  )
+  const itemAllowances = requests.map((req, idx) => {
+    const itemHard = req.typesView === true ? DOC_SERIALIZED_TYPES_SINGLE_BYTES : hardSingle
+    const itemCap = clampExplicitDocMaxChars(req.maxChars, itemHard)
+    const natural = naturalItemAllowances[idx]!
+    // Explicit item `maxChars` can tighten any entry, or expand a targeted/full entry,
+    // without inflating a bare entry's fair share weight.
+    if (itemCap === undefined) return natural
+    return isDetailedDocBatchRequest(req) ? itemCap : Math.min(itemCap, natural)
+  })
   const sumItemAllowances = itemAllowances.reduce((sum, n) => sum + n, 0)
-  const automaticBatch = Math.max(500, Math.min(softBatch, sumItemAllowances))
   const sumRequiredFloors = requests.reduce((sum, req, idx) => {
     const rawFloor = defaults.requiredFloors?.[idx] ?? req.requiredFloor
     if (rawFloor === undefined || !Number.isFinite(rawFloor) || rawFloor <= 0) return sum
-    const itemHard = clampExplicitDocMaxChars(req.maxChars, hardSingle) ?? hardSingle
+    const itemMax = req.typesView === true ? DOC_SERIALIZED_TYPES_SINGLE_BYTES : hardSingle
+    const itemHard = clampExplicitDocMaxChars(req.maxChars, itemMax) ?? itemMax
     return sum + Math.min(Math.floor(rawFloor), itemHard)
   }, 0)
-  const expandedBatch = Math.max(
-    500,
-    Math.min(hardBatch, Math.max(automaticBatch, sumRequiredFloors)),
-  )
 
-  let totalBudget = expandedBatch
-  if (clampedOuter !== undefined) {
-    totalBudget = clampedOuter
+  const clampedOuter = clampExplicitDocMaxChars(outerMaxChars, hardBatch)
+  const allowExpandedBatch = defaults.explicitContinuation === true
+  const isLargeTargetedRequest =
+    allowExpandedBatch &&
+    !hasFullView &&
+    !hasTypesView &&
+    hasAnyDetailed &&
+    (sumRequiredFloors > softBatch ||
+      totalTargetedSelectors >= 4 ||
+      (clampedOuter !== undefined && clampedOuter > DOC_SERIALIZED_NORMAL_BATCH_MAX_CHARS))
+
+  const expandedBatch =
+    allowExpandedBatch && (hasFullView || hasTypesView || isLargeTargetedRequest)
+
+  let totalBudget: number
+  if (expandedBatch && (hasFullView || hasTypesView)) {
+    const fullTarget = Math.max(500, Math.min(hardBatch, sumItemAllowances))
+    totalBudget = clampedOuter !== undefined ? Math.min(clampedOuter, hardBatch) : fullTarget
+  } else if (expandedBatch && isLargeTargetedRequest) {
+    const targetedFloor =
+      sumRequiredFloors > softBatch
+        ? Math.min(hardBatch, sumRequiredFloors)
+        : Math.min(hardBatch, sumItemAllowances)
+    totalBudget =
+      clampedOuter !== undefined
+        ? Math.min(clampedOuter, hardBatch)
+        : Math.max(softBatch, targetedFloor)
+  } else {
+    // Default compact multi-package batch (bare, targeted with 4+ selectors, mixed, types, or batch
+    // full-view): strictly <= softBatch (`7,200` doc chars -> `<= 8,000` serialized UTF-8 bytes).
+    // Oversized outer `max_chars` never inflates a default batch past `softBatch`; explicit
+    // smaller `max_chars` tightens cleanly, and omissions emit deterministic continuations.
+    const normalTarget = Math.max(500, Math.min(softBatch, sumItemAllowances))
+    totalBudget = clampedOuter !== undefined ? Math.min(clampedOuter, normalTarget) : normalTarget
   }
+
   const allExplicitItemCaps = requests.every((req) => req.maxChars !== undefined)
   if (allExplicitItemCaps) {
     const sepReserve = Math.max(0, requests.length - 1) * 7
-    const sumExplicitItemCaps = requests.reduce(
-      (sum, req) => sum + (clampExplicitDocMaxChars(req.maxChars, hardSingle) ?? hardSingle),
-      0,
-    )
+    const sumExplicitItemCaps = requests.reduce((sum, req) => {
+      const itemMax = req.typesView === true ? DOC_SERIALIZED_TYPES_SINGLE_BYTES : hardSingle
+      return sum + (clampExplicitDocMaxChars(req.maxChars, itemMax) ?? itemMax)
+    }, 0)
     totalBudget = Math.max(500, Math.min(totalBudget, sumExplicitItemCaps + sepReserve))
   }
 
   const entryCaps = requests.map((req) => {
-    const itemCap = clampExplicitDocMaxChars(req.maxChars, hardSingle)
+    const itemMax = req.typesView === true ? DOC_SERIALIZED_TYPES_SINGLE_BYTES : hardSingle
+    const itemCap = clampExplicitDocMaxChars(req.maxChars, itemMax)
     if (itemCap !== undefined) return Math.min(itemCap, totalBudget)
-    return totalBudget > hardSingle ? hardSingle : undefined
+    return totalBudget > itemMax ? itemMax : undefined
   })
+  const baseSerializedCap = expandedBatch
+    ? DOC_SERIALIZED_BATCH_MAX_CHARS
+    : DOC_SERIALIZED_NORMAL_BATCH_MAX_CHARS
   const serializedCap =
-    clampedOuter !== undefined
-      ? Math.min(totalBudget, DOC_SERIALIZED_BATCH_MAX_CHARS)
-      : DOC_SERIALIZED_BATCH_MAX_CHARS
+    clampedOuter !== undefined ? Math.min(clampedOuter, baseSerializedCap) : baseSerializedCap
   return {
     totalBudget,
     entryCaps,
     itemAllowances,
     serializedCap,
-    ...(clampedOuter !== undefined ? { explicitTotal: totalBudget } : {}),
+    ...(expandedBatch ? { expandedBatch: true } : {}),
+    ...(clampedOuter !== undefined
+      ? { explicitTotal: expandedBatch ? clampedOuter : totalBudget }
+      : {}),
   }
 }
 
@@ -339,8 +502,62 @@ export const CONTRACT_DEFAULT_MAX_DEPTH = 2
 export const CONTRACT_HARD_MAX_DEPTH = 5
 
 /** Default and hard-capped count of automatically followed referenced types. */
-export const CONTRACT_DEFAULT_MAX_REFERENCED_TYPES = 10
+export const CONTRACT_DEFAULT_MAX_REFERENCED_TYPES = 24
 export const CONTRACT_HARD_MAX_REFERENCED_TYPES = 48
+
+/**
+ * True when a TypeScript declaration is a string/number/boolean literal union type alias
+ * (e.g. `type IconName = 'pencil' | 'file' | ...;`) or an `enum` declaration whose exact
+ * valid literal values must survive compact first-read contracts so callers never guess them.
+ */
+export function isLiteralUnionOrEnumDeclaration(declaration: string): boolean {
+  const clean = declaration.trim()
+  if (!clean || clean.length > 2_400) return false
+  if (
+    /^(?:export\s+)?(?:declare\s+)?(?:const\s+)?enum\s+[A-Za-z_$][A-Za-z0-9_$]*\s*\{/.test(clean)
+  ) {
+    return true
+  }
+  const aliasMatch =
+    /^(?:export\s+)?(?:declare\s+)?type\s+[A-Za-z_$][A-Za-z0-9_$]*(?:\s*<[^=\n]+>)?\s*=\s*([\s\S]+?);?\s*$/.exec(
+      clean,
+    )
+  if (!aliasMatch?.[1]) return false
+  const rhs = aliasMatch[1]
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/\/\/[^\n]*/g, ' ')
+    .trim()
+  if (!rhs || rhs.includes('{') || rhs.includes('=>')) return false
+  const arms = rhs
+    .split('|')
+    .map((part) => part.trim())
+    .filter(Boolean)
+  if (arms.length < 2) return false
+  let literalCount = 0
+  for (const arm of arms) {
+    if (
+      /^'(?:\\.|[^'\\])*'$/.test(arm) ||
+      /^"(?:\\.|[^"\\])*"$/.test(arm) ||
+      /^-?\d+(?:\.\d+)?$/.test(arm) ||
+      arm === 'true' ||
+      arm === 'false'
+    ) {
+      literalCount++
+      continue
+    }
+    if (
+      arm === 'null' ||
+      arm === 'undefined' ||
+      arm === 'boolean' ||
+      /^[A-Za-z_$][A-Za-z0-9_$.]*$/.test(arm) ||
+      /^\(?\s*keyof\s+[A-Za-z_$][A-Za-z0-9_$.]*(?:\s*&\s*string)?\s*\)?$/.test(arm)
+    ) {
+      continue
+    }
+    return false
+  }
+  return literalCount >= 2
+}
 
 /**
  * Framework HTTP/routing plumbing types deprioritized in `Referenced types:` budget
@@ -356,6 +573,68 @@ export const FRAMEWORK_PLUMBING_TYPE_NAMES: ReadonlySet<string> = new Set([
   'RequestHandler',
   'NextFunction',
 ])
+
+const SCHEMA_INTERNAL_TYPE_NAMES: ReadonlySet<string> = new Set([
+  'ZodType',
+  'ZodTypeAny',
+  'ZodObject',
+  'ZodEffects',
+  'ZodOptional',
+  'ZodDefault',
+  'ZodNullable',
+  'ZodArray',
+  'ZodEnum',
+  'ZodNativeEnum',
+  'ZodRecord',
+  'ZodUnion',
+  'ZodDiscriminatedUnion',
+  'ZodIntersection',
+  'ZodPipe',
+  'ZodString',
+  'ZodNumber',
+  'ZodBoolean',
+  'ZodLiteral',
+  'ZodRawShape',
+  'ZodSchema',
+  'ZodFirstPartySchemaTypes',
+  'ZodTypeDef',
+  'UnknownKeysParam',
+  'SafeParseReturnType',
+  'SafeParseSuccess',
+  'SafeParseError',
+  'StandardSchemaV1',
+])
+
+/**
+ * True when a type name is a validation-schema library internal (e.g. `ZodObject`,
+ * `$ZodTypeInternals`, `UnknownKeysParam`) that must not crowd out domain input shapes.
+ */
+export function isSchemaInternalTypeName(name: string): boolean {
+  const clean = name.trim()
+  if (!clean) return false
+  if (SCHEMA_INTERNAL_TYPE_NAMES.has(clean)) return true
+  return /^(?:\$?Zod[A-Z]|z\.Zod[A-Z]|core\.\$)/i.test(clean)
+}
+
+/**
+ * True when a raw declaration dumps verbose validation-schema builder internals
+ * (such as `z.ZodObject<{ ... }, z.core.$strip>`) rather than a concise domain input shape.
+ */
+export function isVerboseSchemaInternalDecl(declaration: string): boolean {
+  const clean = declaration.trim()
+  if (!clean) return false
+  if (
+    /\b(?:z\.)?(?:ZodObject|ZodEffects|ZodIntersection|ZodUnion|ZodDiscriminatedUnion|ZodPipe|ZodType|ZodSchema)\s*</.test(
+      clean,
+    )
+  ) {
+    return (
+      clean.length > 140 ||
+      /\$Zod|z\.core\.\$|ZodOptional<|ZodDefault<|ZodArray<|ZodEnum</.test(clean)
+    )
+  }
+  return /\$ZodTypeInternals|\$strip\b/.test(clean)
+}
 
 /** Resolution source of a package contract. */
 export type PackageContractSource =
@@ -622,12 +901,53 @@ export type ContractDiagnosticCode =
   | 'no_declarations'
   | 'declaration_mismatch'
 
+/** Ranked replacement declaration surfaced immediately when an explicit symbol guess misses. */
+export interface ContractMissingReplacement {
+  /** Exported replacement symbol name. */
+  name: string
+  /** Exact import specifier for the replacement (may point to a sibling subpath). */
+  importPath: string
+  /** Symbol kind of the replacement. */
+  kind: ContractSymbolKind
+  /** Complete, parse-valid TypeScript declaration(s) of the replacement. */
+  declarations: string[]
+  /** Direct depth-1 referenced types needed to call or construct the replacement. */
+  referencedTypes?: ContractReferencedType[]
+  /** True when competing candidates remain plausible alongside this replacement. */
+  ambiguous?: boolean
+}
+
+/** Another `@molecule/*` package (installed or prospective registry) exporting a missing symbol. */
+export interface MissingSymbolOwner {
+  packageName: string
+  importPath: string
+  version?: string
+  subpath?: string
+  source: 'installed' | 'prospective'
+}
+
 /** Explicit warning or limitation surfaced by the resolver. */
 export interface ContractDiagnostic {
   code: ContractDiagnosticCode
   message: string
   target?: string
   suggestions?: string[]
+  /** Verified `@molecule/*` package(s) exporting `target` when absent from the queried package. */
+  externalOwners?: MissingSymbolOwner[]
+  /** Ranked replacement with its real declaration for an explicitly requested missing symbol. */
+  replacement?: ContractMissingReplacement
+  /** Concise relevant exported-name index surfaced when ambiguity remains on a missing symbol. */
+  relevantExports?: string[]
+}
+
+/** Optional subpath-bound author metadata prioritizing public symbols, related types, and guarantees. */
+export interface SubpathContractMetadata {
+  /** Primary public export names to prioritize on bare reads of this subpath. */
+  symbols?: readonly string[]
+  /** Related public type names to prioritize alongside requested operations on this subpath. */
+  relatedTypes?: readonly string[]
+  /** Concise behavioral guarantees bound specifically to this export subpath. */
+  guarantees?: readonly string[]
 }
 
 /** Complete resolved contract for one package entry point. */
@@ -681,6 +1001,8 @@ export interface PackageContract {
   unresolvedTypes: string[]
   /** True when any file, byte, depth, or scan cap stopped full resolution. */
   incomplete: boolean
+  /** Related public type names declared high-priority for this subpath by package metadata. */
+  priorityRelatedTypes?: string[]
   /** Content-hash cache key for this resolved package and dependency graph. */
   cacheKey?: string
   /** Content digest of the resolved entry point and its manifest/README/dependencies. */
@@ -1103,10 +1425,34 @@ function boundedEditDistance(a: string, b: string, maxDist: number): number {
   return prev[b.length]!
 }
 
+const SYMBOL_VERB_SYNONYM_FAMILIES: readonly (readonly string[])[] = [
+  ['set', 'register', 'configure', 'define', 'bind', 'mount', 'attach', 'install', 'wire', 'use'],
+  ['create', 'make', 'build', 'init', 'initialize', 'new', 'open', 'start', 'setup'],
+  ['get', 'fetch', 'load', 'read', 'resolve', 'find', 'lookup', 'retrieve'],
+  ['list', 'query', 'search', 'filter', 'scan', 'browse', 'all'],
+  ['update', 'patch', 'edit', 'modify', 'put', 'save', 'upsert'],
+  ['delete', 'remove', 'destroy', 'clear', 'revoke', 'drop', 'close', 'stop'],
+  ['render', 'format', 'serialize', 'stringify', 'print', 'emit', 'generate', 'compile'],
+  ['parse', 'decode', 'extract', 'analyze', 'inspect', 'validate', 'verify', 'check'],
+  ['access', 'policy', 'permission', 'auth', 'guard', 'rule', 'scope', 'visibility'],
+]
+
+function areSymbolSynonymTokens(a: string, b: string): boolean {
+  const sa = singularToken(a)
+  const sb = singularToken(b)
+  for (const family of SYMBOL_VERB_SYNONYM_FAMILIES) {
+    const hasA = family.includes(a) || family.includes(sa)
+    const hasB = family.includes(b) || family.includes(sb)
+    if (hasA && hasB) return true
+  }
+  return false
+}
+
 function tokenSimilarity(a: string, b: string): number {
   if (a === b) return 1
   if (singularToken(a) === singularToken(b)) return 0.95
   if (a.length >= 3 && b.length >= 3 && (a.startsWith(b) || b.startsWith(a))) return 0.75
+  if (areSymbolSynonymTokens(a, b)) return 0.72
   const minLen = Math.min(a.length, b.length)
   if (minLen >= 5) {
     const maxDist = minLen >= 8 ? 2 : 1
@@ -1117,58 +1463,177 @@ function tokenSimilarity(a: string, b: string): number {
   return 0
 }
 
+/** Candidate export entry scored by {@link rankMissingSymbolCandidates}. */
+export interface MissingSymbolCandidateInput {
+  name: string
+  kind?: ContractSymbolKind
+  importPath?: string
+}
+
+/** Ranked replacement candidate returned by {@link rankMissingSymbolCandidates}. */
+export interface RankedMissingSymbolCandidate {
+  name: string
+  kind?: ContractSymbolKind
+  importPath?: string
+  score: number
+}
+
+const TYPE_SUFFIX_RE =
+  /(?:Options|Props|Config|Input|Output|Result|Params|State|Type|Entry|Item|Record|Schema|Policy|Data|Info|Payload|Context|Handler|Error)$/
+
+function isCallableKind(kind: ContractSymbolKind | undefined): boolean {
+  return (
+    kind === 'function' ||
+    kind === 'hook' ||
+    kind === 'component' ||
+    kind === 'class' ||
+    kind === 'const'
+  )
+}
+
+/**
+ * Rank candidate exports for a missing explicitly requested symbol, combining exact/substring
+ * matches, token + verb-synonym similarity, and callable-vs-type kind affinity so a missed
+ * callable guess (e.g. `setXPolicy`) ranks real callable replacements (`registerXAccess`) first
+ * while a missed options/type guess (e.g. `UseListRouteOptions`) ranks the real options type first.
+ */
+export function rankMissingSymbolCandidates(
+  query: string,
+  candidates: readonly MissingSymbolCandidateInput[],
+  limit = 5,
+): RankedMissingSymbolCandidate[] {
+  const trimmed = query.trim()
+  if (!trimmed || candidates.length === 0) return []
+  const lower = trimmed.toLowerCase()
+  const flatQuery = lower.replace(/[_-]+/g, '')
+  const queryTokens = splitIdentifierTokens(trimmed)
+  const queryLooksCallable = /^[a-z]/.test(trimmed)
+  const queryLooksType = /^[A-Z]/.test(trimmed) && TYPE_SUFFIX_RE.test(trimmed)
+  const queryLooksHook = /^use[A-Z]/.test(trimmed) && !TYPE_SUFFIX_RE.test(trimmed)
+  const scored: RankedMissingSymbolCandidate[] = []
+
+  for (const cand of candidates) {
+    const candidate = cand.name
+    if (candidate === trimmed) continue
+    const candLower = candidate.toLowerCase()
+    const candFlat = candLower.replace(/[_-]+/g, '')
+    let baseScore = 0
+    if (candLower === lower) {
+      baseScore = 2
+    } else if (flatQuery.length >= 3 && candFlat === flatQuery) {
+      baseScore = 1.95
+    } else if (candLower.includes(lower) || lower.includes(candLower)) {
+      const ratio =
+        Math.min(candLower.length, lower.length) / Math.max(candLower.length, lower.length)
+      baseScore = 1 + ratio * 0.5
+    } else {
+      const candTokens = splitIdentifierTokens(candidate)
+      if (queryTokens.length === 0 || candTokens.length === 0) continue
+      let qSum = 0
+      let exactOrStrongHits = 0
+      for (const qt of queryTokens) {
+        let best = 0
+        for (const ct of candTokens) best = Math.max(best, tokenSimilarity(qt, ct))
+        qSum += best
+        if (best >= 0.72) exactOrStrongHits++
+      }
+      let cSum = 0
+      for (const ct of candTokens) {
+        let best = 0
+        for (const qt of queryTokens) best = Math.max(best, tokenSimilarity(ct, qt))
+        cSum += best
+      }
+      const qScore = qSum / queryTokens.length
+      const cScore = cSum / candTokens.length
+      const f1 = qScore + cScore > 0 ? (2 * qScore * cScore) / (qScore + cScore) : 0
+      if (f1 >= 0.45 && exactOrStrongHits >= 1) {
+        baseScore = f1
+      }
+    }
+    if (baseScore <= 0) continue
+
+    const isExactCaseInsensitive = candLower === lower
+    const candIsPascal = /^[A-Z]/.test(candidate)
+    const candIsCamel = /^[a-z]/.test(candidate)
+    const candEndsWithQuery = candLower.endsWith(lower) && candLower.length > lower.length
+    const candIsCallable = cand.kind !== undefined ? isCallableKind(cand.kind) : candIsCamel
+    const candIsType =
+      cand.kind !== undefined
+        ? cand.kind === 'interface' || cand.kind === 'type' || cand.kind === 'enum'
+        : candIsPascal && TYPE_SUFFIX_RE.test(candidate)
+    const candIsPascalCallable =
+      cand.kind !== undefined && (cand.kind === 'component' || cand.kind === 'class')
+
+    let affinity = 0
+    if (!isExactCaseInsensitive) {
+      if (queryLooksHook) {
+        if (cand.kind === 'hook' || (/^use[A-Z]/.test(candidate) && candIsCallable)) {
+          affinity += 0.5
+        } else if (candIsCallable) {
+          affinity += 0.35
+        } else if (candIsType) {
+          baseScore *= 0.55
+        }
+      } else if (queryLooksCallable) {
+        if (candIsCallable) {
+          affinity += 0.45
+        } else if (candIsType) {
+          // Do not let substring containment (e.g. `setXPolicy` containing `XPolicy`)
+          // rank a pure type above a matching callable replacement.
+          baseScore *= 0.55
+        }
+      } else if (queryLooksType) {
+        if (candIsType) {
+          affinity += 0.35 + (candEndsWithQuery ? 0.15 : 0)
+        } else if (candIsCallable) {
+          baseScore *= 0.65
+        }
+      } else if (/^[A-Z]/.test(trimmed)) {
+        // PascalCase queries (e.g. `ClassMap`, `Header`, `DatabasePool`) name types, interfaces,
+        // components, or classes: rank PascalCase type/interface/component suffix matches ahead of
+        // camelCase helper functions (`getClassMap`, `hasClassMap`, `setClassMap`).
+        if (candIsType) {
+          affinity +=
+            (TYPE_SUFFIX_RE.test(candidate) ? 0.18 : 0.38) + (candEndsWithQuery ? 0.15 : 0)
+        } else if (candIsPascalCallable) {
+          affinity += 0.35 + (candEndsWithQuery ? 0.15 : 0)
+        } else if (cand.kind === undefined && candIsPascal) {
+          affinity +=
+            (TYPE_SUFFIX_RE.test(candidate) ? 0.18 : 0.38) + (candEndsWithQuery ? 0.15 : 0)
+        } else if (candIsCamel) {
+          baseScore *= 0.7
+        }
+      }
+    }
+
+    scored.push({
+      name: candidate,
+      ...(cand.kind !== undefined ? { kind: cand.kind } : {}),
+      ...(cand.importPath !== undefined ? { importPath: cand.importPath } : {}),
+      score: baseScore + affinity,
+    })
+  }
+
+  scored.sort(
+    (a, b) => b.score - a.score || a.name.length - b.name.length || a.name.localeCompare(b.name),
+  )
+  return scored.slice(0, limit)
+}
+
 /**
  * Find the closest candidate symbol names to a missed lookup, preferring case-only
- * matches first, then strong token overlap.
+ * matches first, then strong token and verb-synonym overlap.
  */
 export function findClosestSymbols(
   query: string,
   candidates: readonly string[],
   limit = 5,
 ): string[] {
-  const trimmed = query.trim()
-  if (!trimmed || candidates.length === 0) return []
-  const lower = trimmed.toLowerCase()
-  const queryTokens = splitIdentifierTokens(trimmed)
-  const scored: Array<{ name: string; score: number }> = []
-
-  for (const candidate of candidates) {
-    if (candidate === trimmed) continue
-    const candLower = candidate.toLowerCase()
-    if (candLower === lower) {
-      scored.push({ name: candidate, score: 2 })
-      continue
-    }
-    if (candLower.includes(lower) || lower.includes(candLower)) {
-      const ratio =
-        Math.min(candLower.length, lower.length) / Math.max(candLower.length, lower.length)
-      scored.push({ name: candidate, score: 1 + ratio * 0.5 })
-      continue
-    }
-    const candTokens = splitIdentifierTokens(candidate)
-    if (queryTokens.length === 0 || candTokens.length === 0) continue
-    let qSum = 0
-    for (const qt of queryTokens) {
-      let best = 0
-      for (const ct of candTokens) best = Math.max(best, tokenSimilarity(qt, ct))
-      qSum += best
-    }
-    let cSum = 0
-    for (const ct of candTokens) {
-      let best = 0
-      for (const qt of queryTokens) best = Math.max(best, tokenSimilarity(ct, qt))
-      cSum += best
-    }
-    const qScore = qSum / queryTokens.length
-    const cScore = cSum / candTokens.length
-    const f1 = qScore + cScore > 0 ? (2 * qScore * cScore) / (qScore + cScore) : 0
-    if (f1 >= 0.45) scored.push({ name: candidate, score: f1 })
-  }
-
-  scored.sort(
-    (a, b) => b.score - a.score || a.name.length - b.name.length || a.name.localeCompare(b.name),
-  )
-  return scored.slice(0, limit).map((item) => item.name)
+  return rankMissingSymbolCandidates(
+    query,
+    candidates.map((name) => ({ name })),
+    limit,
+  ).map((item) => item.name)
 }
 
 /**
@@ -1235,7 +1700,9 @@ export function extractQuickStartImportSymbols(
 export interface RawPackageDocRequest {
   name: string
   subpath?: string
-  view?: 'contract' | 'doc' | 'full'
+  view?: PackageDocView
+  /** Optional expected package version for version-bound continuations. */
+  version?: string
   symbols?: readonly string[]
   members?: readonly string[]
   search?: string | readonly string[]
@@ -1254,7 +1721,8 @@ export type BatchPackageDocInputItem =
 export interface RawReadPackageDocCall {
   name?: string
   subpath?: string
-  view?: 'contract' | 'doc' | 'full'
+  view?: PackageDocView
+  version?: string
   symbols?: readonly string[]
   members?: readonly string[]
   search?: string | readonly string[]
@@ -1290,7 +1758,7 @@ function cleanOptionalSearchValue(
 }
 
 function hasAnyValidSelectorFields(fields: {
-  view?: 'contract' | 'doc' | 'full'
+  view?: PackageDocView
   subpath?: string
   symbols?: readonly string[]
   members?: readonly string[]
@@ -1316,10 +1784,16 @@ function normalizeOptionalSelectors(
   hasSiblingBatchEntry = false,
   maxCharsHardCap: number = DOC_MAX_CHARS_HARD_CAP,
 ): { ok: true; cleaned: Omit<RawPackageDocRequest, 'name'> } | { ok: false; error: string } {
-  const cleanedMaxChars = combineExplicitMaxChars(raw.maxChars, raw.max_chars, maxCharsHardCap)
+  const effectiveCap =
+    raw.view === 'types'
+      ? Math.max(maxCharsHardCap, DOC_SERIALIZED_TYPES_SINGLE_BYTES)
+      : maxCharsHardCap
+  const cleanedMaxChars = combineExplicitMaxChars(raw.maxChars, raw.max_chars, effectiveCap)
+  const cleanedVersion = cleanOptionalString(raw.version)
   const cleaned: Omit<RawPackageDocRequest, 'name'> = {
     subpath: cleanOptionalString(raw.subpath),
     view: raw.view,
+    ...(cleanedVersion !== undefined ? { version: cleanedVersion } : {}),
     symbols: cleanOptionalStringList(raw.symbols),
     members: cleanOptionalStringList(raw.members),
     section: cleanOptionalString(raw.section),
@@ -1382,6 +1856,7 @@ export function resolveReadPackageDocRawInputs(
     {
       subpath: call.subpath,
       view: call.view,
+      version: call.version,
       symbols: call.symbols,
       members: call.members,
       search: call.search,
@@ -1399,6 +1874,7 @@ export function resolveReadPackageDocRawInputs(
   const {
     subpath,
     view,
+    version,
     symbols,
     members,
     search,
@@ -1416,6 +1892,7 @@ export function resolveReadPackageDocRawInputs(
           name: trimmedDefaultName!,
           subpath,
           view,
+          ...(version !== undefined ? { version } : {}),
           symbols,
           members,
           search,
@@ -1458,6 +1935,7 @@ export function resolveReadPackageDocRawInputs(
         name: trimmedPkg,
         subpath,
         view,
+        ...(version !== undefined ? { version } : {}),
         symbols,
         members,
         search,
@@ -1468,18 +1946,18 @@ export function resolveReadPackageDocRawInputs(
       continue
     }
     const itemName = raw.name?.trim()
-    const itemExplicitMax = combineExplicitMaxChars(
-      raw.maxChars,
-      raw.max_chars,
-      DOC_MAX_CHARS_HARD_CAP,
-    )
+    const itemView = raw.view ?? view
+    const itemCapCeiling =
+      itemView === 'types' ? DOC_SERIALIZED_TYPES_SINGLE_BYTES : DOC_MAX_CHARS_HARD_CAP
+    const itemExplicitMax = combineExplicitMaxChars(raw.maxChars, raw.max_chars, itemCapCeiling)
     const effectiveItemMax = hasSiblings
       ? itemExplicitMax
-      : combineExplicitMaxChars(outerMaxChars, itemExplicitMax, DOC_MAX_CHARS_HARD_CAP)
+      : combineExplicitMaxChars(outerMaxChars, itemExplicitMax, itemCapCeiling)
     const itemSelectors = normalizeOptionalSelectors(
       {
         subpath: raw.subpath ?? subpath,
-        view: raw.view ?? view,
+        view: itemView,
+        version: raw.version ?? version,
         symbols: raw.symbols ?? symbols,
         members: raw.members ?? members,
         search: raw.search !== undefined ? raw.search : !itemName ? search : undefined,
@@ -1488,7 +1966,7 @@ export function resolveReadPackageDocRawInputs(
         ...(effectiveItemMax !== undefined ? { maxChars: effectiveItemMax } : {}),
       },
       hasSiblings,
-      DOC_MAX_CHARS_HARD_CAP,
+      itemCapCeiling,
     )
     if (!itemSelectors.ok) {
       return itemSelectors
@@ -1530,6 +2008,7 @@ export function resolveReadPackageDocRawInputs(
         name: trimmedDefaultName!,
         subpath,
         view,
+        ...(version !== undefined ? { version } : {}),
         symbols,
         members,
         search,
@@ -1554,6 +2033,10 @@ export interface NormalizedPackageDocRequest {
   includeContract: boolean
   /** True when the caller explicitly asked for contract mode (`view: "contract"` or `symbols`/`members`). */
   explicitContract: boolean
+  /** True when the caller explicitly requested `view: "types"` exact declaration delivery. */
+  typesView?: boolean
+  /** Optional expected package version for version-bound continuations. */
+  version?: string
   /** Explicitly requested symbols (deduplicated). */
   symbols?: string[]
   /** True when at least one merged contract request asked for auto-selected symbols. */
@@ -1566,14 +2049,14 @@ export interface NormalizedPackageDocRequest {
   search: string[]
   /** True when the caller explicitly requested `view: "full"`. */
   fullView?: boolean
-  /** Optional explicit per-entry character budget ceiling (clamped to `[500, 7800]`). */
+  /** Optional explicit per-entry character budget ceiling (clamped to `[500, 7800]`, or `12000` for `view: "types"`). */
   maxChars?: number
 }
 
 /** True when a raw request explicitly selects contract mode via `view: "contract"` or `symbols`/`members`. */
 export function isExplicitContractDocRequest(req: RawPackageDocRequest): boolean {
   if (req.view === 'contract') return true
-  if (req.view === 'doc' || req.view === 'full') return false
+  if (req.view === 'types' || req.view === 'doc' || req.view === 'full') return false
   return (
     Boolean(req.symbols?.some((s) => s.trim().length > 0)) ||
     Boolean(req.members?.some((m) => m.trim().length > 0))
@@ -1584,13 +2067,12 @@ export function isExplicitContractDocRequest(req: RawPackageDocRequest): boolean
  * True when a raw `read_package_doc` / `mlcl docs` request should run contract resolution.
  * Bare `{ name }` requests default to contract-first view (principal exports, Quick Start,
  * behavioral defaults, and compact topic index) unless an explicit doc selector (`section`,
- * `sections`, `search`) or explicit `view: "doc"` / `view: "full"` was requested.
- * Explicit `symbols`/`members` selectors always trigger contract resolution even when combined
- * with `section`/`sections`/`search`, so selector coalescing is order-independent.
+ * `sections`, `search`) or explicit `view: "types"` / `view: "doc"` / `view: "full"` was requested.
+ * Explicit `symbols`/`members` selectors trigger contract resolution unless `view: "types"` is set.
  */
 export function isContractModeDocRequest(req: RawPackageDocRequest): boolean {
   if (req.view === 'contract') return true
-  if (req.view === 'doc' || req.view === 'full') return false
+  if (req.view === 'types' || req.view === 'doc' || req.view === 'full') return false
   if (
     Boolean(req.symbols?.some((s) => s.trim().length > 0)) ||
     Boolean(req.members?.some((m) => m.trim().length > 0))
@@ -1613,7 +2095,7 @@ export function isContractModeDocRequest(req: RawPackageDocRequest): boolean {
  */
 export function validateDocPageRequest(params: {
   page?: number
-  view?: 'contract' | 'doc' | 'full'
+  view?: PackageDocView
   isBatchCall: boolean
   toolStyle?: 'mcp' | 'cli'
 }): { ok: true } | { ok: false; error: string } {
@@ -1674,8 +2156,10 @@ export function normalizePackageDocRequests(
 
   for (const raw of inputs) {
     const spec = normalizePackageSpecifier(raw.name, raw.subpath, options)
+    const typesView = raw.view === 'types'
     const includeContract = isContractModeDocRequest(raw)
     const explicitContract = isExplicitContractDocRequest(raw)
+    const cleanVersion = cleanOptionalString(raw.version)
     const cleanSymbols: string[] = []
     appendUniqueStrings(cleanSymbols, raw.symbols)
     const cleanMembers: string[] = []
@@ -1688,11 +2172,8 @@ export function normalizePackageDocRequests(
     else appendUniqueCaseInsensitive(cleanSearch, raw.search)
     const autoSelectSymbols = includeContract && cleanSymbols.length === 0
     const fullView = raw.view === 'full'
-    const itemMaxChars = combineExplicitMaxChars(
-      raw.maxChars,
-      raw.max_chars,
-      DOC_MAX_CHARS_HARD_CAP,
-    )
+    const itemCapCeiling = typesView ? DOC_SERIALIZED_TYPES_SINGLE_BYTES : DOC_MAX_CHARS_HARD_CAP
+    const itemMaxChars = combineExplicitMaxChars(raw.maxChars, raw.max_chars, itemCapCeiling)
 
     if (!spec.valid) {
       out.push({
@@ -1704,6 +2185,8 @@ export function normalizePackageDocRequests(
         error: spec.error,
         includeContract,
         explicitContract,
+        ...(typesView ? { typesView: true } : {}),
+        ...(cleanVersion !== undefined ? { version: cleanVersion } : {}),
         ...(cleanSymbols.length > 0 ? { symbols: cleanSymbols } : {}),
         autoSelectSymbols,
         ...(cleanMembers.length > 0 ? { members: cleanMembers } : {}),
@@ -1715,8 +2198,39 @@ export function normalizePackageDocRequests(
       continue
     }
 
-    const key = `${spec.packageName}\0${spec.subpath}`
-    const existing = byKey.get(key)
+    const memberScope = (
+      syms: readonly string[] | undefined,
+      mems: readonly string[] | undefined,
+    ): string => {
+      if (!mems || mems.length === 0) return ''
+      const sortedSyms = syms && syms.length > 0 ? [...new Set(syms)].sort().join(',') : '*'
+      return `m:${sortedSyms}`
+    }
+    const reqMemberScope = memberScope(cleanSymbols, cleanMembers)
+    const baseKey = `${spec.packageName}\0${cleanVersion ?? ''}\0${spec.subpath}`
+    const exactKey = reqMemberScope ? `${baseKey}\0${reqMemberScope}` : baseKey
+    let existing = byKey.get(exactKey)
+    if (!existing && !reqMemberScope) {
+      // A non-member request for the same (package, version, subpath) can still coalesce with an
+      // existing member-less entry (already in `baseKey`).
+      existing = byKey.get(baseKey)
+    } else if (!existing && reqMemberScope) {
+      // A member request can merge into an existing entry for the exact same (package, version,
+      // subpath) ONLY when that entry has no conflicting symbols (either same symbol set or bare
+      // with no members targeting a different symbol).
+      const baseEntry = byKey.get(baseKey)
+      if (baseEntry) {
+        const baseSyms = [...new Set(baseEntry.symbols ?? [])].sort().join(',')
+        const curSyms = [...new Set(cleanSymbols)].sort().join(',')
+        const baseHasMembers = (baseEntry.members?.length ?? 0) > 0
+        if (
+          (!baseHasMembers && (baseSyms === '' || baseSyms === curSyms)) ||
+          baseSyms === curSyms
+        ) {
+          existing = baseEntry
+        }
+      }
+    }
     if (!existing) {
       const normalized: NormalizedPackageDocRequest = {
         rawName: raw.name,
@@ -1726,6 +2240,8 @@ export function normalizePackageDocRequests(
         valid: true,
         includeContract,
         explicitContract,
+        ...(typesView ? { typesView: true } : {}),
+        ...(cleanVersion !== undefined ? { version: cleanVersion } : {}),
         ...(cleanSymbols.length > 0 ? { symbols: cleanSymbols } : {}),
         autoSelectSymbols,
         ...(cleanMembers.length > 0 ? { members: cleanMembers } : {}),
@@ -1734,13 +2250,26 @@ export function normalizePackageDocRequests(
         ...(fullView ? { fullView: true } : {}),
         ...(itemMaxChars !== undefined ? { maxChars: itemMaxChars } : {}),
       }
-      byKey.set(key, normalized)
+      byKey.set(exactKey, normalized)
+      if (!byKey.has(baseKey) && !reqMemberScope) byKey.set(baseKey, normalized)
       out.push(normalized)
       continue
     }
+    if (reqMemberScope && !byKey.has(exactKey)) {
+      byKey.set(exactKey, existing)
+    }
 
-    existing.includeContract = existing.includeContract || includeContract
-    existing.explicitContract = existing.explicitContract || explicitContract
+    if (typesView) {
+      existing.typesView = true
+      existing.includeContract = false
+      existing.explicitContract = false
+    } else if (!existing.typesView) {
+      existing.includeContract = existing.includeContract || includeContract
+      existing.explicitContract = existing.explicitContract || explicitContract
+    }
+    if (cleanVersion !== undefined && existing.version === undefined) {
+      existing.version = cleanVersion
+    }
     if (fullView) existing.fullView = true
     if (cleanSymbols.length > 0) {
       existing.symbols ??= []
@@ -1753,11 +2282,15 @@ export function normalizePackageDocRequests(
     // Preserve targeted symbols regardless of request order (a bare request followed by targeted
     // symbols must never downgrade or discard the targeted symbols during coalescing).
     existing.autoSelectSymbols =
+      !existing.typesView &&
       !(existing.symbols && existing.symbols.length > 0) &&
       (existing.autoSelectSymbols || autoSelectSymbols)
     appendUniqueCaseInsensitive(existing.sections, cleanSections)
     appendUniqueCaseInsensitive(existing.search, cleanSearch)
-    const mergedMaxChars = combineExplicitMaxChars(existing.maxChars, itemMaxChars)
+    const mergedHardCap = existing.typesView
+      ? DOC_SERIALIZED_TYPES_SINGLE_BYTES
+      : DOC_MAX_CHARS_HARD_CAP
+    const mergedMaxChars = combineExplicitMaxChars(existing.maxChars, itemMaxChars, mergedHardCap)
     if (mergedMaxChars !== undefined) existing.maxChars = mergedMaxChars
   }
 
@@ -1785,9 +2318,34 @@ const HEADING_SYNONYM_GROUPS: readonly (readonly string[])[] = [
     'layout',
     'geometry',
   ],
-  ['route', 'routes', 'endpoint', 'endpoints', 'http', 'api', 'handler', 'handlers'],
+  [
+    'route',
+    'routes',
+    'endpoint',
+    'endpoints',
+    'http',
+    'api',
+    'handler',
+    'handlers',
+    'query',
+    'param',
+    'params',
+    'parameter',
+    'parameters',
+  ],
   ['schema', 'schemas', 'validation', 'validator', 'input', 'inputs', 'payload', 'limit', 'limits'],
-  ['option', 'options', 'config', 'configuration', 'setting', 'settings', 'param', 'params'],
+  [
+    'option',
+    'options',
+    'config',
+    'configuration',
+    'default',
+    'defaults',
+    'setting',
+    'settings',
+    'param',
+    'params',
+  ],
   ['search', 'query', 'queries', 'filter', 'filters', 'find', 'list'],
   [
     'auth',
@@ -1966,4 +2524,533 @@ export function findClosestReadmeHeadings(query: string, readme: string, limit =
 
   scored.sort((a, b) => b.score - a.score || a.level - b.level || a.idx - b.idx)
   return scored.slice(0, limit).map((item) => item.title)
+}
+
+/** Caller retention context governing optional delivery-aware contract deduplication. */
+export interface ContractDeliveryContext {
+  /**
+   * Caller's current context or compaction epoch (e.g. compaction counter or session token).
+   * Any change invalidates all previously recorded deliveries so post-compaction rereads
+   * receive the full self-contained contract again.
+   */
+  contextEpoch: string | number
+  /**
+   * Must be explicitly `true` to suppress previously delivered optional blocks.
+   * When `false` or omitted, zero suppression occurs and nothing is assumed retained.
+   */
+  contextRetained: boolean
+  /**
+   * True when the caller explicitly requested a fresh reread (or `view: "full"`).
+   * Preserves full output and refreshes the retained record.
+   */
+  explicitReread?: boolean
+}
+
+/** Optional blocks that can be suppressed when retained unchanged in the caller's context. */
+export interface DeliveryDeduplicationPlan {
+  /** True when the exact same scoped contract request was already delivered unchanged in this epoch. */
+  identicalRepeat: boolean
+  /** Suppress previously delivered wiring/env header lines when unchanged. */
+  suppressWiring: boolean
+  /** Suppress previously delivered runtime behavior notes when unchanged. */
+  suppressBehavior: boolean
+  /** Suppress previously delivered runnable example when unchanged. */
+  suppressExample: boolean
+  /** Suppress previously delivered topic index when unchanged. */
+  suppressTopics: boolean
+  /** Referenced type names whose exact current declaration is already retained in context. */
+  retainedTypeNames: ReadonlySet<string>
+  /** Symbol names already delivered verbatim in this context epoch for this package entry. */
+  retainedSymbolNames: ReadonlySet<string>
+}
+
+/** Concrete blocks emitted by a render pass, recorded into {@link PackageContractDeliveryTracker}. */
+export interface RecordedContractDelivery {
+  /** True when the delivered entry was complete (not truncated/omitted for budget). */
+  complete: boolean
+  emittedWiring?: boolean
+  emittedBehaviorDigest?: string
+  emittedExampleDigest?: string
+  emittedTopics?: boolean
+  emittedSymbols?: ReadonlyArray<{ name: string; declaration: string }>
+  emittedTypes?: ReadonlyArray<{ name: string; declaration: string }>
+}
+
+interface DeliveredIdentityRecord {
+  deliveredScopes: Set<string>
+  wiringDigest?: string
+  behaviorDigest?: string
+  exampleDigest?: string
+  topicsDelivered: boolean
+  deliveredSymbols: Map<string, string>
+  deliveredTypes: Map<string, string>
+}
+
+/** Deterministic non-cryptographic content fingerprint (pure JS, zero runtime deps). */
+export function fingerprintContractBlock(text: string): string {
+  const norm = text.replace(/\s+/g, ' ').trim()
+  let h1 = 0x811c9dc5
+  let h2 = 0x01000193
+  for (let i = 0; i < norm.length; i++) {
+    const ch = norm.charCodeAt(i)
+    h1 ^= ch
+    h1 = Math.imul(h1, 0x01000193)
+    h2 ^= ch + i
+    h2 = Math.imul(h2, 0x85ebca6b)
+  }
+  return `${(h1 >>> 0).toString(16).padStart(8, '0')}${(h2 >>> 0).toString(16).padStart(8, '0')}:${norm.length}`
+}
+
+/**
+ * Compute the canonical wiring fingerprint for a contract's wiring metadata.
+ */
+export function contractWiringDigest(wiring: PackageWiringInfo | undefined): string | undefined {
+  if (!wiring) return undefined
+  const raw = JSON.stringify({
+    implements: wiring.implements ?? '',
+    kind: wiring.kind ?? '',
+    wired: wiring.wired ?? false,
+    snippet: wiring.snippet ?? '',
+    note: wiring.note ?? '',
+    needsProvider: wiring.needsProvider ?? [],
+    envVars: wiring.envVars ?? [],
+  })
+  return fingerprintContractBlock(raw)
+}
+
+/**
+ * Compute the canonical behavior-notes fingerprint for a contract.
+ */
+export function contractBehaviorDigest(
+  behaviorNotes: readonly string[] | undefined,
+): string | undefined {
+  if (!behaviorNotes || behaviorNotes.length === 0) return undefined
+  return fingerprintContractBlock(behaviorNotes.join('\n'))
+}
+
+/**
+ * Compute the canonical runnable example fingerprint for a contract.
+ */
+export function contractExampleDigest(
+  example: PackageContract['example'] | undefined,
+): string | undefined {
+  if (!example?.code?.trim()) return undefined
+  return fingerprintContractBlock(example.code)
+}
+
+const EMPTY_DELIVERY_PLAN: DeliveryDeduplicationPlan = {
+  identicalRepeat: false,
+  suppressWiring: false,
+  suppressBehavior: false,
+  suppressExample: false,
+  suppressTopics: false,
+  retainedTypeNames: new Set<string>(),
+  retainedSymbolNames: new Set<string>(),
+}
+
+/**
+ * Optional, context-aware delivery deduplication tracker layered over scoped contract resolution.
+ *
+ * - Suppresses previously delivered optional blocks ONLY when `context.contextRetained === true`.
+ * - Preserves explicit rereads (`context.explicitReread === true`, `view: "full"`, and explicitly
+ *   requested `symbols`/`members`).
+ * - Automatically invalidates on ANY change to `contentDigest`, `overlayDigest`, `version`,
+ *   `source`, `subpath`, `selectors`, or `contextEpoch` (e.g. post-compaction).
+ */
+export class PackageContractDeliveryTracker {
+  private currentEpoch: string | number | undefined
+  private readonly byIdentity = new Map<string, DeliveredIdentityRecord>()
+
+  /** Invalidate all recorded deliveries (e.g. after context compaction or workspace reload). */
+  public invalidateContext(nextEpoch?: string | number): void {
+    this.byIdentity.clear()
+    this.currentEpoch = nextEpoch
+  }
+
+  /** Number of tracked package entry identities in the current retained epoch. */
+  public get size(): number {
+    return this.byIdentity.size
+  }
+
+  /** Canonical package-entry identity key separating version, subpath, source, and digests. */
+  public identityKeyFor(
+    contract: Pick<
+      PackageContract,
+      'packageName' | 'version' | 'subpath' | 'source' | 'contentDigest' | 'overlayDigest'
+    >,
+  ): string {
+    return JSON.stringify([
+      contract.packageName.trim(),
+      contract.version?.trim() ?? '',
+      contract.subpath,
+      contract.source,
+      contract.contentDigest ?? '',
+      contract.overlayDigest ?? '',
+    ])
+  }
+
+  /** Canonical scoped request key separating selectors alongside package identity and digests. */
+  public scopeKeyFor(
+    contract: Pick<
+      PackageContract,
+      'packageName' | 'version' | 'subpath' | 'source' | 'contentDigest' | 'overlayDigest'
+    >,
+    selectors?: DocScopeKeyInput['selectors'],
+  ): string {
+    return buildDocScopeKey({
+      packageName: contract.packageName,
+      version: contract.version,
+      resolvedSubpath: contract.subpath,
+      source: contract.source,
+      selectors,
+      contentDigest: [contract.contentDigest ?? '', contract.overlayDigest ?? '']
+        .filter(Boolean)
+        .join(':'),
+    })
+  }
+
+  /**
+   * Plan which optional blocks may be safely suppressed for this render call.
+   * Never suppresses when `contextRetained` is false, when `contextEpoch` changed, when
+   * `explicitReread` or `view: "full"` was requested, or when package digest/version/source changed.
+   */
+  public planDelivery(
+    contract: PackageContract,
+    selectors: DocScopeKeyInput['selectors'] | undefined,
+    context: ContractDeliveryContext | undefined,
+  ): DeliveryDeduplicationPlan {
+    if (!context || !context.contextRetained) return EMPTY_DELIVERY_PLAN
+    if (this.currentEpoch !== context.contextEpoch) {
+      this.invalidateContext(context.contextEpoch)
+      return EMPTY_DELIVERY_PLAN
+    }
+    if (context.explicitReread || selectors?.view === 'full') {
+      return EMPTY_DELIVERY_PLAN
+    }
+    // Never suppress when a package has no verifiable content digest (e.g. missing/unverified).
+    const hasIdentityAnchor = Boolean(
+      contract.contentDigest || contract.overlayDigest || contract.version,
+    )
+    if (!hasIdentityAnchor) return EMPTY_DELIVERY_PLAN
+
+    const identityKey = this.identityKeyFor(contract)
+    const record = this.byIdentity.get(identityKey)
+    if (!record) return EMPTY_DELIVERY_PLAN
+
+    const scopeKey = this.scopeKeyFor(contract, selectors)
+    const requestedSymSet = new Set(
+      (selectors?.symbols ?? contract.symbols.filter((s) => s.requested).map((s) => s.name)).map(
+        (s) => s.trim(),
+      ),
+    )
+    const hasDocSelector = Boolean(
+      (selectors?.sections?.length ?? 0) > 0 || (selectors?.search?.length ?? 0) > 0,
+    )
+    const identicalRepeat = !hasDocSelector && record.deliveredScopes.has(scopeKey)
+
+    const wiringDig = contractWiringDigest(contract.wiring)
+    const behaviorDig = contractBehaviorDigest(contract.behaviorNotes)
+    const exampleDig = contractExampleDigest(contract.example)
+
+    const retainedTypeNames = new Set<string>()
+    for (const ref of contract.referencedTypes) {
+      if (requestedSymSet.has(ref.name)) continue
+      const expected = fingerprintContractBlock(ref.declaration)
+      if (record.deliveredTypes.get(ref.name) === expected) {
+        retainedTypeNames.add(ref.name)
+      }
+    }
+
+    const retainedSymbolNames = new Set<string>()
+    for (const sym of contract.symbols) {
+      const expected = fingerprintContractBlock(sym.declarations.join('\n'))
+      if (record.deliveredSymbols.get(sym.name) === expected) {
+        retainedSymbolNames.add(sym.name)
+      }
+    }
+
+    return {
+      identicalRepeat,
+      suppressWiring: Boolean(wiringDig && record.wiringDigest === wiringDig),
+      suppressBehavior: Boolean(behaviorDig && record.behaviorDigest === behaviorDig),
+      suppressExample: Boolean(exampleDig && record.exampleDigest === exampleDig),
+      suppressTopics: record.topicsDelivered,
+      retainedTypeNames,
+      retainedSymbolNames,
+    }
+  }
+
+  /**
+   * Record ONLY the blocks that were actually delivered in the final response.
+   */
+  public recordDelivery(
+    contract: PackageContract,
+    selectors: DocScopeKeyInput['selectors'] | undefined,
+    context: ContractDeliveryContext | undefined,
+    delivered: RecordedContractDelivery,
+  ): void {
+    if (!context || !context.contextRetained) return
+    if (this.currentEpoch !== context.contextEpoch) {
+      this.invalidateContext(context.contextEpoch)
+    }
+    const hasIdentityAnchor = Boolean(
+      contract.contentDigest || contract.overlayDigest || contract.version,
+    )
+    if (!hasIdentityAnchor) return
+
+    const identityKey = this.identityKeyFor(contract)
+    let record = this.byIdentity.get(identityKey)
+    if (!record) {
+      record = {
+        deliveredScopes: new Set<string>(),
+        topicsDelivered: false,
+        deliveredSymbols: new Map<string, string>(),
+        deliveredTypes: new Map<string, string>(),
+      }
+      this.byIdentity.set(identityKey, record)
+    }
+    if (delivered.complete) {
+      record.deliveredScopes.add(this.scopeKeyFor(contract, selectors))
+    }
+    if (delivered.emittedWiring) {
+      const wiringDig = contractWiringDigest(contract.wiring)
+      if (wiringDig) record.wiringDigest = wiringDig
+    }
+    if (delivered.emittedBehaviorDigest) {
+      record.behaviorDigest = delivered.emittedBehaviorDigest
+    }
+    if (delivered.emittedExampleDigest) {
+      record.exampleDigest = delivered.emittedExampleDigest
+    }
+    if (delivered.emittedTopics) {
+      record.topicsDelivered = true
+    }
+    if (delivered.emittedSymbols) {
+      for (const sym of delivered.emittedSymbols) {
+        record.deliveredSymbols.set(sym.name, fingerprintContractBlock(sym.declaration))
+      }
+    }
+    if (delivered.emittedTypes) {
+      for (const ref of delivered.emittedTypes) {
+        record.deliveredTypes.set(ref.name, fingerprintContractBlock(ref.declaration))
+      }
+    }
+  }
+}
+
+function mergeContractSymbols(target: ContractSymbol, incoming: ContractSymbol): ContractSymbol {
+  const declarations = [...target.declarations]
+  for (const decl of incoming.declarations) {
+    if (!declarations.includes(decl)) declarations.push(decl)
+  }
+
+  let selectedMembers = target.selectedMembers ? [...target.selectedMembers] : undefined
+  if (incoming.selectedMembers && incoming.selectedMembers.length > 0) {
+    selectedMembers ??= []
+    const byName = new Map(selectedMembers.map((m, idx) => [m.name, idx]))
+    for (const mem of incoming.selectedMembers) {
+      const existingIdx = byName.get(mem.name)
+      if (existingIdx === undefined) {
+        byName.set(mem.name, selectedMembers.length)
+        selectedMembers.push({ ...mem })
+      } else {
+        const cur = selectedMembers[existingIdx]!
+        if (mem.sharedBy && mem.sharedBy.length > 0) {
+          const mergedShared = [...new Set([...(cur.sharedBy ?? []), ...mem.sharedBy])]
+          selectedMembers[existingIdx] = { ...cur, sharedBy: mergedShared }
+        }
+      }
+    }
+  }
+
+  const sharedSelectedMembers =
+    target.sharedSelectedMembers || incoming.sharedSelectedMembers
+      ? [
+          ...new Set([
+            ...(target.sharedSelectedMembers ?? []),
+            ...(incoming.sharedSelectedMembers ?? []),
+          ]),
+        ]
+      : undefined
+  const missingMembers =
+    target.missingMembers || incoming.missingMembers
+      ? [...new Set([...(target.missingMembers ?? []), ...(incoming.missingMembers ?? [])])].filter(
+          (m) => !selectedMembers?.some((sel) => sel.name === m),
+        )
+      : undefined
+  const notes =
+    target.notes || incoming.notes
+      ? [...new Set([...(target.notes ?? []), ...(incoming.notes ?? [])])]
+      : undefined
+  const directReferencedTypes =
+    target.directReferencedTypes || incoming.directReferencedTypes
+      ? [
+          ...new Set([
+            ...(target.directReferencedTypes ?? []),
+            ...(incoming.directReferencedTypes ?? []),
+          ]),
+        ]
+      : undefined
+
+  return {
+    ...target,
+    declarations,
+    requested: Boolean(target.requested || incoming.requested),
+    expanded: target.expanded ?? incoming.expanded,
+    inheritedGroups: target.inheritedGroups ?? incoming.inheritedGroups,
+    ownMemberIndex: target.ownMemberIndex ?? incoming.ownMemberIndex,
+    ...(selectedMembers && selectedMembers.length > 0 ? { selectedMembers } : {}),
+    ...(sharedSelectedMembers && sharedSelectedMembers.length > 0 ? { sharedSelectedMembers } : {}),
+    ...(missingMembers && missingMembers.length > 0 ? { missingMembers } : {}),
+    ...(notes && notes.length > 0 ? { notes } : {}),
+    ...(directReferencedTypes && directReferencedTypes.length > 0 ? { directReferencedTypes } : {}),
+  }
+}
+
+function mergeTwoContracts(base: PackageContract, incoming: PackageContract): PackageContract {
+  const symbols: ContractSymbol[] = base.symbols.map((s) => ({
+    ...s,
+    declarations: [...s.declarations],
+    ...(s.selectedMembers ? { selectedMembers: s.selectedMembers.map((m) => ({ ...m })) } : {}),
+  }))
+  const symIdxByKey = new Map(symbols.map((s, idx) => [`${s.importPath}\0${s.name}`, idx]))
+  for (const sym of incoming.symbols) {
+    const key = `${sym.importPath}\0${sym.name}`
+    const existingIdx = symIdxByKey.get(key)
+    if (existingIdx === undefined) {
+      symIdxByKey.set(key, symbols.length)
+      symbols.push({
+        ...sym,
+        declarations: [...sym.declarations],
+        ...(sym.selectedMembers
+          ? { selectedMembers: sym.selectedMembers.map((m) => ({ ...m })) }
+          : {}),
+      })
+    } else {
+      symbols[existingIdx] = mergeContractSymbols(symbols[existingIdx]!, sym)
+    }
+  }
+
+  const referencedTypes: ContractReferencedType[] = base.referencedTypes.map((r) => ({ ...r }))
+  const refIdxByKey = new Map(referencedTypes.map((r, idx) => [`${r.packageName}\0${r.name}`, idx]))
+  for (const ref of incoming.referencedTypes) {
+    const key = `${ref.packageName}\0${ref.name}`
+    const existingIdx = refIdxByKey.get(key)
+    if (existingIdx === undefined) {
+      refIdxByKey.set(key, referencedTypes.length)
+      referencedTypes.push({ ...ref })
+    } else if (ref.depth < referencedTypes[existingIdx]!.depth) {
+      referencedTypes[existingIdx] = { ...referencedTypes[existingIdx]!, depth: ref.depth }
+    }
+  }
+
+  const behaviorNotes =
+    base.behaviorNotes || incoming.behaviorNotes
+      ? [...new Set([...(base.behaviorNotes ?? []), ...(incoming.behaviorNotes ?? [])])]
+      : undefined
+  const topics =
+    base.topics || incoming.topics
+      ? [...new Set([...(base.topics ?? []), ...(incoming.topics ?? [])])]
+      : undefined
+  const allExports = [...new Set([...base.allExports, ...incoming.allExports])]
+  const includedNames = new Set(symbols.map((s) => s.name))
+  const omittedExports =
+    allExports.length > 0
+      ? allExports.filter((n) => !includedNames.has(n))
+      : [...new Set([...base.omittedExports, ...incoming.omittedExports])].filter(
+          (n) => !includedNames.has(n),
+        )
+  const unresolvedTypes = [...new Set([...base.unresolvedTypes, ...incoming.unresolvedTypes])]
+  const availableSubpaths = [...new Set([...base.availableSubpaths, ...incoming.availableSubpaths])]
+  const priorityRelatedTypes =
+    base.priorityRelatedTypes || incoming.priorityRelatedTypes
+      ? [
+          ...new Set([
+            ...(base.priorityRelatedTypes ?? []),
+            ...(incoming.priorityRelatedTypes ?? []),
+          ]),
+        ]
+      : undefined
+
+  const diagnostics: ContractDiagnostic[] = []
+  const seenDiag = new Set<string>()
+  for (const d of [...base.diagnostics, ...incoming.diagnostics]) {
+    // Drop stale `missing_member` diagnostics if the complementary entry resolved that member.
+    if (d.code === 'missing_member' && d.target) {
+      const dot = d.target.indexOf('.')
+      if (dot > 0) {
+        const owner = d.target.slice(0, dot)
+        const memName = d.target.slice(dot + 1)
+        const resolved = symbols.some(
+          (s) => s.name === owner && s.selectedMembers?.some((m) => m.name === memName),
+        )
+        if (resolved) continue
+      }
+    }
+    const key = `${d.code}\0${d.target ?? ''}\0${d.message}`
+    if (seenDiag.has(key)) continue
+    seenDiag.add(key)
+    diagnostics.push(d)
+  }
+
+  return {
+    ...base,
+    availableSubpaths,
+    allExports,
+    wiring: base.wiring ?? incoming.wiring,
+    symbols,
+    referencedTypes,
+    ...(behaviorNotes && behaviorNotes.length > 0 ? { behaviorNotes } : {}),
+    ...(topics && topics.length > 0 ? { topics } : {}),
+    example: base.example ?? incoming.example,
+    diagnostics,
+    omittedExports,
+    unresolvedTypes,
+    incomplete: base.incomplete || incoming.incomplete,
+    ...(priorityRelatedTypes && priorityRelatedTypes.length > 0 ? { priorityRelatedTypes } : {}),
+  }
+}
+
+/**
+ * Deduplicate overlapping resolved contracts in a batch by
+ * `(packageName, version, source, subpath, contentDigest, overlayDigest, selector identity)`
+ * while preserving complementary symbols and complementary `selectedMembers`.
+ * Contracts differing in `version`, `source`, `subpath`, or content/overlay digest remain distinct.
+ */
+export function deduplicateOverlappingContracts(contracts: readonly PackageContract[]): {
+  contracts: PackageContract[]
+  sourceIndices: number[][]
+} {
+  if (contracts.length <= 1) {
+    return {
+      contracts: [...contracts],
+      sourceIndices: contracts.map((_, idx) => [idx]),
+    }
+  }
+  const merged: PackageContract[] = []
+  const sourceIndices: number[][] = []
+  const indexByIdentity = new Map<string, number>()
+
+  for (let i = 0; i < contracts.length; i++) {
+    const contract = contracts[i]!
+    const identityKey = JSON.stringify([
+      contract.packageName.trim(),
+      contract.version?.trim() ?? '',
+      contract.source,
+      contract.subpath,
+      contract.contentDigest ?? '',
+      contract.overlayDigest ?? '',
+    ])
+    const existingIdx = indexByIdentity.get(identityKey)
+    if (existingIdx === undefined) {
+      indexByIdentity.set(identityKey, merged.length)
+      merged.push(contract)
+      sourceIndices.push([i])
+      continue
+    }
+    merged[existingIdx] = mergeTwoContracts(merged[existingIdx]!, contract)
+    sourceIndices[existingIdx]!.push(i)
+  }
+
+  return { contracts: merged, sourceIndices }
 }

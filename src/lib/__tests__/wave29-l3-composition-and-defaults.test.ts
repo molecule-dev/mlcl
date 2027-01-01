@@ -18,11 +18,19 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { AgentSession } from '@molecule/api-agent-transcript'
 import type { AISummarizationProvider } from '@molecule/api-ai-summarization'
 import { createFileSummaryCache } from '@molecule/api-ai-summarization-llm'
+import {
+  createAnnotatedAssetTags,
+  createAnnotatedSiteHooks,
+  prepareAnnotatedDocument,
+} from '@molecule/api-static-site/annotated'
 import { ProvenancePublicationError } from '@molecule/api-text-provenance'
+import {
+  verifyMarginNotesDesktopPage,
+  verifyMarginNotesPhonePage,
+  verifyMarginNotesPlainPage,
+} from '@molecule/app-margin-notes-html/testing'
 
-import { processAnnotatedDocument } from '../../../templates/.agents/skills/examples/content/static-annotated-docs/api/lib/document-pipeline.js'
 import { runStaticQualityChecks } from '../check-quality.js'
-import { parseExampleFrontmatter, rankExamples } from '../example-search.js'
 import {
   createFullStackProject,
   createStaticNodeProject,
@@ -35,7 +43,6 @@ import {
 import { installStaticNodeTestDeps } from './static-node-test-deps.js'
 
 const MLCL_ROOT = resolve(import.meta.dirname, '../../..')
-const EXAMPLES_ROOT = join(MLCL_ROOT, 'templates', '.agents', 'skills', 'examples')
 const tempDirs: string[] = []
 
 function makeTempDir(prefix: string): string {
@@ -51,8 +58,8 @@ afterEach(() => {
   }
 })
 
-describe('Wave 29 L3: runnable composition examples (M1-M3 + authenticated HTTP/E2E)', () => {
-  it('executes the static-annotated-docs example end-to-end against real M1, M2, and M3 packages', async () => {
+describe('Wave 29 L3: runnable annotated-document composition and public package exports', () => {
+  it('executes prepareAnnotatedDocument end-to-end against real M1, M2, and M3 packages', async () => {
     const dir = makeTempDir('mlcl-l3-docs-')
     const cacheFilePath = join(dir, '.cache', 'summaries.json')
 
@@ -79,11 +86,11 @@ describe('Wave 29 L3: runnable composition examples (M1-M3 + authenticated HTTP/
     }
 
     // 1. Cold build populates .cache/summaries.json.
-    const populated = await processAnnotatedDocument({
+    const populated = await prepareAnnotatedDocument({
       markdown: sampleHandbook,
       cacheFilePath,
       summarizers: [stubSummarizer],
-      minSummaryWords: 20,
+      sectionPolicy: { minWords: 20 },
       saveCache: true,
     })
     expect(populated.summaries).toHaveLength(1)
@@ -91,11 +98,11 @@ describe('Wave 29 L3: runnable composition examples (M1-M3 + authenticated HTTP/
     expect(populated.summaries[0]?.cached).toBe(false)
 
     // 2. Offline keyless rebuild passes summarizers: [] straight through and reuses the cache.
-    const offline = await processAnnotatedDocument({
+    const offline = await prepareAnnotatedDocument({
       markdown: sampleHandbook,
       cache: createFileSummaryCache(cacheFilePath),
       summarizers: [],
-      minSummaryWords: 20,
+      sectionPolicy: { minWords: 20 },
       saveCache: false,
     })
     const cachedRow = offline.summaries[0]!
@@ -124,11 +131,11 @@ describe('Wave 29 L3: runnable composition examples (M1-M3 + authenticated HTTP/
     expect(offline.assets['margin-notes.js']).toBeTruthy()
 
     // 3. Cold miss with summarizers: [] degrades cleanly to provider-missing with zero prose fallback.
-    const coldMiss = await processAnnotatedDocument({
+    const coldMiss = await prepareAnnotatedDocument({
       markdown: sampleHandbook,
       cacheFilePath: join(dir, 'cold.json'),
       summarizers: [],
-      minSummaryWords: 20,
+      sectionPolicy: { minWords: 20 },
       saveCache: false,
     })
     expect(coldMiss.summaries[0]?.available).toBe(false)
@@ -155,12 +162,12 @@ describe('Wave 29 L3: runnable composition examples (M1-M3 + authenticated HTTP/
         ],
       },
     ]
-    const attributed = await processAnnotatedDocument({
+    const attributed = await prepareAnnotatedDocument({
       markdown: sampleHandbook,
       sessions: authoredSessions,
       cache: createFileSummaryCache(cacheFilePath),
       summarizers: [],
-      minSummaryWords: 20,
+      sectionPolicy: { minWords: 20 },
       saveCache: false,
     })
     expect(attributed.provenance.models).toEqual(['author-model-v3'])
@@ -184,59 +191,32 @@ describe('Wave 29 L3: runnable composition examples (M1-M3 + authenticated HTTP/
       },
     ]
     await expect(
-      processAnnotatedDocument({
+      prepareAnnotatedDocument({
         markdown: sampleHandbook,
         sessions: unresolvedSessions,
         summarizers: [],
-        minSummaryWords: 20,
+        sectionPolicy: { minWords: 20 },
       }),
     ).rejects.toThrow(ProvenancePublicationError)
   })
 
-  it('indexes both new examples for find_example discovery with zero em-dashes', () => {
-    const slicePairs = [
-      ['content', 'static-annotated-docs'],
-      ['auth', 'authenticated-api-e2e-tests'],
-    ] as const
+  it('exposes public annotated-site and margin-notes testing exports directly without example slices', () => {
+    expect(typeof prepareAnnotatedDocument).toBe('function')
+    expect(typeof createAnnotatedSiteHooks).toBe('function')
+    expect(typeof createAnnotatedAssetTags).toBe('function')
+    expect(typeof verifyMarginNotesDesktopPage).toBe('function')
+    expect(typeof verifyMarginNotesPlainPage).toBe('function')
+    expect(typeof verifyMarginNotesPhonePage).toBe('function')
 
-    const entries = slicePairs.map(([category, feature]) => {
-      const readmePath = join(EXAMPLES_ROOT, category, feature, 'README.md')
-      const md = readFileSync(readmePath, 'utf8')
-      expect(md, readmePath).not.toContain('\u2014')
-      const fm = parseExampleFrontmatter(md)
-      return {
-        category,
-        feature,
-        path: `.agents/skills/examples/${category}/${feature}`,
-        name: fm.name ?? feature,
-        intent: fm.intent ?? '',
-        keywords: fm.keywords ?? [],
-        planPhrases: fm.planPhrases,
-      }
-    })
+    const tagsWithNotes = createAnnotatedAssetTags({ basePath: '/docs/' }, true)
+    expect(tagsWithNotes.headStyles).toContain('/docs/margin-notes.css')
+    expect(tagsWithNotes.bodyEndExtra).toContain('/docs/margin-notes.js')
+    expect(tagsWithNotes.headStyles).not.toContain('\u2014')
+    expect(tagsWithNotes.bodyEndExtra).not.toContain('\u2014')
 
-    const docsMatch = rankExamples(entries, 'static site margin notes summaries provenance')
-    expect(docsMatch[0]?.feature).toBe('static-annotated-docs')
-
-    const authTestMatch = rankExamples(
-      entries,
-      'authenticated API integration test logout token revocation Playwright role locators',
-    )
-    expect(authTestMatch[0]?.feature).toBe('authenticated-api-e2e-tests')
-
-    // Verify zero em-dashes across every file in both examples.
-    for (const rel of [
-      'content/static-annotated-docs/README.md',
-      'content/static-annotated-docs/api/lib/document-pipeline.ts',
-      'content/static-annotated-docs/api/__tests__/document-pipeline.test.ts',
-      'content/static-annotated-docs/app/e2e/annotated-docs.spec.ts',
-      'auth/authenticated-api-e2e-tests/README.md',
-      'auth/authenticated-api-e2e-tests/api/__tests__/auth-and-notes.test.ts',
-      'auth/authenticated-api-e2e-tests/app/e2e/auth-and-navigation.spec.ts',
-    ]) {
-      const src = readFileSync(join(EXAMPLES_ROOT, rel), 'utf8')
-      expect(src, rel).not.toContain('\u2014')
-    }
+    const tagsPlain = createAnnotatedAssetTags({ basePath: '/docs/' }, false)
+    expect(tagsPlain.headStyles).toContain('/docs/margin-notes.css')
+    expect(tagsPlain.bodyEndExtra).toBe('')
   })
 })
 

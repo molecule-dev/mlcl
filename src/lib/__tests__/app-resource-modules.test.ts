@@ -5475,6 +5475,11 @@ describe('nested collections and read-only subresources', () => {
         { path: '/:resourceType/:resourceId/comments', methods: 'GET', exportName: 'useComments' },
         {
           path: '/:resourceType/:resourceId/comments',
+          methods: 'GET',
+          exportName: 'useCommentsPage',
+        },
+        {
+          path: '/:resourceType/:resourceId/comments',
           methods: 'POST',
           exportName: 'createComment',
         },
@@ -6121,5 +6126,37 @@ describe('nested collections and read-only subresources', () => {
     } finally {
       await rm(typecheckDir, { recursive: true, force: true })
     }
+  })
+
+  it('registers pagination hooks (use*Page) on collection GET routes so prefer-generated-client advertises pagination alternatives', async () => {
+    const factory = registry.packages[QUERY]!.decisionGuide!.resourceModules!
+    const articleMod = planAppResourceModule(
+      ARTICLE,
+      registry.packages[ARTICLE]!,
+      factory,
+      QUERY,
+      'app',
+    )
+    expect(articleMod).not.toBeNull()
+    expect(articleMod!.routes).toEqual(
+      expect.arrayContaining([
+        { path: '/articles', methods: 'GET', exportName: 'useArticles' },
+        { path: '/articles', methods: 'GET', exportName: 'useArticlesPage' },
+      ]),
+    )
+    const projectMod = planAppResourceModule(
+      PROJECT,
+      registry.packages[PROJECT]!,
+      factory,
+      QUERY,
+      'app',
+    )
+    expect(projectMod).not.toBeNull()
+    expect(projectMod!.routes).toEqual(
+      expect.arrayContaining([
+        { path: '/projects', methods: 'GET', exportName: 'useProjects' },
+        { path: '/projects', methods: 'GET', exportName: 'useProjectsPage' },
+      ]),
+    )
   })
 })

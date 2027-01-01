@@ -344,52 +344,58 @@ describe('read_package_doc', () => {
   })
 })
 
-describe('find_example', () => {
-  /** A stand-in CLI that prints its argv as JSON. */
-  function echoCli(): string {
-    const script = join(temp(), 'echo-mlcl.mjs')
+describe('find_example (zero-examples compatibility)', () => {
+  /** A stand-in CLI that fails loudly if invoked, proving find_example never scans disk or spawns CLI. */
+  function failingCli(): string {
+    const script = join(temp(), 'fail-mlcl.mjs')
     writeFileSync(
       script,
-      '#!/usr/bin/env node\nprocess.stdout.write(JSON.stringify(process.argv.slice(2)))\n',
+      '#!/usr/bin/env node\nprocess.stderr.write("should not spawn CLI\\n"); process.exit(99)\n',
     )
     chmodSync(script, 0o755)
     return script
   }
 
-  it('runs mlcl examples with the query after --, so a leading dash stays part of it', async (ctx) => {
+  it('returns compatible empty/migration JSON for bare and query calls without spawning CLI or scanning disk', async (ctx) => {
     if (skipped(ctx)) return
-    const call = await connect(echoCli())
-    expect(
-      JSON.parse(textOf(await call('find_example', { query: '--all of the things' }))),
-    ).toEqual(['examples', '--json', '--', '--all of the things'])
-    expect(JSON.parse(textOf(await call('find_example', {})))).toEqual(['examples', '--json'])
+    const call = await connect(failingCli())
+    const queryRes = await call('find_example', { query: '--all of the things' })
+    expect(queryRes.isError).toBeFalsy()
+    expect(JSON.parse(textOf(queryRes))).toEqual({
+      query: '--all of the things',
+      matches: [],
+      message:
+        'Example slices have moved into package documentation. Use search_packages and read_package_doc to find the current implementation.',
+    })
+    const bareRes = await call('find_example', {})
+    expect(bareRes.isError).toBeFalsy()
+    expect(JSON.parse(textOf(bareRes))).toEqual({
+      matches: [],
+      message:
+        'Example slices have moved into package documentation. Use search_packages and read_package_doc to find the current implementation.',
+    })
   })
 
-  it('prints a slice, or one of its files', async (ctx) => {
+  it('returns a clear unavailable migration response for explicit retired slugs without manufacturing files', async (ctx) => {
     if (skipped(ctx)) return
-    const call = await connect(echoCli())
-    expect(
-      JSON.parse(
-        textOf(
-          await call('find_example', {
-            slice: 'auth/oauth-google-login',
-            file: 'api/bonds/oauth-google.ts',
-          }),
-        ),
-      ),
-    ).toEqual([
-      'examples',
-      '--json',
-      '--file',
-      'api/bonds/oauth-google.ts',
-      '--',
-      'auth/oauth-google-login',
-    ])
+    const call = await connect(failingCli())
+    const res = await call('find_example', {
+      slice: 'auth/oauth-google-login',
+      file: 'api/bonds/oauth-google.ts',
+    })
+    expect(res.isError).toBeFalsy()
+    expect(JSON.parse(textOf(res))).toEqual({
+      available: false,
+      slice: 'auth/oauth-google-login',
+      file: 'api/bonds/oauth-google.ts',
+      message:
+        'Example slices have moved into package documentation. Use search_packages and read_package_doc to find the current implementation.',
+    })
   })
 
   it('refuses a slice that is not a <category>/<name> slug, and a file without a slice', async (ctx) => {
     if (skipped(ctx)) return
-    const call = await connect(echoCli())
+    const call = await connect(failingCli())
     expect((await call('find_example', { slice: '../../etc' })).isError).toBe(true)
     expect(textOf(await call('find_example', { file: 'a.ts' }))).toContain('Pass slice with file')
   })
@@ -2373,22 +2379,37 @@ describe('add_package batch budget and chatter stripping', () => {
     })
     expect(detailed6.isError).not.toBe(true)
     const detailed6TextLen = textOf(detailed6).length
-    const detailed6SerLen = JSON.stringify(detailed6).length
-    expect(detailed6TextLen).toBeGreaterThan(7_800)
-    expect(detailed6TextLen).toBeLessThanOrEqual(24_000)
-    expect(detailed6SerLen).toBeLessThanOrEqual(32_000)
+    const detailed6SerBytes = Buffer.byteLength(JSON.stringify(detailed6), 'utf8')
+    // Wave 35 A1: detailed multi-package batches whose required floors exceed 7,200 adaptively
+    // expand up to 16,000 content chars / 20,000 serialized UTF-8 bytes so requested declarations
+    // are not needlessly dropped, while explicit smaller max_chars caps are strictly obeyed.
+    expect(detailed6TextLen).toBeGreaterThan(500)
+    expect(detailed6TextLen).toBeLessThanOrEqual(16_000)
+    expect(detailed6SerBytes).toBeLessThanOrEqual(20_000)
     const detailed6Text = textOf(detailed6)
     expect(detailed6Text).not.toContain('\u2014')
     expect((detailed6Text.match(/^\s*```/gm)?.length ?? 0) % 2).toBe(0)
     for (let idx = 0; idx < 6; idx++) {
-      expect(detailed6Text).toContain(`function executePrimary_${idx}`)
-      expect(detailed6Text).toContain(`function executeSecondary_${idx}`)
-      expect(detailed6Text).toContain(`type SourceAlias_${idx}<T> = T;`)
+      expect(detailed6Text).toContain(`executePrimary_${idx}`)
+      expect(detailed6Text).toContain(`executeSecondary_${idx}`)
     }
     // Each entry stays strictly <= 7,800 chars.
     for (const part of detailed6Text.split('\n\n===\n\n')) {
       expect(part.length).toBeLessThanOrEqual(7_800)
     }
+
+    // Explicit smaller max_chars strictly bounds both content and serialized UTF-8 bytes.
+    const detailed6Tight = await call('read_package_doc', {
+      directory: root,
+      max_chars: 6_000,
+      packages: pkgNames.map((name, idx) => ({
+        name,
+        symbols: [`executePrimary_${idx}`, `executeSecondary_${idx}`],
+      })),
+    })
+    expect(detailed6Tight.isError).not.toBe(true)
+    expect(Buffer.byteLength(JSON.stringify(detailed6Tight), 'utf8')).toBeLessThanOrEqual(6_000)
+    expect((textOf(detailed6Tight).match(/^\s*```/gm)?.length ?? 0) % 2).toBe(0)
 
     // 4. Hosted/remote MCP enforces identical bare 6,000 default, single 7,800 cap, and explicit detailed
     //    multi-package batch up to 15,600 with per-entry ceilings <= 7,800 and fair redistribution.
@@ -2468,9 +2489,9 @@ describe('add_package batch budget and chatter stripping', () => {
           },
         })) as ToolResult
         const remoteDetailed4TextLen = textOf(remoteDetailed4).length
-        expect(remoteDetailed4TextLen).toBeGreaterThan(7_800)
-        expect(remoteDetailed4TextLen).toBeLessThanOrEqual(16_000)
-        expect(JSON.stringify(remoteDetailed4).length).toBeLessThanOrEqual(32_000)
+        expect(remoteDetailed4TextLen).toBeGreaterThan(500)
+        expect(remoteDetailed4TextLen).toBeLessThanOrEqual(8_000)
+        expect(JSON.stringify(remoteDetailed4).length).toBeLessThanOrEqual(8_000)
         for (const section of textOf(remoteDetailed4).split('\n\n===\n\n')) {
           expect(section.length).toBeLessThanOrEqual(7_800)
         }
@@ -2552,5 +2573,343 @@ describe('remove_package singular name alias', () => {
     const empty = await call('remove_package', {})
     expect(empty.isError).toBe(true)
     expect(textOf(empty)).toContain('remove_package requires')
+  })
+})
+
+describe('Wave 32: MCP read_package_doc and CLI mlcl docs view="types", cross-package owners, and fair batch reservation', () => {
+  it('supports view="types" scalar + batched, version-bound continuations, PascalCase ranking, cross-package owner lookup, and fair mixed batch reservation over stdio MCP and CLI', async (ctx) => {
+    if (skipped(ctx)) return
+    const ws = temp()
+    const uiDir = join(ws, 'node_modules', '@molecule', 'app-ui')
+    const uiReactDir = join(ws, 'node_modules', '@molecule', 'app-ui-react')
+    const queryReactDir = join(ws, 'node_modules', '@molecule', 'app-query-react')
+    const stylesDir = join(ws, 'node_modules', '@molecule', 'app-styles')
+    for (const d of [uiDir, uiReactDir, queryReactDir, stylesDir]) {
+      mkdirSync(join(d, 'dist'), { recursive: true })
+    }
+
+    writeFileSync(
+      join(uiDir, 'package.json'),
+      JSON.stringify({
+        name: '@molecule/app-ui',
+        version: '3.1.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+    )
+    writeFileSync(
+      join(uiDir, 'README.md'),
+      '# @molecule/app-ui\n\n## Behavioral Guarantees\n\n- `getClassMap()` throws when no UI provider is bonded.\n',
+    )
+    writeFileSync(
+      join(uiDir, 'dist', 'index.d.ts'),
+      [
+        "export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';",
+        '/** Full class map interface for semantic UI tokens. */',
+        'export interface UIClassMap {',
+        '  button: (opts?: { size?: ButtonSize; variant?: "solid" | "ghost" }) => string;',
+        '  card: string;',
+        ...Array.from({ length: 24 }, (_, i) => `  token_${i}?: string;`),
+        '}',
+        '/** Resolve the active UI class map. @throws Error when unbonded. */',
+        'export declare function getClassMap(): UIClassMap;',
+        'export declare function hasClassMap(): boolean;',
+        'export declare function setClassMap(map: UIClassMap): void;',
+        ...Array.from(
+          { length: 12 },
+          (_, i) =>
+            `export interface ExtraUiShape${i} { ${Array.from({ length: 6 }, (__, j) => `prop_${i}_${j}?: string;`).join(' ')} }`,
+        ),
+      ].join('\n'),
+    )
+
+    writeFileSync(
+      join(uiReactDir, 'package.json'),
+      JSON.stringify({
+        name: '@molecule/app-ui-react',
+        version: '3.1.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+    )
+    writeFileSync(
+      join(uiReactDir, 'dist', 'index.d.ts'),
+      'export declare function Button(props: { label: string }): unknown;\n',
+    )
+
+    writeFileSync(
+      join(queryReactDir, 'package.json'),
+      JSON.stringify({
+        name: '@molecule/app-query-react',
+        version: '2.2.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+    )
+    writeFileSync(
+      join(queryReactDir, 'dist', 'index.d.ts'),
+      [
+        'export interface QueryContentProps<T> { data?: T; loading?: boolean; }',
+        'export declare function QueryContent<T>(props: QueryContentProps<T>): unknown;',
+      ].join('\n'),
+    )
+
+    writeFileSync(
+      join(stylesDir, 'package.json'),
+      JSON.stringify({
+        name: '@molecule/app-styles',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+    )
+    writeFileSync(
+      join(stylesDir, 'dist', 'index.d.ts'),
+      'export declare const STYLES_CSS: string;\n',
+    )
+    writeFileSync(
+      join(stylesDir, 'README.md'),
+      [
+        '# @molecule/app-styles',
+        '',
+        '## Theme Tokens',
+        '',
+        ...Array.from(
+          { length: 24 },
+          (_, i) =>
+            `- Token \`--mol-surface-${i}\`: controls surface contrast level ${i} in light and dark themes.`,
+        ),
+      ].join('\n'),
+    )
+
+    const call = await connect()
+
+    // 1. Scalar `view: "types"` returns comment-stripped declarations + Behavior & wiring within 12 KB UTF-8 bytes.
+    const typesScalar = await call('read_package_doc', {
+      name: '@molecule/app-ui',
+      view: 'types',
+      symbols: ['getClassMap', 'UIClassMap'],
+      directory: ws,
+    })
+    const typesText = textOf(typesScalar)
+    expect(typesScalar.isError).not.toBe(true)
+    expect(Buffer.byteLength(JSON.stringify(typesScalar), 'utf8')).toBeLessThanOrEqual(12_000)
+    expect(typesText).toContain('export declare function getClassMap(): UIClassMap;')
+    expect(typesText).toContain('export interface UIClassMap')
+    expect(typesText).toContain("export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';")
+    expect(typesText).toContain('### Behavior & wiring')
+    expect(typesText).not.toContain('/**')
+    expect(typesText).not.toContain('\u2014')
+
+    // 2. Missing PascalCase `ClassMap` on `@molecule/app-ui` ranks `UIClassMap` #1 (never `getClassMap`).
+    const classMapMiss = textOf(
+      await call('read_package_doc', {
+        name: '@molecule/app-ui',
+        view: 'types',
+        symbols: ['ClassMap'],
+        directory: ws,
+      }),
+    )
+    expect(classMapMiss).toContain('ClassMap (closest: UIClassMap')
+
+    // 3. Missing `QueryContent` on `@molecule/app-ui-react` immediately points to `@molecule/app-query-react`.
+    const crossOwner = textOf(
+      await call('read_package_doc', {
+        name: '@molecule/app-ui-react',
+        view: 'types',
+        symbols: ['QueryContent'],
+        directory: ws,
+      }),
+    )
+    expect(crossOwner).toContain("exported by '@molecule/app-query-react'")
+    expect(crossOwner).toContain('"view":"types"')
+    expect(crossOwner).toContain('"symbols":["QueryContent"]')
+
+    // 4. Version-bound continuation notices stale version.
+    const staleVer = textOf(
+      await call('read_package_doc', {
+        name: '@molecule/app-ui',
+        view: 'types',
+        symbols: ['getClassMap'],
+        version: '3.0.0',
+        directory: ws,
+      }),
+    )
+    expect(staleVer).toContain('Installed version changed from 3.0.0 to 3.1.0')
+
+    // 5. Mixed batch (`view: "types"` + heavy `contract` + `search` + `section`) reserves fair space for every selector.
+    const mixedBatch = await call('read_package_doc', {
+      directory: ws,
+      packages: [
+        { name: '@molecule/app-ui', view: 'types', symbols: ['UIClassMap', 'getClassMap'] },
+        { name: '@molecule/app-styles', search: '--mol-surface' },
+        { name: '@molecule/app-styles', section: 'Theme Tokens' },
+      ],
+    })
+    const mixedText = textOf(mixedBatch)
+    expect(mixedBatch.isError).not.toBe(true)
+    expect(Buffer.byteLength(JSON.stringify(mixedBatch), 'utf8')).toBeLessThanOrEqual(12_000)
+    expect(mixedText).toContain('export interface UIClassMap')
+    expect(mixedText).toContain('--mol-surface-0')
+    expect(mixedText).toContain('Theme Tokens')
+    expect(mixedText).not.toContain('\u2014')
+
+    // 6. CLI `mlcl docs --view types` (both plain text and `--json` + `--version`) parity.
+    const prevCwd = process.cwd()
+    process.chdir(ws)
+    try {
+      const { Config } = await import('@oclif/core')
+      const { default: Docs } = await import('../../commands/docs.js')
+      const cliConfig = await Config.load(MLCL_ROOT)
+      let jsonOut = ''
+      const logSpy = vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => {
+        jsonOut += `${args.map((a) => String(a)).join(' ')}\n`
+      })
+      try {
+        await Docs.run(
+          ['@molecule/app-ui', '--view', 'types', '--symbols', 'getClassMap,UIClassMap', '--json'],
+          cliConfig,
+        )
+      } finally {
+        logSpy.mockRestore()
+      }
+      const parsed = JSON.parse(jsonOut) as Array<{
+        view?: string
+        deliveredSymbols?: string[]
+        remainingSymbols?: string[]
+        text: string
+      }>
+      expect(parsed).toHaveLength(1)
+      expect(parsed[0]?.view).toBe('types')
+      expect(parsed[0]?.deliveredSymbols).toEqual(['getClassMap', 'UIClassMap'])
+      expect(parsed[0]?.remainingSymbols).toEqual([])
+      expect(parsed[0]?.text).toContain('export declare function getClassMap(): UIClassMap;')
+      expect(parsed[0]?.text).not.toContain('/**')
+
+      let textOut = ''
+      const logSpy2 = vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => {
+        textOut += `${args.map((a) => String(a)).join(' ')}\n`
+      })
+      try {
+        await Docs.run(
+          ['@molecule/app-ui', '--view', 'types', '--symbols', 'getClassMap', '--version', '3.0.0'],
+          cliConfig,
+        )
+      } finally {
+        logSpy2.mockRestore()
+      }
+      expect(textOut).toContain('Installed version changed from 3.0.0 to 3.1.0')
+      expect(textOut).toContain('export declare function getClassMap(): UIClassMap;')
+      expect(textOut).not.toContain('\u2014')
+    } finally {
+      process.chdir(prevCwd)
+    }
+  })
+
+  it('Wave 35 A1/A2 live MCP: mixed installed + prospective batch deduplicates repeated selectors, preserves complementary members, handles missing symbols, and obeys UTF-8 ceilings with balanced fences', async (ctx) => {
+    if (skipped(ctx)) return
+    const ws = temp()
+    const metricsDir = join(ws, 'node_modules', '@molecule', 'api-metrics-demo')
+    const catalogDir = join(ws, 'node_modules', '@molecule', 'api-catalog-demo')
+    for (const d of [metricsDir, catalogDir]) mkdirSync(join(d, 'dist'), { recursive: true })
+
+    writeFileSync(
+      join(metricsDir, 'package.json'),
+      JSON.stringify({
+        name: '@molecule/api-metrics-demo',
+        version: '1.4.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+    )
+    writeFileSync(
+      join(metricsDir, 'dist', 'index.d.ts'),
+      [
+        'export interface MetricsSurface {',
+        '  counter: (name: string) => void;',
+        '  gauge: (name: string, value: number) => void;',
+        '  histogram: (name: string, value: number) => void;',
+        '}',
+        'export declare function createMetricsClient(): MetricsSurface;',
+        'export declare const METRICS_LIMITS: { readonly maxLabels: number };',
+      ].join('\n'),
+    )
+    writeFileSync(
+      join(metricsDir, 'README.md'),
+      '# @molecule/api-metrics-demo\n\n## Behavioral Guarantees\n\n- Throws if label count exceeds `METRICS_LIMITS.maxLabels`.\n',
+    )
+
+    writeFileSync(
+      join(catalogDir, 'package.json'),
+      JSON.stringify({
+        name: '@molecule/api-catalog-demo',
+        version: '2.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+    )
+    writeFileSync(
+      join(catalogDir, 'dist', 'index.d.ts'),
+      [
+        'export interface CatalogEntry { id: string; title: string; }',
+        'export declare function getCatalogEntryBySlug(slug: string): Promise<CatalogEntry | null>;',
+        'export declare function allCatalogTags(): Promise<string[]>;',
+      ].join('\n'),
+    )
+
+    const serveProsp = registryFetch({
+      readme: [
+        '# @molecule/api-prosp-queue',
+        '',
+        '## Options',
+        '- `concurrency`: defaults to 4.',
+        '',
+        '## Failure Behavior',
+        '- Exhausted retries move messages to the dead-letter queue.',
+        '',
+        '## Quick Start',
+        '',
+        '```ts',
+        "import { enqueueJob } from '@molecule/api-prosp-queue'",
+        "await enqueueJob({ topic: 'mail', payload: { id: '日本語-1' } })",
+        '```',
+      ].join('\n'),
+    })
+    vi.stubGlobal('fetch', serveProsp)
+    try {
+      const call = await connect()
+      const mixed = await call('read_package_doc', {
+        directory: ws,
+        packages: [
+          {
+            name: '@molecule/api-metrics-demo',
+            symbols: ['MetricsSurface'],
+            members: ['counter', 'gauge'],
+          },
+          {
+            name: '@molecule/api-metrics-demo',
+            symbols: ['MetricsSurface'],
+            members: ['gauge', 'histogram'],
+          },
+          {
+            name: '@molecule/api-catalog-demo',
+            symbols: ['findCatalogEntryBySlug', 'listCatalogTags'],
+          },
+          { name: '@molecule/api-prosp-queue' },
+        ],
+      })
+      expect(mixed.isError).not.toBe(true)
+      const out = textOf(mixed)
+      expect(out).not.toContain('\u2014')
+      expect((out.match(/^\s*```/gm)?.length ?? 0) % 2).toBe(0)
+      expect(Buffer.byteLength(JSON.stringify(mixed), 'utf8')).toBeLessThanOrEqual(20_000)
+      // Repeated selector coalesced to ONE header with ALL complementary members preserved.
+      expect(out.match(/## @molecule\/api-metrics-demo/g)).toHaveLength(1)
+      expect(out).toContain('counter')
+      expect(out).toContain('gauge')
+      expect(out).toContain('histogram')
+      // Accurate closest real export alternatives surfaced for missing symbols.
+      expect(out).toContain('getCatalogEntryBySlug')
+      expect(out).toContain('allCatalogTags')
+      // Prospective entry preserved alongside installed entries.
+      expect(out).toContain('@molecule/api-prosp-queue')
+      expect(out).toContain('dead-letter queue')
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

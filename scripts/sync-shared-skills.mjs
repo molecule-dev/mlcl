@@ -78,23 +78,29 @@ export const SHARED_SKILLS = [
   },
 ]
 
+export const SHARED_ASSETS = [
+  {
+    source: 'templates/shared/agent-init-section.md.tpl',
+    copies: ['mcp/assets/conventions.md'],
+  },
+]
+
 const check = process.argv.includes('--check')
 let drifted = 0
 
-for (const skill of SHARED_SKILLS) {
-  const source = join(MLCL_ROOT, skill.source, skill.name, 'SKILL.md')
+function syncPair(source, copies) {
   if (!existsSync(source)) {
-    console.error(`missing canonical skill: ${source}`)
+    console.error(`missing canonical source: ${source}`)
     process.exitCode = 1
-    continue
+    return
   }
   const canonical = readFileSync(source, 'utf8')
-  for (const relative of skill.copies) {
+  for (const relative of copies) {
     const target = join(MLCL_ROOT, relative)
     if (existsSync(target) && readFileSync(target, 'utf8') === canonical) continue
     drifted++
     if (check) {
-      console.error(`drifted: ${relative} — regenerate with node scripts/sync-shared-skills.mjs`)
+      console.error(`drifted: ${relative} (regenerate with node scripts/sync-shared-skills.mjs)`)
       continue
     }
     mkdirSync(dirname(target), { recursive: true })
@@ -103,5 +109,12 @@ for (const skill of SHARED_SKILLS) {
   }
 }
 
+for (const skill of SHARED_SKILLS) {
+  syncPair(join(MLCL_ROOT, skill.source, skill.name, 'SKILL.md'), skill.copies)
+}
+for (const asset of SHARED_ASSETS) {
+  syncPair(join(MLCL_ROOT, asset.source), asset.copies)
+}
+
 if (check && drifted > 0) process.exitCode = 1
-else if (!check && drifted === 0) console.log('shared skills already in sync')
+else if (!check && drifted === 0) console.log('shared skills and assets already in sync')

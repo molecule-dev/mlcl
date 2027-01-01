@@ -120,42 +120,53 @@ function compileAndLoad<T extends Record<string, unknown>>(
   return exportsObj
 }
 
-it('executes PaginatedList multi-pager + empty-page recovery, ValidatedForm noValidate validation, and waitForCondition', async () => {
-  const React = await import('react')
+it('executes useListRoute multi-pager + empty-page recovery, Form noValidate validation, and waitForCondition', async () => {
   const { useListRoute } = await import('@molecule/app-routing-react-router')
   const { setIconSet } = await import('@molecule/app-icons')
   const { iconSet } = await import('@molecule/app-icons-molecule')
-  const { setClassMap } = await import('@molecule/app-ui')
+  const { getClassMap, setClassMap } = await import('@molecule/app-ui')
   const { classMap } = await import('@molecule/app-ui-tailwind')
   const { Alert, Button, Form, FormField, Input, Pagination } =
     await import('@molecule/app-ui-react')
   setIconSet(iconSet)
   setClassMap(classMap)
 
-  const templatesDir = join(import.meta.dirname, '..', '..', '..', 'templates')
-
-  // 1. PaginatedList: multi-pager (`page` + `commentsPage`) and empty Page 2+ recovery.
-  const paginatedSrc = await readFile(
-    join(templatesDir, 'recipes/react/PaginatedList.tsx.tpl'),
-    'utf8',
-  )
-  const { PaginatedList } = compileAndLoad<{
-    PaginatedList: ComponentType<{
-      items: readonly { id: string; name: string }[]
-      total: number
-      getKey: (item: { id: string; name: string }) => string
-      renderItem: (item: { id: string; name: string }) => ReactNode
-      empty: ReactNode
-      pageParam?: string
-      pageSize?: number
-    }>
-  }>(paginatedSrc, {
-    react: React,
-    'react/jsx-runtime': jsxRuntime,
-    '@molecule/app-routing-react-router': { useListRoute },
-    '@molecule/app-ui': await import('@molecule/app-ui'),
-    '@molecule/app-ui-react': { Pagination },
-  })
+  // 1. Multi-pager (`page` + `commentsPage`) and empty Page 2+ recovery via useListRoute + Pagination.
+  function PagedSection({
+    items,
+    total,
+    pageParam,
+    pageSize = 20,
+    emptyText,
+  }: {
+    items: readonly { id: string; name: string }[]
+    total: number
+    pageParam: string
+    pageSize?: number
+    emptyText: string
+  }): ReactNode {
+    const cm = getClassMap()
+    const list = useListRoute({ pageSize, pageParam })
+    const totalPages = Math.max(1, Math.ceil(total / list.pageSize))
+    return createElement(
+      'div',
+      { className: cm.flex({ direction: 'col', gap: 'md' }) },
+      items.length > 0
+        ? createElement(
+            'ul',
+            null,
+            items.map((item) => createElement('li', { key: item.id }, item.name)),
+          )
+        : createElement('p', null, emptyText),
+      totalPages > 1 || list.page > 1
+        ? createElement(Pagination, {
+            page: list.page,
+            totalPages,
+            onChange: list.setPage,
+          })
+        : null,
+    )
+  }
 
   // Render empty Page 2+ (items=[] on page=2, total=10, pageSize=20 -> totalPages=1) AND a second independent pager (`commentsPage=3`).
   const html = renderToStaticMarkup(
@@ -165,23 +176,19 @@ it('executes PaginatedList multi-pager + empty-page recovery, ValidatedForm noVa
       createElement(
         'div',
         null,
-        createElement(PaginatedList, {
+        createElement(PagedSection, {
           items: [],
           total: 10,
           pageSize: 20,
           pageParam: 'page',
-          getKey: (item) => item.id,
-          renderItem: (item) => item.name,
-          empty: createElement('p', null, 'No bookings on this page'),
+          emptyText: 'No bookings on this page',
         }),
-        createElement(PaginatedList, {
+        createElement(PagedSection, {
           items: [{ id: 'c1', name: 'Note 1' }],
           total: 60,
           pageSize: 20,
           pageParam: 'commentsPage',
-          getKey: (item) => item.id,
-          renderItem: (item) => item.name,
-          empty: createElement('p', null, 'No notes'),
+          emptyText: 'No notes',
         }),
       ),
     ),
@@ -191,29 +198,22 @@ it('executes PaginatedList multi-pager + empty-page recovery, ValidatedForm noVa
   expect(html).toContain('Note 1')
   expect((html.match(/<nav\b/g) ?? []).length).toBe(2)
 
-  // 2. ValidatedForm renders <form novalidate=""> with JS validation and no native required conflict.
-  const formSrc = await readFile(join(templatesDir, 'recipes/react/ValidatedForm.tsx.tpl'), 'utf8')
-  const { ValidatedForm } = compileAndLoad<{
-    ValidatedForm: ComponentType<{
-      initialTitle?: string
-      fieldLabel: string
-      requiredMessage: string
-      submitLabel: string
-      onSave: (title: string) => void
-    }>
-  }>(formSrc, {
-    react: React,
-    'react/jsx-runtime': jsxRuntime,
-    '@molecule/app-ui': await import('@molecule/app-ui'),
-    '@molecule/app-ui-react': { Alert, Button, Form, FormField, Input },
-  })
+  // 2. Form renders <form novalidate=""> with JS validation and no native required conflict.
   const formHtml = renderToStaticMarkup(
-    createElement(ValidatedForm, {
-      fieldLabel: 'Booking title',
-      requiredMessage: 'Title is required',
-      submitLabel: 'Save booking',
-      onSave: () => {},
-    }),
+    createElement(
+      Form,
+      {
+        noValidate: true,
+        onFormSubmit: () => {},
+      },
+      createElement(Alert, { status: 'info' }, 'Ready'),
+      createElement(
+        FormField,
+        { label: 'Booking title' },
+        createElement(Input, { name: 'title', value: '', onChange: () => {} }),
+      ),
+      createElement(Button, { type: 'submit', variant: 'solid', color: 'primary' }, 'Save booking'),
+    ),
   )
   expect(formHtml).toMatch(/<form[^>]*novalidate/i)
   expect(formHtml).toContain('Booking title')

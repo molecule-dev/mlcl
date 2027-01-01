@@ -293,14 +293,21 @@ describe('scaffold architecture conformance gate', () => {
     )
     expect(userMenuSrc).toContain('disabled={loggingOut}')
 
-    const appPatternsSkill = await readFile(
-      new URL('../../../templates/project-skills/app-patterns/SKILL.md', import.meta.url),
+    const routingDoc = await readFile(
+      new URL(
+        '../../../../molecule/packages/app/bonds/routing/react-router/README.md',
+        import.meta.url,
+      ),
       'utf8',
     )
-    expect(appPatternsSkill).toContain('setSearchDraft(list.filters.q)')
-    expect(appPatternsSkill).toContain('NEVER put `key={list.filters.q}`')
-    expect(appPatternsSkill).toContain('label={t(')
-    expect(appPatternsSkill).not.toContain('</ConfirmButton>')
+    expect(routingDoc).toContain('useListRoute')
+    expect(routingDoc).toContain('Do not mirror selection/page in local state')
+    const uiReactDoc = await readFile(
+      new URL('../../../../molecule/packages/app/frameworks/react-ui/README.md', import.meta.url),
+      'utf8',
+    )
+    expect(uiReactDoc).toContain('ConfirmButton')
+    expect(uiReactDoc).not.toContain('</ConfirmButton>')
   })
 
   it('catches Zod .partial() over .default(), unreleasable unique active indexes, and broken production .env.example', async () => {

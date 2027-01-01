@@ -30,9 +30,10 @@
  * @module
  */
 
+import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { mkdir, symlink, writeFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { lstat, mkdir, readFile, realpath, rm, rmdir, symlink, writeFile } from 'node:fs/promises'
+import { dirname, isAbsolute, join, relative, sep } from 'node:path'
 
 import { CLI_COMMAND } from '#cli-command'
 
@@ -64,19 +65,241 @@ interface ProjectSkillScope {
 }
 
 /**
- * Every project skill and the projects it applies to. A skill directory without an
- * entry here is refused, so a new skill is scoped on purpose.
+ * Every active project skill and the projects it applies to. A skill directory without an
+ * entry here (and not listed in {@link RETIRED_PROJECT_SKILL_NAMES}) is refused, so every new
+ * skill is scoped on purpose.
  */
 export const PROJECT_SKILL_SCOPE: Readonly<Record<string, ProjectSkillScope>> = {
-  'api-patterns': { sides: ['api'] },
-  'app-patterns': { sides: ['app'], frameworks: ['react'] },
-  auth: { sides: ['api'] },
-  'bond-system': { sides: ['api', 'app'] },
   database: { sides: ['api'] },
   'fix-build': { sides: ['api', 'app'] },
-  i18n: { sides: ['api', 'app'] },
   security: { sides: ['api', 'app'] },
-  styling: { sides: ['app'], frameworks: ['react'] },
+}
+
+/**
+ * Project skills retired after their rules moved into package documentation, generated resource
+ * clients, and ESLint checks. Recognized by exact historical SHA-256 digests so upgrades can
+ * safely remove unmodified stock copies while preserving user-edited or custom skills.
+ */
+export const RETIRED_PROJECT_SKILL_NAMES: ReadonlySet<string> = new Set([
+  'api-patterns',
+  'app-patterns',
+  'auth',
+  'bond-system',
+  'i18n',
+  'styling',
+])
+
+/**
+ * Exact historical SHA-256 digests (UTF-8, LF-normalized) of stock `SKILL.md` bodies for the
+ * six retired project skills across all shipped revisions and project layouts (`full-stack`,
+ * `api`, and `app`).
+ */
+export const HISTORICAL_RETIRED_PROJECT_SKILL_DIGESTS: Readonly<
+  Record<string, ReadonlySet<string>>
+> = {
+  'api-patterns': new Set([
+    '11dabafc226d19493bbb102128c5463952ec0cf3208e6be82a9735c91fe7008f',
+    '3081124c6e3a5e736114db44886f4664cdd8bf257f0eede56ad96124f3ac6c76',
+    '36f746606badbb469f0ae5783ace2b3d50f373162ee9eb3026a89f87780d0689',
+    '5c22949bdda592884b3f78744ab1da905033ca225c06e7ba1cb4d2f3bfc4d7d4',
+    '89a96b5b0c55291ee9493028c483ea0c1644f5fa2f57f16896151c321548708a',
+    '8bfd42c31298f5d6de152b8bfdd174d6679d4e5fe4f2e8f77e4cb1928e8b54c4',
+    '8d8532c2e598864433e394d3328ccb8a61d7e8463d5ca40cfc81f6034fb57ae7',
+    '98b981ea1e2096058e65a0c0404304fe284ebbf1d1f49fb22a096e26d2471000',
+    '9dc13d59c35324846c811969ec27e61374896bf553163c983059f4798c6b80e8',
+    'ae5a77b64b4148fc697a690fc434c68082a6a182fd75e0cc32ff38754ae241f2',
+    'b7b4ae7a4fca5853f68ca10bb038c0d7d5e33f2b7220daa03cd686344b596105',
+    'd8b3688e842376891dfaa7c3743072e15467605d18f499c4f6f2377be69b2625',
+    'e6663079e1e78b65698fae2bc01839b8f64804184abc1c32f29e3e54de540faa',
+    'e8161e860f3fa3000d97f65dba74532903b534506e4227d79253f2f7bffa75fe',
+    'eb5a056f326dadc0fcf395c94e1e08e328a40f970a109ee710133c0560af370a',
+    'f05584be78eca7764ff7e42c95755b127d721e62ce54bf131a08be6fab914580',
+    'f1f8f68493dd243c05ace5d5e8cb7623f0c681fcfed8c07b2b642792b151629b',
+  ]),
+  'app-patterns': new Set([
+    '10d689efbe4b534265c61356281ec20eba5208232e1b931c6e91773de4240545',
+    '1261727efdbf6971a26d2d3124ddad1bd314b629d4e88b96bf1373eab53e900f',
+    '20b907f5265ceecfdca5d7da9f6de64ab6f155a022be45ede497d14b2ac64177',
+    '2734bb093a0f0d75011671c31cc9907737db5b7897080cc4a4e052466bda2b5b',
+    '28b3f8e33e209d6d08058387dccb4a47cd6646e8fb38bfbaec11084cf659af33',
+    '33b558fcf1679ef99fb78b466234943ec378236398f0293ab68d344537e9300e',
+    '37c494ed8f7289fc372a60ba2f2d3a8a99aa39f6d2b45234f7c30a04d98780c6',
+    '3f58b8ec8db9e36bf1e6414a8db9994a5c442ed180f148a5b218cf3e5d954b46',
+    '403ab1baed74360fdfa4a74bc9e9c5a98669261d1b5d5622aa5a0621ec92df78',
+    '41a71fabb32da6e9f1d4fc0289ec5851bfd277bc15b854f2be9121ea60e02285',
+    '54e49d065f86b6f663f3cffa25e4218f8efc33315c19e7beb27469177f7a8189',
+    '5b696b0146315570561140a270a60e287a68dc0c903ebf0a1907d4097e4d433a',
+    '5da080a0a82cf6dd9413542b376b195cefca1a033c224e8d1205acdf41eea3d1',
+    '63a6fc45c05ba1f49c7d75b1d43213fd34b1d2d2827d618fcecec410827ca1a0',
+    '7c5c9d96d4d1844da4ce9559f8c60a75b0de2992c94a0e0dcca89c5cf304a244',
+    '88de1c2a12b32128a27138ab010a4491b10f89c5737dd86b99feb73b1c4b477f',
+    '88f3a73cc45b2e9810a31e782822ff9b92a0347a112ea7af3e0916a18d7540ef',
+    '8cc316d938036c46a5ea3dc312d73af124be077a50a4956733254d0b578de467',
+    '90133f1fa333fd8a19c122ae54b5f778683c434f9510307b67590be577b77a37',
+    '9a9feac52a0f9eaa2bf6ba4a0a8fe6f928d9314bafd749e1433d68610aeb009d',
+    '9bcf6eaabdf8909a57d210e9bcc0ed20ba6847b60b5dbb3a79297ae39b17d825',
+    '9f54a330561416b6b7ad84d88c0d932e8e37befaabdfa9bab3d24909e1e1083a',
+    'a03c20419c69b5f0d469d3dda024e5ed07c0173c5944b314822dc3aafd782751',
+    'bd6c56bc9f32807868e677776e81eb3d65db378b1b0a2776a96e9ad4fb093f91',
+    'd692d39d8df93fa84a9f9f9a2c1740729426e37517be9f95ab6fa2e5e6c1de8f',
+    'd9f21faa52a6a24a1b7fdef9fa98e1a4b9ca775e90adc2b2a0863e6286c7b6b3',
+    'e3f6f8b2cd7c1e564d2bafd29c45fddc3e797f9708c64c1beb82a45da74ed2ae',
+    'f4c292eedf497a8277e87498400ebb63cf1e55f1e85161b915be5a5c68fd1def',
+  ]),
+  auth: new Set([
+    '177c1a77f611b61a17fdcebc18977240f3ad4d1daa8fc21e40595c61c441fff7',
+    '1b3e31978faeee8affadddc226898ade9a7c0a21ee28c65c4761e3040b50e523',
+    '1f100258f7edce2b27c56e283fb20959767a007385d3828e45b528748bebddd8',
+    '31efa0d39c4f31c62aabba3dcf37948bf09e9068622e32316af93db1828db35e',
+    '6b76b2d855d6f2ee328926707946415fd0ac87704fde40d5a467af02f29a329a',
+    'b9a7fe74261a9a31ff06459970f3bd5973b0581ac6b1104d60fb87e971678f2c',
+    'c15fabfed2b99176c20895f7a5861d85804c56aac256d5eb8bee202250231ff9',
+    'c5156cd18cb8852d2367e008ea1b34940ad5df6fc2e79a1f0a6dd4b7eb02a818',
+    'cab0cc373a404bda7b67b1a95c402745e698126dfb20a6a2a4c5b46904f6b29d',
+    'e9bb2d7a9e7748e4b06137f1c413ed14645c94caae80c9a5c0cde3d4c8c79011',
+    'ef1ad12d7185d0cbfc3c3221d3b099e8995194a5f0c9649f36af7f0cb72bad5d',
+    'faa188f343d5cf62374cdd0c4f4f763584dd9e13c9580358c1e56e9c7f9e17f9',
+  ]),
+  'bond-system': new Set([
+    '1ef0b273a0d83368b3bef58cc4c2de7ac9ad812d8ca057277f501d98c85a80ee',
+    '42162f7c7f508d92ef4541d82fb4ea00fe89b5024e066d713cbac68d2b816e66',
+    '4ef986a3f42456de955d9bfd83598d729c21b6f3f7c2afa5950cd02798e890a7',
+    '54ebb1328a5be9d5eecbcdf7b31461fb3161803454173f97affb055017cd8abf',
+    '70922008e5ead6161af80ceac0236d516c237bce3511381ae61ed69477f9ca81',
+    '9af81fa740b431662e1ee294d1ffcbee58bf42c7d485da60367c23d7cd447629',
+    'a0bb3844bc4acf3447c50524aa23957d5d15322fa0a367832cdba9c3b5a6a531',
+    'c96758ff0953beed4a6cf3b3e98b7247fe748cd5f64de5539b0d471c187f3136',
+    'd3e2a406eb79e7d1069cb759c34acc9054bde5a9be678e939d17a1eece05f96e',
+    'd5f0558489d2d0262cd643593cb3e819a5ec7c31632af5cb0075eefdd4fc0660',
+    'ff8e198f7952ca22bda5ae53b42fcfd1aa895f2bc58c10c5cb792e469d7bd808',
+  ]),
+  i18n: new Set([
+    '11cfe63313718cbc5edccb0f2e38780a06c1de2b4acc9ed7ed58a764bd37efcf',
+    '2b7ff03efe9e4a646f6a472b5ff0230bf6b26f6c2b4a89f2af6125843572d691',
+    '5d03f2ac7179a1c394c4e4fa9124a07bb9226ef7e78f7a32ef83f958b242d534',
+    '64e600c56b2935c7c7ba0a9b57fda2ac194f5a474193ed7288a481e2fe103742',
+    'af040d5aa8a189c7ee714a21ee71f2cd77f53999a43de7f1e2cb65e21de458a1',
+    'ee1355225781859cab21ed43060fdafb09460044e241d15ea623f2595da62777',
+  ]),
+  styling: new Set([
+    '1fe7c24fd6094cad66085828f410ab3f1a36e06bf65081de67217ec3c48cb49c',
+    '4b6b8dc3202a19a789bac7013009bee285dcbac421e980a6f4126e9e1ca488e5',
+    '638e1c02e388bcbb326c71667628350086f73fdd735efe907e5022e30a2613d5',
+    '6cb76f3e4bb40cf0d4f65e8ab9a080896c2addc2989dbe826d64f2d6d24b2cba',
+    '8b777fcf66323a122bf47e6ac61fb73ab9e698beaba3bd809b67805f55d115db',
+    'aab080de3096a410342864f1e4d9f2746afae32d2486a928d3f0ad95ee045376',
+    'af86eff295f2d24153edf078af45e0ff62c54bdc8ee9bd0d41e8a7a7a657fe10',
+    'd3778c16abdca126631dbfc912da8cc1be81a4196c53687d542fafe28c41d7bd',
+    'd7952e374706c2fd217ce3db3612c9afbfa247425d6ca131a9083369b826b873',
+    'e8caa518440ecf6f696e52633069dd330d2240f4d36ffefdedf722781dee3e3e',
+    'e9e253c7edf4036fed0b5ac58fb15e59cd8848780a5d5656a69d306b25858988',
+    'f74a850d23a8f20a11efb43303b5ff6a3e580f42cac775e493694d982f193190',
+    'f9d46c0e96f74462168d0f4420f944ae677bd1cf348c9883501f667ffdf285d0',
+    'fce6aff9bcb35946726737f869941c1938b7b6c98bcfd70ef00b808d8d475a5e',
+  ]),
+}
+
+function sha256SkillLf(content: string): string {
+  return createHash('sha256').update(content.replace(/\r\n/g, '\n'), 'utf8').digest('hex')
+}
+
+/**
+ * True when `skillName` is one of the six retired project skills AND `content` matches an exact
+ * historical stock digest (LF-normalized). Edited, custom same-name, or unknown-version skills
+ * always return `false`.
+ *
+ * @param skillName - Skill directory name (e.g. `bond-system`).
+ * @param content - UTF-8 `SKILL.md` contents.
+ * @returns Whether `content` is an unmodified historical stock retired skill.
+ */
+export function isStockRetiredProjectSkill(skillName: string, content: string): boolean {
+  const digests = HISTORICAL_RETIRED_PROJECT_SKILL_DIGESTS[skillName]
+  if (!digests) return false
+  return digests.has(sha256SkillLf(content))
+}
+
+/**
+ * Remove unmodified historical copies of retired project skills under `<projectRoot>/.agents/skills/`,
+ * while strictly preserving user-edited files, custom same-name skills, unknown historical versions,
+ * and symlinks (including any symlink pointing outside the project root).
+ *
+ * @param projectRoot - Absolute path to the project root.
+ * @returns Project-relative paths removed and preserved.
+ */
+export async function pruneRetiredProjectSkills(
+  projectRoot: string,
+): Promise<{ removed: string[]; preserved: string[] }> {
+  const removed: string[] = []
+  const preserved: string[] = []
+  const skillsRoot = join(projectRoot, AGENT_SKILLS_DIR)
+  let boundary: string
+  try {
+    boundary = await realpath(projectRoot)
+    const agentsDir = join(projectRoot, '.agents')
+    const agentsStat = await lstat(agentsDir)
+    if (agentsStat.isSymbolicLink() || !agentsStat.isDirectory()) return { removed, preserved }
+    const skillsStat = await lstat(skillsRoot)
+    if (skillsStat.isSymbolicLink() || !skillsStat.isDirectory()) return { removed, preserved }
+    const relSkills = relative(boundary, await realpath(skillsRoot))
+    if (relSkills === '..' || relSkills.startsWith(`..${sep}`) || isAbsolute(relSkills)) {
+      return { removed, preserved }
+    }
+  } catch (_error) {
+    return { removed, preserved }
+  }
+
+  for (const name of RETIRED_PROJECT_SKILL_NAMES) {
+    const skillDir = join(skillsRoot, name)
+    const skillFile = join(skillDir, 'SKILL.md')
+    const relPath = join(AGENT_SKILLS_DIR, name, 'SKILL.md')
+    let dirStat
+    try {
+      dirStat = await lstat(skillDir)
+    } catch (_error) {
+      continue
+    }
+    if (dirStat.isSymbolicLink() || !dirStat.isDirectory()) {
+      preserved.push(relPath)
+      continue
+    }
+    let fileStat
+    try {
+      fileStat = await lstat(skillFile)
+    } catch (_error) {
+      continue
+    }
+    if (fileStat.isSymbolicLink() || !fileStat.isFile()) {
+      preserved.push(relPath)
+      continue
+    }
+    let resolvedFile: string
+    try {
+      resolvedFile = await realpath(skillFile)
+    } catch (_error) {
+      preserved.push(relPath)
+      continue
+    }
+    const relResolved = relative(boundary, resolvedFile)
+    if (relResolved === '..' || relResolved.startsWith(`..${sep}`) || isAbsolute(relResolved)) {
+      preserved.push(relPath)
+      continue
+    }
+    let content: string
+    try {
+      content = await readFile(skillFile, 'utf8')
+    } catch (_error) {
+      preserved.push(relPath)
+      continue
+    }
+    if (isStockRetiredProjectSkill(name, content)) {
+      await rm(skillFile, { force: true })
+      await rmdir(skillDir).catch(() => undefined)
+      removed.push(relPath)
+    } else {
+      preserved.push(relPath)
+    }
+  }
+  return { removed, preserved }
 }
 
 /**
@@ -169,6 +392,7 @@ export function loadProjectSkills(
   for (const entry of readdirSync(root, { withFileTypes: true })) {
     const file = join(root, entry.name, 'SKILL.md')
     if (!entry.isDirectory() || !existsSync(file)) continue
+    if (RETIRED_PROJECT_SKILL_NAMES.has(entry.name)) continue
     const scope = PROJECT_SKILL_SCOPE[entry.name]
     if (!Object.hasOwn(PROJECT_SKILL_SCOPE, entry.name) || !scope)
       throw new Error(`project skill "${entry.name}" has no PROJECT_SKILL_SCOPE entry`)
@@ -405,11 +629,9 @@ export function renderSkillIndex(projectRoot: string): string {
     names.push(`\`${name}\``)
   }
   if (names.length === 0) return ''
-  return [
-    '## Skills',
-    '',
-    `On-demand guides live at \`${AGENT_SKILLS_DIR}/<name>/SKILL.md\` (open only when needed): ${names.join(', ')}.`,
-  ].join('\n')
+  return ['## Skills', '', `\`${AGENT_SKILLS_DIR}/<name>/SKILL.md\`: ${names.join(', ')}.`].join(
+    '\n',
+  )
 }
 
 /** What a write touched, and what it left alone. */

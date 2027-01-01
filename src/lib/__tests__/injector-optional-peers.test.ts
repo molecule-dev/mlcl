@@ -98,13 +98,24 @@ describe('planInjection and optional peers', () => {
       .map((dependency) => dependency.name)
   }
 
-  it('installs the required peer and skips the optional ones, @molecule or not', async () => {
+  it('installs the required peer (and its transitive required @molecule peers) while skipping optional ones, @molecule or not', async () => {
     install({ [OPTIONAL]: { optional: true }, [THIRD_PARTY_OPTIONAL]: { optional: true } })
-    expect(await plannedPeers()).toEqual([REQUIRED])
+    const peers = await plannedPeers()
+    expect(peers).toContain(REQUIRED)
+    // Required runtime peers of `@molecule/app-i18n` are closed transitively via `peer-closure.ts`.
+    expect(peers).toContain('@molecule/app-bond')
+    expect(peers).toContain('@molecule/app-logger')
+    expect(peers).not.toContain(OPTIONAL)
+    expect(peers).not.toContain(THIRD_PARTY_OPTIONAL)
   })
 
   it('installs every peer a manifest leaves required (control)', async () => {
     install(undefined)
-    expect(await plannedPeers()).toEqual([REQUIRED, OPTIONAL, THIRD_PARTY_OPTIONAL])
+    const peers = await plannedPeers()
+    expect(peers).toContain(REQUIRED)
+    expect(peers).toContain(OPTIONAL)
+    expect(peers).toContain(THIRD_PARTY_OPTIONAL)
+    expect(peers).toContain('@molecule/app-bond')
+    expect(peers).toContain('@molecule/app-logger')
   })
 })

@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest'
 
 import { withQuickStarts } from '../../../mcp/src/search-quick-start.js'
 import {
+  BATCH_SEARCH_INSTALL_GUIDANCE,
   EXPORTS_HITS,
   formatBatchSearchResults,
   formatHitQuickStart,
@@ -1209,5 +1210,68 @@ describe('withQuickStarts', () => {
       limit: 4,
     })
     expect(feedOnly.some((h) => h.name === '@molecule/app-tabs-html')).toBe(false)
+  })
+
+  it('Wave 34 P0.6: preserves one concise batch-install peer-closure instruction in formatBatchSearchResults (including tight budgets) without altering query-keyed schema', () => {
+    expect(BATCH_SEARCH_INSTALL_GUIDANCE).toContain('add_package')
+    expect(BATCH_SEARCH_INSTALL_GUIDANCE).toContain('legacy-peer-deps=true')
+    expect(BATCH_SEARCH_INSTALL_GUIDANCE).toContain('without bond injection')
+    expect(BATCH_SEARCH_INSTALL_GUIDANCE).toContain('scaffold_project.packages')
+    expect(BATCH_SEARCH_INSTALL_GUIDANCE).not.toContain('\u2014')
+
+    const rawMap = new Map<string, Array<Record<string, unknown>>>([
+      [
+        'markdown',
+        [
+          {
+            name: '@molecule/app-markdown-marked',
+            label: 'Marked Markdown',
+            description: 'Markdown renderer for static sites.',
+            exports: ['renderMarkdown', 'createProvider'],
+            quickStart:
+              "import { renderMarkdown } from '@molecule/app-markdown-marked'\nrenderMarkdown('# Hi')",
+          },
+          {
+            name: '@molecule/api-content-markdown',
+            label: 'Content Markdown',
+            description: 'Parse markdown content files.',
+          },
+        ],
+      ],
+      [
+        'rss feed',
+        [
+          {
+            name: '@molecule/api-feed-rss',
+            label: 'RSS Feed',
+            description: 'Generate RSS and Atom feeds.',
+            exports: ['generateRssFeed', 'generateAtomFeed'],
+            quickStart:
+              "import { generateRssFeed } from '@molecule/api-feed-rss'\ngenerateRssFeed({ title: 'Site', items: [] })",
+          },
+        ],
+      ],
+    ])
+
+    // 1. Standard batch preserves top-level query keys and attaches install guidance exactly once.
+    const normalOut = formatBatchSearchResults(rawMap)
+    expect(normalOut).not.toContain('\u2014')
+    const normalParsed = JSON.parse(normalOut) as Record<string, Array<Record<string, unknown>>>
+    expect(Object.keys(normalParsed)).toEqual(['markdown', 'rss feed'])
+    const installHits = Object.values(normalParsed)
+      .flat()
+      .filter((h) => typeof h.install === 'string')
+    expect(installHits).toHaveLength(1)
+    expect(installHits[0]!.install).toContain('add_package')
+    expect(installHits[0]!.install).toContain('legacy-peer-deps=true')
+    expect(installHits[0]!.install).toContain('scaffold_project.packages')
+
+    // 2. Tight budget (700 chars) compacts install guidance instead of dropping peer-closure rules.
+    const tightOut = formatBatchSearchResults(rawMap, { maxChars: 700 })
+    expect(tightOut.length).toBeLessThanOrEqual(700)
+    expect(tightOut).toContain('add_package')
+    expect(tightOut).toContain('legacy-peer-deps=true')
+    expect(tightOut).toContain('scaffold_project.packages')
+    expect(tightOut).not.toContain('\u2014')
   })
 })

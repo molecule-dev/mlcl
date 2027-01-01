@@ -6,8 +6,9 @@
  * @module
  */
 
+import { readFileSync } from 'node:fs'
 import { lstat, mkdir, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
-import { dirname, isAbsolute, join, posix, relative as relativePath, sep } from 'node:path'
+import { dirname, isAbsolute, join, posix, relative as relativePath, resolve, sep } from 'node:path'
 
 import { CLI_COMMAND } from '#cli-command'
 import { ts } from 'ts-morph'
@@ -440,18 +441,43 @@ export async function readProjectCapabilityMap(
     if (found.length > 0) resourceModules.set(entry.name, found)
   }
   const recipeModules = new Map<string, string[]>()
+  let projectBoundary: string | null
+  try {
+    projectBoundary = await realpath(projectRoot)
+  } catch (_error) {
+    projectBoundary = null
+  }
   for (const workspace of new Set(declared.map((item) => item.workspace))) {
     for (const subdir of ['recipes', 'src/recipes']) {
       const directory = prefixed(workspace, subdir)
+      const absDir = join(projectRoot, directory)
       let names: string[]
       try {
-        names = await readdir(join(projectRoot, directory))
+        const dirStat = await lstat(absDir)
+        if (dirStat.isSymbolicLink() || !dirStat.isDirectory()) continue
+        if (projectBoundary) {
+          const relDir = relativePath(projectBoundary, await realpath(absDir))
+          if (relDir === '..' || relDir.startsWith(`..${sep}`) || isAbsolute(relDir)) continue
+        }
+        names = await readdir(absDir)
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue
         throw error
       }
       for (const name of names.filter((file) => /\.tsx?$/.test(file)).sort()) {
-        const source = await readFile(join(projectRoot, directory, name), 'utf8')
+        const absFile = join(absDir, name)
+        let source: string
+        try {
+          const fileStat = await lstat(absFile)
+          if (fileStat.isSymbolicLink() || !fileStat.isFile()) continue
+          if (projectBoundary) {
+            const relFile = relativePath(projectBoundary, await realpath(absFile))
+            if (relFile === '..' || relFile.startsWith(`..${sep}`) || isAbsolute(relFile)) continue
+          }
+          source = await readFile(absFile, 'utf8')
+        } catch (_error) {
+          continue
+        }
         const ast = ts.createSourceFile(name, source, ts.ScriptTarget.Latest, true)
         const imports = ast.statements
           .filter(ts.isImportDeclaration)
@@ -772,14 +798,8 @@ function stripEmDashes(text: string): string {
   return text.replace(/\s*\u2014\s*/g, ': ')
 }
 
-function conciseOneLine(text: string, maxChars = 140): string {
-  const cleaned = stripEmDashes(text).replace(/\s+/g, ' ').trim()
-  if (!cleaned) return ''
-  const firstSentence = cleaned.match(/^(.+?[.!?])(?:\s|$)/)?.[1] ?? cleaned
-  const base = firstSentence.length <= maxChars ? firstSentence : cleaned
-  if (base.length <= maxChars) return base.endsWith('.') ? base : `${base}.`
-  return `${base.slice(0, maxChars - 3).trimEnd()}...`
-}
+/** Maximum serialized UTF-8 byte target for generated `declared-capabilities.md` on-demand index. */
+export const CAPABILITY_MAP_MAX_BYTES = 2_500
 
 /** Options controlling `renderCapabilityMap` verbosity. */
 export interface RenderCapabilityMapOptions {
@@ -789,6 +809,12 @@ export interface RenderCapabilityMapOptions {
    * `'full'` renders the expanded multi-line configuration and guidance prose.
    */
   detail?: 'compact' | 'full'
+  /** Optional cap on lookup symbol names emitted per entry in compact mode (default 5). */
+  maxLookupSymbols?: number
+  /** When true, render each guided package as one compact bullet to stay within the 2.5 KB index budget without dropping lookups. */
+  singleLineEntries?: boolean
+  /** When true, omit `- Lookup:` on entries without wired bonds/config as a last-resort fit for the 2.5 KB index budget. */
+  omitUnwiredLookup?: boolean
 }
 
 /** Render the declared capability index (or full reference when `detail: 'full'`). */
@@ -832,13 +858,84 @@ export function renderCapabilityMap(
     return lines.join('\n').trimEnd()
   }
 
-  const lines = [
-    CAPABILITY_MAP_MARKER,
-    '',
-    'Compact index of wired packages. Call `read_package_doc({ name, symbols: [...] })` for exact signatures and recipes; if bypassing a fitting declared package, note `not using @molecule/<name> because <reason>`.',
-    '',
-  ]
+  const maxSymbols = options.maxLookupSymbols ?? 5
+  const intro = options.singleLineEntries
+    ? `Index of wired packages (\`read_package_doc({ name, symbols })\` or \`${CLI_COMMAND} docs <pkg>\`).`
+    : `Compact index of wired packages. Use \`read_package_doc({ name, symbols })\` or \`${CLI_COMMAND} docs <pkg>\` for full APIs; if bypassing a package, note \`not using @molecule/<name> because <reason>\`.`
+  const lines = [CAPABILITY_MAP_MARKER, '', intro, '']
   for (const entry of entries) {
+    const callsByPath = new Map(
+      (entry.resourceModuleCalls ?? []).map((mod) => [mod.path, mod.names]),
+    )
+    const isWiredOrConfigured =
+      (entry.wiredBonds?.length ?? 0) > 0 ||
+      entry.configNames.length > 0 ||
+      (entry.resourceModules?.length ?? 0) > 0
+    const lookupCall =
+      !options.omitUnwiredLookup || isWiredOrConfigured
+        ? (() => {
+            const rawSymbols =
+              entry.lookupSymbols && entry.lookupSymbols.length > 0
+                ? entry.lookupSymbols
+                : extractDeclarationSymbolNames(entry.declarations ?? [])
+            const symbols = maxSymbols > 0 ? rawSymbols.slice(0, maxSymbols) : []
+            return symbols.length > 0
+              ? `read_package_doc({ name: '${entry.name}', symbols: [${symbols.map((s) => `'${s}'`).join(', ')}] })`
+              : `read_package_doc({ name: '${entry.name}' })`
+          })()
+        : undefined
+    if (options.singleLineEntries) {
+      const parts: string[] = []
+      if (entry.wiredBonds?.length) {
+        parts.push(`Wired bond: ${entry.wiredBonds.map((p) => `\`${p}\``).join(', ')}`)
+      }
+      if (entry.configNames.length > 0) {
+        const exports = (names: string[]): string => names.map((name) => `\`${name}\``).join(', ')
+        if (entry.configFiles?.length) {
+          for (const file of entry.configFiles) {
+            parts.push(`cfg \`${file.path}\`: ${exports(file.names)}`)
+          }
+        } else {
+          parts.push(`cfg: ${exports(entry.configNames)}`)
+        }
+      }
+      for (const path of entry.resourceModules ?? []) {
+        const names = callsByPath.get(path)
+        if (names && names.length > 0) {
+          parts.push(
+            `res \`${path}\` (${names
+              .slice(0, 2)
+              .map((n) => `\`${n}\``)
+              .join(', ')})`,
+          )
+        } else {
+          parts.push(`res \`${path}\``)
+        }
+      }
+      if (lookupCall) parts.push(`\`${lookupCall}\``)
+      if (entry.bindingPointers && entry.bindingPointers.length > 0) {
+        const renderedBindings = entry.bindingPointers.map((bp) => {
+          const shownSyms = bp.symbols.slice(0, 1)
+          const symSuffix =
+            shownSyms.length > 0 ? ` (${shownSyms.map((s) => `\`${s}\``).join(', ')})` : ''
+          return `\`${bp.packageName}\`${symSuffix}`
+        })
+        parts.push(`bind: ${renderedBindings.join('; ')}`)
+      }
+      if (isWiredOrConfigured) {
+        lines.push(`### ${stripEmDashes(entry.label)}: \`${entry.name}\``)
+        if (parts.length > 0) lines.push(`- ${parts.join('; ')}.`)
+      } else if (lookupCall && parts.length === 1) {
+        lines.push(`- ${parts[0]}.`)
+      } else if (lookupCall && parts[0] === `\`${lookupCall}\``) {
+        lines.push(`- ${parts.join('; ')}.`)
+      } else {
+        lines.push(
+          parts.length > 0 ? `- \`${entry.name}\`: ${parts.join('; ')}.` : `- \`${entry.name}\`.`,
+        )
+      }
+      continue
+    }
     lines.push(`### ${stripEmDashes(entry.label)}: \`${entry.name}\``)
     for (const path of entry.wiredBonds ?? []) lines.push(`- Wired bond: \`${path}\`.`)
     if (entry.configNames.length > 0) {
@@ -848,40 +945,28 @@ export function renderCapabilityMap(
       if (!entry.configFiles?.length)
         lines.push(`- Configuration exports: ${exports(entry.configNames)}.`)
     }
-    const callsByPath = new Map(
-      (entry.resourceModuleCalls ?? []).map((mod) => [mod.path, mod.names]),
-    )
     for (const path of entry.resourceModules ?? []) {
       const names = callsByPath.get(path)
       if (names && names.length > 0) {
-        const shown = names.slice(0, 5).map((name) => `\`${name}\``)
-        const suffix = names.length > 5 ? `, +${names.length - 5} more` : ''
+        const shown = names.slice(0, 3).map((name) => `\`${name}\``)
+        const suffix = names.length > 3 ? `, +${names.length - 3}` : ''
         lines.push(`- Resource module: \`${path}\` (${shown.join(', ')}${suffix}).`)
       } else {
         lines.push(`- Resource module: \`${path}\`.`)
       }
     }
     for (const path of entry.recipeModules ?? []) lines.push(`- Executable recipe: \`${path}\`.`)
-    const symbols =
-      entry.lookupSymbols && entry.lookupSymbols.length > 0
-        ? entry.lookupSymbols
-        : extractDeclarationSymbolNames(entry.declarations ?? []).slice(0, 6)
-    const lookupCall =
-      symbols.length > 0
-        ? `read_package_doc({ name: '${entry.name}', symbols: [${symbols.map((s) => `'${s}'`).join(', ')}] })`
-        : `read_package_doc({ name: '${entry.name}' })`
-    lines.push(`- Lookup: \`${lookupCall}\`.`)
+    if (lookupCall) lines.push(`- Lookup: \`${lookupCall}\`.`)
     if (entry.bindingPointers && entry.bindingPointers.length > 0) {
       const renderedBindings = entry.bindingPointers.map((bp) => {
         const wsPrefix = bp.workspace ? `in \`${bp.workspace}\`: ` : ''
+        const shownSyms = bp.symbols.slice(0, 2)
         const symSuffix =
-          bp.symbols.length > 0 ? ` (${bp.symbols.map((s) => `\`${s}\``).join(', ')})` : ''
+          shownSyms.length > 0 ? ` (${shownSyms.map((s) => `\`${s}\``).join(', ')})` : ''
         return `${wsPrefix}\`${bp.packageName}\`${symSuffix}`
       })
       lines.push(`- Binding: ${renderedBindings.join('; ')}.`)
     }
-    const decisionLine = conciseOneLine(entry.description || entry.configuration[0] || '', 96)
-    if (decisionLine) lines.push(`- Use: ${decisionLine}`)
     lines.push('')
   }
   return lines.join('\n').trimEnd()
@@ -1273,6 +1358,1399 @@ export function findUnbondedCores(
   return unbonded
 }
 
+/** Per-export provider requirement classification for `@molecule/*` core packages. */
+export type CoreExportProviderRequirement =
+  | { kind: 'none' }
+  | { kind: 'setter' }
+  | { kind: 'global' }
+  | {
+      kind: 'conditional'
+      /** Option property names whose non-nullish value injects a direct provider. */
+      directProviderKeys?: readonly string[]
+      /** Option property names whose non-nullish value supplies precomputed data without a global provider. */
+      precomputedInputKeys?: readonly string[]
+      /** Zero-based argument indices where the options object may appear. */
+      optionsArgIndices?: readonly number[]
+    }
+
+/** Resolved runtime provider requirement verdict for one installed core package. */
+export interface CoreProviderUsageVerdict {
+  /**
+   * - `'unused'`: core package is not imported anywhere in production source files.
+   * - `'none'`: only type-only imports, pure runtime helpers, or direct-provider / precomputed calls.
+   * - `'registered'`: production code registers a provider via `setProvider(...)` or `bond(...)`.
+   * - `'requires-global'`: at least one production call consumes the global bonded provider.
+   * - `'unresolved-dynamic'`: dynamic member access, dynamic options, or dynamic import where static analysis cannot prove global state is avoided.
+   */
+  requirement: 'unused' | 'none' | 'registered' | 'requires-global' | 'unresolved-dynamic'
+  /** Concrete offending call or expression label when a provider or wiring is needed. */
+  consumerDetail?: string
+}
+
+const PURE_EXPORT: CoreExportProviderRequirement = { kind: 'none' }
+const SETTER_EXPORT: CoreExportProviderRequirement = { kind: 'setter' }
+const GLOBAL_EXPORT: CoreExportProviderRequirement = { kind: 'global' }
+
+function pureExports(names: readonly string[]): Record<string, CoreExportProviderRequirement> {
+  const out: Record<string, CoreExportProviderRequirement> = {}
+  for (const name of names) out[name] = PURE_EXPORT
+  return out
+}
+
+/**
+ * Declarative per-export provider requirements for `@molecule/*` core packages whose exports
+ * include pure runtime helpers or conditional exports accepting direct providers / precomputed
+ * inputs. Shared between `mlcl check`, `mlcl remove --unused`, and the IDE static quality script.
+ */
+export const CORE_EXPORT_PROVIDER_METADATA: Readonly<
+  Record<string, Readonly<Record<string, CoreExportProviderRequirement>>>
+> = {
+  '@molecule/api-text-provenance': {
+    ...pureExports([
+      'serializeAttributionProjection',
+      'withAuxiliaryContent',
+      'appendAuxiliaryContent',
+      'collectAuthorshipModels',
+      'withPublishedAuxiliary',
+      'projectAuxiliarySpans',
+      'projectPublishedProvenance',
+      'ProvenancePublicationError',
+      'assertServerOnly',
+      'hasProvider',
+    ]),
+    createAttributionProjection: {
+      kind: 'conditional',
+      directProviderKeys: ['provider'],
+      precomputedInputKeys: ['attribution'],
+      optionsArgIndices: [0],
+    },
+    createPublishedProvenance: {
+      kind: 'conditional',
+      directProviderKeys: ['provider'],
+      precomputedInputKeys: ['attribution'],
+      optionsArgIndices: [0],
+    },
+    setProvider: SETTER_EXPORT,
+    getProvider: GLOBAL_EXPORT,
+    attributeText: GLOBAL_EXPORT,
+  },
+  '@molecule/api-ai-summarization': {
+    ...pureExports([
+      'countWords',
+      'countCharacters',
+      'normalizeSummaryPolicyId',
+      'combineSummaryPolicyIds',
+      'evaluateSummaryValidator',
+      'composeSummaryValidators',
+      'resolveEffectiveConstraints',
+      'firstSentences',
+      'meetsCap',
+      'satisfiesSummaryCaps',
+      'classifySummaryFailure',
+      'isProviderMissingError',
+      'isAbortError',
+      'throwIfAborted',
+      'hasProvider',
+      'assertServerOnly',
+    ]),
+    summarizeStrict: {
+      kind: 'conditional',
+      directProviderKeys: ['provider', 'providers'],
+      optionsArgIndices: [1],
+    },
+    setProvider: SETTER_EXPORT,
+    getProvider: GLOBAL_EXPORT,
+    getProviderByName: GLOBAL_EXPORT,
+    getAllProviders: GLOBAL_EXPORT,
+    requireProvider: GLOBAL_EXPORT,
+  },
+  '@molecule/api-ai': {
+    ...pureExports(['estimateImageInputTokens', 'hasProvider', 'assertServerOnly']),
+    setProvider: SETTER_EXPORT,
+    getProvider: GLOBAL_EXPORT,
+    getProviderByName: GLOBAL_EXPORT,
+    getAllProviders: GLOBAL_EXPORT,
+    requireProvider: GLOBAL_EXPORT,
+  },
+  '@molecule/api-archive': {
+    ...pureExports([
+      'quoteArchivePath',
+      'archiveErrorKey',
+      'ArchiveError',
+      'isArchiveError',
+      'DEFAULT_ARCHIVE_EXTRACT_LIMITS',
+      'ARCHIVE_RATIO_GRACE_BYTES',
+      'resolveArchiveExtractLimits',
+      'formatArchiveBytes',
+      'ArchiveLimitGuard',
+      'normalizeArchivePath',
+      'ArchivePathSet',
+      'hasProvider',
+      'assertServerOnly',
+    ]),
+  },
+  '@molecule/api-directions': {
+    ...pureExports([
+      'POLYLINE_PRECISION',
+      'encodePolyline',
+      'decodePolyline',
+      'TRAVEL_MODES',
+      'DEFAULT_TRAVEL_MODE',
+      'INVALID_POINT_ERROR_KEY',
+      'INVALID_OPTIONS_ERROR_KEY',
+      'TOO_MANY_POINTS_ERROR_KEY',
+      'directionsInputError',
+      'isGeoPoint',
+      'assertGeoPoint',
+      'assertGeoPoints',
+      'isTravelMode',
+      'assertDirectionsOptions',
+      'assertDistanceMatrixOptions',
+      'hasProvider',
+      'assertServerOnly',
+    ]),
+  },
+  '@molecule/api-email-marketing': {
+    ...pureExports(['MarketingContactNotFoundError', 'hasProvider', 'assertServerOnly']),
+  },
+  '@molecule/api-email-verification': {
+    ...pureExports(['isEmailVerificationPurpose', 'hasProvider', 'assertServerOnly']),
+  },
+  '@molecule/api-encryption': {
+    ...pureExports([
+      'ENCRYPTED_STREAM_FORMAT',
+      'ENCRYPTION_STREAM_ERROR_NAME',
+      'EncryptionStreamError',
+      'isEncryptionStreamError',
+      'hasStreamEncryption',
+      'hasProvider',
+      'assertServerOnly',
+    ]),
+  },
+  '@molecule/api-impersonation': {
+    ...pureExports([
+      'ImpersonationError',
+      'isImpersonationError',
+      'hasProvider',
+      'assertServerOnly',
+    ]),
+  },
+  '@molecule/api-ip-geolocation': {
+    ...pureExports([
+      'normalizeCountryCode',
+      'countryNameFromCode',
+      'normalizeTimeZone',
+      'normalizeCoordinate',
+      'normalizeGeoFields',
+      'extractGeoFromHeaders',
+      'normalizeIp',
+      'isBogonIp',
+      'hasProvider',
+      'assertServerOnly',
+    ]),
+  },
+  '@molecule/api-magic-link': {
+    ...pureExports([
+      'MagicLinkError',
+      'isMagicLinkError',
+      'DEFAULT_MAGIC_LINK_TTL_SECONDS',
+      'MAX_MAGIC_LINK_TTL_SECONDS',
+      'MAX_MAGIC_LINK_EMAIL_LENGTH',
+      'MAX_MAGIC_LINK_REDIRECT_LENGTH',
+      'normalizeMagicLinkEmail',
+      'validateMagicLinkRedirect',
+      'isSafeMagicLinkRedirect',
+      'resolveMagicLinkTtl',
+      'hideMagicLinkToken',
+      'hasProvider',
+      'assertServerOnly',
+    ]),
+  },
+  '@molecule/api-malware-scan': {
+    ...pureExports([
+      'MALWARE_DETECTED_ERROR_KEY',
+      'MALWARE_SCAN_UNAVAILABLE_ERROR_KEY',
+      'MalwareDetectedError',
+      'MalwareScanUnavailableError',
+      'hasProvider',
+      'assertServerOnly',
+    ]),
+  },
+  '@molecule/api-payments': {
+    ...pureExports([
+      'isConfigNotConfiguredError',
+      'DEFAULT_PLAN_UPDATED_PATH',
+      'resolveAppOrigin',
+      'resolveCheckoutRedirectUrls',
+      'resolveBillingPortalReturnUrl',
+      'isActiveStatus',
+      'hasProvider',
+      'assertServerOnly',
+    ]),
+  },
+  '@molecule/api-phone-verification': {
+    ...pureExports([
+      'PhoneVerificationError',
+      'isPhoneVerificationError',
+      'maskPhoneNumber',
+      'hasProvider',
+      'assertServerOnly',
+    ]),
+  },
+  '@molecule/api-referral': {
+    ...pureExports([
+      'ReferralError',
+      'isReferralError',
+      'MIN_REFERRAL_CODE_LENGTH',
+      'MAX_REFERRAL_CODE_LENGTH',
+      'REFERRAL_CODE_PATTERN',
+      'normalizeReferralCode',
+      'validateReferralCode',
+      'getReferralCodeUnavailableReason',
+      'isReferralCodeUsable',
+      'hasProvider',
+      'assertServerOnly',
+    ]),
+  },
+  '@molecule/api-short-links': {
+    ...pureExports([
+      'ShortLinkError',
+      'isShortLinkError',
+      'normalizeShortCode',
+      'validateShortLinkUrl',
+      'hasProvider',
+      'assertServerOnly',
+    ]),
+  },
+  '@molecule/api-spreadsheets': {
+    ...pureExports([
+      'parseA1Range',
+      'formatA1Range',
+      'columnToIndex',
+      'indexToColumn',
+      'hasProvider',
+      'assertServerOnly',
+    ]),
+  },
+  '@molecule/api-staging': {
+    ...pureExports(['slugify', 'hasProvider', 'assertServerOnly']),
+  },
+  '@molecule/api-store-credit': {
+    ...pureExports(['StoreCreditError', 'isStoreCreditError', 'hasProvider', 'assertServerOnly']),
+  },
+  '@molecule/api-tax': {
+    ...pureExports([
+      'validateTaxId',
+      'normalizeTaxJurisdiction',
+      'hasProvider',
+      'assertServerOnly',
+    ]),
+  },
+  '@molecule/api-uptime': {
+    ...pureExports([
+      'isPublicIpv4',
+      'ipv6ToBytes',
+      'isPublicIpv6',
+      'isDialable',
+      'resolvePublicAddress',
+      'UPTIME_LIMITS',
+      'validateProbeSpec',
+      'deriveProbeStatus',
+      'hasProvider',
+      'assertServerOnly',
+    ]),
+  },
+  '@molecule/app-client-search': {
+    ...pureExports([
+      'parseQuery',
+      'tokenize',
+      'unquote',
+      'filterFieldsOf',
+      'extractFieldText',
+      'matchesFilter',
+      'matchesFilters',
+      'matchesText',
+      'formatQuery',
+      'highlightMatches',
+      'hasProvider',
+    ]),
+  },
+  '@molecule/app-e2e': {
+    ...pureExports([
+      'E2EUnsupportedError',
+      'E2ETimeoutError',
+      'E2EStrictModeError',
+      'DEV_SERVER_TIMEOUT_MS',
+      'e2eDevServers',
+      'SANDBOX_TEST_TIMEOUT_MS',
+      'DEFAULT_TEST_TIMEOUT_MS',
+      'SANDBOX_WORKERS',
+      'SANDBOX_MAX_FAILURES',
+      'e2eRunnerDefaults',
+      'hasProvider',
+    ]),
+  },
+  '@molecule/app-live-preview': {
+    ...pureExports([
+      'PREVIEW_CACHE_BUSTER_PARAM',
+      'withCacheBuster',
+      'stripCacheBuster',
+      'hasProvider',
+    ]),
+  },
+  '@molecule/app-local-blob-store': {
+    ...pureExports([
+      'LocalBlobError',
+      'isBlobQuotaError',
+      'toLocalBlobError',
+      'toBlobWire',
+      'fromBlobWire',
+      'describeBlobError',
+      'hasProvider',
+    ]),
+  },
+  '@molecule/app-local-database': {
+    ...pureExports([
+      'LocalDbError',
+      'isQuotaError',
+      'toLocalDbError',
+      'toWire',
+      'fromWire',
+      'describeError',
+      'orderMigrations',
+      'hasProvider',
+    ]),
+  },
+  '@molecule/app-markdown': {
+    ...pureExports([
+      'MARKDOWN_ELEMENTS',
+      'checkElementAttributes',
+      'escapeAttributeValue',
+      'createHeadingSlugger',
+      'isSafeMarkdownUrl',
+      'isRefusedMarkdownUrl',
+      'hasProvider',
+    ]),
+  },
+  '@molecule/app-query': {
+    ...pureExports(['hashQueryKey', 'keyStartsWith', 'shouldPrefetch', 'whenIdle', 'hasProvider']),
+  },
+  '@molecule/app-ui': {
+    ...pureExports([
+      'molId',
+      'MOL_ID_ATTR',
+      'molIdProps',
+      'molSelector',
+      'molSelectorPrefix',
+      'DEFAULT_TYPING_PULSE',
+      'isFieldChangeEvent',
+      'fieldLayout',
+      'collectFormSubmission',
+      'calculateOverlayPosition',
+      'moleculeSpinnerMarkSvg',
+      'ToastCountdown',
+      'extendClassMap',
+      'createEchoClassMap',
+      'hasProvider',
+      'hasClassMap',
+    ]),
+    setProvider: SETTER_EXPORT,
+    setClassMap: SETTER_EXPORT,
+    getProvider: GLOBAL_EXPORT,
+    getClassMap: GLOBAL_EXPORT,
+  },
+  '@molecule/app-virtual-scroll': {
+    ...pureExports(['createTestProvider', 'hasProvider']),
+  },
+}
+
+const UNIVERSAL_PROVIDER_SETTERS = new Set([
+  'setProvider',
+  'setPool',
+  'setClient',
+  'setStore',
+  'setSink',
+  'setLogger',
+  'setClassMap',
+  'registerProvider',
+])
+
+const UNIVERSAL_PROVIDER_GETTERS = new Set([
+  'getProvider',
+  'getProviderByName',
+  'getAllProviders',
+  'requireProvider',
+  'getPool',
+  'getClient',
+  'requireClient',
+  'getStore',
+  'getSink',
+  'getClassMap',
+])
+
+const UNIVERSAL_PURE_EXPORTS = new Set([
+  'hasProvider',
+  'hasPool',
+  'hasClient',
+  'hasStore',
+  'hasSink',
+  'hasLogger',
+  'hasClassMap',
+  'assertServerOnly',
+  'BOND_TYPE',
+])
+
+/**
+ * Resolve the provider requirement policy for one exported symbol of a `@molecule/*` core package.
+ * Uses declarative per-export metadata first, then general naming conventions for universal
+ * setters, getters, pure presence checks, error classes, and constants.
+ */
+export function resolveCoreExportProviderRequirement(
+  core: string,
+  exportName: string,
+  registryEntry?: { bondSetter?: string },
+): CoreExportProviderRequirement | null {
+  const declared = CORE_EXPORT_PROVIDER_METADATA[core]?.[exportName]
+  if (declared) return declared
+  if (UNIVERSAL_PROVIDER_SETTERS.has(exportName) || registryEntry?.bondSetter === exportName) {
+    return SETTER_EXPORT
+  }
+  if (UNIVERSAL_PROVIDER_GETTERS.has(exportName)) {
+    return GLOBAL_EXPORT
+  }
+  if (
+    UNIVERSAL_PURE_EXPORTS.has(exportName) ||
+    /^[A-Z][A-Z0-9_]{2,}$/.test(exportName) ||
+    /^[A-Z][A-Za-z0-9]*Error$/.test(exportName) ||
+    /^is[A-Z][A-Za-z0-9]*Error$/.test(exportName)
+  ) {
+    return PURE_EXPORT
+  }
+  return null
+}
+
+function unwrapProviderAstExpr(expr: ts.Expression): ts.Expression {
+  let cur = expr
+  while (
+    ts.isParenthesizedExpression(cur) ||
+    ts.isAsExpression(cur) ||
+    ts.isNonNullExpression(cur) ||
+    ts.isSatisfiesExpression(cur)
+  ) {
+    cur = cur.expression
+  }
+  return cur
+}
+
+function normalizeProviderModuleKey(filePath: string): string {
+  return resolve(filePath)
+    .replace(/\\/g, '/')
+    .replace(/\.[cm]?[jt]sx?$/i, '')
+}
+
+function resolveLocalModuleKey(
+  fromFile: string,
+  specifier: string,
+  knownKeys: ReadonlySet<string>,
+): string | null {
+  if (!specifier.startsWith('.')) return null
+  const base = normalizeProviderModuleKey(resolve(dirname(fromFile), specifier))
+  if (knownKeys.has(base)) return base
+  if (knownKeys.has(`${base}/index`)) return `${base}/index`
+  return null
+}
+
+type ProviderLocalBinding =
+  | { kind: 'core-export'; exportName: string }
+  | { kind: 'core-namespace' }
+  | { kind: 'bond-fn' }
+  | { kind: 'bond-namespace' }
+  | { kind: 'const-object'; node: ts.ObjectLiteralExpression; declScope: ProviderScope }
+  | { kind: 'const-string'; value: string }
+  | { kind: 'other' }
+
+interface ProviderScope {
+  parent: ProviderScope | null
+  bindings: Map<string, ProviderLocalBinding>
+}
+
+function lookupProviderBinding(scope: ProviderScope, name: string): ProviderLocalBinding | null {
+  let cur: ProviderScope | null = scope
+  while (cur) {
+    const found = cur.bindings.get(name)
+    if (found) return found
+    cur = cur.parent
+  }
+  return null
+}
+
+function isAstTypeOnlyPosition(node: ts.Identifier): boolean {
+  let cur: ts.Node = node
+  while (cur.parent) {
+    const p = cur.parent
+    if (
+      ts.isTypeReferenceNode(p) ||
+      ts.isTypeQueryNode(p) ||
+      ts.isImportTypeNode(p) ||
+      ts.isTypeAliasDeclaration(p) ||
+      ts.isInterfaceDeclaration(p) ||
+      ts.isTypeLiteralNode(p) ||
+      ts.isTypeParameterDeclaration(p) ||
+      ts.isTypePredicateNode(p) ||
+      ts.isIndexedAccessTypeNode(p) ||
+      ts.isMappedTypeNode(p) ||
+      ts.isConditionalTypeNode(p) ||
+      ts.isInferTypeNode(p) ||
+      ts.isFunctionTypeNode(p) ||
+      ts.isConstructorTypeNode(p)
+    ) {
+      return true
+    }
+    if ((ts.isAsExpression(p) || ts.isSatisfiesExpression(p)) && p.type === cur) {
+      return true
+    }
+    if (ts.isTypeAssertionExpression(p) && p.type === cur) {
+      return true
+    }
+    if (
+      (ts.isParameter(p) ||
+        ts.isVariableDeclaration(p) ||
+        ts.isPropertyDeclaration(p) ||
+        ts.isPropertySignature(p)) &&
+      p.type === cur
+    ) {
+      return true
+    }
+    if (ts.isCallExpression(p) && p.typeArguments?.some((t) => t === cur)) {
+      return true
+    }
+    if (ts.isNewExpression(p) && p.typeArguments?.some((t) => t === cur)) {
+      return true
+    }
+    if (ts.isJsxOpeningLikeElement(p) && p.typeArguments?.some((t) => t === cur)) {
+      return true
+    }
+    if (ts.isExportSpecifier(p)) {
+      return (
+        p.isTypeOnly ||
+        Boolean(
+          p.parent?.parent && ts.isExportDeclaration(p.parent.parent) && p.parent.parent.isTypeOnly,
+        )
+      )
+    }
+    if (ts.isImportSpecifier(p) || ts.isImportClause(p) || ts.isNamespaceImport(p)) {
+      return true
+    }
+    cur = p
+  }
+  return false
+}
+
+function isAstDeclarationOrPropertyName(node: ts.Identifier): boolean {
+  const p = node.parent
+  if (!p) return false
+  if (ts.isPropertyAccessExpression(p) && p.name === node) return true
+  if (ts.isPropertyAssignment(p) && p.name === node) return true
+  if (ts.isMethodDeclaration(p) && p.name === node) return true
+  if (ts.isGetAccessorDeclaration(p) && p.name === node) return true
+  if (ts.isSetAccessorDeclaration(p) && p.name === node) return true
+  if (ts.isVariableDeclaration(p) && p.name === node) return true
+  if (ts.isParameter(p) && p.name === node) return true
+  if (ts.isFunctionDeclaration(p) && p.name === node) return true
+  if (ts.isFunctionExpression(p) && p.name === node) return true
+  if (ts.isClassDeclaration(p) && p.name === node) return true
+  if (ts.isClassExpression(p) && p.name === node) return true
+  if (ts.isBindingElement(p) && (p.name === node || p.propertyName === node)) return true
+  if (ts.isImportClause(p) || ts.isImportSpecifier(p) || ts.isNamespaceImport(p)) return true
+  if (ts.isExportSpecifier(p)) return true
+  if (ts.isLabeledStatement(p) && p.label === node) return true
+  if (ts.isJsxAttribute(p) && p.name === node) return true
+  return false
+}
+
+function isProviderNonNullishExpr(expr: ts.Expression, scope: ProviderScope): boolean {
+  const node = unwrapProviderAstExpr(expr)
+  if (node.kind === ts.SyntaxKind.NullKeyword) return false
+  if (ts.isVoidExpression(node)) return false
+  if (ts.isIdentifier(node)) {
+    if (node.text === 'undefined') return false
+    const binding = lookupProviderBinding(scope, node.text)
+    if (binding?.kind === 'const-string') return true
+    if (binding?.kind === 'const-object') return true
+    return true
+  }
+  return true
+}
+
+function providerStringLiteralValue(expr: ts.Expression, scope: ProviderScope): string | null {
+  const node = unwrapProviderAstExpr(expr)
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+    return node.text
+  }
+  if (ts.isIdentifier(node)) {
+    const binding = lookupProviderBinding(scope, node.text)
+    if (binding?.kind === 'const-string') return binding.value
+  }
+  return null
+}
+
+function evaluateProviderObjectOptions(
+  expr: ts.Expression,
+  scope: ProviderScope,
+  depth = 0,
+):
+  | { status: 'object'; keys: Map<string, boolean>; hasDynamicSpread: boolean }
+  | { status: 'dynamic' } {
+  if (depth > 4) return { status: 'dynamic' }
+  const node = unwrapProviderAstExpr(expr)
+  if (ts.isIdentifier(node)) {
+    const binding = lookupProviderBinding(scope, node.text)
+    if (binding?.kind === 'const-object') {
+      return evaluateProviderObjectOptions(binding.node, binding.declScope, depth + 1)
+    }
+    return { status: 'dynamic' }
+  }
+  if (!ts.isObjectLiteralExpression(node)) {
+    return { status: 'dynamic' }
+  }
+  const keys = new Map<string, boolean>()
+  let hasDynamicSpread = false
+  for (const prop of node.properties) {
+    if (ts.isSpreadAssignment(prop)) {
+      const spreadEval = evaluateProviderObjectOptions(prop.expression, scope, depth + 1)
+      if (spreadEval.status === 'object') {
+        for (const [k, v] of spreadEval.keys) keys.set(k, v)
+        if (spreadEval.hasDynamicSpread) hasDynamicSpread = true
+      } else {
+        hasDynamicSpread = true
+      }
+    } else if (ts.isPropertyAssignment(prop)) {
+      const name =
+        ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name) ? prop.name.text : null
+      if (!name) continue
+      const val = unwrapProviderAstExpr(prop.initializer)
+      if (name === 'providers' && ts.isArrayLiteralExpression(val)) {
+        keys.set(
+          name,
+          val.elements.length > 0 && val.elements.some((el) => isProviderNonNullishExpr(el, scope)),
+        )
+      } else {
+        keys.set(name, isProviderNonNullishExpr(val, scope))
+      }
+    } else if (ts.isShorthandPropertyAssignment(prop)) {
+      keys.set(prop.name.text, isProviderNonNullishExpr(prop.name, scope))
+    } else if (ts.isMethodDeclaration(prop) || ts.isGetAccessorDeclaration(prop)) {
+      const name =
+        ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name) ? prop.name.text : null
+      if (name) keys.set(name, true)
+    }
+  }
+  return { status: 'object', keys, hasDynamicSpread }
+}
+
+function collectPatternIdentifiers(pattern: ts.BindingName, out: string[]): void {
+  if (ts.isIdentifier(pattern)) {
+    out.push(pattern.text)
+    return
+  }
+  for (const el of pattern.elements) {
+    if (ts.isOmittedExpression(el)) continue
+    collectPatternIdentifiers(el.name, out)
+  }
+}
+
+/**
+ * Evaluate via TypeScript AST and lexical binding resolution across non-test production files
+ * whether an installed `@molecule/*` core package requires a global provider bond at runtime.
+ *
+ * Handles:
+ * - type-only imports and value-syntax imports referenced only in type positions;
+ * - pure runtime helper exports (via declarative per-export metadata and universal conventions);
+ * - explicit direct `provider` / `providers` options and precomputed inputs (such as `attribution`);
+ * - local `const` option objects, object spreads, aliases, namespaces, local re-exports, and shadowing;
+ * - explicit custom provider registration (`setProvider(...)` / `bond(category, ...)`);
+ * - global-provider consumers and unresolved dynamic usage.
+ */
+export function evaluateCoreProviderUsage(
+  core: string,
+  prodFiles: readonly string[],
+  registryEntry?: { bondSetter?: string; category?: string },
+): CoreProviderUsageVerdict {
+  const bondCategories = new Set<string>()
+  if (registryEntry?.category) {
+    const cat = registryEntry.category.toLowerCase()
+    bondCategories.add(cat)
+    bondCategories.add(cat.replace(/-/g, ''))
+  }
+  const coreSuffix = core.replace(/^@molecule\/(?:api|app)-/, '').toLowerCase()
+  if (coreSuffix) {
+    bondCategories.add(coreSuffix)
+    bondCategories.add(coreSuffix.replace(/-/g, ''))
+  }
+
+  interface ParsedProdFile {
+    file: string
+    key: string
+    raw: string
+    sf: ts.SourceFile
+  }
+
+  const parsedFiles: ParsedProdFile[] = []
+  const knownKeys = new Set<string>()
+  for (const file of prodFiles) {
+    let raw: string
+    try {
+      raw = readFileSync(file, 'utf8')
+    } catch (_error) {
+      continue
+    }
+    const kind = /\.tsx$/i.test(file)
+      ? ts.ScriptKind.TSX
+      : /\.jsx$/i.test(file)
+        ? ts.ScriptKind.JSX
+        : /\.[cm]?js$/i.test(file)
+          ? ts.ScriptKind.JS
+          : ts.ScriptKind.TS
+    const sf = ts.createSourceFile(file, raw, ts.ScriptTarget.Latest, true, kind)
+    const key = normalizeProviderModuleKey(file)
+    knownKeys.add(key)
+    parsedFiles.push({ file, key, raw, sf })
+  }
+
+  // Pass 1: resolve direct & local re-exports of core symbols across production modules.
+  type ExportedCoreRef = { kind: 'core-export'; exportName: string } | { kind: 'core-namespace' }
+  const exportedCoreByModule = new Map<string, Map<string, ExportedCoreRef>>()
+  const starReExportsCore = new Set<string>()
+  const localReExportEdges = new Map<
+    string,
+    Array<{ targetKey: string; exportedName: string; sourceName: string }>
+  >()
+  const localStarEdges = new Map<string, string[]>()
+  const reExportedCoreConsumers = new Set<string>()
+
+  let hasAnyCoreImportOrReExport = false
+  let hasRegisteredCustomProvider = false
+  let requiresGlobal = false
+  let globalDetail: string | undefined
+  let hasUnresolvedDynamic = false
+  let dynamicDetail: string | undefined
+
+  const isCoreSpec = (spec: string): boolean => spec === core || spec.startsWith(`${core}/`)
+
+  for (const pf of parsedFiles) {
+    const fileDirectImports = new Map<string, ExportedCoreRef>()
+    const modExports = new Map<string, ExportedCoreRef>()
+    const edges: Array<{ targetKey: string; exportedName: string; sourceName: string }> = []
+    const stars: string[] = []
+
+    for (const stmt of pf.sf.statements) {
+      if (ts.isImportDeclaration(stmt) && ts.isStringLiteral(stmt.moduleSpecifier)) {
+        const spec = stmt.moduleSpecifier.text
+        const clause = stmt.importClause
+        if (!clause || !isCoreSpec(spec)) continue
+        hasAnyCoreImportOrReExport = true
+        if (clause.isTypeOnly) continue
+        if (clause.name) {
+          fileDirectImports.set(clause.name.text, { kind: 'core-export', exportName: 'default' })
+        }
+        const nb = clause.namedBindings
+        if (nb && ts.isNamespaceImport(nb)) {
+          fileDirectImports.set(nb.name.text, { kind: 'core-namespace' })
+        } else if (nb && ts.isNamedImports(nb)) {
+          for (const el of nb.elements) {
+            if (el.isTypeOnly) continue
+            const imported = (el.propertyName ?? el.name).text
+            fileDirectImports.set(el.name.text, { kind: 'core-export', exportName: imported })
+          }
+        }
+      } else if (ts.isExportDeclaration(stmt)) {
+        if (stmt.isTypeOnly) {
+          if (
+            stmt.moduleSpecifier &&
+            ts.isStringLiteral(stmt.moduleSpecifier) &&
+            isCoreSpec(stmt.moduleSpecifier.text)
+          ) {
+            hasAnyCoreImportOrReExport = true
+          }
+          continue
+        }
+        if (stmt.moduleSpecifier && ts.isStringLiteral(stmt.moduleSpecifier)) {
+          const spec = stmt.moduleSpecifier.text
+          if (isCoreSpec(spec)) {
+            hasAnyCoreImportOrReExport = true
+            if (!stmt.exportClause) {
+              starReExportsCore.add(pf.key)
+            } else if (ts.isNamespaceExport(stmt.exportClause)) {
+              modExports.set(stmt.exportClause.name.text, { kind: 'core-namespace' })
+            } else if (ts.isNamedExports(stmt.exportClause)) {
+              for (const el of stmt.exportClause.elements) {
+                if (el.isTypeOnly) continue
+                const imported = (el.propertyName ?? el.name).text
+                modExports.set(el.name.text, { kind: 'core-export', exportName: imported })
+              }
+            }
+          } else {
+            const targetKey = resolveLocalModuleKey(pf.file, spec, knownKeys)
+            if (targetKey) {
+              if (!stmt.exportClause) {
+                stars.push(targetKey)
+              } else if (ts.isNamedExports(stmt.exportClause)) {
+                for (const el of stmt.exportClause.elements) {
+                  if (el.isTypeOnly) continue
+                  edges.push({
+                    targetKey,
+                    exportedName: el.name.text,
+                    sourceName: (el.propertyName ?? el.name).text,
+                  })
+                }
+              }
+            }
+          }
+        } else if (stmt.exportClause && ts.isNamedExports(stmt.exportClause)) {
+          for (const el of stmt.exportClause.elements) {
+            if (el.isTypeOnly) continue
+            const local = (el.propertyName ?? el.name).text
+            const ref = fileDirectImports.get(local)
+            if (ref) modExports.set(el.name.text, ref)
+          }
+        }
+      }
+    }
+
+    if (modExports.size > 0) exportedCoreByModule.set(pf.key, modExports)
+    if (edges.length > 0) localReExportEdges.set(pf.key, edges)
+    if (stars.length > 0) localStarEdges.set(pf.key, stars)
+  }
+
+  // Propagate local barrel re-exports up to 4 hops.
+  for (let pass = 0; pass < 4; pass++) {
+    let changed = false
+    for (const [modKey, edges] of localReExportEdges) {
+      let modMap = exportedCoreByModule.get(modKey)
+      for (const edge of edges) {
+        const targetMap = exportedCoreByModule.get(edge.targetKey)
+        const ref =
+          targetMap?.get(edge.sourceName) ??
+          (starReExportsCore.has(edge.targetKey)
+            ? ({ kind: 'core-export', exportName: edge.sourceName } as const)
+            : undefined)
+        if (ref && !modMap?.has(edge.exportedName)) {
+          if (!modMap) {
+            modMap = new Map()
+            exportedCoreByModule.set(modKey, modMap)
+          }
+          modMap.set(edge.exportedName, ref)
+          changed = true
+        }
+      }
+    }
+    for (const [modKey, targets] of localStarEdges) {
+      let modMap = exportedCoreByModule.get(modKey)
+      for (const targetKey of targets) {
+        if (starReExportsCore.has(targetKey) && !starReExportsCore.has(modKey)) {
+          starReExportsCore.add(modKey)
+          changed = true
+        }
+        const targetMap = exportedCoreByModule.get(targetKey)
+        if (!targetMap) continue
+        for (const [expName, ref] of targetMap) {
+          if (!modMap?.has(expName)) {
+            if (!modMap) {
+              modMap = new Map()
+              exportedCoreByModule.set(modKey, modMap)
+            }
+            modMap.set(expName, ref)
+            changed = true
+          }
+        }
+      }
+    }
+    if (!changed) break
+  }
+
+  // Pass 2: lexically analyze every production file.
+  const evaluateCoreCall = (
+    exportName: string,
+    call: ts.CallExpression,
+    scope: ProviderScope,
+  ): void => {
+    const policy = resolveCoreExportProviderRequirement(core, exportName, registryEntry)
+    if (policy?.kind === 'setter') {
+      if (
+        call.arguments.length >= 2 &&
+        providerStringLiteralValue(call.arguments[0]!, scope) !== null
+      ) {
+        if (isProviderNonNullishExpr(call.arguments[1]!, scope)) {
+          hasRegisteredCustomProvider = true
+        }
+      } else if (
+        call.arguments.length >= 1 &&
+        isProviderNonNullishExpr(call.arguments[0]!, scope)
+      ) {
+        hasRegisteredCustomProvider = true
+      }
+      return
+    }
+    if (policy?.kind === 'none') {
+      return
+    }
+    if (policy?.kind === 'global') {
+      requiresGlobal = true
+      globalDetail ??= `${exportName}()`
+      return
+    }
+    if (policy?.kind === 'conditional') {
+      const directKeys = policy.directProviderKeys ?? ['provider', 'providers']
+      const precomputedKeys = policy.precomputedInputKeys ?? []
+      const indices =
+        policy.optionsArgIndices ?? Array.from({ length: call.arguments.length }, (_, idx) => idx)
+      let foundArg = false
+      let satisfied = false
+      let dynamic = false
+      for (const idx of indices) {
+        const arg = call.arguments[idx]
+        if (!arg) continue
+        foundArg = true
+        const evalRes = evaluateProviderObjectOptions(arg, scope)
+        if (evalRes.status === 'object') {
+          const hasDirect = directKeys.some((k) => evalRes.keys.get(k) === true)
+          const hasPrecomputed = precomputedKeys.some((k) => evalRes.keys.get(k) === true)
+          if (hasDirect || hasPrecomputed) {
+            satisfied = true
+            break
+          }
+          if (evalRes.hasDynamicSpread) {
+            dynamic = true
+          }
+        } else {
+          dynamic = true
+        }
+      }
+      if (satisfied) return
+      if (!foundArg) {
+        requiresGlobal = true
+        globalDetail ??= `${exportName}()`
+        return
+      }
+      if (dynamic) {
+        hasUnresolvedDynamic = true
+        dynamicDetail ??= `${exportName}(dynamic options)`
+        return
+      }
+      requiresGlobal = true
+      globalDetail ??= `${exportName}()`
+      return
+    }
+    // Unknown runtime export on a core package: satisfied if any options arg explicitly injects
+    // a non-nullish direct `provider` / `providers` key; otherwise requires global provider.
+    for (const arg of call.arguments) {
+      const evalRes = evaluateProviderObjectOptions(arg, scope)
+      if (
+        evalRes.status === 'object' &&
+        (evalRes.keys.get('provider') === true || evalRes.keys.get('providers') === true)
+      ) {
+        return
+      }
+    }
+    requiresGlobal = true
+    globalDetail ??= `${exportName}()`
+  }
+
+  for (const pf of parsedFiles) {
+    const rootScope: ProviderScope = { parent: null, bindings: new Map() }
+    let fileRelevant = false
+
+    for (const stmt of pf.sf.statements) {
+      if (ts.isImportDeclaration(stmt) && ts.isStringLiteral(stmt.moduleSpecifier)) {
+        const spec = stmt.moduleSpecifier.text
+        const clause = stmt.importClause
+        if (!clause) continue
+        if (isCoreSpec(spec)) {
+          if (clause.isTypeOnly) continue
+          if (clause.name) {
+            rootScope.bindings.set(clause.name.text, { kind: 'core-export', exportName: 'default' })
+            fileRelevant = true
+          }
+          const nb = clause.namedBindings
+          if (nb && ts.isNamespaceImport(nb)) {
+            rootScope.bindings.set(nb.name.text, { kind: 'core-namespace' })
+            fileRelevant = true
+          } else if (nb && ts.isNamedImports(nb)) {
+            for (const el of nb.elements) {
+              if (el.isTypeOnly) continue
+              const imported = (el.propertyName ?? el.name).text
+              rootScope.bindings.set(el.name.text, { kind: 'core-export', exportName: imported })
+              fileRelevant = true
+            }
+          }
+        } else if (
+          (spec === '@molecule/api-bond' || spec === '@molecule/app-bond') &&
+          !clause.isTypeOnly
+        ) {
+          const nb = clause.namedBindings
+          if (nb && ts.isNamespaceImport(nb)) {
+            rootScope.bindings.set(nb.name.text, { kind: 'bond-namespace' })
+            fileRelevant = true
+          } else if (nb && ts.isNamedImports(nb)) {
+            for (const el of nb.elements) {
+              if (el.isTypeOnly) continue
+              const imported = (el.propertyName ?? el.name).text
+              if (imported === 'bond' || imported === 'bondSingleton') {
+                rootScope.bindings.set(el.name.text, { kind: 'bond-fn' })
+                fileRelevant = true
+              }
+            }
+          }
+        } else if (!clause.isTypeOnly && spec.startsWith('.')) {
+          const targetKey = resolveLocalModuleKey(pf.file, spec, knownKeys)
+          if (!targetKey) continue
+          const targetExports = exportedCoreByModule.get(targetKey)
+          const targetStar = starReExportsCore.has(targetKey)
+          if (!targetExports && !targetStar) continue
+          const nb = clause.namedBindings
+          if (nb && ts.isNamedImports(nb)) {
+            for (const el of nb.elements) {
+              if (el.isTypeOnly) continue
+              const imported = (el.propertyName ?? el.name).text
+              const ref =
+                targetExports?.get(imported) ??
+                (targetStar ? ({ kind: 'core-export', exportName: imported } as const) : undefined)
+              if (ref) {
+                rootScope.bindings.set(el.name.text, ref)
+                reExportedCoreConsumers.add(`${targetKey}:${imported}`)
+                fileRelevant = true
+              }
+            }
+          } else if (nb && ts.isNamespaceImport(nb) && targetStar) {
+            rootScope.bindings.set(nb.name.text, { kind: 'core-namespace' })
+            reExportedCoreConsumers.add(`${targetKey}:*`)
+            fileRelevant = true
+          }
+        }
+      }
+    }
+
+    // Check dynamic `import(core)` even if there were no static imports.
+    if (!fileRelevant && !pf.raw.includes(core)) continue
+
+    const registerDeclBindings = (decl: ts.VariableDeclaration, scope: ProviderScope): void => {
+      if (ts.isIdentifier(decl.name)) {
+        const name = decl.name.text
+        if (decl.initializer) {
+          const init = unwrapProviderAstExpr(decl.initializer)
+          if (ts.isObjectLiteralExpression(init)) {
+            scope.bindings.set(name, { kind: 'const-object', node: init, declScope: scope })
+            return
+          }
+          if (ts.isStringLiteral(init) || ts.isNoSubstitutionTemplateLiteral(init)) {
+            scope.bindings.set(name, { kind: 'const-string', value: init.text })
+            return
+          }
+          if (ts.isIdentifier(init)) {
+            const target = lookupProviderBinding(scope, init.text)
+            if (target) {
+              scope.bindings.set(name, target)
+              return
+            }
+          }
+          if (
+            ts.isPropertyAccessExpression(init) &&
+            ts.isIdentifier(unwrapProviderAstExpr(init.expression))
+          ) {
+            const obj = unwrapProviderAstExpr(init.expression) as ts.Identifier
+            const target = lookupProviderBinding(scope, obj.text)
+            if (target?.kind === 'core-namespace') {
+              scope.bindings.set(name, { kind: 'core-export', exportName: init.name.text })
+              return
+            }
+          }
+        }
+        scope.bindings.set(name, { kind: 'other' })
+        return
+      }
+      if (ts.isObjectBindingPattern(decl.name) && decl.initializer) {
+        const init = unwrapProviderAstExpr(decl.initializer)
+        const initBinding = ts.isIdentifier(init) ? lookupProviderBinding(scope, init.text) : null
+        for (const el of decl.name.elements) {
+          if (ts.isIdentifier(el.name)) {
+            if (initBinding?.kind === 'core-namespace' && !el.dotDotDotToken) {
+              const propName =
+                el.propertyName &&
+                (ts.isIdentifier(el.propertyName) || ts.isStringLiteral(el.propertyName))
+                  ? el.propertyName.text
+                  : el.name.text
+              scope.bindings.set(el.name.text, { kind: 'core-export', exportName: propName })
+            } else {
+              scope.bindings.set(el.name.text, { kind: 'other' })
+            }
+          } else {
+            const nested: string[] = []
+            collectPatternIdentifiers(el.name, nested)
+            for (const n of nested) scope.bindings.set(n, { kind: 'other' })
+          }
+        }
+        return
+      }
+      const names: string[] = []
+      collectPatternIdentifiers(decl.name, names)
+      for (const n of names) scope.bindings.set(n, { kind: 'other' })
+    }
+
+    const predeclareScopeDecls = (container: ts.Node, scope: ProviderScope): void => {
+      const statements =
+        ts.isSourceFile(container) || ts.isBlock(container) || ts.isModuleBlock(container)
+          ? container.statements
+          : ts.isCaseClause(container) || ts.isDefaultClause(container)
+            ? container.statements
+            : null
+      if (!statements) return
+      for (const s of statements) {
+        if (ts.isFunctionDeclaration(s) && s.name) {
+          scope.bindings.set(s.name.text, { kind: 'other' })
+        } else if (ts.isClassDeclaration(s) && s.name) {
+          scope.bindings.set(s.name.text, { kind: 'other' })
+        } else if (ts.isVariableStatement(s)) {
+          for (const d of s.declarationList.declarations) {
+            registerDeclBindings(d, scope)
+          }
+        }
+      }
+    }
+
+    predeclareScopeDecls(pf.sf, rootScope)
+
+    const visit = (node: ts.Node, scope: ProviderScope): void => {
+      // Dynamic import(`@molecule/...`)
+      if (
+        ts.isCallExpression(node) &&
+        node.expression.kind === ts.SyntaxKind.ImportKeyword &&
+        node.arguments.length >= 1
+      ) {
+        const dynSpec = providerStringLiteralValue(node.arguments[0]!, scope)
+        if (dynSpec && isCoreSpec(dynSpec)) {
+          hasAnyCoreImportOrReExport = true
+          hasUnresolvedDynamic = true
+          dynamicDetail ??= `import('${dynSpec}')`
+        }
+      }
+
+      // Create nested lexical scopes for functions, blocks, loops, and catch clauses.
+      if (
+        ts.isFunctionDeclaration(node) ||
+        ts.isFunctionExpression(node) ||
+        ts.isArrowFunction(node) ||
+        ts.isMethodDeclaration(node) ||
+        ts.isConstructorDeclaration(node) ||
+        ts.isGetAccessorDeclaration(node) ||
+        ts.isSetAccessorDeclaration(node)
+      ) {
+        const fnScope: ProviderScope = { parent: scope, bindings: new Map() }
+        if ((ts.isFunctionExpression(node) || ts.isFunctionDeclaration(node)) && node.name) {
+          fnScope.bindings.set(node.name.text, { kind: 'other' })
+        }
+        for (const param of node.parameters) {
+          const pNames: string[] = []
+          collectPatternIdentifiers(param.name, pNames)
+          for (const pn of pNames) fnScope.bindings.set(pn, { kind: 'other' })
+        }
+        if (node.body) {
+          if (ts.isBlock(node.body)) {
+            predeclareScopeDecls(node.body, fnScope)
+            ts.forEachChild(node.body, (child) => visit(child, fnScope))
+          } else {
+            visit(node.body, fnScope)
+          }
+        }
+        return
+      }
+      if (ts.isBlock(node)) {
+        const blockScope: ProviderScope = { parent: scope, bindings: new Map() }
+        predeclareScopeDecls(node, blockScope)
+        ts.forEachChild(node, (child) => visit(child, blockScope))
+        return
+      }
+      if (ts.isCatchClause(node)) {
+        const catchScope: ProviderScope = { parent: scope, bindings: new Map() }
+        if (node.variableDeclaration) {
+          const cNames: string[] = []
+          collectPatternIdentifiers(node.variableDeclaration.name, cNames)
+          for (const cn of cNames) catchScope.bindings.set(cn, { kind: 'other' })
+        }
+        predeclareScopeDecls(node.block, catchScope)
+        ts.forEachChild(node.block, (child) => visit(child, catchScope))
+        return
+      }
+      if (ts.isForStatement(node) || ts.isForInStatement(node) || ts.isForOfStatement(node)) {
+        const loopScope: ProviderScope = { parent: scope, bindings: new Map() }
+        if (node.initializer && ts.isVariableDeclarationList(node.initializer)) {
+          for (const d of node.initializer.declarations) registerDeclBindings(d, loopScope)
+        }
+        ts.forEachChild(node, (child) => visit(child, loopScope))
+        return
+      }
+
+      if (ts.isCallExpression(node)) {
+        const callee = unwrapProviderAstExpr(node.expression)
+        if (ts.isIdentifier(callee)) {
+          const binding = lookupProviderBinding(scope, callee.text)
+          if (binding?.kind === 'core-export') {
+            evaluateCoreCall(binding.exportName, node, scope)
+            for (const arg of node.arguments) visit(arg, scope)
+            return
+          }
+          if (binding?.kind === 'bond-fn' && node.arguments.length >= 2) {
+            const cat = providerStringLiteralValue(node.arguments[0]!, scope)?.toLowerCase()
+            if (
+              cat &&
+              (bondCategories.has(cat) || bondCategories.has(cat.replace(/-/g, ''))) &&
+              isProviderNonNullishExpr(node.arguments[1]!, scope)
+            ) {
+              hasRegisteredCustomProvider = true
+            }
+            for (const arg of node.arguments) visit(arg, scope)
+            return
+          }
+        } else if (ts.isPropertyAccessExpression(callee)) {
+          const obj = unwrapProviderAstExpr(callee.expression)
+          if (ts.isIdentifier(obj)) {
+            const binding = lookupProviderBinding(scope, obj.text)
+            const propName = callee.name.text
+            if (binding?.kind === 'core-namespace') {
+              evaluateCoreCall(propName, node, scope)
+              for (const arg of node.arguments) visit(arg, scope)
+              return
+            }
+            if (
+              binding?.kind === 'bond-namespace' &&
+              (propName === 'bond' || propName === 'bondSingleton') &&
+              node.arguments.length >= 2
+            ) {
+              const cat = providerStringLiteralValue(node.arguments[0]!, scope)?.toLowerCase()
+              if (
+                cat &&
+                (bondCategories.has(cat) || bondCategories.has(cat.replace(/-/g, ''))) &&
+                isProviderNonNullishExpr(node.arguments[1]!, scope)
+              ) {
+                hasRegisteredCustomProvider = true
+              }
+              for (const arg of node.arguments) visit(arg, scope)
+              return
+            }
+          }
+        } else if (ts.isElementAccessExpression(callee)) {
+          const obj = unwrapProviderAstExpr(callee.expression)
+          if (ts.isIdentifier(obj)) {
+            const binding = lookupProviderBinding(scope, obj.text)
+            if (binding?.kind === 'core-namespace') {
+              const litKey = providerStringLiteralValue(callee.argumentExpression, scope)
+              if (litKey) {
+                evaluateCoreCall(litKey, node, scope)
+              } else {
+                hasUnresolvedDynamic = true
+                dynamicDetail ??= `${obj.text}[dynamic]()`
+              }
+              for (const arg of node.arguments) visit(arg, scope)
+              return
+            }
+          }
+        }
+      }
+
+      // Dynamic computed property access on core namespace outside direct call: `ns[key]`.
+      if (ts.isElementAccessExpression(node)) {
+        const obj = unwrapProviderAstExpr(node.expression)
+        if (ts.isIdentifier(obj)) {
+          const binding = lookupProviderBinding(scope, obj.text)
+          if (binding?.kind === 'core-namespace') {
+            const litKey = providerStringLiteralValue(node.argumentExpression, scope)
+            if (!litKey) {
+              hasUnresolvedDynamic = true
+              dynamicDetail ??= `${obj.text}[dynamic]`
+            }
+          }
+        }
+      }
+
+      // Standalone runtime value reference (e.g. passed as callback or returned without being called).
+      if (
+        ts.isIdentifier(node) &&
+        !isAstDeclarationOrPropertyName(node) &&
+        !isAstTypeOnlyPosition(node)
+      ) {
+        const parent = node.parent
+        const isAliasingInit =
+          parent && ts.isVariableDeclaration(parent) && parent.initializer === node
+        const isMemberAccessTarget =
+          parent &&
+          ((ts.isPropertyAccessExpression(parent) && parent.expression === node) ||
+            (ts.isElementAccessExpression(parent) && parent.expression === node))
+        const isCallTarget =
+          parent && ts.isCallExpression(parent) && unwrapProviderAstExpr(parent.expression) === node
+        if (!isAliasingInit && !isMemberAccessTarget && !isCallTarget) {
+          const binding = lookupProviderBinding(scope, node.text)
+          if (binding?.kind === 'core-export') {
+            const policy = resolveCoreExportProviderRequirement(
+              core,
+              binding.exportName,
+              registryEntry,
+            )
+            if (policy?.kind === 'none' || policy?.kind === 'setter') {
+              // Pure export or setter reference does not require a global provider.
+            } else if (policy?.kind === 'global') {
+              requiresGlobal = true
+              globalDetail ??= binding.exportName
+            } else {
+              hasUnresolvedDynamic = true
+              dynamicDetail ??= binding.exportName
+            }
+          } else if (binding?.kind === 'core-namespace') {
+            hasUnresolvedDynamic = true
+            dynamicDetail ??= node.text
+          }
+        }
+      }
+
+      ts.forEachChild(node, (child) => visit(child, scope))
+    }
+
+    visit(pf.sf, rootScope)
+  }
+
+  // Check unconsumed re-exports of core symbols (library barrels exposed externally).
+  for (const modKey of starReExportsCore) {
+    if (!reExportedCoreConsumers.has(`${modKey}:*`)) {
+      hasUnresolvedDynamic = true
+      dynamicDetail ??= `export * from '${core}'`
+    }
+  }
+  for (const [modKey, modMap] of exportedCoreByModule) {
+    for (const [expName, ref] of modMap) {
+      if (reExportedCoreConsumers.has(`${modKey}:${expName}`)) continue
+      if (ref.kind === 'core-namespace') {
+        hasUnresolvedDynamic = true
+        dynamicDetail ??= `export * as ${expName} from '${core}'`
+      } else {
+        const policy = resolveCoreExportProviderRequirement(core, ref.exportName, registryEntry)
+        if (policy?.kind === 'none' || policy?.kind === 'setter') continue
+        if (policy?.kind === 'global') {
+          requiresGlobal = true
+          globalDetail ??= ref.exportName
+        } else {
+          hasUnresolvedDynamic = true
+          dynamicDetail ??= ref.exportName
+        }
+      }
+    }
+  }
+
+  if (hasRegisteredCustomProvider) return { requirement: 'registered' }
+  if (!hasAnyCoreImportOrReExport) return { requirement: 'unused' }
+  if (requiresGlobal) return { requirement: 'requires-global', consumerDetail: globalDetail }
+  if (hasUnresolvedDynamic)
+    return { requirement: 'unresolved-dynamic', consumerDetail: dynamicDetail }
+  return { requirement: 'none' }
+}
+
 /**
  * Render a concise inventory of installed non-locale `@molecule/*` feature,
  * provider, resource, utility, middleware, and core packages that do not have
@@ -1325,14 +2803,17 @@ export function renderInstalledPackagesSummary(
     }
   }
   if (unbondedItems.length === 0 && regularEntries.length === 0) return ''
-  const lines = [
-    '## Installed packages',
-    '',
-    'Other `@molecule/*` packages already installed in this project (call `read_package_doc({ name })` before writing custom equivalents):',
-    '',
-    ...unbondedItems,
-  ]
-  if (regularEntries.length <= 15) {
+  const compactRegular = regularEntries.length > 12
+  const lines = compactRegular
+    ? ['## Installed packages', '', ...unbondedItems]
+    : [
+        '## Installed packages',
+        '',
+        `Other \`@molecule/*\` packages (use \`read_package_doc\` or \`${CLI_COMMAND} docs <pkg>\`):`,
+        '',
+        ...unbondedItems,
+      ]
+  if (!compactRegular) {
     for (const item of regularEntries) {
       lines.push(`- \`${item.name}\`${item.scopeLabel}.`)
     }
@@ -1343,9 +2824,24 @@ export function renderInstalledPackagesSummary(
       list.push(item.name)
       byScope.set(item.scopeKey, list)
     }
+    const isNotableFeature = (name: string): boolean => {
+      const entry = registry.packages[name]
+      if (!entry) return false
+      return (
+        name.startsWith('@molecule/api-resource-') ||
+        entry.type === 'resource' ||
+        entry.type === 'feature'
+      )
+    }
     for (const [scopeKey, names] of [...byScope].sort(([a], [b]) => a.localeCompare(b))) {
       const heading = scopeKey ? `\`${scopeKey}\`` : 'root'
-      lines.push(`- ${heading} (${names.length}): ${names.map((n) => `\`${n}\``).join(', ')}.`)
+      const notable = names.filter(isNotableFeature)
+      const shown = (notable.length > 0 ? notable : names).slice(0, 2)
+      const rest = names.length - shown.length
+      const suffix = rest > 0 ? `, +${rest} in pkg.json` : ''
+      lines.push(
+        `- ${heading} (${names.length}): ${shown.map((n) => `\`${n}\``).join(', ')}${suffix}.`,
+      )
     }
   }
   return lines.join('\n')
@@ -1376,13 +2872,15 @@ export interface ProjectSourceContracts {
     statuses: number[]
     sourceFile?: string
   }
-  /** Auth callbacks, config options, and verified UI auth-page rules. */
+  /** Auth callbacks, config options, and verified UI auth-page and control rules. */
   authCallbacks?: {
     bondFiles: string[]
     callbacks: string[]
     configFile?: string
     configOptions: Record<string, string>
     userMenuOmitsAuthPaths?: boolean
+    /** Verified UserMenu rendered control pattern (direct logout button with no dropdown vs settings drawer). */
+    userMenuControls?: 'direct-logout' | 'drawer'
   }
   /** Local runtime URL & API base contract verified from workspace layout and config. */
   runtimeUrls?: string
@@ -1397,6 +2895,8 @@ export interface ProjectSourceContracts {
   appTestHelpers?: {
     file: string
     helpers: string[]
+    autoSetupProviders?: boolean
+    autoClearQueryCache?: boolean
   }
   /** Page-facing resource module calls verified via {@link resourceModuleCallsFromSource}. */
   resourceModuleCalls: Array<{ path: string; names: string[] }>
@@ -2385,13 +3885,28 @@ export async function readProjectSourceContracts(
       /\b(?:isAuthPath|AUTH_PATHS)\b/.test(userMenuSrc) &&
       /\breturn\s+null\b/.test(userMenuSrc),
     )
-    if (callbacks.length > 0 || Object.keys(configOptions).length > 0 || userMenuOmitsAuthPaths) {
+    const userMenuControls: 'direct-logout' | 'drawer' | undefined = userMenuSrc
+      ? /\bMoleculeUserMenu\b|\bSettingsPanel\b|data-mol-id\s*=\s*['"]user-menu['"]/.test(
+          userMenuSrc,
+        )
+        ? 'drawer'
+        : /data-mol-id\s*=\s*['"]log-out['"]|\blogout\b/.test(userMenuSrc)
+          ? 'direct-logout'
+          : undefined
+      : undefined
+    if (
+      callbacks.length > 0 ||
+      Object.keys(configOptions).length > 0 ||
+      userMenuOmitsAuthPaths ||
+      userMenuControls
+    ) {
       authCallbacks = {
         bondFiles,
         callbacks,
         ...(configFile ? { configFile } : {}),
         configOptions,
         ...(userMenuOmitsAuthPaths ? { userMenuOmitsAuthPaths: true } : {}),
+        ...(userMenuControls ? { userMenuControls } : {}),
       }
     }
   }
@@ -2430,7 +3945,14 @@ export async function readProjectSourceContracts(
       if (!src) continue
       const helpers = extractAppTestHelperNames(src)
       if (helpers.length > 0) {
-        appTestHelpers = { file: rel, helpers }
+        const autoSetupProviders = /\bensureProviders\s*\(|\bsetupProviders\s*\(/.test(src)
+        const autoClearQueryCache = /\bclearQueryCache\s*\(/.test(src)
+        appTestHelpers = {
+          file: rel,
+          helpers,
+          ...(autoSetupProviders ? { autoSetupProviders: true } : {}),
+          ...(autoClearQueryCache ? { autoClearQueryCache: true } : {}),
+        }
         break
       }
     }
@@ -2547,6 +4069,11 @@ export function renderProjectSourceContracts(
     if (contracts.authCallbacks.userMenuOmitsAuthPaths) {
       parts.push('UserMenu:null on auth')
     }
+    if (contracts.authCallbacks.userMenuControls === 'direct-logout') {
+      parts.push('UserMenu authed:direct button[data-mol-id="log-out"] (no dropdown)')
+    } else if (contracts.authCallbacks.userMenuControls === 'drawer') {
+      parts.push('UserMenu authed:drawer button[data-mol-id="user-menu"]')
+    }
     if (parts.length > 0) bullets.push(`- Auth: ${parts.join('; ')}.`)
   }
   if (contracts.runtimeUrls) {
@@ -2562,11 +4089,15 @@ export function renderProjectSourceContracts(
     )
   }
   if (contracts.appTestHelpers) {
+    const autoNotes: string[] = []
+    if (contracts.appTestHelpers.autoSetupProviders) autoNotes.push('auto setupProviders')
+    if (contracts.appTestHelpers.autoClearQueryCache) autoNotes.push('auto clearQueryCache')
+    const autoSuffix = autoNotes.length > 0 ? ` (${autoNotes.join(', ')})` : ''
     bullets.push(
       `- UI tests (\`${contracts.appTestHelpers.file}\`): ${contracts.appTestHelpers.helpers
         .slice(0, 4)
         .map((h) => `\`${h}\``)
-        .join(', ')}.`,
+        .join(', ')}${autoSuffix}.`,
     )
   }
   const uncoveredResources = contracts.resourceModuleCalls.filter(
@@ -2614,7 +4145,45 @@ export async function renderProjectCapabilityMap(
           ...modules.map(({ resource }) => `- \`${CLI_COMMAND} resources --package ${resource}\``),
         ].join('\n')
       : ''
-  return [map, sourceContractsSection, installedSummary, resourceGuide].filter(Boolean).join('\n\n')
+  const joinSections = (
+    mapText: string,
+    contractsText: string,
+    installedText: string,
+    resourcesText: string,
+  ): string => [mapText, contractsText, installedText, resourcesText].filter(Boolean).join('\n\n')
+
+  let rendered = joinSections(map, sourceContractsSection, installedSummary, resourceGuide)
+  if (Buffer.byteLength(rendered, 'utf8') <= CAPABILITY_MAP_MAX_BYTES) return rendered
+
+  // Under large package counts, compact headings to single-line entries and shed redundant
+  // `Project contracts` before ever dropping guided package `read_package_doc` lookups, wired
+  // bond paths, config exports, or unresolved unbonded cores within the 2.5 KB index target.
+  const tiers: Array<{ opts: RenderCapabilityMapOptions; includeContracts: boolean }> = [
+    { opts: { maxLookupSymbols: 4 }, includeContracts: true },
+    { opts: { maxLookupSymbols: 4, singleLineEntries: true }, includeContracts: true },
+    { opts: { maxLookupSymbols: 4, singleLineEntries: true }, includeContracts: false },
+    { opts: { maxLookupSymbols: 3, singleLineEntries: true }, includeContracts: false },
+    { opts: { maxLookupSymbols: 2, singleLineEntries: true }, includeContracts: false },
+    {
+      opts: { maxLookupSymbols: 2, singleLineEntries: true, omitUnwiredLookup: true },
+      includeContracts: false,
+    },
+    {
+      opts: { maxLookupSymbols: 1, singleLineEntries: true, omitUnwiredLookup: true },
+      includeContracts: false,
+    },
+  ]
+  for (const tier of tiers) {
+    const tighterMap = renderCapabilityMap(entries, tier.opts)
+    rendered = joinSections(
+      tighterMap,
+      tier.includeContracts ? sourceContractsSection : '',
+      installedSummary,
+      resourceGuide,
+    )
+    if (Buffer.byteLength(rendered, 'utf8') <= CAPABILITY_MAP_MAX_BYTES) return rendered
+  }
+  return rendered
 }
 
 async function capabilityMapPath(projectRoot: string): Promise<string> {
@@ -2660,7 +4229,7 @@ export async function writeCapabilityMapReference(
     if (changed) await rm(target, { force: true })
     return { section: '', changed }
   }
-  const section = `${CAPABILITY_MAP_MARKER}\n\nUse \`read_package_doc({ name, symbols: [...] })\` for package APIs; grep [declared capability map](${path}) for wired bonds, project contracts, or provider config.`
+  const section = `${CAPABILITY_MAP_MARKER}\n\nIndex: [declared-capabilities.md](${path}) (bonds/config; APIs: \`read_package_doc\` / \`${CLI_COMMAND} docs\`).`
   const text = `${MAP_FILE_HEADER}\n\n${map.trimEnd()}\n`
   const changed = text !== existing
   if (changed) {

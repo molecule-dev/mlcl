@@ -26,15 +26,19 @@ import {
   CONTRACT_SINGLE_MAX_CHARS,
   DOC_ALLOWANCE_BARE_INSTALLED,
   DOC_ALLOWANCE_BARE_PROSPECTIVE,
+  DOC_ALLOWANCE_TYPES_VIEW,
   DOC_BATCH_HARD_MAX_CHARS,
   DOC_MAX_CHARS_HARD_CAP,
+  DOC_SERIALIZED_TYPES_SINGLE_BYTES,
   extractImportSpecifiersFromCode,
   extractQuickStartImportSymbols,
   findClosestReadmeHeadings,
+  type MissingSymbolOwner,
   type NormalizedPackageDocRequest,
   normalizePackageDocRequests,
   normalizePackageSpecifier,
   type PackageContract,
+  type PackageDocView,
   type PackageWiringInfo,
   type RawPackageDocRequest,
   resolveDocBatchBudgets,
@@ -52,9 +56,13 @@ import {
 } from '../lib/package-contract-renderer.js'
 import {
   inspectInstalledPackageSubpaths,
+  type PackageTypesViewResult,
+  type RegistrySymbolMetaLike,
   resolveLocalOverlayPackageDoc,
   resolvePackageContract,
   resolvePackageContractAsync,
+  resolvePackageTypesView,
+  resolvePackageTypesViewAsync,
   waitForActiveProjectInstall,
 } from '../lib/package-contract-resolver.js'
 import { fetchPublishedReadme, localPackageDoc, npmRegistryUrl } from '../lib/package-doc-files.js'
@@ -88,12 +96,27 @@ interface PackageDocResult {
   package: string
   importPath?: string
   subpath?: string
-  view?: 'contract' | 'doc'
+  view?: 'contract' | 'types' | 'doc'
   source: 'installed' | 'local-overlay' | 'npm' | null
   version?: string
   overlayDigest?: string
+  deliveredSymbols?: string[]
+  remainingSymbols?: string[]
+  omittedReferencedTypes?: string[]
+  missingSymbols?: string[]
+  missingSymbolOwners?: Record<string, MissingSymbolOwner[]>
+  truncated?: boolean
+  nextRequest?: Record<string, unknown>
   found: boolean
   text: string
+}
+
+function getRegistryPackagesSafe(): Readonly<Record<string, RegistrySymbolMetaLike>> | undefined {
+  try {
+    return getRawRegistry().packages as Readonly<Record<string, RegistrySymbolMetaLike>>
+  } catch (_error) {
+    return undefined
+  }
 }
 
 /**
@@ -284,6 +307,7 @@ export default class Docs extends Command {
   static override examples = [
     '<%= config.bin %> docs @molecule/api-database',
     '<%= config.bin %> docs @molecule/api-resource-article --view contract',
+    '<%= config.bin %> docs @molecule/app-ui --view types --symbols UIClassMap',
     '<%= config.bin %> docs @molecule/api-resource-article --subpath ./express --symbols createArticleRouter',
     '<%= config.bin %> docs @molecule/app-react --symbols useTranslation --members locale,formatDate',
     '<%= config.bin %> docs api-database --section findMany',
@@ -303,12 +327,15 @@ export default class Docs extends Command {
   static override flags = {
     view: Flags.string({
       description:
-        'Output view mode: "contract" (installed TypeScript contract), "doc" (bounded README), or "full" (expanded README)',
-      options: ['contract', 'doc', 'full'],
+        'Output view mode: "contract" (installed TypeScript contract), "types" (comment-stripped TypeScript declarations + compact behavior/wiring), "doc" (bounded README), or "full" (expanded README)',
+      options: ['contract', 'types', 'doc', 'full'],
     }),
     'max-chars': Flags.integer({
-      description: `Optional character budget ceiling (500-${DOC_MAX_CHARS_HARD_CAP}, or up to ${DOC_BATCH_HARD_MAX_CHARS} for multi-package batches)`,
+      description: `Optional character budget ceiling (500-${DOC_MAX_CHARS_HARD_CAP}, up to ${DOC_SERIALIZED_TYPES_SINGLE_BYTES} for --view types, or up to ${DOC_BATCH_HARD_MAX_CHARS} for multi-package batches)`,
       min: 1,
+    }),
+    version: Flags.string({
+      description: 'Optional expected package version for version-bound continuations',
     }),
     page: Flags.integer({
       description: '1-indexed page number for deterministic --view full pagination (1+)',
@@ -376,9 +403,10 @@ export default class Docs extends Command {
       }
     }
 
-    const viewFlag = flags.view as 'contract' | 'doc' | 'full' | undefined
+    const viewFlag = flags.view as PackageDocView | undefined
     const rawMaxCharsFlag = flags['max-chars']
     const pageFlag = flags.page
+    const versionFlag = flags.version?.trim() || undefined
     const pageCheck = validateDocPageRequest({
       page: pageFlag,
       view: viewFlag,
@@ -392,6 +420,7 @@ export default class Docs extends Command {
       name: rawName,
       subpath: flags.subpath,
       view: viewFlag,
+      ...(versionFlag ? { version: versionFlag } : {}),
       symbols,
       members,
       sections,
@@ -406,23 +435,30 @@ export default class Docs extends Command {
     }
 
     const normalized = normalizePackageDocRequests(rawInputs, { defaultScope: '@molecule' })
+    const singleHardCap =
+      viewFlag === 'types' ? DOC_SERIALIZED_TYPES_SINGLE_BYTES : DOC_MAX_CHARS_HARD_CAP
     const maxCharsFlag =
       rawMaxCharsFlag !== undefined
         ? clampDocMaxChars(
             rawMaxCharsFlag,
-            normalized.length > 1 ? DOC_BATCH_HARD_MAX_CHARS : DOC_MAX_CHARS_HARD_CAP,
-            normalized.length > 1 ? DOC_BATCH_HARD_MAX_CHARS : DOC_MAX_CHARS_HARD_CAP,
+            normalized.length > 1 ? DOC_BATCH_HARD_MAX_CHARS : singleHardCap,
+            normalized.length > 1 ? DOC_BATCH_HARD_MAX_CHARS : singleHardCap,
           )
         : undefined
 
-    // Multi-package non-JSON view (pure contract OR mixed contract/doc): resolve once and allocate
+    // Multi-package non-JSON view (pure contract, types, OR mixed contract/doc): resolve once and allocate
     // jointly via the canonical `renderJointDocBatch` engine shared with MCP `read_package_doc`.
     if (!flags.json && normalized.length > 1) {
       const prepared = await Promise.all(
         normalized.map(async (req) => {
           const short = req.packageName.replace(/^@molecule\//, '')
           const wantsDocToo =
-            !req.includeContract || req.sections.length > 0 || req.search.length > 0
+            (!req.includeContract && !req.typesView) ||
+            req.sections.length > 0 ||
+            req.search.length > 0
+          const typesRes = req.typesView
+            ? await this.resolveTypesView(req, DOC_ALLOWANCE_TYPES_VIEW)
+            : undefined
           const contractRes = req.includeContract
             ? await this.resolveContract(req, DOC_MAX_CHARS_HARD_CAP)
             : undefined
@@ -431,26 +467,34 @@ export default class Docs extends Command {
                 preserveOverviewCap: viewFlag !== 'full',
               })
             : undefined
-          return { req, short, contractRes, docPart }
+          return { req, short, typesRes, contractRes, docPart }
         }),
       )
 
       const allPureContract = normalized.every(
-        (req) => req.includeContract && req.sections.length === 0 && req.search.length === 0,
+        (req) =>
+          req.includeContract &&
+          !req.typesView &&
+          req.sections.length === 0 &&
+          req.search.length === 0,
       )
-      const budgetRequests = prepared.map(({ req, contractRes, docPart }) => {
-        const isProspective = req.includeContract
-          ? contractRes?.kind !== 'contract' && contractRes?.source !== 'installed'
-          : docPart?.source === 'npm'
+      const budgetRequests = prepared.map(({ req, typesRes, contractRes, docPart }) => {
+        const isProspective = req.typesView
+          ? typesRes?.kind !== 'types'
+          : req.includeContract
+            ? contractRes?.kind !== 'contract' && contractRes?.source !== 'installed'
+            : docPart?.source === 'npm'
         const requiredFloor =
-          contractRes?.kind === 'contract'
-            ? contractRes.requiredFloor +
-              (req.sections.length > 0 || req.search.length > 0 ? 600 : 0)
-            : contractRes?.kind === 'fallback'
-              ? contractRes.requiredFloor
-              : docPart
-                ? estimateProspectiveReadmeFloor(docPart.text)
-                : undefined
+          typesRes?.kind === 'types'
+            ? Math.min(DOC_ALLOWANCE_TYPES_VIEW, typesRes.result.doc.length)
+            : contractRes?.kind === 'contract'
+              ? contractRes.requiredFloor +
+                (req.sections.length > 0 || req.search.length > 0 ? 600 : 0)
+              : contractRes?.kind === 'fallback'
+                ? contractRes.requiredFloor
+                : docPart
+                  ? estimateProspectiveReadmeFloor(docPart.text)
+                  : undefined
         return {
           ...req,
           prospective: isProspective,
@@ -461,6 +505,7 @@ export default class Docs extends Command {
         totalBudget: batchBudget,
         entryCaps,
         itemAllowances,
+        serializedCap,
       } = resolveDocBatchBudgets(budgetRequests, rawMaxCharsFlag, {
         defaultSingle: CONTRACT_SINGLE_MAX_CHARS,
         defaultBatch: allPureContract ? CONTRACT_BATCH_MAX_CHARS : BATCH_DOC_DEFAULT_MAX_CHARS,
@@ -471,12 +516,61 @@ export default class Docs extends Command {
 
       let anyMissing = false
       const jointItems: JointBatchDocItem[] = prepared.map(
-        ({ req, short, contractRes, docPart }, idx) => {
+        ({ req, short, typesRes, contractRes, docPart }, idx) => {
           const wantsDocSupplement = req.sections.length > 0 || req.search.length > 0
           const entryCap = entryCaps[idx]
           const allowance = itemAllowances[idx]
+          if (typesRes && !typesRes.found) anyMissing = true
           if (contractRes && !contractRes.found) anyMissing = true
           if (docPart && !docPart.found) anyMissing = true
+
+          if (req.typesView && typesRes) {
+            if (typesRes.kind === 'types') {
+              let lastHasRemaining =
+                typesRes.result.remainingSymbols.length > 0 ||
+                typesRes.result.omittedReferencedTypes.length > 0
+              return {
+                kind: 'types',
+                short,
+                ...(allowance !== undefined ? { allowance } : {}),
+                ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
+                estimatedChars: typesRes.result.doc.length,
+                hasRemaining: () => lastHasRemaining,
+                renderToBudget: (budget: number) => {
+                  const rendered = typesRes.renderToBudget(budget)
+                  lastHasRemaining =
+                    rendered.remainingSymbols.length > 0 ||
+                    rendered.omittedReferencedTypes.length > 0
+                  if (!wantsDocSupplement || !docPart) return rendered.doc
+                  const docBudget = Math.max(160, budget - rendered.doc.length - 7)
+                  const docBody =
+                    docPart.text.length > docBudget
+                      ? boundedAtCleanBoundary(
+                          docPart.text,
+                          docBudget,
+                          `run ${CLI_COMMAND} docs ${req.importPath} --section "<heading>"`,
+                        )
+                      : docPart.text
+                  return `${rendered.doc}\n\n---\n\n${docBody}`
+                },
+              }
+            }
+            const labelVersion = typesRes.version ? `@${typesRes.version}` : ''
+            const heading =
+              typesRes.source === 'npm'
+                ? `## ${req.importPath}${labelVersion} (prospective, Published README from npm)`
+                : `## ${req.importPath}`
+            return {
+              kind: 'doc',
+              short,
+              heading,
+              ...(allowance !== undefined ? { allowance } : {}),
+              ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
+              estimatedChars: typesRes.estimatedChars,
+              renderToBudget: (budget: number) =>
+                typesRes.renderToBudget(budget, { inBatch: true }),
+            }
+          }
 
           if (req.includeContract && contractRes) {
             if (contractRes.kind === 'contract') {
@@ -569,7 +663,7 @@ export default class Docs extends Command {
       )
 
       this.log(
-        `${renderJointDocBatch(jointItems, { maxChars: batchBudget, toolStyle: 'cli' }).trimEnd()}\n`,
+        `${renderJointDocBatch(jointItems, { maxChars: Math.min(batchBudget, serializedCap), toolStyle: 'cli' }).trimEnd()}\n`,
       )
       if (anyMissing) this.exit(1)
       return
@@ -590,11 +684,30 @@ export default class Docs extends Command {
     }
 
     if (flags.json) {
+      const jsonBudgetInfo = resolveDocBatchBudgets(
+        normalized.map((req, idx) => ({
+          ...req,
+          prospective: results[idx]?.source !== 'installed',
+        })),
+        rawMaxCharsFlag,
+        {
+          hardSingle: CONTRACT_SINGLE_HARD_MAX_CHARS,
+          hardBatch: CONTRACT_BATCH_HARD_MAX_CHARS,
+        },
+      )
       if (maxCharsFlag !== undefined) {
         const jsonHardCap =
-          normalized.length > 1 ? DOC_BATCH_HARD_MAX_CHARS : DOC_MAX_CHARS_HARD_CAP
-        const cap = Math.max(500, Math.min(maxCharsFlag, jsonHardCap))
+          normalized.length > 1
+            ? DOC_BATCH_HARD_MAX_CHARS
+            : viewFlag === 'types'
+              ? DOC_SERIALIZED_TYPES_SINGLE_BYTES
+              : DOC_MAX_CHARS_HARD_CAP
+        const cap = Math.max(500, Math.min(maxCharsFlag, jsonHardCap, jsonBudgetInfo.serializedCap))
         this.log(serializeDocsJsonWithinBudget(results, cap))
+      } else if (normalized.length > 1) {
+        this.log(serializeDocsJsonWithinBudget(results, jsonBudgetInfo.serializedCap))
+      } else if (viewFlag === 'types') {
+        this.log(serializeDocsJsonWithinBudget(results, jsonBudgetInfo.serializedCap))
       } else {
         this.log(JSON.stringify(results, null, 2))
       }
@@ -649,7 +762,7 @@ export default class Docs extends Command {
     } else {
       for (const result of results) {
         if (
-          result.view === 'contract' &&
+          (result.view === 'contract' || result.view === 'types') &&
           (result.source === 'installed' || result.source === 'local-overlay')
         ) {
           this.log(`${result.text.trimEnd()}\n`)
@@ -717,13 +830,14 @@ export default class Docs extends Command {
     const meta = registryMetadataForContract(
       req.packageName,
       req.importPath,
-      !req.members?.length,
+      !useExplicitSymbols && !req.members?.length,
       useExplicitSymbols ? req.symbols : undefined,
     )
     const mergedPriorities = [
       ...(req.autoSelectSymbols && req.symbols ? req.symbols : []),
       ...(meta.prioritySymbols ?? []),
     ]
+    const registryPackages = getRegistryPackagesSafe()
     const contract = await resolvePackageContractAsync(
       {
         name: req.packageName,
@@ -734,7 +848,7 @@ export default class Docs extends Command {
         wiring: meta.wiring,
         example: meta.example,
       },
-      { fromDir: process.cwd() },
+      { fromDir: process.cwd(), ...(registryPackages ? { registryPackages } : {}) },
     )
     const short = req.packageName.replace(/^@molecule\//, '')
     const isVerifiedLocal = contract.source === 'installed' || contract.source === 'local-overlay'
@@ -1369,9 +1483,144 @@ export default class Docs extends Command {
     }
   }
 
+  private async resolveTypesView(
+    req: NormalizedPackageDocRequest,
+    maxChars?: number,
+  ): Promise<
+    | {
+        kind: 'types'
+        result: PackageTypesViewResult
+        found: boolean
+        renderToBudget: (budget: number) => PackageTypesViewResult
+      }
+    | {
+        kind: 'fallback'
+        source: 'installed' | 'local-overlay' | 'npm' | null
+        version?: string
+        found: boolean
+        text: string
+        estimatedChars: number
+        renderToBudget: (budget: number, opts?: { inBatch?: boolean }) => string
+      }
+  > {
+    const meta = registryMetadataForContract(req.packageName, req.importPath, false)
+    const registryPackages = getRegistryPackagesSafe()
+    const baseOptions = {
+      fromDir: process.cwd(),
+      ...(registryPackages ? { registryPackages } : {}),
+    }
+    const baseRequest = {
+      name: req.packageName,
+      subpath: req.subpath,
+      ...(req.symbols?.length ? { symbols: req.symbols } : {}),
+      ...(req.members?.length ? { members: req.members } : {}),
+      ...(req.version ? { version: req.version } : {}),
+      wiring: meta.wiring,
+      toolStyle: 'cli' as const,
+    }
+    const resolved = await resolvePackageTypesViewAsync(
+      { ...baseRequest, ...(maxChars !== undefined ? { maxChars } : {}) },
+      baseOptions,
+    )
+    if (resolved.source === 'installed' || resolved.source === 'local-overlay') {
+      return {
+        kind: 'types',
+        result: resolved,
+        found: resolved.found && !resolved.missingSubpath,
+        renderToBudget: (budget: number) =>
+          resolvePackageTypesView({ ...baseRequest, maxChars: budget }, baseOptions),
+      }
+    }
+    // Not installed locally: fall back cleanly to published npm README (prospective).
+    const short = req.packageName.replace(/^@molecule\//, '')
+    let published: { readme: string; version?: string } | null
+    try {
+      published = await publishedReadme(short)
+    } catch (error) {
+      const msg = `Could not read ${req.packageName} from npm: ${error instanceof Error ? error.message : String(error)}`
+      return {
+        kind: 'fallback',
+        source: null,
+        found: false,
+        text: msg,
+        estimatedChars: msg.length,
+        renderToBudget: () => msg,
+      }
+    }
+    if (!published?.readme) {
+      const msg = `${req.packageName} is not installed here and npm has no README for it. \`${CLI_COMMAND} search <capability>\` lists the packages.`
+      return {
+        kind: 'fallback',
+        source: null,
+        found: false,
+        text: msg,
+        estimatedChars: msg.length,
+        renderToBudget: () => msg,
+      }
+    }
+    let targetReadme = published.readme
+    if (req.subpath !== '.') {
+      const subDoc = extractSubpathDocSection(published.readme, req.subpath)
+      if (!subDoc.found || !subDoc.text) {
+        const documented = extractDocumentedSubpathsFromReadme(published.readme)
+        const availNote =
+          documented.length > 0
+            ? ` Documented subpaths in published README: ${documented.join(', ')}.`
+            : ''
+        const missingMsg =
+          `Subpath "${req.subpath}" of ${req.packageName} is not installed here and has no dedicated section in the published README.${availNote} ` +
+          `Root documentation is not substituted for an unavailable subpath; install ${req.packageName} to verify its package.json exports.`
+        return {
+          kind: 'fallback',
+          source: 'npm',
+          version: published.version,
+          found: false,
+          text: missingMsg,
+          estimatedChars: missingMsg.length,
+          renderToBudget: () => missingMsg,
+        }
+      }
+      targetReadme = subDoc.text
+    }
+    const versionTag = published.version ? `@${published.version}` : ''
+    const singleNote = `Prospective published README from npm (${req.importPath}${versionTag}; install package for complete dist/**/*.d.ts declarations).`
+    const renderToBudget = (budget: number, opts?: { inBatch?: boolean }): string => {
+      const prefix = opts?.inBatch ? '' : `${singleNote}\n\n`
+      const avail = Math.max(180, budget - prefix.length)
+      const body = req.symbols?.length
+        ? searchPackageDoc(targetReadme, req.symbols.slice(0, 6), [], undefined, {
+            maxTotalChars: avail,
+          }).doc
+        : packageDocView(targetReadme, {
+            sectionHint: `${CLI_COMMAND} docs ${req.importPath} --section "<heading>"`,
+            omitSectionIndex: true,
+            omitTitle: true,
+            maxChars: avail,
+          }).text
+      const combined = `${prefix}${body}`
+      return combined.length > budget
+        ? boundedAtCleanBoundary(
+            combined,
+            budget,
+            `run ${CLI_COMMAND} docs ${req.importPath} --section "<heading>"`,
+          )
+        : combined
+    }
+    const defaultCap = maxChars ?? DOC_ALLOWANCE_BARE_PROSPECTIVE
+    return {
+      kind: 'fallback',
+      source: 'npm',
+      version: published.version,
+      found: true,
+      text: renderToBudget(defaultCap),
+      estimatedChars: Math.min(targetReadme.length, DOC_MAX_CHARS_HARD_CAP),
+      renderToBudget,
+    }
+  }
+
   private async readOneNormalized(
     req: NormalizedPackageDocRequest,
-    viewFlag?: 'contract' | 'doc' | 'full',
+    viewFlag?: PackageDocView,
     maxCharsFlag?: number,
     pageFlag?: number,
     outputMode: { jsonMode?: boolean; jsonEnvelopeReserve?: number } = {},
@@ -1379,6 +1628,67 @@ export default class Docs extends Command {
     const short = req.packageName.replace(/^@molecule\//, '')
     const hasExplicitDocSelector = req.sections.length > 0 || req.search.length > 0
     const jsonReserve = outputMode.jsonEnvelopeReserve ?? 0
+    if (req.typesView) {
+      const typesBudgetInfo = resolveDocBatchBudgets([req], maxCharsFlag, {
+        hardSingle: DOC_SERIALIZED_TYPES_SINGLE_BYTES,
+      })
+      const baseCap =
+        jsonReserve > 0
+          ? Math.max(400, typesBudgetInfo.totalBudget - jsonReserve)
+          : typesBudgetInfo.totalBudget
+      const res = await this.resolveTypesView(req, baseCap)
+      if (res.kind === 'types') {
+        const tv = res.result
+        const source = tv.source === 'local-overlay' ? 'local-overlay' : 'installed'
+        let fullText = tv.doc
+        let found = res.found
+        if (hasExplicitDocSelector) {
+          const docBudget = Math.max(240, baseCap - fullText.length - 7)
+          const docPart = await this.readDocPart(
+            short,
+            req.subpath,
+            req.sections,
+            req.search,
+            docBudget,
+            { jsonMode: outputMode.jsonMode },
+          )
+          if (!docPart.found) found = false
+          fullText = `${fullText}\n\n---\n\n${docPart.text}`
+        }
+        return {
+          package: short,
+          importPath: tv.importPath,
+          subpath: tv.subpath,
+          view: 'types',
+          source,
+          ...(tv.version ? { version: tv.version } : {}),
+          ...(tv.overlayDigest ? { overlayDigest: tv.overlayDigest } : {}),
+          deliveredSymbols: tv.deliveredSymbols,
+          remainingSymbols: tv.remainingSymbols,
+          ...(tv.omittedReferencedTypes.length > 0
+            ? { omittedReferencedTypes: tv.omittedReferencedTypes }
+            : {}),
+          ...(tv.missingSymbols.length > 0 ? { missingSymbols: tv.missingSymbols } : {}),
+          ...(tv.missingSymbolOwners && Object.keys(tv.missingSymbolOwners).length > 0
+            ? { missingSymbolOwners: tv.missingSymbolOwners }
+            : {}),
+          ...(tv.truncated ? { truncated: true } : {}),
+          ...(tv.nextRequest ? { nextRequest: tv.nextRequest } : {}),
+          found,
+          text: fullText,
+        }
+      }
+      return {
+        package: short,
+        importPath: req.importPath,
+        subpath: req.subpath,
+        view: 'doc',
+        source: res.source,
+        ...(res.version ? { version: res.version } : {}),
+        found: res.found,
+        text: res.text,
+      }
+    }
     const scalarCap =
       viewFlag === 'full'
         ? clampDocMaxChars(maxCharsFlag, SCALAR_DOC_FULL_MAX_CHARS, SCALAR_DOC_FULL_MAX_CHARS)

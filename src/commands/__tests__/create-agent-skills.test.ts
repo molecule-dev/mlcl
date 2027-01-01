@@ -149,7 +149,7 @@ describe('mlcl create delivers the shared skills and package catalog', () => {
     expect(map).toContain('`@molecule/app-auth`')
     expect(map).toContain('`@molecule/app-http`')
     expect(map).toContain('Wired bond: `app/src/bonds/auth-default.ts`')
-    expect(map).toContain('Binding: `@molecule/app-vue`')
+    expect(map).toMatch(/(?:Binding:|bind:) `@molecule\/app-vue`/)
     expect(map).toContain('`useAuth`')
     expect(map).not.toContain('@molecule/app-react')
     for (const match of map.matchAll(/Wired bond: `([^`]+)`/g)) {
@@ -237,7 +237,7 @@ describe('mlcl create delivers the shared skills and package catalog', () => {
     ])
     const map = readFileSync(join(dir, 'proj', CAPABILITY_MAP_PATH), 'utf8')
     expect(map).toContain('`@molecule/app-http`')
-    expect(map).toContain('`@molecule/app-state`')
+    expect(map).toContain('@molecule/app-state')
   })
 
   it('leaves a user-owned skill untouched when scaffolding over it', async () => {

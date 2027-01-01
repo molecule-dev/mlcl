@@ -16,6 +16,7 @@ import {
   boundedAtCleanBoundary,
   DOC_VIEW_MAX_CHARS,
   docHeadings,
+  estimateProspectiveReadmeFloor,
   formatBatchPackageDocs,
   formatCompactMissingSectionResponse,
   OVERVIEW_VIEW_MAX_CHARS,
@@ -23,6 +24,8 @@ import {
   paginateDocAtCleanBoundary,
   renderSinglePassBatchDocs,
   repackWholeUnitsForSerializedBudget,
+  resolveSectionAliasHeadingIndex,
+  SECTION_HEADING_ALIAS_GROUPS,
 } from '../package-doc-view.js'
 
 const HINT = 'npx mlcl docs @molecule/api-demo --section "<heading>"'
@@ -834,11 +837,11 @@ describe('Wave 27 P0.3: prospective reads, lossless code fragments, and serializ
 })
 
 describe('Wave 29b: inherited interface resolution in section lookups and reshaped overview/batch defaults', () => {
-  it('sets Wave 29d overview default to 2,000 and batch soft/hard ceilings to 16,000 / 24,000', () => {
+  it('sets Wave 30 overview default to 2,000 and normal batch soft ceiling to 7,200 (<= 8,000 serialized)', () => {
     expect(OVERVIEW_VIEW_MAX_CHARS).toBe(2_000)
-    expect(BATCH_DOC_PROSPECTIVE_DEFAULT_MAX_CHARS).toBe(16_000)
-    expect(BATCH_DOC_DEFAULT_MAX_CHARS).toBe(16_000)
-    expect(BATCH_DOC_EXPLICIT_DEFAULT_MAX_CHARS).toBe(16_000)
+    expect(BATCH_DOC_PROSPECTIVE_DEFAULT_MAX_CHARS).toBe(7_200)
+    expect(BATCH_DOC_DEFAULT_MAX_CHARS).toBe(7_200)
+    expect(BATCH_DOC_EXPLICIT_DEFAULT_MAX_CHARS).toBe(7_200)
   })
 
   it('resolves inherited members when querying section: "ChildConfig" in a synthetic README', () => {
@@ -905,5 +908,349 @@ describe('Wave 29b: inherited interface resolution in section lookups and reshap
     }
     const inheritedSection = view.text.slice(view.text.indexOf('### Own member index'))
     expect(inheritedSection).not.toContain('\u2014')
+  })
+
+  it('Wave 31: keeps multi-package detailed README batches <= 8,000 serialized chars and paginates single view: "full" deterministically', () => {
+    const bigReadmes = Array.from({ length: 5 }, (_, i) =>
+      [
+        `# @acme/service-${i}`,
+        '',
+        `Overview for service ${i}.`,
+        '',
+        '## Usage',
+        '',
+        '```ts',
+        `import { runService${i} } from '@acme/service-${i}'`,
+        `await runService${i}({ retries: 3 })`,
+        '```',
+        '',
+        '## API Reference',
+        '',
+        ...Array.from(
+          { length: 24 },
+          (_, k) => `### \`helper_${i}_${k}(input: string): string\`\n\nDetails for helper ${k}.\n`,
+        ),
+      ].join('\n'),
+    )
+
+    // 1. Multi-package batch capped at 7,200 doc / 8,000 serialized stays strictly bounded.
+    const batchDoc = renderSinglePassBatchDocs(
+      bigReadmes.map((doc, i) => ({
+        short: `@acme/service-${i}`,
+        estimatedChars: doc.length,
+        renderToBudget: (budget) =>
+          paginateDocAtCleanBoundary(
+            doc,
+            budget,
+            1,
+            (next) =>
+              `read_package_doc({ name: "@acme/service-${i}", view: "full", page: ${next} })`,
+          ).text,
+      })),
+      BATCH_DOC_EXPLICIT_DEFAULT_MAX_CHARS,
+    )
+    expect(batchDoc.length).toBeLessThanOrEqual(7_200)
+    const boundedBatch = repackWholeUnitsForSerializedBudget(
+      batchDoc,
+      8_000,
+      (text) => JSON.stringify({ content: [{ type: 'text', text }] }).length,
+    )
+    expect(
+      JSON.stringify({ content: [{ type: 'text', text: boundedBatch }] }).length,
+    ).toBeLessThanOrEqual(8_000)
+    expect(boundedBatch).toContain('runService0')
+    expect(boundedBatch).toContain('page: 2')
+    expect(boundedBatch).not.toContain('\u2014')
+
+    // 2. Single explicit `view: "full"` stays cleanly bounded at 7,800 per page with lossless continuation.
+    const longSingle = [
+      bigReadmes[0],
+      bigReadmes[1],
+      bigReadmes[2],
+      bigReadmes[3],
+      bigReadmes[4]!.replace(/service-4/g, 'service-0-ext'),
+    ].join('\n\n')
+    expect(longSingle.length).toBeGreaterThan(8_500)
+    const p1 = paginateDocAtCleanBoundary(
+      longSingle,
+      7_800,
+      1,
+      (next) => `read_package_doc({ name: "@acme/service-0", view: "full", page: ${next} })`,
+    )
+    expect(p1.page).toBe(1)
+    expect(p1.totalPages).toBeGreaterThanOrEqual(2)
+    expect(p1.hasMore).toBe(true)
+    expect(p1.text.length).toBeLessThanOrEqual(7_800)
+    expect(p1.text).toContain('page: 2')
+    expect(p1.text).not.toContain('helper_4_23')
+
+    const p2 = paginateDocAtCleanBoundary(
+      longSingle,
+      7_800,
+      2,
+      (next) => `read_package_doc({ name: "@acme/service-0", view: "full", page: ${next} })`,
+    )
+    expect(p2.page).toBe(2)
+    expect(p2.hasMore).toBe(false)
+    expect(p2.text.length).toBeLessThanOrEqual(7_800)
+    expect(p2.text).toContain('helper_4_23')
+    expect(p2.text).toContain('page 2/2')
+    expect(p2.text).not.toContain('\u2014')
+  })
+})
+
+describe('Wave 34 P0.3-A & P0.3-D: prospective behavioral contract priority and 4-stage heading resolution', () => {
+  const behavioralReadme = [
+    '# @acme/invoice-router',
+    '',
+    'Multi-tenant invoice persistence and HTTP router package.',
+    '',
+    '## Quick Start',
+    '',
+    'Optional custom metadata extension example:',
+    '',
+    '```ts',
+    "import { createInvoiceRouter } from '@acme/invoice-router/express'",
+    "import { z } from 'zod'",
+    '',
+    'const customMetadataSchema = z.object({',
+    '  costCenter: z.string(),',
+    '  externalRef: z.string().optional(),',
+    '  approverEmail: z.string().email().optional(),',
+    '  auditNotes: z.array(z.string()).default([]),',
+    '})',
+    '',
+    'app.use(createInvoiceRouter({',
+    '  metadataSchema: customMetadataSchema,',
+    '  preserveNumber: true,',
+    '  enableExports: true,',
+    '  rateLimit: true,',
+    '}))',
+    '```',
+    '',
+    '## Compact Contract',
+    '',
+    "- Import core handlers from `'@acme/invoice-router'` and Express routes from `'@acme/invoice-router/express'`.",
+    '- **Tables owned:** `invoices`, `invoice_line_items`, `invoice_events`.',
+    '- **Primary callable:** `createInvoiceRouter(options)` returns an Express `Router` enforcing tenant isolation.',
+    '- **Defaults & access:** `preserveNumber` defaults to `"issued"`; drafts return HTTP 404 to non-owners and HTTP 403 on cross-tenant `?status=draft` filters.',
+    '- **Pagination:** `GET /invoices` returns `{ data: Invoice[], total, limit, offset }` (`limit` default `20`, max `100`).',
+    '',
+    '## HTTP Routes & Query Parameters',
+    '',
+    '| Method | Path | Auth | Notes |',
+    '|---|---|---|---|',
+    '| POST | `/invoices` | required | Creates draft invoice |',
+    '| GET | `/invoices` | optional | Supports `?status=`, `?customer=`, `?limit=`, `?offset=` |',
+    '| GET | `/invoices/:number` | optional | Returns 404 for draft invoices owned by another user |',
+    '',
+    '## Options',
+    '',
+    '- `preserveNumber`: `boolean | "issued"` (default `"issued"`).',
+    '- `enableExports`: `boolean` (default `false`).',
+    '',
+    '## Layout Geometry & Custom Properties',
+    '',
+    '- `--inv-measure`: default `42rem`.',
+    '- `--inv-gutter`: default `16rem`.',
+    '',
+    '## Express (`./express`)',
+    '',
+    'Subpath documentation for `@acme/invoice-router/express`.',
+    '',
+    '## API Reference',
+    '',
+    ...Array.from(
+      { length: 20 },
+      (_, i) =>
+        `### \`invoiceHelper${i}(id: string): Promise<void>\`\n\nInternal helper ${i} documentation padding so the README exceeds the compact 1,900-char prospective budget.\n`,
+    ),
+  ].join('\n')
+
+  it('P0.3-A: prioritizes behavioral contract (imports, persistence, defaults, auth, routes) ahead of optional Quick Start on tight prospective reads without fabricating TS declarations', () => {
+    const prospective = packageDocView(behavioralReadme, {
+      sectionHint: HINT,
+      omitSectionIndex: true,
+      maxChars: 1_900,
+    })
+    expect(prospective.found).toBe(true)
+    expect(prospective.text.length).toBeLessThanOrEqual(1_900)
+    expect(prospective.text).toContain('@acme/invoice-router/express')
+    expect(prospective.text).toContain('Tables owned')
+    expect(prospective.text).toContain('preserveNumber')
+    expect(prospective.text).toContain('HTTP 404')
+    expect(prospective.text).toContain('GET /invoices')
+    // Table header row (`Method | Path | Auth`) must NOT leak as a data bullet.
+    expect(prospective.text).not.toContain('- Method (Path): Auth')
+    // Must not fabricate TS declarations from prose.
+    expect(prospective.text).not.toMatch(/^\s*export\s+declare\s+/m)
+    // Wave 35 A2: Options & defaults (Priority 2) and Behavioral contract (Priority 3) MUST both
+    // come BEFORE optional Quick Start (Priority 4) when they fit.
+    expect(prospective.text.indexOf('Options & defaults')).toBeGreaterThan(-1)
+    expect(prospective.text.indexOf('Behavioral contract')).toBeGreaterThan(
+      prospective.text.indexOf('Options & defaults'),
+    )
+    if (prospective.text.includes('## Quick Start')) {
+      expect(prospective.text.indexOf('## Quick Start')).toBeGreaterThan(
+        prospective.text.indexOf('Behavioral contract'),
+      )
+    }
+    expect(prospective.text).not.toContain('\u2014')
+
+    // Under a tighter budget where behavioral contract + options fill the slice, optional
+    // custom metadata Quick Start is deferred rather than displacing behavioral contracts.
+    const tightProspective = packageDocView(behavioralReadme, {
+      sectionHint: HINT,
+      omitSectionIndex: true,
+      maxChars: 1_050,
+    })
+    expect(tightProspective.found).toBe(true)
+    expect(tightProspective.text.length).toBeLessThanOrEqual(1_050)
+    expect(tightProspective.text).toContain('Tables owned')
+    expect(tightProspective.text).toContain('preserveNumber')
+    expect(tightProspective.text).not.toContain('customMetadataSchema')
+    expect(tightProspective.text).not.toContain('\u2014')
+
+    // Explicit Quick Start section request still returns the complete Quick Start cleanly.
+    const explicitQs = packageDocView(behavioralReadme, {
+      section: 'Quick Start',
+      sectionHint: HINT,
+      maxChars: 2_500,
+    })
+    expect(explicitQs.found).toBe(true)
+    expect(explicitQs.text).toContain('customMetadataSchema')
+    expect(explicitQs.text).not.toContain('\u2014')
+
+    // Floor estimator reflects the behavioral contract floor rather than zeroing out.
+    expect(estimateProspectiveReadmeFloor(behavioralReadme)).toBeGreaterThanOrEqual(700)
+
+    // Negative control: simple prospective README without behavioral contract sections still
+    // returns its complete runnable Quick Start cleanly.
+    const simpleReadme = [
+      '# @acme/slug-helper',
+      '',
+      'Deterministic URL slug generator.',
+      '',
+      '## Quick Start',
+      '',
+      '```ts',
+      "import { toSlug } from '@acme/slug-helper'",
+      "const slug = toSlug('Hello World!')",
+      '```',
+    ].join('\n')
+    const simpleView = packageDocView(simpleReadme, {
+      sectionHint: HINT,
+      omitSectionIndex: true,
+      maxChars: 1_800,
+    })
+    expect(simpleView.found).toBe(true)
+    expect(simpleView.text).toContain("import { toSlug } from '@acme/slug-helper'")
+    expect(simpleView.text).toContain("toSlug('Hello World!')")
+  })
+
+  it('P0.3-D: resolves exact, normalized, unique heading-prefix, and unambiguous aliases without failure noise while keeping ambiguous and subpath headings explicit', () => {
+    expect(SECTION_HEADING_ALIAS_GROUPS.length).toBeGreaterThanOrEqual(4)
+
+    // 1. Unique heading-prefix match: "HTTP Routes" -> "HTTP Routes & Query Parameters" with NO error noise.
+    const prefixView = packageDocView(behavioralReadme, {
+      section: 'HTTP Routes',
+      sectionHint: HINT,
+    })
+    expect(prefixView.found).toBe(true)
+    expect(prefixView.text).toContain('## HTTP Routes & Query Parameters')
+    expect(prefixView.text).not.toContain('No section is named')
+    expect(prefixView.text).not.toContain('\u2014')
+
+    // 2. Normalized punctuation/conjunction match: "HTTP Routes and Query Parameters".
+    const normView = packageDocView(behavioralReadme, {
+      section: 'HTTP Routes and Query Parameters',
+      sectionHint: HINT,
+    })
+    expect(normView.found).toBe(true)
+    expect(normView.text).toContain('## HTTP Routes & Query Parameters')
+    expect(normView.text).not.toContain('No section is named')
+
+    // 3. Unambiguous aliases: HTTP Endpoints, Usage -> Quick Start, Configuration/Defaults -> Options, CSS Variables -> Layout Geometry & Custom Properties.
+    const endpointsView = packageDocView(behavioralReadme, {
+      section: 'HTTP Endpoints',
+      sectionHint: HINT,
+    })
+    expect(endpointsView.found).toBe(true)
+    expect(endpointsView.text).toContain('## HTTP Routes & Query Parameters')
+    expect(endpointsView.text).not.toContain('No section is named')
+
+    const usageView = packageDocView(behavioralReadme, { section: 'Usage', sectionHint: HINT })
+    expect(usageView.found).toBe(true)
+    expect(usageView.text).toContain('## Quick Start')
+    expect(usageView.text).not.toContain('No section is named')
+
+    const configView = packageDocView(behavioralReadme, {
+      section: 'Configuration',
+      sectionHint: HINT,
+    })
+    expect(configView.found).toBe(true)
+    expect(configView.text).toContain('## Options')
+    expect(configView.text).not.toContain('No section is named')
+
+    const defaultsView = packageDocView(behavioralReadme, {
+      section: 'Defaults',
+      sectionHint: HINT,
+    })
+    expect(defaultsView.found).toBe(true)
+    expect(defaultsView.text).toContain('## Options')
+
+    const cssVarsView = packageDocView(behavioralReadme, {
+      section: 'CSS Variables',
+      sectionHint: HINT,
+    })
+    expect(cssVarsView.found).toBe(true)
+    expect(cssVarsView.text).toContain('## Layout Geometry & Custom Properties')
+    expect(cssVarsView.text).not.toContain('No section is named')
+
+    // 4. Negative control: ambiguous heading prefix/alias MUST stay explicit with concise candidates (never guess!).
+    const ambiguousReadme = [
+      '# @acme/dual-options',
+      '',
+      '## Router Options',
+      '',
+      'Router settings.',
+      '',
+      '## Cache Options',
+      '',
+      'Cache settings.',
+    ].join('\n')
+    const ambIdx = resolveSectionAliasHeadingIndex(
+      [
+        { level: 2, title: 'Router Options' },
+        { level: 2, title: 'Cache Options' },
+      ],
+      ['Options'],
+    )
+    expect(ambIdx).toBe(-1)
+    const ambView = packageDocView(ambiguousReadme, { section: 'Options', sectionHint: HINT })
+    expect(ambView.found).toBe(false)
+    expect(ambView.text).toContain('ambiguous')
+    expect(ambView.text).toContain('Router Options')
+    expect(ambView.text).toContain('Cache Options')
+    expect(ambView.text).not.toContain('\u2014')
+
+    // 5. Negative control: subpath headings are never silently substituted by prefix matching.
+    const multiSubpathReadme = [
+      '# @acme/dual-subpath',
+      '',
+      '## Express (`./express`)',
+      '',
+      'Express subpath docs.',
+      '',
+      '## Fastify (`./fastify`)',
+      '',
+      'Fastify subpath docs.',
+    ].join('\n')
+    const badPrefix = packageDocView(multiSubpathReadme, {
+      section: 'Express Adapter',
+      sectionHint: HINT,
+    })
+    expect(badPrefix.found).toBe(false)
+    expect(badPrefix.text).toContain('Express (`./express`)')
   })
 })

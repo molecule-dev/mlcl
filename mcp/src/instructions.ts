@@ -30,39 +30,39 @@ export const LIST_TEMPLATES_DESCRIPTION =
 export const LIST_TEMPLATES_QUERY_DESCRIPTION =
   'Keywords describing the app (e.g. "blog", "crm", "inventory") to return only top matching templates'
 
-/** `list_templates`'s `slug` argument. */
+/** `find_example`'s compatibility description. */
 export const FIND_EXAMPLE_DESCRIPTION =
-  'Find a working, tested example slice for a feature (Google sign-in, Stripe checkout, file uploads, an audit log). Pass `query` in plain words, `slice` for its README, and `file` for one file.'
+  'Compatibility entry point: use `search_packages` and `read_package_doc` for current package contracts and documentation.'
 
 export const LIST_TEMPLATES_SLUG_DESCRIPTION =
   'Template slug: return its catalog (data model, API handlers, screens) to judge whether it fits'
 
 const WHEN = [
-  'Molecule (molecule.dev) provides snap-together @molecule/* packages for JS/TS projects: new or existing, built with Molecule or not. Bonds follow `setProvider`/`createProvider` -> core interface. Trust `search_packages` (`exports`+`quickStart`); batch `read_package_doc` (contract-first default; pass `name` or `packages`, optional `symbols`/`members`/`section`/`search`) instead of node_modules/@molecule/*.',
+  'Molecule (molecule.dev): @molecule/* JS/TS packages, new or existing, built with Molecule or not. Bonds: `setProvider`/`createProvider`->core. Check `src/resources/*.ts` & `src/bonds/` first; batch `search_packages` & `read_package_doc` (contract-first <=8 KB, <=20 KB detailed; `view: "types"`, `symbols`/`section`/`search`) over node_modules/@molecule/*.',
 ]
 
 const ADD =
-  'In a non-Molecule project, it writes only bond files and prints the one call to add at startup.'
+  'Non-Molecule projects: writes bond files only and prints the one call to add at startup.'
 
-const GAPS = `- Gaps: when \`search_packages\` has no fit for a reusable package/component/provider, call \`report_capability_gap\` (no PII; \`${CLI_COMMAND} telemetry off\` opts out).`
+const GAPS = `- Gaps: if \`search_packages\` has no reusable fit, call \`report_capability_gap\` (no PII; \`${CLI_COMMAND} telemetry off\`).`
 
 const LOCAL_BASE = [
   ...WHEN,
-  `- Packages: \`search_packages\` (\`queries\` <=6 or \`query\`, \`limit: 6\`); \`add_package\` installs/wires/prints contracts; \`swap_provider\`; \`remove_package\`; \`read_package_doc\` (contract-first; \`packages\`/\`name\`, \`symbols\`/\`members\`/\`section\`/\`search\`); \`find_example\` (\`query\`/\`slice\`) for working feature slices. ${ADD}`,
-  '- New app: call `scaffold_project` (`name: "."`, optional `intent`). Static: `type: "static", framework: "none"` (Node) or `template: "static-site"` (React SPA). SQLite full-stack: `@molecule/api-database-sqlite`, `@molecule/api-resource-user` (includes Login/Signup), `@molecule/api-search-sqlite`, plus matching `@molecule/*` (`framework: "react"`). Use `list_templates` only when a template covers the core of the request. Trust `scaffold_project` `alreadyWired`+`contracts` (`editMap` lists available extension seams; open only edited files); verify via `check_project`.',
-  '- Long tools: scaffold_project, add_package, remove_package, and check_project take 10 to 60 seconds; let the call block to completion instead of polling.',
+  `- Packages: \`search_packages\` by intent (\`queries\`<=6, \`limit: 6\`); \`add_package\` (batch \`names\`; peers under \`legacy-peer-deps=true\`); \`swap_provider\`; \`remove_package\`; \`read_package_doc\`. ${ADD}`,
+  `- New app: \`scaffold_project\` (\`name:"."\`,\`packages\`;\`type:"static",framework:"none"\` static Node or \`static-site\` SPA). \`list_templates\` only if it covers the core of the request. Omit \`e2e\` for routine full-stack apps and general requests to add tests. Use HTTP integration tests and rendered route tests. Set \`e2e: true\` when browser verification is requested or behavior depends on layout, focus, touch, scrolling or other browser features. When \`e2e\` is omitted, HTTP integration and rendered route tests via \`check_project\` are complete; do not download ad-hoc headless browsers (Playwright or \`@sparticuz/chromium\`) for routine visual checks. Trust \`alreadyWired\`/\`contracts\` (\`editMap\` lists available extension seams, \`renderRoute\`/\`startTestApi\`); verify via \`check_project\`.`,
+  `- Execution: \`read_package_doc\`/\`scaffold_project\`/\`add_package\`/\`remove_package\`/\`check_project\` run synchronously. Await finite doc, build, creation, test calls before reading generated files or installed contracts; allow 120 seconds (no short yield or wait polling loops); batch independent lookups. Browser fix: \`${CLI_COMMAND} doctor --fix\`.`,
   GAPS,
 ]
 
 const LOCAL_COMPACT = [
   ...LOCAL_BASE,
-  '- Platform: call `molecule_platform` (`action: "list" | "describe" | "call"`) for cloud deploy, login, env vars, hosted DB, domains, sandboxes, or hosted AI/media tools.',
+  '- Platform: `molecule_platform` (`list|describe|call`) for deploy, login, env, DB, domains, sandboxes, AI/media.',
 ]
 
 const HOSTED = [
   ...WHEN,
-  `- Packages: \`search_packages\` compares (\`queries\` batch up to 6 or \`query\`; top hits include \`exports\`, Quick Starts, env vars); \`read_package_doc\` (contract-first default; batch \`packages\` or pass \`name\`, optional \`symbols\`/\`members\`/\`section\`/\`search\`) for signatures, options, defaults, tokens, or examples. Install via \`${CLI_COMMAND} add @molecule/<name> --inject\`, swap via \`${CLI_COMMAND} swap\`, remove unused via \`${CLI_COMMAND} remove --unused\`. ${ADD}`,
-  `- New app: \`list_templates\` with \`query\` (at most 1-2 \`slug\`s); use a template only when it covers the core of the request, else \`${CLI_COMMAND} create <name> --type full-stack --framework react --packages <list> --no-interactive\` (\`@molecule/api-resource-user\` already scaffolds Login/Signup pages; add \`@molecule/app-auth-ui-*\` only for OAuth/custom auth). Full rules: \`molecule://conventions\`.`,
+  `- Packages: \`search_packages\` compares (\`queries\`<=6 or \`query\`; top hits include \`exports\`, Quick Starts, env vars); \`read_package_doc\` (contract-first default; batch \`packages\` or \`name\`, optional \`symbols\`/\`members\`/\`section\`/\`search\`). Install: \`${CLI_COMMAND} add @molecule/<name> --inject\` (peers under \`legacy-peer-deps=true\`, incl. static), swap: \`${CLI_COMMAND} swap\`, prune: \`${CLI_COMMAND} remove --unused\`. ${ADD}`,
+  `- New app: \`list_templates\` with \`query\` (<=1-2 \`slug\`s); use a template only if it covers the core of the request, else \`${CLI_COMMAND} create <name> --type full-stack --framework react --packages <list> --no-interactive\` (pass selected packages once; \`@molecule/api-resource-user\` adds Login/Signup). Omit \`e2e\` for routine full-stack apps and general requests to add tests. Use HTTP integration tests and rendered route tests. Set \`e2e: true\` when browser verification is requested or behavior depends on layout, focus, touch, scrolling or other browser features. When \`e2e\` is omitted, HTTP integration and rendered route tests via \`${CLI_COMMAND} check\` are complete; do not download ad-hoc headless browsers (Playwright or \`@sparticuz/chromium\`) for routine visual checks. Await finite doc, build, and test calls synchronously rather than short-yield wait polling. Full rules: \`molecule://conventions\`.`,
   GAPS,
 ]
 

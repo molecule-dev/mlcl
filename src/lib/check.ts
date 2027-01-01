@@ -42,7 +42,7 @@ import {
 } from 'node:fs'
 import { createRequire } from 'node:module'
 import { createServer } from 'node:net'
-import { homedir, tmpdir } from 'node:os'
+import { availableParallelism, homedir, tmpdir } from 'node:os'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
@@ -63,7 +63,11 @@ import {
 } from './browser-readiness.js'
 import { acquireCheckLock } from './check-lock.js'
 import { spawnCheckCommand, stopCheckCommand } from './check-process.js'
-import { runStaticQualityChecks, type StaticQualityResult } from './check-quality.js'
+import {
+  runStaticQualityChecks,
+  type StaticQualityDiagnostic,
+  type StaticQualityResult,
+} from './check-quality.js'
 import { readRustCheckPackage } from './check-rust.js'
 import {
   diagnosePlaywrightLaunchFailure,
@@ -87,6 +91,7 @@ export {
   resolveProjectPlaywrightInstallation,
   runStandalonePlaywrightPreflight,
   type StandaloneBrowserPreflightResult,
+  type StaticQualityDiagnostic,
 }
 import { isFlutterApp } from './flutter-bonds.js'
 import { isGoProject } from './go-project.js'
@@ -259,6 +264,8 @@ export interface CheckStepResult {
   errors: string[]
   /** How many distinct errors there were in total. */
   errorTotal: number
+  /** How many underlying error occurrences are represented by `errors` (when grouped by rule). */
+  displayedErrorCount?: number
   /** A one-line tally, e.g. `Tests 3 failed | 40 passed (43)`. */
   summary?: string
   /** For a build: what its output dir now contains. */
@@ -273,6 +280,10 @@ export interface CheckStepResult {
   reused?: boolean
   /** Brief reason a verified passing verdict was reused. */
   reuseReason?: string
+  /** Concise proof of which dependent inputs changed when a previously cached step invalidated. */
+  rerunReason?: string
+  /** Structured static-quality diagnostics emitted when Molecule static quality checks fail. */
+  staticDiagnostics?: StaticQualityDiagnostic[]
   logPath: string
 }
 
@@ -1477,7 +1488,31 @@ function displayPath(file: string, root: string, dir: string): string {
  * sharing a generic TS code (e.g. `TS2322` for `IconName` vs `CardVariant` vs `aria-current`)
  * or distinct static quality checks never hide behind one another.
  */
+function normalizeDiagnosticMessage(message: string): string {
+  return message
+    .replace(/\u2014/g, ': ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function deriveStaticRemediationKey(ruleId: string, message: string): string {
+  const normalized = normalizeDiagnosticMessage(message)
+    .toLowerCase()
+    .replace(/\b\d+\b/g, 'n')
+  const digest = createHash('sha256').update(`${ruleId}\0${normalized}`).digest('hex').slice(0, 10)
+  return `${ruleId}:${digest}`
+}
+
+const MOLECULE_STATIC_QUALITY_RE =
+  /^([^\s:][^:]*:\d+):\s+Molecule static quality \[([A-Za-z0-9_@/-]+)\]:\s+(.+)$/
+
 function errorCauseKey(line: string): string {
+  const mol = MOLECULE_STATIC_QUALITY_RE.exec(line)
+  if (mol) {
+    const ruleId = mol[2]!
+    const msg = mol[3]!
+    return `mol:${ruleId}:${deriveStaticRemediationKey(ruleId, msg)}`
+  }
   const ts = /:\s+(TS\d+)\b[:\s]*(.*)$/.exec(line)
   if (ts) {
     const code = ts[1]
@@ -1503,8 +1538,8 @@ function errorCauseKey(line: string): string {
   const fail = /^FAIL\s+([^\s>]+)/.exec(line)
   if (fail) return `FAIL:${fail[1]}`
   const msgOnly = /^[^:]+:\d+:\s+(.+)$/.exec(line)
-  if (msgOnly) return msgOnly[1].replace(/\d+/g, 'N').slice(0, 60)
-  return line.slice(0, 60)
+  if (msgOnly) return `loc:${normalizeDiagnosticMessage(msgOnly[1]!)}`
+  return `raw:${normalizeDiagnosticMessage(line)}`
 }
 
 /** Maximum distinct error causes surfaced inline when many independent root causes fail at once. */
@@ -1546,6 +1581,231 @@ export function selectRepresentativeErrors(
     round++
   }
   return chosen
+}
+
+/**
+ * Read a single trimmed 1-based source line from disk to include inline with a compile or lint
+ * diagnostic when it eliminates a separate source lookup. Returns null when unavailable, empty,
+ * comment-only, or already quoted inside `message`.
+ */
+function readConciseSourceExcerpt(
+  loc: string,
+  message: string,
+  root: string | undefined,
+  dir: string | undefined,
+): string | null {
+  if (!root && !dir) return null
+  const sepIdx = loc.lastIndexOf(':')
+  if (sepIdx <= 0) return null
+  const relFile = loc.slice(0, sepIdx)
+  const lineNum = Number(loc.slice(sepIdx + 1))
+  if (!Number.isInteger(lineNum) || lineNum < 1) return null
+  const candidates = [
+    ...(root ? [resolve(root, relFile)] : []),
+    ...(dir ? [resolve(dir, relFile)] : []),
+  ]
+  const absFile = candidates.find((candidate) => existsSync(candidate))
+  if (!absFile) return null
+  try {
+    const stat = statSync(absFile)
+    if (!stat.isFile() || stat.size > 512 * 1024) return null
+    const lines = readFileSync(absFile, 'utf8').split(/\r?\n/)
+    const rawLine = lines[lineNum - 1]
+    if (!rawLine) return null
+    const trimmed = rawLine.replace(/\s+/g, ' ').trim()
+    if (!trimmed || trimmed.length < 3 || trimmed.startsWith('//') || trimmed.startsWith('/*')) {
+      return null
+    }
+    const snippet = trimmed.length > 84 ? `${trimmed.slice(0, 81)}...` : trimmed
+    if (message.includes(snippet)) return null
+    return snippet
+  } catch (_error) {
+    return null
+  }
+}
+
+/**
+ * Group repeated diagnostics by rule/cause so multiple occurrences of the same ESLint rule,
+ * TypeScript error cause, or quality diagnostic render once with all exact `file:line` locations
+ * and the single fix instruction instead of repeating multi-hundred-char rule prose or hiding
+ * sibling lines behind the log file.
+ */
+export function groupErrorsByRule(
+  errors: readonly string[],
+  options: {
+    root?: string
+    dir?: string
+    maxLocationsPerGroup?: number
+    includeExcerpt?: boolean
+    staticDiagnostics?: readonly StaticQualityDiagnostic[]
+  } = {},
+): { lines: string[]; coveredCount: number; groupCounts: number[] } {
+  if (errors.length === 0) return { lines: [], coveredCount: 0, groupCounts: [] }
+  const maxLocations = options.maxLocationsPerGroup ?? 6
+  const eslintRe = /^([^\s:][^:]*:\d+):\s+(.+?)\s+\(([^()\s]+)\)$/
+  const tsRe = /^([^\s:][^:]*:\d+):\s+(TS\d+)\s+(.+)$/
+  const locMsgRe = /^([^\s:][^:]*:\d+):\s+(.+)$/
+
+  const staticDiagExact = new Map<string, StaticQualityDiagnostic>()
+  const staticDiagByLocRule = new Map<string, StaticQualityDiagnostic>()
+  if (options.staticDiagnostics) {
+    for (const d of options.staticDiagnostics) {
+      const loc = `${d.file}:${d.line}`
+      const normMsg = normalizeDiagnosticMessage(d.message)
+      staticDiagExact.set(`${loc}\0${d.ruleId}\0${normMsg}`, d)
+      if (!staticDiagByLocRule.has(`${loc}\0${d.ruleId}`)) {
+        staticDiagByLocRule.set(`${loc}\0${d.ruleId}`, d)
+      }
+    }
+  }
+
+  interface ParsedDiag {
+    raw: string
+    kind: 'mol' | 'eslint' | 'ts' | 'loc' | 'raw'
+    loc?: string
+    rule?: string
+    remediationKey?: string
+    msg: string
+  }
+
+  const groups = new Map<string, ParsedDiag[]>()
+  const groupOrder: string[] = []
+  const pushGroup = (key: string, diag: ParsedDiag): void => {
+    const existing = groups.get(key)
+    if (existing) {
+      // Deduplicate identical locations within the same rule/remediation group.
+      if (diag.loc && existing.some((item) => item.loc === diag.loc)) return
+      if (
+        !diag.loc &&
+        existing.some(
+          (item) => normalizeDiagnosticMessage(item.msg) === normalizeDiagnosticMessage(diag.msg),
+        )
+      ) {
+        return
+      }
+      existing.push(diag)
+    } else {
+      groups.set(key, [diag])
+      groupOrder.push(key)
+    }
+  }
+
+  for (let i = 0; i < errors.length; i++) {
+    const raw = errors[i]!
+    const mm = MOLECULE_STATIC_QUALITY_RE.exec(raw)
+    if (mm) {
+      const loc = mm[1]!
+      const ruleId = mm[2]!
+      const msg = mm[3]!
+      const matched =
+        staticDiagExact.get(`${loc}\0${ruleId}\0${normalizeDiagnosticMessage(msg)}`) ??
+        staticDiagByLocRule.get(`${loc}\0${ruleId}`)
+      const remediationKey = matched?.remediationKey ?? deriveStaticRemediationKey(ruleId, msg)
+      pushGroup(`mol:${ruleId}:${remediationKey}`, {
+        raw,
+        kind: 'mol',
+        loc,
+        rule: ruleId,
+        remediationKey,
+        msg,
+      })
+      continue
+    }
+    const em = eslintRe.exec(raw)
+    if (em) {
+      pushGroup(`eslint:${em[3]}`, {
+        raw,
+        kind: 'eslint',
+        loc: em[1],
+        msg: em[2]!,
+        rule: em[3],
+      })
+      continue
+    }
+    const tm = tsRe.exec(raw)
+    if (tm) {
+      pushGroup(`ts:${errorCauseKey(raw)}`, {
+        raw,
+        kind: 'ts',
+        loc: tm[1],
+        rule: tm[2],
+        msg: tm[3]!,
+      })
+      continue
+    }
+    const lm = locMsgRe.exec(raw)
+    if (lm) {
+      const normalized = normalizeDiagnosticMessage(lm[2]!)
+      pushGroup(`loc:${normalized}`, {
+        raw,
+        kind: 'loc',
+        loc: lm[1],
+        msg: lm[2]!,
+      })
+      continue
+    }
+    const normalizedRaw = normalizeDiagnosticMessage(raw)
+    pushGroup(`raw:${normalizedRaw}`, { raw, kind: 'raw', msg: raw })
+  }
+
+  const lines: string[] = []
+  const groupCounts: number[] = []
+  let coveredCount = 0
+  for (const key of groupOrder) {
+    const items = groups.get(key)!
+    coveredCount += items.length
+    groupCounts.push(items.length)
+    const first = items[0]!
+    if (items.length === 1) {
+      if (options.includeExcerpt && first.loc) {
+        const excerpt = readConciseSourceExcerpt(first.loc, first.msg, options.root, options.dir)
+        if (excerpt) {
+          const cap =
+            first.kind === 'eslint' || first.kind === 'mol'
+              ? MAX_LINT_RULE_ERROR_LINE_CHARS
+              : MAX_ERROR_LINE_CHARS + 96
+          const enriched = `${first.raw} | ${excerpt}`
+          lines.push(enriched.length <= cap ? enriched : first.raw)
+          continue
+        }
+      }
+      lines.push(first.raw)
+      continue
+    }
+    const uniqueLocs: string[] = []
+    for (const item of items) {
+      if (item.loc && !uniqueLocs.includes(item.loc)) uniqueLocs.push(item.loc)
+    }
+    const shownLocs = uniqueLocs.slice(0, maxLocations)
+    const moreLocs =
+      uniqueLocs.length > shownLocs.length ? `, +${uniqueLocs.length - shownLocs.length} more` : ''
+    const locHeader = `${shownLocs.join(', ')}${moreLocs}`
+    if (first.kind === 'mol' && first.rule) {
+      lines.push(
+        clip(
+          `${locHeader} (${items.length}x): Molecule static quality [${first.rule}]: ${first.msg}`,
+          MAX_LINT_RULE_ERROR_LINE_CHARS,
+        ),
+      )
+    } else if (first.kind === 'eslint' && first.rule) {
+      lines.push(
+        clip(
+          `${locHeader} (${items.length}x): ${first.msg} (${first.rule})`,
+          MAX_LINT_RULE_ERROR_LINE_CHARS,
+        ),
+      )
+    } else if (first.kind === 'ts' && first.rule) {
+      lines.push(
+        clip(
+          `${locHeader} (${items.length}x ${first.rule}): ${first.msg}`,
+          MAX_ERROR_LINE_CHARS + 120,
+        ),
+      )
+    } else {
+      lines.push(clip(`${locHeader} (${items.length}x): ${first.msg}`, MAX_ERROR_LINE_CHARS + 120))
+    }
+  }
+  return { lines, coveredCount, groupCounts }
 }
 
 /**
@@ -1695,7 +1955,7 @@ function classifyPlaywrightReadinessFailure(probe: PlaywrightReadinessProbeResul
       rawFix || `npx playwright install-deps ${browser}`,
     )
     const diagnostic = clip(
-      `Playwright ${browser} cannot launch due to missing Linux shared libraries${detail}. Run \`${fixCommand}\` and re-run e2e.`,
+      `Playwright ${browser} missing Linux libs${detail}. Run \`${CLI_COMMAND} doctor --fix\` (or \`${fixCommand}\`) and re-run e2e.`,
     )
     return {
       reason: 'missing-libs',
@@ -1712,7 +1972,7 @@ function classifyPlaywrightReadinessFailure(probe: PlaywrightReadinessProbeResul
   if (isMissingBinary) {
     const fixCommand = rawFix || `npx playwright install ${browser}`
     const diagnostic = clip(
-      `Playwright ${browser} executable is not installed. Run \`${fixCommand}\` and re-run e2e.`,
+      `Playwright ${browser} executable is not installed. Run \`${CLI_COMMAND} doctor --fix\` (or \`${fixCommand}\`) and re-run e2e.`,
     )
     return {
       reason: 'missing-binary',
@@ -4422,17 +4682,30 @@ export function recommendedRerunSteps(results: readonly CheckStepResult[]): Chec
 
 /**
  * Format a compact, targeted rerun recommendation derived strictly from the failed steps
- * so callers do not re-run passing steps unnecessarily. Returns null when every step passed.
+ * so callers do not re-run passing steps unnecessarily, along with concise proof of what
+ * already passed. Returns null when every step passed.
  */
 export function formatRerunRecommendation(results: readonly CheckStepResult[]): string | null {
   const failedSteps = recommendedRerunSteps(results)
   if (failedSteps.length === 0) return null
   const csv = failedSteps.join(',')
+  const fixFlag = failedSteps.includes('lint') ? ' --fix' : ''
+  const mcpArgs = failedSteps.includes('lint') ? `steps: "${csv}", fix: true` : `steps: "${csv}"`
+  const passedNames = results.filter((r) => r.status === 'passed').map((r) => r.name)
+  const invalidated = results
+    .filter((r) => r.status !== 'skipped' && Boolean(r.rerunReason))
+    .map((r) => `${r.name} (${r.rerunReason})`)
+  const invalidatedClause =
+    invalidated.length > 0
+      ? ` Invalidated: ${invalidated.slice(0, 4).join(', ')}${invalidated.length > 4 ? `, +${invalidated.length - 4} more` : ''}.`
+      : ''
   const ranKinds = new Set(results.filter((r) => r.status !== 'skipped').map((r) => r.kind))
-  if (ranKinds.size > failedSteps.length) {
-    return `Rerun only failed steps: ${CLI_COMMAND} check --steps ${csv} (steps: "${csv}"). Re-run passing steps only if your fix changes their inputs.`
+  if (ranKinds.size > failedSteps.length && passedNames.length > 0) {
+    const shown = passedNames.slice(0, 5).join(', ')
+    const extra = passedNames.length > 5 ? `, +${passedNames.length - 5} more` : ''
+    return `Rerun only failed steps: ${CLI_COMMAND} check --steps ${csv}${fixFlag} (${mcpArgs}). Passed (reused if unchanged): ${shown}${extra}.${invalidatedClause} Finish with full verification once fixed (unchanged steps reuse automatically).`
   }
-  return `Rerun after fixing: ${CLI_COMMAND} check --steps ${csv} (steps: "${csv}").`
+  return `Rerun after fixing: ${CLI_COMMAND} check --steps ${csv}${fixFlag} (${mcpArgs}).${invalidatedClause}`
 }
 
 /**
@@ -4448,11 +4721,22 @@ export function formatCheckReport(results: readonly CheckStepResult[], totalMs: 
   const count = (s: CheckStepResult['status']): number =>
     results.filter((r) => r.status === s).length
   const bad = count('failed') + count('timeout') + count('error')
+  const reusedCount = results.filter((r) => r.status === 'passed' && r.reused === true).length
+  const rerunCount = results.filter((r) => r.status !== 'skipped' && Boolean(r.rerunReason)).length
+  const reuseSummary =
+    reusedCount > 0 || rerunCount > 0
+      ? ` (${[
+          reusedCount > 0 ? `${reusedCount} reused` : null,
+          rerunCount > 0 ? `${rerunCount} re-ran` : null,
+        ]
+          .filter(Boolean)
+          .join(', ')})`
+      : ''
   const parts = [
     count('failed') && `${count('failed')} failed`,
     count('timeout') && `${count('timeout')} timed out`,
     count('error') && `${count('error')} could not run`,
-    count('passed') && `${count('passed')} passed`,
+    count('passed') && `${count('passed')} passed${reuseSummary}`,
     count('skipped') && `${count('skipped')} skipped`,
   ].filter(Boolean)
   const out = [
@@ -4464,11 +4748,24 @@ export function formatCheckReport(results: readonly CheckStepResult[], totalMs: 
       continue
     }
     const tag = { passed: 'PASS', failed: 'FAIL', timeout: 'TIMEOUT', error: 'ERROR' }[r.status]
+    const grouped =
+      r.status !== 'passed'
+        ? groupErrorsByRule(r.errors, { staticDiagnostics: r.staticDiagnostics })
+        : null
+    const renderedErrors = grouped ? grouped.lines : r.errors
+    const coveredCount =
+      r.status !== 'passed'
+        ? Math.min(
+            r.errorTotal,
+            Math.max(r.displayedErrorCount ?? 0, grouped?.coveredCount ?? r.errors.length),
+          )
+        : 0
     const detail = [
-      r.reused ? `reused (${r.reuseReason ?? 'unchanged inputs'})` : null,
+      r.reused ? `reused (${r.reuseReason ?? 'unchanged workspace inputs'})` : null,
+      !r.reused && r.rerunReason ? `re-ran (${r.rerunReason})` : null,
       r.summary,
       r.status === 'failed' && r.errorTotal > 0
-        ? `${r.errorTotal} error${r.errorTotal === 1 ? '' : 's'}${r.errorTotal > r.errors.length ? ` (first ${r.errors.length})` : ''}`
+        ? `${r.errorTotal} error${r.errorTotal === 1 ? '' : 's'}${r.errorTotal > coveredCount ? ` (first ${coveredCount})` : ''}`
         : null,
       r.manifest,
     ].filter(Boolean)
@@ -4477,14 +4774,15 @@ export function formatCheckReport(results: readonly CheckStepResult[], totalMs: 
     )
     for (const warning of r.buildWarnings ?? []) out.push(`  ${warning}`)
     if (r.status !== 'passed') {
-      for (const e of r.errors) out.push(`  ${e}`)
+      for (const e of renderedErrors) out.push(`  ${e}`)
       // Show the log path ONLY when the list above is not all of it: a pointer under a step
       // whose every error is already printed sends the reader after a file that
       // repeats them (X0 flash-m99 read the log for the five lines it had just
       // been given, twice over: `read_file` refused the path, then a `cat`).
-      const omitted = Math.max(0, r.errorTotal - r.errors.length)
+      const omitted = Math.max(0, r.errorTotal - coveredCount)
       if (omitted > 0) out.push(`  ${omitted} more in the full log: ${r.logPath}`)
-      else if (r.errors.length === 0 || r.kind === 'serve') out.push(`  full log: ${r.logPath}`)
+      else if (renderedErrors.length === 0 || r.kind === 'serve')
+        out.push(`  full log: ${r.logPath}`)
     }
   }
   const rerunHint = formatRerunRecommendation(results)
@@ -4612,20 +4910,123 @@ export function suiteBrowserSetupProgress(): (line: string) => string | null {
  *   the browser itself, harness eval `check`, 2026-11-23).
  * @returns Its result (never throws).
  */
+/** Shared per-check-invocation browser readiness probe entry for coalescing preflight + e2e. */
+interface CoalescedBrowserPreflightEntry {
+  dir: string
+  provider: string
+  skipPreflight: boolean
+  remote: boolean
+  installDeps: boolean
+  browsers: readonly string[]
+  promise: Promise<PlaywrightPreflightResult | null>
+}
+
+export type BrowserPreflightRunner = typeof preflightPlaywrightReadiness
+
+function resolveCoalescedPreflightScope(
+  root: string,
+  step: Pick<ScriptCheckStep, 'dir'> & {
+    extraEnv?: Record<string, string>
+    command?: string
+    fix?: true
+  },
+  sandboxMarkerPath?: string,
+): Omit<CoalescedBrowserPreflightEntry, 'promise'> {
+  const env = { ...process.env, ...step.extraEnv }
+  const provider = resolveEffectiveE2EProvider(env, sandboxMarkerPath)
+  const skipPreflight = env.MOL_E2E_SKIP_BROWSER_PREFLIGHT === '1'
+  const remote = Boolean(env.PW_TEST_CONNECT_WS_ENDPOINT || env.SELENIUM_REMOTE_URL)
+  const installDeps = step.fix === true || env.MOL_E2E_INSTALL_DEPS === '1'
+  const explicitBrowser = env.MOL_E2E_BROWSER?.trim()
+  const cliOptions = step.command ? extractPlaywrightCliOptions(step.command, step.dir) : undefined
+  const detectOptions =
+    cliOptions &&
+    (cliOptions.projects.length > 0 ||
+      cliOptions.noDeps ||
+      cliOptions.configFile ||
+      cliOptions.browser)
+      ? {
+          ...(cliOptions.projects.length > 0 ? { projects: cliOptions.projects } : {}),
+          ...(cliOptions.noDeps ? { noDeps: true } : {}),
+          ...(cliOptions.configFile ? { configFile: cliOptions.configFile } : {}),
+          ...(cliOptions.browser ? { browser: cliOptions.browser } : {}),
+        }
+      : undefined
+  const configured = explicitBrowser
+    ? [explicitBrowser]
+    : detectConfiguredPlaywrightBrowsers(step.dir, root, detectOptions)
+  return {
+    dir: resolve(step.dir),
+    provider,
+    skipPreflight,
+    remote,
+    installDeps,
+    browsers: configured.length > 0 ? configured : ['chromium'],
+  }
+}
+
+async function coalesceBrowserPreflight(
+  cache: CoalescedBrowserPreflightEntry[] | undefined,
+  runner: BrowserPreflightRunner,
+  root: string,
+  step: Pick<ScriptCheckStep, 'dir'> & {
+    extraEnv?: Record<string, string>
+    command?: string
+    fix?: true
+  },
+  signal: AbortSignal,
+  note: (text: string) => void,
+  options: Parameters<BrowserPreflightRunner>[4],
+): Promise<PlaywrightPreflightResult | null> {
+  if (!cache) return runner(root, step, signal, note, options)
+  const scope = resolveCoalescedPreflightScope(root, step, options?.sandboxMarkerPath)
+  const existing = cache.find(
+    (entry) =>
+      entry.dir === scope.dir &&
+      entry.provider === scope.provider &&
+      entry.skipPreflight === scope.skipPreflight &&
+      entry.remote === scope.remote &&
+      (entry.installDeps || !scope.installDeps) &&
+      scope.browsers.every((browser) => entry.browsers.includes(browser)),
+  )
+  if (existing) {
+    return existing.promise
+  }
+  const promise = runner(root, step, signal, note, options)
+  const entry: CoalescedBrowserPreflightEntry = { ...scope, promise }
+  cache.push(entry)
+  const result = await promise
+  if (result && !result.ok && result.aborted) {
+    const idx = cache.indexOf(entry)
+    if (idx !== -1) cache.splice(idx, 1)
+  }
+  return result
+}
+
 async function runPreflightBrowserStep(
   root: string,
   step: PreflightBrowserCheckStep,
   signal: AbortSignal,
   note: (text: string) => void,
   sandboxMarkerPath?: string,
+  browserPreflightCache?: CoalescedBrowserPreflightEntry[],
+  browserPreflightRunner: BrowserPreflightRunner = preflightPlaywrightReadiness,
 ): Promise<CheckStepResult> {
   const started = Date.now()
-  const preflight = await preflightPlaywrightReadiness(root, { dir: step.dir }, signal, note, {
-    sandboxMarkerPath,
-    autoInstall: true,
-    installDeps: step.fix === true,
-    requirePlaywrightCheck: true,
-  })
+  const preflight = await coalesceBrowserPreflight(
+    browserPreflightCache,
+    browserPreflightRunner,
+    root,
+    { dir: step.dir, ...(step.fix ? { fix: true as const } : {}) },
+    signal,
+    note,
+    {
+      sandboxMarkerPath,
+      autoInstall: true,
+      installDeps: step.fix === true,
+      requirePlaywrightCheck: true,
+    },
+  )
   const durationMs = Date.now() - started
   if (!preflight) {
     const provider = resolveEffectiveE2EProvider(process.env, sandboxMarkerPath)
@@ -4702,18 +5103,36 @@ async function runStep(
   note: (text: string) => void = () => {},
   sandboxMarkerPath?: string,
   precomputedQuality?: StaticQualityResult,
+  browserPreflightCache?: CoalescedBrowserPreflightEntry[],
+  browserPreflightRunner: BrowserPreflightRunner = preflightPlaywrightReadiness,
 ): Promise<CheckStepResult> {
   if (step.kind === 'serve') return runServeStep(root, step, signal)
   if (step.kind === 'preflight-browser') {
-    return runPreflightBrowserStep(root, step, signal, note, sandboxMarkerPath)
+    return runPreflightBrowserStep(
+      root,
+      step,
+      signal,
+      note,
+      sandboxMarkerPath,
+      browserPreflightCache,
+      browserPreflightRunner,
+    )
   }
   if (step.kind !== 'e2e') return runStepOnce(root, step, signal, precomputedQuality)
   const started = Date.now()
   const remaining = (): number => Math.max(1_000, step.timeoutMs - (Date.now() - started))
-  const preflight = await preflightPlaywrightReadiness(root, step, signal, note, {
-    sandboxMarkerPath,
-    installDeps: step.fix === true,
-  })
+  const preflight = await coalesceBrowserPreflight(
+    browserPreflightCache,
+    browserPreflightRunner,
+    root,
+    step,
+    signal,
+    note,
+    {
+      sandboxMarkerPath,
+      installDeps: step.fix === true,
+    },
+  )
   if (preflight && !preflight.ok) {
     writeLogs(step, `${preflight.detail}\n`)
     return {
@@ -4967,10 +5386,12 @@ async function runStepCapture(
   }
   const durationMs = Date.now() - started
   const log = `${stdout}${stderr}`
-  const quality =
+  const quality: StaticQualityResult =
     step.kind === 'lint'
       ? (precomputedQuality ?? runStaticQualityChecks(root, step.dir))
       : { errors: [] as string[], warnings: [] as string[] }
+  const staticErrorDiagnostics =
+    step.kind === 'lint' ? (quality.diagnostics?.filter((d) => d.severity === 'error') ?? []) : []
   if (
     step.kind === 'lint' &&
     log.includes('__MOL_NO_CHANGED__') &&
@@ -5007,9 +5428,18 @@ async function runStepCapture(
     MAX_DISTINCT_CAUSES_INLINE,
     Math.max(MAX_REPORTED_ERRORS, rawCombined.length),
   )
-  const combinedErrors = selectRepresentativeErrors(rawCombined, inlineCap)
-  const errors = combinedErrors
+  const grouped = groupErrorsByRule(rawCombined, {
+    root,
+    dir: step.dir,
+    includeExcerpt: step.kind === 'typecheck' || step.kind === 'lint' || step.kind === 'build',
+    staticDiagnostics: staticErrorDiagnostics,
+  })
+  const errors = grouped.lines.slice(0, inlineCap)
   const total = extracted.total + quality.errors.length
+  const displayedErrorCount = Math.min(
+    total,
+    grouped.groupCounts.slice(0, errors.length).reduce((sum, n) => sum + n, 0),
+  )
   const summary = extracted.summary
   const manifest =
     step.kind === 'build' && !failed && step.outDirs ? buildManifest(step.dir, step.outDirs) : null
@@ -5060,6 +5490,7 @@ async function runStepCapture(
     durationMs,
     errors: failed ? errors : [],
     errorTotal: failed ? total : 0,
+    ...(failed && displayedErrorCount > errors.length ? { displayedErrorCount } : {}),
     ...((): { summary?: string } => {
       const files = lintFiles
         ? `${lintFiles} changed file${lintFiles === '1' ? '' : 's'}`
@@ -5069,6 +5500,9 @@ async function runStepCapture(
     })(),
     ...(manifest ? { manifest: formatManifest(manifest) } : {}),
     ...(warnings.length ? { buildWarnings: warnings } : {}),
+    ...(failed && staticErrorDiagnostics.length > 0
+      ? { staticDiagnostics: staticErrorDiagnostics }
+      : {}),
   }
   return { result, log: fullLog }
 }
@@ -5199,9 +5633,11 @@ export interface CheckInput {
   noCache?: unknown
 }
 
-const VERDICT_CACHE_SCHEMA_VERSION = 2
+const VERDICT_CACHE_SCHEMA_VERSION = 5
 const MAX_FP_FILES = 12_000
 const MAX_FP_BYTES = 64 * 1024 * 1024
+const MAX_TRACKED_PATH_DIGESTS = 2_000
+const MAX_INVALIDATION_PATHS = 4
 const MAX_LOCKFILE_HASH_BYTES = 5 * 1024 * 1024
 const DEFAULT_BUILD_OUT_DIRS = ['dist', 'build', 'out', '.next', '.output'] as const
 const IGNORED_INPUT_DIRS = new Set([
@@ -5259,6 +5695,14 @@ export interface PackageInputFingerprint {
   testSource: string
   docs: string
   installedDeps: string
+  /** Bounded per-file compact digests for package source files (project-relative POSIX paths). */
+  sourceFiles?: Record<string, string>
+  /** Bounded per-file compact digests for package configuration/manifest files (project-relative POSIX paths). */
+  configFiles?: Record<string, string>
+  /** True when a non-test source file in this package imports a test-classified path. */
+  appImportsTests?: boolean
+  /** True when this package declares UI framework / `@molecule/app-*` dependencies. */
+  hasUiDeps?: boolean
 }
 
 /** Proven cross-package dependency closure for a workspace member directory. */
@@ -5283,6 +5727,9 @@ export interface WorkspaceFingerprints {
 
 interface CachedStepVerdictEntry {
   inputKey: string
+  buckets?: Record<string, string>
+  sourceFiles?: Record<string, string>
+  configFiles?: Record<string, string>
   kind: ScriptCheckStepKind
   name: string
   summary?: string
@@ -5393,11 +5840,25 @@ function hashDirectoryFiles(
   excludeDirs: ReadonlySet<string>,
   budget: { files: number; bytes: number },
   onFile?: (absPath: string, rel: string, content: Buffer) => void,
-): { configAndScripts: string; appSource: string; testSource: string; docs: string } | null {
+  relBase = '',
+): {
+  configAndScripts: string
+  appSource: string
+  testSource: string
+  docs: string
+  sourceFiles?: Record<string, string>
+  configFiles?: Record<string, string>
+} | null {
   const cfgHash = createHash('sha256')
   const appHash = createHash('sha256')
   const testHash = createHash('sha256')
   const docsHash = createHash('sha256')
+  const sourceFiles: Record<string, string> = {}
+  const configFiles: Record<string, string> = {}
+  let sourceFileCount = 0
+  let configFileCount = 0
+  let sourceFilesOverflow = false
+  let configFilesOverflow = false
 
   const walk = (currentDir: string, relPrefix: string): boolean => {
     let entries: Dirent[]
@@ -5425,22 +5886,40 @@ function hashDirectoryFiles(
       if (!entry.isFile() && !entry.isSymbolicLink()) continue
       budget.files += 1
       if (budget.files > MAX_FP_FILES) return false
-      const targetHash = (() => {
+      const bucketKind: 'config' | 'test' | 'docs' | 'source' = (() => {
         if (
           CONFIG_OR_MANIFEST_RE.test(entry.name) ||
           rel.startsWith('scripts/') ||
           rel.startsWith('bin/') ||
           (!relPrefix && /\.(?:[cm]?js|ts|sh)$/i.test(entry.name))
         ) {
-          return cfgHash
+          return 'config'
         }
-        if (TEST_FILE_PATH_RE.test(rel)) return testHash
-        if (DOC_FILE_PATH_RE.test(entry.name) && !CONTENT_DIR_PATH_RE.test(rel)) return docsHash
-        return appHash
+        if (TEST_FILE_PATH_RE.test(rel)) return 'test'
+        if (DOC_FILE_PATH_RE.test(entry.name) && !CONTENT_DIR_PATH_RE.test(rel)) return 'docs'
+        return 'source'
       })()
+      const targetHash =
+        bucketKind === 'config'
+          ? cfgHash
+          : bucketKind === 'test'
+            ? testHash
+            : bucketKind === 'docs'
+              ? docsHash
+              : appHash
+      const projectRel = relBase ? `${relBase}/${rel}` : rel
       try {
         if (entry.isSymbolicLink()) {
-          targetHash.update(`L:${rel}\0${readlinkSync(full)}\n`)
+          const linkTarget = readlinkSync(full)
+          targetHash.update(`L:${rel}\0${linkTarget}\n`)
+          const shortDigest = `L:${createHash('sha256').update(linkTarget).digest('hex').slice(0, 14)}`
+          if (bucketKind === 'source' && !sourceFilesOverflow) {
+            if (++sourceFileCount <= MAX_TRACKED_PATH_DIGESTS) sourceFiles[projectRel] = shortDigest
+            else sourceFilesOverflow = true
+          } else if (bucketKind === 'config' && !configFilesOverflow) {
+            if (++configFileCount <= MAX_TRACKED_PATH_DIGESTS) configFiles[projectRel] = shortDigest
+            else configFilesOverflow = true
+          }
         } else {
           const st = statSync(full)
           budget.bytes += st.size
@@ -5449,6 +5928,14 @@ function hashDirectoryFiles(
           onFile?.(full, rel, content)
           const digest = createHash('sha256').update(content).digest('hex')
           targetHash.update(`F:${rel}\0${st.size}\0${digest}\n`)
+          const shortDigest = digest.slice(0, 16)
+          if (bucketKind === 'source' && !sourceFilesOverflow) {
+            if (++sourceFileCount <= MAX_TRACKED_PATH_DIGESTS) sourceFiles[projectRel] = shortDigest
+            else sourceFilesOverflow = true
+          } else if (bucketKind === 'config' && !configFilesOverflow) {
+            if (++configFileCount <= MAX_TRACKED_PATH_DIGESTS) configFiles[projectRel] = shortDigest
+            else configFilesOverflow = true
+          }
         }
       } catch (_error) {
         return false
@@ -5463,6 +5950,8 @@ function hashDirectoryFiles(
     appSource: appHash.digest('hex'),
     testSource: testHash.digest('hex'),
     docs: docsHash.digest('hex'),
+    ...(!sourceFilesOverflow ? { sourceFiles } : {}),
+    ...(!configFilesOverflow ? { configFiles } : {}),
   }
 }
 
@@ -5549,7 +6038,53 @@ export function computeWorkspaceFingerprints(
   const budget = { files: 0, bytes: 0 }
 
   // Root package: root-level steps conservatively depend on the full workspace.
-  const rootBuckets = hashDirectoryFiles(resolvedRoot, memberDirs, budget)
+  let rootAppImportsTests = false
+  let rootHasUiDeps = false
+  const inspectRootFile = (absPath: string, rel: string, content: Buffer): void => {
+    if (rel === 'package.json') {
+      try {
+        const parsed = JSON.parse(content.toString('utf8')) as Record<string, unknown>
+        for (const field of [
+          'dependencies',
+          'devDependencies',
+          'peerDependencies',
+          'optionalDependencies',
+        ] as const) {
+          const depsObj = parsed[field]
+          if (!depsObj || typeof depsObj !== 'object' || Array.isArray(depsObj)) continue
+          for (const depName of Object.keys(depsObj as Record<string, unknown>)) {
+            if (
+              depName.startsWith('@molecule/app-') ||
+              /^(?:react|react-dom|vue|svelte|solid-js|preact|vite|next|nuxt|astro)$/.test(depName)
+            ) {
+              rootHasUiDeps = true
+            }
+          }
+        }
+      } catch (_error) {
+        // Ignore unparseable root package.json.
+      }
+      return
+    }
+    if (!JS_TS_SOURCE_EXT_RE.test(rel) || TEST_FILE_PATH_RE.test(rel)) return
+    const stripped = content
+      .toString('utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/(^|[^:])\/\/.*$/gm, '$1')
+    const fileDir = dirname(absPath)
+    for (const m of [
+      ...stripped.matchAll(STATIC_MODULE_SPEC_RE),
+      ...stripped.matchAll(DYNAMIC_MODULE_SPEC_RE),
+    ]) {
+      const spec = m[1]
+      if (!spec || !spec.startsWith('.')) continue
+      const targetRel = relative(resolvedRoot, resolve(fileDir, spec)).replace(/\\/g, '/')
+      if (!targetRel.startsWith('..') && TEST_FILE_PATH_RE.test(targetRel)) {
+        rootAppImportsTests = true
+      }
+    }
+  }
+  const rootBuckets = hashDirectoryFiles(resolvedRoot, memberDirs, budget, inspectRootFile)
   const rootInstalledDeps = hashInstalledDeps(resolvedRoot)
   if (!rootBuckets || !rootInstalledDeps) return null
   byDir.set(resolvedRoot, {
@@ -5557,6 +6092,8 @@ export function computeWorkspaceFingerprints(
     rel: '.',
     ...rootBuckets,
     installedDeps: rootInstalledDeps,
+    ...(rootAppImportsTests ? { appImportsTests: true } : {}),
+    ...(rootHasUiDeps ? { hasUiDeps: true } : {}),
   })
   directDeps.set(resolvedRoot, null)
 
@@ -5566,6 +6103,8 @@ export function computeWorkspaceFingerprints(
     const record: DirectDepRecord | null = isJsNodeMember
       ? { siblings: new Set<string>(), dependsOnRootSource: false, uncertain: false }
       : null
+    let memberAppImportsTests = false
+    let memberHasUiDeps = false
 
     const recordExternalPath = (
       baseDir: string,
@@ -5617,6 +6156,14 @@ export function computeWorkspaceFingerprints(
             const depsObj = parsed[field]
             if (!depsObj || typeof depsObj !== 'object' || Array.isArray(depsObj)) continue
             for (const [depName, depSpec] of Object.entries(depsObj as Record<string, unknown>)) {
+              if (
+                depName.startsWith('@molecule/app-') ||
+                /^(?:react|react-dom|vue|svelte|solid-js|preact|vite|next|nuxt|astro)$/.test(
+                  depName,
+                )
+              ) {
+                memberHasUiDeps = true
+              }
               const sibByName = memberByName.get(depName)
               if (sibByName && sibByName !== pkgDir) {
                 record.siblings.add(sibByName)
@@ -5710,6 +6257,12 @@ export function computeWorkspaceFingerprints(
       const inspectSpecifier = (spec: string): void => {
         if (!spec || record.uncertain) return
         if (spec.startsWith('.')) {
+          if (!TEST_FILE_PATH_RE.test(rel)) {
+            const targetRel = relative(pkgDir, resolve(fileDir, spec)).replace(/\\/g, '/')
+            if (!targetRel.startsWith('..') && TEST_FILE_PATH_RE.test(targetRel)) {
+              memberAppImportsTests = true
+            }
+          }
           recordExternalPath(fileDir, spec, false)
           return
         }
@@ -5737,6 +6290,7 @@ export function computeWorkspaceFingerprints(
       new Set<string>(),
       budget,
       record ? inspectMemberFile : undefined,
+      pkg.rel === '.' ? '' : pkg.rel.replace(/\\/g, '/'),
     )
     const installedDeps = hashInstalledDeps(pkgDir)
     if (!buckets || !installedDeps) return null
@@ -5745,6 +6299,8 @@ export function computeWorkspaceFingerprints(
       rel: pkg.rel,
       ...buckets,
       installedDeps,
+      ...(memberAppImportsTests ? { appImportsTests: true } : {}),
+      ...(memberHasUiDeps ? { hasUiDeps: true } : {}),
     })
     if (record && !existsSync(join(pkgDir, 'package.json'))) {
       record.uncertain = true
@@ -5861,14 +6417,193 @@ function stepCacheSlot(step: ScriptCheckStep): string {
   return `${resolve(step.dir)}\0${step.kind}\0${step.name}`
 }
 
-function computeStepCacheKey(
+interface StepCacheSnapshot {
+  key: string
+  buckets: Record<string, string>
+  sourceFiles?: Record<string, string>
+  configFiles?: Record<string, string>
+}
+
+const OTHER_INVALIDATION_BUCKET_LABELS: ReadonlyArray<readonly [string, string]> = [
+  ['testSource', 'test source'],
+  ['buildOutput', 'build output'],
+  ['pkgDeps', 'dependencies'],
+  ['rootConfig', 'root config/deps'],
+  ['docs', 'docs'],
+  ['siblings', 'dependent workspace'],
+  ['commandEnv', 'command/env'],
+]
+
+function diffFileDigestMaps(
+  prev: Readonly<Record<string, string>> | undefined,
+  next: Readonly<Record<string, string>> | undefined,
+): string[] {
+  if (!prev || !next) return []
+  const changed: string[] = []
+  const keys = new Set([...Object.keys(prev), ...Object.keys(next)])
+  for (const key of [...keys].sort((a, b) => a.localeCompare(b))) {
+    if (prev[key] !== next[key]) changed.push(key)
+  }
+  return changed
+}
+
+function formatBoundedChangedPaths(paths: readonly string[]): string {
+  if (paths.length === 0) return ''
+  const shown = paths.slice(0, MAX_INVALIDATION_PATHS)
+  const extra = paths.length > shown.length ? `, +${paths.length - shown.length} more` : ''
+  return `: ${shown.join(', ')}${extra}`
+}
+
+function describeStepInvalidationReason(
+  prev:
+    | {
+        buckets?: Readonly<Record<string, string>>
+        sourceFiles?: Readonly<Record<string, string>>
+        configFiles?: Readonly<Record<string, string>>
+      }
+    | undefined,
+  next:
+    | {
+        buckets?: Readonly<Record<string, string>>
+        sourceFiles?: Readonly<Record<string, string>>
+        configFiles?: Readonly<Record<string, string>>
+      }
+    | undefined,
+): string | undefined {
+  const prevBuckets = prev?.buckets
+  const nextBuckets = next?.buckets
+  if (!prevBuckets || !nextBuckets) return 'inputs changed'
+
+  const prevSource = prevBuckets.packageSource ?? prevBuckets.appSource
+  const nextSource = nextBuckets.packageSource ?? nextBuckets.appSource
+  const sourceChanged = prevSource !== nextSource
+  const configChanged = prevBuckets.pkgConfig !== nextBuckets.pkgConfig
+
+  const otherChanged: string[] = []
+  for (const [bucket, label] of OTHER_INVALIDATION_BUCKET_LABELS) {
+    if (prevBuckets[bucket] !== nextBuckets[bucket]) {
+      otherChanged.push(label)
+    }
+  }
+
+  const changedPaths: string[] = []
+  if (sourceChanged) {
+    changedPaths.push(...diffFileDigestMaps(prev?.sourceFiles, next?.sourceFiles))
+  }
+  if (configChanged) {
+    changedPaths.push(...diffFileDigestMaps(prev?.configFiles, next?.configFiles))
+  }
+  const pathSuffix = formatBoundedChangedPaths(changedPaths)
+
+  if (sourceChanged && configChanged) {
+    if (otherChanged.length === 0) {
+      return `Package source and configuration changed${pathSuffix}`
+    }
+    const extra = otherChanged.length > 1 ? `, +${otherChanged.length - 1} more` : ''
+    return `Package source and configuration, ${otherChanged[0]}${extra} changed${pathSuffix}`
+  }
+  if (sourceChanged) {
+    if (otherChanged.length === 0) {
+      return `Package source changed${pathSuffix}`
+    }
+    const extra = otherChanged.length > 1 ? `, +${otherChanged.length - 1} more` : ''
+    return `Package source, ${otherChanged[0]}${extra} changed${pathSuffix}`
+  }
+  if (configChanged) {
+    if (otherChanged.length === 0) {
+      return `Package configuration changed${pathSuffix}`
+    }
+    const extra = otherChanged.length > 1 ? `, +${otherChanged.length - 1} more` : ''
+    return `Package configuration, ${otherChanged[0]}${extra} changed${pathSuffix}`
+  }
+  if (otherChanged.length === 0) return 'inputs changed'
+  if (otherChanged.length <= 2) return `${otherChanged.join(', ')} changed`
+  return `${otherChanged.slice(0, 2).join(', ')}, +${otherChanged.length - 2} more changed`
+}
+
+function unwrapSimpleBuildCommand(
+  step: ScriptCheckStep,
+  pkg: CheckPackage | undefined,
+): string | null {
+  if (!pkg) return null
+  if (step.command === 'npm run --silent build') {
+    if (pkg.scripts.prebuild?.trim() || pkg.scripts.postbuild?.trim()) return null
+    return pkg.scripts.build?.trim() || null
+  }
+  const execMatch = /^npm exec --silent --no -c '([^']+)'$/.exec(step.command)
+  if (execMatch?.[1]) return execMatch[1].trim()
+  return null
+}
+
+/**
+ * Conservatively determine whether a `build` step provably excludes test files (`testSource`):
+ * - Returns `false` if `typecheckFromBuild` is active (build also credits typecheck) or any
+ *   production source file imports a test-classified path (`appImportsTests`).
+ * - Returns `true` ONLY for plain `vite build` commands (with no `tsc` or shell chaining) OR
+ *   plain `tsc -p <tsconfig>` commands whose parsed `tsconfig` explicitly excludes test files
+ *   (`__tests__` + `.test.` + `.spec.`).
+ */
+function buildExcludesTestSource(
+  step: ScriptCheckStep,
+  pkg: CheckPackage | undefined,
+  pkgFp: PackageInputFingerprint,
+): boolean {
+  if (step.typecheckFromBuild === true || pkgFp.appImportsTests === true) return false
+  const cmd = unwrapSimpleBuildCommand(step, pkg)
+  if (!cmd || /[;&|<>`$\n\r]/.test(cmd)) return false
+  const words = normalizeShellCommand(cmd).split(' ').filter(Boolean)
+  let idx = 0
+  while (idx < words.length && ENV_ASSIGNMENT_RE.test(words[idx]!)) idx++
+  if (words[idx] === 'npx') {
+    idx++
+    while (idx < words.length && (words[idx] === '--no-install' || words[idx] === '--no')) idx++
+  }
+  const bin = words[idx]
+  if (!bin) return false
+  const baseBin = bin.replace(/^(?:\.\/)?node_modules\/\.bin\//, '')
+  if (baseBin === 'vite' && words[idx + 1] === 'build') {
+    return true
+  }
+  if (baseBin === 'tsc') {
+    let projectPath: string | undefined
+    for (let i = idx + 1; i < words.length; i++) {
+      const flag = words[i]!
+      if ((flag === '-p' || flag === '--project') && words[i + 1]) {
+        projectPath = words[++i]
+      } else if (flag.startsWith('--project=')) {
+        projectPath = flag.slice('--project='.length)
+      }
+    }
+    const cfgFile = resolve(step.dir, projectPath ?? 'tsconfig.json')
+    if (!existsSync(cfgFile)) return false
+    try {
+      const parsed = ts.parseConfigFileTextToJson(cfgFile, readFileSync(cfgFile, 'utf8'))
+      if (parsed.error || !parsed.config || typeof parsed.config !== 'object') return false
+      const exclude = (parsed.config as { exclude?: unknown }).exclude
+      if (!Array.isArray(exclude)) return false
+      const patterns = exclude.filter((entry): entry is string => typeof entry === 'string')
+      const excludesTestsDir = patterns.some((p) => /__tests__/.test(p))
+      const excludesTestFiles = patterns.some((p) => /\.test\./.test(p))
+      const excludesSpecFiles = patterns.some((p) => /\.spec\./.test(p))
+      return excludesTestsDir && excludesTestFiles && excludesSpecFiles
+    } catch (_error) {
+      return false
+    }
+  }
+  return false
+}
+
+function computeStepCacheSnapshot(
   step: ScriptCheckStep,
   packages: readonly CheckPackage[],
   fingerprints: WorkspaceFingerprints | null,
   options: { e2eFilter?: string; overrideBuildOutput?: string | null } = {},
-): string | null {
+): StepCacheSnapshot | null {
   if (!fingerprints) return null
-  if (step.fix === true || step.mutatesFiles === true) return null
+  // `e2e` with `fix: true` only permits browser provisioning; `lint` with `mutatesFiles: true`
+  // can safely reuse a passing post-fix verdict when the workspace has not changed since the pass.
+  if (step.fix === true && step.kind !== 'e2e') return null
+  if (step.mutatesFiles === true && step.kind !== 'lint') return null
   if (step.kind === 'e2e' && Boolean(process.env.APP_BASE?.trim())) return null
   const pkgFp = fingerprints.byDir.get(resolve(step.dir))
   const rootFp = fingerprints.byDir.get(fingerprints.rootDir)
@@ -5876,6 +6611,12 @@ function computeStepCacheKey(
 
   const sortedAll = [...fingerprints.byDir.values()].sort((a, b) => a.rel.localeCompare(b.rel))
   const envSig = CACHE_RELEVANT_ENV_KEYS.map((key) => `${key}=${process.env[key] ?? ''}`).join('\0')
+  const commandEnvSig = createHash('sha256')
+    .update(
+      `v${VERDICT_CACHE_SCHEMA_VERSION}|${step.kind}|${resolve(step.dir)}|${step.command}|${options.e2eFilter ?? ''}|${process.version}|${envSig}`,
+    )
+    .digest('hex')
+  const rootConfigSig = `${rootFp.configAndScripts}:${rootFp.installedDeps}`
   const hash = createHash('sha256')
   hash.update(
     `v${VERDICT_CACHE_SCHEMA_VERSION}|${step.kind}|${resolve(step.dir)}|${step.command}|${options.e2eFilter ?? ''}|${process.version}|${envSig}\n`,
@@ -5883,55 +6624,114 @@ function computeStepCacheKey(
   hash.update(`root:${rootFp.configAndScripts}:${rootFp.installedDeps}\n`)
   hash.update(`pkg:${pkgFp.configAndScripts}:${pkgFp.installedDeps}\n`)
 
-  const hashScopedDependencies = (): void => {
+  const computeScopedDependenciesDigest = (): string => {
+    const depHash = createHash('sha256')
     const closure = fingerprints.dependenciesByDir.get(pkgFp.dir)
     if (!closure) {
-      hash.update('scope:all\n')
+      depHash.update('scope:all\n')
       if (pkgFp.dir !== rootFp.dir) {
-        hash.update(`rootApp:${rootFp.appSource}\n`)
+        depHash.update(`rootApp:${rootFp.appSource}\n`)
       }
       for (const other of sortedAll) {
         if (other.dir === pkgFp.dir) continue
-        hash.update(
+        depHash.update(
           `sib:${other.rel}:${other.configAndScripts}:${other.appSource}:${other.installedDeps}\n`,
         )
       }
-      return
+      return depHash.digest('hex')
     }
-    hash.update(`scope:closure:${closure.dependsOnRootSource ? 'rootApp' : 'isolated'}\n`)
+    depHash.update(`scope:closure:${closure.dependsOnRootSource ? 'rootApp' : 'isolated'}\n`)
     if (closure.dependsOnRootSource) {
-      hash.update(`rootApp:${rootFp.appSource}\n`)
+      depHash.update(`rootApp:${rootFp.appSource}\n`)
     }
     for (const sibDir of closure.siblings) {
       const other = fingerprints.byDir.get(sibDir)
       if (!other) {
         for (const fallback of sortedAll) {
           if (fallback.dir === pkgFp.dir) continue
-          hash.update(
+          depHash.update(
             `sib:${fallback.rel}:${fallback.configAndScripts}:${fallback.appSource}:${fallback.installedDeps}\n`,
           )
         }
-        return
+        return depHash.digest('hex')
       }
-      hash.update(
+      depHash.update(
         `dep:${other.rel}:${other.configAndScripts}:${other.appSource}:${other.installedDeps}\n`,
       )
     }
+    return depHash.digest('hex')
+  }
+
+  const baseBuckets: Record<string, string> = {
+    commandEnv: commandEnvSig,
+    rootConfig: rootConfigSig,
+    pkgConfig: pkgFp.configAndScripts,
+    pkgDeps: pkgFp.installedDeps,
+  }
+
+  const fileMeta = {
+    ...(pkgFp.sourceFiles ? { sourceFiles: pkgFp.sourceFiles } : {}),
+    ...(pkgFp.configFiles ? { configFiles: pkgFp.configFiles } : {}),
   }
 
   if (step.kind === 'typecheck') {
-    hash.update(`app:${pkgFp.appSource}|test:${pkgFp.testSource}\n`)
-    hashScopedDependencies()
-    return hash.digest('hex')
+    const siblingsSig = computeScopedDependenciesDigest()
+    hash.update(`app:${pkgFp.appSource}|test:${pkgFp.testSource}|deps:${siblingsSig}\n`)
+    return {
+      key: hash.digest('hex'),
+      buckets: {
+        ...baseBuckets,
+        packageSource: pkgFp.appSource,
+        testSource: pkgFp.testSource,
+        siblings: siblingsSig,
+      },
+      ...fileMeta,
+    }
   }
 
   if (step.kind === 'lint') {
-    for (const p of sortedAll) {
-      hash.update(
-        `all:${p.rel}:${p.configAndScripts}:${p.appSource}:${p.testSource}:${p.docs}:${p.installedDeps}\n`,
-      )
+    const hasAppSibling = sortedAll.some(
+      (p) => p.dir !== rootFp.dir && (p.rel === 'app' || p.hasUiDeps === true),
+    )
+    const isIsolatedApiMember = pkgFp.dir !== rootFp.dir && !pkgFp.hasUiDeps && hasAppSibling
+    const scopedDepsSig = computeScopedDependenciesDigest()
+    const sibHash = createHash('sha256')
+    sibHash.update(`deps:${scopedDepsSig}\n`)
+    if (!isIsolatedApiMember && pkgFp.dir !== rootFp.dir) {
+      // UI members read root README.md and root e2e/ during static quality checks, and may read
+      // sibling `api/` handlers/contracts/package.json even without a direct TS import.
+      sibHash.update(`rootDocs:${rootFp.docs}:rootTests:${rootFp.testSource}\n`)
+      for (const other of sortedAll) {
+        if (other.dir === pkgFp.dir || other.dir === rootFp.dir || other.hasUiDeps) continue
+        sibHash.update(
+          `apiSib:${other.rel}:${other.configAndScripts}:${other.appSource}:${other.installedDeps}\n`,
+        )
+      }
+    } else if (pkgFp.dir === rootFp.dir) {
+      for (const other of sortedAll) {
+        if (other.dir === pkgFp.dir) continue
+        sibHash.update(
+          `all:${other.rel}:${other.configAndScripts}:${other.appSource}:${other.testSource}:${other.docs}:${other.installedDeps}\n`,
+        )
+      }
     }
-    return hash.digest('hex')
+    const siblingsSig = sibHash.digest('hex')
+    const ownDocsSig =
+      pkgFp.dir === rootFp.dir || isIsolatedApiMember ? pkgFp.docs : `${pkgFp.docs}:${rootFp.docs}`
+    hash.update(
+      `lint:${pkgFp.rel}:${pkgFp.appSource}:${pkgFp.testSource}:${ownDocsSig}:sib:${siblingsSig}\n`,
+    )
+    return {
+      key: hash.digest('hex'),
+      buckets: {
+        ...baseBuckets,
+        packageSource: pkgFp.appSource,
+        testSource: pkgFp.testSource,
+        docs: ownDocsSig,
+        siblings: siblingsSig,
+      },
+      ...fileMeta,
+    }
   }
 
   if (step.kind === 'build') {
@@ -5940,18 +6740,42 @@ function computeStepCacheKey(
         ? options.overrideBuildOutput
         : computeBuildOutputDigest(step.dir, step.outDirs ?? DEFAULT_BUILD_OUT_DIRS)
     if (!outDigest) return null
-    hash.update(`app:${pkgFp.appSource}|test:${pkgFp.testSource}|out:${outDigest}\n`)
-    hashScopedDependencies()
-    return hash.digest('hex')
+    const siblingsSig = computeScopedDependenciesDigest()
+    const stepPkg = packages.find((item) => resolve(item.dir) === pkgFp.dir)
+    const excludesTests = buildExcludesTestSource(step, stepPkg, pkgFp)
+    const testSig = excludesTests ? 'excluded' : pkgFp.testSource
+    hash.update(`app:${pkgFp.appSource}|test:${testSig}|out:${outDigest}|deps:${siblingsSig}\n`)
+    return {
+      key: hash.digest('hex'),
+      buckets: {
+        ...baseBuckets,
+        packageSource: pkgFp.appSource,
+        testSource: testSig,
+        buildOutput: outDigest,
+        siblings: siblingsSig,
+      },
+      ...fileMeta,
+    }
   }
 
   if (step.kind === 'unit') {
-    hash.update(`app:${pkgFp.appSource}|test:${pkgFp.testSource}\n`)
-    hashScopedDependencies()
-    return hash.digest('hex')
+    const siblingsSig = computeScopedDependenciesDigest()
+    hash.update(`app:${pkgFp.appSource}|test:${pkgFp.testSource}|deps:${siblingsSig}\n`)
+    return {
+      key: hash.digest('hex'),
+      buckets: {
+        ...baseBuckets,
+        packageSource: pkgFp.appSource,
+        testSource: pkgFp.testSource,
+        siblings: siblingsSig,
+      },
+      ...fileMeta,
+    }
   }
 
   if (step.kind === 'e2e') {
+    const outHash = createHash('sha256')
+    const sibHash = createHash('sha256')
     for (const p of sortedAll) {
       const pkg = packages.find((item) => resolve(item.dir) === p.dir)
       const outDigest = pkg?.scripts.build
@@ -5960,8 +6784,25 @@ function computeStepCacheKey(
       hash.update(
         `e2e:${p.rel}:${p.configAndScripts}:${p.appSource}:${p.testSource}:${p.docs}:${p.installedDeps}:out:${outDigest}\n`,
       )
+      outHash.update(`${p.rel}:${outDigest}\n`)
+      if (p.dir !== pkgFp.dir) {
+        sibHash.update(
+          `e2e:${p.rel}:${p.configAndScripts}:${p.appSource}:${p.testSource}:${p.docs}:${p.installedDeps}\n`,
+        )
+      }
     }
-    return hash.digest('hex')
+    return {
+      key: hash.digest('hex'),
+      buckets: {
+        ...baseBuckets,
+        packageSource: pkgFp.appSource,
+        testSource: pkgFp.testSource,
+        docs: pkgFp.docs,
+        buildOutput: outHash.digest('hex'),
+        siblings: sibHash.digest('hex'),
+      },
+      ...fileMeta,
+    }
   }
 
   return null
@@ -6320,6 +7161,23 @@ export type CheckProgress =
  * @param options - `budgetMs`, `signal`, `onProgress`, `onWait`, `sandboxMarkerPath`, `noCache`.
  * @returns `{ ok, report, results }`, or `{ error }` when nothing could be discovered.
  */
+/**
+ * Compute the maximum number of CPU-heavy check steps (`typecheck`, `lint`, `build`, `unit`, `e2e`)
+ * allowed to execute concurrently. Bounding concurrency prevents 8-way CPU starvation on small
+ * 2-vCPU sandboxes (where unconstrained parallel tsc/eslint/vite/vitest runs push unit tests past
+ * their 30s timeout) while still utilizing multi-core developer machines.
+ */
+export function resolveMaxConcurrentCheckSteps(cpuCount?: number, explicitMax?: number): number {
+  if (explicitMax !== undefined && Number.isFinite(explicitMax) && explicitMax >= 1) {
+    return Math.floor(explicitMax)
+  }
+  const detected =
+    cpuCount !== undefined && Number.isFinite(cpuCount) && cpuCount >= 1
+      ? Math.floor(cpuCount)
+      : Math.max(1, availableParallelism())
+  return Math.max(2, Math.min(4, detected))
+}
+
 export async function runCheckLocal(
   root: string,
   input: CheckInput,
@@ -6330,6 +7188,8 @@ export async function runCheckLocal(
     onWait?: (holder: number) => void
     sandboxMarkerPath?: string
     noCache?: boolean
+    maxConcurrency?: number
+    browserPreflightRunner?: BrowserPreflightRunner
   } = {},
 ): Promise<{ ok: boolean; report: string; results: CheckStepResult[] } | { error: string }> {
   const budgetMs = options.budgetMs ?? 15 * 60_000
@@ -6464,6 +7324,8 @@ async function executePlannedCheck(
     signal?: AbortSignal
     onProgress?: (event: CheckProgress) => void
     sandboxMarkerPath?: string
+    maxConcurrency?: number
+    browserPreflightRunner?: BrowserPreflightRunner
   },
 ): Promise<{ ok: boolean; report: string; results: CheckStepResult[] }> {
   const started = Date.now()
@@ -6490,18 +7352,22 @@ async function executePlannedCheck(
   if (remaining <= 0) expire()
 
   const results = new Map<PlannedCheckStep, CheckStepResult>()
+  const browserPreflightCache: CoalescedBrowserPreflightEntry[] = []
+  const browserPreflightRunner = options.browserPreflightRunner ?? preflightPlaywrightReadiness
   const useCache = noCache !== true
   const fingerprints = useCache ? computeWorkspaceFingerprints(root, packages) : null
   const verdictCache = useCache ? readVerdictCache(root) : null
   let cacheDirty = false
-  const initialCacheKeys = new Map<ScriptCheckStep, string>()
+  const initialCacheSnapshots = new Map<ScriptCheckStep, StepCacheSnapshot>()
+  const invalidationReasons = new Map<PlannedCheckStep, string>()
+  let mutatingLintRan = false
 
-  // Pre-compute fail-closed input keys BEFORE mutating extraEnv with ephemeral ports.
+  // Pre-compute fail-closed input snapshots BEFORE mutating extraEnv with ephemeral ports.
   if (useCache && fingerprints && verdictCache) {
     for (const step of plan.steps) {
       if (step.kind === 'serve' || step.kind === 'preflight-browser') continue
-      const key = computeStepCacheKey(step, packages, fingerprints, { e2eFilter: e2e })
-      if (key) initialCacheKeys.set(step, key)
+      const snapshot = computeStepCacheSnapshot(step, packages, fingerprints, { e2eFilter: e2e })
+      if (snapshot) initialCacheSnapshots.set(step, snapshot)
     }
   }
 
@@ -6509,11 +7375,25 @@ async function executePlannedCheck(
   const tryReuseStep = (step: PlannedCheckStep): boolean => {
     if (!useCache || !verdictCache) return false
     if (step.kind === 'serve' || step.kind === 'preflight-browser') return false
-    const key = initialCacheKeys.get(step)
-    if (!key) return false
+    const snapshot = mutatingLintRan
+      ? computeStepCacheSnapshot(step, packages, computeWorkspaceFingerprints(root, packages), {
+          e2eFilter: e2e,
+        })
+      : (initialCacheSnapshots.get(step) ?? null)
     const slot = stepCacheSlot(step)
     const cached = verdictCache.entries[slot]
-    if (!cached || cached.inputKey !== key) return false
+    if (!snapshot) {
+      if (cached && step.kind === 'build') {
+        invalidationReasons.set(step, 'build output missing')
+      }
+      return false
+    }
+    if (!cached) return false
+    if (cached.inputKey !== snapshot.key) {
+      const reason = describeStepInvalidationReason(cached, snapshot)
+      if (reason) invalidationReasons.set(step, reason)
+      return false
+    }
     reusedSteps.add(step)
     const reusedResult: CheckStepResult = {
       kind: step.kind,
@@ -6542,8 +7422,8 @@ async function executePlannedCheck(
   if (!controller.signal.aborted) {
     for (const step of plan.steps) {
       if (step.kind !== 'lint') continue
-      if (step.fix === true || step.mutatesFiles === true) continue
       if (tryReuseStep(step)) continue
+      if (step.fix === true || step.mutatesFiles === true) continue
       const quality = runStaticQualityChecks(root, step.dir)
       precomputedQuality.set(step, quality)
       if (quality.errors.length > 0) {
@@ -6583,7 +7463,8 @@ async function executePlannedCheck(
   const recordStepVerdict = (step: PlannedCheckStep, result: CheckStepResult): void => {
     if (!useCache || !verdictCache) return
     if (step.kind === 'serve' || step.kind === 'preflight-browser') return
-    if (step.fix === true || step.mutatesFiles === true) return
+    if (step.fix === true && step.kind !== 'e2e') return
+    if (step.mutatesFiles === true && step.kind !== 'lint') return
     const slot = stepCacheSlot(step)
     if (result.status !== 'passed') {
       if (slot in verdictCache.entries) {
@@ -6592,22 +7473,25 @@ async function executePlannedCheck(
       }
       return
     }
-    let key: string | null = initialCacheKeys.get(step) ?? null
+    let snapshot: StepCacheSnapshot | null = initialCacheSnapshots.get(step) ?? null
     if (step.kind === 'build') {
       const postDigest = computeBuildOutputDigest(step.dir, step.outDirs ?? DEFAULT_BUILD_OUT_DIRS)
       if (!postDigest) return
       const freshFp = computeWorkspaceFingerprints(root, packages)
-      key = computeStepCacheKey(step, packages, freshFp, {
+      snapshot = computeStepCacheSnapshot(step, packages, freshFp, {
         e2eFilter: e2e,
         overrideBuildOutput: postDigest,
       })
-    } else if (step.kind === 'e2e') {
+    } else if (step.kind === 'e2e' || step.mutatesFiles === true || mutatingLintRan) {
       const freshFp = computeWorkspaceFingerprints(root, packages)
-      key = computeStepCacheKey(step, packages, freshFp, { e2eFilter: e2e })
+      snapshot = computeStepCacheSnapshot(step, packages, freshFp, { e2eFilter: e2e })
     }
-    if (!key) return
+    if (!snapshot) return
     verdictCache.entries[slot] = {
-      inputKey: key,
+      inputKey: snapshot.key,
+      buckets: snapshot.buckets,
+      ...(snapshot.sourceFiles ? { sourceFiles: snapshot.sourceFiles } : {}),
+      ...(snapshot.configFiles ? { configFiles: snapshot.configFiles } : {}),
       kind: step.kind,
       name: step.name,
       ...(result.summary ? { summary: result.summary } : {}),
@@ -6623,40 +7507,71 @@ async function executePlannedCheck(
   const hasParallelSteps =
     plan.steps.filter((s) => s.kind !== 'serve' && s.kind !== 'preflight-browser').length > 1
 
+  const maxConcurrentHeavySteps = resolveMaxConcurrentCheckSteps(undefined, options.maxConcurrency)
+  let activeHeavySteps = 0
+  const heavyStepQueue: Array<() => void> = []
+  const withHeavyStepSlot = async <T>(fn: () => Promise<T>): Promise<T> => {
+    while (activeHeavySteps >= maxConcurrentHeavySteps) {
+      await new Promise<void>((resolveSlot) => heavyStepQueue.push(resolveSlot))
+    }
+    activeHeavySteps++
+    try {
+      return await fn()
+    } finally {
+      activeHeavySteps--
+      heavyStepQueue.shift()?.()
+    }
+  }
+
   const run = async (step: PlannedCheckStep): Promise<void> => {
     if (reusedSteps.has(step) || deferredSteps.has(step)) return
     if (tryReuseStep(step)) return
-    options.onProgress?.({ type: 'start', step })
-    const stepStarted = Date.now()
-    let result: CheckStepResult
-    const execStep =
-      hasParallelSteps && step.kind === 'unit'
-        ? boundParallelVitestStep(step, packagesByDir.get(step.dir))
-        : step
-    try {
-      result = await runStep(
-        root,
-        execStep,
-        controller.signal,
-        (text) => options.onProgress?.({ type: 'note', step, text }),
-        options.sandboxMarkerPath,
-        precomputedQuality.get(step),
-      )
-    } catch (error) {
-      const msg = error instanceof Error ? error.message : String(error)
-      result = {
-        kind: step.kind,
-        name: step.name,
-        status: 'error',
-        durationMs: Date.now() - stepStarted,
-        errors: [clip(msg)],
-        errorTotal: 1,
-        logPath: step.logPath,
-      }
+    if (step.kind === 'lint' && step.mutatesFiles === true) {
+      mutatingLintRan = true
     }
-    results.set(step, result)
-    recordStepVerdict(step, result)
-    options.onProgress?.({ type: 'finish', step, result })
+    const execute = async (): Promise<void> => {
+      if (reusedSteps.has(step) || deferredSteps.has(step)) return
+      options.onProgress?.({ type: 'start', step })
+      const stepStarted = Date.now()
+      let result: CheckStepResult
+      const execStep =
+        hasParallelSteps && step.kind === 'unit'
+          ? boundParallelVitestStep(step, packagesByDir.get(step.dir))
+          : step
+      try {
+        result = await runStep(
+          root,
+          execStep,
+          controller.signal,
+          (text) => options.onProgress?.({ type: 'note', step, text }),
+          options.sandboxMarkerPath,
+          precomputedQuality.get(step),
+          browserPreflightCache,
+          browserPreflightRunner,
+        )
+      } catch (error) {
+        const msg = error instanceof Error ? error.message : String(error)
+        result = {
+          kind: step.kind,
+          name: step.name,
+          status: 'error',
+          durationMs: Date.now() - stepStarted,
+          errors: [clip(msg)],
+          errorTotal: 1,
+          logPath: step.logPath,
+        }
+      }
+      const rerunReason = invalidationReasons.get(step)
+      if (rerunReason) result.rerunReason = rerunReason
+      results.set(step, result)
+      recordStepVerdict(step, result)
+      options.onProgress?.({ type: 'finish', step, result })
+    }
+    if (step.kind === 'serve' || step.kind === 'preflight-browser') {
+      await execute()
+      return
+    }
+    await withHeavyStepSlot(execute)
   }
 
   const serialDirs = new Set(
@@ -6741,9 +7656,15 @@ async function executePlannedCheck(
     ...lints,
     ...serialized.filter(({ step }) => step.kind === 'lint').map(({ done }) => done),
   ])
-  // Wait for both build and lint before starting e2e: Playwright creates and removes
-  // test-results/ during a run, which otherwise races eslint directory walks (ENOENT).
-  const e2eReady = Promise.allSettled([buildsDone, lintsDone])
+  // Run `preflight-browser` before `e2e` so `runPreflightBrowserStep` populates
+  // `browserPreflightCache` once and `runStep` reuses the exact same readiness verdict.
+  const preflights = other
+    .filter((step) => step.kind === 'preflight-browser')
+    .map((step) => run(step))
+  const preflightsDone = Promise.allSettled(preflights)
+  // Wait for build, lint, and any explicit preflight-browser step before starting e2e: Playwright
+  // creates and removes test-results/ during a run, which otherwise races eslint directory walks (ENOENT).
+  const e2eReady = Promise.allSettled([buildsDone, lintsDone, preflightsDone])
   const serialUnits = other.filter((step) => step.kind === 'unit' && serialDirs.has(step.dir))
   // Go smoke tests apply the database schema. Let those tests finish before a
   // server starts and applies the same schema against a shared test database.
@@ -6754,14 +7675,18 @@ async function executePlannedCheck(
   const running = [
     serveReady,
     lintsDone,
+    preflightsDone,
     ...serialized.map(({ done }) => done),
     ...other
       .filter(
-        (step) => step.kind !== 'build' && step.kind !== 'lint' && !serialUnits.includes(step),
+        (step) =>
+          step.kind !== 'build' &&
+          step.kind !== 'lint' &&
+          step.kind !== 'preflight-browser' &&
+          !serialUnits.includes(step),
       )
       .map((step) => {
         if (step.kind === 'serve') return serveReady.then(() => run(step))
-        if (step.kind === 'preflight-browser') return run(step)
         if (step.kind === 'e2e') {
           return e2eReady.then(async () => {
             if (deferredSteps.has(step)) return

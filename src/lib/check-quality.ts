@@ -25,10 +25,26 @@ import { fileURLToPath } from 'node:url'
 import { CLI_COMMAND } from '#cli-command'
 import { ts } from 'ts-morph'
 
-import { findUnbondedCores } from './capability-map.js'
+import {
+  CORE_EXPORT_PROVIDER_METADATA,
+  type CoreExportProviderRequirement,
+  type CoreProviderUsageVerdict,
+  evaluateCoreProviderUsage,
+  findUnbondedCores,
+  resolveCoreExportProviderRequirement,
+} from './capability-map.js'
 import { analyzeAppCssPolicy, type CssPolicyFileInput } from './check-css-policy.js'
+import { requiredMoleculePeers } from './peer-closure.js'
 import { getRawRegistry } from './registry.js'
-import { findUnusedMoleculePackages } from './remove-package.js'
+import { analyzeUnusedMoleculePackages } from './remove-package.js'
+
+export {
+  CORE_EXPORT_PROVIDER_METADATA,
+  type CoreExportProviderRequirement,
+  type CoreProviderUsageVerdict,
+  evaluateCoreProviderUsage,
+  resolveCoreExportProviderRequirement,
+}
 
 const IGNORED_DIRS = new Set([
   'node_modules',
@@ -141,37 +157,6 @@ function collectPlaywrightE2eSources(
     .map((f) => stripCommentsPreservingLines(readFileSync(f, 'utf8')))
     .join('\n')
   return { files, combined }
-}
-
-/** Extract distinct non-auth/non-API route paths navigated or asserted in Playwright E2E specs. */
-function extractPlaywrightTestedRoutes(e2eSrc: string): Set<string> {
-  const routes = new Set<string>()
-  if (!e2eSrc) return routes
-  const normalized = e2eSrc.replace(/\$\{[^}]+\}/g, ':param')
-  const callSnippets =
-    normalized.match(
-      /(?:goto|toHaveURL|waitForURL|navigate|pushState|replaceState)\s*\([^)\n]{1,200}\)/g,
-    ) ?? []
-  for (const snippet of callSnippets) {
-    const pathMatches =
-      snippet.match(
-        /['"`](?:https?:\/\/[^/'"`]+|:param)?(\/(?!api\/|login\b|signup\b|register\b)[a-z][a-z0-9/_:-]*)(?:[?#][^'"`]*)?['"`]/gi,
-      ) ?? []
-    for (const raw of pathMatches) {
-      const inner = raw
-        .slice(1, -1)
-        .replace(/^(?:https?:\/\/[^/]+|:param)/i, '')
-        .replace(/[?#].*$/, '')
-      if (inner) routes.add(inner)
-    }
-    const regexMatches =
-      snippet.match(/\/\\\/(?!api\\\/|login\b|signup\b|register\b)([a-z][a-z0-9_-]*)/gi) ?? []
-    for (const rm of regexMatches) {
-      const seg = rm.replace(/^\/\\\//, '/')
-      if (seg) routes.add(seg)
-    }
-  }
-  return routes
 }
 
 /** Extract npm package name from a module specifier, or null for relative/builtin/virtual paths. */
@@ -5338,11 +5323,3390 @@ function findScratchGeneratedArtifacts(scratchDir: string): string[] {
   return found.sort()
 }
 
+/** Structured diagnostic record emitted by Molecule static quality checks. */
+export interface StaticQualityDiagnostic {
+  /** Diagnostic origin so callers distinguish platform checks from node_modules lint rules. */
+  source: 'molecule-static-quality'
+  /** Stable rule identifier (e.g. `query-error-state`, `query-error-retry`, `domain-page-coverage`). */
+  ruleId: string
+  /** Finding severity. */
+  severity: 'error' | 'warning'
+  /** Project-relative POSIX file path. */
+  file: string
+  /** 1-based line number. */
+  line: number
+  /** Full human- and agent-readable message. */
+  message: string
+  /** Stable remediation bucket key so distinct remedies under one rule never collapse. */
+  remediationKey: string
+  /** Query or symbol binding name when applicable. */
+  binding?: string
+  /** Actionable remediation summary. */
+  remedy?: string
+  /** Optional path to the static quality log file. */
+  logPath?: string
+}
+
 export interface StaticQualityResult {
   /** Blocking defects that fail the `lint` check step. */
   errors: string[]
   /** Actionable non-blocking quality warnings reported alongside lint output. */
   warnings: string[]
+  /** Structured metadata for self-attributed diagnostics when present. */
+  diagnostics?: StaticQualityDiagnostic[]
+}
+
+const STATIC_QUALITY_RULE_PATTERNS: ReadonlyArray<readonly [RegExp, string]> = [
+  [
+    /Frontend unit tests cover only|Frontend unit tests only (?:mount scaffold pages|reference \d+ domain)/i,
+    'domain-page-coverage',
+  ],
+  [/Home\.tsx is a primary data-fetching page/i, 'home-page-coverage'],
+  [/never mounts a React component/i, 'ui-test-mount'],
+  [/without simulating user interactions/i, 'ui-test-interaction'],
+  [/return only 401 Unauthorized/i, 'ui-test-401-only'],
+  [/API 500\/network failure and Retry recovery/i, 'ui-test-error-recovery'],
+  [/without <App \/> \/ RouteAccess \/ AuthGuard/i, 'ui-test-auth-guard'],
+  [/HTTP DELETE actions that are never exercised/i, 'ui-test-delete-confirmation'],
+  [/mocks its own app\/src\/lib\//i, 'ui-test-mock-lib'],
+  [/repeat local createRoot\(\) mount boilerplate/i, 'ui-test-duplicate-mount'],
+  [/No frontend unit test files found/i, 'ui-test-missing'],
+  [/without clearing the shared @molecule\/app-query cache/i, 'ui-test-query-cache'],
+  [/localStorage\.clear\(\)/i, 'ui-test-localstorage-clear'],
+  [/Await authClient\.logout\(\)/i, 'ui-test-unawaited-logout'],
+  [/Loose HTTP status assertion/i, 'test-loose-status'],
+  [/Avoid 'any' in tests/i, 'test-any-type'],
+  [/Avoid 'eslint-disable' in tests/i, 'test-eslint-disable'],
+  [/Avoid setTimeout sleep loops in tests/i, 'test-settimeout-sleep'],
+  [/Do not wrap test suites in if \(isVitest/i, 'test-conditional-vitest'],
+  [/contains a NUL byte/i, 'test-nul-byte'],
+  [/as unknown as|double-casts/i, 'no-double-cast'],
+  [/required peer|peerDependencies|@testing-library\/dom/i, 'missing-required-peer'],
+  [/not declared in|undeclared|Imports '[^']+' without declaring it/i, 'undeclared-dependency'],
+  [/Hardcoded Tailwind color/i, 'hardcoded-tailwind-color'],
+  [/Static query principal/i, 'static-query-principal'],
+  [/Do not nest <Button> inside <Link>/i, 'nested-link-button'],
+  [/Do not use <Button onClick=\{\(\) => navigate/i, 'button-navigate'],
+  [/aria-label on a roleless/i, 'roleless-aria-label'],
+  [/non-interactive <span> with cm\.button/i, 'span-button'],
+  [/role='tab' on router <Link>/i, 'link-tab-role'],
+  [/Unchecked 'as Type'|unsafe type assertion/i, 'unchecked-type-cast'],
+  [/Custom stylesheet hardcodes raw RGB\/hex/i, 'css-hardcoded-color'],
+  [/bespoke CSS classes outside theme\.css|custom CSS selector/i, 'css-custom-selector'],
+  [/Large custom stylesheet/i, 'css-large-stylesheet'],
+  [/Split custom stylesheets/i, 'css-split-stylesheets'],
+  [/Pagination \/ Previous-page controls are gated/i, 'pagination-empty-gate'],
+  [/Hardcoded (?:fixed )?limit\/perPage/i, 'pagination-fixed-limit'],
+  [/without Pagination|omits responsive: true|Pagination/i, 'pagination-missing'],
+  [/keepPreviousData: true|!query\.isPreviousData/i, 'keep-previous-data'],
+  [
+    /dangerouslySetInnerHTML|dompurify|sanitize:\s*false|executable DOM HTML injection/i,
+    'unsafe-html',
+  ],
+  [/noValidate|<Form\b/i, 'form-novalidate'],
+  [/<TagInput>/i, 'tag-input-label'],
+  [/repeated.*button.*\.map|\.map\(\).*button/i, 'repeated-map-button'],
+  [/catch-all '\*' 404 route|wildcard '\*' 404 fallback route/i, 'missing-404-route'],
+  [
+    /Header\.tsx mounts \d+ <nav>|Header\.tsx and AppLayout\.tsx render <nav>|custom <nav> alongside <AppHeader>/i,
+    'header-duplicate-nav',
+  ],
+  [/Header\.tsx renders no navigation links/i, 'header-nav-links'],
+  [/Header\.tsx navigation links omit aria-current/i, 'header-aria-current'],
+  [/Header\.tsx uses native <a href=/i, 'header-raw-anchor'],
+  [/Header\.tsx hides primary navigation on mobile/i, 'header-mobile-nav'],
+  [/duplicates auth links/i, 'header-duplicate-auth-links'],
+  [/themeToggle=\{null\}/i, 'theme-toggle'],
+  [/types\/contracts\.ts is unused/i, 'api-contracts-unused'],
+  [/shadows the shared app\/src\/types\/api\.d\.ts/i, 'api-contracts-shadow'],
+  [
+    /never imports shared API contracts|ignore api\/src\/types\/contracts\.ts/i,
+    'api-contracts-not-imported',
+  ],
+  [/Fat API handler|Fat service file/i, 'api-handler-fat'],
+  [/without rate limiting|Do not call @molecule\/api-rate-limit/i, 'api-handler-rate-limit'],
+  [/exposes PUT\/PATCH item editing/i, 'api-handler-update-unwired'],
+  [
+    /exposes DELETE.*no file in app\/src\/|API handler .* exposes DELETE/i,
+    'api-handler-delete-unwired',
+  ],
+  [/No API unit\/integration test files found/i, 'api-test-missing'],
+  [/bare express\(\) app/i, 'api-test-bare-express'],
+  [/POST \/api\/users\/log-in/i, 'api-test-login'],
+  [/only cover happy paths/i, 'api-test-negative-status'],
+  [/never assert 401 Unauthorized/i, 'api-test-401'],
+  [/never assert 400 Bad Request/i, 'api-test-400'],
+  [/never assert 403 Forbidden/i, 'api-test-403'],
+  [/logout-revocation|token revocation/i, 'logout-revocation'],
+  [/DELETE endpoints that are never exercised/i, 'api-test-delete'],
+  [/PUT\/PATCH update endpoints that are never exercised/i, 'api-test-update'],
+  [/closeDefaultPool\(\)|restart persistence/i, 'api-test-restart-persistence'],
+  [/shares one beforeAll\(\) database\/server/i, 'api-test-shared-beforeall'],
+  [/hardcodes a live dev server URL/i, 'api-test-live-url'],
+  [/reads gitignored \.env directly/i, 'api-test-env-file'],
+  [/SQLite-only function/i, 'sql-sqlite-only'],
+  [/SQL LIKE query/i, 'sql-like-escape'],
+  [
+    /Do not call deleteIndex\(\)|silently swallow @molecule\/api-search|Unindexed multi-column LOWER/i,
+    'sql-search-index',
+  ],
+  [/search.*latch|resetSearchIndex/i, 'sql-search-latch'],
+  [/N\+1/i, 'sql-n-plus-one'],
+  [/without enforcing ownerId/i, 'sql-owner-scope'],
+  [/Duplicate migration timestamp/i, 'sql-migration-timestamp'],
+  [/SQLite-only CREATE TRIGGER/i, 'sql-migration-trigger'],
+  [/REFERENCES "users"\("id"\)|referencing users\(id\) is declared TEXT/i, 'sql-migration-user-fk'],
+  [/seed INSERT INTO/i, 'sql-migration-seed-insert'],
+  [/Migration drops table/i, 'sql-migration-drop-orphan'],
+  [/Unique partial index on/i, 'sql-migration-unique-status'],
+  [/\.partial\(\).*\.default\(/i, 'zod-partial-default'],
+  [/Awaiting inside finally/i, 'finally-await-state-reset'],
+  [/untouched '# project' template title/i, 'readme-placeholder'],
+  [/README\.md omits production build/i, 'readme-production-docs'],
+  [/README\.md documents sandbox-only port 5173/i, 'readme-port-5173'],
+  [/README\.md claims runtime PostgreSQL/i, 'readme-db-mismatch'],
+  [/README\.md refers to gitignored api\/\.env/i, 'readme-env-file'],
+  [/README\.md leaks internal sandbox jargon/i, 'readme-sandbox-jargon'],
+  [/README\.md omits required production environment variables/i, 'readme-prod-env'],
+  [
+    /README\.md mentions VITE_POSTHOG_KEY|README\.md documents `app\/content\/`/i,
+    'readme-stale-env',
+  ],
+  [/README\.md documents 'npm run/i, 'readme-missing-script'],
+  [/Duplicate README section/i, 'readme-duplicate-section'],
+  [/app\/index\.html still has placeholder/i, 'html-placeholder-title'],
+  [/Root package\.json still has placeholder name/i, 'package-placeholder-name'],
+  [/\.mol-scratch\/ contains generated/i, 'scratch-generated-artifacts'],
+  [/Exported repository function/i, 'unused-repository-export'],
+  [/api\/\.env\.example sets NODE_ENV=production/i, 'env-example-prod-blank-keys'],
+  [
+    /Unused @molecule\/\* package\(s\)|never imported in this workspace/i,
+    'unused-molecule-package',
+  ],
+  [/Provider bond .* is installed for/i, 'unwired-provider-bond'],
+  [/Core package .* is installed without a provider bond/i, 'missing-provider-bond'],
+]
+
+function normalizeStaticRemediationKey(ruleId: string, text: string): string {
+  const normalized = text
+    .toLowerCase()
+    .replace(/\b\d+\b/g, 'n')
+    .replace(/\s+/g, ' ')
+    .trim()
+  const digest = createHash('sha256').update(`${ruleId}\0${normalized}`).digest('hex').slice(0, 10)
+  return `${ruleId}:${digest}`
+}
+
+/**
+ * Strip any legacy `Molecule static quality [rule]:` wrapper and resolve a stable
+ * `(ruleId, remediationKey)` pair for every static quality diagnostic. Never returns generic `lint`.
+ */
+export function classifyStaticQualityRule(
+  rawMessage: string,
+  explicit?: { ruleId?: string; remediationKey?: string; binding?: string; remedy?: string },
+): { ruleId: string; remediationKey: string; cleanMessage: string } {
+  const sanitized = rawMessage.replace(/\u2014/g, ': ').trim()
+  const prefixMatch = /^Molecule static quality \[([A-Za-z0-9_@/-]+)\]:\s*(.+)$/.exec(sanitized)
+  const cleanMessage = prefixMatch ? prefixMatch[2]!.trim() : sanitized
+  let ruleId = explicit?.ruleId?.trim() || prefixMatch?.[1]?.trim() || ''
+  if (!ruleId) {
+    const inlineRule = /\(rule:\s*([A-Za-z0-9_@/-]+)/.exec(cleanMessage)
+    if (inlineRule?.[1]) ruleId = inlineRule[1]
+  }
+  if (!ruleId) {
+    for (const [pattern, id] of STATIC_QUALITY_RULE_PATTERNS) {
+      if (pattern.test(cleanMessage)) {
+        ruleId = id
+        break
+      }
+    }
+  }
+  if (!ruleId || ruleId === 'lint') {
+    const fallbackHash = createHash('sha256')
+      .update(
+        cleanMessage
+          .toLowerCase()
+          .replace(/\b\d+\b/g, 'n')
+          .replace(/\s+/g, ' ')
+          .trim(),
+      )
+      .digest('hex')
+      .slice(0, 8)
+    ruleId = `static-quality-${fallbackHash}`
+  }
+  const remediationKey =
+    explicit?.remediationKey?.trim() ||
+    (explicit?.binding ? `${ruleId}:${explicit.binding}` : '') ||
+    normalizeStaticRemediationKey(ruleId, explicit?.remedy ?? cleanMessage)
+  return { ruleId, remediationKey, cleanMessage }
+}
+
+interface QueryErrorFinding {
+  ruleId: 'query-error-state' | 'query-error-retry'
+  line: number
+  binding: string
+  remedy: string
+  remediationKey: string
+  message: string
+}
+
+interface QueryErrorAnalysisResult {
+  findings: QueryErrorFinding[]
+  hasQueryContentMissingHandling: boolean
+}
+
+interface QueryBindingRecord {
+  call: ts.CallExpression
+  ownerFn: ts.Node
+  line: number
+  displayName: string
+  primaryObjectName: string | null
+  primaryStatusName: string | null
+  primaryRefetchName: string | null
+  objectBindingPositions: Set<number>
+  propAccessOrigin: { propsPos: number; propName: string } | null
+  statusBindingPositions: Set<number>
+  errorBindingPositions: Set<number>
+  isErrorBindingPositions: Set<number>
+  refetchBindingPositions: Set<number>
+  derivedErrorFlagPositions: Set<number>
+  derivedNonErrorFlagPositions: Set<number>
+  retryHelperPositions: Set<number>
+  hasErrorUi: boolean
+  hasRetryInErrorUi: boolean
+}
+
+const CORE_QUERY_PACKAGE_RE =
+  /^(?:@molecule\/app-(?:query(?:-[\w-]+)?|react)|@tanstack\/react-query|react-query)(?:\/.*)?$/
+const UI_KIT_PACKAGE_RE = /^@molecule\/app-ui-react(?:\/.*)?$/
+const RESOURCE_MODULE_IMPORT_RE = /(?:^|\/)resources(?:\/|$)/
+const RESOURCE_RUNTIME_IMPORT_RE = /(?:^|\/)_runtime(?:\.[cm]?[jt]sx?)?$/
+const NON_CALLBACK_JSX_ATTRS = new Set([
+  'message',
+  'detail',
+  'title',
+  'label',
+  'className',
+  'id',
+  'key',
+  'testId',
+  'retryLabel',
+  'retryMolId',
+])
+const NON_CALLBACK_CALLEES = new Set(['String', 'Boolean', 'Number'])
+const FORM_CONTROL_TAGS = new Set([
+  'Input',
+  'Textarea',
+  'Select',
+  'FloatingInput',
+  'input',
+  'textarea',
+  'select',
+])
+const NON_QUERY_LOCAL_HOOKS = new Set([
+  'useState',
+  'useEffect',
+  'useLayoutEffect',
+  'useMemo',
+  'useCallback',
+  'useRef',
+  'useContext',
+  'useReducer',
+  'useId',
+  'useTransition',
+  'useDeferredValue',
+  'useSyncExternalStore',
+  'useImperativeHandle',
+  'useDebugValue',
+  'useAuth',
+  'useTheme',
+  'useTranslation',
+  'useRouter',
+  'useNavigate',
+  'useParams',
+  'useSearchParams',
+  'useLocation',
+  'useMatch',
+  'useRoutes',
+  'useListRoute',
+  'useForm',
+  'useOptimisticValue',
+  'useHttpClient',
+  'usePrefetch',
+  'useResourceViewer',
+  'useToast',
+  'useModal',
+  'useDebounce',
+  'useLocalStorage',
+])
+
+function resolveQueryLexicalBindingPos(refNode: ts.Node, identName: string): number | null {
+  let current: ts.Node | undefined = refNode
+  while (current) {
+    if (
+      ts.isBlock(current) ||
+      ts.isSourceFile(current) ||
+      ts.isCaseClause(current) ||
+      ts.isDefaultClause(current)
+    ) {
+      for (const stmt of current.statements) {
+        if (ts.isVariableStatement(stmt)) {
+          for (const decl of stmt.declarationList.declarations) {
+            for (const bound of bindingNamesInPattern(decl.name)) {
+              if (bound.name === identName) return bound.pos
+            }
+          }
+        } else if (ts.isFunctionDeclaration(stmt) && stmt.name?.text === identName) {
+          return stmt.name.pos
+        } else if (ts.isClassDeclaration(stmt) && stmt.name?.text === identName) {
+          return stmt.name.pos
+        } else if (ts.isImportDeclaration(stmt) && stmt.importClause) {
+          if (stmt.importClause.name?.text === identName) return stmt.importClause.name.pos
+          const nb = stmt.importClause.namedBindings
+          if (nb && ts.isNamespaceImport(nb) && nb.name.text === identName) return nb.name.pos
+          if (nb && ts.isNamedImports(nb)) {
+            for (const spec of nb.elements) {
+              if (spec.name.text === identName) return spec.name.pos
+            }
+          }
+        }
+      }
+    } else if (ts.isCatchClause(current) && current.variableDeclaration) {
+      for (const bound of bindingNamesInPattern(current.variableDeclaration.name)) {
+        if (bound.name === identName) return bound.pos
+      }
+    } else if (
+      (ts.isForStatement(current) ||
+        ts.isForInStatement(current) ||
+        ts.isForOfStatement(current)) &&
+      current.initializer &&
+      ts.isVariableDeclarationList(current.initializer)
+    ) {
+      for (const decl of current.initializer.declarations) {
+        for (const bound of bindingNamesInPattern(decl.name)) {
+          if (bound.name === identName) return bound.pos
+        }
+      }
+    } else if (
+      ts.isFunctionDeclaration(current) ||
+      ts.isFunctionExpression(current) ||
+      ts.isArrowFunction(current) ||
+      ts.isMethodDeclaration(current)
+    ) {
+      for (const param of current.parameters) {
+        for (const bound of bindingNamesInPattern(param.name)) {
+          if (bound.name === identName) return bound.pos
+        }
+      }
+      if (ts.isFunctionExpression(current) && current.name?.text === identName) {
+        return current.name.pos
+      }
+    }
+    current = current.parent
+  }
+  return null
+}
+
+function buildDeclByPosMap(
+  rootNode: ts.Node,
+): Map<number, ts.FunctionDeclaration | ts.VariableDeclaration> {
+  const decls = new Map<number, ts.FunctionDeclaration | ts.VariableDeclaration>()
+  const visit = (node: ts.Node): void => {
+    if (ts.isFunctionDeclaration(node) && node.name) {
+      decls.set(node.name.pos, node)
+    } else if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) {
+      decls.set(node.name.pos, node)
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(rootNode)
+  return decls
+}
+
+function resolveLocalModulePath(
+  fromFile: string,
+  specifier: string,
+  srcDir: string,
+): string | null {
+  if (!specifier.startsWith('./') && !specifier.startsWith('../')) return null
+  const stripped = specifier.replace(/\.[cm]?[jt]sx?$/, '')
+  const base = resolve(dirname(fromFile), stripped)
+  const resolvedSrc = resolve(srcDir)
+  if (
+    base !== resolvedSrc &&
+    !base.startsWith(`${resolvedSrc}/`) &&
+    !base.startsWith(`${resolvedSrc}\\`)
+  ) {
+    return null
+  }
+  const candidates = [
+    `${base}.ts`,
+    `${base}.tsx`,
+    `${base}.js`,
+    `${base}.jsx`,
+    join(base, 'index.ts'),
+    join(base, 'index.tsx'),
+    join(base, 'index.js'),
+    join(base, 'index.jsx'),
+  ]
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) return candidate
+  }
+  return null
+}
+
+interface ExportedQueryFileInfo {
+  queryHooks: Set<string>
+  queryContentExports: Set<string>
+  loadErrorBannerExports: Set<string>
+}
+
+function inspectExportedQueryInfo(
+  targetFile: string,
+  srcDir: string,
+  cache: Map<string, ExportedQueryFileInfo>,
+  depth = 0,
+): ExportedQueryFileInfo {
+  const cached = cache.get(targetFile)
+  if (cached) return cached
+  const empty: ExportedQueryFileInfo = {
+    queryHooks: new Set(),
+    queryContentExports: new Set(),
+    loadErrorBannerExports: new Set(),
+  }
+  if (depth > 2) return empty
+  cache.set(targetFile, empty)
+  let raw: string
+  try {
+    raw = readFileSync(targetFile, 'utf8')
+  } catch (_error) {
+    // Unreadable relative import target: treat as exporting no query hooks.
+    return empty
+  }
+  const sf = parseTsxSourceFile(targetFile, raw)
+  const localHooks = new Set<string>()
+  const localNamespaces = new Map<string, 'core' | 'resource'>()
+  const localQueryContent = new Set<string>()
+  const localLoadErrorBanner = new Set<string>()
+  for (const stmt of sf.statements) {
+    if (
+      ts.isImportDeclaration(stmt) &&
+      ts.isStringLiteral(stmt.moduleSpecifier) &&
+      stmt.importClause
+    ) {
+      const spec = stmt.moduleSpecifier.text
+      const nb = stmt.importClause.namedBindings
+      if (CORE_QUERY_PACKAGE_RE.test(spec)) {
+        if (nb && ts.isNamespaceImport(nb)) localNamespaces.set(nb.name.text, 'core')
+        if (nb && ts.isNamedImports(nb)) {
+          for (const el of nb.elements) {
+            const imported = el.propertyName ? el.propertyName.text : el.name.text
+            if (imported === 'useQuery' || imported === 'useListQuery') localHooks.add(el.name.text)
+            if (imported === 'QueryContent') localQueryContent.add(el.name.text)
+          }
+        }
+      } else if (UI_KIT_PACKAGE_RE.test(spec)) {
+        if (nb && ts.isNamedImports(nb)) {
+          for (const el of nb.elements) {
+            const imported = el.propertyName ? el.propertyName.text : el.name.text
+            if (imported === 'LoadErrorBanner') localLoadErrorBanner.add(el.name.text)
+          }
+        }
+      } else if (RESOURCE_MODULE_IMPORT_RE.test(spec) && !RESOURCE_RUNTIME_IMPORT_RE.test(spec)) {
+        if (nb && ts.isNamespaceImport(nb)) localNamespaces.set(nb.name.text, 'resource')
+        if (nb && ts.isNamedImports(nb)) {
+          for (const el of nb.elements) {
+            const imported = el.propertyName ? el.propertyName.text : el.name.text
+            if (/^use[A-Z]/.test(imported) && imported !== 'useResourceViewer') {
+              localHooks.add(el.name.text)
+            }
+          }
+        }
+      } else if (spec.startsWith('./') || spec.startsWith('../')) {
+        const resolved = resolveLocalModulePath(targetFile, spec, srcDir)
+        if (resolved && nb && ts.isNamedImports(nb)) {
+          const child = inspectExportedQueryInfo(resolved, srcDir, cache, depth + 1)
+          for (const el of nb.elements) {
+            const imported = el.propertyName ? el.propertyName.text : el.name.text
+            if (child.queryHooks.has(imported)) localHooks.add(el.name.text)
+            if (child.queryContentExports.has(imported)) localQueryContent.add(el.name.text)
+            if (child.loadErrorBannerExports.has(imported)) localLoadErrorBanner.add(el.name.text)
+          }
+        }
+      }
+    } else if (
+      ts.isExportDeclaration(stmt) &&
+      stmt.moduleSpecifier &&
+      ts.isStringLiteral(stmt.moduleSpecifier)
+    ) {
+      const spec = stmt.moduleSpecifier.text
+      const isCore = CORE_QUERY_PACKAGE_RE.test(spec)
+      const isUiKit = UI_KIT_PACKAGE_RE.test(spec)
+      const isRes = RESOURCE_MODULE_IMPORT_RE.test(spec) && !RESOURCE_RUNTIME_IMPORT_RE.test(spec)
+      const resolved =
+        !isCore && !isUiKit && !isRes ? resolveLocalModulePath(targetFile, spec, srcDir) : null
+      const child = resolved ? inspectExportedQueryInfo(resolved, srcDir, cache, depth + 1) : null
+      if (stmt.exportClause && ts.isNamedExports(stmt.exportClause)) {
+        for (const el of stmt.exportClause.elements) {
+          const orig = el.propertyName ? el.propertyName.text : el.name.text
+          const exported = el.name.text
+          if (
+            (isCore && (orig === 'useQuery' || orig === 'useListQuery')) ||
+            (isRes && /^use[A-Z]/.test(orig) && orig !== 'useResourceViewer') ||
+            child?.queryHooks.has(orig)
+          ) {
+            empty.queryHooks.add(exported)
+          }
+          if ((isCore && orig === 'QueryContent') || child?.queryContentExports.has(orig)) {
+            empty.queryContentExports.add(exported)
+          }
+          if ((isUiKit && orig === 'LoadErrorBanner') || child?.loadErrorBannerExports.has(orig)) {
+            empty.loadErrorBannerExports.add(exported)
+          }
+        }
+      } else if (!stmt.exportClause && child) {
+        for (const h of child.queryHooks) empty.queryHooks.add(h)
+        for (const qc of child.queryContentExports) empty.queryContentExports.add(qc)
+        for (const lb of child.loadErrorBannerExports) empty.loadErrorBannerExports.add(lb)
+      }
+    }
+  }
+  const bodyReturnsQueryCall = (node: ts.Node): boolean => {
+    let found = false
+    const walk = (n: ts.Node): void => {
+      if (found) return
+      if (ts.isCallExpression(n)) {
+        const callee = unwrapParens(n.expression)
+        if (ts.isIdentifier(callee)) {
+          if (
+            callee.text === 'useQuery' ||
+            callee.text === 'useListQuery' ||
+            localHooks.has(callee.text)
+          ) {
+            found = true
+            return
+          }
+        } else if (ts.isPropertyAccessExpression(callee) && ts.isIdentifier(callee.expression)) {
+          const nsKind = localNamespaces.get(callee.expression.text)
+          if (
+            (nsKind === 'core' &&
+              (callee.name.text === 'useQuery' || callee.name.text === 'useListQuery')) ||
+            (nsKind === 'resource' &&
+              /^use[A-Z]/.test(callee.name.text) &&
+              callee.name.text !== 'useResourceViewer')
+          ) {
+            found = true
+            return
+          }
+        }
+      }
+      ts.forEachChild(n, walk)
+    }
+    walk(node)
+    return found
+  }
+  const hasExportModifier = (node: ts.HasModifiers): boolean =>
+    Boolean(ts.getModifiers(node)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword))
+  for (const stmt of sf.statements) {
+    if (ts.isFunctionDeclaration(stmt) && stmt.name && hasExportModifier(stmt)) {
+      if (/^use[A-Z]/.test(stmt.name.text) && !NON_QUERY_LOCAL_HOOKS.has(stmt.name.text)) {
+        if (stmt.body && bodyReturnsQueryCall(stmt.body)) empty.queryHooks.add(stmt.name.text)
+      }
+    } else if (ts.isVariableStatement(stmt) && hasExportModifier(stmt)) {
+      for (const decl of stmt.declarationList.declarations) {
+        if (!ts.isIdentifier(decl.name) || !decl.initializer) continue
+        const init = unwrapParens(decl.initializer)
+        if (/^use[A-Z]/.test(decl.name.text) && !NON_QUERY_LOCAL_HOOKS.has(decl.name.text)) {
+          if (
+            (ts.isArrowFunction(init) || ts.isFunctionExpression(init)) &&
+            bodyReturnsQueryCall(init.body)
+          ) {
+            empty.queryHooks.add(decl.name.text)
+          }
+        } else if (ts.isIdentifier(init) && localQueryContent.has(init.text)) {
+          empty.queryContentExports.add(decl.name.text)
+        } else if (ts.isIdentifier(init) && localLoadErrorBanner.has(init.text)) {
+          empty.loadErrorBannerExports.add(decl.name.text)
+        }
+      }
+    } else if (
+      ts.isExportDeclaration(stmt) &&
+      !stmt.moduleSpecifier &&
+      stmt.exportClause &&
+      ts.isNamedExports(stmt.exportClause)
+    ) {
+      for (const el of stmt.exportClause.elements) {
+        const orig = el.propertyName ? el.propertyName.text : el.name.text
+        if (localHooks.has(orig)) empty.queryHooks.add(el.name.text)
+        if (localQueryContent.has(orig)) empty.queryContentExports.add(el.name.text)
+        if (localLoadErrorBanner.has(orig)) empty.loadErrorBannerExports.add(el.name.text)
+      }
+    }
+  }
+  return empty
+}
+
+function getBindingPropName(el: ts.BindingElement): string | null {
+  if (el.propertyName) {
+    if (ts.isIdentifier(el.propertyName) || ts.isStringLiteral(el.propertyName)) {
+      return el.propertyName.text
+    }
+    return null
+  }
+  return ts.isIdentifier(el.name) ? el.name.text : null
+}
+
+function enclosingFunctionForQuery(node: ts.Node): ts.Node {
+  let cur: ts.Node | undefined = node.parent
+  while (cur) {
+    if (
+      ts.isFunctionDeclaration(cur) ||
+      ts.isFunctionExpression(cur) ||
+      ts.isArrowFunction(cur) ||
+      ts.isMethodDeclaration(cur)
+    ) {
+      return cur
+    }
+    cur = cur.parent
+  }
+  return node.getSourceFile()
+}
+
+function isPropertyOrDeclName(ident: ts.Identifier): boolean {
+  const parent = ident.parent
+  if (!parent) return false
+  if (ts.isPropertyAccessExpression(parent) && parent.name === ident) return true
+  if (ts.isPropertyAssignment(parent) && parent.name === ident) return true
+  if (ts.isBindingElement(parent) && (parent.propertyName === ident || parent.name === ident))
+    return true
+  if (ts.isVariableDeclaration(parent) && parent.name === ident) return true
+  if (ts.isParameter(parent) && parent.name === ident) return true
+  if (
+    (ts.isFunctionDeclaration(parent) || ts.isFunctionExpression(parent)) &&
+    parent.name === ident
+  )
+    return true
+  if (ts.isImportSpecifier(parent) || ts.isImportClause(parent) || ts.isNamespaceImport(parent))
+    return true
+  if (ts.isJsxAttribute(parent) && parent.name === ident) return true
+  return false
+}
+
+function isConsoleCallArg(node: ts.Node): boolean {
+  let cur: ts.Node | undefined = node.parent
+  while (cur) {
+    if (ts.isCallExpression(cur)) {
+      const callee = unwrapParens(cur.expression)
+      if (
+        ts.isPropertyAccessExpression(callee) &&
+        ts.isIdentifier(callee.expression) &&
+        callee.expression.text === 'console'
+      ) {
+        return true
+      }
+      return false
+    }
+    if (ts.isJsxAttribute(cur) || ts.isFunctionLike(cur)) return false
+    cur = cur.parent
+  }
+  return false
+}
+
+function isCallableOrCallbackPosition(
+  node: ts.Expression,
+  isLoadErrorBannerOpening?: (opening: ts.JsxOpeningElement | ts.JsxSelfClosingElement) => boolean,
+): boolean {
+  if (isConsoleCallArg(node)) return false
+  let cur: ts.Node = node
+  while (
+    cur.parent &&
+    (ts.isParenthesizedExpression(cur.parent) ||
+      ts.isAsExpression(cur.parent) ||
+      ts.isSatisfiesExpression(cur.parent) ||
+      ts.isNonNullExpression(cur.parent))
+  ) {
+    cur = cur.parent
+  }
+  const parent = cur.parent
+  if (!parent) return false
+  if (ts.isCallExpression(parent) && parent.expression === cur) return true
+  if (
+    ts.isPropertyAccessExpression(parent) &&
+    parent.expression === cur &&
+    parent.name.text === 'bind' &&
+    parent.parent &&
+    ts.isCallExpression(parent.parent) &&
+    parent.parent.expression === parent
+  ) {
+    return true
+  }
+  if (ts.isJsxExpression(parent) && parent.parent && ts.isJsxAttribute(parent.parent)) {
+    const attrName = ts.isIdentifier(parent.parent.name)
+      ? parent.parent.name.text
+      : `${parent.parent.name.namespace.text}:${parent.parent.name.name.text}`
+    const attrs = parent.parent.parent
+    const opening =
+      attrs &&
+      ts.isJsxAttributes(attrs) &&
+      (ts.isJsxOpeningElement(attrs.parent) || ts.isJsxSelfClosingElement(attrs.parent))
+        ? attrs.parent
+        : null
+    if (opening && isLoadErrorBannerOpening?.(opening)) {
+      return attrName === 'onRetry'
+    }
+    if (
+      NON_CALLBACK_JSX_ATTRS.has(attrName) ||
+      attrName.startsWith('aria-') ||
+      attrName.startsWith('data-')
+    ) {
+      return false
+    }
+    return true
+  }
+  if (ts.isCallExpression(parent) && parent.arguments.some((a) => a === cur)) {
+    const callee = unwrapParens(parent.expression)
+    if (ts.isIdentifier(callee) && NON_CALLBACK_CALLEES.has(callee.text)) return false
+    if (
+      ts.isPropertyAccessExpression(callee) &&
+      ts.isIdentifier(callee.expression) &&
+      callee.expression.text === 'JSON' &&
+      callee.name.text === 'stringify'
+    ) {
+      return false
+    }
+    return true
+  }
+  if (ts.isPropertyAssignment(parent) && parent.initializer === cur) return true
+  if (ts.isShorthandPropertyAssignment(parent) && parent.name === cur) return true
+  if (ts.isConditionalExpression(parent) && (parent.whenTrue === cur || parent.whenFalse === cur)) {
+    return isCallableOrCallbackPosition(parent, isLoadErrorBannerOpening)
+  }
+  if (ts.isBinaryExpression(parent) && (parent.left === cur || parent.right === cur)) {
+    return isCallableOrCallbackPosition(parent, isLoadErrorBannerOpening)
+  }
+  if (ts.isArrowFunction(parent) && parent.body === cur) return true
+  if (ts.isReturnStatement(parent) && parent.expression === cur) return true
+  return false
+}
+
+function isJsxBooleanPropActive(attr: ts.JsxAttribute | undefined): boolean {
+  if (!attr) return false
+  if (!attr.initializer) return true
+  if (ts.isJsxExpression(attr.initializer) && attr.initializer.expression) {
+    const expr = unwrapParens(attr.initializer.expression)
+    if (
+      expr.kind === ts.SyntaxKind.FalseKeyword ||
+      expr.kind === ts.SyntaxKind.NullKeyword ||
+      expr.kind === ts.SyntaxKind.UndefinedKeyword ||
+      (ts.isIdentifier(expr) && expr.text === 'undefined')
+    ) {
+      return false
+    }
+    return true
+  }
+  return false
+}
+
+/**
+ * Inspect each `<Form>` / `<form>` JSX element individually so JS-validated forms with
+ * HTML `required` controls must pass active `noValidate` (rejecting `noValidate={false}`
+ * and multi-form files where only one form has `noValidate`), while preserving native HTML
+ * forms (`action`/`method` with neither `onFormSubmit` nor `onSubmit`).
+ */
+function findJsValidatedFormMissingNoValidateLine(sf: ts.SourceFile): number | null {
+  let hitLine: number | null = null
+  const isFormTag = (tagName: ts.JsxTagNameExpression): boolean => {
+    const tag = jsxTagNameText(tagName)
+    return tag === 'Form' || tag === 'form' || Boolean(tag?.endsWith('.Form'))
+  }
+  const isControlTag = (tagName: ts.JsxTagNameExpression): boolean => {
+    const tag = jsxTagNameText(tagName)
+    if (!tag) return false
+    const leaf = tag.includes('.') ? tag.slice(tag.lastIndexOf('.') + 1) : tag
+    return FORM_CONTROL_TAGS.has(leaf)
+  }
+  const findActiveRequiredControlLine = (node: ts.Node, isRootForm: boolean): number | null => {
+    if (!isRootForm && ts.isJsxElement(node) && isFormTag(node.openingElement.tagName)) {
+      return null
+    }
+    if (ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) {
+      if (isControlTag(node.tagName)) {
+        const reqAttr = findJsxAttribute(node.attributes, 'required')
+        if (isJsxBooleanPropActive(reqAttr)) {
+          return sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1
+        }
+      }
+    }
+    let found: number | null = null
+    ts.forEachChild(node, (child) => {
+      if (found !== null) return
+      found = findActiveRequiredControlLine(child, false)
+    })
+    return found
+  }
+  const walk = (node: ts.Node): void => {
+    if (hitLine !== null) return
+    if (ts.isJsxElement(node) && isFormTag(node.openingElement.tagName)) {
+      const attrs = node.openingElement.attributes
+      const hasJsSubmit = Boolean(
+        findJsxAttribute(attrs, 'onFormSubmit') || findJsxAttribute(attrs, 'onSubmit'),
+      )
+      const hasActiveNoValidate = isJsxBooleanPropActive(findJsxAttribute(attrs, 'noValidate'))
+      if (hasJsSubmit && !hasActiveNoValidate) {
+        const reqLine = findActiveRequiredControlLine(node, true)
+        if (reqLine !== null) {
+          hitLine = reqLine
+          return
+        }
+      }
+    }
+    ts.forEachChild(node, walk)
+  }
+  walk(sf)
+  return hitLine
+}
+
+function isStringLiteralText(expr: ts.Expression, expected: string): boolean {
+  const u = unwrapParens(expr)
+  return (ts.isStringLiteral(u) || ts.isNoSubstitutionTemplateLiteral(u)) && u.text === expected
+}
+
+function isNullishLiteral(expr: ts.Expression): boolean {
+  const u = unwrapParens(expr)
+  return (
+    u.kind === ts.SyntaxKind.NullKeyword ||
+    u.kind === ts.SyntaxKind.UndefinedKeyword ||
+    (ts.isIdentifier(u) && u.text === 'undefined')
+  )
+}
+
+function statementAlwaysExits(stmt: ts.Statement): boolean {
+  if (ts.isReturnStatement(stmt) || ts.isThrowStatement(stmt)) return true
+  if (ts.isBlock(stmt)) {
+    return stmt.statements.some((s) => statementAlwaysExits(s))
+  }
+  if (ts.isIfStatement(stmt) && stmt.elseStatement) {
+    return statementAlwaysExits(stmt.thenStatement) && statementAlwaysExits(stmt.elseStatement)
+  }
+  return false
+}
+
+function analyzeQueryErrorHandling(
+  file: string,
+  rel: string,
+  raw: string,
+  srcDir: string,
+  localModuleCache: Map<string, ExportedQueryFileInfo>,
+): QueryErrorAnalysisResult {
+  if (!/\buse[A-Z]/.test(raw)) {
+    return { findings: [], hasQueryContentMissingHandling: false }
+  }
+  const sf = parseTsxSourceFile(file, raw)
+  const declByPos = buildDeclByPosMap(sf)
+  const queryHookDeclPositions = new Set<number>()
+  const coreQueryNamespacePositions = new Set<number>()
+  const resourceNamespacePositions = new Set<number>()
+  const queryContentDeclPositions = new Set<number>()
+  const queryContentNamespacePositions = new Set<number>()
+  const loadErrorBannerDeclPositions = new Set<number>()
+  const loadErrorBannerNamespacePositions = new Set<number>()
+
+  for (const stmt of sf.statements) {
+    if (
+      !ts.isImportDeclaration(stmt) ||
+      !ts.isStringLiteral(stmt.moduleSpecifier) ||
+      !stmt.importClause
+    ) {
+      continue
+    }
+    const spec = stmt.moduleSpecifier.text
+    const nb = stmt.importClause.namedBindings
+    if (CORE_QUERY_PACKAGE_RE.test(spec)) {
+      if (nb && ts.isNamespaceImport(nb)) {
+        coreQueryNamespacePositions.add(nb.name.pos)
+        queryContentNamespacePositions.add(nb.name.pos)
+      }
+      if (nb && ts.isNamedImports(nb)) {
+        for (const el of nb.elements) {
+          const imported = el.propertyName ? el.propertyName.text : el.name.text
+          if (imported === 'useQuery' || imported === 'useListQuery') {
+            queryHookDeclPositions.add(el.name.pos)
+          } else if (imported === 'QueryContent') {
+            queryContentDeclPositions.add(el.name.pos)
+          }
+        }
+      }
+    } else if (UI_KIT_PACKAGE_RE.test(spec)) {
+      if (nb && ts.isNamespaceImport(nb)) {
+        loadErrorBannerNamespacePositions.add(nb.name.pos)
+      }
+      if (nb && ts.isNamedImports(nb)) {
+        for (const el of nb.elements) {
+          const imported = el.propertyName ? el.propertyName.text : el.name.text
+          if (imported === 'LoadErrorBanner') {
+            loadErrorBannerDeclPositions.add(el.name.pos)
+          }
+        }
+      }
+    } else if (RESOURCE_MODULE_IMPORT_RE.test(spec) && !RESOURCE_RUNTIME_IMPORT_RE.test(spec)) {
+      if (nb && ts.isNamespaceImport(nb)) {
+        resourceNamespacePositions.add(nb.name.pos)
+      }
+      if (nb && ts.isNamedImports(nb)) {
+        for (const el of nb.elements) {
+          const imported = el.propertyName ? el.propertyName.text : el.name.text
+          if (/^use[A-Z]/.test(imported) && imported !== 'useResourceViewer') {
+            queryHookDeclPositions.add(el.name.pos)
+          }
+        }
+      }
+    } else if (spec.startsWith('./') || spec.startsWith('../')) {
+      const resolved = resolveLocalModulePath(file, spec, srcDir)
+      if (resolved && nb && ts.isNamedImports(nb)) {
+        const info = inspectExportedQueryInfo(resolved, srcDir, localModuleCache, 0)
+        for (const el of nb.elements) {
+          const imported = el.propertyName ? el.propertyName.text : el.name.text
+          if (info.queryHooks.has(imported)) queryHookDeclPositions.add(el.name.pos)
+          if (info.queryContentExports.has(imported)) queryContentDeclPositions.add(el.name.pos)
+          if (info.loadErrorBannerExports.has(imported))
+            loadErrorBannerDeclPositions.add(el.name.pos)
+        }
+      }
+    }
+  }
+
+  const isQueryHookCall = (call: ts.CallExpression): boolean => {
+    const callee = unwrapParens(call.expression)
+    if (ts.isIdentifier(callee)) {
+      const declPos = resolveQueryLexicalBindingPos(callee, callee.text)
+      if (declPos !== null) return queryHookDeclPositions.has(declPos)
+      return callee.text === 'useQuery' || callee.text === 'useListQuery'
+    }
+    if (ts.isPropertyAccessExpression(callee)) {
+      const obj = unwrapParens(callee.expression)
+      if (ts.isIdentifier(obj)) {
+        const objPos = resolveQueryLexicalBindingPos(obj, obj.text)
+        if (objPos !== null) {
+          if (coreQueryNamespacePositions.has(objPos)) {
+            return callee.name.text === 'useQuery' || callee.name.text === 'useListQuery'
+          }
+          if (resourceNamespacePositions.has(objPos)) {
+            return /^use[A-Z]/.test(callee.name.text) && callee.name.text !== 'useResourceViewer'
+          }
+        }
+      }
+    }
+    return false
+  }
+
+  // Detect same-file custom `use*` hook wrappers that directly return a query result.
+  const customHookFnNodes = new Set<ts.Node>()
+  const fnReturnsQuery = (fn: ts.FunctionLikeDeclaration): boolean => {
+    const returnedVars = new Set<number>()
+    let returnsQuery = false
+    const checkReturnExpr = (expr: ts.Expression): void => {
+      const u = unwrapParens(expr)
+      if (ts.isCallExpression(u) && isQueryHookCall(u)) {
+        returnsQuery = true
+        return
+      }
+      if (ts.isIdentifier(u)) {
+        const pos = resolveQueryLexicalBindingPos(u, u.text)
+        if (pos !== null && returnedVars.has(pos)) returnsQuery = true
+      } else if (ts.isObjectLiteralExpression(u)) {
+        for (const prop of u.properties) {
+          if (ts.isSpreadAssignment(prop)) {
+            const sp = unwrapParens(prop.expression)
+            if (ts.isIdentifier(sp)) {
+              const pos = resolveQueryLexicalBindingPos(sp, sp.text)
+              if (pos !== null && returnedVars.has(pos)) returnsQuery = true
+            }
+          }
+        }
+      }
+    }
+    if (fn.body && !ts.isBlock(fn.body)) {
+      checkReturnExpr(fn.body)
+      return returnsQuery
+    }
+    if (!fn.body) return false
+    const walk = (n: ts.Node): void => {
+      if (returnsQuery) return
+      if (n !== fn && ts.isFunctionLike(n)) return
+      if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer) {
+        const init = unwrapParens(n.initializer)
+        if (ts.isCallExpression(init) && isQueryHookCall(init)) returnedVars.add(n.name.pos)
+      } else if (ts.isReturnStatement(n) && n.expression) {
+        checkReturnExpr(n.expression)
+      }
+      ts.forEachChild(n, walk)
+    }
+    walk(fn.body)
+    return returnsQuery
+  }
+
+  for (let pass = 0; pass < 3; pass++) {
+    let added = false
+    for (const stmt of sf.statements) {
+      if (ts.isFunctionDeclaration(stmt) && stmt.name && /^use[A-Z]/.test(stmt.name.text)) {
+        if (!customHookFnNodes.has(stmt) && fnReturnsQuery(stmt)) {
+          customHookFnNodes.add(stmt)
+          queryHookDeclPositions.add(stmt.name.pos)
+          added = true
+        }
+      } else if (ts.isVariableStatement(stmt)) {
+        for (const decl of stmt.declarationList.declarations) {
+          if (
+            !ts.isIdentifier(decl.name) ||
+            !decl.initializer ||
+            !/^use[A-Z]/.test(decl.name.text)
+          ) {
+            continue
+          }
+          const init = unwrapParens(decl.initializer)
+          if (
+            (ts.isArrowFunction(init) || ts.isFunctionExpression(init)) &&
+            !customHookFnNodes.has(init) &&
+            fnReturnsQuery(init)
+          ) {
+            customHookFnNodes.add(init)
+            queryHookDeclPositions.add(decl.name.pos)
+            added = true
+          }
+        }
+      }
+    }
+    if (!added) break
+  }
+
+  const queriesByOwner = new Map<ts.Node, QueryBindingRecord[]>()
+  const calleeLabel = (call: ts.CallExpression): string => {
+    const c = unwrapParens(call.expression)
+    if (ts.isIdentifier(c)) return c.text
+    if (ts.isPropertyAccessExpression(c)) return c.name.text
+    return 'useQuery'
+  }
+
+  const collectCalls = (node: ts.Node): void => {
+    if (ts.isCallExpression(node) && isQueryHookCall(node)) {
+      const ownerFn = enclosingFunctionForQuery(node)
+      if (!customHookFnNodes.has(ownerFn)) {
+        const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1
+        const rec: QueryBindingRecord = {
+          call: node,
+          ownerFn,
+          line,
+          displayName: `${calleeLabel(node)}()`,
+          primaryObjectName: null,
+          primaryStatusName: null,
+          primaryRefetchName: null,
+          objectBindingPositions: new Set(),
+          propAccessOrigin: null,
+          statusBindingPositions: new Set(),
+          errorBindingPositions: new Set(),
+          isErrorBindingPositions: new Set(),
+          refetchBindingPositions: new Set(),
+          derivedErrorFlagPositions: new Set(),
+          derivedNonErrorFlagPositions: new Set(),
+          retryHelperPositions: new Set(),
+          hasErrorUi: false,
+          hasRetryInErrorUi: false,
+        }
+        let p: ts.Node = node
+        while (
+          p.parent &&
+          (ts.isParenthesizedExpression(p.parent) ||
+            ts.isAsExpression(p.parent) ||
+            ts.isSatisfiesExpression(p.parent) ||
+            ts.isNonNullExpression(p.parent))
+        ) {
+          p = p.parent
+        }
+        if (p.parent && ts.isVariableDeclaration(p.parent) && p.parent.initializer === p) {
+          const declName = p.parent.name
+          if (ts.isIdentifier(declName)) {
+            rec.displayName = declName.text
+            rec.primaryObjectName = declName.text
+            rec.objectBindingPositions.add(declName.pos)
+          } else if (ts.isObjectBindingPattern(declName)) {
+            let aliasedDataName: string | null = null
+            for (const el of declName.elements) {
+              if (!ts.isIdentifier(el.name)) continue
+              if (el.dotDotDotToken) {
+                rec.objectBindingPositions.add(el.name.pos)
+                if (!rec.primaryObjectName) rec.primaryObjectName = el.name.text
+                continue
+              }
+              const propName = getBindingPropName(el)
+              if (propName === 'status') {
+                rec.statusBindingPositions.add(el.name.pos)
+                if (!rec.primaryStatusName) rec.primaryStatusName = el.name.text
+              } else if (propName === 'error') {
+                rec.errorBindingPositions.add(el.name.pos)
+              } else if (propName === 'isError') {
+                rec.isErrorBindingPositions.add(el.name.pos)
+              } else if (propName === 'refetch') {
+                rec.refetchBindingPositions.add(el.name.pos)
+                if (!rec.primaryRefetchName) rec.primaryRefetchName = el.name.text
+              } else if (propName === 'query') {
+                rec.objectBindingPositions.add(el.name.pos)
+                if (!rec.primaryObjectName) rec.primaryObjectName = el.name.text
+              } else if (propName === 'data' && el.name.text !== 'data') {
+                aliasedDataName = el.name.text
+              }
+            }
+            rec.displayName =
+              rec.primaryObjectName ??
+              aliasedDataName ??
+              (rec.primaryStatusName && rec.primaryStatusName !== 'status'
+                ? rec.primaryStatusName
+                : null) ??
+              calleeLabel(node)
+          }
+        }
+        const list = queriesByOwner.get(ownerFn) ?? []
+        list.push(rec)
+        queriesByOwner.set(ownerFn, list)
+      }
+    }
+    ts.forEachChild(node, collectCalls)
+  }
+  collectCalls(sf)
+
+  if (queriesByOwner.size === 0) {
+    return { findings: [], hasQueryContentMissingHandling: false }
+  }
+
+  const exprResolvesToObject = (expr: ts.Expression, q: QueryBindingRecord): boolean => {
+    const u = unwrapParens(expr)
+    if (ts.isIdentifier(u)) {
+      const pos = resolveQueryLexicalBindingPos(u, u.text)
+      return pos !== null && q.objectBindingPositions.has(pos)
+    }
+    if (
+      q.propAccessOrigin &&
+      ts.isPropertyAccessExpression(u) &&
+      u.name.text === q.propAccessOrigin.propName &&
+      ts.isIdentifier(u.expression) &&
+      resolveQueryLexicalBindingPos(u.expression, u.expression.text) === q.propAccessOrigin.propsPos
+    ) {
+      return true
+    }
+    if (ts.isPropertyAccessExpression(u) && u.name.text === 'query') {
+      return exprResolvesToObject(u.expression, q)
+    }
+    return false
+  }
+
+  const exprResolvesToStatus = (expr: ts.Expression, q: QueryBindingRecord): boolean => {
+    const u = unwrapParens(expr)
+    if (ts.isIdentifier(u)) {
+      const pos = resolveQueryLexicalBindingPos(u, u.text)
+      return pos !== null && q.statusBindingPositions.has(pos)
+    }
+    if (ts.isPropertyAccessExpression(u) && u.name.text === 'status') {
+      return exprResolvesToObject(u.expression, q)
+    }
+    if (ts.isElementAccessExpression(u) && isStringLiteralText(u.argumentExpression, 'status')) {
+      return exprResolvesToObject(u.expression, q)
+    }
+    return false
+  }
+
+  const exprResolvesToError = (expr: ts.Expression, q: QueryBindingRecord): boolean => {
+    const u = unwrapParens(expr)
+    if (ts.isIdentifier(u)) {
+      const pos = resolveQueryLexicalBindingPos(u, u.text)
+      return pos !== null && q.errorBindingPositions.has(pos)
+    }
+    if (ts.isPropertyAccessExpression(u) && u.name.text === 'error') {
+      return exprResolvesToObject(u.expression, q)
+    }
+    if (ts.isElementAccessExpression(u) && isStringLiteralText(u.argumentExpression, 'error')) {
+      return exprResolvesToObject(u.expression, q)
+    }
+    return false
+  }
+
+  const exprResolvesToIsError = (expr: ts.Expression, q: QueryBindingRecord): boolean => {
+    const u = unwrapParens(expr)
+    if (ts.isIdentifier(u)) {
+      const pos = resolveQueryLexicalBindingPos(u, u.text)
+      return pos !== null && q.isErrorBindingPositions.has(pos)
+    }
+    if (ts.isPropertyAccessExpression(u) && u.name.text === 'isError') {
+      return exprResolvesToObject(u.expression, q)
+    }
+    return false
+  }
+
+  const exprResolvesToRefetch = (expr: ts.Expression, q: QueryBindingRecord): boolean => {
+    const u = unwrapParens(expr)
+    if (ts.isIdentifier(u)) {
+      const pos = resolveQueryLexicalBindingPos(u, u.text)
+      return pos !== null && (q.refetchBindingPositions.has(pos) || q.retryHelperPositions.has(pos))
+    }
+    if (ts.isPropertyAccessExpression(u) && u.name.text === 'refetch') {
+      return exprResolvesToObject(u.expression, q)
+    }
+    if (ts.isElementAccessExpression(u) && isStringLiteralText(u.argumentExpression, 'refetch')) {
+      return exprResolvesToObject(u.expression, q)
+    }
+    if (
+      ts.isCallExpression(u) &&
+      ts.isPropertyAccessExpression(unwrapParens(u.expression)) &&
+      (unwrapParens(u.expression) as ts.PropertyAccessExpression).name.text === 'bind'
+    ) {
+      return exprResolvesToRefetch(
+        (unwrapParens(u.expression) as ts.PropertyAccessExpression).expression,
+        q,
+      )
+    }
+    return false
+  }
+
+  const exprMatchesQueryProp = (expr: ts.Expression, q: QueryBindingRecord): boolean => {
+    const u = unwrapParens(expr)
+    if (exprResolvesToObject(u, q)) return true
+    if (ts.isObjectLiteralExpression(u)) {
+      for (const prop of u.properties) {
+        if (ts.isSpreadAssignment(prop) && exprResolvesToObject(prop.expression, q)) return true
+        if (ts.isShorthandPropertyAssignment(prop)) {
+          if (prop.name.text === 'status' && exprResolvesToStatus(prop.name, q)) return true
+          if (prop.name.text === 'error' && exprResolvesToError(prop.name, q)) return true
+        } else if (ts.isPropertyAssignment(prop)) {
+          const pname =
+            ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name) ? prop.name.text : null
+          if (pname === 'status' && exprResolvesToStatus(prop.initializer, q)) return true
+          if (pname === 'error' && exprResolvesToError(prop.initializer, q)) return true
+        }
+      }
+    }
+    return false
+  }
+
+  const classifyErrorCondition = (
+    rawExpr: ts.Expression,
+    q: QueryBindingRecord,
+    siblingQueries: readonly QueryBindingRecord[],
+  ): 'positive' | 'negative' | 'none' => {
+    const expr = unwrapParens(rawExpr)
+    if (exprResolvesToError(expr, q) || exprResolvesToIsError(expr, q)) return 'positive'
+    if (ts.isIdentifier(expr)) {
+      const pos = resolveQueryLexicalBindingPos(expr, expr.text)
+      if (pos !== null) {
+        if (q.derivedErrorFlagPositions.has(pos)) return 'positive'
+        if (q.derivedNonErrorFlagPositions.has(pos)) return 'negative'
+      }
+    }
+    if (
+      ts.isCallExpression(expr) &&
+      ts.isIdentifier(unwrapParens(expr.expression)) &&
+      (unwrapParens(expr.expression) as ts.Identifier).text === 'Boolean' &&
+      expr.arguments.length === 1
+    ) {
+      return classifyErrorCondition(expr.arguments[0]!, q, siblingQueries)
+    }
+    if (ts.isPrefixUnaryExpression(expr) && expr.operator === ts.SyntaxKind.ExclamationToken) {
+      const inner = classifyErrorCondition(expr.operand, q, siblingQueries)
+      if (inner === 'positive') return 'negative'
+      if (inner === 'negative') return 'positive'
+      return 'none'
+    }
+    if (ts.isBinaryExpression(expr)) {
+      const op = expr.operatorToken.kind
+      if (op === ts.SyntaxKind.EqualsEqualsEqualsToken || op === ts.SyntaxKind.EqualsEqualsToken) {
+        if (
+          (exprResolvesToStatus(expr.left, q) && isStringLiteralText(expr.right, 'error')) ||
+          (exprResolvesToStatus(expr.right, q) && isStringLiteralText(expr.left, 'error'))
+        ) {
+          return 'positive'
+        }
+        if (
+          (exprResolvesToError(expr.left, q) && isNullishLiteral(expr.right)) ||
+          (exprResolvesToError(expr.right, q) && isNullishLiteral(expr.left))
+        ) {
+          return 'negative'
+        }
+      } else if (
+        op === ts.SyntaxKind.ExclamationEqualsEqualsToken ||
+        op === ts.SyntaxKind.ExclamationEqualsToken
+      ) {
+        if (
+          (exprResolvesToStatus(expr.left, q) && isStringLiteralText(expr.right, 'error')) ||
+          (exprResolvesToStatus(expr.right, q) && isStringLiteralText(expr.left, 'error'))
+        ) {
+          return 'negative'
+        }
+        if (
+          (exprResolvesToError(expr.left, q) && isNullishLiteral(expr.right)) ||
+          (exprResolvesToError(expr.right, q) && isNullishLiteral(expr.left))
+        ) {
+          return 'positive'
+        }
+      } else if (op === ts.SyntaxKind.BarBarToken) {
+        const l = classifyErrorCondition(expr.left, q, siblingQueries)
+        const r = classifyErrorCondition(expr.right, q, siblingQueries)
+        if (l === 'positive' || r === 'positive') return 'positive'
+        if (l === 'negative' && r === 'negative') return 'negative'
+        return 'none'
+      } else if (op === ts.SyntaxKind.AmpersandAmpersandToken) {
+        const l = classifyErrorCondition(expr.left, q, siblingQueries)
+        const r = classifyErrorCondition(expr.right, q, siblingQueries)
+        if (l === 'negative' || r === 'negative') return 'negative'
+        if (l === 'positive' || r === 'positive') {
+          const otherSide = l === 'positive' ? expr.right : expr.left
+          const gatesOnOtherQueryError = siblingQueries.some(
+            (other) =>
+              other !== q &&
+              classifyErrorCondition(otherSide, other, siblingQueries) === 'positive',
+          )
+          return gatesOnOtherQueryError ? 'none' : 'positive'
+        }
+        return 'none'
+      }
+    }
+    return 'none'
+  }
+
+  const fnContainsRetryRef = (fnBody: ts.Node, q: QueryBindingRecord): boolean => {
+    let found = false
+    const walk = (n: ts.Node): void => {
+      if (found) return
+      if (ts.isPropertyAccessExpression(n) && n.name.text === 'refetch') {
+        if (exprResolvesToObject(n.expression, q) && isCallableOrCallbackPosition(n)) {
+          found = true
+          return
+        }
+      } else if (
+        ts.isElementAccessExpression(n) &&
+        isStringLiteralText(n.argumentExpression, 'refetch')
+      ) {
+        if (exprResolvesToObject(n.expression, q) && isCallableOrCallbackPosition(n)) {
+          found = true
+          return
+        }
+      } else if (ts.isIdentifier(n) && !isPropertyOrDeclName(n)) {
+        const pos = resolveQueryLexicalBindingPos(n, n.text)
+        if (
+          pos !== null &&
+          (q.refetchBindingPositions.has(pos) || q.retryHelperPositions.has(pos)) &&
+          isCallableOrCallbackPosition(n)
+        ) {
+          found = true
+          return
+        }
+      }
+      ts.forEachChild(n, walk)
+    }
+    walk(fnBody)
+    return found
+  }
+
+  const extractCallbackFn = (expr: ts.Expression): ts.FunctionLikeDeclaration | null => {
+    const u = unwrapParens(expr)
+    if (ts.isArrowFunction(u) || ts.isFunctionExpression(u)) return u
+    if (ts.isCallExpression(u)) {
+      const callee = unwrapParens(u.expression)
+      const name = ts.isIdentifier(callee)
+        ? callee.text
+        : ts.isPropertyAccessExpression(callee)
+          ? callee.name.text
+          : null
+      if (name === 'useCallback' && u.arguments.length >= 1) {
+        return extractCallbackFn(u.arguments[0]!)
+      }
+      if (name === 'useMemo' && u.arguments.length >= 1) {
+        const inner = extractCallbackFn(u.arguments[0]!)
+        if (inner && inner.body && !ts.isBlock(inner.body)) {
+          return extractCallbackFn(inner.body)
+        }
+      }
+    }
+    return null
+  }
+
+  const isQueryContentOpening = (
+    opening: ts.JsxOpeningElement | ts.JsxSelfClosingElement,
+  ): boolean => {
+    const tag = opening.tagName
+    if (ts.isIdentifier(tag)) {
+      const pos = resolveQueryLexicalBindingPos(tag, tag.text)
+      if (pos !== null) return queryContentDeclPositions.has(pos)
+      return tag.text === 'QueryContent'
+    }
+    if (ts.isPropertyAccessExpression(tag) && tag.name.text === 'QueryContent') {
+      const ns = tag.expression
+      if (ts.isIdentifier(ns)) {
+        const pos = resolveQueryLexicalBindingPos(ns, ns.text)
+        if (pos !== null) return queryContentNamespacePositions.has(pos)
+        return true
+      }
+    }
+    return false
+  }
+
+  const isLoadErrorBannerOpening = (
+    opening: ts.JsxOpeningElement | ts.JsxSelfClosingElement,
+  ): boolean => {
+    const tag = opening.tagName
+    if (ts.isIdentifier(tag)) {
+      const pos = resolveQueryLexicalBindingPos(tag, tag.text)
+      if (pos !== null) return loadErrorBannerDeclPositions.has(pos)
+      return tag.text === 'LoadErrorBanner'
+    }
+    if (ts.isPropertyAccessExpression(tag) && tag.name.text === 'LoadErrorBanner') {
+      const ns = tag.expression
+      if (ts.isIdentifier(ns)) {
+        const pos = resolveQueryLexicalBindingPos(ns, ns.text)
+        if (pos !== null) return loadErrorBannerNamespacePositions.has(pos)
+        return true
+      }
+    }
+    return false
+  }
+
+  const queryPropProvidesRefetch = (expr: ts.Expression, q: QueryBindingRecord): boolean => {
+    const u = unwrapParens(expr)
+    if (exprResolvesToObject(u, q)) return true
+    if (ts.isObjectLiteralExpression(u)) {
+      for (const prop of u.properties) {
+        if (ts.isSpreadAssignment(prop) && exprResolvesToObject(prop.expression, q)) return true
+        if (ts.isShorthandPropertyAssignment(prop)) {
+          if (prop.name.text === 'refetch' && exprResolvesToRefetch(prop.name, q)) return true
+        } else if (ts.isPropertyAssignment(prop)) {
+          const pname =
+            ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name) ? prop.name.text : null
+          if (pname === 'refetch' && exprResolvesToRefetch(prop.initializer, q)) return true
+        }
+      }
+    }
+    return false
+  }
+
+  const resolveErrorCallbackRetryParamPos = (
+    errExpr: ts.Expression,
+    depth = 0,
+    visited = new Set<number>(),
+  ): number | null => {
+    if (depth > 3) return null
+    const directFn = extractCallbackFn(errExpr)
+    if (directFn) {
+      const retryParam = directFn.parameters[1]
+      return retryParam && ts.isIdentifier(retryParam.name) ? retryParam.name.pos : null
+    }
+    const u = unwrapParens(errExpr)
+    if (ts.isIdentifier(u)) {
+      const pos = resolveQueryLexicalBindingPos(u, u.text)
+      if (pos !== null && !visited.has(pos)) {
+        const decl = declByPos.get(pos)
+        if (decl) {
+          const nextVisited = new Set(visited)
+          nextVisited.add(pos)
+          if (ts.isFunctionDeclaration(decl)) {
+            const retryParam = decl.parameters[1]
+            return retryParam && ts.isIdentifier(retryParam.name) ? retryParam.name.pos : null
+          }
+          if (ts.isVariableDeclaration(decl) && decl.initializer) {
+            return resolveErrorCallbackRetryParamPos(decl.initializer, depth + 1, nextVisited)
+          }
+        }
+      }
+    }
+    return null
+  }
+
+  const isRenderedVar = (
+    declPos: number,
+    ownerFn: ts.Node,
+    visited = new Set<number>(),
+  ): boolean => {
+    if (visited.has(declPos)) return false
+    visited.add(declPos)
+    let rendered = false
+    const walk = (n: ts.Node): void => {
+      if (rendered) return
+      if (ts.isIdentifier(n) && !isPropertyOrDeclName(n)) {
+        if (resolveQueryLexicalBindingPos(n, n.text) === declPos) {
+          if (isNodeInRenderedPosition(n, ownerFn, visited)) {
+            rendered = true
+            return
+          }
+        }
+      }
+      ts.forEachChild(n, walk)
+    }
+    walk(ownerFn)
+    return rendered
+  }
+
+  const isNodeInRenderedPosition = (
+    node: ts.Node,
+    ownerFn: ts.Node,
+    visited = new Set<number>(),
+  ): boolean => {
+    let cur: ts.Node | undefined = node
+    while (cur && cur !== ownerFn) {
+      const parent: ts.Node | undefined = cur.parent
+      if (!parent) return false
+      if (
+        ts.isReturnStatement(parent) ||
+        ts.isJsxExpression(parent) ||
+        ts.isJsxElement(parent) ||
+        ts.isJsxFragment(parent)
+      ) {
+        return true
+      }
+      if (ts.isArrowFunction(parent) && parent.body === cur) return true
+      if (
+        ts.isVariableDeclaration(parent) &&
+        parent.initializer === cur &&
+        ts.isIdentifier(parent.name)
+      ) {
+        return isRenderedVar(parent.name.pos, ownerFn, visited)
+      }
+      if (
+        ts.isBinaryExpression(parent) &&
+        parent.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+        parent.right === cur &&
+        ts.isIdentifier(parent.left)
+      ) {
+        const lhsPos = resolveQueryLexicalBindingPos(parent.left, parent.left.text)
+        return lhsPos !== null && isRenderedVar(lhsPos, ownerFn, visited)
+      }
+      if (ts.isExpressionStatement(parent)) return false
+      cur = parent
+    }
+    return false
+  }
+
+  const exprProducesVisibleUi = (
+    rawExpr: ts.Expression,
+    ownerFn: ts.Node,
+    depth = 0,
+    visited = new Set<number>(),
+  ): boolean => {
+    if (depth > 4) return false
+    const expr = unwrapParens(rawExpr)
+    if (
+      expr.kind === ts.SyntaxKind.NullKeyword ||
+      expr.kind === ts.SyntaxKind.UndefinedKeyword ||
+      expr.kind === ts.SyntaxKind.FalseKeyword ||
+      expr.kind === ts.SyntaxKind.TrueKeyword ||
+      ts.isVoidExpression(expr) ||
+      (ts.isIdentifier(expr) && expr.text === 'undefined')
+    ) {
+      return false
+    }
+    if (ts.isStringLiteral(expr) || ts.isNoSubstitutionTemplateLiteral(expr)) {
+      return expr.text.trim().length > 0
+    }
+    if (ts.isJsxElement(expr) || ts.isJsxSelfClosingElement(expr)) return true
+    if (ts.isJsxFragment(expr)) {
+      return expr.children.some((child) => {
+        if (ts.isJsxText(child)) return decodeJsxEntityText(child.text).trim().length > 0
+        if (ts.isJsxElement(child) || ts.isJsxSelfClosingElement(child)) return true
+        if (ts.isJsxFragment(child))
+          return exprProducesVisibleUi(child, ownerFn, depth + 1, visited)
+        if (ts.isJsxExpression(child) && child.expression) {
+          return exprProducesVisibleUi(child.expression, ownerFn, depth + 1, visited)
+        }
+        return false
+      })
+    }
+    if (ts.isArrowFunction(expr) || ts.isFunctionExpression(expr)) {
+      return ts.isBlock(expr.body)
+        ? statementProducesVisibleUi(expr.body, ownerFn, depth + 1, visited)
+        : exprProducesVisibleUi(expr.body, ownerFn, depth + 1, visited)
+    }
+    if (ts.isConditionalExpression(expr)) {
+      return (
+        exprProducesVisibleUi(expr.whenTrue, ownerFn, depth + 1, visited) ||
+        exprProducesVisibleUi(expr.whenFalse, ownerFn, depth + 1, visited)
+      )
+    }
+    if (ts.isBinaryExpression(expr)) {
+      const op = expr.operatorToken.kind
+      if (op === ts.SyntaxKind.AmpersandAmpersandToken) {
+        return exprProducesVisibleUi(expr.right, ownerFn, depth + 1, visited)
+      }
+      if (op === ts.SyntaxKind.BarBarToken || op === ts.SyntaxKind.QuestionQuestionToken) {
+        return (
+          exprProducesVisibleUi(expr.left, ownerFn, depth + 1, visited) ||
+          exprProducesVisibleUi(expr.right, ownerFn, depth + 1, visited)
+        )
+      }
+    }
+    if (ts.isCallExpression(expr)) {
+      const callee = unwrapParens(expr.expression)
+      if (
+        (ts.isIdentifier(callee) && callee.text === 'createElement') ||
+        (ts.isPropertyAccessExpression(callee) && callee.name.text === 'createElement')
+      ) {
+        return true
+      }
+      if (ts.isIdentifier(callee)) {
+        const pos = resolveQueryLexicalBindingPos(callee, callee.text)
+        if (pos !== null && !visited.has(pos)) {
+          const decl = declByPos.get(pos)
+          if (decl) {
+            const nextVisited = new Set(visited)
+            nextVisited.add(pos)
+            if (ts.isFunctionDeclaration(decl) && decl.body) {
+              return statementProducesVisibleUi(decl.body, ownerFn, depth + 1, nextVisited)
+            }
+            if (ts.isVariableDeclaration(decl) && decl.initializer) {
+              return exprProducesVisibleUi(decl.initializer, ownerFn, depth + 1, nextVisited)
+            }
+          }
+        }
+      }
+    }
+    if (ts.isIdentifier(expr)) {
+      const pos = resolveQueryLexicalBindingPos(expr, expr.text)
+      if (pos !== null && !visited.has(pos)) {
+        const decl = declByPos.get(pos)
+        if (decl) {
+          const nextVisited = new Set(visited)
+          nextVisited.add(pos)
+          if (ts.isFunctionDeclaration(decl) && decl.body) {
+            return statementProducesVisibleUi(decl.body, ownerFn, depth + 1, nextVisited)
+          }
+          if (ts.isVariableDeclaration(decl) && decl.initializer) {
+            return exprProducesVisibleUi(decl.initializer, ownerFn, depth + 1, nextVisited)
+          }
+        }
+      }
+    }
+    return false
+  }
+
+  const statementProducesVisibleUi = (
+    stmt: ts.Node,
+    ownerFn: ts.Node,
+    depth = 0,
+    visited = new Set<number>(),
+  ): boolean => {
+    if (depth > 4) return false
+    let found = false
+    const walk = (n: ts.Node): void => {
+      if (found) return
+      if (n !== stmt && ts.isFunctionLike(n)) return
+      if (ts.isReturnStatement(n) && n.expression) {
+        if (exprProducesVisibleUi(n.expression, ownerFn, depth + 1, visited)) {
+          found = true
+          return
+        }
+      } else if (
+        ts.isBinaryExpression(n) &&
+        n.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+        ts.isIdentifier(n.left)
+      ) {
+        const lhsPos = resolveQueryLexicalBindingPos(n.left, n.left.text)
+        if (
+          lhsPos !== null &&
+          isRenderedVar(lhsPos, ownerFn) &&
+          exprProducesVisibleUi(n.right, ownerFn, depth + 1, visited)
+        ) {
+          found = true
+          return
+        }
+      }
+      ts.forEachChild(n, walk)
+    }
+    walk(stmt)
+    return found
+  }
+
+  const resolveLocalComponentFn = (
+    opening: ts.JsxOpeningElement | ts.JsxSelfClosingElement,
+  ): { fn: ts.FunctionLikeDeclaration; declPos: number } | null => {
+    if (!ts.isIdentifier(opening.tagName)) return null
+    const declPos = resolveQueryLexicalBindingPos(opening.tagName, opening.tagName.text)
+    if (declPos === null) return null
+    const decl = declByPos.get(declPos)
+    if (!decl) return null
+    if (ts.isFunctionDeclaration(decl) && decl.body) return { fn: decl, declPos }
+    if (ts.isVariableDeclaration(decl) && decl.initializer) {
+      const init = unwrapParens(decl.initializer)
+      if (ts.isArrowFunction(init) || ts.isFunctionExpression(init)) return { fn: init, declPos }
+    }
+    return null
+  }
+
+  const createSyntheticParamQuery = (
+    fn: ts.FunctionLikeDeclaration,
+    propName: string,
+    sourceQuery: QueryBindingRecord,
+  ): QueryBindingRecord | null => {
+    if (fn.parameters.length === 0) return null
+    const firstParam = fn.parameters[0]!
+    const synth: QueryBindingRecord = {
+      call: sourceQuery.call,
+      ownerFn: fn,
+      line: sourceQuery.line,
+      displayName: propName,
+      primaryObjectName: null,
+      primaryStatusName: null,
+      primaryRefetchName: null,
+      objectBindingPositions: new Set(),
+      propAccessOrigin: null,
+      statusBindingPositions: new Set(),
+      errorBindingPositions: new Set(),
+      isErrorBindingPositions: new Set(),
+      refetchBindingPositions: new Set(),
+      derivedErrorFlagPositions: new Set(),
+      derivedNonErrorFlagPositions: new Set(),
+      retryHelperPositions: new Set(),
+      hasErrorUi: false,
+      hasRetryInErrorUi: false,
+    }
+    if (ts.isObjectBindingPattern(firstParam.name)) {
+      for (const el of firstParam.name.elements) {
+        if (!ts.isIdentifier(el.name)) continue
+        if (getBindingPropName(el) === propName) {
+          synth.objectBindingPositions.add(el.name.pos)
+          synth.primaryObjectName = el.name.text
+        }
+      }
+    } else if (ts.isIdentifier(firstParam.name)) {
+      synth.propAccessOrigin = { propsPos: firstParam.name.pos, propName }
+      synth.primaryObjectName = `${firstParam.name.text}.${propName}`
+    }
+    return synth.objectBindingPositions.size > 0 || synth.propAccessOrigin !== null ? synth : null
+  }
+
+  const nodeHasMatchingRetry = (
+    node: ts.Node,
+    q: QueryBindingRecord,
+    depth = 0,
+    visited = new Set<number>(),
+    extraRetryPositions?: ReadonlySet<number>,
+  ): boolean => {
+    if (depth > 4) return false
+    let found = false
+    const walk = (n: ts.Node): void => {
+      if (found) return
+      if (ts.isPropertyAccessExpression(n) && n.name.text === 'refetch') {
+        if (
+          exprResolvesToObject(n.expression, q) &&
+          isCallableOrCallbackPosition(n, isLoadErrorBannerOpening)
+        ) {
+          found = true
+          return
+        }
+      } else if (
+        ts.isElementAccessExpression(n) &&
+        isStringLiteralText(n.argumentExpression, 'refetch')
+      ) {
+        if (
+          exprResolvesToObject(n.expression, q) &&
+          isCallableOrCallbackPosition(n, isLoadErrorBannerOpening)
+        ) {
+          found = true
+          return
+        }
+      } else if (ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n)) {
+        const localComp = resolveLocalComponentFn(n)
+        if (localComp && !visited.has(localComp.declPos) && depth < 3) {
+          const nextVisited = new Set(visited)
+          nextVisited.add(localComp.declPos)
+          if (
+            localComp.fn.body &&
+            nodeHasMatchingRetry(localComp.fn.body, q, depth + 1, nextVisited, extraRetryPositions)
+          ) {
+            found = true
+            return
+          }
+          for (const attr of n.attributes.properties) {
+            if (!ts.isJsxAttribute(attr) || !ts.isIdentifier(attr.name) || !attr.initializer)
+              continue
+            if (ts.isJsxExpression(attr.initializer) && attr.initializer.expression) {
+              if (exprMatchesQueryProp(attr.initializer.expression, q)) {
+                const synth = createSyntheticParamQuery(localComp.fn, attr.name.text, q)
+                if (synth && localComp.fn.body) {
+                  propagateBindingsForOwner(localComp.fn, [synth])
+                  if (nodeHasMatchingRetry(localComp.fn.body, synth, depth + 1, nextVisited)) {
+                    found = true
+                    return
+                  }
+                }
+              }
+            }
+          }
+        }
+      } else if (ts.isIdentifier(n) && !isPropertyOrDeclName(n)) {
+        const pos = resolveQueryLexicalBindingPos(n, n.text)
+        if (pos !== null) {
+          if (
+            (q.refetchBindingPositions.has(pos) ||
+              q.retryHelperPositions.has(pos) ||
+              Boolean(extraRetryPositions?.has(pos))) &&
+            isCallableOrCallbackPosition(n, isLoadErrorBannerOpening)
+          ) {
+            found = true
+            return
+          }
+          if (depth < 3 && !visited.has(pos)) {
+            const decl = declByPos.get(pos)
+            if (decl) {
+              const nextVisited = new Set(visited)
+              nextVisited.add(pos)
+              if (ts.isFunctionDeclaration(decl) && decl.body) {
+                if (
+                  nodeHasMatchingRetry(decl.body, q, depth + 1, nextVisited, extraRetryPositions)
+                ) {
+                  found = true
+                  return
+                }
+              } else if (ts.isVariableDeclaration(decl) && decl.initializer) {
+                if (
+                  nodeHasMatchingRetry(
+                    decl.initializer,
+                    q,
+                    depth + 1,
+                    nextVisited,
+                    extraRetryPositions,
+                  )
+                ) {
+                  found = true
+                  return
+                }
+              }
+            }
+          }
+        }
+      }
+      ts.forEachChild(n, walk)
+    }
+    walk(node)
+    return found
+  }
+
+  const propagateBindingsForOwner = (
+    ownerFn: ts.Node,
+    queries: readonly QueryBindingRecord[],
+  ): void => {
+    for (let pass = 0; pass < 4; pass++) {
+      let changed = false
+      const walk = (n: ts.Node): void => {
+        if (ts.isVariableDeclaration(n) && n.initializer) {
+          const init = unwrapParens(n.initializer)
+          for (const q of queries) {
+            if (ts.isIdentifier(n.name)) {
+              const pos = n.name.pos
+              if (exprResolvesToObject(init, q) && !q.objectBindingPositions.has(pos)) {
+                q.objectBindingPositions.add(pos)
+                changed = true
+              }
+              if (exprResolvesToStatus(init, q) && !q.statusBindingPositions.has(pos)) {
+                q.statusBindingPositions.add(pos)
+                changed = true
+              }
+              if (exprResolvesToError(init, q) && !q.errorBindingPositions.has(pos)) {
+                q.errorBindingPositions.add(pos)
+                changed = true
+              }
+              if (exprResolvesToIsError(init, q) && !q.isErrorBindingPositions.has(pos)) {
+                q.isErrorBindingPositions.add(pos)
+                changed = true
+              }
+              if (exprResolvesToRefetch(init, q) && !q.refetchBindingPositions.has(pos)) {
+                q.refetchBindingPositions.add(pos)
+                changed = true
+              }
+              const condPol = classifyErrorCondition(init, q, queries)
+              if (condPol === 'positive' && !q.derivedErrorFlagPositions.has(pos)) {
+                q.derivedErrorFlagPositions.add(pos)
+                changed = true
+              } else if (condPol === 'negative' && !q.derivedNonErrorFlagPositions.has(pos)) {
+                q.derivedNonErrorFlagPositions.add(pos)
+                changed = true
+              }
+              const cb = extractCallbackFn(init)
+              if (
+                cb &&
+                cb.body &&
+                !q.retryHelperPositions.has(pos) &&
+                fnContainsRetryRef(cb.body, q)
+              ) {
+                q.retryHelperPositions.add(pos)
+                changed = true
+              }
+            } else if (ts.isObjectBindingPattern(n.name) && exprResolvesToObject(init, q)) {
+              for (const el of n.name.elements) {
+                if (!ts.isIdentifier(el.name)) continue
+                const pos = el.name.pos
+                if (el.dotDotDotToken) {
+                  if (!q.objectBindingPositions.has(pos)) {
+                    q.objectBindingPositions.add(pos)
+                    changed = true
+                  }
+                  continue
+                }
+                const propName = getBindingPropName(el)
+                if (propName === 'status' && !q.statusBindingPositions.has(pos)) {
+                  q.statusBindingPositions.add(pos)
+                  changed = true
+                } else if (propName === 'error' && !q.errorBindingPositions.has(pos)) {
+                  q.errorBindingPositions.add(pos)
+                  changed = true
+                } else if (propName === 'isError' && !q.isErrorBindingPositions.has(pos)) {
+                  q.isErrorBindingPositions.add(pos)
+                  changed = true
+                } else if (propName === 'refetch' && !q.refetchBindingPositions.has(pos)) {
+                  q.refetchBindingPositions.add(pos)
+                  changed = true
+                } else if (propName === 'query' && !q.objectBindingPositions.has(pos)) {
+                  q.objectBindingPositions.add(pos)
+                  changed = true
+                }
+              }
+            }
+          }
+        } else if (ts.isFunctionDeclaration(n) && n.name && n.body) {
+          const pos = n.name.pos
+          for (const q of queries) {
+            if (!q.retryHelperPositions.has(pos) && fnContainsRetryRef(n.body, q)) {
+              q.retryHelperPositions.add(pos)
+              changed = true
+            }
+          }
+        }
+        ts.forEachChild(n, walk)
+      }
+      walk(ownerFn)
+      if (!changed) break
+    }
+  }
+
+  let hasQueryContentMissingHandling = false
+
+  const evaluateOwnerScope = (
+    ownerFn: ts.Node,
+    queries: readonly QueryBindingRecord[],
+    depth = 0,
+    visitedHelpers = new Set<number>(),
+  ): void => {
+    propagateBindingsForOwner(ownerFn, queries)
+
+    const markErrorBranch = (branchNode: ts.Node, q: QueryBindingRecord, isExpr: boolean): void => {
+      const visible = isExpr
+        ? exprProducesVisibleUi(branchNode as ts.Expression, ownerFn)
+        : statementProducesVisibleUi(branchNode, ownerFn)
+      if (!visible) return
+      q.hasErrorUi = true
+      if (nodeHasMatchingRetry(branchNode, q)) {
+        q.hasRetryInErrorUi = true
+      }
+    }
+
+    const walk = (n: ts.Node): void => {
+      if (ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n)) {
+        if (isQueryContentOpening(n)) {
+          const queryAttr = findJsxAttribute(n.attributes, 'query')
+          const errorAttr = findJsxAttribute(n.attributes, 'error')
+          const missingAttr = findJsxAttribute(n.attributes, 'missing')
+          const hasMissing = isNonEmptyJsxPropValue(missingAttr)
+          if (
+            queryAttr?.initializer &&
+            ts.isJsxExpression(queryAttr.initializer) &&
+            queryAttr.initializer.expression
+          ) {
+            const qExpr = queryAttr.initializer.expression
+            for (const q of queries) {
+              if (!exprMatchesQueryProp(qExpr, q)) continue
+              if (
+                errorAttr?.initializer &&
+                ts.isJsxExpression(errorAttr.initializer) &&
+                errorAttr.initializer.expression
+              ) {
+                const errExpr = errorAttr.initializer.expression
+                if (exprProducesVisibleUi(errExpr, ownerFn)) {
+                  q.hasErrorUi = true
+                  if (hasMissing) hasQueryContentMissingHandling = true
+                  const retryParamPos = queryPropProvidesRefetch(qExpr, q)
+                    ? resolveErrorCallbackRetryParamPos(errExpr)
+                    : null
+                  const extraRetry =
+                    retryParamPos !== null ? new Set<number>([retryParamPos]) : undefined
+                  if (nodeHasMatchingRetry(errExpr, q, 0, new Set(), extraRetry)) {
+                    q.hasRetryInErrorUi = true
+                  }
+                }
+              }
+            }
+          }
+        } else if (depth < 2) {
+          const localComp = resolveLocalComponentFn(n)
+          if (localComp && !visitedHelpers.has(localComp.declPos) && localComp.fn.body) {
+            for (const attr of n.attributes.properties) {
+              if (!ts.isJsxAttribute(attr) || !ts.isIdentifier(attr.name) || !attr.initializer)
+                continue
+              if (!ts.isJsxExpression(attr.initializer) || !attr.initializer.expression) continue
+              for (const q of queries) {
+                if (!exprMatchesQueryProp(attr.initializer.expression, q)) continue
+                const synth = createSyntheticParamQuery(localComp.fn, attr.name.text, q)
+                if (!synth) continue
+                const nextVisited = new Set(visitedHelpers)
+                nextVisited.add(localComp.declPos)
+                evaluateOwnerScope(localComp.fn, [synth], depth + 1, nextVisited)
+                if (synth.hasErrorUi) q.hasErrorUi = true
+                if (synth.hasRetryInErrorUi) q.hasRetryInErrorUi = true
+              }
+            }
+          }
+        }
+      } else if (ts.isIfStatement(n)) {
+        for (const q of queries) {
+          const pol = classifyErrorCondition(n.expression, q, queries)
+          if (pol === 'positive') {
+            markErrorBranch(n.thenStatement, q, false)
+          } else if (pol === 'negative') {
+            if (n.elseStatement) {
+              markErrorBranch(n.elseStatement, q, false)
+            } else if (
+              statementAlwaysExits(n.thenStatement) &&
+              n.parent &&
+              (ts.isBlock(n.parent) || ts.isCaseClause(n.parent) || ts.isDefaultClause(n.parent))
+            ) {
+              const stmts = n.parent.statements
+              const idx = stmts.indexOf(n)
+              if (idx >= 0) {
+                for (let i = idx + 1; i < stmts.length; i++) {
+                  markErrorBranch(stmts[i]!, q, false)
+                }
+              }
+            }
+          }
+        }
+      } else if (ts.isConditionalExpression(n) && isNodeInRenderedPosition(n, ownerFn)) {
+        for (const q of queries) {
+          const pol = classifyErrorCondition(n.condition, q, queries)
+          if (pol === 'positive') markErrorBranch(n.whenTrue, q, true)
+          else if (pol === 'negative') markErrorBranch(n.whenFalse, q, true)
+        }
+      } else if (
+        ts.isBinaryExpression(n) &&
+        n.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken &&
+        isNodeInRenderedPosition(n, ownerFn)
+      ) {
+        for (const q of queries) {
+          if (classifyErrorCondition(n.left, q, queries) === 'positive') {
+            markErrorBranch(n.right, q, true)
+          }
+        }
+      } else if (ts.isSwitchStatement(n)) {
+        for (const q of queries) {
+          if (!exprResolvesToStatus(n.expression, q)) continue
+          const clauses = n.caseBlock.clauses
+          for (let i = 0; i < clauses.length; i++) {
+            const cl = clauses[i]!
+            if (!ts.isCaseClause(cl) || !isStringLiteralText(cl.expression, 'error')) continue
+            for (let j = i; j < clauses.length; j++) {
+              const target = clauses[j]!
+              for (const stmt of target.statements) {
+                markErrorBranch(stmt, q, false)
+              }
+              if (target.statements.length > 0) break
+            }
+          }
+        }
+      }
+      ts.forEachChild(n, walk)
+    }
+    walk(ownerFn)
+  }
+
+  const findings: QueryErrorFinding[] = []
+  for (const [ownerFn, queries] of queriesByOwner) {
+    evaluateOwnerScope(ownerFn, queries)
+    for (const q of queries) {
+      if (q.hasErrorUi && q.hasRetryInErrorUi) continue
+      const statusExpr = q.primaryObjectName
+        ? `${q.primaryObjectName}.status === 'error'`
+        : q.primaryStatusName
+          ? `${q.primaryStatusName} === 'error'`
+          : "query.status === 'error'"
+      const queryExpr = q.primaryObjectName ?? 'query'
+      const retryRef = q.primaryRefetchName
+        ? q.primaryRefetchName
+        : q.primaryObjectName
+          ? `${q.primaryObjectName}.refetch`
+          : 'query.refetch'
+      const retryExpr = `${retryRef}()`
+      if (!q.hasErrorUi) {
+        const remedy = `\`${q.displayName}\` can fail independently. Show an inline error with a retry calling \`${retryRef}\`. Keep the main content available. Render <LoadErrorBanner message={...} onRetry={${retryRef}} /> (or an error Alert with Retry calling ${retryExpr}) when ${statusExpr}, or pass <QueryContent query={${queryExpr}} error={(err, retry) => <LoadErrorBanner message={err.message} onRetry={retry} />} />.`
+        findings.push({
+          ruleId: 'query-error-state',
+          line: q.line,
+          binding: q.displayName,
+          remedy,
+          remediationKey: `query-error-state:${q.displayName}`,
+          message: `${remedy} (Platform static check; not a node_modules ESLint rule.)`,
+        })
+      } else {
+        const remedy = `\`${q.displayName}\` error UI has no matching retry calling \`${retryRef}\`. Pass onRetry={${retryRef}} to <LoadErrorBanner> or call ${retryExpr} from a Retry button in the error Alert / <QueryContent error={(err, retry) => ...} /> fallback.`
+        findings.push({
+          ruleId: 'query-error-retry',
+          line: q.line,
+          binding: q.displayName,
+          remedy,
+          remediationKey: `query-error-retry:${q.displayName}`,
+          message: `${remedy} (Platform static check; not a node_modules ESLint rule.)`,
+        })
+      }
+    }
+  }
+  findings.sort((a, b) => a.line - b.line)
+  return { findings, hasQueryContentMissingHandling }
+}
+
+interface DomainPageRecord {
+  id: string
+  name: string
+  relFile: string
+  absNoExt: string
+  routes: string[]
+}
+
+function normalizeCoverageModuleKey(filePath: string): string {
+  return resolve(filePath)
+    .replace(/\\/g, '/')
+    .replace(/\.[cm]?[jt]sx?$/i, '')
+}
+
+function normalizeDomainRoutePath(raw: string): string | null {
+  let text = raw.trim()
+  if (!text) return null
+  if (/^(?:mailto:|tel:|javascript:|data:|blob:|#)/i.test(text)) return null
+  text = text.replace(/^https?:\/\/[^/?#]+/i, '')
+  text = text.replace(/^:param(?=\/)/i, '')
+  text = text.replace(/^\.\//, '/')
+  text = text.replace(/[?#][\s\S]*$/, '')
+  if (!text) return null
+  if (!text.startsWith('/')) return null
+  text = text.replace(/\/{2,}/g, '/')
+  if (text.length > 1 && text.endsWith('/')) text = text.slice(0, -1)
+  return text
+}
+
+const NON_DOMAIN_ROUTE_RE =
+  /^\/(?:api(?:\/|$)|login(?:\/|$)|sign-?in(?:\/|$)|signup(?:\/|$)|sign-?up(?:\/|$)|register(?:\/|$)|forgot-password(?:\/|$)|reset-password(?:\/|$)|auth(?:\/|$)|settings(?:\/|$)|about(?:\/|$)|plan-updated(?:\/|$))/i
+
+function joinCoverageRoutePaths(parent: string, child: string): string {
+  if (!child) return parent || '/'
+  if (child.startsWith('/')) return normalizeDomainRoutePath(child) ?? child
+  const base = parent === '/' ? '' : parent.replace(/\/+$/, '')
+  return normalizeDomainRoutePath(`${base}/${child}`) ?? `${base}/${child}`
+}
+
+function routePatternMatchScore(pattern: string, concretePath: string): number | null {
+  if (pattern === '*' || pattern.endsWith('/*')) return null
+  const pNorm = normalizeDomainRoutePath(pattern)
+  const cNorm = normalizeDomainRoutePath(concretePath)
+  if (!pNorm || !cNorm) return null
+  if (pNorm === '/' && cNorm === '/') return 100
+  const pSegs = pNorm.split('/').filter(Boolean)
+  const cSegs = cNorm.split('/').filter(Boolean)
+  if (pSegs.length !== cSegs.length) return null
+  let score = 0
+  for (let i = 0; i < pSegs.length; i++) {
+    const ps = pSegs[i]!
+    const cs = cSegs[i]!
+    if (ps.startsWith(':') || /^\[[^\]]+\]$/.test(ps)) {
+      if (!cs) return null
+      score += 3
+    } else if (ps.toLowerCase() === cs.toLowerCase()) {
+      score += 10
+    } else {
+      return null
+    }
+  }
+  return score
+}
+
+function sampleRouteForRegex(pattern: string): { path: string; isDynamic: boolean } | null {
+  if (pattern === '*' || pattern.endsWith('/*')) return null
+  const norm = normalizeDomainRoutePath(pattern)
+  if (!norm) return null
+  let isDynamic = false
+  const replaced = norm
+    .split('/')
+    .map((seg) => {
+      if (seg.startsWith(':') || /^\[[^\]]+\]$/.test(seg)) {
+        isDynamic = true
+        return 'sample-item-42'
+      }
+      return seg
+    })
+    .join('/')
+  return { path: replaced || '/', isDynamic }
+}
+
+function isSpecificRouteRegex(regex: RegExp): boolean {
+  // Reject catch-all or host-only regexes that match unrelated paths or bare root.
+  const sentinel = '/__unrelated_route_sentinel_99__'
+  if (regex.test(sentinel) || regex.test(`http://localhost:3000${sentinel}`)) return false
+  if (regex.test('/') || regex.test('http://localhost:3000/')) return false
+  return true
+}
+
+function extractRouteExprValues(
+  expr: ts.Expression,
+  constStrings: ReadonlyMap<string, string>,
+  constStringArrays?: ReadonlyMap<string, string[]>,
+): string[] {
+  const node = unwrapParens(expr)
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+    return [node.text]
+  }
+  if (ts.isTemplateExpression(node)) {
+    let out = node.head.text
+    for (const span of node.templateSpans) {
+      const inner = unwrapParens(span.expression)
+      let replacement = ':param'
+      if (ts.isStringLiteral(inner) || ts.isNoSubstitutionTemplateLiteral(inner)) {
+        replacement = inner.text
+      } else if (ts.isIdentifier(inner) && constStrings.has(inner.text)) {
+        replacement = constStrings.get(inner.text)!
+      }
+      out += replacement + span.literal.text
+    }
+    return [out]
+  }
+  if (ts.isIdentifier(node)) {
+    const val = constStrings.get(node.text)
+    if (val !== undefined) return [val]
+    const arr = constStringArrays?.get(node.text)
+    if (arr) return [...arr]
+    return []
+  }
+  if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+    const left = extractRouteExprValues(node.left, constStrings)
+    const right = extractRouteExprValues(node.right, constStrings)
+    if (left.length === 1 && right.length === 1) return [`${left[0]}${right[0]}`]
+    if (right.length === 1 && right[0]!.startsWith('/')) return [right[0]!]
+  }
+  if (
+    ts.isCallExpression(node) &&
+    ts.isPropertyAccessExpression(node.expression) &&
+    node.expression.name.text === 'toString' &&
+    ts.isNewExpression(unwrapParens(node.expression.expression))
+  ) {
+    const newExpr = unwrapParens(node.expression.expression) as ts.NewExpression
+    if (
+      ts.isIdentifier(newExpr.expression) &&
+      newExpr.expression.text === 'URL' &&
+      newExpr.arguments?.[0]
+    ) {
+      return extractRouteExprValues(newExpr.arguments[0], constStrings)
+    }
+  }
+  if (
+    ts.isNewExpression(node) &&
+    ts.isIdentifier(node.expression) &&
+    node.expression.text === 'URL' &&
+    node.arguments?.[0]
+  ) {
+    return extractRouteExprValues(node.arguments[0], constStrings)
+  }
+  return []
+}
+
+function collectLocalStringConsts(sf: ts.SourceFile): {
+  strings: Map<string, string>
+  arrays: Map<string, string[]>
+} {
+  const strings = new Map<string, string>()
+  const arrays = new Map<string, string[]>()
+  const visit = (node: ts.Node): void => {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
+      const init = unwrapParens(node.initializer)
+      if (ts.isStringLiteral(init) || ts.isNoSubstitutionTemplateLiteral(init)) {
+        if (!strings.has(node.name.text)) strings.set(node.name.text, init.text)
+      } else if (ts.isArrayLiteralExpression(init)) {
+        const items: string[] = []
+        for (const el of init.elements) {
+          const u = unwrapParens(el)
+          if (ts.isStringLiteral(u) || ts.isNoSubstitutionTemplateLiteral(u)) {
+            items.push(u.text)
+          }
+        }
+        if (items.length > 0 && !arrays.has(node.name.text)) {
+          arrays.set(node.name.text, items)
+        }
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  return { strings, arrays }
+}
+
+function parseAppDomainRouteTable(
+  srcDir: string,
+  domainPages: DomainPageRecord[],
+): {
+  hasExplicitRouteTable: boolean
+  nonDomainRoutes: Set<string>
+  pageByAbsNoExt: Map<string, DomainPageRecord>
+  barrelReExports: Map<string, Map<string, DomainPageRecord>>
+} {
+  const pageByAbsNoExt = new Map<string, DomainPageRecord>()
+  for (const page of domainPages) pageByAbsNoExt.set(page.absNoExt, page)
+
+  // Parse barrel re-exports in `src/pages/index.{ts,tsx,js,jsx}` if present.
+  const barrelReExports = new Map<string, Map<string, DomainPageRecord>>()
+  const pagesDir = join(srcDir, 'pages')
+  for (const ext of ['.tsx', '.ts', '.jsx', '.js']) {
+    const idxFile = join(pagesDir, `index${ext}`)
+    if (!existsSync(idxFile)) continue
+    try {
+      const raw = readFileSync(idxFile, 'utf8')
+      const sf = parseCodeSourceFile(idxFile, raw)
+      const map = new Map<string, DomainPageRecord>()
+      const barrelKey = normalizeCoverageModuleKey(idxFile)
+      for (const stmt of sf.statements) {
+        if (
+          ts.isExportDeclaration(stmt) &&
+          !stmt.isTypeOnly &&
+          stmt.moduleSpecifier &&
+          ts.isStringLiteral(stmt.moduleSpecifier)
+        ) {
+          const target = normalizeCoverageModuleKey(
+            resolve(dirname(idxFile), stmt.moduleSpecifier.text),
+          )
+          const page = pageByAbsNoExt.get(target)
+          if (!page) continue
+          if (stmt.exportClause && ts.isNamedExports(stmt.exportClause)) {
+            for (const el of stmt.exportClause.elements) {
+              if (!el.isTypeOnly) map.set(el.name.text, page)
+            }
+          } else if (!stmt.exportClause) {
+            map.set(page.name, page)
+          }
+        }
+      }
+      if (map.size > 0) {
+        barrelReExports.set(barrelKey, map)
+        barrelReExports.set(normalizeCoverageModuleKey(pagesDir), map)
+      }
+    } catch (_error) {
+      // Ignore unreadable index barrel.
+    }
+  }
+
+  const nonDomainRoutes = new Set<string>()
+  const appCandidates = ['App.tsx', 'App.jsx', 'App.ts', 'App.js']
+    .map((f) => join(srcDir, f))
+    .filter((f) => existsSync(f))
+  const visitedFiles = new Set<string>()
+  let hasExplicitRouteTable = false
+
+  const resolvePageForImportSpec = (
+    fromFile: string,
+    spec: string,
+    importedName: string | null,
+  ): { page?: DomainPageRecord; nonDomain?: boolean; barrel?: Map<string, DomainPageRecord> } => {
+    if (!spec.startsWith('.')) return {}
+    const target = normalizeCoverageModuleKey(resolve(dirname(fromFile), spec))
+    const direct = pageByAbsNoExt.get(target)
+    if (direct) return { page: direct }
+    const barrel = barrelReExports.get(target)
+    if (barrel) {
+      if (importedName && barrel.has(importedName)) return { page: barrel.get(importedName)! }
+      return { barrel }
+    }
+    const relFromSrc = relative(srcDir, target).replace(/\\/g, '/')
+    if (relFromSrc.startsWith('pages/')) return { nonDomain: true }
+    return {}
+  }
+
+  const scanRouteFile = (filePath: string, depth: number): void => {
+    const abs = resolve(filePath)
+    if (depth > 2 || visitedFiles.has(abs) || !existsSync(abs)) return
+    visitedFiles.add(abs)
+    let raw: string
+    try {
+      raw = readFileSync(abs, 'utf8')
+    } catch (_error) {
+      return
+    }
+    const sf = parseCodeSourceFile(abs, raw)
+    const { strings: constStrings } = collectLocalStringConsts(sf)
+    const localPageComp = new Map<string, DomainPageRecord>()
+    const localNonDomainComp = new Set<string>()
+    const localPageNs = new Map<string, Map<string, DomainPageRecord>>()
+    const childRouteFiles: string[] = []
+
+    for (const stmt of sf.statements) {
+      if (ts.isImportDeclaration(stmt) && ts.isStringLiteral(stmt.moduleSpecifier)) {
+        const spec = stmt.moduleSpecifier.text
+        const clause = stmt.importClause
+        if (!clause || clause.isTypeOnly) continue
+        if (clause.name) {
+          const r = resolvePageForImportSpec(abs, spec, 'default')
+          if (r.page) localPageComp.set(clause.name.text, r.page)
+          else if (r.nonDomain) localNonDomainComp.add(clause.name.text)
+        }
+        const nb = clause.namedBindings
+        if (nb && ts.isNamedImports(nb)) {
+          for (const el of nb.elements) {
+            if (el.isTypeOnly) continue
+            const imported = (el.propertyName ?? el.name).text
+            const r = resolvePageForImportSpec(abs, spec, imported)
+            if (r.page) localPageComp.set(el.name.text, r.page)
+            else if (r.nonDomain) localNonDomainComp.add(el.name.text)
+          }
+        } else if (nb && ts.isNamespaceImport(nb)) {
+          const r = resolvePageForImportSpec(abs, spec, null)
+          if (r.barrel) localPageNs.set(nb.name.text, r.barrel)
+        }
+        if (spec.startsWith('.') && /route/i.test(spec)) {
+          const base = resolve(dirname(abs), spec).replace(/\.[cm]?[jt]sx?$/i, '')
+          for (const ext of ['.tsx', '.ts', '.jsx', '.js']) {
+            if (existsSync(`${base}${ext}`)) {
+              childRouteFiles.push(`${base}${ext}`)
+              break
+            }
+          }
+        }
+      }
+    }
+
+    // Recognize `const Foo = lazy(() => import('./pages/Foo.js'))` / `React.lazy(...)`.
+    const collectLazy = (node: ts.Node): void => {
+      if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
+        const init = unwrapParens(node.initializer)
+        if (ts.isCallExpression(init)) {
+          const callee = unwrapParens(init.expression)
+          const isLazy =
+            (ts.isIdentifier(callee) && callee.text === 'lazy') ||
+            (ts.isPropertyAccessExpression(callee) && callee.name.text === 'lazy')
+          if (isLazy && init.arguments[0]) {
+            const findDynImport = (n: ts.Node): string | null => {
+              if (
+                ts.isCallExpression(n) &&
+                n.expression.kind === ts.SyntaxKind.ImportKeyword &&
+                n.arguments[0] &&
+                ts.isStringLiteral(unwrapParens(n.arguments[0]))
+              ) {
+                return (unwrapParens(n.arguments[0]) as ts.StringLiteral).text
+              }
+              let found: string | null = null
+              ts.forEachChild(n, (c) => {
+                if (!found) found = findDynImport(c)
+              })
+              return found
+            }
+            const spec = findDynImport(init.arguments[0])
+            if (spec) {
+              const r = resolvePageForImportSpec(abs, spec, null)
+              if (r.page) localPageComp.set(node.name.text, r.page)
+              else if (r.nonDomain) localNonDomainComp.add(node.name.text)
+            }
+          }
+        }
+      }
+      ts.forEachChild(node, collectLazy)
+    }
+    collectLazy(sf)
+
+    const resolveCompFromExpr = (
+      node: ts.Node,
+    ): { domain: DomainPageRecord[]; hasNonDomain: boolean } => {
+      const domain: DomainPageRecord[] = []
+      const seen = new Set<string>()
+      let hasNonDomain = false
+      const walk = (n: ts.Node): void => {
+        if (ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n)) {
+          const tag = n.tagName
+          if (ts.isIdentifier(tag)) {
+            const p = localPageComp.get(tag.text)
+            if (p && !seen.has(p.id)) {
+              seen.add(p.id)
+              domain.push(p)
+            } else if (localNonDomainComp.has(tag.text)) {
+              hasNonDomain = true
+            }
+          } else if (ts.isPropertyAccessExpression(tag) && ts.isIdentifier(tag.expression)) {
+            const p = localPageNs.get(tag.expression.text)?.get(tag.name.text)
+            if (p && !seen.has(p.id)) {
+              seen.add(p.id)
+              domain.push(p)
+            }
+          }
+        } else if (ts.isIdentifier(n)) {
+          const p = localPageComp.get(n.text)
+          if (p && !seen.has(p.id)) {
+            seen.add(p.id)
+            domain.push(p)
+          } else if (localNonDomainComp.has(n.text)) {
+            hasNonDomain = true
+          }
+        } else if (ts.isPropertyAccessExpression(n) && ts.isIdentifier(n.expression)) {
+          const p = localPageNs.get(n.expression.text)?.get(n.name.text)
+          if (p && !seen.has(p.id)) {
+            seen.add(p.id)
+            domain.push(p)
+          }
+        }
+        ts.forEachChild(n, walk)
+      }
+      walk(node)
+      return { domain, hasNonDomain }
+    }
+
+    const recordRouteMapping = (fullPath: string, targetNode: ts.Node | undefined): void => {
+      const norm = normalizeDomainRoutePath(fullPath)
+      if (!norm || !targetNode) return
+      const resolved = resolveCompFromExpr(targetNode)
+      if (resolved.domain.length > 0) {
+        hasExplicitRouteTable = true
+        for (const page of resolved.domain) {
+          if (!page.routes.includes(norm)) page.routes.push(norm)
+        }
+      } else if (resolved.hasNonDomain) {
+        nonDomainRoutes.add(norm)
+      }
+    }
+
+    const walkRoutes = (node: ts.Node, parentPath: string): void => {
+      if (ts.isObjectLiteralExpression(node)) {
+        let pathVal: string | null = null
+        let isIndex = false
+        let targetInit: ts.Expression | undefined
+        let childrenInit: ts.Expression | undefined
+        for (const prop of node.properties) {
+          if (!ts.isPropertyAssignment(prop)) continue
+          const name =
+            ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name) ? prop.name.text : null
+          if (name === 'path') {
+            const vals = extractRouteExprValues(prop.initializer, constStrings)
+            if (vals[0] !== undefined) pathVal = vals[0]
+          } else if (name === 'index' && prop.initializer.kind === ts.SyntaxKind.TrueKeyword) {
+            isIndex = true
+          } else if (name === 'element' || name === 'Component' || name === 'component') {
+            targetInit = prop.initializer
+          } else if (name === 'children') {
+            childrenInit = prop.initializer
+          }
+        }
+        const currentPath =
+          pathVal !== null
+            ? joinCoverageRoutePaths(parentPath, pathVal)
+            : isIndex
+              ? parentPath || '/'
+              : parentPath
+        if ((pathVal !== null || isIndex) && targetInit) {
+          recordRouteMapping(currentPath, targetInit)
+        }
+        if (childrenInit) {
+          walkRoutes(childrenInit, currentPath)
+          return
+        }
+      } else if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) {
+        const opening = ts.isJsxElement(node) ? node.openingElement : node
+        const tag = opening.tagName
+        if (ts.isIdentifier(tag) && tag.text === 'Route') {
+          let pathVal: string | null = null
+          let isIndex = false
+          let targetNode: ts.Node | undefined
+          for (const prop of opening.attributes.properties) {
+            if (!ts.isJsxAttribute(prop) || !ts.isIdentifier(prop.name)) continue
+            const attrName = prop.name.text
+            if (attrName === 'path' && prop.initializer) {
+              if (ts.isStringLiteral(prop.initializer)) pathVal = prop.initializer.text
+              else if (ts.isJsxExpression(prop.initializer) && prop.initializer.expression) {
+                const vals = extractRouteExprValues(prop.initializer.expression, constStrings)
+                if (vals[0] !== undefined) pathVal = vals[0]
+              }
+            } else if (attrName === 'index') {
+              isIndex = true
+            } else if (
+              (attrName === 'element' || attrName === 'Component' || attrName === 'component') &&
+              prop.initializer
+            ) {
+              targetNode = prop.initializer
+            }
+          }
+          const currentPath =
+            pathVal !== null
+              ? joinCoverageRoutePaths(parentPath, pathVal)
+              : isIndex
+                ? parentPath || '/'
+                : parentPath
+          if ((pathVal !== null || isIndex) && targetNode) {
+            recordRouteMapping(currentPath, targetNode)
+          }
+          if (ts.isJsxElement(node)) {
+            for (const child of node.children) walkRoutes(child, currentPath)
+            return
+          }
+        }
+      }
+      ts.forEachChild(node, (c) => walkRoutes(c, parentPath))
+    }
+
+    walkRoutes(sf, '/')
+    for (const childFile of childRouteFiles) scanRouteFile(childFile, depth + 1)
+  }
+
+  for (const appFile of appCandidates) scanRouteFile(appFile, 0)
+  return { hasExplicitRouteTable, nonDomainRoutes, pageByAbsNoExt, barrelReExports }
+}
+
+function analyzeDomainPageCoverage(params: {
+  srcDir: string
+  domainPageEntries: ReadonlyArray<{ name: string; relFile: string; filePath: string }>
+  actualTestEntries: ReadonlyArray<{ file: string; src: string }>
+  activeHelpersByTestFile: ReadonlyMap<
+    string,
+    ReadonlyMap<string, { mountsApp: boolean; mountsAuthGuard: boolean }>
+  >
+  e2eFiles: readonly string[]
+}): {
+  pages: DomainPageRecord[]
+  coveredIdentities: Set<string>
+  coveredCount: number
+  missingPages: DomainPageRecord[]
+} {
+  const pages: DomainPageRecord[] = params.domainPageEntries.map((entry) => ({
+    id: entry.relFile,
+    name: entry.name,
+    relFile: entry.relFile,
+    absNoExt: normalizeCoverageModuleKey(entry.filePath),
+    routes: [],
+  }))
+  const { hasExplicitRouteTable, nonDomainRoutes, pageByAbsNoExt, barrelReExports } =
+    parseAppDomainRouteTable(params.srcDir, pages)
+  const hasHomePage = existsSync(join(params.srcDir, 'pages', 'Home.tsx'))
+  if (hasHomePage) nonDomainRoutes.add('/')
+
+  const coveredPageIds = new Set<string>()
+  const fallbackUnmatchedRouteIds = new Set<string>()
+
+  const stemNorm = (value: string): string =>
+    value
+      .toLowerCase()
+      .replace(/(?:page|view|screen|detail|list|index)$/i, '')
+      .replace(/[^a-z0-9]/g, '')
+      .replace(/s$/, '')
+
+  const matchPathWithoutRouteTable = (normPath: string): string | null => {
+    if (NON_DOMAIN_ROUTE_RE.test(normPath)) return null
+    if (normPath === '/') {
+      return hasHomePage ? null : '__route__:/'
+    }
+    const segs = normPath.split('/').filter(Boolean)
+    if (segs.length === 0) return null
+    const firstRaw = segs[0]!.toLowerCase().replace(/[^a-z0-9]/g, '')
+    const fullRaw = segs
+      .join('')
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '')
+    const firstStem = stemNorm(segs[0]!)
+    const fullStem = stemNorm(segs.join(''))
+    const isDetailPage = (p: DomainPageRecord): boolean => /(?:detail|view|single)$/i.test(p.name)
+    // 1. Prefer exact normalized match on full path or single-segment name (preserving plural vs singular, e.g. /bookings -> Bookings.tsx).
+    for (const p of pages) {
+      const pLower = p.name.toLowerCase().replace(/[^a-z0-9]/g, '')
+      const pNoPageSuffix = pLower.replace(/(?:page|screen|list|index)$/i, '')
+      if (
+        pLower === fullRaw ||
+        pNoPageSuffix === fullRaw ||
+        (segs.length === 1 && (pLower === firstRaw || pNoPageSuffix === firstRaw))
+      ) {
+        return p.id
+      }
+    }
+    // 2. For multi-segment routes (/bookings/1), prefer Detail pages before collection/list pages.
+    if (segs.length >= 2) {
+      for (const p of pages) {
+        const pLower = p.name.toLowerCase().replace(/[^a-z0-9]/g, '')
+        const pStem = stemNorm(p.name)
+        if (pLower === fullStem || (isDetailPage(p) && pStem === firstStem)) {
+          return p.id
+        }
+      }
+    } else {
+      // 3. For single-segment routes (/booking), prefer non-Detail pages before Detail pages.
+      for (const p of pages) {
+        if (!isDetailPage(p) && stemNorm(p.name) === firstStem) {
+          return p.id
+        }
+      }
+    }
+    for (const p of pages) {
+      const pStem = stemNorm(p.name)
+      if (pStem && pStem === firstStem) return p.id
+    }
+    // Canonicalize trailing instance segment (`/items/123` and `/items/456` -> `/items/:param`)
+    // so duplicate concrete routes never inflate count even without an explicit App.tsx route table.
+    const canonical =
+      segs.length >= 2 ? `/${segs[0]!.toLowerCase()}/:param` : `/${segs[0]!.toLowerCase()}`
+    return `__route__:${canonical}`
+  }
+
+  const resolveConcreteRoute = (rawPath: string): string | null => {
+    const norm = normalizeDomainRoutePath(rawPath)
+    if (!norm) return null
+    if (NON_DOMAIN_ROUTE_RE.test(norm)) return null
+    if (hasExplicitRouteTable) {
+      if (nonDomainRoutes.has(norm)) return null
+      let best: { id: string; score: number } | null = null
+      for (const p of pages) {
+        for (const pat of p.routes) {
+          const score = routePatternMatchScore(pat, norm)
+          if (score !== null && (!best || score > best.score)) {
+            best = { id: p.id, score }
+          }
+        }
+      }
+      return best ? best.id : null
+    }
+    return matchPathWithoutRouteTable(norm)
+  }
+
+  const extractLiteralRouteFromRegex = (regex: RegExp): string | null => {
+    let s = regex.source.trim()
+    if (s.startsWith('^')) s = s.slice(1)
+    s = s.replace(/^https?\??:\\\/\\\/(?:[^\\/\s]|\\.)+/, '')
+    for (let i = 0; i < 4; i++) {
+      const prev = s
+      s = s.replace(/\$$/, '')
+      s = s.replace(/\\b$/, '')
+      s = s.replace(/\\\/\?$/, '')
+      s = s.replace(/\\\/$/, '')
+      s = s.replace(/\(\?:(?:[\\/?#$|]|\\?[^()]*)\)\??$/, '')
+      s = s.replace(/\\\?.*$/, '')
+      if (s === prev) break
+    }
+    const unescaped = s.replace(/\\\//g, '/').replace(/\\-/g, '-')
+    if (
+      /^\/[a-z0-9][a-z0-9/_-]*$/i.test(unescaped) &&
+      (regex.test(unescaped) || regex.test(`http://localhost:3000${unescaped}`))
+    ) {
+      return unescaped
+    }
+    return null
+  }
+
+  const resolveRegexRoute = (regex: RegExp): string | null => {
+    if (!isSpecificRouteRegex(regex)) return null
+    const literalPath = extractLiteralRouteFromRegex(regex)
+    if (literalPath) {
+      const resolvedLiteral = resolveConcreteRoute(literalPath)
+      if (resolvedLiteral) return resolvedLiteral
+    }
+    if (hasExplicitRouteTable) {
+      const matchedStatic: DomainPageRecord[] = []
+      const matchedDynamic: DomainPageRecord[] = []
+      for (const p of pages) {
+        for (const pat of p.routes) {
+          if (nonDomainRoutes.has(pat)) continue
+          const sample = sampleRouteForRegex(pat)
+          if (!sample) continue
+          const numericPath = sample.isDynamic
+            ? sample.path.replace(/sample-item-42/g, '42')
+            : sample.path
+          if (
+            regex.test(sample.path) ||
+            regex.test(`http://localhost:3000${sample.path}`) ||
+            (sample.isDynamic &&
+              (regex.test(numericPath) || regex.test(`http://localhost:3000${numericPath}`)))
+          ) {
+            if (sample.isDynamic) {
+              if (!matchedDynamic.includes(p)) matchedDynamic.push(p)
+            } else {
+              if (!matchedStatic.includes(p)) matchedStatic.push(p)
+            }
+          }
+        }
+      }
+      if (matchedStatic.length === 1 && matchedDynamic.length === 0) return matchedStatic[0]!.id
+      if (matchedDynamic.length === 1) return matchedDynamic[0]!.id
+      if (matchedStatic.length === 1) return matchedStatic[0]!.id
+      return null
+    }
+    // Without an explicit route table, extract the literal path prefix from the regex source.
+    const lit =
+      /\\\/(?!api\\\/|login\b|sign-?in\b|signup\b|register\b)([a-z][a-z0-9_-]*(?:\\\/[a-z0-9_-]+)?)/i.exec(
+        regex.source,
+      )
+    if (!lit?.[1]) return null
+    return matchPathWithoutRouteTable(`/${lit[1].replace(/\\\//g, '/')}`)
+  }
+
+  const recordResolvedId = (resolved: string | null): void => {
+    if (!resolved) return
+    if (resolved.startsWith('__route__:')) fallbackUnmatchedRouteIds.add(resolved)
+    else coveredPageIds.add(resolved)
+  }
+
+  // 1 & 2. Rendered unit tests: imported component renders + resolved route renders.
+  for (const entry of params.actualTestEntries) {
+    const sf = parseCodeSourceFile(entry.file, entry.src)
+    const activeHelpers = params.activeHelpersByTestFile.get(entry.file)
+    const hasRoutedHelperCall = Boolean(
+      activeHelpers &&
+      [...activeHelpers.entries()].some(
+        ([fnName, meta]) => meta.mountsApp && new RegExp(`\\b${fnName}\\s*\\(`).test(entry.src),
+      ),
+    )
+    const testMounts =
+      /\b(?:createRoot|mountApp|render(?:[A-Z]\w*)?)\s*\(/.test(entry.src) || hasRoutedHelperCall
+    if (!testMounts) continue
+
+    const { strings: constStrings } = collectLocalStringConsts(sf)
+    const mockedModules = new Set<string>()
+    const collectMocks = (node: ts.Node): void => {
+      if (ts.isCallExpression(node)) {
+        const callee = unwrapParens(node.expression)
+        if (
+          ts.isPropertyAccessExpression(callee) &&
+          ts.isIdentifier(callee.expression) &&
+          (callee.expression.text === 'vi' || callee.expression.text === 'jest') &&
+          callee.name.text === 'mock' &&
+          node.arguments[0] &&
+          ts.isStringLiteral(unwrapParens(node.arguments[0]))
+        ) {
+          const spec = (unwrapParens(node.arguments[0]) as ts.StringLiteral).text
+          if (spec.startsWith('.')) {
+            mockedModules.add(normalizeCoverageModuleKey(resolve(dirname(entry.file), spec)))
+          }
+        }
+      }
+      ts.forEachChild(node, collectMocks)
+    }
+    collectMocks(sf)
+
+    const importedPageByLocal = new Map<string, DomainPageRecord>()
+    const importedPageNsByLocal = new Map<string, Map<string, DomainPageRecord>>()
+    let mountsAppInFile = hasRoutedHelperCall
+
+    for (const stmt of sf.statements) {
+      if (ts.isImportDeclaration(stmt) && ts.isStringLiteral(stmt.moduleSpecifier)) {
+        const spec = stmt.moduleSpecifier.text
+        const clause = stmt.importClause
+        if (!clause || clause.isTypeOnly || !spec.startsWith('.')) continue
+        const targetKey = normalizeCoverageModuleKey(resolve(dirname(entry.file), spec))
+        if (mockedModules.has(targetKey)) continue
+        const directPage = pageByAbsNoExt.get(targetKey)
+        const barrel = barrelReExports.get(targetKey)
+        if (clause.name) {
+          if (directPage) importedPageByLocal.set(clause.name.text, directPage)
+          else if (barrel?.has('default'))
+            importedPageByLocal.set(clause.name.text, barrel.get('default')!)
+        }
+        const nb = clause.namedBindings
+        if (nb && ts.isNamedImports(nb)) {
+          for (const el of nb.elements) {
+            if (el.isTypeOnly) continue
+            const imported = (el.propertyName ?? el.name).text
+            if (directPage) importedPageByLocal.set(el.name.text, directPage)
+            else if (barrel?.has(imported))
+              importedPageByLocal.set(el.name.text, barrel.get(imported)!)
+          }
+        } else if (nb && ts.isNamespaceImport(nb) && barrel) {
+          importedPageNsByLocal.set(nb.name.text, barrel)
+        }
+      }
+    }
+
+    // Track loop/each parameter values (`it.each(['/a', '/b'])('...', (route) => renderRoute(route))`).
+    const scopedParamArrays = new Map<string, string[]>()
+
+    const visitUnit = (node: ts.Node): void => {
+      // Imported component JSX render `<Page />` or `<Ns.Page />`
+      if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+        const tag = node.tagName
+        if (ts.isIdentifier(tag)) {
+          if (tag.text === 'App') mountsAppInFile = true
+          const page = importedPageByLocal.get(tag.text)
+          if (page) coveredPageIds.add(page.id)
+          // `<MemoryRouter initialEntries={['/editor']} />`
+          if (tag.text === 'MemoryRouter') {
+            for (const attr of node.attributes.properties) {
+              if (
+                ts.isJsxAttribute(attr) &&
+                ts.isIdentifier(attr.name) &&
+                attr.name.text === 'initialEntries' &&
+                attr.initializer &&
+                ts.isJsxExpression(attr.initializer) &&
+                attr.initializer.expression
+              ) {
+                const initExpr = unwrapParens(attr.initializer.expression)
+                const items = ts.isArrayLiteralExpression(initExpr) ? initExpr.elements : [initExpr]
+                for (const item of items) {
+                  for (const val of extractRouteExprValues(item, constStrings, scopedParamArrays)) {
+                    recordResolvedId(resolveConcreteRoute(val))
+                  }
+                }
+              }
+            }
+          }
+        } else if (ts.isPropertyAccessExpression(tag) && ts.isIdentifier(tag.expression)) {
+          const page = importedPageNsByLocal.get(tag.expression.text)?.get(tag.name.text)
+          if (page) coveredPageIds.add(page.id)
+        }
+      } else if (ts.isCallExpression(node)) {
+        const callee = unwrapParens(node.expression)
+        // `it.each(['/a', '/b'])('...', (p) => ...)` / `test.for([...])`
+        if (
+          ts.isCallExpression(callee) &&
+          ts.isPropertyAccessExpression(callee.expression) &&
+          (callee.expression.name.text === 'each' || callee.expression.name.text === 'for') &&
+          callee.arguments[0]
+        ) {
+          const arrArg = unwrapParens(callee.arguments[0])
+          const routeItems: string[] = []
+          if (ts.isArrayLiteralExpression(arrArg)) {
+            for (const el of arrArg.elements) {
+              const u = unwrapParens(el)
+              if (ts.isStringLiteral(u) || ts.isNoSubstitutionTemplateLiteral(u)) {
+                routeItems.push(u.text)
+              } else if (ts.isArrayLiteralExpression(u) && u.elements[0]) {
+                const first = unwrapParens(u.elements[0])
+                if (ts.isStringLiteral(first) || ts.isNoSubstitutionTemplateLiteral(first)) {
+                  routeItems.push(first.text)
+                }
+              } else if (ts.isObjectLiteralExpression(u)) {
+                for (const p of u.properties) {
+                  if (ts.isPropertyAssignment(p)) {
+                    const uVal = unwrapParens(p.initializer)
+                    if (
+                      (ts.isStringLiteral(uVal) || ts.isNoSubstitutionTemplateLiteral(uVal)) &&
+                      uVal.text.startsWith('/')
+                    ) {
+                      routeItems.push(uVal.text)
+                    }
+                  }
+                }
+              }
+            }
+          }
+          if (routeItems.length > 0) {
+            const cb = node.arguments.find((a) => {
+              const u = unwrapParens(a)
+              return ts.isArrowFunction(u) || ts.isFunctionExpression(u)
+            })
+            if (cb) {
+              const fn = unwrapParens(cb) as ts.ArrowFunction | ts.FunctionExpression
+              const firstParam = fn.parameters[0]
+              if (firstParam && ts.isIdentifier(firstParam.name)) {
+                scopedParamArrays.set(firstParam.name.text, routeItems)
+                ts.forEachChild(node, visitUnit)
+                scopedParamArrays.delete(firstParam.name.text)
+                return
+              }
+            }
+          }
+        }
+        // `React.createElement(Page, ...)` / `createElement(Page, ...)`
+        const isCreateElement =
+          (ts.isIdentifier(callee) && callee.text === 'createElement') ||
+          (ts.isPropertyAccessExpression(callee) && callee.name.text === 'createElement')
+        if (isCreateElement && node.arguments[0]) {
+          const arg0 = unwrapParens(node.arguments[0])
+          if (ts.isIdentifier(arg0)) {
+            if (arg0.text === 'App') mountsAppInFile = true
+            const page = importedPageByLocal.get(arg0.text)
+            if (page) coveredPageIds.add(page.id)
+          } else if (ts.isPropertyAccessExpression(arg0) && ts.isIdentifier(arg0.expression)) {
+            const page = importedPageNsByLocal.get(arg0.expression.text)?.get(arg0.name.text)
+            if (page) coveredPageIds.add(page.id)
+          }
+        }
+        // Verified routed helper calls: `renderRoute('/editor')`, `openRoute('/feed')`, `renderRoute()`
+        if (ts.isIdentifier(callee) && activeHelpers?.get(callee.text)?.mountsApp) {
+          if (node.arguments.length === 0) {
+            recordResolvedId(resolveConcreteRoute('/'))
+          } else {
+            const arg0 = node.arguments[0]!
+            const vals = extractRouteExprValues(arg0, constStrings, scopedParamArrays)
+            for (const val of vals) recordResolvedId(resolveConcreteRoute(val))
+          }
+        }
+        // `history.pushState(null, '', '/editor')` / `replaceState` / `navigate('/editor')` when `<App />` is mounted
+        if (mountsAppInFile) {
+          if (
+            ts.isPropertyAccessExpression(callee) &&
+            (callee.name.text === 'pushState' || callee.name.text === 'replaceState') &&
+            node.arguments.length >= 3
+          ) {
+            for (const val of extractRouteExprValues(
+              node.arguments[2]!,
+              constStrings,
+              scopedParamArrays,
+            )) {
+              recordResolvedId(resolveConcreteRoute(val))
+            }
+          } else if (ts.isIdentifier(callee) && callee.text === 'navigate' && node.arguments[0]) {
+            for (const val of extractRouteExprValues(
+              node.arguments[0],
+              constStrings,
+              scopedParamArrays,
+            )) {
+              recordResolvedId(resolveConcreteRoute(val))
+            }
+          }
+        }
+      }
+      ts.forEachChild(node, visitUnit)
+    }
+    visitUnit(sf)
+  }
+
+  // 3 & 4. Playwright E2E specs: `page.goto(...)` with rendered assertions AND click-driven
+  // destinations with URL + visible-result assertions.
+  const RENDERED_ASSERT_METHODS = new Set([
+    'toBeVisible',
+    'toHaveText',
+    'toContainText',
+    'toHaveCount',
+    'toHaveValue',
+    'toBeAttached',
+    'toBeEnabled',
+    'toBeDisabled',
+    'toHaveAttribute',
+    'toBeChecked',
+    'toMatchAriaSnapshot',
+    'toHaveTitle',
+  ])
+  const PLAYWRIGHT_LOCATOR_METHODS = new Set([
+    'getByRole',
+    'getByText',
+    'getByLabel',
+    'getByPlaceholder',
+    'getByTestId',
+    'getByAltText',
+    'getByTitle',
+    'locator',
+  ])
+  const INTERACTIVE_LOCATOR_ACTIONS = new Set([
+    'click',
+    'dblclick',
+    'fill',
+    'type',
+    'press',
+    'check',
+    'uncheck',
+    'selectOption',
+  ])
+
+  type E2eUrlTarget =
+    { kind: 'path'; path: string } | { kind: 'regex'; regex: RegExp } | { kind: 'invalid' }
+
+  type E2eTimelineEvent =
+    | { kind: 'goto'; path: string | null }
+    | { kind: 'click'; hasDomTarget: boolean }
+    | { kind: 'url-assert'; target: E2eUrlTarget }
+    | { kind: 'render-assert' }
+
+  const parseUrlTarget = (
+    expr: ts.Expression,
+    constStrings: ReadonlyMap<string, string>,
+  ): E2eUrlTarget => {
+    const node = unwrapParens(expr)
+    if (ts.isRegularExpressionLiteral(node)) {
+      const text = node.text
+      const lastSlash = text.lastIndexOf('/')
+      if (lastSlash > 0) {
+        try {
+          const regex = new RegExp(text.slice(1, lastSlash), text.slice(lastSlash + 1))
+          return { kind: 'regex', regex }
+        } catch (_error) {
+          return { kind: 'invalid' }
+        }
+      }
+      return { kind: 'invalid' }
+    }
+    const vals = extractRouteExprValues(node, constStrings)
+    if (vals[0]) {
+      const norm = normalizeDomainRoutePath(vals[0])
+      if (norm) return { kind: 'path', path: norm }
+    }
+    return { kind: 'invalid' }
+  }
+
+  const exprContainsLocatorOrDomRead = (expr: ts.Expression): boolean => {
+    let found = false
+    const walk = (n: ts.Node): void => {
+      if (found) return
+      if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression)) {
+        const name = n.expression.name.text
+        if (
+          PLAYWRIGHT_LOCATOR_METHODS.has(name) ||
+          name === 'textContent' ||
+          name === 'innerText' ||
+          name === 'inputValue' ||
+          name === 'count'
+        ) {
+          found = true
+          return
+        }
+      }
+      ts.forEachChild(n, walk)
+    }
+    walk(expr)
+    return found
+  }
+
+  const isUrlTargetAuthRedirect = (target: E2eUrlTarget): boolean => {
+    if (target.kind === 'path') return /^\/(?:login|sign-?in|signup|register)\b/i.test(target.path)
+    if (target.kind === 'regex') return target.regex.test('/login') || target.regex.test('/signin')
+    return false
+  }
+
+  for (const e2eFile of params.e2eFiles) {
+    let raw: string
+    try {
+      raw = readFileSync(e2eFile, 'utf8')
+    } catch (_error) {
+      continue
+    }
+    const sf = parseCodeSourceFile(e2eFile, raw)
+    const { strings: constStrings } = collectLocalStringConsts(sf)
+
+    const localHelpers = new Map<string, ts.FunctionLikeDeclarationBase>()
+    for (const stmt of sf.statements) {
+      if (ts.isFunctionDeclaration(stmt) && stmt.name && stmt.body) {
+        localHelpers.set(stmt.name.text, stmt)
+      } else if (ts.isVariableStatement(stmt)) {
+        for (const decl of stmt.declarationList.declarations) {
+          if (ts.isIdentifier(decl.name) && decl.initializer) {
+            const init = unwrapParens(decl.initializer)
+            if (ts.isArrowFunction(init) || ts.isFunctionExpression(init)) {
+              localHelpers.set(decl.name.text, init)
+            }
+          }
+        }
+      }
+    }
+
+    const collectEvents = (
+      node: ts.Node,
+      events: E2eTimelineEvent[],
+      depth: number,
+      visitedHelpers: Set<string>,
+    ): void => {
+      if (ts.isCallExpression(node)) {
+        const callee = unwrapParens(node.expression)
+        if (ts.isPropertyAccessExpression(callee)) {
+          const method = callee.name.text
+          // `page.goto(url)`
+          if (method === 'goto' && node.arguments[0]) {
+            const vals = extractRouteExprValues(node.arguments[0], constStrings)
+            const norm = vals[0] ? normalizeDomainRoutePath(vals[0]) : null
+            events.push({ kind: 'goto', path: norm })
+            return
+          }
+          // `page.waitForURL(target)`
+          if (method === 'waitForURL' && node.arguments[0]) {
+            events.push({
+              kind: 'url-assert',
+              target: parseUrlTarget(node.arguments[0], constStrings),
+            })
+            return
+          }
+          // `page.waitForSelector(...)` / `locator.waitFor(...)`
+          if (method === 'waitForSelector' || method === 'waitFor') {
+            events.push({ kind: 'render-assert' })
+            return
+          }
+          // `expect(page).toHaveURL(target)` / `expect(locator).toBeVisible()` / `expect(page.url()).toContain(...)`
+          const rootTarget = unwrapParens(callee.expression)
+          const innerExpect =
+            ts.isPropertyAccessExpression(rootTarget) &&
+            (rootTarget.name.text === 'not' || rootTarget.name.text === 'resolves')
+              ? unwrapParens(rootTarget.expression)
+              : rootTarget
+          if (
+            ts.isCallExpression(innerExpect) &&
+            ts.isIdentifier(unwrapParens(innerExpect.expression)) &&
+            (unwrapParens(innerExpect.expression) as ts.Identifier).text === 'expect'
+          ) {
+            if (method === 'toHaveURL' && node.arguments[0]) {
+              events.push({
+                kind: 'url-assert',
+                target: parseUrlTarget(node.arguments[0], constStrings),
+              })
+              return
+            }
+            if (RENDERED_ASSERT_METHODS.has(method)) {
+              events.push({ kind: 'render-assert' })
+              return
+            }
+            const expectArg = innerExpect.arguments[0]
+            if (expectArg) {
+              const expectArgText = expectArg.getText(sf)
+              if (
+                /\burl\s*\(\s*\)/.test(expectArgText) &&
+                (method === 'toContain' ||
+                  method === 'toMatch' ||
+                  method === 'toBe' ||
+                  method === 'toEqual') &&
+                node.arguments[0]
+              ) {
+                events.push({
+                  kind: 'url-assert',
+                  target: parseUrlTarget(node.arguments[0], constStrings),
+                })
+                return
+              }
+              if (exprContainsLocatorOrDomRead(expectArg)) {
+                events.push({ kind: 'render-assert' })
+                return
+              }
+            }
+          }
+          // Click / press navigation interaction: satisfies rendered DOM proof for a prior explicit goto
+          // (not redirected), while never counting as a visible-result assertion for a prior click destination.
+          if (method === 'click' || method === 'dblclick') {
+            events.push({
+              kind: 'click',
+              hasDomTarget: exprContainsLocatorOrDomRead(callee.expression),
+            })
+            return
+          }
+          if (
+            method === 'press' &&
+            node.arguments[0] &&
+            ts.isStringLiteral(unwrapParens(node.arguments[0])) &&
+            (unwrapParens(node.arguments[0]) as ts.StringLiteral).text === 'Enter'
+          ) {
+            events.push({
+              kind: 'click',
+              hasDomTarget: exprContainsLocatorOrDomRead(callee.expression),
+            })
+            return
+          }
+          if (
+            INTERACTIVE_LOCATOR_ACTIONS.has(method) &&
+            exprContainsLocatorOrDomRead(callee.expression)
+          ) {
+            events.push({ kind: 'render-assert' })
+            return
+          }
+        } else if (
+          ts.isIdentifier(callee) &&
+          depth < 2 &&
+          localHelpers.has(callee.text) &&
+          !visitedHelpers.has(callee.text)
+        ) {
+          const helper = localHelpers.get(callee.text)!
+          if (helper.body) {
+            const nextVisited = new Set(visitedHelpers)
+            nextVisited.add(callee.text)
+            collectEvents(helper.body, events, depth + 1, nextVisited)
+            return
+          }
+        }
+      }
+      ts.forEachChild(node, (child) => collectEvents(child, events, depth, visitedHelpers))
+    }
+
+    const evaluateTestEvents = (events: readonly E2eTimelineEvent[]): void => {
+      let currentGotoPath: string | null = null
+      let gotoHasRender = false
+      let gotoRedirectedAway = false
+      let clickActive = false
+      let clickHasRender = false
+      let clickUrlTargets: E2eUrlTarget[] = []
+
+      const flushGoto = (): void => {
+        if (currentGotoPath && gotoHasRender && !gotoRedirectedAway) {
+          recordResolvedId(resolveConcreteRoute(currentGotoPath))
+        }
+        currentGotoPath = null
+        gotoHasRender = false
+        gotoRedirectedAway = false
+      }
+
+      const flushClick = (): void => {
+        if (clickActive && clickHasRender && clickUrlTargets.length > 0) {
+          for (const target of clickUrlTargets) {
+            if (target.kind === 'path') recordResolvedId(resolveConcreteRoute(target.path))
+            else if (target.kind === 'regex') recordResolvedId(resolveRegexRoute(target.regex))
+          }
+        }
+        clickActive = false
+        clickHasRender = false
+        clickUrlTargets = []
+      }
+
+      for (const ev of events) {
+        if (ev.kind === 'goto') {
+          flushGoto()
+          flushClick()
+          currentGotoPath = ev.path
+          gotoHasRender = false
+          gotoRedirectedAway = false
+        } else if (ev.kind === 'click') {
+          if (currentGotoPath && !gotoRedirectedAway && ev.hasDomTarget) {
+            gotoHasRender = true
+          }
+          flushGoto()
+          flushClick()
+          clickActive = true
+          clickHasRender = false
+          clickUrlTargets = []
+        } else if (ev.kind === 'url-assert') {
+          if (clickActive) {
+            clickUrlTargets.push(ev.target)
+          } else if (currentGotoPath && !gotoHasRender && isUrlTargetAuthRedirect(ev.target)) {
+            if (!/^\/(?:login|sign-?in|signup|register)\b/i.test(currentGotoPath)) {
+              gotoRedirectedAway = true
+            }
+          }
+        } else if (ev.kind === 'render-assert') {
+          if (clickActive) clickHasRender = true
+          else if (currentGotoPath && !gotoRedirectedAway) gotoHasRender = true
+        }
+      }
+      flushGoto()
+      flushClick()
+    }
+
+    const testBodies: ts.Node[] = []
+    const findTests = (node: ts.Node): void => {
+      if (ts.isCallExpression(node)) {
+        const callee = unwrapParens(node.expression)
+        const name = ts.isIdentifier(callee)
+          ? callee.text
+          : ts.isPropertyAccessExpression(callee) && ts.isIdentifier(callee.expression)
+            ? callee.expression.text
+            : ''
+        if ((name === 'test' || name === 'it') && node.arguments.length >= 2) {
+          const lastArg = unwrapParens(node.arguments[node.arguments.length - 1]!)
+          if ((ts.isArrowFunction(lastArg) || ts.isFunctionExpression(lastArg)) && lastArg.body) {
+            const isDescribe =
+              ts.isPropertyAccessExpression(callee) && callee.name.text === 'describe'
+            if (!isDescribe) {
+              testBodies.push(lastArg.body)
+              return
+            }
+          }
+        }
+      }
+      ts.forEachChild(node, findTests)
+    }
+    findTests(sf)
+    if (testBodies.length === 0) testBodies.push(sf)
+
+    for (const body of testBodies) {
+      const events: E2eTimelineEvent[] = []
+      collectEvents(body, events, 0, new Set())
+      evaluateTestEvents(events)
+    }
+  }
+
+  const coveredIdentities = new Set<string>([...coveredPageIds, ...fallbackUnmatchedRouteIds])
+  const coveredCount = Math.min(pages.length, coveredIdentities.size)
+  const missingPages = pages.filter((p) => !coveredPageIds.has(p.id))
+  return { pages, coveredIdentities, coveredCount, missingPages }
 }
 
 /**
@@ -5386,14 +8750,50 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
   const hasSqliteDb = deps.has('@molecule/api-database-sqlite')
   const errors: string[] = []
   const warnings: string[] = []
+  const diagnostics: StaticQualityDiagnostic[] = []
+  const localQueryFileCache = new Map<string, ExportedQueryFileInfo>()
 
-  const reportError = (file: string, line: number, message: string): void => {
+  const reportError = (
+    file: string,
+    line: number,
+    message: string,
+    meta?: { ruleId?: string; remediationKey?: string; binding?: string; remedy?: string },
+  ): void => {
     const rel = relative(root, file).replace(/\\/g, '/')
-    errors.push(`${rel}:${line}: ${message}`)
+    const { ruleId, remediationKey, cleanMessage } = classifyStaticQualityRule(message, meta)
+    errors.push(`${rel}:${line}: Molecule static quality [${ruleId}]: ${cleanMessage}`)
+    diagnostics.push({
+      source: 'molecule-static-quality',
+      ruleId,
+      severity: 'error',
+      file: rel,
+      line,
+      message: cleanMessage,
+      remediationKey,
+      ...(meta?.binding ? { binding: meta.binding } : {}),
+      ...(meta?.remedy ? { remedy: meta.remedy } : {}),
+    })
   }
-  const reportWarning = (file: string, line: number, message: string): void => {
+  const reportWarning = (
+    file: string,
+    line: number,
+    message: string,
+    meta?: { ruleId?: string; remediationKey?: string; binding?: string; remedy?: string },
+  ): void => {
     const rel = relative(root, file).replace(/\\/g, '/')
-    warnings.push(`${rel}:${line}: ${message}`)
+    const { ruleId, remediationKey, cleanMessage } = classifyStaticQualityRule(message, meta)
+    warnings.push(`${rel}:${line}: ${cleanMessage}`)
+    diagnostics.push({
+      source: 'molecule-static-quality',
+      ruleId,
+      severity: 'warning',
+      file: rel,
+      line,
+      message: cleanMessage,
+      remediationKey,
+      ...(meta?.binding ? { binding: meta.binding } : {}),
+      ...(meta?.remedy ? { remedy: meta.remedy } : {}),
+    })
   }
 
   const gitScope = resolveGitScopeContext(dir)
@@ -5766,18 +9166,16 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           )
         }
         if (
-          /\bset\w*Error\s*\(/.test(stripped) &&
-          /<(?:Form|form)\b/.test(stripped) &&
-          !/\bnoValidate\b/.test(stripped)
+          /\bset\w*(?:Errors?|Err)\s*\(/.test(stripped) &&
+          /<(?:[A-Za-z_$][\w$.]*\.)?(?:Form|form)\b/.test(stripped)
         ) {
-          const htmlRequired =
-            /<(?:Input|Textarea|Select|input|textarea|select)\b[^>]*\brequired(?=\s|\/?>|=)/.exec(
-              stripped,
-            )
-          if (htmlRequired) {
+          const missingNoValidateLine = findJsValidatedFormMissingNoValidateLine(
+            parseTsxSourceFile(file, raw),
+          )
+          if (missingNoValidateLine !== null) {
             reportError(
               file,
-              lineAt(stripped, htmlRequired.index),
+              missingNoValidateLine,
               "Form mixes JS validation with native HTML 'required' without noValidate: use <Form noValidate onFormSubmit={...}> from '@molecule/app-ui-react' (or remove HTML 'required') instead of a raw <form> so custom per-field errors work uniformly on Submit and Save-draft buttons.",
             )
           }
@@ -5877,30 +9275,18 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           )
         }
       }
-      if (relInSrc.startsWith('components/') && /\buseQuery\s*(?:<[^>]*>)?\s*\(/.test(stripped)) {
-        const uqRe = /\bconst\s+([a-zA-Z_$][\w$]*)\s*=\s*useQuery\s*(?:<[^>]*>)?\s*\(/g
-        let uqm = uqRe.exec(stripped)
-        while (uqm) {
-          const qv = uqm[1]
-          const errRe = new RegExp(
-            `\\b${qv}(?:\\.error\\b|\\.status\\s*(?:===|!==)\\s*['"]error['"])`,
-          )
-          if (!errRe.test(stripped)) {
-            reportError(
-              file,
-              lineAt(stripped, uqm.index),
-              `useQuery result '${qv}' in ${relInSrc} never handles its error state: render an error Alert (with Retry) when ${qv}.status === 'error'.`,
-            )
-            break
-          }
-          uqm = uqRe.exec(stripped)
-        }
-        if (!/\.refetch\b/.test(stripped)) {
-          reportError(
-            file,
-            1,
-            `Component ${relInSrc} calls useQuery() without wiring a Retry button (query.refetch()) on its error state: users need a way to recover from failed fetches without reloading.`,
-          )
+      const queryErrorAnalysis =
+        relInSrc.startsWith('components/') || relInSrc.startsWith('pages/')
+          ? analyzeQueryErrorHandling(file, relInSrc, raw, srcDir, localQueryFileCache)
+          : null
+      if (relInSrc.startsWith('components/') && queryErrorAnalysis) {
+        for (const finding of queryErrorAnalysis.findings) {
+          reportError(file, finding.line, finding.message, {
+            ruleId: finding.ruleId,
+            remediationKey: finding.remediationKey,
+            binding: finding.binding,
+            remedy: finding.remedy,
+          })
         }
       }
       if (relInSrc === 'components/Header.tsx') {
@@ -6134,9 +9520,13 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             )
           }
         }
+        const createEditFormMatch = !/^(?:Settings|AuthCallback|NotFound)\.tsx$/.test(
+          basename(file),
+        )
+          ? /<(?:[A-Za-z_$][\w$.]*\.)?(?:Form|form)\b/.exec(stripped)
+          : null
         if (
-          !/^(?:Settings|AuthCallback|NotFound)\.tsx$/.test(basename(file)) &&
-          /<(?:Form|form)\b/.test(stripped) &&
+          createEditFormMatch &&
           /\bon(?:Form)?Submit\s*=/.test(stripped) &&
           /<(?:Input|Textarea|FloatingInput)\b/.test(stripped) &&
           /\.(?:post|put|patch)\s*(?:<[^>]*>)?\s*\(/.test(stripped) &&
@@ -6144,7 +9534,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         ) {
           reportError(
             file,
-            1,
+            lineAt(stripped, createEditFormMatch.index),
             "Create/edit form submits text fields without client-side .trim() validation: trim and validate required inputs before POST/PUT/PATCH and show inline field errors using <Form noValidate onFormSubmit={...}> from '@molecule/app-ui-react'.",
           )
         }
@@ -6395,11 +9785,13 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
           /\buseParams\b/.test(stripped) &&
           /\buseQuery\s*(?:<[^>]*>)?\s*\(/.test(stripped) &&
           /(?:\.status\s*===\s*['"]error['"]|\.error\b|not\s+found)/i.test(stripped) &&
-          !/\b404\b/.test(stripped)
+          !/\b404\b/.test(stripped) &&
+          !queryErrorAnalysis?.hasQueryContentMissingHandling
         ) {
+          const detailQueryMatch = /\buseQuery\s*(?:<[^>]*>)?\s*\(/.exec(stripped)
           reportError(
             file,
-            1,
+            detailQueryMatch ? lineAt(stripped, detailQueryMatch.index) : 1,
             "Detail/edit page handles query errors without distinguishing HTTP 404 (isHttpError(err) && err.status === 404 -> Not found) from 500/network failures: show 'Not found' only on 404 and an error Alert with Retry otherwise.",
           )
         }
@@ -6445,29 +9837,14 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
               )
             }
           }
-          const uqRe = /\bconst\s+([a-zA-Z_$][\w$]*)\s*=\s*useQuery\s*(?:<[^>]*>)?\s*\(/g
-          let uqm = uqRe.exec(stripped)
-          while (uqm) {
-            const qv = uqm[1]
-            const errRe = new RegExp(
-              `\\b${qv}(?:\\.error\\b|\\.status\\s*(?:===|!==)\\s*['"]error['"])`,
-            )
-            if (!errRe.test(stripped)) {
-              reportError(
-                file,
-                lineAt(stripped, uqm.index),
-                `useQuery result '${qv}' never handles its error state: render an error Alert (with Retry) when ${qv}.status === 'error'.`,
-              )
-              break
-            }
-            uqm = uqRe.exec(stripped)
-          }
-          if (!/\.refetch\b/.test(stripped)) {
-            reportError(
-              file,
-              1,
-              'Page calls useQuery() without wiring a Retry button (query.refetch()) on its error state: users need a way to recover from failed fetches without reloading.',
-            )
+        }
+        if (queryErrorAnalysis) {
+          for (const finding of queryErrorAnalysis.findings) {
+            reportError(file, finding.line, finding.message, {
+              ruleId: finding.ruleId,
+              binding: finding.binding,
+              remedy: finding.remedy,
+            })
           }
         }
         const maskedErr = /\.status\s*===\s*['"]error['"]\s*&&\s*![\w.]*data\b/.exec(stripped)
@@ -7265,6 +10642,63 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
     }
   }
 
+  // Check for missing required `@molecule/*` peers when a project uses `legacy-peer-deps=true`
+  // and has an installed `node_modules` tree (catching manual `npm install @molecule/...` calls
+  // that leave required runtime peers such as `@molecule/api-secrets` absent from `node_modules`).
+  {
+    const dirManifestPath = join(dir, 'package.json')
+    const npmrcPaths = [join(dir, '.npmrc'), join(root, '.npmrc')]
+    const hasLegacyPeerDeps = npmrcPaths.some((p) => {
+      if (!existsSync(p)) return false
+      try {
+        return /^\s*legacy-peer-deps\s*=\s*true\b/m.test(readFileSync(p, 'utf8'))
+      } catch (_error) {
+        return false
+      }
+    })
+    const nmDirs = [join(dir, 'node_modules'), join(root, 'node_modules')].filter((p) =>
+      existsSync(p),
+    )
+    if (hasLegacyPeerDeps && nmDirs.length > 0 && existsSync(dirManifestPath)) {
+      try {
+        const dirManifest = JSON.parse(readFileSync(dirManifestPath, 'utf8')) as {
+          dependencies?: Record<string, string>
+          devDependencies?: Record<string, string>
+        }
+        const declared = Object.keys({
+          ...(dirManifest.dependencies ?? {}),
+          ...(dirManifest.devDependencies ?? {}),
+        })
+        const declaredMol = declared.filter((name) => name.startsWith('@molecule/'))
+        const anyDeclaredMolInstalled = declaredMol.some((name) => {
+          const parts = name.split('/')
+          return nmDirs.some((nm) => existsSync(join(nm, ...parts, 'package.json')))
+        })
+        if (anyDeclaredMolInstalled) {
+          const missingPeers = requiredMoleculePeers(declared, undefined, {
+            projectDir: dir,
+          }).filter((peer) => {
+            const parts = peer.split('/')
+            return !nmDirs.some((nm) => existsSync(join(nm, ...parts, 'package.json')))
+          })
+          if (missingPeers.length > 0) {
+            const relManifest =
+              relative(root, dirManifestPath).replace(/\\/g, '/') || 'package.json'
+            const shown = missingPeers.slice(0, 6).join(', ')
+            const extra = missingPeers.length > 6 ? `, +${missingPeers.length - 6} more` : ''
+            reportError(
+              dirManifestPath,
+              1,
+              `${relManifest} is missing required @molecule/* peer(s) under legacy-peer-deps=true (${shown}${extra}): install them with \`${CLI_COMMAND} add ${missingPeers.join(' ')}\` (or MCP \`add_package\`) so runtime imports resolve.`,
+            )
+          }
+        }
+      } catch (_error) {
+        // Invalid package.json is handled elsewhere.
+      }
+    }
+  }
+
   if (hasMoleculeReact) {
     const appManifestPath = join(dir, 'package.json')
     if (existsSync(appManifestPath)) {
@@ -7582,7 +11016,9 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
         existsSync(join(srcDir, 'generatedVisualClassMap.ts')),
     })
     for (const diagnostic of cssPolicy.diagnostics) {
-      reportError(diagnostic.filePath, diagnostic.line, diagnostic.message)
+      reportError(diagnostic.filePath, diagnostic.line, diagnostic.message, {
+        ruleId: `css-${diagnostic.code}`,
+      })
     }
   }
 
@@ -7620,7 +11056,6 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
       }
       const e2eSources = collectPlaywrightE2eSources(root, dir)
       const e2eSrc = e2eSources.combined
-      const e2eTestedRoutes = extractPlaywrightTestedRoutes(e2eSrc)
       const hasE2eRouting = /\b(?:page\.)?goto\s*\(/.test(e2eSrc)
       const hasE2eAuthOrRouteVerification =
         hasE2eRouting &&
@@ -7703,7 +11138,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
       }
       const importRe =
         /\bimport\s+(?:(\w+)\s*,\s*)?(?:(\w+)|\{([^}]+)\})\s+from\s+['"](\.[^'"]+)['"]/g
-      const calledHelperSnippets: string[] = []
+      const activeHelpersByTestFile = new Map<string, Map<string, RoutedHelperMeta>>()
       let calledRoutedApp = /<App\b/.test(actualMountedUiTests)
       let calledAuthGuardOrRoutedApp = /<App\b|\bAuthGuard\b|\bRouteAccess\b/.test(
         actualMountedUiTests,
@@ -7748,11 +11183,11 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             }
           }
         }
+        activeHelpersByTestFile.set(entry.file, activeHelpers)
         for (const [fnName, meta] of activeHelpers) {
           const callRe = new RegExp(`\\b${fnName}\\s*\\([^)]*\\)`, 'g')
           const calls = entry.src.match(callRe) ?? []
           if (calls.length > 0) {
-            calledHelperSnippets.push(...calls)
             if (meta.mountsApp) calledRoutedApp = true
             if (meta.mountsAuthGuard) calledAuthGuardOrRoutedApp = true
           }
@@ -7780,6 +11215,9 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             'Login.tsx',
             'Signup.tsx',
             'AuthCallback.tsx',
+            'ForgotPassword.tsx',
+            'ResetPassword.tsx',
+            'PlanUpdated.tsx',
             'Settings.tsx',
             'About.tsx',
             'NotFound.tsx',
@@ -7787,6 +11225,7 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
       ).map((filePath) => ({
         name: basename(filePath, filePath.slice(filePath.lastIndexOf('.'))),
         relFile: relative(srcDir, filePath).replace(/\\/g, '/'),
+        filePath,
       }))
       const domainPages = domainPageEntries.map((entry) => entry.name)
       if (domainPages.length >= 1) {
@@ -7806,54 +11245,37 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
             'Frontend unit tests stub fetch to return only 401 Unauthorized without exercising authenticated 200/201 UI flows: add interactive tests covering authenticated browsing, search, form submission, and action/error recovery.',
           )
         }
-        const covered = domainPages.filter(
-          (n) =>
-            new RegExp(`\\b${n}\\b`).test(actualMountedUiTests) ||
-            new RegExp(`\\b${n}\\b`).test(e2eSrc),
+        const coverage = analyzeDomainPageCoverage({
+          srcDir,
+          domainPageEntries,
+          actualTestEntries,
+          activeHelpersByTestFile,
+          e2eFiles: e2eSources.files,
+        })
+        const missingLabels = coverage.missingPages.map((entry) =>
+          entry.routes.length > 0 ? `${entry.routes[0]} (${entry.relFile})` : entry.relFile,
         )
-        const coveredSet = new Set(covered)
-        const uncoveredFiles = domainPageEntries
-          .filter((entry) => !coveredSet.has(entry.name))
-          .map((entry) => entry.relFile)
         const formatUncoveredList = (): string =>
-          uncoveredFiles.length > 0
-            ? `uncovered: ${uncoveredFiles.slice(0, 6).join(', ')}${uncoveredFiles.length > 6 ? `, +${uncoveredFiles.length - 6} more` : ''}`
+          missingLabels.length > 0
+            ? `uncovered: ${missingLabels.slice(0, 6).join(', ')}${missingLabels.length > 6 ? `, +${missingLabels.length - 6} more` : ''}`
             : domainPages.slice(0, 5).join(', ')
-        if (mountsRoutedApp || hasE2eRouting) {
-          const navSnippets: string[] = [
-            ...(actualMountedUiTests.match(
-              /(?:initialEntries\s*[:=]\s*\{?\s*\[[^\]]*\]|(?:pushState|replaceState|navigate)\s*\([^)]*\))/g,
-            ) ?? []),
-            ...calledHelperSnippets,
-          ]
-          const testedRoutes = new Set<string>([
-            ...(
-              navSnippets
-                .join('\n')
-                .match(/['"]\/(?!api\/|login\b|signup\b|register\b)[a-z][a-z0-9/_:-]*['"]/gi) ?? []
-            ).map((s) => s.slice(1, -1)),
-            ...e2eTestedRoutes,
-          ])
-          const requiredPages = Math.min(domainPages.length >= 4 ? 3 : 2, domainPages.length)
-          const coveredCount = Math.max(covered.length, testedRoutes.size)
-          if (covered.length < requiredPages && testedRoutes.size < requiredPages) {
-            const remainingNeeded = Math.max(1, requiredPages - coveredCount)
-            reportError(
-              scannedTestFiles[0].file,
-              1,
-              `Frontend unit tests cover only ${coveredCount} of ${domainPages.length} ${pageNoun} (${formatUncoveredList()}): test ${remainingNeeded} more (at least ${requiredPages} total) via renderRoute('/...') or Playwright E2E.`,
-            )
-          }
-        } else {
-          const requiredPages = Math.min(4, domainPages.length)
-          if (covered.length < requiredPages) {
-            const remainingNeeded = Math.max(1, requiredPages - covered.length)
-            reportError(
-              scannedTestFiles[0].file,
-              1,
-              `Frontend unit tests cover only ${covered.length} of ${domainPages.length} ${pageNoun} (${formatUncoveredList()}): add interactive tests for ${remainingNeeded} more (at least ${requiredPages} total) in Vitest or Playwright E2E.`,
-            )
-          }
+        const requiredPages =
+          mountsRoutedApp || hasE2eRouting
+            ? Math.min(domainPages.length >= 4 ? 3 : 2, domainPages.length)
+            : Math.min(4, domainPages.length)
+        if (coverage.coveredCount < requiredPages) {
+          const remainingNeeded = Math.max(1, requiredPages - coverage.coveredCount)
+          const remedy = `cover ${remainingNeeded} more (at least ${requiredPages} total) via renderRoute('/...') or Playwright E2E.`
+          reportError(
+            scannedTestFiles[0].file,
+            1,
+            `Frontend unit tests cover only ${coverage.coveredCount} of ${domainPages.length} ${pageNoun} (${formatUncoveredList()}): ${remedy}`,
+            {
+              ruleId: 'domain-page-coverage',
+              remediationKey: 'domain-page-coverage',
+              remedy,
+            },
+          )
         }
       }
       const homePagePath = join(srcDir, 'pages', 'Home.tsx')
@@ -8807,26 +12229,95 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
     (codeFiles.length > 0 || inScope(manifestPath))
   ) {
     const registry = getRawRegistry()
-    const unusedMolecules = findUnusedMoleculePackages(dir, registry)
+    const { unused: unusedMolecules, unwiredNeededBonds } = analyzeUnusedMoleculePackages(
+      dir,
+      registry,
+    )
+    const unusedSet = new Set(unusedMolecules)
     if (unusedMolecules.length > 0) {
+      const remedy = `Wire them if the app needs that capability, otherwise remove them directly with \`${CLI_COMMAND} remove ${unusedMolecules.join(' ')}\` (or \`${CLI_COMMAND} remove --unused\`).`
       reportWarning(
         manifestPath,
         1,
-        `Installed @molecule/* package(s) are never imported in this workspace: ${unusedMolecules.join(', ')}. Wire them if the app needs that capability, otherwise remove them directly with \`${CLI_COMMAND} remove ${unusedMolecules.join(' ')}\` (or \`${CLI_COMMAND} remove --unused\`).`,
+        `Unused @molecule/* package(s) are never imported in this workspace: ${unusedMolecules.join(', ')}. ${remedy}`,
+        {
+          ruleId: 'unused-molecule-package',
+          remediationKey: `unused-molecule-package:${unusedMolecules.join(',')}`,
+          remedy,
+        },
       )
     }
-    const unbondedCores = findUnbondedCores(isStatic ? deps : runtimeDeps, registry).filter(
-      ({ core }) => !(isStatic && core === '@molecule/api-secrets'),
-    )
-    for (const { core, providers } of unbondedCores) {
-      const alternatives = providers.length > 1 ? ` (or ${providers.slice(1, 3).join(', ')})` : ''
+    for (const item of unwiredNeededBonds) {
+      const isDynamic = item.reason === 'unresolved-dynamic'
+      const detailText = item.detail ? ` (${item.detail})` : ''
+      const remedy = isDynamic
+        ? `Wire ${item.bond} via setProvider(...) if ${item.core} uses the global provider at runtime, or pass an explicit \`provider\` option.`
+        : `Import and wire ${item.bond} via setProvider(...) or run \`${CLI_COMMAND} add ${item.bond} --inject\` instead of removing it.`
       reportWarning(
         manifestPath,
         1,
-        `Core package ${core} is installed without a provider bond: run \`${CLI_COMMAND} add ${providers[0]} --inject\`${alternatives} so it works at runtime.`,
+        isDynamic
+          ? `Provider bond ${item.bond} is installed for ${item.core}${detailText} and is preserved instead of marked unused: ${remedy}`
+          : `Provider bond ${item.bond} is installed for ${item.core}${detailText} but is never imported or registered: ${remedy}`,
+        {
+          ruleId: 'unwired-provider-bond',
+          remediationKey: `unwired-provider-bond:${item.core}:${item.bond}`,
+          binding: item.bond,
+          remedy,
+        },
+      )
+    }
+    const rootProdFiles = existsSync(dir)
+      ? readdirSync(dir, { withFileTypes: true })
+          .filter(
+            (entry) =>
+              entry.isFile() &&
+              /\.[cm]?[jt]sx?$/.test(entry.name) &&
+              !TEST_FILE_RE.test(entry.name) &&
+              !/^(?:eslint|prettier|vitest|playwright|tailwind|postcss)\.config\./i.test(
+                entry.name,
+              ),
+          )
+          .map((entry) => join(dir, entry.name))
+      : []
+    const prodFilesForBondCheck = [
+      ...allSrcFiles.filter(
+        (f) =>
+          !TEST_FILE_RE.test(f) &&
+          !TEST_HELPER_DIR_RE.test(relative(srcDir, f).replace(/\\/g, '/')),
+      ),
+      ...rootProdFiles,
+    ]
+    const unbondedCores = findUnbondedCores(isStatic ? deps : runtimeDeps, registry)
+    for (const { core, providers } of unbondedCores) {
+      if (isStatic && core === '@molecule/api-secrets') continue
+      const verdict = evaluateCoreProviderUsage(
+        core,
+        prodFilesForBondCheck,
+        registry.packages[core],
+      )
+      if (verdict.requirement === 'none' || verdict.requirement === 'registered') continue
+      if (verdict.requirement === 'unused' && !unusedSet.has(core)) continue
+      const alternatives = providers.length > 1 ? ` (or ${providers.slice(1, 3).join(', ')})` : ''
+      const isDynamic = verdict.requirement === 'unresolved-dynamic'
+      const remedy = isDynamic
+        ? `run \`${CLI_COMMAND} add ${providers[0]} --inject\`${alternatives} or pass an explicit \`provider\` option.`
+        : `run \`${CLI_COMMAND} add ${providers[0]} --inject\`${alternatives} so it works at runtime.`
+      reportWarning(
+        manifestPath,
+        1,
+        isDynamic
+          ? `Core package ${core} is installed without a provider bond and has dynamic usage (${verdict.consumerDetail ?? 'dynamic options'}): ${remedy}`
+          : `Core package ${core} is installed without a provider bond: ${remedy}`,
+        {
+          ruleId: 'missing-provider-bond',
+          remediationKey: `missing-provider-bond:${core}`,
+          binding: core,
+          remedy,
+        },
       )
     }
   }
 
-  return { errors, warnings }
+  return diagnostics.length > 0 ? { errors, warnings, diagnostics } : { errors, warnings }
 }

@@ -3,7 +3,6 @@
   "files": [
     "api-inspector.ts",
     "env-read-guards.ts",
-    "example-search.ts",
     "package-doc-files.ts",
     "package-doc-search.ts",
     "text-match.ts"

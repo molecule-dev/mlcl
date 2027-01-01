@@ -108,25 +108,29 @@ describe('Wave 29c Stream 1: caller intent vs max_chars ceiling & automatic batc
     expect(docMaxCharsSchema.safeParse(12.5).success).toBe(false)
   })
 
-  it('computes Wave 29d per-item allowances, 16,000 soft batch ceiling, 24,000 hard expansion, and authoritative explicit max_chars', () => {
+  it('computes Wave 30 per-item allowances, 7,200/8,000 normal batch cap, 24,000/32,000 full-view and large targeted expansion, and downward explicit max_chars', () => {
     const bareSixProspective = Array.from({ length: 6 }, () => ({ prospective: true }))
     const bareSixInstalled = Array.from({ length: 6 }, () => ({}))
 
-    // Bare prospective batch: 6 * 2,000 = 12,000 automatic; explicit max_chars remains authoritative.
-    expect(resolveDocBatchBudgets(bareSixProspective, undefined, budgetDefaults).totalBudget).toBe(
-      12_000,
-    )
+    // Normal bare prospective batch stays <= 7,200 doc / 8,000 serialized (even with large outer max_chars);
+    // explicit downward max_chars tightens cleanly.
+    const prospAuto = resolveDocBatchBudgets(bareSixProspective, undefined, budgetDefaults)
+    expect(prospAuto.totalBudget).toBe(7_200)
+    expect(prospAuto.serializedCap).toBe(8_000)
     expect(resolveDocBatchBudgets(bareSixProspective, 1_800, budgetDefaults).totalBudget).toBe(
       1_800,
     )
     expect(resolveDocBatchBudgets(bareSixProspective, 15_600, budgetDefaults).totalBudget).toBe(
-      15_600,
+      7_200,
+    )
+    expect(resolveDocBatchBudgets(bareSixProspective, 15_600, budgetDefaults).serializedCap).toBe(
+      8_000,
     )
 
-    // Bare installed batch: min(16,000, 6 * 3,000) = 16,000 automatic; downward ceiling still works.
-    expect(resolveDocBatchBudgets(bareSixInstalled, undefined, budgetDefaults).totalBudget).toBe(
-      16_000,
-    )
+    // Normal bare installed batch stays <= 7,200 doc / 8,000 serialized; downward ceiling works.
+    const instAuto = resolveDocBatchBudgets(bareSixInstalled, undefined, budgetDefaults)
+    expect(instAuto.totalBudget).toBe(7_200)
+    expect(instAuto.serializedCap).toBe(8_000)
     expect(resolveDocBatchBudgets(bareSixInstalled, 2_200, budgetDefaults).totalBudget).toBe(2_200)
 
     // Bare single package: 3,000 installed (2,000 prospective), explicit max_chars up to 7,800.
@@ -137,23 +141,25 @@ describe('Wave 29c Stream 1: caller intent vs max_chars ceiling & automatic batc
     expect(resolveDocBatchBudgets([{}], 5_500, budgetDefaults).totalBudget).toBe(5_500)
     expect(resolveDocBatchBudgets([{}], 15_600, budgetDefaults).totalBudget).toBe(7_800)
 
-    // Targeted symbols/members batch: 4,000 + 600*(k-1) per item up to 16,000 soft ceiling;
-    // expands up to 24,000 hard ceiling when sum(requiredFloors) exceeds 16,000.
+    // Normal targeted batch (<= 3 selectors, no heavy floor overflow): 7,200 doc / 8,000 serialized;
+    // large targeted batch expands up to 24,000 doc / 32,000 serialized when required floors need it.
     const twoTargeted = resolveDocBatchBudgets(
       [{ symbols: ['a'] }, { symbols: ['b'] }],
       undefined,
       budgetDefaults,
     )
-    expect(twoTargeted.totalBudget).toBe(8_000)
+    expect(twoTargeted.totalBudget).toBe(7_200)
+    expect(twoTargeted.serializedCap).toBe(8_000)
 
     const threeTargeted = resolveDocBatchBudgets(
       [{ symbols: ['a'] }, { members: ['b'] }, { symbols: ['c'] }],
       undefined,
       budgetDefaults,
     )
-    expect(threeTargeted.totalBudget).toBe(12_000)
+    expect(threeTargeted.totalBudget).toBe(7_200)
+    expect(threeTargeted.serializedCap).toBe(8_000)
 
-    const heavyTargeted = resolveDocBatchBudgets(
+    const heavyTargetedDefault = resolveDocBatchBudgets(
       Array.from({ length: 6 }, (_, i) => ({
         symbols: [`sym${i}`, `helper${i}`],
         requiredFloor: 3_500,
@@ -161,9 +167,20 @@ describe('Wave 29c Stream 1: caller intent vs max_chars ceiling & automatic batc
       undefined,
       budgetDefaults,
     )
+    expect(heavyTargetedDefault.totalBudget).toBe(7_200)
+    expect(heavyTargetedDefault.serializedCap).toBe(8_000)
+
+    const heavyTargeted = resolveDocBatchBudgets(
+      Array.from({ length: 6 }, (_, i) => ({
+        symbols: [`sym${i}`, `helper${i}`],
+        requiredFloor: 3_500,
+      })),
+      undefined,
+      { ...budgetDefaults, explicitContinuation: true },
+    )
     expect(heavyTargeted.totalBudget).toBe(21_000)
     expect(heavyTargeted.serializedCap).toBe(32_000)
-    // Explicit aggregate max_chars remains authoritative (clamped to hardBatch 24,000).
+    // Explicit aggregate max_chars > 7,200 stays compact on default batches and honors continuation up to 24,000.
     expect(
       resolveDocBatchBudgets(
         Array.from({ length: 6 }, (_, i) => ({
@@ -173,33 +190,58 @@ describe('Wave 29c Stream 1: caller intent vs max_chars ceiling & automatic batc
         15_600,
         budgetDefaults,
       ).totalBudget,
+    ).toBe(7_200)
+    expect(
+      resolveDocBatchBudgets(
+        Array.from({ length: 6 }, (_, i) => ({
+          symbols: [`sym${i}`, `helper${i}`],
+          requiredFloor: 3_500,
+        })),
+        15_600,
+        { ...budgetDefaults, explicitContinuation: true },
+      ).totalBudget,
     ).toBe(15_600)
 
-    // Detailed mixed batch (sections/search + symbols): sum of item allowances (4k + 4k = 8k, up to 16k soft cap).
+    // Normal mixed batch (sections/search + symbols) stays <= 7,200 doc / 8,000 serialized unless explicitly continuing.
     const mixed2 = resolveDocBatchBudgets(
       [{ symbols: ['a'] }, { sections: ['Quick Start'] }],
       undefined,
       budgetDefaults,
     )
-    expect(mixed2.totalBudget).toBe(8_000)
+    expect(mixed2.totalBudget).toBe(7_200)
+    expect(mixed2.serializedCap).toBe(8_000)
 
-    const mixed4 = resolveDocBatchBudgets(
+    const mixed4Default = resolveDocBatchBudgets(
       [{ symbols: ['a'] }, { sections: ['Usage'] }, { search: ['retry'] }, { symbols: ['b'] }],
       15_600,
       budgetDefaults,
     )
+    expect(mixed4Default.totalBudget).toBe(7_200)
+    const mixed4 = resolveDocBatchBudgets(
+      [{ symbols: ['a'] }, { sections: ['Usage'] }, { search: ['retry'] }, { symbols: ['b'] }],
+      15_600,
+      { ...budgetDefaults, explicitContinuation: true },
+    )
     expect(mixed4.totalBudget).toBe(15_600)
 
-    // Explicit view: "full" (7,800 per item) sums cleanly to 15,600 for 2 items (and honors downward max_chars).
-    const fullBatch = resolveDocBatchBudgets(
+    // Batch view: "full" stays compact <= 7,200 by default and expands cleanly on explicit continuation.
+    const fullBatchDefault = resolveDocBatchBudgets(
       [{ fullView: true }, { fullView: true }],
       undefined,
       budgetDefaults,
     )
+    expect(fullBatchDefault.totalBudget).toBe(7_200)
+    expect(fullBatchDefault.serializedCap).toBe(8_000)
+    const fullBatch = resolveDocBatchBudgets([{ fullView: true }, { fullView: true }], undefined, {
+      ...budgetDefaults,
+      explicitContinuation: true,
+    })
     expect(fullBatch.totalBudget).toBe(15_600)
     expect(
-      resolveDocBatchBudgets([{ fullView: true }, { fullView: true }], 11_000, budgetDefaults)
-        .totalBudget,
+      resolveDocBatchBudgets([{ fullView: true }, { fullView: true }], 11_000, {
+        ...budgetDefaults,
+        explicitContinuation: true,
+      }).totalBudget,
     ).toBe(11_000)
   })
 

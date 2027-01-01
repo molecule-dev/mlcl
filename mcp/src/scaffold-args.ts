@@ -7,11 +7,11 @@ import { basename, dirname, join, resolve, sep } from 'node:path'
 import { CLI_COMMAND } from '#cli-command'
 import type * as ts from 'typescript'
 
-import { findMatchedExampleSlice } from './example-discovery.js'
 import {
   type AppFrameworkInstalls,
   isOfferedPackage,
   packageFramework,
+  scoreSearchEntry,
   searchPackages,
   type SearchSourceEntry,
 } from './package-search.js'
@@ -197,6 +197,22 @@ function buildStaticNodeContractsNote(projectPath: string | undefined): string {
       ? buildExports.join(', ')
       : 'buildSite, mergeBuildSiteHooks, verifyStagedOutput'
 
+  const hasBuildTest = Boolean(
+    projectPath && existsSync(join(projectPath, 'src', '__tests__', 'build.test.ts')),
+  )
+  const hasSmokeSpec = Boolean(projectPath && existsSync(join(projectPath, 'e2e', 'smoke.spec.ts')))
+  const starterTestSummary =
+    hasBuildTest || hasSmokeSpec
+      ? ` Tests:${[
+          hasBuildTest
+            ? "build.test.ts('Local deployment URL','outside configured basePath',composeSiteHooks)"
+            : '',
+          hasSmokeSpec ? 'smoke.spec.ts(h1,Primary+Posts,390px)' : '',
+        ]
+          .filter(Boolean)
+          .join(';')}.`
+      : ''
+
   return (
     `src/: ` +
     `src/site.ts: ${siteList} (config/origin/basePath,mountBasePath->dist/<basePath>/); ` +
@@ -204,8 +220,8 @@ function buildStaticNodeContractsNote(projectPath: string | undefined): string {
     `src/render.ts: ${renderList} (renderLayout: headStyles [loaded BEFORE site.css],headExtra,bodyEndExtra); ` +
     `src/site-hooks.ts: ${hooksList} (routes?;enrichPosts(posts,site);renderPost({site,post,neighbors,routes,defaultRender});extraFiles({site,posts,tags,routes});watchDirs(site);validateDist(emitRoot,ctx)[@molecule/api-static-verify validates deployment URLs]); ` +
     `src/build.ts: ${buildList} (@molecule/api-static-site atomic staging,RSS/Atom/sitemap/llms.txt/posts.json); ` +
-    `public/site.css, public/site.js, posts/*.md, vitest.config.ts (excludes dist/ and e2e/). ` +
-    `Batch search_packages({ queries }) and add_package({ names }).`
+    `public/site.css, public/site.js, posts/*.md, vitest.config.ts (excludes dist/ and e2e/).${starterTestSummary} ` +
+    `Batch search_packages({ queries }) and add_package({ names }). add_package resolves exact required peers under legacy-peer-deps=true (even without bond injection).`
   )
 }
 
@@ -684,6 +700,7 @@ function buildStaticUiDiscoveryNote(
         exports: meta.exports,
       })
     }
+    const entryByName = new Map(entries.map((entry) => [entry.name, entry]))
     const hits = searchPackages(entries, explicitIntent, {
       stack: 'app',
       framework: 'none',
@@ -691,6 +708,10 @@ function buildStaticUiDiscoveryNote(
       limit: remainingSlots,
     })
     for (const hit of hits.slice(0, remainingSlots)) {
+      const sourceEntry = entryByName.get(hit.name)
+      // Only suggest an optional uninstalled UI package when explicit intent carries a strong
+      // direct capability/phrase match (>= 65), never on weak incidental token overlap.
+      if (!sourceEntry || scoreSearchEntry(sourceEntry, explicitIntent) < 65) continue
       suggested.push({
         name: hit.name,
         purpose: cleanShortPurpose(
@@ -968,11 +989,18 @@ const TRACKED_RENDER_APP_HELPERS = [
   'clearQueryCache',
 ] as const
 
-/** Inspect `app/src/test-utils/renderApp.tsx` (when present) for tracked & custom exported test helpers. */
+/** Inspect `app/src/test-utils/renderApp.tsx` (when present) for tracked & custom exported test helpers and auto-init behavior. */
 function extractRenderAppHelpers(
   appRoot: string | undefined,
   tsMod: typeof ts | null,
-): { present: boolean; helpers: string[]; customHelpers: string[] } | null {
+): {
+  present: boolean
+  helpers: string[]
+  customHelpers: string[]
+  autoSetupProviders: boolean
+  autoClearQueryCache: boolean
+  autoResetAuthOnUnmount: boolean
+} | null {
   if (!appRoot) return null
   const candidates = [
     join(appRoot, 'src', 'test-utils', 'renderApp.tsx'),
@@ -987,10 +1015,20 @@ function extractRenderAppHelpers(
     return null
   }
   if (!src.trim()) {
-    return { present: true, helpers: [...TRACKED_RENDER_APP_HELPERS], customHelpers: [] }
+    return {
+      present: true,
+      helpers: [...TRACKED_RENDER_APP_HELPERS],
+      customHelpers: [],
+      autoSetupProviders: true,
+      autoClearQueryCache: true,
+      autoResetAuthOnUnmount: true,
+    }
   }
   const found = new Set<string>()
   const custom: string[] = []
+  const autoSetupProviders = /\bensureProviders\s*\(|\bsetupProviders\s*\(/.test(src)
+  const autoClearQueryCache = /\bclearQueryCache\s*\(/.test(src)
+  const autoResetAuthOnUnmount = /\bresetLocalAuthSession\s*\(/.test(src)
   if (tsMod) {
     const sf = tsMod.createSourceFile(
       'renderApp.tsx',
@@ -1035,6 +1073,9 @@ function extractRenderAppHelpers(
     present: true,
     helpers: TRACKED_RENDER_APP_HELPERS.filter((h) => found.has(h)),
     customHelpers: custom.slice(0, 6),
+    autoSetupProviders,
+    autoClearQueryCache,
+    autoResetAuthOnUnmount,
   }
 }
 
@@ -1187,16 +1228,18 @@ function extractHeaderContract(
   const tag = hasUserMenu
     ? '<AppHeader appName={APP_NAME} userMenu={<UserMenu />} />'
     : '<AppHeader appName={APP_NAME} />'
+  const authOwnershipNote = hasUserMenu ? ';UserMenu owns /login+/signup' : ''
   const toggleNote = themeToggleDisabled
-    ? 'themeToggle={null} set (remove if dark styles exist)'
-    : 'themeToggle={null} only without dark-mode CSS;keep toggle with dark styles'
-  return `${filePrefix}${tag}('@molecule/app-header-react';aria-current,no custom <nav>;${toggleNote}).`
+    ? 'themeToggle={null} set'
+    : 'themeToggle={null} w/o dark CSS'
+  return `${filePrefix}${tag}('@molecule/app-header-react';aria-current,no custom <nav>${authOwnershipNote};${toggleNote}).`
 }
 
 const STARTER_PAGE_STEMS = new Set([
   'Home',
   'Login',
   'Signup',
+  'AuthCallback',
   'ForgotPassword',
   'ResetPassword',
   'PlanUpdated',
@@ -1206,9 +1249,11 @@ const STARTER_PAGE_STEMS = new Set([
 ])
 
 /**
- * Derive the domain-page test coverage requirement consistently with `check-quality.ts`:
- * at least `Math.min(domainPages >= 4 ? 3 : 2, domainPages)` custom domain pages must be
- * covered via unit `renderRoute` or Playwright E2E. Never dropped under compaction.
+ * Derive the forward-looking domain-page test coverage requirement matching `check-quality.ts`:
+ * `Math.min(domainPages >= 4 ? 3 : 2, domainPages)` custom domain pages must be covered via unit
+ * `renderRoute` or Playwright E2E (1 when 1 exists, 2 when 2-3 exist, >=3 once 4+ exist).
+ * Always communicates the scaling threshold up front so scaffolds with 0 starter domain pages do
+ * not mislead an agent building 4+ domain pages into testing only 2. Never dropped under compaction.
  */
 function deriveDomainPageCoverageHint(appRoot: string | undefined, isReact: boolean): string {
   const via = isReact ? 'via unit renderRoute or e2e' : 'via unit or e2e'
@@ -1229,12 +1274,15 @@ function deriveDomainPageCoverageHint(appRoot: string | undefined, isReact: bool
   }
   if (domainPageCount >= 4) {
     const required = Math.min(3, domainPageCount)
-    return `cover >= ${required} of ${domainPageCount} custom domain pages ${via}`
+    return `cover >= ${required} of ${domainPageCount} custom domain pages ${via} (1 if 1,2 if 2-3,>=3 if 4+)`
   }
   if (domainPageCount === 1) {
-    return `cover custom domain page ${via}`
+    return `cover custom domain page ${via} (2 if 2-3,>=3 if 4+)`
   }
-  return `cover >= 2 custom domain pages ${via}`
+  if (domainPageCount === 2 || domainPageCount === 3) {
+    return `cover >= 2 custom domain pages ${via} (>=3 if 4+)`
+  }
+  return `cover >= 2 custom domain pages ${via} (>=3 if 4+,1 if 1)`
 }
 
 function findTsDeclarationRange(
@@ -1341,10 +1389,11 @@ function findCssEditableRange(src: string): { start: number; end: number; hasRul
 function extractStarterEditBoundaries(options: {
   appRoot?: string
   apiRoot?: string
+  staticRoot?: string
   apiPrefix: string
   tsMod: typeof ts | null
 }): string[] | undefined {
-  const { appRoot, apiRoot, apiPrefix, tsMod } = options
+  const { appRoot, apiRoot, staticRoot, apiPrefix, tsMod } = options
   const entries: string[] = []
 
   const readLines = (absPath: string): { src: string; totalLines: number } | null => {
@@ -1358,6 +1407,29 @@ function extractStarterEditBoundaries(options: {
     } catch (_error) {
       return null
     }
+  }
+
+  if (staticRoot) {
+    const staticSpecs: ReadonlyArray<readonly [string, readonly string[]]> = [
+      ['src/site.ts', ['resolveSiteConfig', 'withBase']],
+      ['src/render.ts', ['renderLayout', 'renderPostPage']],
+      ['src/site-hooks.ts', ['siteHooks', 'defineSiteHooks']],
+    ]
+    for (const [rel, syms] of staticSpecs) {
+      const abs = join(staticRoot, rel)
+      const file = readLines(abs)
+      if (!file) continue
+      const exports = extractExportedSymbols(abs)
+      const range = findTsDeclarationRange(file.src, basename(rel), tsMod, [
+        ...syms,
+        ...exports.slice(0, 1),
+      ])
+      const rStart = range?.start ?? 1
+      const rEnd = range?.end ?? file.totalLines
+      const label = range?.matched ?? exports[0] ?? basename(rel, '.ts')
+      entries.push(`${rel}:L${rStart}-${rEnd} ${label}`)
+    }
+    return entries.length > 0 ? entries : undefined
   }
 
   if (appRoot) {
@@ -1419,6 +1491,12 @@ function extractStarterEditBoundaries(options: {
       const cssRange = findCssEditableRange(indexCssFile.src)
       entries.push(`index.css:L${cssRange.start}-${cssRange.end} @utility`)
     }
+
+    const appStylesPath = join(appRoot, 'src', 'app-styles.d.ts')
+    const appStylesFile = readLines(appStylesPath)
+    if (appStylesFile) {
+      entries.push(`app-styles.d.ts:L${appStylesFile.totalLines} AppStyles`)
+    }
   }
 
   if (apiRoot) {
@@ -1478,18 +1556,24 @@ function extractBrandingContract(
 }
 
 /**
- * Derive exact auth UI behavior (auth states, logout destination, UserMenu auth-page affordance)
+ * Derive exact auth UI behavior (auth states, logout destination, UserMenu exact controls:
+ * direct logout button with no dropdown vs settings drawer, guest links, auth-page omission)
  * strictly from actual `AuthGuard.tsx` and `UserMenu.tsx` files on disk.
  */
 function extractAuthUiBehaviorNote(appRoot: string | undefined): {
   summary?: string
   userMenuOmitsAuthPaths: boolean
+  userMenuMode?: 'direct-logout' | 'drawer'
+  userMenuControlDetail?: string
 } {
   if (!appRoot) return { userMenuOmitsAuthPaths: false }
   const authGuardPath = join(appRoot, 'src', 'components', 'AuthGuard.tsx')
   const userMenuPath = join(appRoot, 'src', 'components', 'UserMenu.tsx')
+  const hasSettingsPanel = existsSync(join(appRoot, 'src', 'components', 'SettingsPanel.tsx'))
   let hasRouteAccess = false
   let userMenuOmitsAuthPaths = false
+  let userMenuMode: 'direct-logout' | 'drawer' | undefined
+  let userMenuControlDetail: string | undefined
   if (existsSync(authGuardPath)) {
     try {
       const src = readFileSync(authGuardPath, 'utf8')
@@ -1503,6 +1587,21 @@ function extractAuthUiBehaviorNote(appRoot: string | undefined): {
       const src = readFileSync(userMenuPath, 'utf8')
       userMenuOmitsAuthPaths =
         /\b(?:isAuthPath|AUTH_PATHS)\b/.test(src) && /\breturn\s+null\b/.test(src)
+      const usesDrawer =
+        /\bMoleculeUserMenu\b|\bSettingsPanel\b|data-mol-id\s*=\s*['"]user-menu['"]/.test(src) ||
+        (src.trim().length === 0 && hasSettingsPanel)
+      const hasDirectLogout =
+        /data-mol-id\s*=\s*['"]log-out['"]/.test(src) ||
+        (!usesDrawer && /\blogout\b/.test(src)) ||
+        (src.trim().length === 0 && !hasSettingsPanel)
+      if (usesDrawer) {
+        userMenuMode = 'drawer'
+        userMenuControlDetail = 'drawer button[data-mol-id="user-menu"]+logout,guest /login+/signup'
+      } else if (hasDirectLogout) {
+        userMenuMode = 'direct-logout'
+        userMenuControlDetail =
+          'direct button "Log out"[data-mol-id="log-out"][no dropdown],guest /login+/signup'
+      }
     } catch (_error) {
       // Ignore unreadable UserMenu.tsx.
     }
@@ -1515,12 +1614,20 @@ function extractAuthUiBehaviorNote(appRoot: string | undefined): {
   }
   if (userMenuOmitsAuthPaths) {
     parts.push(
-      'UserMenu returns null on /login,/signup(no header login/signup links on auth pages)',
+      userMenuControlDetail
+        ? `UserMenu returns null on /login,/signup(${userMenuControlDetail})`
+        : 'UserMenu returns null on /login,/signup(owns guest auth links)',
     )
+  } else if (userMenuControlDetail) {
+    parts.push(`UserMenu(${userMenuControlDetail})`)
+  } else if (existsSync(userMenuPath)) {
+    parts.push('UserMenu owns guest /login+/signup')
   }
   return {
     ...(parts.length > 0 ? { summary: parts.join(';') } : {}),
     userMenuOmitsAuthPaths,
+    ...(userMenuMode ? { userMenuMode } : {}),
+    ...(userMenuControlDetail ? { userMenuControlDetail } : {}),
   }
 }
 
@@ -1559,8 +1666,8 @@ function extractQueryStateContract(
     if (hasIsLoading) break
   }
   return hasIsLoading
-    ? "useQuery({key,fn,principal,keepPreviousData?})->{data,error,status:'idle'|'loading'|'success'|'error',isLoading,isFetching,refetch};getQueryClient().invalidate(prefix)"
-    : "useQuery({key,fn,principal,keepPreviousData?})->{data,error,status:'idle'|'loading'|'success'|'error',isFetching,refetch}(no isLoading:check status==='idle'||status==='loading');getQueryClient().invalidate(prefix)"
+    ? "useQuery({key,fetch,principal,keepPreviousData?})->{data,error,status:'idle'|'loading'|'success'|'error',isLoading,isFetching,refetch};per-query error+refetch(incl secondary);getQueryClient().invalidate(prefix)"
+    : "useQuery({key,fetch,principal,keepPreviousData?})->{data,error,status:'idle'|'loading'|'success'|'error',isFetching,refetch}(no isLoading:status==='idle'|'loading';incl secondary:error+refetch);getQueryClient().invalidate(prefix)"
 }
 
 /**
@@ -1590,13 +1697,13 @@ function extractRuntimeUrlContract(
     }
   }
   const readySuffix = hasHealthReady
-    ? ';/health/ready 503 at boot:poll w/timeout or check_project({steps:"smoke"})'
+    ? ';/health/ready 503 at boot:poll/check_project({steps:"smoke"})'
     : ''
   if (hasApi && hasApp) {
-    return `local:app http://localhost:${appPort},api http://localhost:${apiPort},API_BASE_URL=${apiBaseExpr}(Vite proxies /api->:${apiPort};leave VITE_API_URL unset locally or include /api suffix on custom origin;README uses local URLs,never sandbox :5173)${readySuffix}`
+    return `local:app http://localhost:${appPort},api http://localhost:${apiPort},API_BASE_URL=${apiBaseExpr}(Vite /api->:${apiPort};unset VITE_API_URL locally or +/api on custom origin;README:local URLs,never sandbox :5173)${readySuffix}`
   }
   if (hasApp) {
-    return `local:app http://localhost:${appPort}(README uses local URLs,never sandbox :5173)`
+    return `local:app http://localhost:${appPort}(README:local URLs,never sandbox :5173)`
   }
   return `local:api http://localhost:${apiPort}/api${readySuffix}`
 }
@@ -5148,6 +5255,25 @@ function buildResourceContractsNote(
       )
       if (envelope) parts.push(envelope)
     }
+    // Also surface verified response shapes (bare array vs paginated envelope) for secondary
+    // non-parameterized GET collection routes (e.g. `GET /articles/tags -> array` vs `list -> {data,...}`).
+    const secondaryGetRoutes = routes.filter(
+      (r) =>
+        r !== listRoute &&
+        r.method.toLowerCase() === 'get' &&
+        !r.path.includes(':') &&
+        Boolean(r.handler),
+    )
+    for (const secRoute of secondaryGetRoutes.slice(0, 2)) {
+      const secEnvelope = detectResourceListEnvelope(pkg, entry, secRoute, 'Item', searchRoots)
+      if (!secEnvelope) continue
+      const formattedSec = secEnvelope.startsWith('list->')
+        ? secEnvelope === 'list->Item[]'
+          ? `${secRoute.path}->array`
+          : `${secRoute.path}->${secEnvelope.slice('list->'.length)}`
+        : undefined
+      if (formattedSec && !parts.includes(formattedSec)) parts.push(formattedSec)
+    }
     const dtoFields = extractResourceRequestDtoFields(pkg, entry, label, searchRoots, tsMod)
     if (dtoFields) parts.push(dtoFields)
     const accessPolicy = extractResourceAccessPolicy(pkg, entry, factory, searchRoots)
@@ -5657,6 +5783,15 @@ function enforceScaffoldBudget(
       ep.app &&
       tryStepWithContinuation(() => {
         ep.app = shortFallbacks.app!
+        const c = compact.contracts as Record<string, unknown> | undefined
+        if (
+          c &&
+          typeof c === 'object' &&
+          typeof c.ui === 'string' &&
+          !c.ui.includes("NOT 'edit'")
+        ) {
+          c.ui = c.ui.replace(/\.$/, ";Icon('pencil'|'file'|'trash'|'plus',NOT 'edit').")
+        }
       })
     )
       return out
@@ -5668,23 +5803,60 @@ function enforceScaffoldBudget(
       })
     )
       return out
-    if (
-      shortFallbacks.static &&
-      ep.static &&
-      tryStep(() => {
-        if (typeof compact.infra === 'string') delete compact.infra
-      }, true)
-    )
-      return out
-    if (
-      shortFallbacks.static &&
-      ep.static &&
-      tryStep(() => {
-        ep.static = shortFallbacks.static!
-      }, true)
-    )
-      return out
   }
+  // Priority-ordered trimming: shed optional discovery prose and non-contract metadata BEFORE
+  // touching any protected contract field (`editMap`, `alreadyWired`, `contracts`, `tests`, `verify`).
+  if (
+    tryStep(() => {
+      if (compact.brandingCommand !== undefined) delete compact.brandingCommand
+    }, true)
+  )
+    return out
+  if (
+    tryStep(() => {
+      if (typeof compact.infra === 'string' && compact.infra.includes(';env:')) {
+        compact.infra = compact.infra.replace(/;env:[^;]+/, '')
+      }
+    }, true)
+  )
+    return out
+  if (tryStep(() => delete compact.infra, true)) return out
+  if (
+    shortFallbacks.static &&
+    ep &&
+    typeof ep === 'object' &&
+    ep.static &&
+    tryStep(() => {
+      if (Array.isArray(compact.editBoundaries)) delete compact.editBoundaries
+    }, true)
+  )
+    return out
+  if (
+    shortFallbacks.static &&
+    ep &&
+    typeof ep === 'object' &&
+    ep.static &&
+    tryStep(() => {
+      const tightenedStatic = ep.static
+        .replace(/ \[slugFrom:[^\]]+\]/, '')
+        .replace(/ \(excludes dist\/ and e2e\/\)/, '')
+        .replace(/ \[loaded BEFORE site\.css\]/, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim()
+      if (tightenedStatic !== ep.static) ep.static = tightenedStatic
+    }, true)
+  )
+    return out
+  if (
+    shortFallbacks.static &&
+    ep &&
+    typeof ep === 'object' &&
+    ep.static &&
+    tryStep(() => {
+      ep.static = shortFallbacks.static!
+    }, true)
+  )
+    return out
   if (
     shortFallbacks.trust &&
     compact.trust &&
@@ -5709,49 +5881,16 @@ function enforceScaffoldBudget(
       const shortened: Record<string, string> = {}
       let changed = false
       for (const [file, summary] of Object.entries(aw)) {
-        const isAuthPage = /(?:^|\/)pages\/(?:Login|Signup)\.tsx$/.test(file)
-        const compactSummary = isAuthPage ? summary : summary.replace(/\s+\([^)]*\)$/, '').trim()
+        const isProtected =
+          /(?:^|\/)(?:pages\/(?:Login|Signup)\.tsx|components\/Header\.test\.tsx|__tests__\/navigation\.test\.tsx)$/.test(
+            file,
+          )
+        const compactSummary = isProtected ? summary : summary.replace(/\s+\([^)]*\)$/, '').trim()
         shortened[file] = compactSummary || summary
         if (shortened[file] !== summary) changed = true
       }
       if (changed) compact.alreadyWired = shortened
     })
-  )
-    return out
-  if (
-    tryStep(() => {
-      if (compact.brandingCommand !== undefined) delete compact.brandingCommand
-    }, true)
-  )
-    return out
-  if (
-    tryStep(() => {
-      if (typeof compact.infra === 'string' && compact.infra.includes(';env:')) {
-        compact.infra = compact.infra.replace(/;env:[^;]+/, '')
-      }
-    }, true)
-  )
-    return out
-  if (tryStep(() => delete compact.infra, true)) return out
-  if (
-    tryStep(() => {
-      const c = compact.contracts as Record<string, unknown> | undefined
-      if (
-        ep &&
-        typeof ep === 'object' &&
-        typeof ep.verify === 'string' &&
-        c &&
-        typeof c === 'object' &&
-        typeof c.tests === 'string' &&
-        c.tests.includes('expectHttpResponse')
-      ) {
-        const nextVerify = ep.verify.replace(
-          / \(preflight-browser,e2e; expectHttpResponse\(\) only for intentional error actions\)/,
-          ' (preflight-browser,e2e)',
-        )
-        if (nextVerify !== ep.verify) ep.verify = nextVerify
-      }
-    }, true)
   )
     return out
   const hasResourceApiContract = Boolean(
@@ -5815,8 +5954,8 @@ function enforceScaffoldBudget(
           .replace(/responseInterceptor->queryCache,/g, '')
           .replace(/logout clears session\+cache\(/g, 'logout(')
           .replace(
-            /;config:authScheme:'Bearer',storage:'memory',currentUserEndpoint:'\/users\/me',autoRefresh:false/g,
-            ';cfg:Bearer,memory,/users/me',
+            /(^|;)config:authScheme:'Bearer',storage:'memory',currentUserEndpoint:'\/users\/me',autoRefresh:false/g,
+            '$1cfg:Bearer,memory,/users/me',
           )
         if (next !== c.auth) {
           c.auth = next
@@ -5825,8 +5964,8 @@ function enforceScaffoldBudget(
       }
       if (typeof c.query === 'string') {
         const next = c.query.replace(
-          /\(no isLoading:check status==='idle'\|\|status==='loading'\)/,
-          "(no isLoading:status==='idle'|'loading')",
+          /\(no isLoading:(?:check )?status==='idle'\|\|(?:status===)?'loading'/,
+          "(no isLoading:status==='idle'|'loading'",
         )
         if (next !== c.query) {
           c.query = next
@@ -5836,15 +5975,11 @@ function enforceScaffoldBudget(
       if (typeof c.tests === 'string') {
         const next = c.tests
           .replace(
-            /only for intentional error actions \(no guest 401s\); unexpected 401s fail\./,
-            'intentional errors only (no guest 401s); unexpected 401s fail.',
-          )
-          .replace(
             /only for intentional error actions \(e\.g\. invalid login, unauthorized access\); unexpected 401s fail\./,
-            'intentional errors only (no guest 401s); unexpected 401s fail.',
+            'only for intentional error actions (no guest 401s); unexpected 401s fail.',
           )
           .replace(
-            /,resp:MountedApp\{container,rerender,unmount\},opts:/,
+            /,(?:resp:)?MountedApp\{container,rerender,unmount\},opts:/,
             ',MountedApp{container,rerender,unmount},',
           )
         if (next !== c.tests) {
@@ -5855,12 +5990,12 @@ function enforceScaffoldBudget(
       if (typeof c.runtime === 'string') {
         const next = c.runtime
           .replace(
-            /Vite proxies \/api->:(\d+);leave VITE_API_URL unset locally or include \/api suffix on custom origin;README uses local URLs,never sandbox :5173/,
+            /Vite (?:proxies )?\/api->:(\d+);(?:leave |unset )?VITE_API_URL[^;]*;README(?::| uses )local URLs,never sandbox :5173/,
             'Vite /api->:$1;VITE_API_URL unset or +/api;README local,never sandbox :5173',
           )
           .replace(
-            /\/health\/ready 503 at boot:poll w\/timeout or check_project\(\{steps:"smoke"\}\)/,
-            '/health/ready 503 at boot:poll w/timeout or check_project smoke',
+            /\/health\/ready 503 at boot:poll(?: w\/timeout)?(?: or |\/)check_project\(\{steps:"smoke"\}\)/,
+            '/health/ready 503 at boot:poll or check_project smoke',
           )
         if (next !== c.runtime) {
           c.runtime = next
@@ -5906,20 +6041,20 @@ function enforceScaffoldBudget(
             "AppLayout:layout:'none' opts out",
           )
           .replace(
-            /UserMenu\(\): guest \/login\+\/signup on public,returns null on \/login,\/signup; authed name\+Log out/,
-            'UserMenu():null on /login,/signup;guest auth,authed Log out',
+            /UserMenu\(\):guest \/login\+\/signup(,returns null on \/login,\/signup)?;authed direct button "Log out"\[data-mol-id="log-out"\]\[no dropdown\]/,
+            'UserMenu():null on /login,/signup;direct button "Log out"[data-mol-id="log-out"][no dropdown]',
           )
           .replace(
-            /UserMenu\(\): guest \/login\+\/signup on public,returns null on \/login,\/signup; authed drawer\+logout/,
-            'UserMenu():null on /login,/signup;guest auth,authed drawer+logout',
+            /UserMenu\(\):guest \/login\+\/signup(,returns null on \/login,\/signup)?;authed drawer button\[data-mol-id="user-menu"\]\+logout/,
+            'UserMenu():null on /login,/signup;drawer button[data-mol-id="user-menu"]+logout',
           )
           .replace(
-            /renderRoute\(path,\{session\?,fetch\?\}\),createTestSession,jsonResponse,mockFetch,renderApp\(el\),waitForCondition,cleanupMountedApps/,
-            'renderRoute,renderApp,waitForCondition,createTestSession,mockFetch',
+            /renderRoute\(path,\{session\?,fetch\?\}\)\[auto setupProviders\+clearQueryCache\],createTestSession,jsonResponse,mockFetch,renderApp,waitForCondition,cleanupMountedApps/,
+            'renderRoute(path,{session?,fetch?})[auto setupProviders+clearQueryCache],createTestSession,mockFetch,renderApp,waitForCondition',
           )
           .replace(
-            /renderRoute\(path,\{fetch\?\}\),jsonResponse,mockFetch,renderApp\(el\),waitForCondition,cleanupMountedApps/,
-            'renderRoute,renderApp,waitForCondition,mockFetch',
+            /renderRoute\(path,\{fetch\?\}\)\[auto setupProviders\+clearQueryCache\],jsonResponse,mockFetch,renderApp,waitForCondition,cleanupMountedApps/,
+            'renderRoute(path,{fetch?})[auto setupProviders+clearQueryCache],mockFetch,renderApp,waitForCondition',
           )
           .replace(
             /private->\/login,omits \/login\+\/signup in header on \/login,public shows \/login\+\/signup,authed nav\+aria-current\+h1/,
@@ -6051,7 +6186,7 @@ function enforceScaffoldBudget(
             )
             .replace(
               /^startTestApi\(\):signupUser,createClient,assertLogoutRevokes,restart,cleanup$/,
-              'startTestApi():signupUser,assertLogoutRevokes',
+              'startTestApi():signupUser,createClient,assertLogoutRevokes',
             )
             .replace(/^BrowserRouter>AppRoot>AppLayout>RouteAccess$/, 'AppLayout>RouteAccess')
             .replace(/^AppLayout:layout:'none' opts out$/, "layout:'none'")
@@ -6060,24 +6195,28 @@ function enforceScaffoldBudget(
               'RouteAccess,privateViews',
             )
             .replace(
-              /^UserMenu\(\):null on \/login,\/signup;guest auth,authed Log out$/,
-              'null on /login,/signup;authed logout',
+              /^UserMenu\(\):null on \/login,\/signup;direct button "Log out"\[data-mol-id="log-out"\]\[no dropdown\]$/,
+              'null /login,/signup;direct "Log out"[data-mol-id="log-out"][no dropdown]',
             )
             .replace(
-              /^UserMenu\(\):null on \/login,\/signup;guest auth,authed drawer\+logout$/,
-              'null on /login,/signup;authed drawer+logout',
+              /^UserMenu\(\):null on \/login,\/signup;drawer button\[data-mol-id="user-menu"\]\+logout$/,
+              'null /login,/signup;drawer button[data-mol-id="user-menu"]+logout',
             )
             .replace(
-              /^renderRoute,renderApp,waitForCondition,createTestSession,mockFetch$/,
-              'renderRoute,renderApp',
+              /^renderRoute\(path,\{session\?,fetch\?\}\)\[auto setupProviders\+clearQueryCache\],createTestSession,mockFetch,renderApp,waitForCondition$/,
+              'renderRoute,renderApp,waitForCondition',
             )
             .replace(
-              /^test:private->\/login,omits \/login\+\/signup on \/login,authed nav\+aria-current\+h1$/,
-              'test:nav+aria-current',
+              /^renderRoute\(path,\{fetch\?\}\)\[auto setupProviders\+clearQueryCache\],mockFetch,renderApp,waitForCondition$/,
+              'renderRoute,renderApp,waitForCondition',
             )
             .replace(
-              /^test:hides a\[href="\/"\] signed-out,aria-current signed-in$/,
-              'test:a[href="/"]',
+              /^test:guest private->\/login redirect \(omits \/login\+\/signup in header on \/login\),public \/login\+\/signup,authed nav\+aria-current\+h1,logout transitions \(public stays guest,private->\/login\)$/,
+              'test:guest->/login redirect (omits /login+/signup on /login),authed nav+aria-current,logout transitions',
+            )
+            .replace(
+              /^test:derives header nav visibility from routes\+isPrivateRouteLocation,checks a\[href="\/"\],retains auth controls,updates aria-current$/,
+              'test:nav visibility from routes+isPrivateRouteLocation,a[href="/"],auth controls,aria-current',
             )
             .replace(/^globalSetup\(config\)$/, 'globalSetup')
             .replace(/^Playwright smoke\(expectHttpResponse\)$/, 'smoke(expectHttpResponse)')
@@ -6097,10 +6236,29 @@ function enforceScaffoldBudget(
           !Array.isArray(aw) &&
           Object.keys(aw).some((k) => k.endsWith('UserMenu.tsx'))
         ) {
-          const next = c.auth.replace(/;UserMenu returns null on \/login,\/signup$/, '')
+          const next = c.auth
+            .replace(/;UserMenu returns null on \/login,\/signup\([^)]*\)$/, '')
+            .replace(/;UserMenu\([^)]*\)$/, '')
+            .replace(/;UserMenu returns null on \/login,\/signup$/, '')
           if (next !== c.auth) {
             c.auth = next
             changed = true
+          }
+        }
+        if (
+          typeof c.tests === 'string' &&
+          c.tests.includes('[auto setupProviders+clearQueryCache]') &&
+          aw &&
+          typeof aw === 'object' &&
+          !Array.isArray(aw)
+        ) {
+          for (const [file, summary] of Object.entries(aw)) {
+            if (!file.endsWith('renderApp.tsx')) continue
+            const nextSummary = summary.replace(/\[auto setupProviders\+clearQueryCache\]/, '')
+            if (nextSummary !== summary) {
+              aw[file] = nextSummary
+              changed = true
+            }
           }
         }
         if (typeof c.runtime === 'string') {
@@ -6115,8 +6273,8 @@ function enforceScaffoldBudget(
         }
         if (typeof c.query === 'string') {
           const next = c.query.replace(
-            /status:'idle'\|'loading'\|'success'\|'error',isFetching,refetch\}\(no isLoading:status==='idle'\|'loading'\)/,
-            "status,isFetching,refetch}(status:'idle'|'loading'|'success'|'error')",
+            /status:'idle'\|'loading'\|'success'\|'error',isFetching,refetch\}\(no isLoading:status==='idle'\|'loading'/,
+            "status,isFetching,refetch}(status:'idle'|'loading'|'success'|'error'",
           )
           if (next !== c.query) {
             c.query = next
@@ -6126,16 +6284,16 @@ function enforceScaffoldBudget(
         if (typeof c.tests === 'string') {
           const next = c.tests
             .replace(
-              /E2E:expectHttpResponse\(\{method,path,status,phase,count\},fn\) \('@molecule\/app-e2e-fixtures-default'\) intentional errors only \(no guest 401s\); unexpected 401s fail\./,
-              "E2E:expectHttpResponse({method,path,status,phase,count},fn) '@molecule/app-e2e-fixtures-default'(intentional errors only;no guest 401s).",
+              /E2E:expectHttpResponse\(\{method,path,status,phase,count\},fn\) \('@molecule\/app-e2e-fixtures-default'\) only for intentional error actions \(no guest 401s\); unexpected 401s fail\./,
+              "E2E:expectHttpResponse({method,path,status,phase,count},fn) '@molecule/app-e2e-fixtures-default'(only for intentional error actions;no guest 401s).",
             )
             .replace(
-              /resp:TestResponse<T>\{status,ok,body,headers,text,setCookies\}/,
+              /(?:resp:)?TestResponse<T>\{status,ok,body,headers,text,setCookies\}/,
               'TestResponse{status,ok,body,headers,setCookies}',
             )
             .replace(
-              /signupUser\(\{email,password,username\?,name\?\},client\?\)->\{response,user,accessToken\}/,
-              'signupUser(input)->{user,accessToken}',
+              /signupUser\(\{email,password,username\?,name\?\},client\?\)->\{response,user\?,accessToken\?\}/,
+              'signupUser(input,client?)->{user?,accessToken?}',
             )
             .replace(
               /createClient\(\) per actor \(\{headers\?,cookies\?\}\)/,
@@ -6145,10 +6303,7 @@ function enforceScaffoldBudget(
               /assertLogoutRevokes\(tokenOrOpts\?\)->\{before,logout,after\}/,
               'assertLogoutRevokes()',
             )
-            .replace(
-              /,MountedApp\{container,rerender,unmount\},\{fetch\?,clearQueryCache\?\}/,
-              ',{container,rerender,unmount}',
-            )
+            .replace(/,MountedApp\{container,rerender,unmount\}/, ',{container,rerender,unmount}')
           if (next !== c.tests) {
             c.tests = next
             changed = true
@@ -6173,10 +6328,15 @@ function enforceScaffoldBudget(
         }
       }
       if (ep && typeof ep === 'object' && typeof ep.verify === 'string') {
-        const nextVerify = ep.verify.replace(
-          /check_project\(\{steps:"typecheck,lint,build,unit,e2e",fix:true\}\)(;[^.]+)?\. Playwright E2E is configured \(preflight-browser,e2e\)\./,
-          'check_project({steps:"typecheck,lint,build,unit,preflight-browser,e2e",fix:true})$1.',
-        )
+        const nextVerify = ep.verify
+          .replace(
+            / \(preflight-browser,e2e; expectHttpResponse\(\) only for intentional error actions\)/,
+            ' (preflight-browser,e2e)',
+          )
+          .replace(
+            /check_project\(\{steps:"typecheck,lint,build,unit,e2e",fix:true\}\)(;[^.]+)?\. Playwright E2E is configured \(preflight-browser,e2e\)\./,
+            'check_project({steps:"typecheck,lint,build,unit,preflight-browser,e2e",fix:true})$1.',
+          )
         if (nextVerify !== ep.verify) {
           ep.verify = nextVerify
           changed = true
@@ -6242,6 +6402,78 @@ function enforceScaffoldBudget(
     }, true)
   )
     return out
+  // Deduplicate redundant copies of already-preserved facts (coverage rule already in
+  // `editPoints.verify`, auth ownership already in `contracts.header`, verbose README prod
+  // boilerplate, and `app-styles.d.ts` boundary already in `editMap.app` + `contracts.ui`)
+  // BEFORE merging `mountedRoutes` or shedding `contracts.shell`.
+  if (
+    tryStep(() => {
+      let changed = false
+      const c = compact.contracts as Record<string, unknown> | undefined
+      if (ep && typeof ep === 'object' && typeof ep.verify === 'string') {
+        const nextVerify = ep.verify
+          .replace(/^README\([^)]*\.env\.example[^)]*\);/, 'README(.env.example);')
+          .replace(/^README\((?!\.env\.example\))[^)]*\);/, 'README;')
+        if (nextVerify !== ep.verify) {
+          ep.verify = nextVerify
+          changed = true
+        }
+        if (
+          c &&
+          typeof c === 'object' &&
+          typeof c.tests === 'string' &&
+          ep.verify.includes('custom domain page') &&
+          ep.verify.includes('>=3')
+        ) {
+          const nextTests = c.tests.replace(
+            /;cover (?:>= \d+(?: of \d+)? )?custom domain pages? via unit(?: renderRoute)? or e2e(?: w\/destination assertions)?(?: \([^)]+\))?(;assert destinations)?\./,
+            '$1.',
+          )
+          if (nextTests !== c.tests) {
+            c.tests = nextTests
+            changed = true
+          }
+        }
+      }
+      if (
+        c &&
+        typeof c === 'object' &&
+        typeof c.header === 'string' &&
+        c.header.includes('UserMenu owns /login+/signup')
+      ) {
+        if (typeof c.auth === 'string') {
+          const nextAuth = c.auth
+            .replace(/\(owns guest auth links\)/g, '')
+            .replace(/;UserMenu owns \/login\+\/signup$/, '')
+          if (nextAuth !== c.auth) {
+            c.auth = nextAuth
+            changed = true
+          }
+        }
+        const aw = compact.alreadyWired as Record<string, string> | string[] | undefined
+        if (aw && typeof aw === 'object' && !Array.isArray(aw)) {
+          for (const [file, summary] of Object.entries(aw)) {
+            if (!file.endsWith('UserMenu.tsx')) continue
+            const nextSummary = summary.replace(/^owns guest \/login\+\/signup;/, '')
+            if (nextSummary !== summary) {
+              aw[file] = nextSummary
+              changed = true
+            }
+          }
+        }
+      }
+      const eb = compact.editBoundaries as string[] | undefined
+      if (Array.isArray(eb)) {
+        const next = eb.filter((entry) => !/^app-styles\.d\.ts:/.test(entry))
+        if (next.length < eb.length) {
+          compact.editBoundaries = next
+          changed = true
+        }
+      }
+      if (!changed) return
+    }, true)
+  )
+    return out
   // Merge same-path HTTP methods in `mountedRoutes` (e.g. GET|PUT|DELETE /api/items/:id) BEFORE
   // shedding `contracts.shell`, `resourceModels`, `editPoints.api` DTO shapes, or `editMap.app`.
   if (
@@ -6286,7 +6518,7 @@ function enforceScaffoldBudget(
         if (typeof c.auth === 'string') {
           const next = c.auth
             .replace(/^setAuthTokenSource,/, '')
-            .replace(/;cfg:Bearer,memory,\/users\/me/, '')
+            .replace(/(?:^cfg:Bearer,memory,\/users\/me;\s*|;cfg:Bearer,memory,\/users\/me)/, '')
           if (next !== c.auth) {
             c.auth = next
             changed = true
@@ -6296,7 +6528,7 @@ function enforceScaffoldBudget(
           const next = c.runtime
             .replace(/^local:http:\/\/localhost:(\d+)\(app\),:(\d+)\(api\),/, ':$1(app),:$2(api),')
             .replace(
-              /\/health\/ready 503 at boot:poll w\/timeout or check_project smoke/,
+              /\/health\/ready 503 at boot:poll(?: w\/timeout)? or check_project smoke/,
               '/health/ready 503:poll or smoke',
             )
           if (next !== c.runtime) {
@@ -6379,14 +6611,18 @@ function enforceScaffoldBudget(
     tryStep(() => {
       const c = compact.contracts as Record<string, unknown> | undefined
       if (c && typeof c === 'object' && typeof c.tests === 'string') {
-        const next = c.tests
-          .replace(/;cover >= 2 custom domain pages via unit renderRoute or e2e\./, '.')
-          .replace(/;cover >= \d+ of \d+ custom domain pages via unit renderRoute or e2e\./, '.')
-          .replace(/;cover custom domain page via unit renderRoute or e2e\./, '.')
-        // Only strip duplicate coverage hint from `contracts.tests` when `editPoints.verify` STILL holds it!
+        const next = c.tests.replace(
+          /;cover (?:>= \d+(?: of \d+)? )?custom domain pages? via unit(?: renderRoute)? or e2e(?: w\/destination assertions)?(?: \([^)]+\))?(;assert destinations)?\./,
+          '$1.',
+        )
+        // Only strip duplicate coverage hint from `contracts.tests` when `editPoints.verify` STILL holds the full rule!
         const verifyText =
           ep && typeof ep === 'object' && typeof ep.verify === 'string' ? ep.verify : ''
-        if (next !== c.tests && verifyText.includes('custom domain page')) {
+        if (
+          next !== c.tests &&
+          verifyText.includes('custom domain page') &&
+          verifyText.includes('>=3')
+        ) {
           c.tests = next
         }
       }
@@ -6441,7 +6677,7 @@ function enforceScaffoldBudget(
         if (typeof c.header === 'string') {
           const next = c.header
             .replace(/\('@molecule\/app-header-react';/, '(')
-            .replace(/;themeToggle=\{null\} only without dark CSS\)\./, ';themeToggle).')
+            .replace(/;themeToggle=\{null\} (?:only without|w\/o) dark CSS\)\./, ';themeToggle).')
           if (next !== c.header) {
             c.header = next
             changed = true
@@ -6460,12 +6696,12 @@ function enforceScaffoldBudget(
         if (typeof c.tests === 'string') {
           const next = c.tests
             .replace(/TestResponse\{status,ok,body,headers,setCookies\};/g, '')
-            .replace(/;createClient\(\) per actor/g, '')
-            .replace(/;restart\(\):re-acquire createClient/g, '')
+            .replace(/;createClient\(\) per actor/g, ';createClient()')
+            .replace(/;restart\(\):re-acquire createClient/g, ';restart()')
             .replace(/,\{container,rerender,unmount\}/g, '')
             .replace(
-              /E2E:expectHttpResponse\(\{method,path,status,phase,count\},fn\) '@molecule\/app-e2e-fixtures-default'\(intentional errors only;no guest 401s\)\./,
-              "E2E:expectHttpResponse(opts,fn) '@molecule/app-e2e-fixtures-default'(intentional errors only;no guest 401s).",
+              /E2E:expectHttpResponse\(\{method,path,status,phase,count\},fn\) '@molecule\/app-e2e-fixtures-default'\((?:only for intentional error actions|intentional errors only);no guest 401s\)\./,
+              "E2E:expectHttpResponse(opts,fn) '@molecule/app-e2e-fixtures-default'(only for intentional error actions;no guest 401s).",
             )
           if (next !== c.tests) {
             c.tests = next
@@ -6475,12 +6711,14 @@ function enforceScaffoldBudget(
       }
       const eb = compact.editBoundaries as string[] | undefined
       if (Array.isArray(eb) && eb.length > 0) {
-        const tightened = eb.map((entry) =>
-          entry
-            .replace(/\([^)]*\)/g, '')
-            .replace(/^((?:api\/)?src\/types\/contracts\.ts:L\d+-\d+)\s+\S+$/, '$1 types'),
-        )
-        if (tightened.some((t, idx) => t !== eb[idx])) {
+        const tightened = eb
+          .filter((entry) => !/^app-styles\.d\.ts:/.test(entry))
+          .map((entry) =>
+            entry
+              .replace(/\([^)]*\)/g, '')
+              .replace(/^((?:api\/)?src\/types\/contracts\.ts:L\d+-\d+)\s+\S+$/, '$1 types'),
+          )
+        if (tightened.length !== eb.length || tightened.some((t, idx) => t !== eb[idx])) {
           compact.editBoundaries = tightened
           changed = true
         }
@@ -6497,9 +6735,7 @@ function enforceScaffoldBudget(
       const aw = compact.alreadyWired as Record<string, string> | string[] | undefined
       if (!aw || typeof aw !== 'object' || Array.isArray(aw)) return
       const redundantEntries = Object.keys(aw).filter((file) =>
-        /(?:^|\/)(?:e2e\/global-setup\.ts|__tests__\/navigation\.test\.tsx|components\/Header\.test\.tsx|main\.tsx)$/.test(
-          file,
-        ),
+        /(?:^|\/)(?:e2e\/global-setup\.ts|main\.tsx)$/.test(file),
       )
       if (redundantEntries.length === 0) return
       const trimmedAw: Record<string, string> = {}
@@ -6513,18 +6749,190 @@ function enforceScaffoldBudget(
   if (
     tryStep(() => {
       const c = compact.contracts as Record<string, unknown> | undefined
-      if (c && typeof c === 'object' && typeof c.tests === 'string') {
-        const next = c.tests
-          .replace(
-            /E2E:expectHttpResponse\(opts,fn\) '@molecule\/app-e2e-fixtures-default'\(intentional errors only;no guest 401s\)\./,
-            'E2E:expectHttpResponse(intentional errors only;no guest 401s).',
+      if (c && typeof c === 'object') {
+        let changed = false
+        if (typeof c.runtime === 'string') {
+          const next = c.runtime.replace(
+            /,API_BASE_URL=(?:VITE_API_URL\|\|')?\/api'?\(Vite \/api->:(\d+);README local,no :5173\)/,
+            ',/api(Vite->:$1;no :5173)',
           )
-          .replace(
-            /import \{ startTestApi \} from '\.\.\/test-utils\/testServer\.js' \(startTestApi\(\)\);/,
-            "import { startTestApi } from '../test-utils/testServer.js';",
-          )
-        if (next !== c.tests) c.tests = next
+          if (next !== c.runtime) {
+            c.runtime = next
+            changed = true
+          }
+        }
+        if (typeof c.tests === 'string') {
+          const next = c.tests
+            .replace(
+              /E2E:expectHttpResponse\(opts,fn\) '@molecule\/app-e2e-fixtures-default'\((?:only for intentional error actions|intentional errors only);no guest 401s\)\./,
+              'E2E:expectHttpResponse(only for intentional error actions;no guest 401s).',
+            )
+            .replace(
+              /import \{ startTestApi \} from '\.\.\/test-utils\/testServer\.js' \(startTestApi\(\)\);/,
+              "import { startTestApi } from '../test-utils/testServer.js';",
+            )
+          if (next !== c.tests) {
+            c.tests = next
+            changed = true
+          }
+        }
+        if (!changed) return
       }
+    }, true)
+  )
+    return out
+  if (
+    tryStep(() => {
+      let changed = false
+      const c = compact.contracts as Record<string, unknown> | undefined
+      if (c && typeof c === 'object') {
+        if (typeof c.ui === 'string') {
+          const next = c.ui
+            .replace(/,cm\.grid\(\{cols,gap,responsive\?:boolean\}\)/, ',cm.grid({cols,gap})')
+            .replace(/\/\.gridColumns\(n\)/, '')
+            .replace(/;no custom \.css\/raw Tailwind;/, ';no custom .css;')
+            .replace(/;\s+useListRoute\(\)\.?/, ';useListRoute()')
+          if (next !== c.ui) {
+            c.ui = next
+            changed = true
+          }
+        }
+        if (typeof c.auth === 'string') {
+          const next = c.auth
+            .replace(
+              /states:loading\|authenticated\|unauthenticated\|unavailable/,
+              'states:loading|authed|unauthed|unavailable',
+            )
+            .replace(/,public stays guest\)/, ',public guest)')
+          if (next !== c.auth) {
+            c.auth = next
+            changed = true
+          }
+        }
+        if (typeof c.pagination === 'string') {
+          const next = c.pagination.replace(
+            /<Pagination page=\{page\} totalPages=\{totalPages\} onChange=\{setPage\}\/>\(useListRoute\(\),never useState\(1\)\)\./,
+            '<Pagination page totalPages onChange/>(useListRoute(),no useState(1)).',
+          )
+          if (next !== c.pagination) {
+            c.pagination = next
+            changed = true
+          }
+        }
+        if (
+          typeof c.forms === 'string' &&
+          typeof c.ui === 'string' &&
+          c.ui.includes('@molecule/app-ui-react')
+        ) {
+          const next = c.forms.replace(/\('@molecule\/app-ui-react'\)/, '')
+          if (next !== c.forms) {
+            c.forms = next
+            changed = true
+          }
+        }
+        if (typeof c.query === 'string') {
+          const next = c.query.replace(/,keepPreviousData\?/, '')
+          if (next !== c.query) {
+            c.query = next
+            changed = true
+          }
+        }
+        if (typeof c.tests === 'string') {
+          const next = c.tests
+            .replace(
+              /signupUser\(input,client\?\)->\{user\?,accessToken\?\}/,
+              'signupUser(input)->{user?,accessToken?}',
+            )
+            .replace(/renderRoute\(initialPath,/g, 'renderRoute(path,')
+            .replace(
+              / \(renderRoute\(path,\{session\?,fetch\?\}\)\)/,
+              ' renderRoute(path,{session?,fetch?})',
+            )
+            .replace(/ \(renderRoute\(path,\{fetch\?\}\)\)/, ' renderRoute(path,{fetch?})')
+            .replace(/\[auto setupProviders\+clearQueryCache\]/, '[auto setup+clearCache]')
+          if (next !== c.tests) {
+            c.tests = next
+            changed = true
+          }
+        }
+      }
+      if (typeof compact.trust === 'string') {
+        const nextTrust = compact.trust.replace(
+          /Trust alreadyWired\+editMap; only open edited files\./,
+          'Trust alreadyWired+editMap;open edited only.',
+        )
+        if (nextTrust !== compact.trust) {
+          compact.trust = nextTrust
+          changed = true
+        }
+      }
+      const aw = compact.alreadyWired as Record<string, string> | string[] | undefined
+      if (aw && typeof aw === 'object' && !Array.isArray(aw)) {
+        for (const [file, summary] of Object.entries(aw)) {
+          const next = summary
+            .replace(
+              /^null \/login,\/signup;direct "Log out"\[data-mol-id="log-out"\]\[no dropdown\]$/,
+              'null /login,/signup;direct[data-mol-id="log-out",no dropdown]',
+            )
+            .replace(/^renderRoute,renderApp,waitForCondition$/, 'renderRoute,renderApp')
+          if (next !== summary) {
+            aw[file] = next
+            changed = true
+          }
+        }
+      }
+      if (!changed) return
+    }, true)
+  )
+    return out
+  if (
+    tryStep(() => {
+      const aw = compact.alreadyWired as Record<string, string> | string[] | undefined
+      const c = compact.contracts as Record<string, unknown> | undefined
+      if (!aw || typeof aw !== 'object' || Array.isArray(aw)) return
+      if (!c || typeof c !== 'object' || typeof c.tests !== 'string') return
+      const secondaryRedundant = Object.keys(aw).filter((file) =>
+        /(?:^|\/)src\/bootstrap\.tsx$/.test(file),
+      )
+      if (secondaryRedundant.length === 0) return
+      const trimmedAw: Record<string, string> = {}
+      for (const [k, v] of Object.entries(aw)) {
+        if (!secondaryRedundant.includes(k)) trimmedAw[k] = v
+      }
+      if (Object.keys(trimmedAw).length > 0) compact.alreadyWired = trimmedAw
+    }, true)
+  )
+    return out
+  if (
+    tryStep(() => {
+      const eb = compact.editBoundaries as string[] | undefined
+      if (!Array.isArray(eb) || eb.length <= 4) return
+      const primary = eb.filter((entry) =>
+        /^(?:App\.tsx|Header\.tsx|Home\.tsx|theme\.css):/.test(entry),
+      )
+      if (primary.length > 0 && primary.length < eb.length) {
+        compact.editBoundaries = primary
+      }
+    }, true)
+  )
+    return out
+  if (
+    tryStep(() => {
+      const aw = compact.alreadyWired as Record<string, string> | string[] | undefined
+      const c = compact.contracts as Record<string, unknown> | undefined
+      if (!aw || typeof aw !== 'object' || Array.isArray(aw)) return
+      if (!c || typeof c !== 'object' || typeof c.tests !== 'string') return
+      const redundantWithTests = Object.keys(aw).filter((file) =>
+        /(?:^|\/)(?:test-utils\/testServer\.ts|test-utils\/renderApp\.tsx|e2e\/smoke\.spec\.ts)$/.test(
+          file,
+        ),
+      )
+      if (redundantWithTests.length === 0) return
+      const trimmedAw: Record<string, string> = {}
+      for (const [k, v] of Object.entries(aw)) {
+        if (!redundantWithTests.includes(k)) trimmedAw[k] = v
+      }
+      if (Object.keys(trimmedAw).length > 0) compact.alreadyWired = trimmedAw
     }, true)
   )
     return out
@@ -6553,9 +6961,9 @@ function enforceScaffoldBudget(
   if (
     tryStep(() => {
       const em = compact.editMap as { api?: string[]; app?: string[] } | undefined
-      if (!em || typeof em !== 'object' || !Array.isArray(em.app) || em.app.length <= 3) return
+      if (!em || typeof em !== 'object' || !Array.isArray(em.app) || em.app.length <= 4) return
       const primary = em.app.filter((p) =>
-        /(?:^|\/)(?:App\.(?:tsx|vue|svelte)|app\.component\.ts|pages\/Home\.tsx|locales\/[^/]+\/ui\.ts)$/.test(
+        /(?:^|\/)(?:App\.(?:tsx|vue|svelte)|app\.component\.ts|pages\/Home\.tsx|app-styles\.d\.ts|locales\/[^/]+\/ui\.ts)$/.test(
           p,
         ),
       )
@@ -6590,7 +6998,17 @@ function enforceScaffoldBudget(
   if (
     tryStep(() => {
       const c = compact.contracts as Record<string, unknown> | undefined
-      if (c && typeof c === 'object' && 'header' in c) delete c.header
+      if (c && typeof c === 'object' && 'header' in c) {
+        if (
+          typeof c.header === 'string' &&
+          c.header.includes('UserMenu owns /login+/signup') &&
+          typeof c.auth === 'string' &&
+          !c.auth.includes('UserMenu owns')
+        ) {
+          c.auth = `${c.auth};UserMenu owns /login+/signup`
+        }
+        delete c.header
+      }
     }, true)
   )
     return out
@@ -6638,8 +7056,9 @@ function enforceScaffoldBudget(
       return out
   }
 
-  // 6. Under extreme pressure, shed secondary contract/trust keys while keeping `contracts.ui`,
-  // `contracts.forms`, and `contracts.pagination` protected across all of Steps 1-6.
+  // 6. Under extreme pressure, shed secondary contract/trust keys while keeping `contracts.ui`
+  // (AppStyles + valid literals), `contracts.auth` (auth ownership), `contracts.tests` (test
+  // entry points + coverage rule), `contracts.forms`, and `contracts.pagination` prioritized.
   if (
     tryStep(() => {
       const c = compact.contracts as Record<string, unknown> | undefined
@@ -6655,7 +7074,6 @@ function enforceScaffoldBudget(
     tryStep(() => {
       const c = compact.contracts as Record<string, unknown> | undefined
       if (c && typeof c === 'object') {
-        delete c.auth
         delete c.api
       }
     })
@@ -6665,13 +7083,15 @@ function enforceScaffoldBudget(
   if (
     tryStep(() => {
       const c = compact.contracts as Record<string, unknown> | undefined
-      if (c && typeof c === 'object') delete c.tests
+      if (c && typeof c === 'object') {
+        delete c.auth
+      }
     })
   )
     return out
 
-  // 7. Final hard mathematical ceiling (after Step 6 has already dropped `trust`): shed lower-priority
-  // structures and tighten diagnostics BEFORE ever touching mandatory `contracts.ui` or minimal `editPoints.verify`.
+  // 7. Final hard mathematical ceiling (after Step 6 has already dropped `trust`): shed secondary
+  // root structures BEFORE dropping protected `contracts.tests`, `contracts.ui`, or minimal `editPoints.verify`.
   if (
     shortFallbacks.verifyMinimal &&
     tryStep(() => {
@@ -6692,10 +7112,17 @@ function enforceScaffoldBudget(
     'editMap',
     'appResources',
     'mountedRoutes',
-    'editPoints',
   ]) {
     if (tryStep(() => delete compact[key])) return out
   }
+  if (
+    tryStep(() => {
+      const c = compact.contracts as Record<string, unknown> | undefined
+      if (c && typeof c === 'object') delete c.tests
+    })
+  )
+    return out
+  if (tryStep(() => delete compact.editPoints)) return out
   if (
     tryStep(() => {
       const c = compact.contracts as Record<string, unknown> | undefined
@@ -7490,7 +7917,7 @@ export function compactScaffoldResult(
                     `call contract auth routes${authContractInfo.signupHint ? ` (${authContractInfo.signupHint})` : ''} via client`,
                   )
                 } else if (hasAuth && testServerHasHelper('signupUser')) {
-                  parts.push('signupUser(input,client?)->{response,user,accessToken}')
+                  parts.push('signupUser(input,client?)->{response,user?,accessToken?}')
                 }
                 if (testServerHasHelper('createClient'))
                   parts.push('createClient({headers?,cookies?})')
@@ -7561,16 +7988,6 @@ export function compactScaffoldResult(
     const explicitStaticIntent =
       options?.intent?.trim() ||
       (typeof parsed.intent === 'string' && parsed.intent.trim() ? parsed.intent.trim() : undefined)
-    const matchedExample = !isEdgeWorker
-      ? findMatchedExampleSlice({
-          intent: explicitStaticIntent,
-          packages: [...effectivePkgs],
-          registryFile,
-          templatesDir: options?.templatesDir,
-          projectDir: projectPath,
-          catalog: staticUiSearchCatalog,
-        })
-      : undefined
     const staticUiDiscovery =
       isStatic || isStaticNode
         ? buildStaticUiDiscoveryNote(
@@ -7601,12 +8018,12 @@ export function compactScaffoldResult(
                   ? `${scaffoldState}. Scripts: npm run dev (:3000/:4000),test,build${fullStackStartNote}. Server(browser-only CSRF),migrations(${dbMigrationsReady}),Header/AppLayout(no auth/login scaffolded). Never auto-seed demo rows on boot. ${noBulkCatNote}`
                   : `${scaffoldState}. Scripts: npm run dev (:4000),test,build${isCloudflareApi ? '' : ',npm start'}. Server(browser-only CSRF),migrations(${dbMigrationsReady}) (no auth scaffolded). Never auto-seed demo rows on boot. ${noBulkCatNote}`
     const uiApiCheatSheet =
-      "cm.flex({direction:'row'|'col'})/cm.container({size});Icon('trash'|'plus'|'search'|'check'|'user',NOT 'edit');Input(leftElement,rightElement)/Textarea/Select(onValueChange;Textarea supports rows,maxLength)/Badge(color,variant:'solid'|'outline'|'subtle')/Alert(status)."
+      "cm.flex({direction:'row'|'col'})/cm.container({size});Icon('pencil'|'file'|'trash'|'plus'|'search'|'check'|'user',NOT 'edit');Input(leftElement,rightElement)/Textarea/Select(onValueChange;Textarea supports rows,maxLength)/Badge(color,variant:'solid'|'outline'|'subtle')/Alert(status)."
     const e2ePolicyNote = hasE2E
-      ? "Playwright E2E is configured (preflight-browser,e2e; use expectHttpResponse({method,path,status,phase,count},fn) from '@molecule/app-e2e-fixtures-default' only for intentional error actions (no guest 401s); unexpected 401s fail)."
+      ? 'Playwright E2E is configured (preflight-browser,e2e; expectHttpResponse() only for intentional error actions).'
       : hasApp
-        ? 'No Playwright/dev-server curls; browser: e2e:true or local @playwright/test + preflight-browser,e2e (no /tmp).'
-        : 'No Playwright/dev-server curls.'
+        ? 'No Playwright/dev-server curls; HTTP+route tests complete; no ad-hoc headless browsers (@sparticuz/chromium).'
+        : 'No Playwright/dev-server curls; HTTP tests complete; no ad-hoc headless browsers.'
     const uiKitPkg = resolveFrameworkUiPackage(framework, effectiveCatalogForUi, appFrameworks)
     const reactUiKitPkg = uiKitPkg === '@molecule/app-ui' ? '@molecule/app-ui-react' : uiKitPkg
     const apiTestsContractPart = hasApi
@@ -7616,12 +8033,12 @@ export function compactScaffoldResult(
               "API:import { startTestApi } from '../test-utils/testServer.js' (startTestApi())",
             ]
             if (!testServerInfo || testServerInfo.usesTestResponse) {
-              parts.push('resp:TestResponse<T>{status,ok,body,headers,text,setCookies}')
+              parts.push('TestResponse<T>{status,ok,body,headers,text,setCookies}')
             }
             const helpers: string[] = []
             if (hasAuth && !authContractInfo.isCustom && testServerHasHelper('signupUser')) {
               helpers.push(
-                'signupUser({email,password,username?,name?},client?)->{response,user,accessToken}',
+                'signupUser({email,password,username?,name?},client?)->{response,user?,accessToken?}',
               )
             }
             if (testServerHasHelper('createClient')) {
@@ -7642,6 +8059,7 @@ export function compactScaffoldResult(
                   : 'restart()',
               )
             }
+            if (testServerHasHelper('cleanup')) parts.push('cleanup()')
             if (testServerHasHelper('resetRateLimits')) parts.push('isolated rate-limits')
             if (testServerInfo?.customHelpers.length) {
               parts.push(`custom:${testServerInfo.customHelpers.join(',')}`)
@@ -7665,8 +8083,14 @@ export function compactScaffoldResult(
       hasApp && !isStatic && !isEdgeWorker
         ? deriveDomainPageCoverageHint(appRoot, isReact)
         : undefined
-    const reactTestsContract = `${apiTestsContractPart}UI:import { renderRoute, renderApp, waitForCondition } from '../test-utils/renderApp.js' (renderRoute(initialPath${hasAppAuthUi ? ',{session?}' : ''})|renderApp(el)),resp:MountedApp{container,rerender,unmount},opts:{fetch?,clearQueryCache?}${renderAppCustomSuffix},getQueryClient().clear() ('@molecule/app-query');${domainPageCoverageHint ?? 'cover >= 2 custom domain pages via unit renderRoute or e2e'}.${e2eContractPart}`
-    const otherFwTestsContract = `${apiTestsContractPart}UI: setupProviders(), getQueryClient().clear(); ${domainPageCoverageHint ?? 'cover >= 2 custom domain pages via unit or e2e'}.${e2eContractPart}`
+    const renderAppAutoInitNote =
+      !renderAppInfo || (renderAppInfo.autoSetupProviders && renderAppInfo.autoClearQueryCache)
+        ? '[auto setupProviders+clearQueryCache]'
+        : renderAppInfo.autoSetupProviders
+          ? '[auto setupProviders]'
+          : ''
+    const reactTestsContract = `${apiTestsContractPart}UI:import { renderRoute, renderApp, waitForCondition } from '../test-utils/renderApp.js' (renderRoute(initialPath${hasAppAuthUi ? ',{session?,fetch?}' : ',{fetch?}'})|renderApp(el))${renderAppAutoInitNote},MountedApp{container,rerender,unmount}${renderAppCustomSuffix};new tests in separate files;${domainPageCoverageHint ?? 'cover >= 2 custom domain pages via unit renderRoute or e2e (>=3 if 4+,1 if 1)'};assert destinations.${e2eContractPart}`
+    const otherFwTestsContract = `${apiTestsContractPart}UI: setupProviders(), getQueryClient().clear(); new tests in separate files; ${domainPageCoverageHint ?? 'cover >= 2 custom domain pages via unit or e2e (>=3 if 4+,1 if 1)'};assert destinations.${e2eContractPart}`
     const hasAppEntryFile = Boolean(appRoot && existsSync(join(appRoot, 'src', 'App.tsx')))
     const brandingContract = extractBrandingContract(appRoot, appPrefix)
     const hasBrandingFile = Boolean(brandingContract)
@@ -7747,11 +8171,12 @@ export function compactScaffoldResult(
         : undefined
     const classMapKeyPatterns =
       "(cm.borderWidth(1,'top'),cm.flex({direction:'col',wrap:'wrap'}),cm.when({from:'md'}).flexDirection('row')/.gridColumns(n),cm.grid({cols,gap,responsive?:boolean}),cm.wordBreak('normal'|'words'))"
+    const appStylesContractHint = `@utility in index.css + AppStyles + cm.appStyle() (app-styles.d.ts)`
     const contracts =
       !isStatic && !isEdgeWorker && hasApp
         ? isReact
           ? {
-              ui: `Use ${reactUiKitPkg} + getClassMap() ${classMapKeyPatterns}; no custom page/component .css files or raw Tailwind; ${themeCssContract}; @utility in index.css + AppStyles + cm.appStyle(); useListRoute().`,
+              ui: `Use ${reactUiKitPkg} + getClassMap() ${classMapKeyPatterns}; no custom page/component .css files or raw Tailwind; ${themeCssContract}; ${appStylesContractHint}; useListRoute().`,
               ...(reactShellParts.length > 0 ? { shell: `${reactShellParts.join('; ')}.` } : {}),
               header: headerContract!,
               forms:
@@ -7765,7 +8190,7 @@ export function compactScaffoldResult(
               tests: reactTestsContract,
             }
           : {
-              ui: `Use ${uiKitPkg} + getClassMap() ${classMapKeyPatterns}; no custom page/component .css files or raw Tailwind; ${themeCssContract}; @utility in index.css + AppStyles + cm.appStyle().`,
+              ui: `Use ${uiKitPkg} + getClassMap() ${classMapKeyPatterns}; no custom page/component .css files or raw Tailwind; ${themeCssContract}; ${appStylesContractHint}.`,
               ...(otherFwShellParts.length > 0
                 ? { shell: `${otherFwShellParts.join('; ')}.` }
                 : {}),
@@ -7801,14 +8226,14 @@ export function compactScaffoldResult(
             static: buildStaticNodeContractsNote(projectPath),
             verify: hasE2E
               ? `Edit code + Vitest (src/__tests__/) + Playwright (e2e/*.spec.ts) + README.md, then check_project({ steps: "${verifySteps}", fix: true }) (0 errors/warnings). Playwright is already configured against built dist/.`
-              : `Edit code + Vitest + README.md, then check_project({ steps: "${verifySteps}", fix: true }) ONCE (0 errors/warnings). For browser checks pass e2e:true at scaffold or pin @playwright/test locally + check_project({ steps: "preflight-browser,e2e" }); never install Playwright in /tmp.`,
+              : `Edit code + Vitest + README.md, then check_project({ steps: "${verifySteps}", fix: true }) ONCE (0 errors/warnings; Vitest checks are complete, do not download ad-hoc headless browsers such as @sparticuz/chromium for routine visual checks).`,
           }
         : isStatic
           ? {
               static:
                 'Content & build seams: app/src/content-loader.ts (createSiteBuilder({ enrichPosts }), toClientContent strips server-only text from client bundle), app/vite-content-plugin.ts (passes mode:"build"|"dev" + merged .env), app/src/entry-server.tsx (SSR + staticFiles map for RSS/Atom/sitemap/JSON/raw files), app/scripts/prerender.mjs (atomic dist/ staging + verifyStagedOutput secret/output scan), app/src/pages/*, app/src/index.css. Build-time @molecule/api-* packages belong in app/package.json devDependencies (use add_package with `names` batch; batch doc lookups with read_package_doc `packages`/`sections`). Do not cat untouched config/shell/locale files.',
               verify:
-                'Edit code + tests + README.md, then run check_project({ steps: "typecheck,lint,build,unit", fix: true }) (0 errors/warnings; rerun only affected steps after fixes).',
+                'Edit code + tests + README.md, then run check_project({ steps: "typecheck,lint,build,unit", fix: true }) (0 errors/warnings; do not download ad-hoc headless browsers for routine visual checks; rerun only affected steps after fixes).',
             }
           : {
               ...(!isTemplate && hasApi
@@ -7823,8 +8248,8 @@ export function compactScaffoldResult(
                 ? {
                     app: isReact
                       ? hasAppAuthUi
-                        ? `UI:resources/*.ts,PageHeader,QueryContent,LoadErrorBanner(message,onRetry={query.refetch}),ConfirmButton;key={record?.id??'new'};routes: AppRoute[];<AppHeader appName={APP_NAME} userMenu={<UserMenu />} />. useAuth<UserProfile>()(NEVER bare useAuth()),useTranslation()(${appLocalePath},NEVER pass t(\`k.\${x}\`)). useQuery(handle status==='idle'||status==='loading', status==='error'+Retry;query.refetch());getQueryClient().invalidate(['/path']) '@molecule/app-query'. MemoryRouter, useListRoute ('@molecule/app-routing-react-router':useListRoute({filters:{q:{}}})->{page,pageSize,offset,filters,setFilters,setPage,href,navigate}). ALWAYS use @molecule/app-ui-react + getClassMap()(theme.css:--color-{background,surface,muted,foreground,primary,border,error};no bg-white/bg-neutral-*). ${uiApiCheatSheet}`
-                        : `UI:resources/*.ts,PageHeader,QueryContent,LoadErrorBanner(message,onRetry={query.refetch}),ConfirmButton;key={record?.id??'new'};routes: AppRoute[];<AppHeader appName={APP_NAME} />. useTranslation()(${appLocalePath},NEVER pass t(\`k.\${x}\`)). useQuery(principal:'public';handle status==='idle'||status==='loading', status==='error'+Retry;query.refetch());getQueryClient().invalidate(['/path']) '@molecule/app-query'. MemoryRouter, useListRoute ('@molecule/app-routing-react-router':useListRoute({filters:{q:{}}})->{page,pageSize,offset,filters,setFilters,setPage,href,navigate};signInPath={false}). ALWAYS use @molecule/app-ui-react + getClassMap()(theme.css:--color-{background,surface,muted,foreground,primary,border,error};no bg-white/bg-neutral-*). ${uiApiCheatSheet}`
+                        ? `UI:resources/*.ts,PageHeader,QueryContent,LoadErrorBanner(message,onRetry={query.refetch}),ConfirmButton;key={record?.id??'new'};routes: AppRoute[];<AppHeader appName={APP_NAME} userMenu={<UserMenu />} />. useAuth<UserProfile>()(NEVER bare useAuth()),useTranslation()(${appLocalePath},NEVER pass t(\`k.\${x}\`)). useQuery(all incl secondary:handle status==='idle'||status==='loading', status==='error'+Retry;query.refetch());getQueryClient().invalidate(['/path']) '@molecule/app-query'. MemoryRouter, useListRoute ('@molecule/app-routing-react-router':useListRoute({filters:{q:{}}})->{page,pageSize,offset,filters,setFilters,setPage,href,navigate}). ALWAYS use @molecule/app-ui-react + getClassMap()(theme.css:--color-{background,surface,muted,foreground,primary,border,error};no bg-white/bg-neutral-*). ${uiApiCheatSheet}`
+                        : `UI:resources/*.ts,PageHeader,QueryContent,LoadErrorBanner(message,onRetry={query.refetch}),ConfirmButton;key={record?.id??'new'};routes: AppRoute[];<AppHeader appName={APP_NAME} />. useTranslation()(${appLocalePath},NEVER pass t(\`k.\${x}\`)). useQuery(principal:'public';all incl secondary:handle status==='idle'||status==='loading', status==='error'+Retry;query.refetch());getQueryClient().invalidate(['/path']) '@molecule/app-query'. MemoryRouter, useListRoute ('@molecule/app-routing-react-router':useListRoute({filters:{q:{}}})->{page,pageSize,offset,filters,setFilters,setPage,href,navigate};signInPath={false}). ALWAYS use @molecule/app-ui-react + getClassMap()(theme.css:--color-{background,surface,muted,foreground,primary,border,error};no bg-white/bg-neutral-*). ${uiApiCheatSheet}`
                       : `UI (${framework}): use ${appResourcesGlob}, ${uiKitPkg} + getClassMap() (theme.css:--color-{background,surface,muted,foreground,primary,border,error}; no bg-white/bg-neutral-*), @molecule/app-i18n (${appLocalePath}; static keys only), @molecule/app-query (${hasAppAuthUi ? 'authenticated + public queries; ' : "principal:'public'; "}getQueryClient().invalidate(['/path'])), and @molecule/app-routing.`,
                   }
                 : {}),
@@ -7832,8 +8257,8 @@ export function compactScaffoldResult(
                 ? `${readmeNote};check_project({steps:"${verifySteps}",fix: true}). ${e2ePolicyNote}`
                 : isReact
                   ? hasAppAuthUi
-                    ? `${readmeNote};check_project({steps:"${verifySteps}",fix: true}). UI(jsdom):import { renderRoute, renderApp } from "../test-utils/renderApp.js" (renderRoute(initialPath,{session?});renderApp(el)+MemoryRouter ("@molecule/app-routing-react-router")+setupProviders()/getQueryClient().clear());fetch(503 retries x2;no @testing-library/react). ${e2ePolicyNote}`
-                    : `${readmeNote};check_project({steps:"${verifySteps}",fix: true}). UI(jsdom):import { renderRoute, renderApp } from "../test-utils/renderApp.js" (renderRoute(initialPath);renderApp(el)+MemoryRouter signInPath={false} ("@molecule/app-routing-react-router")+setupProviders()/getQueryClient().clear());fetch(503 retries x2;no @testing-library/react). ${e2ePolicyNote}`
+                    ? `${readmeNote};check_project({steps:"${verifySteps}",fix: true}). import { renderRoute, renderApp } from "../test-utils/renderApp.js" (renderRoute(initialPath,{session?}):setupProviders()+getQueryClient().clear() ('@molecule/app-query');MemoryRouter ("@molecule/app-routing-react-router"));503 retries x2;no @testing-library/react. ${e2ePolicyNote}`
+                    : `${readmeNote};check_project({steps:"${verifySteps}",fix: true}). import { renderRoute, renderApp } from "../test-utils/renderApp.js" (renderRoute(initialPath):setupProviders()+getQueryClient().clear() ('@molecule/app-query');MemoryRouter signInPath={false} ("@molecule/app-routing-react-router"));503 retries x2;no @testing-library/react. ${e2ePolicyNote}`
                   : `${readmeNote};check_project({steps:"${verifySteps}",fix: true}). UI tests: setupProviders(), getQueryClient().clear() ('@molecule/app-query'). ${e2ePolicyNote}`,
             }
     const {
@@ -7919,9 +8344,7 @@ export function compactScaffoldResult(
                 'public/site.css',
                 'public/site.js',
                 'vitest.config.ts',
-                'playwright.config.ts',
-                'src/__tests__/build.test.ts',
-                'e2e/smoke.spec.ts',
+                ...(hasE2E ? ['playwright.config.ts'] : []),
               )
               return staticFiles.length > 0 ? { static: staticFiles } : undefined
             }
@@ -7956,6 +8379,7 @@ export function compactScaffoldResult(
                   `${appPrefix}src/locales/brand.ts`,
                   `${appPrefix}src/theme.css`,
                   `${appPrefix}src/index.css`,
+                  `${appPrefix}src/app-styles.d.ts`,
                   appLocalePath,
                 )
               : []
@@ -7967,14 +8391,20 @@ export function compactScaffoldResult(
           })()
         : undefined
     const editBoundaries =
-      projectPath && !isTemplate && !isEdgeWorker && !isStaticNode && !isStatic
+      projectPath && !isTemplate && !isEdgeWorker && !isStatic
         ? extractStarterEditBoundaries({
             appRoot: hasApp ? appRoot : undefined,
             apiRoot: hasApi ? apiRoot : undefined,
             apiPrefix,
             tsMod: tsModForProject,
           })
-        : undefined
+        : projectPath && isStaticNode
+          ? extractStarterEditBoundaries({
+              staticRoot: projectPath,
+              apiPrefix,
+              tsMod: tsModForProject,
+            })
+          : undefined
     const alreadyWired =
       projectPath && !isTemplate && !isStatic && !isStaticNode && !isEdgeWorker
         ? (() => {
@@ -8034,17 +8464,19 @@ export function compactScaffoldResult(
                 `${appPrefix}src/components/AuthGuard.tsx`,
                 'AuthGuard,RouteAccess,AppRoute,privateViews,getSafeRedirectFrom: matched-ancestor access+publicQuery',
               )
-              const hasSettingsPanel = Boolean(
-                appRoot && existsSync(join(appRoot, 'src', 'components', 'SettingsPanel.tsx')),
-              )
+              const hasSettingsPanel =
+                authUiBehavior.userMenuMode === 'drawer' ||
+                Boolean(
+                  appRoot && existsSync(join(appRoot, 'src', 'components', 'SettingsPanel.tsx')),
+                )
               const authPageClause = authUiBehavior.userMenuOmitsAuthPaths
                 ? ',returns null on /login,/signup'
                 : ''
               addIfExists(
                 `${appPrefix}src/components/UserMenu.tsx`,
                 hasSettingsPanel
-                  ? `UserMenu(): guest /login+/signup on public${authPageClause}; authed drawer+logout`
-                  : `UserMenu(): guest /login+/signup on public${authPageClause}; authed name+Log out`,
+                  ? `UserMenu():guest /login+/signup${authPageClause};authed drawer button[data-mol-id="user-menu"]+logout`
+                  : `UserMenu():guest /login+/signup${authPageClause};authed direct button "Log out"[data-mol-id="log-out"][no dropdown]`,
               )
               addIfExists(
                 `${appPrefix}src/pages/Login.tsx`,
@@ -8060,23 +8492,28 @@ export function compactScaffoldResult(
                   'signup',
                 ),
               )
+              const renderAppInitTag =
+                !renderAppInfo ||
+                (renderAppInfo.autoSetupProviders && renderAppInfo.autoClearQueryCache)
+                  ? '[auto setupProviders+clearQueryCache]'
+                  : ''
               addIfExists(
                 `${appPrefix}src/test-utils/renderApp.tsx`,
                 hasAppAuthUi
-                  ? `renderRoute(path,{session?,fetch?}),createTestSession,jsonResponse,mockFetch,renderApp(el),waitForCondition,cleanupMountedApps${renderAppCustomSuffix} (auto unmount cleanup)`
-                  : `renderRoute(path,{fetch?}),jsonResponse,mockFetch,renderApp(el),waitForCondition,cleanupMountedApps${renderAppCustomSuffix} (auto unmount cleanup)`,
+                  ? `renderRoute(path,{session?,fetch?})${renderAppInitTag},createTestSession,jsonResponse,mockFetch,renderApp,waitForCondition,cleanupMountedApps${renderAppCustomSuffix}`
+                  : `renderRoute(path,{fetch?})${renderAppInitTag},jsonResponse,mockFetch,renderApp,waitForCondition,cleanupMountedApps${renderAppCustomSuffix}`,
               )
               addIfExists(
                 `${appPrefix}src/__tests__/navigation.test.tsx`,
                 hasAppAuthUi
-                  ? 'starter test: private->/login,omits /login+/signup in header on /login,public shows /login+/signup,authed nav+aria-current+h1 (update with route/nav edits)'
-                  : 'starter test: primary nav click+aria-current+h1 (update with route/nav edits)',
+                  ? 'starter test: guest private->/login redirect (omits /login+/signup in header on /login),public /login+/signup,authed nav+aria-current+h1,logout transitions (public stays guest,private->/login)'
+                  : 'starter test: primary nav click+aria-current+h1',
               )
               addIfExists(
                 `${appPrefix}src/components/Header.test.tsx`,
                 hasAppAuthUi
-                  ? 'starter test: hides a[href="/"] signed-out,aria-current signed-in (update with Header edits)'
-                  : 'starter test: a[href="/"]+aria-current (update with Header edits)',
+                  ? 'starter test: derives header nav visibility from routes+isPrivateRouteLocation,checks a[href="/"],retains auth controls,updates aria-current'
+                  : 'starter test: scoped header nav a[href="/"]+aria-current',
               )
             } else if (hasApp && !isReact) {
               addIfExists(`${appPrefix}src/components/AppLayout.vue`, 'AppLayout shell')
@@ -8247,7 +8684,6 @@ export function compactScaffoldResult(
       ...(contractExports ? { contractExports } : {}),
       ...(resourceModels ? { resourceModels } : {}),
       ...(contracts ? { contracts } : {}),
-      ...(matchedExample ? { example: matchedExample } : {}),
       trust,
       editPoints,
     }
@@ -8280,16 +8716,19 @@ export function compactScaffoldResult(
     const verifyFallback = isStaticNode
       ? hasE2E
         ? `README;check_project({steps:"${verifySteps}",fix:true}). Playwright is already configured (preflight-browser,e2e).`
-        : `README;check_project({steps:"${verifySteps}",fix:true}). Browser checks: e2e:true or local @playwright/test + preflight-browser,e2e (no /tmp).`
+        : `README;check_project({steps:"${verifySteps}",fix:true}). Vitest checks are complete; do not download ad-hoc headless browsers (@sparticuz/chromium) for routine visual checks.`
       : hasApp
         ? hasE2E
           ? `${readmeNote};check_project({steps:"${verifySteps}",fix:true});${domainPageCoverageHint}. Playwright E2E is configured (preflight-browser,e2e; expectHttpResponse() only for intentional error actions).`
-          : `${readmeNote};check_project({steps:"${verifySteps}",fix:true});${domainPageCoverageHint}. Browser UI checks: e2e:true or local @playwright/test + preflight-browser,e2e (no /tmp).`
-        : `${readmeNote};check_project({steps:"${verifySteps}",fix:true})`
-    const verifyMinimal =
-      hasApp && domainPageCoverageHint
-        ? `check_project({steps:"${verifySteps}",fix:true});${domainPageCoverageHint}.`
-        : `check_project({steps:"${verifySteps}",fix:true})`
+          : `${readmeNote};check_project({steps:"${verifySteps}",fix:true});${domainPageCoverageHint}. HTTP+rendered route tests via check_project are complete; do not download ad-hoc headless browsers (Playwright/@sparticuz/chromium) for visual checks.`
+        : `${readmeNote};check_project({steps:"${verifySteps}",fix:true}). HTTP tests via check_project are complete; do not download ad-hoc headless browsers.`
+    const verifyMinimal = isStaticNode
+      ? `check_project({steps:"${verifySteps}",fix:true});add_package({names}) resolves exact required peers under legacy-peer-deps=true (even without bond injection).`
+      : hasApp && domainPageCoverageHint
+        ? `check_project({steps:"${verifySteps}",fix:true});${hasApi ? '.env.example;' : ''}${hasApi && hasTestServer ? 'startTestApi,' : ''}${isReact ? 'renderRoute;' : ''}${domainPageCoverageHint}.`
+        : hasApi
+          ? `check_project({steps:"${verifySteps}",fix:true});.env.example`
+          : `check_project({steps:"${verifySteps}",fix:true})`
     return enforceScaffoldBudget(
       compact,
       budgetChars,
@@ -8300,7 +8739,7 @@ export function compactScaffoldResult(
         ...(isStaticNode
           ? {
               static:
-                'src/site.ts (config/origin/basePath), src/content.ts (pure Markdown loader), src/site-hooks.ts (enrichPosts, extraFiles, watchDirs, validateDist; @molecule/api-static-verify already validates deployment URLs), src/render.ts (headStyles before site.css), src/build.ts, public/site.css, public/site.js, posts/*.md.',
+                'src/site.ts (config/origin/basePath), src/content.ts (pure Markdown loader), src/site-hooks.ts (enrichPosts, extraFiles, watchDirs, validateDist; @molecule/api-static-verify validates deployment URLs), src/render.ts (headStyles before site.css), src/build.ts, public/site.css, public/site.js, posts/*.md. Add pkgs via add_package({ names }) (resolves exact required peers under legacy-peer-deps=true, even without bond injection).',
             }
           : {}),
         ...(hasApi

@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { runCheckLocal } from '../check.js'
 import { runStaticQualityChecks, type StaticQualityResult } from '../check-quality.js'
+import { analyzeUnusedMoleculePackages, findUnusedMoleculePackages } from '../remove-package.js'
 import { envExampleLines } from '../scaffold.js'
 
 const dirs: string[] = []
@@ -134,7 +135,7 @@ describe('runStaticQualityChecks', () => {
       ].join('\n'),
       'app/src/layout.css': '#feed { display: grid; color: rgb(var(--fg) / 0.8); }\n',
       'app/src/__tests__/app.test.tsx':
-        "import { createRoot } from 'react-dom/client'\nimport { expect, it } from 'vitest'\nimport { List } from '../pages/List.js'\nexport function mount() { const el = document.createElement('div'); el.querySelector('button')?.click(); return createRoot(el) }\nit('renders List', () => { expect(List).toBeDefined() })\nit('handles click', () => { expect(mount).toBeDefined() })\nit('retries on error', () => { expect(true).toBe(true) })\n",
+        "import { createRoot } from 'react-dom/client'\nimport { expect, it } from 'vitest'\nimport { List } from '../pages/List.js'\nexport function mount() { const el = document.createElement('div'); el.querySelector('button')?.click(); return createRoot(el) }\nit('renders List', () => { mount().render(<List http={{ get: async () => {} }} setPending={() => {}} refetch={async () => {}} Pagination={() => null} />); expect(List).toBeDefined() })\nit('handles click', () => { expect(mount).toBeDefined() })\nit('retries on error', () => { expect(true).toBe(true) })\n",
       'app/src/__tests__/format.test.ts':
         "import { expect, it } from 'vitest'\nit('formats', () => { expect('a').toBe('a') })\n",
     })
@@ -524,11 +525,11 @@ describe('runStaticQualityChecks', () => {
     const appRes = runStaticQualityChecks(root, join(root, 'app'))
     expect(appRes.errors.some((m) => m.includes('Header.tsx mounts 2 <nav> landmarks'))).toBe(true)
     expect(
-      appRes.errors.some((m) => m.includes("useQuery result 'q' in components/Comments.tsx")),
-    ).toBe(true)
-    expect(
-      appRes.errors.some((m) =>
-        m.includes('Component components/Comments.tsx calls useQuery() without wiring a Retry'),
+      appRes.errors.some(
+        (m) =>
+          m.includes('Molecule static quality [query-error-state]') &&
+          m.includes('`q` can fail independently.') &&
+          m.includes('q.refetch'),
       ),
     ).toBe(true)
     expect(
@@ -4305,6 +4306,8 @@ describe('envExampleLines & server log path', () => {
         "  await page.goto('/studio')",
         "  await page.getByRole('button', { name: 'Delete' }).click()",
         "  await page.getByRole('button', { name: 'Confirm' }).click()",
+        "  await page.goto('/editor')",
+        "  await expect(page.getByRole('heading', { name: 'Editor' })).toBeVisible()",
         '})',
       ].join('\n'),
     })
@@ -4350,6 +4353,8 @@ describe('envExampleLines & server log path', () => {
         "  await page.goto('/studio')",
         "  await page.getByRole('button', { name: 'Delete' }).click()",
         "  await page.getByRole('button', { name: 'Confirm' }).click()",
+        "  await page.goto('/editor')",
+        "  await expect(page.getByRole('heading', { name: 'Editor' })).toBeVisible()",
         '})',
       ].join('\n'),
     })
@@ -5214,6 +5219,7 @@ describe('envExampleLines & server log path', () => {
         "it('covers only ArticleDetail', () => {",
         '  const el = document.createElement("div")',
         '  const root = createRoot(el)',
+        '  root.render(<ArticleDetail />)',
         '  el.querySelector("button")?.click()',
         '  expect(ArticleDetail).toBeDefined()',
         '  root.unmount()',
@@ -5355,6 +5361,1264 @@ describe('envExampleLines & server log path', () => {
     const cleanRes = runStaticQualityChecks(cleanRoot, cleanRoot)
     expect(cleanRes.warnings.filter((w) => w.includes('.mol-scratch/'))).toEqual([])
     expect(cleanRes.errors.filter((e) => e.includes('.mol-scratch/'))).toEqual([])
+  })
+
+  it('Wave 31: recognizes direct provider injection, setProvider, bond(), and type-only imports without false unbonded-core warnings while still warning on genuinely unbonded cores', () => {
+    const baseDeps = {
+      '@molecule/api-bond': '1.0.0',
+      '@molecule/api-database-sqlite': '1.0.0',
+      '@molecule/api-http': '1.0.0',
+      '@molecule/api-text-provenance': '1.0.0',
+    }
+    const basePkg = JSON.stringify({ name: 'editorial-site', dependencies: baseDeps })
+
+    // 1. Direct inline `provider:` injection (e.g. `createPublishedProvenance({ paragraphs, sessions, provider: exactTranscriptMatch })`)
+    //    paired with pure helper `projectPublishedProvenance(dto)` emits ZERO unbonded-core warning.
+    const directInjectedRoot = makeWorkspace({
+      'api/package.json': basePkg,
+      'api/src/provenance.ts': [
+        "import { createPublishedProvenance, projectPublishedProvenance } from '@molecule/api-text-provenance'",
+        'const exactTranscriptMatch = { attribute: () => ({ paragraphs: [], words: 0, aiWords: 0, aiShare: 0, prompts: [] }) }',
+        'export function buildProvenance(paragraphs: string[]) {',
+        '  const dto = createPublishedProvenance({ paragraphs, sessions: [], provider: exactTranscriptMatch })',
+        '  return projectPublishedProvenance(dto)',
+        '}',
+      ].join('\n'),
+    })
+    const directRes = runStaticQualityChecks(directInjectedRoot, join(directInjectedRoot, 'api'))
+    expect(directRes.warnings.filter((w) => w.includes('@molecule/api-text-provenance'))).toEqual(
+      [],
+    )
+
+    // 2. Explicit `setProvider(customImpl)` call in production code satisfies the core.
+    const setProviderRoot = makeWorkspace({
+      'api/package.json': basePkg,
+      'api/src/provenance.ts': [
+        "import { attributeText, setProvider } from '@molecule/api-text-provenance'",
+        'setProvider({ attribute: () => ({ paragraphs: [], words: 0, aiWords: 0, aiShare: 0, prompts: [] }) })',
+        'export const run = (paragraphs: string[]) => attributeText({ paragraphs, sessions: [] })',
+      ].join('\n'),
+    })
+    const setProviderRes = runStaticQualityChecks(setProviderRoot, join(setProviderRoot, 'api'))
+    expect(
+      setProviderRes.warnings.filter((w) => w.includes('@molecule/api-text-provenance')),
+    ).toEqual([])
+
+    // 3. Explicit `bond('text-provenance', customImpl)` via `@molecule/api-bond` satisfies the core.
+    const bondCallRoot = makeWorkspace({
+      'api/package.json': basePkg,
+      'api/src/provenance.ts': [
+        "import { bond } from '@molecule/api-bond'",
+        "import { attributeText } from '@molecule/api-text-provenance'",
+        "bond('text-provenance', { attribute: () => ({ paragraphs: [], words: 0, aiWords: 0, aiShare: 0, prompts: [] }) })",
+        'export const run = (paragraphs: string[]) => attributeText({ paragraphs, sessions: [] })',
+      ].join('\n'),
+    })
+    const bondCallRes = runStaticQualityChecks(bondCallRoot, join(bondCallRoot, 'api'))
+    expect(bondCallRes.warnings.filter((w) => w.includes('@molecule/api-text-provenance'))).toEqual(
+      [],
+    )
+
+    // 4. Type-only import (`import type { ... }`) never triggers a runtime missing-bond warning.
+    const typeOnlyRoot = makeWorkspace({
+      'api/package.json': basePkg,
+      'api/src/provenance.ts': [
+        "import type { PublishedProvenance } from '@molecule/api-text-provenance'",
+        'export type StoredProvenance = PublishedProvenance',
+      ].join('\n'),
+    })
+    const typeOnlyRes = runStaticQualityChecks(typeOnlyRoot, join(typeOnlyRoot, 'api'))
+    expect(typeOnlyRes.warnings.filter((w) => w.includes('@molecule/api-text-provenance'))).toEqual(
+      [],
+    )
+
+    // 5. Negative control A: uninjected `createPublishedProvenance({ paragraphs, sessions })` MUST warn loudly!
+    const uninjectedRoot = makeWorkspace({
+      'api/package.json': basePkg,
+      'api/src/provenance.ts': [
+        "import { createPublishedProvenance } from '@molecule/api-text-provenance'",
+        'export const run = (paragraphs: string[]) => createPublishedProvenance({ paragraphs, sessions: [] })',
+      ].join('\n'),
+    })
+    const uninjectedRes = runStaticQualityChecks(uninjectedRoot, join(uninjectedRoot, 'api'))
+    expect(
+      uninjectedRes.warnings.some((w) =>
+        w.includes(
+          'Core package @molecule/api-text-provenance is installed without a provider bond',
+        ),
+      ),
+    ).toBe(true)
+
+    // 6. Negative control B: `provider: undefined` MUST still warn loudly!
+    const undefinedProviderRoot = makeWorkspace({
+      'api/package.json': basePkg,
+      'api/src/provenance.ts': [
+        "import { createPublishedProvenance } from '@molecule/api-text-provenance'",
+        'export const run = (paragraphs: string[]) => createPublishedProvenance({ paragraphs, sessions: [], provider: undefined })',
+      ].join('\n'),
+    })
+    const undefRes = runStaticQualityChecks(
+      undefinedProviderRoot,
+      join(undefinedProviderRoot, 'api'),
+    )
+    expect(
+      undefRes.warnings.some((w) =>
+        w.includes(
+          'Core package @molecule/api-text-provenance is installed without a provider bond',
+        ),
+      ),
+    ).toBe(true)
+
+    // 7. Negative control C: global `getProvider()` without `setProvider` MUST still warn loudly!
+    const getProviderRoot = makeWorkspace({
+      'api/package.json': basePkg,
+      'api/src/provenance.ts': [
+        "import { getProvider } from '@molecule/api-text-provenance'",
+        'export const active = () => getProvider()',
+      ].join('\n'),
+    })
+    const getProvRes = runStaticQualityChecks(getProviderRoot, join(getProviderRoot, 'api'))
+    expect(
+      getProvRes.warnings.some((w) =>
+        w.includes(
+          'Core package @molecule/api-text-provenance is installed without a provider bond',
+        ),
+      ),
+    ).toBe(true)
+
+    // 8. Negative control D: mixed injected + uninjected call to same function MUST still warn loudly!
+    const mixedRoot = makeWorkspace({
+      'api/package.json': basePkg,
+      'api/src/provenance.ts': [
+        "import { createPublishedProvenance } from '@molecule/api-text-provenance'",
+        'const matcher = { attribute: () => ({ paragraphs: [], words: 0, aiWords: 0, aiShare: 0, prompts: [] }) }',
+        'export const ok = (p: string[]) => createPublishedProvenance({ paragraphs: p, sessions: [], provider: matcher })',
+        'export const bad = (p: string[]) => createPublishedProvenance({ paragraphs: p, sessions: [] })',
+      ].join('\n'),
+    })
+    const mixedRes = runStaticQualityChecks(mixedRoot, join(mixedRoot, 'api'))
+    expect(
+      mixedRes.warnings.some((w) =>
+        w.includes(
+          'Core package @molecule/api-text-provenance is installed without a provider bond',
+        ),
+      ),
+    ).toBe(true)
+
+    // 9. Negative control E: `setProvider(...)` ONLY inside a test file MUST NOT silence missing production bond!
+    const testOnlySetRoot = makeWorkspace({
+      'api/package.json': basePkg,
+      'api/src/provenance.ts': [
+        "import { attributeText } from '@molecule/api-text-provenance'",
+        'export const run = (paragraphs: string[]) => attributeText({ paragraphs, sessions: [] })',
+      ].join('\n'),
+      'api/src/__tests__/provenance.test.ts': [
+        "import { setProvider } from '@molecule/api-text-provenance'",
+        'setProvider({ attribute: () => ({ paragraphs: [], words: 0, aiWords: 0, aiShare: 0, prompts: [] }) })',
+      ].join('\n'),
+    })
+    const testOnlyRes = runStaticQualityChecks(testOnlySetRoot, join(testOnlySetRoot, 'api'))
+    expect(
+      testOnlyRes.warnings.some((w) =>
+        w.includes(
+          'Core package @molecule/api-text-provenance is installed without a provider bond',
+        ),
+      ),
+    ).toBe(true)
+  })
+
+  it('credits root route coverage when a custom domain page replaces Home.tsx, while keeping Home.tsx excluded', () => {
+    const appPkg = JSON.stringify({
+      name: 'catalog-app',
+      dependencies: {
+        '@molecule/app-react': '1.0.0',
+        '@molecule/app-routing-react-router': '1.0.0',
+      },
+    })
+    const makeApp = (includeHome: boolean): string =>
+      makeWorkspace({
+        'app/package.json': appPkg,
+        'app/src/App.tsx': [
+          "import { Discovery } from './pages/Discovery.js'",
+          "import { Studio } from './pages/Studio.js'",
+          "import { Detail } from './pages/Detail.js'",
+          'export const App = () => [Discovery, Studio, Detail]',
+        ].join('\n'),
+        ...(includeHome ? { 'app/src/pages/Home.tsx': 'export const Home = () => <main />' } : {}),
+        'app/src/pages/Discovery.tsx': 'export const Discovery = () => <main>Discovery</main>',
+        'app/src/pages/Studio.tsx': 'export const Studio = () => <main>Studio</main>',
+        'app/src/pages/Detail.tsx': 'export const Detail = () => <main>Detail</main>',
+        'app/src/__tests__/app.test.tsx': [
+          "import { renderRoute } from '../test-utils/renderApp.js'",
+          "it('covers root and studio', async () => {",
+          "  const r1 = await renderRoute('/')",
+          '  r1.container.querySelector("button")?.click()',
+          "  const r2 = await renderRoute('/studio')",
+          '  expect(r2).toBeDefined()',
+          '})',
+        ].join('\n'),
+      })
+
+    const customRootRes = runStaticQualityChecks(makeApp(false), join(makeApp(false), 'app'))
+    expect(customRootRes.errors.some((e) => e.includes('Frontend unit tests cover only'))).toBe(
+      false,
+    )
+
+    const withHomeRoot = makeApp(true)
+    const withHomeRes = runStaticQualityChecks(withHomeRoot, join(withHomeRoot, 'app'))
+    expect(
+      withHomeRes.errors.some((e) => e.includes('Frontend unit tests cover only 1 of 3')),
+    ).toBe(true)
+  })
+
+  it('evaluates each query binding independently via AST for useQuery, useListQuery, generated resource hooks, aliases, shadowing, and QueryContent', () => {
+    const appPkg = JSON.stringify({
+      name: 'blog-app',
+      dependencies: {
+        '@molecule/app-react': '1.0.0',
+        '@molecule/app-ui': '1.0.0',
+        '@molecule/app-ui-react': '1.0.0',
+        '@molecule/app-query-react': '1.0.0',
+        '@molecule/app-routing-react-router': '1.0.0',
+      },
+    })
+
+    // 1. Positive fixtures: QueryContent with error + retry, detail page with missing + error,
+    //    explicit branches (status, isError, error, derived, negated, switch, destructured, aliased),
+    //    same-file helper delegation, useListQuery, generated hooks, and custom hook wrapper.
+    const goodRoot = makeWorkspace({
+      'app/package.json': appPkg,
+      'app/src/resources/articles.ts': [
+        "import { useQuery } from '@molecule/app-query-react'",
+        "export function useArticles() { return useQuery({ key: ['a'], fetch: (signal) => fetch('/api/articles', { signal }) }) }",
+        "export function useArticlesPage() { return useQuery({ key: ['ap'], fetch: (signal) => fetch('/api/articles', { signal }) }) }",
+        "export function useArticle(slug: string | null) { return useQuery(slug ? { key: ['a', slug], fetch: (signal) => fetch('/api/articles/' + slug, { signal }) } : null) }",
+        "export function useArticleTags() { return useQuery({ key: ['tags'], fetch: (signal) => fetch('/api/articles/tags', { signal }) }) }",
+      ].join('\n'),
+      'app/src/resources/comments.ts': [
+        "import { useQuery } from '@molecule/app-query-react'",
+        "export function useComments(t: string, id: string) { return useQuery({ key: ['c', t, id], fetch: (signal) => fetch('/api/comments', { signal }) }) }",
+        "export function useCommentCount(t: string, id: string) { return useQuery({ key: ['cc', t, id], fetch: (signal) => fetch('/api/comments/count', { signal }) }) }",
+      ].join('\n'),
+      'app/src/pages/ArticlePage.tsx': [
+        "import { useParams } from '@molecule/app-routing-react-router'",
+        "import { QueryContent } from '@molecule/app-query-react'",
+        "import { Alert, Button, LoadErrorBanner, Spinner } from '@molecule/app-ui-react'",
+        "import { useArticle } from '../resources/articles.js'",
+        'export function ArticlePage() {',
+        '  const { slug } = useParams()',
+        '  const articleQuery = useArticle(slug ?? null)',
+        '  return (',
+        '    <QueryContent',
+        '      query={articleQuery}',
+        '      pending={<Spinner />}',
+        '      missing={<p>Article not found</p>}',
+        '      error={(err) => (',
+        '        <LoadErrorBanner message={err.message} onRetry={() => void articleQuery.refetch()} />',
+        '      )}',
+        '    >',
+        '      {(article) => <article><h1>{String(article)}</h1><Alert /></article>}',
+        '    </QueryContent>',
+        '  )',
+        '}',
+      ].join('\n'),
+      'app/src/pages/Editor.tsx': [
+        "import { useParams } from '@molecule/app-routing-react-router'",
+        "import { QueryContent as QC } from '@molecule/app-query-react'",
+        "import { Alert, Button } from '@molecule/app-ui-react'",
+        "import { useArticle } from '../resources/articles.js'",
+        'export function Editor() {',
+        '  const { slug } = useParams()',
+        '  const existingQuery = useArticle(slug ?? null)',
+        '  const active = existingQuery',
+        '  const retryLoad = () => { void active.refetch() }',
+        '  const renderErr = () => <Alert><Button onClick={retryLoad}>Retry</Button></Alert>',
+        '  if (!slug) return <main>Create</main>',
+        '  return (',
+        '    <QC query={active} missing={<p>Not found</p>} error={renderErr}>',
+        '      {(doc) => <main>{String(doc)}</main>}',
+        '    </QC>',
+        '  )',
+        '}',
+      ].join('\n'),
+      'app/src/pages/ExplicitPatterns.tsx': [
+        "import { useCallback } from 'react'",
+        "import { useListQuery, useQuery } from '@molecule/app-query-react'",
+        "import { useListRoute } from '@molecule/app-routing-react-router'",
+        "import { Alert, Button } from '@molecule/app-ui-react'",
+        "import { useArticlesPage, useArticleTags } from '../resources/articles.js'",
+        "function useWrappedArticles() { return useQuery({ key: ['w'], fetch: (signal) => fetch('/api/w', { signal }) }) }",
+        'function DelegatedQuery({ query }: { query: ReturnType<typeof useArticleTags> }) {',
+        "  if (query.status === 'error') return <Alert><Button onClick={() => void query.refetch()}>Retry</Button></Alert>",
+        '  return <div>{String(query.data)}</div>',
+        '}',
+        'export function ExplicitPatterns() {',
+        '  const list = useListRoute({ pageSize: 20 })',
+        '  const listQ = useListQuery(list, { viewer: "public" }, (_v, l) => ({ key: ["p", l.offset], fetch: (signal) => fetch("/api/p", { signal }) }))',
+        '  const { status: pageStatus, refetch: retryPage } = useArticlesPage()',
+        '  const tagsQ = useArticleTags()',
+        '  const wrappedQ = useWrappedArticles()',
+        '  const retryList = useCallback(() => { void listQ.refetch() }, [listQ])',
+        '  const wrappedFailed = Boolean(wrappedQ.error)',
+        "  if (pageStatus !== 'error') {",
+        '    return (',
+        '      <main>',
+        "        {listQ.status === 'error' ? <Alert><Button onClick={retryList}>Retry</Button></Alert> : null}",
+        '        {wrappedFailed && <Alert><Button onClick={() => void wrappedQ.refetch()}>Retry</Button></Alert>}',
+        '        <DelegatedQuery query={tagsQ} />',
+        '      </main>',
+        '    )',
+        '  }',
+        '  return <Alert><Button onClick={() => void retryPage()}>Retry</Button></Alert>',
+        '}',
+      ].join('\n'),
+      'app/src/components/Comments.tsx': [
+        "import * as QR from '@molecule/app-query-react'",
+        "import { Alert, Button } from '@molecule/app-ui-react'",
+        "import { useCommentCount, useComments } from '../resources/comments.js'",
+        'export function Comments({ id }: { id: string }) {',
+        "  const commentsQuery = useComments('article', id)",
+        "  const countQuery = useCommentCount('article', id)",
+        "  if (commentsQuery.status === 'error' || countQuery.status === 'error') {",
+        '    return (',
+        '      <Alert>',
+        '        <Button onClick={() => { void commentsQuery.refetch(); void countQuery.refetch() }}>Retry</Button>',
+        '      </Alert>',
+        '    )',
+        '  }',
+        '  return (',
+        '    <QR.QueryContent query={commentsQuery} error={() => <Alert><Button onClick={commentsQuery.refetch}>Retry</Button></Alert>}>',
+        '      {(rows) => <div>{String(rows)} ({String(countQuery.data)})</div>}',
+        '    </QR.QueryContent>',
+        '  )',
+        '}',
+      ].join('\n'),
+    })
+
+    const goodRes = runStaticQualityChecks(goodRoot, join(goodRoot, 'app'))
+    const goodQueryErrs = goodRes.errors.filter(
+      (e) =>
+        e.includes('[query-error-state]') ||
+        e.includes('[query-error-retry]') ||
+        e.includes('distinguishing HTTP 404'),
+    )
+    expect(goodQueryErrs).toEqual([])
+    expect(
+      (goodRes.diagnostics ?? []).filter(
+        (d) => d.ruleId === 'query-error-state' || d.ruleId === 'query-error-retry',
+      ),
+    ).toEqual([])
+
+    // 2. Negative fixtures: bare QueryContent, missing retry, wrong query's refetch,
+    //    unhandled secondary query, shadowing, sibling component isolation, conjunctive gate,
+    //    unhandled useListQuery, and unhandled generated resource hook.
+    const badRoot = makeWorkspace({
+      'app/package.json': appPkg,
+      'app/src/pages/BareQueryContent.tsx': [
+        "import { QueryContent } from '@molecule/app-query-react'",
+        "import { useArticlesPage } from '../resources/articles.js'",
+        'export function BareQueryContent() {',
+        '  const articlesQuery = useArticlesPage()',
+        '  const save = async () => { await articlesQuery.refetch() }',
+        '  return <QueryContent query={articlesQuery}>{(p) => <button onClick={save}>{String(p)}</button>}</QueryContent>',
+        '}',
+      ].join('\n'),
+      'app/src/pages/MissingRetry.tsx': [
+        "import { QueryContent } from '@molecule/app-query-react'",
+        "import { Alert } from '@molecule/app-ui-react'",
+        "import { useArticles } from '../resources/articles.js'",
+        'export function MissingRetry() {',
+        '  const listQuery = useArticles()',
+        '  const refreshAfterCreate = () => { void listQuery.refetch() }',
+        '  return (',
+        '    <QueryContent query={listQuery} error={(err) => <Alert>{err.message}</Alert>}>',
+        '      {(rows) => <button onClick={refreshAfterCreate}>{String(rows)}</button>}',
+        '    </QueryContent>',
+        '  )',
+        '}',
+      ].join('\n'),
+      'app/src/pages/SecondaryAndWrongRefetch.tsx': [
+        "import { QueryContent } from '@molecule/app-query-react'",
+        "import { Alert, Button } from '@molecule/app-ui-react'",
+        "import { useCommentCount as useCount, useComments } from '../resources/comments.js'",
+        "import * as articlesApi from '../resources/articles.js'",
+        'export function SecondaryAndWrongRefetch({ id }: { id: string }) {',
+        "  const commentsQuery = useComments('article', id)",
+        "  const countQuery = useCount('article', id)",
+        '  const articleQuery = articlesApi.useArticle(id)',
+        '  return (',
+        '    <main>',
+        '      <QueryContent',
+        '        query={commentsQuery}',
+        '        error={() => <Alert><Button onClick={() => void commentsQuery.refetch()}>Retry</Button></Alert>}',
+        '      >',
+        '        {(rows) => <div>{String(rows)}</div>}',
+        '      </QueryContent>',
+        '      <QueryContent',
+        '        query={articleQuery}',
+        '        error={() => <Alert><Button onClick={() => void commentsQuery.refetch()}>Retry</Button></Alert>}',
+        '      >',
+        '        {(a) => <div>{String(a)}</div>}',
+        '      </QueryContent>',
+        '      <span>{String(countQuery.data)}</span>',
+        '    </main>',
+        '  )',
+        '}',
+      ].join('\n'),
+      'app/src/pages/ShadowingAndGates.tsx': [
+        "import { useListQuery, useQuery } from '@molecule/app-query-react'",
+        "import { Alert, Button } from '@molecule/app-ui-react'",
+        'const QueryContent = (_p: { query: unknown; error?: () => unknown; children?: unknown }) => null',
+        'export function HandledComp() {',
+        "  const q = useQuery({ key: ['ok'], fetch: (signal) => fetch('/api/ok', { signal }) })",
+        "  if (q.status === 'error') return <Alert><Button onClick={() => void q.refetch()}>Retry</Button></Alert>",
+        '  return <div>{String(q.data)}</div>',
+        '}',
+        'export function UnhandledSiblingAndShadow({ list }: { list: { canLoad: boolean; filters: Record<string, never>; pageSize: number; offset: number } }) {',
+        "  const q = useQuery({ key: ['shadow'], fetch: (signal) => fetch('/api/s', { signal }) })",
+        "  const { error, refetch } = useQuery({ key: ['catch'], fetch: (signal) => fetch('/api/c', { signal }) })",
+        "  const listQ = useListQuery(list, { viewer: 'public' }, () => ({ key: ['l'], fetch: (signal) => fetch('/api/l', { signal }) }))",
+        '  const fakeRender = (q: { status: string; refetch: () => void }) =>',
+        "    q.status === 'error' ? <Button onClick={() => void q.refetch()}>Retry</Button> : null",
+        '  try {',
+        '    void fakeRender',
+        '  } catch (error) {',
+        '    if (error) return <Alert><Button onClick={() => void refetch()}>Retry</Button></Alert>',
+        '  }',
+        '  if (q.status === "error" && listQ.status === "error") {',
+        '    return <Alert><Button onClick={() => { void q.refetch(); void listQ.refetch() }}>Retry</Button></Alert>',
+        '  }',
+        '  return <QueryContent query={q} error={() => <Alert><Button onClick={() => void q.refetch()}>Retry</Button></Alert>}>{String(error)}</QueryContent>',
+        '}',
+      ].join('\n'),
+      'app/src/components/NullErrorUi.tsx': [
+        "import { useQuery } from '@molecule/app-query-react'",
+        'export function NullErrorUi() {',
+        "  const q = useQuery({ key: ['n'], fetch: (signal) => fetch('/api/n', { signal }) })",
+        "  if (q.status === 'error') { void q.refetch(); return null }",
+        '  return <div>{String(q.data)}</div>',
+        '}',
+      ].join('\n'),
+    })
+
+    const badRes = runStaticQualityChecks(badRoot, join(badRoot, 'app'))
+    // Bare QueryContent fails with query-error-state on articlesQuery at line 4
+    expect(
+      badRes.errors.some(
+        (e) =>
+          e.includes('BareQueryContent.tsx:4:') &&
+          e.includes('[query-error-state]') &&
+          e.includes('`articlesQuery`') &&
+          e.includes('not a node_modules ESLint rule'),
+      ),
+    ).toBe(true)
+    // Missing retry in QueryContent error callback fails with query-error-retry on listQuery at line 5
+    expect(
+      badRes.errors.some(
+        (e) =>
+          e.includes('MissingRetry.tsx:5:') &&
+          e.includes('[query-error-retry]') &&
+          e.includes('`listQuery`') &&
+          e.includes('listQuery.refetch()'),
+      ),
+    ).toBe(true)
+    // commentsQuery is handled, countQuery fails with query-error-state (line 7), articleQuery fails with query-error-retry (line 8) because it called commentsQuery.refetch()!
+    expect(badRes.errors.some((e) => e.includes('`commentsQuery`'))).toBe(false)
+    expect(
+      badRes.errors.some(
+        (e) =>
+          e.includes('SecondaryAndWrongRefetch.tsx:7:') &&
+          e.includes('[query-error-state]') &&
+          e.includes('`countQuery`'),
+      ),
+    ).toBe(true)
+    expect(
+      badRes.errors.some(
+        (e) =>
+          e.includes('SecondaryAndWrongRefetch.tsx:8:') &&
+          e.includes('[query-error-retry]') &&
+          e.includes('`articleQuery`'),
+      ),
+    ).toBe(true)
+    // Shadowing & sibling isolation: HandledComp (line 5) is clean; UnhandledSiblingAndShadow catches q (line 10), destructured catch-shadowed query (line 11), and listQ (line 12).
+    expect(badRes.errors.some((e) => e.includes('ShadowingAndGates.tsx:5:'))).toBe(false)
+    expect(
+      badRes.errors.some(
+        (e) =>
+          e.includes('ShadowingAndGates.tsx:10:') &&
+          e.includes('[query-error-state]') &&
+          e.includes('`q`'),
+      ),
+    ).toBe(true)
+    expect(
+      badRes.errors.some(
+        (e) => e.includes('ShadowingAndGates.tsx:11:') && e.includes('[query-error-state]'),
+      ),
+    ).toBe(true)
+    expect(
+      badRes.errors.some(
+        (e) =>
+          e.includes('ShadowingAndGates.tsx:12:') &&
+          e.includes('[query-error-state]') &&
+          e.includes('`listQ`'),
+      ),
+    ).toBe(true)
+    // Returning null on error fails even when q.refetch() is called
+    expect(
+      badRes.errors.some(
+        (e) =>
+          e.includes('NullErrorUi.tsx:3:') &&
+          e.includes('[query-error-state]') &&
+          e.includes('`q`'),
+      ),
+    ).toBe(true)
+    // Structured diagnostics are populated with source, ruleId, file, line, binding, remedy, remediationKey and zero em-dashes
+    expect(badRes.diagnostics).toBeDefined()
+    const queryErrorDiags = badRes.diagnostics!.filter((d) => d.severity === 'error')
+    expect(queryErrorDiags.length).toBeGreaterThanOrEqual(7)
+    for (const d of queryErrorDiags) {
+      expect(d.source).toBe('molecule-static-quality')
+      expect(['query-error-state', 'query-error-retry']).toContain(d.ruleId)
+      expect(d.severity).toBe('error')
+      expect(d.line).toBeGreaterThan(0)
+      expect(d.remediationKey).toBeTruthy()
+      expect(d.binding).toBeTruthy()
+      expect(d.remedy).toBeTruthy()
+      expect(d.message).not.toContain('\u2014')
+      expect(d.remedy).not.toContain('\u2014')
+    }
+  })
+
+  it('Wave 34 P0.4: recognizes verified QueryContent (err, retry) + LoadErrorBanner onRetry and per-form Form noValidate while keeping all negative controls strict', () => {
+    const appPkg = JSON.stringify({
+      name: 'billing-app',
+      dependencies: {
+        '@molecule/app-react': '1.0.0',
+        '@molecule/app-ui': '1.0.0',
+        '@molecule/app-ui-react': '1.0.0',
+        '@molecule/app-query-react': '1.0.0',
+        '@molecule/app-routing-react-router': '1.0.0',
+      },
+    })
+
+    // 1. Positive fixtures across unrelated product domain (invoices/billing):
+    //    - QueryContent error={(err, retry) => <LoadErrorBanner message={...} onRetry={retry} />}
+    //    - Extracted renderError(err, retry) helper & aliased/re-exported QueryContent/LoadErrorBanner
+    //    - Explicit LoadErrorBanner with onRetry={query.refetch}
+    //    - JS-validated <Form noValidate onFormSubmit={(data, meta) => ...}> alongside native <Form action="/search" method="get">
+    const goodRoot = makeWorkspace({
+      'app/package.json': appPkg,
+      'app/src/components/shared-ui.ts': [
+        "export { QueryContent as SafeQueryContent } from '@molecule/app-query-react'",
+        "export { LoadErrorBanner as RetryBanner } from '@molecule/app-ui-react'",
+      ].join('\n'),
+      'app/src/pages/InvoicesPage.tsx': [
+        "import { useState } from 'react'",
+        "import { QueryContent, useQuery } from '@molecule/app-query-react'",
+        "import { Form, FormField, Input, LoadErrorBanner } from '@molecule/app-ui-react'",
+        "import { RetryBanner, SafeQueryContent } from '../components/shared-ui.js'",
+        'export function InvoicesPage() {',
+        "  const [skuError, setSkuError] = useState('')",
+        "  const invoicesQuery = useQuery({ key: ['invoices'], fetch: (signal) => fetch('/api/invoices', { signal }) })",
+        "  const summaryQuery = useQuery({ key: ['summary'], fetch: (signal) => fetch('/api/summary', { signal }) })",
+        "  const directQuery = useQuery({ key: ['direct'], fetch: (signal) => fetch('/api/direct', { signal }) })",
+        '  const renderSummaryError = (err: Error, retry?: () => Promise<unknown>) => (',
+        '    <RetryBanner message={err.message} onRetry={retry} />',
+        '  )',
+        "  if (directQuery.status === 'error') {",
+        '    return <LoadErrorBanner message="Direct failed" onRetry={directQuery.refetch} />',
+        '  }',
+        '  return (',
+        '    <main>',
+        '      <Form action="/invoices/search" method="get">',
+        '        <Input name="q" required />',
+        '      </Form>',
+        '      <Form',
+        '        noValidate',
+        '        onFormSubmit={(data) => {',
+        "          if (!String(data.sku ?? '').trim()) setSkuError('SKU is required')",
+        '        }}',
+        '      >',
+        '        <FormField label="SKU" required error={skuError}>',
+        '          <Input name="sku" required />',
+        '        </FormField>',
+        '      </Form>',
+        '      <QueryContent',
+        '        query={invoicesQuery}',
+        '        pending={<p role="status">Loading...</p>}',
+        '        error={(err, retry) => <LoadErrorBanner message={err.message} onRetry={retry} />}',
+        '      >',
+        '        {(rows) => <div>{String(rows)}</div>}',
+        '      </QueryContent>',
+        '      <SafeQueryContent query={summaryQuery} error={renderSummaryError}>',
+        '        {(summary) => <div>{String(summary)}</div>}',
+        '      </SafeQueryContent>',
+        '    </main>',
+        '  )',
+        '}',
+      ].join('\n'),
+    })
+    const goodRes = runStaticQualityChecks(goodRoot, join(goodRoot, 'app'))
+    const relevantGoodErrs = goodRes.errors.filter(
+      (e) =>
+        e.includes('[query-error-state]') ||
+        e.includes('[query-error-retry]') ||
+        e.includes("mixes JS validation with native HTML 'required'"),
+    )
+    expect(relevantGoodErrs).toEqual([])
+
+    // 2. Negative controls:
+    //    - LoadErrorBanner missing onRetry
+    //    - LoadErrorBanner typo prop `retry={retry}` instead of `onRetry={retry}`
+    //    - Passing `retry` to display prop `message={String(retry)}`
+    //    - Stripped `{ data, status, error }` object literal omitting `refetch`
+    //    - Wrong query's refetch inside LoadErrorBanner
+    //    - Shadowed local QueryContent
+    //    - `<Form noValidate={false} onFormSubmit={...}><Input required /></Form>`
+    //    - Multi-form file where Form 1 has `noValidate` and Form 2 omits `noValidate`
+    const badRoot = makeWorkspace({
+      'app/package.json': appPkg,
+      'app/src/pages/BadRetries.tsx': [
+        "import { QueryContent, useQuery } from '@molecule/app-query-react'",
+        "import { LoadErrorBanner } from '@molecule/app-ui-react'",
+        'export function BadRetries() {',
+        "  const qMissingOnRetry = useQuery({ key: ['a'], fetch: (signal) => fetch('/a', { signal }) })",
+        "  const qWrongProp = useQuery({ key: ['b'], fetch: (signal) => fetch('/b', { signal }) })",
+        "  const qStringified = useQuery({ key: ['c'], fetch: (signal) => fetch('/c', { signal }) })",
+        "  const qStripped = useQuery({ key: ['d'], fetch: (signal) => fetch('/d', { signal }) })",
+        "  const qWrongRefetch = useQuery({ key: ['e'], fetch: (signal) => fetch('/e', { signal }) })",
+        '  return (',
+        '    <main>',
+        '      <QueryContent query={qMissingOnRetry} error={(err, _retry) => <LoadErrorBanner message={err.message} />}>',
+        '        {(x) => <div>{String(x)}</div>}',
+        '      </QueryContent>',
+        '      <QueryContent query={qWrongProp} error={(err, retry) => <LoadErrorBanner message={err.message} retry={retry} />}>',
+        '        {(x) => <div>{String(x)}</div>}',
+        '      </QueryContent>',
+        '      <QueryContent query={qStringified} error={(_err, retry) => <LoadErrorBanner message={String(retry)} />}>',
+        '        {(x) => <div>{String(x)}</div>}',
+        '      </QueryContent>',
+        '      <QueryContent',
+        '        query={{ data: qStripped.data, status: qStripped.status, error: qStripped.error }}',
+        '        error={(err, retry) => <LoadErrorBanner message={err.message} onRetry={retry} />}',
+        '      >',
+        '        {(x) => <div>{String(x)}</div>}',
+        '      </QueryContent>',
+        '      <QueryContent',
+        '        query={qWrongRefetch}',
+        '        error={(err) => <LoadErrorBanner message={err.message} onRetry={qMissingOnRetry.refetch} />}',
+        '      >',
+        '        {(x) => <div>{String(x)}</div>}',
+        '      </QueryContent>',
+        '    </main>',
+        '  )',
+        '}',
+      ].join('\n'),
+      'app/src/pages/BadForms.tsx': [
+        "import { useState } from 'react'",
+        "import { Form, Input, Textarea } from '@molecule/app-ui-react'",
+        'export function BadFormExplicitFalse() {',
+        "  const [, setErr] = useState('')",
+        '  return (',
+        "    <Form noValidate={false} onFormSubmit={() => setErr('bad')}>",
+        '      <Input name="sku" required />',
+        '    </Form>',
+        '  )',
+        '}',
+        'export function BadSecondForm() {',
+        "  const [, setNoteErr] = useState('')",
+        '  return (',
+        '    <section>',
+        "      <Form noValidate onFormSubmit={() => setNoteErr('')}>",
+        '        <Input name="ok" required />',
+        '      </Form>',
+        "      <Form onFormSubmit={() => setNoteErr('missing')}>",
+        '        <Textarea name="note" required />',
+        '      </Form>',
+        '    </section>',
+        '  )',
+        '}',
+      ].join('\n'),
+    })
+    const badRes = runStaticQualityChecks(badRoot, join(badRoot, 'app'))
+
+    // Every bad retry case fails with [query-error-retry] at its exact query declaration line
+    expect(
+      badRes.errors.some(
+        (e) =>
+          e.includes('BadRetries.tsx:4:') &&
+          e.includes('[query-error-retry]') &&
+          e.includes('LoadErrorBanner') &&
+          e.includes('qMissingOnRetry.refetch()'),
+      ),
+    ).toBe(true)
+    expect(
+      badRes.errors.some(
+        (e) =>
+          e.includes('BadRetries.tsx:5:') &&
+          e.includes('[query-error-retry]') &&
+          e.includes('`qWrongProp`'),
+      ),
+    ).toBe(true)
+    expect(
+      badRes.errors.some(
+        (e) =>
+          e.includes('BadRetries.tsx:6:') &&
+          e.includes('[query-error-retry]') &&
+          e.includes('`qStringified`'),
+      ),
+    ).toBe(true)
+    expect(
+      badRes.errors.some(
+        (e) =>
+          e.includes('BadRetries.tsx:7:') &&
+          e.includes('[query-error-retry]') &&
+          e.includes('`qStripped`'),
+      ),
+    ).toBe(true)
+    expect(
+      badRes.errors.some(
+        (e) =>
+          e.includes('BadRetries.tsx:8:') &&
+          e.includes('[query-error-retry]') &&
+          e.includes('`qWrongRefetch`'),
+      ),
+    ).toBe(true)
+
+    // Both bad forms are caught at the exact required control line (line 7 in BadFormExplicitFalse)
+    expect(
+      badRes.errors.some(
+        (e) =>
+          e.includes('BadForms.tsx:7:') &&
+          e.includes("mixes JS validation with native HTML 'required'"),
+      ),
+    ).toBe(true)
+    // Verify multi-form file independently catches Form 2 when Form 1 has noValidate
+    const multiFormOnly = makeWorkspace({
+      'app/package.json': appPkg,
+      'app/src/pages/TwoForms.tsx': [
+        "import { useState } from 'react'",
+        "import { Form, Input, Textarea } from '@molecule/app-ui-react'",
+        'export function TwoForms() {',
+        "  const [, setNoteErr] = useState('')",
+        '  return (',
+        '    <section>',
+        "      <Form noValidate onFormSubmit={() => setNoteErr('')}>",
+        '        <Input name="ok" required />',
+        '      </Form>',
+        "      <Form onFormSubmit={() => setNoteErr('missing')}>",
+        '        <Textarea name="note" required />',
+        '      </Form>',
+        '    </section>',
+        '  )',
+        '}',
+      ].join('\n'),
+    })
+    const multiRes = runStaticQualityChecks(multiFormOnly, join(multiFormOnly, 'app'))
+    expect(
+      multiRes.errors.some(
+        (e) =>
+          e.includes('TwoForms.tsx:11:') &&
+          e.includes("mixes JS validation with native HTML 'required'"),
+      ),
+    ).toBe(true)
+    for (const err of [...badRes.errors, ...multiRes.errors]) {
+      expect(err).not.toContain('\u2014')
+    }
+  })
+
+  it('Wave 35 B3: reports clear secondary-query error diagnostic without em-dashes, accepts inline guard and QueryContent, and rejects cross-query retry', () => {
+    const appPkg = JSON.stringify({
+      name: 'catalog-app',
+      dependencies: {
+        '@molecule/app-react': '1.0.0',
+        '@molecule/app-ui': '1.0.0',
+        '@molecule/app-ui-react': '1.0.0',
+        '@molecule/app-query-react': '1.0.0',
+      },
+    })
+
+    // 1. Secondary `tags` query unhandled beside handled `articles` query
+    const unhandledRoot = makeWorkspace({
+      'app/package.json': appPkg,
+      'app/src/pages/Feed.tsx': [
+        "import { QueryContent, useQuery } from '@molecule/app-query-react'",
+        "import { LoadErrorBanner } from '@molecule/app-ui-react'",
+        'export function Feed() {',
+        "  const articles = useQuery({ key: ['articles'], fetch: (signal) => fetch('/api/articles', { signal }) })",
+        "  const tags = useQuery({ key: ['tags'], fetch: (signal) => fetch('/api/tags', { signal }) })",
+        '  return (',
+        '    <main>',
+        '      <aside>{String(tags.data)}</aside>',
+        '      <QueryContent query={articles} error={(err, retry) => <LoadErrorBanner message={err.message} onRetry={retry} />}>',
+        '        {(items) => <div>{String(items)}</div>}',
+        '      </QueryContent>',
+        '    </main>',
+        '  )',
+        '}',
+      ].join('\n'),
+    })
+    const unhandledRes = runStaticQualityChecks(unhandledRoot, join(unhandledRoot, 'app'))
+    const tagsErr = unhandledRes.errors.find((e) => e.includes('Feed.tsx:5:'))
+    expect(tagsErr).toBeDefined()
+    expect(tagsErr).toContain('Molecule static quality [query-error-state]:')
+    expect(tagsErr).toContain(
+      '`tags` can fail independently. Show an inline error with a retry calling `tags.refetch`. Keep the main content available.',
+    )
+    expect(tagsErr).not.toContain('\u2014')
+    expect(unhandledRes.errors.some((e) => e.includes('`articles`'))).toBe(false)
+
+    // 2. Retry wired to wrong query (`articles.refetch` inside `tags` error UI) MUST fail with query-error-retry
+    const wrongRetryRoot = makeWorkspace({
+      'app/package.json': appPkg,
+      'app/src/pages/Feed.tsx': [
+        "import { QueryContent, useQuery } from '@molecule/app-query-react'",
+        "import { Alert, Button, LoadErrorBanner } from '@molecule/app-ui-react'",
+        'export function Feed() {',
+        "  const articles = useQuery({ key: ['articles'], fetch: (signal) => fetch('/api/articles', { signal }) })",
+        "  const tags = useQuery({ key: ['tags'], fetch: (signal) => fetch('/api/tags', { signal }) })",
+        '  return (',
+        '    <main>',
+        "      {tags.status === 'error' && <Alert>Failed <Button onClick={() => void articles.refetch()}>Retry</Button></Alert>}",
+        '      <QueryContent query={articles} error={(err, retry) => <LoadErrorBanner message={err.message} onRetry={retry} />}>',
+        '        {(items) => <div>{String(items)}</div>}',
+        '      </QueryContent>',
+        '    </main>',
+        '  )',
+        '}',
+      ].join('\n'),
+    })
+    const wrongRetryRes = runStaticQualityChecks(wrongRetryRoot, join(wrongRetryRoot, 'app'))
+    expect(
+      wrongRetryRes.errors.some(
+        (e) =>
+          e.includes('Feed.tsx:5:') &&
+          e.includes('[query-error-retry]') &&
+          e.includes('`tags`') &&
+          e.includes('`tags.refetch`'),
+      ),
+    ).toBe(true)
+
+    // 3. Explicit inline guard OR QueryContent error handler with `tags.refetch` passes cleanly
+    const handledRoot = makeWorkspace({
+      'app/package.json': appPkg,
+      'app/src/pages/Feed.tsx': [
+        "import { QueryContent, useQuery } from '@molecule/app-query-react'",
+        "import { Alert, Button, LoadErrorBanner } from '@molecule/app-ui-react'",
+        'export function Feed() {',
+        "  const articles = useQuery({ key: ['articles'], fetch: (signal) => fetch('/api/articles', { signal }) })",
+        "  const tags = useQuery({ key: ['tags'], fetch: (signal) => fetch('/api/tags', { signal }) })",
+        "  const filters = useQuery({ key: ['filters'], fetch: (signal) => fetch('/api/filters', { signal }) })",
+        '  return (',
+        '    <main>',
+        "      {tags.status === 'error' ? <Alert>Failed <Button onClick={() => void tags.refetch()}>Retry</Button></Alert> : <div>{String(tags.data)}</div>}",
+        '      <QueryContent query={filters} error={(err, retry) => <LoadErrorBanner message={err.message} onRetry={retry} />}>',
+        '        {(f) => <div>{String(f)}</div>}',
+        '      </QueryContent>',
+        '      <QueryContent query={articles} error={(err, retry) => <LoadErrorBanner message={err.message} onRetry={retry} />}>',
+        '        {(items) => <div>{String(items)}</div>}',
+        '      </QueryContent>',
+        '    </main>',
+        '  )',
+        '}',
+      ].join('\n'),
+    })
+    const handledRes = runStaticQualityChecks(handledRoot, join(handledRoot, 'app'))
+    expect(
+      handledRes.errors.filter(
+        (e) => e.includes('[query-error-state]') || e.includes('[query-error-retry]'),
+      ),
+    ).toEqual([])
+  })
+
+  it('Wave 35 B4: computes union of resolved domain page identities across rendered unit tests and Playwright E2E, normalizing params/queries and rejecting duplicates, incidental text, unrelated roots, and unverified clicks', () => {
+    const appPkg = JSON.stringify({
+      name: 'journal-app',
+      scripts: { test: 'vitest run' },
+      dependencies: {
+        '@molecule/app-react': '1.0.0',
+        '@molecule/app-ui': '1.0.0',
+        '@molecule/app-routing-react-router': '1.0.0',
+      },
+    })
+    const baseAppFiles: Record<string, string> = {
+      'app/package.json': appPkg,
+      'app/src/App.tsx': [
+        "import { Home } from './pages/Home.js'",
+        "import { ArticleDetail } from './pages/ArticleDetail.js'",
+        "import { Editor } from './pages/Editor.js'",
+        "import { Profile } from './pages/Profile.js'",
+        "import { TagArchive } from './pages/TagArchive.js'",
+        'export const routes = [',
+        "  { path: '/', element: <Home /> },",
+        "  { path: '/articles/:slug', element: <ArticleDetail /> },",
+        "  { path: '/editor', element: <Editor /> },",
+        "  { path: '/profile/:username', element: <Profile /> },",
+        "  { path: '/tags/:tag', element: <TagArchive /> },",
+        "  { path: '*', element: <div>404</div> },",
+        ']',
+        'export function App() { return <div /> }',
+      ].join('\n'),
+      'app/src/pages/Home.tsx': 'export const Home = () => <main>Home</main>\n',
+      'app/src/pages/ArticleDetail.tsx':
+        'export const ArticleDetail = () => <main>Article</main>\n',
+      'app/src/pages/Editor.tsx': 'export const Editor = () => <main>Editor</main>\n',
+      'app/src/pages/Profile.tsx': 'export const Profile = () => <main>Profile</main>\n',
+      'app/src/pages/TagArchive.tsx': 'export const TagArchive = () => <main>Tag</main>\n',
+    }
+
+    // 1. Positive union across Vitest (1 imported component) + Playwright (1 click destination + 1 goto with query string) = 3 of 4 -> PASS!
+    const unionRoot = makeWorkspace({
+      ...baseAppFiles,
+      'app/src/__tests__/profile.test.tsx': [
+        "import { createRoot } from 'react-dom/client'",
+        "import { it, expect } from 'vitest'",
+        "import { Profile } from '../pages/Profile.js'",
+        "it('renders profile', () => {",
+        '  createRoot(document.body).render(<Profile />)',
+        '  document.body.click()',
+        '  expect(1).toBe(1)',
+        '})',
+      ].join('\n'),
+      'e2e/blog.spec.ts': [
+        "import { test, expect } from '@playwright/test'",
+        "test('click-driven article and goto editor with query string', async ({ page }) => {",
+        "  await page.goto('./')",
+        "  await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible()",
+        "  await page.getByRole('link', { name: 'Read post' }).click()",
+        '  await expect(page).toHaveURL(/\\/articles\\/hello-world/)',
+        "  await expect(page.getByRole('heading', { name: 'Hello World' })).toBeVisible()",
+        "  await page.goto('/editor?draft=1&tab=body')",
+        "  await expect(page.getByLabel('Title')).toBeVisible()",
+        '})',
+      ].join('\n'),
+    })
+    const unionRes = runStaticQualityChecks(unionRoot, join(unionRoot, 'app'))
+    expect(unionRes.errors.some((e) => e.includes('[domain-page-coverage]'))).toBe(false)
+
+    // 2. Negative controls: duplicate parameterized routes, query variations, incidental text,
+    //    unused imports, unrelated root `/`, bare goto without assertion, click without URL,
+    //    click without visible assertion, and catch-all URL regex MUST ALL fail!
+    const badCoverageRoot = makeWorkspace({
+      ...baseAppFiles,
+      'app/src/__tests__/shallow.test.tsx': [
+        "import { createRoot } from 'react-dom/client'",
+        "import { it, expect } from 'vitest'",
+        "import { ArticleDetail } from '../pages/ArticleDetail.js'",
+        "import { Profile } from '../pages/Profile.js'",
+        "it('incidental mention of Editor TagArchive Profile without rendering them', () => {",
+        '  createRoot(document.body).render(<ArticleDetail />)',
+        '  document.body.click()',
+        '  expect(Profile).toBeDefined()',
+        "  expect('Editor TagArchive').toContain('Editor')",
+        '})',
+      ].join('\n'),
+      'e2e/weak.spec.ts': [
+        "import { test, expect } from '@playwright/test'",
+        "test('weak e2e with duplicates, root, unverified clicks, and bare goto', async ({ page }) => {",
+        "  await page.goto('./')",
+        "  await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible()",
+        // Duplicate routes resolving to same ArticleDetail identity (already covered in unit test!)
+        "  await page.goto('/articles/post-one?tab=comments')",
+        "  await expect(page.getByRole('heading', { name: 'Post One' })).toBeVisible()",
+        "  await page.goto('/articles/post-two?tab=meta')",
+        "  await expect(page.getByRole('heading', { name: 'Post Two' })).toBeVisible()",
+        // Click + heading with NO URL assertion (unverified click!)
+        "  await page.getByRole('link', { name: 'Write' }).click()",
+        "  await expect(page.getByRole('heading', { name: 'Editor' })).toBeVisible()",
+        // Click + URL with NO visible assertion (unverified click!)
+        "  await page.getByRole('link', { name: 'Tags' }).click()",
+        "  await expect(page).toHaveURL('/tags/typescript')",
+        // Click + catch-all regex (rejected!)
+        "  await page.getByRole('link', { name: 'Any' }).click()",
+        '  await expect(page).toHaveURL(/.*/)',
+        "  await expect(page.getByRole('heading')).toBeVisible()",
+        // Bare goto with NO rendered assertion (rejected!)
+        "  await page.goto('/profile/alice')",
+        '})',
+      ].join('\n'),
+    })
+    const badCovRes = runStaticQualityChecks(badCoverageRoot, join(badCoverageRoot, 'app'))
+    const covErr = badCovRes.errors.find((e) => e.includes('[domain-page-coverage]'))
+    expect(covErr).toBeDefined()
+    expect(covErr).toContain('cover only 1 of 4 domain pages')
+    expect(covErr).toContain('/editor (pages/Editor.tsx)')
+    expect(covErr).toContain('/profile/:username (pages/Profile.tsx)')
+    expect(covErr).toContain('/tags/:tag (pages/TagArchive.tsx)')
+    expect(covErr).not.toContain('ArticleDetail')
+    expect(covErr).not.toContain('\u2014')
+    const covDiag = badCovRes.diagnostics?.find((d) => d.ruleId === 'domain-page-coverage')
+    expect(covDiag).toBeDefined()
+    expect(covDiag?.remediationKey).toBe('domain-page-coverage')
+
+    // 3. Fallback without explicit App.tsx route table: `/bookings` resolves to `Bookings.tsx`
+    //    and `/bookings/1` resolves to `BookingDetail.tsx` (distinct identities, no plural stem collision).
+    const fallbackRoot = makeWorkspace({
+      'app/package.json': appPkg,
+      'app/src/pages/Home.tsx': 'export const Home = () => <main>Home</main>\n',
+      'app/src/pages/BookingDetail.tsx': 'export const BookingDetail = () => <main>Detail</main>\n',
+      'app/src/pages/Bookings.tsx': 'export const Bookings = () => <main>Bookings</main>\n',
+      'app/src/pages/Calendar.tsx': 'export const Calendar = () => <main>Calendar</main>\n',
+      'app/src/pages/Settings.tsx': 'export const Settings = () => <main>Settings</main>\n',
+      'app/src/App.tsx': 'export function App() { return <main>App</main> }\n',
+      'app/src/__tests__/routes.test.tsx': [
+        "import { createRoot } from 'react-dom/client'",
+        "import { it, expect } from 'vitest'",
+        "import { MemoryRouter } from '@molecule/app-routing-react-router'",
+        "import { App } from '../App.js'",
+        'function renderRoute(path: string) {',
+        '  createRoot(document.body).render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>)',
+        '}',
+        "it('covers bookings list, booking detail, and calendar', () => {",
+        "  renderRoute('/bookings')",
+        "  renderRoute('/bookings/1')",
+        "  renderRoute('/calendar')",
+        '  document.body.click()',
+        '  expect(1).toBe(1)',
+        '})',
+      ].join('\n'),
+    })
+    const fallbackRes = runStaticQualityChecks(fallbackRoot, join(fallbackRoot, 'app'))
+    expect(fallbackRes.errors.some((e) => e.includes('[domain-page-coverage]'))).toBe(false)
+  })
+
+  it('Wave 35 B5: eliminates unused-bond vs missing-provider ping-pong via AST binding resolution and declarative per-export metadata across Molecule core packages', () => {
+    const baseDeps = {
+      '@molecule/api-bond': '1.0.0',
+      express: '5.0.0',
+      zod: '4.0.0',
+      '@molecule/api-text-provenance': '1.0.0',
+      '@molecule/api-text-provenance-overlap': '1.0.0',
+    }
+    const baseNoBondDeps = {
+      '@molecule/api-bond': '1.0.0',
+      express: '5.0.0',
+      zod: '4.0.0',
+      '@molecule/api-text-provenance': '1.0.0',
+    }
+
+    // 1. Precomputed attribution + pure projection helper (x0 real pattern) with unused bond installed:
+    //    Step A: Check 1 safely recommends removing `@molecule/api-text-provenance-overlap`.
+    //    Step B: After removing the bond, Check 2 emits ZERO missing-provider warnings!
+    const precomputedFiles = {
+      'api/src/lib/prov-barrel.ts':
+        "export { createPublishedProvenance as buildProv, projectAuxiliarySpans } from '@molecule/api-text-provenance'\n",
+      'api/src/provenance.ts': [
+        "import { buildProv, projectAuxiliarySpans } from './lib/prov-barrel.js'",
+        'export function publish(paragraphs: string[], precomputed: { paragraphs: never[]; words: number; aiWords: number; aiShare: number; prompts: string[] }) {',
+        '  const baseOpts = { attribution: precomputed }',
+        '  const dto = buildProv({ ...baseOpts, paragraphs, sessions: [] })',
+        '  return projectAuxiliarySpans(dto)',
+        '}',
+      ].join('\n'),
+    }
+    const step1Root = makeWorkspace({
+      'api/package.json': JSON.stringify({ name: 'editorial-site', dependencies: baseDeps }),
+      ...precomputedFiles,
+    })
+    const step1Res = runStaticQualityChecks(step1Root, join(step1Root, 'api'))
+    expect(
+      step1Res.warnings.some(
+        (w) =>
+          w.includes('Unused @molecule/* package(s)') &&
+          w.includes('@molecule/api-text-provenance-overlap'),
+      ),
+    ).toBe(true)
+    expect(step1Res.warnings.some((w) => w.includes('installed without a provider bond'))).toBe(
+      false,
+    )
+    expect(findUnusedMoleculePackages(join(step1Root, 'api'))).toContain(
+      '@molecule/api-text-provenance-overlap',
+    )
+
+    // Step B: remove `@molecule/api-text-provenance-overlap` and re-check -> ZERO provenance warnings!
+    writeFileSync(
+      join(step1Root, 'api', 'package.json'),
+      JSON.stringify({ name: 'editorial-site', dependencies: baseNoBondDeps }),
+    )
+    const step2Res = runStaticQualityChecks(step1Root, join(step1Root, 'api'))
+    expect(step2Res.warnings.filter((w) => w.includes('text-provenance'))).toEqual([])
+
+    // 2. Global consumer (`attributeText`) with unwired bond installed:
+    //    CRITICAL INVARIANT: MUST NOT recommend `mlcl remove @molecule/api-text-provenance-overlap`;
+    //    MUST recommend wiring it (`unwired-provider-bond`)!
+    const globalConsumerRoot = makeWorkspace({
+      'api/package.json': JSON.stringify({ name: 'editorial-site', dependencies: baseDeps }),
+      'api/src/provenance.ts': [
+        "import { attributeText } from '@molecule/api-text-provenance'",
+        'export const run = (paragraphs: string[]) => attributeText({ paragraphs, sessions: [] })',
+      ].join('\n'),
+    })
+    const globalRes = runStaticQualityChecks(globalConsumerRoot, join(globalConsumerRoot, 'api'))
+    expect(
+      globalRes.warnings.some(
+        (w) =>
+          w.includes('Unused @molecule/*') && w.includes('@molecule/api-text-provenance-overlap'),
+      ),
+    ).toBe(false)
+    expect(
+      globalRes.warnings.some(
+        (w) =>
+          w.includes('Provider bond @molecule/api-text-provenance-overlap is installed') &&
+          w.includes('instead of removing it'),
+      ),
+    ).toBe(true)
+    expect(
+      globalRes.diagnostics?.some(
+        (d) =>
+          d.ruleId === 'unwired-provider-bond' &&
+          d.severity === 'warning' &&
+          d.binding === '@molecule/api-text-provenance-overlap',
+      ),
+    ).toBe(true)
+    expect(findUnusedMoleculePackages(join(globalConsumerRoot, 'api'))).not.toContain(
+      '@molecule/api-text-provenance-overlap',
+    )
+    expect(
+      analyzeUnusedMoleculePackages(join(globalConsumerRoot, 'api')).unwiredNeededBonds,
+    ).toEqual([
+      expect.objectContaining({
+        bond: '@molecule/api-text-provenance-overlap',
+        core: '@molecule/api-text-provenance',
+        reason: 'requires-global',
+      }),
+    ])
+
+    // 3. Unresolved dynamic options (`createPublishedProvenance(dynamicInput)`) with unwired bond:
+    //    MUST preserve the bond (NOT mark unused) and advise explicit wiring!
+    const dynamicRoot = makeWorkspace({
+      'api/package.json': JSON.stringify({ name: 'editorial-site', dependencies: baseDeps }),
+      'api/src/provenance.ts': [
+        "import * as prov from '@molecule/api-text-provenance'",
+        'export const run = (input: Parameters<typeof prov.createPublishedProvenance>[0]) => prov.createPublishedProvenance(input)',
+      ].join('\n'),
+    })
+    const dynRes = runStaticQualityChecks(dynamicRoot, join(dynamicRoot, 'api'))
+    expect(
+      dynRes.warnings.some(
+        (w) =>
+          w.includes('Unused @molecule/*') && w.includes('@molecule/api-text-provenance-overlap'),
+      ),
+    ).toBe(false)
+    expect(
+      dynRes.warnings.some(
+        (w) =>
+          w.includes('@molecule/api-text-provenance-overlap') &&
+          w.includes('preserved instead of marked unused'),
+      ),
+    ).toBe(true)
+
+    // 4. Value-syntax import used ONLY in type position requires NO provider!
+    const typeRefOnlyRoot = makeWorkspace({
+      'api/package.json': JSON.stringify({ name: 'editorial-site', dependencies: baseNoBondDeps }),
+      'api/src/types.ts': [
+        "import { PublishedProvenance } from '@molecule/api-text-provenance'",
+        'export function identity(p: PublishedProvenance): PublishedProvenance { return p }',
+      ].join('\n'),
+    })
+    const typeRefRes = runStaticQualityChecks(typeRefOnlyRoot, join(typeRefOnlyRoot, 'api'))
+    expect(typeRefRes.warnings.filter((w) => w.includes('text-provenance'))).toEqual([])
+
+    // 5. Shadowed `setProvider` parameter MUST NOT satisfy the core!
+    const shadowedRoot = makeWorkspace({
+      'api/package.json': JSON.stringify({ name: 'editorial-site', dependencies: baseNoBondDeps }),
+      'api/src/provenance.ts': [
+        "import { attributeText, setProvider } from '@molecule/api-text-provenance'",
+        'export function decoy(setProvider: (x: unknown) => void) { setProvider({ fake: true }) }',
+        'export const run = (paragraphs: string[]) => attributeText({ paragraphs, sessions: [] })',
+        'void setProvider',
+      ].join('\n'),
+    })
+    const shadowedRes = runStaticQualityChecks(shadowedRoot, join(shadowedRoot, 'api'))
+    expect(
+      shadowedRes.warnings.some((w) =>
+        w.includes(
+          'Core package @molecule/api-text-provenance is installed without a provider bond',
+        ),
+      ),
+    ).toBe(true)
+
+    // 6. Mixed usage (one precomputed call + one uninjected call) MUST still require provider!
+    const mixedPrecompRoot = makeWorkspace({
+      'api/package.json': JSON.stringify({ name: 'editorial-site', dependencies: baseNoBondDeps }),
+      'api/src/provenance.ts': [
+        "import { createPublishedProvenance } from '@molecule/api-text-provenance'",
+        'export const ok = (p: string[], attribution: unknown) => createPublishedProvenance({ paragraphs: p, attribution: attribution as never })',
+        'export const bad = (p: string[]) => createPublishedProvenance({ paragraphs: p, sessions: [] })',
+      ].join('\n'),
+    })
+    const mixedPrecompRes = runStaticQualityChecks(mixedPrecompRoot, join(mixedPrecompRoot, 'api'))
+    expect(
+      mixedPrecompRes.warnings.some((w) =>
+        w.includes(
+          'Core package @molecule/api-text-provenance is installed without a provider bond',
+        ),
+      ),
+    ).toBe(true)
+
+    // 7. Unrelated non-benchmark cores (`@molecule/api-ai-summarization` pure `countWords` + direct
+    //    `summarizeStrict(..., { provider })` and `@molecule/api-directions` pure `encodePolyline`)
+    const unrelatedPureRoot = makeWorkspace({
+      'api/package.json': JSON.stringify({
+        name: 'logistics-api',
+        dependencies: {
+          '@molecule/api-bond': '1.0.0',
+          express: '5.0.0',
+          zod: '4.0.0',
+          '@molecule/api-ai-summarization': '1.0.0',
+          '@molecule/api-directions': '1.0.0',
+        },
+      }),
+      'api/src/helpers.ts': [
+        "import { countWords, summarizeStrict } from '@molecule/api-ai-summarization'",
+        "import { encodePolyline } from '@molecule/api-directions'",
+        'const localSummarizer = { summarize: async () => ({ summary: "ok." }) }',
+        'export const stats = (t: string) => countWords(t)',
+        'export const line = (pts: Array<{ lat: number; lng: number }>) => encodePolyline(pts)',
+        'export const sum = (text: string) => summarizeStrict({ text }, { provider: localSummarizer as never })',
+      ].join('\n'),
+    })
+    const unrelatedPureRes = runStaticQualityChecks(
+      unrelatedPureRoot,
+      join(unrelatedPureRoot, 'api'),
+    )
+    expect(unrelatedPureRes.warnings.filter((w) => w.includes('provider bond'))).toEqual([])
+
+    // 8. Unrelated core `@molecule/api-search` global consumer with unwired `@molecule/api-search-sqlite`
+    //    MUST preserve the bond and emit `unwired-provider-bond`!
+    const unrelatedGlobalRoot = makeWorkspace({
+      'api/package.json': JSON.stringify({
+        name: 'logistics-api',
+        dependencies: {
+          '@molecule/api-bond': '1.0.0',
+          express: '5.0.0',
+          zod: '4.0.0',
+          '@molecule/api-search': '1.0.0',
+          '@molecule/api-search-sqlite': '1.0.0',
+        },
+      }),
+      'api/src/search.ts': [
+        "import { search } from '@molecule/api-search'",
+        "export const find = (q: string) => search('items', { query: q })",
+      ].join('\n'),
+    })
+    const unrelatedGlobalRes = runStaticQualityChecks(
+      unrelatedGlobalRoot,
+      join(unrelatedGlobalRoot, 'api'),
+    )
+    expect(
+      unrelatedGlobalRes.warnings.some(
+        (w) => w.includes('Unused @molecule/*') && w.includes('@molecule/api-search-sqlite'),
+      ),
+    ).toBe(false)
+    expect(
+      unrelatedGlobalRes.warnings.some(
+        (w) =>
+          w.includes(
+            'Provider bond @molecule/api-search-sqlite is installed for @molecule/api-search',
+          ) && w.includes('instead of removing it'),
+      ),
+    ).toBe(true)
   })
 
   it('emits zero em-dashes across check-quality.ts diagnostics', () => {

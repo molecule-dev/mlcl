@@ -284,11 +284,6 @@ describe('the stdio search_packages tool', () => {
         label: 'Uploads',
         description: 'file uploads',
         install: 'npx mlcl add @molecule/api-uploads --inject',
-        exampleSlice: {
-          slice: 'uploads/profile-photo-upload',
-          call: 'find_example({ slice: "uploads/profile-photo-upload" })',
-          import: '@molecule/api-uploads',
-        },
       },
     ])
   })
@@ -550,6 +545,30 @@ describe('the stdio search_packages tool', () => {
       expect(autoText).toContain('@molecule/api-agent-transcript-autodetect')
       expect(autoText).toContain('bundles: @molecule/api-agent-transcript-{')
       expect(autoText).toContain('molecule-ide')
+
+      // Stage 1: searching for blog / articles / comments / auth / static annotated docs
+      // must NOT auto-attach competing CRUD or single-package examples over real packages.
+      const suppressedQueries = [
+        'blog articles comments markdown publishing',
+        'google oauth login authentication',
+        'static site annotated documents margin notes',
+      ]
+      for (const q of suppressedQueries) {
+        const res = (await client.callTool({
+          name: 'search_packages',
+          arguments: { query: q, limit: 6 },
+        })) as { content?: Array<{ text?: string }>; isError?: boolean }
+        expect(res.isError).toBeFalsy()
+        const body = (res.content ?? []).map((b) => b.text ?? '').join('\n')
+        const hits = JSON.parse(body) as Array<{ name: string; exampleSlice?: { slice: string } }>
+        expect(
+          hits.filter((h) => h.exampleSlice !== undefined),
+          q,
+        ).toEqual([])
+        expect(body, q).not.toContain('content/markdown-blog')
+        expect(body, q).not.toContain('content/static-annotated-docs')
+        expect(body, q).not.toContain('auth/oauth-google-login')
+      }
     } finally {
       await client.close()
       process.chdir(before)

@@ -1,3 +1,18 @@
+/**
+ * API real-HTTP integration test harness (import directly; no need to read the full file):
+ * - `startTestApi()`: boots the API on an ephemeral loopback port with temp `SQLITE_PATH`,
+ *   ephemeral RSA JWT keys, and isolated in-memory rate-limit buckets.
+ * - Returns `TestApiHandle` (`get`/`post`/`put`/`patch`/`delete`/`request` returning
+ *   `TestResponse<T>` `{ status, ok, body, headers, text, setCookies }`):
+ *   - `api.client(opts?)` / `api.createClient(opts?)`: fresh actor client with isolated cookie jar.
+ *   - `api.signupUser({ email, password, username?, name? }, client?)`: returns `{ response, user, accessToken }`.
+ *   - `api.assertLogoutRevokes(tokenOrOpts?)`: proves 200 before -> 2xx logout -> 401 replay.
+ *   - `api.restart()`: reboots server + DB pool on same `dbPath` (re-acquire actor clients after).
+ *   - `api.resetRateLimits()` / `api.cleanup()` (always call `await api.cleanup()` in `afterEach`).
+ *
+ * @module
+ */
+
 import { generateKeyPairSync } from 'node:crypto'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'

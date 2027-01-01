@@ -1,8 +1,12 @@
+import { execFile } from 'node:child_process'
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { promisify } from 'node:util'
 
 import { afterEach, describe, expect, it } from 'vitest'
+
+const execFileAsync = promisify(execFile)
 
 import {
   diagnosePlaywrightLaunchFailure,
@@ -212,9 +216,8 @@ describe('browser readiness (Wave 29 L2)', () => {
     expect(fast.missingLibs).toHaveLength(6)
     expect(fast.requiresPrivilegedInstall).toBe(true)
     expect(fast.nextAction).toBeUndefined()
-    expect(fast.fixCommand).toBe(
-      formatBoundedInstallDepsCommand('npx --no-install playwright install-deps chromium'),
-    )
+    expect(fast.fixCommand).toBe('npx mlcl doctor --only browser-runtime --fix')
+    expect(fast.fixCommand).not.toContain('playwright install')
     expect(fast.summary).toContain('+2 more')
     expect(fast.summary).toContain('refusing automatic sudo')
     expect(fast.summary).not.toContain('check_project({ steps: "preflight-browser", fix: true })')
@@ -276,14 +279,16 @@ describe('browser readiness (Wave 29 L2)', () => {
     expect(failedDeps.summary).not.toContain('\u2014')
     expect(failedDeps.capturedLog.length).toBeGreaterThan(26_500)
 
-    // Launch failure diagnosis also collapses huge logs cleanly.
+    // Launch failure diagnosis also collapses huge logs cleanly with quiet log-redirected remediation.
     const diag = diagnosePlaywrightLaunchFailure(
       `${rawAptDump}\nchrome-headless-shell: error while loading shared libraries: libnspr4.so: cannot open shared object file`,
     )
     expect(diag?.kind).toBe('missing-libs')
     expect(diag?.diagnostic.length).toBeLessThanOrEqual(320)
     expect(diag?.diagnostic).not.toContain('Get:1')
-    expect(diag?.fixCommand).toContain('tail -n 20')
+    expect(diag?.fixCommand).toContain('/tmp/pw-install.log')
+    expect(diag?.fixCommand).toContain('tail -n 40')
+    expect(diag?.fixCommand).not.toMatch(/\bsudo\b/)
   })
 
   it('explicit opt-out: skips browser readiness cleanly with zero subprocesses', async () => {
@@ -419,7 +424,8 @@ describe('browser readiness (Wave 29 L2)', () => {
     expect(fast.missingLibs).toContain('libnss3.so')
     expect(fast.requiresPrivilegedInstall).toBe(true)
     expect(fast.nextAction).toBeUndefined()
-    expect(fast.fixCommand).toContain('playwright install-deps chromium')
+    expect(fast.fixCommand).toBe('npx mlcl doctor --only browser-runtime --fix')
+    expect(fast.fixCommand).not.toContain('playwright install')
     expect(fast.summary).toContain('binary and Linux libs')
     expect(fast.summary).toContain('libnspr4.so')
     expect(fast.summary).toContain('refusing automatic sudo')
@@ -466,18 +472,19 @@ describe('browser readiness (Wave 29 L2)', () => {
     expect(noLdconfig.summary.length).toBeLessThanOrEqual(320)
     expect(noLdconfig.summary).not.toContain('\u2014')
 
-    // formatBoundedInstallDepsCommand groups chained commands cleanly without breaking single commands.
+    // formatBoundedInstallDepsCommand redirects output to /tmp/pw-install.log, stays silent on
+    // success, tails the last 40 lines on failure while preserving exit code, and never injects sudo.
     expect(
       formatBoundedInstallDepsCommand('npx --no-install playwright install-deps chromium'),
     ).toBe(
-      "bash -o pipefail -c 'npx --no-install playwright install-deps chromium 2>&1 | tail -n 20'",
+      'bash -c \'( npx --no-install playwright install-deps chromium ) >/tmp/pw-install.log 2>&1 || { rc=$?; tail -n 40 /tmp/pw-install.log; exit "$rc"; }\'',
     )
     expect(
       formatBoundedInstallDepsCommand(
         'npx --no-install playwright install --only-shell chromium && npx --no-install playwright install-deps chromium',
       ),
     ).toBe(
-      "bash -o pipefail -c '{ npx --no-install playwright install --only-shell chromium && npx --no-install playwright install-deps chromium; } 2>&1 | tail -n 20'",
+      'bash -c \'( npx --no-install playwright install --only-shell chromium && npx --no-install playwright install-deps chromium ) >/tmp/pw-install.log 2>&1 || { rc=$?; tail -n 40 /tmp/pw-install.log; exit "$rc"; }\'',
     )
   })
 
@@ -649,10 +656,15 @@ describe('browser readiness (Wave 29 L2)', () => {
         expect(res.nextAction, tc.label).toBe(
           'check_project({ steps: "preflight-browser", fix: true })',
         )
+        if (tc.expectPrivileged) {
+          expect(res.fixCommand, tc.label).toBe('npx mlcl doctor --only browser-runtime --fix')
+          expect(res.fixCommand, tc.label).not.toContain('playwright install')
+        }
       } else {
         expect(res.nextAction, tc.label).toBeUndefined()
         if (tc.expectPrivileged) {
-          expect(res.fixCommand, tc.label).toContain('playwright install-deps chromium')
+          expect(res.fixCommand, tc.label).toBe('npx mlcl doctor --only browser-runtime --fix')
+          expect(res.fixCommand, tc.label).not.toContain('playwright install')
           expect(res.missingLibs?.length ?? 0, tc.label).toBeGreaterThan(0)
           expect(res.summary, tc.label).not.toContain('preflight-browser')
         }
@@ -684,5 +696,190 @@ describe('browser readiness (Wave 29 L2)', () => {
     expect(nonRootNoFix.fixCommand).toContain('playwright install-deps chromium')
     expect(nonRootNoFix.summary).not.toContain('preflight-browser')
     expect(nonRootNoFix.summary).not.toContain('\u2014')
+  })
+
+  it('Wave 30 P1-F: covers ready Chromium (0 installs), revision mismatch, insufficient privilege, genuine launch failure, compact doctor --fix default, and bounded output without polling triggers', async () => {
+    // 1. Ready Chromium performs ZERO install commands and returns revision-verified evidence.
+    const readyProj = makePlaywrightProject({ createBinary: true, revision: '1248' })
+    const readyCommands: string[] = []
+    const readyRes = await runStandalonePlaywrightPreflight(readyProj.root, readyProj.root, {
+      autoInstall: true,
+      installDeps: true,
+      deps: {
+        platform: 'linux',
+        uid: 1000,
+        env: { PLAYWRIGHT_BROWSERS_PATH: readyProj.browsersPath },
+        runCommand: async (file, args) => {
+          readyCommands.push(`${file} ${args.join(' ')}`)
+          return { exitCode: 0, stdout: '\tlinux-vdso.so.1 (0x00007fff)\n', stderr: '' }
+        },
+        probeLaunch: async () => ({ ok: true, executablePath: readyProj.expectedExec }),
+      },
+    })
+    expect(readyRes.ready).toBe(true)
+    expect(readyRes.installed).toBe(false)
+    expect(readyRes.installedDeps).toBe(false)
+    expect(readyRes.revision).toBe('1248')
+    expect(readyCommands.some((c) => c.includes('install'))).toBe(false)
+    expect(readyRes.summary).toContain('rev 1248')
+    expect(readyRes.summary.length).toBeLessThanOrEqual(320)
+    expect(readyRes.summary).not.toContain('\u2014')
+
+    // 2. Revision mismatch on disk: cached rev 1180 present while project expects rev 1248.
+    const mismatchProj = makePlaywrightProject({
+      createBinary: true,
+      revision: '1248',
+      cachedRevision: '1180',
+    })
+    const fastMismatch = await probeFastBrowserReadiness(mismatchProj.root, {
+      deps: {
+        platform: 'linux',
+        uid: 1000,
+        env: { PLAYWRIGHT_BROWSERS_PATH: mismatchProj.browsersPath },
+        runCommand: async () => ({
+          exitCode: 0,
+          stdout: [
+            '\tlibnspr4.so (libc6,x86-64) => /usr/lib/libnspr4.so',
+            '\tlibnss3.so (libc6,x86-64) => /usr/lib/libnss3.so',
+            '\tlibgbm.so.1 (libc6,x86-64) => /usr/lib/libgbm.so.1',
+            '\tlibatk-1.0.so.0 (libc6,x86-64) => /usr/lib/libatk-1.0.so.0',
+            '\tlibxkbcommon.so.0 (libc6,x86-64) => /usr/lib/libxkbcommon.so.0',
+          ].join('\n'),
+          stderr: '',
+        }),
+      },
+    })
+    expect(fastMismatch.status).toBe('missing-binary')
+    expect(fastMismatch.revision).toBe('1248')
+    expect(fastMismatch.revisionMismatch).toBe(true)
+    expect(fastMismatch.cachedRevisions).toEqual(['1180'])
+    expect(fastMismatch.summary).toContain('revision mismatch')
+    expect(fastMismatch.summary).toContain('1180')
+    expect(fastMismatch.summary).toContain('1248')
+    expect(fastMismatch.summary).toContain('doctor --fix')
+    expect(fastMismatch.summary).not.toMatch(/blocks 15-60s|10 to 60 seconds|15-90s/i)
+    expect(fastMismatch.summary.length).toBeLessThanOrEqual(320)
+    expect(fastMismatch.summary).not.toContain('\u2014')
+
+    // 2b. Launch probe returning a mismatched revision executable path is rejected instead of falsely marked ready.
+    const launchMismatch = await runStandalonePlaywrightPreflight(readyProj.root, readyProj.root, {
+      deps: {
+        platform: 'linux',
+        uid: 1000,
+        env: { PLAYWRIGHT_BROWSERS_PATH: readyProj.browsersPath },
+        runCommand: async () => ({
+          exitCode: 0,
+          stdout: '\tlinux-vdso.so.1 (0x00007fff)\n',
+          stderr: '',
+        }),
+        probeLaunch: async () => ({
+          ok: true,
+          executablePath: '/cache/ms-playwright/chromium_headless_shell-1180/chrome-headless-shell',
+        }),
+      },
+    })
+    expect(launchMismatch.ready).toBe(false)
+    expect(launchMismatch.reason).toBe('missing-binary')
+    expect(launchMismatch.revisionMismatch).toBe(true)
+    expect(launchMismatch.cachedRevisions).toEqual(['1180'])
+    expect(launchMismatch.summary).toContain('doctor --fix')
+    expect(launchMismatch.summary.length).toBeLessThanOrEqual(320)
+    expect(launchMismatch.summary).not.toContain('\u2014')
+
+    // 3. Genuine launch failure (non-lib/non-binary crash) returns reason: 'launch-failed' with bounded output.
+    const crashProj = makePlaywrightProject({ createBinary: true, revision: '1248' })
+    const crashRes = await runStandalonePlaywrightPreflight(crashProj.root, crashProj.root, {
+      deps: {
+        platform: 'linux',
+        uid: 1000,
+        env: { PLAYWRIGHT_BROWSERS_PATH: crashProj.browsersPath },
+        runCommand: async () => ({
+          exitCode: 0,
+          stdout: '\tlinux-vdso.so.1 (0x00007fff)\n',
+          stderr: '',
+        }),
+        probeLaunch: async () => ({
+          ok: false,
+          error: `browserType.launch: Failed to launch: seccomp-bpf sandbox error\n${'stack frame\n'.repeat(400)}`,
+        }),
+      },
+    })
+    expect(crashRes.ready).toBe(false)
+    expect(crashRes.reason).toBe('launch-failed')
+    expect(crashRes.installed).toBe(false)
+    expect(crashRes.summary).toContain('seccomp-bpf sandbox error')
+    expect(crashRes.summary.length).toBeLessThanOrEqual(320)
+    expect(crashRes.summary).not.toContain('\u2014')
+
+    // 4. Launch-failure diagnostic points directly to compact `mlcl doctor --fix` for both missing-binary and missing-libs.
+    const diagBin = diagnosePlaywrightLaunchFailure(
+      "browserType.launch: Executable doesn't exist at /home/user/.cache/ms-playwright/chromium_headless_shell-1248/chrome-headless-shell",
+    )
+    expect(diagBin?.kind).toBe('missing-binary')
+    expect(diagBin?.diagnostic).toContain('doctor --fix')
+    expect(diagBin?.diagnostic.length).toBeLessThanOrEqual(320)
+    expect(diagBin?.diagnostic).not.toContain('\u2014')
+
+    const diagLibs = diagnosePlaywrightLaunchFailure(
+      'chrome-headless-shell: error while loading shared libraries: libnspr4.so: cannot open shared object file',
+    )
+    expect(diagLibs?.kind).toBe('missing-libs')
+    expect(diagLibs?.diagnostic).toContain('doctor --fix')
+    expect(diagLibs?.diagnostic.length).toBeLessThanOrEqual(320)
+    expect(diagLibs?.diagnostic).not.toContain('\u2014')
+  })
+
+  it('Wave 31: bounded install-deps command stays silent on success, preserves exact non-zero exit codes with <= 40 tailed lines on failure, and never injects sudo', async () => {
+    const runShell = async (
+      cmd: string,
+    ): Promise<{ exitCode: number; stdout: string; stderr: string }> => {
+      try {
+        const { stdout, stderr } = await execFileAsync('bash', ['-c', cmd], {
+          encoding: 'utf8',
+          maxBuffer: 1024 * 1024,
+        })
+        return { exitCode: 0, stdout, stderr }
+      } catch (err) {
+        const e = err as { code?: number; stdout?: string; stderr?: string }
+        return {
+          exitCode: typeof e.code === 'number' ? e.code : 1,
+          stdout: typeof e.stdout === 'string' ? e.stdout : '',
+          stderr: typeof e.stderr === 'string' ? e.stderr : '',
+        }
+      }
+    }
+
+    // 1. Noisy 30 KB success command -> exit 0 and 0 bytes flooded to stdout/stderr.
+    const noisySuccessCmd = formatBoundedInstallDepsCommand(
+      'for i in $(seq 1 400); do echo "Get:$i http://archive.ubuntu.com/ubuntu noble/main amd64 libfoo$i 1.0-1 [120 kB]"; done',
+    )
+    expect(noisySuccessCmd).toContain('/tmp/pw-install.log')
+    expect(noisySuccessCmd).not.toMatch(/\bsudo\b/)
+    // Idempotent when already wrapped.
+    expect(formatBoundedInstallDepsCommand(noisySuccessCmd)).toBe(noisySuccessCmd)
+    const okRes = await runShell(noisySuccessCmd)
+    expect(okRes.exitCode).toBe(0)
+    expect(okRes.stdout).toBe('')
+    expect(okRes.stderr).toBe('')
+
+    // 2. Noisy failure command -> preserves exact non-zero exit status (42) and tails <= 40 lines.
+    const noisyFailCmd = formatBoundedInstallDepsCommand(
+      'for i in $(seq 1 150); do echo "apt-line-$i"; done; echo "E: Unable to locate libnspr4" >&2; exit 42',
+    )
+    const failRes = await runShell(noisyFailCmd)
+    expect(failRes.exitCode).toBe(42)
+    const tailedLines = failRes.stdout.trim().split('\n')
+    expect(tailedLines.length).toBeLessThanOrEqual(40)
+    expect(failRes.stdout).toContain('E: Unable to locate libnspr4')
+    expect(failRes.stdout).toContain('apt-line-150')
+    expect(failRes.stdout).not.toContain('apt-line-1\n')
+
+    // 3. Chained `&&` command preserves exact failure code of the failing segment (17).
+    const chainedFailCmd = formatBoundedInstallDepsCommand(
+      'echo "step1 ok" && (echo "step2 failed"; exit 17)',
+    )
+    const chainRes = await runShell(chainedFailCmd)
+    expect(chainRes.exitCode).toBe(17)
+    expect(chainRes.stdout).toContain('step2 failed')
   })
 })

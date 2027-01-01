@@ -964,9 +964,9 @@ describe('mlcl docs', () => {
     expect(bare6.exit).toBe(0)
     expect(bare6.out.trimEnd().length).toBeLessThanOrEqual(16_000)
 
-    // 3. Explicit detailed 6-package CLI batch (`--symbols` + `--max-chars 15600`) scales beyond 7,800
-    //    up to 15,600, delivers all 6 packages' symbols + direct generic aliases, keeps per-entry <= 7,800,
-    //    and clearly distinguishes Missing export vs Depth truncation vs Budget omission!
+    // 3. Detailed 6-package CLI batch (`--symbols` + `--max-chars 15600`) stays within the
+    //    8,000-char compact non-continuation batch cap while still delivering all 6 packages'
+    //    symbols + direct generic aliases and clearly distinguishing Missing export vs Depth truncation.
     const detailed6 = await run(Docs, [
       ...pkgNames,
       '--symbols',
@@ -976,8 +976,8 @@ describe('mlcl docs', () => {
     ])
     expect(detailed6.exit).toBe(0)
     const detailed6Out = detailed6.out.trimEnd()
-    expect(detailed6Out.length).toBeGreaterThan(7_800)
-    expect(detailed6Out.length).toBeLessThanOrEqual(15_600)
+    expect(detailed6Out.length).toBeGreaterThan(4_000)
+    expect(detailed6Out.length).toBeLessThanOrEqual(8_000)
     expect(detailed6Out).toContain('Missing export: "absentCliSymbol"')
     expect(detailed6Out).toContain('Depth truncation')
     expect(detailed6Out).toContain('DeepLeaf_0')
@@ -993,41 +993,45 @@ describe('mlcl docs', () => {
   })
 })
 
-describe('mlcl examples', () => {
-  it('ranks the slices for a plain-words feature, with the slug to print', async () => {
-    const { out } = await run(Examples, ['let', 'people', 'log', 'in', 'with', 'Google'])
-    expect(out).toContain('auth/oauth-google-login')
-    expect(out).not.toContain('compound/audit-log')
-    expect(out).toContain('npx mlcl examples auth/oauth-google-login')
+describe('mlcl examples (zero-examples compatibility)', () => {
+  it('prints a clean migration pointer with no query and returns [] with --json', async () => {
+    const human = await run(Examples, [])
+    expect(human.exit).toBe(0)
+    expect(human.out).toContain(
+      'Example slices have moved into package documentation. Use mlcl search and mlcl docs to find the current implementation.',
+    )
+    expect(human.out).not.toContain('\u2014')
+
+    const json = await run(Examples, ['--json'])
+    expect(json.exit).toBe(0)
+    expect(JSON.parse(json.out)).toEqual([])
   })
 
-  it("prints a slice's README and file list, and one file", async () => {
-    const slice = await run(Examples, ['auth/oauth-google-login'])
-    expect(slice.out).toContain('# OAuth: Sign in with Google')
-    expect(slice.out).toContain('  api/bonds/oauth-google.ts')
-    const file = await run(Examples, [
-      'auth/oauth-google-login',
-      '--file',
-      'api/bonds/oauth-google.ts',
-    ])
-    expect(file.out).toContain('@molecule/api-oauth-google')
+  it('returns { query, matches: [] } for a query with --json and prints migration pointer in text mode', async () => {
+    const json = await run(Examples, ['let', 'people', 'log', 'in', 'with', 'Google', '--json'])
+    expect(json.exit).toBe(0)
+    expect(JSON.parse(json.out)).toEqual({
+      query: 'let people log in with Google',
+      matches: [],
+    })
+
+    const text = await run(Examples, ['3d', 'printer', 'farm', 'telemetry'])
+    expect(text.exit).toBe(0)
+    expect(text.out).toContain(
+      'Example slices have moved into package documentation. Use mlcl search and mlcl docs to find the current implementation.',
+    )
   })
 
-  it('refuses a file outside the slice', async () => {
-    const { exit } = await run(Examples, ['auth/oauth-google-login', '--file', '../../INDEX.md'])
-    expect(exit).toBe(2)
-  })
-
-  it('says so when nothing matches, and points at search', async () => {
-    const { out, exit } = await run(Examples, ['3d', 'printer', 'farm', 'telemetry'])
-    expect(exit).toBe(0)
-    expect(out).toContain('No example slice matched')
-    expect(out).toContain('npx mlcl search <capability>')
-  })
-
-  it('lists every slice with no query', async () => {
-    const list = JSON.parse((await run(Examples, ['--json'])).out) as Array<{ slug: string }>
-    expect(list.length).toBeGreaterThan(20)
-    expect(list.map((slice) => slice.slug)).toContain('auth/oauth-google-login')
+  it('exits 2 for explicit retired slugs, --file, and --all without manufacturing files', async () => {
+    expect((await run(Examples, ['auth/oauth-google-login'])).exit).toBe(2)
+    expect(
+      (await run(Examples, ['auth/oauth-google-login', '--file', 'api/bonds/oauth-google.ts']))
+        .exit,
+    ).toBe(2)
+    expect((await run(Examples, ['auth/oauth-google-login', '--all'])).exit).toBe(2)
+    expect((await run(Examples, ['--all'])).exit).toBe(2)
+    expect(
+      (await run(Examples, ['auth/oauth-google-login', '--file', '../../INDEX.md'])).exit,
+    ).toBe(2)
   })
 })

@@ -341,3 +341,125 @@ describe('renderSkillIndex compact discovery', () => {
     expect(Buffer.byteLength(section, 'utf8')).toBeLessThan(350)
   })
 })
+
+describe('Stage 2 zero-examples precedence & historical recipe digests', () => {
+  it('capability-first/SKILL.md prioritizes generated resource clients, installed bonds, and package contracts with zero em-dashes and zero retired example pointers', () => {
+    const capabilitySkill = readFileSync(CANONICAL_SKILL, 'utf8')
+
+    expect(capabilitySkill).toContain('src/resources/*.ts')
+    expect(capabilitySkill).toContain('src/bonds/')
+    expect(capabilitySkill).toContain('view: "contract"')
+    expect(capabilitySkill).toContain('view: "types"')
+    expect(capabilitySkill).toContain('read_package_doc')
+    expect(capabilitySkill).toContain('read_molecule_doc')
+    expect(capabilitySkill).not.toContain('find_example')
+    expect(capabilitySkill).not.toContain('.agents/skills/examples/INDEX.md')
+    expect(capabilitySkill).not.toContain('Reuse supplied examples directly')
+    expect(capabilitySkill).not.toContain('\u2014')
+  })
+
+  it('stops generating retired default React recipes while safely pruning unmodified historical stock recipes by SHA-256 digest', async () => {
+    const { symlinkSync } = await import('node:fs')
+    const {
+      HISTORICAL_STOCK_RECIPE_DIGESTS,
+      isStockRetiredFrameworkRecipe,
+      writeFrameworkRecipes,
+    } = await import('../framework-recipes.js')
+    const { readProjectCapabilityMap } = await import('../capability-map.js')
+    const { formatGeneratedSource } = await import('../format.js')
+
+    expect(Object.keys(HISTORICAL_STOCK_RECIPE_DIGESTS).sort()).toEqual([
+      'PaginatedList.tsx',
+      'StylingTokens.ts',
+      'ValidatedForm.tsx',
+    ])
+
+    const reactDeps = {
+      react: '19.3.1',
+      '@molecule/app-react': '5.0.5',
+      '@molecule/app-routing-react-router': '1.11.0',
+      '@molecule/app-ui': '1.26.0',
+      '@molecule/app-ui-react': '4.20.0',
+      '@molecule/app-ui-tailwind': '1.9.1',
+    }
+    const declared = Object.keys(reactDeps).map((name) => ({ name, workspace: '' }))
+    const registry = getRawRegistry()
+
+    // 1. Fresh scaffold generates ZERO default standalone React recipes.
+    const freshRoot = tempProject()
+    writeFileSync(join(freshRoot, 'package.json'), JSON.stringify({ dependencies: reactDeps }))
+    const delivered = await writeFrameworkRecipes(freshRoot, TEMPLATES_DIR, registry, declared)
+    expect(delivered).toEqual([])
+    expect(existsSync(join(freshRoot, 'recipes', 'PaginatedList.tsx'))).toBe(false)
+    expect(existsSync(join(freshRoot, 'recipes', 'StylingTokens.ts'))).toBe(false)
+    expect(existsSync(join(freshRoot, 'recipes', 'ValidatedForm.tsx'))).toBe(false)
+
+    // 2. Historical stock copies are pruned even when templates dir is empty (post-deletion),
+    //    while 1-char edits, renamed files, unknown versions, and symlinks are always preserved!
+    const upgradeRoot = tempProject()
+    const emptyTemplates = tempProject()
+    const outsideDir = tempProject()
+    writeFileSync(join(upgradeRoot, 'package.json'), JSON.stringify({ dependencies: reactDeps }))
+    const outsideTarget = join(outsideDir, 'external-recipe.tsx')
+    writeFileSync(outsideTarget, 'export const external = true\n')
+
+    await mkdir(join(upgradeRoot, 'recipes'), { recursive: true })
+    await mkdir(join(upgradeRoot, 'src', 'recipes'), { recursive: true })
+
+    const paginatedTpl = join(TEMPLATES_DIR, 'recipes', 'react', 'PaginatedList.tsx.tpl')
+    const stylingTpl = join(TEMPLATES_DIR, 'recipes', 'react', 'StylingTokens.ts.tpl')
+    const validatedTpl = join(TEMPLATES_DIR, 'recipes', 'react', 'ValidatedForm.tsx.tpl')
+
+    if (existsSync(paginatedTpl) && existsSync(stylingTpl) && existsSync(validatedTpl)) {
+      const stockPaginated = await formatGeneratedSource(
+        readFileSync(paginatedTpl, 'utf8'),
+        join(upgradeRoot, 'recipes', 'PaginatedList.tsx'),
+      )
+      const stockStyling = await formatGeneratedSource(
+        readFileSync(stylingTpl, 'utf8'),
+        join(upgradeRoot, 'src', 'recipes', 'StylingTokens.ts'),
+      )
+      const editedValidated = `${await formatGeneratedSource(
+        readFileSync(validatedTpl, 'utf8'),
+        join(upgradeRoot, 'recipes', 'ValidatedForm.tsx'),
+      )}// user edit\n`
+
+      expect(isStockRetiredFrameworkRecipe('PaginatedList.tsx', stockPaginated)).toBe(true)
+      expect(
+        isStockRetiredFrameworkRecipe('PaginatedList.tsx', stockPaginated.replace(/\n/g, '\r\n')),
+      ).toBe(true)
+      expect(isStockRetiredFrameworkRecipe('MyPaginatedList.tsx', stockPaginated)).toBe(false)
+      expect(isStockRetiredFrameworkRecipe('ValidatedForm.tsx', editedValidated)).toBe(false)
+
+      // Pristine stock in recipes/ and src/recipes/
+      writeFileSync(join(upgradeRoot, 'recipes', 'PaginatedList.tsx'), stockPaginated)
+      writeFileSync(join(upgradeRoot, 'src', 'recipes', 'StylingTokens.ts'), stockStyling)
+      // 1-char / small user edit
+      writeFileSync(join(upgradeRoot, 'recipes', 'ValidatedForm.tsx'), editedValidated)
+      // Renamed stock file (exact stock bytes, different filename -> MUST survive)
+      writeFileSync(join(upgradeRoot, 'recipes', 'CustomPaginated.tsx'), stockPaginated)
+      // Symlinked file inside recipes/ -> MUST survive and external target untouched
+      symlinkSync(outsideTarget, join(upgradeRoot, 'recipes', 'LinkedRecipe.tsx'))
+
+      await writeFrameworkRecipes(upgradeRoot, emptyTemplates, registry, declared)
+      // Repeated upgrade is idempotent
+      await writeFrameworkRecipes(upgradeRoot, emptyTemplates, registry, declared)
+
+      expect(existsSync(join(upgradeRoot, 'recipes', 'PaginatedList.tsx'))).toBe(false)
+      expect(existsSync(join(upgradeRoot, 'src', 'recipes'))).toBe(false)
+      expect(existsSync(join(upgradeRoot, 'recipes', 'ValidatedForm.tsx'))).toBe(true)
+      expect(existsSync(join(upgradeRoot, 'recipes', 'CustomPaginated.tsx'))).toBe(true)
+      expect(existsSync(join(upgradeRoot, 'recipes', 'LinkedRecipe.tsx'))).toBe(true)
+      expect(readFileSync(outsideTarget, 'utf8')).toBe('export const external = true\n')
+
+      // capability-map lists ONLY existing real files on disk (never pruned stock recipes or symlinks)
+      const capEntries = await readProjectCapabilityMap(upgradeRoot, registry, declared)
+      const allListedRecipes = capEntries.flatMap((e) => e.recipeModules ?? [])
+      expect(allListedRecipes).not.toContain('recipes/PaginatedList.tsx')
+      expect(allListedRecipes).not.toContain('src/recipes/StylingTokens.ts')
+      expect(allListedRecipes).not.toContain('recipes/LinkedRecipe.tsx')
+      expect(allListedRecipes).toContain('recipes/ValidatedForm.tsx')
+      expect(allListedRecipes).toContain('recipes/CustomPaginated.tsx')
+    }
+  })
+})

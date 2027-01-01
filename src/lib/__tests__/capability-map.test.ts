@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import {
   buildCapabilityMap,
+  CAPABILITY_MAP_MAX_BYTES,
   CAPABILITY_MAP_PATH,
   findUnbondedCores,
   MAX_CAPABILITY_SOURCE_HEADER_CHARS,
@@ -674,5 +675,108 @@ describe('installed packages summary and unbonded core detection', () => {
     } finally {
       await rm(customDir, { recursive: true, force: true })
     }
+  })
+
+  it('Wave 31: surfaces exact UserMenu direct-logout vs drawer controls and renderApp auto provider init + query cache clear in project contracts', async () => {
+    await mkdir(join(dir, 'app', 'src', 'components'), { recursive: true })
+    await mkdir(join(dir, 'app', 'src', 'test-utils'), { recursive: true })
+    await writeFile(
+      join(dir, 'app', 'src', 'components', 'UserMenu.tsx'),
+      [
+        "import { Button } from '@molecule/app-ui-react'",
+        'export function UserMenu() {',
+        '  return <Button data-mol-id="log-out" onClick={logout}>Log out</Button>',
+        '}',
+      ].join('\n'),
+    )
+    await writeFile(
+      join(dir, 'app', 'src', 'test-utils', 'renderApp.tsx'),
+      [
+        'function ensureProviders() {}',
+        'export function clearQueryCache() {}',
+        'export async function renderRoute() { ensureProviders(); clearQueryCache() }',
+        'export async function renderApp() {}',
+      ].join('\n'),
+    )
+
+    const directContracts = await readProjectSourceContracts(dir, registry)
+    expect(directContracts.authCallbacks?.userMenuControls).toBe('direct-logout')
+    expect(directContracts.appTestHelpers?.autoSetupProviders).toBe(true)
+    expect(directContracts.appTestHelpers?.autoClearQueryCache).toBe(true)
+    const directRendered = renderProjectSourceContracts(directContracts)
+    expect(directRendered).toContain('direct button[data-mol-id="log-out"] (no dropdown)')
+    expect(directRendered).toContain('(auto setupProviders, auto clearQueryCache)')
+    expect(directRendered).not.toContain('\u2014')
+
+    // Swap UserMenu to settings drawer variant: contract switches truthfully to drawer mode.
+    await writeFile(
+      join(dir, 'app', 'src', 'components', 'UserMenu.tsx'),
+      [
+        "import { UserMenu as MoleculeUserMenu } from '@molecule/app-ui-react'",
+        'export function UserMenu() { return <MoleculeUserMenu data-mol-id="user-menu" /> }',
+      ].join('\n'),
+    )
+    const drawerContracts = await readProjectSourceContracts(dir, registry)
+    expect(drawerContracts.authCallbacks?.userMenuControls).toBe('drawer')
+    const drawerRendered = renderProjectSourceContracts(drawerContracts)
+    expect(drawerRendered).toContain('drawer button[data-mol-id="user-menu"]')
+    expect(drawerRendered).not.toContain('no dropdown')
+  })
+
+  it('Wave 34 P0.2: keeps declared-capabilities.md <= 2.5 KB (2,500 B) on custom full-stack and 106-package flagship projects with unresolved cores and standalone CLI fallback', async () => {
+    // 1. Custom full-stack project (non-blog inventory app) with wired bonds + one unbonded core.
+    await mkdir(join(dir, 'api', 'src', 'bonds'), { recursive: true })
+    await mkdir(join(dir, 'app', 'src', 'bonds'), { recursive: true })
+    await writeFile(
+      join(dir, 'package.json'),
+      JSON.stringify({ name: 'warehouse-ops', workspaces: ['api', 'app'] }),
+    )
+    await writeFile(
+      join(dir, 'api', 'package.json'),
+      JSON.stringify({
+        dependencies: {
+          '@molecule/api-database-sqlite': '1.0.0',
+          '@molecule/api-emails': '1.0.0',
+          '@molecule/api-resource-user': '1.0.0',
+          '@molecule/api-search-sqlite': '1.0.0',
+        },
+      }),
+    )
+    await writeFile(
+      join(dir, 'app', 'package.json'),
+      JSON.stringify({
+        dependencies: {
+          '@molecule/app-auth': '1.0.0',
+          '@molecule/app-http': '1.0.0',
+          '@molecule/app-query-tanstack': '1.0.0',
+          '@molecule/app-react': '5.0.5',
+          '@molecule/app-routing-react-router': '1.0.0',
+          '@molecule/app-ui-react': '1.0.0',
+          '@molecule/app-ui-tailwind': '1.0.0',
+        },
+      }),
+    )
+    await writeFile(
+      join(dir, 'app', 'src', 'bonds', 'auth-default.ts'),
+      "import { createJWTAuthClient, setClient } from '@molecule/app-auth'\nsetClient(createJWTAuthClient({ baseURL: '/api' }))\n",
+    )
+
+    const customRendered = await renderProjectCapabilityMap(dir, registry)
+    expect(Buffer.byteLength(customRendered, 'utf8')).toBeLessThanOrEqual(CAPABILITY_MAP_MAX_BYTES)
+    expect(customRendered).toContain('docs <pkg>')
+    expect(customRendered).toContain('app/src/bonds/auth-default.ts')
+    expect(customRendered).toContain('@molecule/api-emails')
+    expect(customRendered).toContain('Needs provider:')
+    expect(customRendered).not.toContain('\u2014')
+
+    // 2. Massive 106-package flagship template (`templates/apps/blog`) also fits strictly <= 2,500 B.
+    const blogTemplateDir = join(import.meta.dirname, '..', '..', '..', 'templates', 'apps', 'blog')
+    const flagshipRendered = await renderProjectCapabilityMap(blogTemplateDir, registry)
+    expect(Buffer.byteLength(flagshipRendered, 'utf8')).toBeLessThanOrEqual(
+      CAPABILITY_MAP_MAX_BYTES,
+    )
+    expect(flagshipRendered).toContain('docs <pkg>')
+    expect(flagshipRendered).toContain('src/bonds/')
+    expect(flagshipRendered).not.toContain('\u2014')
   })
 })

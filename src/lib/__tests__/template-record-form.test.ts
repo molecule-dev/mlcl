@@ -94,7 +94,26 @@ vi.mock('../../../templates/apps/online-store/app/src/components/AdminTaxSetting
   default: () => null,
 }))
 
-import { PostEditorPage } from '../../../templates/.agents/skills/examples/content/markdown-blog/app/pages/admin/PostEditorPage.js'
+vi.mock('../../../templates/apps/blog/app/src/components/PostEditorAIButton.js', () => ({
+  default: () => null,
+}))
+vi.mock('../../../templates/apps/blog/app/src/components/PostEditorBody.js', () => ({
+  default: () => null,
+}))
+vi.mock('../../../templates/apps/blog/app/src/components/PostEditorCoverImage.js', () => ({
+  default: () => null,
+}))
+vi.mock('../../../templates/apps/blog/app/src/components/PostEditorFooter.js', () => ({
+  default: () => null,
+}))
+vi.mock('../../../templates/apps/blog/app/src/components/PostEditorTagsSection.js', () => ({
+  default: () => null,
+}))
+vi.mock('../../../templates/apps/blog/app/src/components/PostEditorTopNavBar.js', () => ({
+  default: () => null,
+}))
+
+import PostEditor from '../../../templates/apps/blog/app/src/pages/PostEditor.js'
 import Lesson from '../../../templates/apps/course-marketplace/app/src/pages/Lesson.js'
 import Editor from '../../../templates/apps/document-collaboration/app/src/pages/Editor.js'
 import AdminSettingsPage from '../../../templates/apps/online-store/app/src/pages/AdminSettingsPage.js'
@@ -159,26 +178,29 @@ describe('shipped forms hydrate and change record owners', () => {
     expect(value(url)).toBe('remote.test')
   })
 
-  it('drops a previous prop-selected post draft before hydrating the next post', async () => {
-    const post = (id: string): Record<string, unknown> => ({
-      id,
-      title: 'Post ' + id,
-      slug: id,
-      body_markdown: 'Body ' + id,
-      draft: true,
+  it('drops a previous route-selected post draft before hydrating the next post', async () => {
+    fixture.get.mockImplementation(async (path: string) => {
+      const id = path.endsWith('/a') ? 'a' : 'b'
+      return {
+        data: {
+          id,
+          title: 'Post ' + id,
+          excerpt: 'Excerpt ' + id,
+          content: 'Body ' + id,
+          tags: [],
+        },
+      }
     })
-    const fetch = vi.fn(async (url: unknown) => ({
-      ok: true,
-      json: async () => post(String(url).endsWith('/a') ? 'a' : 'b'),
-    }))
-    vi.stubGlobal('fetch', fetch)
-    const view = render(createElement(PostEditorPage, { slug: 'a' }))
+    const view = render(createElement(PostEditor))
     await act(async () => {})
-    const title = screen.getByLabelText(/title/i)
+    const title = screen.getByLabelText(/post title/i)
+    expect(value(title)).toBe('Post a')
     fireEvent.change(title, { target: { value: 'A draft' } })
-    view.rerender(createElement(PostEditorPage, { slug: 'b' }))
+    expect(value(title)).toBe('A draft')
+    fixture.id = 'b'
+    view.rerender(createElement(PostEditor))
     await act(async () => {})
-    expect(value(screen.getByLabelText(/title/i))).toBe('Post b')
+    expect(value(screen.getByLabelText(/post title/i))).toBe('Post b')
   })
 
   it('keeps lesson notes with their lesson while the next route is loading', async () => {

@@ -236,3 +236,15 @@ describe('command skills — authored in templates/command-skills, copied into t
     })
   }
 })
+
+describe('shared agent conventions asset — one authored source, MCP asset in lockstep', () => {
+  it('mcp/assets/conventions.md is byte-identical to templates/shared/agent-init-section.md.tpl', () => {
+    const source = join(MLCL_ROOT, 'templates', 'shared', 'agent-init-section.md.tpl')
+    const copy = join(MLCL_ROOT, 'mcp', 'assets', 'conventions.md')
+    expect(existsSync(source)).toBe(true)
+    expect(existsSync(copy), 'run node scripts/sync-shared-skills.mjs').toBe(true)
+    expect(readFileSync(copy, 'utf8'), 'run node scripts/sync-shared-skills.mjs').toBe(
+      readFileSync(source, 'utf8'),
+    )
+  })
+})

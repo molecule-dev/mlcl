@@ -881,6 +881,11 @@ export function formatCompactMissingSectionResponse(
   const availFormatted = rawAvail.map((h) => stripEmDashes(h)).join(', ')
 
   if (!view.found) {
+    if (view.text.startsWith(`Section ${JSON.stringify(section)} is ambiguous`)) {
+      return availFormatted && !view.text.includes('Available sections:')
+        ? `${view.text} Available sections: ${availFormatted}.`
+        : view.text
+    }
     const parts = [`No section ${JSON.stringify(section)} in this README.`]
     if (topClosest.length > 0) parts.push(`Closest sections: ${formattedClosest}.`)
     if (availFormatted) parts.push(`Available sections: ${availFormatted}.`)
@@ -1156,7 +1161,7 @@ export function stripGeneratedReferenceBoilerplate(text: string): string {
 }
 
 /** Canonical conceptual README section aliases shared consistently by CLI and MCP. */
-const SECTION_HEADING_ALIAS_GROUPS: ReadonlyArray<{
+export const SECTION_HEADING_ALIAS_GROUPS: ReadonlyArray<{
   queries: readonly string[]
   headingPatterns: readonly RegExp[]
 }> = [
@@ -1172,34 +1177,489 @@ const SECTION_HEADING_ALIAS_GROUPS: ReadonlyArray<{
       'css tokens',
       'design tokens',
       'theme tokens',
+      'theming',
       'layout geometry',
     ],
     headingPatterns: [
       /\blayout\s+geometry\b.*\bcustom\s+properties\b/i,
       /\bcustom\s+properties\b/i,
       /\bcss\s+(?:variables|custom\s+properties|tokens)\b/i,
+      /\bdesign\s+tokens\b/i,
+      /\btheme\s+tokens\b/i,
       /\bstyling\b/i,
       /\btheming\b/i,
     ],
   },
+  {
+    queries: [
+      'http routes',
+      'http endpoints',
+      'routes',
+      'endpoints',
+      'rest routes',
+      'rest endpoints',
+      'api routes',
+      'api endpoints',
+      'query parameters',
+      'query params',
+      'http routes and query parameters',
+      'routes and query parameters',
+      'http routes and endpoints',
+    ],
+    headingPatterns: [
+      /\bhttp\s+routes\b.*\bquery\s+param/i,
+      /\bhttp\s+(?:routes|endpoints)\b/i,
+      /\b(?:rest|api)\s+(?:routes|endpoints)\b/i,
+      /\broutes?\s*(?:&|and|\/)\s*(?:query\s+)?param/i,
+      /\b(?:routes|endpoints)\b/i,
+      /\bquery\s+param(?:eter)?s\b/i,
+    ],
+  },
+  {
+    queries: ['usage', 'quick start', 'quickstart', 'getting started', 'basic usage'],
+    headingPatterns: [/^quick\s*start$/i, /^usage$/i, /^getting\s+started$/i, /^basic\s+usage$/i],
+  },
+  {
+    queries: [
+      'options',
+      'configuration',
+      'config',
+      'defaults',
+      'default options',
+      'settings',
+      'options and defaults',
+      'configuration and defaults',
+      'config and defaults',
+    ],
+    headingPatterns: [
+      /^(?:options|configuration|config|defaults|settings)(?:\s*(?:&|and|\/)\s*(?:options|configuration|config|defaults|settings))*$/i,
+      /\b(?:options|configuration|defaults)\b/i,
+    ],
+  },
 ]
 
-/**
- * Resolve a canonical conceptual section alias (e.g. `"Styling"` -> `"Layout Geometry & Custom Properties"`)
- * against H2/H3 README headings when no exact heading match exists.
- */
-function resolveSectionAliasHeadingIndex(headings: DocHeading[], wants: readonly string[]): number {
+/** Normalize a README heading or section query for punctuation/conjunction-insensitive matching. */
+function normalizeHeadingForMatch(raw: string): string {
+  return headingText(raw)
+    .replace(/\(.*\)$/, '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9$.]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/** True when a README heading introduces a dedicated non-root subpath entry point. */
+function isSubpathHeadingTitle(title: string): boolean {
+  if (/`\.\/[A-Za-z0-9._/-]+`/.test(title)) return true
+  const text = headingText(title)
+  if (/^subpath:\s*/i.test(text)) return true
+  if (/@[^/\s]+\/[^/\s]+\/[A-Za-z0-9._/-]+/.test(text)) return true
+  return false
+}
+
+type SectionHeadingResolution =
+  | { kind: 'matched'; index: number }
+  | { kind: 'ambiguous'; candidates: string[] }
+  | { kind: 'none' }
+
+function resolveSectionAliasHeadingMatch(
+  headings: DocHeading[],
+  wants: readonly string[],
+): SectionHeadingResolution {
+  const normWants = [...new Set(wants.map(normalizeHeadingForMatch).filter(Boolean))]
   for (const group of SECTION_HEADING_ALIAS_GROUPS) {
-    if (!wants.some((want) => group.queries.includes(want))) continue
+    if (!normWants.some((want) => group.queries.includes(want))) continue
     for (const pattern of group.headingPatterns) {
-      const idx = headings.findIndex(
-        (heading) =>
-          heading.level >= 2 && heading.level <= 3 && pattern.test(headingText(heading.title)),
-      )
-      if (idx !== -1) return idx
+      const matchedIndices: number[] = []
+      for (let i = 0; i < headings.length; i++) {
+        const heading = headings[i]!
+        if (heading.level < 2 || heading.level > 3) continue
+        if (isSubpathHeadingTitle(heading.title)) continue
+        if (pattern.test(headingText(heading.title))) {
+          matchedIndices.push(i)
+        }
+      }
+      if (matchedIndices.length === 1) {
+        return { kind: 'matched', index: matchedIndices[0]! }
+      }
+      if (matchedIndices.length > 1) {
+        const candidates = [
+          ...new Set(matchedIndices.map((idx) => stripEmDashes(headingText(headings[idx]!.title)))),
+        ]
+        if (candidates.length === 1) {
+          return { kind: 'matched', index: matchedIndices[0]! }
+        }
+        return { kind: 'ambiguous', candidates }
+      }
     }
   }
-  return -1
+  return { kind: 'none' }
+}
+
+/**
+ * Resolve a canonical conceptual section alias (e.g. `"Styling"` -> `"Layout Geometry & Custom Properties"`,
+ * `"HTTP Endpoints"` -> `"HTTP Routes & Query Parameters"`, `"Usage"` -> `"Quick Start"`,
+ * `"Configuration"` -> `"Options"`) against non-subpath H2/H3 README headings when no exact match exists.
+ * Returns `-1` when no unambiguous single heading matches.
+ */
+export function resolveSectionAliasHeadingIndex(
+  headings: DocHeading[],
+  wants: readonly string[],
+): number {
+  const resolved = resolveSectionAliasHeadingMatch(headings, wants)
+  return resolved.kind === 'matched' ? resolved.index : -1
+}
+
+/**
+ * Resolve a requested README section heading in deterministic priority order:
+ * 1. Exact heading name / exact cleaned heading / exact single-word token
+ * 2. Normalized punctuation & conjunction match (`&` <-> `and`, hyphens, extra whitespace)
+ * 3. Unique non-subpath H2/H3 heading-prefix or compound-segment match
+ *    (e.g. `"HTTP Routes"` -> `"HTTP Routes & Query Parameters"`)
+ * 4. Unambiguous conceptual alias (`SECTION_HEADING_ALIAS_GROUPS`)
+ *
+ * Returns `{ kind: 'ambiguous', candidates }` whenever multiple distinct headings match at the
+ * same tier so ambiguous queries never guess or silently substitute a different subpath.
+ */
+function resolveSectionHeadingMatch(
+  headings: DocHeading[],
+  wants: readonly string[],
+): SectionHeadingResolution {
+  // Stage 1: Exact heading match (exact plain or typed match first, then unique single-word token
+  // inside a signature/API heading such as `findById(table, options)`). When a single-word token
+  // matches multiple distinct headings at the same level (e.g. `Router Options` + `Cache Options`
+  // for `"Options"`), report ambiguity rather than guessing the first one.
+  const exactFullMatchers = [
+    (title: string, want: string) => plain(title) === want,
+    (title: string, want: string) => typed(headingText(title)) === want,
+  ]
+  for (const match of exactFullMatchers) {
+    for (const want of wants) {
+      const at = headings.findIndex((heading) => match(heading.title, want))
+      if (at !== -1) return { kind: 'matched', index: at }
+    }
+  }
+  for (const want of wants) {
+    if (want.includes(' ')) continue
+    const tokenMatches: number[] = []
+    for (let i = 0; i < headings.length; i++) {
+      if (headings[i]!.level < 2) continue
+      if (
+        typed(headingText(headings[i]!.title))
+          .split(/[^\w$.]+/)
+          .includes(want)
+      ) {
+        tokenMatches.push(i)
+      }
+    }
+    if (tokenMatches.length === 1) return { kind: 'matched', index: tokenMatches[0]! }
+    if (tokenMatches.length > 1) {
+      const minLevel = Math.min(...tokenMatches.map((idx) => headings[idx]!.level))
+      const top = tokenMatches.filter((idx) => headings[idx]!.level === minLevel)
+      if (top.length === 1) return { kind: 'matched', index: top[0]! }
+      const uniqueTitles = [
+        ...new Set(top.map((idx) => stripEmDashes(headingText(headings[idx]!.title)))),
+      ]
+      if (uniqueTitles.length === 1) return { kind: 'matched', index: top[0]! }
+      return { kind: 'ambiguous', candidates: uniqueTitles }
+    }
+  }
+
+  const normWants = [...new Set(wants.map(normalizeHeadingForMatch).filter(Boolean))]
+  if (normWants.length === 0) return { kind: 'none' }
+
+  // Stage 2: Normalized match on H2-H4 non-subpath headings.
+  for (const normWant of normWants) {
+    const matched: number[] = []
+    for (let i = 0; i < headings.length; i++) {
+      const h = headings[i]!
+      if (h.level < 2 || h.level > 4 || isSubpathHeadingTitle(h.title)) continue
+      if (normalizeHeadingForMatch(h.title) === normWant) matched.push(i)
+    }
+    if (matched.length === 1) return { kind: 'matched', index: matched[0]! }
+    if (matched.length > 1) {
+      const minLevel = Math.min(...matched.map((idx) => headings[idx]!.level))
+      const top = matched.filter((idx) => headings[idx]!.level === minLevel)
+      if (top.length === 1) return { kind: 'matched', index: top[0]! }
+      return {
+        kind: 'ambiguous',
+        candidates: [
+          ...new Set(top.map((idx) => stripEmDashes(headingText(headings[idx]!.title)))),
+        ],
+      }
+    }
+  }
+
+  // Stage 3: Unique non-subpath H2/H3 heading-prefix match, then unique compound-segment match.
+  for (const normWant of normWants) {
+    if (normWant.length < 4) continue
+    const prefixMatches: number[] = []
+    const segmentMatches: number[] = []
+    for (let i = 0; i < headings.length; i++) {
+      const h = headings[i]!
+      if (h.level < 2 || h.level > 3 || isSubpathHeadingTitle(h.title)) continue
+      const normTitle = normalizeHeadingForMatch(h.title)
+      if (normTitle.startsWith(`${normWant} `)) {
+        prefixMatches.push(i)
+        continue
+      }
+      const segments = headingText(h.title)
+        .split(/\s*(?:&|\band\b|\/|:|,)\s*/i)
+        .map(normalizeHeadingForMatch)
+        .filter(Boolean)
+      if (segments.length > 1 && segments.includes(normWant)) {
+        segmentMatches.push(i)
+      }
+    }
+    if (prefixMatches.length === 1) return { kind: 'matched', index: prefixMatches[0]! }
+    if (prefixMatches.length > 1) {
+      return {
+        kind: 'ambiguous',
+        candidates: [
+          ...new Set(prefixMatches.map((idx) => stripEmDashes(headingText(headings[idx]!.title)))),
+        ],
+      }
+    }
+    if (segmentMatches.length === 1) return { kind: 'matched', index: segmentMatches[0]! }
+    if (segmentMatches.length > 1) {
+      return {
+        kind: 'ambiguous',
+        candidates: [
+          ...new Set(segmentMatches.map((idx) => stripEmDashes(headingText(headings[idx]!.title)))),
+        ],
+      }
+    }
+  }
+
+  // Stage 4: Unambiguous conceptual aliases.
+  return resolveSectionAliasHeadingMatch(headings, wants)
+}
+
+const PROSPECTIVE_BEHAVIOR_HEADING_RE =
+  /^(?:compact\s+contract|behavioral\s+guarantees|key\s+contracts|runtime\s+contract|behavior(?:\s*(?:&|and)\s*defaults)?|http\s+routes(?:\s*(?:&|and)\s*query\s+parameters)?|http\s+endpoints|routes|endpoints|http\s+status(?:es|\s+matrix)?|access\s+policy|authentication|authorization|error\s+handling|failure\s+behavior|error\s+behavior|limits|validation|constraints|caveats|retries|injection\s+notes)$/i
+
+const PROSPECTIVE_OPTIONS_HEADING_RE =
+  /^(?:options|configuration|config|defaults|options\s*(?:&|and)\s*defaults|configuration\s*(?:&|and)\s*defaults|inputs?|returns?|responses?|parameters|layout\s+geometry(?:\s*(?:&|and)\s*custom\s+properties)?|css\s+(?:variables|custom\s+properties|tokens)|custom\s+properties|styling|selectors(?:\s+for\s+tests)?)$/i
+
+const PROSPECTIVE_OVERVIEW_CALLOUT_RE =
+  /^\*\*(?:Tables?\s+owned|Storage|Persistence|Router\s*(?:&|and)\s*handlers?|Primary\s+(?:API|exports?|callable)|Exact\s+Router\s+vs\s+Service\s+Contract|Behavioral\s+Guarantees|Key\s+Contracts|Defaults|Access\s+policy|HTTP\s+Status\s+Matrix)/i
+
+/** Clean inline markdown noise from a verbatim README bullet/callout without fabricating declarations. */
+function cleanProspectiveBulletText(raw: string): string {
+  return stripEmDashes(
+    raw
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/\s+/g, ' ')
+      .trim(),
+  )
+}
+
+/** Extract concise, complete-bullet lines from a README section body (skipping fenced code blocks). */
+function extractVerbatimSectionBullets(body: string, maxItems = 10): string[] {
+  const out: string[] = []
+  const lines = body.split('\n')
+  let fence: string | null = null
+  let curPara: string[] = []
+
+  const flush = (): void => {
+    if (curPara.length === 0) return
+    const joined = cleanProspectiveBulletText(curPara.join(' '))
+    curPara = []
+    if (!joined || joined.length < 10) return
+    if (/^[-*]\s+\[\s*\]/.test(joined)) return
+    out.push(joined)
+  }
+
+  for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
+    const line = lines[lineIdx]!
+    const marker = line.match(/^\s*(```+|~~~+)/)?.[1]
+    if (marker) {
+      flush()
+      if (fence === null) fence = marker[0]!
+      else if (marker[0] === fence) fence = null
+      continue
+    }
+    if (fence !== null) continue
+    const trimmed = line.trim()
+    if (!trimmed) {
+      flush()
+      continue
+    }
+    if (/^#{1,6}\s/.test(trimmed)) {
+      flush()
+      continue
+    }
+    // Extract concise markdown table rows (e.g. HTTP Status Matrix or CSS custom properties),
+    // skipping separator rows and the table header row directly preceding a separator row.
+    if (trimmed.startsWith('|')) {
+      flush()
+      if (/^\|[\s:|-]+\|$/.test(trimmed)) continue
+      const nextTrimmed = lines[lineIdx + 1]?.trim() ?? ''
+      if (/^\|[\s:|-]+\|$/.test(nextTrimmed)) continue
+      const cells = trimmed
+        .split('|')
+        .slice(1, -1)
+        .map((c) => cleanProspectiveBulletText(c))
+      if (
+        cells.length >= 2 &&
+        !/^(?:status|property|token|option|name|field|element|method)$/i.test(cells[0]!)
+      ) {
+        const rowText =
+          cells.length >= 3 ? `${cells[0]} (${cells[1]}): ${cells[2]}` : `${cells[0]}: ${cells[1]}`
+        if (rowText.length >= 8) out.push(`- ${rowText}`)
+      }
+      continue
+    }
+    if (/^[-*]\s+/.test(trimmed)) {
+      flush()
+      curPara.push(trimmed)
+      continue
+    }
+    curPara.push(trimmed)
+    if (out.length >= maxItems * 2) break
+  }
+  flush()
+  return out.slice(0, maxItems)
+}
+
+/**
+ * Extract structured verbatim behavioral contracts and related options from a README for
+ * prospective retrieval (`omitSectionIndex: true`): prioritizes primary callable summary,
+ * persistence/tables owned, defaults, access/auth restrictions, HTTP routes/query params,
+ * failure behavior, and related configuration options BEFORE optional Quick Start blocks.
+ * Never fabricates TypeScript declarations from README prose.
+ */
+function extractProspectiveBehavioralContract(
+  readme: string,
+  headings: DocHeading[],
+  cleanedOverview: string,
+): { behavioralItems: string[]; optionItems: string[] } {
+  const behavioralItems: string[] = []
+  const optionItems: string[] = []
+  const seenKeys = new Set<string>()
+
+  const pushUnique = (target: string[], raw: string): void => {
+    const clean = cleanProspectiveBulletText(raw)
+    if (!clean || clean.length < 12) return
+    const key = clean
+      .replace(/^[-*]\s+/, '')
+      .replace(/[*`]/g, '')
+      .toLowerCase()
+      .slice(0, 64)
+    if (seenKeys.has(key)) return
+    seenKeys.add(key)
+    target.push(clean.startsWith('- ') ? clean : `- ${clean}`)
+  }
+
+  // 1. Structured bold-lead contract callouts in overview (`Tables owned`, `Router & handlers`,
+  //    `Exact Router vs Service Contract`, `HTTP Status Matrix`), never generic narrative prose.
+  const overviewBlocks = splitMarkdownBlocks(cleanedOverview)
+  let inContractCallout = false
+  for (const block of overviewBlocks) {
+    if (block.isHeading || block.isFence) {
+      inContractCallout = false
+      continue
+    }
+    const trimmed = block.text.trim()
+    if (PROSPECTIVE_OVERVIEW_CALLOUT_RE.test(trimmed)) {
+      inContractCallout = true
+      if (/^\*\*[^*]+:\*\*\s*$/.test(trimmed)) continue
+      for (const item of extractVerbatimSectionBullets(trimmed, 8)) {
+        pushUnique(behavioralItems, item)
+      }
+      continue
+    }
+    if (inContractCallout && (/^[-*]\s+/.test(trimmed) || trimmed.startsWith('|'))) {
+      for (const item of extractVerbatimSectionBullets(trimmed, 8)) {
+        pushUnique(behavioralItems, item)
+      }
+      continue
+    }
+    inContractCallout = false
+  }
+
+  // 2. Dedicated behavioral sections (`Compact Contract`, `Behavioral Guarantees`, `Key Contracts`,
+  //    `HTTP Routes & Query Parameters`, `Access Policy`, `Injection Notes`, etc.).
+  const behaviorRank = (title: string): number => {
+    const norm = normalizeHeadingForMatch(title)
+    if (/^(?:compact contract|behavioral guarantees|key contracts|runtime contract)$/.test(norm)) {
+      return 0
+    }
+    if (/^(?:http routes|http endpoints|routes|endpoints)/.test(norm)) return 1
+    return 2
+  }
+  const behaviorSecIndices = headings
+    .map((h, idx) => ({ h, idx }))
+    .filter(
+      ({ h }) =>
+        h.level >= 2 &&
+        h.level <= 3 &&
+        !isSubpathHeadingTitle(h.title) &&
+        PROSPECTIVE_BEHAVIOR_HEADING_RE.test(headingText(h.title)),
+    )
+    .sort((a, b) => behaviorRank(a.h.title) - behaviorRank(b.h.title) || a.idx - b.idx)
+
+  for (const { idx } of behaviorSecIndices) {
+    const sec = sectionText(readme, headings, idx)
+    const nl = sec.indexOf('\n')
+    const body = nl >= 0 ? sec.slice(nl + 1) : ''
+    for (const item of extractVerbatimSectionBullets(body, 10)) {
+      pushUnique(behavioralItems, item)
+    }
+  }
+
+  // 3. Related configuration options / styling token sections.
+  for (let idx = 0; idx < headings.length; idx++) {
+    const h = headings[idx]!
+    if (
+      h.level < 2 ||
+      h.level > 3 ||
+      isSubpathHeadingTitle(h.title) ||
+      !PROSPECTIVE_OPTIONS_HEADING_RE.test(headingText(h.title))
+    ) {
+      continue
+    }
+    const sec = sectionText(readme, headings, idx)
+    const nl = sec.indexOf('\n')
+    const body = nl >= 0 ? sec.slice(nl + 1) : ''
+    for (const item of extractVerbatimSectionBullets(body, 8)) {
+      pushUnique(optionItems, item)
+    }
+  }
+
+  return { behavioralItems, optionItems }
+}
+
+/** Pack whole complete bullets into a markdown section strictly within `budget` characters. */
+function packProspectiveBulletSection(
+  heading: string,
+  items: readonly string[],
+  budget: number,
+): string | null {
+  if (items.length === 0 || budget < heading.length + 24) return null
+  const lines: string[] = [heading]
+  let len = heading.length
+  for (const item of items) {
+    if (len + 1 + item.length <= budget) {
+      lines.push(item)
+      len += 1 + item.length
+      continue
+    }
+    // If a single bullet is longer than remaining budget, keep complete leading sentences if
+    // meaningful (never chopping mid-sentence with `...`).
+    const avail = budget - len - 1
+    if (lines.length === 1 && avail >= 80) {
+      const sentenceCut = item.slice(0, avail)
+      const lastPeriod = Math.max(sentenceCut.lastIndexOf('. '), sentenceCut.lastIndexOf('; '))
+      if (lastPeriod >= 60) {
+        const clean = sentenceCut.slice(0, lastPeriod + 1).trimEnd()
+        lines.push(clean)
+        len += 1 + clean.length
+      }
+    }
+  }
+  return lines.length > 1 ? lines.join('\n') : null
 }
 
 /**
@@ -1746,22 +2206,19 @@ export function packageDocView(
   const sectionMax = options.maxChars ?? DOC_VIEW_MAX_CHARS
   const overviewMax = options.maxChars ?? OVERVIEW_VIEW_MAX_CHARS
   if (section) {
-    const matches = [
-      (title: string, want: string) => plain(title) === want,
-      (title: string, want: string) => typed(headingText(title)) === want,
-      (title: string, want: string) =>
-        typed(headingText(title))
-          .split(/[^\w$.]+/)
-          .includes(want),
-    ]
     const wants = requestForms(section)
-    const exactIndex =
-      matches
-        .flatMap((match) =>
-          wants.map((want) => headings.findIndex((heading) => match(heading.title, want))),
-        )
-        .find((at) => at !== -1) ?? -1
-    const index = exactIndex !== -1 ? exactIndex : resolveSectionAliasHeadingIndex(headings, wants)
+    const resolvedHeading = resolveSectionHeadingMatch(headings, wants)
+    if (resolvedHeading.kind === 'ambiguous') {
+      const formattedCandidates = resolvedHeading.candidates
+        .slice(0, 6)
+        .map((h) => JSON.stringify(h))
+        .join(', ')
+      return {
+        found: false,
+        text: `Section ${JSON.stringify(section)} is ambiguous in this README. Matching sections: ${formattedCandidates}. Request one by exact heading.`,
+      }
+    }
+    const index = resolvedHeading.kind === 'matched' ? resolvedHeading.index : -1
     if (index === -1) {
       // Subpath resolution: when `section: "Annotated"` (or `"./annotated"`) misses exact headings,
       // match it to the unique public `./annotated` subpath entry/section when present.
@@ -1891,8 +2348,13 @@ export function packageDocView(
   const qsHint = options.sectionHint.split('<heading>').join('Quick Start')
 
   // Prospective mode (`omitSectionIndex: true`): zero footer reservation, zero index reservation.
-  // Priority order: source + version (when not already in batch header) -> atomic runnable Quick Start
-  // -> compact public imports (or explicitly labeled catalog exports) -> optional prose fitted into remaining budget.
+  // Priority order:
+  // 1. Exact import path, source, version, prospective label + compact README imports (or catalog exports)
+  // 2. Primary callable / persistence / behavioral contracts, defaults, access restrictions, routes & failure rules
+  // 3. Related configuration options
+  // 4. Complete runnable Quick Start when space permits (or pointer if behavioral contract filled budget)
+  // 5. Remaining short overview prose when space permits.
+  // Never fabricates TypeScript declarations from README prose.
   if (options.omitSectionIndex) {
     const parts: string[] = []
     let used = 0
@@ -1926,7 +2388,7 @@ export function packageDocView(
 
     const compactImports = extractCompactReadmeImports(
       readme,
-      Math.min(260, Math.max(120, Math.floor((overviewMax - used) * 0.35))),
+      Math.min(280, Math.max(120, Math.floor((overviewMax - used) * 0.35))),
     )
     const fallbackExports =
       !compactImports && options.catalogExports && options.catalogExports.length > 0
@@ -1934,34 +2396,86 @@ export function packageDocView(
         : null
     const importLine = compactImports ?? fallbackExports
 
-    // Reserve the atomic runnable Quick Start BEFORE optional prose (and if tight, ensure the
-    // Quick Start still fits even if compact imports have to defer).
-    const roomWithImports = Math.max(
-      0,
-      overviewMax - used - (parts.length > 0 ? 2 : 0) - (importLine ? importLine.length + 2 : 0),
+    const { behavioralItems, optionItems } = extractProspectiveBehavioralContract(
+      readme,
+      headings,
+      cleanedOverview,
     )
-    const roomWithoutImports = Math.max(0, overviewMax - used - (parts.length > 0 ? 2 : 0))
-    const exampleWithImports = selectBestFittingRunnableExample(readme, headings, roomWithImports)
-    const exampleWithoutImports = exampleWithImports
-      ? null
-      : selectBestFittingRunnableExample(readme, headings, roomWithoutImports)
+    const hasBehavioralContract = behavioralItems.length > 0 || optionItems.length > 0
 
-    if (exampleWithImports) {
+    if (hasBehavioralContract) {
+      // A2 packing order: (1) exact import path/imports, (2) required inputs/options & defaults,
+      // (3) consequential behavioral guarantees & failure behavior, (4) one complete runnable example,
+      // (5) optional overview prose.
       if (importLine) tryPush(importLine)
-      const exBlock = exampleWithImports.heading
-        ? `${exampleWithImports.heading}\n\n${exampleWithImports.fenceText}`
-        : exampleWithImports.fenceText
-      tryPush(exBlock)
-    } else if (exampleWithoutImports) {
-      const exBlock = exampleWithoutImports.heading
-        ? `${exampleWithoutImports.heading}\n\n${exampleWithoutImports.fenceText}`
-        : exampleWithoutImports.fenceText
-      tryPush(exBlock)
-      if (importLine) tryPush(importLine)
-    } else {
-      if (importLine) tryPush(importLine)
-      if (quick !== -1) {
+      const remainingAfterImports = Math.max(0, overviewMax - used - (parts.length > 0 ? 2 : 0))
+      const behaviorReserve =
+        behavioralItems.length > 0
+          ? Math.min(
+              Math.floor(remainingAfterImports * 0.65),
+              Math.max(240, remainingAfterImports - 280),
+            )
+          : 0
+      if (optionItems.length > 0) {
+        const optionsBudget = Math.max(0, remainingAfterImports - behaviorReserve)
+        const optionsBlock = packProspectiveBulletSection(
+          'Options & defaults:',
+          optionItems,
+          optionsBudget,
+        )
+        if (optionsBlock) tryPush(optionsBlock)
+      }
+
+      const remainingAfterOptions = Math.max(0, overviewMax - used - (parts.length > 0 ? 2 : 0))
+      if (behavioralItems.length > 0 && remainingAfterOptions >= 100) {
+        const behaviorBlock = packProspectiveBulletSection(
+          'Behavioral contract (prospective, from README):',
+          behavioralItems,
+          remainingAfterOptions,
+        )
+        if (behaviorBlock) tryPush(behaviorBlock)
+      }
+
+      const roomForQuickStart = Math.max(0, overviewMax - used - (parts.length > 0 ? 2 : 0))
+      const fittingExample = selectBestFittingRunnableExample(readme, headings, roomForQuickStart)
+      if (fittingExample) {
+        const exBlock = fittingExample.heading
+          ? `${fittingExample.heading}\n\n${fittingExample.fenceText}`
+          : fittingExample.fenceText
+        tryPush(exBlock)
+      } else if (quick !== -1) {
         tryPush(`Quick Start omitted (exceeds budget): read it whole with ${qsHint}`)
+      }
+    } else {
+      // No dedicated behavioral contract sections in README: prioritize compact imports and
+      // complete runnable Quick Start ahead of generic overview prose.
+      const roomWithImports = Math.max(
+        0,
+        overviewMax - used - (parts.length > 0 ? 2 : 0) - (importLine ? importLine.length + 2 : 0),
+      )
+      const roomWithoutImports = Math.max(0, overviewMax - used - (parts.length > 0 ? 2 : 0))
+      const exampleWithImports = selectBestFittingRunnableExample(readme, headings, roomWithImports)
+      const exampleWithoutImports = exampleWithImports
+        ? null
+        : selectBestFittingRunnableExample(readme, headings, roomWithoutImports)
+
+      if (exampleWithImports) {
+        if (importLine) tryPush(importLine)
+        const exBlock = exampleWithImports.heading
+          ? `${exampleWithImports.heading}\n\n${exampleWithImports.fenceText}`
+          : exampleWithImports.fenceText
+        tryPush(exBlock)
+      } else if (exampleWithoutImports) {
+        const exBlock = exampleWithoutImports.heading
+          ? `${exampleWithoutImports.heading}\n\n${exampleWithoutImports.fenceText}`
+          : exampleWithoutImports.fenceText
+        tryPush(exBlock)
+        if (importLine) tryPush(importLine)
+      } else {
+        if (importLine) tryPush(importLine)
+        if (quick !== -1) {
+          tryPush(`Quick Start omitted (exceeds budget): read it whole with ${qsHint}`)
+        }
       }
     }
 
@@ -1969,7 +2483,9 @@ export function packageDocView(
     const proseRoom = overviewMax - used - (parts.length > 0 ? 2 : 0)
     if (proseRoom >= 40) {
       const proseOnly = overviewBlocks
-        .filter((b) => !b.isHeading && !b.isFence)
+        .filter(
+          (b) => !b.isHeading && !b.isFence && !PROSPECTIVE_OVERVIEW_CALLOUT_RE.test(b.text.trim()),
+        )
         .map((b) => b.text)
         .join('\n\n')
         .trim()
@@ -2147,12 +2663,28 @@ export interface SinglePassBatchDocEntry {
 }
 
 /**
- * Estimate the minimum content character floor required for a bare prospective README
- * so its atomic runnable Quick Start and compact import summary fit cleanly without omission.
+ * Estimate the minimum content character floor required for a bare prospective README:
+ * prioritizes structured behavioral contracts and compact imports FIRST when present,
+ * falling back to the atomic runnable Quick Start and compact imports when no dedicated
+ * behavioral contract sections are documented.
  */
 export function estimateProspectiveReadmeFloor(readme: string): number {
   const cleaned = stripGeneratedReferenceBoilerplate(readme.replace(/^\s*<!--[\s\S]*?-->\s*/, ''))
   const headings = docHeadings(cleaned)
+  const firstSection = headings.find((h) => h.level >= 2)
+  const cleanedOverview = cleaned.slice(0, firstSection?.start ?? cleaned.length).trimEnd()
+  const { behavioralItems, optionItems } = extractProspectiveBehavioralContract(
+    cleaned,
+    headings,
+    cleanedOverview,
+  )
+  const compactImports = extractCompactReadmeImports(cleaned, 260)
+  const importsLen = compactImports ? compactImports.length + 2 : 0
+  if (behavioralItems.length > 0 || optionItems.length > 0) {
+    const behaviorLen = behavioralItems.slice(0, 6).reduce((sum, item) => sum + item.length + 1, 56)
+    const optLen = optionItems.slice(0, 3).reduce((sum, item) => sum + item.length + 1, 0)
+    return Math.min(2_000, Math.max(500, importsLen + behaviorLen + optLen + 140))
+  }
   const bestExample = selectBestFittingRunnableExample(cleaned, headings, 2_000)
   if (bestExample) {
     const exLen =

@@ -131,6 +131,7 @@ import { npmInstall } from './npm-install.js'
 import { npmInstallRoot } from './npm-install-root.js'
 import { deriveOptionalFeatures, requiredFeatureForPackage } from './optional-features.js'
 import { planPackageWiring } from './package-wiring-plan.js'
+import { requiredMoleculePeers, resolveMoleculePeerPin } from './peer-closure.js'
 import {
   findRegistryPackage,
   getMoleculeVersion,
@@ -820,6 +821,10 @@ export async function planInjection(
     plan.dependencies.push({ name, version: version as string, type: 'peerDependency' })
   }
 
+  const closureRegistry = options?.packages
+    ? new Map(options.packages.map((p) => [p.name, p]))
+    : undefined
+
   if (versionSkewed && !pinnedMetadata) {
     // The pinned release's manifest is not on disk, so its third-party peers
     // cannot be named. The @molecule peers CAN be: registry.json records each
@@ -829,7 +834,11 @@ export async function planInjection(
     for (const peer of registryEntry?.molecule?.moleculePeers ?? []) {
       plan.dependencies.push({
         name: peer,
-        version: getMoleculeVersion(peer),
+        version: resolveMoleculePeerPin(
+          peer,
+          closureRegistry,
+          versionSkewed && !pinnedMetadata ? undefined : projectPath,
+        ),
         type: 'peerDependency',
       })
     }
@@ -852,6 +861,30 @@ export async function planInjection(
             : '',
       }),
     ]
+  }
+
+  // Close transitive required `@molecule/*` peers through `peer-closure.ts` so `--legacy-peer-deps`
+  // installs never leave a required runtime import (such as `@molecule/api-secrets`) absent while
+  // keeping optional peers strictly optional.
+  const plannedNames = new Set(plan.dependencies.map((d) => d.name))
+  const moleculeSeeds = [...plannedNames].filter((name) => name.startsWith('@molecule/'))
+  if (moleculeSeeds.length > 0) {
+    const transitiveRequired = requiredMoleculePeers(moleculeSeeds, closureRegistry, {
+      ...(versionSkewed && !pinnedMetadata ? {} : { projectDir: projectPath }),
+    })
+    for (const peer of transitiveRequired) {
+      if (plannedNames.has(peer) || optionalPeers.has(peer)) continue
+      plannedNames.add(peer)
+      plan.dependencies.push({
+        name: peer,
+        version: resolveMoleculePeerPin(
+          peer,
+          closureRegistry,
+          versionSkewed && !pinnedMetadata ? undefined : projectPath,
+        ),
+        type: 'peerDependency',
+      })
+    }
   }
 
   return plan
@@ -1778,7 +1811,7 @@ async function updatePackageJson(
 ): Promise<void> {
   const packageJsonPath = join(projectPath, 'package.json')
   const packageJson = JSON.parse(await readFile(packageJsonPath, 'utf-8'))
-  declareDependencies(packageJson, dependencies, owner)
+  declareDependencies(packageJson, dependencies, owner, { projectDir: projectPath })
   await writeFile(packageJsonPath, JSON.stringify(packageJson, null, 2) + '\n')
 }
 
@@ -1803,6 +1836,7 @@ export function declareDependencies(
   packageJson: DeclaringManifest,
   dependencies: readonly DependencyChange[],
   owner: string,
+  options?: { projectDir?: string },
 ): void {
   // The owner's devDependencies when the manifest declares it only there: dev tooling.
   const tooling =
@@ -1851,6 +1885,38 @@ export function declareDependencies(
       const inDevDeps = packageJson.devDependencies?.[dep.name]
       if (!packageJson.dependencies[dep.name] && !inDevDeps) {
         packageJson.dependencies[dep.name] = pinPeerVersion(dep.name, dep.version)
+      }
+    }
+  }
+
+  // Close transitive required `@molecule/*` runtime peers for the injected packages via
+  // `peer-closure.ts` so `--legacy-peer-deps` installs never leave a required peer absent.
+  const declaredKeys = new Set([
+    ...Object.keys(packageJson.dependencies ?? {}),
+    ...Object.keys(packageJson.devDependencies ?? {}),
+  ])
+  const injectedSeeds = [
+    ...(owner.startsWith('@molecule/') ? [owner] : []),
+    ...dependencies.map((d) => d.name).filter((name) => name.startsWith('@molecule/')),
+  ]
+  if (injectedSeeds.length > 0) {
+    const missingRequired = requiredMoleculePeers(
+      [...declaredKeys, ...injectedSeeds],
+      undefined,
+      {
+        scopeToRequested: true,
+        ...(options?.projectDir ? { projectDir: options.projectDir } : {}),
+      },
+      injectedSeeds,
+    )
+    for (const peer of missingRequired) {
+      if (packageJson.dependencies?.[peer] || packageJson.devDependencies?.[peer]) continue
+      const pin = resolveMoleculePeerPin(peer, undefined, options?.projectDir)
+      if (tooling) {
+        tooling[peer] = pin
+      } else {
+        packageJson.dependencies = packageJson.dependencies ?? {}
+        packageJson.dependencies[peer] = pin
       }
     }
   }

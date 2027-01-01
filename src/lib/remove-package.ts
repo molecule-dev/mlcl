@@ -19,6 +19,7 @@ import { basename, dirname, extname, join, relative, resolve, sep } from 'node:p
 
 import { ts } from 'ts-morph'
 
+import { evaluateCoreProviderUsage, findUnbondedCores } from './capability-map.js'
 import { resolveLocalePackages } from './features.js'
 import { refreshAppTranslationCatalogs } from './injector.js'
 import { getRawRegistry, loadRegistry } from './registry.js'
@@ -403,27 +404,53 @@ function readInstalledMoleculeDependencies(
  * @param rawRegistry - Optional raw registry (defaults to {@link getRawRegistry}).
  * @returns Sorted list of unused `@molecule/*` runtime dependency names.
  */
-export function findUnusedMoleculePackages(
+/** Installed provider bond that is not imported yet, but is required by an active core consumer. */
+export interface UnwiredNeededBond {
+  bond: string
+  core: string
+  reason: 'requires-global' | 'unresolved-dynamic'
+  detail?: string
+}
+
+/** Combined unused-package and unwired-bond analysis for one workspace. */
+export interface UnusedMoleculePackageAnalysis {
+  /** Unused `@molecule/*` runtime dependencies safe to remove without triggering missing-provider warnings. */
+  unused: string[]
+  /** Unimported provider bonds preserved because removing them would leave an active core unbonded. */
+  unwiredNeededBonds: UnwiredNeededBond[]
+}
+
+const PROD_TEST_FILE_RE = /\.(?:test|spec)\.[cm]?[jt]sx?$/i
+const PROD_TEST_DIR_RE = /(?:^|\/)(?:__tests__|tests|e2e|test-utils)\//i
+
+/**
+ * Analyze declared `@molecule/*` runtime dependencies in `workspaceDir/package.json` for unused
+ * packages while enforcing consistency with core provider requirements: before marking an
+ * unimported provider bond as removable, evaluates whether removing it would leave an active
+ * core package unbonded for a global-provider consumer or unresolved dynamic usage.
+ */
+export function analyzeUnusedMoleculePackages(
   workspaceDir: string,
   rawRegistry: Registry = getRawRegistry(),
-): string[] {
+): UnusedMoleculePackageAnalysis {
   const manifestPath = join(workspaceDir, 'package.json')
-  if (!existsSync(manifestPath)) return []
+  if (!existsSync(manifestPath)) return { unused: [], unwiredNeededBonds: [] }
   let manifest: PackageManifest
   try {
     manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as PackageManifest
   } catch (_error) {
     // Malformed package.json cannot be safely analyzed for unused packages.
-    return []
+    return { unused: [], unwiredNeededBonds: [] }
   }
 
   const runtimeDeps = new Set(Object.keys(manifest.dependencies ?? {}))
   const allDeps = new Set([...runtimeDeps, ...Object.keys(manifest.devDependencies ?? {})])
   if ([...allDeps].some((d) => /^@molecule\/(?:app|api)-bonds-default\b/.test(d))) {
-    return []
+    return { unused: [], unwiredNeededBonds: [] }
   }
 
   const allWorkspaceCode = collectSourceFiles(workspaceDir, true, true)
+  const prodCodeFiles: string[] = []
   const importedMolecules = new Set<string>()
   let apiContractsFilePath: string | null = null
   let apiContractsRawSource: string | null = null
@@ -439,6 +466,9 @@ export function findUnusedMoleculePackages(
         if (pkg.startsWith('@molecule/')) importedMolecules.add(pkg)
       }
       continue
+    }
+    if (!PROD_TEST_FILE_RE.test(relFile) && !PROD_TEST_DIR_RE.test(relFile)) {
+      prodCodeFiles.push(file)
     }
     const isApiContracts = /^src\/types\/contracts\.[cm]?[jt]s$/i.test(relFile)
     if (isApiContracts) {
@@ -541,7 +571,7 @@ export function findUnusedMoleculePackages(
     }
   }
 
-  return [...runtimeDeps]
+  const candidateUnused = [...runtimeDeps]
     .filter((pkg) => {
       if (!pkg.startsWith('@molecule/')) return false
       const meta = rawRegistry.packages[pkg]
@@ -560,6 +590,79 @@ export function findUnusedMoleculePackages(
       return !impliedUsed.has(pkg)
     })
     .sort()
+
+  const candidateSet = new Set(candidateUnused)
+  const remainingAfterRemoval = new Set([...allDeps].filter((d) => !candidateSet.has(d)))
+  const unbondedAfterRemoval = new Set(
+    findUnbondedCores(remainingAfterRemoval, rawRegistry).map((u) => u.core),
+  )
+
+  const unused: string[] = []
+  const unwiredNeededBonds: UnwiredNeededBond[] = []
+  const coreVerdictCache = new Map<string, ReturnType<typeof evaluateCoreProviderUsage>>()
+
+  for (const pkg of candidateUnused) {
+    const meta = rawRegistry.packages[pkg]
+    let implementedCore: string | null =
+      meta?.implements && meta.type !== 'framework' ? meta.implements : null
+    if (!implementedCore) {
+      for (const dep of remainingAfterRemoval) {
+        if (
+          rawRegistry.packages[dep]?.type === 'core' &&
+          pkg.startsWith(`${dep}-`) &&
+          !pkg.includes('-locales-') &&
+          !pkg.includes('-e2e-') &&
+          !pkg.includes('-testing-')
+        ) {
+          implementedCore = dep
+          break
+        }
+      }
+    }
+    if (implementedCore && unbondedAfterRemoval.has(implementedCore)) {
+      let verdict = coreVerdictCache.get(implementedCore)
+      if (!verdict) {
+        verdict = evaluateCoreProviderUsage(
+          implementedCore,
+          prodCodeFiles,
+          rawRegistry.packages[implementedCore],
+        )
+        coreVerdictCache.set(implementedCore, verdict)
+      }
+      if (
+        verdict.requirement === 'requires-global' ||
+        verdict.requirement === 'unresolved-dynamic'
+      ) {
+        unwiredNeededBonds.push({
+          bond: pkg,
+          core: implementedCore,
+          reason: verdict.requirement,
+          ...(verdict.consumerDetail ? { detail: verdict.consumerDetail } : {}),
+        })
+        continue
+      }
+    }
+    unused.push(pkg)
+  }
+
+  return { unused, unwiredNeededBonds }
+}
+
+/**
+ * Find declared `@molecule/*` runtime dependencies in `workspaceDir/package.json`
+ * that are never imported in any workspace source file (and not required as a
+ * peer/dependency of an imported `@molecule/*` package, nor needed as an unwired
+ * provider bond for an active global-provider consumer core).
+ *
+ * @param workspaceDir - Workspace directory containing `package.json`.
+ * @param rawRegistry - Optional raw registry (defaults to {@link getRawRegistry}).
+ * @returns Sorted list of unused `@molecule/*` runtime dependency names.
+ */
+export function findUnusedMoleculePackages(
+  workspaceDir: string,
+  rawRegistry: Registry = getRawRegistry(),
+): string[] {
+  return analyzeUnusedMoleculePackages(workspaceDir, rawRegistry).unused
 }
 
 function findExistingFile(dir: string, stems: readonly string[]): string | null {

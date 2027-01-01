@@ -2574,6 +2574,7 @@ export function planAppResourceModule(
   }
   if (hooks.source) {
     route(collection.base, 'GET', listHook)
+    route(collection.base, 'GET', pageHook)
     if (collection.detail) route(itemPath, 'GET', detailHook)
     for (const sub of subresourceHooks) route(`${collection.base}/${sub.segment}`, 'GET', sub.name)
   }

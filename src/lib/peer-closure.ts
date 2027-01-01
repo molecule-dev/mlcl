@@ -17,6 +17,9 @@
  * @module
  */
 
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+
 import { defaultProviderChoice, defaultProviderEntries } from './default-provider.js'
 import { resolveLocalePackages } from './features.js'
 import {
@@ -51,6 +54,94 @@ export interface MoleculePeerClosureOptions {
    * explicitly requested, imported by generated code, or required as a direct runtime peer.
    */
   includeDefaultProviders?: boolean
+  /**
+   * Optional workspace or project directory used to inspect installed `node_modules/<pkg>/package.json`
+   * manifests for required (non-optional) `@molecule/*` `peerDependencies`. Peers marked
+   * `optional: true` in `peerDependenciesMeta` are always ignored.
+   */
+  projectDir?: string
+}
+
+interface InstalledPeerManifest {
+  version?: string
+  peerDependencies?: Record<string, string>
+  optionalPeers: Set<string>
+}
+
+function readInstalledManifest(name: string, projectDir: string): InstalledPeerManifest | null {
+  let cur = resolve(projectDir)
+  const parts = name.split('/')
+  for (;;) {
+    const candidate = join(cur, 'node_modules', ...parts, 'package.json')
+    if (existsSync(candidate)) {
+      try {
+        const raw = JSON.parse(readFileSync(candidate, 'utf8')) as {
+          version?: unknown
+          peerDependencies?: Record<string, unknown>
+          peerDependenciesMeta?: Record<string, { optional?: unknown }>
+        }
+        const peerDependencies: Record<string, string> = {}
+        if (raw.peerDependencies && typeof raw.peerDependencies === 'object') {
+          for (const [k, v] of Object.entries(raw.peerDependencies)) {
+            if (typeof v === 'string') peerDependencies[k] = v
+          }
+        }
+        const optionalPeers = new Set<string>()
+        if (raw.peerDependenciesMeta && typeof raw.peerDependenciesMeta === 'object') {
+          for (const [k, meta] of Object.entries(raw.peerDependenciesMeta)) {
+            if (meta && typeof meta === 'object' && meta.optional === true) {
+              optionalPeers.add(k)
+            }
+          }
+        }
+        return {
+          version: typeof raw.version === 'string' ? raw.version : undefined,
+          peerDependencies,
+          optionalPeers,
+        }
+      } catch (_error) {
+        return null
+      }
+    }
+    const parent = dirname(cur)
+    if (parent === cur) return null
+    cur = parent
+  }
+}
+
+function readInstalledRequiredMoleculePeers(name: string, projectDir: string): string[] {
+  const manifest = readInstalledManifest(name, projectDir)
+  if (!manifest?.peerDependencies) return []
+  const required: string[] = []
+  for (const peer of Object.keys(manifest.peerDependencies)) {
+    if (!peer.startsWith('@molecule/')) continue
+    if (manifest.optionalPeers.has(peer)) continue
+    required.push(peer)
+  }
+  return required
+}
+
+/**
+ * Resolve the exact version pin for a required `@molecule/*` peer: uses the registry pin when
+ * known to the registry, otherwise falls back to the installed `node_modules/<name>/package.json`
+ * version when `projectDir` is provided.
+ */
+export function resolveMoleculePeerPin(
+  name: string,
+  registryPackages?: ReadonlyMap<string, InferredPackage>,
+  projectDir?: string,
+): string {
+  const inRegistry = registryPackages
+    ? registryPackages.has(name)
+    : Object.hasOwn(getRawRegistry().packages, name)
+  if (inRegistry) {
+    return getMoleculeVersion(name)
+  }
+  if (projectDir) {
+    const installed = readInstalledManifest(name, projectDir)
+    if (installed?.version) return installed.version
+  }
+  return getMoleculeVersion(name)
 }
 
 /**
@@ -110,6 +201,25 @@ export function missingMoleculePeers(
   return inspectMoleculePeers(names, registryPackages, framework, [], [], options).missing
 }
 
+/**
+ * Compute ONLY the missing required runtime `@molecule/*` peers for `names` (transitively
+ * following registry `moleculePeers` and, when `options.projectDir` is set, non-optional
+ * `@molecule/*` `peerDependencies` from installed manifests). Never includes optional peers,
+ * unrequested companion locale bonds, or unrequested default providers.
+ */
+export function requiredMoleculePeers(
+  names: Iterable<string>,
+  registryPackages?: ReadonlyMap<string, InferredPackage>,
+  options?: Omit<MoleculePeerClosureOptions, 'includeCompanionLocales' | 'includeDefaultProviders'>,
+  requested: readonly string[] = [],
+): string[] {
+  return inspectMoleculePeers(names, registryPackages, undefined, requested, [], {
+    ...options,
+    includeCompanionLocales: false,
+    includeDefaultProviders: false,
+  }).missing
+}
+
 /** A dependency closure and the chains that make it unusable on the target renderer. */
 interface MoleculePeerClosure {
   missing: string[]
@@ -154,12 +264,54 @@ export function inspectMoleculePeers(
     const core = entries.get(provider)?.implements
     if (core && have.has(provider)) selectedDefaults.set(core, provider)
   }
-  const peers = (name: string): readonly string[] =>
-    registryPackages.get(name)?.molecule?.moleculePeers ??
-    (have.has(name) && Object.hasOwn(pending, name) ? pending[name].moleculePeers : undefined) ??
-    []
+  const projectDir = options.projectDir
+  const installedPeerCache = new Map<
+    string,
+    { found: boolean; version?: string; peers: string[] }
+  >()
+  const peers = (name: string): readonly string[] => {
+    const regPkg = registryPackages.get(name)
+    const regPeers =
+      regPkg?.molecule?.moleculePeers ??
+      (have.has(name) && Object.hasOwn(pending, name) ? pending[name].moleculePeers : undefined) ??
+      []
+    if (!projectDir) return regPeers
+    let installed = installedPeerCache.get(name)
+    if (!installed) {
+      const manifest = readInstalledManifest(name, projectDir)
+      installed = {
+        found: manifest !== null,
+        version: manifest?.version,
+        peers: readInstalledRequiredMoleculePeers(name, projectDir),
+      }
+      installedPeerCache.set(name, installed)
+    }
+    // When an older/different pinned version is installed on disk, trust its own
+    // manifest peerDependencies rather than merging peers from a different registry version.
+    if (
+      installed.found &&
+      installed.version &&
+      regPkg?.version &&
+      installed.version !== regPkg.version
+    ) {
+      return installed.peers
+    }
+    if (installed.peers.length === 0) return regPeers
+    if (regPeers.length === 0) return installed.peers
+    const merged = [...regPeers]
+    for (const peer of installed.peers) {
+      if (!merged.includes(peer)) merged.push(peer)
+    }
+    return merged
+  }
   const add = (name: string): void => {
-    if (have.has(name) || !registryPackages.has(name)) return
+    if (have.has(name)) return
+    const eligible =
+      registryPackages.has(name) ||
+      (Boolean(projectDir) &&
+        !Object.hasOwn(pending, name) &&
+        readInstalledManifest(name, projectDir!) !== null)
+    if (!eligible) return
     have.add(name)
     queue.push(name)
     missing.push(name)
@@ -323,17 +475,38 @@ export function closeMoleculePeers(
 
   if (depsToAdd.length > 0) {
     const deps = { ...manifest.dependencies }
-    for (const name of depsToAdd) deps[name] = getMoleculeVersion(name)
+    for (const name of depsToAdd) {
+      deps[name] = resolveMoleculePeerPin(name, registryPackages, closureOptions.projectDir)
+    }
     manifest.dependencies = Object.fromEntries(
       Object.entries(deps).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
     )
   }
   if (devToAdd.length > 0) {
     const devDeps = { ...manifest.devDependencies }
-    for (const name of devToAdd) devDeps[name] = getMoleculeVersion(name)
+    for (const name of devToAdd) {
+      devDeps[name] = resolveMoleculePeerPin(name, registryPackages, closureOptions.projectDir)
+    }
     manifest.devDependencies = Object.fromEntries(
       Object.entries(devDeps).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
     )
   }
   return allMissing
+}
+
+/**
+ * Declare ONLY the missing required runtime `@molecule/*` peers in `manifest` at exact pins,
+ * keeping optional peers strictly optional and omitting unrequested companion locales and
+ * default providers. Preserves `dependencies` vs `devDependencies` scope.
+ */
+export function closeRequiredMoleculePeers(
+  manifest: MoleculePeerManifest,
+  registryPackages?: ReadonlyMap<string, InferredPackage>,
+  options?: Omit<MoleculePeerClosureOptions, 'includeCompanionLocales' | 'includeDefaultProviders'>,
+): string[] {
+  return closeMoleculePeers(manifest, registryPackages, {
+    ...options,
+    includeCompanionLocales: false,
+    includeDefaultProviders: false,
+  })
 }

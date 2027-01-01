@@ -19,12 +19,17 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import {
+  HISTORICAL_RETIRED_PROJECT_SKILL_DIGESTS,
+  isStockRetiredProjectSkill,
   loadProjectSkills,
   loadSetupSkills,
   PROJECT_SKILL_SCOPE,
   PROJECT_SKILLS_DIR,
+  pruneRetiredProjectSkills,
   renderSkillIndex,
+  RETIRED_PROJECT_SKILL_NAMES,
 } from '../agent-skills.js'
+import { ensureAgentSkills } from '../scaffold.js'
 
 const MLCL = join(import.meta.dirname, '..', '..', '..')
 const TEMPLATES = join(MLCL, 'templates')
@@ -44,41 +49,27 @@ const temp = (): string => {
 }
 
 describe('loadProjectSkills', () => {
-  it('gives a full-stack React project all nine', () => {
+  it('gives a full-stack React project only the three active project skills', () => {
     expect(
       names(loadProjectSkills(TEMPLATES, { projectType: 'full-stack', framework: 'react' })),
-    ).toEqual([
-      'api-patterns',
-      'app-patterns',
-      'auth',
-      'bond-system',
-      'database',
-      'fix-build',
-      'i18n',
-      'security',
-      'styling',
-    ])
+    ).toEqual(['database', 'fix-build', 'security'])
   })
 
   it('points an API-only project at src/, leaving routes and package names alone', () => {
     const files = loadProjectSkills(TEMPLATES, { projectType: 'api' })
-    expect(names(files)).not.toContain('app-patterns')
-    expect(names(files)).not.toContain('styling')
-    const api = files['api-patterns/SKILL.md']
-    expect(api).toContain('src/handlers/')
-    expect(api).not.toMatch(/(^|[^/\w.-])api\/src\//)
-    expect(api).toContain('/api/')
+    expect(names(files)).toEqual(['database', 'fix-build', 'security'])
     expect(files['database/SKILL.md']).toContain('@molecule/api-database')
+    expect(files['database/SKILL.md']).not.toMatch(/(^|[^/\w.-])api\/src\//)
   })
 
-  it('gives a non-React app no skill written in React', () => {
+  it('gives an app-only project only fix-build and security', () => {
     const files = loadProjectSkills(TEMPLATES, { projectType: 'app', framework: 'vue' })
-    expect(names(files)).toEqual(['bond-system', 'fix-build', 'i18n', 'security'])
+    expect(names(files)).toEqual(['fix-build', 'security'])
   })
 
   it('gives a static Node HTML site static-appropriate security guidance', () => {
     const files = loadProjectSkills(TEMPLATES, { projectType: 'static', framework: 'none' })
-    expect(names(files)).toEqual(['bond-system', 'fix-build', 'i18n', 'security'])
+    expect(names(files)).toEqual(['fix-build', 'security'])
     expect(files['security/SKILL.md']).toContain('escapeHtml')
     expect(files['security/SKILL.md']).not.toContain('dangerouslySetInnerHTML')
   })
@@ -87,8 +78,11 @@ describe('loadProjectSkills', () => {
     expect(loadProjectSkills(TEMPLATES, { projectType: 'status-page-edge' })).toEqual({})
   })
 
-  it('scopes every authored skill, and authors every scoped one', () => {
-    const authored = readdirSync(join(TEMPLATES, PROJECT_SKILLS_DIR)).sort()
+  it('scopes every active authored skill, and authors every scoped one', () => {
+    const authored = readdirSync(join(TEMPLATES, PROJECT_SKILLS_DIR))
+      .filter((name) => !RETIRED_PROJECT_SKILL_NAMES.has(name))
+      .sort()
+    expect(Object.keys(PROJECT_SKILL_SCOPE).sort()).toEqual(['database', 'fix-build', 'security'])
     expect(Object.keys(PROJECT_SKILL_SCOPE).sort()).toEqual(authored)
   })
 
@@ -109,25 +103,97 @@ describe('loadProjectSkills', () => {
     for (const name of Object.keys(PROJECT_SKILL_SCOPE)) expect(setup).not.toContain(name)
   })
 
-  it('api-patterns skill teaches zero-arg AsyncLocalStorage withTransaction and zero em-dashes', () => {
-    const apiPatterns = readFileSync(
-      join(TEMPLATES, PROJECT_SKILLS_DIR, 'api-patterns', 'SKILL.md'),
-      'utf8',
-    )
-    expect(apiPatterns).toContain('withTransaction(async () => ...)')
-    expect(apiPatterns).toContain('AsyncLocalStorage')
-    expect(apiPatterns).not.toContain('withTransaction(async (tx)')
-    expect(apiPatterns).not.toContain('tx.query(')
-    expect(apiPatterns).not.toContain('\u2014')
-  })
-
-  it('fix-build skill aligns with ClassMap styling rules instead of prescribing raw Tailwind radii', () => {
+  it('fix-build skill aligns with ClassMap styling rules, points to package contracts instead of retired skills, and has zero em-dashes', () => {
     const fixBuild = readFileSync(
       join(TEMPLATES, PROJECT_SKILLS_DIR, 'fix-build', 'SKILL.md'),
       'utf8',
     )
     expect(fixBuild).toContain('cm.cornerRadius(')
+    expect(fixBuild).toContain('read_package_doc')
     expect(fixBuild).not.toContain("use the raw `'rounded-md'`")
+    expect(fixBuild).not.toContain('bond-system skill')
+    expect(fixBuild).not.toContain('styling skill')
+    expect(fixBuild).not.toContain('\u2014')
+  })
+
+  it('prunes unmodified historical retired skills on upgrade while preserving 1-char edits, custom same-name skills, unknown versions, and symlinks', async () => {
+    const { symlinkSync } = await import('node:fs')
+    expect(Object.keys(HISTORICAL_RETIRED_PROJECT_SKILL_DIGESTS).sort()).toEqual([
+      'api-patterns',
+      'app-patterns',
+      'auth',
+      'bond-system',
+      'i18n',
+      'styling',
+    ])
+    for (const retiredName of RETIRED_PROJECT_SKILL_NAMES) {
+      expect(HISTORICAL_RETIRED_PROJECT_SKILL_DIGESTS[retiredName]?.size ?? 0).toBeGreaterThan(0)
+    }
+
+    const root = temp()
+    const outside = temp()
+    const outsideFile = join(outside, 'external-skill.md')
+    writeFileSync(outsideFile, '# External skill outside root\n')
+
+    // Pristine stock retired skill (loaded via git show if deleted later, or current file if present).
+    const stockPath = join(TEMPLATES, PROJECT_SKILLS_DIR, 'bond-system', 'SKILL.md')
+    const stockBond = existsSync(stockPath) ? readFileSync(stockPath, 'utf8') : ''
+    if (stockBond) {
+      expect(isStockRetiredProjectSkill('bond-system', stockBond)).toBe(true)
+      expect(isStockRetiredProjectSkill('bond-system', stockBond.replace(/\n/g, '\r\n'))).toBe(true)
+      expect(isStockRetiredProjectSkill('bond-system', `${stockBond} `)).toBe(false)
+      expect(isStockRetiredProjectSkill('styling', stockBond)).toBe(false)
+
+      // 1. Pristine stock copy -> removed cleanly on upgrade
+      mkdirSync(join(root, '.agents', 'skills', 'bond-system'), { recursive: true })
+      writeFileSync(join(root, '.agents', 'skills', 'bond-system', 'SKILL.md'), stockBond)
+
+      // 2. 1-character edited retired skill -> preserved
+      const stockAuthPath = join(TEMPLATES, PROJECT_SKILLS_DIR, 'auth', 'SKILL.md')
+      if (existsSync(stockAuthPath)) {
+        const editedAuth = `${readFileSync(stockAuthPath, 'utf8')}!`
+        mkdirSync(join(root, '.agents', 'skills', 'auth'), { recursive: true })
+        writeFileSync(join(root, '.agents', 'skills', 'auth', 'SKILL.md'), editedAuth)
+      }
+    }
+
+    // 3. Custom same-name skill -> preserved
+    mkdirSync(join(root, '.agents', 'skills', 'styling'), { recursive: true })
+    writeFileSync(
+      join(root, '.agents', 'skills', 'styling', 'SKILL.md'),
+      '---\nname: styling\ndescription: Custom company styling guide\n---\n',
+    )
+
+    // 4. Unknown historical version -> preserved
+    mkdirSync(join(root, '.agents', 'skills', 'i18n'), { recursive: true })
+    writeFileSync(
+      join(root, '.agents', 'skills', 'i18n', 'SKILL.md'),
+      '---\nname: i18n\ndescription: Unknown historical snapshot\n---\nCustom body\n',
+    )
+
+    // 5. Symlink pointing outside project root -> preserved and target untouched
+    mkdirSync(join(root, '.agents', 'skills', 'api-patterns'), { recursive: true })
+    symlinkSync(outsideFile, join(root, '.agents', 'skills', 'api-patterns', 'SKILL.md'))
+
+    const first = await pruneRetiredProjectSkills(root)
+    if (stockBond) {
+      expect(first.removed).toContain('.agents/skills/bond-system/SKILL.md')
+      expect(existsSync(join(root, '.agents', 'skills', 'bond-system'))).toBe(false)
+      expect(existsSync(join(root, '.agents', 'skills', 'auth', 'SKILL.md'))).toBe(true)
+    }
+    expect(existsSync(join(root, '.agents', 'skills', 'styling', 'SKILL.md'))).toBe(true)
+    expect(existsSync(join(root, '.agents', 'skills', 'i18n', 'SKILL.md'))).toBe(true)
+    expect(existsSync(join(root, '.agents', 'skills', 'api-patterns', 'SKILL.md'))).toBe(true)
+    expect(readFileSync(outsideFile, 'utf8')).toBe('# External skill outside root\n')
+
+    // 6. Repeated upgrade is idempotent and delivers only the 3 active project skills
+    await ensureAgentSkills(root, { projectType: 'full-stack', framework: 'react' })
+    await ensureAgentSkills(root, { projectType: 'full-stack', framework: 'react' })
+    expect(existsSync(join(root, '.agents', 'skills', 'database', 'SKILL.md'))).toBe(true)
+    expect(existsSync(join(root, '.agents', 'skills', 'fix-build', 'SKILL.md'))).toBe(true)
+    expect(existsSync(join(root, '.agents', 'skills', 'security', 'SKILL.md'))).toBe(true)
+    expect(existsSync(join(root, '.agents', 'skills', 'bond-system', 'SKILL.md'))).toBe(false)
+    expect(existsSync(join(root, '.agents', 'skills', 'app-patterns', 'SKILL.md'))).toBe(false)
   })
 })
 
@@ -135,7 +201,7 @@ describe('the commands the project guidance names', () => {
   it('are real mlcl commands', () => {
     const texts = [
       readFileSync(join(TEMPLATES, 'shared', 'AGENTS.md.tpl'), 'utf8'),
-      ...readdirSync(join(TEMPLATES, PROJECT_SKILLS_DIR)).map((name) =>
+      ...Object.keys(PROJECT_SKILL_SCOPE).map((name) =>
         readFileSync(join(TEMPLATES, PROJECT_SKILLS_DIR, name, 'SKILL.md'), 'utf8'),
       ),
     ]

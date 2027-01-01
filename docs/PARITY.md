@@ -161,7 +161,7 @@ Status legend: ✅ parity · 🔶 partial · ⬜ gap · ➖ N/A
 | Add/inject/swap/remove packages | —              | local-equivalent                    | `add/inject/swap/remove`         | `add_package/swap_provider/remove_package` | ✅     |
 | Package upgrades                | —              | local-equivalent                    | `upgrade`                        | `check_package_upgrades`                   | ✅     |
 | Package docs                    | —              | local-equivalent                    | `docs`                           | `read_package_doc`                         | ✅     |
-| Example slices                  | —              | local-equivalent (bundled examples) | `examples`                       | `find_example`                             | ✅     |
+| Example slices (retired)        | -              | local-equivalent (compatibility)    | `examples`                       | `find_example`                             | ✅     |
 | Staging envs                    | —              | local-equivalent                    | `stage up/down/list/status/logs` | —                                          | ✅     |
 | Agent wiring                    | —              | local-equivalent                    | `agent init`, `mcp install`      | `agent_init`                               | ✅     |
 

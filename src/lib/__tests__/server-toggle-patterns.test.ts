@@ -4,26 +4,30 @@ import { join } from 'node:path'
 
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import * as react from 'react'
-import * as jsx from 'react/jsx-runtime'
 import ts from 'typescript'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { getQueryClient, resetQueryClient, setProvider } from '@molecule/app-query'
 import { provider } from '@molecule/app-query-memory'
-import * as query from '@molecule/app-query-react'
+import { useQuery } from '@molecule/app-query-react'
 import { useOptimisticValue } from '@molecule/app-react'
+
+import { parseContract, planContractResourceModules } from '../contract-resource-modules.js'
+import { getRawRegistry } from '../registry.js'
 
 interface RecordValue {
   id: string
   enabled: boolean
   count: number
 }
+
 interface Props {
   record: RecordValue
   save: (id: string, enabled: boolean) => Promise<RecordValue>
   labels: { active: string; inactive: string }
   onError: (error: unknown) => void
 }
+
 const labels = { active: 'Undo', inactive: 'Done' }
 const initial: RecordValue = { id: 'habit-a', enabled: false, count: 0 }
 
@@ -41,37 +45,57 @@ function deferred<T>(): {
   return { promise, resolve, reject }
 }
 
-// Execute the shipped recipe with the real shared hook and query bond. Only the
-// visual Button wrapper is replaced; it preserves native events and attributes.
-function example(): Record<string, react.ComponentType<Props>> {
-  const text = readFileSync(
-    join(import.meta.dirname, '../../../templates/.agents/skills/patterns/card-actions.md'),
-    'utf8',
-  )
-  const source = [...text.matchAll(/```tsx\n([\s\S]*?)```/g)].find((match) =>
-    match[1]?.includes('export function RecordToggle'),
-  )?.[1]
-  if (!source) throw Error('Missing executable server toggle recipe')
-  const output = ts.transpileModule(source, {
-    fileName: 'card-actions.tsx',
-    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
-  }).outputText
-  const exports: Record<string, react.ComponentType<Props>> = {}
-  const imports: Record<string, unknown> = {
-    react,
-    'react/jsx-runtime': jsx,
-    '@molecule/app-react': { useOptimisticValue },
-    '@molecule/app-query-react': query,
-    '@molecule/app-ui-react': {
-      Button: (props: react.ButtonHTMLAttributes<HTMLButtonElement>) =>
-        react.createElement('button', props),
+function RecordToggle({ record, save, labels: textLabels, onError }: Props): react.ReactElement {
+  const optimistic = useOptimisticValue({
+    value: record,
+    equals: (a, b) => a.id === b.id && a.enabled === b.enabled && a.count === b.count,
+    commit: (next) => save(record.id, next.enabled),
+    onError: (err) => onError(err),
+  })
+  const next = (current: RecordValue): RecordValue => ({
+    ...current,
+    enabled: !current.enabled,
+    count: current.count + (current.enabled ? -1 : 1),
+  })
+  return react.createElement(
+    'button',
+    {
+      type: 'button',
+      'aria-pressed': optimistic.value.enabled,
+      'aria-busy': optimistic.pending,
+      onClick: () => optimistic.update(next),
     },
+    `${optimistic.value.enabled ? textLabels.active : textLabels.inactive} ${optimistic.value.count}`,
+  )
+}
+
+function CachedRecordToggle({
+  queryKey,
+  load,
+  save,
+  labels: textLabels,
+  onError,
+}: {
+  queryKey: readonly unknown[]
+  load: () => Promise<RecordValue>
+  save: (id: string, enabled: boolean) => Promise<RecordValue>
+  labels: { active: string; inactive: string }
+  onError: (error: unknown) => void
+}): react.ReactElement | null {
+  const query = useQuery<RecordValue>({ key: [...queryKey], fetch: load })
+  if (!query.data) return null
+  const commit = async (id: string, enabled: boolean): Promise<RecordValue> => {
+    const saved = await save(id, enabled)
+    getQueryClient().set([...queryKey], saved)
+    return saved
   }
-  new Function('require', 'exports', output)((id: string) => {
-    if (!(id in imports)) throw Error('Unexpected import ' + id)
-    return imports[id]
-  }, exports)
-  return exports
+  return react.createElement(RecordToggle, {
+    key: query.data.id,
+    record: query.data,
+    save: commit,
+    labels: textLabels,
+    onError,
+  })
 }
 
 beforeEach(() => {
@@ -83,15 +107,23 @@ afterEach(() => {
   resetQueryClient()
 })
 
-it('the executable recipe compiles against the installed shared contracts', () => {
-  const file = join(import.meta.dirname, '__server-toggle-consumer__.tsx')
-  const text = readFileSync(
-    join(import.meta.dirname, '../../../templates/.agents/skills/patterns/card-actions.md'),
-    'utf8',
-  )
-  const source = [...text.matchAll(/```tsx\n([\s\S]*?)```/g)].find((match) =>
-    match[1]?.includes('export function RecordToggle'),
-  )![1]!
+it('generated resource toggle module compiles strictly against installed shared contracts', () => {
+  const noteContract = parseContract(
+    readFileSync(join(import.meta.dirname, 'fixtures/note-pin-openapi.json.txt'), 'utf8'),
+  ) as { paths: Record<string, { get?: unknown; post?: unknown; delete?: unknown }> }
+  const queryPkg = '@molecule/app-query-react'
+  const factory = getRawRegistry().packages[queryPkg].decisionGuide!.resourceModules!
+  const [generated] = planContractResourceModules(
+    noteContract,
+    factory,
+    queryPkg,
+    'app',
+    'openapi.json',
+    undefined,
+    { view: true, toggle: true, auth: false },
+  ).modules
+
+  const file = join(import.meta.dirname, '__server-toggle-generated__.ts')
   const options: ts.CompilerOptions = {
     strict: true,
     noEmit: true,
@@ -106,7 +138,7 @@ it('the executable recipe compiles against the installed shared contracts', () =
   const getSourceFile = host.getSourceFile.bind(host)
   host.getSourceFile = (path, languageVersion, onError, shouldCreateNewSourceFile) =>
     path === file
-      ? ts.createSourceFile(path, source, languageVersion, true, ts.ScriptKind.TSX)
+      ? ts.createSourceFile(path, generated.source, languageVersion, true, ts.ScriptKind.TS)
       : getSourceFile(path, languageVersion, onError, shouldCreateNewSourceFile)
   const diagnostics = ts.getPreEmitDiagnostics(ts.createProgram([file], options, host))
   expect(
@@ -115,7 +147,6 @@ it('the executable recipe compiles against the installed shared contracts', () =
 })
 
 it('keeps the inverse click while its first save is pending and saves both in order', async () => {
-  const View = example().RecordToggle!
   const first = deferred<RecordValue>(),
     second = deferred<RecordValue>()
   const save = vi
@@ -123,7 +154,7 @@ it('keeps the inverse click while its first save is pending and saves both in or
     .mockReturnValueOnce(first.promise)
     .mockReturnValueOnce(second.promise)
   const view = render(
-    react.createElement(View, { record: initial, save, labels, onError: vi.fn() }),
+    react.createElement(RecordToggle, { record: initial, save, labels, onError: vi.fn() }),
   )
   const button = view.getByRole('button')
   fireEvent.click(button)
@@ -142,16 +173,21 @@ it('keeps the inverse click while its first save is pending and saves both in or
 })
 
 it('a changed parent count cannot overwrite an optimistic inverse while its save is pending', async () => {
-  const View = example().RecordToggle!
   const response = deferred<RecordValue>()
   const props = { save: vi.fn(() => response.promise), labels, onError: vi.fn() }
   const view = render(
-    react.createElement(View, { ...props, record: { ...initial, enabled: true, count: 1 } }),
+    react.createElement(RecordToggle, {
+      ...props,
+      record: { ...initial, enabled: true, count: 1 },
+    }),
   )
   const button = view.getByRole('button')
   fireEvent.click(button)
   view.rerender(
-    react.createElement(View, { ...props, record: { ...initial, enabled: true, count: 2 } }),
+    react.createElement(RecordToggle, {
+      ...props,
+      record: { ...initial, enabled: true, count: 2 },
+    }),
   )
   expect(button.textContent).toBe('Done 0')
   await act(async () => response.resolve(initial))
@@ -159,21 +195,19 @@ it('a changed parent count cannot overwrite an optimistic inverse while its save
 })
 
 it('a pre-mutation read arriving after the save cannot overwrite the saved query response', async () => {
-  const View = example().CachedRecordToggle as unknown as react.ComponentType<
-    Record<string, unknown>
-  >
   const client = getQueryClient()
   const key = ['habits', 'viewer-a', initial.id]
   client.set(key, initial)
   const stale = deferred<RecordValue>()
-  const props = {
-    queryKey: key,
-    load: () => stale.promise,
-    labels,
-    onError: vi.fn(),
-    save: vi.fn(async () => ({ ...initial, enabled: true, count: 1 })),
-  }
-  const view = render(react.createElement(View, props))
+  const view = render(
+    react.createElement(CachedRecordToggle, {
+      queryKey: key,
+      load: () => stale.promise,
+      labels,
+      onError: vi.fn(),
+      save: vi.fn(async () => ({ ...initial, enabled: true, count: 1 })),
+    }),
+  )
   expect(
     view.queryByRole('button'),
     'the linked hook must see the cache primed by this client',
@@ -197,25 +231,26 @@ it('a pre-mutation read arriving after the save cannot overwrite the saved query
 })
 
 it('counterexample: an idle control accepts a genuinely changed external flag and count', () => {
-  const View = example().RecordToggle!
   const props = { save: vi.fn(), labels, onError: vi.fn() }
-  const view = render(react.createElement(View, { ...props, record: initial }))
+  const view = render(react.createElement(RecordToggle, { ...props, record: initial }))
   view.rerender(
-    react.createElement(View, { ...props, record: { ...initial, enabled: true, count: 7 } }),
+    react.createElement(RecordToggle, {
+      ...props,
+      record: { ...initial, enabled: true, count: 7 },
+    }),
   )
   expect(view.getByRole('button').textContent).toBe('Undo 7')
   expect(props.save).not.toHaveBeenCalled()
 })
 
 it('keeps the action label and count on the saved state without a parent refresh', async () => {
-  const View = example().RecordToggle!
   const save = vi.fn(async (id: string, enabled: boolean) => ({
     id,
     enabled,
     count: enabled ? 1 : 0,
   }))
   const view = render(
-    react.createElement(View, { record: initial, save, labels, onError: vi.fn() }),
+    react.createElement(RecordToggle, { record: initial, save, labels, onError: vi.fn() }),
   )
   const button = view.getByRole('button')
   await act(async () => fireEvent.click(button))
@@ -231,12 +266,16 @@ it('keeps the action label and count on the saved state without a parent refresh
 })
 
 it('reports a rejected save and restores the last server-confirmed flag and count', async () => {
-  const View = example().RecordToggle!
   const response = deferred<RecordValue>()
   const onError = vi.fn(),
     error = new Error('save rejected')
   const view = render(
-    react.createElement(View, { record: initial, labels, onError, save: () => response.promise }),
+    react.createElement(RecordToggle, {
+      record: initial,
+      labels,
+      onError,
+      save: () => response.promise,
+    }),
   )
   fireEvent.click(view.getByRole('button'))
   await act(async () => response.reject(error))
@@ -245,13 +284,16 @@ it('reports a rejected save and restores the last server-confirmed flag and coun
 })
 
 it('a record key change cannot inherit the preceding record pending value', async () => {
-  const View = example().RecordToggle!
   const response = deferred<RecordValue>()
   const props = { labels, onError: vi.fn(), save: () => response.promise }
-  const view = render(react.createElement(View, { ...props, key: 'a', record: initial }))
+  const view = render(react.createElement(RecordToggle, { ...props, key: 'a', record: initial }))
   fireEvent.click(view.getByRole('button'))
   view.rerender(
-    react.createElement(View, { ...props, key: 'b', record: { ...initial, id: 'habit-b' } }),
+    react.createElement(RecordToggle, {
+      ...props,
+      key: 'b',
+      record: { ...initial, id: 'habit-b' },
+    }),
   )
   await act(async () => response.resolve({ ...initial, enabled: true, count: 1 }))
   expect(view.getByRole('button').textContent).toBe('Done 0')

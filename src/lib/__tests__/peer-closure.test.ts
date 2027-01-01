@@ -248,3 +248,173 @@ describe('Wave 25: surgical peer-closure separation for framework-free static-no
     expect(appAdded).toContain('@molecule/app-locales-i18n')
   })
 })
+
+describe('Wave 30 P1-F: required peer closure under --legacy-peer-deps while keeping optional peers optional', () => {
+  it('closes required runtime peers (including @molecule/api-secrets) from registry and installed manifests without pulling optional peers', async () => {
+    const { execFileSync } = await import('node:child_process')
+    const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = await import('node:fs')
+    const { tmpdir } = await import('node:os')
+    const { join } = await import('node:path')
+    const { closeRequiredMoleculePeers, requiredMoleculePeers } = await import('../peer-closure.js')
+    const { declareDependencies, planInjection } = await import('../injector.js')
+    const { runStaticQualityChecks } = await import('../check-quality.js')
+
+    const dir = mkdtempSync(join(tmpdir(), 'mlcl-wave30-legacy-peers-'))
+    try {
+      // Simulate a clean project configured with legacy-peer-deps=true (like every scaffold's .npmrc).
+      writeFileSync(join(dir, '.npmrc'), 'legacy-peer-deps=true\n')
+      mkdirSync(join(dir, 'src'), { recursive: true })
+      writeFileSync(join(dir, 'src', 'index.ts'), 'export const ready = true\n')
+
+      // Install a synthetic provider package that imports `@molecule/api-secrets` (required peer)
+      // and declares `@molecule/api-cache` as an OPTIONAL peer.
+      const pluginName = '@molecule/api-booking-notifier'
+      const pluginDir = join(dir, 'node_modules', '@molecule', 'api-booking-notifier')
+      mkdirSync(pluginDir, { recursive: true })
+      writeFileSync(
+        join(pluginDir, 'package.json'),
+        JSON.stringify({
+          name: pluginName,
+          version: '1.0.0',
+          type: 'module',
+          exports: { '.': './index.js' },
+          peerDependencies: {
+            '@molecule/api-secrets': '^1.0.0',
+            '@molecule/api-cache': '^1.0.0',
+          },
+          peerDependenciesMeta: {
+            '@molecule/api-cache': { optional: true },
+          },
+        }),
+      )
+      writeFileSync(
+        join(pluginDir, 'index.js'),
+        "import { getSecret } from '@molecule/api-secrets'\nexport const readKey = () => getSecret('BOOKING_API_KEY')\n",
+      )
+
+      const manifest: {
+        name: string
+        type: string
+        dependencies: Record<string, string>
+      } = {
+        name: 'booking-api',
+        type: 'module',
+        dependencies: {
+          [pluginName]: '1.0.0',
+        },
+      }
+      writeFileSync(join(dir, 'package.json'), JSON.stringify(manifest, null, 2))
+
+      // 1. Before closing required peers, an isolated Node runtime import fails with ERR_MODULE_NOT_FOUND
+      //    because `--legacy-peer-deps` leaves `@molecule/api-secrets` absent from `node_modules`.
+      const runIsolatedImport = (): { ok: boolean; output: string } => {
+        try {
+          const out = execFileSync(
+            process.execPath,
+            [
+              '--input-type=module',
+              '-e',
+              `import { readKey } from ${JSON.stringify(pluginName)}; console.log(readKey());`,
+            ],
+            { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+          )
+          return { ok: true, output: out.trim() }
+        } catch (err) {
+          const e = err as { stderr?: string; stdout?: string; message?: string }
+          return { ok: false, output: `${e.stderr ?? ''}\n${e.message ?? ''}` }
+        }
+      }
+      const beforeClose = runIsolatedImport()
+      expect(beforeClose.ok).toBe(false)
+      expect(beforeClose.output).toContain('@molecule/api-secrets')
+
+      // 2. check-quality catches missing required runtime peers under legacy-peer-deps=true.
+      const dirtyQuality = runStaticQualityChecks(dir, dir)
+      expect(dirtyQuality.errors.some((e) => e.includes('@molecule/api-secrets'))).toBe(true)
+      expect(dirtyQuality.errors.some((e) => e.includes('@molecule/api-cache'))).toBe(false)
+
+      // 3. requiredMoleculePeers + closeRequiredMoleculePeers close @molecule/api-secrets and its
+      //    required peer @molecule/api-bond, while leaving optional @molecule/api-cache and
+      //    unrequested default provider @molecule/api-secrets-env out!
+      const missing = requiredMoleculePeers([pluginName], undefined, { projectDir: dir })
+      expect(missing).toContain('@molecule/api-secrets')
+      expect(missing).toContain('@molecule/api-bond')
+      expect(missing).not.toContain('@molecule/api-cache')
+      expect(missing).not.toContain('@molecule/api-secrets-env')
+
+      const plan = await planInjection(pluginName, dir)
+      const plannedPeerNames = plan.dependencies
+        .filter((d) => d.type === 'peerDependency')
+        .map((d) => d.name)
+      expect(plannedPeerNames).toContain('@molecule/api-secrets')
+      expect(plannedPeerNames).toContain('@molecule/api-bond')
+      expect(plannedPeerNames).not.toContain('@molecule/api-cache')
+
+      // declareDependencies also closes transitive required @molecule/* peers via peer-closure.ts.
+      const declaredManifest: { dependencies: Record<string, string> } = {
+        dependencies: { [pluginName]: '1.0.0' },
+      }
+      declareDependencies(
+        declaredManifest,
+        [{ name: pluginName, version: '1.0.0', type: 'dependency' }],
+        pluginName,
+        { projectDir: dir },
+      )
+      expect(declaredManifest.dependencies['@molecule/api-secrets']).toBe(
+        getMoleculeVersion('@molecule/api-secrets'),
+      )
+      expect(declaredManifest.dependencies['@molecule/api-bond']).toBe(
+        getMoleculeVersion('@molecule/api-bond'),
+      )
+      expect(declaredManifest.dependencies['@molecule/api-cache']).toBeUndefined()
+
+      // 4. Close the project manifest and install the closed peers into node_modules: runtime import succeeds
+      //    and check-quality passes with zero missing-peer errors.
+      const added = closeRequiredMoleculePeers(manifest, undefined, { projectDir: dir })
+      expect(added).toContain('@molecule/api-secrets')
+      expect(added).toContain('@molecule/api-bond')
+      expect(added).not.toContain('@molecule/api-cache')
+      writeFileSync(join(dir, 'package.json'), JSON.stringify(manifest, null, 2))
+
+      const secretsDir = join(dir, 'node_modules', '@molecule', 'api-secrets')
+      const bondDir = join(dir, 'node_modules', '@molecule', 'api-bond')
+      mkdirSync(secretsDir, { recursive: true })
+      mkdirSync(bondDir, { recursive: true })
+      writeFileSync(
+        join(bondDir, 'package.json'),
+        JSON.stringify({
+          name: '@molecule/api-bond',
+          version: manifest.dependencies['@molecule/api-bond'],
+          type: 'module',
+          exports: { '.': './index.js' },
+        }),
+      )
+      writeFileSync(join(bondDir, 'index.js'), 'export const bonded = true\n')
+      writeFileSync(
+        join(secretsDir, 'package.json'),
+        JSON.stringify({
+          name: '@molecule/api-secrets',
+          version: manifest.dependencies['@molecule/api-secrets'],
+          type: 'module',
+          exports: { '.': './index.js' },
+        }),
+      )
+      writeFileSync(
+        join(secretsDir, 'index.js'),
+        'export const getSecret = (k) => `resolved:${k}`\n',
+      )
+
+      // Isolated Node runtime import now succeeds cleanly!
+      const afterClose = runIsolatedImport()
+      expect(afterClose.ok).toBe(true)
+      expect(afterClose.output).toBe('resolved:BOOKING_API_KEY')
+
+      const cleanQuality = runStaticQualityChecks(dir, dir)
+      expect(cleanQuality.errors.some((e) => e.includes('missing required @molecule/* peer'))).toBe(
+        false,
+      )
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})

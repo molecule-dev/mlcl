@@ -100,7 +100,11 @@ Core packages (`api/core/`, `app/core/`) contain ONLY interfaces and types. Zero
 
 ### 6. Zero Tailwind Outside the Tailwind Bond
 
-The string `"flex"`, `"p-4"`, `"text-sm"`, `"items-center"`, or ANY Tailwind utility class must NEVER appear in any package except `@molecule/app-ui-tailwind` (the ClassMap bond). This includes templates, components, tests, and generated code. If you are writing a `className` with utility classes, you are coupling to Tailwind. Use `getClassMap()` from `@molecule/app-ui` instead. If swapping Tailwind for Bootstrap, only the ClassMap bond should change — nothing else.
+The string `"flex"`, `"p-4"`, `"text-sm"`, `"items-center"`, or ANY Tailwind utility class must NEVER appear in any package except `@molecule/app-ui-tailwind` (the ClassMap bond). This includes templates, components, tests, and generated code (`molecule-local/no-raw-class-names` enforces this). If you are writing a `className` with utility classes, you are coupling to Tailwind. Use `getClassMap()` from `@molecule/app-ui` instead. If swapping Tailwind for Bootstrap, only the ClassMap bond should change, nothing else.
+
+- **Bespoke CSS effects**: define a `@utility` rule in `src/index.css`, declare its name in `src/app-styles.d.ts` (`interface AppStyles`), and call `cm.appStyle('name')`. Use inline `style` only for runtime-computed values (dynamic pixel dimensions or coordinates).
+- **Build-time class discovery**: `@molecule/app-vite-config-default` inspects `cm.*` calls via `classesUsedIn`. Never interpolate class strings or pass open-ended runtime numbers to `cm.*`; pass literals or finite unions/enums.
+- **Module-scope safety**: never call `getClassMap()` at module load (before `bootstrapApp()` bonds the ClassMap). Use getters or functions in module-level lookup objects.
 
 ### 7. No Raw SQL in Handlers
 
@@ -143,6 +147,12 @@ Every exported non-void UI component across all frameworks (`react`, `vue`, `sol
 - **Accept and merge `className?: string`** onto the root element via `cm.cn(..., className)` so consumers can style without wrapping or forking.
 - **Never introduce rigid named component-slot props** (`headerSlot`, `leftSlot`, `footer`, `renderTrigger`, etc.). When a component has multiple visual regions, split it into small composable **compound sub-components** that each accept `children` and `className` so consumers compose freely inside JSX/templates.
 - Enforced on every commit and CI run by `npm run check:component-composability` in `molecule/`.
+
+### 14. Resource Handlers and Tests (Maintainer Notes)
+
+- **Handlers**: access logging via `getLogger()` from `@molecule/api-bond` (never import `@molecule/api-logger` directly). Return `{ error: t(key), errorKey: key }` for API errors and register companion locale bonds in `src/i18n.ts` via `registerLocaleModule(locales)`. Use `authSelf` only on `/users/:id`; for user-owned resources where `:id` is a resource id, load the record in the handler, verify ownership, and return `404` (not `403`, to prevent id enumeration) on mismatch.
+- **Native packages**: `packages/app/native/` packages expose `isSupported()` or `getCapabilities()` for feature detection; React Native providers live in `packages/app/bonds/native/{category}/react-native/`.
+- **Tests**: package tests live in `src/__tests__/*.test.ts` (Vitest) and reuse mocks/fixtures from `@molecule/api-testing`. Always pair `bond()` with `unbond()` or `unbondAll()` in `afterEach` and call `.reset()` on mocks so state never leaks across files; use `vi.resetModules()` with dynamic `import()` for providers that read env vars at module scope.
 
 ---
 
@@ -408,21 +418,17 @@ Common parallelizable tasks:
 
 ---
 
-## Skills — On-Demand Context
+## Skills: On-Demand Context
 
-Detailed guidelines are available as skills. Claude will auto-invoke these when the task matches, or you can invoke manually:
+Internal maintainer skills live in `.agents/skills/` (`.claude` symlinks to `.agents`):
 
-| Skill               | When to Use                                                                                                                                              |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/using-mlcl`       | Using the CLI: create projects, inject, swap, add packages, sync registry/docs, auto-resolution rules, generated project structure, operational pitfalls |
-| `/api-patterns`     | Backend: DataStore, handler rules, routes, schemas, authorizers, resource structure                                                                      |
-| `/app-patterns`     | Frontend: three-layer architecture, UIClassMap, framework swapping, storage, native, features                                                            |
-| `/bond-system`      | The bridge: bond wiring API, provider conformance, API + app interface reference tables                                                                  |
-| `/create-package`   | Creating any new package: naming, placement, module org, metadata, templates                                                                             |
-| `/template-styling` | Working on app templates (ClassMap rules, no raw Tailwind)                                                                                               |
-| `/testing`          | Testing: vitest setup, mock factories, bond mocking, fixtures, handler testing, anti-patterns                                                            |
-| `/cli-development`  | CLI internals: scanner, injector, AI code gen, registry I/O, oclif gotchas (for modifying mlcl itself)                                                   |
-| `/package-registry` | Looking up existing packages, directory layout, category structure                                                                                       |
+| Skill               | When to Use                                                                                    |
+| ------------------- | ---------------------------------------------------------------------------------------------- |
+| `/capability-first` | Before implementing any capability: inspect registry/packages, reuse, adapt, or create cleanly |
+| `/cli-development`  | CLI internals: scanner, injector, templates, registry I/O, oclif build/validation workflow     |
+| `/create-package`   | Creating any new `@molecule/*` package: naming, placement, module layout, exact pins, trust    |
+
+For CLI commands and flags, run `node bin/run.js --help` (or `node bin/run.js <command> --help`). For package contracts and interfaces, read each package's `src/types.ts` and generated `README.md`.
 
 ---
 

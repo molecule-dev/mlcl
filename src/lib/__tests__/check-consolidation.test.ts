@@ -1,5 +1,13 @@
 // @vitest-environment node
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { createServer as createHttpServer } from 'node:http'
 import { createServer as createNetServer, type Server } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -8,10 +16,12 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import {
+  type BrowserPreflightRunner,
   computeBuildOutputDigest,
   computeWorkspaceFingerprints,
   discoverPackages,
   formatCheckReport,
+  groupErrorsByRule,
   invalidateCheckCache,
   recommendedRerunSteps,
   runCheckLocal,
@@ -520,5 +530,565 @@ describe('Wave 28 L4: consolidated check_project verification path', () => {
     const smokePid = Number(readFileSync(serverPidFile, 'utf8'))
     expect(processIsRunning(smokePid)).toBe(false)
     expect(formatCheckReport(res.results, 500)).toContain('PASS serve')
+  })
+
+  it('Wave 30 P1-F: reuses passing lint(fix:true) on unchanged files, invalidates with exact change proof on dependent edits, and summarizes passed steps in targeted rerun recommendations', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'mlcl-wave30-check-proof-'))
+    tempDirs.push(dir)
+    const ranLog = join(dir, '.step-runs.log')
+    const writeStep = (label: string, extra = ''): string =>
+      `node -e "const fs=require('node:fs');fs.appendFileSync('${ranLog}','${label}\\n');${extra}"`
+
+    // Real executable fake eslint bin so `fix: true` triggers `mutatesFiles: true` via `-- --fix`,
+    // mutates `src/bookings.ts` on the first run, and lets downstream steps fingerprint post-fix state.
+    const fakeEslint = [
+      '#!/usr/bin/env node',
+      "const fs = require('node:fs')",
+      "const path = require('node:path')",
+      `fs.appendFileSync(${JSON.stringify(ranLog)}, 'lint\\n')`,
+      "if (process.argv.includes('--fix')) {",
+      "  const target = path.join(process.cwd(), 'src', 'bookings.ts')",
+      "  const current = fs.readFileSync(target, 'utf8')",
+      "  if (current.includes(';')) fs.writeFileSync(target, current.replace(/;/g, ''))",
+      '}',
+      '',
+    ].join('\n')
+
+    const root = makeFixture({
+      'package.json': JSON.stringify({
+        name: 'booking-app',
+        scripts: {
+          typecheck: writeStep('typecheck'),
+          lint: 'eslint .',
+          build: writeStep(
+            'build',
+            "fs.mkdirSync('dist',{recursive:true});fs.writeFileSync('dist/bundle.js',fs.readFileSync('src/bookings.ts','utf8'));",
+          ),
+          test: writeStep('unit', "console.log('Tests  6 passed (6)');"),
+        },
+      }),
+      'node_modules/.bin/eslint': fakeEslint,
+      'tsconfig.json': JSON.stringify({ compilerOptions: { strict: true } }),
+      'src/bookings.ts': 'export const slots = 4;\n',
+      'src/__tests__/bookings.test.ts': 'export const ok = true\n',
+      'README.md': '# Booking App\n',
+    })
+    chmodSync(join(root, 'node_modules', '.bin', 'eslint'), 0o755)
+
+    const countRuns = (label: string): number =>
+      existsSync(ranLog)
+        ? readFileSync(ranLog, 'utf8')
+            .trim()
+            .split('\n')
+            .filter((line) => line === label).length
+        : 0
+
+    // 1. Cold run with fix: true executes mutating lint (fixing src/bookings.ts) + downstream steps.
+    const r1 = await runCheckLocal(
+      root,
+      { steps: ['typecheck', 'lint', 'build', 'unit'], fix: true },
+      { budgetMs: 30_000 },
+    )
+    if ('error' in r1) throw new Error(r1.error)
+    expect(r1.ok, r1.report).toBe(true)
+    expect(readFileSync(join(root, 'src', 'bookings.ts'), 'utf8')).toBe('export const slots = 4\n')
+    expect(countRuns('lint')).toBe(1)
+    expect(countRuns('typecheck')).toBe(1)
+    expect(countRuns('build')).toBe(1)
+    expect(countRuns('unit')).toBe(1)
+
+    // 2. Unchanged rerun with fix: true reuses ALL four passing steps (including mutating lint!).
+    const r2 = await runCheckLocal(
+      root,
+      { steps: ['typecheck', 'lint', 'build', 'unit'], fix: true },
+      { budgetMs: 30_000 },
+    )
+    if ('error' in r2) throw new Error(r2.error)
+    expect(r2.ok, r2.report).toBe(true)
+    expect(r2.results.every((s) => s.status === 'passed' && s.reused === true)).toBe(true)
+    expect(r2.report).toContain('4 reused')
+    expect(r2.report).not.toContain('\u2014')
+    expect(countRuns('lint')).toBe(1)
+    expect(countRuns('typecheck')).toBe(1)
+    expect(countRuns('build')).toBe(1)
+    expect(countRuns('unit')).toBe(1)
+
+    // 3. Test-only edit invalidates dependent steps with concise "test source changed" proof.
+    writeFileSync(join(root, 'src', '__tests__', 'bookings.test.ts'), 'export const ok = 2\n')
+    const r3 = await runCheckLocal(
+      root,
+      { steps: ['typecheck', 'lint', 'build', 'unit'], fix: true },
+      { budgetMs: 30_000 },
+    )
+    if ('error' in r3) throw new Error(r3.error)
+    expect(r3.ok, r3.report).toBe(true)
+    expect(r3.results.find((s) => s.kind === 'unit')?.rerunReason).toContain('test source changed')
+    expect(r3.report).toContain('re-ran (test source changed)')
+    expect(r3.report).not.toContain('\u2014')
+
+    // 4. Docs-only edit reuses typecheck/build/unit and re-runs ONLY lint with "docs changed" proof!
+    writeFileSync(join(root, 'README.md'), '# Booking App\n\nUpdated.\n')
+    const r4 = await runCheckLocal(
+      root,
+      { steps: ['typecheck', 'lint', 'build', 'unit'], fix: true },
+      { budgetMs: 30_000 },
+    )
+    if ('error' in r4) throw new Error(r4.error)
+    expect(r4.ok, r4.report).toBe(true)
+    expect(r4.results.find((s) => s.kind === 'lint')?.reused).toBeUndefined()
+    expect(r4.results.find((s) => s.kind === 'lint')?.rerunReason).toBe('docs changed')
+    expect(r4.results.find((s) => s.kind === 'typecheck')?.reused).toBe(true)
+    expect(r4.results.find((s) => s.kind === 'build')?.reused).toBe(true)
+    expect(r4.results.find((s) => s.kind === 'unit')?.reused).toBe(true)
+    expect(r4.report).toContain('3 reused, 1 re-ran')
+    expect(r4.report).toContain('re-ran (docs changed)')
+
+    // 5. Targeted rerun recommendation names already-passing steps concisely alongside the failed step.
+    const partialReport = formatCheckReport(
+      [
+        {
+          kind: 'typecheck',
+          name: 'typecheck (app)',
+          status: 'passed',
+          durationMs: 0,
+          errors: [],
+          errorTotal: 0,
+          reused: true,
+          reuseReason: 'unchanged workspace inputs',
+          logPath: '',
+        },
+        {
+          kind: 'lint',
+          name: 'lint (app)',
+          status: 'failed',
+          durationMs: 220,
+          errors: ['src/App.tsx:4: unused import'],
+          errorTotal: 1,
+          rerunReason: 'app source changed',
+          logPath: '',
+        },
+        {
+          kind: 'unit',
+          name: 'unit (app)',
+          status: 'passed',
+          durationMs: 310,
+          errors: [],
+          errorTotal: 0,
+          summary: 'Tests 6 passed (6)',
+          logPath: '',
+        },
+      ],
+      530,
+    )
+    expect(partialReport).toContain('re-ran (app source changed)')
+    expect(partialReport).toContain('Rerun only failed steps:')
+    expect(partialReport).toContain('--steps lint')
+    expect(partialReport).toContain('Passed (reused if unchanged): typecheck (app), unit (app).')
+    expect(partialReport).not.toContain('\u2014')
+  })
+
+  it('Wave 31: reuses unchanged API and test-excluding build steps across test-only edits while failing closed when app imports tests or contracts change, and emits minimal failed-step rerun guidance', async () => {
+    const logDir = mkdtempSync(join(tmpdir(), 'mlcl-wave31-check-reuse-'))
+    tempDirs.push(logDir)
+    const ranLog = join(logDir, '.runs.log')
+    const logBin = (label: string, extra = ''): string =>
+      [
+        '#!/usr/bin/env node',
+        "const fs = require('node:fs')",
+        `fs.appendFileSync(${JSON.stringify(ranLog)}, ${JSON.stringify(`${label}\n`)})`,
+        extra,
+        '',
+      ].join('\n')
+
+    const root = makeFixture({
+      'package.json': JSON.stringify({
+        name: 'fullstack-reuse-demo',
+        private: true,
+        workspaces: ['api', 'app'],
+      }),
+      'README.md': '# Reuse Demo\n',
+      'node_modules/.bin/tsc': logBin(
+        'tsc',
+        "if (process.cwd().endsWith('/api') && process.argv.includes('tsconfig.build.json')) { fs.mkdirSync('dist',{recursive:true}); fs.writeFileSync('dist/index.js','export const ok=1\\n'); }",
+      ),
+      'node_modules/.bin/vite': logBin(
+        'vite',
+        "fs.mkdirSync('dist',{recursive:true}); fs.writeFileSync('dist/index.html','<h1>app</h1>');",
+      ),
+      'api/package.json': JSON.stringify({
+        name: 'reuse-api',
+        scripts: {
+          typecheck: 'tsc --noEmit',
+          lint: `node -e "require('node:fs').appendFileSync('${ranLog}', 'lint-api\\n')"`,
+          build: 'tsc -p tsconfig.build.json',
+          test: `node -e "require('node:fs').appendFileSync('${ranLog}', 'unit-api\\n'); console.log('Tests  3 passed (3)')"`,
+        },
+        dependencies: { '@molecule/api-http': '1.0.0' },
+      }),
+      'api/tsconfig.json': JSON.stringify({
+        compilerOptions: { strict: true, noEmit: true },
+        include: ['src'],
+      }),
+      'api/tsconfig.build.json': JSON.stringify({
+        compilerOptions: { strict: true, outDir: 'dist' },
+        include: ['src'],
+        exclude: ['src/**/__tests__/**', 'src/**/*.test.ts', 'src/**/*.spec.ts'],
+      }),
+      'api/src/types/contracts.ts': 'export interface NoteDto { id: string; title: string }\n',
+      'api/src/index.ts': "export type { NoteDto } from './types/contracts.js'\n",
+      'api/src/__tests__/notes.test.ts': 'export const apiTest = 1\n',
+      'app/package.json': JSON.stringify({
+        name: 'reuse-app',
+        scripts: {
+          typecheck: 'tsc --noEmit',
+          lint: `node -e "require('node:fs').appendFileSync('${ranLog}', 'lint-app\\n')"`,
+          build: 'tsc --noEmit && vite build',
+          test: `node -e "require('node:fs').appendFileSync('${ranLog}', 'unit-app\\n'); console.log('Tests  4 passed (4)')"`,
+        },
+        dependencies: { react: '19.0.0', '@molecule/app-ui-react': '1.0.0' },
+      }),
+      'app/tsconfig.json': JSON.stringify({
+        compilerOptions: { strict: true, noEmit: true },
+        include: ['src'],
+      }),
+      'app/src/types/api.d.ts': "export type * from '../../../api/src/types/contracts.js'\n",
+      'app/src/App.tsx': 'export function App() { return null }\n',
+      'app/src/__tests__/app.test.tsx': 'export const appTest = 1\n',
+    })
+    chmodSync(join(root, 'node_modules', '.bin', 'tsc'), 0o755)
+    chmodSync(join(root, 'node_modules', '.bin', 'vite'), 0o755)
+
+    // 1. Cold full run populates cache for both api and app.
+    const cold = await runCheckLocal(
+      root,
+      { steps: ['typecheck', 'lint', 'build', 'unit'] },
+      { budgetMs: 30_000 },
+    )
+    if ('error' in cold) throw new Error(cold.error)
+    expect(cold.ok, cold.report).toBe(true)
+
+    // 2. Test-only edit in `app/src/__tests__/app.test.tsx`:
+    //    - ALL api steps (`typecheck (api)`, `lint (api)`, `build (api)`, `unit (api)`) MUST be reused!
+    //    - `build (app)` (`vite build`, test-excluding) MUST also be reused!
+    //    - ONLY `typecheck (app)`, `lint (app)`, `unit (app)` re-run with `test source changed`.
+    writeFileSync(
+      join(root, 'app', 'src', '__tests__', 'app.test.tsx'),
+      'export const appTest = 2\n',
+    )
+    const afterAppTestEdit = await runCheckLocal(
+      root,
+      { steps: ['typecheck', 'lint', 'build', 'unit'] },
+      { budgetMs: 30_000 },
+    )
+    if ('error' in afterAppTestEdit) throw new Error(afterAppTestEdit.error)
+    expect(afterAppTestEdit.ok, afterAppTestEdit.report).toBe(true)
+    const byName = (
+      res: typeof afterAppTestEdit,
+      name: string,
+    ): (typeof afterAppTestEdit.results)[number] | undefined =>
+      res.results.find((s) => s.name === name)
+    expect(byName(afterAppTestEdit, 'typecheck (api)')?.reused).toBe(true)
+    expect(byName(afterAppTestEdit, 'lint (api)')?.reused).toBe(true)
+    expect(byName(afterAppTestEdit, 'build (api)')?.reused).toBe(true)
+    expect(byName(afterAppTestEdit, 'unit (api)')?.reused).toBe(true)
+    expect(byName(afterAppTestEdit, 'build (app)')?.reused).toBe(true)
+    expect(byName(afterAppTestEdit, 'typecheck (app)')?.reused).toBeUndefined()
+    expect(byName(afterAppTestEdit, 'lint (app)')?.reused).toBeUndefined()
+    expect(byName(afterAppTestEdit, 'unit (app)')?.reused).toBeUndefined()
+    expect(byName(afterAppTestEdit, 'unit (app)')?.rerunReason).toBe('test source changed')
+
+    // 3. Test-only edit in `api/src/__tests__/notes.test.ts`:
+    //    - ALL app steps (`typecheck (app)`, `lint (app)`, `build (app)`, `unit (app)`) MUST be reused!
+    //    - `build (api)` (`tsc -p tsconfig.build.json`, excludes tests) MUST also be reused!
+    writeFileSync(
+      join(root, 'api', 'src', '__tests__', 'notes.test.ts'),
+      'export const apiTest = 2\n',
+    )
+    const afterApiTestEdit = await runCheckLocal(
+      root,
+      { steps: ['typecheck', 'lint', 'build', 'unit'] },
+      { budgetMs: 30_000 },
+    )
+    if ('error' in afterApiTestEdit) throw new Error(afterApiTestEdit.error)
+    expect(afterApiTestEdit.ok, afterApiTestEdit.report).toBe(true)
+    expect(byName(afterApiTestEdit, 'typecheck (app)')?.reused).toBe(true)
+    expect(byName(afterApiTestEdit, 'lint (app)')?.reused).toBe(true)
+    expect(byName(afterApiTestEdit, 'build (app)')?.reused).toBe(true)
+    expect(byName(afterApiTestEdit, 'unit (app)')?.reused).toBe(true)
+    expect(byName(afterApiTestEdit, 'build (api)')?.reused).toBe(true)
+    expect(byName(afterApiTestEdit, 'typecheck (api)')?.reused).toBeUndefined()
+    expect(byName(afterApiTestEdit, 'lint (api)')?.reused).toBeUndefined()
+    expect(byName(afterApiTestEdit, 'unit (api)')?.reused).toBeUndefined()
+
+    // 4. Shared DTO edit (`api/src/types/contracts.ts`) invalidates BOTH api and app builds/typechecks!
+    writeFileSync(
+      join(root, 'api', 'src', 'types', 'contracts.ts'),
+      'export interface NoteDto { id: string; title: string; archived?: boolean }\n',
+    )
+    const afterDtoEdit = await runCheckLocal(
+      root,
+      { steps: ['typecheck', 'lint', 'build', 'unit'] },
+      { budgetMs: 30_000 },
+    )
+    if ('error' in afterDtoEdit) throw new Error(afterDtoEdit.error)
+    expect(afterDtoEdit.ok, afterDtoEdit.report).toBe(true)
+    expect(byName(afterDtoEdit, 'build (api)')?.reused).toBeUndefined()
+    expect(byName(afterDtoEdit, 'build (app)')?.reused).toBeUndefined()
+    expect(byName(afterDtoEdit, 'typecheck (app)')?.reused).toBeUndefined()
+
+    // 5. Fail-closed counterexample: when production source imports a test file, editing that test
+    //    MUST invalidate `build (app)`.
+    writeFileSync(
+      join(root, 'app', 'src', 'App.tsx'),
+      "import { appTest } from './__tests__/app.test.js'\nexport function App() { return appTest }\n",
+    )
+    const withTestImport = await runCheckLocal(
+      root,
+      { steps: ['typecheck', 'lint', 'build', 'unit'] },
+      { budgetMs: 30_000 },
+    )
+    if ('error' in withTestImport) throw new Error(withTestImport.error)
+    writeFileSync(
+      join(root, 'app', 'src', '__tests__', 'app.test.tsx'),
+      'export const appTest = 3\n',
+    )
+    const afterImportedTestEdit = await runCheckLocal(
+      root,
+      { steps: ['typecheck', 'lint', 'build', 'unit'] },
+      { budgetMs: 30_000 },
+    )
+    if ('error' in afterImportedTestEdit) throw new Error(afterImportedTestEdit.error)
+    expect(byName(afterImportedTestEdit, 'build (app)')?.reused).toBeUndefined()
+
+    // 6. Exact minimal failed-step rerun guidance includes `--fix` only when lint failed and reminds
+    //    to run full verification once settled (reusing unchanged passed steps).
+    const lintFailReport = formatCheckReport(
+      [
+        {
+          kind: 'typecheck',
+          name: 'typecheck (api)',
+          status: 'passed',
+          durationMs: 0,
+          errors: [],
+          errorTotal: 0,
+          reused: true,
+          logPath: '',
+        },
+        {
+          kind: 'lint',
+          name: 'lint (app)',
+          status: 'failed',
+          durationMs: 120,
+          errors: ['src/App.tsx:1: formatting'],
+          errorTotal: 1,
+          logPath: '',
+        },
+      ],
+      120,
+    )
+    expect(lintFailReport).toContain('--steps lint --fix')
+    expect(lintFailReport).toContain('Finish with full verification once fixed')
+    expect(lintFailReport).not.toContain('\u2014')
+
+    const unitFailReport = formatCheckReport(
+      [
+        {
+          kind: 'build',
+          name: 'build (app)',
+          status: 'passed',
+          durationMs: 0,
+          errors: [],
+          errorTotal: 0,
+          reused: true,
+          logPath: '',
+        },
+        {
+          kind: 'unit',
+          name: 'unit (app)',
+          status: 'failed',
+          durationMs: 180,
+          errors: ['AssertionError: expected 1 to be 2'],
+          errorTotal: 1,
+          logPath: '',
+        },
+      ],
+      180,
+    )
+    expect(unitFailReport).toContain('--steps unit')
+    expect(unitFailReport).not.toContain('--steps unit --fix')
+    expect(unitFailReport).toContain('Finish with full verification once fixed')
+    expect(unitFailReport).not.toContain('\u2014')
+  })
+
+  it('Wave 34 P0.5: coalesces duplicate browser readiness checks between preflight-browser and e2e (and separates distinct browser targets)', async () => {
+    const root = makeFixture({
+      'package.json': JSON.stringify({
+        name: 'browser-coalesce-demo',
+        scripts: { 'test:e2e': 'node e2e-ok.cjs' },
+      }),
+      'playwright.config.ts':
+        "export default { projects: [{ name: 'chromium', use: { browserName: 'chromium' } }, { name: 'firefox', use: { browserName: 'firefox' } }] }\n",
+      'e2e-ok.cjs': "console.log('  1 passed (0.1s)')\n",
+    })
+
+    // 1. Matching scope: preflight-browser + e2e invokes the readiness runner ONCE.
+    let matchingCalls = 0
+    const matchingRunner: BrowserPreflightRunner = async () => {
+      matchingCalls++
+      return {
+        ok: true,
+        browser: 'chromium',
+        detail: 'Playwright chromium ready',
+        autoInstalled: false,
+      }
+    }
+    const coalesced = await runCheckLocal(
+      root,
+      { steps: ['preflight-browser', 'e2e'] },
+      { budgetMs: 30_000, browserPreflightRunner: matchingRunner },
+    )
+    if ('error' in coalesced) throw new Error(coalesced.error)
+    expect(coalesced.ok).toBe(true)
+    expect(matchingCalls).toBe(1)
+    expect(coalesced.results.find((r) => r.kind === 'preflight-browser')?.status).toBe('passed')
+    expect(coalesced.results.find((r) => r.kind === 'e2e')?.status).toBe('passed')
+
+    // 2. Negative control: when e2e selects a non-default browser project (`--project=firefox`
+    //    where `firefox` has `default: false`), preflight-browser only verified `chromium`, so
+    //    `e2e` MUST run a separate readiness probe for `firefox` (2 calls).
+    const mismatchRoot = makeFixture({
+      'package.json': JSON.stringify({
+        name: 'browser-mismatch-demo',
+        scripts: { 'test:e2e': 'playwright test --project=firefox && node e2e-ok.cjs' },
+      }),
+      'playwright.config.ts':
+        "export default { projects: [{ name: 'chromium', use: { browserName: 'chromium' } }, { name: 'firefox', default: false, use: { browserName: 'firefox' } }] }\n",
+      'e2e-ok.cjs': "console.log('  1 passed (0.1s)')\n",
+    })
+    let mismatchCalls = 0
+    const mismatchRunner: BrowserPreflightRunner = async (_r, step) => {
+      mismatchCalls++
+      const cmd = 'command' in step && typeof step.command === 'string' ? step.command : ''
+      if (cmd.includes('test:e2e')) {
+        return {
+          ok: false,
+          reason: 'missing-binary',
+          browser: 'firefox',
+          detail: 'Playwright firefox executable is not installed.',
+          autoInstalled: false,
+        }
+      }
+      return {
+        ok: true,
+        browser: 'chromium',
+        detail: 'Playwright chromium ready',
+        autoInstalled: false,
+      }
+    }
+    const separated = await runCheckLocal(
+      mismatchRoot,
+      { steps: ['preflight-browser', 'e2e'] },
+      { budgetMs: 30_000, browserPreflightRunner: mismatchRunner },
+    )
+    if ('error' in separated) throw new Error(separated.error)
+    expect(mismatchCalls).toBe(2)
+    expect(separated.results.find((r) => r.kind === 'preflight-browser')?.status).toBe('passed')
+    expect(separated.results.find((r) => r.kind === 'e2e')?.status).toBe('error')
+  })
+
+  it('Wave 34 P1.3: groups repeated findings by rule with exact locations and concise excerpts, reports unchanged vs invalidated steps, and keeps passing reports compact', () => {
+    const dir = makeFixture({
+      'src/Page.tsx': [
+        'export function Page() {',
+        '  const broken: number = "not-a-number"',
+        '  return <div>{broken}</div>',
+        '}',
+      ].join('\n'),
+    })
+
+    // 1. Repeated ESLint rule findings collapse into one line with all exact file:line locations,
+    //    while single TS error appends the exact trimmed source line from disk.
+    const grouped = groupErrorsByRule(
+      [
+        'src/A.tsx:10: Avoid raw Tailwind classes; use getClassMap() (@molecule/no-raw-tailwind)',
+        'src/B.tsx:24: Avoid raw Tailwind classes; use getClassMap() (@molecule/no-raw-tailwind)',
+        'src/C.tsx:31: Avoid raw Tailwind classes; use getClassMap() (@molecule/no-raw-tailwind)',
+        "src/Page.tsx:2: TS2322 Type 'string' is not assignable to type 'number'.",
+      ],
+      { root: dir, dir, includeExcerpt: true },
+    )
+    expect(grouped.coveredCount).toBe(4)
+    expect(grouped.lines).toHaveLength(2)
+    expect(grouped.lines[0]).toContain('src/A.tsx:10, src/B.tsx:24, src/C.tsx:31 (3x)')
+    expect(grouped.lines[0]).toContain('@molecule/no-raw-tailwind')
+    expect(grouped.lines[1]).toContain('src/Page.tsx:2: TS2322')
+    expect(grouped.lines[1]).toContain('const broken: number = "not-a-number"')
+
+    // 2. Report shows unchanged passed steps (reused), invalidated steps (re-ran + Invalidated:),
+    //    zero em-dashes, and compact clean passing output.
+    const mixedFail = formatCheckReport(
+      [
+        {
+          kind: 'typecheck',
+          name: 'typecheck (api)',
+          status: 'passed',
+          durationMs: 0,
+          errors: [],
+          errorTotal: 0,
+          reused: true,
+          reuseReason: 'unchanged workspace inputs',
+          logPath: '',
+        },
+        {
+          kind: 'lint',
+          name: 'lint (app)',
+          status: 'failed',
+          durationMs: 140,
+          errors: [
+            'src/A.tsx:10: Avoid raw Tailwind classes (@molecule/no-raw-tailwind)',
+            'src/B.tsx:24: Avoid raw Tailwind classes (@molecule/no-raw-tailwind)',
+          ],
+          errorTotal: 2,
+          rerunReason: 'app source changed',
+          logPath: '/tmp/lint.log',
+        },
+      ],
+      140,
+    )
+    expect(mixedFail).toContain('1 passed (1 reused, 1 re-ran)')
+    expect(mixedFail).toContain('re-ran (app source changed)')
+    expect(mixedFail).toContain('src/A.tsx:10, src/B.tsx:24 (2x)')
+    expect(mixedFail).toContain('Invalidated: lint (app) (app source changed)')
+    expect(mixedFail).not.toContain('more in the full log')
+    expect(mixedFail).not.toContain('\u2014')
+
+    // 3. Clean cold pass stays compact with no extra noise.
+    const cleanPass = formatCheckReport(
+      [
+        {
+          kind: 'typecheck',
+          name: 'typecheck',
+          status: 'passed',
+          durationMs: 300,
+          errors: [],
+          errorTotal: 0,
+          logPath: '',
+        },
+        {
+          kind: 'unit',
+          name: 'unit',
+          status: 'passed',
+          durationMs: 400,
+          errors: [],
+          errorTotal: 0,
+          summary: 'Tests 12 passed (12)',
+          logPath: '',
+        },
+      ],
+      700,
+    )
+    expect(cleanPass.split('\n')).toHaveLength(3)
+    expect(cleanPass).not.toContain('Invalidated:')
+    expect(cleanPass).not.toContain('\u2014')
   })
 })

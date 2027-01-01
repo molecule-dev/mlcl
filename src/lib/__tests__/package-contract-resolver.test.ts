@@ -31,10 +31,14 @@ import {
   CONTRACT_SINGLE_MAX_CHARS,
   CONTRACT_TARGETED_BATCH_DEFAULT_MAX_CHARS,
   CONTRACT_TARGETED_BATCH_HARD_MAX_CHARS,
+  DOC_ALLOWANCE_TYPES_VIEW,
   DOC_BATCH_HARD_MAX_CHARS,
   DOC_MAX_CHARS_HARD_CAP,
+  DOC_SERIALIZED_TYPES_SINGLE_BYTES,
+  findClosestSymbols,
   normalizePackageDocRequests,
   type PackageContract,
+  rankMissingSymbolCandidates,
   resolveDocBatchBudgets,
   resolveReadPackageDocRawInputs,
 } from '../package-contract.js'
@@ -45,9 +49,12 @@ import {
 } from '../package-contract-renderer.js'
 import {
   clearPackageContractCache,
+  indexCommentFreeDeclarations,
   resolveInstalledPackageRoot,
+  resolveMissingSymbolOwners,
   resolvePackageContract,
   resolvePackageContractAsync,
+  resolvePackageTypesView,
 } from '../package-contract-resolver.js'
 
 const tempRoots: string[] = []
@@ -3226,7 +3233,8 @@ describe('package contract resolver & renderer', () => {
       { name: '@acme/heavy-sibling', symbols: ['runHeavy'] },
       { fromDir: ws },
     )
-    // Miss remains explicit (never silently substitutes CreateWorkerOptions into symbols[]).
+    // Miss remains explicit (never silently substitutes CreateWorkerOptions into symbols[]),
+    // while Wave 30 immediately surfaces the ranked replacement declaration with its subpath import.
     expect(pipelineContract.symbols.map((s) => s.name)).toEqual(['submitJob'])
     const tightBatch = renderPackageContractsBatch([pipelineContract, heavyContract], {
       maxChars: 1_200,
@@ -3235,7 +3243,8 @@ describe('package contract resolver & renderer', () => {
     expect(tightBatch.length).toBeLessThanOrEqual(1_200)
     expect(tightBatch).toContain('Missing export: "WorkerOptions"')
     expect(tightBatch).toContain('./worker: CreateWorkerOptions')
-    expect(tightBatch).not.toContain('interface CreateWorkerOptions {')
+    expect(tightBatch).toContain('Closest replacement for missing "WorkerOptions"')
+    expect(tightBatch).toContain('interface CreateWorkerOptions {')
 
     // 3. Nested `max_chars` entry ceilings cap ONLY their entry and redistribute surplus to siblings.
     const innerCapped = renderPackageContractsBatch([heavyContract, pipelineContract], {
@@ -3500,14 +3509,15 @@ describe('package contract resolver & renderer', () => {
   })
 
   it('Wave 29 L1: enforces single 7,800 cap, bare 6,000 batch default, explicit detailed 15,600 batch ceiling, direct generic alias priority, runnable example priority, and missing vs depth vs budget distinctions', () => {
-    // 1. Budget allocation policy (Wave 29d): single <= 7,800 (2,000 bare prospective, 3,000 bare installed,
-    //    4,000+600*(k-1) targeted, 4,000 section/search, 7,800 full), automatic batch soft ceiling 16,000,
-    //    expanded batch hard ceiling 24,000 when sum(requiredFloors) > 16,000, serialized caps 10k / 32k.
+    // 1. Budget allocation policy (Wave 30): single <= 7,800 (2,000 bare prospective, 3,000 bare installed,
+    //    4,000+600*(k-1) targeted, 4,000 section/search, 7,800 full), normal multi-package batch soft ceiling
+    //    7,200 (<= 8,000 serialized), expanded hard ceiling 24,000 / 32,000 serialized for explicit view: "full"
+    //    or large targeted requests.
     expect(DOC_MAX_CHARS_HARD_CAP).toBe(7_800)
     expect(CONTRACT_SINGLE_HARD_MAX_CHARS).toBe(7_800)
-    expect(CONTRACT_PROSPECTIVE_BATCH_MAX_CHARS).toBe(16_000)
-    expect(CONTRACT_BATCH_MAX_CHARS).toBe(16_000)
-    expect(CONTRACT_TARGETED_BATCH_DEFAULT_MAX_CHARS).toBe(16_000)
+    expect(CONTRACT_PROSPECTIVE_BATCH_MAX_CHARS).toBe(7_200)
+    expect(CONTRACT_BATCH_MAX_CHARS).toBe(7_200)
+    expect(CONTRACT_TARGETED_BATCH_DEFAULT_MAX_CHARS).toBe(7_200)
     expect(CONTRACT_TARGETED_BATCH_HARD_MAX_CHARS).toBe(24_000)
     expect(DOC_BATCH_HARD_MAX_CHARS).toBe(24_000)
     expect(CONTRACT_BATCH_HARD_MAX_CHARS).toBe(24_000)
@@ -3526,51 +3536,67 @@ describe('package contract resolver & renderer', () => {
     expect(singleBig.totalBudget).toBe(7_800)
     expect(singleBig.entryCaps).toEqual([7_800])
 
-    // Bare multi-package batches scale cleanly with package count up to 16,000 soft ceiling:
-    // installed = min(16_000, 3_000 * count), prospective = min(16_000, 2_000 * count).
+    // Bare multi-package batches scale cleanly up to the Wave 30 normal batch soft ceiling (7,200 doc / 8,000 serialized):
+    // installed = min(7_200, 3_000 * count), prospective = min(7_200, 2_000 * count).
     for (const count of [2, 4, 6]) {
       const bareBatch = resolveDocBatchBudgets(
         Array.from({ length: count }, () => ({})),
         undefined,
         budgetDefaults,
       )
-      expect(bareBatch.totalBudget).toBe(Math.min(16_000, 3_000 * count))
+      expect(bareBatch.totalBudget).toBe(Math.min(7_200, 3_000 * count))
+      expect(bareBatch.serializedCap).toBe(8_000)
 
       const bareProspective = resolveDocBatchBudgets(
         Array.from({ length: count }, () => ({ prospective: true })),
         undefined,
         budgetDefaults,
       )
-      expect(bareProspective.totalBudget).toBe(Math.min(16_000, 2_000 * count))
+      expect(bareProspective.totalBudget).toBe(Math.min(7_200, 2_000 * count))
+      expect(bareProspective.serializedCap).toBe(8_000)
     }
 
-    // Targeted symbols batches scale per item allowance up to 16,000 soft ceiling;
-    // explicit per-item ceilings stay honored without expanding single items past 7,800.
+    // Normal mixed/compact targeted batches stay <= 7,200 doc / <= 8,000 serialized chars;
+    // explicit `fullView: true` or large targeted (>= 4 selectors) batches expand cleanly up to 24,000 / 32,000.
     const twoDetailed = resolveDocBatchBudgets(
       [{ symbols: ['a'] }, { symbols: ['b'] }],
       undefined,
       budgetDefaults,
     )
-    expect(twoDetailed.totalBudget).toBe(8_000)
+    expect(twoDetailed.totalBudget).toBe(7_200)
+    expect(twoDetailed.serializedCap).toBe(8_000)
 
     const fourExplicitContracts = resolveDocBatchBudgets(
       [{ symbols: ['a'] }, { sections: ['Usage'] }, { search: ['retry'] }, { symbols: ['d'] }],
       undefined,
       budgetDefaults,
     )
-    expect(fourExplicitContracts.totalBudget).toBe(16_000)
-    expect(fourExplicitContracts.entryCaps).toEqual([7_800, 7_800, 7_800, 7_800])
+    expect(fourExplicitContracts.totalBudget).toBe(7_200)
+    expect(fourExplicitContracts.serializedCap).toBe(8_000)
 
-    const fourDetailed = resolveDocBatchBudgets(
+    // Wave 31: default detailed/targeted batches stay compact <= 7,200 doc / <= 8,000 serialized
+    // even with >= 4 selectors, view: "full", or oversized per-entry/outer max_chars; expanded
+    // budgets up to 24,000 / 32,000 flow only on explicit continuation.
+    const fourDetailedDefault = resolveDocBatchBudgets(
       [{ symbols: ['a'] }, { sections: ['Usage'] }, { search: ['retry'] }, { fullView: true }],
       undefined,
       budgetDefaults,
     )
-    expect(fourDetailed.totalBudget).toBe(16_000)
+    expect(fourDetailedDefault.totalBudget).toBe(7_200)
+    expect(fourDetailedDefault.serializedCap).toBe(8_000)
+    expect(fourDetailedDefault.expandedBatch).toBeUndefined()
+
+    const fourDetailed = resolveDocBatchBudgets(
+      [{ symbols: ['a'] }, { sections: ['Usage'] }, { search: ['retry'] }, { fullView: true }],
+      undefined,
+      { ...budgetDefaults, explicitContinuation: true },
+    )
+    expect(fourDetailed.totalBudget).toBe(19_800)
+    expect(fourDetailed.serializedCap).toBe(32_000)
     expect(fourDetailed.entryCaps).toEqual([7_800, 7_800, 7_800, 7_800])
 
-    // Per-entry maxChars ceilings cap entries while batch soft ceiling stays <= 16,000.
-    const sixPerEntryCaps = resolveDocBatchBudgets(
+    // Large targeted batch stays <= 7,200/8,000 by default and expands cleanly on explicit continuation.
+    const sixPerEntryCapsDefault = resolveDocBatchBudgets(
       [
         { symbols: ['a'], maxChars: 4_500 },
         { symbols: ['b'], maxChars: 4_000 },
@@ -3582,10 +3608,26 @@ describe('package contract resolver & renderer', () => {
       undefined,
       budgetDefaults,
     )
-    expect(sixPerEntryCaps.totalBudget).toBe(16_000)
+    expect(sixPerEntryCapsDefault.totalBudget).toBe(7_200)
+    expect(sixPerEntryCapsDefault.serializedCap).toBe(8_000)
+
+    const sixPerEntryCaps = resolveDocBatchBudgets(
+      [
+        { symbols: ['a'], maxChars: 4_500 },
+        { symbols: ['b'], maxChars: 4_000 },
+        { symbols: ['c'], maxChars: 3_500 },
+        { symbols: ['d'], maxChars: 3_500 },
+        { symbols: ['e'], maxChars: 3_000 },
+        { symbols: ['f'], maxChars: 2_500 },
+      ],
+      undefined,
+      { ...budgetDefaults, explicitContinuation: true },
+    )
+    expect(sixPerEntryCaps.totalBudget).toBe(21_000)
+    expect(sixPerEntryCaps.serializedCap).toBe(32_000)
     expect(sixPerEntryCaps.entryCaps).toEqual([4_500, 4_000, 3_500, 3_500, 3_000, 2_500])
 
-    // Explicit outer max_chars remains authoritative (bounded by sum of explicit item caps if all set).
+    // Explicit outer max_chars above 7,200 is clamped on default batches and honored on explicit continuation.
     const rawOuter15k = resolveReadPackageDocRawInputs({
       max_chars: 15_600,
       packages: [
@@ -3596,7 +3638,13 @@ describe('package contract resolver & renderer', () => {
     expect(rawOuter15k.ok).toBe(true)
     if (rawOuter15k.ok) {
       const norm = normalizePackageDocRequests(rawOuter15k.inputs)
-      const resolved = resolveDocBatchBudgets(norm, 15_600, budgetDefaults)
+      const resolvedDefault = resolveDocBatchBudgets(norm, 15_600, budgetDefaults)
+      expect(resolvedDefault.totalBudget).toBe(7_200)
+      expect(resolvedDefault.serializedCap).toBe(8_000)
+      const resolved = resolveDocBatchBudgets(norm, 15_600, {
+        ...budgetDefaults,
+        explicitContinuation: true,
+      })
       expect(resolved.totalBudget).toBe(15_600)
       expect(resolved.entryCaps).toEqual([7_800, 3_200])
     }
@@ -3869,15 +3917,16 @@ describe('package contract resolver & renderer', () => {
       hardBatch: CONTRACT_BATCH_HARD_MAX_CHARS,
     }
 
-    // Wave 29d: 2-package targeted symbols batch gets 8,000 (4,000 each); 5-package targeted
-    // symbols batch gets 16,000 soft ceiling (expanding up to 24,000 when requiredFloors exceed 16k),
-    // and explicit outer max_chars remains authoritative without padding compact packages.
+    // Wave 30: normal 2-package targeted batch stays <= 7,200 doc / 8,000 serialized; large
+    // 5-package targeted request expands cleanly (up to 24,000 doc / 32,000 serialized) and
+    // honors explicit outer max_chars without padding compact packages.
     const twoTargeted = resolveDocBatchBudgets(
       [{ symbols: ['a'] }, { symbols: ['b'] }],
       undefined,
       budgetDefaults,
     )
-    expect(twoTargeted.totalBudget).toBe(8_000)
+    expect(twoTargeted.totalBudget).toBe(7_200)
+    expect(twoTargeted.serializedCap).toBe(8_000)
     const fiveSpec = [
       { name: '@molecule/api-text-provenance', symbols: ['createPublishedProvenance'] },
       { name: '@molecule/app-margin-notes-html', symbols: ['renderMarginNotes'] },
@@ -3890,19 +3939,27 @@ describe('package contract resolver & renderer', () => {
       undefined,
       budgetDefaults,
     )
-    expect(fiveBudgets.totalBudget).toBe(16_000)
+    expect(fiveBudgets.totalBudget).toBe(7_200)
+    expect(fiveBudgets.serializedCap).toBe(8_000)
     expect(
       resolveDocBatchBudgets(
         fiveSpec.map((s) => ({ symbols: s.symbols })),
         15_600,
         budgetDefaults,
       ).totalBudget,
+    ).toBe(7_200)
+    expect(
+      resolveDocBatchBudgets(
+        fiveSpec.map((s) => ({ symbols: s.symbols })),
+        15_600,
+        { ...budgetDefaults, explicitContinuation: true },
+      ).totalBudget,
     ).toBe(15_600)
     expect(
       resolveDocBatchBudgets(
         fiveSpec.map((s) => ({ symbols: s.symbols, requiredFloor: 4_500 })),
         undefined,
-        budgetDefaults,
+        { ...budgetDefaults, explicitContinuation: true },
       ).totalBudget,
     ).toBe(22_500)
 
@@ -3954,36 +4011,376 @@ describe('package contract resolver & renderer', () => {
         )
       }
 
-      // Complete runnable Quick Starts that fit survive whole (never sliced), and any omitted
-      // Quick Start emits a clean continuation pointer; at the 10,000-char mixed ceiling all 4 fit.
-      const expectedExamples = contracts.filter((c) => Boolean(c.example))
-      expect(expectedExamples.length).toBeGreaterThanOrEqual(4)
-      let includedAt8k = 0
-      for (const c of expectedExamples) {
-        if (rendered.includes(c.example!.code.slice(0, 48))) {
-          includedAt8k++
-        } else {
-          expect(rendered, `omitted Quick Start pointer for ${c.packageName}`).toContain(
-            c.packageName,
-          )
-          expect(rendered).toContain('Examples omitted for budget (read section "Quick Start"):')
-        }
-      }
-      expect(includedAt8k).toBeGreaterThanOrEqual(2)
+      // Wave 30: targeted symbol batches omit unrelated Quick Start examples to keep targeted
+      // contracts focused on the requested declarations and their necessary direct types.
+      expect(rendered).not.toContain('Example:')
+      expect(rendered).not.toContain('Examples omitted for budget')
 
-      const rendered10k = renderPackageContractsBatch(contracts, {
+      // Bare first-read contracts of those same packages preserve runnable Quick Starts cleanly.
+      const bareContracts = fiveSpec
+        .slice(0, 3)
+        .map((s) => resolvePackageContract({ name: s.name }, { fromDir: workspaceRoot }))
+      const renderedBare = renderPackageContractsBatch(bareContracts, {
         maxChars: CONTRACT_EXPLICIT_BATCH_DEFAULT_MAX_CHARS,
-        entryMaxChars: fiveBudgets.entryCaps,
       })
-      expect(rendered10k.length).toBeLessThanOrEqual(CONTRACT_EXPLICIT_BATCH_DEFAULT_MAX_CHARS)
-      for (const c of expectedExamples) {
-        expect(rendered10k, `runnable Quick Start preserved at 10k for ${c.packageName}`).toContain(
-          c.example!.code.slice(0, 48),
-        )
+      expect(renderedBare.length).toBeLessThanOrEqual(CONTRACT_EXPLICIT_BATCH_DEFAULT_MAX_CHARS)
+      const bareWithExamples = bareContracts.filter((c) => Boolean(c.example))
+      expect(bareWithExamples.length).toBeGreaterThanOrEqual(2)
+      let bareIncluded = 0
+      for (const c of bareWithExamples) {
+        if (renderedBare.includes(c.example!.code.slice(0, 40))) bareIncluded++
       }
+      expect(bareIncluded).toBeGreaterThanOrEqual(1)
 
       // Omissions remain explicit (never silently dropped).
       expect(rendered).toMatch(/Omitted.*\(budget\)|Depth truncation/)
     }
+  })
+
+  it('Wave 32: ranks PascalCase type/interface suffix matches ahead of camelCase helpers (ClassMap -> UIClassMap #1)', () => {
+    const candidates = [
+      { name: 'getClassMap', kind: 'function' as const },
+      { name: 'hasClassMap', kind: 'function' as const },
+      { name: 'setClassMap', kind: 'function' as const },
+      { name: 'UIClassMap', kind: 'interface' as const },
+      { name: 'UIClassMapPrimitives', kind: 'interface' as const },
+    ]
+    const ranked = rankMissingSymbolCandidates('ClassMap', candidates, 5)
+    expect(ranked[0]?.name).toBe('UIClassMap')
+    expect(ranked[1]?.name).toBe('UIClassMapPrimitives')
+
+    // String-only `findClosestSymbols` (without kind metadata) also ranks PascalCase suffix match #1.
+    const closest = findClosestSymbols(
+      'ClassMap',
+      ['getClassMap', 'hasClassMap', 'setClassMap', 'UIClassMap'],
+      3,
+    )
+    expect(closest[0]).toBe('UIClassMap')
+
+    // Counterexample: PascalCase component query ranks component ahead of Props interface and camelCase getter.
+    const headerRanked = rankMissingSymbolCandidates(
+      'Header',
+      [
+        { name: 'getHeader', kind: 'function' },
+        { name: 'AppHeaderProps', kind: 'interface' },
+        { name: 'AppHeader', kind: 'component' },
+      ],
+      3,
+    )
+    expect(headerRanked[0]?.name).toBe('AppHeader')
+
+    // End-to-end contract resolution on an installed fixture package.
+    const ws = makeWorkspace()
+    installFixturePkg(ws, '@molecule/app-ui', {
+      'package.json': JSON.stringify({
+        name: '@molecule/app-ui',
+        version: '1.4.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        'export interface UIClassMap { button: (opts?: { size?: "sm" | "md" }) => string; card: string; }',
+        'export declare function getClassMap(): UIClassMap;',
+        'export declare function hasClassMap(): boolean;',
+        'export declare function setClassMap(map: UIClassMap): void;',
+      ].join('\n'),
+    })
+    const contract = resolvePackageContract(
+      { name: '@molecule/app-ui', symbols: ['ClassMap'] },
+      { fromDir: ws },
+    )
+    const rendered = renderPackageContract(contract)
+    expect(rendered).toContain('Missing export: "ClassMap" (closest: UIClassMap')
+    expect(rendered).toContain('interface UIClassMap')
+    expect(rendered).not.toContain('\u2014')
+  })
+
+  it('Wave 32: resolves missing symbols across installed @molecule/* packages first and falls back to registry exports', () => {
+    const ws = makeWorkspace()
+    installFixturePkg(ws, '@molecule/app-ui-react', {
+      'package.json': JSON.stringify({
+        name: '@molecule/app-ui-react',
+        version: '1.2.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': 'export declare function Button(props: { label: string }): unknown;\n',
+    })
+    installFixturePkg(ws, '@molecule/app-query-react', {
+      'package.json': JSON.stringify({
+        name: '@molecule/app-query-react',
+        version: '1.5.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': "export * from './components.js';\n",
+      'dist/components.d.ts': [
+        'export interface QueryContentProps<T> { data?: T; loading?: boolean; error?: Error | null; }',
+        'export declare function QueryContent<T>(props: QueryContentProps<T>): unknown;',
+      ].join('\n'),
+    })
+
+    const owners = resolveMissingSymbolOwners(
+      ['QueryContent', 'RegistryOnlyWidget'],
+      '@molecule/app-ui-react',
+      {
+        fromDir: ws,
+        registryPackages: {
+          '@molecule/app-query-react': {
+            exports: ['QueryContent'],
+            framework: 'react',
+            stack: 'app',
+          },
+          '@molecule/app-query-vue': { exports: ['QueryContent'], framework: 'vue', stack: 'app' },
+          '@molecule/app-widgets-react': {
+            exports: ['RegistryOnlyWidget'],
+            framework: 'react',
+            stack: 'app',
+          },
+        },
+      },
+    )
+    expect(owners.QueryContent?.[0]).toMatchObject({
+      packageName: '@molecule/app-query-react',
+      importPath: '@molecule/app-query-react',
+      version: '1.5.0',
+      source: 'installed',
+    })
+    expect(owners.RegistryOnlyWidget?.[0]).toMatchObject({
+      packageName: '@molecule/app-widgets-react',
+      importPath: '@molecule/app-widgets-react',
+      source: 'prospective',
+    })
+
+    // Contract resolution immediately points to `@molecule/app-query-react` instead of fuzzy same-package guesses.
+    const contract = resolvePackageContract(
+      { name: '@molecule/app-ui-react', symbols: ['QueryContent'] },
+      { fromDir: ws },
+    )
+    const rendered = renderPackageContract(contract, { toolStyle: 'mcp' })
+    expect(rendered).toContain("exported by '@molecule/app-query-react'")
+    expect(rendered).toContain('"view":"types"')
+    expect(rendered).toContain('"symbols":["QueryContent"]')
+    expect(rendered).not.toContain('\u2014')
+  })
+
+  it('Wave 32: view: "types" prints comment-stripped AST declarations, behavior block, cross-subpath hits, and version-bound continuations without mid-block slicing', () => {
+    const ws = makeWorkspace()
+    installFixturePkg(ws, '@molecule/api-ledger', {
+      'package.json': JSON.stringify({
+        name: '@molecule/api-ledger',
+        version: '2.4.0',
+        exports: {
+          '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+          './http': { types: './dist/http.d.ts', import: './dist/http.js' },
+        },
+      }),
+      'README.md': [
+        '# @molecule/api-ledger',
+        '',
+        '## Behavioral Guarantees',
+        '',
+        '- Ledger writes default to strict mode and throw on duplicate idempotency keys.',
+      ].join('\n'),
+      'dist/index.d.ts': [
+        "export * from './types.js';",
+        '/**',
+        ' * Record a ledger entry with optional currency override.',
+        ' * @default currency "USD"',
+        ' * @throws Error when amount is negative.',
+        ' */',
+        'export declare function recordEntry(input: LedgerEntryInput): Promise<LedgerEntry>;',
+        'export declare function recordEntry(inputs: readonly LedgerEntryInput[]): Promise<LedgerEntry[]>;',
+      ].join('\n'),
+      'dist/types.d.ts': [
+        '/** Base audited entity with timestamp metadata. */',
+        'export interface AuditedRecord { readonly id: string; createdAt: string; }',
+        "export type LedgerStatus = 'pending' | 'posted' | 'void';",
+        '/** Input payload for creating a ledger entry. */',
+        'export interface LedgerEntryInput {',
+        '  /** Account code. */',
+        '  accountId: string;',
+        '  amountCents: number;',
+        '  status?: LedgerStatus;',
+        '}',
+        'export interface LedgerEntry extends AuditedRecord {',
+        '  accountId: string;',
+        '  amountCents: number;',
+        '  status: LedgerStatus;',
+        '}',
+        ...Array.from(
+          { length: 14 },
+          (_, i) =>
+            `export interface ExtraLedgerShape${i} { ${Array.from({ length: 8 }, (__, j) => `field_${i}_${j}?: string;`).join(' ')} }`,
+        ),
+      ].join('\n'),
+      'dist/http.d.ts': [
+        'export interface LedgerRouterOptions { basePath?: string; strict?: boolean; }',
+        'export declare function createLedgerRouter(options?: LedgerRouterOptions): { mount(): void };',
+      ].join('\n'),
+    })
+
+    // Direct AST indexer strips all JSDoc comments while keeping overloads and literal unions.
+    const indexed = indexCommentFreeDeclarations([
+      {
+        path: 'dist/index.d.ts',
+        text: '/** Doc comment */\nexport declare function ping(a: string): void;\nexport declare function ping(a: number): number;\n',
+      },
+    ])
+    expect(indexed.byName.get('ping')?.statements).toHaveLength(2)
+    expect(indexed.byName.get('ping')?.statements.join('\n')).not.toContain('Doc comment')
+
+    // Targeted `view: "types"` returns overloads, referenced types, cross-subpath hit, and behavior block cleanly.
+    const targeted = resolvePackageTypesView(
+      {
+        name: '@molecule/api-ledger',
+        symbols: ['recordEntry', 'createLedgerRouter'],
+        toolStyle: 'mcp',
+      },
+      { fromDir: ws },
+    )
+    expect(targeted.found).toBe(true)
+    expect(targeted.deliveredSymbols).toEqual(['recordEntry', 'createLedgerRouter'])
+    expect(targeted.remainingSymbols).toEqual([])
+    expect(targeted.resolvedSubpaths?.createLedgerRouter).toBe('@molecule/api-ledger/http')
+    expect(Buffer.byteLength(targeted.doc, 'utf8')).toBeLessThanOrEqual(DOC_ALLOWANCE_TYPES_VIEW)
+    expect(targeted.doc).toContain('export declare function recordEntry(input: LedgerEntryInput)')
+    expect(targeted.doc).toContain(
+      'export declare function recordEntry(inputs: readonly LedgerEntryInput[])',
+    )
+    expect(targeted.doc).toContain("// import from '@molecule/api-ledger/http'")
+    expect(targeted.doc).toContain('### Behavior & wiring')
+    expect(targeted.doc).toContain('strict mode')
+    expect(targeted.doc).toContain('### Referenced types')
+    expect(targeted.doc).toContain("export type LedgerStatus = 'pending' | 'posted' | 'void';")
+    expect(targeted.doc).not.toContain('/**')
+    expect(targeted.doc).not.toContain('\u2014')
+
+    // Bare `view: "types"` under tight budget emits exact `deliveredSymbols`, `remainingSymbols`,
+    // and version-bound continuation WITHOUT slicing any declaration mid-block.
+    const page1 = resolvePackageTypesView(
+      { name: '@molecule/api-ledger', maxChars: 1_800, toolStyle: 'mcp' },
+      { fromDir: ws },
+    )
+    expect(page1.deliveredSymbols.length).toBeGreaterThan(0)
+    expect(page1.remainingSymbols.length).toBeGreaterThan(0)
+    expect(page1.truncated).toBe(true)
+    expect(page1.nextRequest).toMatchObject({
+      name: '@molecule/api-ledger',
+      view: 'types',
+      version: '2.4.0',
+    })
+    expect(Buffer.byteLength(page1.doc, 'utf8')).toBeLessThanOrEqual(1_800)
+    // Verify every TS code block parses with 0 syntax diagnostics (zero mid-block slicing).
+    const fenceRe = /```ts\n([\s\S]*?)```/g
+    let fm: RegExpExecArray | null
+    while ((fm = fenceRe.exec(page1.doc)) !== null) {
+      const sf = ts.createSourceFile('check.d.ts', fm[1]!, ts.ScriptTarget.Latest, false)
+      const diags = (sf as ts.SourceFile & { parseDiagnostics?: readonly ts.Diagnostic[] })
+        .parseDiagnostics
+      expect(diags ?? []).toEqual([])
+    }
+
+    // Continuing with a stale version triggers an explicit version-change note while serving current version.
+    const page2 = resolvePackageTypesView(
+      {
+        name: '@molecule/api-ledger',
+        symbols: page1.remainingSymbols.slice(0, 4),
+        version: '2.3.0',
+        toolStyle: 'mcp',
+      },
+      { fromDir: ws },
+    )
+    expect(page2.doc).toContain('Installed version changed from 2.3.0 to 2.4.0')
+    expect(page2.deliveredSymbols).toEqual(page1.remainingSymbols.slice(0, 4))
+
+    // Unavailable subpath never falls back to root declarations.
+    const missingSub = resolvePackageTypesView(
+      { name: '@molecule/api-ledger/nope', toolStyle: 'mcp' },
+      { fromDir: ws },
+    )
+    expect(missingSub.found).toBe(false)
+    expect(missingSub.missingSubpath).toBe('./nope')
+    expect(missingSub.doc).toContain('Available subpaths: ., ./http')
+
+    // Budget helper allocates 9,600 doc / 12,000 serialized bytes for single `view: "types"`.
+    const typesBudget = resolveDocBatchBudgets([{ typesView: true }], undefined)
+    expect(typesBudget.totalBudget).toBe(DOC_ALLOWANCE_TYPES_VIEW)
+    expect(typesBudget.serializedCap).toBe(DOC_SERIALIZED_TYPES_SINGLE_BYTES)
+  })
+
+  it('Wave 33: prioritizes requested-symbol defaults, outputs, and error contracts ahead of verbose generic module prose in both view: "types" and targeted contract reads', () => {
+    const ws = makeWorkspace()
+    const longGenericBullets = Array.from(
+      { length: 8 },
+      (_, i) =>
+        ` * - **General note ${i + 1}:** standard organizational workflow background guidance covering deployment cadence, monitoring checklists, and team handoff conventions across environments.`,
+    ).join('\n')
+
+    installFixturePkg(ws, '@molecule/api-digest-pipeline', {
+      'package.json': JSON.stringify({
+        name: '@molecule/api-digest-pipeline',
+        version: '1.2.0',
+        exports: {
+          '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+        },
+      }),
+      'dist/index.d.ts': [
+        '/**',
+        ' * Digest pipeline package.',
+        ' *',
+        ' * ### Key Contracts',
+        ' *',
+        longGenericBullets,
+        ' */',
+        '/**',
+        ' * Groups input documents with default threshold minWords: 40 non-heading prose words',
+        ' * and emits digest.json unconditionally while emitting client.js conditionally.',
+        ' * @throws Error when input documents contain duplicate IDs.',
+        ' */',
+        'export declare function compileDigest(docs: readonly string[]): { count: number; files: Record<string, string> };',
+        'export declare function listDigestPresets(): readonly string[];',
+      ].join('\n'),
+      'README.md': [
+        '# @molecule/api-digest-pipeline',
+        '',
+        'Digest pipeline.',
+        '',
+        '## Behavioral Guarantees',
+        '',
+        ...Array.from(
+          { length: 6 },
+          (_, i) =>
+            `- Generic operational note ${i + 1}: teams maintain consistent changelog review schedules across releases.`,
+        ),
+      ].join('\n'),
+    })
+
+    // 1. Targeted `view: "types"` under tight budget puts `compileDigest`'s own behavioral notes FIRST.
+    const typesRes = resolvePackageTypesView(
+      {
+        name: '@molecule/api-digest-pipeline',
+        symbols: ['compileDigest'],
+        maxChars: 1_800,
+        toolStyle: 'mcp',
+      },
+      { fromDir: ws },
+    )
+    expect(typesRes.found).toBe(true)
+    expect(typesRes.doc).toContain('### Behavior & wiring')
+    expect(typesRes.doc).toContain('compileDigest:')
+    expect(typesRes.doc).toContain('minWords: 40')
+    expect(typesRes.doc).toContain('digest.json')
+    expect(typesRes.doc).toContain('duplicate IDs')
+    expect(typesRes.doc).not.toContain('\u2014')
+    expect(Buffer.byteLength(typesRes.doc, 'utf8')).toBeLessThanOrEqual(1_800)
+
+    // 2. Targeted `view: "contract"` also surfaces requested-symbol behavior FIRST ahead of generic prose.
+    const contract = resolvePackageContract(
+      { name: '@molecule/api-digest-pipeline', symbols: ['compileDigest'] },
+      { fromDir: ws },
+    )
+    expect(contract.behaviorNotes?.[0]).toContain('compileDigest:')
+    const rendered = renderPackageContract(contract, { maxChars: 1_600 })
+    expect(rendered).toContain('compileDigest:')
+    expect(rendered).toContain('minWords: 40')
+    expect(rendered).not.toContain('\u2014')
   })
 })

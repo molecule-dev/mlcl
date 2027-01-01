@@ -40,7 +40,18 @@ import {
   DOC_BATCH_HARD_MAX_CHARS,
   DOC_BATCH_SOFT_MAX_CHARS,
   DOC_SERIALIZED_BATCH_MAX_CHARS,
+  DOC_SERIALIZED_NORMAL_BATCH_MAX_CHARS,
   DOC_SERIALIZED_SINGLE_MAX_CHARS,
+  MCP_BARE_CONTRACT_SERIALIZED_BYTES,
+  MCP_BARE_CONTRACT_TARGET_CHARS,
+  MCP_DETAILED_BATCH_EXPANDED_SERIALIZED_BYTES,
+  MCP_DETAILED_BATCH_EXPANDED_TARGET_CHARS,
+  MCP_NORMAL_BATCH_SERIALIZED_BYTES,
+  MCP_NORMAL_BATCH_TARGET_CHARS,
+  MCP_TARGETED_CONTRACT_SERIALIZED_BYTES,
+  MCP_TARGETED_CONTRACT_TARGET_CHARS,
+  MCP_TARGETED_TYPES_SERIALIZED_BYTES,
+  MCP_TARGETED_TYPES_TARGET_CHARS,
   normalizePackageDocRequests,
   resolveDocBatchBudgets,
 } from '../package-contract.js'
@@ -200,13 +211,15 @@ describe('Wave 29d: Documentation Budget Allocator, Compact Envelope, Subpaths, 
 
     const fiveProspective = Array.from({ length: 5 }, () => ({ prospective: true }))
     const budget = resolveDocBatchBudgets(fiveProspective, undefined)
-    expect(budget.totalBudget).toBe(10_000)
+    expect(budget.totalBudget).toBe(DOC_BATCH_SOFT_MAX_CHARS)
     expect(budget.totalBudget).toBeLessThanOrEqual(DOC_BATCH_SOFT_MAX_CHARS)
-    expect(budget.serializedCap).toBe(DOC_SERIALIZED_BATCH_MAX_CHARS)
+    expect(budget.serializedCap).toBe(DOC_SERIALIZED_NORMAL_BATCH_MAX_CHARS)
 
     const singleBudget = resolveDocBatchBudgets([{}], undefined)
     expect(singleBudget.totalBudget).toBe(3_000)
-    expect(singleBudget.serializedCap).toBe(DOC_SERIALIZED_SINGLE_MAX_CHARS)
+    expect(singleBudget.serializedCap).toBe(DOC_SERIALIZED_NORMAL_BATCH_MAX_CHARS)
+    const fullSingleBudget = resolveDocBatchBudgets([{ fullView: true }], undefined)
+    expect(fullSingleBudget.serializedCap).toBe(DOC_SERIALIZED_SINGLE_MAX_CHARS)
 
     if (!existsSync(DEPS_MARKER)) return
 
@@ -377,13 +390,28 @@ describe('Wave 29d: Documentation Budget Allocator, Compact Envelope, Subpaths, 
       undefined,
       { requiredFloors },
     )
+    // Wave 31: 5 targeted symbols across 5 packages stays compact <= 7,200 doc / 8,000 serialized
+    // by default (delivering all 5 complete declarations with 0 omissions), and expands up to
+    // 20,000 / 32,000 only on explicit continuation.
+    expect(budgets.expandedBatch).toBeUndefined()
     expect(budgets.totalBudget).toBe(DOC_BATCH_SOFT_MAX_CHARS)
+    expect(budgets.serializedCap).toBe(8_000)
+
+    const continuationBudgets = resolveDocBatchBudgets(
+      contracts.map((c) => ({ symbols: c.symbols.filter((s) => s.requested).map((s) => s.name) })),
+      undefined,
+      { requiredFloors, explicitContinuation: true },
+    )
+    expect(continuationBudgets.expandedBatch).toBe(true)
+    expect(continuationBudgets.totalBudget).toBe(20_000)
+    expect(continuationBudgets.serializedCap).toBe(32_000)
 
     const detailed = renderPackageContractsBatchDetailed(contracts, {
       maxChars: budgets.totalBudget,
       itemAllowances: budgets.itemAllowances,
       toolStyle: 'mcp',
     })
+    expect(detailed.fullText.length).toBeLessThanOrEqual(DOC_BATCH_SOFT_MAX_CHARS)
     expect(detailed.omittedPackages).toEqual([])
     expect(detailed.entries).toHaveLength(5)
     for (const entry of detailed.entries) {
@@ -410,11 +438,19 @@ describe('Wave 29d: Documentation Budget Allocator, Compact Envelope, Subpaths, 
     expect(bioEntry?.truncated).toBe(false)
     expect(bioEntry?.hasMoreReference).toBe(true)
 
-    // Soft 16k -> hard 24k expansion when sum(requiredFloors) > 16,000.
+    // Heavy floor batch stays compact by default and expands to 24k/32k only on explicit continuation.
     const heavyFloors = [4_800, 4_800, 4_800, 4_800, 4_800]
+    const defaultHeavy = resolveDocBatchBudgets(
+      heavyFloors.map((requiredFloor, idx) => ({ symbols: [`Sym_${idx}`], requiredFloor })),
+      undefined,
+    )
+    expect(defaultHeavy.totalBudget).toBe(DOC_BATCH_SOFT_MAX_CHARS)
+    expect(defaultHeavy.serializedCap).toBe(8_000)
+
     const expanded = resolveDocBatchBudgets(
       heavyFloors.map((requiredFloor, idx) => ({ symbols: [`Sym_${idx}`], requiredFloor })),
       undefined,
+      { explicitContinuation: true },
     )
     expect(expanded.totalBudget).toBe(DOC_BATCH_HARD_MAX_CHARS)
     expect(expanded.serializedCap).toBe(DOC_SERIALIZED_BATCH_MAX_CHARS)
@@ -1447,5 +1483,416 @@ describe('Wave 29d: Documentation Budget Allocator, Compact Envelope, Subpaths, 
     } finally {
       await mcp.close()
     }
+  })
+
+  it('Wave 34 P0.3-C, P0.1 & P1.3: enforces <= 8 KB MCP UTF-8 byte ceilings (preserving IDE parity), caches and invalidates session discovery/TS resolution, advertises execution contracts, and groups check_project failures by rule', async () => {
+    if (!existsSync(DEPS_MARKER)) return
+    const {
+      clearMcpSessionCaches,
+      createStdioServer,
+      formatGroupedCheckFailures,
+      getMcpSessionCacheStats,
+      groupCheckStepFailures,
+      mcpTextWithinBudget,
+      resolveMcpDocBudgets,
+    } = await import('../../../mcp/src/server.js')
+
+    // 1. P0.3-C: Unified MCP compact budget tiers (bare, targeted contract, targeted types, normal/mixed/types batch <= 8,000 UTF-8 bytes).
+    const bareSingle = resolveMcpDocBudgets(
+      normalizePackageDocRequests([{ name: '@acme/pkg-a' }]),
+      undefined,
+    )
+    expect(bareSingle.totalBudget).toBe(MCP_BARE_CONTRACT_TARGET_CHARS)
+    expect(bareSingle.serializedCap).toBe(MCP_BARE_CONTRACT_SERIALIZED_BYTES)
+
+    const targetedSingle = resolveMcpDocBudgets(
+      normalizePackageDocRequests([{ name: '@acme/pkg-a', symbols: ['createClient'] }]),
+      undefined,
+    )
+    expect(targetedSingle.totalBudget).toBe(MCP_TARGETED_CONTRACT_TARGET_CHARS)
+    expect(targetedSingle.serializedCap).toBe(MCP_TARGETED_CONTRACT_SERIALIZED_BYTES)
+
+    const targetedTypes = resolveMcpDocBudgets(
+      normalizePackageDocRequests([
+        { name: '@acme/pkg-a', view: 'types', symbols: ['createClient'] },
+      ]),
+      undefined,
+    )
+    expect(targetedTypes.totalBudget).toBe(MCP_TARGETED_TYPES_TARGET_CHARS)
+    expect(targetedTypes.serializedCap).toBe(MCP_TARGETED_TYPES_SERIALIZED_BYTES)
+
+    const typesBatch = resolveMcpDocBudgets(
+      normalizePackageDocRequests([
+        { name: '@acme/pkg-a', view: 'types', symbols: ['createClient'] },
+        { name: '@acme/pkg-b', view: 'types', symbols: ['runJob'] },
+        { name: '@acme/pkg-c', symbols: ['formatDate'] },
+      ]),
+      undefined,
+    )
+    expect(typesBatch.totalBudget).toBeLessThanOrEqual(MCP_NORMAL_BATCH_TARGET_CHARS)
+    expect(typesBatch.serializedCap).toBeLessThanOrEqual(MCP_NORMAL_BATCH_SERIALIZED_BYTES)
+
+    // Shared allocator preserves explicit continuation / single types ceilings cleanly.
+    const explicitContBatch = resolveDocBatchBudgets(
+      [{ symbols: ['createClient'] }, { symbols: ['runJob'] }, { symbols: ['formatDate'] }],
+      15_600,
+      { explicitContinuation: true },
+    )
+    expect(explicitContBatch.totalBudget).toBe(15_600)
+
+    // UTF-8 byte enforcement on multi-byte text (< 3,500 UTF-16 chars, > 5,000 UTF-8 bytes > 4,000 bytes!).
+    const multiByteBody = Array.from(
+      { length: 140 },
+      (_, i) => `Line ${i}: 日本語テスト契約説明`,
+    ).join('\n')
+    expect(multiByteBody.length).toBeLessThan(3_500)
+    expect(Buffer.byteLength(multiByteBody, 'utf8')).toBeGreaterThan(5_000)
+    const boundedUtf8 = mcpTextWithinBudget(multiByteBody, 4_000)
+    expect(Buffer.byteLength(JSON.stringify(boundedUtf8), 'utf8')).toBeLessThanOrEqual(4_000)
+
+    // 2. P0.1: Execution contract present in scaffold_project, add_package, and check_project descriptions,
+    //    zero em-dashes, compact tool list stays < 12,000 UTF-8 bytes.
+    const { Client } = await import(join(SDK_ESM, 'client', 'index.js'))
+    const { InMemoryTransport } = await import(join(SDK_ESM, 'inMemory.js'))
+    const [ctCompact, stCompact] = InMemoryTransport.createLinkedPair()
+    const compactServer = createStdioServer({ mode: 'compact' })
+    await compactServer.connect(stCompact)
+    const compactClient = new Client({ name: 'wave34-desc-test', version: '0.0.0' })
+    await compactClient.connect(ctCompact)
+    try {
+      const { tools } = (await compactClient.listTools()) as {
+        tools: Array<{ name: string; description?: string }>
+      }
+      expect(Buffer.byteLength(JSON.stringify(tools), 'utf8')).toBeLessThan(12_000)
+      for (const toolName of ['scaffold_project', 'add_package', 'check_project']) {
+        const tool = tools.find((t) => t.name === toolName)
+        expect(tool?.description, `${toolName} exists`).toBeDefined()
+        expect(tool!.description).toContain(
+          'Await completion before reading generated files or installed contracts; allow 120s for creation and checks; batch independent lookups.',
+        )
+        expect(tool!.description).not.toContain('\u2014')
+      }
+    } finally {
+      await compactClient.close()
+    }
+
+    // 3. P0.1 & P0.3-C live stdio MCP: UTF-8 <= 8 KB batch cap + session cache hits AND invalidation on
+    //    `.d.ts`, `package.json`, and `README.md` mutation!
+    const ws = makeTempDir('wave34-cache-')
+    writeFiles(ws, {
+      'package.json': JSON.stringify({
+        name: 'wave34-test-app',
+        version: '1.0.0',
+        dependencies: { '@acme/alpha-svc': '1.0.0', '@acme/beta-svc': '1.0.0' },
+      }),
+      'package-lock.json': JSON.stringify({ name: 'wave34-test-app', lockfileVersion: 3 }),
+    })
+    const alphaDir = installFixturePkg(ws, '@acme/alpha-svc', {
+      'package.json': JSON.stringify({
+        name: '@acme/alpha-svc',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        'export interface AlphaConfig { readonly endpoint: string; readonly retries?: number; }',
+        'export declare function runAlphaV1(config: AlphaConfig): Promise<{ ok: true }>;',
+      ].join('\n'),
+      'README.md':
+        '# @acme/alpha-svc\n\n## Quick Start\n\n```ts\nrunAlphaV1({ endpoint: "/" })\n```\n',
+    })
+    installFixturePkg(ws, '@acme/beta-svc', {
+      'package.json': JSON.stringify({
+        name: '@acme/beta-svc',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        'export interface BetaConfig { readonly queue: string; readonly timeoutMs?: number; }',
+        ...Array.from(
+          { length: 45 },
+          (_, i) =>
+            `export interface BetaExtraType${i} { readonly field_${i}: string; readonly flag_${i}?: boolean; }`,
+        ),
+        'export declare function runBeta(config: BetaConfig): Promise<void>;',
+      ].join('\n'),
+      'README.md': '# @acme/beta-svc\n\n## Quick Start\n\n```ts\nrunBeta({ queue: "main" })\n```\n',
+    })
+
+    clearMcpSessionCaches()
+    const mcp = await connectStdioMcp()
+    try {
+      // First read populates session cache; second identical read hits session cache!
+      const beforeStats = getMcpSessionCacheStats()
+      const firstRes = await mcp.call('read_package_doc', {
+        directory: ws,
+        name: '@acme/alpha-svc',
+        symbols: ['runAlphaV1'],
+      })
+      expect(firstRes.isError).not.toBe(true)
+      expect(textOf(firstRes)).toContain('runAlphaV1')
+      expect(Buffer.byteLength(JSON.stringify(firstRes), 'utf8')).toBeLessThanOrEqual(4_000)
+
+      const secondRes = await mcp.call('read_package_doc', {
+        directory: ws,
+        name: '@acme/alpha-svc',
+        symbols: ['runAlphaV1'],
+      })
+      expect(secondRes.isError).not.toBe(true)
+      const afterHitStats = getMcpSessionCacheStats()
+      expect(afterHitStats.contractHits).toBeGreaterThan(beforeStats.contractHits)
+
+      // Mutating declaration file invalidates the session cache immediately (even same millisecond!).
+      writeFileSync(
+        join(alphaDir, 'dist', 'index.d.ts'),
+        [
+          'export interface AlphaConfig { readonly endpoint: string; readonly retries?: number; readonly timeoutMs?: number; }',
+          'export declare function runAlphaV2(config: AlphaConfig): Promise<{ ok: true; revision: 2 }>;',
+        ].join('\n'),
+        'utf8',
+      )
+      const afterEditRes = await mcp.call('read_package_doc', {
+        directory: ws,
+        name: '@acme/alpha-svc',
+        symbols: ['runAlphaV2'],
+      })
+      expect(afterEditRes.isError).not.toBe(true)
+      expect(textOf(afterEditRes)).toContain('runAlphaV2')
+      expect(textOf(afterEditRes)).toContain('revision: 2')
+
+      // Mixed / types multi-package batch over stdio MCP MUST obey <= 8,000 serialized UTF-8 bytes!
+      const batchTypesRes = await mcp.call('read_package_doc', {
+        directory: ws,
+        packages: [
+          { name: '@acme/alpha-svc', view: 'types' },
+          { name: '@acme/beta-svc', view: 'types' },
+        ],
+      })
+      expect(batchTypesRes.isError).not.toBe(true)
+      expect(Buffer.byteLength(JSON.stringify(batchTypesRes), 'utf8')).toBeLessThanOrEqual(8_000)
+      expect(textOf(batchTypesRes)).toContain('runAlphaV2')
+      expect(textOf(batchTypesRes)).toContain('runBeta')
+      expect(textOf(batchTypesRes)).not.toContain('\u2014')
+    } finally {
+      await mcp.close()
+    }
+
+    // 4. P1.3: Concise rule-grouped check_project failure formatting with exact file:line, fix,
+    //    confined 1-line source excerpt, and refusal of secret/outside-root files!
+    const checkWs = makeTempDir('wave34-check-')
+    writeFiles(checkWs, {
+      'src/handler.ts': [
+        'export function loadUser(id: string) {',
+        '  const unusedToken = id.trim()',
+        '  return { id, status: "ok" }',
+        '}',
+      ].join('\n'),
+      '.env': 'SECRET_API_KEY=do_not_expose_this_secret\n',
+    })
+    const groups = groupCheckStepFailures(
+      [
+        "src/handler.ts(2,9): error TS6133: 'unusedToken' is declared but its value is never read.",
+        "src/handler.ts(3,10): error TS6133: 'status' is declared but its value is never read.",
+        '.env(1,1): error TS1005: Unexpected token near secret.',
+        '../../etc/passwd(1,1): error TS1005: Outside root path.',
+      ],
+      'typecheck',
+      checkWs,
+    )
+    const ts6133 = groups.find((g) => g.rule === 'TS6133')
+    expect(ts6133?.count).toBe(2)
+    expect(ts6133?.locations[0]?.file).toBe('src/handler.ts')
+    expect(ts6133?.locations[0]?.line).toBe(2)
+    expect(ts6133?.locations[0]?.excerpt).toContain('const unusedToken')
+    // Security negative control: .env and outside-root paths MUST NEVER leak file excerpts!
+    const ts1005 = groups.find((g) => g.rule === 'TS1005')
+    for (const loc of ts1005?.locations ?? []) {
+      expect(loc.excerpt).toBeUndefined()
+    }
+
+    const formatted = formatGroupedCheckFailures(
+      [
+        {
+          name: 'typecheck',
+          kind: 'typecheck',
+          status: 'failed',
+          errors: [
+            "src/handler.ts(2,9): error TS6133: 'unusedToken' is declared but its value is never read.",
+            "src/handler.ts(3,10): error TS6133: 'status' is declared but its value is never read.",
+          ],
+        },
+      ],
+      checkWs,
+    )
+    expect(formatted).toContain('Failures by rule:')
+    expect(formatted).toContain('[TS6133] (x2):')
+    expect(formatted).toContain('src/handler.ts:2:9 | const unusedToken = id.trim()')
+    expect(formatted).not.toContain('do_not_expose_this_secret')
+    expect(formatted).not.toContain('\u2014')
+  })
+
+  it('Wave 35 A1: adaptively expands detailed batches past 7.2K up to 16K/20K bytes when requiredFloor exceeds 7.2K, respects explicit smaller caps and 24K/32K continuations, and validates 8K vs 12K vs 16K coverage candidates', async () => {
+    if (!existsSync(DEPS_MARKER)) return
+    const { resolveMcpDocBudgets } = await import('../../../mcp/src/server.js')
+
+    // 1. Exact formula check: detailed batch whose required floors exceed 7,200 expands adaptively.
+    const detailed3 = normalizePackageDocRequests([
+      { name: '@acme/inv-ledger', symbols: ['createEntry', 'listEntries'] },
+      { name: '@acme/cron-jobs', symbols: ['scheduleJob', 'cancelJob'] },
+      { name: '@acme/doc-pipe', symbols: ['compileDocs', 'validateManifest'] },
+    ])
+    const floors = [3_400, 3_600, 3_200]
+    const expanded = resolveMcpDocBudgets(detailed3, undefined, { requiredFloors: floors })
+    const expectedSeparators = 7 * (detailed3.length - 1)
+    const expectedRequired = 3_400 + 3_600 + 3_200 + expectedSeparators
+    expect(expanded.expandedBatch).toBe(true)
+    expect(expanded.totalBudget).toBe(expectedRequired)
+    expect(expanded.serializedCap).toBe(MCP_DETAILED_BATCH_EXPANDED_SERIALIZED_BYTES)
+
+    // 2. Cap at 16,000 content / 20,000 serialized UTF-8 bytes when required floors exceed 16K.
+    const heavyDetailed = normalizePackageDocRequests(
+      Array.from({ length: 6 }, (_, i) => ({
+        name: `@acme/mod-${i}`,
+        symbols: [`run_${i}`, `inspect_${i}`, `configure_${i}`],
+      })),
+    )
+    const capped16k = resolveMcpDocBudgets(heavyDetailed, undefined, {
+      requiredFloors: Array.from({ length: 6 }, () => 4_200),
+    })
+    expect(capped16k.expandedBatch).toBe(true)
+    expect(capped16k.totalBudget).toBe(MCP_DETAILED_BATCH_EXPANDED_TARGET_CHARS)
+    expect(capped16k.serializedCap).toBe(MCP_DETAILED_BATCH_EXPANDED_SERIALIZED_BYTES)
+
+    // 3. Explicit smaller max_chars strictly limits BOTH content budget and serialized ceiling.
+    const explicitSmaller = resolveMcpDocBudgets(detailed3, 6_000, { requiredFloors: floors })
+    expect(explicitSmaller.totalBudget).toBe(6_000)
+    expect(explicitSmaller.serializedCap).toBe(6_000)
+    expect(explicitSmaller.expandedBatch).toBeUndefined()
+
+    const explicitMid = resolveMcpDocBudgets(heavyDetailed, 11_000, {
+      requiredFloors: Array.from({ length: 6 }, () => 4_200),
+    })
+    expect(explicitMid.totalBudget).toBe(11_000)
+    expect(explicitMid.serializedCap).toBe(11_000)
+    expect(explicitMid.expandedBatch).toBe(true)
+
+    // 4. Ordinary non-detailed bare batch NEVER expands past 7,200 / 8,000.
+    const ordinaryBare = normalizePackageDocRequests([
+      { name: '@acme/mod-a' },
+      { name: '@acme/mod-b' },
+      { name: '@acme/mod-c' },
+      { name: '@acme/mod-d' },
+    ])
+    const ordinaryBudget = resolveMcpDocBudgets(ordinaryBare, undefined, {
+      requiredFloors: [3_000, 3_000, 3_000, 3_000],
+    })
+    expect(ordinaryBudget.totalBudget).toBeLessThanOrEqual(MCP_NORMAL_BATCH_TARGET_CHARS)
+    expect(ordinaryBudget.serializedCap).toBe(MCP_NORMAL_BATCH_SERIALIZED_BYTES)
+    expect(ordinaryBudget.expandedBatch).toBeUndefined()
+
+    // 5. Detailed subpath batch expands when subpath required floors exceed 7,200.
+    const subpathBatch = normalizePackageDocRequests([
+      { name: '@acme/site-core', subpath: './annotated' },
+      { name: '@acme/ui-notes', subpath: './testing' },
+      { name: '@acme/llm-sum' },
+    ])
+    const subpathExpanded = resolveMcpDocBudgets(subpathBatch, undefined, {
+      requiredFloors: [3_800, 3_400, 2_200],
+    })
+    expect(subpathExpanded.expandedBatch).toBe(true)
+    expect(subpathExpanded.totalBudget).toBe(3_800 + 3_400 + 2_200 + 14)
+    expect(subpathExpanded.serializedCap).toBe(MCP_DETAILED_BATCH_EXPANDED_SERIALIZED_BYTES)
+
+    // 6. Explicit continuation preserves existing 24K / 32K ceilings verbatim.
+    const cont24k = resolveMcpDocBudgets(heavyDetailed, undefined, {
+      requiredFloors: Array.from({ length: 6 }, () => 4_200),
+      explicitContinuation: true,
+    })
+    expect(cont24k.expandedBatch).toBe(true)
+    expect(cont24k.totalBudget).toBe(DOC_BATCH_HARD_MAX_CHARS)
+    expect(cont24k.serializedCap).toBe(DOC_SERIALIZED_BATCH_MAX_CHARS)
+
+    // 7. Replay identical 6-package detailed requests against 8K, 12K, and 16K candidates and verify
+    //    adaptive expansion reaches >= 95% actionable fact coverage at the smallest sufficient cap.
+    const ws = makeTempDir('wave35-replay-')
+    const domainSpecs = [
+      {
+        pkg: '@acme/inventory-ops',
+        fnA: 'recordReceipt',
+        fnB: 'reconcileStock',
+        opt: 'ReceiptInput',
+      },
+      { pkg: '@acme/billing-ops', fnA: 'issueInvoice', fnB: 'voidInvoice', opt: 'InvoiceInput' },
+      { pkg: '@acme/schedule-ops', fnA: 'enqueueWindow', fnB: 'pauseQueue', opt: 'WindowInput' },
+      { pkg: '@acme/telemetry-ops', fnA: 'emitSpan', fnB: 'flushBatch', opt: 'SpanInput' },
+      { pkg: '@acme/document-ops', fnA: 'renderBundle', fnB: 'verifyLinks', opt: 'BundleInput' },
+      { pkg: '@acme/workflow-ops', fnA: 'advanceStage', fnB: 'rollbackStage', opt: 'StageInput' },
+    ]
+    for (const spec of domainSpecs) {
+      installFixturePkg(ws, spec.pkg, {
+        'package.json': JSON.stringify({
+          name: spec.pkg,
+          version: '1.0.0',
+          exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+        }),
+        'dist/index.d.ts': [
+          `export interface ${spec.opt} {`,
+          '  tenantId: string;',
+          '  idempotencyKey: string;',
+          '  payload: Record<string, unknown>;',
+          '  strictMode?: boolean;',
+          '  timeoutMs?: number;',
+          ...Array.from({ length: 14 }, (_, k) => `  metaField_${k}?: string;`),
+          '}',
+          `export interface ${spec.opt}Result { ok: boolean; revision: number; errorCode?: string; }`,
+          `export declare function ${spec.fnA}(input: ${spec.opt}): Promise<${spec.opt}Result>;`,
+          `export declare function ${spec.fnB}(tenantId: string, key: string): Promise<{ ok: boolean }>;`,
+        ].join('\n'),
+        'README.md': [
+          `# ${spec.pkg}`,
+          '',
+          '## Behavioral Guarantees',
+          '',
+          `- \`${spec.fnA}\` rejects blank \`idempotencyKey\` and fails fast when \`strictMode\` is true.`,
+        ].join('\n'),
+      })
+    }
+
+    const contracts = domainSpecs.map((spec) =>
+      resolvePackageContract({ name: spec.pkg, symbols: [spec.fnA, spec.fnB] }, { fromDir: ws }),
+    )
+    const criticalFacts = domainSpecs.flatMap((spec) => [
+      `function ${spec.fnA}`,
+      `function ${spec.fnB}`,
+      `interface ${spec.opt}`,
+      'idempotencyKey: string',
+    ])
+    const measureCoverage = (budget: number): number => {
+      const rendered = renderPackageContractsBatchDetailed(contracts, { maxChars: budget }).fullText
+      expect((rendered.match(/^\s*```/gm)?.length ?? 0) % 2).toBe(0)
+      expect(rendered).not.toContain('\u2014')
+      const covered = criticalFacts.filter((fact) => rendered.includes(fact)).length
+      return covered / criticalFacts.length
+    }
+    const cov8k = measureCoverage(8_000)
+    const cov12k = measureCoverage(12_000)
+    const cov16k = measureCoverage(16_000)
+    expect(cov12k).toBeGreaterThanOrEqual(cov8k)
+    expect(cov16k).toBeGreaterThanOrEqual(cov12k)
+    expect(cov16k).toBeGreaterThanOrEqual(0.95)
+
+    // Adaptive MCP budget chooses the smallest budget matching required floors (between 7.2K and 16K).
+    const replayFloors = contracts.map((c) => estimateContractRequiredFloor(c))
+    const adaptiveBudget = resolveMcpDocBudgets(
+      normalizePackageDocRequests(
+        domainSpecs.map((s) => ({ name: s.pkg, symbols: [s.fnA, s.fnB] })),
+      ),
+      undefined,
+      { requiredFloors: replayFloors },
+    )
+    expect(adaptiveBudget.totalBudget).toBeLessThanOrEqual(MCP_DETAILED_BATCH_EXPANDED_TARGET_CHARS)
+    expect(adaptiveBudget.serializedCap).toBeLessThanOrEqual(
+      MCP_DETAILED_BATCH_EXPANDED_SERIALIZED_BYTES,
+    )
+    expect(measureCoverage(adaptiveBudget.totalBudget)).toBeGreaterThanOrEqual(0.95)
   })
 })

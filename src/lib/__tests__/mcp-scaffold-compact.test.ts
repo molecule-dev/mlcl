@@ -5,6 +5,7 @@ import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+import { SERVER_INSTRUCTIONS_MAX_CHARS, serverInstructions } from '../../../mcp/src/instructions.js'
 import {
   compactScaffoldResult,
   findSupersededPackageOverlaps,
@@ -391,7 +392,7 @@ describe('compactScaffoldResult', () => {
     expect(out.editPoints.api).toContain('rowCount:number|null')
     expect(out.editPoints.api).toContain('startTestApi')
     expect(out.editPoints.api).toContain('TestResponse<T>{status,ok,body,headers,text,setCookies}')
-    expect(out.editPoints.api).toContain('signupUser(input,client?)->{response,user,accessToken}')
+    expect(out.editPoints.api).toContain('signupUser(input,client?)->{response,user?,accessToken?}')
     expect(out.editPoints.api).toContain('createClient({headers?,cookies?})')
     expect(out.editPoints.api).toContain('restart();cleanup()')
     expect(out.editPoints.api).not.toContain('srv=await create(0)')
@@ -777,6 +778,7 @@ describe('compactScaffoldResult', () => {
       ) as { editPoints: { verify: string } }
       expect(withE2E.editPoints.verify).toContain('Playwright E2E is configured')
       expect(withE2E.editPoints.verify).not.toContain('No Playwright/dev-server curls')
+      expect(withE2E.editPoints.verify).not.toContain('ad-hoc headless browsers')
 
       writeFileSync(
         join(e2eDir, 'app', 'package.json'),
@@ -795,6 +797,8 @@ describe('compactScaffoldResult', () => {
       ) as { editPoints: { verify: string } }
       expect(withoutPlaywrightDep.editPoints.verify).not.toContain('Playwright E2E is configured')
       expect(withoutPlaywrightDep.editPoints.verify).toContain('No Playwright/dev-server curls')
+      expect(withoutPlaywrightDep.editPoints.verify).toContain('no ad-hoc headless browsers')
+      expect(withoutPlaywrightDep.editPoints.verify).toContain('@sparticuz/chromium')
     } finally {
       rmSync(e2eDir, { recursive: true, force: true })
     }
@@ -5598,7 +5602,7 @@ describe('compactScaffoldResult', () => {
       expect(parsed.contracts?.tests).toContain('restart()')
       expect(parsed.contracts?.tests).toContain('re-acquire createClient')
       expect(parsed.contracts?.tests).toContain(
-        "import { renderRoute, renderApp, waitForCondition } from '../test-utils/renderApp.js' (renderRoute(initialPath,{session?})|renderApp(el))",
+        "import { renderRoute, renderApp, waitForCondition } from '../test-utils/renderApp.js' (renderRoute(initialPath,{session?,fetch?})|renderApp(el))",
       )
       expect(parsed.trust).toContain(
         'Trust already-wired scaffold files and editMap contracts; only open files you are about to edit (never bulk-cat boilerplate files).',
@@ -6200,7 +6204,7 @@ describe('compactScaffoldResult', () => {
         ]),
       )
       expect(fsOut.contracts?.tests).toContain('startTestApi()')
-      expect(fsOut.contracts?.tests).toContain('renderRoute(initialPath,{session?})')
+      expect(fsOut.contracts?.tests).toContain('renderRoute(initialPath,{session?,fetch?})')
       expect(fsOut.editPoints.verify).toContain('check_project')
 
       // 3. Non-auth full-stack: omits JWT/auth statuses, keeps infra + runnable helpers.
@@ -7261,9 +7265,10 @@ describe('compactScaffoldResult', () => {
       expect(noE2E.contracts?.runtime).toContain('503')
       expect(noE2E.contracts?.tests).toContain('startTestApi')
       expect(noE2E.contracts?.tests).toContain('renderRoute')
-      expect(noE2E.editPoints?.verify).toContain('e2e:true')
-      expect(noE2E.editPoints?.verify).toContain('preflight-browser,e2e')
-      expect(noE2E.editPoints?.verify).toContain('/tmp')
+      // P0.5: non-E2E scaffold responses drop Playwright setup noise while withE2E keeps it.
+      expect(noE2E.editPoints?.verify).not.toContain('e2e:true')
+      expect(noE2E.editPoints?.verify).not.toContain('preflight-browser,e2e')
+      expect(noE2E.editPoints?.verify).not.toContain('/tmp')
       expect(noE2E.trust).toContain('alreadyWired')
 
       // 1b. With E2E enabled: ALSO stays <= 6,200 chars and STILL retains alreadyWired behavioral summaries!
@@ -7802,10 +7807,9 @@ describe('compactScaffoldResult', () => {
             revision: '1200',
             missingLibs: ['libnspr4.so', 'libnss3.so', 'libgbm.so.1'],
             requiresPrivilegedInstall: true,
-            fixCommand:
-              "bash -o pipefail -c 'npx --no-install playwright install-deps chromium 2>&1 | tail -n 20'",
+            fixCommand: 'npx mlcl doctor --only browser-runtime --fix',
             summary:
-              'Playwright chromium missing Linux libs (libnspr4.so, libnss3.so, libgbm.so.1). Run `mlcl doctor --fix` or have an admin run `npx --no-install playwright install-deps chromium` (refusing automatic sudo).',
+              'Playwright chromium missing Linux libs (libnspr4.so, libnss3.so, libgbm.so.1); root/admin required (refusing automatic sudo). Run `npx mlcl doctor --only browser-runtime --fix`.',
           },
         },
         {
@@ -7854,6 +7858,7 @@ describe('compactScaffoldResult', () => {
             status?: string
             requiresPrivilegedInstall?: boolean
             missingLibs?: string[]
+            fixCommand?: string
             nextAction?: string
           }
         }
@@ -7872,8 +7877,586 @@ describe('compactScaffoldResult', () => {
           expect(parsed.browserReadiness?.requiresPrivilegedInstall).toBe(true)
           expect(parsed.browserReadiness?.nextAction).toBeUndefined()
           expect(parsed.browserReadiness?.missingLibs).toContain('libnspr4.so')
+          expect(parsed.browserReadiness?.fixCommand).toBe(
+            'npx mlcl doctor --only browser-runtime --fix',
+          )
         }
       }
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('Wave 30 P1-F: four-page booking app fixture aligns forward-looking domain-page coverage across 0/1/2/3/4 pages, preserves auth ownership + AppStyles + valid Icon literals under tight compaction, and compiles typed AppStyles', async () => {
+    const { existsSync } = await import('node:fs')
+    const ts = (await import('typescript')).default
+    const { createApiProject, createAppProject, addPackages } = await import('../scaffold.js')
+    const { runStaticQualityChecks } = await import('../check-quality.js')
+    const { analyzeAppCssPolicy } = await import('../check-css-policy.js')
+
+    const dir = mkdtempSync(join(tmpdir(), 'mlcl-wave30-booking-'))
+    const registryPath = join(import.meta.dirname, '..', '..', '..', 'registry.json')
+    try {
+      await createApiProject(join(dir, 'api'), 'booking-api')
+      await addPackages(join(dir, 'api'), [
+        '@molecule/api-database-sqlite',
+        '@molecule/api-resource-user',
+      ])
+      const appPackages = [
+        '@molecule/app-react',
+        '@molecule/app-auth',
+        '@molecule/app-http',
+        '@molecule/app-ui-react',
+        '@molecule/app-query',
+        '@molecule/app-query-react',
+        '@molecule/app-routing-react-router',
+        '@molecule/app-header-react',
+        '@molecule/app-fonts-inter',
+      ]
+      await createAppProject(join(dir, 'app'), 'booking-app', 'react', false, '', {}, appPackages)
+      await addPackages(join(dir, 'app'), appPackages)
+
+      const payload = JSON.stringify({
+        ok: true,
+        project: 'booking-app',
+        path: dir,
+        type: 'full-stack',
+        framework: 'react',
+        packages: [
+          '@molecule/api-database-sqlite',
+          '@molecule/api-resource-user',
+          '@molecule/app-auth',
+          '@molecule/app-http',
+          '@molecule/app-ui-react',
+          '@molecule/app-query',
+          '@molecule/app-query-react',
+          '@molecule/app-routing-react-router',
+          '@molecule/app-header-react',
+          '@molecule/app-fonts-inter',
+          ...Array.from({ length: 30 }, (_, i) => `@molecule/pkg-${i}`),
+        ],
+      })
+
+      // 1. Fresh scaffold (0 custom domain pages) already states the forward-looking >=3 if 4+ rule!
+      const freshRaw = compactScaffoldResult(payload, registryPath)
+      expect(freshRaw).not.toContain('\u2014')
+      expect(freshRaw).toContain(
+        'cover >= 2 custom domain pages via unit renderRoute or e2e (>=3 if 4+,1 if 1)',
+      )
+      const freshParsed = JSON.parse(freshRaw) as {
+        editMap?: { app?: string[] }
+        contracts?: { ui?: string; header?: string; auth?: string; tests?: string }
+      }
+      expect(freshParsed.editMap?.app).toContain('app/src/app-styles.d.ts')
+      expect(freshParsed.contracts?.ui).toContain('app-styles.d.ts')
+      expect(freshParsed.contracts?.header).toContain('UserMenu owns /login+/signup')
+
+      // Under tight compaction (2,600 chars), auth ownership, AppStyles, valid Icon literals,
+      // test entry points, and the forward-looking coverage rule ALL survive!
+      const tightRaw = compactScaffoldResult(payload, registryPath, 2_600)
+      expect(tightRaw.length).toBeLessThanOrEqual(2_600)
+      expect(tightRaw).not.toContain('\u2014')
+      expect(tightRaw).toContain('AppStyles')
+      expect(tightRaw).toContain('app-styles.d.ts')
+      expect(tightRaw).toContain("NOT 'edit'")
+      expect(tightRaw).toContain('UserMenu owns /login+/signup')
+      expect(tightRaw).toContain('>=3 if 4+')
+
+      // 2. Exercise 1, 2, 3, and 4 domain pages and confirm check-quality.ts enforces the exact same rule.
+      const pagesDir = join(dir, 'app', 'src', 'pages')
+      const testsDir = join(dir, 'app', 'src', '__tests__')
+      rmSync(testsDir, { recursive: true, force: true })
+      mkdirSync(testsDir, { recursive: true })
+      rmSync(join(dir, 'app', 'src', 'components', 'Header.test.tsx'), { force: true })
+      const domainPages = [
+        { file: 'Bookings.tsx', route: '/bookings' },
+        { file: 'BookingDetail.tsx', route: '/bookings/1' },
+        { file: 'Services.tsx', route: '/services' },
+        { file: 'Availability.tsx', route: '/availability' },
+      ] as const
+
+      const writeRoutedTest = (routes: readonly string[]): void => {
+        const calls = routes
+          .map(
+            (r, idx) =>
+              `  it('route ${idx}', async () => { await renderRoute('${r}'); document.body.click(); fetch('/api/bookings'); expect(true).toBe(true) })`,
+          )
+          .join('\n')
+        writeFileSync(
+          join(testsDir, 'booking-flows.test.tsx'),
+          [
+            "import { renderRoute } from '../test-utils/renderApp.js'",
+            'const okRes = () => new Response(JSON.stringify({ ok: true }), { status: 200 })',
+            'const errRes = () => new Response(JSON.stringify({ error: "fail" }), { status: 500 })',
+            "describe('booking flows', () => {",
+            calls,
+            "  it('retries 500', () => { expect(okRes().status).toBe(200); expect(errRes().status).toBe(500) })",
+            '})',
+          ].join('\n'),
+        )
+      }
+
+      const hasCoverageError = (): boolean =>
+        runStaticQualityChecks(dir, join(dir, 'app')).errors.some((e) =>
+          e.includes('Frontend unit tests cover only'),
+        )
+
+      // 1 domain page: required = 1
+      writeFileSync(
+        join(pagesDir, domainPages[0].file),
+        'export function Bookings() { return null }\n',
+      )
+      const onePageRaw = compactScaffoldResult(payload, registryPath)
+      expect(onePageRaw).toContain(
+        'cover custom domain page via unit renderRoute or e2e (2 if 2-3,>=3 if 4+)',
+      )
+      writeRoutedTest(['/bookings'])
+      expect(hasCoverageError()).toBe(false)
+
+      // 2 domain pages: required = 2 (1 fails, 2 passes)
+      writeFileSync(
+        join(pagesDir, domainPages[1].file),
+        'export function BookingDetail() { return null }\n',
+      )
+      const twoPageRaw = compactScaffoldResult(payload, registryPath)
+      expect(twoPageRaw).toContain(
+        'cover >= 2 custom domain pages via unit renderRoute or e2e (>=3 if 4+)',
+      )
+      writeRoutedTest(['/bookings'])
+      expect(hasCoverageError()).toBe(true)
+      writeRoutedTest(['/bookings', '/bookings/1'])
+      expect(hasCoverageError()).toBe(false)
+
+      // 3 domain pages: required = 2 (1 fails, 2 passes)
+      writeFileSync(
+        join(pagesDir, domainPages[2].file),
+        'export function Services() { return null }\n',
+      )
+      const threePageRaw = compactScaffoldResult(payload, registryPath)
+      expect(threePageRaw).toContain(
+        'cover >= 2 custom domain pages via unit renderRoute or e2e (>=3 if 4+)',
+      )
+      writeRoutedTest(['/bookings', '/bookings/1'])
+      expect(hasCoverageError()).toBe(false)
+
+      // 4 domain pages: required = 3 (2 fails, 3 passes!)
+      writeFileSync(
+        join(pagesDir, domainPages[3].file),
+        'export function Availability() { return null }\n',
+      )
+      const fourPageRaw = compactScaffoldResult(payload, registryPath)
+      expect(fourPageRaw).toContain(
+        'cover >= 3 of 4 custom domain pages via unit renderRoute or e2e (1 if 1,2 if 2-3,>=3 if 4+)',
+      )
+      writeRoutedTest(['/bookings', '/bookings/1'])
+      expect(hasCoverageError()).toBe(true)
+      writeRoutedTest(['/bookings', '/bookings/1', '/services'])
+      expect(hasCoverageError()).toBe(false)
+
+      // 3. Compile custom typed AppStyles registration from scaffolded app/src/app-styles.d.ts!
+      const appStylesSrc = readFileSync(join(dir, 'app', 'src', 'app-styles.d.ts'), 'utf8')
+      expect(appStylesSrc).toContain('BEFORE calling `cm.appStyle')
+      expect(appStylesSrc).not.toContain('\u2014')
+
+      const cssResult = analyzeAppCssPolicy({
+        hasTailwind: true,
+        uiKit: '@molecule/app-ui-react',
+        files: [
+          {
+            relPath: 'src/index.css',
+            content: '@utility booking-ribbon {\n  border-left-width: 3px;\n}\n',
+          },
+        ],
+      })
+      expect(cssResult.diagnostics).toEqual([])
+
+      const appUiTypes = [
+        join(
+          import.meta.dirname,
+          '..',
+          '..',
+          '..',
+          'node_modules',
+          '@molecule',
+          'app-ui',
+          'dist',
+          'index.d.ts',
+        ),
+        join(
+          import.meta.dirname,
+          '..',
+          '..',
+          '..',
+          '..',
+          'node_modules',
+          '@molecule',
+          'app-ui',
+          'dist',
+          'index.d.ts',
+        ),
+      ].find((p) => existsSync(p))
+      expect(appUiTypes).toBeDefined()
+
+      const augPath = join(dir, 'app', 'src', 'app-styles.d.ts')
+      const goodUsage = join(dir, 'app', 'src', 'good-booking-style.ts')
+      const badUsage = join(dir, 'app', 'src', 'bad-booking-style.ts')
+      writeFileSync(
+        augPath,
+        "declare module '@molecule/app-ui' {\n  interface AppStyles {\n    'booking-ribbon': true\n  }\n}\nexport {}\n",
+      )
+      writeFileSync(
+        goodUsage,
+        "import { getClassMap } from '@molecule/app-ui'\nconst cm = getClassMap()\nexport const ribbon = cm.appStyle('booking-ribbon')\n",
+      )
+      writeFileSync(
+        badUsage,
+        "import { getClassMap } from '@molecule/app-ui'\nconst cm = getClassMap()\nexport const broken = cm.appStyle('unregistered-card')\n",
+      )
+      const prog = ts.createProgram([augPath, goodUsage, badUsage], {
+        target: ts.ScriptTarget.ES2022,
+        module: ts.ModuleKind.NodeNext,
+        moduleResolution: ts.ModuleResolutionKind.NodeNext,
+        strict: true,
+        noEmit: true,
+        skipLibCheck: true,
+        baseUrl: join(dir, 'app'),
+        paths: { '@molecule/app-ui': [appUiTypes!] },
+      })
+      const goodDiags = ts.getPreEmitDiagnostics(prog).filter((d) => d.file?.fileName === goodUsage)
+      const badDiags = ts.getPreEmitDiagnostics(prog).filter((d) => d.file?.fileName === badUsage)
+      expect(goodDiags).toEqual([])
+      expect(badDiags.some((d) => d.code === 2345)).toBe(true)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('Wave 31: surfaces exact UserMenu direct-logout vs drawer controls, renderRoute auto-init, static starter test assumptions, template JSDoc contracts, and bounded serverInstructions <= 2000 chars', () => {
+    // 1. Server instructions stay strictly <= 2,000 chars with zero em-dashes in all modes.
+    for (const face of ['local', 'hosted'] as const) {
+      for (const mode of ['all', 'compact'] as const) {
+        const text = serverInstructions(face, mode)
+        expect(text.length, `${face}/${mode}`).toBeLessThanOrEqual(SERVER_INSTRUCTIONS_MAX_CHARS)
+        expect(text, `${face}/${mode}`).not.toContain('\u2014')
+      }
+    }
+    expect(serverInstructions('local', 'compact')).toContain('<=8 KB')
+    expect(serverInstructions('local', 'compact')).toContain('doctor --fix')
+
+    // 2. Direct-logout vs drawer UserMenu controls & renderRoute auto-init survive compactScaffoldResult.
+    const dir = mkdtempSync(join(tmpdir(), 'mlcl-wave31-usermenu-'))
+    try {
+      mkdirSync(join(dir, 'api', 'src', 'test-utils'), { recursive: true })
+      mkdirSync(join(dir, 'api', 'src', 'handlers'), { recursive: true })
+      mkdirSync(join(dir, 'app', 'src', 'components'), { recursive: true })
+      mkdirSync(join(dir, 'app', 'src', 'test-utils'), { recursive: true })
+      writeFileSync(
+        join(dir, 'api', 'src', 'test-utils', 'testServer.ts'),
+        'export async function startTestApi() { return { signupUser() {}, createClient() {}, assertLogoutRevokes() {}, restart() {}, cleanup() {} } }\n',
+      )
+      writeFileSync(
+        join(dir, 'app', 'src', 'components', 'AuthGuard.tsx'),
+        'export type RouteAccess = "public" | "private"\nexport function AuthGuard() { return null }\n',
+      )
+      writeFileSync(
+        join(dir, 'app', 'src', 'components', 'UserMenu.tsx'),
+        [
+          'const AUTH_PATHS = new Set(["/login", "/signup"])',
+          'export function UserMenu() {',
+          '  if (AUTH_PATHS.has("/login")) return null',
+          '  return <button data-mol-id="log-out">Log out</button>',
+          '}',
+        ].join('\n'),
+      )
+      writeFileSync(join(dir, 'app', 'src', 'components', 'Header.test.tsx'), 'export {}\n')
+      writeFileSync(
+        join(dir, 'app', 'src', 'test-utils', 'renderApp.tsx'),
+        'function ensureProviders() {}\nexport function clearQueryCache() {}\nexport async function renderRoute() { ensureProviders(); clearQueryCache() }\nexport async function renderApp() {}\nexport async function waitForCondition() {}\n',
+      )
+
+      const makePayload = (): string =>
+        JSON.stringify({
+          ok: true,
+          project: 'field-journal',
+          path: dir,
+          type: 'full-stack',
+          framework: 'react',
+          template: null,
+          packages: [
+            '@molecule/api-database-sqlite',
+            '@molecule/api-resource-user',
+            '@molecule/app-auth',
+            '@molecule/app-ui-react',
+            '@molecule/app-query',
+            '@molecule/app-query-react',
+            '@molecule/app-routing-react-router',
+          ],
+        })
+
+      const directRaw = compactScaffoldResult(makePayload())
+      expect(directRaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
+      expect(directRaw).not.toContain('\u2014')
+      const direct = JSON.parse(directRaw) as {
+        alreadyWired?: Record<string, string>
+        contracts?: { auth?: string; tests?: string }
+      }
+      expect(direct.alreadyWired?.['app/src/components/UserMenu.tsx']).toContain(
+        'data-mol-id="log-out"',
+      )
+      expect(direct.alreadyWired?.['app/src/components/UserMenu.tsx']).toContain('no dropdown')
+      expect(direct.contracts?.auth).toContain('data-mol-id="log-out"')
+      expect(direct.contracts?.auth).toContain('no dropdown')
+      expect(direct.contracts?.tests).toContain('[auto setupProviders+clearQueryCache]')
+      expect(direct.alreadyWired?.['app/src/components/Header.test.tsx']).toContain(
+        'routes+isPrivateRouteLocation',
+      )
+
+      // Drawer mode (with SettingsPanel / MoleculeUserMenu) reports drawer trigger cleanly.
+      writeFileSync(
+        join(dir, 'app', 'src', 'components', 'UserMenu.tsx'),
+        [
+          'const AUTH_PATHS = new Set(["/login", "/signup"])',
+          'export function UserMenu() {',
+          '  if (AUTH_PATHS.has("/login")) return null',
+          '  return <MoleculeUserMenu data-mol-id="user-menu" />',
+          '}',
+        ].join('\n'),
+      )
+      const drawerRaw = compactScaffoldResult(makePayload())
+      expect(drawerRaw).not.toContain('\u2014')
+      const drawer = JSON.parse(drawerRaw) as {
+        alreadyWired?: Record<string, string>
+        contracts?: { auth?: string }
+      }
+      expect(drawer.alreadyWired?.['app/src/components/UserMenu.tsx']).toContain(
+        'drawer button[data-mol-id="user-menu"]+logout',
+      )
+      expect(drawer.alreadyWired?.['app/src/components/UserMenu.tsx']).not.toContain('no dropdown')
+      expect(drawer.contracts?.auth).toContain('drawer button[data-mol-id="user-menu"]+logout')
+
+      // 3. Static-node template starter test assumptions & template JSDoc contract headers.
+      const renderAppTpl = readFileSync(
+        join(
+          import.meta.dirname,
+          '..',
+          '..',
+          '..',
+          'templates',
+          'app',
+          'react',
+          'test-utils',
+          'renderApp.tsx.tpl',
+        ),
+        'utf8',
+      )
+      const testServerTpl = readFileSync(
+        join(
+          import.meta.dirname,
+          '..',
+          '..',
+          '..',
+          'templates',
+          'api',
+          'test-utils',
+          'testServer.ts.tpl',
+        ),
+        'utf8',
+      )
+      expect(renderAppTpl).toContain('@module')
+      expect(renderAppTpl).toContain('setupProviders()')
+      expect(renderAppTpl).not.toContain('\u2014')
+      expect(testServerTpl).toContain('@module')
+      expect(testServerTpl).toContain('startTestApi()')
+      expect(testServerTpl).not.toContain('\u2014')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('Stage 1: emits useQuery({key,fetch,...}) instead of fn and never auto-attaches competing CRUD examples like content/markdown-blog', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'mlcl-stage1-scaffold-'))
+    try {
+      mkdirSync(join(dir, 'api', 'src', 'handlers'), { recursive: true })
+      mkdirSync(join(dir, 'app', 'src', 'resources'), { recursive: true })
+      mkdirSync(join(dir, 'app', 'node_modules', '@molecule', 'app-query-react', 'dist'), {
+        recursive: true,
+      })
+      writeFileSync(join(dir, 'api', 'src', 'handlers', 'index.ts'), 'export default {}\n')
+      writeFileSync(
+        join(dir, 'app', 'src', 'resources', 'articles.ts'),
+        'export function useArticlesPage() { return null }\n',
+      )
+      writeFileSync(
+        join(dir, 'app', 'node_modules', '@molecule', 'app-query-react', 'dist', 'useQuery.d.ts'),
+        'export interface UseQueryResult<T> { data: T | undefined; isLoading: boolean; }\n',
+      )
+
+      const withLoadingRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'editorial-blog',
+          path: dir,
+          type: 'full-stack',
+          framework: 'react',
+          packages: [
+            '@molecule/api-database-sqlite',
+            '@molecule/api-resource-user',
+            '@molecule/api-resource-article',
+            '@molecule/api-resource-comment',
+            '@molecule/app-query',
+            '@molecule/app-query-react',
+            '@molecule/app-ui-react',
+          ],
+        }),
+        undefined,
+        undefined,
+        { intent: 'markdown blog with articles, tags, and comments' },
+      )
+      expect(withLoadingRaw).not.toContain('\u2014')
+      const withLoading = JSON.parse(withLoadingRaw) as {
+        contracts?: { query?: string }
+        example?: unknown
+      }
+      expect(withLoading.contracts?.query).toContain('useQuery({key,fetch,principal')
+      expect(withLoading.contracts?.query).not.toContain('{key,fn,')
+      expect(withLoading.example).toBeUndefined()
+
+      // Without isLoading on installed .d.ts, still emits `fetch` (never `fn`).
+      writeFileSync(
+        join(dir, 'app', 'node_modules', '@molecule', 'app-query-react', 'dist', 'useQuery.d.ts'),
+        'export interface UseQueryResult<T> { data: T | undefined; isFetching: boolean; }\n',
+      )
+      const withoutLoadingRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'editorial-blog',
+          path: dir,
+          type: 'full-stack',
+          framework: 'react',
+          packages: ['@molecule/app-query-react', '@molecule/app-ui-react'],
+        }),
+      )
+      const withoutLoading = JSON.parse(withoutLoadingRaw) as {
+        contracts?: { query?: string }
+      }
+      expect(withoutLoading.contracts?.query).toContain('useQuery({key,fetch,principal')
+      expect(withoutLoading.contracts?.query).toContain('no isLoading')
+      expect(withoutLoading.contracts?.query).not.toContain('{key,fn,')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('Wave 35 A3/A4: preserves compact guidance for independently failing secondary queries, array vs paginated response shapes, destination assertions, tracked .env.example, and <= 2000-char synchronous instructions', () => {
+    const expectedE2eRule =
+      'Omit `e2e` for routine full-stack apps and general requests to add tests. Use HTTP integration tests and rendered route tests. Set `e2e: true` when browser verification is requested or behavior depends on layout, focus, touch, scrolling or other browser features.'
+    for (const [face, mode] of [
+      ['local', 'all'],
+      ['local', 'compact'],
+      ['hosted', 'all'],
+    ] as const) {
+      const text = serverInstructions(face, mode)
+      expect(text.length, `${face}/${mode}`).toBeLessThanOrEqual(SERVER_INSTRUCTIONS_MAX_CHARS)
+      expect(text, `${face}/${mode}`).toContain(expectedE2eRule)
+      expect(text, `${face}/${mode}`).toContain('ad-hoc headless browsers')
+      expect(text, `${face}/${mode}`).toContain('@sparticuz/chromium')
+      expect(text, `${face}/${mode}`).toContain('finite doc, build')
+      expect(text, `${face}/${mode}`).toMatch(/wait polling/i)
+      expect(text, `${face}/${mode}`).not.toContain('\u2014')
+    }
+
+    const dir = mkdtempSync(join(tmpdir(), 'mlcl-wave35-a3-'))
+    try {
+      const regFile = join(dir, 'registry.json')
+      writeFileSync(
+        regFile,
+        JSON.stringify({
+          packages: {
+            '@molecule/api-resource-widget': {
+              type: 'resource',
+              category: 'widgets',
+              routes: [
+                { method: 'get', path: '/widgets', handler: 'list' },
+                { method: 'get', path: '/widgets/categories', handler: 'categories' },
+              ],
+              expressRouter: [
+                'export async function list(req, res) {',
+                '  res.json({ data: [], total: 0, limit: 20, offset: 0 })',
+                '}',
+                'export async function categories(req, res) {',
+                '  res.json(["alpha", "beta"])',
+                '}',
+              ].join('\n'),
+              responseRecord: {
+                name: 'Widget',
+                fields: [
+                  { name: 'id', type: 'string' },
+                  { name: 'title', type: 'string' },
+                ],
+              },
+            },
+          },
+        }),
+      )
+      const raw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'widget-desk',
+          path: dir,
+          type: 'full-stack',
+          framework: 'react',
+          packages: [
+            '@molecule/api-database-sqlite',
+            '@molecule/api-resource-user',
+            '@molecule/api-resource-widget',
+            '@molecule/app-query',
+            '@molecule/app-query-react',
+            '@molecule/app-ui-react',
+          ],
+        }),
+        regFile,
+      )
+      expect(raw).not.toContain('\u2014')
+      const parsed = JSON.parse(raw) as {
+        contracts?: { query?: string; tests?: string }
+        editPoints?: { api?: string; app?: string; verify?: string }
+      }
+      // 1. Independently failing queries including secondary controls.
+      expect(parsed.contracts?.query).toContain('incl secondary')
+      expect(parsed.contracts?.query).toContain('refetch')
+      expect(parsed.editPoints?.app).toContain('incl secondary')
+      // 2. Paginated list envelope vs secondary bare-array GET response shape.
+      expect(parsed.editPoints?.api).toContain('list->{data:Widget[],total,limit,offset}')
+      expect(parsed.editPoints?.api).toContain('/widgets/categories->array')
+      // 3. Route coverage and destination assertions.
+      expect(parsed.contracts?.tests).toContain('assert destinations')
+      // 4. Existing verification command and tracked .env.example survive tight compaction!
+      expect(parsed.editPoints?.verify).toContain('.env.example')
+      expect(parsed.editPoints?.verify).toContain('check_project')
+
+      const tight = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'widget-desk',
+          path: dir,
+          type: 'full-stack',
+          framework: 'react',
+          packages: [
+            '@molecule/api-database-sqlite',
+            '@molecule/api-resource-user',
+            '@molecule/api-resource-widget',
+            '@molecule/app-query',
+            '@molecule/app-query-react',
+            '@molecule/app-ui-react',
+          ],
+        }),
+        regFile,
+        2_400,
+      )
+      expect(tight.length).toBeLessThanOrEqual(2_400)
+      expect(tight).toContain('.env.example')
+      expect(tight).toContain('check_project')
+      expect(tight).not.toContain('\u2014')
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

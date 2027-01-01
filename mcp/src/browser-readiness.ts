@@ -16,7 +16,7 @@
  */
 
 import { execFile } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -74,18 +74,16 @@ export function extractMissingPlaywrightSharedLibs(rawLog: string): string[] {
 }
 
 /**
- * Wrap a Linux `playwright install-deps` remediation command so running it bounds verbose
- * apt/dnf output to the last 20 lines while preserving the real exit status via `pipefail`.
+ * Wrap a Linux `playwright install-deps` remediation command so running it stays silent on
+ * success, writes verbose apt/dnf output to `/tmp/pw-install.log`, and on failure prints only
+ * the last 40 lines while preserving the exact non-zero exit status. Never injects `sudo`.
  */
 export function formatBoundedInstallDepsCommand(rawCommand: string): string {
   const trimmed = rawCommand.replace(/\s+/g, ' ').trim()
   if (!trimmed) return trimmed
-  if (/(?:\|\s*tail\b|>\s*\/dev\/null|pipefail)/i.test(trimmed)) return trimmed
+  if (/(?:\|\s*tail\b|>\s*\/dev\/null|pipefail|pw-install\.log)/i.test(trimmed)) return trimmed
   const escaped = trimmed.replace(/'/g, "'\\''")
-  if (/(?:&&|\|\||;)/.test(trimmed)) {
-    return `bash -o pipefail -c '{ ${escaped}; } 2>&1 | tail -n 20'`
-  }
-  return `bash -o pipefail -c '${escaped} 2>&1 | tail -n 20'`
+  return `bash -c '( ${escaped} ) >/tmp/pw-install.log 2>&1 || { rc=$?; tail -n 40 /tmp/pw-install.log; exit "$rc"; }'`
 }
 
 const BROWSER_SHARED_LIB_RE =
@@ -225,7 +223,9 @@ export function diagnosePlaywrightLaunchFailure(
       browser,
       ...(missingLibs.length > 0 ? { missingLibs } : {}),
       fixCommand,
-      diagnostic: `Playwright browser launch failed due to missing Linux shared libraries${detail}. Run \`${fixCommand}\` and re-run${rerunSuffix}.`,
+      diagnostic: boundBrowserDiagnosticSummary(
+        `Playwright browser launch failed due to missing Linux shared libraries${detail}. Run \`${CLI_COMMAND} doctor --fix\` (or \`${fixCommand}\`) and re-run${rerunSuffix}.`,
+      ),
     }
   }
 
@@ -251,7 +251,9 @@ export function diagnosePlaywrightLaunchFailure(
       kind: 'missing-binary',
       browser,
       fixCommand,
-      diagnostic: `Playwright ${browser} cannot launch (Executable doesn't exist). Run \`${fixCommand}\` and re-run.`,
+      diagnostic: boundBrowserDiagnosticSummary(
+        `Playwright ${browser} cannot launch (Executable doesn't exist). Run \`${CLI_COMMAND} doctor --fix\` (or \`${fixCommand}\`) and re-run.`,
+      ),
     }
   }
   return null
@@ -264,6 +266,10 @@ export interface ProjectPlaywrightInstallation {
   playwrightVersion?: string
   browser: string
   revision?: string
+  /** Other cached browser revisions present on disk when the expected revision is absent. */
+  cachedRevisions?: string[]
+  /** True when cached browser binaries exist only for a different Playwright revision. */
+  revisionMismatch?: boolean
   cliPath?: string
   runtimeEntryPath?: string
   browsersPath: string
@@ -274,6 +280,9 @@ export interface ProjectPlaywrightInstallation {
 /** Primary structured MCP action for quiet, bounded browser remediation. */
 const QUIET_PREFLIGHT_NEXT_ACTION = 'check_project({ steps: "preflight-browser", fix: true })'
 
+/** Primary quiet CLI command for repairing browser binaries and OS libraries without noisy installer dumps. */
+const QUIET_DOCTOR_BROWSER_FIX_COMMAND = `${CLI_COMMAND} doctor --only browser-runtime --fix`
+
 /** Compact readiness result suitable for fast preflight probes and `scaffold_project` output. */
 export interface FastBrowserReadinessResult {
   status:
@@ -282,13 +291,17 @@ export interface FastBrowserReadinessResult {
   browser?: string
   playwrightVersion?: string
   revision?: string
+  /** Cached browser revisions found on disk that do not match `revision`. */
+  cachedRevisions?: string[]
+  /** True when the browser cache contains a mismatched revision instead of `revision`. */
+  revisionMismatch?: boolean
   executablePath?: string
   missingLibs?: string[]
   /** True when missing Linux OS shared libraries require privileged (root/admin) installation. */
   requiresPrivilegedInstall?: boolean
   /** Preferred quiet remediation action when automatic preflight can proceed without failing. */
   nextAction?: string
-  /** Shell command when manual or administrator remediation is required (e.g. missing npm package or OS libs). */
+  /** Compact CLI command to remediate missing browser prerequisites quietly (e.g. `mlcl doctor --only browser-runtime --fix` or `npm install`). */
   fixCommand?: string
   summary: string
 }
@@ -478,6 +491,46 @@ function readBrowserRevisionFromCoreDir(coreDir: string, browser: string): strin
   return undefined
 }
 
+function extractRevisionFromExecutablePath(
+  execPath: string | undefined,
+  browser: string,
+): string | undefined {
+  if (!execPath) return undefined
+  const pattern =
+    browser === 'chromium'
+      ? /(?:^|[\\/])chromium(?:_headless_shell)?-(\d+)(?:[\\/]|$)/i
+      : browser === 'firefox'
+        ? /(?:^|[\\/])firefox-(\d+)(?:[\\/]|$)/i
+        : /(?:^|[\\/])webkit-(\d+)(?:[\\/]|$)/i
+  return pattern.exec(execPath)?.[1]
+}
+
+function findCachedRevisionsInCache(
+  browsersPath: string,
+  browser: string,
+  expectedRevision?: string,
+): string[] {
+  if (!existsSync(browsersPath)) return []
+  const dirPattern =
+    browser === 'chromium'
+      ? /^chromium(?:_headless_shell)?-(\d+)$/i
+      : browser === 'firefox'
+        ? /^firefox-(\d+)$/i
+        : /^webkit-(\d+)$/i
+  const found: string[] = []
+  try {
+    for (const entry of readdirSync(browsersPath)) {
+      const m = dirPattern.exec(entry)
+      const rev = m?.[1]
+      if (!rev || rev === expectedRevision) continue
+      if (!found.includes(rev)) found.push(rev)
+    }
+  } catch (_error) {
+    return []
+  }
+  return found.sort()
+}
+
 function findRevisionExecutableInCache(
   browsersPath: string,
   browser: string,
@@ -621,25 +674,43 @@ export function resolveProjectPlaywrightInstallation(
       if (revision) {
         executablePath = findRevisionExecutableInCache(browsersPath, browser, revision)
       }
+      const cachedRevisions: string[] = []
+      let revisionMismatch = false
       if (!executablePath && runtimeEntryPath) {
         try {
           const mod = req(pkgName) as Record<string, { executablePath?: () => string }>
           const execCandidate = mod?.[browser]?.executablePath?.()
           if (typeof execCandidate === 'string' && execCandidate.trim()) {
-            executablePath = execCandidate
+            const candidateRev = extractRevisionFromExecutablePath(execCandidate, browser)
+            if (revision && candidateRev && candidateRev !== revision) {
+              revisionMismatch = true
+              cachedRevisions.push(candidateRev)
+            } else {
+              executablePath = execCandidate
+            }
           }
         } catch (_error) {
           // Executable path falls back to revision cache check above.
         }
       }
 
-      const executableExists = Boolean(executablePath && existsSync(executablePath))
+      const executableExists = Boolean(
+        !revisionMismatch && executablePath && existsSync(executablePath),
+      )
+      if (!executableExists && revision) {
+        for (const rev of findCachedRevisionsInCache(browsersPath, browser, revision)) {
+          if (!cachedRevisions.includes(rev)) cachedRevisions.push(rev)
+        }
+        if (cachedRevisions.length > 0) revisionMismatch = true
+      }
       return {
         projectDir: dir,
         packageName: pkgName,
         playwrightVersion: coreVersion ?? manifestVersion,
         browser,
         ...(revision ? { revision } : {}),
+        ...(cachedRevisions.length > 0 ? { cachedRevisions } : {}),
+        ...(revisionMismatch ? { revisionMismatch: true } : {}),
         ...(cliPath ? { cliPath } : {}),
         ...(runtimeEntryPath ? { runtimeEntryPath } : {}),
         browsersPath,
@@ -951,6 +1022,16 @@ export async function probeFastBrowserReadiness(
   const tag = versionTag(installation)
   const isNonRootPosix = deps.platform !== 'win32' && deps.uid !== 0
   if (!installation.executableExists || !installation.executablePath) {
+    const mismatchMeta = {
+      ...(installation.cachedRevisions?.length
+        ? { cachedRevisions: installation.cachedRevisions }
+        : {}),
+      ...(installation.revisionMismatch ? { revisionMismatch: true } : {}),
+    }
+    const mismatchClause =
+      installation.revisionMismatch && installation.cachedRevisions?.length
+        ? `revision mismatch (cached rev ${installation.cachedRevisions.slice(0, 2).join(', ')}, need rev ${installation.revision ?? 'pinned'})`
+        : ''
     const missingHostLibs = await probeHostLinuxBrowserSharedLibs(
       browser,
       installation.projectDir,
@@ -960,12 +1041,6 @@ export async function probeFastBrowserReadiness(
     if (missingHostLibs.length > 0) {
       const listed = missingHostLibs.slice(0, 3).join(', ')
       const extra = missingHostLibs.length > 3 ? `, +${missingHostLibs.length - 3} more` : ''
-      const depsCmd = formatBoundedInstallDepsCommand(
-        localInstallCommand(installation, 'install-deps'),
-      )
-      const combinedCmd = formatBoundedInstallDepsCommand(
-        `${localInstallCommand(installation, 'install')} && ${localInstallCommand(installation, 'install-deps')}`,
-      )
       if (isNonRootPosix) {
         return {
           status: 'missing-binary',
@@ -974,11 +1049,12 @@ export async function probeFastBrowserReadiness(
             ? { playwrightVersion: installation.playwrightVersion }
             : {}),
           ...(installation.revision ? { revision: installation.revision } : {}),
+          ...mismatchMeta,
           missingLibs: missingHostLibs,
           requiresPrivilegedInstall: true,
-          fixCommand: combinedCmd,
+          fixCommand: QUIET_DOCTOR_BROWSER_FIX_COMMAND,
           summary: boundBrowserDiagnosticSummary(
-            `Playwright ${browser}${tag} binary and Linux libs (${listed}${extra}) are missing; root/admin setup is required for OS libs (refusing automatic sudo). Run \`${CLI_COMMAND} doctor --fix\` or have an admin run \`${depsCmd}\`.`,
+            `Playwright ${browser}${tag} ${mismatchClause ? `${mismatchClause}, ` : ''}binary and Linux libs (${listed}${extra}) missing; root/admin required (refusing automatic sudo). Run \`${QUIET_DOCTOR_BROWSER_FIX_COMMAND}\`.`,
           ),
         }
       }
@@ -989,12 +1065,13 @@ export async function probeFastBrowserReadiness(
           ? { playwrightVersion: installation.playwrightVersion }
           : {}),
         ...(installation.revision ? { revision: installation.revision } : {}),
+        ...mismatchMeta,
         missingLibs: missingHostLibs,
         requiresPrivilegedInstall: true,
         nextAction: QUIET_PREFLIGHT_NEXT_ACTION,
-        fixCommand: combinedCmd,
+        fixCommand: QUIET_DOCTOR_BROWSER_FIX_COMMAND,
         summary: boundBrowserDiagnosticSummary(
-          `Playwright ${browser}${tag} binary and Linux libs (${listed}${extra}) are missing. Run ${QUIET_PREFLIGHT_NEXT_ACTION} (blocks 15-60s; do not poll) to install quietly.`,
+          `Playwright ${browser}${tag} ${mismatchClause ? `${mismatchClause}, ` : ''}binary and Linux libs (${listed}${extra}) missing. Run \`${QUIET_DOCTOR_BROWSER_FIX_COMMAND}\` or ${QUIET_PREFLIGHT_NEXT_ACTION}.`,
         ),
       }
     }
@@ -1005,10 +1082,13 @@ export async function probeFastBrowserReadiness(
         ? { playwrightVersion: installation.playwrightVersion }
         : {}),
       ...(installation.revision ? { revision: installation.revision } : {}),
+      ...mismatchMeta,
       requiresPrivilegedInstall: false,
       nextAction: QUIET_PREFLIGHT_NEXT_ACTION,
       summary: boundBrowserDiagnosticSummary(
-        `Playwright ${browser}${tag} binary is missing. Run ${QUIET_PREFLIGHT_NEXT_ACTION} (blocks 15-60s; do not poll) to install quietly.`,
+        mismatchClause
+          ? `Playwright ${browser}${tag} ${mismatchClause}. Run \`${CLI_COMMAND} doctor --fix\` or ${QUIET_PREFLIGHT_NEXT_ACTION} to install quietly.`
+          : `Playwright ${browser}${tag} binary is missing. Run \`${CLI_COMMAND} doctor --fix\` or ${QUIET_PREFLIGHT_NEXT_ACTION} to install quietly.`,
       ),
     }
   }
@@ -1024,9 +1104,6 @@ export async function probeFastBrowserReadiness(
     if (missingLibs.length > 0) {
       const listed = missingLibs.slice(0, 4).join(', ')
       const extra = missingLibs.length > 4 ? `, +${missingLibs.length - 4} more` : ''
-      const depsCmd = formatBoundedInstallDepsCommand(
-        localInstallCommand(installation, 'install-deps'),
-      )
       if (isNonRootPosix) {
         return {
           status: 'missing-libs',
@@ -1038,9 +1115,9 @@ export async function probeFastBrowserReadiness(
           executablePath: installation.executablePath,
           missingLibs,
           requiresPrivilegedInstall: true,
-          fixCommand: depsCmd,
+          fixCommand: QUIET_DOCTOR_BROWSER_FIX_COMMAND,
           summary: boundBrowserDiagnosticSummary(
-            `Playwright ${browser}${tag} missing Linux libs (${listed}${extra}); root/admin privileges are required (refusing automatic sudo). Run \`${CLI_COMMAND} doctor --fix\` or have an admin run \`${depsCmd}\`.`,
+            `Playwright ${browser}${tag} missing Linux libs (${listed}${extra}); root/admin required (refusing automatic sudo). Run \`${QUIET_DOCTOR_BROWSER_FIX_COMMAND}\`.`,
           ),
         }
       }
@@ -1055,9 +1132,9 @@ export async function probeFastBrowserReadiness(
         missingLibs,
         requiresPrivilegedInstall: true,
         nextAction: QUIET_PREFLIGHT_NEXT_ACTION,
-        fixCommand: depsCmd,
+        fixCommand: QUIET_DOCTOR_BROWSER_FIX_COMMAND,
         summary: boundBrowserDiagnosticSummary(
-          `Playwright ${browser}${tag} missing Linux libs (${listed}${extra}). Run ${QUIET_PREFLIGHT_NEXT_ACTION} (blocks 15-60s; do not poll) to install quietly.`,
+          `Playwright ${browser}${tag} missing Linux libs (${listed}${extra}). Run \`${QUIET_DOCTOR_BROWSER_FIX_COMMAND}\` or ${QUIET_PREFLIGHT_NEXT_ACTION} to install quietly.`,
         ),
       }
     }
@@ -1087,6 +1164,8 @@ export interface StandaloneBrowserPreflightResult {
   browser: string
   playwrightVersion?: string
   revision?: string
+  cachedRevisions?: string[]
+  revisionMismatch?: boolean
   executablePath?: string
   reason?:
     | 'missing-binary'
@@ -1207,6 +1286,16 @@ export async function runStandalonePlaywrightPreflight(
   // 1. Missing binary check (including mismatched browser revision for this project's Playwright).
   if (!installation.executableExists) {
     const installFixCmd = localInstallCommand(installation, 'install')
+    const mismatchMeta = {
+      ...(installation.cachedRevisions?.length
+        ? { cachedRevisions: installation.cachedRevisions }
+        : {}),
+      ...(installation.revisionMismatch ? { revisionMismatch: true } : {}),
+    }
+    const mismatchClause =
+      installation.revisionMismatch && installation.cachedRevisions?.length
+        ? `revision mismatch (cached rev ${installation.cachedRevisions.slice(0, 2).join(', ')}, need rev ${installation.revision ?? 'pinned'})`
+        : ''
     if (options.autoInstall === false || env.MOL_E2E_SKIP_BROWSER_INSTALL === '1') {
       const missingHostLibs = await probeHostLinuxBrowserSharedLibs(
         browser,
@@ -1216,9 +1305,6 @@ export async function runStandalonePlaywrightPreflight(
         options.signal,
       )
       if (missingHostLibs.length > 0) {
-        const depsFixCmd = formatBoundedInstallDepsCommand(
-          localInstallCommand(installation, 'install-deps'),
-        )
         const combinedFixCmd = formatBoundedInstallDepsCommand(
           `${installFixCmd} && ${localInstallCommand(installation, 'install-deps')}`,
         )
@@ -1234,14 +1320,15 @@ export async function runStandalonePlaywrightPreflight(
             ? { playwrightVersion: installation.playwrightVersion }
             : {}),
           ...(installation.revision ? { revision: installation.revision } : {}),
+          ...mismatchMeta,
           reason: 'missing-binary',
           missingLibs: missingHostLibs,
           fixCommand: combinedFixCmd,
           requiresPrivilegedInstall: true,
           summary: boundBrowserDiagnosticSummary(
             isNonRootPosix
-              ? `Playwright ${browser}${tag} binary and Linux libs (${listed}${extra}) are missing; root/admin setup is required for OS libs (refusing automatic sudo). Have an admin run \`${depsFixCmd}\`, then install the browser binary.`
-              : `Playwright ${browser}${tag} binary and Linux libs (${listed}${extra}) are missing. Run ${QUIET_PREFLIGHT_NEXT_ACTION} or fallback \`${depsFixCmd}\`.`,
+              ? `Playwright ${browser}${tag} ${mismatchClause ? `${mismatchClause}, ` : ''}binary and Linux libs (${listed}${extra}) are missing; root/admin setup is required for OS libs (refusing automatic sudo). Run \`${CLI_COMMAND} doctor --fix\` or have an admin run fixCommand.`
+              : `Playwright ${browser}${tag} ${mismatchClause ? `${mismatchClause}, ` : ''}binary and Linux libs (${listed}${extra}) are missing. Run \`${CLI_COMMAND} doctor --fix\` or ${QUIET_PREFLIGHT_NEXT_ACTION}.`,
           ),
           capturedLog: logChunks.join('\n\n'),
         }
@@ -1255,11 +1342,14 @@ export async function runStandalonePlaywrightPreflight(
           ? { playwrightVersion: installation.playwrightVersion }
           : {}),
         ...(installation.revision ? { revision: installation.revision } : {}),
+        ...mismatchMeta,
         reason: 'missing-binary',
         fixCommand: installFixCmd,
         requiresPrivilegedInstall: false,
         summary: boundBrowserDiagnosticSummary(
-          `Playwright ${browser}${tag} executable is not installed. Run ${QUIET_PREFLIGHT_NEXT_ACTION} or fallback \`${installFixCmd}\`.`,
+          mismatchClause
+            ? `Playwright ${browser}${tag} ${mismatchClause}. Run \`${CLI_COMMAND} doctor --fix\` or ${QUIET_PREFLIGHT_NEXT_ACTION}.`
+            : `Playwright ${browser}${tag} executable is not installed. Run \`${CLI_COMMAND} doctor --fix\` or ${QUIET_PREFLIGHT_NEXT_ACTION}.`,
         ),
         capturedLog: logChunks.join('\n\n'),
       }
@@ -1274,10 +1364,13 @@ export async function runStandalonePlaywrightPreflight(
           ? { playwrightVersion: installation.playwrightVersion }
           : {}),
         ...(installation.revision ? { revision: installation.revision } : {}),
+        ...mismatchMeta,
         reason: 'install-failed',
         fixCommand: installFixCmd,
         requiresPrivilegedInstall: false,
-        summary: `Playwright ${browser}${tag} binary is missing and local Playwright CLI could not be resolved. Run \`${installFixCmd}\`.`,
+        summary: boundBrowserDiagnosticSummary(
+          `Playwright ${browser}${tag} binary is missing and local Playwright CLI could not be resolved. Run \`${CLI_COMMAND} doctor --fix\` or \`${installFixCmd}\`.`,
+        ),
         capturedLog: logChunks.join('\n\n'),
       }
     }
@@ -1310,10 +1403,13 @@ export async function runStandalonePlaywrightPreflight(
           ? { playwrightVersion: installation.playwrightVersion }
           : {}),
         ...(installation.revision ? { revision: installation.revision } : {}),
+        ...mismatchMeta,
         reason: 'install-failed',
         fixCommand: installFixCmd,
         requiresPrivilegedInstall: false,
-        summary: `Playwright ${browser}${tag} installation failed (${reasonText}). Run \`${installFixCmd}\`.`,
+        summary: boundBrowserDiagnosticSummary(
+          `Playwright ${browser}${tag} installation failed (${reasonText}). Run \`${CLI_COMMAND} doctor --fix\` or \`${installFixCmd}\`.`,
+        ),
         capturedLog: logChunks.join('\n\n'),
       }
     }
@@ -1322,13 +1418,37 @@ export async function runStandalonePlaywrightPreflight(
     if (refreshed) installation = refreshed
   }
 
-  // 2. Check Linux shared libraries + real headless launch probe.
+  // 2. Check Linux shared libraries + real revision-aware headless launch probe.
   let missingLibs = await checkLddMissingLibs(installation.executablePath)
   let launchProbe: { ok: boolean; executablePath?: string; error?: string } | null = null
 
   if (missingLibs.length === 0) {
     launchProbe = await probeLaunch(installation)
     if (launchProbe.ok) {
+      const launchedExec = launchProbe.executablePath || installation.executablePath
+      const launchedRev = extractRevisionFromExecutablePath(launchedExec, browser)
+      if (installation.revision && launchedRev && launchedRev !== installation.revision) {
+        return {
+          ready: false,
+          installed: installedBinary,
+          installedDeps: false,
+          browser,
+          ...(installation.playwrightVersion
+            ? { playwrightVersion: installation.playwrightVersion }
+            : {}),
+          revision: installation.revision,
+          cachedRevisions: [launchedRev],
+          revisionMismatch: true,
+          ...(launchedExec ? { executablePath: launchedExec } : {}),
+          reason: 'missing-binary',
+          fixCommand: localInstallCommand(installation, 'install'),
+          requiresPrivilegedInstall: false,
+          summary: boundBrowserDiagnosticSummary(
+            `Playwright ${browser}${tag} launch evidence revision mismatch (launched rev ${launchedRev}, expected rev ${installation.revision}). Run \`${CLI_COMMAND} doctor --fix\` or ${QUIET_PREFLIGHT_NEXT_ACTION}.`,
+          ),
+          capturedLog: logChunks.join('\n\n'),
+        }
+      }
       return {
         ready: true,
         installed: installedBinary,
@@ -1338,13 +1458,13 @@ export async function runStandalonePlaywrightPreflight(
           ? { playwrightVersion: installation.playwrightVersion }
           : {}),
         ...(installation.revision ? { revision: installation.revision } : {}),
-        ...(launchProbe.executablePath || installation.executablePath
-          ? { executablePath: launchProbe.executablePath || installation.executablePath }
-          : {}),
+        ...(launchedExec ? { executablePath: launchedExec } : {}),
         requiresPrivilegedInstall: false,
-        summary: installedBinary
-          ? `Playwright ${browser}${tag} installed and verified ready (headless launch verified).`
-          : `Playwright ${browser}${tag} is ready (headless launch verified).`,
+        summary: boundBrowserDiagnosticSummary(
+          installedBinary
+            ? `Playwright ${browser}${tag} installed and verified ready (headless launch verified).`
+            : `Playwright ${browser}${tag} is ready (headless launch verified).`,
+        ),
         capturedLog: logChunks.join('\n\n'),
       }
     }
@@ -1395,8 +1515,8 @@ export async function runStandalonePlaywrightPreflight(
         requiresPrivilegedInstall: true,
         summary: boundBrowserDiagnosticSummary(
           isNonRootPosix
-            ? `Playwright ${browser}${tag} missing Linux libs${libsSummary}; root/admin privileges are required (refusing automatic sudo). Have an admin run \`${boundedDepsCmd}\`.`
-            : `Playwright ${browser}${tag} missing Linux libs${libsSummary}. Run ${QUIET_PREFLIGHT_NEXT_ACTION} or \`${boundedDepsCmd}\` and re-run.`,
+            ? `Playwright ${browser}${tag} missing Linux libs${libsSummary}; root/admin privileges are required (refusing automatic sudo). Run \`${CLI_COMMAND} doctor --fix\` or have an admin run fixCommand.`
+            : `Playwright ${browser}${tag} missing Linux libs${libsSummary}. Run \`${CLI_COMMAND} doctor --fix\` or ${QUIET_PREFLIGHT_NEXT_ACTION} and re-run.`,
         ),
         capturedLog: logChunks.join('\n\n'),
       }
@@ -1418,7 +1538,7 @@ export async function runStandalonePlaywrightPreflight(
         fixCommand: boundedDepsCmd,
         requiresPrivilegedInstall: true,
         summary: boundBrowserDiagnosticSummary(
-          `Playwright ${browser}${tag} needs root to install Linux libs${libsSummary}; refusing to run sudo automatically. Run \`${boundedDepsCmd}\`.`,
+          `Playwright ${browser}${tag} needs root to install Linux libs${libsSummary}; refusing to run sudo automatically. Run \`${CLI_COMMAND} doctor --fix\` or have an admin run fixCommand.`,
         ),
         capturedLog: logChunks.join('\n\n'),
       }
@@ -1438,7 +1558,9 @@ export async function runStandalonePlaywrightPreflight(
         ...(libs.length > 0 ? { missingLibs: libs } : {}),
         fixCommand: boundedDepsCmd,
         requiresPrivilegedInstall: true,
-        summary: `Playwright ${browser}${tag} cannot install missing Linux shared libraries${libsSummary}: local Playwright CLI not found. Run \`${boundedDepsCmd}\`.`,
+        summary: boundBrowserDiagnosticSummary(
+          `Playwright ${browser}${tag} cannot install missing Linux shared libraries${libsSummary}: local Playwright CLI not found. Run \`${CLI_COMMAND} doctor --fix\` or \`${boundedDepsCmd}\`.`,
+        ),
         capturedLog: logChunks.join('\n\n'),
       }
     }
@@ -1474,7 +1596,7 @@ export async function runStandalonePlaywrightPreflight(
         fixCommand: boundedDepsCmd,
         requiresPrivilegedInstall: true,
         summary: boundBrowserDiagnosticSummary(
-          `Playwright ${browser}${tag} OS dependency install failed (${reasonText}; missing${libsSummary}). Run \`${boundedDepsCmd}\`.`,
+          `Playwright ${browser}${tag} OS dependency install failed (${reasonText}; missing${libsSummary}). Run \`${CLI_COMMAND} doctor --fix\` or \`${boundedDepsCmd}\`.`,
         ),
         capturedLog: logChunks.join('\n\n'),
       }
@@ -1496,7 +1618,9 @@ export async function runStandalonePlaywrightPreflight(
           ? { executablePath: reprobe.executablePath || installation.executablePath }
           : {}),
         requiresPrivilegedInstall: false,
-        summary: `Playwright ${browser}${tag} installed missing Linux shared libraries${libsSummary} and verified headless launch.`,
+        summary: boundBrowserDiagnosticSummary(
+          `Playwright ${browser}${tag} installed missing Linux shared libraries${libsSummary} and verified headless launch.`,
+        ),
         capturedLog: logChunks.join('\n\n'),
       }
     }
@@ -1536,7 +1660,7 @@ export async function runStandalonePlaywrightPreflight(
       reason: diagnosed.kind,
       fixCommand: diagnosed.fixCommand,
       requiresPrivilegedInstall: false,
-      summary: diagnosed.diagnostic,
+      summary: boundBrowserDiagnosticSummary(diagnosed.diagnostic),
       capturedLog: logChunks.join('\n\n'),
     }
   }

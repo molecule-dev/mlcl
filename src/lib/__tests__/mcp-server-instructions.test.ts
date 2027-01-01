@@ -92,17 +92,32 @@ describe.each(['local', 'hosted'] as const)('the %s server instructions', (face)
     expect(instructions).toContain('prints the one call to add at startup')
     expect(instructions).toContain('`search_packages`')
     expect(instructions).toContain('`read_package_doc`')
-    expect(instructions).toContain('contract-first default')
+    expect(instructions).toContain('contract-first')
+    expect(instructions).toContain('`view: "types"`')
     expect(instructions).toContain('`report_capability_gap`')
     if (face === 'local') {
       expect(instructions).toContain('`remove_package`')
       expect(instructions).toContain('`editMap` lists available extension seams')
-      expect(instructions).toContain(
-        'scaffold_project, add_package, remove_package, and check_project take 10 to 60 seconds; let the call block to completion instead of polling.',
-      )
+      expect(instructions).toContain('Execution:')
+      expect(instructions).toContain('run synchronously')
+      expect(instructions).toContain('allow 120 seconds')
+      expect(instructions).toContain('before reading generated files or installed contracts')
+      expect(instructions).toContain('batch independent lookups')
+      expect(instructions).toMatch(/short yield or (?:wait )?polling loops/i)
+      expect(instructions).toContain('legacy-peer-deps=true')
+      expect(instructions).toContain('Omit `e2e` for routine full-stack apps')
+      expect(instructions).toContain('HTTP integration tests and rendered route tests')
+      expect(instructions).toContain('ad-hoc headless browsers')
+      expect(instructions).toContain('@sparticuz/chromium')
+      expect(instructions).not.toMatch(/take \d+\s*(?:to|-)\s*\d+\s*(?:s|seconds)/i)
+      expect(instructions).not.toContain('Long tools:')
       expect(instructions).not.toContain('—')
     } else {
       expect(instructions).toContain('remove --unused')
+      expect(instructions).toContain('legacy-peer-deps=true')
+      expect(instructions).toContain('HTTP integration tests and rendered route tests')
+      expect(instructions).toContain('ad-hoc headless browsers')
+      expect(instructions).toContain('@sparticuz/chromium')
     }
   })
 
@@ -112,9 +127,13 @@ describe.each(['local', 'hosted'] as const)('the %s server instructions', (face)
       await import('../../../mcp/src/instructions.js')
     expect(instructions?.length).toBeLessThanOrEqual(SERVER_INSTRUCTIONS_MAX_CHARS)
     if (face === 'local') {
-      expect(serverInstructions('local', 'compact').length).toBeLessThanOrEqual(
-        SERVER_INSTRUCTIONS_MAX_CHARS,
-      )
+      const compact = serverInstructions('local', 'compact')
+      expect(compact.length).toBeLessThanOrEqual(SERVER_INSTRUCTIONS_MAX_CHARS)
+      expect(compact).toContain('Execution:')
+      expect(compact).toContain('allow 120 seconds')
+      expect(compact).toContain('before reading generated files or installed contracts')
+      expect(compact).toMatch(/short yield or (?:wait )?polling loops/i)
+      expect(compact).not.toContain('\u2014')
     }
   })
 
@@ -133,4 +152,63 @@ it('the hosted server, which cannot scaffold, points to the CLI instead', (ctx) 
   expect(tools).not.toContain('scaffold_project')
   expect(instructions).not.toContain('scaffold_project')
   expect(instructions).toContain('npx mlcl create')
+})
+
+it('instructions.ts and mcp/assets/conventions.md remove short-poll duration triggers and em-dashes', async () => {
+  const { readFileSync } = await import('node:fs')
+  const { serverInstructions } = await import('../../../mcp/src/instructions.js')
+  const conventions = readFileSync(join(MCP_DIR, 'assets', 'conventions.md'), 'utf8')
+  const localAll = serverInstructions('local', 'all')
+  const localCompact = serverInstructions('local', 'compact')
+  const hosted = serverInstructions('hosted')
+
+  const pollTriggerRe =
+    /take \d+\s*(?:to|-)\s*\d+\s*(?:s|seconds)|blocks \d+-\d+s|Long tools:|Long-running MCP tools/i
+
+  for (const [label, text] of [
+    ['instructions(local, all)', localAll],
+    ['instructions(local, compact)', localCompact],
+    ['instructions(hosted)', hosted],
+    ['mcp/assets/conventions.md', conventions],
+  ] as const) {
+    expect(text, label).not.toMatch(pollTriggerRe)
+    expect(text, label).not.toContain('\u2014')
+  }
+  expect(localAll).toContain('Execution:')
+  expect(localAll).toContain('allow 120 seconds')
+  expect(localAll).toContain('before reading generated files or installed contracts')
+  expect(localAll).toContain('batch independent lookups')
+  expect(conventions).toContain('execute synchronously to completion')
+  expect(conventions).toContain('allow 120 seconds')
+  expect(conventions).toContain('before reading generated files or installed contracts')
+  expect(conventions).toContain('batch independent lookups')
+})
+
+it('instructions.ts and conventions.md prioritize generated resource clients and package docs with zero retired find_example instructions', async () => {
+  const { readFileSync } = await import('node:fs')
+  const { FIND_EXAMPLE_DESCRIPTION, serverInstructions } =
+    await import('../../../mcp/src/instructions.js')
+  const conventions = readFileSync(join(MCP_DIR, 'assets', 'conventions.md'), 'utf8')
+  const localCompact = serverInstructions('local', 'compact')
+  const hosted = serverInstructions('hosted')
+
+  for (const [label, text] of [
+    ['instructions(local, compact)', localCompact],
+    ['instructions(hosted)', hosted],
+    ['mcp/assets/conventions.md', conventions],
+  ] as const) {
+    expect(text, label).toContain('src/resources/*.ts')
+    expect(text, label).toContain('src/bonds/')
+    expect(text, label).toContain('view: "types"')
+    expect(text, label).not.toContain('find_example')
+    expect(text, label).not.toContain('\u2014')
+  }
+  expect(conventions).not.toContain('for working tested feature slices before writing')
+  expect(FIND_EXAMPLE_DESCRIPTION).not.toContain('\u2014')
+  expect(FIND_EXAMPLE_DESCRIPTION).not.toContain('Google sign-in')
+  expect(FIND_EXAMPLE_DESCRIPTION).not.toContain('Stripe checkout')
+  expect(FIND_EXAMPLE_DESCRIPTION).not.toContain('file uploads')
+  expect(FIND_EXAMPLE_DESCRIPTION).not.toContain('audit log')
+  expect(FIND_EXAMPLE_DESCRIPTION).toContain('search_packages')
+  expect(FIND_EXAMPLE_DESCRIPTION).toContain('read_package_doc')
 })

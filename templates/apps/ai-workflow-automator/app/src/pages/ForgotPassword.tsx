@@ -69,7 +69,7 @@ export function ForgotPassword() {
           ? t(
               'forgotPassword.successSubhead',
               { email },
-              { defaultValue: 'We sent a reset link to {{email}}. It expires in 30 minutes.' },
+              { defaultValue: 'We sent a reset link to {{email}}. It expires in 60 minutes.' },
             )
           : t(
               'forgotPassword.subhead',

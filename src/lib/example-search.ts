@@ -12,6 +12,61 @@
 
 import { phraseInText } from './text-match.js'
 
+/**
+ * Auto-recommendable example slices. Empty in zero-examples mode: package contracts,
+ * generated resource clients, and package documentation are always authoritative.
+ */
+export const AUTO_RECOMMENDABLE_EXAMPLE_SLUGS: ReadonlySet<string> = new Set()
+
+/**
+ * Normalize an example entry, relative/sandbox path, or slug into `<category>/<feature>`.
+ *
+ * @param entryOrSlug - An {@link ExampleSearchEntry}, a path, or a `<category>/<feature>` slug.
+ * @returns Normalized lowercase `<category>/<feature>` slug, or `''` if unparseable.
+ */
+export function normalizeExampleSlug(
+  entryOrSlug: Pick<ExampleSearchEntry, 'category' | 'feature'> | string,
+): string {
+  if (typeof entryOrSlug !== 'string') {
+    return `${entryOrSlug.category}/${entryOrSlug.feature}`.toLowerCase()
+  }
+  const trimmed = entryOrSlug.trim().replace(/^\/+|\/+$/g, '')
+  if (!trimmed) return ''
+  const marker = '.agents/skills/examples/'
+  const idx = trimmed.indexOf(marker)
+  const rel = idx >= 0 ? trimmed.slice(idx + marker.length) : trimmed
+  const parts = rel.split('/').filter(Boolean)
+  return parts.length >= 2 ? `${parts[0]}/${parts[1]}`.toLowerCase() : ''
+}
+
+/**
+ * Whether an example slice is eligible for automatic/implicit recommendation (such as
+ * `search_packages` hints, `scaffold_project` suggestions, or automated plan enrichment).
+ *
+ * Returns `false` for all retired/superseded CRUD and package-owned slices so generated
+ * resource clients and package contracts always take precedence.
+ *
+ * @param entryOrSlug - An example entry, path, or `<category>/<feature>` slug.
+ * @returns True only for verified cross-package integration slices.
+ */
+export function isAutoRecommendableExample(
+  entryOrSlug: Pick<ExampleSearchEntry, 'category' | 'feature'> | string,
+): boolean {
+  return AUTO_RECOMMENDABLE_EXAMPLE_SLUGS.has(normalizeExampleSlug(entryOrSlug))
+}
+
+/**
+ * Filter example slices to only those eligible for automatic/implicit recommendation.
+ *
+ * @param examples - Candidate example slices.
+ * @returns Eligible cross-package integration slices in original order.
+ */
+export function filterAutoRecommendableExamples<T extends ExampleSearchEntry>(
+  examples: readonly T[],
+): T[] {
+  return examples.filter((entry) => isAutoRecommendableExample(entry))
+}
+
 /** The fields of an example slice that ranking reads. */
 export interface ExampleSearchEntry {
   category: string
@@ -413,14 +468,36 @@ function rankExamplesScored<T extends ExampleSearchEntry>(
  * @param examples - The slices to rank.
  * @param query - What the user wants (e.g. "let people log in with Google").
  * @param limit - Max results (default 6).
+ * @param options - Optional eligibility controls (`autoRecommendOnly` restricts ranking to
+ *   verified cross-package integration slices before scoring).
  * @returns The matching slices, best first (empty if nothing matches or there are none).
  */
 export function rankExamples<T extends ExampleSearchEntry>(
   examples: readonly T[],
   query: string,
   limit = 6,
+  options?: { autoRecommendOnly?: boolean },
 ): T[] {
-  return rankExamplesScored(examples, query, limit).map((s) => s.entry)
+  const pool = options?.autoRecommendOnly ? filterAutoRecommendableExamples(examples) : examples
+  return rankExamplesScored(pool, query, limit).map((s) => s.entry)
+}
+
+/**
+ * Rank only verified cross-package integration slices eligible for automatic recommendation.
+ * Applies {@link isAutoRecommendableExample} before scoring so retired/superseded slices never
+ * displace valid integrations or override generated resource clients and package docs.
+ *
+ * @param examples - Candidate slices.
+ * @param query - Plain-words capability intent or plan step.
+ * @param limit - Max results (default 6).
+ * @returns Eligible matching integration slices, best first.
+ */
+export function rankAutoRecommendableExamples<T extends ExampleSearchEntry>(
+  examples: readonly T[],
+  query: string,
+  limit = 6,
+): T[] {
+  return rankExamples(examples, query, limit, { autoRecommendOnly: true })
 }
 
 /**
@@ -498,6 +575,13 @@ export interface ExampleContextInput {
   isAllowedPackage?: (pkgName: string) => boolean
   /** Optional predicate verifying a `@molecule/<pkg>/<subpath>` exists before surfacing it. */
   isAvailableSubpath?: (importPath: string) => boolean
+  /**
+   * Optional predicate controlling which slices are eligible for automatic surfacing.
+   * Defaults to {@link isAutoRecommendableExample} so retired/superseded CRUD and
+   * package-owned slices are never auto-recommended over generated resource clients or
+   * package docs.
+   */
+  isEligibleExample?: (entry: ExampleSearchEntry) => boolean
   /** Maximum ranked matches to return (default 3). */
   limit?: number
 }
@@ -622,8 +706,12 @@ export function rankExamplesForContext<T extends ExampleSearchEntry>(
     return []
   }
 
+  const isEligible = context.isEligibleExample ?? isAutoRecommendableExample
+  const eligibleExamples = examples.filter(isEligible)
+  if (eligibleExamples.length === 0) return []
+
   const intentRanked = cleanIntent
-    ? rankExamplesScored(examples, cleanIntent, Math.max(10, limit * 3))
+    ? rankExamplesScored(eligibleExamples, cleanIntent, Math.max(10, limit * 3))
     : []
   const intentRankIndex = new Map<string, number>()
   let prevScore: number | undefined
@@ -640,7 +728,7 @@ export function rankExamplesForContext<T extends ExampleSearchEntry>(
   }
 
   const matches: ExampleContextMatch<T>[] = []
-  for (const entry of examples) {
+  for (const entry of eligibleExamples) {
     const slicePkgs = (entry.packages ?? []).filter(
       (pkg) => !context.isAllowedPackage || context.isAllowedPackage(pkg),
     )

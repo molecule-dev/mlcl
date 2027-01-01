@@ -19,7 +19,6 @@ commands as tools) you can:
 - **Add and wire it**: `mlcl add @molecule/<name> --inject` installs the package
   and writes its provider wiring.
 - **Swap its provider** for another vendor: `mlcl swap @molecule/<provider>`.
-- **Copy a working example** of a feature: `mlcl examples "Stripe checkout"`.
 - **Check the project**: `mlcl check` runs its typecheck, lint, build and tests.
 - **Operate it**: environment variables, databases, staging, and deploys on
   molecule.dev.
@@ -100,9 +99,6 @@ npx mlcl swap @molecule/api-emails-ses -r @molecule/api-emails-mailgun   # sever
 # Preview what injection would do, change nothing:
 npx mlcl inject --dry-run
 
-# A working, tested example of a feature, with a map of where each file goes:
-npx mlcl examples "Stripe checkout"
-
 # Run the project's own checks and print one short report:
 npx mlcl check
 ```
@@ -125,7 +121,7 @@ one command; the other ways below cover one agent, or a chat with no install:
 | **Recommended**      | `npx mlcl setup`                                                                                                                            | for every agent on the machine (or `--scope project` for this project): the `molecule` MCP server and the conventions (or the Molecule skills, for an agent with no rules file), each in the place that agent reads them                                                          |
 | **Zero setup**       | paste the block below into any agent chat                                                                                                   | the agent finds, adds and wires packages (or starts a new app) through the CLI and follows the conventions                                                                                                                                                                        |
 | **Conventions only** | `npx mlcl agent init`                                                                                                                       | the conventions written into the files your agent reads (AGENTS.md, plus CLAUDE.md or GEMINI.md where that agent reads them)                                                                                                                                                      |
-| **MCP tools only**   | `npx mlcl mcp install`                                                                                                                      | the `molecule` MCP server (package search, docs, add, swap, examples, checks, env, deploys, scaffolding and the hosted tasks) registered with one agent (Claude Code, Codex, Cursor, Gemini CLI, Copilot, OpenCode, Devin/Windsurf, Kiro, Amp, Zed, Crush, Trae, Cline, Junie, …) |
+| **MCP tools only**   | `npx mlcl mcp install`                                                                                                                      | the `molecule` MCP server (package search, docs, add, swap, checks, env, deploys, scaffolding and the hosted tasks) registered with one agent (Claude Code, Codex, Cursor, Gemini CLI, Copilot, OpenCode, Devin/Windsurf, Kiro, Amp, Zed, Crush, Trae, Cline, Junie, …) |
 | **Hosted URL**       | `claude mcp add --transport http molecule https://mcp.molecule.dev/mcp` (or paste the URL into Lovable / v0 / bolt.new / Base44 connectors) | the read tools (search/docs/templates/conventions) with no local install                                                                                                                                                                                                          |
 
 The full guide with every harness, config path, and example workflow:
@@ -2230,32 +2226,23 @@ _See code: [src/commands/env/unset.ts](https://github.com/molecule-dev/mlcl/blob
 
 ## `mlcl examples [QUERY]`
 
-Find a working example slice for a feature (a query), or print one (its <category>/<name>): the README maps each file to where it goes in the project
+Compatibility entry point: example slices have moved into package documentation (use `mlcl search` and `mlcl docs`)
 
 ```
 USAGE
   $ npx mlcl examples [QUERY...] [--file <value>] [--all] [--json]
 
 ARGUMENTS
-  [QUERY...]  What the feature does, in plain words, or a slice to print (auth/oauth-google-login)
+  [QUERY...]  Optional query or retired slice slug (compatibility only)
 
 FLAGS
-  --all           Print the slice's README and every file
-  --file=<value>  Print one of the slice's files (a path its file list shows)
+  --all           Retired compatibility flag (returns unavailable error)
+  --file=<value>  Retired compatibility flag (returns unavailable error)
   --json          Output machine-readable JSON
 
 DESCRIPTION
-  Find a working example slice for a feature (a query), or print one (its <category>/<name>): the README maps each file
-  to where it goes in the project
-
-EXAMPLES
-  $ npx mlcl examples let people log in with Google
-
-  $ npx mlcl examples auth/oauth-google-login
-
-  $ npx mlcl examples auth/oauth-google-login --file api/bonds/oauth-google.ts
-
-  $ npx mlcl examples
+  Compatibility entry point: example slices have moved into package documentation. Use mlcl search and mlcl docs to find
+  the current implementation.
 ```
 
 _See code: [src/commands/examples.ts](https://github.com/molecule-dev/mlcl/blob/v2.5.37/src/commands/examples.ts)_

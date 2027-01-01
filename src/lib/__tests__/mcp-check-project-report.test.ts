@@ -614,4 +614,141 @@ describe('check_project — the serve step', () => {
     expect(deferredLines[2]).toContain('check_project({ steps: "lint,build,unit", fix: true })')
     expect(deferredLines[2]).not.toContain('\u2014')
   })
+
+  it('Wave 35 B1: consumes step.staticDiagnostics directly, parses legacy Molecule static quality [rule-id] lines without collapsing under [lint], deduplicates (ruleId, file, line), and keeps unknown diagnostics distinct by normalized message', async (ctx) => {
+    if (skipped(ctx)) return
+
+    // 1. Structured staticDiagnostics + overlapping legacy errors: distinct rules stay distinct,
+    //    distinct remediations under one rule stay distinct, and identical (ruleId, file, line) dedupes!
+    const { callTool: callStructured } = await connect(
+      fakeCli(
+        report(false, [
+          {
+            kind: 'lint',
+            name: 'lint (app)',
+            status: 'failed',
+            durationMs: 180,
+            errors: [
+              'app/src/pages/Home.tsx:42: Molecule static quality [query-error-handling]: `tags` can fail independently. Show an inline error with a retry calling `tags.refetch`.',
+              'app/src/App.tsx:1: Molecule static quality [domain-page-coverage]: Only 1 of 4 custom domain pages covered.',
+            ],
+            errorTotal: 2,
+            staticDiagnostics: [
+              {
+                ruleId: 'query-error-handling',
+                file: 'app/src/pages/Home.tsx',
+                line: 42,
+                message:
+                  '`tags` can fail independently. Show an inline error with a retry calling `tags.refetch`.',
+                remediationKey: 'query-error-handling:tags',
+              },
+              {
+                // Duplicate (ruleId, file, line) in staticDiagnostics must deduplicate cleanly.
+                ruleId: 'query-error-handling',
+                file: 'app/src/pages/Home.tsx',
+                line: 42,
+                message:
+                  '`tags` can fail independently. Show an inline error with a retry calling `tags.refetch`.',
+                remediationKey: 'query-error-handling:tags',
+              },
+              {
+                // Same ruleId, distinct remediationKey must NOT collapse onto `tags`.
+                ruleId: 'query-error-handling',
+                file: 'app/src/pages/Home.tsx',
+                line: 67,
+                message:
+                  '`categories` can fail independently. Show an inline error with a retry calling `categories.refetch`.',
+                remediationKey: 'query-error-handling:categories',
+              },
+              {
+                ruleId: 'domain-page-coverage',
+                file: 'app/src/App.tsx',
+                line: 1,
+                message: 'Only 1 of 4 custom domain pages covered.',
+                remediationKey: 'domain-page-coverage',
+              },
+            ],
+          },
+        ]),
+        0,
+      ),
+    )
+
+    const structuredText = textOf(await callStructured('check_project', { directory: tmpdir() }))
+    expect(structuredText).not.toContain('\u2014')
+    const [statusLine, jsonLine] = structuredText.split('\n')
+    expect(statusLine).toBe('FAILED')
+    const steps = JSON.parse(jsonLine!) as Array<{
+      groupedByRule?: Array<{
+        rule: string
+        remediationKey?: string
+        count: number
+        message: string
+        locations: Array<{ file?: string; line?: number }>
+      }>
+    }>
+    const groups = steps[0]?.groupedByRule ?? []
+    expect(groups).toHaveLength(3)
+    expect(groups.map((g) => g.rule)).toEqual([
+      'query-error-handling',
+      'query-error-handling',
+      'domain-page-coverage',
+    ])
+    expect(groups[0]?.remediationKey).toBe('query-error-handling:tags')
+    expect(groups[0]?.count).toBe(1)
+    expect(groups[0]?.locations).toEqual([{ file: 'app/src/pages/Home.tsx', line: 42 }])
+    expect(groups[1]?.remediationKey).toBe('query-error-handling:categories')
+    expect(groups[1]?.count).toBe(1)
+    expect(groups[2]?.rule).toBe('domain-page-coverage')
+    expect(groups[2]?.count).toBe(1)
+    expect(structuredText).toContain('- [query-error-handling]: `tags` can fail independently')
+    expect(structuredText).toContain(
+      '- [query-error-handling]: `categories` can fail independently',
+    )
+    expect(structuredText).toContain(
+      '- [domain-page-coverage]: Only 1 of 4 custom domain pages covered.',
+    )
+    expect(structuredText).not.toContain('- [lint]')
+
+    // 2. Legacy CLI without staticDiagnostics: parses `file:line: Molecule static quality [rule-id]: message`
+    //    AND keeps distinct untagged unknown diagnostics separate by normalized message!
+    const { callTool: callLegacy } = await connect(
+      fakeCli(
+        report(false, [
+          {
+            kind: 'lint',
+            name: 'lint (app)',
+            status: 'failed',
+            durationMs: 140,
+            errors: [
+              'app/src/pages/Home.tsx:42: Molecule static quality [query-error-handling]: `tags` can fail independently.',
+              'app/src/pages/Home.tsx:42: Molecule static quality [query-error-handling]: `tags` can fail independently.',
+              'app/src/App.tsx:1: Molecule static quality [domain-page-coverage]: Missing routes: /settings, /tags.',
+              'app/src/pages/Feed.tsx:18: Custom legacy warning alpha.',
+              'app/src/pages/Detail.tsx:9: Custom legacy warning beta.',
+            ],
+            errorTotal: 5,
+          },
+        ]),
+        0,
+      ),
+    )
+
+    const legacyText = textOf(await callLegacy('check_project', { directory: tmpdir() }))
+    expect(legacyText).not.toContain('\u2014')
+    const [, legacyJson] = legacyText.split('\n')
+    const legacySteps = JSON.parse(legacyJson!) as Array<{
+      groupedByRule?: Array<{ rule: string; count: number; message: string }>
+    }>
+    const legacyGroups = legacySteps[0]?.groupedByRule ?? []
+    expect(legacyGroups).toHaveLength(4)
+    expect(legacyGroups[0]).toMatchObject({ rule: 'query-error-handling', count: 1 })
+    expect(legacyGroups[1]).toMatchObject({ rule: 'domain-page-coverage', count: 1 })
+    expect(legacyGroups[2]?.message).toContain('Custom legacy warning alpha.')
+    expect(legacyGroups[3]?.message).toContain('Custom legacy warning beta.')
+    expect(legacyText).toContain('- [query-error-handling]:')
+    expect(legacyText).toContain('- [domain-page-coverage]:')
+    expect(legacyText).toContain('Custom legacy warning alpha.')
+    expect(legacyText).toContain('Custom legacy warning beta.')
+  })
 })

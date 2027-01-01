@@ -506,7 +506,7 @@ function formatHintLines(
   if (important.length === 0) return null
 
   const lines = [
-    `Molecule package updates available (security/bugfix — run \`${CLI_COMMAND} upgrade\` or call \`check_package_upgrades\`):`,
+    `Molecule package updates available (security/bugfix: run \`${CLI_COMMAND} upgrade\` or call \`check_package_upgrades\`):`,
   ]
   for (const item of important.slice(0, maxItems)) {
     const tag = item.security ? 'security' : 'bugfix'
@@ -515,7 +515,7 @@ function formatHintLines(
   }
   if (important.length > maxItems) {
     lines.push(
-      `(+${important.length - maxItems} more — call \`check_package_upgrades\` for full list)`,
+      `(+${important.length - maxItems} more: call \`check_package_upgrades\` for full list)`,
     )
   }
   return lines.join('\n')

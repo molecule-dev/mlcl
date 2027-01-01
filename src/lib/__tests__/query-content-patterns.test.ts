@@ -11,20 +11,96 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { getQueryClient, resetQueryClient, setProvider } from '@molecule/app-query'
 import { provider } from '@molecule/app-query-memory'
-import * as query from '@molecule/app-query-react'
+import { QueryContent, useQuery } from '@molecule/app-query-react'
 import { createEchoClassMap } from '@molecule/app-ui'
 
 const t = (_key: string, _values: unknown, options: { defaultValue: string }): string =>
   options.defaultValue
 const cm = createEchoClassMap()
 let http: { get: ReturnType<typeof vi.fn>; put: ReturnType<typeof vi.fn> }
+
 beforeEach(() => {
   setProvider(provider)
   resetQueryClient()
   http = { get: vi.fn(), put: vi.fn() }
 })
 afterEach(cleanup)
-function compile(source: string, name: string): react.ComponentType {
+
+interface PostSummary {
+  id: string
+  title: string
+  excerpt: string
+}
+
+interface PostDetailRecord {
+  id: string
+  title: string
+  body: string
+}
+
+function PostList(): react.ReactElement {
+  const query = useQuery<PostSummary[]>({
+    key: [undefined, 'posts'],
+    fetch: async () => (await http.get('/api/posts')).data as PostSummary[],
+  })
+  return react.createElement(
+    react.Fragment,
+    null,
+    query.isFetching && query.data
+      ? react.createElement('p', { role: 'status' }, 'Refreshing...')
+      : null,
+    react.createElement(QueryContent<PostSummary[]>, {
+      query,
+      pending: react.createElement('p', { role: 'status' }, 'Loading...'),
+      children: (posts) =>
+        react.createElement(
+          'section',
+          null,
+          react.createElement(
+            'ul',
+            null,
+            posts.map((post) =>
+              react.createElement(
+                'li',
+                { key: post.id },
+                react.createElement(router.Link, { to: `/posts/${post.id}` }, post.title),
+                react.createElement('p', null, post.excerpt),
+              ),
+            ),
+          ),
+        ),
+    }),
+  )
+}
+
+function PostDetail(): react.ReactElement {
+  const { id } = router.useParams<{ id: string }>()
+  const query = useQuery<PostDetailRecord>({
+    key: [undefined, 'post', id],
+    fetch: async () => (await http.get(`/api/posts/${id}`)).data as PostDetailRecord,
+  })
+  return react.createElement(
+    react.Fragment,
+    null,
+    query.isFetching && query.data
+      ? react.createElement('p', { role: 'status' }, 'Refreshing...')
+      : null,
+    react.createElement(QueryContent<PostDetailRecord>, {
+      query,
+      pending: react.createElement('p', { role: 'status' }, 'Loading...'),
+      children: (post) =>
+        react.createElement(
+          'article',
+          null,
+          react.createElement('h1', null, post.title),
+          react.createElement('p', null, post.body),
+          react.createElement(router.Link, { to: `/posts/${post.id}/edit` }, 'Edit post'),
+        ),
+    }),
+  )
+}
+
+function compileTemplate(source: string, name: string): react.ComponentType {
   const result = ts.transpileModule(source, {
     fileName: 'consumer.tsx',
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
@@ -34,7 +110,7 @@ function compile(source: string, name: string): react.ComponentType {
     react,
     'react/jsx-runtime': jsx,
     'react-router': router,
-    '@molecule/app-query-react': query,
+    '@molecule/app-query-react': { QueryContent, useQuery },
     '@molecule/app-react': { useHttpClient: () => http, useTranslation: () => ({ t }) },
     '@molecule/app-http': {
       unwrapList: (response: { data: unknown }) => response.data,
@@ -50,13 +126,7 @@ function compile(source: string, name: string): react.ComponentType {
   }, exports)
   return exports[name]!
 }
-function pattern(file: string, name: string): react.ComponentType {
-  const text = readFileSync(
-    join(import.meta.dirname, '../../../templates/.agents/skills/patterns', file),
-    'utf8',
-  )
-  return compile(text.match(/```tsx\n([\s\S]*?)```/)![1]!, name)
-}
+
 function route(page: react.ComponentType): void {
   render(
     react.createElement(
@@ -74,14 +144,14 @@ function route(page: react.ComponentType): void {
   )
 }
 
-it('the shipped list recipe renders status outside item structure and releases real items', async () => {
+it('QueryContent list view renders status outside item structure and releases real items', async () => {
   let resolve!: (value: unknown) => void
   http.get.mockReturnValue(
     new Promise((r) => {
       resolve = r
     }),
   )
-  route(pattern('list-fetch.md', 'PostList'))
+  route(PostList)
   expect(screen.queryByRole('list')).toBeNull()
   expect(screen.getByRole('status').textContent).toContain('Loading')
   await act(async () => resolve({ data: [{ id: 'one', title: 'A book', excerpt: 'Ready' }] }))
@@ -89,14 +159,14 @@ it('the shipped list recipe renders status outside item structure and releases r
   expect(screen.getByRole('link').getAttribute('href')).toBe('/posts/one')
 })
 
-it('the shipped detail recipe hides its edit action until the record loads', async () => {
+it('QueryContent detail view hides its edit action until the record loads', async () => {
   let resolve!: (value: unknown) => void
   http.get.mockReturnValue(
     new Promise((r) => {
       resolve = r
     }),
   )
-  route(pattern('item-detail-fetch.md', 'PostDetail'))
+  route(PostDetail)
   expect(screen.queryByRole('link', { name: 'Edit post' })).toBeNull()
   await act(async () => resolve({ data: { id: 'one', title: 'A book', body: 'Ready' } }))
   expect(screen.getByRole('link', { name: 'Edit post' }).getAttribute('href')).toBe(
@@ -105,10 +175,10 @@ it('the shipped detail recipe hides its edit action until the record loads', asy
 })
 
 // A status line inside the record's own container is read as the record: a check that finds the
-// container and reads its paragraph gets "Refreshing…" (or "Loading…") instead of the record's text.
-it('the shipped detail recipe keeps its refresh status beside the record, not inside it', async () => {
+// container and reads its paragraph gets "Refreshing..." (or "Loading...") instead of the record's text.
+it('QueryContent detail view keeps its refresh status beside the record, not inside it', async () => {
   http.get.mockResolvedValueOnce({ data: { id: 'one', title: 'A book', body: 'Ready' } })
-  route(pattern('item-detail-fetch.md', 'PostDetail'))
+  route(PostDetail)
   await screen.findByRole('link', { name: 'Edit post' })
   const key = [undefined, 'post', 'one']
   let resolve!: (value: unknown) => void
@@ -128,9 +198,9 @@ it('the shipped detail recipe keeps its refresh status beside the record, not in
   expect(screen.queryByRole('status')).toBeNull()
 })
 
-it('the shipped list recipe keeps its refresh status beside the list section, not inside it', async () => {
+it('QueryContent list view keeps its refresh status beside the list section, not inside it', async () => {
   http.get.mockResolvedValueOnce({ data: [{ id: 'one', title: 'A book', excerpt: 'Ready' }] })
-  route(pattern('list-fetch.md', 'PostList'))
+  route(PostList)
   await screen.findByRole('listitem')
   const key = [undefined, 'posts']
   let resolve!: (value: unknown) => void
@@ -156,7 +226,7 @@ it('counterexample: the accounting flagship already keeps Mark paid unavailable 
       resolve = r
     }),
   )
-  const Page = compile(
+  const Page = compileTemplate(
     readFileSync(
       join(
         import.meta.dirname,

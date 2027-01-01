@@ -150,14 +150,37 @@ export interface SearchHit {
    */
   related?: RelatedCapabilityHint[]
   /**
-   * Optional matched working example slice (with verified composite import and exact
-   * `find_example` invocation), attached to at most one top hit when strongly relevant.
+   * Optional matched cross-package integration example slice (with verified composite import
+   * and exact `find_example` invocation), attached to at most one top hit only when the slice
+   * is an eligible multi-package integration (never for superseded CRUD or single-package slices).
    */
   exampleSlice?: {
     slice: string
     import?: string
     call: string
   }
+}
+
+/**
+ * Auto-recommendable example slices attached to `search_packages` hits. Empty in zero-examples
+ * mode: package contracts and Quick Starts are authoritative. Must stay aligned with
+ * `AUTO_RECOMMENDABLE_EXAMPLE_SLUGS` in `mlcl/src/lib/example-search.ts`.
+ */
+export const AUTO_RECOMMENDABLE_EXAMPLE_SLUGS: ReadonlySet<string> = new Set()
+
+/**
+ * Whether a slice slug may be attached automatically to `search_packages` output.
+ *
+ * @param slug - Candidate `<category>/<feature>` slice slug.
+ * @returns True only for verified cross-package integration slices.
+ */
+export function isAutoRecommendableExampleSlug(slug: string): boolean {
+  return AUTO_RECOMMENDABLE_EXAMPLE_SLUGS.has(
+    slug
+      .trim()
+      .replace(/^\/+|\/+$/g, '')
+      .toLowerCase(),
+  )
 }
 
 /**
@@ -2847,6 +2870,12 @@ export function searchResultsJson(
 /** Maximum serialized JSON characters across a multi-query `search_packages` batch. */
 export const BATCH_SEARCH_MAX_CHARS = 6_000
 
+/** Concise batch-install guidance preserved once per `formatBatchSearchResults()` response. */
+export const BATCH_SEARCH_INSTALL_GUIDANCE = `Batch install via add_package({ names }) or \`${CLI_COMMAND} add\` (resolves exact required peers under legacy-peer-deps=true, including direct-import static projects without bond injection); pass selected packages to scaffold_project.packages.`
+
+const BATCH_SEARCH_INSTALL_COMPACT =
+  'Use add_package({ names }) (resolves exact required peers under legacy-peer-deps=true, including static without bond injection) or scaffold_project.packages.'
+
 /** Options for {@link formatBatchSearchResults}. */
 export interface BatchSearchOptions {
   /** Maximum total serialized JSON characters for multi-query batches (default {@link BATCH_SEARCH_MAX_CHARS}). */
@@ -2921,6 +2950,7 @@ export function formatBatchSearchResults(
   const seenQuickStarts = new Set<string>()
   const emittedFull = new Set<string>()
   const hitRows: Array<{ hit: Record<string, unknown>; idx: number; isRef: boolean }> = []
+  let installOwnerHit: Record<string, unknown> | null = null
 
   for (const [q, value] of rawResults.entries()) {
     if (!Array.isArray(value)) {
@@ -2942,6 +2972,10 @@ export function formatBatchSearchResults(
       }
       if (name) emittedFull.add(name)
       const out: Record<string, unknown> = { name }
+      if (!installOwnerHit) {
+        out.install = BATCH_SEARCH_INSTALL_GUIDANCE
+        installOwnerHit = out
+      }
       if (typeof raw.label === 'string' && raw.label) out.label = stripSearchEmDashes(raw.label)
       if (typeof raw.description === 'string' && raw.description) {
         out.description = stripSearchEmDashes(raw.description)
@@ -2960,7 +2994,8 @@ export function formatBatchSearchResults(
         raw.exampleSlice &&
         typeof raw.exampleSlice === 'object' &&
         !Array.isArray(raw.exampleSlice) &&
-        typeof (raw.exampleSlice as { slice?: unknown }).slice === 'string'
+        typeof (raw.exampleSlice as { slice?: unknown }).slice === 'string' &&
+        isAutoRecommendableExampleSlug((raw.exampleSlice as { slice: string }).slice)
       ) {
         out.exampleSlice = raw.exampleSlice
       }
@@ -3174,6 +3209,11 @@ export function formatBatchSearchResults(
         if (idx === 1) delete hit.exports
       }
     },
+    () => {
+      if (installOwnerHit && typeof installOwnerHit.install === 'string') {
+        installOwnerHit.install = BATCH_SEARCH_INSTALL_COMPACT
+      }
+    },
   ]
   for (const step of preTopQuickStartSteps) {
     if (tighten(step)) return serialized
@@ -3201,6 +3241,12 @@ export function formatBatchSearchResults(
     const overage = serialized.length - maxChars
     const targetCap = Math.max(220, rawQs.length - overage - 60)
     let minimal = trimQuickStart(rawQs, targetCap, options.validateQuickStart)
+    if (!minimal || minimal.length >= rawQs.length) {
+      const midCap = Math.floor(rawQs.length * 0.58)
+      if (midCap > targetCap) {
+        minimal = trimQuickStart(rawQs, midCap, options.validateQuickStart)
+      }
+    }
     if (!minimal || minimal.length >= rawQs.length) {
       minimal = trimQuickStart(
         rawQs,
@@ -3241,9 +3287,14 @@ export function formatBatchSearchResults(
   if (serialized.length <= maxChars) return serialized
 
   // 6. Final fallback for large batches (e.g. 6 queries x 20-100 hits): shed remaining non-name
-  // fields, then trim lowest-ranked tail hits from the largest query arrays so total serialized
-  // JSON ALWAYS stays strictly <= maxChars.
+  // fields (preserving concise batch-install peer-closure guidance), then trim lowest-ranked tail
+  // hits from the largest query arrays so total serialized JSON ALWAYS stays strictly <= maxChars.
   const finalSteps: Array<() => void> = [
+    () => {
+      if (installOwnerHit && typeof installOwnerHit.install === 'string') {
+        installOwnerHit.install = BATCH_SEARCH_INSTALL_COMPACT
+      }
+    },
     () => {
       for (const { hit } of hitRows) delete hit.exports
     },
@@ -3333,6 +3384,12 @@ export function formatBatchSearchResults(
   }
   serialized = serialize()
   if (serialized.length <= maxChars) return serialized
+
+  if (installOwnerHit && typeof installOwnerHit.install === 'string') {
+    delete installOwnerHit.install
+    serialized = serialize()
+    if (serialized.length <= maxChars) return serialized
+  }
 
   const keys = Object.keys(grouped)
   while (serialized.length > maxChars && keys.length > 1) {

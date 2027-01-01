@@ -295,7 +295,7 @@ describe('checkHostPrerequisites (mlcl doctor)', () => {
 
     expect(res.ok).toBe(false)
     expect(res.results[0]?.status).toBe('needs-admin')
-    expect(res.results[0]?.fixCommand).toContain('tail -n 20')
+    expect(res.results[0]?.fixCommand).toContain('tail -n 40')
     expect(commands.some((c) => c.startsWith('sudo'))).toBe(false)
   })
 })

@@ -14,8 +14,18 @@
  * Read-heavy tools are safe by construction; the scaffold tool only ever runs
  * `mlcl create --no-interactive` with explicit arguments.
  */
-import { existsSync, readFileSync, rmSync, type Stats, statSync, writeFileSync } from 'node:fs'
-import { basename, dirname, extname, join, resolve } from 'node:path'
+import { AsyncLocalStorage } from 'node:async_hooks'
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  type Stats,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
+import { basename, dirname, extname, join, resolve, sep } from 'node:path'
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { CLI_COMMAND, renderCliCommands } from '#cli-command'
@@ -39,18 +49,14 @@ import {
 } from './browser-readiness.js'
 import { CLI_TIMEOUT_DEFAULT_MS, type CliCommand, cliCommand, forgetCli } from './cli-command.js'
 import {
-  docMaxCharsSchema,
   docMembersSchema,
   docOptionalSearchSchema,
-  docPackagesBatchSchema,
   docPageSchema,
   docSectionSchema,
   docSectionsSchema,
   docSubpathSchema,
   docSymbolsSchema,
-  docViewSchema,
 } from './doc-search-schema.js'
-import { findMatchedExampleSlice } from './example-discovery.js'
 import {
   FIND_EXAMPLE_DESCRIPTION,
   LIST_TEMPLATES_DESCRIPTION,
@@ -66,15 +72,30 @@ import {
 } from './local-search.js'
 import {
   clampDocMaxChars,
+  computeNaturalDocItemAllowance,
   CONTRACT_BATCH_HARD_MAX_CHARS,
   CONTRACT_BATCH_MAX_CHARS,
   CONTRACT_SINGLE_HARD_MAX_CHARS,
   CONTRACT_SINGLE_MAX_CHARS,
   DOC_ALLOWANCE_BARE_INSTALLED,
+  DOC_ALLOWANCE_SECTION_OR_SEARCH,
+  DOC_ALLOWANCE_TYPES_VIEW,
   DOC_MAX_CHARS_HARD_CAP,
+  DOC_SERIALIZED_TYPES_SINGLE_BYTES,
   extractImportSpecifiersFromCode,
   extractQuickStartImportSymbols,
   findClosestReadmeHeadings,
+  isDetailedDocBatchRequest,
+  MCP_BARE_CONTRACT_SERIALIZED_BYTES,
+  MCP_BARE_CONTRACT_TARGET_CHARS,
+  MCP_DETAILED_BATCH_EXPANDED_SERIALIZED_BYTES,
+  MCP_DETAILED_BATCH_EXPANDED_TARGET_CHARS,
+  MCP_NORMAL_BATCH_SERIALIZED_BYTES,
+  MCP_NORMAL_BATCH_TARGET_CHARS,
+  MCP_TARGETED_CONTRACT_SERIALIZED_BYTES,
+  MCP_TARGETED_CONTRACT_TARGET_CHARS,
+  MCP_TARGETED_TYPES_SERIALIZED_BYTES,
+  MCP_TARGETED_TYPES_TARGET_CHARS,
   type NormalizedPackageDocRequest,
   normalizePackageDocRequests,
   type PackageContract,
@@ -83,6 +104,7 @@ import {
   resolveReadPackageDocRawInputs,
   SCALAR_DOC_FULL_MAX_CHARS,
   stripCommentEmDashes,
+  stripEmDashes,
   stripMarkdownEmDashes,
   validateDocPageRequest,
 } from './package-contract.js'
@@ -93,10 +115,16 @@ import {
   renderPackageContractsBatch,
 } from './package-contract-renderer.js'
 import {
+  clearPackageContractCache,
   inspectInstalledPackageSubpaths,
+  type PackageTypesViewResult,
+  type RegistrySymbolMetaLike,
+  resolveInstalledPackageRoot,
   resolveLocalOverlayPackageDoc,
   resolvePackageContract,
   resolvePackageContractAsync,
+  resolvePackageTypesView,
+  resolvePackageTypesViewAsync,
   waitForActiveProjectInstall,
 } from './package-contract-resolver.js'
 import { localPackageDoc, npmRegistryUrl } from './package-doc-files.js'
@@ -820,22 +848,28 @@ const text = (t: string): { content: Array<{ type: 'text'; text: string }> } => 
 
 /**
  * Guarantee that the FINAL serialized MCP tool JSON (`{"content":[{"type":"text","text":"..."}]}`)
- * strictly obeys `serialized.length <= maxChars` when `maxChars` is provided, accounting for JSON
- * envelope + `\n`/`\"` escaping. When a `rerender` callback is supplied (e.g. contract renderer),
- * re-budgets cleanly at the exact raw text allowance; otherwise repacks whole semantic units so
- * fenced code blocks and search continuations are NEVER cut mid-expression or mid-fence.
+ * strictly obeys `Buffer.byteLength(serialized, 'utf8') <= maxBytes` when `maxChars` is provided,
+ * accounting for JSON envelope + `\n`/`\"` escaping and multi-byte UTF-8 sequences. When a `rerender`
+ * callback is supplied (e.g. contract renderer), re-budgets cleanly at the exact raw text allowance;
+ * otherwise repacks whole semantic units so fenced code blocks, declarations, warnings, and search
+ * continuations are NEVER cut mid-expression or mid-fence.
  */
-function mcpTextWithinBudget(
+export function mcpTextWithinBudget(
   rawText: string,
   maxChars: number | undefined,
   rerender?: (textBudget: number) => string,
+  options: { useUtf8Bytes?: boolean } = {},
 ): { content: Array<{ type: 'text'; text: string }> } {
   if (maxChars === undefined) return text(rawText)
-  const serializedLen = (s: string): number => JSON.stringify(text(s)).length
+  const useUtf8Bytes = options.useUtf8Bytes !== false
+  const measure = (s: string): number =>
+    useUtf8Bytes
+      ? Buffer.byteLength(JSON.stringify(text(s)), 'utf8')
+      : JSON.stringify(text(s)).length
   let cur = rawText
-  if (serializedLen(cur) <= maxChars) return text(cur)
-  for (let pass = 0; pass < 6 && serializedLen(cur) > maxChars; pass++) {
-    const overflow = serializedLen(cur) - maxChars
+  if (measure(cur) <= maxChars) return text(cur)
+  for (let pass = 0; pass < 6 && measure(cur) > maxChars; pass++) {
+    const overflow = measure(cur) - maxChars
     const nextBudget = Math.max(80, cur.length - overflow - (pass > 0 ? 8 : 0))
     if (rerender && nextBudget >= 200) {
       const next = rerender(nextBudget)
@@ -846,8 +880,8 @@ function mcpTextWithinBudget(
     }
     break
   }
-  if (serializedLen(cur) > maxChars) {
-    cur = repackWholeUnitsForSerializedBudget(cur, maxChars, serializedLen, 'narrow selector')
+  if (measure(cur) > maxChars) {
+    cur = repackWholeUnitsForSerializedBudget(cur, maxChars, measure, 'narrow selector')
   }
   return text(cur)
 }
@@ -1169,7 +1203,7 @@ server.registerTool(
       // Bounded, and passed to the CLI as an argv word: an unbounded query is a
       // scoring pass over the whole fleet per whitespace-separated token, and a
       // long enough one is an argv too large for the child process to spawn.
-      query: z.string().max(200).optional().describe('Capability or package name'),
+      query: z.string().max(200).optional().describe('Query'),
       queries: z
         .array(
           z.union([
@@ -1188,7 +1222,7 @@ server.registerTool(
         .min(1)
         .max(6)
         .optional()
-        .describe('1-6 queries (string or {query,stack?,framework?})'),
+        .describe('1-6 queries'),
       stack: z.enum(['api', 'app']).optional(),
       // Without it the CLI reads the framework of the project it runs in.
       // The CLI checks it against the registry's appFrameworks; the pattern keeps
@@ -1198,8 +1232,8 @@ server.registerTool(
         .regex(/^[a-z][a-z0-9-]*$/)
         .max(40)
         .optional()
-        .describe('react, vue, svelte, solid, angular, react-native, none'),
-      limit: z.number().int().min(1).max(100).optional().describe('Max hits per query (5-6)'),
+        .describe('Framework or none'),
+      limit: z.number().int().min(1).max(100).optional().describe('Max hits (5-6)'),
     },
   },
   tracked('search_packages', async ({ query, queries, stack, framework, limit }) => {
@@ -1241,6 +1275,19 @@ server.registerTool(
       return text('Pass a non-empty `query` or `queries` (1-6 capability queries).')
     }
     const registry = cliRegistryPath(await cliCommand())
+    // Share one file-stat-validated reader across all queries in a batch so `search_packages`
+    // does not re-read `registry.json` or workspace manifests repeatedly per query.
+    const batchFileTextCache = new Map<string, string>()
+    const batchSearchDeps = {
+      exists: existsSync,
+      readFile: (file: string): string => {
+        const cached = batchFileTextCache.get(file)
+        if (cached !== undefined) return cached
+        const textContent = readFileSync(file, 'utf8')
+        batchFileTextCache.set(file, textContent)
+        return textContent
+      },
+    }
     const runOne = async (
       q: string,
       perQueryLimit?: number,
@@ -1253,6 +1300,7 @@ server.registerTool(
           registry,
           { query: q, stack: itemStack, framework: itemFramework, limit: perQueryLimit },
           process.cwd(),
+          batchSearchDeps,
         )
         try {
           const parsed = JSON.parse(json) as unknown
@@ -1286,57 +1334,13 @@ server.registerTool(
     if (cleanQueries?.length) {
       const perLimit = limit ?? 6
       const rawResults = new Map<string, Array<Record<string, unknown>> | string>()
-      const allBatchHitNames: string[] = []
-      const catalogMeta = await readLocalRegistryMeta()
       for (const item of cleanQueries) {
         const raw = await runOne(item.query, perLimit, item.stack, item.framework)
         try {
           const parsed = JSON.parse(raw) as Array<Record<string, unknown>>
-          if (Array.isArray(parsed)) {
-            for (const h of parsed.slice(0, 3)) {
-              if (typeof h.name === 'string' && !allBatchHitNames.includes(h.name)) {
-                allBatchHitNames.push(h.name)
-              }
-            }
-            rawResults.set(item.key, parsed)
-          } else {
-            rawResults.set(item.key, raw)
-          }
+          rawResults.set(item.key, Array.isArray(parsed) ? parsed : raw)
         } catch (_error) {
           rawResults.set(item.key, raw)
-        }
-      }
-      const combinedIntent = cleanQueries.map((q) => q.query).join(' ')
-      const batchExample = findMatchedExampleSlice({
-        intent: combinedIntent,
-        packages: allBatchHitNames,
-        registryFile: registry,
-        projectDir: process.cwd(),
-        catalog: catalogMeta ?? undefined,
-      })
-      if (batchExample) {
-        let attached = false
-        for (const list of rawResults.values()) {
-          if (!Array.isArray(list) || list.length === 0) continue
-          const target = list.find(
-            (h) =>
-              typeof h.name === 'string' &&
-              batchExample.import &&
-              (h.name === batchExample.import || batchExample.import.startsWith(`${h.name}/`)),
-          )
-          if (target) {
-            target.exampleSlice = batchExample
-            attached = true
-            break
-          }
-        }
-        if (!attached) {
-          for (const list of rawResults.values()) {
-            if (Array.isArray(list) && list.length > 0) {
-              list[0]!.exampleSlice = batchExample
-              break
-            }
-          }
         }
       }
       return text(
@@ -1345,49 +1349,25 @@ server.registerTool(
         }),
       )
     }
-    const singleOut = await runOne(cleanQuery!, limit)
-    try {
-      const parsed = JSON.parse(singleOut) as Array<Record<string, unknown>>
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        const catalogMeta = await readLocalRegistryMeta()
-        const hitNames = parsed
-          .slice(0, 4)
-          .map((h) => h.name)
-          .filter((n): n is string => typeof n === 'string')
-        const singleExample = findMatchedExampleSlice({
-          intent: cleanQuery!,
-          packages: hitNames,
-          registryFile: registry,
-          projectDir: process.cwd(),
-          catalog: catalogMeta ?? undefined,
-        })
-        if (singleExample) {
-          const target =
-            parsed.find(
-              (h) =>
-                typeof h.name === 'string' &&
-                singleExample.import &&
-                (h.name === singleExample.import || singleExample.import.startsWith(`${h.name}/`)),
-            ) ?? parsed[0]!
-          target.exampleSlice = singleExample
-          return text(JSON.stringify(parsed))
-        }
-      }
-    } catch (_error) {
-      // Non-JSON response: pass through unchanged.
-    }
-    return text(singleOut)
+    return text(await runOne(cleanQuery!, limit))
   }),
 )
 
 interface LocalRegistryMetaEntry extends WiringRegistryEntry {
   version?: string
+  framework?: string
+  stack?: string
+  type?: string
+  runtimeDependencies?: readonly string[]
   replacedBy?: string
   selection?: string
+  ui?: { hidden?: boolean }
 }
 
 let cachedLocalRegistryMeta: {
   path: string
+  mtimeMs: number
+  size: number
   packages: Record<string, LocalRegistryMetaEntry>
 } | null = null
 
@@ -1395,16 +1375,244 @@ async function readLocalRegistryMeta(): Promise<Record<string, LocalRegistryMeta
   try {
     const regPath = cliRegistryPath(await cliCommand())
     if (!regPath) return null
-    if (cachedLocalRegistryMeta?.path === regPath) return cachedLocalRegistryMeta.packages
+    const st = statSync(regPath)
+    if (
+      cachedLocalRegistryMeta?.path === regPath &&
+      cachedLocalRegistryMeta.mtimeMs === st.mtimeMs &&
+      cachedLocalRegistryMeta.size === st.size
+    ) {
+      return cachedLocalRegistryMeta.packages
+    }
     const parsed = JSON.parse(readFileSync(regPath, 'utf8')) as {
       packages?: Record<string, LocalRegistryMetaEntry>
     }
     const packages = parsed.packages ?? {}
-    cachedLocalRegistryMeta = { path: regPath, packages }
+    cachedLocalRegistryMeta = { path: regPath, mtimeMs: st.mtimeMs, size: st.size, packages }
     return packages
   } catch (_error) {
     return null
   }
+}
+
+// ── Session-level project discovery & TS resolution cache ────────────────────
+// Caches installed package discovery, README/declaration snapshots, and resolved
+// TypeScript contracts/types views within the MCP server session, automatically
+// invalidating whenever tracked project manifests, lockfiles, package manifests,
+// declaration files, READMEs, or local overlay artifacts change on disk.
+
+interface SessionFileStamp {
+  path: string
+  exists: boolean
+  mtimeMs: number
+  ctimeMs: number
+  size: number
+  digest?: string
+}
+
+function quickContentDigest(text: string): string {
+  let h1 = 0x811c9dc5
+  let h2 = 0x01000193
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i)
+    h1 ^= c
+    h1 = Math.imul(h1, 0x01000193)
+    h2 ^= c + i
+    h2 = Math.imul(h2, 0x85ebca6b)
+  }
+  return `${(h1 >>> 0).toString(16)}:${(h2 >>> 0).toString(16)}:${text.length}`
+}
+
+function captureSessionFileStamp(filePath: string): SessionFileStamp {
+  try {
+    const st = statSync(filePath)
+    const recent = Math.abs(Date.now() - st.mtimeMs) < 2_500
+    let digest: string | undefined
+    if (recent) {
+      if (st.isFile() && st.size <= 512_000) {
+        digest = quickContentDigest(readFileSync(filePath, 'utf8'))
+      } else if (st.isDirectory()) {
+        digest = quickContentDigest(readdirSync(filePath).sort().join('\0'))
+      }
+    }
+    return {
+      path: filePath,
+      exists: true,
+      mtimeMs: st.mtimeMs,
+      ctimeMs: st.ctimeMs,
+      size: st.size,
+      ...(digest !== undefined ? { digest } : {}),
+    }
+  } catch (_error) {
+    return { path: filePath, exists: false, mtimeMs: 0, ctimeMs: 0, size: 0 }
+  }
+}
+
+function areSessionFileStampsFresh(stamps: readonly SessionFileStamp[]): boolean {
+  for (const prev of stamps) {
+    try {
+      const st = statSync(prev.path)
+      if (!prev.exists) return false
+      if (st.mtimeMs !== prev.mtimeMs || st.ctimeMs !== prev.ctimeMs || st.size !== prev.size) {
+        return false
+      }
+      if (prev.digest !== undefined || Math.abs(Date.now() - st.mtimeMs) < 2_500) {
+        if (st.isFile()) {
+          if (st.size > 512_000) return false
+          const curDigest = quickContentDigest(readFileSync(prev.path, 'utf8'))
+          if (prev.digest === undefined || curDigest !== prev.digest) return false
+        } else if (st.isDirectory()) {
+          const curDigest = quickContentDigest(readdirSync(prev.path).sort().join('\0'))
+          if (prev.digest === undefined || curDigest !== prev.digest) return false
+        } else {
+          return false
+        }
+      }
+    } catch (_error) {
+      if (prev.exists) return false
+    }
+  }
+  return true
+}
+
+function collectProjectWatchPaths(
+  baseDir: string,
+  pkgRoot?: string | null,
+  extraFiles?: readonly string[],
+): string[] {
+  const seen = new Set<string>()
+  const add = (p: string): void => {
+    const abs = resolve(p)
+    if (!seen.has(abs)) seen.add(abs)
+  }
+  let dir = resolve(baseDir)
+  for (let depth = 0; depth < 3; depth++) {
+    for (const rel of [
+      'package.json',
+      'package-lock.json',
+      'api/package.json',
+      'api/package-lock.json',
+      'app/package.json',
+      'app/package-lock.json',
+      'node_modules/.package-lock.json',
+    ]) {
+      add(join(dir, rel))
+    }
+    const parent = dirname(dir)
+    if (parent === dir) break
+    dir = parent
+  }
+  if (pkgRoot) {
+    add(join(pkgRoot, 'package.json'))
+    add(join(pkgRoot, 'README.md'))
+    const distDir = join(pkgRoot, 'dist')
+    if (existsSync(distDir)) {
+      add(distDir)
+      try {
+        for (const entry of readdirSync(distDir).sort()) {
+          if (entry.endsWith('.d.ts') || entry.endsWith('.d.mts') || entry.endsWith('.d.cts')) {
+            add(join(distDir, entry))
+            if (seen.size >= 48) break
+          }
+        }
+      } catch (_error) {
+        // Ignore unreadable dist directory.
+      }
+    }
+  }
+  if (extraFiles) {
+    for (const f of extraFiles) {
+      if (f) add(f)
+    }
+  }
+  return [...seen]
+}
+
+function mcpSessionLruSet<K, V>(map: Map<K, V>, key: K, value: V, limit: number): void {
+  if (map.has(key)) map.delete(key)
+  else if (map.size >= limit) {
+    const oldest = map.keys().next().value
+    if (oldest !== undefined) map.delete(oldest)
+  }
+  map.set(key, value)
+}
+
+interface SessionCachedEntry<T> {
+  baseDir: string
+  stamps: SessionFileStamp[]
+  value: T
+}
+
+const sessionSubpathDiscoveryCache = new Map<
+  string,
+  SessionCachedEntry<ReturnType<typeof inspectInstalledPackageSubpaths>>
+>()
+const sessionLoadedReadmeCache = new Map<string, SessionCachedEntry<LoadedReadmeDoc>>()
+const sessionContractCache = new Map<string, SessionCachedEntry<ResolvedContractResult>>()
+const sessionTypesViewCache = new Map<string, SessionCachedEntry<ResolvedTypesViewResult>>()
+
+const sessionCacheStats = {
+  discoveryHits: 0,
+  discoveryMisses: 0,
+  readmeHits: 0,
+  readmeMisses: 0,
+  contractHits: 0,
+  contractMisses: 0,
+  typesHits: 0,
+  typesMisses: 0,
+}
+
+/** Snapshot of MCP session discovery & TS resolution cache hit/miss counters (for diagnostics/tests). */
+export function getMcpSessionCacheStats(): Readonly<typeof sessionCacheStats> {
+  return { ...sessionCacheStats }
+}
+
+/** Clear MCP session discovery & TS resolution caches (all entries, or entries touching `directory`). */
+export function clearMcpSessionCaches(directory?: string): void {
+  if (!directory) {
+    sessionSubpathDiscoveryCache.clear()
+    sessionLoadedReadmeCache.clear()
+    sessionContractCache.clear()
+    sessionTypesViewCache.clear()
+    clearPackageContractCache()
+    return
+  }
+  const target = resolve(directory)
+  const touches = (entryBase: string): boolean =>
+    entryBase === target || entryBase.startsWith(target + sep) || target.startsWith(entryBase + sep)
+  for (const cache of [
+    sessionSubpathDiscoveryCache,
+    sessionLoadedReadmeCache,
+    sessionContractCache,
+    sessionTypesViewCache,
+  ]) {
+    for (const [key, entry] of cache) {
+      if (touches(entry.baseDir)) cache.delete(key)
+    }
+  }
+  clearPackageContractCache()
+}
+
+function inspectInstalledPackageSubpathsCached(
+  short: string,
+  base: string,
+): ReturnType<typeof inspectInstalledPackageSubpaths> {
+  const absBase = resolve(base)
+  const key = `${absBase}\0${short}`
+  const cached = sessionSubpathDiscoveryCache.get(key)
+  if (cached && areSessionFileStampsFresh(cached.stamps)) {
+    sessionCacheStats.discoveryHits++
+    return cached.value
+  }
+  sessionCacheStats.discoveryMisses++
+  const info = inspectInstalledPackageSubpaths(short, absBase)
+  const watchPaths = collectProjectWatchPaths(absBase, info?.realRoot ?? null)
+  mcpSessionLruSet(
+    sessionSubpathDiscoveryCache,
+    key,
+    { baseDir: absBase, stamps: watchPaths.map(captureSessionFileStamp), value: info },
+    128,
+  )
+  return info
 }
 
 function wiringInfoFromRegistry(
@@ -1591,6 +1799,30 @@ async function loadReadmeForDoc(
     return renderPackageContractsBatch([resolved], { maxChars: maxBudget, toolStyle: 'mcp' })
   }
 
+  const absBase = resolve(base)
+  const overlayEnv = process.env.MOL_DEV_OVERLAY_DIR ?? process.env.MOL_DEV_OVERLAY_DOCS_DIR ?? ''
+  const readmeCacheKey = `${absBase}\0${overlayEnv}\0${short}\0${subpath}`
+  const cachedReadme = sessionLoadedReadmeCache.get(readmeCacheKey)
+  if (cachedReadme && areSessionFileStampsFresh(cachedReadme.stamps)) {
+    sessionCacheStats.readmeHits++
+    return cachedReadme.value
+  }
+  sessionCacheStats.readmeMisses++
+  const cacheLoadedReadme = (
+    doc: LoadedReadmeDoc,
+    pkgRoot?: string | null,
+    extraFiles?: readonly string[],
+  ): LoadedReadmeDoc => {
+    const watchPaths = collectProjectWatchPaths(absBase, pkgRoot, extraFiles)
+    mcpSessionLruSet(
+      sessionLoadedReadmeCache,
+      readmeCacheKey,
+      { baseDir: absBase, stamps: watchPaths.map(captureSessionFileStamp), value: doc },
+      64,
+    )
+    return doc
+  }
+
   let local = localPackageDoc(short, base)
   // If an install is actively running in this project and the package or its declarations
   // have not finished unpacking yet, wait briefly before falling back to local overlay or npm.
@@ -1605,7 +1837,7 @@ async function loadReadmeForDoc(
       local = localPackageDoc(short, base)
     }
   }
-  const installedInfo = inspectInstalledPackageSubpaths(short, base)
+  const installedInfo = inspectInstalledPackageSubpathsCached(short, base)
 
   // 1. Installed package matching the active project installation (highest priority).
   if (local?.readme || installedInfo) {
@@ -1633,34 +1865,40 @@ async function loadReadmeForDoc(
           message: `Subpath "${subpath}" of installed ${pkgName} has no declarations or subpath docs. Available subpaths: ${avail}.`,
         }
       }
-      return {
-        ok: true,
-        source: 'installed',
-        packageName: pkgName,
-        subpath,
-        ...(installedInfo?.version ? { version: installedInfo.version } : {}),
-        readme: subpathText,
-        declarations: local?.declarations ?? [],
-        note: local?.note,
-        isLocal: true,
-        availableSubpaths,
-        resolveSubpathSection: (matchedSubpath) => renderSubpathContractDoc(matchedSubpath),
-      }
+      return cacheLoadedReadme(
+        {
+          ok: true,
+          source: 'installed',
+          packageName: pkgName,
+          subpath,
+          ...(installedInfo?.version ? { version: installedInfo.version } : {}),
+          readme: subpathText,
+          declarations: local?.declarations ?? [],
+          note: local?.note,
+          isLocal: true,
+          availableSubpaths,
+          resolveSubpathSection: (matchedSubpath) => renderSubpathContractDoc(matchedSubpath),
+        },
+        installedInfo?.realRoot,
+      )
     }
     if (local?.readme) {
-      return {
-        ok: true,
-        source: 'installed',
-        packageName: pkgName,
-        subpath: '.',
-        ...(installedInfo?.version ? { version: installedInfo.version } : {}),
-        readme: local.readme,
-        declarations: local.declarations,
-        note: local.note,
-        isLocal: true,
-        availableSubpaths,
-        resolveSubpathSection: (matchedSubpath) => renderSubpathContractDoc(matchedSubpath),
-      }
+      return cacheLoadedReadme(
+        {
+          ok: true,
+          source: 'installed',
+          packageName: pkgName,
+          subpath: '.',
+          ...(installedInfo?.version ? { version: installedInfo.version } : {}),
+          readme: local.readme,
+          declarations: local.declarations,
+          note: local.note,
+          isLocal: true,
+          availableSubpaths,
+          resolveSubpathSection: (matchedSubpath) => renderSubpathContractDoc(matchedSubpath),
+        },
+        installedInfo?.realRoot,
+      )
     }
   }
 
@@ -1693,36 +1931,44 @@ async function loadReadmeForDoc(
           message: `Subpath "${subpath}" of local-overlay ${pkgName}@${overlay.version} has no subpath docs or declarations. Available subpaths: ${avail}.`,
         }
       }
-      return {
-        ok: true,
-        source: 'local-overlay',
-        packageName: pkgName,
-        subpath,
-        version: overlay.version,
-        overlayDigest: overlay.overlayDigest,
-        readme: subpathText,
-        declarations: overlay.declarations,
-        note: `Local dev overlay (${pkgName}@${overlay.version}, digest ${overlay.overlayDigest}).`,
-        isLocal: true,
-        availableSubpaths: overlay.availableSubpaths,
-        resolveSubpathSection: (matchedSubpath) => renderSubpathContractDoc(matchedSubpath),
-      }
+      return cacheLoadedReadme(
+        {
+          ok: true,
+          source: 'local-overlay',
+          packageName: pkgName,
+          subpath,
+          version: overlay.version,
+          overlayDigest: overlay.overlayDigest,
+          readme: subpathText,
+          declarations: overlay.declarations,
+          note: `Local dev overlay (${pkgName}@${overlay.version}, digest ${overlay.overlayDigest}).`,
+          isLocal: true,
+          availableSubpaths: overlay.availableSubpaths,
+          resolveSubpathSection: (matchedSubpath) => renderSubpathContractDoc(matchedSubpath),
+        },
+        overlay.realRoot,
+        overlay.entryFile ? [overlay.entryFile] : undefined,
+      )
     }
     if (overlay.readme) {
-      return {
-        ok: true,
-        source: 'local-overlay',
-        packageName: pkgName,
-        subpath: '.',
-        version: overlay.version,
-        overlayDigest: overlay.overlayDigest,
-        readme: overlay.readme,
-        declarations: overlay.declarations,
-        note: `Local dev overlay (${pkgName}@${overlay.version}, digest ${overlay.overlayDigest}).`,
-        isLocal: true,
-        availableSubpaths: overlay.availableSubpaths,
-        resolveSubpathSection: (matchedSubpath) => renderSubpathContractDoc(matchedSubpath),
-      }
+      return cacheLoadedReadme(
+        {
+          ok: true,
+          source: 'local-overlay',
+          packageName: pkgName,
+          subpath: '.',
+          version: overlay.version,
+          overlayDigest: overlay.overlayDigest,
+          readme: overlay.readme,
+          declarations: overlay.declarations,
+          note: `Local dev overlay (${pkgName}@${overlay.version}, digest ${overlay.overlayDigest}).`,
+          isLocal: true,
+          availableSubpaths: overlay.availableSubpaths,
+          resolveSubpathSection: (matchedSubpath) => renderSubpathContractDoc(matchedSubpath),
+        },
+        overlay.realRoot,
+        overlay.entryFile ? [overlay.entryFile] : undefined,
+      )
     }
   }
 
@@ -1911,6 +2157,9 @@ function renderLoadedDocSectionsAndSearch(
           )
         : availableAfterNote
       : undefined
+  const batchSectionHint = options.omitNote
+    ? `read_package_doc({ name: ${JSON.stringify(loaded.packageName)}, section: "<heading>", view: "full", page: 1 })`
+    : undefined
   let sectionOutput: string
   if (sections.length > 1) {
     const foundParts: string[] = []
@@ -1926,7 +2175,7 @@ function renderLoadedDocSectionsAndSearch(
           : undefined
       const view = packageDocView(loaded.readme, {
         section: sec,
-        sectionHint: `read_package_doc with sections: ["<heading>"]`,
+        sectionHint: batchSectionHint ?? `read_package_doc with sections: ["<heading>"]`,
         availableSubpaths: loaded.availableSubpaths,
         resolveSubpathSection: loaded.resolveSubpathSection,
         ...(perSecBudget !== undefined ? { maxChars: perSecBudget } : {}),
@@ -1959,7 +2208,7 @@ function renderLoadedDocSectionsAndSearch(
           : undefined
     const view = packageDocView(loaded.readme, {
       section: sections[0],
-      sectionHint: `read_package_doc with section: "<heading>"`,
+      sectionHint: batchSectionHint ?? `read_package_doc with section: "<heading>"`,
       availableSubpaths: loaded.availableSubpaths,
       resolveSubpathSection: loaded.resolveSubpathSection,
       ...(options.omitTitle ? { omitTitle: true } : {}),
@@ -2016,6 +2265,562 @@ type ResolvedContractResult =
       renderToBudget: (budget: number, opts?: { inBatch?: boolean }) => string
     }
 
+/** Structural contract for optional delivery-aware deduplication passed into `createStdioServer`. */
+export interface McpContractDeliveryContext {
+  contextEpoch: string | number
+  contextRetained: boolean
+  explicitReread?: boolean
+}
+
+export interface McpContractDeliveryTrackerLike {
+  planDelivery: (
+    contract: PackageContract,
+    selectors:
+      | {
+          view?: string
+          symbols?: readonly string[]
+          members?: readonly string[]
+          sections?: readonly string[]
+          search?: readonly string[]
+          page?: number
+        }
+      | undefined,
+    context: McpContractDeliveryContext | undefined,
+  ) => {
+    identicalRepeat: boolean
+    suppressWiring: boolean
+    suppressBehavior: boolean
+    suppressExample: boolean
+    suppressTopics: boolean
+    retainedTypeNames: ReadonlySet<string>
+    retainedSymbolNames: ReadonlySet<string>
+  }
+  recordDelivery: (
+    contract: PackageContract,
+    selectors:
+      | {
+          view?: string
+          symbols?: readonly string[]
+          members?: readonly string[]
+          sections?: readonly string[]
+          search?: readonly string[]
+          page?: number
+        }
+      | undefined,
+    context: McpContractDeliveryContext | undefined,
+    delivered: {
+      complete: boolean
+      emittedWiring?: boolean
+      emittedBehaviorDigest?: string
+      emittedExampleDigest?: string
+      emittedTopics?: boolean
+      emittedSymbols?: ReadonlyArray<{ name: string; declaration: string }>
+      emittedTypes?: ReadonlyArray<{ name: string; declaration: string }>
+    },
+  ) => void
+}
+
+interface ActiveMcpDeliveryScope {
+  tracker: McpContractDeliveryTrackerLike
+  getContext: () => McpContractDeliveryContext | undefined
+}
+
+const activeDeliveryScope = new AsyncLocalStorage<ActiveMcpDeliveryScope>()
+const inFlightContractLookups = new Map<string, Promise<ResolvedContractResult>>()
+const inFlightTypesLookups = new Map<string, Promise<ResolvedTypesViewResult>>()
+const inFlightReadmeLoads = new Map<string, Promise<LoadedReadmeDoc | MissingReadmeDoc>>()
+
+type ResolvedTypesViewResult =
+  | {
+      kind: 'types'
+      result: PackageTypesViewResult
+      renderToBudget: (budget: number) => PackageTypesViewResult
+    }
+  | { kind: 'invalid'; message: string; label: string }
+  | {
+      kind: 'prospective'
+      label: string
+      hasPublishedReadme: boolean
+      estimatedChars: number
+      requiredFloor: number
+      renderToBudget: (budget: number, opts?: { inBatch?: boolean }) => string
+    }
+
+/**
+ * Resolve Wave 35 adaptive MCP documentation budgets (UTF-8 serialized byte ceilings):
+ * - Bare single contract: 2,000 content target, <= 2,500 serialized UTF-8 bytes
+ * - Targeted single contract/section/search: 3,200 content target, <= 4,000 serialized UTF-8 bytes
+ * - Targeted single `view: "types"`: 4,800 content target, <= 6,000 serialized UTF-8 bytes
+ * - Ordinary multi-package batch: <= 7,200 content target, <= 8,000 serialized UTF-8 bytes
+ * - Detailed multi-package batch whose required floors exceed 7,200 chars (symbols/members/subpaths/
+ *   sections/search/types/contract where actual requested contract material would otherwise be dropped):
+ *   adaptively expands up to 16,000 content chars / 20,000 serialized UTF-8 bytes
+ * - Explicit continuation (`explicitContinuation: true`): preserves 24,000 chars / 32,000 bytes
+ * - Preserves explicit smaller `max_chars` ceilings and `view: "full"` pagination cleanly.
+ */
+export function resolveMcpDocBudgets(
+  requests: ReadonlyArray<
+    NormalizedPackageDocRequest & { prospective?: boolean; requiredFloor?: number }
+  >,
+  outerMaxChars: number | undefined,
+  defaults: {
+    defaultSingle?: number
+    defaultBatch?: number
+    hardSingle?: number
+    hardBatch?: number
+    prospective?: boolean
+    requiredFloors?: ReadonlyArray<number | undefined>
+    explicitContinuation?: boolean
+  } = {},
+): ReturnType<typeof resolveDocBatchBudgets> {
+  const isTargetedEntry = (req: NormalizedPackageDocRequest | undefined): boolean =>
+    Boolean(
+      req &&
+      ((req.symbols?.length ?? 0) > 0 ||
+        (req.members?.length ?? 0) > 0 ||
+        req.sections.length > 0 ||
+        req.search.length > 0),
+    )
+
+  const isDetailedBatchEntry = (
+    req: (NormalizedPackageDocRequest & { prospective?: boolean }) | undefined,
+  ): boolean =>
+    Boolean(
+      req &&
+      (isDetailedDocBatchRequest(req) ||
+        req.explicitContract ||
+        (req.subpath && req.subpath !== '.')),
+    )
+
+  if (requests.length <= 1) {
+    const base = resolveDocBatchBudgets(requests, outerMaxChars, defaults)
+    const req = requests[0]
+    const hasExplicitLimit = base.explicitTotal !== undefined
+    if (req?.typesView === true) {
+      if (hasExplicitLimit) {
+        return base
+      }
+      const isTargetedTypes = (req.symbols?.length ?? 0) > 0 || (req.members?.length ?? 0) > 0
+      if (isTargetedTypes) {
+        return {
+          ...base,
+          totalBudget: MCP_TARGETED_TYPES_TARGET_CHARS,
+          entryCaps: [MCP_TARGETED_TYPES_TARGET_CHARS],
+          itemAllowances: [MCP_TARGETED_TYPES_TARGET_CHARS],
+          serializedCap: MCP_TARGETED_TYPES_SERIALIZED_BYTES,
+        }
+      }
+      return {
+        ...base,
+        totalBudget: MCP_NORMAL_BATCH_TARGET_CHARS,
+        entryCaps: [MCP_NORMAL_BATCH_TARGET_CHARS],
+        itemAllowances: [MCP_NORMAL_BATCH_TARGET_CHARS],
+        serializedCap: MCP_NORMAL_BATCH_SERIALIZED_BYTES,
+      }
+    }
+    const isFullSingle = req?.fullView === true
+    if (isFullSingle) {
+      return base
+    }
+    if (hasExplicitLimit) {
+      const explicitCap = Math.min(base.explicitTotal!, DOC_MAX_CHARS_HARD_CAP)
+      return {
+        ...base,
+        totalBudget: Math.min(base.totalBudget, explicitCap),
+        entryCaps: requests.length === 1 ? [Math.min(base.totalBudget, explicitCap)] : [],
+        serializedCap: explicitCap,
+      }
+    }
+    const targeted = isTargetedEntry(req)
+    const compactTarget = targeted
+      ? MCP_TARGETED_CONTRACT_TARGET_CHARS
+      : MCP_BARE_CONTRACT_TARGET_CHARS
+    const compactSerialized = targeted
+      ? MCP_TARGETED_CONTRACT_SERIALIZED_BYTES
+      : MCP_BARE_CONTRACT_SERIALIZED_BYTES
+    return {
+      ...base,
+      totalBudget: Math.min(base.totalBudget, compactTarget),
+      entryCaps: requests.length === 1 ? [Math.min(base.totalBudget, compactTarget)] : [],
+      itemAllowances: requests.length === 1 ? [compactTarget] : [],
+      serializedCap: compactSerialized,
+    }
+  }
+
+  // Preserve existing 24K / 32K continuation ceilings verbatim when explicitly continuing.
+  if (defaults.explicitContinuation === true) {
+    return resolveDocBatchBudgets(requests, outerMaxChars, defaults)
+  }
+
+  const hardSingle = Math.max(
+    500,
+    Math.min(defaults.hardSingle ?? DOC_MAX_CHARS_HARD_CAP, DOC_MAX_CHARS_HARD_CAP),
+  )
+  const softLimit = MCP_NORMAL_BATCH_TARGET_CHARS
+  const base = resolveDocBatchBudgets(requests, outerMaxChars, {
+    ...defaults,
+    softBatch: softLimit,
+  })
+  const userLimit =
+    outerMaxChars !== undefined && Number.isFinite(outerMaxChars) && outerMaxChars >= 500
+      ? Math.floor(outerMaxChars)
+      : undefined
+  const separators = 7 * (requests.length - 1)
+  const hasDetailedBatch = requests.some((req) => isDetailedBatchEntry(req))
+
+  const compactItemAllowances = requests.map((req) => {
+    const rawNatural = req.typesView
+      ? (req.symbols?.length ?? 0) > 0 || (req.members?.length ?? 0) > 0
+        ? MCP_TARGETED_TYPES_TARGET_CHARS
+        : MCP_NORMAL_BATCH_TARGET_CHARS
+      : req.fullView
+        ? DOC_MAX_CHARS_HARD_CAP
+        : isTargetedEntry(req)
+          ? MCP_TARGETED_CONTRACT_TARGET_CHARS
+          : MCP_BARE_CONTRACT_TARGET_CHARS
+    const itemCap =
+      req.maxChars !== undefined && Number.isFinite(req.maxChars)
+        ? Math.max(500, Math.min(Math.floor(req.maxChars), DOC_SERIALIZED_TYPES_SINGLE_BYTES))
+        : undefined
+    return itemCap !== undefined ? Math.min(itemCap, rawNatural) : rawNatural
+  })
+
+  if (hasDetailedBatch) {
+    const detailedItemAllowances = requests.map((req) => {
+      const natural = computeNaturalDocItemAllowance(req, {
+        prospective: defaults.prospective,
+        hardSingle,
+      })
+      const subpathBoost =
+        req.subpath && req.subpath !== '.' && req.prospective !== true
+          ? Math.max(natural, DOC_ALLOWANCE_SECTION_OR_SEARCH)
+          : natural
+      const batchEntryCeiling = req.typesView
+        ? Math.min(DOC_ALLOWANCE_TYPES_VIEW, DOC_MAX_CHARS_HARD_CAP)
+        : hardSingle
+      const uncappedAllowance = Math.min(batchEntryCeiling, subpathBoost)
+      const itemMax = req.typesView ? DOC_SERIALIZED_TYPES_SINGLE_BYTES : hardSingle
+      const itemCap =
+        req.maxChars !== undefined && Number.isFinite(req.maxChars)
+          ? Math.max(500, Math.min(Math.floor(req.maxChars), itemMax))
+          : undefined
+      return itemCap !== undefined ? Math.min(itemCap, itemMax) : uncappedAllowance
+    })
+    const required =
+      requests.reduce((sum, req, idx) => {
+        const rawFloor = defaults.requiredFloors?.[idx] ?? req.requiredFloor
+        if (rawFloor === undefined || !Number.isFinite(rawFloor) || rawFloor <= 0) return sum
+        return sum + Math.min(Math.floor(rawFloor), detailedItemAllowances[idx]!)
+      }, 0) + separators
+
+    if (required > softLimit) {
+      const sumAllowances = detailedItemAllowances.reduce((a, b) => a + b, 0)
+      const budget = Math.max(
+        500,
+        Math.min(
+          userLimit ?? Infinity,
+          sumAllowances + separators,
+          MCP_DETAILED_BATCH_EXPANDED_TARGET_CHARS,
+          Math.max(softLimit, required),
+        ),
+      )
+      const expanded = budget > softLimit
+      const serializedLimit = Math.max(
+        500,
+        Math.min(
+          userLimit ?? Infinity,
+          expanded
+            ? MCP_DETAILED_BATCH_EXPANDED_SERIALIZED_BYTES
+            : MCP_NORMAL_BATCH_SERIALIZED_BYTES,
+        ),
+      )
+      const entryCaps = requests.map((req) => {
+        const itemHard = req.typesView ? DOC_SERIALIZED_TYPES_SINGLE_BYTES : hardSingle
+        const itemCap =
+          req.maxChars !== undefined && Number.isFinite(req.maxChars)
+            ? Math.max(500, Math.min(Math.floor(req.maxChars), itemHard))
+            : undefined
+        if (itemCap !== undefined) return Math.min(itemCap, budget)
+        return budget > itemHard ? itemHard : undefined
+      })
+      return {
+        ...base,
+        totalBudget: budget,
+        entryCaps,
+        itemAllowances: detailedItemAllowances,
+        serializedCap: serializedLimit,
+        ...(expanded ? { expandedBatch: true } : { expandedBatch: undefined }),
+        ...(userLimit !== undefined ? { explicitTotal: budget } : {}),
+      }
+    }
+  }
+
+  // Ordinary multi-package batch (or detailed batch whose required floors fit within 7,200 chars):
+  // stays compact <= 7,200 content target and <= 8,000 serialized UTF-8 bytes.
+  const sumCompactAllowances = compactItemAllowances.reduce((a, b) => a + b, 0)
+  const cappedDoc = Math.max(
+    500,
+    Math.min(userLimit ?? Infinity, base.totalBudget, softLimit, sumCompactAllowances + separators),
+  )
+  const cappedSerialized = Math.max(
+    500,
+    Math.min(userLimit ?? Infinity, MCP_NORMAL_BATCH_SERIALIZED_BYTES),
+  )
+  const entryCaps = base.entryCaps.map((cap) =>
+    cap !== undefined ? Math.min(cap, cappedDoc) : undefined,
+  )
+  return {
+    ...base,
+    totalBudget: cappedDoc,
+    entryCaps,
+    itemAllowances: compactItemAllowances,
+    serializedCap: cappedSerialized,
+    expandedBatch: undefined,
+  }
+}
+
+async function resolveTypesViewOrFallbackCoalesced(
+  entry: NormalizedPackageDocRequest,
+  base: string,
+): Promise<ResolvedTypesViewResult> {
+  const absBase = resolve(base)
+  const overlayEnv = process.env.MOL_DEV_OVERLAY_DIR ?? process.env.MOL_DEV_OVERLAY_DOCS_DIR ?? ''
+  const key = JSON.stringify({
+    base: absBase,
+    overlay: overlayEnv,
+    pkg: entry.packageName,
+    subpath: entry.subpath,
+    valid: entry.valid,
+    rawName: entry.rawName,
+    version: entry.version ?? null,
+    symbols: entry.symbols ?? null,
+    members: entry.members ?? null,
+    maxChars: entry.maxChars ?? null,
+  })
+  const cached = sessionTypesViewCache.get(key)
+  if (cached && areSessionFileStampsFresh(cached.stamps)) {
+    sessionCacheStats.typesHits++
+    return cached.value
+  }
+  sessionCacheStats.typesMisses++
+  const existing = inFlightTypesLookups.get(key)
+  if (existing) return existing
+  const promise = resolveTypesViewOrFallback(entry, base)
+  inFlightTypesLookups.set(key, promise)
+  try {
+    const res = await promise
+    if (
+      res.kind === 'types' &&
+      (res.result.source === 'installed' || res.result.source === 'local-overlay')
+    ) {
+      const pkgRoot =
+        res.result.source === 'installed'
+          ? resolveInstalledPackageRoot(entry.packageName, absBase)
+          : (resolveLocalOverlayPackageDoc(entry.packageName, entry.subpath)?.realRoot ?? null)
+      const watchPaths = collectProjectWatchPaths(absBase, pkgRoot)
+      mcpSessionLruSet(
+        sessionTypesViewCache,
+        key,
+        { baseDir: absBase, stamps: watchPaths.map(captureSessionFileStamp), value: res },
+        64,
+      )
+    }
+    return res
+  } finally {
+    if (inFlightTypesLookups.get(key) === promise) {
+      inFlightTypesLookups.delete(key)
+    }
+  }
+}
+
+async function resolveTypesViewOrFallback(
+  entry: NormalizedPackageDocRequest,
+  base: string,
+): Promise<ResolvedTypesViewResult> {
+  if (!entry.valid) {
+    const short = entry.rawName.replace(/^@molecule\//, '')
+    return {
+      kind: 'invalid',
+      label: entry.rawName,
+      message: `Invalid package name "${short}": expected a plain @molecule/<name>.`,
+    }
+  }
+  const packages = await readLocalRegistryMeta()
+  const { wiring } = wiringInfoFromRegistry(entry.packageName, entry.importPath, packages, false)
+  const baseRequest = {
+    name: entry.packageName,
+    subpath: entry.subpath,
+    ...(entry.symbols?.length ? { symbols: entry.symbols } : {}),
+    ...(entry.members?.length ? { members: entry.members } : {}),
+    ...(entry.version ? { version: entry.version } : {}),
+    wiring,
+    toolStyle: 'mcp' as const,
+  }
+  const baseOptions = {
+    fromDir: base,
+    ...(packages
+      ? { registryPackages: packages as Readonly<Record<string, RegistrySymbolMetaLike>> }
+      : {}),
+  }
+  const defaultTypesBudget =
+    entry.maxChars ??
+    ((entry.symbols?.length ?? 0) > 0 || (entry.members?.length ?? 0) > 0
+      ? MCP_TARGETED_TYPES_TARGET_CHARS
+      : MCP_NORMAL_BATCH_TARGET_CHARS)
+  const resolved = await resolvePackageTypesViewAsync(
+    { ...baseRequest, maxChars: defaultTypesBudget },
+    baseOptions,
+  )
+  if (resolved.source === 'installed' || resolved.source === 'local-overlay') {
+    return {
+      kind: 'types',
+      result: resolved,
+      renderToBudget: (budget: number) =>
+        resolvePackageTypesView({ ...baseRequest, maxChars: budget }, baseOptions),
+    }
+  }
+  // Not installed locally and not in local overlay: fall back cleanly to published npm README.
+  const short = entry.packageName.replace(/^@molecule\//, '')
+  const fetched = await fetchNpmReadmeWithRetry(short, base)
+  if (!fetched.readme) {
+    const missingMsg = await missingReadmeMessage(short, base, fetched.registry, fetched.failure)
+    return {
+      kind: 'prospective',
+      label: entry.importPath,
+      hasPublishedReadme: false,
+      estimatedChars: missingMsg.length,
+      requiredFloor: missingMsg.length,
+      renderToBudget: () => missingMsg,
+    }
+  }
+  let targetReadme = fetched.readme
+  if (entry.subpath !== '.') {
+    const subDoc = extractSubpathDocSection(fetched.readme, entry.subpath)
+    if (!subDoc.found || !subDoc.text) {
+      const documented = extractDocumentedSubpathsFromReadme(fetched.readme)
+      const availNote =
+        documented.length > 0
+          ? ` Documented subpaths in published README: ${documented.join(', ')}.`
+          : ''
+      const missingSubMsg =
+        `Subpath "${entry.subpath}" of ${entry.packageName} is not installed near ${echoOf(base)} and has no dedicated section in the published README.${availNote} ` +
+        `Root documentation is not substituted for an unavailable subpath; install ${entry.packageName} to verify its package.json exports.`
+      return {
+        kind: 'prospective',
+        label: entry.importPath,
+        hasPublishedReadme: false,
+        estimatedChars: missingSubMsg.length,
+        requiredFloor: missingSubMsg.length,
+        renderToBudget: () => missingSubMsg,
+      }
+    }
+    targetReadme = subDoc.text
+  }
+  const versionTag = fetched.version ? `@${fetched.version}` : ''
+  const singleNote = `Published README from npm (${entry.importPath}${versionTag}, prospective; install package for complete dist/**/*.d.ts declarations).`
+  return {
+    kind: 'prospective',
+    label: `${entry.importPath}${versionTag}`,
+    hasPublishedReadme: true,
+    estimatedChars: Math.min(targetReadme.length, DOC_MAX_CHARS_HARD_CAP),
+    requiredFloor: estimateProspectiveReadmeFloor(targetReadme),
+    renderToBudget: (budget: number, opts?: { inBatch?: boolean }) => {
+      const prefix = opts?.inBatch === true ? '' : `${singleNote}\n\n`
+      const avail = Math.max(180, budget - prefix.length)
+      if (entry.symbols?.length) {
+        const searched = stripMarkdownEmDashes(
+          searchPackageDoc(targetReadme, entry.symbols.slice(0, 6), [], undefined, {
+            maxTotalChars: avail,
+          }).doc,
+        )
+        return `${prefix}${searched}`
+      }
+      const view = packageDocView(targetReadme, {
+        sectionHint: `read_package_doc with section: "<heading>"`,
+        maxChars: avail,
+        omitSectionIndex: true,
+        omitTitle: true,
+      }).text
+      return `${prefix}${view}`
+    },
+  }
+}
+
+async function resolveContractOrFallbackCoalesced(
+  entry: NormalizedPackageDocRequest,
+  base: string,
+): Promise<ResolvedContractResult> {
+  const absBase = resolve(base)
+  const overlayEnv = process.env.MOL_DEV_OVERLAY_DIR ?? process.env.MOL_DEV_OVERLAY_DOCS_DIR ?? ''
+  const key = JSON.stringify({
+    base: absBase,
+    overlay: overlayEnv,
+    pkg: entry.packageName,
+    subpath: entry.subpath,
+    valid: entry.valid,
+    rawName: entry.rawName,
+    explicitContract: entry.explicitContract,
+    autoSelectSymbols: entry.autoSelectSymbols,
+    symbols: entry.symbols ?? null,
+    members: entry.members ?? null,
+  })
+  const cached = sessionContractCache.get(key)
+  if (cached && areSessionFileStampsFresh(cached.stamps)) {
+    sessionCacheStats.contractHits++
+    return cached.value
+  }
+  sessionCacheStats.contractMisses++
+  const existing = inFlightContractLookups.get(key)
+  if (existing) return existing
+  const promise = resolveContractOrFallback(entry, base)
+  inFlightContractLookups.set(key, promise)
+  try {
+    const res = await promise
+    if (
+      res.kind === 'contract' &&
+      !res.contract.incomplete &&
+      (res.contract.source === 'installed' || res.contract.source === 'local-overlay')
+    ) {
+      const watchPaths = collectProjectWatchPaths(absBase, res.contract.packageRoot)
+      mcpSessionLruSet(
+        sessionContractCache,
+        key,
+        { baseDir: absBase, stamps: watchPaths.map(captureSessionFileStamp), value: res },
+        64,
+      )
+    }
+    return res
+  } finally {
+    if (inFlightContractLookups.get(key) === promise) {
+      inFlightContractLookups.delete(key)
+    }
+  }
+}
+
+async function loadReadmeForDocCoalesced(
+  short: string,
+  base: string,
+  subpath: string,
+): Promise<LoadedReadmeDoc | MissingReadmeDoc> {
+  const key = JSON.stringify({
+    base: resolve(base),
+    overlay: process.env.MOL_DEV_OVERLAY_DIR ?? process.env.MOL_DEV_OVERLAY_DOCS_DIR ?? '',
+    short,
+    subpath,
+  })
+  const existing = inFlightReadmeLoads.get(key)
+  if (existing) return existing
+  const promise = loadReadmeForDoc(short, base, subpath)
+  inFlightReadmeLoads.set(key, promise)
+  try {
+    return await promise
+  } finally {
+    if (inFlightReadmeLoads.get(key) === promise) {
+      inFlightReadmeLoads.delete(key)
+    }
+  }
+}
+
 async function resolveContractOrFallback(
   entry: NormalizedPackageDocRequest,
   base: string,
@@ -2049,7 +2854,12 @@ async function resolveContractOrFallback(
       wiring,
       example,
     },
-    { fromDir: base },
+    {
+      fromDir: base,
+      ...(packages
+        ? { registryPackages: packages as Readonly<Record<string, RegistrySymbolMetaLike>> }
+        : {}),
+    },
   )
   const short = entry.packageName.replace(/^@molecule\//, '')
   const isVerifiedLocal = contract.source === 'installed' || contract.source === 'local-overlay'
@@ -2183,26 +2993,58 @@ async function resolveContractOrFallback(
   }
 }
 
+const localDocViewSchema = z.enum(['contract', 'types', 'doc', 'full'])
+const localDocVersionSchema = z.string().max(40)
+const localDocPositiveInt = z.number().min(1).refine(Number.isInteger, 'Expected integer')
+const localDocPackagesBatchSchema = z
+  .array(
+    z.union([
+      z
+        .string()
+        .max(200)
+        .refine((value) => value.trim().length > 0),
+      z.object({
+        name: z.string().max(200).optional(),
+        subpath: docSubpathSchema.optional(),
+        symbols: docSymbolsSchema.optional(),
+        members: docMembersSchema.optional(),
+        view: localDocViewSchema.optional(),
+        version: localDocVersionSchema.optional(),
+        search: docOptionalSearchSchema.optional(),
+        section: docSectionSchema.optional(),
+        sections: docSectionsSchema.optional(),
+        max_chars: localDocPositiveInt.optional(),
+      }),
+    ]),
+  )
+  .max(8)
+  .refine((items) => items.length > 0)
+
+function appendCleanUpgradeHint(body: string, hint: string | null | undefined): string {
+  return appendUpgradeHint(body, hint ? stripEmDashes(hint) : null)
+}
+
 server.registerTool(
   'read_package_doc',
   {
     _meta: LOAD_UP_FRONT,
     title: 'Read package doc',
     description:
-      'Read @molecule/* options, behavior, defaults, styling tokens, examples, or signatures instead of reading node_modules/@molecule/*. Contract view by default; narrow with symbols/members, section/sections, or search.',
+      'Read @molecule/* options, behavior, defaults, styling tokens, examples, or signatures instead of reading node_modules/@molecule/*. Contract default; view:"types" for TS declarations; symbols/members/section/search. Await finite doc calls synchronously (no wait polling).',
     inputSchema: {
-      name: z.string().max(200).optional().describe('Package'),
+      name: z.string().max(200).optional(),
       subpath: docSubpathSchema.optional(),
-      view: docViewSchema.optional(),
+      view: localDocViewSchema.optional(),
+      version: localDocVersionSchema.optional(),
       symbols: docSymbolsSchema.optional(),
       members: docMembersSchema.optional(),
       search: docOptionalSearchSchema.optional(),
       section: docSectionSchema.optional(),
       sections: docSectionsSchema.optional(),
-      packages: docPackagesBatchSchema.optional(),
-      max_chars: docMaxCharsSchema.optional(),
+      packages: localDocPackagesBatchSchema.optional(),
+      max_chars: localDocPositiveInt.optional(),
       page: docPageSchema.optional(),
-      directory: z.string().optional().describe('Project dir'),
+      directory: z.string().optional(),
     },
   },
   tracked(
@@ -2211,6 +3053,7 @@ server.registerTool(
       name,
       subpath,
       view,
+      version,
       symbols,
       members,
       directory,
@@ -2227,6 +3070,7 @@ server.registerTool(
           name,
           subpath,
           view,
+          version,
           symbols,
           members,
           search,
@@ -2252,6 +3096,7 @@ server.registerTool(
 
       interface PreparedEntry {
         req: NormalizedPackageDocRequest
+        typesRes?: ResolvedTypesViewResult
         contractRes?: ResolvedContractResult
         docRes?: LoadedReadmeDoc | MissingReadmeDoc
       }
@@ -2262,28 +3107,59 @@ server.registerTool(
         while (nextIdx < normalized.length) {
           const i = nextIdx++
           const req = normalized[i]!
-          const needsDoc = !req.includeContract || req.sections.length > 0 || req.search.length > 0
+          const needsDoc =
+            (!req.includeContract && !req.typesView) ||
+            req.sections.length > 0 ||
+            req.search.length > 0
+          const typesRes = req.typesView
+            ? await resolveTypesViewOrFallbackCoalesced(req, base)
+            : undefined
           const contractRes = req.includeContract
-            ? await resolveContractOrFallback(req, base)
+            ? await resolveContractOrFallbackCoalesced(req, base)
             : undefined
           const docRes =
-            needsDoc && contractRes?.kind !== 'invalid'
-              ? await loadReadmeForDoc(
+            needsDoc && contractRes?.kind !== 'invalid' && typesRes?.kind !== 'invalid'
+              ? await loadReadmeForDocCoalesced(
                   (req.valid ? req.packageName : req.rawName).replace(/^@molecule\//, ''),
                   base,
                   req.subpath,
                 )
               : undefined
-          prepared[i] = { req, contractRes, docRes }
+          prepared[i] = { req, typesRes, contractRes, docRes }
         }
       }
       await Promise.all(Array.from({ length: Math.min(2, normalized.length) }, () => worker()))
+
+      const deliveryScope = activeDeliveryScope.getStore()
+      const deliveryContext = deliveryScope?.getContext()
+      const deliveryOption =
+        deliveryScope && deliveryContext
+          ? {
+              tracker: deliveryScope.tracker,
+              context: deliveryContext,
+              selectorsByIndex: prepared.map(({ req }) => ({
+                view: req.typesView
+                  ? 'types'
+                  : req.fullView
+                    ? 'full'
+                    : req.includeContract
+                      ? 'contract'
+                      : 'doc',
+                ...(req.symbols?.length ? { symbols: req.symbols } : {}),
+                ...(req.members?.length ? { members: req.members } : {}),
+                ...(req.sections.length ? { sections: req.sections } : {}),
+                ...(req.search.length ? { search: req.search } : {}),
+                ...(page !== undefined ? { page } : {}),
+              })),
+            }
+          : undefined
 
       // 1. Pure installed / local-overlay contract path (scalar OR multi-package batch):
       //    separate content budget (`totalBudget`) from final serialized ceiling (`serializedCap`).
       const allPureInstalledContracts = prepared.every(
         (item) =>
           item.req.includeContract &&
+          !item.req.typesView &&
           item.req.sections.length === 0 &&
           item.req.search.length === 0 &&
           item.contractRes?.kind === 'contract',
@@ -2295,7 +3171,7 @@ server.registerTool(
         const requiredFloors = prepared.map(
           (item) => (item.contractRes as { kind: 'contract'; requiredFloor: number }).requiredFloor,
         )
-        const budgetInfo = resolveDocBatchBudgets(normalized, maxChars, {
+        const budgetInfo = resolveMcpDocBudgets(normalized, maxChars, {
           defaultSingle: CONTRACT_SINGLE_MAX_CHARS,
           defaultBatch: CONTRACT_BATCH_MAX_CHARS,
           hardSingle: CONTRACT_SINGLE_HARD_MAX_CHARS,
@@ -2309,22 +3185,72 @@ server.registerTool(
             ...(contracts.length > 1 && budgetInfo.entryCaps.some((c) => c !== undefined)
               ? { entryMaxChars: budgetInfo.entryCaps }
               : {}),
+            ...(deliveryOption ? { delivery: deliveryOption } : {}),
             toolStyle: 'mcp',
-          })
+          } as Parameters<typeof renderPackageContractsBatch>[1])
         return mcpTextWithinBudget(
           renderContracts(budgetInfo.totalBudget),
           budgetInfo.serializedCap,
           renderContracts,
+          { useUtf8Bytes: true },
         )
       }
 
-      // 2. Scalar single-entry path (doc-only, invalid/prospective contract, or contract + sections/search).
+      // 2. Scalar single-entry path (types, doc-only, invalid/prospective contract, or contract + sections/search).
       if (!isBatchCall && prepared.length === 1) {
         const only = prepared[0]!
+        if (only.req.typesView && only.typesRes) {
+          const tRes = only.typesRes
+          if (tRes.kind === 'invalid') return text(tRes.message)
+          const isProspectiveTypes = tRes.kind === 'prospective'
+          const typesBudgetInfo = resolveMcpDocBudgets(
+            [{ ...only.req, prospective: isProspectiveTypes }],
+            maxChars,
+            {
+              hardSingle: DOC_SERIALIZED_TYPES_SINGLE_BYTES,
+              prospective: isProspectiveTypes,
+            },
+          )
+          const wantsDocToo = only.req.sections.length > 0 || only.req.search.length > 0
+          const renderScalarTypes = (budget: number): string => {
+            if (tRes.kind === 'types') {
+              const tv = tRes.renderToBudget(budget)
+              if (!wantsDocToo || !only.docRes) return tv.doc
+              const docBudget = Math.max(160, budget - tv.doc.length - 7)
+              const docBody = only.docRes.ok
+                ? renderLoadedDocSectionsAndSearch(
+                    only.docRes,
+                    only.req.sections,
+                    only.req.search,
+                    docBudget,
+                  )
+                : only.docRes.message
+              return `${tv.doc}\n\n---\n\n${docBody}`
+            }
+            const baseBody = tRes.renderToBudget(budget)
+            if (!wantsDocToo || !only.docRes) return baseBody
+            const docBudget = Math.max(160, budget - baseBody.length - 7)
+            const docBody = only.docRes.ok
+              ? renderLoadedDocSectionsAndSearch(
+                  only.docRes,
+                  only.req.sections,
+                  only.req.search,
+                  docBudget,
+                )
+              : only.docRes.message
+            return `${baseBody}\n\n---\n\n${docBody}`
+          }
+          return mcpTextWithinBudget(
+            renderScalarTypes(typesBudgetInfo.totalBudget),
+            typesBudgetInfo.serializedCap,
+            renderScalarTypes,
+            { useUtf8Bytes: true },
+          )
+        }
         const isProspectiveScalar = only.req.includeContract
           ? only.contractRes?.kind === 'prospective'
           : Boolean(only.docRes?.ok && only.docRes.source === 'npm')
-        const scalarBudgetInfo = resolveDocBatchBudgets(
+        const scalarBudgetInfo = resolveMcpDocBudgets(
           [{ ...only.req, prospective: isProspectiveScalar }],
           maxChars,
           {
@@ -2444,136 +3370,263 @@ server.registerTool(
         )
       }
 
-      // 3. Multi-entry mixed, doc, or prospective batch: canonical Wave 29d joint allocator.
-      const budgetRequests = prepared.map(({ req, contractRes, docRes }) => {
+      // 3. Multi-entry mixed, types, doc, or prospective batch: canonical Wave 29d/35 joint allocator.
+      const budgetRequests = prepared.map(({ req, typesRes, contractRes, docRes }) => {
         const wantsDocToo = req.sections.length > 0 || req.search.length > 0
-        const isProspective = req.includeContract
-          ? contractRes?.kind === 'prospective'
-          : Boolean(docRes?.ok && docRes.source === 'npm')
+        const isProspective = req.typesView
+          ? typesRes?.kind === 'prospective'
+          : req.includeContract
+            ? contractRes?.kind === 'prospective'
+            : Boolean(docRes?.ok && docRes.source === 'npm')
+        const docSelectionFloor =
+          wantsDocToo && docRes?.ok
+            ? Math.min(
+                req.includeContract || req.typesView ? 1_500 : DOC_ALLOWANCE_SECTION_OR_SEARCH,
+                renderLoadedDocSectionsAndSearch(
+                  docRes,
+                  req.sections,
+                  req.search,
+                  req.includeContract || req.typesView ? 1_500 : DOC_ALLOWANCE_SECTION_OR_SEARCH,
+                  { omitNote: true, omitTitle: true },
+                ).length + 48,
+              )
+            : 0
         const requiredFloor =
-          contractRes?.kind === 'contract'
-            ? contractRes.requiredFloor + (wantsDocToo ? 600 : 0)
-            : contractRes?.kind === 'prospective' || contractRes?.kind === 'local-readme'
-              ? contractRes.requiredFloor + (wantsDocToo ? 400 : 0)
-              : docRes?.ok
-                ? estimateProspectiveReadmeFloor(docRes.readme)
-                : undefined
+          typesRes?.kind === 'types'
+            ? Math.min(MCP_TARGETED_TYPES_TARGET_CHARS, typesRes.result.doc.length) +
+              (wantsDocToo ? docSelectionFloor || 600 : 0)
+            : typesRes?.kind === 'prospective'
+              ? typesRes.requiredFloor + (wantsDocToo ? docSelectionFloor || 400 : 0)
+              : contractRes?.kind === 'contract'
+                ? contractRes.requiredFloor + (wantsDocToo ? docSelectionFloor || 600 : 0)
+                : contractRes?.kind === 'prospective' || contractRes?.kind === 'local-readme'
+                  ? contractRes.requiredFloor + (wantsDocToo ? docSelectionFloor || 400 : 0)
+                  : docRes?.ok
+                    ? wantsDocToo
+                      ? docSelectionFloor
+                      : estimateProspectiveReadmeFloor(docRes.readme)
+                    : undefined
         return {
           ...req,
           prospective: isProspective,
           ...(requiredFloor !== undefined ? { requiredFloor } : {}),
         }
       })
-      const budgetInfo = resolveDocBatchBudgets(budgetRequests, maxChars, {
+      const budgetInfo = resolveMcpDocBudgets(budgetRequests, maxChars, {
         hardSingle: CONTRACT_SINGLE_HARD_MAX_CHARS,
         hardBatch: CONTRACT_BATCH_HARD_MAX_CHARS,
       })
 
-      const jointItems: JointBatchDocItem[] = prepared.map(({ req, contractRes, docRes }, idx) => {
-        const short = (req.valid ? req.packageName : req.rawName).replace(/^@molecule\//, '')
-        const wantsDocToo = req.sections.length > 0 || req.search.length > 0
-        const entryCap = budgetInfo.entryCaps[idx]
-        const allowance = budgetInfo.itemAllowances[idx]
+      const jointItems: JointBatchDocItem[] = prepared.map(
+        ({ req, typesRes, contractRes, docRes }, idx) => {
+          const short = (req.valid ? req.packageName : req.rawName).replace(/^@molecule\//, '')
+          const wantsDocToo = req.sections.length > 0 || req.search.length > 0
+          const entryCap = budgetInfo.entryCaps[idx]
+          const allowance = budgetInfo.itemAllowances[idx]
 
-        if (req.includeContract && contractRes) {
-          if (contractRes.kind === 'contract') {
+          if (req.typesView && typesRes) {
+            if (typesRes.kind === 'types') {
+              let lastHasRemaining =
+                typesRes.result.remainingSymbols.length > 0 ||
+                typesRes.result.omittedReferencedTypes.length > 0
+              return {
+                kind: 'types',
+                short,
+                ...(allowance !== undefined ? { allowance } : {}),
+                ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
+                estimatedChars: typesRes.result.doc.length,
+                hasRemaining: () => lastHasRemaining,
+                renderToBudget: (entryBudget: number) => {
+                  const typesBudget = wantsDocToo
+                    ? Math.max(400, Math.floor(entryBudget * 0.65))
+                    : entryBudget
+                  const tv = typesRes.renderToBudget(typesBudget)
+                  lastHasRemaining =
+                    tv.remainingSymbols.length > 0 || tv.omittedReferencedTypes.length > 0
+                  if (!wantsDocToo || !docRes) return tv.doc
+                  const remainingForDoc = Math.max(160, entryBudget - tv.doc.length - 7)
+                  const docBody = docRes.ok
+                    ? renderLoadedDocSectionsAndSearch(
+                        docRes,
+                        req.sections,
+                        req.search,
+                        remainingForDoc,
+                        { omitNote: true, omitTitle: true },
+                      )
+                    : docRes.message
+                  return `${tv.doc}\n\n---\n\n${docBody}`
+                },
+              }
+            }
+            if (typesRes.kind === 'invalid') {
+              return {
+                kind: 'doc',
+                short,
+                ...(allowance !== undefined ? { allowance } : {}),
+                ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
+                estimatedChars: typesRes.message.length,
+                renderToBudget: () => typesRes.message,
+              }
+            }
+            const heading = typesRes.hasPublishedReadme
+              ? `## ${typesRes.label} (prospective, Published README from npm)`
+              : `## ${typesRes.label}`
             return {
-              kind: 'contract',
-              contract: contractRes.contract,
+              kind: 'doc',
+              short,
+              heading,
               ...(allowance !== undefined ? { allowance } : {}),
               ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
-              ...(wantsDocToo && docRes
-                ? {
-                    docSupplement: {
-                      estimatedChars: docRes.ok ? Math.min(docRes.readme.length, 1_500) : 200,
-                      renderToBudget: (docBudget: number) =>
-                        docRes.ok
-                          ? renderLoadedDocSectionsAndSearch(
-                              docRes,
-                              req.sections,
-                              req.search,
-                              docBudget,
-                              { omitNote: true, omitTitle: true },
-                            )
-                          : docRes.message,
-                    },
-                  }
-                : {}),
+              estimatedChars: typesRes.estimatedChars,
+              renderToBudget: (entryBudget: number) =>
+                typesRes.renderToBudget(entryBudget, { inBatch: true }),
             }
           }
-          if (contractRes.kind === 'invalid') {
+
+          if (req.includeContract && contractRes) {
+            if (contractRes.kind === 'contract') {
+              return {
+                kind: 'contract',
+                contract: contractRes.contract,
+                ...(allowance !== undefined ? { allowance } : {}),
+                ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
+                ...(wantsDocToo && docRes
+                  ? {
+                      docSupplement: {
+                        estimatedChars: docRes.ok ? Math.min(docRes.readme.length, 1_500) : 200,
+                        renderToBudget: (docBudget: number) =>
+                          docRes.ok
+                            ? renderLoadedDocSectionsAndSearch(
+                                docRes,
+                                req.sections,
+                                req.search,
+                                docBudget,
+                                { omitNote: true, omitTitle: true },
+                              )
+                            : docRes.message,
+                      },
+                    }
+                  : {}),
+              }
+            }
+            if (contractRes.kind === 'invalid') {
+              return {
+                kind: 'doc',
+                short,
+                ...(allowance !== undefined ? { allowance } : {}),
+                ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
+                estimatedChars: contractRes.message.length,
+                renderToBudget: () => contractRes.message,
+              }
+            }
+            const heading =
+              contractRes.kind === 'prospective' && contractRes.hasPublishedReadme
+                ? `## ${contractRes.label} (prospective, Published README from npm)`
+                : `## ${contractRes.label}`
+            return {
+              kind: 'doc',
+              short,
+              heading,
+              ...(allowance !== undefined ? { allowance } : {}),
+              ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
+              estimatedChars: contractRes.estimatedChars + (wantsDocToo ? 900 : 0),
+              renderToBudget: (entryBudget: number) => {
+                const contractBudget = wantsDocToo
+                  ? Math.min(
+                      contractRes.estimatedChars,
+                      Math.max(200, Math.floor(entryBudget * 0.6)),
+                    )
+                  : entryBudget
+                const contractBody = contractRes.renderToBudget(contractBudget, { inBatch: true })
+                if (!wantsDocToo || !docRes) return contractBody
+                const remainingForDoc = Math.max(120, entryBudget - contractBody.length - 7)
+                const docBody = docRes.ok
+                  ? renderLoadedDocSectionsAndSearch(
+                      docRes,
+                      req.sections,
+                      req.search,
+                      remainingForDoc,
+                      { omitNote: true, omitTitle: true },
+                    )
+                  : docRes.message
+                return `${contractBody}\n\n---\n\n${docBody}`
+              },
+            }
+          }
+
+          if (!docRes || !docRes.ok) {
+            const msg = docRes ? docRes.message : `No README found for @molecule/${short}.`
             return {
               kind: 'doc',
               short,
               ...(allowance !== undefined ? { allowance } : {}),
               ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
-              estimatedChars: contractRes.message.length,
-              renderToBudget: () => contractRes.message,
+              estimatedChars: msg.length,
+              renderToBudget: () => msg,
             }
           }
-          const heading =
-            contractRes.kind === 'prospective' && contractRes.hasPublishedReadme
-              ? `## ${contractRes.label} (prospective, Published README from npm)`
-              : `## ${contractRes.label}`
+          const docHeading =
+            docRes.source === 'npm'
+              ? `## ${req.importPath}${docRes.version ? `@${docRes.version}` : ''} (prospective, Published README from npm)`
+              : docRes.source === 'local-overlay'
+                ? `## ${req.importPath}${docRes.version ? `@${docRes.version}` : ''} (local-overlay)`
+                : `## ${req.importPath}${docRes.version ? `@${docRes.version}` : ''}`
           return {
             kind: 'doc',
             short,
-            heading,
+            heading: docHeading,
             ...(allowance !== undefined ? { allowance } : {}),
             ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
-            estimatedChars: contractRes.estimatedChars + (wantsDocToo ? 900 : 0),
+            estimatedChars: Math.min(docRes.readme.length, DOC_MAX_CHARS_HARD_CAP),
             renderToBudget: (entryBudget: number) => {
-              const contractBudget = wantsDocToo
-                ? Math.min(contractRes.estimatedChars, Math.max(200, Math.floor(entryBudget * 0.6)))
-                : entryBudget
-              const contractBody = contractRes.renderToBudget(contractBudget, { inBatch: true })
-              if (!wantsDocToo || !docRes) return contractBody
-              const remainingForDoc = Math.max(120, entryBudget - contractBody.length - 7)
-              const docBody = docRes.ok
-                ? renderLoadedDocSectionsAndSearch(
-                    docRes,
-                    req.sections,
-                    req.search,
-                    remainingForDoc,
-                    { omitNote: true, omitTitle: true },
-                  )
-                : docRes.message
-              return `${contractBody}\n\n---\n\n${docBody}`
+              if (req.fullView) {
+                const canKeepExactPageCap = entryBudget >= 500
+                const exactPageCap = canKeepExactPageCap ? Math.floor(entryBudget) : undefined
+                const batchPageHint = (nextPage: number): string => {
+                  const fields: string[] = [
+                    `name: ${JSON.stringify(req.packageName)}`,
+                    ...(req.subpath !== '.' ? [`subpath: ${JSON.stringify(req.subpath)}`] : []),
+                    ...(req.sections.length === 1
+                      ? [`section: ${JSON.stringify(req.sections[0])}`]
+                      : req.sections.length > 1
+                        ? [`sections: ${JSON.stringify(req.sections)}`]
+                        : []),
+                    ...(req.search.length > 0 ? [`search: ${JSON.stringify(req.search)}`] : []),
+                    `view: "full"`,
+                    ...(exactPageCap !== undefined ? [`max_chars: ${exactPageCap}`] : []),
+                    `page: ${exactPageCap !== undefined ? nextPage : 1}`,
+                  ]
+                  return `read_package_doc({ ${fields.join(', ')} })`
+                }
+                return renderLoadedDocSectionsAndSearch(
+                  docRes,
+                  req.sections,
+                  req.search,
+                  exactPageCap ?? entryBudget,
+                  {
+                    omitNote: true,
+                    omitTitle: true,
+                    fullPaginate: true,
+                    page: 1,
+                    explicitMaxChars: exactPageCap !== undefined,
+                    pageHint: batchPageHint,
+                  },
+                )
+              }
+              return renderLoadedDocSectionsAndSearch(
+                docRes,
+                req.sections,
+                req.search,
+                entryBudget,
+                {
+                  omitNote: true,
+                  omitTitle: true,
+                },
+              )
             },
           }
-        }
-
-        if (!docRes || !docRes.ok) {
-          const msg = docRes ? docRes.message : `No README found for @molecule/${short}.`
-          return {
-            kind: 'doc',
-            short,
-            ...(allowance !== undefined ? { allowance } : {}),
-            ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
-            estimatedChars: msg.length,
-            renderToBudget: () => msg,
-          }
-        }
-        const docHeading =
-          docRes.source === 'npm'
-            ? `## ${req.importPath}${docRes.version ? `@${docRes.version}` : ''} (prospective, Published README from npm)`
-            : docRes.source === 'local-overlay'
-              ? `## ${req.importPath}${docRes.version ? `@${docRes.version}` : ''} (local-overlay)`
-              : `## ${req.importPath}${docRes.version ? `@${docRes.version}` : ''}`
-        return {
-          kind: 'doc',
-          short,
-          heading: docHeading,
-          ...(allowance !== undefined ? { allowance } : {}),
-          ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
-          estimatedChars: Math.min(docRes.readme.length, DOC_MAX_CHARS_HARD_CAP),
-          renderToBudget: (entryBudget: number) =>
-            renderLoadedDocSectionsAndSearch(docRes, req.sections, req.search, entryBudget, {
-              omitNote: true,
-              omitTitle: true,
-            }),
-        }
-      })
+        },
+      )
 
       const renderBatch = (budget: number): string =>
         renderJointDocBatch(jointItems, { maxChars: budget, toolStyle: 'mcp' })
@@ -2582,6 +3635,7 @@ server.registerTool(
         renderBatch(budgetInfo.totalBudget),
         budgetInfo.serializedCap,
         renderBatch,
+        { useUtf8Bytes: true },
       )
     },
   ),
@@ -2592,17 +3646,17 @@ server.registerTool(
   {
     _meta: LOAD_UP_FRONT,
     title: 'Add a package to this project',
-    description: `Install and wire @molecule/* packages (${CLI_COMMAND} add --inject) by \`name\`, \`names\` (batch), or \`query\`. Prints Quick Starts and types.`,
+    description: `Install/wire @molecule/* (${CLI_COMMAND} add --inject) by name/names/query. Await completion before reading generated files or installed contracts; allow 120s for creation and checks; batch independent lookups.`,
     inputSchema: {
-      name: z.string().max(200).optional().describe('Full @molecule/* name'),
+      name: z.string().max(200).optional().describe('@molecule/* name'),
       names: z
         .array(z.string().min(1).max(200))
         .min(1)
         .max(20)
         .optional()
-        .describe('Batch of @molecule/* names'),
-      query: z.string().max(200).optional().describe('Capability in words (instead of name/names)'),
-      directory: z.string().optional().describe('Project root (default cwd)'),
+        .describe('Batch of names'),
+      query: z.string().max(200).optional().describe('Capability query'),
+      directory: z.string().optional().describe('Project root'),
     },
   },
   tracked('add_package', async ({ name, names, query, directory }) => {
@@ -2650,6 +3704,7 @@ server.registerTool(
       rawOut = await runCli(baseArgs, directory)
     }
     const filesAfter = snapshotProjectFiles(targetDir)
+    clearMcpSessionCaches(targetDir)
     const fileChangesLine = formatAddPackageFileChanges(filesBefore, filesAfter, targetDir)
     const strippedLines = rawOut
       // Strip ANSI escapes, carriage-return spinner frames, and clack box-drawing prefixes.
@@ -2686,7 +3741,7 @@ server.registerTool(
         ? `${fileChangesLine}\n\n${out}`
         : fileChangesLine
       : out
-    return text(appendUpgradeHint(withFiles, hint))
+    return text(appendCleanUpgradeHint(withFiles, hint))
   }),
 )
 
@@ -2694,14 +3749,10 @@ server.registerTool(
   'swap_provider',
   {
     title: 'Swap a provider',
-    description:
-      'Swap a wired provider for another implementing the same interface without rewriting the app.',
+    description: 'Swap a wired provider for another implementing the same interface.',
     inputSchema: {
-      new_provider: z.string().describe('New @molecule/* provider package'),
-      replace: z
-        .string()
-        .optional()
-        .describe('Provider package to replace (required when several are wired)'),
+      new_provider: z.string().describe('New provider'),
+      replace: z.string().optional().describe('Provider to replace'),
       directory: z.string().optional(),
     },
   },
@@ -2709,6 +3760,7 @@ server.registerTool(
     const args = ['swap', newProvider, '--no-interactive', '--install']
     if (replace) args.push('-r', replace)
     const rawOut = await runCli(args, directory)
+    clearMcpSessionCaches(directory ?? process.cwd())
     const out = rawOut
       // Strip ANSI escapes and decorative clack box-drawing prefixes to save context tokens.
       // eslint-disable-next-line no-control-regex
@@ -2719,7 +3771,7 @@ server.registerTool(
       .replace(/\n{3,}/g, '\n\n')
       .trim()
     const hint = await passiveUpgradeHintForDirectory(directory).catch(() => null)
-    return text(appendUpgradeHint(out, hint))
+    return text(appendCleanUpgradeHint(out, hint))
   }),
 )
 
@@ -2728,12 +3780,12 @@ server.registerTool(
   {
     title: 'Remove @molecule/* packages',
     description:
-      'Remove @molecule/* packages by `name`, `names`, or `unused: true`, plus generated bond wiring and orphaned locales.',
+      'Remove @molecule/* packages (`name`, `names`, or `unused: true`) and bond wiring.',
     inputSchema: {
-      name: z.string().max(120).optional().describe('Single @molecule/* name'),
-      names: z.array(z.string().max(120)).max(50).optional().describe('@molecule/* package names'),
-      unused: z.boolean().optional().describe('Remove all unimported @molecule/* packages'),
-      dry_run: z.boolean().optional().describe('Preview without modifying files'),
+      name: z.string().max(120).optional().describe('Package name'),
+      names: z.array(z.string().max(120)).max(50).optional().describe('Package names'),
+      unused: z.boolean().optional().describe('Remove unimported'),
+      dry_run: z.boolean().optional().describe('Preview only'),
       directory: z.string().max(400).optional(),
     },
   },
@@ -2755,6 +3807,7 @@ server.registerTool(
     if (unused) args.push('--unused')
     if (dryRun) args.push('--dry-run')
     const out = await runCli(args, directory)
+    if (!dryRun) clearMcpSessionCaches(directory ?? process.cwd())
     return text(out)
   }),
 )
@@ -2790,46 +3843,64 @@ server.registerTool(
   }),
 )
 
+const FIND_EXAMPLE_RETIRED_MESSAGE =
+  'Example slices have moved into package documentation. Use search_packages and read_package_doc to find the current implementation.'
+
 server.registerTool(
   'find_example',
   {
-    title: 'Find a working example slice',
+    title: 'Find a working example slice (retired compatibility entry point)',
     description: FIND_EXAMPLE_DESCRIPTION,
     inputSchema: {
-      query: z.string().max(300).optional().describe('Feature in plain words'),
+      query: z.string().max(300).optional(),
       slice: z
         .string()
         .max(100)
         .regex(/^[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*\/?$/)
-        .optional()
-        .describe('Slice slug (e.g. auth/oauth-google-login)'),
-      file: z.string().max(300).optional().describe('One file from the slice'),
+        .optional(),
+      file: z.string().max(300).optional(),
     },
   },
   tracked('find_example', async ({ query, slice, file }) => {
-    if (slice !== undefined)
+    if (slice !== undefined) {
       return text(
-        await runCli(['examples', '--json', ...(file ? ['--file', file] : []), '--', slice]),
+        JSON.stringify(
+          {
+            available: false,
+            slice: slice.replace(/\/+$/, ''),
+            ...(file ? { file } : {}),
+            message: FIND_EXAMPLE_RETIRED_MESSAGE,
+          },
+          null,
+          2,
+        ),
       )
-    if (file !== undefined) return text('Pass slice with file: the file belongs to one slice.')
-    // `--` ends the flags, so a query that starts with a dash is still a query.
-    const out = await runCli(['examples', '--json', ...(query?.trim() ? ['--', query] : [])])
-    if (query?.trim()) {
-      try {
-        const start = out.indexOf('[')
-        const parsed = start >= 0 ? (JSON.parse(out.slice(start)) as unknown) : null
-        if (Array.isArray(parsed) && parsed.length === 0) {
-          trackCapabilityGap({
-            surface: 'find_example',
-            kind: 'search_miss',
-            query: query.trim(),
-          })
-        }
-      } catch (_error) {
-        // Ignore non-JSON CLI messages.
-      }
     }
-    return text(out)
+    if (file !== undefined) return text('Pass slice with file: the file belongs to one slice.')
+    const trimmedQuery = query?.trim()
+    if (trimmedQuery) {
+      return text(
+        JSON.stringify(
+          {
+            query: trimmedQuery,
+            matches: [],
+            message: FIND_EXAMPLE_RETIRED_MESSAGE,
+          },
+          null,
+          2,
+        ),
+      )
+    }
+    return text(
+      JSON.stringify(
+        {
+          matches: [],
+          message: FIND_EXAMPLE_RETIRED_MESSAGE,
+        },
+        null,
+        2,
+      ),
+    )
   }),
 )
 
@@ -2837,15 +3908,15 @@ server.registerTool(
   'report_capability_gap',
   {
     title: 'Report a missing @molecule/* capability',
-    description: `Anonymously report a reusable missing @molecule/* package, component, provider, or feature (no PII; respects \`${CLI_COMMAND} telemetry off\`, MOLECULE_TELEMETRY=0, DO_NOT_TRACK=1).`,
+    description: `Report a missing @molecule/* capability (no PII; \`${CLI_COMMAND} telemetry off\` opts out).`,
     inputSchema: {
-      capability: z.string().min(1).max(120).describe('Short generic slug'),
+      capability: z.string().min(1).max(120).describe('Slug'),
       kind: z.enum(['missing_package', 'missing_component', 'missing_provider', 'missing_feature']),
       stack: z.enum(['api', 'app', 'shared', 'fullstack']).optional(),
-      category: z.string().max(60).optional().describe('Bond/UI category'),
+      category: z.string().max(60).optional(),
       framework: z.string().max(40).optional(),
-      package_name: z.string().max(120).optional().describe('Closest existing @molecule/* package'),
-      reason: z.string().max(240).optional().describe('Short generic reason (no PII)'),
+      package_name: z.string().max(120).optional(),
+      reason: z.string().max(240).optional(),
       harness: z.string().max(60).optional(),
     },
   },
@@ -2891,13 +3962,438 @@ server.registerTool(
   ),
 )
 
+/** Structured static-quality diagnostic emitted by `mlcl check` on `CheckStepResult.staticDiagnostics`. */
+export interface StaticQualityDiagnosticLike {
+  ruleId: string
+  file: string
+  line: number
+  message: string
+  remediationKey: string
+}
+
+interface ParsedCheckFailure {
+  file?: string
+  line?: number
+  col?: number
+  rule: string
+  remediationKey?: string
+  /** True when the rule ID came from a structured diagnostic or explicit rule tag (not a generic fallback). */
+  hasExplicitRule: boolean
+  /** True when this diagnostic originated from Molecule static quality checks. */
+  fromStaticQuality?: boolean
+  message: string
+  fix?: string
+}
+
+/** One rule-grouped check failure entry surfaced concisely by `check_project`. */
+export interface GroupedCheckRuleFailure {
+  rule: string
+  remediationKey?: string
+  count: number
+  message: string
+  fix?: string
+  locations: Array<{
+    file?: string
+    line?: number
+    col?: number
+    excerpt?: string
+  }>
+}
+
+function isSafeExcerptPath(relOrAbs: string, projectDir: string): string | null {
+  try {
+    const absRoot = realpathSync(resolve(projectDir))
+    const candidates = [
+      resolve(absRoot, relOrAbs),
+      resolve(absRoot, 'app', relOrAbs),
+      resolve(absRoot, 'api', relOrAbs),
+    ]
+    for (const cand of candidates) {
+      if (!existsSync(cand)) continue
+      const real = realpathSync(cand)
+      if (real !== absRoot && !real.startsWith(absRoot + sep)) continue
+      const base = basename(real).toLowerCase()
+      if (base === '.env' || base.startsWith('.env.') || /\.(?:pem|key|p12|pfx)$/i.test(base)) {
+        continue
+      }
+      const st = statSync(real)
+      if (!st.isFile() || st.size > 512_000) continue
+      return real
+    }
+  } catch (_error) {
+    // Non-fatal: omit source excerpt if path cannot be safely resolved inside projectDir.
+  }
+  return null
+}
+
+function readSafeSourceLineExcerpt(
+  filePath: string,
+  lineNumber: number,
+  projectDir: string | undefined,
+): string | undefined {
+  if (!projectDir || !Number.isInteger(lineNumber) || lineNumber < 1) return undefined
+  const safePath = isSafeExcerptPath(filePath, projectDir)
+  if (!safePath) return undefined
+  try {
+    const lines = readFileSync(safePath, 'utf8').split(/\r?\n/)
+    const rawLine = lines[lineNumber - 1]
+    if (typeof rawLine !== 'string') return undefined
+    const trimmed = stripEmDashes(rawLine.trim())
+    if (!trimmed) return undefined
+    return trimmed.length <= 110 ? trimmed : `${trimmed.slice(0, 107)}...`
+  } catch (_error) {
+    return undefined
+  }
+}
+
+function extractCheckFixHint(msg: string): { message: string; fix?: string } {
+  const cleanMsg = stripEmDashes(msg).trim()
+  const fixMatch =
+    /\b(?:Fix|Replace with|Use|Run)\s*:\s*([^.\n]+(?:\.[^.\n]+)?)/i.exec(cleanMsg) ??
+    /\b(Use\s+`[^`]+`[^.;\n]*)/i.exec(cleanMsg) ??
+    /\b(Run\s+`[^`]+`[^.;\n]*)/i.exec(cleanMsg)
+  return {
+    message: cleanMsg,
+    ...(fixMatch?.[1] ? { fix: fixMatch[1].trim() } : {}),
+  }
+}
+
+function normalizeUnknownDiagMessage(message: string): string {
+  return stripEmDashes(message).toLowerCase().replace(/\s+/g, ' ').trim()
+}
+
+function parseSingleCheckError(raw: string, stepKind?: string): ParsedCheckFailure | null {
+  const clean = stripEmDashes(raw.trim())
+  if (!clean) return null
+
+  const extractFix = extractCheckFixHint
+
+  // 1. TypeScript diagnostics: `src/a.ts(12,5): error TS2322: ...` or `src/a.ts:12:5 - error TS2322: ...`
+  const tsParen = /^([^\s:()]+)\((\d+),(\d+)\):\s*(?:error|warning)\s+(TS\d+):\s*(.+)$/.exec(clean)
+  if (tsParen) {
+    const { message, fix } = extractFix(tsParen[5]!)
+    return {
+      file: tsParen[1],
+      line: Number(tsParen[2]),
+      col: Number(tsParen[3]),
+      rule: tsParen[4]!,
+      hasExplicitRule: true,
+      message,
+      ...(fix ? { fix } : {}),
+    }
+  }
+  const tsColon = /^([^\s:]+):(\d+):(\d+)\s*[-:]\s*(?:error|warning)\s+(TS\d+):\s*(.+)$/.exec(clean)
+  if (tsColon) {
+    const { message, fix } = extractFix(tsColon[5]!)
+    return {
+      file: tsColon[1],
+      line: Number(tsColon[2]),
+      col: Number(tsColon[3]),
+      rule: tsColon[4]!,
+      hasExplicitRule: true,
+      message,
+      ...(fix ? { fix } : {}),
+    }
+  }
+
+  // 2. Molecule static quality diagnostics (legacy & CLI formatted strings):
+  //    `file:line: Molecule static quality [rule-id]: message`
+  //    `file:line:col: Molecule static quality [rule-id]: message`
+  //    `Molecule static quality [rule-id]: message`
+  const molStaticWithLoc =
+    /^([^\s:]+):(\d+)(?::(\d+))?:\s*(?:Molecule static quality\s+)?\[([A-Za-z0-9_@/-]+)\]:?\s*(.+)$/i.exec(
+      clean,
+    )
+  if (molStaticWithLoc) {
+    const { message, fix } = extractFix(molStaticWithLoc[5]!)
+    return {
+      file: molStaticWithLoc[1],
+      line: Number(molStaticWithLoc[2]),
+      ...(molStaticWithLoc[3] ? { col: Number(molStaticWithLoc[3]) } : {}),
+      rule: molStaticWithLoc[4]!,
+      hasExplicitRule: true,
+      fromStaticQuality: true,
+      message,
+      ...(fix ? { fix } : {}),
+    }
+  }
+  const molStaticNoLoc = /^Molecule static quality\s+\[([A-Za-z0-9_@/-]+)\]:?\s*(.+)$/i.exec(clean)
+  if (molStaticNoLoc) {
+    const { message, fix } = extractFix(molStaticNoLoc[2]!)
+    return {
+      rule: molStaticNoLoc[1]!,
+      hasExplicitRule: true,
+      fromStaticQuality: true,
+      message,
+      ...(fix ? { fix } : {}),
+    }
+  }
+
+  // 3. ESLint / Molecule rule diagnostics: `src/App.tsx:12:5 error Msg (rule-id)` or `src/App.tsx:12: Msg (rule-id)`
+  const eslintMatch =
+    /^([^\s:]+):(\d+)(?::(\d+))?(?::|\s+(?:error|warning)\s+|\s+)(.+?)\s+\(([A-Za-z0-9_@/-]+)\)\s*$/.exec(
+      clean,
+    )
+  if (eslintMatch) {
+    const { message, fix } = extractFix(eslintMatch[4]!)
+    return {
+      file: eslintMatch[1],
+      line: Number(eslintMatch[2]),
+      ...(eslintMatch[3] ? { col: Number(eslintMatch[3]) } : {}),
+      rule: eslintMatch[5]!,
+      hasExplicitRule: true,
+      message,
+      ...(fix ? { fix } : {}),
+    }
+  }
+
+  // 4. Bracketed quality rules: `[rule-id] src/App.tsx:12: Msg` or `src/App.tsx:12 [rule-id]: Msg`
+  const bracketPrefix = /^\[([A-Za-z0-9_@/-]+)\]\s+([^\s:]+):(\d+)(?::(\d+))?:?\s*(.+)$/.exec(clean)
+  if (bracketPrefix) {
+    const { message, fix } = extractFix(bracketPrefix[5]!)
+    return {
+      file: bracketPrefix[2],
+      line: Number(bracketPrefix[3]),
+      ...(bracketPrefix[4] ? { col: Number(bracketPrefix[4]) } : {}),
+      rule: bracketPrefix[1]!,
+      hasExplicitRule: true,
+      fromStaticQuality: true,
+      message,
+      ...(fix ? { fix } : {}),
+    }
+  }
+  const bracketMid = /^([^\s:]+):(\d+)(?::(\d+))?\s+\[([A-Za-z0-9_@/-]+)\]:?\s*(.+)$/.exec(clean)
+  if (bracketMid) {
+    const { message, fix } = extractFix(bracketMid[5]!)
+    return {
+      file: bracketMid[1],
+      line: Number(bracketMid[2]),
+      ...(bracketMid[3] ? { col: Number(bracketMid[3]) } : {}),
+      rule: bracketMid[4]!,
+      hasExplicitRule: true,
+      fromStaticQuality: true,
+      message,
+      ...(fix ? { fix } : {}),
+    }
+  }
+
+  // 5. Generic `file:line: message` or bare `TSxxxx: message` (unknown diagnostics keep distinct message identity)
+  const fileLine = /^([^\s:]+\.[A-Za-z0-9]+):(\d+)(?::(\d+))?:\s*(.+)$/.exec(clean)
+  if (fileLine) {
+    const { message, fix } = extractFix(fileLine[4]!)
+    return {
+      file: fileLine[1],
+      line: Number(fileLine[2]),
+      ...(fileLine[3] ? { col: Number(fileLine[3]) } : {}),
+      rule: stepKind || 'check',
+      hasExplicitRule: false,
+      message,
+      ...(fix ? { fix } : {}),
+    }
+  }
+
+  const bareTs = /^(TS\d+):\s*(.+)$/.exec(clean)
+  if (bareTs) {
+    const { message, fix } = extractFix(bareTs[2]!)
+    return {
+      rule: bareTs[1]!,
+      hasExplicitRule: true,
+      message,
+      ...(fix ? { fix } : {}),
+    }
+  }
+
+  // 6. Bare unknown diagnostic message without file:line (kept distinct by normalized message).
+  const { message, fix } = extractFix(clean)
+  return {
+    rule: stepKind || 'check',
+    hasExplicitRule: false,
+    message,
+    ...(fix ? { fix } : {}),
+  }
+}
+
+function parseStructuredStaticDiagnostic(raw: unknown): ParsedCheckFailure | null {
+  if (!raw || typeof raw !== 'object') return null
+  const d = raw as Record<string, unknown>
+  if (typeof d.ruleId !== 'string' || !d.ruleId.trim()) return null
+  if (typeof d.message !== 'string' || !d.message.trim()) return null
+  const rule = stripEmDashes(d.ruleId.trim())
+  const file = typeof d.file === 'string' && d.file.trim() ? d.file.trim() : undefined
+  const line =
+    typeof d.line === 'number' && Number.isInteger(d.line) && d.line >= 1 ? d.line : undefined
+  const remediationKey =
+    typeof d.remediationKey === 'string' && d.remediationKey.trim()
+      ? stripEmDashes(d.remediationKey.trim())
+      : undefined
+  const { message, fix } = extractCheckFixHint(d.message)
+  return {
+    ...(file ? { file } : {}),
+    ...(line !== undefined ? { line } : {}),
+    rule,
+    ...(remediationKey ? { remediationKey } : {}),
+    hasExplicitRule: true,
+    fromStaticQuality: true,
+    message,
+    ...(fix ? { fix } : {}),
+  }
+}
+
+/**
+ * Group structured check failures by rule (and distinct remediation key when supplied),
+ * consuming `staticDiagnostics` directly alongside `errors`, deduplicating identical
+ * `(ruleId, file, line)` locations, keeping unknown diagnostics distinct by normalized message,
+ * and attaching exact `file:line`, concise fix guidance, and a safe 1-line source excerpt when
+ * readable inside `projectDir`.
+ */
+export function groupCheckStepFailures(
+  errors: readonly unknown[],
+  stepKind: string | undefined,
+  projectDir?: string,
+  staticDiagnostics?: readonly unknown[],
+): GroupedCheckRuleFailure[] {
+  const byGroupKey = new Map<string, GroupedCheckRuleFailure>()
+  const seenStaticRuleLoc = new Set<string>()
+  const seenGroupLoc = new Set<string>()
+
+  const addParsed = (parsed: ParsedCheckFailure, fromStructured: boolean): void => {
+    const ruleLocKey =
+      parsed.hasExplicitRule && parsed.file && parsed.line !== undefined
+        ? `${parsed.rule}\0${parsed.file}\0${parsed.line}`
+        : undefined
+    // If a structured `staticDiagnostics` entry already recorded this `(ruleId, file, line)`,
+    // skip the duplicate legacy formatted string in `step.errors` so it is never double-counted.
+    if (!fromStructured && ruleLocKey && seenStaticRuleLoc.has(ruleLocKey)) {
+      return
+    }
+    if (fromStructured && ruleLocKey) {
+      if (seenStaticRuleLoc.has(ruleLocKey)) return
+      seenStaticRuleLoc.add(ruleLocKey)
+    }
+
+    const groupKey = parsed.hasExplicitRule
+      ? parsed.remediationKey
+        ? `rule:${parsed.rule}\0rem:${parsed.remediationKey}`
+        : `rule:${parsed.rule}`
+      : `unknown:${parsed.rule}\0msg:${normalizeUnknownDiagMessage(parsed.message)}`
+
+    const dedupLocKey =
+      parsed.file && parsed.line !== undefined
+        ? parsed.fromStaticQuality || parsed.col === undefined
+          ? `${groupKey}\0${parsed.file}\0${parsed.line}`
+          : `${groupKey}\0${parsed.file}\0${parsed.line}\0${parsed.col}`
+        : undefined
+    if (dedupLocKey && seenGroupLoc.has(dedupLocKey)) {
+      return
+    }
+    if (dedupLocKey) seenGroupLoc.add(dedupLocKey)
+
+    let group = byGroupKey.get(groupKey)
+    if (!group) {
+      group = {
+        rule: parsed.rule,
+        ...(parsed.remediationKey ? { remediationKey: parsed.remediationKey } : {}),
+        count: 0,
+        message: parsed.message,
+        ...(parsed.fix ? { fix: parsed.fix } : {}),
+        locations: [],
+      }
+      byGroupKey.set(groupKey, group)
+    }
+    group.count++
+    if (!group.fix && parsed.fix) group.fix = parsed.fix
+    if (parsed.file || parsed.line !== undefined) {
+      const dup = group.locations.some((loc) =>
+        parsed.fromStaticQuality || parsed.col === undefined || loc.col === undefined
+          ? loc.file === parsed.file && loc.line === parsed.line
+          : loc.file === parsed.file && loc.line === parsed.line && loc.col === parsed.col,
+      )
+      if (!dup && group.locations.length < 6) {
+        const excerpt =
+          parsed.file && parsed.line !== undefined
+            ? readSafeSourceLineExcerpt(parsed.file, parsed.line, projectDir)
+            : undefined
+        group.locations.push({
+          ...(parsed.file ? { file: parsed.file } : {}),
+          ...(parsed.line !== undefined ? { line: parsed.line } : {}),
+          ...(parsed.col !== undefined ? { col: parsed.col } : {}),
+          ...(excerpt ? { excerpt } : {}),
+        })
+      }
+    }
+  }
+
+  if (Array.isArray(staticDiagnostics)) {
+    for (const rawDiag of staticDiagnostics) {
+      const parsed = parseStructuredStaticDiagnostic(rawDiag)
+      if (parsed) addParsed(parsed, true)
+    }
+  }
+
+  for (const raw of errors) {
+    if (typeof raw !== 'string') continue
+    const parsed = parseSingleCheckError(raw, stepKind)
+    if (parsed) addParsed(parsed, false)
+  }
+
+  return [...byGroupKey.values()]
+}
+
+/**
+ * Format concise rule-grouped failure lines for `check_project` when one or more failed steps
+ * contain structured static diagnostics, rule-tagged failures, `file:line` diagnostics, or multiple
+ * distinct failures. Emits zero em-dashes.
+ */
+export function formatGroupedCheckFailures(
+  results: readonly unknown[],
+  projectDir?: string,
+): string | null {
+  const lines: string[] = []
+  for (const item of results) {
+    if (!item || typeof item !== 'object') continue
+    const r = item as Record<string, unknown>
+    if (r.status !== 'failed' && r.status !== 'error') continue
+    const rawErrors = Array.isArray(r.errors) ? r.errors : []
+    const rawStatic = Array.isArray(r.staticDiagnostics) ? r.staticDiagnostics : undefined
+    if (rawErrors.length === 0 && (!rawStatic || rawStatic.length === 0)) continue
+    const kind = typeof r.kind === 'string' ? r.kind : undefined
+    const groups = groupCheckStepFailures(rawErrors, kind, projectDir, rawStatic)
+    const hasStructuredRuleOrLoc =
+      (rawStatic !== undefined && rawStatic.length > 0) ||
+      groups.length > 1 ||
+      groups.some(
+        (g) => g.locations.length > 0 || g.count > 1 || (g.rule !== 'check' && g.rule !== kind),
+      )
+    if (!hasStructuredRuleOrLoc) continue
+    for (const g of groups.slice(0, 12)) {
+      const countTag = g.count > 1 ? ` (x${g.count})` : ''
+      const shortMsg = g.message.length <= 160 ? g.message : `${g.message.slice(0, 157)}...`
+      const fixSuffix = g.fix && !shortMsg.includes(g.fix) ? ` Fix: ${g.fix}` : ''
+      lines.push(`- [${g.rule}]${countTag}: ${shortMsg}${fixSuffix}`)
+      for (const loc of g.locations.slice(0, 4)) {
+        const where = loc.file
+          ? `${loc.file}${loc.line !== undefined ? `:${loc.line}${loc.col !== undefined ? `:${loc.col}` : ''}` : ''}`
+          : ''
+        if (where) {
+          lines.push(loc.excerpt ? `  - ${where} | ${loc.excerpt}` : `  - ${where}`)
+        }
+      }
+      if (g.count > g.locations.length) {
+        lines.push(`  - +${g.count - g.locations.length} more in this rule`)
+      }
+    }
+  }
+  if (lines.length === 0) return null
+  return stripEmDashes(`Failures by rule:\n${lines.join('\n')}`)
+}
+
 server.registerTool(
   'check_project',
   {
     _meta: LOAD_UP_FRONT,
     title: 'Run the project’s checks',
     description:
-      'Run blocking checks (typecheck/lint/build/unit/E2E/smoke) with reuse; takes 15-90s, wait synchronously (no 1s polls).',
+      'Run checks (typecheck/lint/build/unit/E2E/smoke) with step reuse. Await finite build/test calls synchronously (no wait polling). Await completion before reading generated files or installed contracts; allow 120s for creation and checks; batch independent lookups.',
     inputSchema: {
       directory: z.string().optional().describe('Project root'),
       steps: z
@@ -2916,6 +4412,7 @@ server.registerTool(
   tracked(
     'check_project',
     async ({ directory, steps, fix, e2e, ready, run, start, smoke, no_cache: noCache }) => {
+      const targetDir = directory ?? process.cwd()
       const args = ['check']
       if (steps) args.push('--steps', steps)
       if (fix) args.push('--fix')
@@ -2931,7 +4428,7 @@ server.registerTool(
       // not get that far (a usage error, a crash). Both are the answer here.
       let out: string
       try {
-        out = await runCli([...args, '--json'], directory ?? process.cwd())
+        out = await runCli([...args, '--json'], targetDir)
       } catch (error) {
         out = error instanceof Error ? error.message : String(error)
       }
@@ -2992,6 +4489,8 @@ server.registerTool(
         }
         const failedKinds = new Set<string>()
         const passedKinds = new Set<string>()
+        const reusedPassedLabels: string[] = []
+        const invalidatedLabels: string[] = []
         if (Array.isArray(parsed.rerunSteps)) {
           for (const step of parsed.rerunSteps) {
             if (
@@ -3006,7 +4505,7 @@ server.registerTool(
           if (!item || typeof item !== 'object') continue
           const r = item as Record<string, unknown>
           const kind = inferStepKind(r)
-          if (!kind) continue
+          const label = typeof r.name === 'string' && r.name ? r.name : kind
           if (
             r.status === 'failed' ||
             r.status === 'timeout' ||
@@ -3015,9 +4514,19 @@ server.registerTool(
               typeof r.reason === 'string' &&
               r.reason.startsWith('deferred:'))
           ) {
-            failedKinds.add(kind)
+            if (kind) failedKinds.add(kind)
+            if (label) {
+              const reasonTag =
+                typeof r.rerunReason === 'string' && r.rerunReason
+                  ? ` (${stripEmDashes(r.rerunReason)})`
+                  : ''
+              invalidatedLabels.push(`${label}${reasonTag}`)
+            }
           } else if (r.status === 'passed') {
-            passedKinds.add(kind)
+            if (kind) passedKinds.add(kind)
+            if (label) {
+              reusedPassedLabels.push(r.reused === true ? `${label} [reused]` : label)
+            }
           }
         }
         const orderedFailed = CANONICAL_STEP_ORDER.filter((k) => failedKinds.has(k))
@@ -3028,11 +4537,20 @@ server.registerTool(
           const invalidationKinds = (['typecheck', 'build', 'unit'] as const).filter(
             (k) => passedKinds.has(k) && !failedKinds.has(k),
           )
-          const invalidationSuffix =
-            invalidationKinds.length > 0
-              ? ` (also rerun "${invalidationKinds.join(',')}" if you edit source files)`
-              : ''
-          return `Rerun after fixing: check_project(${rerunArgs})${invalidationSuffix}.`
+          const stateParts: string[] = []
+          if (reusedPassedLabels.length > 0) {
+            stateParts.push(`passed unchanged: ${reusedPassedLabels.join(', ')}`)
+          }
+          if (invalidatedLabels.length > 0) {
+            stateParts.push(`invalidated: ${invalidatedLabels.join(', ')}`)
+          }
+          if (invalidationKinds.length > 0) {
+            stateParts.push(
+              `unchanged passed steps reuse automatically; include "${invalidationKinds.join(',')}" if you edit source files, then run full check once settled`,
+            )
+          }
+          const suffix = stateParts.length > 0 ? ` (${stateParts.join('; ')})` : ''
+          return stripEmDashes(`Rerun after fixing: check_project(${rerunArgs})${suffix}.`)
         }
         const cliRerun =
           typeof parsed.rerun === 'string' && parsed.rerun.trim().length > 0
@@ -3041,10 +4559,12 @@ server.registerTool(
               ? parsed.rerunHint.trim()
               : null
         if (cliRerun) {
-          return `Rerun: ${cliRerun.replace(/\s*\u2014\s*/g, ': ').replace(/\u2014/g, '-')}`
+          return `Rerun: ${stripEmDashes(cliRerun)}`
         }
         return null
       })()
+      const groupedFailuresBlock =
+        parsed && !parsed.ok ? formatGroupedCheckFailures(parsed.results, targetDir) : null
       const body = parsed
         ? `${parsed.ok ? 'PASSED' : 'FAILED'}\n${JSON.stringify(
             parsed.results.map((item) => {
@@ -3059,6 +4579,9 @@ server.registerTool(
                 if (r.reused === true) compact.reused = true
                 if (typeof r.reuseReason === 'string' && r.reuseReason) {
                   compact.reuseReason = r.reuseReason
+                }
+                if (typeof r.rerunReason === 'string' && r.rerunReason) {
+                  compact.rerunReason = r.rerunReason
                 }
                 if (typeof r.summary === 'string' && r.summary) compact.summary = r.summary
                 if (Array.isArray(r.buildWarnings) && r.buildWarnings.length > 0) {
@@ -3076,26 +4599,44 @@ server.registerTool(
                     : {}),
                 }
               }
-              if (
+              const stepObj: Record<string, unknown> =
                 Array.isArray(r.errors) &&
                 typeof r.errorTotal === 'number' &&
                 r.errors.length > 0 &&
                 r.errors.length >= r.errorTotal &&
                 r.kind !== 'serve'
-              ) {
-                const { logPath: _omittedLogPath, ...rest } = r
-                return rest
+                  ? (() => {
+                      const { logPath: _omittedLogPath, ...rest } = r
+                      return rest
+                    })()
+                  : { ...r }
+              const hasStaticDiags =
+                Array.isArray(r.staticDiagnostics) && r.staticDiagnostics.length > 0
+              if ((Array.isArray(r.errors) && r.errors.length >= 2) || hasStaticDiags) {
+                const stepGroups = groupCheckStepFailures(
+                  Array.isArray(r.errors) ? r.errors : [],
+                  typeof r.kind === 'string' ? r.kind : undefined,
+                  targetDir,
+                  hasStaticDiags ? (r.staticDiagnostics as unknown[]) : undefined,
+                )
+                if (
+                  hasStaticDiags ||
+                  stepGroups.length > 1 ||
+                  stepGroups.some((g) => g.count > 1 || g.locations.length > 0)
+                ) {
+                  stepObj.groupedByRule = stepGroups.slice(0, 12)
+                }
               }
-              return r
+              return stepObj
             }),
-          )}${rerunLine ? `\n${rerunLine}` : ''}`
+          )}${rerunLine ? `\n${rerunLine}` : ''}${groupedFailuresBlock ? `\n${groupedFailuresBlock}` : ''}`
         : out
       const hint = parsed
         ? await passiveUpgradeHintForDirectory(directory, parsed.upgrades, parsed.cliUpgrade).catch(
             () => null,
           )
         : null
-      return text(appendUpgradeHint(body, hint))
+      return text(appendCleanUpgradeHint(body, hint))
     },
   ),
 )
@@ -3250,47 +4791,63 @@ export function attachBrowserReadinessWithinBudget(
   return finalJson.length <= maxChars ? finalJson : null
 }
 
+/** Read authoritative installed `@molecule/*` versions from a newly scaffolded project directory. */
+function collectInstalledMoleculeVersions(projectDir: string): Record<string, string> {
+  const versions: Record<string, string> = {}
+  for (const sub of ['', 'api', 'app']) {
+    const scopeDir = join(projectDir, sub, 'node_modules', '@molecule')
+    if (!existsSync(scopeDir)) continue
+    try {
+      for (const entry of readdirSync(scopeDir).sort()) {
+        const pkgPath = join(scopeDir, entry, 'package.json')
+        if (!existsSync(pkgPath)) continue
+        try {
+          const raw = JSON.parse(readFileSync(pkgPath, 'utf8')) as {
+            name?: unknown
+            version?: unknown
+          }
+          if (typeof raw.name === 'string' && typeof raw.version === 'string') {
+            versions[raw.name] = raw.version
+          }
+        } catch (_error) {
+          // Ignore malformed package.json.
+        }
+      }
+    } catch (_error) {
+      // Ignore unreadable node_modules/@molecule.
+    }
+  }
+  return versions
+}
+
 server.registerTool(
   'scaffold_project',
   {
     _meta: LOAD_UP_FRONT,
     title: 'Scaffold a project',
     description:
-      'Create a Molecule project (`template` or `packages`; `type:"static",framework:"none"` for Node static sites). Returns compact contracts and editMap seams.',
+      'Create a Molecule project (template or packages; type:"static",framework:"none" for static sites). Omit `e2e` for routine full-stack apps and general requests to add tests. Use HTTP integration tests and rendered route tests. Set `e2e: true` when browser verification is requested or behavior depends on layout, focus, touch, scrolling or other browser features. Await completion before reading generated files or installed contracts; allow 120s for creation and checks; batch independent lookups. Returns contracts + editMap.',
     inputSchema: {
-      name: z.string().describe('Project slug or "." for cwd'),
-      project_name: z
-        .string()
-        .optional()
-        .describe('Slug for package.json/branding when name is "."'),
-      template: z.string().optional().describe('Flagship template slug from list_templates'),
+      name: z.string().describe('Slug or "."'),
+      project_name: z.string().optional().describe('Slug when "."'),
+      template: z.string().optional().describe('Template slug'),
       type: z
         .enum(['api', 'app', 'full-stack', 'static', 'status-page', 'status-page-edge'])
         .optional(),
-      backend: z.enum(['node', 'python']).optional().describe('API runtime (default node)'),
-      framework: z
-        .string()
-        .optional()
-        .describe('Frontend framework (default react; "none" for lean Node static sites)'),
-      locales: z.array(z.string()).min(1).optional().describe('Locale codes (default ["en"])'),
-      packages: z
-        .string()
-        .optional()
-        .describe('Comma-separated @molecule/* packages (api-resource-user includes Login/Signup)'),
-      api_contract: z.string().optional().describe('OpenAPI 3.1 JSON path'),
-      skip_install: z.boolean().optional().describe('Skip npm install'),
+      backend: z.enum(['node', 'python']).optional(),
+      framework: z.string().optional().describe('react or "none"'),
+      locales: z.array(z.string()).min(1).optional(),
+      packages: z.string().optional().describe('Comma-separated @molecule/*'),
+      api_contract: z.string().optional(),
+      skip_install: z.boolean().optional(),
       e2e: z
         .boolean()
-        .optional()
+        .default(false)
         .describe(
-          'Wire project-local Playwright E2E (UI, full-stack, or static sites; default false)',
+          'Omit `e2e` for routine full-stack apps and general requests to add tests. Use HTTP integration tests and rendered route tests. Set `e2e: true` when browser verification is requested or behavior depends on layout, focus, touch, scrolling or other browser features.',
         ),
-      intent: z
-        .string()
-        .max(300)
-        .optional()
-        .describe('Optional feature intent for matching UI packages & example slice'),
-      directory: z.string().optional().describe('Parent directory'),
+      intent: z.string().max(300).optional(),
+      directory: z.string().optional(),
     },
   },
   tracked('scaffold_project', async (options) => {
@@ -3324,24 +4881,52 @@ server.registerTool(
               : directory
                 ? resolve(directory, options.name)
                 : resolve(process.cwd(), options.name)
+        if (candidatePath) {
+          clearMcpSessionCaches(candidatePath)
+        }
         if (candidatePath && existsSync(candidatePath)) {
-          const readiness = await probeFastBrowserReadiness(candidatePath, {
-            force: browserSelected,
-            optOut: options.e2e === false,
-            ...(options.type ? { projectType: options.type } : {}),
-          })
           const scaffoldBudget =
             options.type === 'static'
               ? Math.min(SCAFFOLD_COMPACT_MAX_CHARS, 2_500)
               : Math.min(SCAFFOLD_COMPACT_MAX_CHARS, 6_800)
+          const installedVersions = collectInstalledMoleculeVersions(candidatePath)
+          const hasInstalledVersions = Object.keys(installedVersions).length > 0
+          const basePayload: Record<string, unknown> = { ...parsed }
+          if (!Object.hasOwn(basePayload, 'installStatus')) {
+            const candidateWithStatus = {
+              ...basePayload,
+              installStatus:
+                options.skip_install === true
+                  ? 'skipped'
+                  : hasInstalledVersions || existsSync(join(candidatePath, 'node_modules'))
+                    ? 'installed'
+                    : 'pending',
+            }
+            if (JSON.stringify(candidateWithStatus).length <= scaffoldBudget) {
+              Object.assign(basePayload, { installStatus: candidateWithStatus.installStatus })
+            }
+          }
+          if (hasInstalledVersions && !Object.hasOwn(basePayload, 'installedVersions')) {
+            const candidateWithVersions = { ...basePayload, installedVersions }
+            if (JSON.stringify(candidateWithVersions).length <= scaffoldBudget) {
+              basePayload.installedVersions = installedVersions
+            }
+          }
+          const readiness = await probeFastBrowserReadiness(candidatePath, {
+            force: browserSelected,
+            optOut: options.e2e === false && !browserSelected && !options.template,
+            ...(options.type ? { projectType: options.type } : {}),
+          })
           const withReadiness = attachBrowserReadinessWithinBudget(
-            parsed,
+            basePayload,
             readiness,
             candidatePath,
             scaffoldBudget,
             browserSelected,
           )
           if (withReadiness) return text(withReadiness)
+          const serializedBase = JSON.stringify(basePayload)
+          if (serializedBase.length <= scaffoldBudget) return text(serializedBase)
         }
       }
     } catch (_error) {
@@ -3355,10 +4940,10 @@ server.registerTool(
   'add_locale',
   {
     title: 'Add an app locale',
-    description: 'Add a language to a custom scaffold and update its locale files and loaders.',
+    description: 'Add a locale to a custom scaffold.',
     inputSchema: {
-      locale: z.string().describe('Locale code from the scaffold, such as fr or zh-TW'),
-      directory: z.string().optional().describe('Project root or app workspace (default cwd)'),
+      locale: z.string().describe('Locale code, e.g. fr'),
+      directory: z.string().optional(),
     },
   },
   tracked('add_locale', async ({ locale, directory }) =>
@@ -3620,7 +5205,7 @@ server.registerTool(
     } catch (_error) {
       // Non-JSON response: append the hint as plain text below.
     }
-    return text(appendUpgradeHint(out, hint))
+    return text(appendCleanUpgradeHint(out, hint))
   }),
 )
 
@@ -6725,8 +8310,18 @@ function describePlatformTool(tool: CapturedTool): string {
  * @param options - Server mode options.
  * @returns Configured McpServer instance.
  */
-export function createStdioServer(options: { mode?: 'compact' | 'all' } = {}): McpServer {
+export function createStdioServer(
+  options: {
+    mode?: 'compact' | 'all'
+    deliveryTracker?: McpContractDeliveryTrackerLike
+    getDeliveryContext?: () => McpContractDeliveryContext | undefined
+  } = {},
+): McpServer {
   const mode = options.mode ?? 'compact'
+  const deliveryScope: ActiveMcpDeliveryScope | undefined =
+    options.deliveryTracker && options.getDeliveryContext
+      ? { tracker: options.deliveryTracker, getContext: options.getDeliveryContext }
+      : undefined
   const mcp = new McpServer(
     { name: 'molecule', version: serverVersion() },
     { instructions: serverInstructions('local', mode) },
@@ -6735,7 +8330,12 @@ export function createStdioServer(options: { mode?: 'compact' | 'all' } = {}): M
   const platformTools = new Map<string, CapturedTool>()
   for (const [name, entry] of capturedTools) {
     if (mode === 'all' || CORE_LOCAL_TOOLS.has(name)) {
-      mcp.registerTool(name, entry.config as never, entry.handler as never)
+      const wrappedHandler: CapturedTool['handler'] =
+        name === 'read_package_doc' && deliveryScope
+          ? (args, extra) =>
+              activeDeliveryScope.run(deliveryScope, () => entry.handler(args, extra))
+          : entry.handler
+      mcp.registerTool(name, entry.config as never, wrappedHandler as never)
     } else {
       platformTools.set(name, entry)
     }
@@ -6747,15 +8347,12 @@ export function createStdioServer(options: { mode?: 'compact' | 'all' } = {}): M
       {
         title: 'Molecule cloud & platform tools',
         description:
-          'Access Molecule cloud, auth, deploy, sandbox, DB, env var, domain, and hosted AI/media tools on demand. Call with action: "list" (optional query), "describe" (tool), or "call" (tool + arguments).',
+          'Cloud, auth, deploy, sandbox, DB, env, domain, and hosted AI/media tools. Use action: "list", "describe", or "call".',
         inputSchema: {
           action: z.enum(['list', 'describe', 'call']),
-          query: z.string().max(200).optional().describe('Keyword filter for action: "list"'),
-          tool: z.string().max(100).optional().describe('Tool name for "describe" or "call"'),
-          arguments: z
-            .record(z.string(), z.unknown())
-            .optional()
-            .describe('Arguments object for action: "call"'),
+          query: z.string().max(200).optional(),
+          tool: z.string().max(100).optional(),
+          arguments: z.record(z.string(), z.unknown()).optional(),
         },
       },
       async ({ action, query, tool, arguments: toolArgs }, extra) => {

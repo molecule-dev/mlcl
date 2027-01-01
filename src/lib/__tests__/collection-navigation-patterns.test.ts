@@ -4,12 +4,10 @@ import { join } from 'node:path'
 
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import * as react from 'react'
-import * as jsx from 'react/jsx-runtime'
 import * as router from 'react-router'
-import ts from 'typescript'
 import { afterEach, expect, it, vi } from 'vitest'
 
-import { useListRoute } from '@molecule/app-routing-react-router'
+import { ListRouteNav, useListRoute } from '@molecule/app-routing-react-router'
 import { TabFilter } from '@molecule/app-tab-filter-react'
 
 vi.mock('@molecule/app-ui', () => ({
@@ -21,31 +19,38 @@ vi.mock('@molecule/app-ui', () => ({
 }))
 afterEach(cleanup)
 
-function example(file: string, exported: string): react.ElementType {
-  const text = readFileSync(
-    join(import.meta.dirname, '../../../templates/.agents/skills/patterns', file),
-    'utf8',
-  )
-  const source = [...text.matchAll(/```tsx\n([\s\S]*?)```/g)]
-    .map((m) => m[1]!)
-    .find((code) => code.includes(`export function ${exported}`))
-  if (!source) throw Error('Missing executable example ' + exported)
-  const output = ts.transpileModule(source, {
-    fileName: 'example.tsx',
-    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
-  }).outputText
-  const exports: Record<string, react.ElementType> = {}
-  const imports: Record<string, unknown> = {
-    react,
-    'react/jsx-runtime': jsx,
-    '@molecule/app-tab-filter-react': { TabFilter },
-    '@molecule/app-routing-react-router': { useListRoute },
-  }
-  new Function('require', 'exports', output)((id: string) => {
-    if (!(id in imports)) throw Error('Unexpected import ' + id)
-    return imports[id]
-  }, exports)
-  return exports[exported]!
+type ViewId = 'all' | 'filtered'
+
+/**
+ * URL-backed collection views composed directly from `@molecule/app-routing-react-router`'s
+ * `useListRoute` and `@molecule/app-tab-filter-react`'s `TabFilter`.
+ */
+function CollectionViews({
+  path,
+  labels,
+}: {
+  path: string
+  labels: { all: string; filtered: string }
+}): react.ReactElement {
+  const route = useListRoute({
+    selections: {
+      all: { path },
+      filtered: { path, query: { view: 'filtered' } },
+    },
+    defaultSelection: 'all',
+  })
+  const tabs: Array<{ id: ViewId; label: string }> =
+    route.selection === 'filtered'
+      ? [
+          { id: 'all', label: labels.all },
+          { id: 'filtered', label: labels.filtered },
+        ]
+      : [{ id: 'all', label: labels.all }]
+  return react.createElement(TabFilter, {
+    tabs,
+    activeId: route.selection,
+    onChange: (next) => route.select(next as ViewId),
+  })
 }
 
 // A real non-X1 template's route graph supplies this consumer's collection path.
@@ -54,9 +59,9 @@ const blog = readFileSync(
   'utf8',
 )
 const collectionPath = blog.match(/<Route path="([^"]+)" element={<PostList/)?.[1]
-it('the collection recipe returns from Blog filtered page two and preserves browser history', async () => {
+
+it('useListRoute + TabFilter returns from Blog filtered page two and preserves browser history', async () => {
   expect(collectionPath).toBe('/posts')
-  const Views = example('pagination.md', 'CollectionViews')
   const Location = (): react.ReactElement =>
     react.createElement('output', {}, router.useLocation().pathname + router.useLocation().search)
   const Back = (): react.ReactElement => {
@@ -70,8 +75,8 @@ it('the collection recipe returns from Blog filtered page two and preserves brow
       react.createElement(
         react.Fragment,
         {},
-        react.createElement(Views, {
-          path: collectionPath,
+        react.createElement(CollectionViews, {
+          path: collectionPath!,
           labels: { all: 'All posts', filtered: 'Saved posts' },
         }),
         react.createElement(Location),
@@ -90,6 +95,47 @@ it('the collection recipe returns from Blog filtered page two and preserves brow
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Back' })))
   expect(screen.getByRole('status').textContent).toBe('/posts?view=filtered&page=2')
   expect(screen.getByRole('tab', { name: 'All posts' })).toBeTruthy()
+})
+
+it('ListRouteNav keeps all collection links visible, resets pagination, and restores history on Back', async () => {
+  expect(collectionPath).toBe('/posts')
+  const Location = (): react.ReactElement =>
+    react.createElement('output', {}, router.useLocation().pathname + router.useLocation().search)
+  const Back = (): react.ReactElement => {
+    const navigate = router.useNavigate()
+    return react.createElement('button', { onClick: () => navigate(-1) }, 'Back')
+  }
+  render(
+    react.createElement(
+      router.MemoryRouter,
+      { initialEntries: [collectionPath + '?view=filtered&page=2'] },
+      react.createElement(
+        react.Fragment,
+        {},
+        react.createElement(ListRouteNav, {
+          'aria-label': 'Post views',
+          defaultSelection: 'all',
+          selections: {
+            all: { path: collectionPath!, label: 'All posts' },
+            filtered: { path: collectionPath!, query: { view: 'filtered' }, label: 'Saved posts' },
+          },
+        }),
+        react.createElement(Location),
+        react.createElement(Back),
+      ),
+    ),
+  )
+  expect(screen.getByRole('link', { name: 'Saved posts' }).getAttribute('aria-current')).toBe(
+    'page',
+  )
+  fireEvent.click(screen.getByRole('link', { name: 'All posts' }))
+  expect(screen.getByRole('status').textContent).toBe('/posts')
+  expect(screen.getByRole('link', { name: 'All posts' }).getAttribute('aria-current')).toBe('page')
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Back' })))
+  expect(screen.getByRole('status').textContent).toBe('/posts?view=filtered&page=2')
+  expect(screen.getByRole('link', { name: 'Saved posts' }).getAttribute('aria-current')).toBe(
+    'page',
+  )
 })
 
 it('counterexample: an ordinary tab row has only the tabs the application supplies', () => {

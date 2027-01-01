@@ -21,6 +21,7 @@ import * as fs from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 
+import { CLI_COMMAND } from '#cli-command'
 import type * as tsTypes from 'typescript'
 
 import {
@@ -33,20 +34,29 @@ import {
   type ContractDiagnostic,
   type ContractInheritedGroup,
   type ContractMemberSummary,
+  type ContractMissingReplacement,
   type ContractReferencedType,
   type ContractSymbol,
   type ContractSymbolKind,
+  DOC_ALLOWANCE_TYPES_VIEW,
+  DOC_SERIALIZED_TYPES_SINGLE_BYTES,
   extractImportSpecifiersFromCode,
   extractQuickStartImportSymbols,
   findClosestSymbols,
   FRAMEWORK_PLUMBING_TYPE_NAMES,
   isExampleCompatibleWithTarget,
+  isLiteralUnionOrEnumDeclaration,
+  type MissingSymbolCandidateInput,
+  type MissingSymbolOwner,
   normalizePackageSpecifier,
   type PackageContract,
   type PackageContractRequest,
   type PackageContractSource,
+  type PackageWiringInfo,
+  rankMissingSymbolCandidates,
   stripCommentEmDashes,
   stripEmDashes,
+  type SubpathContractMetadata,
 } from './package-contract.js'
 import { extractSubpathDocSection } from './package-doc-view.js'
 import {
@@ -73,8 +83,14 @@ const MAX_README_BYTES = 512 * 1024
 /** Maximum character budget for heuristic inferred runtime behavior notes. */
 const MAX_BEHAVIOR_NOTES_CHARS = 860
 
-/** Maximum character budget when a package authors an explicit `Behavioral Guarantees` section. */
-const MAX_STRUCTURED_BEHAVIOR_NOTES_CHARS = 1_600
+/** Maximum character budget when a package authors an explicit `Behavioral Guarantees` or `Key Contracts` section. */
+const MAX_STRUCTURED_BEHAVIOR_NOTES_CHARS = 3_400
+
+/** Preferred single-bullet cap for behavioral guarantees before splitting on sentence boundaries. */
+const BEHAVIOR_BULLET_MAX_CHARS = 360
+
+/** Maximum length for keeping a single indivisible complete sentence intact without mid-clause ellipsis. */
+const BEHAVIOR_SINGLE_SENTENCE_MAX_CHARS = 580
 const ACTIVE_INSTALL_STALE_MS = 90_000
 const DEFAULT_INSTALL_WAIT_MS = 10_000
 const DEFAULT_INSTALL_POLL_MS = 120
@@ -250,6 +266,74 @@ interface RawPackageJson {
   typings?: unknown
   exports?: unknown
   imports?: unknown
+  molecule?: unknown
+}
+
+/**
+ * Extract declarative author-owned contract metadata bound strictly to `subpath` from
+ * `package.json` (`molecule.contracts[subpath]`) and the resolved subpath entry `.d.ts`
+ * leading module JSDoc (`@contractSymbols`, `@contractTypes`, `@keySymbols`, `@keyTypes`).
+ */
+function extractSubpathContractMetadata(
+  pkgJson: RawPackageJson,
+  entryFileText: string,
+  subpath: string,
+): SubpathContractMetadata {
+  const symbols: string[] = []
+  const relatedTypes: string[] = []
+  const guarantees: string[] = []
+  const pushUnique = (list: string[], raw: unknown, maxLen: number): void => {
+    if (typeof raw !== 'string') return
+    const clean = stripEmDashes(raw.trim())
+    if (clean && clean.length <= maxLen && !list.includes(clean)) list.push(clean)
+  }
+
+  const molField = pkgJson.molecule
+  if (molField && typeof molField === 'object' && !Array.isArray(molField)) {
+    const contractsMap = (molField as Record<string, unknown>).contracts
+    if (contractsMap && typeof contractsMap === 'object' && !Array.isArray(contractsMap)) {
+      const subEntry = (contractsMap as Record<string, unknown>)[subpath]
+      if (subEntry && typeof subEntry === 'object' && !Array.isArray(subEntry)) {
+        const rec = subEntry as Record<string, unknown>
+        if (Array.isArray(rec.symbols)) {
+          for (const item of rec.symbols.slice(0, 12)) pushUnique(symbols, item, 120)
+        }
+        if (Array.isArray(rec.relatedTypes)) {
+          for (const item of rec.relatedTypes.slice(0, 12)) pushUnique(relatedTypes, item, 120)
+        }
+        if (Array.isArray(rec.guarantees)) {
+          for (const item of rec.guarantees.slice(0, 10)) pushUnique(guarantees, item, 420)
+        }
+      }
+    }
+  }
+
+  const leadingComment = (entryFileText.match(/^\s*\/\*[\s\S]*?\*\//)?.[0] ?? '')
+    .replace(/^\/\*\*?/, '')
+    .replace(/\*\/$/, '')
+    .replace(/^[ \t]*\*[ \t]?/gm, '')
+  if (leadingComment) {
+    for (const m of leadingComment.matchAll(
+      /^[ \t]*@(?:contractSymbols|keySymbols)\s+([^\n]+)/gim,
+    )) {
+      for (const piece of (m[1] ?? '').split(/[\s,]+/)) {
+        const clean = piece.replace(/[`'"()]/g, '').trim()
+        if (/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(clean)) pushUnique(symbols, clean, 120)
+      }
+    }
+    for (const m of leadingComment.matchAll(/^[ \t]*@(?:contractTypes|keyTypes)\s+([^\n]+)/gim)) {
+      for (const piece of (m[1] ?? '').split(/[\s,]+/)) {
+        const clean = piece.replace(/[`'"()]/g, '').trim()
+        if (/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(clean)) pushUnique(relatedTypes, clean, 120)
+      }
+    }
+  }
+
+  return {
+    ...(symbols.length > 0 ? { symbols } : {}),
+    ...(relatedTypes.length > 0 ? { relatedTypes } : {}),
+    ...(guarantees.length > 0 ? { guarantees } : {}),
+  }
 }
 
 /** Active project creation or npm-install state detected on an ancestor directory. */
@@ -1011,11 +1095,26 @@ interface CachedProgramEntry {
 
 const programCache = new Map<string, CachedProgramEntry>()
 const contractCache = new Map<string, PackageContract>()
+const inFlightContractResolutions = new Map<string, Promise<PackageContract>>()
+const inFlightOverrideIds = new WeakMap<object, number>()
+let nextInFlightOverrideId = 1
 
-/** Clear all in-memory contract and compiler-program caches (useful in tests). */
+function overrideObjectId(obj: object | undefined): number {
+  if (!obj) return 0
+  let id = inFlightOverrideIds.get(obj)
+  if (id === undefined) {
+    id = nextInFlightOverrideId++
+    inFlightOverrideIds.set(obj, id)
+  }
+  return id
+}
+
+/** Clear all in-memory contract, compiler-program, and in-flight caches (useful in tests). */
 export function clearPackageContractCache(): void {
   programCache.clear()
   contractCache.clear()
+  inFlightContractResolutions.clear()
+  inFlightTypesResolutions.clear()
 }
 
 function lruSet<K, V>(map: Map<K, V>, key: K, value: V, limit: number): void {
@@ -2240,6 +2339,31 @@ function formatObjectMembersDeclaration(
   const keptProps: tsTypes.Symbol[] = []
   const omittedOwnMembers: string[] = []
   const omittedInheritedDomMembers: string[] = []
+  const isUniformDictionary =
+    !compactComponent &&
+    props.length > maxMembers &&
+    props.length <= 64 &&
+    (() => {
+      const sample = props.slice(0, 8)
+      const firstType = formatTypeClean(
+        ts,
+        checker,
+        checker.getTypeOfSymbolAtLocation(sample[0]!, enclosingNode),
+        enclosingNode,
+      )
+      if (!firstType || firstType.length > 36) return false
+      return sample.every(
+        (p) =>
+          formatTypeClean(
+            ts,
+            checker,
+            checker.getTypeOfSymbolAtLocation(p, enclosingNode),
+            enclosingNode,
+          ) === firstType,
+      )
+    })()
+  const effectiveMaxMembers = isUniformDictionary ? Math.max(maxMembers, 64) : maxMembers
+  const effectiveMaxChars = isUniformDictionary ? Math.max(maxChars, 1_800) : maxChars
   const summaryReserve = shouldCollapseDom || compactComponent ? 84 : 0
   let usedChars = (typeName ? `interface ${typeName} {\n}`.length : 4) + summaryReserve
 
@@ -2258,18 +2382,19 @@ function formatObjectMembersDeclaration(
     if (isOpt && typeStr.endsWith(' | undefined')) {
       typeStr = typeStr.slice(0, -' | undefined'.length)
     }
-    const behavioralDoc = compactComponent
-      ? undefined
-      : extractPropertyBehavioralDoc(ts, checker, prop, propType, isOpt)
+    const behavioralDoc =
+      compactComponent || isUniformDictionary
+        ? undefined
+        : extractPropertyBehavioralDoc(ts, checker, prop, propType, isOpt)
     const baseLine = `  ${isRo ? 'readonly ' : ''}${renderedKey}${isOpt ? '?' : ''}: ${typeStr};`
     const annotatedLine = behavioralDoc ? `${baseLine} // ${behavioralDoc}` : baseLine
     const line =
-      usedChars + annotatedLine.length + 1 <= maxChars || keptProps.length === 0
+      usedChars + annotatedLine.length + 1 <= effectiveMaxChars || keptProps.length === 0
         ? annotatedLine
         : baseLine
     if (
       keptProps.length > 0 &&
-      (keptProps.length >= maxMembers || usedChars + line.length + 1 > maxChars)
+      (keptProps.length >= effectiveMaxMembers || usedChars + line.length + 1 > effectiveMaxChars)
     ) {
       if (inheritedDomPropNames.has(name)) omittedInheritedDomMembers.push(name)
       else omittedOwnMembers.push(name)
@@ -2510,7 +2635,7 @@ function printSymbolDeclarations(
     return { declarations: [...new Set(printed)], kind, typeOnly: true }
   }
 
-  // Type alias declaration.
+  // Type alias declaration (compact literal unions onto clean single/wrapped lines without losing any literal).
   const typeAlias = decls.find((d): d is tsTypes.TypeAliasDeclaration =>
     ts.isTypeAliasDeclaration(d),
   )
@@ -2523,7 +2648,20 @@ function printSymbolDeclarations(
       typeAlias.typeParameters,
       typeAlias.type,
     )
-    printed.push(printAstNode(ts, updated, typeAlias.getSourceFile()))
+    let aliasText = printAstNode(ts, updated, typeAlias.getSourceFile())
+    if (isLiteralUnionOrEnumDeclaration(aliasText) && aliasText.includes('\n')) {
+      const compactUnion = aliasText
+        .replace(/\/\*[\s\S]*?\*\//g, ' ')
+        .replace(/\/\/[^\n]*/g, ' ')
+        .replace(/\s*\n\s*\|\s*/g, ' | ')
+        .replace(/\s*=\s*\|\s*/g, ' = ')
+        .replace(/\s+/g, ' ')
+        .trim()
+      if (isLiteralUnionOrEnumDeclaration(compactUnion)) {
+        aliasText = compactUnion
+      }
+    }
+    printed.push(aliasText)
     return { declarations: printed, kind, typeOnly: true }
   }
 
@@ -3464,6 +3602,234 @@ function truncateCleanSentence(text: string, maxChars: number): string {
 }
 
 /**
+ * Split prose into complete sentences without breaking inside parentheticals, brackets,
+ * braces, inline code spans, abbreviations (`e.g.`, `i.e.`, `vs.`), or dotted identifiers.
+ */
+function splitCompleteSentences(text: string): string[] {
+  const sentences: string[] = []
+  let start = 0
+  let paren = 0
+  let bracket = 0
+  let brace = 0
+  let inBacktick = false
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]!
+    if (ch === '`') {
+      inBacktick = !inBacktick
+      continue
+    }
+    if (inBacktick) continue
+    if (ch === '(') {
+      paren++
+      continue
+    }
+    if (ch === ')') {
+      if (paren > 0) paren--
+      continue
+    }
+    if (ch === '[') {
+      bracket++
+      continue
+    }
+    if (ch === ']') {
+      if (bracket > 0) bracket--
+      continue
+    }
+    if (ch === '{') {
+      brace++
+      continue
+    }
+    if (ch === '}') {
+      if (brace > 0) brace--
+      continue
+    }
+    if (paren !== 0 || bracket !== 0 || brace !== 0) continue
+    if (ch !== '.' && ch !== '!' && ch !== '?') continue
+    const next = text[i + 1]
+    if (next !== ' ' && next !== '\t' && next !== '\n') continue
+    // Find first non-whitespace character after the punctuation.
+    let j = i + 1
+    while (j < text.length && /\s/.test(text[j]!)) j++
+    if (j >= text.length) continue
+    const starter = text[j]!
+    if (!/[A-Z0-9`"'(<]/.test(starter)) continue
+    if (ch === '.') {
+      const before = text.slice(Math.max(start, i - 6), i + 1)
+      if (/(?:^|\s)(?:e\.g|i\.e|vs|etc|Dr|Mr|Mrs|Ms)\.$/i.test(before)) continue
+      if (i > 0 && /\d/.test(text[i - 1]!) && /\d/.test(starter)) continue
+    }
+    const piece = text.slice(start, i + 1).trim()
+    if (piece) sentences.push(piece)
+    start = j
+    i = j - 1
+  }
+  const tail = text.slice(start).trim()
+  if (tail) sentences.push(tail)
+  return sentences.length > 0 ? sentences : [text.trim()]
+}
+
+/**
+ * Split a long single sentence at top-level `; ` boundaries (depth 0 outside backticks and
+ * delimiters) so dense multi-clause guarantees stay complete without mid-clause `...`.
+ */
+function splitTopLevelClauses(text: string): string[] {
+  const clauses: string[] = []
+  let start = 0
+  let paren = 0
+  let bracket = 0
+  let brace = 0
+  let inBacktick = false
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]!
+    if (ch === '`') {
+      inBacktick = !inBacktick
+      continue
+    }
+    if (inBacktick) continue
+    if (ch === '(') paren++
+    else if (ch === ')' && paren > 0) paren--
+    else if (ch === '[') bracket++
+    else if (ch === ']' && bracket > 0) bracket--
+    else if (ch === '{') brace++
+    else if (ch === '}' && brace > 0) brace--
+    else if (ch === ';' && paren === 0 && bracket === 0 && brace === 0 && text[i + 1] === ' ') {
+      const piece = text.slice(start, i).trim()
+      if (piece) clauses.push(piece)
+      start = i + 2
+    }
+  }
+  const tail = text.slice(start).trim()
+  if (tail) clauses.push(tail)
+  return clauses.length > 0 ? clauses : [text.trim()]
+}
+
+function ensureSentenceEnding(clause: string): string {
+  const trimmed = clause.replace(/[,;:\s]+$/, '').trim()
+  if (!trimmed) return trimmed
+  return /[.!?)]$/.test(trimmed) ? trimmed : `${trimmed}.`
+}
+
+/**
+ * Keep a behavioral guarantee or declaration note as complete sentence(s) without chopping
+ * mid-clause with `...` whenever a complete sentence or clause fits cleanly within budget.
+ */
+function formatCompleteBehaviorBullet(
+  text: string,
+  maxChars = BEHAVIOR_BULLET_MAX_CHARS,
+  singleSentenceCap = BEHAVIOR_SINGLE_SENTENCE_MAX_CHARS,
+): string {
+  const clean = text.trim()
+  if (clean.length <= maxChars) return clean
+  const sentences = splitCompleteSentences(clean)
+  if (sentences.length > 1) {
+    let acc = ''
+    for (const s of sentences) {
+      const next = acc ? `${acc} ${s}` : s
+      if (next.length <= maxChars) {
+        acc = next
+      } else {
+        break
+      }
+    }
+    if (acc) return acc
+  }
+  const first = sentences[0] ?? clean
+  if (first.length <= singleSentenceCap) return first
+  const clauses = splitTopLevelClauses(first)
+  if (clauses.length > 1) {
+    let acc = ''
+    for (const c of clauses) {
+      const next = acc ? `${acc}; ${c}` : c
+      if (next.length + 1 <= maxChars) {
+        acc = next
+      } else if (!acc && next.length + 1 <= singleSentenceCap) {
+        acc = next
+        break
+      } else {
+        break
+      }
+    }
+    if (acc) return ensureSentenceEnding(acc)
+  }
+  const compacted = first
+    .replace(/\s*\(([^()]{45,})\)/g, (full, inner: string) =>
+      /\b(?:401|403|404|non-author|draft|private|forbidden|oracle|auth|required|pkce|s256|withBase|published\.href|margin-notes)\b/i.test(
+        inner,
+      )
+        ? full
+        : '',
+    )
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s+([;,.:])/g, '$1')
+    .trim()
+  if (compacted.length <= singleSentenceCap) return ensureSentenceEnding(compacted)
+  return truncateCleanSentence(compacted, singleSentenceCap)
+}
+
+/**
+ * Pack a potentially multi-sentence authored behavioral guarantee into one or more complete
+ * bullets (preferring `<= targetMaxChars` per bullet, never slicing mid-sentence with `...`).
+ */
+function packCompleteGuaranteeBullets(
+  text: string,
+  targetMaxChars = BEHAVIOR_BULLET_MAX_CHARS,
+  singleSentenceCap = BEHAVIOR_SINGLE_SENTENCE_MAX_CHARS,
+): string[] {
+  const clean = text.trim()
+  if (!clean) return []
+  if (clean.length <= targetMaxChars) return [clean]
+
+  const sentences = splitCompleteSentences(clean)
+  const units: string[] = []
+  for (const sentence of sentences) {
+    if (sentence.length <= singleSentenceCap) {
+      units.push(sentence)
+      continue
+    }
+    const clauses = splitTopLevelClauses(sentence)
+    if (clauses.length > 1) {
+      let cur = ''
+      for (const clause of clauses) {
+        const next = cur ? `${cur}; ${clause}` : clause
+        if (next.length + 1 <= targetMaxChars) {
+          cur = next
+        } else {
+          if (cur) units.push(ensureSentenceEnding(cur))
+          if (clause.length + 1 <= singleSentenceCap) {
+            cur = clause
+          } else {
+            units.push(formatCompleteBehaviorBullet(clause, targetMaxChars, singleSentenceCap))
+            cur = ''
+          }
+        }
+      }
+      if (cur) units.push(ensureSentenceEnding(cur))
+    } else {
+      units.push(formatCompleteBehaviorBullet(sentence, targetMaxChars, singleSentenceCap))
+    }
+  }
+
+  const packed: string[] = []
+  let current = ''
+  for (const unit of units) {
+    if (!unit) continue
+    if (!current) {
+      current = unit
+      continue
+    }
+    const joined = `${current} ${unit}`
+    if (joined.length <= targetMaxChars) {
+      current = joined
+    } else {
+      packed.push(current)
+      current = unit
+    }
+  }
+  if (current) packed.push(current)
+  return packed
+}
+
+/**
  * Extract a compact summary of HTTP routes and query parameters for `@molecule/api-resource-*`
  * packages from installed README/JSDoc `HTTP Routes` / `HTTP API` / `Query Parameters` sections
  * (or route tables), exported `routes` declarations, `?param=` docs, and public `*ListQuery` types.
@@ -3793,14 +4159,18 @@ function compactConsequentialGuarantee(text: string, maxChars: number): string {
     .replace(/\s{2,}/g, ' ')
     .replace(/\s+([;,.:])/g, '$1')
     .trim()
-  return truncateCleanSentence(compacted, maxChars)
+  return formatCompleteBehaviorBullet(
+    compacted,
+    maxChars,
+    Math.max(maxChars, BEHAVIOR_SINGLE_SENTENCE_MAX_CHARS),
+  )
 }
 
 /**
  * Extract explicit bullets or short statements from a dedicated `Behavioral Guarantees`
- * section in a README or module JSDoc `@remarks`, ignoring fenced code blocks, terminating
- * cleanly at JSDoc block tags, and deduplicating normalized statements in declared order
- * while prioritizing consequential auth/privacy/HTTP-status distinctions first.
+ * or `Key Contracts` section in a README or module JSDoc, ignoring fenced code blocks,
+ * terminating cleanly at JSDoc block tags, and preserving complete sentences (never chopping
+ * mid-clause with `...`) while prioritizing consequential auth/privacy/HTTP-status distinctions first.
  */
 function extractStructuredBehavioralGuarantees(source: string): string[] {
   if (!source) return []
@@ -3820,17 +4190,22 @@ function extractStructuredBehavioralGuarantees(source: string): string[] {
     if (/^[-•*]\s+\[\s*\]/.test(raw)) return
     const cleaned = stripEmDashes(cleanDocProse(raw.replace(/^[-•*]\s+/, '')))
     if (cleaned.length < 12) return
+    // Never emit empty label-only heading stubs (e.g. `Exact response shapes:` or `Contract defaults:`).
+    if (/^[^:]{2,72}:\s*$/.test(cleaned)) return
     const isConsequential = isConsequentialAuthPrivacyGuarantee(cleaned)
-    const truncated = isConsequential
-      ? compactConsequentialGuarantee(cleaned, 380)
-      : truncateCleanSentence(cleaned, 260)
-    const key = normalizeBehavioralGuaranteeKey(cleaned)
-    const truncKey = normalizeBehavioralGuaranteeKey(truncated)
-    if (!seen.has(key) && !seen.has(truncKey)) {
-      seen.add(key)
-      seen.add(truncKey)
-      if (isConsequential) consequential.push(truncated)
-      else standard.push(truncated)
+    const packedBullets = packCompleteGuaranteeBullets(
+      cleaned,
+      isConsequential ? 380 : BEHAVIOR_BULLET_MAX_CHARS,
+      isConsequential ? 600 : BEHAVIOR_SINGLE_SENTENCE_MAX_CHARS,
+    )
+    for (const bullet of packedBullets) {
+      if (bullet.length < 12) continue
+      const key = normalizeBehavioralGuaranteeKey(bullet)
+      if (!seen.has(key)) {
+        seen.add(key)
+        if (isConsequential) consequential.push(bullet)
+        else standard.push(bullet)
+      }
     }
   }
 
@@ -3853,7 +4228,7 @@ function extractStructuredBehavioralGuarantees(source: string): string[] {
       flushParagraph()
       const level = headingMatch[1]!.length
       const title = headingMatch[2]!.replace(/[`*_]/g, '').trim()
-      if (/^behavioral\s+guarantees\b/i.test(title)) {
+      if (/^(?:behavioral\s+guarantees|key\s+contracts)\b/i.test(title)) {
         inGuaranteesLevel = level
       } else if (inGuaranteesLevel !== null && level <= inGuaranteesLevel) {
         inGuaranteesLevel = null
@@ -3862,7 +4237,7 @@ function extractStructuredBehavioralGuarantees(source: string): string[] {
     }
 
     if (inGuaranteesLevel === null) {
-      if (/^\s*behavioral\s+guarantees\s*:\s*$/i.test(line)) {
+      if (/^\s*(?:behavioral\s+guarantees|key\s+contracts)\s*:\s*$/i.test(line)) {
         inGuaranteesLevel = 99
       }
       continue
@@ -3892,29 +4267,27 @@ function extractStructuredBehavioralGuarantees(source: string): string[] {
  * Extract concise installed-package runtime behavior notes directly from the installed
  * package's module-level JSDoc and README.md.
  *
- * When the package authors an explicit `Behavioral Guarantees` section (in README or module
- * JSDoc `@remarks`), surfaces those guarantees directly in declared order without prose-scoring
- * bloat. Otherwise falls back to extracting concrete operational facts:
- * - HTTP routes and query parameters for `@molecule/api-resource-*` packages
- * - CSS custom properties (`--*`) and stylesheet ordering/breakpoint rules
- * - Public DOM `data-*` selectors and test hooks
- * - Built-in client interactions, alignment/layout constraints, and resource defaults/policies
- * - Documented HTTP status outcomes (`400`, `401`, `403`, `404`, `409`, `422`, `429`, `503`)
- * - On-demand README detail section names for full tables
+ * When the package authors an explicit `Behavioral Guarantees` or `Key Contracts` section
+ * (in README or module JSDoc), surfaces those guarantees directly in declared order without
+ * mid-sentence `...` truncation. For non-root subpaths (for example `./annotated`), subpath
+ * entry JSDoc and subpath README sections take strict precedence over generic parent prose.
  */
 function extractInstalledBehaviorNotes(
   entryFileText: string,
   readmeText: string | null,
   resourceHttpSummary?: { lines: string[]; headings: string[] },
+  subpath = '.',
+  subpathContextSymbols?: readonly string[],
+  declarativeGuarantees?: readonly string[],
 ): string[] {
   const leadingComment = (entryFileText.match(/^\s*\/\*[\s\S]*?\*\//)?.[0] ?? '')
     .replace(/^\/\*\*?/, '')
     .replace(/\*\/$/, '')
     .replace(/^[ \t]*\*[ \t]?/gm, '')
 
-  // Extract behavioral doc text: `@remarks` from module JSDoc (stopping at subsequent JSDoc tags
-  // like `@module` or `@example`) + `## Injection Notes` & behavioral subsections from README
-  // (stripping fenced code blocks so code comments/examples stay out).
+  // Extract behavioral doc text: `@remarks` and module overview from module JSDoc (stopping at
+  // subsequent JSDoc tags like `@module` or `@example`) + `## Injection Notes` & behavioral
+  // subsections from README (stripping fenced code blocks so code comments/examples stay out).
   const remarksIdx = leadingComment.search(/^[ \t]*@remarks\b/im)
   const jsdocRemarks = extractJsdocRemarksSection(leadingComment)
   const jsdocOverview =
@@ -3923,16 +4296,76 @@ function extractInstalledBehaviorNotes(
       : (leadingComment.split(/^[ \t]*@(?:example|module)\b/im)[0] ?? '')
 
   const cleanReadme = readmeText ? readmeText.replace(/^\s*<!--[\s\S]*?-->\s*/, '') : ''
-  const structuredGuarantees = extractStructuredBehavioralGuarantees(
-    `${cleanReadme}\n\n${jsdocRemarks}`,
+  const isSubpath = subpath !== '.'
+  const subpathReadmeSection =
+    isSubpath && cleanReadme ? extractSubpathDocSection(cleanReadme, subpath) : null
+  const scopedReadme = isSubpath
+    ? subpathReadmeSection?.found && subpathReadmeSection.text
+      ? subpathReadmeSection.text
+      : ''
+    : cleanReadme
+
+  const entryGuarantees = extractStructuredBehavioralGuarantees(
+    `${jsdocOverview}\n\n${jsdocRemarks}`,
   )
+  const readmeGuarantees = extractStructuredBehavioralGuarantees(scopedReadme)
+  const seenStructuredKeys = new Set<string>()
+  const structuredGuarantees: string[] = []
+  for (const g of [
+    ...(declarativeGuarantees ?? []).map((item) =>
+      formatCompleteBehaviorBullet(
+        stripEmDashes(cleanDocProse(item)),
+        BEHAVIOR_BULLET_MAX_CHARS,
+        BEHAVIOR_SINGLE_SENTENCE_MAX_CHARS,
+      ),
+    ),
+    ...entryGuarantees,
+    ...readmeGuarantees,
+  ]) {
+    if (!g || g.length < 12 || /^[^:]{2,72}:\s*$/.test(g)) continue
+    const key = normalizeBehavioralGuaranteeKey(g)
+    if (seenStructuredKeys.has(key)) continue
+    seenStructuredKeys.add(key)
+    structuredGuarantees.push(g)
+  }
+  // For a subpath whose own entry JSDoc / subpath section lacks explicit guarantees, surface any
+  // parent README guarantee that explicitly names this subpath or one of its exported router/factory
+  // symbols (e.g. `createArticleRouter` documented in root README for `./express`).
+  if (isSubpath && structuredGuarantees.length === 0 && cleanReadme) {
+    const subToken = subpath.replace(/^\.\//, '').toLowerCase()
+    const matchTokens = [
+      ...(subToken ? [subToken] : []),
+      ...(subpathContextSymbols ?? []).map((s) => s.toLowerCase()).filter((s) => s.length >= 4),
+    ]
+    const parentGuarantees = [
+      ...extractStructuredBehavioralGuarantees(cleanReadme),
+      // Also inspect explicit `## Compact Contract` bullets when present in parent README.
+      ...(() => {
+        const compactMatch = /(?:^|\n)##\s+Compact\s+Contract\b([\s\S]*?)(?=\n##\s+|$)/i.exec(
+          cleanReadme,
+        )
+        if (!compactMatch?.[1]) return []
+        return extractStructuredBehavioralGuarantees(`## Behavioral Guarantees\n${compactMatch[1]}`)
+      })(),
+    ]
+    for (const g of parentGuarantees) {
+      const low = g.toLowerCase()
+      if (matchTokens.some((tok) => low.includes(tok))) {
+        const key = normalizeBehavioralGuaranteeKey(g)
+        if (!seenStructuredKeys.has(key)) {
+          seenStructuredKeys.add(key)
+          structuredGuarantees.push(g)
+        }
+      }
+    }
+  }
 
   let readmeBehaviorText = ''
   const detailHeadings: string[] = []
-  if (cleanReadme) {
+  if (scopedReadme) {
     // Capture headings for on-demand detail pointers.
     let inFence = false
-    const lines = cleanReadme.split('\n')
+    const lines = scopedReadme.split('\n')
     const sectionStarts: Array<{ level: number; title: string; line: number }> = []
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i]!
@@ -4094,9 +4527,17 @@ function extractInstalledBehaviorNotes(
   if (statusMap.size > 0) {
     const sorted = [...statusMap.entries()].sort(([a], [b]) => Number(a) - Number(b)).slice(0, 6)
     const perClauseMax = sorted.length >= 4 ? 44 : 58
-    const entries = sorted.map(
-      ([code, clause]) => `${code} (${truncateCleanSentence(clause, perClauseMax)})`,
-    )
+    const entries = sorted.map(([code, clause]) => {
+      const cleanClause = truncateCleanSentence(clause, perClauseMax)
+        .replace(/\.\.\.$/, '')
+        .replace(
+          /(?:\s+(?:and|or|the|a|an|to|of|with|for|in|on|from|by|as|that|which|is|are))+$/i,
+          '',
+        )
+        .replace(/[,;:\s-]+$/, '')
+        .trim()
+      return `${code} (${cleanClause || `HTTP ${code}`})`
+    })
     notes.push(`HTTP statuses: ${entries.join('; ')}.`)
   }
 
@@ -4163,8 +4604,12 @@ function extractInstalledBehaviorNotes(
       }
       if (score >= 3) {
         const text = isConsequentialAuthPrivacyGuarantee(cleaned)
-          ? compactConsequentialGuarantee(cleaned, 300)
-          : truncateCleanSentence(cleaned, 210)
+          ? compactConsequentialGuarantee(cleaned, 380)
+          : formatCompleteBehaviorBullet(
+              cleaned,
+              BEHAVIOR_BULLET_MAX_CHARS,
+              BEHAVIOR_SINGLE_SENTENCE_MAX_CHARS,
+            )
         bulletCandidates.push({
           score,
           text,
@@ -4176,7 +4621,7 @@ function extractInstalledBehaviorNotes(
     bulletCandidates.sort((a, b) => b.score - a.score || a.order - b.order)
     const pickedBehaviors: Array<{ text: string; tokens: Set<string> }> = []
     for (const cand of bulletCandidates) {
-      if (pickedBehaviors.length >= 5) break
+      if (pickedBehaviors.length >= 8) break
       const isDuplicate = pickedBehaviors.some((prev) => {
         if (prev.text.slice(0, 40) === cand.text.slice(0, 40)) return true
         const minSize = Math.min(prev.tokens.size, cand.tokens.size)
@@ -4202,8 +4647,8 @@ function extractInstalledBehaviorNotes(
   const maxBehaviorChars =
     structuredGuarantees.length > 0 ? MAX_STRUCTURED_BEHAVIOR_NOTES_CHARS : MAX_BEHAVIOR_NOTES_CHARS
 
-  // Reserve space for `Full tables: sections [...]` when detail headings exist so up to 4-5
-  // behavioral bullets and the detail pointer both survive cleanly within maxBehaviorChars.
+  // Reserve space for `Full tables: sections [...]` when detail headings exist so behavioral
+  // bullets and the detail pointer both survive cleanly within maxBehaviorChars.
   const tablesReserve =
     detailHeadings.length > 0
       ? Math.min(
@@ -4214,7 +4659,7 @@ function extractInstalledBehaviorNotes(
       : 0
   const bodyBudget = maxBehaviorChars - tablesReserve
 
-  // Enforce overall ceiling cleanly across lines without ever slicing a JSON heading list.
+  // Enforce overall ceiling cleanly on WHOLE complete-sentence bullets (never chopping mid-sentence with `...`).
   const bounded: string[] = []
   let total = 0
   for (const line of notes) {
@@ -4226,10 +4671,20 @@ function extractInstalledBehaviorNotes(
     } else {
       const avail = bodyBudget - total - (bounded.length > 0 ? 1 : 0)
       if (avail >= 70) {
-        bounded.push(truncateCleanSentence(cleanLine, avail))
-        total = bodyBudget
+        const sentences = splitCompleteSentences(cleanLine)
+        if (sentences.length > 1 && sentences[0]!.length <= avail) {
+          let partial = ''
+          for (const s of sentences) {
+            const next = partial ? `${partial} ${s}` : s
+            if (next.length <= avail) partial = next
+            else break
+          }
+          if (partial) {
+            bounded.push(partial)
+            total += (bounded.length > 1 ? 1 : 0) + partial.length
+          }
+        }
       }
-      break
     }
   }
   if (detailHeadings.length > 0) {
@@ -4480,6 +4935,18 @@ function scoreAutoExport(
 }
 
 /** Options for {@link resolvePackageContract}. */
+/** Lightweight registry package metadata used for cross-package missing-symbol owner lookups. */
+export interface RegistrySymbolMetaLike {
+  exports?: readonly string[]
+  framework?: string
+  stack?: string
+  type?: string
+  runtimeDependencies?: readonly string[]
+  replacedBy?: string
+  selection?: string
+  ui?: { hidden?: boolean }
+}
+
 export interface ResolvePackageContractOptions {
   /** Directory to resolve `node_modules` from (defaults to `process.cwd()`). */
   fromDir?: string
@@ -4494,6 +4961,8 @@ export interface ResolvePackageContractOptions {
   resolvedSourceOverride?: PackageContractSource
   /** Optional default npm scope for bare names (e.g. `'@molecule'`). */
   defaultScope?: string
+  /** Optional registry packages metadata for cross-package missing-symbol owner lookup. */
+  registryPackages?: Readonly<Record<string, RegistrySymbolMetaLike>>
   /** Filesystem implementation override (primarily for tests). */
   fsImpl?: typeof fs
   /** Ignore an active project lock owned by this process's own pid (default true). */
@@ -5780,7 +6249,13 @@ function resolvePackageContractInternal(
     ? [...new Set(request.members.map((m) => m.trim()).filter(Boolean))]
     : undefined
 
-  // Build verified priority signals from explicit caller hints + installed Quick Start / @example imports.
+  // Build verified priority signals from declarative subpath metadata, explicit caller hints,
+  // and installed Quick Start / @example imports.
+  const subpathContractMeta = extractSubpathContractMetadata(
+    pkgJson,
+    entryFile.getFullText(),
+    spec.subpath,
+  )
   const prioritySignals = new Map<string, ExportPrioritySignal>()
   const tierRank: Record<ExportPrioritySignal['tier'], number> = {
     caller: 4,
@@ -5802,6 +6277,9 @@ function resolvePackageContractInternal(
     ) {
       prioritySignals.set(name, { tier, order })
     }
+  }
+  if (subpathContractMeta.symbols?.length) {
+    subpathContractMeta.symbols.forEach((symName, idx) => registerPriority(symName, 'caller', idx))
   }
   const callerPriorities = request.prioritySymbols ?? []
   for (let i = 0; i < callerPriorities.length; i++) {
@@ -5842,6 +6320,7 @@ function resolvePackageContractInternal(
 
     let remainingMissing = missingFromPrimary
     const crossSubpathExports = new Map<string, string>()
+    const crossSubpathSubpathByExport = new Map<string, string>()
     if (
       allowCrossSubpathFallback &&
       remainingMissing.length > 0 &&
@@ -5876,11 +6355,11 @@ function resolvePackageContractInternal(
           false,
         )
         // Record every public export discovered on scanned subpaths so missing-symbol
-        // suggestions surface near matches from other subpaths (e.g. `CreateArticleRouterOptions`
-        // from `@molecule/api-resource-article/express` when asking for `ArticleRouterOptions`).
+        // suggestions and replacements surface real matches from other subpaths.
         for (const subExp of subContract.allExports) {
           if (!exportMap.has(subExp) && !crossSubpathExports.has(subExp)) {
             crossSubpathExports.set(subExp, subContract.importPath)
+            crossSubpathSubpathByExport.set(subExp, candSub)
           }
         }
         if (subContract.symbols.length === 0) continue
@@ -5904,19 +6383,254 @@ function resolvePackageContractInternal(
       }
     }
 
-    const suggestionCandidates =
-      crossSubpathExports.size > 0 ? [...allExports, ...crossSubpathExports.keys()] : allExports
+    const inferExportKind = (name: string): ContractSymbolKind | undefined => {
+      const sym = exportMap.get(name)
+      if (!sym) return undefined
+      const resolved = resolveAliasSafe(ts, checker, sym)
+      const decls = resolved.declarations ?? []
+      if (decls.some((d) => ts.isFunctionDeclaration(d))) {
+        return /^use[A-Z]/.test(name) ? 'hook' : /^[A-Z]/.test(name) ? 'component' : 'function'
+      }
+      if (decls.some((d) => ts.isClassDeclaration(d))) return 'class'
+      if (decls.some((d) => ts.isInterfaceDeclaration(d))) return 'interface'
+      if (decls.some((d) => ts.isTypeAliasDeclaration(d))) return 'type'
+      if (decls.some((d) => ts.isEnumDeclaration(d))) return 'enum'
+      if (decls.some((d) => ts.isVariableDeclaration(d))) {
+        const vt = checker.getTypeOfSymbolAtLocation(resolved, entryFile)
+        if (vt.getCallSignatures().length > 0) {
+          return /^use[A-Z]/.test(name) ? 'hook' : /^[A-Z]/.test(name) ? 'component' : 'function'
+        }
+        return 'const'
+      }
+      return undefined
+    }
+
+    const candidateInputs: MissingSymbolCandidateInput[] = [
+      ...allExports.map((name) => ({
+        name,
+        kind: inferExportKind(name),
+        importPath: spec.importPath,
+      })),
+      ...[...crossSubpathExports.entries()].map(([name, importPath]) => ({
+        name,
+        importPath,
+      })),
+    ]
+
+    const buildRelevantExportIndex = (rankedNames: readonly string[], limit = 10): string[] => {
+      const out: string[] = []
+      const pushName = (name: string): void => {
+        if (out.length >= limit || FRAMEWORK_PLUMBING_TYPE_NAMES.has(name)) return
+        const subImp = crossSubpathExports.get(name)
+        const formatted =
+          subImp && subImp.startsWith(`${spec.packageName}/`)
+            ? `./${subImp.slice(spec.packageName.length + 1)}: ${name}`
+            : name
+        if (!out.includes(formatted)) out.push(formatted)
+      }
+      for (const n of rankedNames) pushName(n)
+      // Prefer primary callables/hooks/components before helper types in fallback index.
+      const prioritizedLocal = [...allExports].sort((a, b) => {
+        const ka = inferExportKind(a)
+        const kb = inferExportKind(b)
+        const ca =
+          ka === 'function' || ka === 'hook' || ka === 'component' || ka === 'class' ? 0 : 1
+        const cb =
+          kb === 'function' || kb === 'hook' || kb === 'component' || kb === 'class' ? 0 : 1
+        return ca - cb || a.localeCompare(b)
+      })
+      for (const n of prioritizedLocal) pushName(n)
+      for (const n of crossSubpathExports.keys()) pushName(n)
+      return out
+    }
+
+    const resolveReplacementContract = (
+      candName: string,
+      ambiguous: boolean,
+    ): ContractMissingReplacement | undefined => {
+      const subPath = crossSubpathSubpathByExport.get(candName)
+      if (subPath && allowCrossSubpathFallback) {
+        const subRep = resolvePackageContractInternal(
+          {
+            name: spec.packageName,
+            subpath: subPath,
+            symbols: [candName],
+            maxDepth: 1,
+            maxReferencedTypes: 4,
+            conditions,
+          },
+          {
+            ...options,
+            packageDir: realPkgRoot,
+            resolvedSourceOverride: resolvedSource,
+          },
+          false,
+        )
+        const sym = subRep.symbols[0]
+        if (!sym || sym.declarations.length === 0) return undefined
+        const directRefs = subRep.referencedTypes
+          .filter((r) => r.depth === 1 && !FRAMEWORK_PLUMBING_TYPE_NAMES.has(r.name))
+          .slice(0, 4)
+        return {
+          name: sym.name,
+          importPath: sym.importPath,
+          kind: sym.kind,
+          declarations: sym.declarations,
+          ...(directRefs.length > 0 ? { referencedTypes: directRefs } : {}),
+          ...(ambiguous ? { ambiguous: true } : {}),
+        }
+      }
+      const rawSym = exportMap.get(candName)
+      if (!rawSym) return undefined
+      const targetSym = resolveAliasSafe(ts, checker, rawSym)
+      const printed = printSymbolDeclarations(ts, checker, candName, targetSym, entryFile)
+      if (printed.declarations.length === 0) return undefined
+      // Resolve up to 4 direct depth-1 input/output/literal-union types for immediate callability.
+      const repDirectRefs: ContractReferencedType[] = []
+      const repTargetRefs: tsTypes.Symbol[] = []
+      const repSeenTypes = new Set<tsTypes.Type>()
+      const repSymType = printed.typeOnly
+        ? checker.getDeclaredTypeOfSymbol(targetSym)
+        : checker.getTypeOfSymbolAtLocation(targetSym, entryFile)
+      if (printed.kind === 'function' || printed.kind === 'hook') {
+        for (const sig of repSymType.getCallSignatures()) {
+          for (const param of sig.parameters) {
+            const pt = checker.getTypeOfSymbolAtLocation(param, entryFile)
+            collectTypeReferences(
+              ts,
+              checker,
+              pt,
+              entryFile,
+              packageRoots,
+              repTargetRefs,
+              repSeenTypes,
+            )
+          }
+          const rt = unwrapPromiseType(checker, sig.getReturnType())
+          collectTypeReferences(
+            ts,
+            checker,
+            rt,
+            entryFile,
+            packageRoots,
+            repTargetRefs,
+            repSeenTypes,
+          )
+        }
+      } else if (printed.kind === 'component') {
+        const propsType = extractComponentPropsType(ts, checker, repSymType, entryFile)
+        if (propsType) {
+          collectTypeReferences(
+            ts,
+            checker,
+            propsType,
+            entryFile,
+            packageRoots,
+            repTargetRefs,
+            repSeenTypes,
+          )
+        }
+      } else {
+        for (const prop of checker.getPropertiesOfType(repSymType).slice(0, 12)) {
+          const pt = checker.getTypeOfSymbolAtLocation(prop, entryFile)
+          collectTypeReferences(
+            ts,
+            checker,
+            pt,
+            entryFile,
+            packageRoots,
+            repTargetRefs,
+            repSeenTypes,
+          )
+        }
+      }
+      const emittedRepNames = new Set<string>([candName])
+      for (const refRaw of repTargetRefs) {
+        if (repDirectRefs.length >= 4) break
+        const resolvedRef = resolveAliasSafe(ts, checker, refRaw)
+        const refName = resolvedRef.getName()
+        if (
+          !refName ||
+          emittedRepNames.has(refName) ||
+          FRAMEWORK_PLUMBING_TYPE_NAMES.has(refName) ||
+          isSkippedLibrarySymbol(ts, resolvedRef, packageRoots, realPkgRoot)
+        ) {
+          continue
+        }
+        const decl = resolvedRef.declarations?.[0]
+        if (!decl) continue
+        emittedRepNames.add(refName)
+        const refPrinted = printSymbolDeclarations(ts, checker, refName, resolvedRef, entryFile)
+        const declText = refPrinted.declarations.join('\n')
+        if (!declText || declText.length > 1_200) continue
+        const refOwner = ownerPackageOfFile(decl.getSourceFile().fileName, packageRoots)
+        repDirectRefs.push({
+          name: refName,
+          packageName: refOwner?.name ?? spec.packageName,
+          declaration: declText,
+          depth: 1,
+        })
+      }
+      return {
+        name: candName,
+        importPath: spec.importPath,
+        kind: printed.kind,
+        declarations: printed.declarations,
+        ...(repDirectRefs.length > 0 ? { referencedTypes: repDirectRefs } : {}),
+        ...(ambiguous ? { ambiguous: true } : {}),
+      }
+    }
+
+    const missingSymbolOwners =
+      remainingMissing.length > 0
+        ? resolveMissingSymbolOwners(remainingMissing, spec.packageName, {
+            fromDir,
+            overlayDir: configuredOverlayDir,
+            fsImpl: io,
+            registryPackages: options.registryPackages,
+            conditions,
+          })
+        : {}
 
     for (const reqName of remainingMissing) {
-      const closest = findClosestSymbols(reqName, suggestionCandidates, 3).map((candidate) => {
-        const subImportPath = crossSubpathExports.get(candidate)
-        return subImportPath ? `${candidate} (${subImportPath})` : candidate
+      const externalOwners = missingSymbolOwners[reqName]
+      if (externalOwners && externalOwners.length > 0) {
+        const primary = externalOwners[0]!
+        diagnostics.push({
+          code: 'missing_symbol',
+          target: reqName,
+          message: `Export "${reqName}" was not found in ${spec.importPath}; exported by ${primary.importPath}.`,
+          externalOwners,
+        })
+        continue
+      }
+      const ranked = rankMissingSymbolCandidates(reqName, candidateInputs, 5)
+      const closest = ranked.slice(0, 3).map((candidate) => {
+        const subImportPath = crossSubpathExports.get(candidate.name)
+        return subImportPath ? `${candidate.name} (${subImportPath})` : candidate.name
       })
+      const best = ranked[0]
+      const second = ranked[1]
+      const hasReplacement = Boolean(best && best.score >= 0.45)
+      const ambiguous =
+        !hasReplacement ||
+        Boolean(second && best && second.score >= best.score * 0.78) ||
+        Boolean(best && best.score < 0.72)
+      const replacement =
+        hasReplacement && best ? resolveReplacementContract(best.name, ambiguous) : undefined
+      const relevantExports = ambiguous
+        ? buildRelevantExportIndex(
+            ranked.map((r) => r.name),
+            10,
+          )
+        : undefined
       diagnostics.push({
         code: 'missing_symbol',
         target: reqName,
         message: `Export "${reqName}" was not found in ${spec.importPath}.`,
         suggestions: closest,
+        ...(replacement ? { replacement } : {}),
+        ...(relevantExports && relevantExports.length > 0 ? { relevantExports } : {}),
       })
     }
   } else {
@@ -5989,7 +6703,28 @@ function resolvePackageContractInternal(
     return false
   }
 
+  const isLiteralUnionOrEnumSymbol = (sym: tsTypes.Symbol): boolean => {
+    const decls = sym.declarations ?? []
+    if (decls.some((d) => ts.isEnumDeclaration(d))) return true
+    const alias = decls.find((d): d is tsTypes.TypeAliasDeclaration => ts.isTypeAliasDeclaration(d))
+    if (!alias) return false
+    const raw = alias.getText()
+    if (raw.length > 0 && raw.length <= 3_200 && isLiteralUnionOrEnumDeclaration(raw)) return true
+    const declaredType = checker.getDeclaredTypeOfSymbol(sym)
+    return collectLiteralUnionInfo(ts, declaredType).isDiscriminatedUnion
+  }
+
+  const isDiscriminatedUnionAliasSymbol = (sym: tsTypes.Symbol): boolean => {
+    const decl = sym.declarations?.find((d): d is tsTypes.TypeAliasDeclaration =>
+      ts.isTypeAliasDeclaration(d),
+    )
+    if (!decl || !ts.isUnionTypeNode(decl.type)) return false
+    const arms = decl.type.types
+    return arms.length >= 2 && arms.length <= 4
+  }
+
   const isCompactTypeAliasSymbol = (sym: tsTypes.Symbol): boolean => {
+    if (isLiteralUnionOrEnumSymbol(sym) || isDiscriminatedUnionAliasSymbol(sym)) return true
     const decl = sym.declarations?.find((d): d is tsTypes.TypeAliasDeclaration =>
       ts.isTypeAliasDeclaration(d),
     )
@@ -5999,11 +6734,17 @@ function resolvePackageContractInternal(
     return raw.length > 0 && raw.length <= 240
   }
 
-  const enqueueRef = (sym: tsTypes.Symbol, depth: number, expandChildren = true): string | null => {
+  const enqueueRef = (
+    sym: tsTypes.Symbol,
+    depth: number,
+    expandChildren = true,
+    allowOneHopPastDepth = false,
+  ): string | null => {
     const resolved = resolveAliasSafe(ts, checker, sym)
     if (rootTargets.has(resolved)) return null
     if (isSkippedLibrarySymbol(ts, resolved, packageRoots, realPkgRoot)) return null
     const name = resolved.getName()
+    const isLeafUnion = isLiteralUnionOrEnumSymbol(resolved)
     const existing = visitedRefSymbols.get(resolved)
     if (existing) {
       // Required edge arriving after an optional edge upgrades expansion so required info is never lost.
@@ -6016,27 +6757,32 @@ function resolvePackageContractInternal(
       }
       return name
     }
-    if (depth > maxDepth) {
+    // Allow leaf literal unions / enums and direct discriminated-union arm shapes one hop past
+    // `maxDepth` (e.g. `IconName` -> `ComponentIconName`, `AnnotatedPublishedSummary` -> its arms)
+    // so callers get complete union branches and valid literals on first read.
+    const canBypassDepth = (isLeafUnion || allowOneHopPastDepth) && depth <= maxDepth + 1
+    if (depth > maxDepth && !canBypassDepth) {
       if (expandChildren) depthStoppedTypes.add(name)
       return null
     }
-    visitedRefSymbols.set(resolved, { depth, expandChildren })
+    const effectiveExpand = depth > maxDepth ? false : expandChildren
+    visitedRefSymbols.set(resolved, { depth, expandChildren: effectiveExpand })
     if (FRAMEWORK_PLUMBING_TYPE_NAMES.has(name)) {
       plumbingRefQueue.push({ symbol: resolved, depth, expandChildren: false })
     } else if (isCompactTypeAliasSymbol(resolved)) {
-      // Place compact direct type aliases (such as `type ListQuerySource<T> = T;`) ahead of
+      // Place compact direct type aliases, discriminated unions, and literal unions/enums ahead of
       // heavier object interfaces at the same depth so `maxReferencedTypes` never starves them.
       const insertAt = refQueue.findIndex(
         (item) =>
           item.depth > depth || (item.depth === depth && !isCompactTypeAliasSymbol(item.symbol)),
       )
       if (insertAt === -1) {
-        refQueue.push({ symbol: resolved, depth, expandChildren })
+        refQueue.push({ symbol: resolved, depth, expandChildren: effectiveExpand })
       } else {
-        refQueue.splice(insertAt, 0, { symbol: resolved, depth, expandChildren })
+        refQueue.splice(insertAt, 0, { symbol: resolved, depth, expandChildren: effectiveExpand })
       }
     } else {
-      refQueue.push({ symbol: resolved, depth, expandChildren })
+      refQueue.push({ symbol: resolved, depth, expandChildren: effectiveExpand })
     }
     return name
   }
@@ -6528,6 +7274,20 @@ function resolvePackageContractInternal(
   // Deduplicate identical inherited selected members across requested symbols BEFORE budget allocation.
   deduplicateSharedSelectedMembers(finalSymbols, memberDedupKeysBySymbol)
 
+  // Enqueue declarative subpath-bound priority related types (when present on this subpath)
+  // at depth 1 so package authors can guarantee key companion types surface on first read.
+  const priorityRelatedTypes: string[] = []
+  if (subpathContractMeta.relatedTypes?.length) {
+    for (const relTypeName of subpathContractMeta.relatedTypes) {
+      const relSym = exportMap.get(relTypeName)
+      if (!relSym) continue
+      const enqueuedName = enqueueRef(relSym, 1, false)
+      if (enqueuedName && !priorityRelatedTypes.includes(enqueuedName)) {
+        priorityRelatedTypes.push(enqueuedName)
+      }
+    }
+  }
+
   // BFS transitive type-following (depth 1 -> maxDepth, bounded by maxReferencedTypes).
   // Process all domain types before framework plumbing types so plumbing never steals domain slots.
   const referencedTypes: ContractReferencedType[] = []
@@ -6579,9 +7339,10 @@ function resolvePackageContractInternal(
       } else {
         const rawPrinted = printSymbolDeclarations(ts, checker, refName, refSym, entryFile)
         printedDecl = rawPrinted.declarations.join('\n')
+        const isLiteralUnionOrEnum = isLiteralUnionOrEnumDeclaration(printedDecl)
         const maxCharsForRef =
           props.length <= MAX_DECL_MEMBERS_FULL ? MAX_DECL_CHARS_WITH_DOCS : MAX_DECL_CHARS_FULL
-        if (printedDecl.length > maxCharsForRef && props.length > 0) {
+        if (!isLiteralUnionOrEnum && printedDecl.length > maxCharsForRef && props.length > 0) {
           const formatted = formatObjectMembersDeclaration(ts, checker, refName, props, entryFile, {
             filterDomBoilerplate: true,
           })
@@ -6604,13 +7365,33 @@ function resolvePackageContractInternal(
       })
     }
 
-    // Do not transitively expand children of deprioritized framework plumbing types or
-    // optional-only parameter/config edges.
-    if (isPlumbing || !next.expandChildren || expandedChildSymbols.has(refSym)) continue
+    // Do not transitively expand children of deprioritized framework plumbing types.
+    // On optional-only parameter/config edges (`expandChildren === false`), still surface
+    // referenced leaf literal unions / enums (e.g. `format?: OutputFormat` or `icon?: IconName`)
+    // without expanding unrelated nested object graphs.
+    if (isPlumbing || expandedChildSymbols.has(refSym)) continue
+    if (!next.expandChildren) {
+      const optType = checker.getDeclaredTypeOfSymbol(refSym)
+      const optLeafRefs: tsTypes.Symbol[] = []
+      const optLeafSeen = new Set<tsTypes.Type>()
+      for (const prop of checker.getPropertiesOfType(optType).slice(0, 28)) {
+        const pType = checker.getTypeOfSymbolAtLocation(prop, entryFile)
+        if (!collectLiteralUnionInfo(ts, pType).isDiscriminatedUnion) continue
+        collectTypeReferences(ts, checker, pType, entryFile, packageRoots, optLeafRefs, optLeafSeen)
+      }
+      for (const leaf of optLeafRefs) {
+        const resolvedLeaf = resolveAliasSafe(ts, checker, leaf)
+        if (isLiteralUnionOrEnumSymbol(resolvedLeaf)) {
+          enqueueRef(resolvedLeaf, next.depth + 1, false)
+        }
+      }
+      continue
+    }
     expandedChildSymbols.add(refSym)
 
     const refType = checker.getDeclaredTypeOfSymbol(refSym)
     const props = checker.getPropertiesOfType(refType)
+    const isDiscriminatedAlias = isDiscriminatedUnionAliasSymbol(refSym)
 
     // Queue next-depth references (base types, required/discriminated properties, type alias targets).
     // Optional callback/hook graph properties (e.g. `hooks?: UserResourceHooks`) stay compact by type identity.
@@ -6712,7 +7493,9 @@ function resolvePackageContractInternal(
         requiredChildRefs.push(child)
       }
     }
-    for (const child of requiredChildRefs) enqueueRef(child, next.depth + 1, true)
+    for (const child of requiredChildRefs) {
+      enqueueRef(child, next.depth + 1, true, isDiscriminatedAlias)
+    }
     for (const child of optionalChildRefs) enqueueRef(child, next.depth + 1, false)
   }
 
@@ -6770,23 +7553,106 @@ function resolvePackageContractInternal(
     })
   }
 
-  const resourceHttpSummary = extractResourceHttpSummary(
-    spec.packageName,
-    entryFile.getFullText(),
-    installedReadme?.text ?? null,
-    ts,
-    checker,
-    exportMap,
+  const exportsHttpRouterFactory = allExports.some(
+    (name) => /^create[A-Z].*(?:Router|Handlers)$/.test(name) || name === 'routes',
   )
-  const behaviorNotes = extractInstalledBehaviorNotes(
+  const resourceHttpSummary =
+    spec.subpath === '.' || exportsHttpRouterFactory
+      ? extractResourceHttpSummary(
+          spec.packageName,
+          entryFile.getFullText(),
+          installedReadme?.text ?? null,
+          ts,
+          checker,
+          exportMap,
+        )
+      : undefined
+  const installedBehaviorNotes = extractInstalledBehaviorNotes(
     entryFile.getFullText(),
     installedReadme?.text ?? null,
     resourceHttpSummary,
+    spec.subpath,
+    finalSymbols.map((s) => s.name),
+    subpathContractMeta.guarantees,
   )
+  // Extract symbol-specific behavioral defaults, outputs, and error contracts from the resolved
+  // declarations' JSDoc so targeted reads put requested-symbol runtime semantics FIRST ahead of
+  // generic module prose.
+  const symbolBehaviorNotes: string[] = []
+  const seenSymNoteKey = new Set<string>()
+  const pushSymBehavior = (raw: string): void => {
+    const clean = stripEmDashes(raw.replace(/\s+/g, ' ').trim())
+    if (!clean) return
+    const key = clean.toLowerCase().slice(0, 72)
+    if (seenSymNoteKey.has(key)) return
+    seenSymNoteKey.add(key)
+    symbolBehaviorNotes.push(clean)
+  }
+  const symbolsForNotes = requestedSymbols?.length
+    ? finalSymbols.filter((s) => s.requested)
+    : finalSymbols.slice(0, 4)
+  for (const symContract of symbolsForNotes) {
+    const rawSym = exportMap.get(symContract.name)
+    if (!rawSym) continue
+    const target = resolveAliasSafe(ts, checker, rawSym)
+    for (const decl of target.declarations ?? []) {
+      let node: tsTypes.Node | undefined = decl
+      while (node && !ts.isSourceFile(node) && !ts.isStatement(node)) {
+        node = node.parent
+      }
+      if (node && ts.isStatement(node)) {
+        const declSf = node.getSourceFile()
+        for (const snippet of extractDeclBehaviorSnippets(declSf, node, symContract.name)) {
+          pushSymBehavior(snippet)
+        }
+      }
+    }
+  }
+  let behaviorNotes: string[]
+  if (requestedSymbols?.length) {
+    const requestedLower = requestedSymbols.map((s) => s.toLowerCase()).filter((s) => s.length >= 3)
+    const structuredOpsRe =
+      /^(?:HTTP routes|Query params|HTTP statuses|HTTP error statuses|CSS custom properties|CSS tokens|DOM selectors|Full tables):/i
+    const structuredOps: string[] = []
+    const matchingInstalled: string[] = []
+    const otherInstalled: string[] = []
+    for (const note of installedBehaviorNotes) {
+      if (structuredOpsRe.test(note)) {
+        structuredOps.push(note)
+        continue
+      }
+      const low = note.toLowerCase()
+      if (requestedLower.some((r) => low.includes(r))) matchingInstalled.push(note)
+      else otherInstalled.push(note)
+    }
+    behaviorNotes = [
+      ...structuredOps,
+      ...symbolBehaviorNotes,
+      ...matchingInstalled,
+      ...otherInstalled,
+    ]
+  } else {
+    // Bare contract: keep explicitly authored guarantees & high-signal notes, then top symbol defaults.
+    behaviorNotes = [...installedBehaviorNotes]
+    for (const note of symbolBehaviorNotes) {
+      const key = note.toLowerCase().slice(0, 64)
+      if (!behaviorNotes.some((existing) => existing.toLowerCase().slice(0, 64) === key)) {
+        behaviorNotes.push(note)
+      }
+    }
+  }
   const topics = extractInstalledReadmeTopics(installedReadme?.text ?? null)
+  const isTypeOnlyTargetedRequest = Boolean(
+    requestedSymbols &&
+    finalSymbols.length > 0 &&
+    finalSymbols.every((s) => s.kind === 'interface' || s.kind === 'type' || s.kind === 'enum'),
+  )
   const exampleTargetSymbols =
-    requestedSymbols && !requestedMembers?.length ? finalSymbols.map((s) => s.name) : undefined
-  const installedExample = !requestedMembers?.length
+    requestedSymbols && !requestedMembers?.length && !isTypeOnlyTargetedRequest
+      ? finalSymbols.map((s) => s.name)
+      : undefined
+  const shouldIncludeExample = !requestedMembers?.length && !isTypeOnlyTargetedRequest
+  const installedExample = shouldIncludeExample
     ? extractInstalledQuickStartExample(
         installedReadme?.text ?? null,
         spec.packageName,
@@ -6801,9 +7667,20 @@ function resolvePackageContractInternal(
         finalSymbols.map((s) => s.importPath),
       )
     : undefined
+  const requestExampleMatchesTargets =
+    !exampleTargetSymbols ||
+    Boolean(
+      request.example?.code &&
+      exampleTargetSymbols.some((sym) =>
+        new RegExp(`\\b${sym.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(
+          request.example!.code,
+        ),
+      ),
+    )
   const validatedRequestExample =
     request.example &&
-    !requestedMembers?.length &&
+    shouldIncludeExample &&
+    requestExampleMatchesTargets &&
     isExampleCompatibleWithTarget(request.example, {
       packageName: spec.packageName,
       importPath: spec.importPath,
@@ -6885,18 +7762,20 @@ function resolvePackageContractInternal(
     omittedExports,
     unresolvedTypes: [...unresolvedTypes].sort(),
     incomplete,
+    ...(priorityRelatedTypes.length > 0 ? { priorityRelatedTypes } : {}),
     cacheKey: scopeKey,
     contentDigest,
     ...(overlayDigest ? { overlayDigest } : {}),
   }
 
-  // Never cache incomplete, mid-install, cross-subpath-merged, or error-only contracts as authoritative.
+  // Never cache incomplete, mid-install, cross-subpath-merged, missing-symbol, or error-only contracts as authoritative.
   const canCacheContract =
     !underActiveInstall &&
     !incomplete &&
     crossSubpathSymbols.size === 0 &&
     !diagnostics.some(
       (d) =>
+        d.code === 'missing_symbol' ||
         d.code === 'no_declarations' ||
         d.code === 'scan_incomplete' ||
         d.code === 'missing_package',
@@ -6918,48 +7797,2679 @@ export async function resolvePackageContractAsync(
   request: PackageContractRequest,
   options: ResolvePackageContractAsyncOptions = {},
 ): Promise<PackageContract> {
-  const io = options.fsImpl ?? fs
-  const fromDir = options.fromDir ?? process.cwd()
-  let contract = resolvePackageContract(request, options)
+  const fromDir = resolve(options.fromDir ?? process.cwd())
+  const overlayDir =
+    options.overlayDir !== undefined ? options.overlayDir : getConfiguredLocalOverlayDir()
+  const spec = normalizePackageSpecifier(request.name, request.subpath, {
+    defaultScope: options.defaultScope,
+  })
+  const inFlightKey = JSON.stringify({
+    fromDir,
+    packageDir: options.packageDir ? resolve(options.packageDir) : '',
+    overlayDir: overlayDir ?? '',
+    packageName: spec.packageName,
+    subpath: spec.subpath,
+    symbols: request.symbols ?? null,
+    members: request.members ?? null,
+    prioritySymbols: request.prioritySymbols ?? null,
+    maxAutoSymbols: request.maxAutoSymbols ?? null,
+    maxDepth: request.maxDepth ?? null,
+    maxReferencedTypes: request.maxReferencedTypes ?? null,
+    conditions: request.conditions ?? null,
+    wiring: request.wiring ?? null,
+    example: request.example ?? null,
+    registryId: overrideObjectId(options.registryPackages),
+    fsId: overrideObjectId(options.fsImpl),
+    installCheckId: overrideObjectId(options.isInstallActive),
+  })
+  const existing = inFlightContractResolutions.get(inFlightKey)
+  if (existing) return existing
 
-  const isComplete = (c: PackageContract): boolean =>
-    (c.source === 'installed' || c.source === 'local-overlay') &&
-    !c.incomplete &&
-    !c.diagnostics.some(
-      (d) =>
-        d.code === 'no_declarations' ||
-        d.code === 'scan_incomplete' ||
-        d.code === 'missing_package',
-    )
+  const run = (async (): Promise<PackageContract> => {
+    const io = options.fsImpl ?? fs
+    let contract = resolvePackageContract(request, options)
 
-  if (isComplete(contract)) return contract
+    const isComplete = (c: PackageContract): boolean =>
+      (c.source === 'installed' || c.source === 'local-overlay') &&
+      !c.incomplete &&
+      !c.diagnostics.some(
+        (d) =>
+          d.code === 'no_declarations' ||
+          d.code === 'scan_incomplete' ||
+          d.code === 'missing_package',
+      )
 
-  const checkActive = (): ActiveProjectInstall | null =>
-    options.isInstallActive
-      ? options.isInstallActive(fromDir)
-      : detectActiveProjectInstall(fromDir, io, { ignoreSelf: options.ignoreSelfLock ?? true })
+    if (isComplete(contract)) return contract
 
-  const active = checkActive()
-  if (!active?.active) return contract
+    const checkActive = (): ActiveProjectInstall | null =>
+      options.isInstallActive
+        ? options.isInstallActive(fromDir)
+        : detectActiveProjectInstall(fromDir, io, { ignoreSelf: options.ignoreSelfLock ?? true })
 
-  // If the resolved package lives OUTSIDE the installing project (e.g. a hoisted/unrelated workspace),
-  // return immediately without waiting on the locked project.
-  if (contract.packageRoot && !isPathInsideDir(contract.packageRoot, active.projectRoot)) {
-    return contract
-  }
+    const active = checkActive()
+    if (!active?.active) return contract
 
-  const waitMs = Math.max(0, options.installWaitMs ?? DEFAULT_INSTALL_WAIT_MS)
-  const pollMs = Math.max(10, options.installPollMs ?? DEFAULT_INSTALL_POLL_MS)
-  const deadline = Date.now() + waitMs
-
-  while (Date.now() < deadline) {
-    await new Promise((r) => setTimeout(r, Math.min(pollMs, Math.max(1, deadline - Date.now()))))
-    const stillActive = checkActive()
-    contract = resolvePackageContract(request, options)
-    if (!stillActive?.active || isComplete(contract)) {
+    // If the resolved package lives OUTSIDE the installing project (e.g. a hoisted/unrelated workspace),
+    // return immediately without waiting on the locked project.
+    if (contract.packageRoot && !isPathInsideDir(contract.packageRoot, active.projectRoot)) {
       return contract
+    }
+
+    const waitMs = Math.max(0, options.installWaitMs ?? DEFAULT_INSTALL_WAIT_MS)
+    const pollMs = Math.max(10, options.installPollMs ?? DEFAULT_INSTALL_POLL_MS)
+    const deadline = Date.now() + waitMs
+
+    while (Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, Math.min(pollMs, Math.max(1, deadline - Date.now()))))
+      const stillActive = checkActive()
+      contract = resolvePackageContract(request, options)
+      if (!stillActive?.active || isComplete(contract)) {
+        return contract
+      }
+    }
+
+    return resolvePackageContract(request, options)
+  })()
+
+  inFlightContractResolutions.set(inFlightKey, run)
+  try {
+    return await run
+  } finally {
+    if (inFlightContractResolutions.get(inFlightKey) === run) {
+      inFlightContractResolutions.delete(inFlightKey)
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Wave 32: `view: "types"` AST comment-stripped declaration view &
+// cross-package missing-symbol owner resolution
+// ---------------------------------------------------------------------------
+
+const inFlightTypesResolutions = new Map<string, Promise<PackageTypesViewResult>>()
+
+const BUILTIN_TYPES_VIEW_NAMES: ReadonlySet<string> = new Set([
+  'AbortSignal',
+  'Application',
+  'Array',
+  'ArrayBuffer',
+  'AsyncGenerator',
+  'AsyncIterable',
+  'Awaited',
+  'BigInt',
+  'Blob',
+  'Boolean',
+  'Buffer',
+  'CSSProperties',
+  'ComponentType',
+  'Date',
+  'Document',
+  'Element',
+  'Error',
+  'ErrorRequestHandler',
+  'Event',
+  'Exclude',
+  'Express',
+  'Extract',
+  'FC',
+  'File',
+  'FormData',
+  'Function',
+  'FunctionComponent',
+  'Generator',
+  'HTMLAttributes',
+  'HTMLButtonElement',
+  'HTMLElement',
+  'HTMLFormElement',
+  'HTMLInputElement',
+  'HTMLSelectElement',
+  'HTMLTextAreaElement',
+  'Headers',
+  'Iterable',
+  'JSX',
+  'Map',
+  'MouseEvent',
+  'NextFunction',
+  'Node',
+  'NonNullable',
+  'Number',
+  'Object',
+  'Omit',
+  'Parameters',
+  'Partial',
+  'Pick',
+  'Promise',
+  'PromiseLike',
+  'React',
+  'ReactElement',
+  'ReactNode',
+  'Readonly',
+  'ReadonlyArray',
+  'ReadonlyMap',
+  'ReadonlySet',
+  'Record',
+  'Ref',
+  'RefObject',
+  'RegExp',
+  'Request',
+  'RequestHandler',
+  'RequestInit',
+  'Required',
+  'Response',
+  'ReturnType',
+  'Router',
+  'Set',
+  'Signal',
+  'String',
+  'Symbol',
+  'SyntheticEvent',
+  'URL',
+  'URLSearchParams',
+  'Uint8Array',
+  'WeakMap',
+  'WeakSet',
+  'ZodAny',
+  'ZodArray',
+  'ZodBoolean',
+  'ZodDate',
+  'ZodDefault',
+  'ZodEffects',
+  'ZodEnum',
+  'ZodLiteral',
+  'ZodNullable',
+  'ZodNumber',
+  'ZodObject',
+  'ZodOptional',
+  'ZodRecord',
+  'ZodSchema',
+  'ZodString',
+  'ZodType',
+  'ZodUnion',
+  'ZodUnknown',
+])
+
+const KNOWN_FRAMEWORK_SUFFIXES: ReadonlyArray<readonly [string, string]> = [
+  ['-react-native', 'react-native'],
+  ['-react', 'react'],
+  ['-vue', 'vue'],
+  ['-svelte', 'svelte'],
+  ['-solid', 'solid'],
+  ['-angular', 'angular'],
+]
+
+/** An external `@molecule/*` type import discovered inside a `.d.ts` file. */
+export interface ExternalTypeImportRef {
+  packageName: string
+  subpath: string
+  importedName: string
+}
+
+/** One comment-stripped AST declaration entry indexed by {@link indexCommentFreeDeclarations}. */
+export interface PrintedAstDeclEntry {
+  name: string
+  kind: ContractSymbolKind
+  statements: string[]
+  path: string
+  importedTypes: Map<string, ExternalTypeImportRef>
+  namespaceImports: Map<string, { packageName: string; subpath: string }>
+  behaviorNotes: string[]
+}
+
+/** Comment-stripped AST declaration index built from `.d.ts` files (or README fallback blocks). */
+export interface PrintedAstIndex {
+  byName: Map<string, PrintedAstDeclEntry>
+  privateByName: Map<string, PrintedAstDeclEntry>
+  aliases: Map<string, string>
+  externalImports: Map<string, ExternalTypeImportRef>
+  namespaceImports: Map<string, { packageName: string; subpath: string }>
+  starReexports: Array<{ packageName: string; subpath: string }>
+  exportOrder: string[]
+}
+
+/** Request payload for {@link resolvePackageTypesView} (`view: "types"`). */
+export interface PackageTypesViewRequest {
+  name: string
+  subpath?: string
+  symbols?: readonly string[]
+  members?: readonly string[]
+  /** Optional expected package version for version-bound continuations. */
+  version?: string
+  /** Target doc byte/char ceiling (defaults to `DOC_ALLOWANCE_TYPES_VIEW`, 9,600). */
+  maxChars?: number
+  /** Optional wiring metadata from registry (verified against installed exports). */
+  wiring?: PackageWiringInfo
+  /** Tool style for continuation hints (`'mcp'` default, `'cli'`, or `'ide'`). */
+  toolStyle?: 'mcp' | 'cli' | 'ide'
+  /** Optional package.json export condition priority order. */
+  conditions?: readonly string[]
+  /** Symbols already delivered in an earlier window (skipped to emit remaining declarations cleanly). */
+  excludeSymbols?: ReadonlySet<string>
+}
+
+/** Options for {@link resolvePackageTypesView} / {@link resolvePackageTypesViewAsync}. */
+export type ResolvePackageTypesOptions = ResolvePackageContractAsyncOptions
+
+/** Structured result returned by {@link resolvePackageTypesView} (`view: "types"`). */
+export interface PackageTypesViewResult {
+  packageName: string
+  importPath: string
+  subpath: string
+  version?: string
+  source: PackageContractSource
+  overlayDigest?: string
+  availableSubpaths: string[]
+  resolvedSubpaths?: Record<string, string>
+  deliveredSymbols: string[]
+  remainingSymbols: string[]
+  omittedReferencedTypes: string[]
+  missingSymbols: string[]
+  missingSymbolOwners?: Record<string, MissingSymbolOwner[]>
+  missingSubpath?: string
+  declarationNote?: string
+  truncated?: boolean
+  nextRequest?: Record<string, unknown>
+  /** Rendered comment-free TypeScript declaration document (zero em-dashes). */
+  doc: string
+  found: boolean
+}
+
+function parseMoleculeSpecifierRef(specifier: string): { packageName: string; subpath: string } {
+  const spec = normalizePackageSpecifier(specifier)
+  if (spec.valid) return { packageName: spec.packageName, subpath: spec.subpath }
+  const parts = specifier.split('/')
+  const packageName = parts.length >= 2 ? `${parts[0]}/${parts[1]}` : specifier
+  const rest = parts.slice(2).join('/')
+  return { packageName, subpath: rest ? `./${rest}` : '.' }
+}
+
+function moleculePackageStack(pkgName: string): 'app' | 'api' | null {
+  if (pkgName.startsWith('@molecule/app-')) return 'app'
+  if (pkgName.startsWith('@molecule/api-')) return 'api'
+  return null
+}
+
+function inferPackageFramework(pkgName: string, meta?: RegistrySymbolMetaLike): string | undefined {
+  if (meta?.framework && meta.framework.trim()) return meta.framework.trim().toLowerCase()
+  for (const [suffix, fw] of KNOWN_FRAMEWORK_SUFFIXES) {
+    if (pkgName.endsWith(suffix)) return fw
+  }
+  return undefined
+}
+
+function isValidTypesTsBlock(ts: TS, code: string): boolean {
+  const sf = ts.createSourceFile(
+    'types-view.d.ts',
+    code,
+    ts.ScriptTarget.Latest,
+    false,
+    ts.ScriptKind.TS,
+  )
+  const diags = (sf as tsTypes.SourceFile & { parseDiagnostics?: readonly tsTypes.Diagnostic[] })
+    .parseDiagnostics
+  return (diags?.length ?? 0) === 0
+}
+
+function trimLinesToByteBudget(text: string, maxBytes: number): string {
+  const lines = text.split('\n')
+  const kept: string[] = []
+  let used = 0
+  for (const line of lines) {
+    const lineBytes = Buffer.byteLength(line, 'utf8')
+    const sepBytes = kept.length > 0 ? 1 : 0
+    if (used + sepBytes + lineBytes > maxBytes) break
+    kept.push(line)
+    used += sepBytes + lineBytes
+  }
+  return kept.join('\n')
+}
+
+/** Extract compact default/throws/output/runtime semantics from the JSDoc leading a declaration statement. */
+function extractDeclBehaviorSnippets(
+  sf: tsTypes.SourceFile,
+  stmt: tsTypes.Statement,
+  name: string,
+): string[] {
+  const trivia = sf.text.slice(stmt.pos, stmt.getStart(sf))
+  const matches = [...trivia.matchAll(/\/\*\*([\s\S]*?)\*\//g)]
+  const rawBlock = matches[matches.length - 1]?.[1]
+  if (!rawBlock) return []
+  const notes: string[] = []
+  const tagNotes: string[] = []
+  const lines = rawBlock.split('\n').map((l) => l.replace(/^\s*\*\s?/, '').trim())
+  const paragraphs: string[] = []
+  let currentPara: string[] = []
+  let currentTag: string[] = []
+  let inExample = false
+  const cleanInline = (raw: string): string =>
+    stripEmDashes(
+      raw
+        .replace(/\{@link\s+([^}|]+?)(?:\|([^}]+))?\}/g, (_, target: string, label?: string) =>
+          (label ?? target).trim(),
+        )
+        .replace(/\s+/g, ' ')
+        .trim(),
+    )
+  const flushTag = (): void => {
+    if (currentTag.length === 0) return
+    const cleaned = cleanInline(currentTag.join(' '))
+    currentTag = []
+    if (cleaned && !/^[^:]{2,72}:\s*$/.test(cleaned)) {
+      tagNotes.push(`${name}: ${formatCompleteBehaviorBullet(cleaned, 280, 420)}`)
+    }
+  }
+  const flushPara = (): void => {
+    if (currentPara.length === 0) return
+    const text = cleanInline(currentPara.join(' '))
+    currentPara = []
+    if (!text) return
+    // Skip empty heading-only stub paragraphs (e.g. `Contract defaults:` with no body).
+    if (/^[^:]{2,72}:\s*$/.test(text)) return
+    paragraphs.push(text)
+  }
+  for (const line of lines) {
+    if (/^@example\b/i.test(line)) {
+      flushPara()
+      flushTag()
+      inExample = true
+      continue
+    }
+    if (/^@(?:throws?|default)\b/i.test(line)) {
+      flushPara()
+      flushTag()
+      inExample = false
+      const cleaned = line.replace(/^@/, '').trim()
+      if (cleaned) currentTag.push(cleaned)
+      continue
+    }
+    if (line.startsWith('@')) {
+      flushPara()
+      flushTag()
+      inExample = /^@remarks\b/i.test(line) ? false : inExample
+      if (!/^@remarks\b/i.test(line)) continue
+      const rest = line.replace(/^@remarks\s*/i, '').trim()
+      if (rest) currentPara.push(rest)
+      continue
+    }
+    if (inExample) continue
+    if (!line) {
+      flushPara()
+      flushTag()
+      continue
+    }
+    if (currentTag.length > 0) {
+      currentTag.push(line)
+      continue
+    }
+    if (/^[-*]\s+/.test(line)) {
+      flushPara()
+      currentPara.push(line.replace(/^[-*]\s+/, ''))
+      continue
+    }
+    currentPara.push(line)
+  }
+  flushPara()
+  flushTag()
+
+  const BEHAVIOR_DECL_SIGNAL_RE =
+    /\b(?:default(?:s|\s+to)?|throws?|rejects?|fail(?:s|ure|ed)?|policy|omit(?:s|ted)?|offline|provider-missing|provider|register|bond|strict|contained|validat\w*|401|403|404|minWords|maxWords|maxCharacters|maxAttempts|attempts|sentences?|heading|includeLead|lead|unconditional|conditional|emits?|writes?|provenance|summaries|transcripts?|follow|tap|accent|slot|order|rem|gutter|measure|gap|panel|relocat\w*|moves?|restores?|hidden|space-separated|data-mn-|metadata|system\s+prompt|clean\w*|normaliz\w*|strip(?:s|ped|ping)?|unwrap(?:s|ped|ping)?|retries?|retry|cache|warm|cold|keyless)\b/i
+
+  const highSignalParas = paragraphs.filter((p) => BEHAVIOR_DECL_SIGNAL_RE.test(p))
+  if (highSignalParas.length > 0) {
+    // Combine distinct high-signal paragraphs cleanly without slicing mid-sentence.
+    const primary = highSignalParas[0]!
+    const secondary = highSignalParas.length > 1 ? highSignalParas[1]! : ''
+    const mergedFirstTwo = Boolean(secondary && primary.length < 180)
+    const combined = mergedFirstTwo ? `${primary} ${secondary}` : primary
+    notes.push(
+      `${name}: ${formatCompleteBehaviorBullet(combined, BEHAVIOR_BULLET_MAX_CHARS, BEHAVIOR_SINGLE_SENTENCE_MAX_CHARS)}`,
+    )
+    const nextPara = mergedFirstTwo ? highSignalParas[2] : highSignalParas[1]
+    if (nextPara) {
+      notes.push(
+        `${name}: ${formatCompleteBehaviorBullet(nextPara, BEHAVIOR_BULLET_MAX_CHARS, BEHAVIOR_SINGLE_SENTENCE_MAX_CHARS)}`,
+      )
+    }
+  }
+  for (const tn of tagNotes) {
+    if (notes.length >= 3) break
+    notes.push(tn)
+  }
+  return notes
+}
+
+function extractReadmeDeclarationFiles(
+  readme?: string | null,
+): Array<{ path: string; text: string }> {
+  if (!readme) return []
+  const out: Array<{ path: string; text: string }> = []
+  const re = /```(?:ts|tsx|typescript)\s*\n([\s\S]*?)```/gi
+  let idx = 0
+  let m: RegExpExecArray | null
+  while ((m = re.exec(readme)) !== null) {
+    const body = m[1]?.trim() ?? ''
+    if (!body) continue
+    if (
+      /\b(?:export\s+)?(?:declare\s+)?(?:interface|type|function|class|enum|const)\b/.test(body)
+    ) {
+      out.push({ path: `README#block-${++idx}.d.ts`, text: body })
+    }
+  }
+  return out
+}
+
+function normalizePrintedStatement(ts: TS, raw: string, stmt: tsTypes.Statement): string {
+  let printed = stripEmDashes(
+    raw.replace(/^((?: {4})+)/gm, (indent) => ' '.repeat(indent.length / 2)).trim(),
+  )
+  if (
+    ts.isTypeAliasDeclaration(stmt) &&
+    isLiteralUnionOrEnumDeclaration(printed) &&
+    printed.includes('\n')
+  ) {
+    const compact = printed
+      .replace(/\s*\n\s*\|\s*/g, ' | ')
+      .replace(/\s*=\s*\|\s*/g, ' = ')
+      .replace(/\s+/g, ' ')
+      .trim()
+    if (isLiteralUnionOrEnumDeclaration(compact) && isValidTypesTsBlock(ts, compact)) {
+      printed = compact
+    }
+  }
+  return printed
+}
+
+interface ParsedDeclFileInfo {
+  filePath: string
+  exported: Map<string, PrintedAstDeclEntry>
+  priv: Map<string, PrintedAstDeclEntry>
+  exportOrder: string[]
+  localAliases: Map<string, string>
+  localStarReexports: string[]
+  localNamedReexports: Array<{ exported: string; local: string; fromFile: string }>
+  localImports: string[]
+  externalImports: Map<string, ExternalTypeImportRef>
+  namespaceImports: Map<string, { packageName: string; subpath: string }>
+  externalStarReexports: Array<{ packageName: string; subpath: string }>
+  externalNamedReexports: Array<{ exported: string; ref: ExternalTypeImportRef }>
+}
+
+function resolveRelativeDeclFile(
+  realPkgRoot: string,
+  fromFile: string,
+  specifier: string,
+  io: typeof fs,
+): string | undefined {
+  const fromDir = dirname(fromFile)
+  const rawTarget = resolve(fromDir, specifier)
+  const relFromRoot = relative(realPkgRoot, rawTarget)
+  if (
+    !relFromRoot ||
+    relFromRoot === '..' ||
+    relFromRoot.startsWith(`..${sep}`) ||
+    isAbsolute(relFromRoot)
+  ) {
+    return undefined
+  }
+  const candidates: string[] = []
+  if (/\.(?:d\.ts|d\.mts|d\.cts)$/.test(relFromRoot)) {
+    candidates.push(relFromRoot)
+  } else if (relFromRoot.endsWith('.mjs')) {
+    candidates.push(relFromRoot.slice(0, -4) + '.d.mts', relFromRoot.slice(0, -4) + '.d.ts')
+  } else if (relFromRoot.endsWith('.cjs')) {
+    candidates.push(relFromRoot.slice(0, -4) + '.d.cts', relFromRoot.slice(0, -4) + '.d.ts')
+  } else if (relFromRoot.endsWith('.js')) {
+    candidates.push(relFromRoot.slice(0, -3) + '.d.ts', relFromRoot.slice(0, -3) + '.d.mts')
+  } else {
+    candidates.push(
+      `${relFromRoot}.d.ts`,
+      `${relFromRoot}.d.mts`,
+      `${relFromRoot}/index.d.ts`,
+      `${relFromRoot}/index.d.mts`,
+    )
+  }
+  for (const rel of candidates) {
+    const checked = confineDeclarationFile(realPkgRoot, rel, io)
+    if (checked.path) return checked.path
+  }
+  return undefined
+}
+
+function parseSingleDeclFileCommentFree(
+  ts: TS,
+  filePath: string,
+  text: string,
+  printer: tsTypes.Printer,
+  resolveLocalRel?: (specifier: string) => string | undefined,
+): ParsedDeclFileInfo {
+  const sf = ts.createSourceFile(filePath, text, ts.ScriptTarget.Latest, true)
+  const exported = new Map<string, PrintedAstDeclEntry>()
+  const priv = new Map<string, PrintedAstDeclEntry>()
+  const exportOrder: string[] = []
+  const localAliases = new Map<string, string>()
+  const localStarReexports: string[] = []
+  const localNamedReexports: Array<{ exported: string; local: string; fromFile: string }> = []
+  const localImports: string[] = []
+  const externalImports = new Map<string, ExternalTypeImportRef>()
+  const namespaceImports = new Map<string, { packageName: string; subpath: string }>()
+  const externalStarReexports: Array<{ packageName: string; subpath: string }> = []
+  const externalNamedReexports: Array<{ exported: string; ref: ExternalTypeImportRef }> = []
+  const sameFileNamedExports: Array<{ exported: string; local: string }> = []
+
+  const record = (entry: PrintedAstDeclEntry, isExp: boolean): void => {
+    if (!isExp) {
+      const ex = priv.get(entry.name)
+      if (!ex) {
+        priv.set(entry.name, entry)
+      } else {
+        for (const s of entry.statements) {
+          if (!ex.statements.includes(s)) ex.statements.push(s)
+        }
+      }
+      return
+    }
+    const existing = exported.get(entry.name)
+    if (!existing) {
+      exported.set(entry.name, entry)
+      exportOrder.push(entry.name)
+      return
+    }
+    if (
+      existing.kind === entry.kind &&
+      (entry.kind === 'function' ||
+        entry.kind === 'component' ||
+        entry.kind === 'hook' ||
+        entry.kind === 'interface' ||
+        entry.kind === 'class')
+    ) {
+      for (const s of entry.statements) {
+        if (!existing.statements.includes(s)) existing.statements.push(s)
+      }
+      for (const [k, v] of entry.importedTypes) existing.importedTypes.set(k, v)
+      for (const [k, v] of entry.namespaceImports) existing.namespaceImports.set(k, v)
+      for (const note of entry.behaviorNotes) {
+        if (!existing.behaviorNotes.includes(note)) existing.behaviorNotes.push(note)
+      }
     }
   }
 
-  return resolvePackageContract(request, options)
+  for (const stmt of sf.statements) {
+    if (ts.isImportDeclaration(stmt) && ts.isStringLiteral(stmt.moduleSpecifier)) {
+      const mod = stmt.moduleSpecifier.text
+      if (mod.startsWith('@molecule/')) {
+        const ref = parseMoleculeSpecifierRef(mod)
+        const nb = stmt.importClause?.namedBindings
+        if (nb && ts.isNamedImports(nb)) {
+          for (const el of nb.elements) {
+            const localName = el.name.text
+            const importedName = el.propertyName ? el.propertyName.text : localName
+            externalImports.set(localName, { ...ref, importedName })
+          }
+        } else if (nb && ts.isNamespaceImport(nb)) {
+          namespaceImports.set(nb.name.text, ref)
+        }
+      } else if (mod.startsWith('.') && resolveLocalRel) {
+        const resolved = resolveLocalRel(mod)
+        if (resolved && !localImports.includes(resolved)) localImports.push(resolved)
+      }
+    }
+  }
+
+  const printNode = (node: tsTypes.Node): string =>
+    printer.printNode(ts.EmitHint.Unspecified, node, sf).trim()
+
+  for (const stmt of sf.statements) {
+    if (ts.isExportDeclaration(stmt)) {
+      const fromMod =
+        stmt.moduleSpecifier && ts.isStringLiteral(stmt.moduleSpecifier)
+          ? stmt.moduleSpecifier.text
+          : null
+      if (!stmt.exportClause && fromMod) {
+        if (fromMod.startsWith('@molecule/')) {
+          const ref = parseMoleculeSpecifierRef(fromMod)
+          if (
+            !externalStarReexports.some(
+              (r) => r.packageName === ref.packageName && r.subpath === ref.subpath,
+            )
+          ) {
+            externalStarReexports.push(ref)
+          }
+        } else if (fromMod.startsWith('.') && resolveLocalRel) {
+          const resolved = resolveLocalRel(fromMod)
+          if (resolved && !localStarReexports.includes(resolved)) {
+            localStarReexports.push(resolved)
+          }
+        }
+        continue
+      }
+      if (
+        stmt.exportClause &&
+        ts.isNamespaceExport(stmt.exportClause) &&
+        fromMod?.startsWith('@molecule/')
+      ) {
+        namespaceImports.set(stmt.exportClause.name.text, parseMoleculeSpecifierRef(fromMod))
+        continue
+      }
+      if (stmt.exportClause && ts.isNamedExports(stmt.exportClause)) {
+        for (const el of stmt.exportClause.elements) {
+          const expName = el.name.text
+          const locName = el.propertyName ? el.propertyName.text : expName
+          if (fromMod?.startsWith('@molecule/')) {
+            const ref = parseMoleculeSpecifierRef(fromMod)
+            externalNamedReexports.push({
+              exported: expName,
+              ref: { ...ref, importedName: locName },
+            })
+          } else if (fromMod?.startsWith('.') && resolveLocalRel) {
+            const resolved = resolveLocalRel(fromMod)
+            if (resolved) {
+              localNamedReexports.push({ exported: expName, local: locName, fromFile: resolved })
+            }
+          } else {
+            sameFileNamedExports.push({ exported: expName, local: locName })
+            if (locName !== expName) localAliases.set(expName, locName)
+          }
+        }
+        continue
+      }
+    }
+
+    const isExp =
+      ts.canHaveModifiers(stmt) &&
+      Boolean(ts.getModifiers(stmt)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword))
+
+    if (ts.isFunctionDeclaration(stmt) && stmt.name) {
+      const name = stmt.name.text
+      const printed = normalizePrintedStatement(ts, printNode(stmt), stmt)
+      if (printed && isValidTypesTsBlock(ts, printed)) {
+        const kind: ContractSymbolKind = /^use[A-Z]/.test(name)
+          ? 'hook'
+          : /^[A-Z]/.test(name)
+            ? 'component'
+            : 'function'
+        record(
+          {
+            name,
+            kind,
+            statements: [printed],
+            path: filePath,
+            importedTypes: new Map(externalImports),
+            namespaceImports: new Map(namespaceImports),
+            behaviorNotes: extractDeclBehaviorSnippets(sf, stmt, name),
+          },
+          isExp,
+        )
+      }
+    } else if (ts.isInterfaceDeclaration(stmt)) {
+      const name = stmt.name.text
+      const printed = normalizePrintedStatement(ts, printNode(stmt), stmt)
+      if (printed && isValidTypesTsBlock(ts, printed)) {
+        record(
+          {
+            name,
+            kind: 'interface',
+            statements: [printed],
+            path: filePath,
+            importedTypes: new Map(externalImports),
+            namespaceImports: new Map(namespaceImports),
+            behaviorNotes: extractDeclBehaviorSnippets(sf, stmt, name),
+          },
+          isExp,
+        )
+      }
+    } else if (ts.isTypeAliasDeclaration(stmt)) {
+      const name = stmt.name.text
+      const printed = normalizePrintedStatement(ts, printNode(stmt), stmt)
+      if (printed && isValidTypesTsBlock(ts, printed)) {
+        record(
+          {
+            name,
+            kind: 'type',
+            statements: [printed],
+            path: filePath,
+            importedTypes: new Map(externalImports),
+            namespaceImports: new Map(namespaceImports),
+            behaviorNotes: extractDeclBehaviorSnippets(sf, stmt, name),
+          },
+          isExp,
+        )
+      }
+    } else if (ts.isClassDeclaration(stmt) && stmt.name) {
+      const name = stmt.name.text
+      const printed = normalizePrintedStatement(ts, printNode(stmt), stmt)
+      if (printed && isValidTypesTsBlock(ts, printed)) {
+        record(
+          {
+            name,
+            kind: 'class',
+            statements: [printed],
+            path: filePath,
+            importedTypes: new Map(externalImports),
+            namespaceImports: new Map(namespaceImports),
+            behaviorNotes: extractDeclBehaviorSnippets(sf, stmt, name),
+          },
+          isExp,
+        )
+      }
+    } else if (ts.isEnumDeclaration(stmt)) {
+      const name = stmt.name.text
+      const printed = normalizePrintedStatement(ts, printNode(stmt), stmt)
+      if (printed && isValidTypesTsBlock(ts, printed)) {
+        record(
+          {
+            name,
+            kind: 'enum',
+            statements: [printed],
+            path: filePath,
+            importedTypes: new Map(externalImports),
+            namespaceImports: new Map(namespaceImports),
+            behaviorNotes: extractDeclBehaviorSnippets(sf, stmt, name),
+          },
+          isExp,
+        )
+      }
+    } else if (ts.isVariableStatement(stmt)) {
+      const decls = stmt.declarationList.declarations
+      const firstDecl = decls[0]
+      if (decls.length === 1 && firstDecl && ts.isIdentifier(firstDecl.name)) {
+        const name = firstDecl.name.text
+        const isLongLiteral =
+          firstDecl.type &&
+          ts.isLiteralTypeNode(firstDecl.type) &&
+          ts.isStringLiteral(firstDecl.type.literal) &&
+          firstDecl.type.literal.text.length > 120
+        const printed = isLongLiteral
+          ? `${isExp ? 'export ' : ''}declare const ${name}: string;`
+          : normalizePrintedStatement(ts, printNode(stmt), stmt)
+        if (printed && isValidTypesTsBlock(ts, printed)) {
+          const isComp =
+            /^[A-Z]/.test(name) &&
+            /ForwardRefExoticComponent|MemoExoticComponent|ComponentType|FC</.test(printed)
+          const kind: ContractSymbolKind = isComp
+            ? 'component'
+            : /^use[A-Z]/.test(name)
+              ? 'hook'
+              : 'const'
+          record(
+            {
+              name,
+              kind,
+              statements: [printed],
+              path: filePath,
+              importedTypes: new Map(externalImports),
+              namespaceImports: new Map(namespaceImports),
+              behaviorNotes: extractDeclBehaviorSnippets(sf, stmt, name),
+            },
+            isExp,
+          )
+        }
+      } else {
+        for (const decl of decls) {
+          if (!ts.isIdentifier(decl.name)) continue
+          const name = decl.name.text
+          const declPrinted = stripEmDashes(printNode(decl))
+          const candidate = `${isExp ? 'export ' : ''}declare const ${declPrinted}${declPrinted.endsWith(';') ? '' : ';'}`
+          if (isValidTypesTsBlock(ts, candidate)) {
+            record(
+              {
+                name,
+                kind: 'const',
+                statements: [candidate],
+                path: filePath,
+                importedTypes: new Map(externalImports),
+                namespaceImports: new Map(namespaceImports),
+                behaviorNotes: extractDeclBehaviorSnippets(sf, stmt, name),
+              },
+              isExp,
+            )
+          }
+        }
+      }
+    } else if (ts.isModuleDeclaration(stmt) && ts.isIdentifier(stmt.name)) {
+      const name = stmt.name.text
+      const printed = normalizePrintedStatement(ts, printNode(stmt), stmt)
+      if (printed && isValidTypesTsBlock(ts, printed)) {
+        record(
+          {
+            name,
+            kind: 'namespace',
+            statements: [printed],
+            path: filePath,
+            importedTypes: new Map(externalImports),
+            namespaceImports: new Map(namespaceImports),
+            behaviorNotes: extractDeclBehaviorSnippets(sf, stmt, name),
+          },
+          isExp,
+        )
+      }
+    }
+  }
+
+  for (const { exported: expName, local: locName } of sameFileNamedExports) {
+    if (exported.has(expName)) continue
+    const privEntry = priv.get(locName)
+    if (!privEntry) continue
+    exported.set(expName, {
+      ...privEntry,
+      name: expName,
+      statements: privEntry.statements.map((s) => (/^export\b/.test(s) ? s : `export ${s}`)),
+    })
+    exportOrder.push(expName)
+  }
+
+  return {
+    filePath,
+    exported,
+    priv,
+    exportOrder,
+    localAliases,
+    localStarReexports,
+    localNamedReexports,
+    localImports,
+    externalImports,
+    namespaceImports,
+    externalStarReexports,
+    externalNamedReexports,
+  }
+}
+
+/**
+ * Parse `.d.ts` files (or README fallback code blocks) with TypeScript's AST and print every
+ * declaration cleanly stripped of JSDoc comments via `ts.createPrinter({ removeComments: true })`,
+ * preserving overloads, generics, optionality, literal unions, inheritance, and re-exports.
+ */
+export function indexCommentFreeDeclarations(
+  declarations: ReadonlyArray<{ path: string; text: string }>,
+  readme?: string | null,
+  preferredDtsPath?: string,
+): PrintedAstIndex {
+  const ts = loadTypeScript()
+  const printer = ts.createPrinter({ removeComments: true })
+  const byName = new Map<string, PrintedAstDeclEntry>()
+  const privateByName = new Map<string, PrintedAstDeclEntry>()
+  const aliases = new Map<string, string>()
+  const externalImports = new Map<string, ExternalTypeImportRef>()
+  const namespaceImports = new Map<string, { packageName: string; subpath: string }>()
+  const starReexports: Array<{ packageName: string; subpath: string }> = []
+  const exportOrder: string[] = []
+
+  const preferNative = Boolean(preferredDtsPath && /\.native\.d\.ts$/i.test(preferredDtsPath))
+  const files: Array<{ path: string; text: string }> =
+    declarations.length > 0
+      ? [...declarations].sort((a, b) => {
+          if (preferredDtsPath) {
+            if (a.path === preferredDtsPath && b.path !== preferredDtsPath) return -1
+            if (b.path === preferredDtsPath && a.path !== preferredDtsPath) return 1
+          }
+          if (!preferNative) {
+            const aNative = /\.native\.d\.ts$/i.test(a.path) ? 1 : 0
+            const bNative = /\.native\.d\.ts$/i.test(b.path) ? 1 : 0
+            if (aNative !== bNative) return aNative - bNative
+          }
+          return a.path.localeCompare(b.path)
+        })
+      : extractReadmeDeclarationFiles(readme)
+
+  const mergeExport = (entry: PrintedAstDeclEntry): void => {
+    const existing = byName.get(entry.name)
+    if (!existing) {
+      byName.set(entry.name, {
+        ...entry,
+        statements: [...entry.statements],
+        importedTypes: new Map(entry.importedTypes),
+        namespaceImports: new Map(entry.namespaceImports),
+        behaviorNotes: [...entry.behaviorNotes],
+      })
+      exportOrder.push(entry.name)
+      return
+    }
+    if (
+      existing.kind === entry.kind &&
+      (entry.kind === 'function' ||
+        entry.kind === 'component' ||
+        entry.kind === 'hook' ||
+        entry.kind === 'interface' ||
+        entry.kind === 'class')
+    ) {
+      for (const s of entry.statements) {
+        if (!existing.statements.includes(s)) existing.statements.push(s)
+      }
+      for (const [k, v] of entry.importedTypes) existing.importedTypes.set(k, v)
+      for (const [k, v] of entry.namespaceImports) existing.namespaceImports.set(k, v)
+      for (const note of entry.behaviorNotes) {
+        if (!existing.behaviorNotes.includes(note)) existing.behaviorNotes.push(note)
+      }
+    }
+  }
+
+  for (const file of files) {
+    const parsed = parseSingleDeclFileCommentFree(ts, file.path, file.text, printer)
+    for (const [k, v] of parsed.externalImports) {
+      if (!externalImports.has(k)) externalImports.set(k, v)
+    }
+    for (const [k, v] of parsed.namespaceImports) {
+      if (!namespaceImports.has(k)) namespaceImports.set(k, v)
+    }
+    for (const ref of parsed.externalStarReexports) {
+      if (
+        !starReexports.some((r) => r.packageName === ref.packageName && r.subpath === ref.subpath)
+      ) {
+        starReexports.push(ref)
+      }
+    }
+    for (const { exported: expName, ref } of parsed.externalNamedReexports) {
+      externalImports.set(expName, ref)
+      if (!exportOrder.includes(expName)) exportOrder.push(expName)
+    }
+    for (const [alias, target] of parsed.localAliases) aliases.set(alias, target)
+    for (const name of parsed.exportOrder) {
+      const entry = parsed.exported.get(name)
+      if (entry) mergeExport(entry)
+    }
+    for (const [name, entry] of parsed.priv) {
+      if (!privateByName.has(name)) privateByName.set(name, entry)
+    }
+  }
+
+  return {
+    byName,
+    privateByName,
+    aliases,
+    externalImports,
+    namespaceImports,
+    starReexports,
+    exportOrder,
+  }
+}
+
+/**
+ * Graph-confined AST declaration indexer starting from a concrete subpath entry `.d.ts` file:
+ * follows relative `export * from` and `export { ... } from` edges strictly inside `realPkgRoot`
+ * so root and subpath export surfaces stay accurately isolated while local imported helper types
+ * remain available in `privateByName` for `### Referenced types`.
+ */
+function indexCommentFreeDeclarationsFromEntry(
+  ts: TS,
+  realPkgRoot: string,
+  entryFile: string,
+  io: typeof fs,
+  fileCache: Map<string, ParsedDeclFileInfo>,
+): { index: PrintedAstIndex; entryText: string } {
+  const printer = ts.createPrinter({ removeComments: true })
+  let bytesBudget = 4 * 1024 * 1024
+  let filesBudget = 200
+
+  const loadFile = (absPath: string): ParsedDeclFileInfo | null => {
+    const cached = fileCache.get(absPath)
+    if (cached) return cached
+    if (filesBudget <= 0 || bytesBudget <= 0) return null
+    try {
+      const stat = io.statSync(absPath)
+      if (!stat.isFile() || stat.size > Math.min(MAX_SINGLE_FILE_BYTES, bytesBudget)) return null
+      const text = io.readFileSync(absPath, 'utf8')
+      bytesBudget -= stat.size
+      filesBudget--
+      const parsed = parseSingleDeclFileCommentFree(ts, absPath, text, printer, (spec) =>
+        resolveRelativeDeclFile(realPkgRoot, absPath, spec, io),
+      )
+      fileCache.set(absPath, parsed)
+      return parsed
+    } catch (_error) {
+      return null
+    }
+  }
+
+  const byName = new Map<string, PrintedAstDeclEntry>()
+  const privateByName = new Map<string, PrintedAstDeclEntry>()
+  const aliases = new Map<string, string>()
+  const externalImports = new Map<string, ExternalTypeImportRef>()
+  const namespaceImports = new Map<string, { packageName: string; subpath: string }>()
+  const starReexports: Array<{ packageName: string; subpath: string }> = []
+  const exportOrder: string[] = []
+  const visitedForFull = new Set<string>()
+  const visitedForPrivate = new Set<string>()
+
+  const mergeExport = (name: string, entry: PrintedAstDeclEntry): void => {
+    const existing = byName.get(name)
+    if (!existing) {
+      byName.set(name, {
+        ...entry,
+        name,
+        statements: [...entry.statements],
+        importedTypes: new Map(entry.importedTypes),
+        namespaceImports: new Map(entry.namespaceImports),
+        behaviorNotes: [...entry.behaviorNotes],
+      })
+      if (!exportOrder.includes(name)) exportOrder.push(name)
+      return
+    }
+    if (
+      existing.kind === entry.kind &&
+      (entry.kind === 'function' ||
+        entry.kind === 'component' ||
+        entry.kind === 'hook' ||
+        entry.kind === 'interface' ||
+        entry.kind === 'class')
+    ) {
+      for (const s of entry.statements) {
+        if (!existing.statements.includes(s)) existing.statements.push(s)
+      }
+      for (const [k, v] of entry.importedTypes) existing.importedTypes.set(k, v)
+      for (const [k, v] of entry.namespaceImports) existing.namespaceImports.set(k, v)
+      for (const note of entry.behaviorNotes) {
+        if (!existing.behaviorNotes.includes(note)) existing.behaviorNotes.push(note)
+      }
+    }
+  }
+
+  const recordPrivateFromFile = (absPath: string, depth: number): void => {
+    if (depth > 3 || visitedForPrivate.has(absPath)) return
+    visitedForPrivate.add(absPath)
+    const parsed = loadFile(absPath)
+    if (!parsed) return
+    for (const [k, v] of parsed.externalImports) {
+      if (!externalImports.has(k)) externalImports.set(k, v)
+    }
+    for (const [k, v] of parsed.namespaceImports) {
+      if (!namespaceImports.has(k)) namespaceImports.set(k, v)
+    }
+    for (const [k, v] of parsed.exported) {
+      if (!privateByName.has(k)) privateByName.set(k, v)
+    }
+    for (const [k, v] of parsed.priv) {
+      if (!privateByName.has(k)) privateByName.set(k, v)
+    }
+    for (const imp of parsed.localImports) {
+      recordPrivateFromFile(imp, depth + 1)
+    }
+  }
+
+  const lookupInFile = (
+    absPath: string,
+    targetName: string,
+    seen: Set<string>,
+  ):
+    | { entry: PrintedAstDeclEntry; aliasOf?: string }
+    | { externalRef: ExternalTypeImportRef }
+    | null => {
+    const key = `${absPath}\0${targetName}`
+    if (seen.has(key)) return null
+    seen.add(key)
+    const parsed = loadFile(absPath)
+    if (!parsed) return null
+    const direct = parsed.exported.get(targetName)
+    if (direct) return { entry: direct }
+    const localTarget = parsed.localAliases.get(targetName)
+    if (localTarget) {
+      const aliased = parsed.exported.get(localTarget) ?? parsed.priv.get(localTarget)
+      if (aliased) return { entry: aliased, aliasOf: localTarget }
+    }
+    for (const named of parsed.localNamedReexports) {
+      if (named.exported !== targetName) continue
+      const hit = lookupInFile(named.fromFile, named.local, seen)
+      if (hit) {
+        if ('entry' in hit && named.local !== targetName && !hit.aliasOf) {
+          return { entry: hit.entry, aliasOf: named.local }
+        }
+        return hit
+      }
+    }
+    for (const ext of parsed.externalNamedReexports) {
+      if (ext.exported === targetName) return { externalRef: ext.ref }
+    }
+    for (const starFile of parsed.localStarReexports) {
+      const hit = lookupInFile(starFile, targetName, seen)
+      if (hit) return hit
+    }
+    return null
+  }
+
+  const walkExports = (absPath: string): void => {
+    if (visitedForFull.has(absPath)) return
+    visitedForFull.add(absPath)
+    const parsed = loadFile(absPath)
+    if (!parsed) return
+    for (const [k, v] of parsed.externalImports) {
+      if (!externalImports.has(k)) externalImports.set(k, v)
+    }
+    for (const [k, v] of parsed.namespaceImports) {
+      if (!namespaceImports.has(k)) namespaceImports.set(k, v)
+    }
+    for (const ref of parsed.externalStarReexports) {
+      if (
+        !starReexports.some((r) => r.packageName === ref.packageName && r.subpath === ref.subpath)
+      ) {
+        starReexports.push(ref)
+      }
+    }
+    for (const { exported: expName, ref } of parsed.externalNamedReexports) {
+      externalImports.set(expName, ref)
+      if (!exportOrder.includes(expName)) exportOrder.push(expName)
+    }
+    for (const [alias, target] of parsed.localAliases) aliases.set(alias, target)
+    for (const name of parsed.exportOrder) {
+      const entry = parsed.exported.get(name)
+      if (entry) mergeExport(name, entry)
+    }
+    for (const [name, entry] of parsed.priv) {
+      if (!privateByName.has(name)) privateByName.set(name, entry)
+    }
+    for (const named of parsed.localNamedReexports) {
+      const hit = lookupInFile(named.fromFile, named.local, new Set<string>())
+      if (!hit) continue
+      if ('externalRef' in hit) {
+        externalImports.set(named.exported, hit.externalRef)
+        if (!exportOrder.includes(named.exported)) exportOrder.push(named.exported)
+      } else {
+        mergeExport(named.exported, hit.entry)
+        if (named.local !== named.exported) aliases.set(named.exported, named.local)
+      }
+      recordPrivateFromFile(named.fromFile, 0)
+    }
+    for (const starFile of parsed.localStarReexports) {
+      walkExports(starFile)
+    }
+    for (const imp of parsed.localImports) {
+      recordPrivateFromFile(imp, 0)
+    }
+  }
+
+  let entryText: string
+  try {
+    entryText = io.readFileSync(entryFile, 'utf8')
+  } catch (_error) {
+    entryText = ''
+  }
+  walkExports(entryFile)
+
+  return {
+    index: {
+      byName,
+      privateByName,
+      aliases,
+      externalImports,
+      namespaceImports,
+      starReexports,
+      exportOrder,
+    },
+    entryText,
+  }
+}
+
+interface ReferencedTypeTarget {
+  localName: string
+  targetName: string
+  targetPackage?: string
+  targetSubpath?: string
+}
+
+function referencedTypeTargetsFromDecl(
+  declaration: string,
+  selfName: string,
+  namespaceImports?: ReadonlyMap<string, { packageName: string; subpath: string }>,
+  importedTypes?: ReadonlyMap<string, ExternalTypeImportRef>,
+): ReferencedTypeTarget[] {
+  const out: ReferencedTypeTarget[] = []
+  const seen = new Set<string>()
+  const push = (target: ReferencedTypeTarget): void => {
+    if (!target.targetName || BUILTIN_TYPES_VIEW_NAMES.has(target.targetName)) return
+    if (target.targetName.startsWith('$Zod')) return
+    if (!target.targetPackage && target.targetName === selfName) return
+    const key = `${target.targetPackage ?? ''}:${target.targetSubpath ?? ''}:${target.targetName}`
+    if (seen.has(key)) return
+    seen.add(key)
+    out.push(target)
+  }
+
+  let code = declaration.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, ' ')
+  code = code.replace(
+    /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)\s*\.\s*([A-Za-z_$][A-Za-z0-9_$]*)/g,
+    (_full, spec: string, sym: string) => {
+      if (spec.startsWith('@molecule/') && /^[A-Z]/.test(sym)) {
+        const ref = parseMoleculeSpecifierRef(spec)
+        push({
+          localName: `${ref.packageName}:${sym}`,
+          targetName: sym,
+          targetPackage: ref.packageName,
+          targetSubpath: ref.subpath,
+        })
+      }
+      return ' '
+    },
+  )
+  code = code.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, ' ')
+
+  if (namespaceImports && namespaceImports.size > 0) {
+    code = code.replace(
+      /\b([A-Za-z_$][A-Za-z0-9_$]*)\s*\.\s*([A-Z][A-Za-z0-9_$]*)\b/g,
+      (full, ns: string, sym: string) => {
+        const ref = namespaceImports.get(ns)
+        if (!ref) return full
+        push({
+          localName: `${ns}.${sym}`,
+          targetName: sym,
+          targetPackage: ref.packageName,
+          targetSubpath: ref.subpath,
+        })
+        return ' '
+      },
+    )
+  }
+
+  for (const match of code.matchAll(/\b([A-Z][A-Za-z0-9_$]*)\b/g)) {
+    const id = match[1]!
+    if (namespaceImports?.has(id)) continue
+    const ext = importedTypes?.get(id)
+    if (ext) {
+      push({
+        localName: id,
+        targetName: ext.importedName,
+        targetPackage: ext.packageName,
+        targetSubpath: ext.subpath,
+      })
+    } else {
+      push({ localName: id, targetName: id })
+    }
+  }
+  return out
+}
+
+/** Narrow an interface or object type alias AST declaration to explicitly requested member names. */
+function narrowDeclarationToMembers(
+  ts: TS,
+  declaration: string,
+  memberFilter: ReadonlySet<string>,
+): string | null {
+  const sf = ts.createSourceFile('narrow.d.ts', declaration, ts.ScriptTarget.Latest, true)
+  const parseDiags = (
+    sf as tsTypes.SourceFile & { parseDiagnostics?: readonly tsTypes.Diagnostic[] }
+  ).parseDiagnostics
+  if ((parseDiags?.length ?? 0) > 0 || sf.statements.length !== 1) return null
+  const stmt = sf.statements[0]!
+  let members: tsTypes.NodeArray<tsTypes.TypeElement> | null = null
+  let openBracePos = -1
+  let closeBracePos = -1
+  if (ts.isInterfaceDeclaration(stmt)) {
+    members = stmt.members
+    const openTok = stmt.getChildren(sf).find((c) => c.kind === ts.SyntaxKind.OpenBraceToken)
+    const closeTok = stmt.getChildren(sf).find((c) => c.kind === ts.SyntaxKind.CloseBraceToken)
+    if (openTok && closeTok) {
+      openBracePos = openTok.getStart(sf)
+      closeBracePos = closeTok.getStart(sf)
+    }
+  } else if (ts.isTypeAliasDeclaration(stmt) && ts.isTypeLiteralNode(stmt.type)) {
+    members = stmt.type.members
+    openBracePos = stmt.type.getStart(sf)
+    closeBracePos = stmt.type.getEnd() - 1
+  }
+  if (!members || members.length === 0 || openBracePos < 0 || closeBracePos <= openBracePos) {
+    return null
+  }
+  const matched: string[] = []
+  let omittedCount = 0
+  for (const member of members) {
+    let mName = ''
+    if (member.name) {
+      if (ts.isIdentifier(member.name) || ts.isPrivateIdentifier(member.name)) {
+        mName = member.name.text
+      } else if (ts.isStringLiteral(member.name) || ts.isNumericLiteral(member.name)) {
+        mName = member.name.text
+      }
+    }
+    if (mName && memberFilter.has(mName)) {
+      const raw = declaration.slice(member.getStart(sf, false), member.getEnd()).trim()
+      matched.push(`  ${raw.endsWith(';') ? raw : `${raw};`}`)
+    } else {
+      omittedCount++
+    }
+  }
+  if (matched.length === 0) return null
+  const head = declaration.slice(0, openBracePos + 1).trimEnd()
+  const tail = declaration.slice(closeBracePos + 1).trim()
+  if (omittedCount > 0) {
+    matched.push(`  /* +${omittedCount} other members */`)
+  }
+  const candidate = `${head}\n${matched.join('\n')}\n}${tail}`
+  return isValidTypesTsBlock(ts, candidate) ? candidate : null
+}
+
+/**
+ * Scan installed `@molecule/*` packages in ancestor `node_modules/@molecule/` directories
+ * (and optional local overlay + `registry.json` exports) to resolve symbols missing from
+ * `queriedPackage` to their actual owning `@molecule/*` package(s).
+ *
+ * Installed workspace packages always rank ahead of prospective registry matches; ties favor
+ * same stack (`app` vs `api`), same framework (`react`, `vue`, etc.), and root entry exports.
+ */
+export function resolveMissingSymbolOwners(
+  missingSymbols: readonly string[],
+  queriedPackage: string,
+  options: {
+    fromDir?: string
+    overlayDir?: string | null
+    fsImpl?: typeof fs
+    registryPackages?: Readonly<Record<string, RegistrySymbolMetaLike>>
+    allowProspectiveRegistryFallback?: boolean
+    conditions?: readonly string[]
+  } = {},
+): Record<string, MissingSymbolOwner[]> {
+  const uniqueMissing = [...new Set(missingSymbols.map((s) => s.trim()).filter(Boolean))]
+  if (uniqueMissing.length === 0) return {}
+
+  const io = options.fsImpl ?? fs
+  const fromDir = resolve(options.fromDir ?? process.cwd())
+  const conditions = options.conditions?.length ? options.conditions : DEFAULT_EXPORT_CONDITIONS
+  const queriedFull = queriedPackage.startsWith('@molecule/')
+    ? queriedPackage
+    : `@molecule/${queriedPackage}`
+  const queriedStack = moleculePackageStack(queriedFull)
+  const queriedFramework = inferPackageFramework(
+    queriedFull,
+    options.registryPackages?.[queriedFull],
+  )
+
+  const installedByPkg = new Map<string, string>()
+  let dir = fromDir
+  for (;;) {
+    const scopeDir = join(dir, 'node_modules', '@molecule')
+    try {
+      const entries = io.readdirSync(scopeDir, { withFileTypes: true })
+      for (const entry of entries) {
+        if (installedByPkg.size >= 128) break
+        if (!entry.isDirectory() && !entry.isSymbolicLink()) continue
+        const pkgName = `@molecule/${entry.name}`
+        if (pkgName === queriedFull || installedByPkg.has(pkgName)) continue
+        try {
+          const realRoot = io.realpathSync(join(scopeDir, entry.name))
+          if (io.existsSync(join(realRoot, 'package.json'))) {
+            installedByPkg.set(pkgName, realRoot)
+          }
+        } catch (_error) {
+          continue
+        }
+      }
+    } catch (_error) {
+      // No node_modules/@molecule at this level.
+    }
+    const parent = dirname(dir)
+    if (parent === dir) break
+    dir = parent
+  }
+
+  // Also check configured local overlay packages not already installed in node_modules.
+  const overlayDir =
+    options.overlayDir !== undefined
+      ? options.overlayDir
+      : getConfiguredLocalOverlayDir(process.env)
+  if (overlayDir) {
+    try {
+      const realOverlay = io.realpathSync(overlayDir)
+      for (const entry of io.readdirSync(realOverlay, { withFileTypes: true })) {
+        if (installedByPkg.size >= 160) break
+        if (!entry.isDirectory()) continue
+        const pkgName = entry.name.startsWith('@molecule/') ? entry.name : `@molecule/${entry.name}`
+        if (pkgName === queriedFull || installedByPkg.has(pkgName)) continue
+        const verified = resolveVerifiedLocalOverlayRoot(pkgName, realOverlay, io)
+        if (verified) installedByPkg.set(pkgName, verified)
+      }
+    } catch (_error) {
+      // Unreadable overlay root is non-fatal.
+    }
+  }
+
+  const ts = loadTypeScript()
+  const ownersBySymbol = new Map<string, MissingSymbolOwner[]>()
+  const addOwner = (sym: string, owner: MissingSymbolOwner): void => {
+    if (owner.packageName === queriedFull) return
+    const list = ownersBySymbol.get(sym) ?? []
+    if (!list.some((o) => o.importPath === owner.importPath)) {
+      list.push(owner)
+      ownersBySymbol.set(sym, list)
+    }
+  }
+
+  for (const [pkgName, realRoot] of installedByPkg) {
+    const pkgJson = readConfinedPackageJson(realRoot, io)
+    if (!pkgJson) continue
+    const pkgVersion = typeof pkgJson.version === 'string' ? pkgJson.version : undefined
+    const declFiles = readConfinedOverlayDeclarations(realRoot, io)
+    const rootEntry = resolveSubpathDeclarationEntry(realRoot, pkgJson, '.', conditions, io)
+    if (
+      rootEntry.status === 'found' &&
+      rootEntry.entryFile &&
+      !declFiles.some((f) => resolve(realRoot, f.path) === rootEntry.entryFile)
+    ) {
+      try {
+        declFiles.push({
+          path: relative(realRoot, rootEntry.entryFile),
+          text: io.readFileSync(rootEntry.entryFile, 'utf8'),
+        })
+      } catch (_error) {
+        // Ignore unreadable root entry.
+      }
+    }
+    // Fast substring pre-filter: only parse AST for packages that actually mention a missing symbol.
+    const candidateSyms = uniqueMissing.filter((sym) => declFiles.some((f) => f.text.includes(sym)))
+    if (candidateSyms.length === 0) continue
+
+    const fileCache = new Map<string, ParsedDeclFileInfo>()
+    const matchedRoot = new Set<string>()
+    if (rootEntry.status === 'found' && rootEntry.entryFile) {
+      const { index } = indexCommentFreeDeclarationsFromEntry(
+        ts,
+        realRoot,
+        rootEntry.entryFile,
+        io,
+        fileCache,
+      )
+      for (const sym of candidateSyms) {
+        if (index.byName.has(sym) || index.aliases.has(sym) || index.externalImports.has(sym)) {
+          addOwner(sym, {
+            packageName: pkgName,
+            importPath: pkgName,
+            ...(pkgVersion ? { version: pkgVersion } : {}),
+            source: 'installed',
+          })
+          matchedRoot.add(sym)
+        }
+      }
+    }
+
+    const remainingForSubpaths = candidateSyms.filter((sym) => !matchedRoot.has(sym))
+    if (remainingForSubpaths.length > 0) {
+      for (const sp of listPublicSubpaths(pkgJson)) {
+        if (sp === '.') continue
+        const subEntry = resolveSubpathDeclarationEntry(realRoot, pkgJson, sp, conditions, io)
+        if (subEntry.status !== 'found' || !subEntry.entryFile) continue
+        const { index } = indexCommentFreeDeclarationsFromEntry(
+          ts,
+          realRoot,
+          subEntry.entryFile,
+          io,
+          fileCache,
+        )
+        const cleanSub = sp.replace(/^\.\//, '')
+        for (const sym of remainingForSubpaths) {
+          if (index.byName.has(sym) || index.aliases.has(sym) || index.externalImports.has(sym)) {
+            addOwner(sym, {
+              packageName: pkgName,
+              importPath: `${pkgName}/${cleanSub}`,
+              ...(pkgVersion ? { version: pkgVersion } : {}),
+              subpath: sp,
+              source: 'installed',
+            })
+          }
+        }
+      }
+    }
+  }
+
+  // Fallback to registry.json exports for any missing symbol not already owned by an installed package.
+  if (options.registryPackages && options.allowProspectiveRegistryFallback !== false) {
+    for (const sym of uniqueMissing) {
+      const existing = ownersBySymbol.get(sym)
+      if (existing && existing.length > 0) continue
+      for (const [pkgName, meta] of Object.entries(options.registryPackages)) {
+        if (pkgName === queriedFull) continue
+        if (meta.replacedBy || meta.ui?.hidden || meta.selection === 'scaffold-only') continue
+        if (Array.isArray(meta.exports) && meta.exports.includes(sym)) {
+          addOwner(sym, {
+            packageName: pkgName,
+            importPath: pkgName,
+            source: 'prospective',
+          })
+        }
+      }
+    }
+  }
+
+  const scoreOwner = (owner: MissingSymbolOwner): number => {
+    let score = owner.source === 'installed' ? 100 : 10
+    const ownerStack = moleculePackageStack(owner.packageName)
+    if (queriedStack && ownerStack === queriedStack) score += 40
+    if (queriedFramework) {
+      const ownerFw = inferPackageFramework(
+        owner.packageName,
+        options.registryPackages?.[owner.packageName],
+      )
+      if (ownerFw === queriedFramework) score += 30
+      else if (ownerFw === undefined) score += 10
+      else score -= 20
+    }
+    if (!owner.subpath) score += 4
+    return score
+  }
+
+  const out: Record<string, MissingSymbolOwner[]> = {}
+  for (const sym of uniqueMissing) {
+    const collected = ownersBySymbol.get(sym)
+    if (!collected || collected.length === 0) continue
+    collected.sort(
+      (a, b) =>
+        scoreOwner(b) - scoreOwner(a) ||
+        a.importPath.length - b.importPath.length ||
+        a.importPath.localeCompare(b.importPath),
+    )
+    out[sym] = collected.slice(0, 4)
+  }
+  return out
+}
+
+function formatTypesOwnerCall(
+  owner: MissingSymbolOwner,
+  sym: string,
+  toolStyle: 'mcp' | 'cli' | 'ide',
+): string {
+  if (toolStyle === 'cli') {
+    const verArg = owner.version ? ` --version ${JSON.stringify(owner.version)}` : ''
+    return `run ${CLI_COMMAND} docs ${owner.importPath} --view types --symbols ${JSON.stringify(sym)}${verArg}`
+  }
+  const toolName = toolStyle === 'ide' ? 'read_molecule_doc' : 'read_package_doc'
+  const call = JSON.stringify({
+    name: owner.importPath,
+    view: 'types',
+    symbols: [sym],
+    ...(owner.version ? { version: owner.version } : {}),
+  })
+  return `call ${toolName}(${call})`
+}
+
+function formatTypesContinuationCall(
+  importPath: string,
+  symbols: readonly string[],
+  version: string | undefined,
+  toolStyle: 'mcp' | 'cli' | 'ide',
+): { nextRequest: Record<string, unknown>; text: string } {
+  const nextRequest: Record<string, unknown> = {
+    name: importPath,
+    view: 'types',
+    symbols: [...symbols],
+    ...(version ? { version } : {}),
+  }
+  if (toolStyle === 'cli') {
+    const verArg = version ? ` --version ${JSON.stringify(version)}` : ''
+    return {
+      nextRequest,
+      text: `${CLI_COMMAND} docs ${importPath} --view types --symbols ${JSON.stringify(symbols.join(','))}${verArg}`,
+    }
+  }
+  const toolName = toolStyle === 'ide' ? 'read_molecule_doc' : 'read_package_doc'
+  return {
+    nextRequest,
+    text: `${toolName}(${JSON.stringify(nextRequest)})`,
+  }
+}
+
+function buildCompactTypesBehaviorBlock(opts: {
+  wiring?: PackageWiringInfo
+  entryText: string
+  readmeText: string | null
+  subpath?: string
+  deliveredEntries: readonly PrintedAstDeclEntry[]
+  requestedSymbols?: readonly string[]
+  isExplicitSymbols?: boolean
+  maxChars: number
+}): string | undefined {
+  if (opts.maxChars < 120) return undefined
+  const bullets: string[] = []
+  const seenKey = new Set<string>()
+  const maxBullets = 16
+  const pushBullet = (raw: string): void => {
+    if (bullets.length >= maxBullets) return
+    const clean = stripEmDashes(
+      raw
+        .replace(/^\s*[-*]\s+/, '')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    )
+    if (!clean) return
+    const key = clean.toLowerCase().slice(0, 72)
+    if (seenKey.has(key)) return
+    seenKey.add(key)
+    bullets.push(
+      `- ${formatCompleteBehaviorBullet(clean, BEHAVIOR_BULLET_MAX_CHARS, BEHAVIOR_SINGLE_SENTENCE_MAX_CHARS)}`,
+    )
+  }
+
+  const wiringLines: string[] = []
+  if (opts.wiring?.snippet) {
+    wiringLines.push(`Wiring: \`${opts.wiring.snippet}\``)
+  } else if (opts.wiring?.note) {
+    wiringLines.push(`Wiring: ${opts.wiring.note}`)
+  } else if (opts.wiring?.implements) {
+    wiringLines.push(`Implements: ${opts.wiring.implements}`)
+  }
+  if (opts.wiring?.envVars && opts.wiring.envVars.length > 0) {
+    const envList = opts.wiring.envVars
+      .map((e) => `${e.name}${e.required ? ' (required)' : ''}`)
+      .join(', ')
+    wiringLines.push(`Env: ${envList}`)
+  }
+
+  const installedNotes = extractInstalledBehaviorNotes(
+    opts.entryText,
+    opts.readmeText,
+    undefined,
+    opts.subpath ?? '.',
+  )
+
+  if (opts.isExplicitSymbols) {
+    // 1. Requested-symbol behavioral defaults, emitted outputs, and error contracts FIRST
+    //    so sequential truncation never drops the requested symbols' runtime semantics.
+    //    When many symbols are requested together (5+), take the primary bullet per symbol first
+    //    so module-level `### Key Contracts` bullets still fit cleanly in the same block.
+    const perSymbolFirstPass = opts.deliveredEntries.length >= 5 ? 1 : 2
+    for (const entry of opts.deliveredEntries) {
+      for (const note of entry.behaviorNotes.slice(0, perSymbolFirstPass)) {
+        pushBullet(note)
+      }
+    }
+    // 2. Concise wiring + module/README notes that specifically reference requested symbols.
+    for (const w of wiringLines) pushBullet(w)
+    const needles = (opts.requestedSymbols ?? [])
+      .map((s) => s.toLowerCase())
+      .filter((s) => s.length >= 3)
+    const matchingInstalled: string[] = []
+    const otherInstalled: string[] = []
+    for (const note of installedNotes) {
+      const low = note.toLowerCase()
+      if (needles.length > 0 && needles.some((n) => low.includes(n))) {
+        matchingInstalled.push(note)
+      } else {
+        otherInstalled.push(note)
+      }
+    }
+    for (const note of matchingInstalled) pushBullet(note)
+    // 3. Remaining module-level behavioral contracts (and secondary symbol notes) while budget permits.
+    for (const note of otherInstalled) pushBullet(note)
+    if (perSymbolFirstPass < 2) {
+      for (const entry of opts.deliveredEntries) {
+        for (const note of entry.behaviorNotes.slice(perSymbolFirstPass)) {
+          pushBullet(note)
+        }
+      }
+    }
+  } else {
+    // Bare `view: "types"`: wiring -> leading module contracts -> top delivered symbol defaults -> rest.
+    for (const w of wiringLines) pushBullet(w)
+    for (const note of installedNotes.slice(0, 5)) pushBullet(note)
+    for (const entry of opts.deliveredEntries) {
+      for (const note of entry.behaviorNotes) {
+        pushBullet(note)
+      }
+    }
+    for (const note of installedNotes.slice(5)) pushBullet(note)
+  }
+
+  if (bullets.length === 0) return undefined
+  const heading = '### Behavior & wiring'
+  const avail = opts.maxChars - heading.length - 1
+  if (avail < 60) return undefined
+  const kept: string[] = []
+  let used = 0
+  for (const bullet of bullets) {
+    const sepLen = kept.length > 0 ? 1 : 0
+    if (used + sepLen + bullet.length > avail) break
+    kept.push(bullet)
+    used += sepLen + bullet.length
+  }
+  return kept.length > 0 ? `${heading}\n${kept.join('\n')}` : undefined
+}
+
+/**
+ * Resolve an installed (or local-overlay) package's exact comment-stripped TypeScript declarations
+ * (`view: "types"`) using `ts.createPrinter({ removeComments: true })`, returning complete
+ * declarations without mid-block slicing, one compact behavior & wiring block, cross-package
+ * missing-symbol owner resolution, and version-bound continuations.
+ */
+export function resolvePackageTypesView(
+  request: PackageTypesViewRequest,
+  options: ResolvePackageTypesOptions = {},
+): PackageTypesViewResult {
+  const io = options.fsImpl ?? fs
+  const fromDir = resolve(options.fromDir ?? process.cwd())
+  const toolStyle = request.toolStyle ?? 'mcp'
+  const conditions = request.conditions?.length
+    ? [...request.conditions]
+    : [...DEFAULT_EXPORT_CONDITIONS]
+  const spec = normalizePackageSpecifier(request.name, request.subpath, {
+    defaultScope: options.defaultScope ?? '@molecule',
+  })
+
+  if (!spec.valid) {
+    const msg = stripEmDashes(spec.error ?? `Invalid package specifier "${request.name}".`)
+    return {
+      packageName: spec.packageName,
+      importPath: spec.importPath,
+      subpath: spec.subpath,
+      source: 'missing',
+      availableSubpaths: [],
+      deliveredSymbols: [],
+      remainingSymbols: [],
+      omittedReferencedTypes: [],
+      missingSymbols: request.symbols?.length ? [...request.symbols] : [],
+      declarationNote: msg,
+      doc: `## ${spec.importPath}\n\n${msg}`,
+      found: false,
+    }
+  }
+
+  const configuredOverlayDir =
+    options.overlayDir !== undefined
+      ? options.overlayDir
+      : getConfiguredLocalOverlayDir(process.env)
+
+  let realPkgRoot: string | null = null
+  let resolvedSource: PackageContractSource = options.resolvedSourceOverride ?? 'installed'
+  if (options.packageDir) {
+    try {
+      realPkgRoot = io.realpathSync(options.packageDir)
+    } catch (_error) {
+      realPkgRoot = null
+    }
+  } else {
+    realPkgRoot = resolveInstalledPackageRoot(spec.packageName, fromDir, io)
+    if (realPkgRoot) {
+      resolvedSource = 'installed'
+    } else if (configuredOverlayDir) {
+      realPkgRoot = resolveVerifiedLocalOverlayRoot(spec.packageName, configuredOverlayDir, io)
+      if (realPkgRoot) resolvedSource = 'local-overlay'
+    }
+  }
+
+  if (!realPkgRoot) {
+    const msg = `${spec.packageName} is not installed near ${fromDir}.`
+    return {
+      packageName: spec.packageName,
+      importPath: spec.importPath,
+      subpath: spec.subpath,
+      source: 'missing',
+      availableSubpaths: [],
+      deliveredSymbols: [],
+      remainingSymbols: [],
+      omittedReferencedTypes: [],
+      missingSymbols: request.symbols?.length ? [...request.symbols] : [],
+      declarationNote: msg,
+      doc: `## ${spec.importPath}\n\n${msg}`,
+      found: false,
+    }
+  }
+
+  const pkgJson = readConfinedPackageJson(realPkgRoot, io)
+  const version = typeof pkgJson?.version === 'string' ? pkgJson.version : undefined
+  const installedReadme = readConfinedPackageReadme(realPkgRoot, io)
+
+  if (!pkgJson) {
+    const msg = `${spec.packageName} has no readable package.json at its ${resolvedSource === 'local-overlay' ? 'local overlay' : 'installed'} location.`
+    return {
+      packageName: spec.packageName,
+      importPath: spec.importPath,
+      subpath: spec.subpath,
+      ...(version ? { version } : {}),
+      source: resolvedSource,
+      availableSubpaths: [],
+      deliveredSymbols: [],
+      remainingSymbols: [],
+      omittedReferencedTypes: [],
+      missingSymbols: request.symbols?.length ? [...request.symbols] : [],
+      declarationNote: msg,
+      doc: `## ${spec.importPath}\n\n${msg}`,
+      found: false,
+    }
+  }
+
+  const entryRes = resolveSubpathDeclarationEntry(
+    realPkgRoot,
+    pkgJson,
+    spec.subpath,
+    conditions,
+    io,
+  )
+  const overlayDigest =
+    resolvedSource === 'local-overlay'
+      ? computeOverlayArtifactDigest(
+          realPkgRoot,
+          pkgJson,
+          spec.subpath,
+          conditions,
+          entryRes.entryFile,
+          installedReadme,
+          io,
+        )
+      : undefined
+
+  if (entryRes.status === 'missing_subpath' || entryRes.status === 'escaped') {
+    const avail =
+      entryRes.availableSubpaths.length > 0 ? entryRes.availableSubpaths.join(', ') : '.'
+    const errMsg = stripEmDashes(
+      entryRes.status === 'escaped'
+        ? `Subpath "${spec.subpath}" of ${spec.packageName} escaped the package root and was blocked.`
+        : `Subpath "${spec.subpath}" is not exported by ${spec.packageName}${version ? `@${version}` : ''}. Available subpaths: ${avail}. Root declarations are not substituted for an unavailable subpath.`,
+    )
+    return {
+      packageName: spec.packageName,
+      importPath: spec.importPath,
+      subpath: spec.subpath,
+      ...(version ? { version } : {}),
+      source: resolvedSource,
+      ...(overlayDigest ? { overlayDigest } : {}),
+      availableSubpaths: entryRes.availableSubpaths,
+      deliveredSymbols: [],
+      remainingSymbols: [],
+      omittedReferencedTypes: [],
+      missingSymbols: request.symbols?.length ? [...request.symbols] : [],
+      missingSubpath: spec.subpath,
+      declarationNote: errMsg,
+      doc: `## ${spec.importPath}\n\n${errMsg}`,
+      found: false,
+    }
+  }
+
+  const ts = loadTypeScript()
+  const pkgFileCache = new Map<string, ParsedDeclFileInfo>()
+
+  let index: PrintedAstIndex
+  let entryText = ''
+  if (entryRes.status === 'found' && entryRes.entryFile) {
+    const indexed = indexCommentFreeDeclarationsFromEntry(
+      ts,
+      realPkgRoot,
+      entryRes.entryFile,
+      io,
+      pkgFileCache,
+    )
+    index = indexed.index
+    entryText = indexed.entryText
+  } else {
+    index = indexCommentFreeDeclarations([], installedReadme?.text ?? null)
+  }
+
+  const rootIndex =
+    spec.subpath === '.'
+      ? index
+      : (() => {
+          const rootEntry = resolveSubpathDeclarationEntry(
+            realPkgRoot,
+            pkgJson,
+            '.',
+            conditions,
+            io,
+          )
+          return rootEntry.status === 'found' && rootEntry.entryFile
+            ? indexCommentFreeDeclarationsFromEntry(
+                ts,
+                realPkgRoot,
+                rootEntry.entryFile,
+                io,
+                pkgFileCache,
+              ).index
+            : index
+        })()
+
+  // Lazily index sibling public subpaths when needed (cross-subpath symbol hits or suggestions).
+  let cachedSubpathIndexes: Array<{
+    subpath: string
+    importPath: string
+    index: PrintedAstIndex
+  }> | null = null
+  const getSubpathIndexes = (): Array<{
+    subpath: string
+    importPath: string
+    index: PrintedAstIndex
+  }> => {
+    if (cachedSubpathIndexes) return cachedSubpathIndexes
+    cachedSubpathIndexes = []
+    for (const sp of orderFallbackSubpaths(entryRes.availableSubpaths, spec.subpath)) {
+      const subEntry = resolveSubpathDeclarationEntry(realPkgRoot, pkgJson, sp, conditions, io)
+      if (subEntry.status !== 'found' || !subEntry.entryFile) continue
+      const { index: spIdx } = indexCommentFreeDeclarationsFromEntry(
+        ts,
+        realPkgRoot,
+        subEntry.entryFile,
+        io,
+        pkgFileCache,
+      )
+      cachedSubpathIndexes.push({
+        subpath: sp,
+        importPath:
+          sp === '.' ? spec.packageName : `${spec.packageName}/${sp.replace(/^\.\//, '')}`,
+        index: spIdx,
+      })
+    }
+    return cachedSubpathIndexes
+  }
+
+  // Lazily index peer installed `@molecule/*` packages for cross-package re-exports & referenced types.
+  const peerAstIndexes = new Map<string, PrintedAstIndex | null>()
+  const getPeerAstIndex = (peerPkgName: string, peerSubpath = '.'): PrintedAstIndex | null => {
+    const key = `${peerPkgName}\0${peerSubpath}`
+    if (peerAstIndexes.has(key)) return peerAstIndexes.get(key)!
+    let peerRoot =
+      resolveInstalledPackageRoot(peerPkgName, realPkgRoot, io) ??
+      resolveInstalledPackageRoot(peerPkgName, fromDir, io)
+    if (!peerRoot && configuredOverlayDir) {
+      peerRoot = resolveVerifiedLocalOverlayRoot(peerPkgName, configuredOverlayDir, io)
+    }
+    if (!peerRoot) {
+      peerAstIndexes.set(key, null)
+      return null
+    }
+    const peerJson = readConfinedPackageJson(peerRoot, io)
+    if (!peerJson) {
+      peerAstIndexes.set(key, null)
+      return null
+    }
+    const peerEntry = resolveSubpathDeclarationEntry(
+      peerRoot,
+      peerJson,
+      peerSubpath,
+      conditions,
+      io,
+    )
+    if (peerEntry.status !== 'found' || !peerEntry.entryFile) {
+      peerAstIndexes.set(key, null)
+      return null
+    }
+    const { index: peerIdx } = indexCommentFreeDeclarationsFromEntry(
+      ts,
+      peerRoot,
+      peerEntry.entryFile,
+      io,
+      new Map<string, ParsedDeclFileInfo>(),
+    )
+    peerAstIndexes.set(key, peerIdx)
+    return peerIdx
+  }
+
+  const lookupPrinted = (
+    sym: string,
+    idx: PrintedAstIndex,
+    includePrivate = false,
+  ): { entry: PrintedAstDeclEntry; aliasOf?: string } | null => {
+    const direct = idx.byName.get(sym)
+    if (direct) return { entry: direct }
+    const target = idx.aliases.get(sym)
+    if (target) {
+      const aliased = idx.byName.get(target)
+      if (aliased) return { entry: aliased, aliasOf: target }
+    }
+    if (includePrivate) {
+      const priv = idx.privateByName.get(sym)
+      if (priv) return { entry: priv }
+    }
+    return null
+  }
+
+  const resolvePeerReexportAst = (
+    sym: string,
+    idx: PrintedAstIndex,
+    visitedPkgs = new Set<string>(),
+  ): {
+    entry: PrintedAstDeclEntry
+    aliasOf?: string
+    fromPkg: string
+    peerIndex: PrintedAstIndex
+  } | null => {
+    const candidates: Array<{ pkg: string; sub: string; targetSym: string }> = []
+    const directExt = idx.externalImports.get(sym)
+    if (directExt) {
+      candidates.push({
+        pkg: directExt.packageName,
+        sub: directExt.subpath,
+        targetSym: directExt.importedName,
+      })
+    }
+    for (const star of idx.starReexports) {
+      if (
+        !candidates.some(
+          (c) => c.pkg === star.packageName && c.sub === star.subpath && c.targetSym === sym,
+        )
+      ) {
+        candidates.push({ pkg: star.packageName, sub: star.subpath, targetSym: sym })
+      }
+    }
+    for (const { pkg, sub, targetSym } of candidates) {
+      const vKey = `${pkg}\0${sub}\0${targetSym}`
+      if (visitedPkgs.has(vKey)) continue
+      visitedPkgs.add(vKey)
+      const peerIdx = getPeerAstIndex(pkg, sub)
+      if (!peerIdx) continue
+      const hit = lookupPrinted(targetSym, peerIdx)
+      if (hit) {
+        return {
+          ...hit,
+          ...(targetSym !== sym && !hit.aliasOf ? { aliasOf: targetSym } : {}),
+          fromPkg: sub === '.' ? pkg : `${pkg}/${sub.replace(/^\.\//, '')}`,
+          peerIndex: peerIdx,
+        }
+      }
+      const nested = resolvePeerReexportAst(targetSym, peerIdx, visitedPkgs)
+      if (nested) return nested
+    }
+    return null
+  }
+
+  const isReferencedByPublic = (candidateName: string, idx: PrintedAstIndex): boolean => {
+    const re = new RegExp(`\\b${candidateName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`)
+    for (const expEntry of idx.byName.values()) {
+      if (expEntry.statements.some((s) => re.test(s))) return true
+    }
+    return false
+  }
+
+  const requestedSymbols = request.symbols?.length
+    ? [...new Set(request.symbols.map((s) => s.trim()).filter(Boolean))]
+    : []
+  const isExplicitSymbols = requestedSymbols.length > 0
+  const excludeSymbols = request.excludeSymbols
+
+  const orderedBareTargets = (): string[] => {
+    const all = index.exportOrder.filter((name) => !excludeSymbols?.has(name))
+    const callables: string[] = []
+    const constants: string[] = []
+    const directOfCallables: string[] = []
+    const rest: string[] = []
+    const seen = new Set<string>()
+    for (const name of all) {
+      const entry = index.byName.get(name)
+      if (!entry) continue
+      if (
+        entry.kind === 'function' ||
+        entry.kind === 'hook' ||
+        entry.kind === 'component' ||
+        entry.kind === 'class'
+      ) {
+        callables.push(name)
+        seen.add(name)
+      } else if (entry.kind === 'const' && /^DEFAULT_/.test(name)) {
+        constants.push(name)
+        seen.add(name)
+      }
+    }
+    for (const name of callables) {
+      const entry = index.byName.get(name)
+      if (!entry) continue
+      for (const ref of referencedTypeTargetsFromDecl(
+        entry.statements.join('\n'),
+        entry.name,
+        entry.namespaceImports,
+        entry.importedTypes,
+      )) {
+        if (
+          !ref.targetPackage &&
+          index.byName.has(ref.targetName) &&
+          !seen.has(ref.targetName) &&
+          !excludeSymbols?.has(ref.targetName)
+        ) {
+          directOfCallables.push(ref.targetName)
+          seen.add(ref.targetName)
+        }
+      }
+    }
+    for (const name of all) {
+      if (!seen.has(name)) {
+        rest.push(name)
+        seen.add(name)
+      }
+    }
+    return [...callables, ...directOfCallables, ...constants, ...rest]
+  }
+
+  const targetSymbols = isExplicitSymbols ? requestedSymbols : orderedBareTargets()
+  const resolvedSubpaths: Record<string, string> = {}
+  const missingSymbols: string[] = []
+  const memberFilter = request.members?.length
+    ? new Set(request.members.map((m) => m.trim()).filter(Boolean))
+    : undefined
+
+  interface ResolvedTargetDecl {
+    name: string
+    entry: PrintedAstDeclEntry
+    originIndex: PrintedAstIndex
+    originPkg?: string
+    declaration: string
+  }
+  const resolvedTargets: ResolvedTargetDecl[] = []
+  const seenTargetNames = new Set<string>()
+
+  for (const sym of targetSymbols) {
+    if (seenTargetNames.has(sym)) continue
+    seenTargetNames.add(sym)
+
+    let found = lookupPrinted(sym, index)
+    let originIndex = index
+    let originPkg: string | undefined
+    let autoSubpath: { subpath: string; importPath: string } | undefined
+    let isInternalType = false
+
+    if (!found && spec.subpath === '.' && entryRes.availableSubpaths.length > 1) {
+      for (const sp of getSubpathIndexes()) {
+        if (sp.subpath === '.') continue
+        const spHit = lookupPrinted(sym, sp.index)
+        if (spHit) {
+          found = spHit
+          originIndex = sp.index
+          autoSubpath = { subpath: sp.subpath, importPath: sp.importPath }
+          resolvedSubpaths[sym] = sp.importPath
+          break
+        }
+      }
+    }
+    if (!found) {
+      const peerHit = resolvePeerReexportAst(sym, index)
+      if (peerHit) {
+        found = { entry: peerHit.entry, ...(peerHit.aliasOf ? { aliasOf: peerHit.aliasOf } : {}) }
+        originIndex = peerHit.peerIndex
+        originPkg = peerHit.fromPkg
+      } else if (isExplicitSymbols) {
+        const priv = index.privateByName.get(sym)
+        if (
+          priv &&
+          (priv.kind === 'interface' || priv.kind === 'type' || priv.kind === 'enum') &&
+          isReferencedByPublic(sym, index)
+        ) {
+          found = { entry: priv }
+          isInternalType = true
+        } else {
+          missingSymbols.push(sym)
+          continue
+        }
+      } else {
+        continue
+      }
+    }
+
+    const { entry, aliasOf } = found
+    let declBody = entry.statements.join('\n')
+    if (memberFilter && memberFilter.size > 0) {
+      const narrowed = narrowDeclarationToMembers(ts, declBody, memberFilter)
+      if (narrowed) declBody = narrowed
+    }
+    const prefixNotes: string[] = []
+    if (autoSubpath) prefixNotes.push(`// import from '${autoSubpath.importPath}'`)
+    if (originPkg) prefixNotes.push(`// re-exported from ${originPkg}`)
+    if (aliasOf) prefixNotes.push(`// re-exported as ${sym}`)
+    if (isInternalType) prefixNotes.push('// internal type (not exported directly)')
+    const declaration = prefixNotes.length > 0 ? `${prefixNotes.join('\n')}\n${declBody}` : declBody
+
+    resolvedTargets.push({
+      name: sym,
+      entry,
+      originIndex,
+      ...(originPkg ? { originPkg } : {}),
+      declaration,
+    })
+  }
+
+  // Missing-symbol cross-package owner lookup FIRST, then fixed PascalCase ranking fallback.
+  const missingSymbolOwners =
+    missingSymbols.length > 0
+      ? resolveMissingSymbolOwners(missingSymbols, spec.packageName, {
+          fromDir,
+          overlayDir: configuredOverlayDir,
+          fsImpl: io,
+          registryPackages: options.registryPackages,
+          conditions,
+        })
+      : {}
+
+  const candidateInputs: MissingSymbolCandidateInput[] = []
+  const subpathExportOrigins: Record<string, string> = {}
+  const seenCand = new Set<string>()
+  for (const name of index.exportOrder) {
+    if (seenCand.has(name)) continue
+    seenCand.add(name)
+    const ent = index.byName.get(name)
+    candidateInputs.push({ name, ...(ent ? { kind: ent.kind } : {}), importPath: spec.importPath })
+  }
+  if (missingSymbols.length > 0) {
+    if (spec.subpath !== '.') {
+      for (const name of rootIndex.exportOrder) {
+        if (seenCand.has(name)) continue
+        seenCand.add(name)
+        const ent = rootIndex.byName.get(name)
+        subpathExportOrigins[name] = spec.packageName
+        candidateInputs.push({
+          name,
+          ...(ent ? { kind: ent.kind } : {}),
+          importPath: spec.packageName,
+        })
+      }
+    }
+    for (const sp of getSubpathIndexes()) {
+      if (sp.subpath === spec.subpath) continue
+      for (const name of sp.index.exportOrder) {
+        if (seenCand.has(name)) continue
+        seenCand.add(name)
+        const ent = sp.index.byName.get(name)
+        subpathExportOrigins[name] = sp.importPath
+        candidateInputs.push({
+          name,
+          ...(ent ? { kind: ent.kind } : {}),
+          importPath: sp.importPath,
+        })
+      }
+    }
+  }
+
+  const verifiedWiring =
+    spec.subpath === '.' && request.wiring
+      ? verifyWiringInfoAgainstInstalledExports(spec.packageName, request.wiring, index.exportOrder)
+      : undefined
+
+  const noteParts: string[] = []
+  if (request.version && version && request.version !== version) {
+    noteParts.push(
+      `Installed version changed from ${request.version} to ${version}; serving current ${version} declarations.`,
+    )
+  }
+  if (entryRes.mismatchNote) noteParts.push(stripEmDashes(entryRes.mismatchNote))
+  if (entryRes.status === 'no_declarations' && installedReadme?.text) {
+    noteParts.push(
+      'No installed dist/**/*.d.ts files were readable; declarations below were extracted from README code blocks.',
+    )
+  }
+  const declarationNote = noteParts.length > 0 ? noteParts.join(' ') : undefined
+
+  const docBudget = Math.max(
+    400,
+    Math.min(
+      DOC_SERIALIZED_TYPES_SINGLE_BYTES,
+      Math.floor(request.maxChars ?? DOC_ALLOWANCE_TYPES_VIEW),
+    ),
+  )
+  const utf8Bytes = (s: string): number => Buffer.byteLength(s, 'utf8')
+
+  const versionSuffix = version ? `@${version}` : ''
+  const provenanceLabel = resolvedSource === 'local-overlay' ? 'local-overlay' : 'installed'
+  const headerLines = [`## ${spec.importPath}${versionSuffix} (${provenanceLabel})`]
+  if (spec.subpath === '.' && entryRes.availableSubpaths.length > 1) {
+    headerLines.push(`Subpaths: ${entryRes.availableSubpaths.join(', ')}`)
+  }
+  if (declarationNote) headerLines.push(`Note: ${declarationNote}`)
+  const headerText = stripEmDashes(headerLines.join('\n'))
+
+  let missingBlock = ''
+  if (missingSymbols.length > 0) {
+    const parts = missingSymbols.map((sym) => {
+      const owners = missingSymbolOwners[sym]
+      if (owners && owners.length > 0) {
+        const primary = owners[0]!
+        const provTag = primary.source === 'prospective' ? ', prospective' : ''
+        const callHint = formatTypesOwnerCall(primary, sym, toolStyle)
+        const alt =
+          owners.length > 1
+            ? `; also in ${owners
+                .slice(1, 3)
+                .map((o) => `'${o.importPath}'`)
+                .join(', ')}`
+            : ''
+        return `${sym} (exported by '${primary.importPath}'${provTag}; ${callHint}${alt})`
+      }
+      const ranked = rankMissingSymbolCandidates(sym, candidateInputs, 3)
+      const nearest = ranked.map((cand) => {
+        const origin = subpathExportOrigins[cand.name]
+        return origin ? `${cand.name} (from '${origin}')` : cand.name
+      })
+      return nearest.length > 0 ? `${sym} (closest: ${nearest.join(', ')})` : sym
+    })
+    missingBlock = stripEmDashes(
+      `Missing export${missingSymbols.length === 1 ? '' : 's'}: ${parts.join('; ')}`,
+    )
+  }
+
+  const maxBehaviorChars = Math.min(3_200, Math.max(480, Math.floor(docBudget * 0.3)))
+  const rawBehaviorBlock = buildCompactTypesBehaviorBlock({
+    wiring: verifiedWiring,
+    entryText,
+    readmeText: installedReadme?.text ?? null,
+    subpath: spec.subpath,
+    deliveredEntries: resolvedTargets.map((t) => t.entry),
+    requestedSymbols,
+    isExplicitSymbols,
+    maxChars: maxBehaviorChars,
+  })
+
+  // Pack COMPLETE declarations without ever slicing a declaration mid-block, while reserving
+  // guaranteed space for `### Behavior & wiring` whenever the package documents guarantees.
+  const fenceOverhead = '```ts\n\n```'.length + 2
+  const missingReserve = missingBlock ? utf8Bytes(missingBlock) + 2 : 0
+  const behaviorReserve =
+    rawBehaviorBlock && docBudget >= 1_000
+      ? Math.min(utf8Bytes(rawBehaviorBlock) + 2, Math.min(2_400, maxBehaviorChars) + 2)
+      : 0
+  const minExplicitBehaviorReserve =
+    rawBehaviorBlock && docBudget >= 1_200 ? Math.min(behaviorReserve, 640) : 0
+  const continuationReserve = 240
+  const primaryBudget = Math.max(
+    200,
+    docBudget -
+      utf8Bytes(headerText) -
+      fenceOverhead -
+      missingReserve -
+      behaviorReserve -
+      continuationReserve,
+  )
+
+  const deliveredTargets: ResolvedTargetDecl[] = []
+  const remainingSymbols: string[] = []
+  let primaryUsedBytes = 0
+  let stoppedPacking = false
+
+  for (const item of resolvedTargets) {
+    const itemBytes = utf8Bytes(item.declaration)
+    const sepBytes = deliveredTargets.length > 0 ? 2 : 0
+    if (!stoppedPacking && primaryUsedBytes + sepBytes + itemBytes <= primaryBudget) {
+      deliveredTargets.push(item)
+      primaryUsedBytes += sepBytes + itemBytes
+      continue
+    }
+    const relaxedBudget =
+      docBudget -
+      utf8Bytes(headerText) -
+      fenceOverhead -
+      missingReserve -
+      (deliveredTargets.length >= 1 ? minExplicitBehaviorReserve : 0)
+    if (
+      !stoppedPacking &&
+      isExplicitSymbols &&
+      primaryUsedBytes + sepBytes + itemBytes <= relaxedBudget
+    ) {
+      deliveredTargets.push(item)
+      primaryUsedBytes += sepBytes + itemBytes
+      continue
+    }
+    stoppedPacking = true
+    remainingSymbols.push(item.name)
+  }
+
+  const deliveredSymbols = deliveredTargets.map((t) => t.name)
+  const parts: string[] = [headerText]
+  if (deliveredTargets.length > 0) {
+    const primaryCode = deliveredTargets.map((t) => t.declaration).join('\n\n')
+    parts.push(`\`\`\`ts\n${primaryCode}\n\`\`\``)
+  }
+
+  const currentBytes = (): number => utf8Bytes(parts.join('\n\n'))
+  if (rawBehaviorBlock) {
+    const availForBehavior =
+      docBudget - currentBytes() - 2 - missingReserve - (remainingSymbols.length > 0 ? 220 : 0)
+    if (availForBehavior >= 100) {
+      const fittedBehavior =
+        utf8Bytes(rawBehaviorBlock) <= availForBehavior
+          ? rawBehaviorBlock
+          : trimLinesToByteBudget(rawBehaviorBlock, availForBehavior)
+      if (fittedBehavior && fittedBehavior.includes('\n')) {
+        parts.push(fittedBehavior)
+      }
+    }
+  }
+
+  // Pack COMPLETE directly referenced types (depth 1 -> depth 2) when explicit symbols were
+  // requested and space remains after declarations + behavior block.
+  const omittedReferencedTypes: string[] = []
+  if (isExplicitSymbols && deliveredTargets.length > 0) {
+    const deliveredSet = new Set<string>(deliveredSymbols)
+    const visitedRefs = new Set<string>(deliveredSymbols)
+    interface RefQueueItem {
+      name: string
+      targetPackage?: string
+      targetSubpath?: string
+      depth: number
+      originIndex: PrintedAstIndex
+      originPkg?: string
+    }
+    const queue: RefQueueItem[] = []
+    const enqueueFrom = (
+      code: string,
+      entry: PrintedAstDeclEntry,
+      originIdx: PrintedAstIndex,
+      originPkg: string | undefined,
+      nextDepth: number,
+    ): void => {
+      const nsMap = new Map(originIdx.namespaceImports)
+      for (const [k, v] of entry.namespaceImports) nsMap.set(k, v)
+      const impMap = new Map(originIdx.externalImports)
+      for (const [k, v] of entry.importedTypes) impMap.set(k, v)
+      for (const ref of referencedTypeTargetsFromDecl(code, entry.name, nsMap, impMap)) {
+        if (FRAMEWORK_PLUMBING_TYPE_NAMES.has(ref.targetName)) continue
+        const key = `${ref.targetPackage ?? originPkg ?? spec.packageName}:${ref.targetSubpath ?? '.'}:${ref.targetName}`
+        if (visitedRefs.has(key) || (!ref.targetPackage && deliveredSet.has(ref.targetName))) {
+          continue
+        }
+        visitedRefs.add(key)
+        queue.push({
+          name: ref.targetName,
+          ...(ref.targetPackage ? { targetPackage: ref.targetPackage } : {}),
+          ...(ref.targetSubpath ? { targetSubpath: ref.targetSubpath } : {}),
+          depth: nextDepth,
+          originIndex: originIdx,
+          ...(originPkg ? { originPkg } : {}),
+        })
+      }
+    }
+    for (const dt of deliveredTargets) {
+      enqueueFrom(dt.declaration, dt.entry, dt.originIndex, dt.originPkg, 1)
+    }
+
+    const refBlocks: Array<{ name: string; declaration: string }> = []
+    const seenRefNames = new Set<string>(deliveredSymbols)
+    const refWrapperBytes = utf8Bytes('### Referenced types\n```ts\n\n```') + 2
+    const refBudget = Math.max(
+      0,
+      docBudget - currentBytes() - refWrapperBytes - missingReserve - 200,
+    )
+    let refUsedBytes = 0
+    let refBudgetExhausted = false
+
+    while (queue.length > 0) {
+      const next = queue.shift()!
+      if (seenRefNames.has(next.name)) continue
+
+      let hit: { entry: PrintedAstDeclEntry; fromPkg?: string; idx: PrintedAstIndex } | null = null
+      if (next.targetPackage && next.targetPackage !== spec.packageName) {
+        const peerIdx = getPeerAstIndex(next.targetPackage, next.targetSubpath ?? '.')
+        const pHit = peerIdx ? lookupPrinted(next.name, peerIdx, true) : null
+        if (pHit && peerIdx) {
+          hit = { entry: pHit.entry, fromPkg: next.targetPackage, idx: peerIdx }
+        }
+      } else {
+        const localHit =
+          lookupPrinted(next.name, next.originIndex, true) ??
+          (next.originIndex !== index ? lookupPrinted(next.name, index, true) : null)
+        if (localHit) {
+          hit = { entry: localHit.entry, fromPkg: next.originPkg, idx: next.originIndex }
+        } else {
+          const ext =
+            next.originIndex.externalImports.get(next.name) ?? index.externalImports.get(next.name)
+          if (ext) {
+            const peerIdx = getPeerAstIndex(ext.packageName, ext.subpath)
+            const pHit = peerIdx ? lookupPrinted(ext.importedName, peerIdx, true) : null
+            if (pHit && peerIdx) {
+              hit = { entry: pHit.entry, fromPkg: ext.packageName, idx: peerIdx }
+            }
+          } else {
+            const peerStar = resolvePeerReexportAst(next.name, next.originIndex)
+            if (peerStar) {
+              hit = { entry: peerStar.entry, fromPkg: peerStar.fromPkg, idx: peerStar.peerIndex }
+            }
+          }
+        }
+      }
+
+      if (!hit) continue
+      seenRefNames.add(next.name)
+      const originComment = hit.fromPkg ? `// from ${hit.fromPkg}\n` : ''
+      const refDecl = `${originComment}${hit.entry.statements.join('\n')}`
+      const refBytes = utf8Bytes(refDecl)
+      const sepBytes = refBlocks.length > 0 ? 2 : 0
+      if (!refBudgetExhausted && refUsedBytes + sepBytes + refBytes <= refBudget) {
+        refBlocks.push({ name: next.name, declaration: refDecl })
+        refUsedBytes += sepBytes + refBytes
+        if (next.depth < 2) {
+          enqueueFrom(refDecl, hit.entry, hit.idx, hit.fromPkg, next.depth + 1)
+        }
+      } else {
+        refBudgetExhausted = true
+        if (!omittedReferencedTypes.includes(next.name)) omittedReferencedTypes.push(next.name)
+      }
+    }
+
+    if (refBlocks.length > 0) {
+      parts.push(
+        `### Referenced types\n\`\`\`ts\n${refBlocks.map((r) => r.declaration).join('\n\n')}\n\`\`\``,
+      )
+    }
+  }
+
+  if (missingBlock) {
+    parts.push(missingBlock)
+  }
+
+  // Version-bound continuation when declarations or referenced types remain.
+  let nextRequest: Record<string, unknown> | undefined
+  if (remainingSymbols.length > 0) {
+    const nextBatch = remainingSymbols.slice(0, 12)
+    const cont = formatTypesContinuationCall(spec.importPath, nextBatch, version, toolStyle)
+    nextRequest = cont.nextRequest
+    const tail =
+      remainingSymbols.length > nextBatch.length
+        ? `, +${remainingSymbols.length - nextBatch.length} more`
+        : ''
+    const contLine = stripEmDashes(
+      `Remaining declarations (${remainingSymbols.length}): ${nextBatch.join(', ')}${tail}. Continue with ${cont.text}.`,
+    )
+    if (currentBytes() + utf8Bytes(contLine) + 2 <= docBudget || deliveredSymbols.length === 0) {
+      parts.push(contLine)
+    }
+  } else if (omittedReferencedTypes.length > 0) {
+    const nextBatch = omittedReferencedTypes.slice(0, 8)
+    const cont = formatTypesContinuationCall(spec.importPath, nextBatch, version, toolStyle)
+    nextRequest = cont.nextRequest
+    const tail =
+      omittedReferencedTypes.length > nextBatch.length
+        ? `, +${omittedReferencedTypes.length - nextBatch.length} more`
+        : ''
+    const contLine = stripEmDashes(
+      `Additional referenced types (${omittedReferencedTypes.length}): ${nextBatch.join(', ')}${tail}. Inspect with ${cont.text}.`,
+    )
+    if (currentBytes() + utf8Bytes(contLine) + 2 <= docBudget) {
+      parts.push(contLine)
+    }
+  } else if (deliveredSymbols.length === 0 && missingSymbols.length > 0) {
+    const ownerList = missingSymbols
+      .map((s) => missingSymbolOwners[s]?.[0])
+      .filter((o): o is MissingSymbolOwner => Boolean(o))
+    const distinctImports = [...new Set(ownerList.map((o) => o.importPath))]
+    if (distinctImports.length === 1 && ownerList.length === missingSymbols.length) {
+      const onlyOwner = ownerList[0]!
+      nextRequest = {
+        name: onlyOwner.importPath,
+        view: 'types',
+        symbols: [...missingSymbols],
+        ...(onlyOwner.version ? { version: onlyOwner.version } : {}),
+      }
+    }
+  }
+
+  const doc = stripEmDashes(parts.join('\n\n'))
+  const truncated = remainingSymbols.length > 0
+  const allRequestedMissing = Boolean(
+    isExplicitSymbols && deliveredSymbols.length === 0 && remainingSymbols.length === 0,
+  )
+
+  return {
+    packageName: spec.packageName,
+    importPath: spec.importPath,
+    subpath: spec.subpath,
+    ...(version ? { version } : {}),
+    source: resolvedSource,
+    ...(overlayDigest ? { overlayDigest } : {}),
+    availableSubpaths: entryRes.availableSubpaths,
+    ...(Object.keys(resolvedSubpaths).length > 0 ? { resolvedSubpaths } : {}),
+    deliveredSymbols,
+    remainingSymbols,
+    omittedReferencedTypes,
+    missingSymbols,
+    ...(Object.keys(missingSymbolOwners).length > 0 ? { missingSymbolOwners } : {}),
+    ...(declarationNote ? { declarationNote } : {}),
+    ...(truncated ? { truncated: true } : {}),
+    ...(nextRequest ? { nextRequest } : {}),
+    doc,
+    found: !allRequestedMissing,
+  }
+}
+
+/**
+ * Async wrapper around {@link resolvePackageTypesView} with bounded waiting when an active
+ * `mlcl` project install or creation lock is held and declarations are still unpacking.
+ */
+export async function resolvePackageTypesViewAsync(
+  request: PackageTypesViewRequest,
+  options: ResolvePackageTypesOptions = {},
+): Promise<PackageTypesViewResult> {
+  const fromDir = resolve(options.fromDir ?? process.cwd())
+  const overlayDir =
+    options.overlayDir !== undefined ? options.overlayDir : getConfiguredLocalOverlayDir()
+  const spec = normalizePackageSpecifier(request.name, request.subpath, {
+    defaultScope: options.defaultScope ?? '@molecule',
+  })
+  const inFlightKey = JSON.stringify({
+    fromDir,
+    packageDir: options.packageDir ? resolve(options.packageDir) : '',
+    overlayDir: overlayDir ?? '',
+    packageName: spec.packageName,
+    subpath: spec.subpath,
+    symbols: request.symbols ?? null,
+    members: request.members ?? null,
+    version: request.version ?? null,
+    maxChars: request.maxChars ?? null,
+    toolStyle: request.toolStyle ?? 'mcp',
+    wiring: request.wiring ?? null,
+    excludeSymbols: request.excludeSymbols ? [...request.excludeSymbols] : null,
+    registryId: overrideObjectId(options.registryPackages),
+    fsId: overrideObjectId(options.fsImpl),
+    installCheckId: overrideObjectId(options.isInstallActive),
+  })
+  const existing = inFlightTypesResolutions.get(inFlightKey)
+  if (existing) return existing
+
+  const run = (async (): Promise<PackageTypesViewResult> => {
+    const io = options.fsImpl ?? fs
+    let result = resolvePackageTypesView(request, options)
+    if (result.source === 'installed' || result.source === 'local-overlay') {
+      return result
+    }
+    const checkActive = (): ActiveProjectInstall | null =>
+      options.isInstallActive
+        ? options.isInstallActive(fromDir)
+        : detectActiveProjectInstall(fromDir, io, { ignoreSelf: options.ignoreSelfLock ?? true })
+    const active = checkActive()
+    if (!active?.active) return result
+
+    const waitMs = Math.max(0, options.installWaitMs ?? DEFAULT_INSTALL_WAIT_MS)
+    const pollMs = Math.max(10, options.installPollMs ?? DEFAULT_INSTALL_POLL_MS)
+    const deadline = Date.now() + waitMs
+    while (Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, Math.min(pollMs, Math.max(1, deadline - Date.now()))))
+      const stillActive = checkActive()
+      result = resolvePackageTypesView(request, options)
+      if (
+        !stillActive?.active ||
+        result.source === 'installed' ||
+        result.source === 'local-overlay'
+      ) {
+        return result
+      }
+    }
+    return resolvePackageTypesView(request, options)
+  })()
+
+  inFlightTypesResolutions.set(inFlightKey, run)
+  try {
+    return await run
+  } finally {
+    if (inFlightTypesResolutions.get(inFlightKey) === run) {
+      inFlightTypesResolutions.delete(inFlightKey)
+    }
+  }
 }

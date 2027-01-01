@@ -259,8 +259,8 @@ describe('mlcl setup', () => {
     expect(read(root, 'AGENTS.md')).toBe(instructions)
     const added = readCapabilityReference(root)
     for (const name of packages) {
-      expect(before).not.toContain(`\`${name}\``)
-      expect(added).toContain(`\`${name}\``)
+      expect(before).not.toContain(name)
+      expect(added).toContain(name)
     }
 
     // `mlcl locale add` reads each installed locale bond's built `./loader.js`.

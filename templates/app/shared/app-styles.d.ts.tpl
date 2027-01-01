@@ -1,11 +1,16 @@
 /**
- * Declare flat `@utility` styles this app adds to `src/index.css` (or plugin styles like `prose`)
- * so typed ClassMap calls (`cm.appStyle('hero-glow')`) compile and are picked up by the build.
+ * Register every flat `@utility` style added to `src/index.css` (or plugin style such as `prose`)
+ * inside `interface AppStyles` here BEFORE calling `cm.appStyle('...')` in components.
+ * TypeScript checks `cm.appStyle(name)` against `keyof AppStyles` and fails with TS2345 on any
+ * unregistered key.
  *
- * `@utility` blocks in `src/index.css` must stay flat (direct declarations, never nested `.class`,
- * `[data-...]`, or `#id` selectors). Keep `export {}` at the bottom so `declare module` augments
- * `@molecule/app-ui` instead of replacing its exports. Never pass custom utility names as raw
- * `className="..."` strings; consume them through `getClassMap().appStyle(...)`.
+ * Rules:
+ * - Keep `@utility` blocks in `src/index.css` flat (direct declarations only, never nested
+ *   `.class`, `[data-...]`, or `#id` selectors).
+ * - Keep `export {}` at the bottom so `declare module '@molecule/app-ui'` augments the module
+ *   instead of replacing its exports.
+ * - Never pass custom utility names as raw `className="..."` strings; consume every registered
+ *   name through `getClassMap().appStyle('...')`.
  *
  * 1. Define a flat `@utility` in `src/index.css`:
  * ```css
@@ -14,7 +19,7 @@
  * }
  * ```
  *
- * 2. Register the utility name here (`src/app-styles.d.ts`):
+ * 2. Register every utility name here (`src/app-styles.d.ts`):
  * ```ts
  * declare module '@molecule/app-ui' {
  *   interface AppStyles {

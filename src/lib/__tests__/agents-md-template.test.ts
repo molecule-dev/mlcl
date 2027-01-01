@@ -35,9 +35,9 @@ it('keeps the Quick Reference consumed by Synthase usable without template subst
 
 describe('scaffolded AGENTS.md on tests', () => {
   it('still forbids deleting a shipped test by default', () => {
-    expect(tpl).toContain('The tests that came with the template are the app')
-    expect(tpl).toContain('do not edit, invert or delete the')
-    expect(tpl).toContain('Preserve shipped behavior tests.')
+    expect(tpl).toContain('Preserve shipped tests')
+    expect(tpl).toContain('do not edit, invert or delete')
+    expect(tpl).toContain('put new tests in separate files')
   })
 
   it('names no generated test files or their banner', () => {
@@ -45,7 +45,7 @@ describe('scaffolded AGENTS.md on tests', () => {
   })
 
   it('says how to exercise a changed route and a changed screen', () => {
-    expect(tpl).toContain('Exercise changed API routes over HTTP and changed screens')
+    expect(tpl).toContain('exercise changed API routes over HTTP and changed screens')
     expect(tpl).toContain('check --steps serve --ready <url> --run')
   })
 })
@@ -99,7 +99,7 @@ describe('synchronized non-restrictive package doc guidance across templates and
 })
 
 describe('compact rendered AGENTS.md byte ceilings, provisional document, and provider updates', () => {
-  it('stays under 3,500 B for full-stack/app/api and 2,000 B for static-node with zero em-dashes', async () => {
+  it('stays under 1,638 B (1.6 KB) for full-stack/app/api/static-node with zero em-dashes', async () => {
     const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = await import('node:fs')
     const { tmpdir } = await import('node:os')
     const { ensureAgentSkills, ensureAgentsMd } = await import('../scaffold.js')
@@ -157,11 +157,11 @@ describe('compact rendered AGENTS.md byte ceilings, provisional document, and pr
       expect(provisional).toContain('api/src/handlers/')
       expect(provisional).not.toContain('\u2014')
 
-      // Replace provisional doc with final concise AGENTS.md.
+      // Replace provisional doc with final concise AGENTS.md (<= 1.6 KB / 1,638 B).
       rmSync(join(fullAuth, 'AGENTS.md'))
       await ensureAgentsMd(fullAuth)
       const fullAuthMd = readFileSync(join(fullAuth, 'AGENTS.md'), 'utf8')
-      expect(Buffer.byteLength(fullAuthMd, 'utf8')).toBeLessThanOrEqual(3_500)
+      expect(Buffer.byteLength(fullAuthMd, 'utf8')).toBeLessThanOrEqual(1_638)
       expect(fullAuthMd).not.toContain('\u2014')
       expect(fullAuthMd).toContain('`team-deploy`')
       expect(fullAuthMd).toContain('## Declared capability map')
@@ -196,7 +196,7 @@ describe('compact rendered AGENTS.md byte ceilings, provisional document, and pr
       await ensureAgentsMd(fullNoAuth)
       expect(
         Buffer.byteLength(readFileSync(join(fullNoAuth, 'AGENTS.md'), 'utf8'), 'utf8'),
-      ).toBeLessThanOrEqual(3_500)
+      ).toBeLessThanOrEqual(1_638)
 
       // 3. Static Node
       const staticNode = makeDir()
@@ -215,7 +215,7 @@ describe('compact rendered AGENTS.md byte ceilings, provisional document, and pr
       await ensureAgentSkills(staticNode, { projectType: 'static', framework: 'none' })
       await ensureAgentsMd(staticNode)
       const staticMd = readFileSync(join(staticNode, 'AGENTS.md'), 'utf8')
-      expect(Buffer.byteLength(staticMd, 'utf8')).toBeLessThanOrEqual(2_000)
+      expect(Buffer.byteLength(staticMd, 'utf8')).toBeLessThanOrEqual(1_638)
       expect(staticMd).not.toContain('\u2014')
       expect(staticMd).toContain('.agents/skills/<name>/SKILL.md')
       expect(staticMd).toContain(
@@ -242,7 +242,7 @@ describe('compact rendered AGENTS.md byte ceilings, provisional document, and pr
         })
         await ensureAgentsMd(ws)
         const rendered = readFileSync(join(ws, 'AGENTS.md'), 'utf8')
-        expect(Buffer.byteLength(rendered, 'utf8'), projectType).toBeLessThanOrEqual(3_500)
+        expect(Buffer.byteLength(rendered, 'utf8'), projectType).toBeLessThanOrEqual(1_638)
         expect(rendered, projectType).not.toContain('\u2014')
       }
     } finally {
@@ -250,46 +250,33 @@ describe('compact rendered AGENTS.md byte ceilings, provisional document, and pr
     }
   })
 
-  it('documents already-wired scaffold contracts, unambiguous test imports, and anti-bulk-cat guidance with zero roleless aria-label in auth templates', async () => {
+  it('keeps lean standalone AGENTS.md.tpl (<= 1,300 B), aligns init-section execution/E2E/peer rules, and has zero roleless aria-label in auth templates', async () => {
     const { readdirSync } = await import('node:fs')
-    expect(tpl).toContain(
-      'Trust already-wired scaffold files and `editMap` contracts; only open files you are about to edit (never bulk-`cat` boilerplate files).',
-    )
-    for (const file of [
-      'server.ts',
-      'AuthGuard.tsx',
-      'AppLayout.tsx',
-      'UserMenu.tsx',
-      'Login.tsx',
-      'Signup.tsx',
-      'testServer.ts',
-      'renderApp.tsx',
-      'e2e/global-setup.ts',
-      'e2e/smoke.spec.ts',
-    ]) {
-      expect(tpl, file).toContain(file)
-    }
-    expect(tpl).toContain("import { startTestApi } from '../test-utils/testServer.js'")
-    expect(tpl).toContain(
-      "import { renderApp, renderRoute, waitForCondition } from '../test-utils/renderApp.js'",
-    )
+    expect(tpl).toContain('Open only edited files; skip `bonds/*`, `node_modules/@molecule/*`.')
+    expect(tpl).toContain('startTestApi')
+    expect(tpl).toContain('../test-utils/testServer.js')
+    expect(tpl).toContain('renderRoute')
+    expect(tpl).toContain('../test-utils/renderApp.js')
+    expect(tpl).toContain('check --steps typecheck,lint,build,unit --fix')
+    expect(tpl).toContain('doctor --fix')
     expect(tpl).not.toContain('Never skip `editMap` targets')
-    expect(tpl).toContain('`editMap` lists available extension points (open only files you edit)')
-    expect(tpl).toContain('src/devSeed.ts')
-    expect(tpl).toContain("borderWidth(1,'top')")
-    expect(tpl).toContain("flexDirection('col')")
-    expect(tpl).toContain("wrap:'wrap'")
-    expect(tpl).toContain('/health/ready')
-    expect(tpl).toContain('503->200')
-    expect(tpl).toContain('preflight-browser,e2e')
-    expect(tpl).toContain('/tmp')
-    expect(Buffer.byteLength(tpl, 'utf8')).toBeLessThanOrEqual(2_973)
+    expect(Buffer.byteLength(tpl, 'utf8')).toBeLessThanOrEqual(1_300)
     expect(tpl).not.toContain('\u2014')
 
-    // agent-init-section.md.tpl (and its mirrored MCP conventions.md) surfaces e2e:true before scaffold,
-    // project-local Playwright reuse (no /tmp), alreadyWired trust, and /health/ready 503 polling.
+    // agent-init-section.md.tpl (and its mirrored MCP conventions.md) carries the P0.1 synchronous
+    // execution contract (120s, await before reading, batch lookups), P0.5 requirement-based E2E
+    // selection, P0.6 peer closure + scaffold_project.packages, alreadyWired trust, and /health/ready.
     const initSection = readFileSync(join(dirname(TEMPLATE), 'agent-init-section.md.tpl'), 'utf8')
+    expect(initSection).toContain('allow 120 seconds')
+    expect(initSection).toContain('before reading generated files or installed contracts')
+    expect(initSection).toContain('batch independent lookups')
+    expect(initSection).toContain('legacy-peer-deps=true')
+    expect(initSection).toContain('scaffold_project.packages')
+    expect(initSection).toContain('Omit `e2e` for routine full-stack apps')
     expect(initSection).toContain('e2e: true')
+    expect(initSection).toContain('HTTP integration tests and rendered route tests')
+    expect(initSection).toContain('ad-hoc headless browsers')
+    expect(initSection).toContain('@sparticuz/chromium')
     expect(initSection).toContain('alreadyWired')
     expect(initSection).toContain('preflight-browser,e2e')
     expect(initSection).toContain('/tmp')

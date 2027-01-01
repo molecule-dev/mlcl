@@ -1,26 +1,33 @@
 /**
- * The example slices mlcl ships in `templates/.agents/skills/examples/<category>/<name>/`: small,
- * tested features (a Google sign-in, Stripe checkout, file uploads) with a README that maps their
- * files. `mlcl examples` finds them with the ranking the Molecule harness uses
- * (`example-search.ts`) and prints one, so an agent in any harness copies a working slice instead
- * of writing the feature from scratch.
+ * Zero-examples compatibility layer for `mlcl examples`.
+ *
+ * Example slices have moved into package documentation (`mlcl search` and `mlcl docs`).
+ * This module performs no filesystem lookups under `templates/.agents/skills/examples/`
+ * and keeps pure helper exports intact for compatibility callers.
  *
  * @module
  */
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, relative, resolve, sep } from 'node:path'
+import { join } from 'node:path'
 
-import { type ExampleSearchEntry, parseExampleFrontmatter } from './example-search.js'
+import type { ExampleSearchEntry } from './example-search.js'
 
-/** The examples directory inside a templates tree. */
+/** Canonical CLI migration message for retired example slices. */
+export const EXAMPLES_RETIRED_CLI_MESSAGE =
+  'Example slices have moved into package documentation. Use mlcl search and mlcl docs to find the current implementation.'
+
+/** Canonical MCP migration message for retired example slices. */
+export const EXAMPLES_RETIRED_MCP_MESSAGE =
+  'Example slices have moved into package documentation. Use search_packages and read_package_doc to find the current implementation.'
+
+/** Legacy path of the retired examples directory inside a templates tree. */
 export function examplesDir(templatesDir: string): string {
   return join(templatesDir, '.agents', 'skills', 'examples')
 }
 
 /**
  * Extract unique base `@molecule/<pkg>` package names and exact `@molecule/<pkg>/<subpath>` composite
- * imports from a slice's JS/TS source files (ignoring comments).
+ * imports from JS/TS source strings (ignoring comments).
  */
 export function extractSliceMoleculeImports(sources: readonly string[]): {
   packages: string[]
@@ -48,54 +55,18 @@ export function extractSliceMoleculeImports(sources: readonly string[]): {
 }
 
 /**
- * Every example slice, from each `<category>/<name>/README.md` plus actual `@molecule/*`
- * imports extracted from the slice's working code files.
+ * Compatibility loader: returns an empty list without touching the filesystem because
+ * example slices have moved into package documentation.
  *
- * @param templatesDir - mlcl's templates directory.
- * @returns The slices, by path.
+ * @param _templatesDir - Unused compatibility argument.
+ * @returns Always `[]`.
  */
-export function loadExampleSlices(templatesDir: string): ExampleSearchEntry[] {
-  const root = examplesDir(templatesDir)
-  if (!existsSync(root)) return []
-  const entries: ExampleSearchEntry[] = []
-  for (const category of readdirSync(root, { withFileTypes: true })) {
-    if (!category.isDirectory()) continue
-    for (const feature of readdirSync(join(root, category.name), { withFileTypes: true })) {
-      const sliceDir = join(root, category.name, feature.name)
-      const readme = join(sliceDir, 'README.md')
-      if (!feature.isDirectory() || !existsSync(readme)) continue
-      const fm = parseExampleFrontmatter(readFileSync(readme, 'utf8'))
-      const codeSources: string[] = []
-      for (const relFile of exampleSliceFiles(sliceDir)) {
-        if (!/\.(?:ts|tsx|js|mjs|cjs|jsx)$/.test(relFile)) continue
-        const absFile = join(sliceDir, relFile)
-        try {
-          if (statSync(absFile).size <= 131_072) {
-            codeSources.push(readFileSync(absFile, 'utf8'))
-          }
-        } catch (_error) {
-          // Ignore unreadable slice code file.
-        }
-      }
-      const { packages, compositeImports } = extractSliceMoleculeImports(codeSources)
-      entries.push({
-        category: category.name,
-        feature: feature.name,
-        path: `.agents/skills/examples/${category.name}/${feature.name}`,
-        name: fm.name ?? feature.name,
-        intent: fm.intent ?? '',
-        keywords: fm.keywords ?? [],
-        planPhrases: fm.planPhrases,
-        ...(packages.length > 0 ? { packages } : {}),
-        ...(compositeImports.length > 0 ? { compositeImports } : {}),
-      })
-    }
-  }
-  return entries.sort((a, b) => a.path.localeCompare(b.path))
+export function loadExampleSlices(_templatesDir?: string): ExampleSearchEntry[] {
+  return []
 }
 
 /**
- * A slice's `<category>/<name>` slug, as `mlcl examples` prints and accepts it.
+ * A slice's `<category>/<name>` slug.
  *
  * @param entry - The slice.
  * @returns The slug.
@@ -105,49 +76,33 @@ export function exampleSlug(entry: ExampleSearchEntry): string {
 }
 
 /**
- * The directory of the slice a slug names, or null when the slug names none. A slug is two plain
- * path segments, so it cannot reach outside the examples directory.
+ * Compatibility lookup: always returns `null` without scanning the filesystem.
  *
- * @param templatesDir - mlcl's templates directory.
- * @param slug - `<category>/<name>`, with or without a trailing slash.
- * @returns The slice's directory, or null.
+ * @param _templatesDir - Unused compatibility argument.
+ * @param _slug - Unused compatibility argument.
+ * @returns Always `null`.
  */
-export function exampleSliceDir(templatesDir: string, slug: string): string | null {
-  const match = slug.replace(/\/+$/, '').match(/^([a-z0-9][a-z0-9-]*)\/([a-z0-9][a-z0-9-]*)$/)
-  if (!match) return null
-  const dir = join(examplesDir(templatesDir), match[1], match[2])
-  return existsSync(join(dir, 'README.md')) ? dir : null
+export function exampleSliceDir(_templatesDir: string, _slug: string): string | null {
+  return null
 }
 
 /**
- * The files a slice ships besides its README, relative to its directory.
+ * Compatibility helper: returns an empty list without scanning the filesystem.
  *
- * @param dir - The slice's directory.
- * @returns The file paths, sorted.
+ * @param _dir - Unused compatibility argument.
+ * @returns Always `[]`.
  */
-export function exampleSliceFiles(dir: string): string[] {
-  const files: string[] = []
-  const walk = (current: string): void => {
-    for (const entry of readdirSync(current, { withFileTypes: true })) {
-      const path = join(current, entry.name)
-      if (entry.isDirectory()) walk(path)
-      else if (entry.isFile()) files.push(relative(dir, path).split(sep).join('/'))
-    }
-  }
-  walk(dir)
-  return files.filter((file) => file !== 'README.md').sort()
+export function exampleSliceFiles(_dir: string): string[] {
+  return []
 }
 
 /**
- * One file of a slice, or null when the slice has no such file. The path must stay inside the
- * slice's directory.
+ * Compatibility helper: always returns `null` without reading the filesystem.
  *
- * @param dir - The slice's directory.
- * @param file - The file's path relative to the slice, as {@link exampleSliceFiles} lists it.
- * @returns The file's text, or null.
+ * @param _dir - Unused compatibility argument.
+ * @param _file - Unused compatibility argument.
+ * @returns Always `null`.
  */
-export function readExampleSliceFile(dir: string, file: string): string | null {
-  const path = resolve(dir, file)
-  if (!path.startsWith(dir + sep) || !existsSync(path) || !statSync(path).isFile()) return null
-  return readFileSync(path, 'utf8')
+export function readExampleSliceFile(_dir: string, _file: string): string | null {
+  return null
 }

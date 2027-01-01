@@ -25,7 +25,7 @@ wanting a one-line install) use the hosted read-only endpoint instead:
 
 | Surface                          | What it provides                                                                                                                                                                           |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `mlcl` CLI (`npx`)               | discovery (`search`, `docs`, `examples`), growth (`add --inject`), reconfiguration (`swap`), checks (`check`), new projects (`templates`, `create --no-interactive --json`)                |
+| `mlcl` CLI (`npx`)               | discovery (`search`, `docs`), growth (`add --inject`), reconfiguration (`swap`), checks (`check`), new projects (`templates`, `create --no-interactive --json`)                            |
 | A project's `AGENTS.md`          | the project's conventions, in context the moment any agent opens the project (`mlcl create` writes it; `agent init` adds it to any project)                                                |
 | `setup`                          | the MCP server and those conventions, installed into every agent on the machine (or one project) in one command                                                                            |
 | `agent init`                     | those same conventions written into any existing project / harness's instruction files                                                                                                     |
@@ -245,9 +245,9 @@ as the "Every project" column above.
 ## Method 3 — the MCP server (tools, one command or one line)
 
 `molecule-mcp` exposes structured tools: `search_packages`, `read_package_doc`,
-`add_package`, `swap_provider`, `find_example`, `check_project`, `agent_init`,
+`add_package`, `swap_provider`, `check_project`, `agent_init`,
 `list_templates`, `scaffold_project`, the env, deploy and sandbox tools, and the
-hosted tasks (`web_search`, `render_pdf`, …) — plus the `molecule://conventions`
+hosted tasks (`web_search`, `render_pdf`, ...) plus the `molecule://conventions`
 resource.
 
 ```bash
