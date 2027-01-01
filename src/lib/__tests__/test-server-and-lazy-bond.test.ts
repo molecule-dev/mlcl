@@ -226,11 +226,17 @@ describe('API scaffold testServer helper and lazy component bond metadata', () =
       join(import.meta.dirname, '../../../templates/shared/AGENTS.md.tpl'),
       'utf8',
     )
+    const testServerTpl = readFileSync(
+      join(import.meta.dirname, '../../../templates/api/test-utils/testServer.ts.tpl'),
+      'utf8',
+    )
     expect(agentsTpl).toContain('startTestApi')
     expect(agentsTpl).toContain('../test-utils/testServer.js')
-    expect(agentsTpl).toContain('assertLogoutRevokes')
-    expect(agentsTpl).toContain('createClient({ headers: { Authorization:')
+    expect(agentsTpl).toContain('renderRoute')
+    expect(agentsTpl).toContain('../test-utils/renderApp.js')
     expect(agentsTpl).not.toContain('mount `router` (`../App/router.js`)')
+    expect(testServerTpl).toContain('assertLogoutRevokes')
+    expect(testServerTpl).toContain('api.createClient()')
   })
 
   it('generated testServer.ts restores env and cleans tempDir on failed startup and enforces real server-side revocation in assertLogoutRevokes', async () => {
@@ -1251,5 +1257,254 @@ console.log(JSON.stringify(results))
       customFlag: null,
       unsetVar: 'keep-me',
     })
+  })
+
+  it('Wave 37 Phase 5: fails closed when databaseUrl targets a SQLite-only app or bonds sqlite.pool, and serializes/rejects overlapping startTestApi() ownership', async () => {
+    const setupIsolatedProject = async (
+      name: string,
+      opts: { withPostgresStub: boolean },
+    ): Promise<string> => {
+      const dir = makeTempDir(`mlcl-test-server-p5-${name}-`)
+      await createApiProject(dir, `${name}-api`)
+      const helperSrc = readFileSync(join(dir, 'src', 'test-utils', 'testServer.ts'), 'utf8')
+      expect(helperSrc).not.toContain('\u2014')
+      const compiledHelper = ts.transpileModule(helperSrc, {
+        compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+      }).outputText
+      writeFileSync(join(dir, 'src', 'test-utils', 'testServer.js'), compiledHelper)
+
+      const localMolDir = join(dir, 'node_modules', '@molecule')
+      mkdirSync(localMolDir, { recursive: true })
+      const writeStub = (pkg: string, entry: string, code: string): void => {
+        const stubDir = join(localMolDir, pkg)
+        mkdirSync(stubDir, { recursive: true })
+        writeFileSync(
+          join(stubDir, 'package.json'),
+          JSON.stringify({ name: `@molecule/${pkg}`, type: 'module', main: `./${entry}` }),
+        )
+        writeFileSync(join(stubDir, entry), code)
+      }
+
+      writeStub(
+        'api-testing',
+        'index.mjs',
+        `export async function createTestApp(server) {
+  if (!server.listening) {
+    await new Promise((res, rej) => { server.once('error', rej); server.listen(0, '127.0.0.1', () => res()) })
+  }
+  const baseUrl = 'http://127.0.0.1:' + server.address().port
+  const makeClient = () => ({
+    baseUrl,
+    async request(method, path) {
+      const res = await fetch(baseUrl + path, { method })
+      const text = await res.text()
+      let body
+      try { body = text ? JSON.parse(text) : undefined } catch {}
+      return { status: res.status, ok: res.ok, headers: res.headers, text, body, setCookies: [] }
+    },
+    get(p) { return this.request('GET', p) },
+    post(p) { return this.request('POST', p) },
+    put(p) { return this.request('PUT', p) },
+    patch(p) { return this.request('PATCH', p) },
+    delete(p) { return this.request('DELETE', p) },
+    getCookies: () => ({}),
+    clearCookies: () => {},
+  })
+  const root = makeClient()
+  return {
+    ...root,
+    server,
+    createClient: () => makeClient(),
+    close: () => new Promise((res, rej) => server.listening ? server.close((e) => e ? rej(e) : res()) : res()),
+  }
+}
+`,
+      )
+
+      writeStub(
+        'api-database-sqlite',
+        'index.mjs',
+        `export const pool = { async end() {} }
+export const defaultPoolCreated = () => Boolean(globalThis.__mlclSqliteDefaultOpened)
+export async function closeDefaultPool() {
+  globalThis.__mlclSqliteDefaultOpened = false
+}
+`,
+      )
+
+      if (opts.withPostgresStub) {
+        writeStub(
+          'api-database-postgresql',
+          'index.mjs',
+          `export const pool = { async end() {} }
+export async function closeDefaultPool() {}
+`,
+        )
+      }
+
+      writeStub(
+        'api-database',
+        'index.mjs',
+        `import { pool as sqlitePool } from '@molecule/api-database-sqlite'
+const customPool = { async end() {} }
+export const hasPool = () => Boolean(globalThis.__mlclBondedKind)
+export const getPool = () => globalThis.__mlclBondedKind === 'sqlite' ? sqlitePool : customPool
+`,
+      )
+
+      writeFileSync(
+        join(dir, 'src', 'server.js'),
+        [
+          "import { createServer } from 'node:http'",
+          'export async function create() {',
+          '  globalThis.__mlclCreateCalls = (globalThis.__mlclCreateCalls ?? 0) + 1',
+          '  if (globalThis.__mlclBootDelayMs) {',
+          '    await new Promise((r) => setTimeout(r, globalThis.__mlclBootDelayMs))',
+          '  }',
+          '  if (globalThis.__mlclBondSqliteOnBoot) {',
+          "    globalThis.__mlclBondedKind = 'sqlite'",
+          '    globalThis.__mlclSqliteDefaultOpened = true',
+          '  }',
+          '  return createServer((_req, res) => {',
+          '    res.writeHead(200, { "content-type": "application/json" })',
+          '    res.end(JSON.stringify({ tag: process.env.W37_CONCURRENT_TAG ?? null, sqlitePath: process.env.SQLITE_PATH ?? null }))',
+          '  })',
+          '}',
+        ].join('\n'),
+      )
+
+      return dir
+    }
+
+    // 1. SQLite-only project MUST fail closed BEFORE create(0) runs when databaseUrl is supplied
+    //    (so ./data/app.db is never opened), and release ownership cleanly for subsequent starts.
+    const sqliteOnlyDir = await setupIsolatedProject('sqlite-only', { withPostgresStub: false })
+    const sqliteRunner = join(sqliteOnlyDir, 'verify-sqlite-only.mjs')
+    writeFileSync(
+      sqliteRunner,
+      `import { startTestApi } from './src/test-utils/testServer.js'
+
+const out = {}
+globalThis.__mlclCreateCalls = 0
+process.env.DATABASE_URL = 'postgresql://orig@localhost:5432/orig'
+delete process.env.SQLITE_PATH
+
+try {
+  await startTestApi({ databaseUrl: 'postgresql://127.0.0.1:5432/wrong-provider' })
+  out.sqliteOnlyRejected = false
+} catch (err) {
+  out.sqliteOnlyRejected = true
+  out.sqliteOnlyError = err instanceof Error ? err.message : String(err)
+}
+out.createCallsAfterReject = globalThis.__mlclCreateCalls
+out.restoredDatabaseUrl = process.env.DATABASE_URL
+
+// Subsequent zero-arg startTestApi() must succeed after the fail-closed rejection released ownership.
+const okApi = await startTestApi()
+try {
+  out.afterRejectSqlitePath = (await okApi.get('/')).body.sqlitePath
+} finally {
+  await okApi.cleanup()
+}
+
+// Overlapping concurrent startTestApi() calls: second call fails closed without clobbering env.
+globalThis.__mlclBootDelayMs = 40
+const [firstSettled, secondSettled] = await Promise.allSettled([
+  startTestApi({ env: { W37_CONCURRENT_TAG: 'owner-1' } }),
+  startTestApi({ env: { W37_CONCURRENT_TAG: 'intruder-2' } }),
+])
+out.firstOk = firstSettled.status === 'fulfilled'
+out.secondRejected = secondSettled.status === 'rejected'
+out.secondError = secondSettled.status === 'rejected' ? String(secondSettled.reason?.message ?? secondSettled.reason) : null
+if (firstSettled.status === 'fulfilled') {
+  const active = firstSettled.value
+  out.activeTagBeforeCleanup = (await active.get('/')).body.tag
+  // Calling startTestApi() while cleanup() is in-flight waits cleanly for cleanup and succeeds.
+  const cleanupPromise = active.cleanup()
+  globalThis.__mlclBootDelayMs = 0
+  const nextApi = await startTestApi({ env: { W37_CONCURRENT_TAG: 'after-cleanup' } })
+  await cleanupPromise
+  try {
+    out.tagAfterInflightCleanup = (await nextApi.get('/')).body.tag
+  } finally {
+    await nextApi.cleanup()
+  }
+}
+
+console.log(JSON.stringify(out))
+`,
+    )
+    const sqliteOut = JSON.parse(
+      execFileSync(process.execPath, [sqliteRunner], {
+        cwd: sqliteOnlyDir,
+        encoding: 'utf8',
+        timeout: 30_000,
+      }).trim(),
+    ) as {
+      sqliteOnlyRejected: boolean
+      sqliteOnlyError: string
+      createCallsAfterReject: number
+      restoredDatabaseUrl: string
+      afterRejectSqlitePath: string
+      firstOk: boolean
+      secondRejected: boolean
+      secondError: string
+      activeTagBeforeCleanup: string
+      tagAfterInflightCleanup: string
+    }
+    expect(sqliteOut.sqliteOnlyRejected).toBe(true)
+    expect(sqliteOut.sqliteOnlyError).toContain('@molecule/api-database-sqlite')
+    expect(sqliteOut.sqliteOnlyError).toContain('./data/app.db')
+    expect(sqliteOut.createCallsAfterReject).toBe(0)
+    expect(sqliteOut.restoredDatabaseUrl).toBe('postgresql://orig@localhost:5432/orig')
+    expect(sqliteOut.afterRejectSqlitePath).toContain('test.db')
+    expect(sqliteOut.firstOk).toBe(true)
+    expect(sqliteOut.secondRejected).toBe(true)
+    expect(sqliteOut.secondError).toContain('TestApiHandle is active')
+    expect(sqliteOut.activeTagBeforeCleanup).toBe('owner-1')
+    expect(sqliteOut.tagAfterInflightCleanup).toBe('after-cleanup')
+
+    // 2. Coexistence project (both sqlite and postgresql installed) where create(0) still bonds
+    //    sqlite.pool despite options.databaseUrl MUST fail closed post-boot and clean up cleanly.
+    const coexistBadDir = await setupIsolatedProject('coexist-bad', { withPostgresStub: true })
+    const coexistRunner = join(coexistBadDir, 'verify-coexist-bad.mjs')
+    writeFileSync(
+      coexistRunner,
+      `import { startTestApi } from './src/test-utils/testServer.js'
+
+globalThis.__mlclBondSqliteOnBoot = true
+const out = {}
+try {
+  await startTestApi({ databaseUrl: 'postgresql://127.0.0.1:5432/should-use-pg' })
+  out.rejected = false
+} catch (err) {
+  out.rejected = true
+  out.error = err instanceof Error ? err.message : String(err)
+}
+out.sqliteClosedAfterReject = globalThis.__mlclSqliteDefaultOpened === false
+// Ownership was released so a normal SQLite startTestApi() now succeeds.
+globalThis.__mlclBondSqliteOnBoot = false
+const recovered = await startTestApi()
+await recovered.cleanup()
+out.recoveredOk = true
+console.log(JSON.stringify(out))
+`,
+    )
+    const coexistOut = JSON.parse(
+      execFileSync(process.execPath, [coexistRunner], {
+        cwd: coexistBadDir,
+        encoding: 'utf8',
+        timeout: 30_000,
+      }).trim(),
+    ) as {
+      rejected: boolean
+      error: string
+      sqliteClosedAfterReject: boolean
+      recoveredOk: boolean
+    }
+    expect(coexistOut.rejected).toBe(true)
+    expect(coexistOut.error).toContain('bonded @molecule/api-database-sqlite')
+    expect(coexistOut.sqliteClosedAfterReject).toBe(true)
+    expect(coexistOut.recoveredOk).toBe(true)
   })
 })

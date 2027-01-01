@@ -122,7 +122,7 @@ describe('the tools Codex loads before the first turn', () => {
 })
 
 describe('compact default stdio mode (progressive disclosure)', () => {
-  it('registers only the 11 core local tools + molecule_platform and shrinks JSON schema overhead by >85%', async (ctx) => {
+  it('registers only the 10 core local tools + molecule_platform and shrinks JSON schema overhead by >85%', async (ctx) => {
     if (skipped(ctx)) return
     const { createStdioServer } = await import('../../../mcp/src/server.js')
     const { CORE_LOCAL_TOOLS, PLATFORM_GATEWAY_TOOL, UP_FRONT_TOOLS } =
@@ -161,7 +161,11 @@ describe('compact default stdio mode (progressive disclosure)', () => {
       arguments: { action: 'list' },
     })) as { content: Array<{ text: string }> }
     const listedLines = listAll.content[0]!.text.split('\n').filter(Boolean)
-    expect(listedLines.length).toBe(stdioTools.length - CORE_LOCAL_TOOLS.size)
+    const expectedPlatformCount = stdioTools.filter(
+      (t) => !CORE_LOCAL_TOOLS.has(t.name) && t.name !== 'find_example',
+    ).length
+    expect(listedLines.length).toBe(expectedPlatformCount)
+    expect(listAll.content[0]!.text).not.toContain('find_example')
 
     const deployList = (await client.callTool({
       name: PLATFORM_GATEWAY_TOOL,

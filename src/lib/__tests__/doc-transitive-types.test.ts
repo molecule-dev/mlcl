@@ -860,4 +860,204 @@ describe('W37-01: lossless transitive contract resolution, deduplication, guaran
     expect(direct.exports[0]?.name).toBe('ping')
     expect(direct.firstExample).toBe('const x = ping()')
   })
+
+  it('Wave 37 Phase 5: real @molecule/api-resource-comment/express preserves 400 vs 404 precedence and allowedResourceTypes JSDoc across contract, types, and MCP read_package_doc', async () => {
+    const realCommentDir = join(
+      WORKSPACE_ROOT,
+      'molecule',
+      'packages',
+      'api',
+      'resources',
+      'comment',
+    )
+    const hasRealComment =
+      fs.existsSync(join(realCommentDir, 'package.json')) &&
+      fs.existsSync(join(realCommentDir, 'dist', 'router.d.ts'))
+    expect(hasRealComment).toBe(true)
+
+    // 1. Direct resolvePackageContract + resolvePackageTypesView against real ./express for BOTH symbols.
+    for (const targetSymbol of ['createCommentRouter', 'CreateCommentRouterOptions'] as const) {
+      const contract = resolvePackageContract(
+        {
+          name: '@molecule/api-resource-comment',
+          subpath: './express',
+          symbols: [targetSymbol],
+        },
+        { fromDir: WORKSPACE_ROOT, packageDir: realCommentDir },
+      )
+      const rendered = renderPackageContract(contract)
+      expect(rendered, `contract(${targetSymbol}) includes 400`).toContain('400')
+      expect(rendered, `contract(${targetSymbol}) includes 404`).toContain('404')
+      expect(rendered.toLowerCase(), `contract(${targetSymbol}) includes unlisted`).toContain(
+        'unlisted',
+      )
+      expect(rendered, `contract(${targetSymbol}) includes allowedResourceTypes`).toContain(
+        'allowedResourceTypes',
+      )
+      expect(rendered, `contract(${targetSymbol}) preserves allowedResourceTypes JSDoc`).toMatch(
+        /allowlist|reject unlisted types with 400/i,
+      )
+      expect(rendered, `contract(${targetSymbol}) zero em-dash`).not.toContain('\u2014')
+
+      const typesView = resolvePackageTypesView(
+        {
+          name: '@molecule/api-resource-comment',
+          subpath: './express',
+          symbols: [targetSymbol],
+        },
+        { fromDir: WORKSPACE_ROOT, packageDir: realCommentDir },
+      )
+      expect(typesView.found).toBe(true)
+      expect(typesView.doc, `types(${targetSymbol}) includes 400`).toContain('400')
+      expect(typesView.doc, `types(${targetSymbol}) includes 404`).toContain('404')
+      expect(typesView.doc.toLowerCase(), `types(${targetSymbol}) includes unlisted`).toContain(
+        'unlisted',
+      )
+      expect(typesView.doc, `types(${targetSymbol}) includes allowedResourceTypes`).toContain(
+        'allowedResourceTypes',
+      )
+      expect(typesView.doc, `types(${targetSymbol}) preserves allowedResourceTypes JSDoc`).toMatch(
+        /allowlist|reject unlisted types with 400/i,
+      )
+      expect(typesView.doc, `types(${targetSymbol}) zero em-dash`).not.toContain('\u2014')
+    }
+
+    // 2. Real MCP read_package_doc against a workspace pointing to real comment package.
+    const mcpSdkEsm = fs.existsSync(
+      join(
+        WORKSPACE_ROOT,
+        'mlcl',
+        'mcp',
+        'node_modules',
+        '@modelcontextprotocol',
+        'sdk',
+        'dist',
+        'esm',
+        'client',
+        'index.js',
+      ),
+    )
+      ? join(
+          WORKSPACE_ROOT,
+          'mlcl',
+          'mcp',
+          'node_modules',
+          '@modelcontextprotocol',
+          'sdk',
+          'dist',
+          'esm',
+        )
+      : HAS_MCP_SDK
+        ? SDK_ESM
+        : null
+    expect(mcpSdkEsm).not.toBeNull()
+    const ws = makeTempWorkspace('mlcl-w37-real-comment-mcp-')
+    const scopeDir = join(ws, 'node_modules', '@molecule')
+    fs.mkdirSync(scopeDir, { recursive: true })
+    fs.symlinkSync(realCommentDir, join(scopeDir, 'api-resource-comment'), 'dir')
+
+    process.env.DO_NOT_TRACK = '1'
+    const { createStdioServer } = await import('../../../mcp/src/server.js')
+    const { Client } = await import(join(mcpSdkEsm!, 'client', 'index.js'))
+    const { InMemoryTransport } = await import(join(mcpSdkEsm!, 'inMemory.js'))
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
+    const mcpServer = createStdioServer({ mode: 'compact' })
+    await mcpServer.connect(serverTransport)
+    const client = new Client({ name: 'real-comment-check', version: '0.0.0' })
+    await client.connect(clientTransport)
+    try {
+      for (const view of ['contract', 'types'] as const) {
+        for (const targetSymbol of ['createCommentRouter', 'CreateCommentRouterOptions'] as const) {
+          const res = (await client.callTool({
+            name: 'read_package_doc',
+            arguments: {
+              name: '@molecule/api-resource-comment/express',
+              view,
+              symbols: [targetSymbol],
+              directory: ws,
+            },
+          })) as { content: Array<{ type: string; text?: string }>; isError?: boolean }
+          expect(res.isError).not.toBe(true)
+          const body = res.content.map((c) => c.text ?? '').join('\n')
+          expect(body, `mcp ${view}(${targetSymbol}) includes 400`).toContain('400')
+          expect(body, `mcp ${view}(${targetSymbol}) includes 404`).toContain('404')
+          expect(body.toLowerCase(), `mcp ${view}(${targetSymbol}) includes unlisted`).toContain(
+            'unlisted',
+          )
+          expect(body, `mcp ${view}(${targetSymbol}) includes allowedResourceTypes`).toContain(
+            'allowedResourceTypes',
+          )
+          expect(body, `mcp ${view}(${targetSymbol}) zero em-dash`).not.toContain('\u2014')
+        }
+      }
+    } finally {
+      await client.close()
+      delete process.env.DO_NOT_TRACK
+    }
+  })
+
+  it('Wave 37 Phase 5: reports truncated=true and omittedReferencedTypes honestly when depth-16 guard stops traversal', () => {
+    const ws = makeTempWorkspace('mlcl-w37-depth16-')
+    const chainDecls = Array.from({ length: 19 }, (_, idx) =>
+      idx < 18
+        ? `export interface Chain${idx} { next: Chain${idx + 1}; level: ${idx}; }`
+        : `export interface Chain${idx} { leaf: string; }`,
+    )
+    chainDecls.push('export declare function startChain(head: Chain0): void;')
+    installFixturePackage(ws, '@acme/deep-chain', {
+      'package.json': JSON.stringify({
+        name: '@acme/deep-chain',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': chainDecls.join('\n'),
+    })
+
+    const typesView = resolvePackageTypesView(
+      { name: '@acme/deep-chain', symbols: ['startChain'] },
+      { fromDir: ws },
+    )
+    expect(typesView.found).toBe(true)
+    expect(typesView.truncated).toBe(true)
+    expect(typesView.omittedReferencedTypes).toContain('Chain16')
+    expect(typesView.doc).toContain('Additional referenced types')
+    expect(typesView.nextRequest).toBeDefined()
+  })
+
+  it('Wave 37 Phase 5: resolves QueryContent -> @molecule/app-query-react in >256-package node_modules without registry fallback', () => {
+    const ws = makeTempWorkspace('mlcl-w37-large-nm-')
+    installFixturePackage(ws, '@molecule/app-ui-react', {
+      'package.json': JSON.stringify({
+        name: '@molecule/app-ui-react',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': 'export declare function CardContent(): unknown;\n',
+    })
+    for (let i = 0; i < 270; i++) {
+      const slug = `aaa-filler-${String(i).padStart(3, '0')}`
+      installFixturePackage(ws, `@molecule/${slug}`, {
+        'package.json': JSON.stringify({
+          name: `@molecule/${slug}`,
+          version: '1.0.0',
+          exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+        }),
+        'dist/index.d.ts': `export declare const filler_${i}: number;\n`,
+      })
+    }
+    installFixturePackage(ws, '@molecule/zzz-query-react', {
+      'package.json': JSON.stringify({
+        name: '@molecule/zzz-query-react',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': 'export declare function QueryContent(): unknown;\n',
+    })
+
+    const owners = resolveMissingSymbolOwners(['QueryContent'], '@molecule/app-ui-react', {
+      fromDir: ws,
+      overlayDir: null,
+    })
+    expect(owners['QueryContent']?.map((o) => o.packageName)).toContain('@molecule/zzz-query-react')
+  })
 })

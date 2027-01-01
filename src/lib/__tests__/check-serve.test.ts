@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -8,7 +9,12 @@ import { afterEach, expect, it, vi } from 'vitest'
 
 import { type CheckInput, type CheckStepResult, runCheckLocal } from '../check.js'
 import { runServeCheck } from '../check-serve.js'
-import { createFullStackRuntimePlan } from '../runtime-plan.js'
+import {
+  createFullStackRuntimePlan,
+  extractListeningOriginFromOutput,
+  resolveProjectRuntimePlan,
+} from '../runtime-plan.js'
+import { createApiProject, createFullStackProject } from '../scaffold.js'
 
 const roots: string[] = []
 
@@ -1027,6 +1033,365 @@ it('ephemeral PORT=0 + MLCL_RUNTIME_DESCRIPTOR handoff passes bound API origin i
   expect(apiSnap?.port).toBeGreaterThan(0)
   expect(apiSnap?.pid).toBeGreaterThan(0)
   expect(appSnap?.port).toBeGreaterThan(0)
+  expect(apiSnap?.port).not.toBe(appSnap?.port)
+  assertStopped(root, 'api')
+  assertStopped(root, 'app')
+})
+
+it('Wave 37 Phase 5: multi-service barrier rejects an API that passes then drops its listener under a surviving watcher before App finishes starting', async () => {
+  const apiPort = await freeLoopbackPort()
+  const appPort = await freeLoopbackPort()
+  const root = mkdtempSync(join(tmpdir(), 'mlcl-serve-stale-pass-'))
+  roots.push(root)
+  mkdirSync(join(root, 'api'), { recursive: true })
+  mkdirSync(join(root, 'app'), { recursive: true })
+
+  // API answers 200 on its first /health/ready probe, then closes its HTTP server while
+  // keeping the process alive (simulating a surviving tsx/nodemon watcher after a crash).
+  writeFileSync(
+    join(root, 'api', 'server.cjs'),
+    `
+    const http = require('node:http')
+    const fs = require('node:fs')
+    const path = require('node:path')
+    const rootDir = path.resolve(__dirname, '..')
+    fs.writeFileSync(path.join(rootDir, 'api.pid'), String(process.pid))
+    let served = 0
+    const server = http.createServer((req, res) => {
+      if (req.url === '/health/ready') {
+        served += 1
+        res.writeHead(200, { 'content-type': 'application/json' })
+        res.end(JSON.stringify({ ready: true }))
+        if (served === 1) {
+          setTimeout(() => {
+            server.close()
+            fs.writeFileSync(path.join(rootDir, 'api-listener-closed.txt'), '1')
+          }, 25)
+        }
+        return
+      }
+      res.writeHead(200)
+      res.end('ok')
+    })
+    server.listen(${apiPort}, '127.0.0.1')
+    setInterval(() => { if (fs.existsSync(path.join(rootDir, 'release'))) process.exit(0) }, 20)
+  `,
+  )
+
+  // App waits until API has closed its listener, then starts serving 200 at '/'.
+  writeFileSync(
+    join(root, 'app', 'server.cjs'),
+    `
+    const http = require('node:http')
+    const fs = require('node:fs')
+    const path = require('node:path')
+    const rootDir = path.resolve(__dirname, '..')
+    fs.writeFileSync(path.join(rootDir, 'app.pid'), String(process.pid))
+    const server = http.createServer((req, res) => {
+      if (req.url === '/') {
+        if (!fs.existsSync(path.join(rootDir, 'api-listener-closed.txt'))) {
+          res.writeHead(503)
+          res.end('warming')
+          return
+        }
+        res.writeHead(200, { 'content-type': 'text/html' })
+        res.end('<h1>app up</h1>')
+        return
+      }
+      res.writeHead(200)
+      res.end('ok')
+    })
+    server.listen(${appPort}, '127.0.0.1')
+    setInterval(() => { if (fs.existsSync(path.join(rootDir, 'release'))) process.exit(0) }, 20)
+  `,
+  )
+
+  const res = await runServeCheck(
+    {
+      dir: root,
+      command: 'unused',
+      ready: new URL(`http://127.0.0.1:${appPort}/`),
+      run: 'node -e "process.exit(0)"',
+      readyTimeoutMs: 700,
+      projectKind: 'full-stack',
+      services: [
+        {
+          role: 'api',
+          dir: join(root, 'api'),
+          command: 'node server.cjs',
+          port: apiPort,
+          readyPath: '/health/ready',
+          dependsOn: [],
+          portEnv: ['PORT', 'API_PORT'],
+        },
+        {
+          role: 'app',
+          dir: join(root, 'app'),
+          command: 'node server.cjs',
+          port: appPort,
+          readyPath: '/',
+          dependsOn: ['api'],
+          portEnv: ['VITE_PORT', 'APP_PORT'],
+        },
+      ],
+    },
+    new AbortController().signal,
+  )
+
+  expect(existsSync(join(root, 'api-listener-closed.txt'))).toBe(true)
+  expect(res.error).toBeDefined()
+  expect(res.error?.message).toContain('Service "api"')
+  expect(res.snapshot.state).toBe('failed')
+  assertStopped(root, 'api')
+  assertStopped(root, 'app')
+})
+
+it('Wave 37 Phase 5: caller targeting frontend /health/ready still probes app / so a broken app document fails readiness', async () => {
+  const apiPort = await freeLoopbackPort()
+  const appPort = await freeLoopbackPort()
+  const root = createFullStackServeFixture({ apiPort, appPort })
+  // Launch fixture scripts directly via node to avoid slow npm startup under parallel CPU load.
+  const rootPkgPath = join(root, 'package.json')
+  const rootPkg = JSON.parse(readFileSync(rootPkgPath, 'utf8')) as {
+    molecule: { runtime: { services: Array<{ role: string; command: string }> } }
+  }
+  for (const svc of rootPkg.molecule.runtime.services) {
+    svc.command = svc.role === 'api' ? 'node api.cjs' : 'node app.cjs'
+  }
+  writeFileSync(rootPkgPath, JSON.stringify(rootPkg))
+
+  // Break ONLY app '/' (HTTP 500) while keeping app '/health/ready' proxy 200 and API 200.
+  const appPath = join(root, 'app', 'app.cjs')
+  const originalApp = readFileSync(appPath, 'utf8')
+  writeFileSync(
+    appPath,
+    originalApp.replace(
+      "res.writeHead(200, { 'content-type': 'text/html' })\n        res.end('<!doctype html><html><body>fixture app</body></html>')",
+      "res.writeHead(500, { 'content-type': 'text/plain' })\n        res.end('broken root document')",
+    ),
+  )
+
+  const broken = await runCheckLocal(
+    root,
+    {
+      steps: ['serve'],
+      ready: `http://localhost:${appPort}/health/ready`,
+      run: 'node -e "process.exit(0)"',
+    },
+    { budgetMs: 3_000 },
+  )
+  if ('error' in broken) throw new Error(broken.error)
+  expect(broken.ok).toBe(false)
+  assertStopped(root, 'api')
+  assertStopped(root, 'app')
+
+  // Control: restoring app '/' to 200 allows the same frontend /health/ready check to pass.
+  writeFileSync(appPath, originalApp)
+  const healthy = await runCheckLocal(root, {
+    steps: ['serve'],
+    ready: `http://localhost:${appPort}/health/ready`,
+    run: 'node -e "process.exit(0)"',
+  })
+  if ('error' in healthy) throw new Error(healthy.error)
+  expect(healthy.ok, healthy.report).toBe(true)
+  expect(existsSync(join(root, 'app-html-served.txt'))).toBe(true)
+  assertStopped(root, 'api')
+  assertStopped(root, 'app')
+})
+
+it('Wave 37 Phase 5: Hono scaffolds and undeclared Hono projects use /health instead of /health/ready', async () => {
+  const honoFullDir = mkdtempSync(join(tmpdir(), 'mlcl-hono-full-'))
+  const honoApiDir = mkdtempSync(join(tmpdir(), 'mlcl-hono-api-'))
+  const honoUndeclaredDir = mkdtempSync(join(tmpdir(), 'mlcl-hono-undeclared-'))
+  roots.push(honoFullDir, honoApiDir, honoUndeclaredDir)
+
+  await createFullStackProject(honoFullDir, 'hono-demo', 'react', '', {}, [], undefined, 'hono')
+  const fullPlan = resolveProjectRuntimePlan(honoFullDir)
+  expect(fullPlan.services.find((s) => s.role === 'api')?.readyPath).toBe('/health')
+  expect(fullPlan.services.find((s) => s.role === 'app')?.proxyReadyPath).toBe('/health')
+
+  await createApiProject(honoApiDir, 'hono-api', 'hono')
+  const apiPlan = resolveProjectRuntimePlan(honoApiDir)
+  expect(apiPlan.services.find((s) => s.role === 'api')?.readyPath).toBe('/health')
+
+  // Undeclared Hono full-stack workspace (no molecule.runtime in root package.json).
+  mkdirSync(join(honoUndeclaredDir, 'api'), { recursive: true })
+  mkdirSync(join(honoUndeclaredDir, 'app'), { recursive: true })
+  writeFileSync(
+    join(honoUndeclaredDir, 'package.json'),
+    JSON.stringify({ name: 'hono-raw', workspaces: ['api', 'app'] }),
+  )
+  writeFileSync(
+    join(honoUndeclaredDir, 'api', 'package.json'),
+    JSON.stringify({
+      name: 'hono-raw-api',
+      scripts: { dev: 'tsx src/server.ts' },
+      dependencies: { '@molecule/api-server-default-hono': '1.0.0', hono: '4.0.0' },
+    }),
+  )
+  writeFileSync(
+    join(honoUndeclaredDir, 'app', 'package.json'),
+    JSON.stringify({ name: 'hono-raw-app', scripts: { dev: 'vite' } }),
+  )
+  const inferred = resolveProjectRuntimePlan(honoUndeclaredDir)
+  expect(inferred.services.find((s) => s.role === 'api')?.readyPath).toBe('/health')
+  expect(inferred.services.find((s) => s.role === 'app')?.proxyReadyPath).toBe('/health')
+})
+
+it('Wave 37 Phase 5: PORT=0 discovery ignores proxy/upstream lines and probes HTTPS runtime descriptors', async () => {
+  expect(
+    extractListeningOriginFromOutput(
+      [
+        '[vite] proxy /api -> http://127.0.0.1:41234',
+        'Connecting to upstream http://127.0.0.1:41234',
+        '  ➜  Local:   http://localhost:51732/',
+      ].join('\n'),
+    ),
+  ).toBe('http://127.0.0.1:51732')
+  expect(extractListeningOriginFromOutput('proxy -> http://127.0.0.1:4000')).toBeNull()
+  expect(extractListeningOriginFromOutput('Started development HTTPS server on port 8443.')).toBe(
+    'https://127.0.0.1:8443',
+  )
+
+  const root = mkdtempSync(join(tmpdir(), 'mlcl-serve-https-proxy-'))
+  roots.push(root)
+  mkdirSync(join(root, 'api'), { recursive: true })
+  mkdirSync(join(root, 'app'), { recursive: true })
+
+  // Generate a self-signed loopback certificate for the HTTPS descriptor test.
+  const keyPath = join(root, 'key.pem')
+  const certPath = join(root, 'cert.pem')
+  execFileSync(
+    'openssl',
+    [
+      'req',
+      '-x509',
+      '-newkey',
+      'rsa:2048',
+      '-keyout',
+      keyPath,
+      '-out',
+      certPath,
+      '-days',
+      '1',
+      '-nodes',
+      '-subj',
+      '/CN=127.0.0.1',
+    ],
+    { stdio: 'ignore' },
+  )
+
+  // Ephemeral HTTPS API server publishing an https:// MLCL_RUNTIME_DESCRIPTOR.
+  writeFileSync(
+    join(root, 'api', 'server.cjs'),
+    `
+    const https = require('node:https')
+    const fs = require('node:fs')
+    const path = require('node:path')
+    const rootDir = path.resolve(__dirname, '..')
+    fs.writeFileSync(path.join(rootDir, 'api.pid'), String(process.pid))
+    const server = https.createServer(
+      {
+        key: fs.readFileSync(${JSON.stringify(keyPath)}),
+        cert: fs.readFileSync(${JSON.stringify(certPath)}),
+      },
+      (req, res) => {
+        if (req.url === '/health/ready') {
+          res.writeHead(200, { 'content-type': 'application/json' })
+          res.end(JSON.stringify({ ready: true, tls: true }))
+          return
+        }
+        res.writeHead(200)
+        res.end('ok')
+      },
+    )
+    server.listen(0, '127.0.0.1', () => {
+      const port = server.address().port
+      const dest = process.env.MLCL_RUNTIME_DESCRIPTOR
+      const tmp = dest + '.' + process.pid + '.tmp'
+      fs.writeFileSync(
+        tmp,
+        JSON.stringify({
+          role: 'api',
+          pid: process.pid,
+          port,
+          origin: 'https://127.0.0.1:' + port,
+          readyPath: '/health/ready',
+        }),
+      )
+      fs.renameSync(tmp, dest)
+    })
+  `,
+  )
+
+  // Ephemeral App logs an upstream proxy target line BEFORE its own Local: listening line.
+  writeFileSync(
+    join(root, 'app', 'server.cjs'),
+    `
+    const http = require('node:http')
+    const fs = require('node:fs')
+    const path = require('node:path')
+    const rootDir = path.resolve(__dirname, '..')
+    fs.writeFileSync(path.join(rootDir, 'app.pid'), String(process.pid))
+    console.log('[vite] proxy /api -> ' + process.env.VITE_API_PROXY_TARGET)
+    const server = http.createServer((req, res) => {
+      if (req.url === '/') {
+        res.writeHead(200, { 'content-type': 'text/html' })
+        res.end('<h1>ok</h1>')
+        return
+      }
+      res.writeHead(200, { 'content-type': 'application/json' })
+      res.end(JSON.stringify({ ok: true }))
+    })
+    setTimeout(() => {
+      server.listen(0, '127.0.0.1', () => {
+        const port = server.address().port
+        console.log('  ➜  Local:   http://127.0.0.1:' + port + '/')
+      })
+    }, 60)
+  `,
+  )
+
+  const res = await runServeCheck(
+    {
+      dir: root,
+      command: 'unused',
+      ready: new URL('http://127.0.0.1:1/'),
+      run: "node -e \"if (!process.env.MLCL_API_URL.startsWith('https://127.0.0.1:')) process.exit(2); if (!process.env.MLCL_APP_URL.startsWith('http://127.0.0.1:')) process.exit(3);\"",
+      projectKind: 'full-stack',
+      targetRole: 'app',
+      services: [
+        {
+          role: 'api',
+          dir: join(root, 'api'),
+          command: 'node server.cjs',
+          port: 'ephemeral',
+          readyPath: '/health/ready',
+          dependsOn: [],
+          portEnv: ['PORT', 'API_PORT'],
+        },
+        {
+          role: 'app',
+          dir: join(root, 'app'),
+          command: 'node server.cjs',
+          port: 'ephemeral',
+          readyPath: '/',
+          dependsOn: ['api'],
+          portEnv: ['VITE_PORT', 'APP_PORT'],
+          upstreamEnv: { api: 'VITE_API_PROXY_TARGET' },
+          proxyReadyPath: '/health/ready',
+        },
+      ],
+    },
+    new AbortController().signal,
+  )
+
+  expect(res.error, res.log).toBeUndefined()
+  expect(res.snapshot.state).toBe('ready')
+  const apiSnap = res.snapshot.services.find((s) => s.role === 'api')
+  const appSnap = res.snapshot.services.find((s) => s.role === 'app')
+  expect(apiSnap?.origin).toMatch(/^https:\/\/127\.0\.0\.1:\d+$/)
+  expect(appSnap?.origin).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/)
   expect(apiSnap?.port).not.toBe(appSnap?.port)
   assertStopped(root, 'api')
   assertStopped(root, 'app')

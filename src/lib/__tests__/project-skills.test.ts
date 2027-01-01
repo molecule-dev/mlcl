@@ -125,6 +125,7 @@ describe('loadProjectSkills', () => {
       'bond-system',
       'i18n',
       'styling',
+      'testing',
     ])
     for (const retiredName of RETIRED_PROJECT_SKILL_NAMES) {
       expect(HISTORICAL_RETIRED_PROJECT_SKILL_DIGESTS[retiredName]?.size ?? 0).toBeGreaterThan(0)

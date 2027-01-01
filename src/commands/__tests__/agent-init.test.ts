@@ -233,6 +233,12 @@ describe('mlcl agent init', () => {
     )
     const conventions = readFileSync(join(MLCL_ROOT, 'mcp', 'assets', 'conventions.md'), 'utf8')
     expect(conventions).toBe(template)
+    // Extension-point guidance directs models to routes.tsx and navigation.ts rather than App.tsx,
+    // and carries zero em-dashes.
+    expect(template).toContain('app/src/routes.tsx')
+    expect(template).toContain('app/src/navigation.ts')
+    expect(template).not.toMatch(/add route in `App\.tsx`|edit `App\.tsx`/i)
+    expect(template).not.toContain('\u2014')
   })
 
   it('writes only AGENTS.md for cursor, which reads it — no duplicate rule file', async () => {

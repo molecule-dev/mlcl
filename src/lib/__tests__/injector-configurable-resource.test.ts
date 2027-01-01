@@ -902,4 +902,180 @@ export default Router()
       await rm(distOnlyDir, { recursive: true, force: true })
     }
   })
+
+  it('Wave 37 Phase 5: preserves same-line custom fields beside _slot, resolves aliased factory imports, and inserts Day-2 @molecule/* imports in alphabetical order', async () => {
+    const articlePkg = loadRegistry().find(
+      (entry) => entry.name === '@molecule/api-resource-article',
+    )!
+    const commentPkg = loadRegistry().find(
+      (entry) => entry.name === '@molecule/api-resource-comment',
+    )!
+    const articleStub = [
+      "import { createArticleRouter } from '@molecule/api-resource-article/express'",
+      'export default createArticleRouter()',
+      '',
+    ].join('\n')
+    const commentStub = [
+      "import { createCommentRouter } from '@molecule/api-resource-comment/express'",
+      'export default createCommentRouter()',
+      '',
+    ].join('\n')
+    const articleResource = {
+      ...plan(articlePkg.name),
+      moleculePackage: {
+        ...articlePkg,
+        molecule: { ...articlePkg.molecule, expressRouter: articleStub },
+      },
+    }
+    const commentResource = {
+      ...plan(commentPkg.name),
+      moleculePackage: {
+        ...commentPkg,
+        molecule: { ...commentPkg.molecule, expressRouter: commentStub },
+      },
+    }
+
+    const writeExpressPkg = async (rootDir: string, pkgName: string): Promise<void> => {
+      const pkgDir = join(rootDir, 'node_modules', ...pkgName.split('/'))
+      await mkdir(pkgDir, { recursive: true })
+      await writeFile(
+        join(pkgDir, 'package.json'),
+        JSON.stringify({
+          name: pkgName,
+          version: '1.12.0',
+          exports: {
+            '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+            './express': { types: './dist/router.d.ts', import: './dist/router.js' },
+          },
+        }),
+      )
+    }
+
+    // 1. Single-line `custom?: string; readonly _slot?: never` MUST preserve `custom?: string`
+    //    and remove only the exact `_slot` property signature AST span.
+    const singleLineDir = await mkdtemp(join(tmpdir(), 'mlcl-slot-single-line-'))
+    const aliasedDir = await mkdtemp(join(tmpdir(), 'mlcl-slot-aliased-'))
+    const sortedDir = await mkdtemp(join(tmpdir(), 'mlcl-slot-sorted-'))
+    try {
+      for (const d of [singleLineDir, aliasedDir, sortedDir]) {
+        await mkdir(join(d, 'src'), { recursive: true })
+        await writeExpressPkg(d, '@molecule/api-resource-article')
+        await writeExpressPkg(d, '@molecule/api-resource-comment')
+      }
+
+      await writeFile(
+        join(singleLineDir, 'src', 'resource-options.ts'),
+        [
+          'export interface ResourceOptions {',
+          '  custom?: string; readonly _slot?: never',
+          '}',
+          'export const resourceOptions: ResourceOptions = {}',
+          '',
+        ].join('\n'),
+      )
+      const singleLineFiles = await synthesizeProjectFiles(
+        [articleResource],
+        [articleResource.molecule],
+        singleLineDir,
+        undefined,
+        'express',
+        { optionalFeatures: new Set() },
+      )
+      const singleLineOut = singleLineFiles.find((f) =>
+        f.targetPath.endsWith('/src/resource-options.ts'),
+      )?.content
+      expect(singleLineOut).toBeDefined()
+      expect(singleLineOut).toContain('custom?: string')
+      expect(singleLineOut).not.toContain('_slot')
+      expect(singleLineOut).toContain(
+        'articles?: NonNullable<Parameters<typeof createArticleRouter>[0]>',
+      )
+      // Verify the synthesized output parses as valid TypeScript without syntax errors.
+      const parsedSingle = ts.createSourceFile(
+        'resource-options.ts',
+        singleLineOut!,
+        ts.ScriptTarget.Latest,
+        true,
+      )
+      expect(
+        (parsedSingle as unknown as { parseDiagnostics?: unknown[] }).parseDiagnostics,
+      ).toEqual([])
+
+      // 2. Aliased factory import MUST reference the local alias (`articleRouterFactory`) instead
+      //    of emitting an unbound `createArticleRouter` identifier or duplicate import.
+      await writeFile(
+        join(aliasedDir, 'src', 'resource-options.ts'),
+        [
+          "import type { createArticleRouter as articleRouterFactory } from '@molecule/api-resource-article/express'",
+          '',
+          'export interface ResourceOptions {',
+          '  readonly _slot?: never',
+          '}',
+          'export const resourceOptions: ResourceOptions = {}',
+          '',
+        ].join('\n'),
+      )
+      const aliasedFiles = await synthesizeProjectFiles(
+        [articleResource],
+        [articleResource.molecule],
+        aliasedDir,
+        undefined,
+        'express',
+        { optionalFeatures: new Set() },
+      )
+      const aliasedOut = aliasedFiles.find((f) =>
+        f.targetPath.endsWith('/src/resource-options.ts'),
+      )?.content
+      expect(aliasedOut).toBeDefined()
+      expect(aliasedOut).toContain(
+        'articles?: NonNullable<Parameters<typeof articleRouterFactory>[0]>',
+      )
+      expect(aliasedOut).not.toContain('typeof createArticleRouter')
+      expect(aliasedOut!.match(/@molecule\/api-resource-article\/express/g)).toHaveLength(1)
+
+      // 3. Day-2 injection of `@molecule/api-resource-article/express` into a file already importing
+      //    `@molecule/api-resource-comment/express` inserts `@molecule/api-resource-article/express`
+      //    BEFORE `@molecule/api-resource-comment/express` in alphabetical `simple-import-sort` order.
+      await writeFile(
+        join(sortedDir, 'src', 'resource-options.ts'),
+        [
+          "import { z } from 'zod'",
+          '',
+          "import type { createCommentRouter } from '@molecule/api-resource-comment/express'",
+          '',
+          "import { helper } from './helper.js'",
+          '',
+          'export interface ResourceOptions {',
+          '  comments?: NonNullable<Parameters<typeof createCommentRouter>[0]>',
+          '}',
+          'export const resourceOptions: ResourceOptions = {}',
+          'void z; void helper',
+          '',
+        ].join('\n'),
+      )
+      const sortedFiles = await synthesizeProjectFiles(
+        [articleResource, commentResource],
+        [articleResource.molecule, commentResource.molecule],
+        sortedDir,
+        undefined,
+        'express',
+        { optionalFeatures: new Set() },
+      )
+      const sortedOut = sortedFiles.find((f) =>
+        f.targetPath.endsWith('/src/resource-options.ts'),
+      )?.content
+      expect(sortedOut).toBeDefined()
+      const articleIdx = sortedOut!.indexOf("'@molecule/api-resource-article/express'")
+      const commentIdx = sortedOut!.indexOf("'@molecule/api-resource-comment/express'")
+      const zodIdx = sortedOut!.indexOf("'zod'")
+      const helperIdx = sortedOut!.indexOf("'./helper.js'")
+      expect(articleIdx).toBeGreaterThan(zodIdx)
+      expect(articleIdx).toBeLessThan(commentIdx)
+      expect(commentIdx).toBeLessThan(helperIdx)
+    } finally {
+      await rm(singleLineDir, { recursive: true, force: true })
+      await rm(aliasedDir, { recursive: true, force: true })
+      await rm(sortedDir, { recursive: true, force: true })
+    }
+  })
 })

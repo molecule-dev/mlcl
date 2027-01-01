@@ -44,7 +44,7 @@ describe('generated server.ts optional dev-only seed hook', () => {
     // Extract the actual emitted devSeed block from server.ts and execute it directly
     // against real devSeed.js on disk under production, test, VITEST, and development envs.
     const hookStart = source.indexOf('  // Optional dev-only seed hook:')
-    const hookEnd = source.indexOf('  const listener = server.listen(', hookStart)
+    const hookEnd = source.indexOf('  const listener = server', hookStart)
     expect(hookStart).toBeGreaterThan(-1)
     expect(hookEnd).toBeGreaterThan(hookStart)
     const hookTs = source.slice(hookStart, hookEnd)
@@ -148,7 +148,7 @@ describe('generated server.ts optional dev-only seed hook', () => {
     const source = serverOp!.content!
 
     // Generated listening boundary and descriptor block must stay 100% Prettier-clean.
-    const listenStart = source.indexOf('  const listener = server.listen(listenPort)')
+    const listenStart = source.indexOf('  const listener = server')
     const listenEnd = source.indexOf('  return server', listenStart)
     expect(listenStart).toBeGreaterThan(-1)
     expect(listenEnd).toBeGreaterThan(listenStart)
@@ -166,6 +166,12 @@ describe('generated server.ts optional dev-only seed hook', () => {
     expect(source).toContain('renameSync(descriptorTmp, descriptorPath)')
     expect(source.indexOf('lifecycle.attachServer(listener)')).toBeLessThan(
       source.indexOf('await new Promise<void>((resolveListen, rejectListen)'),
+    )
+    expect(listenBlock.indexOf("listener.once('error', onError)")).toBeLessThan(
+      listenBlock.indexOf('listener.listen(listenPort)'),
+    )
+    expect(listenBlock.indexOf("listener.once('listening', onListening)")).toBeLessThan(
+      listenBlock.indexOf('listener.listen(listenPort)'),
     )
 
     // Verify server.ts.tpl carries the matching listening boundary and descriptor emission.
@@ -277,7 +283,7 @@ describe('generated server.ts optional dev-only seed hook', () => {
 
     const policyStart = source.indexOf('  // Optional resource access policy hook:')
     const devSeedStart = source.indexOf('  // Optional dev-only seed hook:')
-    const listenStart = source.indexOf('  const listener = server.listen(')
+    const listenStart = source.indexOf('  const listener = server')
     expect(policyStart).toBeGreaterThan(-1)
     expect(devSeedStart).toBeGreaterThan(policyStart)
     expect(listenStart).toBeGreaterThan(devSeedStart)

@@ -9,7 +9,12 @@ import chalk from 'chalk'
 
 import { checkDocs } from '../lib/docs-check.js'
 import { stripGeneratedTimestamp } from '../lib/docs-generator.js'
-import { documentedRegistry, generateDocs } from '../lib/docs-sync.js'
+import {
+  documentedRegistry,
+  generateDocs,
+  isPackageDocContractStale,
+  validatePackageDocContractConsistency,
+} from '../lib/docs-sync.js'
 import {
   type DocIssue,
   fixLanguageCount,
@@ -56,6 +61,10 @@ export default class SyncDocs extends Command {
     }),
     generate: Flags.boolean({
       description: 'Generate all README.md files from source code + registry metadata',
+      default: false,
+    }),
+    'write-contract': Flags.boolean({
+      description: 'Write or require deterministic contract.json artifacts alongside README.md',
       default: false,
     }),
     package: Flags.string({
@@ -223,8 +232,15 @@ export default class SyncDocs extends Command {
   private async runGenerate(
     registry: Registry,
     moleculeDir: string,
-    flags: { check: boolean; generate: boolean; package?: string; jobs?: number },
+    flags: {
+      check: boolean
+      generate: boolean
+      'write-contract'?: boolean
+      package?: string
+      jobs?: number
+    },
   ): Promise<void> {
+    const requireContract = flags['write-contract'] === true
     const spinner = createSpinner()
     spinner.start(flags.check ? 'Checking README.md files...' : 'Generating README.md files...')
 
@@ -233,7 +249,7 @@ export default class SyncDocs extends Command {
     // one-package regeneration a release gate asks for impossible for exactly those packages.
     if (flags.package && !documentedRegistry(registry).packages[flags.package]) {
       // A typo'd or unregistered -p previously matched nothing and reported
-      // success — a false green that let unregistered packages drift
+      // success: a false green that let unregistered packages drift
       // unmaintained. Fail loudly instead.
       spinner.stop('No matching package.')
       this.error(
@@ -242,7 +258,7 @@ export default class SyncDocs extends Command {
       )
     }
 
-    if (flags.check && flags.jobs === 2 && !flags.package) {
+    if (flags.check && flags.jobs === 2 && !flags.package && !requireContract) {
       const controller = new AbortController()
       const cancel = (): void => controller.abort(new Error('README check cancelled'))
       process.prependOnceListener('SIGINT', cancel)
@@ -280,31 +296,48 @@ export default class SyncDocs extends Command {
     )
 
     let generated = 0
+    let contractsWritten = 0
     let unchanged = 0
     let diffs = 0
     const diffFiles: string[] = []
 
-    for (const { name, readmePath, md } of docs) {
+    for (const doc of docs) {
+      const { name, readmePath, md, contractPath, contractJson } = doc
       // Compare WITHOUT the generation timestamp: it changes every run, so a raw
       // byte comparison would report all ~900 docs stale forever.
       const current = existsSync(readmePath) ? readFileSync(readmePath, 'utf-8') : null
-      const stale =
+      const readmeStale =
         current === null || stripGeneratedTimestamp(current) !== stripGeneratedTimestamp(md)
+      const contractStale = isPackageDocContractStale(doc, { requireFile: requireContract })
+      const contractIssues = validatePackageDocContractConsistency(doc)
+      const stale = readmeStale || contractStale || contractIssues.length > 0
 
       if (flags.check) {
         if (stale) {
           diffs++
-          diffFiles.push(name)
+          diffFiles.push(
+            contractIssues.length > 0 ? `${name} (contract: ${contractIssues.join('; ')})` : name,
+          )
         } else {
           unchanged++
         }
-      } else if (stale) {
-        // Only rewrite on a real content change, so the timestamp records when
-        // the document last CHANGED rather than when the generator last ran.
-        writeFileSync(readmePath, md)
-        generated++
       } else {
-        unchanged++
+        let wroteAny = false
+        if (readmeStale) {
+          // Only rewrite on a real content change, so the timestamp records when
+          // the document last CHANGED rather than when the generator last ran.
+          writeFileSync(readmePath, md)
+          generated++
+          wroteAny = true
+        }
+        if ((requireContract || existsSync(contractPath)) && contractStale) {
+          writeFileSync(contractPath, contractJson)
+          contractsWritten++
+          wroteAny = true
+        }
+        if (!wroteAny) {
+          unchanged++
+        }
       }
     }
 
@@ -325,7 +358,9 @@ export default class SyncDocs extends Command {
         p.outro(chalk.green('All README.md files are in sync'))
       }
     } else {
-      spinner.stop(`Generated ${generated} README.md file(s)`)
+      const contractSummary =
+        contractsWritten > 0 ? ` and ${contractsWritten} contract.json file(s)` : ''
+      spinner.stop(`Generated ${generated} README.md file(s)${contractSummary}`)
       p.outro(chalk.green('Done'))
     }
   }

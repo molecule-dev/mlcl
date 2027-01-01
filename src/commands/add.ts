@@ -95,6 +95,8 @@ interface PendingFeatureFiles {
   varsAfter?: Record<string, string>
   /** App-relative paths that conflicted and kept user edits. */
   conflicted: string[]
+  /** App-relative paths newly created during the partial application (merged on multi-step retry). */
+  createdFiles?: string[]
 }
 
 /** An app written from the starter templates, which records the features its files have. */
@@ -131,9 +133,18 @@ function parsePendingFeatureFiles(raw: unknown): PendingFeatureFiles | undefined
   const conflicted = Array.isArray(record.conflicted)
     ? record.conflicted.filter((path): path is string => typeof path === 'string')
     : []
+  const createdFiles = Array.isArray(record.createdFiles)
+    ? record.createdFiles.filter((path): path is string => typeof path === 'string')
+    : []
   const varsBefore = parseStringRecord(record.varsBefore)
   const varsAfter = parseStringRecord(record.varsAfter)
-  if (features.length === 0 && conflicted.length === 0 && !varsBefore && !varsAfter) {
+  if (
+    features.length === 0 &&
+    conflicted.length === 0 &&
+    createdFiles.length === 0 &&
+    !varsBefore &&
+    !varsAfter
+  ) {
     return undefined
   }
   return {
@@ -141,6 +152,7 @@ function parsePendingFeatureFiles(raw: unknown): PendingFeatureFiles | undefined
     ...(varsBefore !== undefined ? { varsBefore } : {}),
     ...(varsAfter !== undefined ? { varsAfter } : {}),
     conflicted,
+    ...(createdFiles.length > 0 ? { createdFiles } : {}),
   }
 }
 
@@ -508,12 +520,44 @@ export default class Add extends Command {
       })
     }
     const totalRequestedCount = plans.reduce((sum, entry) => sum + entry.requests.length, 0)
+    const allRequestedNames = [...groups.values()].flat().map((request) => request.name)
     let remainingBudget =
       this.outputBudget !== undefined ? this.outputBudget.remaining : flags['max-chars']
+    let featureReserve = 0
+    if (starter && remainingBudget !== undefined && remainingBudget > 0) {
+      const registry = loadRegistry()
+      const beforeFeatures = deriveOptionalFeatures([], registry, [...starter.features])
+      const projectedNames = [...new Set([...starter.declared, ...allRequestedNames])]
+      const afterFeatures = deriveOptionalFeatures(allRequestedNames, registry, [
+        ...beforeFeatures,
+        ...selectOptionalFeatures(allRequestedNames),
+        ...(starter.pendingFeatureFiles?.features ?? []),
+      ])
+      const hasAddedFeatures = [...afterFeatures].some((feature) => !beforeFeatures.has(feature))
+      const varsBefore =
+        starter.pendingFeatureFiles?.varsBefore ?? providerTemplateVars(starter.declared, registry)
+      const varsAfter = providerTemplateVars(projectedNames, registry)
+      const hasFeatureWork =
+        hasAddedFeatures ||
+        JSON.stringify(varsBefore) !== JSON.stringify(varsAfter) ||
+        Boolean(starter.pendingFeatureFiles)
+      if (hasFeatureWork) {
+        // Hold back a protected budget slice so ordinary package guidance never starves
+        // feature-file conflict diffs or retry notices.
+        featureReserve =
+          remainingBudget <= 300
+            ? Math.floor(remainingBudget * 0.65)
+            : Math.min(Math.max(420, Math.floor(remainingBudget * 0.45)), remainingBudget - 120)
+        remainingBudget = Math.max(0, remainingBudget - featureReserve)
+      }
+    }
     let remainingRequests = totalRequestedCount
     for (const { workDir, requests, plan } of plans) {
       if (this.outputBudget !== undefined && remainingBudget !== undefined) {
-        remainingBudget = Math.min(remainingBudget, this.outputBudget.remaining)
+        remainingBudget = Math.min(
+          remainingBudget,
+          Math.max(0, this.outputBudget.remaining - featureReserve),
+        )
       }
       let workspaceBudget: number | undefined
       if (remainingBudget !== undefined && remainingRequests > 0) {
@@ -538,11 +582,17 @@ export default class Add extends Command {
         remainingBudget += unused
       }
       if (this.outputBudget !== undefined && remainingBudget !== undefined) {
-        remainingBudget = Math.min(remainingBudget, this.outputBudget.remaining)
+        remainingBudget = Math.min(
+          remainingBudget,
+          Math.max(0, this.outputBudget.remaining - featureReserve),
+        )
       }
     }
+    if (remainingBudget !== undefined && featureReserve > 0) {
+      remainingBudget += featureReserve
+    }
     if (starter) {
-      const requested = [...groups.values()].flat().map((request) => request.name)
+      const requested = allRequestedNames
       const featureBudget =
         this.outputBudget !== undefined && remainingBudget !== undefined
           ? Math.min(remainingBudget, this.outputBudget.remaining)
@@ -662,22 +712,41 @@ export default class Add extends Command {
     ).filter((name) => !declared.has(name) && getRawRegistry().packages[name])
     if (missing.length > 0) {
       const requests = missing.map((name) => this.request(name))
-      const subBudget = remaining
+      const conflictReserve =
+        remaining !== undefined
+          ? Math.min(remaining, Math.max(Math.min(remaining, 360), Math.floor(remaining * 0.6)))
+          : 0
+      const subBudget =
+        remaining !== undefined ? Math.max(0, remaining - conflictReserve) : undefined
       const unused = await this.addTo(
         app.appDir,
         requests,
         subBudget !== undefined ? { ...flags, 'max-chars': subBudget } : flags,
         await this.planAdd(app.appDir, requests),
       )
-      if (subBudget !== undefined) {
+      if (subBudget !== undefined && remaining !== undefined) {
         const spent = Math.max(0, subBudget - unused)
         usedChars += spent
-        remaining = Math.max(0, subBudget - spent)
+        remaining = Math.max(0, remaining - spent)
       }
       for (const feature of deriveOptionalFeatures(missing, registry, [...after]))
         after.add(feature)
       added = [...after].filter((feature) => !before.has(feature))
     }
+    const priorAttempt = app.pendingFeatureFiles
+      ? {
+          features: deriveOptionalFeatures([], registry, [
+            ...before,
+            ...app.pendingFeatureFiles.features,
+          ]),
+          vars:
+            app.pendingFeatureFiles.varsAfter ?? app.pendingFeatureFiles.varsBefore ?? varsBefore,
+          conflicted: new Set(app.pendingFeatureFiles.conflicted),
+          ...(app.pendingFeatureFiles.createdFiles
+            ? { createdFiles: new Set(app.pendingFeatureFiles.createdFiles) }
+            : {}),
+        }
+      : undefined
     const changes = await writeAddedFeatureFiles({
       appDir: app.appDir,
       framework: app.framework,
@@ -686,16 +755,21 @@ export default class Add extends Command {
       after,
       varsBefore,
       varsAfter,
+      ...(priorAttempt ? { priorAttempt } : {}),
     })
     const manifestPath = join(app.appDir, 'package.json')
     const manifest = JSON.parse(await readFile(manifestPath, 'utf-8')) as {
       molecule?: Record<string, unknown>
     }
     if (changes.conflicted.length > 0) {
+      const mergedCreatedFiles = [
+        ...new Set([...(app.pendingFeatureFiles?.createdFiles ?? []), ...changes.created]),
+      ].sort()
       const pending: PendingFeatureFiles = {
         features: [...added].sort(),
         ...(varsChanged ? { varsBefore, varsAfter } : {}),
         conflicted: changes.conflicted.map((conflict) => conflict.path).sort(),
+        ...(mergedCreatedFiles.length > 0 ? { createdFiles: mergedCreatedFiles } : {}),
       }
       manifest.molecule = {
         ...manifest.molecule,
@@ -722,34 +796,69 @@ export default class Add extends Command {
             .filter((feature): feature is string => Boolean(feature && after.has(feature)))
     const loggedFeatures = [...new Set(reported)].sort()
     const featureLabel = loggedFeatures.length > 0 ? loggedFeatures.join(', ') : 'pending updates'
-    const emitFeatureLine = (line: string): void => {
+    const availableBudget = (): number | undefined => {
+      if (remaining === undefined && this.outputBudget === undefined) return undefined
+      if (remaining === undefined) return this.outputBudget!.remaining
+      if (this.outputBudget === undefined) return remaining
+      return Math.min(remaining, this.outputBudget.remaining)
+    }
+    const emitLine = (line: string, force = false): void => {
       const cost = line.length + 1
-      if (remaining !== undefined && cost > remaining) return
-      if (this.outputBudget !== undefined && cost > this.outputBudget.remaining) return
-      if (remaining !== undefined) remaining -= cost
+      const avail = availableBudget()
+      if (!force && avail !== undefined && cost > avail) return
+      if (remaining !== undefined) remaining = Math.max(0, remaining - cost)
       this.deductOutputBudget(cost)
       usedChars += cost
       this.log(line)
     }
-    emitFeatureLine(t('commands.add.messages.featureFiles', { features: featureLabel }))
-    for (const path of changes.created) emitFeatureLine(`  + ${shown(path)}`)
-    for (const path of changes.merged) emitFeatureLine(`  ~ ${shown(path)}`)
-    for (const { path, diff } of changes.conflicted) {
-      emitFeatureLine(
-        `  ! ${t('commands.add.messages.featureFileConflict', { path: shown(path) })}`,
-      )
-      emitFeatureLine(diff)
+    if (changes.conflicted.length === 0) {
+      emitLine(t('commands.add.messages.featureFiles', { features: featureLabel }))
+      for (const path of changes.created) emitLine(`  + ${shown(path)}`)
+      for (const path of changes.merged) emitLine(`  ~ ${shown(path)}`)
+      return usedChars
     }
-    if (changes.conflicted.length > 0) {
-      const retryArgs = requested.length > 0 ? requested.join(' ') : '<package>'
-      const retryCommand = `${CLI_COMMAND} add ${retryArgs} --inject`
-      emitFeatureLine(
-        t('commands.add.messages.featureFilesIncomplete', {
-          features: featureLabel,
-          command: retryCommand,
-        }),
-      )
+    const retryArgs = requested.length > 0 ? requested.join(' ') : '<package>'
+    const retryCommand = `${CLI_COMMAND} add ${retryArgs} --inject`
+    const retryNotice = t('commands.add.messages.featureFilesIncomplete', {
+      features: featureLabel,
+      command: retryCommand,
+    })
+    const conflictEntries = changes.conflicted.map(({ path, diff }) => ({
+      headline: `  ! ${t('commands.add.messages.featureFileConflict', { path: shown(path) })}`,
+      diff,
+    }))
+    const requiredCost =
+      conflictEntries.reduce((sum, entry) => sum + entry.headline.length + 1, 0) +
+      retryNotice.length +
+      1
+    const emitOptional = (line: string): boolean => {
+      const cost = line.length + 1
+      const avail = availableBudget()
+      if (avail !== undefined && avail - cost < requiredCost) return false
+      emitLine(line)
+      return true
     }
+    emitOptional(t('commands.add.messages.featureFiles', { features: featureLabel }))
+    for (const path of changes.created) emitOptional(`  + ${shown(path)}`)
+    for (const path of changes.merged) emitOptional(`  ~ ${shown(path)}`)
+    let remainingRequired = requiredCost
+    for (const entry of conflictEntries) {
+      const headlineCost = entry.headline.length + 1
+      remainingRequired = Math.max(0, remainingRequired - headlineCost)
+      emitLine(entry.headline, true)
+      const avail = availableBudget()
+      if (avail === undefined) {
+        emitLine(entry.diff)
+      } else {
+        const diffBudget = Math.max(0, avail - remainingRequired - 1)
+        if (diffBudget >= entry.diff.length) {
+          emitLine(entry.diff)
+        } else if (diffBudget > 4) {
+          emitLine(`${entry.diff.slice(0, diffBudget - 4).trimEnd()}\n...`)
+        }
+      }
+    }
+    emitLine(retryNotice, true)
     return usedChars
   }
 

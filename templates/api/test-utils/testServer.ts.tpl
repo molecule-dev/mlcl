@@ -120,6 +120,86 @@ export interface TestApiHandle extends TestHttpClient {
 let cachedTestKeys: { privateKey: string; publicKey: string } | null = null
 let lastIsolatedRateLimitProvider: unknown = null
 
+const TEST_API_OWNER_KEY = Symbol.for('molecule.testServer.activeOwner')
+
+interface ActiveTestApiOwnerState {
+  owner: symbol | null
+  cleanupPromise: Promise<void> | null
+}
+
+function getActiveOwnerState(): ActiveTestApiOwnerState {
+  const g = globalThis as Record<symbol, ActiveTestApiOwnerState | undefined>
+  let state = g[TEST_API_OWNER_KEY]
+  if (!state) {
+    state = { owner: null, cleanupPromise: null }
+    g[TEST_API_OWNER_KEY] = state
+  }
+  return state
+}
+
+const URL_DATABASE_BOND_PACKAGES = [
+  '@molecule/api-database-postgresql',
+  '@molecule/api-database-mysql',
+  '@molecule/api-database-turso',
+  '@molecule/api-database-pglite',
+  '@molecule/api-database-motherduck',
+] as const
+
+type DefaultPoolBond = {
+  pool?: unknown
+  closeDefaultPool?: () => Promise<void>
+  defaultPoolCreated?: () => boolean
+}
+
+type DbModule = {
+  hasPool?: () => boolean
+  getPool?: () => { end?: () => Promise<void> }
+}
+
+async function tryImportOptionalModule<T>(specifier: string): Promise<T | null> {
+  try {
+    return (await import(specifier)) as T
+  } catch (error) {
+    if (isModuleNotFound(error)) return null
+    throw error
+  }
+}
+
+async function assertUrlDatabaseProviderAvailable(
+  databaseUrl: string,
+  hasExplicitSqlitePath: boolean,
+): Promise<void> {
+  if (hasExplicitSqlitePath) return
+  const sqlite = await tryImportOptionalModule<DefaultPoolBond>('@molecule/api-database-sqlite')
+  if (!sqlite) return
+  for (const pkg of URL_DATABASE_BOND_PACKAGES) {
+    const mod = await tryImportOptionalModule<DefaultPoolBond>(pkg)
+    if (mod) return
+  }
+  throw new Error(
+    `startTestApi({ databaseUrl }) cannot use "${databaseUrl}" because this app only has @molecule/api-database-sqlite installed, which ignores DATABASE_URL and would open ./data/app.db. Omit databaseUrl for isolated temp SQLite, or install and bond a URL-backed database provider such as @molecule/api-database-postgresql or @molecule/api-database-mysql.`,
+  )
+}
+
+async function assertDatabaseUrlNotBondedToSqlite(
+  databaseUrl: string,
+  hasExplicitSqlitePath: boolean,
+): Promise<void> {
+  if (hasExplicitSqlitePath) return
+  const sqlite = await tryImportOptionalModule<DefaultPoolBond>('@molecule/api-database-sqlite')
+  if (!sqlite) return
+  const db = await tryImportOptionalModule<DbModule>('@molecule/api-database')
+  const activePool = db?.hasPool?.() ? db.getPool?.() : undefined
+  const bondedSqliteDefault = sqlite.pool !== undefined && activePool === sqlite.pool
+  const openedSqliteDefault =
+    typeof sqlite.defaultPoolCreated === 'function' && sqlite.defaultPoolCreated()
+  if (bondedSqliteDefault || openedSqliteDefault) {
+    throw new Error(
+      `startTestApi({ databaseUrl }) received "${databaseUrl}", but create(0) bonded @molecule/api-database-sqlite instead of a URL-backed database provider. Bond a URL-backed database provider (such as @molecule/api-database-postgresql or @molecule/api-database-mysql) or omit databaseUrl for isolated temp SQLite.`,
+    )
+  }
+}
+
 function getEphemeralJwtKeys(): { privateKey: string; publicKey: string } {
   if (!cachedTestKeys) {
     const { privateKey, publicKey } = generateKeyPairSync('rsa', {
@@ -146,53 +226,34 @@ function isAlreadyClosedPoolError(error: unknown): boolean {
 }
 
 async function closeActiveDatabasePool(): Promise<void> {
-  type DefaultPoolBond = {
-    pool?: unknown
-    closeDefaultPool?: () => Promise<void>
-  }
   const closedDefaultProxies = new Set<unknown>()
   let firstError: unknown
   const recordError = (error: unknown): void => {
     if (firstError === undefined) firstError = error
   }
 
-  const sqlitePkg = '@molecule/api-database-sqlite'
-  let sqlite: DefaultPoolBond | null = null
-  try {
-    sqlite = (await import(sqlitePkg)) as DefaultPoolBond
-  } catch (error) {
-    if (!isModuleNotFound(error)) recordError(error)
-  }
-  if (typeof sqlite?.closeDefaultPool === 'function') {
+  for (const bondPkg of [
+    '@molecule/api-database-sqlite',
+    '@molecule/api-database-postgresql',
+    '@molecule/api-database-mysql',
+  ]) {
+    let bond: DefaultPoolBond | null = null
     try {
-      await sqlite.closeDefaultPool()
+      bond = (await import(bondPkg)) as DefaultPoolBond
     } catch (error) {
-      if (!isAlreadyClosedPoolError(error)) recordError(error)
+      if (!isModuleNotFound(error)) recordError(error)
     }
-    if (sqlite.pool !== undefined) closedDefaultProxies.add(sqlite.pool)
-  }
-
-  const pgPkg = '@molecule/api-database-postgresql'
-  let pgBond: DefaultPoolBond | null = null
-  try {
-    pgBond = (await import(pgPkg)) as DefaultPoolBond
-  } catch (error) {
-    if (!isModuleNotFound(error)) recordError(error)
-  }
-  if (typeof pgBond?.closeDefaultPool === 'function') {
-    try {
-      await pgBond.closeDefaultPool()
-    } catch (error) {
-      if (!isAlreadyClosedPoolError(error)) recordError(error)
+    if (typeof bond?.closeDefaultPool === 'function') {
+      try {
+        await bond.closeDefaultPool()
+      } catch (error) {
+        if (!isAlreadyClosedPoolError(error)) recordError(error)
+      }
+      if (bond.pool !== undefined) closedDefaultProxies.add(bond.pool)
     }
-    if (pgBond.pool !== undefined) closedDefaultProxies.add(pgBond.pool)
   }
 
   const dbPkg = '@molecule/api-database'
-  type DbModule = {
-    hasPool?: () => boolean
-    getPool?: () => { end?: () => Promise<void> }
-  }
   let db: DbModule | null = null
   try {
     db = (await import(dbPkg)) as DbModule
@@ -267,6 +328,39 @@ async function isolateMemoryRateLimitProvider(force = false): Promise<void> {
  * in `afterEach`.
  */
 export async function startTestApi(options?: StartTestApiOptions): Promise<TestApiHandle> {
+  const ownerState = getActiveOwnerState()
+  while (ownerState.cleanupPromise !== null) {
+    await ownerState.cleanupPromise.catch(() => undefined)
+  }
+  if (ownerState.owner !== null) {
+    throw new Error(
+      'Cannot start a second test API server while another TestApiHandle is active in this process: startTestApi() owns process-global environment variables, database pools, and rate-limit state. Call await api.cleanup() before starting another handle.',
+    )
+  }
+  const ownerToken = Symbol('TestApiHandle')
+  ownerState.owner = ownerToken
+
+  const releaseOwnership = (): void => {
+    if (ownerState.owner === ownerToken) {
+      ownerState.owner = null
+      ownerState.cleanupPromise = null
+    }
+  }
+
+  const hasExplicitSqlitePath =
+    options?.env !== undefined &&
+    Object.prototype.hasOwnProperty.call(options.env, 'SQLITE_PATH') &&
+    options.env.SQLITE_PATH !== undefined
+
+  if (options?.databaseUrl !== undefined) {
+    try {
+      await assertUrlDatabaseProviderAvailable(options.databaseUrl, hasExplicitSqlitePath)
+    } catch (error) {
+      releaseOwnership()
+      throw error
+    }
+  }
+
   const tempDir = mkdtempSync(join(tmpdir(), 'molecule-api-test-'))
   const dbPath = join(tempDir, 'test.db')
   const savedEnv: Record<string, string | undefined> = {
@@ -315,8 +409,11 @@ export async function startTestApi(options?: StartTestApiOptions): Promise<TestA
   try {
     await closeActiveDatabasePool()
     const appOrServer = await create(0)
-    await isolateMemoryRateLimitProvider()
     try {
+      if (options?.databaseUrl !== undefined) {
+        await assertDatabaseUrlNotBondedToSqlite(options.databaseUrl, hasExplicitSqlitePath)
+      }
+      await isolateMemoryRateLimitProvider()
       activeApp = await createTestApp(appOrServer)
     } catch (error) {
       if (
@@ -334,11 +431,13 @@ export async function startTestApi(options?: StartTestApiOptions): Promise<TestA
     await closeActiveDatabasePool().catch(() => undefined)
     await isolateMemoryRateLimitProvider().catch(() => undefined)
     restoreEnvAndTempDir()
+    releaseOwnership()
     throw error
   }
 
   let generation = 1
   let closed = false
+  let cleanupRun: Promise<void> | null = null
 
   const assertServerOpen = (): void => {
     if (closed) {
@@ -547,21 +646,29 @@ export async function startTestApi(options?: StartTestApiOptions): Promise<TestA
       await isolateMemoryRateLimitProvider(true)
     },
     async cleanup() {
+      if (cleanupRun) return cleanupRun
       closed = true
       generation += 1
-      try {
-        await activeApp.close()
-      } finally {
+      cleanupRun = (async () => {
         try {
-          await closeActiveDatabasePool()
+          await activeApp.close()
         } finally {
           try {
-            await isolateMemoryRateLimitProvider()
+            await closeActiveDatabasePool()
           } finally {
-            restoreEnvAndTempDir()
+            try {
+              await isolateMemoryRateLimitProvider()
+            } finally {
+              restoreEnvAndTempDir()
+              releaseOwnership()
+            }
           }
         }
+      })()
+      if (ownerState.owner === ownerToken) {
+        ownerState.cleanupPromise = cleanupRun
       }
+      return cleanupRun
     },
   }
 

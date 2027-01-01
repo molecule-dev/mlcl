@@ -49,9 +49,21 @@ function create(dir: string, args: string[]): void {
 }
 
 /** Run the add command from a directory, as a user does. */
-async function add(cwd: string, names: string[], { inject = true } = {}): Promise<string> {
+async function add(
+  cwd: string,
+  names: string[],
+  { inject = true, maxChars }: { inject?: boolean; maxChars?: number } = {},
+): Promise<string> {
   const config = await Config.load(MLCL_ROOT)
-  const cmd = new Add([...names, ...(inject ? ['--inject'] : []), '--no-install'], config)
+  const cmd = new Add(
+    [
+      ...names,
+      ...(inject ? ['--inject'] : []),
+      '--no-install',
+      ...(maxChars !== undefined ? ['--max-chars', String(maxChars)] : []),
+    ],
+    config,
+  )
   const logged: string[] = []
   vi.spyOn(cmd, 'warn').mockImplementation((input) => input)
   vi.spyOn(cmd, 'log').mockImplementation((line?: string) => void logged.push(line ?? ''))
@@ -80,6 +92,7 @@ async function pendingFeatureFiles(app: string): Promise<
       varsBefore?: Record<string, string>
       varsAfter?: Record<string, string>
       conflicted: string[]
+      createdFiles?: string[]
     }
   | undefined
 > {
@@ -90,6 +103,7 @@ async function pendingFeatureFiles(app: string): Promise<
         varsBefore?: Record<string, string>
         varsAfter?: Record<string, string>
         conflicted: string[]
+        createdFiles?: string[]
       }
     }
   }
@@ -238,6 +252,7 @@ describe('an app whose own edit overlaps the lines a feature changes (conflict +
     expect(await pendingFeatureFiles(app)).toEqual({
       features: ['settings'],
       conflicted: ['src/components/UserMenu.tsx'],
+      createdFiles: ['src/components/SettingsPanel.tsx', 'src/pages/Settings.tsx'],
     })
   })
 
@@ -581,6 +596,7 @@ describe('Day-2 customized full-stack app adding @molecule/api-two-factor-otplib
     expect(await pendingFeatureFiles(appDir)).toEqual({
       features: ['settings', 'two-factor'],
       conflicted: ['src/pages/Login.tsx'],
+      createdFiles: ['src/components/SettingsPanel.tsx', 'src/pages/Settings.tsx'],
     })
 
     // Non-conflicting files landed and preserved Day-2 App.tsx customization + deleted navigation test.
@@ -621,5 +637,66 @@ describe('Day-2 customized full-stack app adding @molecule/api-two-factor-otplib
     const thirdOutput = await add(project, ['@molecule/api-two-factor-otplib'])
     expect(thirdOutput).not.toContain('The app files')
     expect(await readFile(loginPath, 'utf8')).toBe(mergedLogin)
+  }, 300_000)
+})
+
+describe('Wave 37 Phase 5: multi-step conflict retry merges follow-up features into already-created files and preserves conflict/retry notice under tight --max-chars', () => {
+  let project: string
+  let userMenuPath: string
+  let originalMenu: string
+  beforeAll(async () => {
+    project = join(scratch, 'settings-conflict-then-two-factor')
+    create(project, [
+      '--type',
+      'full-stack',
+      '--framework',
+      'react',
+      '--packages',
+      '@molecule/api-database-sqlite,@molecule/api-resource-user,@molecule/app-routing',
+    ])
+    for (const half of ['api', 'app'])
+      await symlink(fixtureModules, join(project, half, 'node_modules'))
+    userMenuPath = join(project, 'app', 'src', 'components', 'UserMenu.tsx')
+    originalMenu = await readFile(userMenuPath, 'utf8')
+    await writeFile(userMenuPath, originalMenu.replace('variant="outline"', 'variant="ghost"'))
+  }, 300_000)
+
+  it('keeps conflict and retry notice under tight --max-chars and merges two-factor into already-created SettingsPanel.tsx on retry', async () => {
+    const appDir = join(project, 'app')
+    const settingsPanelPath = join(appDir, 'src', 'components', 'SettingsPanel.tsx')
+
+    // Step 1: Add settings under a tight --max-chars budget while UserMenu.tsx conflicts.
+    const firstOut = await add(project, ['@molecule/app-settings-panel-react'], { maxChars: 600 })
+    expect(firstOut).toContain('UserMenu.tsx has edits where these lines go')
+    expect(firstOut).toContain('Feature files for settings are still incomplete')
+    expect(firstOut).toContain('--inject')
+    expect(firstOut).not.toContain('\u2014')
+    expect(existsSync(settingsPanelPath)).toBe(true)
+    const panelBefore2fa = await readFile(settingsPanelPath, 'utf8')
+    expect(panelBefore2fa).toContain('<AuthSection twoFactor={false} />')
+    expect(await pendingFeatureFiles(appDir)).toEqual({
+      features: ['settings'],
+      conflicted: ['src/components/UserMenu.tsx'],
+      createdFiles: ['src/components/SettingsPanel.tsx', 'src/pages/Settings.tsx'],
+    })
+
+    // Step 2: Resolve UserMenu.tsx conflict AND add two-factor on retry.
+    // Already-created SettingsPanel.tsx MUST receive the two-factor update (`<AuthSection />`
+    // replacing `<AuthSection twoFactor={false} />`) via 3-way merge instead of being skipped!
+    await writeFile(userMenuPath, originalMenu)
+    const retryOut = await add(project, ['@molecule/api-two-factor-otplib'])
+    expect(retryOut).not.toContain('still incomplete')
+    expect(retryOut).toContain('SettingsPanel.tsx')
+    expect(retryOut).toContain('UserMenu.tsx')
+    expect(retryOut).not.toContain('\u2014')
+
+    const panelAfter2fa = await readFile(settingsPanelPath, 'utf8')
+    expect(panelAfter2fa).toContain('<AuthSection />')
+    expect(panelAfter2fa).not.toContain('twoFactor={false}')
+    expect(await readFile(userMenuPath, 'utf8')).toContain("import('./SettingsPanel.js')")
+    expect(await recorded(appDir)).toEqual(
+      expect.arrayContaining(['auth', 'settings', 'two-factor']),
+    )
+    expect(await pendingFeatureFiles(appDir)).toBeUndefined()
   }, 300_000)
 })

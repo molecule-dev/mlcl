@@ -10847,9 +10847,11 @@ export function runStaticQualityChecks(root: string, dir: string): StaticQuality
     }
 
     // Catch missing 404 route, missing header navigation / aria-current="page", and duplicate <nav>.
-    // Inspect typed extension points (`routes.tsx` alongside `App.tsx`, `navigation.ts` alongside `Header.tsx`).
+    // Inspect typed extension points (`routes.tsx` or `routes.ts` alongside `App.tsx`, `navigation.ts` alongside `Header.tsx`).
     const appTsxFile = join(srcDir, 'App.tsx')
-    const routesTsxFile = join(srcDir, 'routes.tsx')
+    const routesTsxFile = existsSync(join(srcDir, 'routes.tsx'))
+      ? join(srcDir, 'routes.tsx')
+      : join(srcDir, 'routes.ts')
     const hasAppTsx = existsSync(appTsxFile)
     const hasRoutesTsx = existsSync(routesTsxFile)
     if (hasAppTsx || hasRoutesTsx) {

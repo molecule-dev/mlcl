@@ -9049,6 +9049,7 @@
         "throwIfAborted",
         "normalizeValidSummaryModel",
         "isValidSummaryModel",
+        "sanitizePublicSummaryError",
         "summarizeStrict",
         "EvaluatedSummaryValidation",
         "SummarizeConstraints",
@@ -16069,7 +16070,7 @@
         "sql queries",
         "database transaction"
       ],
-      "quickStart": "import {\n  setStore,\n  findById,\n  findMany,\n  create,\n  updateById,\n  deleteById,\n} from '@molecule/api-database'\nimport { store } from '@molecule/api-database-postgresql'\n\n// Wire the DataStore at app startup\nsetStore(store)\n\n// CRUD operations — database-agnostic\nconst user = await findById<User>('users', userId)\n\nconst activeUsers = await findMany<User>('users', {\n  where: [{ field: 'status', operator: '=', value: 'active' }],\n  orderBy: [{ field: 'createdAt', direction: 'desc' }],\n  limit: 50,\n})\n\nawait create('users', { id, username, email })\nawait updateById('users', id, { name: 'New Name' })\nawait deleteById('users', id)"
+      "quickStart": "import {\n  setStore,\n  findById,\n  findMany,\n  create,\n  updateById,\n  deleteById,\n} from '@molecule/api-database'\nimport { store } from '@molecule/api-database-postgresql'\n\n// Wire the DataStore at app startup\nsetStore(store)\n\n// CRUD operations (database-agnostic)\nconst user = await findById<User>('users', userId)\n\nconst activeUsers = await findMany<User>('users', {\n  where: [{ field: 'status', operator: '=', value: 'active' }],\n  orderBy: [{ field: 'createdAt', direction: 'desc' }],\n  limit: 50,\n})\n\nawait create('users', { id, username, email })\nawait updateById('users', id, { name: 'New Name' })\nawait deleteById('users', id)"
     },
     "@molecule/api-database-d1": {
       "language": "typescript",

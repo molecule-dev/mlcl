@@ -1102,12 +1102,24 @@ function overrideObjectId(obj: object | undefined): number {
   return id
 }
 
+interface InstalledOwnerScanCacheEntry {
+  pkgMtimeMs: number
+  distMtimeMs: number
+  pkgJson: RawPackageJson
+  pkgVersion?: string
+  rootEntryFile?: string
+  combinedDeclText: string
+}
+
+const installedOwnerScanCache = new Map<string, InstalledOwnerScanCacheEntry>()
+
 /** Clear all in-memory contract, compiler-program, and in-flight caches (useful in tests). */
 export function clearPackageContractCache(): void {
   programCache.clear()
   contractCache.clear()
   inFlightContractResolutions.clear()
   inFlightTypesResolutions.clear()
+  installedOwnerScanCache.clear()
 }
 
 function lruSet<K, V>(map: Map<K, V>, key: K, value: V, limit: number): void {
@@ -1874,12 +1886,16 @@ function collectLiteralUnionInfo(
   }
 }
 
+const PROPERTY_BEHAVIOR_DOC_SIGNAL_RE =
+  /\b(?:default(?:s|\s+to)?|when\s+(?:true|false)|set\s+['"]?(?:true|false)|enables?|disables?|prevents?|allows?|allowlist|whitelist|unlisted|rejects?|throws?|rangeerror|400|401|403|404|500|precedence|policy|pattern|schema|invariants?|rate\s*limit|opt-in|before\s+the\s+reader|guest|preserve|omit|strip|skip|force|strict|must\s+be|between\s+\d|limit|max|min|validated|validat\w*)\b/i
+
+const OPTIONS_LIKE_TYPE_NAME_RE = /(?:Options|Config|Settings|Params|Input|Init)$/
+
 /**
- * Extract compact per-member behavioral JSDoc for discriminated literal union properties
- * (e.g. `panel?: 'follow' | 'tap'`, `align?: 'row' | 'first-target'`, `preserveSlug?: boolean | 'published'`)
- * and optional boolean option properties with explicit defaults or toggle semantics.
- *
- * Returns `undefined` for mundane data fields so ordinary models stay compact.
+ * Extract concise per-member behavioral JSDoc for option, configuration, discriminated union,
+ * and behavior-carrying option properties so callers see exact defaults, validation bounds, and
+ * HTTP status rules (e.g. `allowedResourceTypes` 400 vs 404, `defaultLimit`, `rateLimit`) on first
+ * read while keeping ordinary data/result interfaces compact.
  */
 function extractPropertyBehavioralDoc(
   ts: TS,
@@ -1887,12 +1903,9 @@ function extractPropertyBehavioralDoc(
   propSym: tsTypes.Symbol,
   propType: tsTypes.Type,
   isOptional: boolean,
+  ownerTypeName?: string,
 ): string | undefined {
-  const { literalStrings, isDiscriminatedUnion, isPureBoolean } = collectLiteralUnionInfo(
-    ts,
-    propType,
-  )
-  if (!isDiscriminatedUnion && !(isOptional && isPureBoolean)) return undefined
+  const { literalStrings, isDiscriminatedUnion } = collectLiteralUnionInfo(ts, propType)
 
   const rawDoc = ts.displayPartsToString(propSym.getDocumentationComment(checker)).trim()
   const defaultTag = propSym
@@ -1941,15 +1954,14 @@ function extractPropertyBehavioralDoc(
     return truncateCleanSentence(cleaned, 320)
   }
 
-  // Optional boolean option: only include when JSDoc states a default or concrete toggle effect.
-  if (
-    !/\b(?:default|when\s+(?:true|false)|set\s+['"]?(?:true|false)|enables?|disables?|prevents?|allows?|opt-in|before\s+the\s+reader|guest|preserve|omit|strip|skip|force|strict)\b/i.test(
-      cleaned,
-    )
-  ) {
+  const isOptionsOwner = Boolean(ownerTypeName && OPTIONS_LIKE_TYPE_NAME_RE.test(ownerTypeName))
+  if (!isOptional && !isOptionsOwner && !defaultVal) {
     return undefined
   }
-  return truncateCleanSentence(cleaned, 120)
+  if (!defaultVal && !PROPERTY_BEHAVIOR_DOC_SIGNAL_RE.test(cleaned)) {
+    return undefined
+  }
+  return truncateCleanSentence(cleaned, 240)
 }
 
 function printInterfaceDeclarationWithBehavioralDocs(
@@ -1971,7 +1983,7 @@ function printInterfaceDeclarationWithBehavioralDocs(
     if (!propSym) continue
     const propType = checker.getTypeOfSymbolAtLocation(propSym, enclosingNode)
     const isOpt = Boolean(member.questionToken) || (propSym.flags & ts.SymbolFlags.Optional) !== 0
-    const doc = extractPropertyBehavioralDoc(ts, checker, propSym, propType, isOpt)
+    const doc = extractPropertyBehavioralDoc(ts, checker, propSym, propType, isOpt, exportName)
     if (doc) memberComments.set(member, doc)
   }
 
@@ -2378,7 +2390,7 @@ function formatObjectMembersDeclaration(
     const behavioralDoc =
       compactComponent || isUniformDictionary
         ? undefined
-        : extractPropertyBehavioralDoc(ts, checker, prop, propType, isOpt)
+        : extractPropertyBehavioralDoc(ts, checker, prop, propType, isOpt, typeName ?? undefined)
     const baseLine = `  ${isRo ? 'readonly ' : ''}${renderedKey}${isOpt ? '?' : ''}: ${typeStr};`
     const annotatedLine = behavioralDoc ? `${baseLine} // ${behavioralDoc}` : baseLine
     const line =
@@ -4111,29 +4123,44 @@ function extractStructuredBehavioralGuarantees(source: string): string[] {
   let inFence = false
   let inGuaranteesLevel: number | null = null
   let currentParagraph: string[] = []
+  let currentIndent: number | null = null
+  let parentPrefix: { indent: number; label: string } | null = null
 
   const flushParagraph = (): void => {
     if (currentParagraph.length === 0) return
     const raw = currentParagraph.join(' ').trim()
+    const paraIndent = currentIndent ?? 0
     currentParagraph = []
+    currentIndent = null
     if (!raw) return
     if (/^[-•*]\s+\[\s*\]/.test(raw)) return
     const cleaned = stripEmDashes(cleanDocProse(raw.replace(/^[-•*]\s+/, '')))
     if (cleaned.length < 12) return
-    // Never emit empty label-only heading stubs (e.g. `Exact response shapes:` or `Contract defaults:`).
-    if (/^[^:]{2,72}:\s*$/.test(cleaned)) return
-    const isConsequential = isConsequentialAuthPrivacyGuarantee(cleaned)
-    const key = normalizeBehavioralGuaranteeKey(cleaned)
+    // Treat label-only parent bullets (e.g. `HTTP status precedence (createCommentRouter):`) as a
+    // contextual prefix for immediately following indented sub-bullets instead of dropping them.
+    if (/^[^:]{2,96}:\s*$/.test(cleaned)) {
+      parentPrefix = { indent: paraIndent, label: cleaned.replace(/:\s*$/, '').trim() }
+      return
+    }
+    let finalText = cleaned
+    if (parentPrefix !== null && paraIndent > parentPrefix.indent) {
+      finalText = `${parentPrefix.label}: ${cleaned}`
+    } else if (parentPrefix !== null && paraIndent <= parentPrefix.indent) {
+      parentPrefix = null
+    }
+    const isConsequential = isConsequentialAuthPrivacyGuarantee(finalText)
+    const key = normalizeBehavioralGuaranteeKey(finalText)
     if (!seen.has(key)) {
       seen.add(key)
-      if (isConsequential) consequential.push(cleaned)
-      else standard.push(cleaned)
+      if (isConsequential) consequential.push(finalText)
+      else standard.push(finalText)
     }
   }
 
   for (const line of lines) {
     if (/^\s*(?:```|~~~)/.test(line)) {
       flushParagraph()
+      parentPrefix = null
       inFence = !inFence
       continue
     }
@@ -4141,6 +4168,7 @@ function extractStructuredBehavioralGuarantees(source: string): string[] {
 
     if (JSDOC_BLOCK_TAG_LINE_RE.test(line)) {
       flushParagraph()
+      parentPrefix = null
       inGuaranteesLevel = null
       continue
     }
@@ -4148,6 +4176,7 @@ function extractStructuredBehavioralGuarantees(source: string): string[] {
     const headingMatch = /^(#{2,4})\s+(.+?)\s*#*\s*$/.exec(line)
     if (headingMatch) {
       flushParagraph()
+      parentPrefix = null
       const level = headingMatch[1]!.length
       const title = headingMatch[2]!.replace(/[`*_]/g, '').trim()
       if (/^(?:behavioral\s+guarantees|key\s+contracts)\b/i.test(title)) {
@@ -4165,20 +4194,25 @@ function extractStructuredBehavioralGuarantees(source: string): string[] {
       continue
     }
 
+    const indent = line.match(/^[ \t]*/)?.[0].replace(/\t/g, '  ').length ?? 0
     const trimmed = line.trim()
     if (!trimmed) {
       flushParagraph()
+      parentPrefix = null
       continue
     }
     if (/^\|/.test(trimmed)) {
       flushParagraph()
+      parentPrefix = null
       continue
     }
     if (/^[-•*]\s+/.test(trimmed)) {
       flushParagraph()
+      currentIndent = indent
       currentParagraph.push(trimmed)
       continue
     }
+    if (currentIndent === null) currentIndent = indent
     currentParagraph.push(trimmed)
   }
   flushParagraph()
@@ -4244,15 +4278,24 @@ function extractInstalledBehaviorNotes(
     seenStructuredKeys.add(key)
     structuredGuarantees.push(g)
   }
-  // For a subpath whose own entry JSDoc / subpath section lacks explicit guarantees, surface any
-  // parent README guarantee that explicitly names this subpath or one of its exported router/factory
-  // symbols (e.g. `createArticleRouter` documented in root README for `./express`).
-  if (isSubpath && structuredGuarantees.length === 0 && cleanReadme) {
+  // For a subpath, also merge parent README guarantees that explicitly target this subpath or one
+  // of its exported router/factory/option symbols (e.g. `createCommentRouter` or `/express`
+  // documented in root README for `./express`), without leaking unrelated root guarantees.
+  if (isSubpath && cleanReadme) {
     const subToken = subpath.replace(/^\.\//, '').toLowerCase()
-    const matchTokens = [
-      ...(subToken ? [subToken] : []),
-      ...(subpathContextSymbols ?? []).map((s) => s.toLowerCase()).filter((s) => s.length >= 4),
-    ]
+    const genericSubpathSymbols = new Set(['types', 'index', 'default', 'options', 'routes'])
+    const contextSymbolRegexes = [
+      ...new Set(
+        (subpathContextSymbols ?? [])
+          .map((s) => s.toLowerCase())
+          .filter((s) => s.length >= 4 && !genericSubpathSymbols.has(s)),
+      ),
+    ].map((tok) => new RegExp(`\\b${tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`))
+    const subWordRe =
+      subToken.length >= 3
+        ? new RegExp(`\\b${subToken.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`)
+        : null
+    const hasOwnGuarantees = structuredGuarantees.length > 0
     const parentGuarantees = [
       ...extractStructuredBehavioralGuarantees(cleanReadme),
       // Also inspect explicit `## Compact Contract` bullets when present in parent README.
@@ -4266,7 +4309,13 @@ function extractInstalledBehaviorNotes(
     ]
     for (const g of parentGuarantees) {
       const low = g.toLowerCase()
-      if (matchTokens.some((tok) => low.includes(tok))) {
+      const matchesSubpathExplicit =
+        subToken.length > 0 &&
+        (low.includes(`/${subToken}`) ||
+          low.includes(`./${subToken}`) ||
+          (!hasOwnGuarantees && Boolean(subWordRe?.test(low))))
+      const matchesContextSymbol = contextSymbolRegexes.some((re) => re.test(low))
+      if (matchesSubpathExplicit || matchesContextSymbol) {
         const key = normalizeBehavioralGuaranteeKey(g)
         if (!seenStructuredKeys.has(key)) {
           seenStructuredKeys.add(key)
@@ -7532,7 +7581,7 @@ function resolvePackageContractInternal(
     installedReadme?.text ?? null,
     resourceHttpSummary,
     spec.subpath,
-    finalSymbols.map((s) => s.name),
+    [...new Set([...finalSymbols.map((s) => s.name), ...allExports])],
     subpathContractMeta.guarantees,
   )
   // Extract symbol-specific behavioral defaults, outputs, and error contracts from the resolved
@@ -8183,6 +8232,82 @@ function extractDeclBehaviorSnippets(
   return notes
 }
 
+/**
+ * Extract concise option/member JSDoc notes from interface or object-type-literal members so
+ * comment-stripped `view: "types"` outputs preserve option defaults and HTTP status rules
+ * (for example `CreateCommentRouterOptions.allowedResourceTypes` 400 vs 404).
+ */
+function extractMemberBehaviorSnippets(
+  ts: TS,
+  sf: tsTypes.SourceFile,
+  members: tsTypes.NodeArray<tsTypes.TypeElement>,
+  ownerName: string,
+): string[] {
+  const notes: string[] = []
+  for (const member of members) {
+    if (!ts.isPropertySignature(member) || !member.name) continue
+    let propName = ''
+    if (ts.isIdentifier(member.name) || ts.isPrivateIdentifier(member.name)) {
+      propName = member.name.text
+    } else if (ts.isStringLiteral(member.name) || ts.isNumericLiteral(member.name)) {
+      propName = member.name.text
+    }
+    if (!propName) continue
+    const trivia = sf.text.slice(member.pos, member.getStart(sf))
+    const matches = [...trivia.matchAll(/\/\*\*([\s\S]*?)\*\//g)]
+    const rawBlock = matches[matches.length - 1]?.[1]
+    if (!rawBlock) continue
+    const lines = rawBlock.split('\n').map((l) => l.replace(/^\s*\*\s?/, '').trim())
+    const bodyLines: string[] = []
+    let defaultVal = ''
+    let inExample = false
+    for (const line of lines) {
+      if (/^@example\b/i.test(line)) {
+        inExample = true
+        continue
+      }
+      if (/^@(?:default|defaultValue)\b/i.test(line)) {
+        inExample = false
+        const val = line.replace(/^@(?:default|defaultValue)\s*/i, '').trim()
+        if (val) defaultVal = val
+        continue
+      }
+      if (line.startsWith('@')) {
+        inExample = false
+        continue
+      }
+      if (inExample || !line) continue
+      bodyLines.push(line)
+    }
+    let cleaned = stripEmDashes(
+      bodyLines
+        .join(' ')
+        .replace(
+          /\{@link\s+([^|}]+?)(?:\s*\|\s*([^}]+))?\}/g,
+          (_m, target: string, label?: string) => (label ?? target).trim(),
+        )
+        .replace(/`([^`]+)`/g, '$1')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    )
+    if (defaultVal && !/\bdefault\b/i.test(cleaned)) {
+      const cleanDef = stripEmDashes(defaultVal.replace(/\s+/g, ' ').trim())
+      cleaned = cleaned ? `${cleaned} Default: ${cleanDef}.` : `Default: ${cleanDef}.`
+    }
+    if (!cleaned) continue
+    const isOpt = Boolean(member.questionToken)
+    const isOptionsOwner = OPTIONS_LIKE_TYPE_NAME_RE.test(ownerName)
+    if (!isOpt && !isOptionsOwner && !defaultVal) {
+      continue
+    }
+    if (!defaultVal && !PROPERTY_BEHAVIOR_DOC_SIGNAL_RE.test(cleaned)) {
+      continue
+    }
+    notes.push(`${ownerName}.${propName}: ${truncateCleanSentence(cleaned, 280)}`)
+  }
+  return notes
+}
+
 function extractReadmeDeclarationFiles(
   readme?: string | null,
 ): Array<{ path: string; text: string }> {
@@ -8457,7 +8582,10 @@ function parseSingleDeclFileCommentFree(
             path: filePath,
             importedTypes: new Map(externalImports),
             namespaceImports: new Map(namespaceImports),
-            behaviorNotes: extractDeclBehaviorSnippets(sf, stmt, name),
+            behaviorNotes: [
+              ...extractDeclBehaviorSnippets(sf, stmt, name),
+              ...extractMemberBehaviorSnippets(ts, sf, stmt.members, name),
+            ],
           },
           isExp,
         )
@@ -8474,7 +8602,12 @@ function parseSingleDeclFileCommentFree(
             path: filePath,
             importedTypes: new Map(externalImports),
             namespaceImports: new Map(namespaceImports),
-            behaviorNotes: extractDeclBehaviorSnippets(sf, stmt, name),
+            behaviorNotes: [
+              ...extractDeclBehaviorSnippets(sf, stmt, name),
+              ...(ts.isTypeLiteralNode(stmt.type)
+                ? extractMemberBehaviorSnippets(ts, sf, stmt.type.members, name)
+                : []),
+            ],
           },
           isExp,
         )
@@ -9118,7 +9251,7 @@ export function resolveMissingSymbolOwners(
     try {
       const entries = io.readdirSync(scopeDir, { withFileTypes: true })
       for (const entry of entries) {
-        if (installedByPkg.size >= 256) break
+        if (installedByPkg.size >= 2048) break
         if (!entry.isDirectory() && !entry.isSymbolicLink()) continue
         const pkgName = `@molecule/${entry.name}`
         if (pkgName === queriedFull || installedByPkg.has(pkgName)) continue
@@ -9185,13 +9318,17 @@ export function resolveMissingSymbolOwners(
   if (overlayDir) {
     try {
       const realOverlay = io.realpathSync(overlayDir)
+      let overlayAdded = 0
       for (const entry of io.readdirSync(realOverlay, { withFileTypes: true })) {
-        if (installedByPkg.size >= 160) break
+        if (overlayAdded >= 1024 || installedByPkg.size >= 2048) break
         if (!entry.isDirectory()) continue
         const pkgName = entry.name.startsWith('@molecule/') ? entry.name : `@molecule/${entry.name}`
         if (pkgName === queriedFull || installedByPkg.has(pkgName)) continue
         const verified = resolveVerifiedLocalOverlayRoot(pkgName, realOverlay, io)
-        if (verified) installedByPkg.set(pkgName, verified)
+        if (verified) {
+          installedByPkg.set(pkgName, verified)
+          overlayAdded++
+        }
       }
     } catch (_error) {
       // Unreadable overlay root is non-fatal.
@@ -9209,37 +9346,101 @@ export function resolveMissingSymbolOwners(
     }
   }
 
+  const useScanCache = io === fs
+  const condKey = conditions.join(',')
   for (const [pkgName, realRoot] of installedByPkg) {
-    const pkgJson = readConfinedPackageJson(realRoot, io)
-    if (!pkgJson) continue
-    const pkgVersion = typeof pkgJson.version === 'string' ? pkgJson.version : undefined
-    const declFiles = readConfinedOverlayDeclarations(realRoot, io)
-    const rootEntry = resolveSubpathDeclarationEntry(realRoot, pkgJson, '.', conditions, io)
-    if (
-      rootEntry.status === 'found' &&
-      rootEntry.entryFile &&
-      !declFiles.some((f) => resolve(realRoot, f.path) === rootEntry.entryFile)
-    ) {
+    let pkgJson: RawPackageJson | null
+    let pkgVersion: string | undefined
+    let rootEntryFile: string | undefined
+    let combinedDeclText: string
+
+    if (useScanCache) {
+      let pkgMtimeMs: number
+      let distMtimeMs: number
       try {
-        declFiles.push({
-          path: relative(realRoot, rootEntry.entryFile),
-          text: io.readFileSync(rootEntry.entryFile, 'utf8'),
-        })
+        pkgMtimeMs = io.statSync(join(realRoot, 'package.json')).mtimeMs
       } catch (_error) {
-        // Ignore unreadable root entry.
+        continue
       }
+      try {
+        distMtimeMs = io.statSync(join(realRoot, 'dist')).mtimeMs
+      } catch (_error) {
+        distMtimeMs = 0
+      }
+      const cacheKey = `${realRoot}\0${condKey}`
+      const cached = installedOwnerScanCache.get(cacheKey)
+      if (cached && cached.pkgMtimeMs === pkgMtimeMs && cached.distMtimeMs === distMtimeMs) {
+        pkgJson = cached.pkgJson
+        pkgVersion = cached.pkgVersion
+        rootEntryFile = cached.rootEntryFile
+        combinedDeclText = cached.combinedDeclText
+      } else {
+        pkgJson = readConfinedPackageJson(realRoot, io)
+        if (!pkgJson) continue
+        pkgVersion = typeof pkgJson.version === 'string' ? pkgJson.version : undefined
+        const declFiles = readConfinedOverlayDeclarations(realRoot, io)
+        const rootEntry = resolveSubpathDeclarationEntry(realRoot, pkgJson, '.', conditions, io)
+        if (rootEntry.status === 'found' && rootEntry.entryFile) {
+          rootEntryFile = rootEntry.entryFile
+          if (!declFiles.some((f) => resolve(realRoot, f.path) === rootEntry.entryFile)) {
+            try {
+              declFiles.push({
+                path: relative(realRoot, rootEntry.entryFile),
+                text: io.readFileSync(rootEntry.entryFile, 'utf8'),
+              })
+            } catch (_error) {
+              // Ignore unreadable root entry.
+            }
+          }
+        }
+        combinedDeclText = declFiles.map((f) => f.text).join('\n')
+        lruSet(
+          installedOwnerScanCache,
+          cacheKey,
+          {
+            pkgMtimeMs,
+            distMtimeMs,
+            pkgJson,
+            ...(pkgVersion ? { pkgVersion } : {}),
+            ...(rootEntryFile ? { rootEntryFile } : {}),
+            combinedDeclText,
+          },
+          2048,
+        )
+      }
+    } else {
+      pkgJson = readConfinedPackageJson(realRoot, io)
+      if (!pkgJson) continue
+      pkgVersion = typeof pkgJson.version === 'string' ? pkgJson.version : undefined
+      const declFiles = readConfinedOverlayDeclarations(realRoot, io)
+      const rootEntry = resolveSubpathDeclarationEntry(realRoot, pkgJson, '.', conditions, io)
+      if (rootEntry.status === 'found' && rootEntry.entryFile) {
+        rootEntryFile = rootEntry.entryFile
+        if (!declFiles.some((f) => resolve(realRoot, f.path) === rootEntry.entryFile)) {
+          try {
+            declFiles.push({
+              path: relative(realRoot, rootEntry.entryFile),
+              text: io.readFileSync(rootEntry.entryFile, 'utf8'),
+            })
+          } catch (_error) {
+            // Ignore unreadable root entry.
+          }
+        }
+      }
+      combinedDeclText = declFiles.map((f) => f.text).join('\n')
     }
+
     // Fast substring pre-filter: only parse AST for packages that actually mention a missing symbol.
-    const candidateSyms = uniqueMissing.filter((sym) => declFiles.some((f) => f.text.includes(sym)))
+    const candidateSyms = uniqueMissing.filter((sym) => combinedDeclText.includes(sym))
     if (candidateSyms.length === 0) continue
 
     const fileCache = new Map<string, ParsedDeclFileInfo>()
     const matchedRoot = new Set<string>()
-    if (rootEntry.status === 'found' && rootEntry.entryFile) {
+    if (rootEntryFile) {
       const { index } = indexCommentFreeDeclarationsFromEntry(
         ts,
         realRoot,
-        rootEntry.entryFile,
+        rootEntryFile,
         io,
         fileCache,
       )
@@ -9386,7 +9587,9 @@ function buildCompactTypesBehaviorBlock(opts: {
   entryText: string
   readmeText: string | null
   subpath?: string
+  subpathContextSymbols?: readonly string[]
   deliveredEntries: readonly PrintedAstDeclEntry[]
+  referencedEntries?: readonly PrintedAstDeclEntry[]
   requestedSymbols?: readonly string[]
   isExplicitSymbols?: boolean
   maxChars: number
@@ -9439,11 +9642,17 @@ function buildCompactTypesBehaviorBlock(opts: {
     opts.readmeText,
     undefined,
     opts.subpath ?? '.',
+    opts.subpathContextSymbols,
   )
 
   if (opts.isExplicitSymbols) {
     for (const entry of opts.deliveredEntries) {
       for (const note of entry.behaviorNotes) {
+        pushBullet(note)
+      }
+    }
+    for (const refEntry of opts.referencedEntries ?? []) {
+      for (const note of refEntry.behaviorNotes) {
         pushBullet(note)
       }
     }
@@ -10145,6 +10354,40 @@ export function resolvePackageTypesView(
     )
   }
 
+  const directReferencedEntries: PrintedAstDeclEntry[] = []
+  if (isExplicitSymbols) {
+    const primaryNames = new Set([
+      ...resolvedTargets.map((t) => t.name),
+      ...replacementTargets.map((r) => r.target.name),
+    ])
+    const seenDirectRef = new Set<string>(primaryNames)
+    for (const t of [...resolvedTargets, ...replacementTargets.map((r) => r.target)]) {
+      const nsMap = new Map(t.originIndex.namespaceImports)
+      for (const [k, v] of t.entry.namespaceImports) nsMap.set(k, v)
+      const impMap = new Map(t.originIndex.externalImports)
+      for (const [k, v] of t.entry.importedTypes) impMap.set(k, v)
+      for (const ref of referencedTypeTargetsFromDecl(t.declaration, t.entry.name, nsMap, impMap)) {
+        if (FRAMEWORK_PLUMBING_TYPE_NAMES.has(ref.targetName)) continue
+        if (seenDirectRef.has(ref.targetName)) continue
+        let hit: PrintedAstDeclEntry | undefined
+        if (ref.targetPackage && ref.targetPackage !== spec.packageName) {
+          const peerIdx = getPeerAstIndex(ref.targetPackage, ref.targetSubpath ?? '.')
+          hit = peerIdx ? lookupPrinted(ref.targetName, peerIdx, true)?.entry : undefined
+        } else {
+          hit =
+            lookupPrinted(ref.targetName, t.originIndex, true)?.entry ??
+            (t.originIndex !== index
+              ? lookupPrinted(ref.targetName, index, true)?.entry
+              : undefined)
+        }
+        if (hit && hit.behaviorNotes.length > 0) {
+          seenDirectRef.add(ref.targetName)
+          directReferencedEntries.push(hit)
+        }
+      }
+    }
+  }
+
   const maxBehaviorChars = hasExplicitMaxChars
     ? Math.max(480, Math.floor(docBudget * 0.36))
     : docBudget
@@ -10153,10 +10396,12 @@ export function resolvePackageTypesView(
     entryText,
     readmeText: installedReadme?.text ?? null,
     subpath: spec.subpath,
+    subpathContextSymbols: index.exportOrder,
     deliveredEntries: [
       ...resolvedTargets.map((t) => t.entry),
       ...replacementTargets.map((r) => r.target.entry),
     ],
+    referencedEntries: directReferencedEntries,
     requestedSymbols,
     isExplicitSymbols,
     maxChars: maxBehaviorChars,
@@ -10416,6 +10661,45 @@ export function resolvePackageTypesView(
         refUsedBytes += sepBytes + refBytes
         if (next.depth < CONTRACT_DEFAULT_MAX_DEPTH) {
           enqueueFrom(refDecl, hit.entry, hit.idx, hit.fromPkg, hit.fromSubpath, next.depth + 1)
+        } else {
+          // Depth safety guard stopped traversal: record any unvisited resolvable child types so
+          // truncation reporting stays honest instead of silently claiming `truncated: false`.
+          const nsMap = new Map(hit.idx.namespaceImports)
+          for (const [k, v] of hit.entry.namespaceImports) nsMap.set(k, v)
+          const impMap = new Map(hit.idx.externalImports)
+          for (const [k, v] of hit.entry.importedTypes) impMap.set(k, v)
+          for (const ref of referencedTypeTargetsFromDecl(refDecl, hit.entry.name, nsMap, impMap)) {
+            if (FRAMEWORK_PLUMBING_TYPE_NAMES.has(ref.targetName)) continue
+            const childPkg = ref.targetPackage ?? hit.fromPkg ?? spec.packageName
+            const childSub =
+              ref.targetSubpath ?? (ref.targetPackage ? '.' : (hit.fromSubpath ?? spec.subpath))
+            const childKey = ownerKeyOf(childPkg, childSub, ref.targetName)
+            if (visitedRefs.has(childKey) || seenRefNames.has(childKey)) continue
+            let resolvable: boolean
+            if (ref.targetPackage && ref.targetPackage !== spec.packageName) {
+              const peerIdx = getPeerAstIndex(ref.targetPackage, ref.targetSubpath ?? '.')
+              resolvable = Boolean(peerIdx && lookupPrinted(ref.targetName, peerIdx, true))
+            } else {
+              resolvable = Boolean(
+                lookupPrinted(ref.targetName, hit.idx, true) ??
+                (hit.idx !== index ? lookupPrinted(ref.targetName, index, true) : null),
+              )
+              if (!resolvable) {
+                const ext =
+                  hit.idx.externalImports.get(ref.targetName) ??
+                  index.externalImports.get(ref.targetName)
+                if (ext) {
+                  const peerIdx = getPeerAstIndex(ext.packageName, ext.subpath)
+                  resolvable = Boolean(peerIdx && lookupPrinted(ext.importedName, peerIdx, true))
+                } else {
+                  resolvable = Boolean(resolvePeerReexportAst(ref.targetName, hit.idx))
+                }
+              }
+            }
+            if (resolvable && !omittedReferencedTypes.includes(ref.targetName)) {
+              omittedReferencedTypes.push(ref.targetName)
+            }
+          }
         }
       } else {
         refBudgetExhausted = true
@@ -10481,7 +10765,7 @@ export function resolvePackageTypesView(
   }
 
   const doc = stripEmDashes(parts.join('\n\n'))
-  const truncated = remainingSymbols.length > 0
+  const truncated = remainingSymbols.length > 0 || omittedReferencedTypes.length > 0
   const allRequestedMissing = Boolean(
     isExplicitSymbols && deliveredSymbols.length === 0 && remainingSymbols.length === 0,
   )

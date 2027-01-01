@@ -6825,6 +6825,22 @@ describe('envExampleLines & server log path', () => {
       ),
     ).toBe(true)
     expect(badExtRes.diagnostics?.some((d) => d.ruleId === 'header-aria-current')).toBe(true)
+
+    // Parity with IDE check-quality-script.ts: `routes.ts` (without `routes.tsx`) is also checked.
+    const routesTsRoot = makeWorkspace({
+      'app/package.json': JSON.stringify({
+        name: 'routes-ts-app',
+        dependencies: { '@molecule/app-ui': '1.0.0', '@molecule/app-react': '5.0.0' },
+      }),
+      'app/src/routes.ts': [
+        'export const routes = [',
+        "  { path: '/', access: 'public' },",
+        "  { path: '/about', access: 'public' },",
+        ']',
+      ].join('\n'),
+    })
+    const routesTsRes = runStaticQualityChecks(routesTsRoot, join(routesTsRoot, 'app'))
+    expect(routesTsRes.diagnostics?.some((d) => d.ruleId === 'missing-404-route')).toBe(true)
   })
 
   it('emits zero em-dashes across check-quality.ts diagnostics', () => {

@@ -9,6 +9,7 @@
  *
  * @module
  */
+import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 
@@ -73,6 +74,9 @@ export interface PackageDocContractArtifact {
   wiring?: PackageWiringInfo
 }
 
+/** Default filename for persisted machine-readable package contract artifacts beside README.md. */
+export const PACKAGE_DOC_CONTRACT_FILENAME = 'contract.json'
+
 /** One generated package doc, not yet written to disk. */
 export interface GeneratedDoc {
   /** Package name, e.g. `@molecule/api-logger`. */
@@ -99,6 +103,78 @@ export interface GeneratedDoc {
   entryPoints?: EntryPointIndexItem[]
   /** Machine-readable contract artifact emitted from the same extracted API and registry source. */
   contract: PackageDocContractArtifact
+  /** Absolute path for an optional persisted `contract.json` artifact alongside `README.md`. */
+  contractPath: string
+  /** Deterministic serialized JSON representation of {@link contract}. */
+  contractJson: string
+  /** Deterministic SHA-256 hex digest of {@link contractJson}. */
+  contractDigest: string
+}
+
+/** Serialize a {@link PackageDocContractArtifact} deterministically with trailing newline. */
+export function serializePackageDocContractArtifact(contract: PackageDocContractArtifact): string {
+  return `${JSON.stringify(contract, null, 2)}\n`
+}
+
+/** Compute the deterministic SHA-256 hex digest of a {@link PackageDocContractArtifact}. */
+export function computePackageDocContractDigest(contract: PackageDocContractArtifact): string {
+  return createHash('sha256').update(serializePackageDocContractArtifact(contract)).digest('hex')
+}
+
+/**
+ * Check whether an on-disk `contract.json` artifact differs from the deterministically generated
+ * contract. Existing `contract.json` files are always validated; missing files are only flagged
+ * stale when `requireFile` is `true` so repositories that opt into persisted contracts stay clean.
+ */
+export function isPackageDocContractStale(
+  doc: Pick<GeneratedDoc, 'contractPath' | 'contractJson'>,
+  options: { requireFile?: boolean } = {},
+): boolean {
+  if (!existsSync(doc.contractPath)) {
+    return options.requireFile === true
+  }
+  try {
+    return readFileSync(doc.contractPath, 'utf-8') !== doc.contractJson
+  } catch (_error) {
+    return true
+  }
+}
+
+/**
+ * Validate internal consistency between a generated package README and its machine-readable
+ * {@link PackageDocContractArtifact} emitted from the same extraction pass.
+ */
+export function validatePackageDocContractConsistency(
+  doc: Pick<GeneratedDoc, 'name' | 'md' | 'contract' | 'entryPoints'>,
+): string[] {
+  const issues: string[] = []
+  if (doc.contract.schemaVersion !== 1) {
+    issues.push(`unexpected contract schemaVersion ${String(doc.contract.schemaVersion)}`)
+  }
+  if (doc.contract.name !== doc.name) {
+    issues.push(`contract name "${doc.contract.name}" does not match package "${doc.name}"`)
+  }
+  if (!doc.md.includes(`# ${doc.name}`)) {
+    issues.push(`generated README heading missing package name "${doc.name}"`)
+  }
+  if (doc.contract.summary.includes('\u2014')) {
+    issues.push('contract summary contains prohibited em-dash')
+  }
+  for (const guarantee of doc.contract.behavioralGuarantees) {
+    if (guarantee.includes('\u2014')) {
+      issues.push('contract behavioralGuarantees contains prohibited em-dash')
+      break
+    }
+  }
+  const expectedSubpaths = (doc.entryPoints ?? []).map((ep) => ep.subpath)
+  const actualSubpaths = doc.contract.entryPoints.map((ep) => ep.subpath)
+  if (
+    expectedSubpaths.length !== actualSubpaths.length ||
+    expectedSubpaths.some((sub, idx) => actualSubpaths[idx] !== sub)
+  ) {
+    issues.push('contract entryPoints drifted from generated entry-point index')
+  }
+  return issues
 }
 
 function extractGuaranteesFromDocSource(source: string | undefined): string[] {
@@ -109,11 +185,15 @@ function extractGuaranteesFromDocSource(source: string | undefined): string[] {
   let inFence = false
   let inGuaranteesLevel: number | null = null
   let current: string[] = []
+  let currentIndent: number | null = null
+  let parentPrefix: { indent: number; label: string } | null = null
 
   const flush = (): void => {
     if (current.length === 0) return
     const raw = current.join(' ').trim()
+    const paraIndent = currentIndent ?? 0
     current = []
+    currentIndent = null
     if (!raw || /^[-•*]\s+\[\s*\]/.test(raw)) return
     const cleaned = stripEmDashes(
       raw
@@ -121,17 +201,28 @@ function extractGuaranteesFromDocSource(source: string | undefined): string[] {
         .replace(/\s+/g, ' ')
         .trim(),
     )
-    if (cleaned.length < 12 || /^[^:]{2,72}:\s*$/.test(cleaned)) return
-    const key = cleaned.toLowerCase()
+    if (cleaned.length < 12) return
+    if (/^[^:]{2,96}:\s*$/.test(cleaned)) {
+      parentPrefix = { indent: paraIndent, label: cleaned.replace(/:\s*$/, '').trim() }
+      return
+    }
+    let finalText = cleaned
+    if (parentPrefix !== null && paraIndent > parentPrefix.indent) {
+      finalText = `${parentPrefix.label}: ${cleaned}`
+    } else if (parentPrefix !== null && paraIndent <= parentPrefix.indent) {
+      parentPrefix = null
+    }
+    const key = finalText.toLowerCase()
     if (!seen.has(key)) {
       seen.add(key)
-      out.push(cleaned)
+      out.push(finalText)
     }
   }
 
   for (const line of lines) {
     if (/^\s*(?:```|~~~)/.test(line)) {
       flush()
+      parentPrefix = null
       inFence = !inFence
       continue
     }
@@ -139,6 +230,7 @@ function extractGuaranteesFromDocSource(source: string | undefined): string[] {
     const heading = /^(#{2,4})\s+(.+?)\s*#*\s*$/.exec(line)
     if (heading) {
       flush()
+      parentPrefix = null
       const level = heading[1]!.length
       const title = heading[2]!.replace(/[`*_]/g, '').trim()
       if (/^(?:behavioral\s+guarantees|key\s+contracts)\b/i.test(title)) {
@@ -154,16 +246,20 @@ function extractGuaranteesFromDocSource(source: string | undefined): string[] {
       }
       continue
     }
+    const indent = line.match(/^[ \t]*/)?.[0].replace(/\t/g, '  ').length ?? 0
     const trimmed = line.trim()
     if (!trimmed || trimmed.startsWith('|')) {
       flush()
+      parentPrefix = null
       continue
     }
     if (/^[-•*]\s+/.test(trimmed)) {
       flush()
+      currentIndent = indent
       current.push(trimmed)
       continue
     }
+    if (currentIndent === null) currentIndent = indent
     current.push(trimmed)
   }
   flush()
@@ -556,6 +652,7 @@ export async function generateDocs(
     if (unknown.length) misnamed.push(`  ${entry.path}/README.md (${name}): ${unknown.join(', ')}`)
 
     const readmePath = join(pkgDir, 'README.md')
+    const contractPath = join(pkgDir, PACKAGE_DOC_CONTRACT_FILENAME)
     const entryPoints = buildEntryPointIndex(name, extracted)
     const contract = buildPackageDocContractArtifact(
       name,
@@ -565,6 +662,8 @@ export async function generateDocs(
       entryPoints,
       coreInterfaceEntry,
     )
+    const contractJson = serializePackageDocContractArtifact(contract)
+    const contractDigest = computePackageDocContractDigest(contract)
     docs.push({
       name,
       entry,
@@ -572,6 +671,9 @@ export async function generateDocs(
       md: await formatGeneratedMarkdown(md, readmePath),
       ...(entryPoints.length > 0 ? { entryPoints } : {}),
       contract,
+      contractPath,
+      contractJson,
+      contractDigest,
     })
   }
 

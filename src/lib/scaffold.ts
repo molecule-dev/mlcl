@@ -2832,10 +2832,12 @@ export async function useFullStackDevScript(projectRoot: string): Promise<void> 
       ? (pkg.molecule as Record<string, unknown>)
       : {}
   if (!existingMolecule.runtime) {
+    const apiFramework =
+      typeof existingMolecule.apiFramework === 'string' ? existingMolecule.apiFramework : undefined
     pkg.molecule = {
       ...existingMolecule,
       projectType: existingMolecule.projectType ?? 'full-stack',
-      runtime: createFullStackRuntimePlan(),
+      runtime: createFullStackRuntimePlan({ apiFramework }),
     }
   }
   await writeGuarded(packageJsonPath, JSON.stringify(pkg, null, 2) + '\n')
@@ -4180,7 +4182,7 @@ export async function createApiProject(
       apiFramework,
       ...(runtime ? { apiRuntime } : {}),
       ...(selectedFeatures.length ? { selectedFeatures } : {}),
-      runtime: createApiRuntimePlan(),
+      runtime: createApiRuntimePlan({ apiFramework }),
     },
   }
 
@@ -4649,7 +4651,7 @@ export async function createFullStackProject(
       framework,
       apiFramework,
       ...(apiRuntime ? { apiRuntime } : {}),
-      runtime: createFullStackRuntimePlan(),
+      runtime: createFullStackRuntimePlan({ apiFramework }),
     },
   }
 

@@ -3018,8 +3018,16 @@ export function decodeDocContinuationCursor(raw: string): DocContinuationCursorP
  */
 export function findWholeBlockEndOffset(text: string, startOffset: number, budget: number): number {
   const clampedStart = Math.max(0, Math.min(startOffset, text.length))
-  const hardEnd = Math.min(text.length, clampedStart + Math.max(1, budget))
+  let hardEnd = Math.min(text.length, clampedStart + Math.max(1, budget))
   if (hardEnd >= text.length) return text.length
+  // Never split a UTF-16 surrogate pair across a pagination boundary.
+  if (
+    hardEnd > clampedStart + 1 &&
+    text.charCodeAt(hardEnd - 1) >= 0xd800 &&
+    text.charCodeAt(hardEnd - 1) <= 0xdbff
+  ) {
+    hardEnd--
+  }
 
   // Walk lines from 0..hardEnd tracking fence state so cut points never land inside a code fence.
   let pos = 0
@@ -3096,11 +3104,26 @@ export function paginateTextWithContinuationCursor(params: {
   maxChars: number
   cursor?: string
   formatHint?: (nextCursor: string) => string
+  /** Optional exact serialized-size measurer (e.g. UTF-8 byte length of the final MCP JSON envelope). */
+  measureSerialized?: (text: string) => number
+  /** Maximum allowed value of `measureSerialized(outputText)` when `measureSerialized` is supplied. */
+  maxSerializedBytes?: number
 }): CursorPaginatedDocResult {
   const { fullText, pkg, view, selHash, cursor } = params
   const ver = params.ver ?? ''
   const digest = params.digest ?? fingerprintContractBlock(fullText)
   const safeMax = Math.max(500, Math.min(Math.floor(params.maxChars), DOC_TRANSPORT_MAX_CHARS))
+  const byteLimit =
+    params.measureSerialized !== undefined
+      ? Math.max(500, Math.floor(params.maxSerializedBytes ?? safeMax))
+      : undefined
+  const fits = (candidate: string): boolean => {
+    if (candidate.length > safeMax) return false
+    if (params.measureSerialized !== undefined && byteLimit !== undefined) {
+      return params.measureSerialized(candidate) <= byteLimit
+    }
+    return true
+  }
 
   let startOffset = 0
   let cursorReset = false
@@ -3136,39 +3159,108 @@ export function paginateTextWithContinuationCursor(params: {
     ? 'Note: continuation cursor did not match current document version, digest, or selection; restarting from offset 0.\n\n'
     : ''
 
-  if (startOffset === 0 && !cursorReset && fullText.length <= safeMax) {
+  const wholeText = `${resetNotice}${fullText.slice(startOffset)}`
+  if (fits(wholeText)) {
     return {
-      text: fullText,
-      startOffset: 0,
+      text: wholeText,
+      startOffset,
       endOffset: fullText.length,
       totalChars: fullText.length,
       truncated: false,
+      ...(cursorReset ? { cursorReset: true } : {}),
     }
   }
 
-  // Reserve exact space for reset notice and continuation footer so final output <= safeMax.
-  const sampleCursor = encodeDocContinuationCursor({
-    v: 1,
-    pkg,
-    ver,
-    digest,
-    view,
-    selHash,
-    offset: fullText.length,
-    pageSize: safeMax,
-  })
-  const sampleFooter = params.formatHint
-    ? `\n\n${params.formatHint(sampleCursor)}`
-    : `\n\nContinuation (offset ${fullText.length}/${fullText.length}): pass cursor "${sampleCursor}".`
-  const footerReserve = sampleFooter.length + 16
-  const bodyBudget = Math.max(200, safeMax - resetNotice.length - footerReserve)
+  const isHighSurrogate = (code: number): boolean => code >= 0xd800 && code <= 0xdbff
+  const avoidSplitSurrogate = (offset: number): number => {
+    if (
+      offset > startOffset + 1 &&
+      offset < fullText.length &&
+      isHighSurrogate(fullText.charCodeAt(offset - 1))
+    ) {
+      return offset - 1
+    }
+    return offset
+  }
 
-  const endOffset = findWholeBlockEndOffset(fullText, startOffset, bodyBudget)
-  const chunk = fullText.slice(startOffset, endOffset).trimEnd()
+  // Compute continuation cursor strictly from the exact delivered substring (never trim trailing
+  // whitespace after calculating `endOffset`), guaranteeing lossless reconstruction across pages.
+  const buildPage = (end: number): { text: string; nextCursor: string } => {
+    const chunk = fullText.slice(startOffset, end)
+    const nextCursor = encodeDocContinuationCursor({
+      v: 1,
+      pkg,
+      ver,
+      digest,
+      view,
+      selHash,
+      offset: end,
+      pageSize: safeMax,
+    })
+    const footer = params.formatHint
+      ? `\n\n${params.formatHint(nextCursor)}`
+      : `\n\nContinuation (offset ${end}/${fullText.length}): pass cursor "${nextCursor}".`
+    return { text: `${resetNotice}${chunk}${footer}`, nextCursor }
+  }
+
+  // Binary search the maximum character slice from `startOffset` whose full page (resetNotice +
+  // exact slice + continuation footer) obeys both `safeMax` and `measureSerialized <= byteLimit`.
+  const remainingChars = fullText.length - startOffset
+  let lo = 0
+  let hi = Math.min(safeMax, Math.max(1, remainingChars - 1))
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2)
+    const candEnd = avoidSplitSurrogate(startOffset + mid)
+    if (candEnd <= startOffset) {
+      lo = mid
+      continue
+    }
+    if (fits(buildPage(candEnd).text)) {
+      lo = mid
+    } else {
+      hi = mid - 1
+    }
+  }
+
+  const minStep =
+    startOffset + 1 < fullText.length && isHighSurrogate(fullText.charCodeAt(startOffset)) ? 2 : 1
+  const maxFitChars = Math.max(minStep, lo)
+  let endOffset = avoidSplitSurrogate(findWholeBlockEndOffset(fullText, startOffset, maxFitChars))
+
+  // Verify the snapped boundary still fits after encoding the exact cursor at `endOffset`.
+  let page = buildPage(endOffset)
+  if (!fits(page.text) && endOffset > startOffset + minStep) {
+    const tightened = avoidSplitSurrogate(
+      findWholeBlockEndOffset(
+        fullText,
+        startOffset,
+        Math.max(minStep, endOffset - startOffset - 24),
+      ),
+    )
+    if (tightened > startOffset && fits(buildPage(tightened).text)) {
+      endOffset = tightened
+      page = buildPage(endOffset)
+    } else {
+      let stepLo = minStep
+      let stepHi = endOffset - startOffset
+      while (stepLo < stepHi) {
+        const mid = Math.ceil((stepLo + stepHi) / 2)
+        const candEnd = avoidSplitSurrogate(startOffset + mid)
+        if (candEnd > startOffset && fits(buildPage(candEnd).text)) {
+          stepLo = mid
+        } else {
+          stepHi = mid - 1
+        }
+      }
+      endOffset = avoidSplitSurrogate(startOffset + Math.max(minStep, stepLo))
+      page = buildPage(endOffset)
+    }
+  }
+
   const hasMore = endOffset < fullText.length
   if (!hasMore) {
     return {
-      text: `${resetNotice}${chunk}`,
+      text: `${resetNotice}${fullText.slice(startOffset, endOffset)}`,
       startOffset,
       endOffset,
       totalChars: fullText.length,
@@ -3177,26 +3269,13 @@ export function paginateTextWithContinuationCursor(params: {
     }
   }
 
-  const nextCursor = encodeDocContinuationCursor({
-    v: 1,
-    pkg,
-    ver,
-    digest,
-    view,
-    selHash,
-    offset: endOffset,
-    pageSize: safeMax,
-  })
-  const footer = params.formatHint
-    ? `\n\n${params.formatHint(nextCursor)}`
-    : `\n\nContinuation (offset ${endOffset}/${fullText.length}): pass cursor "${nextCursor}".`
   return {
-    text: `${resetNotice}${chunk}${footer}`,
+    text: page.text,
     startOffset,
     endOffset,
     totalChars: fullText.length,
     truncated: true,
-    nextCursor,
+    nextCursor: page.nextCursor,
     ...(cursorReset ? { cursorReset: true } : {}),
   }
 }

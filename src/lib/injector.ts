@@ -4251,23 +4251,39 @@ function synthesizeResourceOptionsContent(
   if (ordered.length === 0) return null
   const sf = ts.createSourceFile('resource-options.ts', existing, ts.ScriptTarget.Latest, true)
   let resourceOptionsInterface: ts.InterfaceDeclaration | undefined
-  const existingImports = new Map<string, Set<string>>()
+  const existingImports = new Map<string, Map<string, string>>()
+  const existingLocalNames = new Set<string>()
   const moleculeImportDecls: Array<{ spec: string; start: number; end: number }> = []
-  let firstImportStart: number | null = null
-  let lastImportEnd: number | null = null
+  let lastNonRelativeImportEnd: number | null = null
+  let firstRelativeImportStart: number | null = null
 
   for (const stmt of sf.statements) {
     if (ts.isImportDeclaration(stmt) && ts.isStringLiteral(stmt.moduleSpecifier)) {
       const spec = stmt.moduleSpecifier.text
-      if (firstImportStart === null) firstImportStart = stmt.getStart(sf)
-      lastImportEnd = stmt.getEnd()
-      if (spec.startsWith('@molecule/')) {
-        moleculeImportDecls.push({ spec, start: stmt.getStart(sf), end: stmt.getEnd() })
+      const start = stmt.getStart(sf)
+      const end = stmt.getEnd()
+      if (spec.startsWith('.')) {
+        if (firstRelativeImportStart === null) firstRelativeImportStart = start
+      } else {
+        lastNonRelativeImportEnd = end
       }
-      const names = existingImports.get(spec) ?? new Set<string>()
+      if (spec.startsWith('@molecule/')) {
+        moleculeImportDecls.push({ spec, start, end })
+      }
+      const names = existingImports.get(spec) ?? new Map<string, string>()
+      if (stmt.importClause?.name) {
+        existingLocalNames.add(stmt.importClause.name.text)
+      }
       const nb = stmt.importClause?.namedBindings
       if (nb && ts.isNamedImports(nb)) {
-        for (const el of nb.elements) names.add((el.propertyName ?? el.name).text)
+        for (const el of nb.elements) {
+          const exportedName = (el.propertyName ?? el.name).text
+          const localName = el.name.text
+          names.set(exportedName, localName)
+          existingLocalNames.add(localName)
+        }
+      } else if (nb && ts.isNamespaceImport(nb)) {
+        existingLocalNames.add(nb.name.text)
       }
       existingImports.set(spec, names)
     } else if (ts.isInterfaceDeclaration(stmt) && stmt.name.text === 'ResourceOptions') {
@@ -4292,24 +4308,68 @@ function synthesizeResourceOptionsContent(
   const missingSlots = ordered.filter((slot) => !existingMembers.has(slot.slotKey))
   if (missingSlots.length === 0) return null
 
-  const missingImports = missingSlots
-    .filter((slot) => !existingImports.get(slot.moduleSpecifier)?.has(slot.factoryName))
-    .sort((a, b) => a.moduleSpecifier.localeCompare(b.moduleSpecifier))
-  const newFieldLines = missingSlots.map(
-    (slot) => `  ${slot.slotKey}?: NonNullable<Parameters<typeof ${slot.factoryName}>[0]>`,
-  )
+  const localFactoryBySlot = new Map<string, string>()
+  const missingImports: Array<{
+    moduleSpecifier: string
+    factoryName: string
+    localName: string
+  }> = []
+  for (const slot of missingSlots) {
+    const importedLocal = existingImports.get(slot.moduleSpecifier)?.get(slot.factoryName)
+    if (importedLocal) {
+      localFactoryBySlot.set(slot.slotKey, importedLocal)
+      continue
+    }
+    let localName = slot.factoryName
+    if (existingLocalNames.has(localName)) {
+      let suffix = 2
+      while (existingLocalNames.has(`${slot.factoryName}Type${suffix === 2 ? '' : suffix}`)) {
+        suffix += 1
+      }
+      localName = `${slot.factoryName}Type${suffix === 2 ? '' : suffix}`
+    }
+    existingLocalNames.add(localName)
+    localFactoryBySlot.set(slot.slotKey, localName)
+    missingImports.push({
+      moduleSpecifier: slot.moduleSpecifier,
+      factoryName: slot.factoryName,
+      localName,
+    })
+  }
+  const compareImportSpec = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
+  missingImports.sort((a, b) => compareImportSpec(a.moduleSpecifier, b.moduleSpecifier))
+
+  const newFieldLines = missingSlots.map((slot) => {
+    const localFactory = localFactoryBySlot.get(slot.slotKey) ?? slot.factoryName
+    return `  ${slot.slotKey}?: NonNullable<Parameters<typeof ${localFactory}>[0]>`
+  })
 
   const edits: Array<{ start: number; end: number; text: string }> = []
   if (placeholderMember) {
-    const memberLineStart = existing.lastIndexOf('\n', placeholderMember.getStart(sf)) + 1
-    let memberLineEnd = placeholderMember.getEnd()
-    if (existing[memberLineEnd] === '\r') memberLineEnd++
-    if (existing[memberLineEnd] === '\n') memberLineEnd++
-    edits.push({
-      start: memberLineStart,
-      end: memberLineEnd,
-      text: `${newFieldLines.join('\n')}\n`,
-    })
+    const memberStart = placeholderMember.getStart(sf)
+    const memberEnd = placeholderMember.getEnd()
+    const lineStart = existing.lastIndexOf('\n', memberStart) + 1
+    const nextNewline = existing.indexOf('\n', memberEnd)
+    const beforeOnLine = existing.slice(lineStart, memberStart)
+    const afterOnLine = existing.slice(
+      memberEnd,
+      nextNewline === -1 ? existing.length : nextNewline,
+    )
+    if (beforeOnLine.trim() === '' && afterOnLine.trim() === '') {
+      let lineEnd = nextNewline === -1 ? existing.length : nextNewline + 1
+      if (nextNewline === -1 && existing[memberEnd] === '\r') lineEnd = memberEnd + 1
+      edits.push({
+        start: lineStart,
+        end: lineEnd,
+        text: `${newFieldLines.join('\n')}\n`,
+      })
+    } else {
+      edits.push({
+        start: memberStart,
+        end: memberEnd,
+        text: `\n${newFieldLines.join('\n')}${afterOnLine.trim() ? '\n' : ''}`,
+      })
+    }
   } else {
     const ifaceCloseBrace = resourceOptionsInterface.getEnd() - 1
     const beforeClose = existing.slice(0, ifaceCloseBrace)
@@ -4322,23 +4382,61 @@ function synthesizeResourceOptionsContent(
   }
 
   if (missingImports.length > 0) {
-    const importText = missingImports
-      .map((slot) => `import type { ${slot.factoryName} } from '${slot.moduleSpecifier}'`)
-      .join('\n')
+    const formatImport = (entry: {
+      moduleSpecifier: string
+      factoryName: string
+      localName: string
+    }): string =>
+      entry.localName === entry.factoryName
+        ? `import type { ${entry.factoryName} } from '${entry.moduleSpecifier}'`
+        : `import type { ${entry.factoryName} as ${entry.localName} } from '${entry.moduleSpecifier}'`
     if (moleculeImportDecls.length > 0) {
-      const lastMol = moleculeImportDecls[moleculeImportDecls.length - 1]!
+      const buckets = new Map<number, string[]>()
+      for (const entry of missingImports) {
+        let insertIdx = moleculeImportDecls.length
+        for (let i = 0; i < moleculeImportDecls.length; i += 1) {
+          if (compareImportSpec(entry.moduleSpecifier, moleculeImportDecls[i]!.spec) < 0) {
+            insertIdx = i
+            break
+          }
+        }
+        const bucket = buckets.get(insertIdx) ?? []
+        bucket.push(formatImport(entry))
+        buckets.set(insertIdx, bucket)
+      }
+      for (const [insertIdx, importLines] of buckets) {
+        if (insertIdx === 0) {
+          const firstMol = moleculeImportDecls[0]!
+          edits.push({
+            start: firstMol.start,
+            end: firstMol.start,
+            text: `${importLines.join('\n')}\n`,
+          })
+        } else {
+          const prevMol = moleculeImportDecls[insertIdx - 1]!
+          edits.push({
+            start: prevMol.end,
+            end: prevMol.end,
+            text: `\n${importLines.join('\n')}`,
+          })
+        }
+      }
+    } else if (lastNonRelativeImportEnd !== null) {
+      const importText = missingImports.map(formatImport).join('\n')
       edits.push({
-        start: lastMol.end,
-        end: lastMol.end,
-        text: `\n${importText}`,
-      })
-    } else if (lastImportEnd !== null) {
-      edits.push({
-        start: lastImportEnd,
-        end: lastImportEnd,
+        start: lastNonRelativeImportEnd,
+        end: lastNonRelativeImportEnd,
         text: `\n\n${importText}`,
       })
+    } else if (firstRelativeImportStart !== null) {
+      const importText = missingImports.map(formatImport).join('\n')
+      edits.push({
+        start: firstRelativeImportStart,
+        end: firstRelativeImportStart,
+        text: `${importText}\n\n`,
+      })
     } else {
+      const importText = missingImports.map(formatImport).join('\n')
       const insertAt = sf.statements[0] ? sf.statements[0].getFullStart() : 0
       const leading = sf.statements[0]
         ? existing.slice(insertAt, sf.statements[0].getStart(sf))
@@ -6989,7 +7087,7 @@ function generateServerContentHeuristic(
   lines.push(`    }`)
   lines.push(`  }`)
   lines.push(``)
-  lines.push(`  const listener = server.listen(listenPort)`)
+  lines.push(`  const listener = server`)
   if (hasLifecycle) {
     lines.push(`  // Signal handlers are installed before any request is served, so a SIGTERM`)
     lines.push(`  // arriving during boot still drains instead of killing the process mid-boot.`)
@@ -7039,6 +7137,7 @@ function generateServerContentHeuristic(
   lines.push(`    }`)
   lines.push(`    listener.once('error', onError)`)
   lines.push(`    listener.once('listening', onListening)`)
+  lines.push(`    listener.listen(listenPort)`)
   lines.push(`  })`)
   lines.push(``)
   lines.push(`  return server`)

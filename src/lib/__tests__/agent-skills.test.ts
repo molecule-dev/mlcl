@@ -462,4 +462,81 @@ describe('Stage 2 zero-examples precedence & historical recipe digests', () => {
       expect(allListedRecipes).toContain('recipes/CustomPaginated.tsx')
     }
   })
+
+  it('Wave 37 Phase 5: includes testing in retired project skill migration while preserving sibling files, edited skills, and symlinks', async () => {
+    const { execFileSync } = await import('node:child_process')
+    const { symlinkSync } = await import('node:fs')
+    const {
+      HISTORICAL_RETIRED_PROJECT_SKILL_DIGESTS,
+      isStockRetiredProjectSkill,
+      pruneRetiredProjectSkills,
+      RETIRED_PROJECT_SKILL_NAMES,
+    } = await import('../agent-skills.js')
+
+    expect(RETIRED_PROJECT_SKILL_NAMES.has('testing')).toBe(true)
+    expect(HISTORICAL_RETIRED_PROJECT_SKILL_DIGESTS.testing.size).toBeGreaterThan(0)
+
+    // Load a real historical stock testing/SKILL.md from mlcl git history when full history is present.
+    let stockTesting = ''
+    try {
+      stockTesting = execFileSync('git', ['show', 'e3ae61e0:.agents/skills/testing/SKILL.md'], {
+        cwd: MLCL_ROOT,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      })
+    } catch (_error) {
+      // Shallow clones may lack historical commits; skip only the git-loaded digest assertions.
+    }
+    if (!stockTesting) return
+    expect(isStockRetiredProjectSkill('testing', stockTesting)).toBe(true)
+    expect(isStockRetiredProjectSkill('testing', stockTesting.replace(/\n/g, '\r\n'))).toBe(true)
+    expect(isStockRetiredProjectSkill('testing', `${stockTesting}\n# user custom note\n`)).toBe(
+      false,
+    )
+
+    // 1. Stock testing/SKILL.md alongside a user sibling file: deletes ONLY SKILL.md, keeps sibling file!
+    const withSibling = tempProject()
+    const siblingDir = join(withSibling, AGENT_SKILLS_DIR, 'testing')
+    await mkdir(siblingDir, { recursive: true })
+    writeFileSync(join(siblingDir, 'SKILL.md'), stockTesting)
+    writeFileSync(join(siblingDir, 'helper.mjs'), 'export const keepMe = true\n')
+
+    const siblingRes = await pruneRetiredProjectSkills(withSibling)
+    expect(siblingRes.removed).toContain(join(AGENT_SKILLS_DIR, 'testing', 'SKILL.md'))
+    expect(existsSync(join(siblingDir, 'SKILL.md'))).toBe(false)
+    expect(existsSync(join(siblingDir, 'helper.mjs'))).toBe(true)
+
+    // 2. Stock testing/SKILL.md alone: removes SKILL.md and empty directory cleanly.
+    const stockOnly = tempProject()
+    const stockOnlyDir = join(stockOnly, AGENT_SKILLS_DIR, 'testing')
+    await mkdir(stockOnlyDir, { recursive: true })
+    writeFileSync(join(stockOnlyDir, 'SKILL.md'), stockTesting)
+    const stockOnlyRes = await pruneRetiredProjectSkills(stockOnly)
+    expect(stockOnlyRes.removed).toContain(join(AGENT_SKILLS_DIR, 'testing', 'SKILL.md'))
+    expect(existsSync(stockOnlyDir)).toBe(false)
+
+    // 3. User-edited testing/SKILL.md is strictly preserved.
+    const editedProject = tempProject()
+    const editedDir = join(editedProject, AGENT_SKILLS_DIR, 'testing')
+    await mkdir(editedDir, { recursive: true })
+    const customBody = `${stockTesting}\nCustom team rule.\n`
+    writeFileSync(join(editedDir, 'SKILL.md'), customBody)
+    const editedRes = await pruneRetiredProjectSkills(editedProject)
+    expect(editedRes.removed).toEqual([])
+    expect(editedRes.preserved).toContain(join(AGENT_SKILLS_DIR, 'testing', 'SKILL.md'))
+    expect(readFileSync(join(editedDir, 'SKILL.md'), 'utf8')).toBe(customBody)
+
+    // 4. Symlinked testing/SKILL.md is strictly preserved.
+    const symlinkProject = tempProject()
+    const outsideDir = tempProject()
+    const outsideFile = join(outsideDir, 'SKILL.md')
+    writeFileSync(outsideFile, stockTesting)
+    const linkDir = join(symlinkProject, AGENT_SKILLS_DIR, 'testing')
+    await mkdir(linkDir, { recursive: true })
+    symlinkSync(outsideFile, join(linkDir, 'SKILL.md'))
+    const linkRes = await pruneRetiredProjectSkills(symlinkProject)
+    expect(linkRes.removed).toEqual([])
+    expect(linkRes.preserved).toContain(join(AGENT_SKILLS_DIR, 'testing', 'SKILL.md'))
+    expect(existsSync(outsideFile)).toBe(true)
+  })
 })

@@ -73,13 +73,11 @@ import { parseDocSearch, searchPackageDoc } from '../lib/package-doc-search.js'
 import {
   BATCH_DOC_DEFAULT_MAX_CHARS,
   boundedAtCleanBoundary,
-  DOC_VIEW_MAX_CHARS,
   estimateProspectiveReadmeFloor,
   extractAvailableSectionHeadings,
   extractDocumentedSubpathsFromReadme,
   extractSubpathDocSection,
   formatCompactMissingSectionResponse,
-  OVERVIEW_VIEW_MAX_CHARS,
   packageDocView,
   paginateDocAtCleanBoundary,
   repackWholeUnitsForSerializedBudget,
@@ -906,11 +904,11 @@ export default class Docs extends Command {
         const local = localPackageDoc(short, process.cwd())
         if (local?.readme) {
           const readmeText = local.readme
-          const cap = Math.min(OVERVIEW_VIEW_MAX_CHARS, maxChars ?? OVERVIEW_VIEW_MAX_CHARS)
+          const cap = maxChars ?? DOC_TRANSPORT_MAX_CHARS
           const renderToBudget = (budget: number, opts?: { inBatch?: boolean }): string =>
             packageDocView(readmeText, {
               sectionHint: `${CLI_COMMAND} docs ${req.packageName} --section "<heading>"`,
-              maxChars: Math.min(OVERVIEW_VIEW_MAX_CHARS, budget),
+              maxChars: budget,
               ...(opts?.inBatch ? { omitTitle: true } : {}),
             }).text
           const textOut = renderToBudget(cap)
@@ -919,7 +917,7 @@ export default class Docs extends Command {
             source: 'installed',
             found: true,
             text: textOut,
-            estimatedChars: Math.min(readmeText.length, OVERVIEW_VIEW_MAX_CHARS),
+            estimatedChars: Math.min(readmeText.length, DOC_TRANSPORT_MAX_CHARS),
             requiredFloor: estimateProspectiveReadmeFloor(readmeText),
             renderToBudget,
           }
@@ -929,11 +927,11 @@ export default class Docs extends Command {
         const overlay = resolveLocalOverlayPackageDoc(short, '.')
         if (overlay?.readme) {
           const readmeText = overlay.readme
-          const cap = Math.min(OVERVIEW_VIEW_MAX_CHARS, maxChars ?? OVERVIEW_VIEW_MAX_CHARS)
+          const cap = maxChars ?? DOC_TRANSPORT_MAX_CHARS
           const renderToBudget = (budget: number, opts?: { inBatch?: boolean }): string =>
             packageDocView(readmeText, {
               sectionHint: `${CLI_COMMAND} docs ${req.packageName} --section "<heading>"`,
-              maxChars: Math.min(OVERVIEW_VIEW_MAX_CHARS, budget),
+              maxChars: budget,
               ...(opts?.inBatch ? { omitTitle: true } : {}),
             }).text
           const textOut = renderToBudget(cap)
@@ -944,7 +942,7 @@ export default class Docs extends Command {
             overlayDigest: overlay.overlayDigest,
             found: true,
             text: textOut,
-            estimatedChars: Math.min(readmeText.length, OVERVIEW_VIEW_MAX_CHARS),
+            estimatedChars: Math.min(readmeText.length, DOC_TRANSPORT_MAX_CHARS),
             requiredFloor: estimateProspectiveReadmeFloor(readmeText),
             renderToBudget,
           }
@@ -1105,7 +1103,7 @@ export default class Docs extends Command {
 
     const renderSubpathContractDoc = (
       targetSubpath: string,
-      maxBudget = DOC_VIEW_MAX_CHARS,
+      maxBudget = DOC_TRANSPORT_MAX_CHARS,
     ): string | null => {
       const resolved = resolvePackageContract(
         { name: pkgName, subpath: targetSubpath },
@@ -1150,7 +1148,10 @@ export default class Docs extends Command {
         if (fromReadme.found && fromReadme.text) {
           readme = fromReadme.text
         } else {
-          const fromContract = renderSubpathContractDoc(subpath, maxChars ?? DOC_VIEW_MAX_CHARS)
+          const fromContract = renderSubpathContractDoc(
+            subpath,
+            maxChars ?? DOC_TRANSPORT_MAX_CHARS,
+          )
           if (fromContract) {
             readme = fromContract
           } else {
@@ -1195,7 +1196,10 @@ export default class Docs extends Command {
           if (fromReadme.found && fromReadme.text) {
             readme = fromReadme.text
           } else if (overlay.subpathStatus === 'found') {
-            const fromContract = renderSubpathContractDoc(subpath, maxChars ?? DOC_VIEW_MAX_CHARS)
+            const fromContract = renderSubpathContractDoc(
+              subpath,
+              maxChars ?? DOC_TRANSPORT_MAX_CHARS,
+            )
             if (fromContract) readme = fromContract
           }
           if (!readme) {
@@ -1445,12 +1449,7 @@ export default class Docs extends Command {
       }
       sectionTextOut = parts.join('\n\n---\n\n')
     } else {
-      const singleCap =
-        sections.length === 0 && options.preserveOverviewCap
-          ? sectionBudget !== undefined
-            ? Math.min(OVERVIEW_VIEW_MAX_CHARS, sectionBudget)
-            : undefined
-          : sectionBudget
+      const singleCap = sectionBudget
       const view = packageDocView(readme, {
         section: sections[0],
         sectionHint: `${CLI_COMMAND} docs ${importPath} --section "<heading>"`,
@@ -1742,7 +1741,7 @@ export default class Docs extends Command {
               SCALAR_DOC_DEFAULT_MAX_CHARS,
               CONTRACT_SINGLE_HARD_MAX_CHARS,
             )
-          : clampDocMaxChars(maxCharsFlag, OVERVIEW_VIEW_MAX_CHARS, OVERVIEW_VIEW_MAX_CHARS)
+          : clampDocMaxChars(maxCharsFlag, DOC_TRANSPORT_MAX_CHARS, DOC_TRANSPORT_MAX_CHARS)
     const pageHint = (nextPage: number): string => {
       const parts: string[] = [`${CLI_COMMAND} docs ${req.importPath}`]
       for (const sec of req.sections) parts.push(`--section ${JSON.stringify(sec)}`)

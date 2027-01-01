@@ -4,7 +4,11 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { stripGeneratedTimestamp } from './docs-generator.js'
-import { generateDocs } from './docs-sync.js'
+import {
+  generateDocs,
+  isPackageDocContractStale,
+  validatePackageDocContractConsistency,
+} from './docs-sync.js'
 import type { Registry } from './schema.js'
 
 /** Complete checked scope and its stale README files, in registry order. */
@@ -18,6 +22,7 @@ export interface DocsCheckRequest {
   registry: Registry
   moleculeDir: string
   packageNames: string[]
+  requireContract?: boolean
 }
 
 /** Compare one scope in this process, retaining the generator's full registry context. */
@@ -25,16 +30,23 @@ export async function checkDocsSerial(
   registry: Registry,
   moleculeDir: string,
   packageNames?: Iterable<string>,
+  options: { requireContract?: boolean } = {},
 ): Promise<DocsCheckResult> {
   const docs = await generateDocs(registry, moleculeDir, packageNames)
   return {
     checked: docs.map((doc) => doc.name),
     different: docs
-      .filter(
-        ({ readmePath, md }) =>
-          !existsSync(readmePath) ||
-          stripGeneratedTimestamp(readFileSync(readmePath, 'utf8')) !== stripGeneratedTimestamp(md),
-      )
+      .filter((doc) => {
+        const readmeStale =
+          !existsSync(doc.readmePath) ||
+          stripGeneratedTimestamp(readFileSync(doc.readmePath, 'utf8')) !==
+            stripGeneratedTimestamp(doc.md)
+        const contractStale = isPackageDocContractStale(doc, {
+          requireFile: options.requireContract,
+        })
+        const contractInconsistent = validatePackageDocContractConsistency(doc).length > 0
+        return readmeStale || contractStale || contractInconsistent
+      })
       .map((doc) => doc.name),
   }
 }
@@ -56,7 +68,7 @@ export async function checkDocs(
   registry: Registry,
   moleculeDir: string,
   packageNames?: Iterable<string>,
-  options: { jobs?: 1 | 2; signal?: AbortSignal } = {},
+  options: { jobs?: 1 | 2; signal?: AbortSignal; requireContract?: boolean } = {},
 ): Promise<DocsCheckResult> {
   const jobs = options.jobs ?? 1
   if (jobs !== 1 && jobs !== 2) throw new Error('README check jobs must be 1 or 2')
@@ -69,7 +81,9 @@ export async function checkDocs(
     )
     .map(([name]) => name)
   if (jobs === 1 || names.length < 2) {
-    const result = await checkDocsSerial(registry, moleculeDir, names)
+    const result = await checkDocsSerial(registry, moleculeDir, names, {
+      requireContract: options.requireContract,
+    })
     options.signal?.throwIfAborted()
     return result
   }

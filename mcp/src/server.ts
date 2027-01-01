@@ -122,13 +122,11 @@ import { localPackageDoc, npmRegistryUrl } from './package-doc-files.js'
 import { searchPackageDoc } from './package-doc-search.js'
 import {
   boundedAtCleanBoundary,
-  DOC_VIEW_MAX_CHARS,
   estimateProspectiveReadmeFloor,
   extractAvailableSectionHeadings,
   extractDocumentedSubpathsFromReadme,
   extractSubpathDocSection,
   formatCompactMissingSectionResponse,
-  OVERVIEW_VIEW_MAX_CHARS,
   packageDocView,
   paginateDocAtCleanBoundary,
   repackWholeUnitsForSerializedBudget,
@@ -860,8 +858,11 @@ export function mcpTextWithinBudget(
   let cur = rawText
   if (measure(cur) <= maxChars) return text(cur)
   for (let pass = 0; pass < 6 && measure(cur) > maxChars; pass++) {
-    const overflow = measure(cur) - maxChars
-    const nextBudget = Math.max(80, cur.length - overflow - (pass > 0 ? 8 : 0))
+    const measured = measure(cur)
+    const overflow = measured - maxChars
+    const bytesPerChar = cur.length > 0 ? Math.max(1, measured / cur.length) : 1
+    const charOverflow = Math.ceil(overflow / bytesPerChar)
+    const nextBudget = Math.max(80, cur.length - charOverflow - (pass > 0 ? 8 : 0))
     if (rerender && nextBudget >= 200) {
       const next = rerender(nextBudget)
       if (next.length < cur.length) {
@@ -1770,7 +1771,7 @@ async function loadReadmeForDoc(
   const pkgName = `@molecule/${short}`
   const renderSubpathContractDoc = (
     targetSubpath: string,
-    maxBudget = DOC_VIEW_MAX_CHARS,
+    maxBudget = DOC_TRANSPORT_MAX_CHARS,
   ): string | null => {
     const resolved = resolvePackageContract(
       { name: pkgName, subpath: targetSubpath },
@@ -2187,12 +2188,7 @@ function renderLoadedDocSectionsAndSearch(
     const joined = foundParts.join('\n\n---\n\n')
     sectionOutput = showPrefixNote && loaded.note ? `${loaded.note}\n\n${joined}` : joined
   } else {
-    const singleSectionCap =
-      sections.length === 0 && options.preserveOverviewCap
-        ? availableAfterNote !== undefined
-          ? Math.min(OVERVIEW_VIEW_MAX_CHARS, availableAfterNote)
-          : undefined
-        : sectionBudget
+    const singleSectionCap = sectionBudget
     const view = packageDocView(loaded.readme, {
       section: sections[0],
       sectionHint: batchSectionHint ?? `read_package_doc with section: "<heading>"`,
@@ -2510,7 +2506,7 @@ async function resolveTypesViewOrFallback(
       const avail = Math.max(180, budget - prefix.length)
       if (entry.symbols?.length) {
         const searched = stripMarkdownEmDashes(
-          searchPackageDoc(targetReadme, entry.symbols.slice(0, 6), [], undefined, {
+          searchPackageDoc(targetReadme, entry.symbols, [], undefined, {
             maxTotalChars: avail,
           }).doc,
         )
@@ -2657,12 +2653,12 @@ async function resolveContractOrFallback(
           kind: 'local-readme',
           source: 'installed',
           label: entry.importPath,
-          estimatedChars: Math.min(localReadme.length, OVERVIEW_VIEW_MAX_CHARS),
+          estimatedChars: Math.min(localReadme.length, DOC_TRANSPORT_MAX_CHARS),
           requiredFloor: estimateProspectiveReadmeFloor(localReadme),
           renderToBudget: (budget: number, opts?: { inBatch?: boolean }) =>
             packageDocView(localReadme, {
               sectionHint: `read_package_doc with section: "<heading>"`,
-              maxChars: Math.min(OVERVIEW_VIEW_MAX_CHARS, budget),
+              maxChars: budget,
               ...(opts?.inBatch ? { omitTitle: true } : {}),
             }).text,
         }
@@ -2677,7 +2673,7 @@ async function resolveContractOrFallback(
           kind: 'local-readme',
           source: 'local-overlay',
           label: `${entry.importPath}@${overlay.version} (local-overlay)`,
-          estimatedChars: Math.min(overlayReadme.length, OVERVIEW_VIEW_MAX_CHARS),
+          estimatedChars: Math.min(overlayReadme.length, DOC_TRANSPORT_MAX_CHARS),
           requiredFloor: estimateProspectiveReadmeFloor(overlayReadme),
           renderToBudget: (budget: number, opts?: { inBatch?: boolean }) => {
             const prefix = opts?.inBatch ? '' : `${overlayNote}\n\n`
@@ -2685,7 +2681,7 @@ async function resolveContractOrFallback(
             return `${prefix}${
               packageDocView(overlayReadme, {
                 sectionHint: `read_package_doc with section: "<heading>"`,
-                maxChars: Math.min(OVERVIEW_VIEW_MAX_CHARS, avail),
+                maxChars: avail,
                 omitTitle: true,
               }).text
             }`
@@ -2757,7 +2753,7 @@ async function resolveContractOrFallback(
       const avail = Math.max(180, budget - prefix.length)
       if (entry.symbols?.length) {
         const searched = stripMarkdownEmDashes(
-          searchPackageDoc(targetReadme, entry.symbols.slice(0, 6), [], undefined, {
+          searchPackageDoc(targetReadme, entry.symbols, [], undefined, {
             maxTotalChars: avail,
           }).doc,
         )
@@ -2898,26 +2894,21 @@ server.registerTool(
         rerender?: (textBudget: number) => string,
         meta?: { ver?: string; digest?: string },
       ): { isError?: boolean; content: Array<{ type: 'text'; text: string }> } => {
-        const serializedBytes = Buffer.byteLength(JSON.stringify(text(rawText)), 'utf8')
-        const hitTransportCeiling =
-          budgetInfo.explicitTotal === undefined && serializedBytes > DOC_TRANSPORT_SERIALIZED_BYTES
-        if (cursor !== undefined || hitTransportCeiling) {
-          const cap = Math.max(
-            500,
-            Math.min(
-              budgetInfo.serializedCap -
-                Math.min(4_000, Math.ceil(budgetInfo.serializedCap * 0.04) + 128),
-              DOC_TRANSPORT_MAX_CHARS - 2_048,
-            ),
-          )
+        const measureUtf8 = (s: string): number =>
+          Buffer.byteLength(JSON.stringify(text(s)), 'utf8')
+        const paginateWithinByteCap = (
+          fullSource: string,
+        ): { isError?: boolean; content: Array<{ type: 'text'; text: string }> } => {
           const paged = paginateTextWithContinuationCursor({
-            fullText: rawText,
+            fullText: fullSource,
             pkg: cursorPkgKey,
             ver: meta?.ver ?? '',
             digest: meta?.digest,
             view: cursorViewKey,
             selHash: cursorSelHash,
-            maxChars: cap,
+            maxChars: Math.min(budgetInfo.serializedCap, DOC_TRANSPORT_MAX_CHARS),
+            maxSerializedBytes: budgetInfo.serializedCap,
+            measureSerialized: measureUtf8,
             cursor,
             formatHint: (nextCursor) =>
               `Continue with read_package_doc({ ..., cursor: ${JSON.stringify(nextCursor)} })`,
@@ -2930,13 +2921,44 @@ server.registerTool(
               ],
             }
           }
+          if (measureUtf8(paged.text) <= budgetInfo.serializedCap) {
+            return text(paged.text)
+          }
           return mcpTextWithinBudget(paged.text, budgetInfo.serializedCap, undefined, {
             useUtf8Bytes: true,
           })
         }
-        return mcpTextWithinBudget(rawText, budgetInfo.serializedCap, rerender, {
-          useUtf8Bytes: true,
-        })
+
+        const serializedBytes = measureUtf8(rawText)
+        const hitTransportCeiling =
+          budgetInfo.explicitTotal === undefined && serializedBytes > DOC_TRANSPORT_SERIALIZED_BYTES
+        if (cursor !== undefined || hitTransportCeiling) {
+          return paginateWithinByteCap(rawText)
+        }
+        if (serializedBytes <= budgetInfo.serializedCap) {
+          return text(rawText)
+        }
+        if (rerender) {
+          let cur = rawText
+          for (let pass = 0; pass < 6 && measureUtf8(cur) > budgetInfo.serializedCap; pass++) {
+            const measured = measureUtf8(cur)
+            const overflow = measured - budgetInfo.serializedCap
+            const bytesPerChar = cur.length > 0 ? Math.max(1, measured / cur.length) : 1
+            const charOverflow = Math.ceil(overflow / bytesPerChar)
+            const nextBudget = Math.max(80, cur.length - charOverflow - (pass > 0 ? 8 : 0))
+            if (nextBudget < 200) break
+            const next = rerender(nextBudget)
+            if (next.length >= cur.length) break
+            cur = next
+          }
+          if (measureUtf8(cur) <= budgetInfo.serializedCap) {
+            return text(cur)
+          }
+        }
+        // When serialized UTF-8 byte limits still cut the response (for example multi-byte Unicode
+        // content), emit a lossless continuation cursor from the exact delivered substring instead
+        // of silently dropping the remainder.
+        return paginateWithinByteCap(rawText)
       }
 
       interface PreparedEntry {
@@ -4623,11 +4645,16 @@ export function attachBrowserReadinessWithinBudget(
     'continuation',
     'infra',
     'resourceModels',
-    'alreadyWired',
-    'editMap',
     'routes',
     'hooks',
     'envVars',
+    'verification',
+    'packages',
+    'editBoundaries',
+    'appResources',
+    'mountedRoutes',
+    'alreadyWired',
+    'editMap',
   ] as const
   for (const key of optionalKeysToShed) {
     const cur = JSON.stringify(working)
@@ -8146,10 +8173,13 @@ function describePlatformTool(tool: CapturedTool): string {
   )
 }
 
+/** Retired compatibility tools kept callable only when explicitly invoked, never advertised in discovery. */
+const RETIRED_COMPAT_TOOLS: ReadonlySet<string> = new Set(['find_example'])
+
 /**
  * Build a fresh stdio MCP server.
  *
- * - `mode: 'compact'` (the default for CLI stdio sessions) registers the 11 core local coding
+ * - `mode: 'compact'` (the default for CLI stdio sessions) registers the 10 core local coding
  *   tools directly plus ONE {@link PLATFORM_GATEWAY_TOOL} gateway wrapping all cloud/deploy/DB/env/
  *   hosted-AI tools, cutting turn-1 tool schema overhead by ~90% while keeping every capability
  *   reachable on demand.
@@ -8185,7 +8215,7 @@ export function createStdioServer(
               activeDeliveryScope.run(deliveryScope, () => entry.handler(args, extra))
           : entry.handler
       mcp.registerTool(name, entry.config as never, wrappedHandler as never)
-    } else {
+    } else if (!RETIRED_COMPAT_TOOLS.has(name)) {
       platformTools.set(name, entry)
     }
   }
@@ -8234,7 +8264,11 @@ export function createStdioServer(
             isError: true,
           }
         }
-        const entry = platformTools.get(tool)
+        const entry =
+          platformTools.get(tool) ??
+          (action === 'call' && RETIRED_COMPAT_TOOLS.has(tool)
+            ? capturedTools.get(tool)
+            : undefined)
         if (!entry) {
           return {
             content: [

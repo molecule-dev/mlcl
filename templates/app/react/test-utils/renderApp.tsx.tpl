@@ -147,7 +147,8 @@ interface FetchTrackerState {
   readonly pending: MockFetchRequest[]
   readonly recent: Array<{ method: string; url: string; outcome: string }>
   readonly handlerErrors: MockFetchHandlerError[]
-  acknowledgedErrorCount: number
+  readonly acknowledgedErrors: WeakSet<MockFetchHandlerError>
+  lastAcknowledgedAlertSignature: string
 }
 
 let providersPromise: Promise<void> | null = null
@@ -309,7 +310,8 @@ export function mockFetch(routes?: MockFetchRoutes): MockFetchController {
     pending: [],
     recent: [],
     handlerErrors: [],
-    acknowledgedErrorCount: 0,
+    acknowledgedErrors: new WeakSet<MockFetchHandlerError>(),
+    lastAcknowledgedAlertSignature: '',
   }
   activeFetchTrackers.push(tracker)
   let restored = false
@@ -504,17 +506,88 @@ async function collectWaitDiagnostics(explicitContainer?: ParentNode | null): Pr
 function findUnhandledFetchHandlerError(): MockFetchHandlerError | undefined {
   for (let i = activeFetchTrackers.length - 1; i >= 0; i -= 1) {
     const tracker = activeFetchTrackers[i]!
-    if (tracker.pending.length > 0) return undefined
-    if (tracker.handlerErrors.length > tracker.acknowledgedErrorCount) {
-      return tracker.handlerErrors[tracker.acknowledgedErrorCount]
+    for (const entry of tracker.handlerErrors) {
+      if (!tracker.acknowledgedErrors.has(entry)) {
+        return entry
+      }
     }
   }
   return undefined
 }
 
-function acknowledgeFetchHandlerErrors(): void {
+function readRenderedAlertSignature(explicitContainer?: ParentNode | null): string {
+  const latestMount = activeMountOrder[activeMountOrder.length - 1]
+  const fallbackBody =
+    typeof document !== 'undefined' && document && typeof document.body === 'object'
+      ? (document.body as ParentNode | null)
+      : null
+  const rootNode = explicitContainer ?? latestMount?.container ?? fallbackBody
+  if (!rootNode || typeof rootNode !== 'object' || typeof rootNode.querySelectorAll !== 'function') {
+    return ''
+  }
+  try {
+    return [...rootNode.querySelectorAll('[role="alert"]')]
+      .map((el) => collapseDiagnosticText(el.textContent, 80))
+      .filter(Boolean)
+      .join('\0')
+  } catch (_error) {
+    return ''
+  }
+}
+
+function valueObservesHandlerError(value: unknown, entry: MockFetchHandlerError): boolean {
+  if (value === entry.error) return true
+  const causeMessage =
+    entry.error instanceof Error ? entry.error.message.trim() : String(entry.error).trim()
+  if (typeof value === 'string') {
+    return causeMessage.length > 0 && value.includes(causeMessage)
+  }
+  if (value && typeof value === 'object') {
+    if (
+      'getAttribute' in value &&
+      typeof value.getAttribute === 'function' &&
+      value.getAttribute('role') === 'alert'
+    ) {
+      return true
+    }
+    if (
+      'textContent' in value &&
+      typeof value.textContent === 'string' &&
+      causeMessage.length > 0 &&
+      value.textContent.includes(causeMessage)
+    ) {
+      return true
+    }
+  }
+  return false
+}
+
+function acknowledgeObservedFetchHandlerErrors(
+  value: unknown,
+  options?: WaitForConditionOptions,
+): void {
+  if (activeFetchTrackers.length === 0) return
+  const activeTracker = activeFetchTrackers[activeFetchTrackers.length - 1]!
+  const alertSignature = readRenderedAlertSignature(options?.container)
+  if (!alertSignature) {
+    activeTracker.lastAcknowledgedAlertSignature = ''
+  }
+  const hasNewRenderedAlert =
+    alertSignature.length > 0 && alertSignature !== activeTracker.lastAcknowledgedAlertSignature
+  const allowActiveTrackerErrors = Boolean(options?.allowFetchHandlerErrors) || hasNewRenderedAlert
+  if (hasNewRenderedAlert) {
+    activeTracker.lastAcknowledgedAlertSignature = alertSignature
+  }
   for (const tracker of activeFetchTrackers) {
-    tracker.acknowledgedErrorCount = tracker.handlerErrors.length
+    for (const entry of tracker.handlerErrors) {
+      if (tracker.acknowledgedErrors.has(entry)) continue
+      if (
+        (allowActiveTrackerErrors && tracker === activeTracker) ||
+        valueObservesHandlerError(value, entry)
+      ) {
+        tracker.acknowledgedErrors.add(entry)
+      }
+    }
   }
 }
 
@@ -545,7 +618,7 @@ export async function waitForCondition<T>(
         value = await condition()
       })
       if (value !== false && value !== null && value !== undefined) {
-        acknowledgeFetchHandlerErrors()
+        acknowledgeObservedFetchHandlerErrors(value, options)
         return value as Exclude<T, false | null | undefined>
       }
       lastError = undefined

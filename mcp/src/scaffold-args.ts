@@ -19,11 +19,11 @@ import {
 /** Hard aggregate serialized character cap on MCP `scaffold_project` output. */
 export const SCAFFOLD_COMPACT_MAX_CHARS = 11_000
 
-/** Target serialized character budget for representative full-stack, app, and API scaffolds (leaving headroom <= 9,500 with browserReadiness). */
-export const SCAFFOLD_COMPACT_TARGET_CHARS = 9_000
+/** Target serialized character budget for representative full-stack, app, and API scaffolds (preserving extensionPoints, runtimePlan, editBoundaries, alreadyWired, and editMap). */
+export const SCAFFOLD_COMPACT_TARGET_CHARS = 9_500
 
-/** Target serialized character budget for lean static-node scaffolds. */
-export const SCAFFOLD_STATIC_NODE_TARGET_CHARS = 2_500
+/** Target serialized character budget for lean static-node scaffolds (with headroom for extensionPoints and runtimePlan). */
+export const SCAFFOLD_STATIC_NODE_TARGET_CHARS = 3_000
 
 /** Arguments accepted by the MCP scaffold_project tool. */
 export interface ScaffoldProjectOptions {
@@ -5728,13 +5728,14 @@ function buildExtensionPointsContract(options: {
     contractExports,
     tsMod,
   } = options
-  if (isTemplate || isEdgeWorker || isStatic) return undefined
+  if (isTemplate || isEdgeWorker) return undefined
   if (isStaticNode) {
     const files = ['src/site.ts', 'src/content.ts', 'src/render.ts', 'src/site-hooks.ts'].filter(
       (rel) => !projectPath || existsSync(join(projectPath, rel)),
     )
     return files.length > 0 ? { static: files } : undefined
   }
+  if (isStatic) return undefined
 
   const out: Record<string, unknown> = {}
   if (hasApp) {
@@ -5805,7 +5806,7 @@ function buildExtensionPointsContract(options: {
         file: `${apiPrefix}src/types/contracts.ts`,
         exports:
           contractExports && contractExports.length > 0
-            ? contractExports.slice(0, 12).join(',')
+            ? contractExports.join(',')
             : 'shared FE/BE DTOs',
       }
     }
@@ -6326,36 +6327,6 @@ function enforceScaffoldBudget(
     }, true)
   )
     return out
-  if (tryStep(() => delete compact.infra, true)) return out
-  if (
-    shortFallbacks.static &&
-    ep &&
-    typeof ep === 'object' &&
-    ep.static &&
-    tryStep(() => {
-      if (Array.isArray(compact.editBoundaries)) delete compact.editBoundaries
-    }, true)
-  )
-    return out
-  if (
-    shortFallbacks.static &&
-    ep &&
-    typeof ep === 'object' &&
-    ep.static &&
-    tryStep(() => {
-      const rp = compact.runtimePlan as { services?: Array<Record<string, unknown>> } | undefined
-      if (rp?.services) {
-        for (const svc of rp.services) {
-          delete svc.portEnv
-          if (svc.mountPath === svc.readyPath) delete svc.mountPath
-        }
-      }
-      if (compact.extensionPoints && compact.editMap) {
-        delete compact.extensionPoints
-      }
-    }, true)
-  )
-    return out
   if (
     shortFallbacks.static &&
     ep &&
@@ -6369,16 +6340,6 @@ function enforceScaffoldBudget(
         .replace(/\s{2,}/g, ' ')
         .trim()
       if (tightenedStatic !== ep.static) ep.static = tightenedStatic
-    }, true)
-  )
-    return out
-  if (
-    shortFallbacks.static &&
-    ep &&
-    typeof ep === 'object' &&
-    ep.static &&
-    tryStep(() => {
-      if (compact.runtimePlan) delete compact.runtimePlan
     }, true)
   )
     return out
@@ -6412,6 +6373,44 @@ function enforceScaffoldBudget(
     ep.static &&
     tryStep(() => {
       ep.static = shortFallbacks.static!
+    }, true)
+  )
+    return out
+  if (tryStep(() => delete compact.infra, true)) return out
+  if (
+    shortFallbacks.static &&
+    ep &&
+    typeof ep === 'object' &&
+    ep.static &&
+    tryStep(() => {
+      if (Array.isArray(compact.editBoundaries)) delete compact.editBoundaries
+    }, true)
+  )
+    return out
+  if (
+    shortFallbacks.static &&
+    ep &&
+    typeof ep === 'object' &&
+    ep.static &&
+    tryStep(() => {
+      const rp = compact.runtimePlan as { services?: Array<Record<string, unknown>> } | undefined
+      if (rp?.services) {
+        for (const svc of rp.services) {
+          delete svc.portEnv
+          if (svc.mountPath === svc.readyPath) delete svc.mountPath
+        }
+      }
+    }, true)
+  )
+    return out
+  if (
+    shortFallbacks.static &&
+    ep &&
+    typeof ep === 'object' &&
+    ep.static &&
+    tryStep(() => {
+      ep.static =
+        'src/site.ts,src/content.ts,src/site-hooks.ts,src/render.ts; add_package({ names }) (legacy-peer-deps=true).'
     }, true)
   )
     return out
@@ -7019,16 +7018,6 @@ function enforceScaffoldBudget(
           }
         }
       }
-      const eb = compact.editBoundaries as string[] | undefined
-      if (Array.isArray(eb)) {
-        const next = eb.filter(
-          (entry) =>
-            !/^(?:App\.tsx|Header\.tsx):/.test(entry) &&
-            !/^app-styles\.d\.ts:/.test(entry) === false,
-        )
-        // Preserve extension point declarations (`app-colors.d.ts`, `app-fonts.d.ts`, `app-styles.d.ts`).
-        void next
-      }
       if (!changed) return
     }, true)
   )
@@ -7460,7 +7449,9 @@ function enforceScaffoldBudget(
       const eb = compact.editBoundaries as string[] | undefined
       if (!Array.isArray(eb) || eb.length <= 4) return
       const primary = eb.filter((entry) =>
-        /^(?:App\.tsx|Header\.tsx|Home\.tsx|theme\.css):/.test(entry),
+        /(?:^|\/)(?:routes\.tsx|navigation\.ts|resource-options\.ts|devSeed\.ts|handlers\/index\.ts|contracts\.ts|App\.tsx|Header\.tsx|Home\.tsx|theme\.css):/.test(
+          entry,
+        ),
       )
       if (primary.length > 0 && primary.length < eb.length) {
         compact.editBoundaries = primary
@@ -7504,6 +7495,7 @@ function enforceScaffoldBudget(
     )
       return out
     if (
+      !shortFallbacks.static &&
       tryStep(() => {
         delete ep.static
       }, true)
@@ -7608,9 +7600,10 @@ function enforceScaffoldBudget(
       return out
   }
 
-  // 6. Under extreme pressure (e.g. tight explicit caller maxChars), shed secondary structures
-  // and contract/trust keys while keeping `contracts.ui` (AppStyles + valid literals),
-  // `contracts.auth` (auth ownership), `contracts.tests`, `contracts.forms`, and `contracts.pagination`.
+  // 6. Under extreme pressure (e.g. tight explicit caller maxChars), shed non-contract metadata
+  // and secondary prose FIRST while protecting `extensionPoints`, `runtimePlan`, `editMap`,
+  // `alreadyWired`, `contracts.tests` (including `mockFetch`/`MockFetchRequest`/`MockFetchController`),
+  // `contracts.ui`, `contracts.auth`, `contracts.forms`, `contracts.pagination`, and `editPoints.verify`.
   if (
     tryStep(() => {
       const c = compact.contracts as Record<string, unknown> | undefined
@@ -7633,6 +7626,41 @@ function enforceScaffoldBudget(
     return out
   if (tryStep(() => delete compact.trust)) return out
   if (
+    shortFallbacks.verifyMinimal &&
+    tryStep(() => {
+      const epObj = compact.editPoints as Record<string, string> | undefined
+      if (epObj && typeof epObj === 'object') {
+        compact.editPoints = {
+          ...(shortFallbacks.static && typeof epObj.static === 'string'
+            ? { static: epObj.static }
+            : {}),
+          verify: shortFallbacks.verifyMinimal,
+        }
+      }
+    })
+  )
+    return out
+  for (const key of [
+    'verification',
+    'packages',
+    'brandingCommand',
+    'infra',
+    'appResources',
+    'mountedRoutes',
+    'packageCount',
+    'template',
+    'type',
+    'framework',
+    'project',
+    'editBoundaries',
+  ]) {
+    if (tryStep(() => delete compact[key], true)) return out
+  }
+  for (const key of ['alreadyWired', 'editMap', 'runtimePlan', 'extensionPoints']) {
+    if (tryStep(() => delete compact[key], true)) return out
+  }
+  if (tryStep(() => delete compact.continuation)) return out
+  if (
     tryStep(() => {
       const c = compact.contracts as Record<string, unknown> | undefined
       if (c && typeof c === 'object' && typeof c.tests === 'string') {
@@ -7646,30 +7674,15 @@ function enforceScaffoldBudget(
   )
     return out
   if (
-    shortFallbacks.verifyMinimal &&
     tryStep(() => {
-      const epObj = compact.editPoints as Record<string, string> | undefined
-      if (epObj && typeof epObj === 'object') {
-        compact.editPoints = { verify: shortFallbacks.verifyMinimal }
+      const c = compact.contracts as Record<string, unknown> | undefined
+      if (c && typeof c === 'object') {
+        delete c.pagination
+        delete c.forms
       }
     })
   )
     return out
-  for (const key of [
-    'verification',
-    'packages',
-    'alreadyWired',
-    'infra',
-    'editBoundaries',
-    'editMap',
-    'appResources',
-    'mountedRoutes',
-    'runtimePlan',
-    'extensionPoints',
-  ]) {
-    if (tryStep(() => delete compact[key], true)) return out
-  }
-  if (tryStep(() => delete compact.continuation)) return out
   if (
     tryStep(() => {
       const c = compact.contracts as Record<string, unknown> | undefined
@@ -7680,7 +7693,8 @@ function enforceScaffoldBudget(
   )
     return out
 
-  // 7. Final hard mathematical ceiling: drop remaining secondary contracts before `contracts.ui`.
+  // 7. Final hard mathematical ceiling (tiny explicit caller micro-budgets): drop remaining
+  // secondary contracts before `contracts.ui`.
   if (
     tryStep(() => {
       const c = compact.contracts as Record<string, unknown> | undefined
@@ -7689,28 +7703,6 @@ function enforceScaffoldBudget(
   )
     return out
   if (tryStep(() => delete compact.editPoints)) return out
-  if (
-    tryStep(() => {
-      const c = compact.contracts as Record<string, unknown> | undefined
-      if (c && typeof c === 'object') {
-        delete c.pagination
-        delete c.forms
-      }
-    })
-  )
-    return out
-  // Reserve `contracts.ui` budget BEFORE optional metadata or diagnostic overflow:
-  // shed non-essential metadata and tighten diagnostics before ever dropping `contracts.ui`.
-  for (const key of [
-    'project',
-    'template',
-    'type',
-    'framework',
-    'packageCount',
-    'brandingCommand',
-  ]) {
-    if (tryStep(() => delete compact[key])) return out
-  }
   if (
     tryStep(() => {
       const c = compact.contracts as Record<string, unknown> | undefined
@@ -7904,7 +7896,9 @@ export function compactScaffoldResult(
       const pythonBudget =
         maxChars !== undefined && Number.isFinite(maxChars)
           ? Math.max(500, Math.min(Math.floor(maxChars), SCAFFOLD_COMPACT_MAX_CHARS))
-          : SCAFFOLD_COMPACT_TARGET_CHARS
+          : parsed.ok === false
+            ? 7_800
+            : SCAFFOLD_COMPACT_TARGET_CHARS
       return enforceScaffoldBudget(pythonCompact, pythonBudget, {
         verify: `${CLI_COMMAND} check --steps typecheck,lint,build,unit`,
       })
@@ -8578,11 +8572,11 @@ export function compactScaffoldResult(
                 : `${scaffoldState}. App-only workspace (no API server). Scripts: npm run dev (:3000),test,build. Header/AppLayout(no auth/login scaffolded). ${noBulkCatNote}`
               : hasAuth
                 ? hasApp
-                  ? `${scaffoldState}. Scripts: npm run dev (:3000/:4000),test,build${fullStackStartNote}. Server(browser-only CSRF)${jwtTrustSegment},migrations(${dbMigrationsReady}${usersTableSegment}),${authTrustNote}${appAuthUiSegment}. Never auto-seed demo rows on boot. ${noBulkCatNote}`
-                  : `${scaffoldState}. Scripts: npm run dev (:4000),test,build${isCloudflareApi ? '' : ',npm start'}. Server(browser-only CSRF)${jwtTrustSegment},migrations(${dbMigrationsReady}${usersTableSegment}),${authTrustNote}. Never auto-seed demo rows on boot. ${noBulkCatNote}`
+                  ? `${scaffoldState}. Scripts: npm run dev (:3000/:4000),test,build${fullStackStartNote}. Server(browser-only CSRF)${jwtTrustSegment},migrations(${dbMigrationsReady}${usersTableSegment}),${authTrustNote}${appAuthUiSegment}. Never auto-seed demo rows on boot in prod/tests (put dev-only sample data in devSeed.ts). ${noBulkCatNote}`
+                  : `${scaffoldState}. Scripts: npm run dev (:4000),test,build${isCloudflareApi ? '' : ',npm start'}. Server(browser-only CSRF)${jwtTrustSegment},migrations(${dbMigrationsReady}${usersTableSegment}),${authTrustNote}. Never auto-seed demo rows on boot in prod/tests (put dev-only sample data in devSeed.ts). ${noBulkCatNote}`
                 : hasApp
-                  ? `${scaffoldState}. Scripts: npm run dev (:3000/:4000),test,build${fullStackStartNote}. Server(browser-only CSRF),migrations(${dbMigrationsReady}),Header/AppLayout(no auth/login scaffolded). Never auto-seed demo rows on boot. ${noBulkCatNote}`
-                  : `${scaffoldState}. Scripts: npm run dev (:4000),test,build${isCloudflareApi ? '' : ',npm start'}. Server(browser-only CSRF),migrations(${dbMigrationsReady}) (no auth scaffolded). Never auto-seed demo rows on boot. ${noBulkCatNote}`
+                  ? `${scaffoldState}. Scripts: npm run dev (:3000/:4000),test,build${fullStackStartNote}. Server(browser-only CSRF),migrations(${dbMigrationsReady}),Header/AppLayout(no auth/login scaffolded). Never auto-seed demo rows on boot in prod/tests (put dev-only sample data in devSeed.ts). ${noBulkCatNote}`
+                  : `${scaffoldState}. Scripts: npm run dev (:4000),test,build${isCloudflareApi ? '' : ',npm start'}. Server(browser-only CSRF),migrations(${dbMigrationsReady}) (no auth scaffolded). Never auto-seed demo rows on boot in prod/tests (put dev-only sample data in devSeed.ts). ${noBulkCatNote}`
     const uiApiCheatSheet =
       "cm.flex({direction:'row'|'col'})/cm.container({size});Icon('pencil'|'file'|'trash'|'plus'|'search'|'check'|'user',NOT 'edit');Input(leftElement,rightElement)/Textarea/Select(onValueChange;Textarea supports rows,maxLength)/Badge(color,variant:'solid'|'outline'|'subtle')/Alert(status)."
     const e2ePolicyNote = hasE2E
@@ -9325,9 +9319,17 @@ export function compactScaffoldResult(
       trust,
       editPoints,
     }
+    const hasDiagnosticFailure =
+      compact.ok === false ||
+      compact.installFailure !== undefined ||
+      compact.injectFailure !== undefined ||
+      compact.error !== undefined ||
+      compact.errors !== undefined
     const defaultBudgetChars = isStaticNode
       ? SCAFFOLD_STATIC_NODE_TARGET_CHARS
-      : SCAFFOLD_COMPACT_TARGET_CHARS
+      : hasDiagnosticFailure
+        ? 7_800
+        : SCAFFOLD_COMPACT_TARGET_CHARS
     const budgetChars =
       maxChars !== undefined && Number.isFinite(maxChars)
         ? Math.max(500, Math.min(Math.floor(maxChars), SCAFFOLD_COMPACT_MAX_CHARS))

@@ -129,4 +129,31 @@ describe('isolated README checks', () => {
     expect(fork).not.toHaveBeenCalled()
     expect(await readFile(join(root, 'mode'), 'utf8')).toBe('good')
   })
+
+  it('validates persisted contract.json artifacts deterministically without failing repos that omit them by default', async () => {
+    const docs = await generateDocs(registry, root)
+    for (const doc of docs) {
+      await writeFile(doc.readmePath, doc.md)
+      expect(doc.contractDigest).toMatch(/^[a-f0-9]{64}$/)
+      expect(doc.contractJson).toContain(`"name": "${doc.name}"`)
+    }
+    // Without contract.json on disk, default checkDocs stays clean.
+    expect(await checkDocs(registry, root)).toEqual({
+      checked: Object.keys(registry.packages),
+      different: [],
+    })
+    // Requiring persisted contracts flags missing contract.json files.
+    expect(
+      (await checkDocs(registry, root, undefined, { requireContract: true })).different,
+    ).toEqual(Object.keys(registry.packages))
+    // Persisting exact deterministic contractJson passes both default and requireContract checks.
+    for (const doc of docs) await writeFile(doc.contractPath, doc.contractJson)
+    expect(await checkDocs(registry, root, undefined, { requireContract: true })).toEqual({
+      checked: Object.keys(registry.packages),
+      different: [],
+    })
+    // Drifted contract.json on disk is caught even by plain checkDocs.
+    await writeFile(docs[0]!.contractPath, '{"schemaVersion":1,"name":"stale"}\n')
+    expect((await checkDocs(registry, root)).different).toEqual([docs[0]!.name])
+  })
 })

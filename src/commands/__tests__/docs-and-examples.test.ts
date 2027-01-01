@@ -1016,6 +1016,29 @@ describe('mlcl docs', () => {
       expect(detailed6Out).toContain(`type ValueSource_${idx}<T> = T;`)
     }
   })
+
+  it('Wave 37 Phase 5: never clamps bare --view doc down to 2,000 when --max-chars is omitted or explicit', async () => {
+    const body = Array.from(
+      { length: 28 },
+      (_, i) => `Paragraph ${String(i).padStart(2, '0')}: detailed usage notes ${'a'.repeat(110)}.`,
+    ).join('\n\n')
+    const longReadme = `# @molecule/api-demo\n\nOverview.\n\n## Guide\n\n${body}\n\n## End Marker\n\nTAIL_SENTINEL_VALUE\n`
+    expect(longReadme.length).toBeGreaterThan(3_500)
+    expect(longReadme.length).toBeLessThan(4_800)
+    process.chdir(project(longReadme))
+
+    // Omitted --max-chars returns the full README up to transport ceiling (no 2,000-char clamp).
+    const omitted = await run(Docs, ['@molecule/api-demo', '--view', 'doc'])
+    expect(omitted.exit).toBe(0)
+    expect(omitted.out).toContain('TAIL_SENTINEL_VALUE')
+
+    // Explicit --max-chars 5000 is honored above 2,000 rather than clamped down to 2,000.
+    const explicit = await run(Docs, ['@molecule/api-demo', '--view', 'doc', '--max-chars', '5000'])
+    expect(explicit.exit).toBe(0)
+    expect(explicit.out).toContain('TAIL_SENTINEL_VALUE')
+    expect(explicit.out.length).toBeGreaterThan(3_500)
+    expect(explicit.out.length).toBeLessThanOrEqual(5_200)
+  })
 })
 
 describe('mlcl examples (zero-examples compatibility)', () => {

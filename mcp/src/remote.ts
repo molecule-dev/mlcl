@@ -74,7 +74,6 @@ import {
   extractDocumentedSubpathsFromReadme,
   extractSubpathDocSection,
   formatCompactMissingSectionResponse,
-  OVERVIEW_VIEW_MAX_CHARS,
   packageDocView,
   paginateDocAtCleanBoundary,
   renderSinglePassBatchDocs,
@@ -520,12 +519,15 @@ function mcpRemoteTextWithinBudget(
   rerender?: (textBudget: number) => string,
 ): { content: Array<{ type: 'text'; text: string }> } {
   if (maxChars === undefined) return text(rawText)
-  const serializedLen = (s: string): number => JSON.stringify(text(s)).length
+  const serializedLen = (s: string): number => Buffer.byteLength(JSON.stringify(text(s)), 'utf8')
   let cur = rawText
   if (serializedLen(cur) <= maxChars) return text(cur)
   for (let pass = 0; pass < 6 && serializedLen(cur) > maxChars; pass++) {
-    const overflow = serializedLen(cur) - maxChars
-    const nextBudget = Math.max(80, cur.length - overflow - (pass > 0 ? 8 : 0))
+    const measured = serializedLen(cur)
+    const overflow = measured - maxChars
+    const bytesPerChar = cur.length > 0 ? Math.max(1, measured / cur.length) : 1
+    const charOverflow = Math.ceil(overflow / bytesPerChar)
+    const nextBudget = Math.max(80, cur.length - charOverflow - (pass > 0 ? 8 : 0))
     if (rerender && nextBudget >= 200) {
       const next = rerender(nextBudget)
       if (next.length < cur.length) {
@@ -941,12 +943,7 @@ export function buildRemoteServer(): McpServer {
         }
         return foundParts.join('\n\n---\n\n')
       }
-      const singleCap =
-        sectionList.length === 0 && options.preserveOverviewCap
-          ? budget !== undefined
-            ? Math.min(OVERVIEW_VIEW_MAX_CHARS, budget)
-            : undefined
-          : budget
+      const singleCap = budget
       const view = packageDocView(doc, {
         section: sectionList[0],
         sectionHint: `read_package_doc with section: "<heading>"`,
@@ -1153,26 +1150,21 @@ export function buildRemoteServer(): McpServer {
           rerender?: (textBudget: number) => string,
           meta?: { ver?: string; digest?: string },
         ): { isError?: boolean; content: Array<{ type: 'text'; text: string }> } => {
-          const serializedLen = Buffer.byteLength(JSON.stringify(text(rawText)), 'utf8')
-          const hitTransportCeiling =
-            budgetInfo.explicitTotal === undefined && serializedLen > DOC_TRANSPORT_SERIALIZED_BYTES
-          if (cursor !== undefined || hitTransportCeiling) {
-            const cap = Math.max(
-              500,
-              Math.min(
-                budgetInfo.serializedCap -
-                  Math.min(4_000, Math.ceil(budgetInfo.serializedCap * 0.04) + 128),
-                DOC_TRANSPORT_MAX_CHARS - 2_048,
-              ),
-            )
+          const measureUtf8 = (s: string): number =>
+            Buffer.byteLength(JSON.stringify(text(s)), 'utf8')
+          const paginateWithinByteCap = (
+            fullSource: string,
+          ): { isError?: boolean; content: Array<{ type: 'text'; text: string }> } => {
             const paged = paginateTextWithContinuationCursor({
-              fullText: rawText,
+              fullText: fullSource,
               pkg: cursorPkgKey,
               ver: meta?.ver ?? '',
               digest: meta?.digest,
               view: cursorViewKey,
               selHash: cursorSelHash,
-              maxChars: cap,
+              maxChars: Math.min(budgetInfo.serializedCap, DOC_TRANSPORT_MAX_CHARS),
+              maxSerializedBytes: budgetInfo.serializedCap,
+              measureSerialized: measureUtf8,
               cursor,
               formatHint: (nextCursor) =>
                 `Continue with read_package_doc({ ..., cursor: ${JSON.stringify(nextCursor)} })`,
@@ -1185,9 +1177,39 @@ export function buildRemoteServer(): McpServer {
                 ],
               }
             }
+            if (measureUtf8(paged.text) <= budgetInfo.serializedCap) {
+              return text(paged.text)
+            }
             return mcpRemoteTextWithinBudget(paged.text, budgetInfo.serializedCap)
           }
-          return mcpRemoteTextWithinBudget(rawText, budgetInfo.serializedCap, rerender)
+
+          const serializedLen = measureUtf8(rawText)
+          const hitTransportCeiling =
+            budgetInfo.explicitTotal === undefined && serializedLen > DOC_TRANSPORT_SERIALIZED_BYTES
+          if (cursor !== undefined || hitTransportCeiling) {
+            return paginateWithinByteCap(rawText)
+          }
+          if (serializedLen <= budgetInfo.serializedCap) {
+            return text(rawText)
+          }
+          if (rerender) {
+            let cur = rawText
+            for (let pass = 0; pass < 6 && measureUtf8(cur) > budgetInfo.serializedCap; pass++) {
+              const measured = measureUtf8(cur)
+              const overflow = measured - budgetInfo.serializedCap
+              const bytesPerChar = cur.length > 0 ? Math.max(1, measured / cur.length) : 1
+              const charOverflow = Math.ceil(overflow / bytesPerChar)
+              const nextBudget = Math.max(80, cur.length - charOverflow - (pass > 0 ? 8 : 0))
+              if (nextBudget < 200) break
+              const next = rerender(nextBudget)
+              if (next.length >= cur.length) break
+              cur = next
+            }
+            if (measureUtf8(cur) <= budgetInfo.serializedCap) {
+              return text(cur)
+            }
+          }
+          return paginateWithinByteCap(rawText)
         }
 
         const prepared: Array<{

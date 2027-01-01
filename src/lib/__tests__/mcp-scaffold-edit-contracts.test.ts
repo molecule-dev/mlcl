@@ -646,7 +646,7 @@ describe('Wave 29b Stream F: Usable Scaffold Edit Contracts & Unified Browser Re
         },
       })) as { content: Array<{ type: string; text?: string }> }
       const rawWithE2E = withE2E.content.find((c) => c.type === 'text')?.text ?? ''
-      expect(rawWithE2E.length).toBeLessThanOrEqual(2_500)
+      expect(rawWithE2E.length).toBeLessThanOrEqual(SCAFFOLD_STATIC_NODE_TARGET_CHARS)
       expect(rawWithE2E).not.toContain('\u2014')
       const parsedWithE2E = JSON.parse(rawWithE2E) as {
         editPoints?: { static?: string }

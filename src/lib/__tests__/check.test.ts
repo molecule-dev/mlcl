@@ -5243,5 +5243,85 @@ console.log(' Tests  1 passed (1)');
     expect(otherGrouped.lines).toHaveLength(2)
     expect(otherGrouped.lines[0]).toContain('src/a.ts:1, src/b.ts:2 (2x)')
     expect(otherGrouped.lines[1]).toContain('assigned a value but never used')
+
+    // Wave 37 Phase 5: distinct `Write ... instead` shapes (manual non-autofix rewrite and
+    // deferred load-time helper) never collapse into `autofix-calls` or `load-time`.
+    const loadTimeDeferred = `app/src/pages/Home.tsx:6: Tailwind class "p-4" is written as text in a value the module builds as it loads, before the app has a class map. Write () => getClassMap().sp('p', 4) instead: a function, called where the value is used. (${rule})`
+    const customWriteInstead = `app/src/pages/Home.tsx:7: Custom theme token "bg-hero" is written as text. Write var(--hero-bg) instead in theme.css. (${rule})`
+    expect(deriveEslintRemediationKey(rule, loadTimeDeferred)).toBe('load-time-deferred')
+    expect(deriveEslintRemediationKey(rule, customWriteInstead)).not.toBe('autofix-calls')
+    const mixedWriteGrouped = groupErrorsByRule([
+      autofixLines[0]!,
+      autofixLines[1]!,
+      loadTimeLine,
+      loadTimeDeferred,
+      customWriteInstead,
+    ])
+    expect(mixedWriteGrouped.lines).toHaveLength(4)
+  })
+
+  it('Wave 37 Phase 5: planCheckSteps preserves App / readiness when frontend /health/ready is targeted and uses /health for Hono APIs', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'mlcl-check-p5-plan-'))
+    try {
+      mkdirSync(join(dir, 'api'), { recursive: true })
+      mkdirSync(join(dir, 'app'), { recursive: true })
+      writeFileSync(
+        join(dir, 'package.json'),
+        JSON.stringify({ name: 'p5-fs', workspaces: ['api', 'app'] }),
+      )
+      writeFileSync(
+        join(dir, 'api', 'package.json'),
+        JSON.stringify({
+          name: 'p5-api',
+          scripts: { dev: 'tsx src/server.ts' },
+          dependencies: { express: '5.0.0' },
+        }),
+      )
+      writeFileSync(
+        join(dir, 'app', 'package.json'),
+        JSON.stringify({ name: 'p5-app', scripts: { dev: 'vite' } }),
+      )
+      const planned = planCheckSteps(discoverPackages(dir), {
+        budgetMs: BUDGET,
+        steps: ['serve'],
+        serve: {
+          ready: new URL('http://localhost:3000/health/ready'),
+          run: 'node -e "process.exit(0)"',
+        },
+      })
+      const serveStep = planned.steps.find((s) => s.kind === 'serve')
+      expect(serveStep && 'services' in serveStep ? serveStep.services : undefined).toBeDefined()
+      if (serveStep && 'services' in serveStep && serveStep.services) {
+        const appSvc = serveStep.services.find((svc) => svc.role === 'app')
+        expect(appSvc?.readyPath).toBe('/')
+        expect(appSvc?.proxyReadyPath).toBe('/health/ready')
+        expect(appSvc?.targetReadyUrl?.href).toBe('http://localhost:3000/health/ready')
+      }
+
+      // Hono API uses `/health` for both API readyPath and App proxyReadyPath.
+      writeFileSync(
+        join(dir, 'api', 'package.json'),
+        JSON.stringify({
+          name: 'p5-hono-api',
+          scripts: { dev: 'tsx src/server.ts' },
+          dependencies: { '@molecule/api-server-default-hono': '1.0.0', hono: '4.0.0' },
+        }),
+      )
+      const honoPlanned = planCheckSteps(discoverPackages(dir), {
+        budgetMs: BUDGET,
+        steps: ['serve'],
+        serve: {
+          ready: new URL('http://localhost:3000/'),
+          run: 'node -e "process.exit(0)"',
+        },
+      })
+      const honoServe = honoPlanned.steps.find((s) => s.kind === 'serve')
+      if (honoServe && 'services' in honoServe && honoServe.services) {
+        expect(honoServe.services.find((svc) => svc.role === 'api')?.readyPath).toBe('/health')
+        expect(honoServe.services.find((svc) => svc.role === 'app')?.proxyReadyPath).toBe('/health')
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 })

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { type ClientRequest, get } from 'node:http'
+import { get as httpsGet } from 'node:https'
 import { createConnection, createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
@@ -169,6 +170,7 @@ function waitForEphemeralBind(
   child: CheckCommand,
   descriptorPath: string,
   getObservedOrigin: () => string | null,
+  excludeOrigins: ReadonlySet<string>,
   signal: AbortSignal,
   timeoutMs: number,
 ): Promise<BoundEphemeralInfo> {
@@ -211,7 +213,12 @@ function waitForEphemeralBind(
         try {
           const parsed = new URL(fromOutput)
           const port = Number(parsed.port)
-          if (Number.isInteger(port) && port > 0 && port <= 65535) {
+          if (
+            Number.isInteger(port) &&
+            port > 0 &&
+            port <= 65535 &&
+            !excludeOrigins.has(parsed.origin)
+          ) {
             finish({ port, origin: parsed.origin })
           }
         } catch (_error) {
@@ -244,12 +251,30 @@ interface ReadinessProbe {
   lastStatus?: number
 }
 
+function sendProbeRequest(url: URL, hostname: string): ClientRequest {
+  if (url.protocol === 'https:') {
+    return httpsGet(url, {
+      hostname,
+      headers: { host: url.host },
+      agent: false,
+      rejectUnauthorized: false,
+    })
+  }
+  return get(url, {
+    hostname,
+    headers: { host: url.host },
+    agent: false,
+  })
+}
+
 /**
  * Single readiness barrier: waits until every required service endpoint (and any frontend
- * proxy health path) returns HTTP 2xx under one shared deadline and AbortSignal.
+ * proxy health path) returns HTTP 2xx live simultaneously under one shared deadline and
+ * AbortSignal.
  *
  * HTTP 503 (or any non-2xx when `requireOk` is true, the default) keeps waiting until 2xx
- * or the deadline expires.
+ * or the deadline expires. Multi-service barriers re-verify previously passed dependencies
+ * and require a simultaneous live confirmation across every probe before succeeding.
  */
 function waitForReadinessBarrier(
   probes: readonly ReadinessProbe[],
@@ -266,6 +291,8 @@ function waitForReadinessBarrier(
     }
     const requests = new Set<ClientRequest>()
     const passed = new Set<number>()
+    const recheckInFlight = new Set<number>()
+    let confirming = false
     let finished = false
     const finish = (error?: unknown): void => {
       if (finished) return
@@ -279,18 +306,110 @@ function waitForReadinessBarrier(
       else rejectBarrier(error)
     }
     const abort = (): void => finish(signal.reason)
+
+    const probeLiveOnce = (probe: ReadinessProbe): Promise<boolean> =>
+      new Promise((resolveProbe) => {
+        if (finished) {
+          resolveProbe(false)
+          return
+        }
+        let settled = false
+        let remaining = probe.hosts.length
+        let sawHttpStatus = false
+        const active: ClientRequest[] = []
+        const done = (ok: boolean): void => {
+          if (settled) return
+          settled = true
+          for (const req of active) {
+            requests.delete(req)
+            req.destroy()
+          }
+          if (!ok && !sawHttpStatus) probe.lastStatus = undefined
+          resolveProbe(ok)
+        }
+        const oneFailed = (): void => {
+          remaining -= 1
+          if (remaining <= 0) done(false)
+        }
+        for (const hostname of probe.hosts) {
+          let request: ClientRequest
+          try {
+            request = sendProbeRequest(probe.url, hostname)
+          } catch (_error) {
+            oneFailed()
+            continue
+          }
+          active.push(request)
+          requests.add(request)
+          request.once('response', (response) => {
+            const status = response.statusCode ?? 0
+            sawHttpStatus = true
+            probe.lastStatus = status
+            response.destroy()
+            if (!requireOk || (status >= 200 && status < 300)) done(true)
+            else oneFailed()
+          })
+          request.once('information', () => {
+            if (!requireOk) done(true)
+            else oneFailed()
+          })
+          request.once('upgrade', (_response, socket) => {
+            socket.destroy()
+            if (!requireOk) done(true)
+            else oneFailed()
+          })
+          request.once('close', () => requests.delete(request))
+          request.once('error', () => {
+            oneFailed()
+          })
+        }
+      })
+
+    const confirmBarrierLive = (): void => {
+      if (finished || confirming) return
+      if (probes.length <= 1) {
+        finish()
+        return
+      }
+      confirming = true
+      void Promise.all(probes.map((probe) => probeLiveOnce(probe))).then(
+        (results) => {
+          if (finished) return
+          confirming = false
+          let allHealthy = true
+          for (let i = 0; i < results.length; i += 1) {
+            if (!results[i]) {
+              passed.delete(i)
+              allHealthy = false
+            }
+          }
+          if (allHealthy) finish()
+        },
+        (error) => {
+          confirming = false
+          finish(error)
+        },
+      )
+    }
+
     const poll = (): void => {
+      if (confirming || finished) return
       try {
         for (let i = 0; i < probes.length; i++) {
-          if (passed.has(i)) continue
           const probe = probes[i]!
+          if (passed.has(i)) {
+            if (probes.length > 1 && !recheckInFlight.has(i)) {
+              recheckInFlight.add(i)
+              void probeLiveOnce(probe).then((ok) => {
+                recheckInFlight.delete(i)
+                if (!finished && !ok) passed.delete(i)
+              })
+            }
+            continue
+          }
           for (const hostname of probe.hosts) {
             // Pin localhost to loopback, preserve the Host header and check status on headers.
-            const request = get(probe.url, {
-              hostname,
-              headers: { host: probe.url.host },
-              agent: false,
-            })
+            const request = sendProbeRequest(probe.url, hostname)
             requests.add(request)
             request.once('response', (response) => {
               const status = response.statusCode ?? 0
@@ -298,20 +417,20 @@ function waitForReadinessBarrier(
               response.destroy()
               if (!requireOk || (status >= 200 && status < 300)) {
                 passed.add(i)
-                if (passed.size === probes.length) finish()
+                if (passed.size === probes.length) confirmBarrierLive()
               }
             })
             request.once('information', () => {
               if (!requireOk) {
                 passed.add(i)
-                if (passed.size === probes.length) finish()
+                if (passed.size === probes.length) confirmBarrierLive()
               }
             })
             request.once('upgrade', (_response, socket) => {
               socket.destroy()
               if (!requireOk) {
                 passed.add(i)
-                if (passed.size === probes.length) finish()
+                if (passed.size === probes.length) confirmBarrierLive()
               }
             })
             request.once('close', () => requests.delete(request))
@@ -550,6 +669,7 @@ export async function runServeCheck(
           : undefined
       const svcEnv = buildServiceEnv(svc, step.extraEnv, boundOrigins, multiService, descriptorPath)
       const resolvedCmd = resolveServiceCommand(svc, svcEnv)
+      const excludeOrigins = new Set(boundOrigins.values())
       let observedStdoutOrigin: string | null = null
       const child = spawnCheckCommand(
         resolvedCmd,
@@ -558,7 +678,10 @@ export async function runServeCheck(
         svc.port === 'ephemeral'
           ? (line) => {
               if (!observedStdoutOrigin) {
-                observedStdoutOrigin = extractListeningOriginFromOutput(line)
+                const candidate = extractListeningOriginFromOutput(line)
+                if (candidate && !excludeOrigins.has(candidate)) {
+                  observedStdoutOrigin = candidate
+                }
               }
             }
           : undefined,
@@ -589,6 +712,7 @@ export async function runServeCheck(
           child,
           descriptorPath!,
           () => observedStdoutOrigin,
+          excludeOrigins,
           running,
           readyTimeoutMs,
         )
@@ -601,7 +725,8 @@ export async function runServeCheck(
           if (bound.pid !== undefined) snap.pid = bound.pid
         }
       } else {
-        const origin = `http://127.0.0.1:${svc.port}`
+        const protocol = svc.targetReadyUrl?.protocol === 'https:' ? 'https' : 'http'
+        const origin = `${protocol}://127.0.0.1:${svc.port}`
         boundPorts.set(svc.role, svc.port)
         boundOrigins.set(svc.role, origin)
         const snap = serviceSnapshots.get(svc.role)
@@ -626,15 +751,45 @@ export async function runServeCheck(
     for (const svc of orderedServices) {
       const origin = boundOrigins.get(svc.role)!
       const useCallerUrl = Boolean(svc.targetReadyUrl && svc.port !== 'ephemeral')
-      const url = useCallerUrl ? svc.targetReadyUrl! : new URL(svc.readyPath, origin)
-      const hosts = useCallerUrl
-        ? url.hostname === 'localhost'
-          ? ['127.0.0.1', '::1']
+      const callerPath = svc.targetReadyUrl
+        ? `${svc.targetReadyUrl.pathname}${svc.targetReadyUrl.search}`
+        : undefined
+      const callerMatchesServiceReady = useCallerUrl && callerPath === svc.readyPath
+      const serviceUrl = callerMatchesServiceReady
+        ? svc.targetReadyUrl!
+        : useCallerUrl && svc.targetReadyUrl
+          ? new URL(svc.readyPath, svc.targetReadyUrl.origin)
+          : new URL(svc.readyPath, origin)
+      const serviceHosts =
+        useCallerUrl && svc.targetReadyUrl
+          ? svc.targetReadyUrl.hostname === 'localhost'
+            ? ['127.0.0.1', '::1']
+            : ['127.0.0.1']
           : ['127.0.0.1']
-        : ['127.0.0.1']
-      probes.push({ role: svc.role, label: svc.role, url, hosts })
+      probes.push({ role: svc.role, label: svc.role, url: serviceUrl, hosts: serviceHosts })
 
-      if (svc.dependsOn.length > 0 && svc.proxyReadyPath) {
+      const seenPaths = new Set<string>([`${serviceUrl.pathname}${serviceUrl.search}`])
+      if (useCallerUrl && svc.targetReadyUrl && !callerMatchesServiceReady) {
+        const targetPath = `${svc.targetReadyUrl.pathname}${svc.targetReadyUrl.search}`
+        seenPaths.add(targetPath)
+        const isProxyPath =
+          svc.dependsOn.length > 0 &&
+          (targetPath === svc.proxyReadyPath ||
+            targetPath === '/health' ||
+            targetPath === '/health/ready' ||
+            targetPath === '/health/live' ||
+            targetPath === '/api' ||
+            targetPath.startsWith('/api/'))
+        probes.push({
+          role: svc.role,
+          label: isProxyPath ? `${svc.role} proxy` : svc.role,
+          url: svc.targetReadyUrl,
+          hosts: svc.targetReadyUrl.hostname === 'localhost' ? ['127.0.0.1', '::1'] : ['127.0.0.1'],
+          ...(isProxyPath ? { isProxy: true } : {}),
+        })
+      }
+
+      if (svc.dependsOn.length > 0 && svc.proxyReadyPath && !seenPaths.has(svc.proxyReadyPath)) {
         const proxyUrl = new URL(svc.proxyReadyPath, origin)
         probes.push({
           role: svc.role,

@@ -12,6 +12,7 @@ import {
   formatAddPackageFileChanges,
   SCAFFOLD_COMPACT_MAX_CHARS,
   SCAFFOLD_COMPACT_TARGET_CHARS,
+  SCAFFOLD_STATIC_NODE_TARGET_CHARS,
   scaffoldProjectCliArgs,
   snapshotProjectFiles,
 } from '../../../mcp/src/scaffold-args.js'
@@ -1002,7 +1003,7 @@ describe('compactScaffoldResult', () => {
           packages: ['@molecule/api-static-site', '@molecule/api-content-markdown'],
         }),
       )
-      expect(raw.length).toBeLessThanOrEqual(2500)
+      expect(raw.length).toBeLessThanOrEqual(SCAFFOLD_STATIC_NODE_TARGET_CHARS)
       const parsed = JSON.parse(raw) as { editPoints: { static: string } }
       for (const sym of [
         'loadEnvFile',
@@ -1103,7 +1104,7 @@ describe('compactScaffoldResult', () => {
       )
       expect(staticRaw).toContain('headStyles')
       expect(staticRaw).toContain('defineSiteHooks')
-      expect(staticRaw.length).toBeLessThanOrEqual(2500)
+      expect(staticRaw.length).toBeLessThanOrEqual(SCAFFOLD_STATIC_NODE_TARGET_CHARS)
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
@@ -5535,7 +5536,7 @@ describe('compactScaffoldResult', () => {
           })),
         }),
       )
-      expect(snRaw.length).toBeLessThanOrEqual(2_500)
+      expect(snRaw.length).toBeLessThanOrEqual(SCAFFOLD_STATIC_NODE_TARGET_CHARS)
       const sn = JSON.parse(snRaw) as {
         ports?: { app?: number }
         editMap?: { static?: string[] }
@@ -6313,7 +6314,7 @@ describe('compactScaffoldResult', () => {
           packages: ['@molecule/api-content-markdown', '@molecule/app-markdown-marked'],
         }),
       )
-      expect(snRaw.length).toBeLessThanOrEqual(2_500)
+      expect(snRaw.length).toBeLessThanOrEqual(SCAFFOLD_STATIC_NODE_TARGET_CHARS)
       const snOut = JSON.parse(snRaw) as { infra?: string; ports: { app: number } }
       expect(snOut.ports).toEqual({ app: 4173 })
       expect(snOut.infra).toContain('out:dist/')
@@ -6611,7 +6612,7 @@ describe('compactScaffoldResult', () => {
         }),
         regFile,
       )
-      expect(staticRaw.length).toBeLessThanOrEqual(2_500)
+      expect(staticRaw.length).toBeLessThanOrEqual(SCAFFOLD_STATIC_NODE_TARGET_CHARS)
       expect(staticRaw).not.toContain('\u2014')
       expect(staticRaw).not.toContain('declared-capabilities.md')
       const staticParsed = JSON.parse(staticRaw) as {
@@ -6784,7 +6785,7 @@ describe('compactScaffoldResult', () => {
         }),
         regFile,
       )
-      expect(snNoIntentRaw.length).toBeLessThanOrEqual(2_500)
+      expect(snNoIntentRaw.length).toBeLessThanOrEqual(SCAFFOLD_STATIC_NODE_TARGET_CHARS)
       expect(snNoIntentRaw).not.toContain('\u2014')
       const snNoIntent = JSON.parse(snNoIntentRaw) as { trust: string }
       expect(snNoIntent.trust).toContain(
@@ -6863,7 +6864,7 @@ describe('compactScaffoldResult', () => {
         }),
         mockRegFile,
       )
-      expect(snInstalledRaw.length).toBeLessThanOrEqual(2_500)
+      expect(snInstalledRaw.length).toBeLessThanOrEqual(SCAFFOLD_STATIC_NODE_TARGET_CHARS)
       const snInstalled = JSON.parse(snInstalledRaw) as { trust: string }
       expect(snInstalled.trust).toContain(
         'Installed: @molecule/app-accordion-html (Accordion HTML), @molecule/app-lightbox-html (Lightbox HTML).',
@@ -7418,7 +7419,7 @@ describe('compactScaffoldResult', () => {
         }),
         regFile,
       )
-      expect(staticRaw.length).toBeLessThanOrEqual(2_500)
+      expect(staticRaw.length).toBeLessThanOrEqual(SCAFFOLD_STATIC_NODE_TARGET_CHARS)
       expect(staticRaw).not.toContain('\u2014')
 
       // 5. Extreme constrained cap keeps syncTrustFieldReferences 100% consistent.
@@ -8467,6 +8468,311 @@ describe('compactScaffoldResult', () => {
       expect(tight).toContain('.env.example')
       expect(tight).toContain('check_project')
       expect(tight).not.toContain('\u2014')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('Wave 37 Phase 5 (W37-03): preserves extensionPoints, runtimePlan, >12 DTO exports, editBoundaries extension files, and MockFetchRequest across static-node, static-node e2e, blog-e2e, and full-6res compaction', async () => {
+    const { createStaticNodeProject } = await import('../scaffold.js')
+    const { attachBrowserReadinessWithinBudget } = await import('../../../mcp/src/server.js')
+    const regFile = join(import.meta.dirname, '..', '..', '..', 'registry.json')
+    const dir = mkdtempSync(join(tmpdir(), 'scaffold-w37-p5-'))
+    try {
+      // 1. Default static-node: extensionPoints.static + runtimePlan MUST survive!
+      const staticDir = join(dir, 'static-default')
+      await createStaticNodeProject(staticDir, 'static-default')
+      const staticRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'static-default',
+          path: staticDir,
+          type: 'static',
+          framework: 'none',
+          packages: ['@molecule/api-static-site', '@molecule/api-content-markdown'],
+        }),
+        regFile,
+      )
+      expect(staticRaw.length).toBeLessThanOrEqual(SCAFFOLD_STATIC_NODE_TARGET_CHARS)
+      expect(staticRaw).not.toContain('\u2014')
+      const staticParsed = JSON.parse(staticRaw) as {
+        extensionPoints?: { static?: string[] }
+        runtimePlan?: { projectKind?: string; services?: unknown[] }
+      }
+      expect(staticParsed.extensionPoints?.static).toEqual(
+        expect.arrayContaining([
+          'src/site.ts',
+          'src/content.ts',
+          'src/render.ts',
+          'src/site-hooks.ts',
+        ]),
+      )
+      expect(staticParsed.runtimePlan?.services?.length ?? 0).toBeGreaterThan(0)
+
+      // 2. Static-node e2e: extensionPoints.static + runtimePlan MUST survive with Playwright configured!
+      const staticE2eDir = join(dir, 'static-e2e')
+      await createStaticNodeProject(staticE2eDir, 'static-e2e')
+      mkdirSync(join(staticE2eDir, 'e2e'), { recursive: true })
+      writeFileSync(join(staticE2eDir, 'playwright.config.ts'), 'export default {}\n')
+      writeFileSync(join(staticE2eDir, 'e2e', 'smoke.spec.ts'), 'export {}\n')
+      const staticE2eRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'static-e2e',
+          path: staticE2eDir,
+          type: 'static',
+          framework: 'none',
+          packages: [
+            '@molecule/api-static-site',
+            '@molecule/api-content-markdown',
+            '@playwright/test',
+          ],
+        }),
+        regFile,
+      )
+      expect(staticE2eRaw.length).toBeLessThanOrEqual(SCAFFOLD_STATIC_NODE_TARGET_CHARS)
+      const staticE2eParsed = JSON.parse(staticE2eRaw) as {
+        extensionPoints?: { static?: string[] }
+        runtimePlan?: { services?: unknown[] }
+      }
+      expect(staticE2eParsed.extensionPoints?.static).toEqual(
+        expect.arrayContaining([
+          'src/site.ts',
+          'src/content.ts',
+          'src/render.ts',
+          'src/site-hooks.ts',
+        ]),
+      )
+      expect(staticE2eParsed.runtimePlan?.services?.length ?? 0).toBeGreaterThan(0)
+
+      // Helper to populate a realistic full-stack React + Express + E2E project with typed extension files.
+      const buildFullStackFixture = (rootDir: string, resourceNames: readonly string[]): void => {
+        mkdirSync(join(rootDir, 'api', 'src', 'handlers'), { recursive: true })
+        mkdirSync(join(rootDir, 'api', 'src', 'types'), { recursive: true })
+        mkdirSync(join(rootDir, 'api', 'src', 'test-utils'), { recursive: true })
+        mkdirSync(join(rootDir, 'app', 'src', 'pages'), { recursive: true })
+        mkdirSync(join(rootDir, 'app', 'src', 'components'), { recursive: true })
+        mkdirSync(join(rootDir, 'app', 'src', 'resources'), { recursive: true })
+        mkdirSync(join(rootDir, 'app', 'src', 'test-utils'), { recursive: true })
+        mkdirSync(join(rootDir, 'app', 'e2e'), { recursive: true })
+        writeFileSync(
+          join(rootDir, 'api', 'src', 'server.ts'),
+          'export async function create(port = 4000) { return { port } }\n',
+        )
+        writeFileSync(
+          join(rootDir, 'api', 'src', 'resource-options.ts'),
+          'export interface ResourceOptions { comments?: boolean }\nexport const resourceOptions: ResourceOptions = {}\nexport async function registerResourcePolicies(): Promise<void> {}\n',
+        )
+        writeFileSync(
+          join(rootDir, 'api', 'src', 'devSeed.ts'),
+          'export async function seedDevData(): Promise<void> {}\n',
+        )
+        const dtoExports = Array.from(
+          { length: 16 },
+          (_, i) =>
+            `export interface DomainDto${String(i + 1).padStart(2, '0')} { id: string; title: string }`,
+        )
+        writeFileSync(
+          join(rootDir, 'api', 'src', 'types', 'contracts.ts'),
+          `${dtoExports.join('\n')}\n`,
+        )
+        const routerLines = [
+          "import { Router } from 'express'",
+          'const router = Router()',
+          ...resourceNames.map((res) => `router.get('/${res}', (_req, res) => res.json([]))`),
+          'export default router',
+        ]
+        writeFileSync(
+          join(rootDir, 'api', 'src', 'handlers', 'index.ts'),
+          `${routerLines.join('\n')}\n`,
+        )
+        writeFileSync(
+          join(rootDir, 'api', 'src', 'test-utils', 'testServer.ts'),
+          'export async function startTestApi() { return { createClient: () => ({}), restart: async () => {}, cleanup: async () => {} } }\nexport async function signupUser() { return {} }\nexport async function assertLogoutRevokes() { return {} }\n',
+        )
+        for (const res of resourceNames) {
+          writeFileSync(
+            join(rootDir, 'app', 'src', 'resources', `${res}.ts`),
+            `export function use_${res}() { return { data: [] } }\nexport async function create_${res}(input: { title: string }) { return input }\n`,
+          )
+        }
+        writeFileSync(
+          join(rootDir, 'app', 'src', 'routes.tsx'),
+          "export const appRoutes = [{ path: '/', element: null }]\nexport const appPrivateViews = [] as const\n",
+        )
+        writeFileSync(
+          join(rootDir, 'app', 'src', 'navigation.ts'),
+          'export function getAppNavigation() { return { items: [] } }\n',
+        )
+        writeFileSync(
+          join(rootDir, 'app', 'src', 'branding.ts'),
+          "export const APP_NAME = 'Demo'\nexport const LOGO_SIZE = 32\nexport const WEBSITE_URL = 'https://example.com'\nexport const APP_DESCRIPTION = 'Demo'\nexport const BRAND_COLOR = '#2563eb'\n",
+        )
+        writeFileSync(
+          join(rootDir, 'app', 'src', 'pages', 'Home.tsx'),
+          'export function Home() { return null }\n',
+        )
+        writeFileSync(
+          join(rootDir, 'app', 'src', 'theme.css'),
+          ':root { --color-primary: #2563eb; }\n',
+        )
+        writeFileSync(
+          join(rootDir, 'app', 'src', 'index.css'),
+          '@utility card-pad { padding: 1rem; }\n',
+        )
+        writeFileSync(join(rootDir, 'app', 'src', 'app-colors.d.ts'), 'export {}\n')
+        writeFileSync(join(rootDir, 'app', 'src', 'app-fonts.d.ts'), 'export {}\n')
+        writeFileSync(join(rootDir, 'app', 'src', 'app-styles.d.ts'), 'export {}\n')
+        writeFileSync(
+          join(rootDir, 'app', 'src', 'test-utils', 'renderApp.tsx'),
+          [
+            'export interface MockFetchRequest { method: string; url: string; path: string; query: URLSearchParams; headers: Headers; body: unknown }',
+            'export interface MockFetchController { calls: MockFetchRequest[]; reset: () => void }',
+            'export function mockFetch() { return { calls: [], reset: () => {} } }',
+            'export async function renderRoute(path: string) { return { path } }',
+            'export async function renderApp() { return {} }',
+            'export async function waitForCondition() { return true }',
+            'export function setupProviders() {}',
+            'export function clearQueryCache() {}',
+          ].join('\n'),
+        )
+        writeFileSync(join(rootDir, 'app', 'playwright.config.ts'), 'export default {}\n')
+        writeFileSync(join(rootDir, 'app', 'e2e', 'smoke.spec.ts'), 'export {}\n')
+      }
+
+      // 3. Blog-e2e (with 16 DTO exports): no 12-DTO cap, extensionPoints + runtimePlan +
+      //    editBoundaries extension files + MockFetchRequest + reconciled devSeed wording survive!
+      const blogDir = join(dir, 'blog-e2e')
+      buildFullStackFixture(blogDir, ['articles', 'comments'])
+      const blogRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'blog-e2e',
+          path: blogDir,
+          type: 'full-stack',
+          framework: 'react',
+          packages: [
+            '@molecule/api-database-sqlite',
+            '@molecule/api-resource-user',
+            '@molecule/api-resource-article',
+            '@molecule/api-resource-comment',
+            '@molecule/app-auth',
+            '@molecule/app-ui-react',
+            '@molecule/app-query',
+            '@molecule/app-query-react',
+            '@molecule/app-routing-react-router',
+            '@playwright/test',
+          ],
+        }),
+        regFile,
+      )
+      expect(blogRaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
+      expect(blogRaw).not.toContain('\u2014')
+      const blogParsed = JSON.parse(blogRaw) as {
+        extensionPoints?: { api?: { contracts?: { exports?: string } } }
+        runtimePlan?: { services?: unknown[] }
+        editBoundaries?: string[]
+        editMap?: Record<string, string[]>
+        alreadyWired?: Record<string, string>
+        contracts?: { tests?: string }
+        trust?: string
+      }
+      expect(blogParsed.extensionPoints?.api?.contracts?.exports).toContain('DomainDto16')
+      expect(blogParsed.runtimePlan?.services?.length ?? 0).toBeGreaterThan(0)
+      expect(blogParsed.editMap).toBeDefined()
+      expect(blogParsed.alreadyWired).toBeDefined()
+      expect(blogParsed.contracts?.tests).toContain('MockFetchRequest')
+      expect(blogParsed.contracts?.tests).toContain('MockFetchController')
+      expect(blogParsed.trust).toContain('devSeed.ts')
+      const blogBoundaries = (blogParsed.editBoundaries ?? []).join('\n')
+      for (const expectedBoundary of [
+        'routes.tsx:',
+        'navigation.ts:',
+        'resource-options.ts:',
+        'devSeed.ts:',
+        'handlers/index.ts:',
+        'contracts.ts:',
+      ]) {
+        expect(blogBoundaries, `blog-e2e editBoundaries keeps ${expectedBoundary}`).toContain(
+          expectedBoundary,
+        )
+      }
+
+      // 4. Full-6res (6 resources + E2E + browserReadiness attachment): extensionPoints,
+      //    runtimePlan, editBoundaries extension files, editMap, alreadyWired, and MockFetchRequest survive!
+      const sixResDir = join(dir, 'full-6res')
+      buildFullStackFixture(sixResDir, [
+        'articles',
+        'comments',
+        'categories',
+        'tags',
+        'bookmarks',
+        'notifications',
+      ])
+      const sixResRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'full-6res',
+          path: sixResDir,
+          type: 'full-stack',
+          framework: 'react',
+          packages: [
+            '@molecule/api-database-sqlite',
+            '@molecule/api-resource-user',
+            '@molecule/api-resource-article',
+            '@molecule/api-resource-comment',
+            '@molecule/app-auth',
+            '@molecule/app-ui-react',
+            '@molecule/app-query',
+            '@molecule/app-query-react',
+            '@molecule/app-routing-react-router',
+            '@playwright/test',
+          ],
+        }),
+        regFile,
+      )
+      expect(sixResRaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
+      const sixResParsed = JSON.parse(sixResRaw) as {
+        extensionPoints?: unknown
+        runtimePlan?: { services?: unknown[] }
+        editBoundaries?: string[]
+        editMap?: Record<string, string[]>
+        alreadyWired?: Record<string, string>
+        contracts?: { tests?: string }
+      }
+      expect(sixResParsed.extensionPoints).toBeDefined()
+      expect(sixResParsed.runtimePlan?.services?.length ?? 0).toBeGreaterThan(0)
+      expect(sixResParsed.editMap).toBeDefined()
+      expect(sixResParsed.alreadyWired).toBeDefined()
+      expect(sixResParsed.contracts?.tests).toContain('MockFetchRequest')
+      const sixBoundaries = (sixResParsed.editBoundaries ?? []).join('\n')
+      expect(sixBoundaries).toContain('routes.tsx:')
+      expect(sixBoundaries).toContain('devSeed.ts:')
+
+      const sixWithReadiness = attachBrowserReadinessWithinBudget(
+        JSON.parse(sixResRaw) as Record<string, unknown>,
+        {
+          status: 'missing-binary',
+          browser: 'chromium',
+          summary: 'Install Chromium via check_project({ steps: "preflight-browser", fix: true }).',
+        },
+        sixResDir,
+        SCAFFOLD_COMPACT_MAX_CHARS,
+        true,
+      )
+      expect(sixWithReadiness).not.toBeNull()
+      const sixReadinessParsed = JSON.parse(sixWithReadiness!) as {
+        extensionPoints?: unknown
+        runtimePlan?: unknown
+        editMap?: unknown
+        alreadyWired?: unknown
+        contracts?: { tests?: string }
+      }
+      expect(sixReadinessParsed.extensionPoints).toBeDefined()
+      expect(sixReadinessParsed.runtimePlan).toBeDefined()
+      expect(sixReadinessParsed.editMap).toBeDefined()
+      expect(sixReadinessParsed.alreadyWired).toBeDefined()
+      expect(sixReadinessParsed.contracts?.tests).toContain('MockFetchRequest')
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

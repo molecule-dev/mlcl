@@ -27,10 +27,12 @@ import { createHash } from 'node:crypto'
 import type { Dirent } from 'node:fs'
 import {
   appendFileSync,
+  closeSync,
   existsSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
+  openSync,
   readdirSync,
   readFileSync,
   readlinkSync,
@@ -38,6 +40,7 @@ import {
   renameSync,
   rmSync,
   statSync,
+  unlinkSync,
   writeFileSync,
 } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -1426,19 +1429,34 @@ export function planCheckSteps(
           : isTarget
             ? readyPort
             : svc.port
+        const declaredProxyPath =
+          svc.dependsOn.length > 0 ? (svc.proxyReadyPath ?? effectiveApiReadyPath) : undefined
+        const isFrontendProxyTarget =
+          isTarget &&
+          svc.dependsOn.length > 0 &&
+          (matched.readyPath === declaredProxyPath ||
+            matched.readyPath === '/health' ||
+            matched.readyPath === '/health/ready' ||
+            matched.readyPath === '/health/live' ||
+            matched.readyPath === '/api' ||
+            matched.readyPath.startsWith('/api/'))
         return {
           role: svc.role,
           dir: svcDir,
           command: svc.command,
           port: svcPort,
-          readyPath: isTarget ? matched.readyPath : svc.readyPath,
+          readyPath: isTarget && !isFrontendProxyTarget ? matched.readyPath : svc.readyPath,
           dependsOn: [...svc.dependsOn],
           host,
           ...(svc.mountPath ? { mountPath: svc.mountPath } : {}),
           ...(svc.portEnv ? { portEnv: [...svc.portEnv] } : {}),
           ...(svc.upstreamEnv ? { upstreamEnv: { ...svc.upstreamEnv } } : {}),
           ...(svc.dependsOn.length > 0
-            ? { proxyReadyPath: svc.proxyReadyPath ?? effectiveApiReadyPath }
+            ? {
+                proxyReadyPath: isFrontendProxyTarget
+                  ? matched.readyPath
+                  : (svc.proxyReadyPath ?? effectiveApiReadyPath),
+              }
             : {}),
           ...(isTarget ? { targetReadyUrl: ready } : {}),
         }
@@ -1643,6 +1661,9 @@ export function deriveEslintRemediationKey(ruleId: string, msg: string): string 
       return 'built'
     }
     if (/module builds as it loads/i.test(normalized)) {
+      if (/\ba function,\s*called where the value is used\b/i.test(normalized)) {
+        return 'load-time-deferred'
+      }
       return 'load-time'
     }
     if (
@@ -1662,7 +1683,7 @@ export function deriveEslintRemediationKey(ruleId: string, msg: string): string 
         : []
       return `unsupported:${tokens.length > 0 ? tokens.join(',') : 'unknown'}`
     }
-    if (/\bWrite\b.+\binstead\b/i.test(normalized)) {
+    if (/\bWrite\b.+\binstead:\s*calls on the class map\b/i.test(normalized)) {
       return 'autofix-calls'
     }
   }
@@ -7005,11 +7026,11 @@ function serveOptions(
   const ready = URL.canParse(rawReady) ? new URL(rawReady) : undefined
   if (
     !ready ||
-    ready.protocol !== 'http:' ||
+    (ready.protocol !== 'http:' && ready.protocol !== 'https:') ||
     !['localhost', '127.0.0.1'].includes(ready.hostname) ||
     ready.port === '0'
   )
-    return { error: 'The serve step needs an HTTP ready URL on localhost or 127.0.0.1.' }
+    return { error: 'The serve step needs an HTTP or HTTPS ready URL on localhost or 127.0.0.1.' }
   if (input.start !== undefined && (typeof input.start !== 'string' || !input.start.trim()))
     return { error: 'The serve step needs a script name for start.' }
   return { ready, run, start: input.start }
@@ -7029,14 +7050,6 @@ function availableLoopbackPort(): Promise<number> {
       })
     })
   })
-}
-
-async function availableDistinctPort(avoid: number): Promise<number> {
-  let port = await availableLoopbackPort()
-  while (port === avoid) {
-    port = await availableLoopbackPort()
-  }
-  return port
 }
 
 async function defaultGoServeInput(input: CheckInput): Promise<CheckInput> {
@@ -7238,6 +7251,106 @@ async function defaultSmokeServeOptions(
   }
 }
 
+const E2E_PORT_LOCK_DIR = join(tmpdir(), 'mlcl-e2e-port-locks')
+
+function isProcessAlive(pid: number): boolean {
+  if (!Number.isInteger(pid) || pid <= 0) return false
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'EPERM'
+  }
+}
+
+function tryClaimPortLock(port: number): string | null {
+  mkdirSync(E2E_PORT_LOCK_DIR, { recursive: true })
+  const lockPath = join(E2E_PORT_LOCK_DIR, `port-${port}.lock`)
+  const writeExclusive = (): boolean => {
+    try {
+      const fd = openSync(lockPath, 'wx', 0o600)
+      try {
+        writeFileSync(fd, JSON.stringify({ pid: process.pid, port, ts: Date.now() }))
+      } finally {
+        closeSync(fd)
+      }
+      return true
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+      return false
+    }
+  }
+  if (writeExclusive()) return lockPath
+  try {
+    const raw = readFileSync(lockPath, 'utf8')
+    const parsed = JSON.parse(raw) as { pid?: number }
+    if (typeof parsed.pid === 'number' && !isProcessAlive(parsed.pid)) {
+      unlinkSync(lockPath)
+      if (writeExclusive()) return lockPath
+    }
+  } catch (_error) {
+    // Another process may hold or have just removed the lock; skip this port.
+  }
+  return null
+}
+
+/**
+ * Reserve a free loopback TCP port backed by an exclusive cross-process lockfile
+ * claimed BEFORE the probe socket closes, eliminating bind-and-close port collisions
+ * across concurrent `mlcl check --steps e2e` processes.
+ */
+async function reserveIsolatedE2EPort(
+  avoid: ReadonlySet<number> = new Set(),
+): Promise<{ port: number; release: () => void }> {
+  for (let attempt = 0; attempt < 32; attempt += 1) {
+    const claimed = await new Promise<{ port: number; lockPath: string } | null>(
+      (resolvePort, rejectPort) => {
+        const socket = createServer()
+        socket.once('error', rejectPort)
+        socket.listen(0, '127.0.0.1', () => {
+          const address = socket.address()
+          let lockPath: string | null = null
+          const port = address && typeof address === 'object' ? address.port : 0
+          if (port > 0 && !avoid.has(port)) {
+            lockPath = tryClaimPortLock(port)
+          }
+          socket.close((error) => {
+            if (error) {
+              if (lockPath) {
+                try {
+                  unlinkSync(lockPath)
+                } catch (_unlinkErr) {
+                  // Ignore cleanup error.
+                }
+              }
+              rejectPort(error)
+            } else {
+              resolvePort(lockPath ? { port, lockPath } : null)
+            }
+          })
+        })
+      },
+    )
+    if (claimed) {
+      let released = false
+      return {
+        port: claimed.port,
+        release: () => {
+          if (released) return
+          released = true
+          try {
+            unlinkSync(claimed.lockPath)
+          } catch (_error) {
+            // Best-effort release.
+          }
+        },
+      }
+    }
+  }
+  const fallback = await availableLoopbackPort()
+  return { port: fallback, release: () => undefined }
+}
+
 async function resolveIsolatedE2EEnv(
   root: string,
   step: ScriptCheckStep,
@@ -7256,19 +7369,48 @@ async function resolveIsolatedE2EEnv(
     packages.some((pkg) => pkg.rel === 'api' && !pkg.runtime && !pkg.go) &&
     packages.some((pkg) => pkg.rel === 'app')
   const host = process.env.VITE_HOST?.trim() || process.env.HOST?.trim() || '127.0.0.1'
+  const cleanups: Array<() => void> = []
+  const combineCleanups = (): (() => void) | undefined =>
+    cleanups.length > 0
+      ? () => {
+          for (const fn of cleanups) {
+            try {
+              fn()
+            } catch (_error) {
+              // Best-effort cleanup.
+            }
+          }
+        }
+      : undefined
 
   if (isFullStackNode) {
     const rawApiPort = process.env.API_PORT?.trim() || process.env.PORT?.trim()
-    const apiPort = rawApiPort ? Number(rawApiPort) : await availableLoopbackPort()
+    let apiPort: number
+    if (rawApiPort) {
+      apiPort = Number(rawApiPort)
+    } else {
+      const reserved = await reserveIsolatedE2EPort()
+      apiPort = reserved.port
+      cleanups.push(reserved.release)
+    }
     const rawAppPort = process.env.APP_PORT?.trim() || process.env.VITE_PORT?.trim()
-    const appPort = rawAppPort ? Number(rawAppPort) : await availableDistinctPort(apiPort)
+    let appPort: number
+    if (rawAppPort) {
+      appPort = Number(rawAppPort)
+    } else {
+      const reserved = await reserveIsolatedE2EPort(new Set([apiPort]))
+      appPort = reserved.port
+      cleanups.push(reserved.release)
+    }
     const explicitDbPath = process.env.DATABASE_PATH?.trim() || process.env.SQLITE_PATH?.trim()
-    let tempDbDir: string | undefined
     let dbEnv: Record<string, string> = {}
     if (explicitDbPath) {
       dbEnv = { SQLITE_PATH: explicitDbPath, DATABASE_PATH: explicitDbPath }
     } else if (!process.env.DATABASE_URL?.trim()) {
-      tempDbDir = mkdtempSync(join(tmpdir(), 'mlcl-e2e-db-'))
+      const tempDbDir = mkdtempSync(join(tmpdir(), 'mlcl-e2e-db-'))
+      cleanups.push(() => {
+        rmSync(tempDbDir, { recursive: true, force: true })
+      })
       const isolatedDbPath = join(tempDbDir, 'e2e.db')
       dbEnv = { SQLITE_PATH: isolatedDbPath, DATABASE_PATH: isolatedDbPath }
     }
@@ -7286,11 +7428,7 @@ async function resolveIsolatedE2EEnv(
         MOL_E2E_ISOLATED: '1',
         ...dbEnv,
       },
-      cleanup: tempDbDir
-        ? () => {
-            rmSync(tempDbDir, { recursive: true, force: true })
-          }
-        : undefined,
+      cleanup: combineCleanups(),
     }
   }
 
@@ -7300,7 +7438,14 @@ async function resolveIsolatedE2EEnv(
       process.env.PLAYWRIGHT_STATIC_PORT?.trim() ||
       process.env.APP_PORT?.trim() ||
       process.env.PORT?.trim()
-    const port = rawPort ? Number(rawPort) : await availableLoopbackPort()
+    let port: number
+    if (rawPort) {
+      port = Number(rawPort)
+    } else {
+      const reserved = await reserveIsolatedE2EPort()
+      port = reserved.port
+      cleanups.push(reserved.release)
+    }
     return {
       env: {
         PORT: String(port),
@@ -7310,11 +7455,19 @@ async function resolveIsolatedE2EEnv(
         MLCL_CHECK_ISOLATED_E2E: '1',
         MOL_E2E_ISOLATED: '1',
       },
+      cleanup: combineCleanups(),
     }
   }
 
   const rawAppPort = process.env.APP_PORT?.trim() || process.env.VITE_PORT?.trim()
-  const appPort = rawAppPort ? Number(rawAppPort) : await availableLoopbackPort()
+  let appPort: number
+  if (rawAppPort) {
+    appPort = Number(rawAppPort)
+  } else {
+    const reserved = await reserveIsolatedE2EPort()
+    appPort = reserved.port
+    cleanups.push(reserved.release)
+  }
   return {
     env: {
       VITE_PORT: String(appPort),
@@ -7324,6 +7477,7 @@ async function resolveIsolatedE2EEnv(
       MLCL_CHECK_ISOLATED_E2E: '1',
       MOL_E2E_ISOLATED: '1',
     },
+    cleanup: combineCleanups(),
   }
 }
 

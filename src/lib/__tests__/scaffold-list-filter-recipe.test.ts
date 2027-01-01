@@ -240,7 +240,7 @@ it('executes useListRoute multi-pager + empty-page recovery, Form noValidate val
     expect(renderAppNoAuthSrc).not.toContain('\u2014')
     expect(renderAppAuthSrc).toContain('export async function renderRoute(')
     expect(renderAppAuthSrc).toContain('export async function clearQueryCache(')
-    expect(renderAppAuthSrc).toContain('<RouteAccess routes={routes}>')
+    expect(renderAppAuthSrc).toContain('<RouteAccess routes={routes} views={appPrivateViews}>')
     expect(renderAppAuthSrc).toContain('<MemoryRouter initialEntries={[initialPath]}>')
     expect(renderAppNoAuthSrc).not.toContain('RouteAccess')
     expect(renderAppNoAuthSrc).toContain(
@@ -1166,6 +1166,66 @@ it('W37-11: mockFetch exposes parsedUrl/pathname/searchParams alongside raw url 
       )
     } finally {
       bannerCtl.restore()
+    }
+
+    // 4. Wave 37 Phase 5: a pending sibling mock request MUST NOT mask a thrown handler error.
+    let resolveSlowSibling!: () => void
+    const siblingErr = new TypeError('Broken sibling route')
+    const siblingCtl = mockFetch((req: LoadedRequest) => {
+      if (req.pathname === '/api/slow') {
+        return new Promise<Response>((resolve) => {
+          resolveSlowSibling = () => resolve(jsonResponse({ ok: true }))
+        })
+      }
+      throw siblingErr
+    })
+    try {
+      const slowReq = globalThis.fetch('/api/slow')
+      await globalThis.fetch('/api/broken').catch(() => undefined)
+      expect(siblingCtl.pending).toHaveLength(1)
+      expect(siblingCtl.errors).toHaveLength(1)
+
+      const started = Date.now()
+      await expect(
+        waitForCondition(() => false, { timeoutMs: 2_000, intervalMs: 10, message: 'broken list' }),
+      ).rejects.toThrow(/Mock fetch handler threw during GET \/api\/broken.*Broken sibling route/)
+      expect(Date.now() - started).toBeLessThan(200)
+
+      resolveSlowSibling()
+      await slowReq
+    } finally {
+      siblingCtl.restore()
+    }
+
+    // 5. Wave 37 Phase 5: an unrelated passing waitForCondition MUST NOT silently acknowledge
+    //    outstanding fetch handler errors from a different request.
+    const unrelatedErr = new TypeError('Unrelated posts fetch failed')
+    const unrelatedCtl = mockFetch((req: LoadedRequest) => {
+      if (req.pathname === '/api/user') return jsonResponse({ id: 'u1' })
+      throw unrelatedErr
+    })
+    try {
+      let userLoaded = false
+      void globalThis.fetch('/api/user').then(() => {
+        userLoaded = true
+      })
+      await globalThis.fetch('/api/posts').catch(() => undefined)
+
+      // Unrelated wait passes without observing or rendering the /api/posts error.
+      expect(await waitForCondition(() => userLoaded, { timeoutMs: 1_000, intervalMs: 5 })).toBe(
+        true,
+      )
+
+      // Subsequent wait for /api/posts MUST still immediately surface the unacknowledged error.
+      const started = Date.now()
+      await expect(
+        waitForCondition(() => false, { timeoutMs: 2_000, intervalMs: 10, message: 'posts ready' }),
+      ).rejects.toThrow(
+        /Mock fetch handler threw during GET \/api\/posts.*Unrelated posts fetch failed/,
+      )
+      expect(Date.now() - started).toBeLessThan(200)
+    } finally {
+      unrelatedCtl.restore()
     }
   } finally {
     if (prevLocation === undefined) Reflect.deleteProperty(globalThis, 'location')

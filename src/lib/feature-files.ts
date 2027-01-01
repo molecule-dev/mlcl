@@ -136,6 +136,18 @@ export async function writeAddedFeatureFiles(input: {
   after: ReadonlySet<string>
   varsBefore?: Record<string, string>
   varsAfter?: Record<string, string>
+  /**
+   * Optional intermediate baseline from a previous conflicted `mlcl add --inject`
+   * attempt so files already created or merged during that attempt (for example
+   * `SettingsPanel.tsx`) receive 3-way updates when additional features are added
+   * on retry instead of being skipped.
+   */
+  priorAttempt?: {
+    features: ReadonlySet<string>
+    vars?: Record<string, string>
+    conflicted: ReadonlySet<string>
+    createdFiles?: ReadonlySet<string>
+  }
 }): Promise<FeatureFileChanges> {
   const changes: FeatureFileChanges = { created: [], merged: [], conflicted: [] }
   const sameFeatures =
@@ -147,29 +159,72 @@ export async function writeAddedFeatureFiles(input: {
   try {
     const old = join(scratch, 'old')
     const next = join(scratch, 'new')
+    const prior = input.priorAttempt ? join(scratch, 'prior') : undefined
     await copyTemplateFiles(old, input.framework, input.projectName, input.varsBefore, input.before)
     await copyTemplateFiles(next, input.framework, input.projectName, input.varsAfter, input.after)
+    if (prior && input.priorAttempt) {
+      await copyTemplateFiles(
+        prior,
+        input.framework,
+        input.projectName,
+        input.priorAttempt.vars ?? input.varsBefore,
+        input.priorAttempt.features,
+      )
+    }
     for (const path of await filesUnder(next)) {
       const theirs = await readFile(join(next, path), 'utf8')
       const base = existsSync(join(old, path)) ? await readFile(join(old, path), 'utf8') : undefined
-      if (base === theirs) continue
+      const priorBase =
+        prior && existsSync(join(prior, path))
+          ? await readFile(join(prior, path), 'utf8')
+          : undefined
+      if (base === theirs && (priorBase === undefined || priorBase === theirs)) continue
       const target = join(input.appDir, path)
       const exists = existsSync(target)
       if (base === undefined) {
-        // A file of the added feature. One the app already has is its own.
-        if (exists) continue
-        await mkdir(dirname(target), { recursive: true })
-        await writeFile(target, theirs)
-        changes.created.push(path)
+        const wasCreatedByPrior = Boolean(
+          input.priorAttempt &&
+          priorBase !== undefined &&
+          (!input.priorAttempt.createdFiles || input.priorAttempt.createdFiles.has(path)),
+        )
+        if (!exists) {
+          // A file the app deleted after a prior partial attempt stays deleted.
+          if (wasCreatedByPrior) continue
+          await mkdir(dirname(target), { recursive: true })
+          await writeFile(target, theirs)
+          changes.created.push(path)
+          continue
+        }
+        if (!wasCreatedByPrior || priorBase === undefined) {
+          // A file of the added feature that already belonged to the app before this add.
+          continue
+        }
+        if (priorBase === theirs) continue
+        const ours = readFileSync(target, 'utf8')
+        if (ours === theirs) continue
+        const merged = ours === priorBase ? theirs : mergeThreeWay(ours, priorBase, theirs)
+        if (merged === undefined) {
+          changes.conflicted.push({ path, diff: renderingDiff(path, priorBase, theirs) })
+          continue
+        }
+        if (merged === ours) continue
+        await writeFile(target, merged)
+        changes.merged.push(path)
         continue
       }
       // A file the app deleted stays deleted.
       if (!exists) continue
       const ours = readFileSync(target, 'utf8')
       if (ours === theirs) continue
-      const merged = ours === base ? theirs : mergeThreeWay(ours, base, theirs)
+      const usePriorBase =
+        Boolean(input.priorAttempt) &&
+        priorBase !== undefined &&
+        !input.priorAttempt!.conflicted.has(path)
+      if (usePriorBase && priorBase === theirs) continue
+      const effectiveBase = usePriorBase && ours !== base ? priorBase! : base
+      const merged = ours === effectiveBase ? theirs : mergeThreeWay(ours, effectiveBase, theirs)
       if (merged === undefined) {
-        changes.conflicted.push({ path, diff: renderingDiff(path, base, theirs) })
+        changes.conflicted.push({ path, diff: renderingDiff(path, effectiveBase, theirs) })
         continue
       }
       if (merged === ours) continue

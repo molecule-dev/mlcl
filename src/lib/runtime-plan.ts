@@ -157,12 +157,14 @@ export function createFullStackRuntimePlan(
     appCommand?: string
     apiDir?: string
     appDir?: string
+    apiFramework?: string
     apiReadyPath?: string
     appReadyPath?: string
     proxyReadyPath?: string
   } = {},
 ): RuntimePlan {
-  const apiReadyPath = options.apiReadyPath ?? '/health/ready'
+  const apiReadyPath =
+    options.apiReadyPath ?? (options.apiFramework === 'hono' ? '/health' : '/health/ready')
   return {
     version: 1,
     projectKind: 'full-stack',
@@ -224,10 +226,13 @@ export function createApiRuntimePlan(
     port?: number | 'ephemeral'
     command?: string
     dir?: string
+    apiFramework?: string
     readyPath?: string
     portEnv?: string[]
   } = {},
 ): RuntimePlan {
+  const readyPath =
+    options.readyPath ?? (options.apiFramework === 'hono' ? '/health' : '/health/ready')
   return {
     version: 1,
     projectKind: 'api',
@@ -237,7 +242,7 @@ export function createApiRuntimePlan(
         ...(options.dir ? { dir: options.dir } : {}),
         command: options.command ?? 'npm run dev',
         port: options.port ?? 4000,
-        readyPath: options.readyPath ?? '/health/ready',
+        readyPath,
         dependsOn: [],
         portEnv: options.portEnv ?? ['PORT', 'API_PORT'],
       },
@@ -429,6 +434,24 @@ function hasApiPackageDep(manifest: RawManifest | null): boolean {
   )
 }
 
+function isHonoApiProject(
+  rootManifest: RawManifest | null,
+  apiManifest: RawManifest | null,
+): boolean {
+  if (rootManifest?.molecule?.apiFramework === 'hono') return true
+  if (apiManifest?.molecule?.apiFramework === 'hono') return true
+  const target = apiManifest ?? rootManifest
+  if (!target) return false
+  const all = { ...target.dependencies, ...target.devDependencies }
+  const hasHono =
+    Object.hasOwn(all, 'hono') ||
+    Object.hasOwn(all, '@molecule/api-server-default-hono') ||
+    Object.keys(all).some((name) => /^@molecule\/api-server-.*hono/.test(name))
+  const hasExpress =
+    Object.hasOwn(all, 'express') || Object.hasOwn(all, '@molecule/api-server-default-express')
+  return hasHono && !hasExpress
+}
+
 function applyEphemeralOption(plan: RuntimePlan, ephemeral?: boolean): RuntimePlan {
   if (!ephemeral) return plan
   return {
@@ -604,10 +627,13 @@ export function resolveProjectRuntimePlan(
         ? 'preview'
         : 'dev'
 
+    const apiReadyPath = isHonoApiProject(rootManifest, apiManifest) ? '/health' : '/health/ready'
+
     return applyEphemeralOption(
       createFullStackRuntimePlan({
         ...(apiUseSubdir ? { apiDir: 'api' } : { apiDir: undefined }),
         apiCommand: apiUseSubdir ? `npm run -- ${apiScript}` : 'npm run -- dev:api',
+        apiReadyPath,
         ...(appUseSubdir ? { appDir: 'app' } : { appDir: undefined }),
         appCommand: appUseSubdir ? `npm run -- ${appScript}` : 'npm run -- dev:app',
       }),
@@ -650,10 +676,14 @@ export function resolveProjectRuntimePlan(
       hasNodeApi && !Object.hasOwn(rootScripts, 'start') && !Object.hasOwn(rootScripts, 'dev')
     const scripts = useApiSubdir ? apiScripts : rootScripts
     const script = options.startScript ?? (Object.hasOwn(scripts, 'start') ? 'start' : 'dev')
+    const readyPath = isHonoApiProject(rootManifest, useApiSubdir ? apiManifest : rootManifest)
+      ? '/health'
+      : '/health/ready'
     return applyEphemeralOption(
       createApiRuntimePlan({
         ...(useApiSubdir ? { dir: 'api' } : {}),
         command: `npm run -- ${script}`,
+        readyPath,
       }),
       options.ephemeral,
     )
@@ -817,30 +847,44 @@ export function parseRuntimeDescriptor(raw: string): RuntimeDescriptor | null {
   }
 }
 
+// eslint-disable-next-line no-control-regex
+const ANSI_ESCAPE_RE = /\x1B\[[0-9;]*m/g
 const LOOPBACK_URL_RE = /\b(https?):\/\/(?:127\.0\.0\.1|localhost|\[::1\]|0\.0\.0\.0):(\d{2,5})\b/gi
+const LISTENING_LINE_RE =
+  /(?:^\s*(?:➜\s*)?Local\s*:|\b(?:listening|running|started|serving|ready|available|bound|preview|dev\s+server)\b)/i
+const PROXY_OR_UPSTREAM_LINE_RE =
+  /\b(?:proxy(?:ing)?|upstream|target|forward(?:ing)?|connecting\s+to|backend|api\s+target)\b|->|=>/i
 const LISTEN_PORT_RE =
   /(?:listening|running|started|serving)\b[^\r\n]{0,80}?\b(?:on\s+)?port\s+(\d{2,5})\b/i
 
 /**
  * Fallback origin extractor for custom non-Molecule scripts running with `PORT=0` that do
- * not write `MLCL_RUNTIME_DESCRIPTOR`. Parses loopback listening URLs or port banners.
+ * not write `MLCL_RUNTIME_DESCRIPTOR`. Parses only listening/server banners and ignores
+ * proxy/upstream target lines.
  */
 export function extractListeningOriginFromOutput(output: string): string | null {
   if (!output) return null
-  let match: RegExpExecArray | null
-  LOOPBACK_URL_RE.lastIndex = 0
-  while ((match = LOOPBACK_URL_RE.exec(output)) !== null) {
-    const protocol = match[1]!.toLowerCase()
-    const port = Number(match[2])
-    if (Number.isInteger(port) && port > 0 && port <= 65535) {
-      return `${protocol}://127.0.0.1:${port}`
+  for (const rawLine of output.split(/\r?\n/)) {
+    const line = rawLine.replace(ANSI_ESCAPE_RE, '').trim()
+    if (!line || PROXY_OR_UPSTREAM_LINE_RE.test(line)) continue
+    if (LISTENING_LINE_RE.test(line)) {
+      LOOPBACK_URL_RE.lastIndex = 0
+      let match: RegExpExecArray | null
+      while ((match = LOOPBACK_URL_RE.exec(line)) !== null) {
+        const protocol = match[1]!.toLowerCase()
+        const port = Number(match[2])
+        if (Number.isInteger(port) && port > 0 && port <= 65535) {
+          return `${protocol}://127.0.0.1:${port}`
+        }
+      }
     }
-  }
-  const portMatch = LISTEN_PORT_RE.exec(output)
-  if (portMatch) {
-    const port = Number(portMatch[1])
-    if (Number.isInteger(port) && port > 0 && port <= 65535) {
-      return `http://127.0.0.1:${port}`
+    const portMatch = LISTEN_PORT_RE.exec(line)
+    if (portMatch) {
+      const port = Number(portMatch[1])
+      if (Number.isInteger(port) && port > 0 && port <= 65535) {
+        const protocol = /\bhttps\b/i.test(line) ? 'https' : 'http'
+        return `${protocol}://127.0.0.1:${port}`
+      }
     }
   }
   return null

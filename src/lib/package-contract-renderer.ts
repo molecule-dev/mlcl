@@ -3115,32 +3115,35 @@ export function renderPackageContractsBatchDetailed(
       const compactableRefs = [...st.includedTypes]
         .filter((idx) => {
           const ref = st.contract.referencedTypes[idx]!
-          return (
-            ref.depth === 1 &&
-            !st.compactRefDecls.has(idx) &&
-            !isCompactTypeAlias(ref) &&
-            ref.declaration.length >= 450
-          )
+          const curDecl = st.compactRefDecls.get(idx) ?? ref.declaration
+          return ref.depth === 1 && !isCompactTypeAlias(ref) && curDecl.length >= 450
         })
-        .sort(
-          (a, b) =>
-            st.contract.referencedTypes[b]!.declaration.length -
-            st.contract.referencedTypes[a]!.declaration.length,
-        )
-      const appliedCompacts: number[] = []
+        .sort((a, b) => {
+          const lenA = (st.compactRefDecls.get(a) ?? st.contract.referencedTypes[a]!.declaration)
+            .length
+          const lenB = (st.compactRefDecls.get(b) ?? st.contract.referencedTypes[b]!.declaration)
+            .length
+          return lenB - lenA
+        })
+      const appliedCompacts: Array<{ refIdx: number; prev: string | undefined }> = []
       st.includedBehaviorNotes.add(chosenNoteIdx)
       for (const refIdx of compactableRefs.slice(0, 2)) {
         if (fitsStateBudget(st, pkgCap, maxChars, true)) break
         const ref = st.contract.referencedTypes[refIdx]!
-        const targetRefBudget = Math.max(260, ref.declaration.length - (chosenNote.length + 120))
-        const compactDecl = summarizeObjectDeclarationCompact(ref.declaration, targetRefBudget)
-        if (!compactDecl || compactDecl.length >= ref.declaration.length) continue
+        const prev = st.compactRefDecls.get(refIdx)
+        const curDecl = prev ?? ref.declaration
+        const targetRefBudget = Math.max(260, curDecl.length - (chosenNote.length + 120))
+        const compactDecl = summarizeObjectDeclarationCompact(curDecl, targetRefBudget)
+        if (!compactDecl || compactDecl.length >= curDecl.length) continue
         st.compactRefDecls.set(refIdx, compactDecl)
-        appliedCompacts.push(refIdx)
+        appliedCompacts.push({ refIdx, prev })
       }
       if (!fitsStateBudget(st, pkgCap, maxChars, true)) {
         st.includedBehaviorNotes.delete(chosenNoteIdx)
-        for (const refIdx of appliedCompacts) st.compactRefDecls.delete(refIdx)
+        for (const { refIdx, prev } of appliedCompacts) {
+          if (prev !== undefined) st.compactRefDecls.set(refIdx, prev)
+          else st.compactRefDecls.delete(refIdx)
+        }
       }
     }
 
@@ -4331,7 +4334,7 @@ export function renderPackageContractsBatchDetailed(
     // any behavioral guarantees that fit cleanly, and upgrade compacted inheritance summaries.
     if (out.length <= maxChars) {
       for (const st of states) {
-        if (!st.includeExample && !st.showExamplePointer && st.contract.example) {
+        if (!st.isTargeted && !st.includeExample && !st.showExamplePointer && st.contract.example) {
           st.showExamplePointer = true
           reRender()
           if (out.length > maxChars) {
@@ -4350,6 +4353,42 @@ export function renderPackageContractsBatchDetailed(
             (s) => s.kind === 'interface' || s.kind === 'type' || s.kind === 'enum',
           )
         if (isTypeOnlyTargeted) continue
+        const stripInlineLineComments = (decl: string): string =>
+          decl.replace(/;\s*\/\/[^\n]*$/gm, ';')
+        // On explicit tight budgets, ensure structured HTTP summary lines (`HTTP routes:`,
+        // `Query params:`) are not crowded out solely by verbose inline option comments on a
+        // referenced interface.
+        const missingStructuredIndices = st.contract.behaviorNotes
+          .map((n, idx) => ({ n, idx }))
+          .filter(
+            ({ n, idx }) =>
+              !st.includedBehaviorNotes.has(idx) && /^(?:HTTP routes|Query params):/i.test(n),
+          )
+          .map(({ idx }) => idx)
+        if (missingStructuredIndices.length > 0) {
+          for (const bIdx of missingStructuredIndices) {
+            st.includedBehaviorNotes.add(bIdx)
+            reRender()
+            if (out.length <= maxChars) continue
+            const strippedRefs: number[] = []
+            for (const refIdx of [...st.includedTypes]) {
+              if (st.compactRefDecls.has(refIdx)) continue
+              const ref = st.contract.referencedTypes[refIdx]!
+              const stripped = stripInlineLineComments(ref.declaration)
+              if (stripped.length < ref.declaration.length) {
+                st.compactRefDecls.set(refIdx, stripped)
+                strippedRefs.push(refIdx)
+                reRender()
+                if (out.length <= maxChars) break
+              }
+            }
+            if (out.length > maxChars) {
+              st.includedBehaviorNotes.delete(bIdx)
+              for (const refIdx of strippedRefs) st.compactRefDecls.delete(refIdx)
+              reRender()
+            }
+          }
+        }
         for (let bIdx = 0; bIdx < st.contract.behaviorNotes.length; bIdx++) {
           if (st.includedBehaviorNotes.has(bIdx)) continue
           st.includedBehaviorNotes.add(bIdx)

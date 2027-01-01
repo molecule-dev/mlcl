@@ -88,11 +88,18 @@ describe('read_package_doc', () => {
       `# @molecule/api-demo\n\nDemo overview.\n\n## API\n\n### Functions\n\n#### \`demoQuery(table)\`\n\nRuns the demo query.\n\n## Injection Notes\n\n${filler}`,
     )
     const call = await connect()
+    // Omitting max_chars returns the complete README up to the transport safety ceiling (100 KB),
+    // while an explicit tight max_chars returns the bounded overview and section index.
     const whole = textOf(await call('read_package_doc', { name: 'api-demo', directory: root }))
-    expect(whole.length).toBeLessThan(DOC_VIEW_MAX_CHARS)
     expect(whole).toContain('Demo overview.')
-    expect(whole).toContain('    demoQuery')
-    expect(whole).toContain('read_package_doc with section: "<heading>"')
+    expect(whole).toContain('Runs the demo query.')
+    const boundedOverview = textOf(
+      await call('read_package_doc', { name: 'api-demo', directory: root, max_chars: 2_000 }),
+    )
+    expect(boundedOverview.length).toBeLessThanOrEqual(2_000)
+    expect(boundedOverview).toContain('Demo overview.')
+    expect(boundedOverview).toContain('    demoQuery')
+    expect(boundedOverview).toContain('read_package_doc with section: "<heading>"')
     const one = textOf(
       await call('read_package_doc', { name: 'api-demo', directory: root, section: 'demoQuery' }),
     )
@@ -108,6 +115,62 @@ describe('read_package_doc', () => {
     )
     expect(both).toContain('Runs the demo query.')
     expect(both).toContain('### Search: "demo"')
+  })
+
+  it('Wave 37 Phase 5 (HIGH #7): paginates a 51,000-char / 151,000-byte multi-byte Unicode document losslessly across cursors with zero gap and zero overlap', async (ctx) => {
+    if (skipped(ctx)) return
+    const root = temp()
+    const pkg = join(root, 'node_modules', '@molecule', 'api-unicode-doc')
+    mkdirSync(pkg, { recursive: true })
+    // Build a 51,000+ char / 153,000+ UTF-8 byte document using 3-byte Unicode chars (CJK + box
+    // drawing) plus trailing spaces before blank lines to exercise both byte-limit pagination and
+    // zero post-offset whitespace trimming.
+    const blockBody = '\u6f22\u5b57\u30c6\u30b9\u30c8\u2500'.repeat(140)
+    const blocks = Array.from(
+      { length: 60 },
+      (_, idx) => `## Section ${String(idx).padStart(2, '0')}   \n\n${blockBody} [${idx}]   `,
+    )
+    const expectedReadme = `# @molecule/api-unicode-doc\n\n${blocks.join('\n\n')}`
+    expect(expectedReadme.length).toBeGreaterThan(50_000)
+    expect(Buffer.byteLength(expectedReadme, 'utf8')).toBeGreaterThan(150_000)
+    writeFileSync(join(pkg, 'README.md'), expectedReadme, 'utf8')
+
+    const call = await connect()
+    const reconstructedChunks: string[] = []
+    let cursor: string | undefined
+    const seenCursors = new Set<string>()
+    for (let pageIdx = 0; pageIdx < 10; pageIdx++) {
+      const res = await call('read_package_doc', {
+        name: '@molecule/api-unicode-doc',
+        view: 'doc',
+        directory: root,
+        ...(cursor ? { cursor } : {}),
+      })
+      expect(res.isError).not.toBe(true)
+      expect(Buffer.byteLength(JSON.stringify(res), 'utf8')).toBeLessThanOrEqual(100_000)
+      const pageText = textOf(res)
+      const footerMatch =
+        /\n\nContinue with read_package_doc\(\{ \.\.\., cursor: "(mc1_[^"]+)" \}\)$/.exec(pageText)
+      if (pageIdx === 0) {
+        // Page 1 MUST emit a continuation cursor (never silently drop remainder without a cursor).
+        expect(footerMatch).not.toBeNull()
+      }
+      if (footerMatch?.[1]) {
+        const nextCursor = footerMatch[1]
+        expect(seenCursors.has(nextCursor)).toBe(false)
+        seenCursors.add(nextCursor)
+        reconstructedChunks.push(pageText.slice(0, footerMatch.index))
+        cursor = nextCursor
+      } else {
+        reconstructedChunks.push(pageText)
+        cursor = undefined
+        break
+      }
+    }
+    expect(cursor).toBeUndefined()
+    expect(reconstructedChunks.length).toBeGreaterThanOrEqual(2)
+    const reconstructed = reconstructedChunks.join('')
+    expect(reconstructed).toBe(expectedReadme)
   })
 
   // Harness eval `docs`, 2026-11-23: in a project without the package, the tool answered "No local
@@ -418,6 +481,31 @@ describe('find_example (zero-examples compatibility)', () => {
       const listed = (await client.listTools()) as { tools: Array<{ name: string }> }
       const toolNames = listed.tools.map((tool) => tool.name)
       expect(toolNames).not.toContain('find_example')
+
+      // molecule_platform discovery (`list`, `list` + query "example", and `describe`) must NEVER
+      // advertise retired `find_example`.
+      const platformAll = textOf(
+        (await client.callTool({
+          name: 'molecule_platform',
+          arguments: { action: 'list' },
+        })) as ToolResult,
+      )
+      expect(platformAll).not.toContain('find_example')
+
+      const platformExampleQuery = textOf(
+        (await client.callTool({
+          name: 'molecule_platform',
+          arguments: { action: 'list', query: 'example' },
+        })) as ToolResult,
+      )
+      expect(platformExampleQuery).not.toContain('find_example')
+
+      const platformDescribe = (await client.callTool({
+        name: 'molecule_platform',
+        arguments: { action: 'describe', tool: 'find_example' },
+      })) as ToolResult
+      expect(platformDescribe.isError).toBe(true)
+      expect(textOf(platformDescribe)).toContain('Unknown platform tool')
     } finally {
       await client.close()
     }
@@ -1234,15 +1322,15 @@ describe('add_package batch budget and chatter stripping', () => {
     expect(recoveredFull).toContain('### Browser Behavior')
     expect(recoveredFull).toContain('### Search: "topmost"')
 
-    // 2b. Valid positive oversized `max_chars: 33000` clamps cleanly to the 7,800 ceiling (and
-    //     on a bare overview stays within the overview cap), while non-positive values are rejected.
+    // 2b. Valid positive explicit `max_chars` (33000 or 7800) is honored up to the transport
+    //     ceiling rather than clamped down to 2000, while non-positive values are rejected.
     const hugeMaxRes = await call('read_package_doc', {
       name: '@molecule/app-notes-demo',
       directory: root,
       max_chars: 33_000,
     })
     expect(hugeMaxRes.isError).not.toBe(true)
-    expect(textOf(hugeMaxRes).length).toBeLessThanOrEqual(2_500)
+    expect(textOf(hugeMaxRes).length).toBeLessThanOrEqual(33_000)
     const zeroMaxRes = await call('read_package_doc', {
       name: '@molecule/app-notes-demo',
       directory: root,
@@ -1256,7 +1344,15 @@ describe('add_package batch budget and chatter stripping', () => {
         max_chars: 7_800,
       }),
     )
-    expect(bareWithMax.length).toBeLessThanOrEqual(2_500)
+    expect(bareWithMax.length).toBeLessThanOrEqual(7_800)
+    const tightOverview = textOf(
+      await call('read_package_doc', {
+        name: '@molecule/app-notes-demo',
+        directory: root,
+        max_chars: 2_000,
+      }),
+    )
+    expect(tightOverview.length).toBeLessThanOrEqual(2_000)
 
     // 3. Explicit `max_chars` strictly enforces caller-specified cap.
     const customCapped = textOf(
