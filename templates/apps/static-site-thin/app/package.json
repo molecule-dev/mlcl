@@ -20,7 +20,7 @@
     "@molecule/api-agent-transcript": "1.0.7",
     "@molecule/api-agent-transcript-autodetect": "1.4.0",
     "@molecule/api-ai": "1.6.4",
-    "@molecule/api-ai-deepseek": "1.2.8",
+    "@molecule/api-ai-deepseek": "1.2.9",
     "@molecule/api-ai-summarization": "1.6.0",
     "@molecule/api-ai-summarization-llm": "1.8.0",
     "@molecule/api-bond": "1.0.5",
