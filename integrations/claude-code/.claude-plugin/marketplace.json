@@ -8,7 +8,7 @@
     {
       "name": "molecule",
       "source": "./plugins/molecule",
-      "description": "Use Molecule in Claude Code — find, add, wire and swap composable @molecule/* packages in any JavaScript or TypeScript project, or start a new app from them",
+      "description": "Use Molecule in Claude Code: find, add, wire and swap composable @molecule/* packages in any JavaScript or TypeScript project, or start a new app from them",
       "category": "development"
     }
   ]

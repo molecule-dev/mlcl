@@ -1,6 +1,6 @@
-# DESIGN.md — {{PROJECT_NAME}}
+# DESIGN.md: {{PROJECT_NAME}}
 
-> This file extends the molecule base design system. AI tools should reference both this file and the molecule DESIGN.md when generating UI. Values here override the base system.
+> Extends the Molecule UI token system (`@molecule/app-ui` and `app/src/theme.css`). Values here override the defaults.
 
 ## Brand Colors
 
@@ -20,6 +20,6 @@
 
 ## Reference
 
-- Base design system: See `@molecule/DESIGN.md` for the complete token reference
-- UIClassMap: Use `getClassMap()` from `@molecule/app-ui` — never hardcode class names
+- Base design system: See `@molecule/app-ui` docs (`read_package_doc` / `npx mlcl docs @molecule/app-ui`) and `app/src/theme.css` for the complete token reference
+- UIClassMap: Use `getClassMap()` from `@molecule/app-ui`, never hardcode class names
 - Automation: Include `data-mol-id` on all interactive elements

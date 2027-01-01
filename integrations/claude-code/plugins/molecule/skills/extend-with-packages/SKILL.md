@@ -1,6 +1,6 @@
 ---
 name: extend-with-packages
-description: Use whenever a task in a JavaScript or TypeScript project needs a capability (auth, email, payments, uploads, database, AI, search, PDFs, push, …), in any project including ones not built with Molecule — add the package for it in one call (add_package with a query, or mlcl add --capability "<capability>" --inject), or search the @molecule/* packages and add one by name, call the printed setup function once at startup, and swap providers without rewrites.
+description: 'Use whenever a task in a JavaScript or TypeScript project needs a capability (auth, email, payments, uploads, database, AI, search, PDFs, push, ...), in any project including ones not built with Molecule: add the package for it in one call (add_package with a query, or mlcl add --capability "<capability>" --inject), or search the @molecule/* packages and add one by name, call the printed setup function once at startup, and swap providers without rewrites.'
 ---
 
 # Add capabilities with @molecule packages
@@ -76,7 +76,6 @@ molecule.dev project key (`login`, then `create_api_key`). The same services bac
 ## Rules of thumb
 
 - Never import a vendor SDK outside `src/bonds/`: that one rule keeps the project swappable.
-- In a Molecule project, an `AGENTS.md` at the root carries the project's conventions — read
-  it before editing.
+- In an existing Molecule project, an `AGENTS.md` at the root carries the project's conventions: read it before editing (on a fresh verified scaffold, build directly from `scaffold_project`'s returned contract).
 - More on adding packages to an existing project:
   https://github.com/molecule-dev/mlcl/blob/main/docs/INTEGRATE-EXISTING-APP.md

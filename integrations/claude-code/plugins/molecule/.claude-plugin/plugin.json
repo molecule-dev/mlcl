@@ -1,6 +1,6 @@
 {
   "name": "molecule",
-  "description": "Use Molecule in Claude Code — find, add, wire and swap composable @molecule/* packages in any JavaScript or TypeScript project, or start a new app from them",
+  "description": "Use Molecule in Claude Code: find, add, wire and swap composable @molecule/* packages in any JavaScript or TypeScript project, or start a new app from them",
   "version": "0.1.2",
   "author": {
     "name": "Molecule Dev, Inc.",

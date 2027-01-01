@@ -1,13 +1,13 @@
-# DESIGN.md — To-Do List
+# DESIGN.md: To-Do List
 
-> This file extends the molecule base design system. AI tools should reference both this file and the molecule DESIGN.md when generating UI. Values here override the base system.
+> Extends the Molecule UI token system (`@molecule/app-ui` and `app/src/theme.css`). Values here override the defaults.
 
 ## Brand Identity
 
 - **App Name:** Cadence
-- **Tagline:** Master your momentum — one task at a time
+- **Tagline:** Master your momentum, one task at a time
 - **Logo:** Text-based logo using the app name in Inter (extra-bold/black weight)
-- All screens MUST use this exact app name in the header/nav branding — no alternatives, no variations
+- All screens MUST use this exact app name in the header/nav branding (no alternatives, no variations)
 
 ## Voice
 
@@ -21,22 +21,22 @@ Knowledge workers and busy professionals who want a fast, calm to-do app that ma
 
 | Name           | Route            | Auth | Purpose                                                         | deriveFrom |
 | -------------- | ---------------- | ---- | --------------------------------------------------------------- | ---------- |
-| Landing        | /                | No   | Marketing home with momentum positioning and signup CTA         | —          |
-| Login          | /login           | No   | Sign in                                                         | —          |
+| Landing        | /                | No   | Marketing home with momentum positioning and signup CTA         | -          |
+| Login          | /login           | No   | Sign in                                                         | -          |
 | Signup         | /signup          | No   | Create account                                                  | Login      |
 | ForgotPassword | /forgot-password | No   | Request reset                                                   | Login      |
 | ResetPassword  | /reset-password  | No   | Set new password                                                | Login      |
-| Today          | /today           | Yes  | Tasks due today, overdue surfaced first                         | —          |
-| Inbox          | /inbox           | Yes  | Unsorted/triage queue                                           | —          |
-| Upcoming       | /upcoming        | Yes  | Calendar/timeline view of future tasks                          | —          |
-| ProjectDetail  | /projects/:id    | Yes  | Single-project task list with sections                          | —          |
-| Labels         | /labels          | Yes  | Manage labels and saved filters                                 | —          |
-| TaskDetail     | /tasks/:id       | Yes  | Focused single-task view with subtasks, comments, activity      | —          |
-| Completed      | /completed       | Yes  | Archive of finished tasks grouped by date with stats            | —          |
-| Notifications  | /notifications   | Yes  | Reminders, mentions, due-date alerts, project invites           | —          |
-| Search         | /search          | Yes  | Global search results across tasks, projects, labels, comments  | —          |
-| Analytics      | /analytics       | Yes  | Productivity dashboard — completions, streaks, project velocity | —          |
-| Settings       | /settings        | Yes  | Account, preferences, integrations, notifications               | —          |
+| Today          | /today           | Yes  | Tasks due today, overdue surfaced first                         | -          |
+| Inbox          | /inbox           | Yes  | Unsorted/triage queue                                           | -          |
+| Upcoming       | /upcoming        | Yes  | Calendar/timeline view of future tasks                          | -          |
+| ProjectDetail  | /projects/:id    | Yes  | Single-project task list with sections                          | -          |
+| Labels         | /labels          | Yes  | Manage labels and saved filters                                 | -          |
+| TaskDetail     | /tasks/:id       | Yes  | Focused single-task view with subtasks, comments, activity      | -          |
+| Completed      | /completed       | Yes  | Archive of finished tasks grouped by date with stats            | -          |
+| Notifications  | /notifications   | Yes  | Reminders, mentions, due-date alerts, project invites           | -          |
+| Search         | /search          | Yes  | Global search results across tasks, projects, labels, comments  | -          |
+| Analytics      | /analytics       | Yes  | Productivity dashboard (completions, streaks, project velocity) | -          |
+| Settings       | /settings        | Yes  | Account, preferences, integrations, notifications               | -          |
 
 ## App Constraints
 
@@ -52,7 +52,7 @@ Knowledge workers and busy professionals who want a fast, calm to-do app that ma
 - Primary: `#4f46e5` (indigo-600)
 - Primary Hover: `#6366f1` (indigo-500)
 - Primary Dark: `#4338ca` (indigo-700)
-- Accent: `#10b981` (emerald-500 — completion / success)
+- Accent: `#10b981` (emerald-500: completion / success)
 - Sidebar: `#1e293b` (slate-800)
 - Surface: `#ffffff`
 - App Background: `#f8fafc` (slate-50)
@@ -77,6 +77,6 @@ Knowledge workers and busy professionals who want a fast, calm to-do app that ma
 
 ## Reference
 
-- Base design system: See `@molecule/DESIGN.md` for the complete token reference
-- UIClassMap: Use `getClassMap()` from `@molecule/app-ui` — never hardcode class names
+- Base design system: See `@molecule/app-ui` docs (`read_package_doc` / `npx mlcl docs @molecule/app-ui`) and `app/src/theme.css` for the complete token reference
+- UIClassMap: Use `getClassMap()` from `@molecule/app-ui`, never hardcode class names
 - Automation: Include `data-mol-id` on all interactive elements

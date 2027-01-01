@@ -23,7 +23,7 @@ To preview changes before modifying files, run `npx mlcl upgrade --all --dry-run
 
 ## 2. Review changelogs and upgraded APIs
 
-For every minor or major upgrade — and any security or bugfix release — read the package documentation for changed APIs before editing app code:
+For every minor or major upgrade, and any security or bugfix release, read the package documentation for changed APIs before editing app code:
 
 ```bash
 npx mlcl docs @molecule/<name> --section <heading>

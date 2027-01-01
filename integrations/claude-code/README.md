@@ -1,18 +1,16 @@
-# Molecule for Claude Code — plugin + marketplace
+# Molecule for Claude Code (plugin + marketplace)
 
-The install-once surface for Claude Code: two skills (add or swap a
-capability in any project, start a new app) plus the `molecule` MCP server (`molecule-mcp`) bundled
-via `.mcp.json`, so tools like `search_packages` / `read_package_doc` /
-`add_package` are available without any shell-out.
+The install-once surface for Claude Code: two automatic skills (`extend-with-packages`, `build-with-molecule`), one explicit command skill (`/molecule-upgrade`), plus the `molecule` MCP server (`molecule-mcp`) bundled via `.mcp.json`, so tools like `search_packages`, `read_package_doc`, and `add_package` are available without shell-outs.
 
 ## Layout
 
 ```
-.claude-plugin/marketplace.json     # marketplace "molecule" (future standalone repo root — see runbook below)
+.claude-plugin/marketplace.json     # marketplace "molecule" (standalone repo root; see runbook below)
 plugins/molecule/                   # the plugin
   .claude-plugin/plugin.json        # manifest (only file allowed in .claude-plugin/)
   skills/extend-with-packages/SKILL.md
   skills/build-with-molecule/SKILL.md
+  skills/molecule-upgrade/SKILL.md
   .mcp.json                         # bundled molecule-mcp server
 ```
 

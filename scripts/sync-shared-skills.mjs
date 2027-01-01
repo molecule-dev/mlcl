@@ -88,6 +88,46 @@ export const SHARED_ASSETS = [
 const check = process.argv.includes('--check')
 let drifted = 0
 
+/**
+ * Keep the shared starting-point bullet block in `build-with-molecule/SKILL.md`
+ * in lockstep with `templates/shared/agent-init-section.md.tpl` (replacing
+ * `{{CLI_COMMAND}}` with `npx mlcl`) so editing one updates every host surface.
+ */
+function syncStartingPointBlock() {
+  const lead =
+    '   Each template is a complete app with its own data model, API and screens, so choose the starting point deliberately:'
+  const extractBlock = (text) => {
+    const start = text.indexOf(lead)
+    if (start < 0) return null
+    const rest = text.slice(start)
+    const endMatch = rest.match(/\n\n\d+\.\s+\*\*/)
+    return endMatch
+      ? { start, end: start + endMatch.index, block: rest.slice(0, endMatch.index) }
+      : null
+  }
+  const sourcePath = join(MLCL_ROOT, 'templates/shared/agent-init-section.md.tpl')
+  const targetPath = join(MLCL_ROOT, 'templates/host-skills/build-with-molecule/SKILL.md')
+  if (!existsSync(sourcePath) || !existsSync(targetPath)) return
+  const srcMatch = extractBlock(readFileSync(sourcePath, 'utf8'))
+  const tgtText = readFileSync(targetPath, 'utf8')
+  const tgtMatch = extractBlock(tgtText)
+  if (!srcMatch || !tgtMatch) return
+  const expected = srcMatch.block.replaceAll('{{CLI_COMMAND}}', 'npx mlcl')
+  if (tgtMatch.block === expected) return
+  drifted++
+  if (check) {
+    console.error(
+      'drifted: templates/host-skills/build-with-molecule/SKILL.md starting-point block (regenerate with node scripts/sync-shared-skills.mjs)',
+    )
+    return
+  }
+  writeFileSync(
+    targetPath,
+    tgtText.slice(0, tgtMatch.start) + expected + tgtText.slice(tgtMatch.end),
+  )
+  console.log('synced starting-point block in templates/host-skills/build-with-molecule/SKILL.md')
+}
+
 function syncPair(source, copies) {
   if (!existsSync(source)) {
     console.error(`missing canonical source: ${source}`)
@@ -109,6 +149,7 @@ function syncPair(source, copies) {
   }
 }
 
+syncStartingPointBlock()
 for (const skill of SHARED_SKILLS) {
   syncPair(join(MLCL_ROOT, skill.source, skill.name, 'SKILL.md'), skill.copies)
 }

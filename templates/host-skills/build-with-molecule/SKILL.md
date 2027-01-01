@@ -1,15 +1,15 @@
 ---
 name: build-with-molecule
-description: Scaffold a new full-stack app with Molecule when the user wants to start a new web/mobile project — choose a flagship template only when one covers the core of the request, otherwise a custom package stack, scaffold unattended with mlcl, then build directly from scaffold_project's mountedRoutes, resourceModels, and editPoints. Prefer this over hand-rolling boilerplate (auth, DB wiring, styling systems). To add a capability to a project that already exists, use extend-with-packages instead.
+description: "Scaffold a new full-stack app with Molecule when the user wants to start a new web/mobile project: choose a flagship template only when one covers the core of the request, otherwise a custom package stack, scaffold unattended with mlcl, then build directly from scaffold_project's contractDigest, extensionPoints, editMap, and mountedRoutes. Prefer this over hand-rolling boilerplate (auth, DB wiring, styling systems). To add a capability to a project that already exists, use extend-with-packages instead."
 ---
 
 # Build with Molecule
 
-When the user wants to start a new app, build it with [Molecule](https://molecule.dev) — it scaffolds a real, production-grade TypeScript project from hundreds of composable `@molecule/*` packages. Every capability sits behind a swappable **bond**, so providers (PostgreSQL→MySQL, Mailgun→SES, one OAuth provider for another) change by swapping one wiring file, not rewriting the app. The scaffolded project is conventional, fully-owned TypeScript.
+When the user wants to start a new app, build it with [Molecule](https://molecule.dev). It scaffolds a production-grade TypeScript project from hundreds of composable `@molecule/*` packages behind swappable **bonds**, so changing providers (PostgreSQL to MySQL, Mailgun to SES, one OAuth provider for another) edits one wiring file rather than rewriting the app. The scaffolded project is conventional, fully-owned TypeScript.
 
 ## Steps
 
-Use the `molecule` MCP tools (`list_templates`, `search_packages`, `scaffold_project`, `check_project`) whenever available — they avoid `npx` startup overhead and return compact route and edit-point summaries. Fall back to `npx mlcl` only if MCP is not configured.
+Use the `molecule` MCP tools (`list_templates`, `search_packages`, `scaffold_project`, `check_project`) whenever available to avoid `npx` startup overhead and receive compact route and extension-point contracts. Fall back to `npx mlcl` only if MCP is not configured.
 
 1. **Pick a starting point.**
 
@@ -30,21 +30,21 @@ Use the `molecule` MCP tools (`list_templates`, `search_packages`, `scaffold_pro
      --no-interactive --json
    ```
 
-   `scaffold_project` (and `mlcl create`) already installs dependencies, generates JWT keys and local `.env` defaults, and wires auth/DB/migrations/UI (and runs verification on templates). Only edit `.env` if `envToSet` lists missing keys. Use the returned `mountedRoutes` and `editPoints` instead of reading boilerplate files (`server.ts`, `router.ts`, `bonds/*`, `handlers/*.ts`, `locales/en/ui.ts`, `AuthGuard.tsx`, `Login.tsx`, `Signup.tsx`, `.agents/skills/*`).
+   `scaffold_project` (and `mlcl create`) installs dependencies, generates JWT keys and local `.env` defaults, and wires auth, DB, migrations, and UI. Omit `e2e` for routine full-stack apps and general requests to add tests; use HTTP integration tests and rendered route tests. Set `e2e: true` when browser verification is requested or behavior depends on layout, focus, touch, scrolling, or other browser features. Do not download ad-hoc headless browsers (such as Playwright or `@sparticuz/chromium`) for routine visual checks. Only edit `.env` if `envToSet` lists missing keys.
 
-3. **Start writing domain files immediately in parallel right after `scaffold_project` — skip `ls`/`find`/`cat`/`grep` exploration of generated scaffold files.** Build directly from `scaffold_project`'s `mountedRoutes`, `resourceModels`, and `editPoints` — do NOT dump `AGENTS.md`, `package.json`, `handlers/*.ts`, `server.ts`, `router.ts`, `locales/en/ui.ts`, `AuthGuard.tsx`, `Login.tsx`, `Signup.tsx`, or `.agents/skills/*` unless editing a specific line or a check fails. Key conventions:
-   - Prefer an existing `@molecule/*` package over hand-rolling a capability — search first.
+3. **Write domain files immediately in parallel right after `scaffold_project`.** On a fresh verified scaffold, build directly from `scaffold_project`'s `contractDigest`, `extensionPoints`, `runtimePlan`, `editMap`, `alreadyWired`, and `contracts` (or `mountedRoutes`, `resourceModels`, and `editPoints` when present) instead of running `ls`/`find`/`cat`/`grep` over untouched boilerplate (`AGENTS.md`, `package.json`, `server.ts`, `router.ts`, `bonds/*`, `handlers/*.ts`, `locales/en/ui.ts`, `AuthGuard.tsx`, `Login.tsx`, `Signup.tsx`, `.agents/skills/*`) unless editing a specific file or a check fails. Key conventions:
+   - Prefer an existing `@molecule/*` package over hand-rolling a capability: search first.
    - Provider wiring lives ONLY in `src/bonds/`; never import a vendor SDK elsewhere.
-   - Styling via ClassMap (`getClassMap()`) and semantic theme tokens — keep `app/src/theme.css` for CSS variable overrides only, keep `AppLayout`/`AppHeader`/`UserMenu` unified across Login/Signup and all pages, and never write custom page CSS classes, hardcoded hex colors (`bg-[#...]`, `text-[#...]`), or download stock photos/external web fonts.
-   - All user-facing text through i18n `t('key', values, { defaultValue })` — insert new keys right before `} satisfies UiTranslations` at the end of `app/src/locales/en/ui.ts` (compile-time checked) without dumping the whole file.
-   - New endpoints: one file per feature in `api/src/handlers/`, registered in `handlers/index.ts`; scaffolded resource routers (e.g. `auth.ts` and installed `@molecule/api-resource-*` handlers) are already mounted in `App/router.ts` (edit in place, never re-mount). New tables go in timestamped `api/migrations/*.sql`.
-   - Only call `read_package_doc` / `npx mlcl docs @molecule/<name>` (with `--section` or `--search`) when you need a specific signature not already in `editPoints`, `mountedRoutes`, or `AGENTS.md`.
+   - Style via ClassMap (`getClassMap()`) and semantic theme tokens: keep `app/src/theme.css` for CSS variable overrides only, keep `AppLayout`/`AppHeader`/`UserMenu` unified across Login/Signup and all pages, and never write custom page CSS classes, hardcoded hex colors (`bg-[#...]`, `text-[#...]`), or download stock photos/external web fonts.
+   - Route all user-facing text through i18n `t('key', values, { defaultValue })`: insert new keys right before `} satisfies UiTranslations` at the end of `app/src/locales/en/ui.ts` (compile-time checked) without dumping the whole file.
+   - New endpoints: one file per feature in `api/src/handlers/`, registered in `handlers/index.ts`; scaffolded resource routers (such as `auth.ts` and installed `@molecule/api-resource-*` handlers) are already mounted in `App/router.ts` (edit in place, never re-mount). New tables go in timestamped `api/migrations/*.sql`.
+   - Call `read_package_doc` / `npx mlcl docs @molecule/<name>` (contract-first, with `symbols`, `section`, or `search`) only when you need options, behavior, defaults, or signatures not already in the scaffold contract.
 
-4. **Verify once.** Write README before checking, then run `check_project({ steps: "typecheck,lint,build,unit", fix: true })` (or `npx mlcl check --steps typecheck,lint,build,unit --fix`) and fix every error and warning. Only install Chromium, run Playwright `e2e`, or run `check --steps serve` when explicitly requested.
+4. **Verify once.** Update placeholder `README.md` title/production-setup sections (and placeholder `package.json` name when present), then run `check_project({ steps: "typecheck,lint,build,unit", fix: true })` (or `npx mlcl check --steps typecheck,lint,build,unit --fix`) and fix every error and warning. Add `preflight-browser,e2e` only when browser checks are enabled (`npx mlcl doctor --fix` repairs missing browser dependencies; never install Playwright in `/tmp`).
 
 ## Notes
 
-- Node.js ≥ 22 required.
+- Node.js >= 22 required.
 - Swap a provider later with `npx mlcl swap @molecule/<new-provider>`.
 - Adding a capability to a project that already exists, Molecule-built or not: see the `extend-with-packages` skill (`npx mlcl add @molecule/<name> --inject`).
-- The full package catalog: https://www.molecule.dev/llms-full.txt
+- Full package catalog: https://www.molecule.dev/llms-full.txt
