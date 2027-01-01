@@ -12,6 +12,7 @@ import { join } from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
+import { parseRuntimePlan, type RuntimePlan } from '../runtime-plan.js'
 import {
   CONCURRENTLY_VERSION,
   copyTemplateInstance,
@@ -27,6 +28,11 @@ const TEMPLATES_APPS = join(ROOT, 'templates', 'apps')
 interface RootPackage {
   scripts?: Record<string, string>
   devDependencies?: Record<string, string>
+  molecule?: {
+    projectType?: string
+    runtime?: RuntimePlan
+    [key: string]: unknown
+  }
 }
 
 let workdir: string
@@ -49,6 +55,14 @@ function expectConcurrentDev(pkg: RootPackage, label: string): void {
   expect(pkg.scripts?.['dev:app'], label).toBe('npm run dev --workspace=app')
   expect(pkg.devDependencies?.concurrently, label).toBe(CONCURRENTLY_VERSION)
   expect(CONCURRENTLY_VERSION, 'pinned exact').toMatch(/^\d+\.\d+\.\d+$/)
+  const runtime = parseRuntimePlan(pkg.molecule?.runtime)
+  expect(runtime, `${label} molecule.runtime`).not.toBeNull()
+  expect(runtime?.projectKind, `${label} projectKind`).toBe('full-stack')
+  expect(runtime?.services.map((s) => [s.role, s.port, s.readyPath, s.dependsOn])).toEqual([
+    ['api', 4000, '/health/ready', []],
+    ['app', 3000, '/', ['api']],
+  ])
+  expect(runtime?.services[1]?.upstreamEnv).toEqual({ api: 'VITE_API_PROXY_TARGET' })
 }
 
 describe('full-stack root dev script', () => {

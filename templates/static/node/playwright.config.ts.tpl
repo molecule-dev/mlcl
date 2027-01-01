@@ -1,5 +1,3 @@
-import { execFileSync } from 'node:child_process'
-
 import { defineConfig, devices } from '@playwright/test'
 
 import { e2eRunnerDefaults, resolveE2EProviderName } from '@molecule/app-e2e'
@@ -14,31 +12,29 @@ const externalBase =
   process.env.BASE_URL?.trim() ||
   undefined
 
-function resolveIsolatedPort(preferredPort: number): string {
-  const probeScript =
-    'const net=require("node:net");const p=Number(process.argv[1]);' +
-    'const listen=(port)=>new Promise((res,rej)=>{const s=net.createServer();s.unref();' +
-    's.once("error",rej);s.listen(port,"127.0.0.1",()=>{const a=s.address();' +
-    'const bound=typeof a==="object"&&a?a.port:port;s.close(()=>res(bound));});});' +
-    'listen(p).catch(()=>listen(0)).then((b)=>process.stdout.write(String(b)));'
-  try {
-    const out = execFileSync(process.execPath, ['-e', probeScript, String(preferredPort)], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-      timeout: 5_000,
-    }).trim()
-    if (/^\d+$/.test(out) && Number(out) > 0) return out
-  } catch (_error) {
-    // Fall back to preferred port when child probing is unavailable.
+const isolatedRun =
+  process.env.MLCL_CHECK_ISOLATED_E2E === '1' || process.env.MOL_E2E_ISOLATED === '1'
+
+const DYNAMIC_PORT_START = 49_152
+const DYNAMIC_PORT_SPAN = 16_381
+
+function deriveIsolatedPort(seed: number, avoidPort: number): string {
+  const mixed = Math.imul(seed ^ (seed >>> 16), 0x45d9f3b) >>> 0
+  let candidate = DYNAMIC_PORT_START + (mixed % DYNAMIC_PORT_SPAN)
+  if (candidate === avoidPort) {
+    candidate = DYNAMIC_PORT_START + ((candidate - DYNAMIC_PORT_START + 1) % DYNAMIC_PORT_SPAN)
   }
-  return String(preferredPort)
+  return String(candidate)
 }
 
 const preferredPort = Number(process.env.PORT?.trim()) || 4173
+const explicitIsolatedPort =
+  process.env.PLAYWRIGHT_STATIC_PORT?.trim() || process.env.APP_PORT?.trim()
 const PORT =
   externalBase || preview
     ? String(preferredPort)
-    : process.env.PLAYWRIGHT_STATIC_PORT?.trim() || resolveIsolatedPort(preferredPort)
+    : explicitIsolatedPort ||
+      (isolatedRun ? deriveIsolatedPort(process.pid, preferredPort) : String(preferredPort))
 
 if (!externalBase && !preview && !process.env.PLAYWRIGHT_STATIC_PORT?.trim()) {
   process.env.PLAYWRIGHT_STATIC_PORT = PORT

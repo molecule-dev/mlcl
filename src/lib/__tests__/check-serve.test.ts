@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -7,6 +7,8 @@ import { setTimeout as pause } from 'node:timers/promises'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { type CheckInput, type CheckStepResult, runCheckLocal } from '../check.js'
+import { runServeCheck } from '../check-serve.js'
+import { createFullStackRuntimePlan } from '../runtime-plan.js'
 
 const roots: string[] = []
 
@@ -33,7 +35,7 @@ afterEach(async () => {
   vi.useRealTimers()
   for (const root of roots.splice(0)) {
     writeFileSync(join(root, 'release'), '')
-    const pids = ['server', 'assertion', 'worker']
+    const pids = ['server', 'assertion', 'worker', 'api', 'app']
       .map((name) => join(root, `${name}.pid`))
       .filter(existsSync)
       .map((path) => Number(readFileSync(path, 'utf8')))
@@ -97,12 +99,20 @@ async function fixture({
         if (mode !== 'stubborn') process.exit(0)
       })
       let polls = 0
+      const startedAt = Date.now()
       const server = createServer((request, response) => {
         if (mode === 'never') return
         if (request.url === '/ready?probe=1') {
           if (mode === 'first-stalls' && ++polls === 1) return
+          if (mode === '503-then-200' && Date.now() - startedAt < 400) {
+            fs.appendFileSync('readiness-statuses.log', '503\\n')
+            response.statusCode = 503
+            response.end('warming up')
+            return
+          }
           fs.writeFileSync('readiness-request', '')
-          response.statusCode = 503
+          fs.appendFileSync('readiness-statuses.log', '200\\n')
+          response.statusCode = 200
           if (mode === 'first-stalls') setTimeout(() => response.end('HTTP is ready'), 150)
           else response.end('HTTP is ready')
         } else if (request.url === '/behavior') {
@@ -198,14 +208,19 @@ async function waitUntilStarted(
   }
 }
 
-it('starts npm start, accepts an HTTP 503 as ready, runs the assertion in the root and stops the service', async () => {
-  const project = await fixture()
+it('starts npm start, waits through HTTP 503 until 200, runs the assertion in the root and stops the service', async () => {
+  const project = await fixture({ mode: '503-then-200' })
   const { ok, serve, log, report } = await runServe(project)
   expect(ok).toBe(true)
   expect(serve.status).toBe('passed')
   expect(report).toMatch(/PASS serve \S+s/)
   expect(log).toContain('fixture assertion passed')
   expect(log).toContain('fixture server is listening')
+  const statuses = readFileSync(join(project.root, 'readiness-statuses.log'), 'utf8')
+    .trim()
+    .split('\n')
+  expect(statuses).toContain('503')
+  expect(statuses.at(-1)).toBe('200')
   assertStopped(project.root)
   assertStopped(project.root, 'assertion')
   expect(existsSync(join(project.root, 'server-got-term'))).toBe(true)
@@ -275,8 +290,16 @@ it('fails on an occupied TCP port before starting anything and leaves its listen
     const { ok, serve, log } = await runServe(project)
     expect(ok).toBe(false)
     expect(serve.status).toBe('failed')
-    expect(serve.errors.join('\n')).toContain(`Port ${port} is already in use`)
-    expect(log).toContain(`Port ${port} is already in use`)
+    expect(serve.errors.join('\n')).toMatch(
+      new RegExp(
+        `Port ${port} required by service "[^"]+" is already in use by another process\\.`,
+      ),
+    )
+    expect(log).toMatch(
+      new RegExp(
+        `Port ${port} required by service "[^"]+" is already in use by another process\\.`,
+      ),
+    )
     expect(serve.durationMs).toBeLessThan(5_000)
     expect(existsSync(join(project.root, 'server.pid'))).toBe(false)
     expect(existsSync(join(project.root, 'assertion.pid'))).toBe(false)
@@ -413,4 +436,598 @@ it('returns a compact actionable diagnostic when a serve assertion fails Playwri
   expect(binErrors.length).toBeLessThan(600)
   expect(binErrors).not.toContain('\u2014')
   assertStopped(missingBinProject.root)
+})
+
+async function freeLoopbackPort(): Promise<number> {
+  const srv = createServer()
+  const port = await listen(srv)
+  await close(srv)
+  return port
+}
+
+async function isPortFree(port: number): Promise<boolean> {
+  const srv = createServer()
+  try {
+    await new Promise<void>((resolve, reject) => {
+      srv.once('error', reject)
+      srv.listen({ host: '127.0.0.1', port, exclusive: true }, resolve)
+    })
+    await close(srv)
+    return true
+  } catch (_error) {
+    return false
+  }
+}
+
+function createFullStackServeFixture({
+  apiPort,
+  appPort,
+  declareRuntime = true,
+  apiWarmupMs = 0,
+  breakProxy = false,
+  crashApiDuringAssertionMs = 0,
+}: {
+  apiPort: number
+  appPort: number
+  declareRuntime?: boolean
+  apiWarmupMs?: number
+  breakProxy?: boolean
+  crashApiDuringAssertionMs?: number
+}): string {
+  const root = mkdtempSync(join(tmpdir(), 'mlcl-serve-fullstack-'))
+  roots.push(root)
+  mkdirSync(join(root, 'api'), { recursive: true })
+  mkdirSync(join(root, 'app'), { recursive: true })
+
+  writeFileSync(
+    join(root, 'package.json'),
+    JSON.stringify({
+      name: 'fullstack-serve-fixture',
+      private: true,
+      workspaces: ['api', 'app'],
+      scripts: {
+        dev: 'echo should-not-run-concurrently && exit 99',
+        'dev:api': 'npm run dev --workspace=api',
+        'dev:app': 'npm run dev --workspace=app',
+        start: 'echo should-not-run-start && exit 98',
+      },
+      ...(declareRuntime
+        ? {
+            molecule: {
+              projectType: 'full-stack',
+              runtime: createFullStackRuntimePlan({ apiPort, appPort }),
+            },
+          }
+        : {}),
+    }),
+  )
+  writeFileSync(
+    join(root, 'api', 'package.json'),
+    JSON.stringify({ name: 'fixture-api', scripts: { dev: 'node api.cjs' } }),
+  )
+  writeFileSync(
+    join(root, 'app', 'package.json'),
+    JSON.stringify({ name: 'fixture-app', scripts: { dev: 'node app.cjs' } }),
+  )
+
+  writeFileSync(
+    join(root, 'api', 'api.cjs'),
+    `
+    const http = require('node:http')
+    const fs = require('node:fs')
+    const path = require('node:path')
+    const rootDir = path.resolve(__dirname, '..')
+    fs.writeFileSync(path.join(rootDir, 'api.pid'), String(process.pid))
+    fs.writeFileSync(
+      path.join(rootDir, 'api-env.json'),
+      JSON.stringify({
+        PORT: process.env.PORT,
+        API_PORT: process.env.API_PORT,
+        VITE_PORT: process.env.VITE_PORT,
+      }),
+    )
+    const startedAt = Date.now()
+    const warmupMs = ${apiWarmupMs}
+    const crashAfterMs = ${crashApiDuringAssertionMs}
+    const port = Number(process.env.PORT)
+    let becameReadyAt = null
+    const server = http.createServer((req, res) => {
+      if (req.url === '/health/ready') {
+        const elapsed = Date.now() - startedAt
+        if (elapsed < warmupMs) {
+          fs.appendFileSync(path.join(rootDir, 'api-ready-log.txt'), '503\\n')
+          res.writeHead(503, { 'content-type': 'application/json' })
+          res.end(JSON.stringify({ ready: false }))
+          return
+        }
+        if (becameReadyAt === null) {
+          becameReadyAt = Date.now()
+          fs.writeFileSync(path.join(rootDir, 'api-ready-at.txt'), String(becameReadyAt))
+        }
+        fs.appendFileSync(path.join(rootDir, 'api-ready-log.txt'), '200\\n')
+        res.writeHead(200, { 'content-type': 'application/json' })
+        res.end(JSON.stringify({ ready: true, role: 'api' }))
+        return
+      }
+      res.writeHead(200, { 'content-type': 'application/json' })
+      res.end(JSON.stringify({ ok: true }))
+    })
+    server.listen(port, '127.0.0.1', () => {
+      console.log('fixture api listening on ' + port)
+    })
+    if (crashAfterMs > 0) {
+      const watcher = setInterval(() => {
+        if (fs.existsSync(path.join(rootDir, 'assertion-started.txt'))) {
+          clearInterval(watcher)
+          setTimeout(() => {
+            console.error('FATAL_API_CRASH_DURING_ASSERTION')
+            process.exit(42)
+          }, crashAfterMs)
+        }
+      }, 20)
+    }
+    setInterval(() => { if (fs.existsSync(path.join(rootDir, 'release'))) process.exit(0) }, 20)
+  `,
+  )
+
+  writeFileSync(
+    join(root, 'app', 'app.cjs'),
+    `
+    const http = require('node:http')
+    const fs = require('node:fs')
+    const path = require('node:path')
+    const rootDir = path.resolve(__dirname, '..')
+    fs.writeFileSync(path.join(rootDir, 'app.pid'), String(process.pid))
+    fs.writeFileSync(
+      path.join(rootDir, 'app-env.json'),
+      JSON.stringify({
+        PORT: process.env.PORT,
+        VITE_PORT: process.env.VITE_PORT,
+        APP_PORT: process.env.APP_PORT,
+        VITE_API_PROXY_TARGET: process.env.VITE_API_PROXY_TARGET,
+      }),
+    )
+    const port = Number(process.env.VITE_PORT || process.env.APP_PORT)
+    const upstream = process.env.VITE_API_PROXY_TARGET
+    const breakProxy = ${JSON.stringify(breakProxy)}
+    const server = http.createServer(async (req, res) => {
+      if (req.url === '/') {
+        fs.writeFileSync(path.join(rootDir, 'app-html-served.txt'), String(Date.now()))
+        res.writeHead(200, { 'content-type': 'text/html' })
+        res.end('<!doctype html><html><body>fixture app</body></html>')
+        return
+      }
+      if (req.url === '/health/ready') {
+        if (breakProxy) {
+          res.writeHead(502, { 'content-type': 'application/json' })
+          res.end(JSON.stringify({ error: 'bad gateway' }))
+          return
+        }
+        try {
+          const upstreamRes = await fetch(upstream + '/health/ready')
+          const body = await upstreamRes.text()
+          fs.appendFileSync(path.join(rootDir, 'proxy-ready-log.txt'), String(upstreamRes.status) + '\\n')
+          res.writeHead(upstreamRes.status, { 'content-type': 'application/json' })
+          res.end(body)
+        } catch (_err) {
+          res.writeHead(502, { 'content-type': 'application/json' })
+          res.end(JSON.stringify({ error: 'upstream unreachable' }))
+        }
+        return
+      }
+      res.writeHead(404)
+      res.end('not found')
+    })
+    server.listen(port, '127.0.0.1', () => {
+      console.log('fixture app listening on ' + port)
+    })
+    setInterval(() => { if (fs.existsSync(path.join(rootDir, 'release'))) process.exit(0) }, 20)
+  `,
+  )
+
+  return root
+}
+
+it('Case #1: two-service barrier waits while App serves 200 HTML and API returns 503 for 600ms until API 200 and proxy 200', async () => {
+  const apiPort = await freeLoopbackPort()
+  const appPort = await freeLoopbackPort()
+  const root = createFullStackServeFixture({
+    apiPort,
+    appPort,
+    apiWarmupMs: 600,
+  })
+  writeFileSync(
+    join(root, 'assert.cjs'),
+    `
+    const assert = require('node:assert/strict')
+    const fs = require('node:fs')
+    const assertionAt = Date.now()
+    const readyAt = Number(fs.readFileSync('api-ready-at.txt', 'utf8'))
+    assert(assertionAt >= readyAt, 'assertion ran before API returned 200')
+    Promise.all([
+      fetch(process.env.MLCL_API_URL + '/health/ready').then((r) => r.status),
+      fetch(process.env.MLCL_APP_URL + '/').then((r) => r.status),
+      fetch(process.env.MLCL_APP_URL + '/health/ready').then((r) => r.status),
+    ]).then(([apiStatus, appStatus, proxyStatus]) => {
+      assert.equal(apiStatus, 200)
+      assert.equal(appStatus, 200)
+      assert.equal(proxyStatus, 200)
+      console.log('case1 passed')
+    })
+  `,
+  )
+
+  const res = await runCheckLocal(root, {
+    steps: ['serve'],
+    ready: `http://localhost:${appPort}/`,
+    run: 'node assert.cjs',
+  })
+  if ('error' in res) throw new Error(res.error)
+  expect(res.ok, res.report).toBe(true)
+  expect(res.results[0]?.status).toBe('passed')
+  expect(res.results[0]?.durationMs).toBeGreaterThanOrEqual(550)
+  const apiStatuses = readFileSync(join(root, 'api-ready-log.txt'), 'utf8').trim().split('\n')
+  const proxyStatuses = readFileSync(join(root, 'proxy-ready-log.txt'), 'utf8').trim().split('\n')
+  expect(apiStatuses).toContain('503')
+  expect(apiStatuses.at(-1)).toBe('200')
+  expect(proxyStatuses.at(-1)).toBe('200')
+  assertStopped(root, 'api')
+  assertStopped(root, 'app')
+
+  // Control: if App returns 200 HTML and API returns 200, but App proxy returns 502, barrier MUST fail.
+  const brokenProxyRoot = createFullStackServeFixture({
+    apiPort: await freeLoopbackPort(),
+    appPort: await freeLoopbackPort(),
+    breakProxy: true,
+  })
+  const brokenResult = await runServeCheck(
+    {
+      dir: brokenProxyRoot,
+      command: 'unused',
+      ready: new URL(`http://127.0.0.1:${appPort}/`),
+      run: 'node -e "process.exit(0)"',
+      readyTimeoutMs: 600,
+      projectKind: 'full-stack',
+      services: [
+        {
+          role: 'api',
+          dir: join(brokenProxyRoot, 'api'),
+          command: 'npm run -- dev',
+          port: apiPort,
+          readyPath: '/health/ready',
+          dependsOn: [],
+          portEnv: ['PORT', 'API_PORT'],
+        },
+        {
+          role: 'app',
+          dir: join(brokenProxyRoot, 'app'),
+          command: 'npm run -- dev',
+          port: appPort,
+          readyPath: '/',
+          dependsOn: ['api'],
+          portEnv: ['VITE_PORT', 'APP_PORT'],
+          upstreamEnv: { api: 'VITE_API_PROXY_TARGET' },
+          proxyReadyPath: '/health/ready',
+        },
+      ],
+    },
+    new AbortController().signal,
+  )
+  expect(brokenResult.error).toBeDefined()
+  expect(brokenResult.error?.message).toContain('proxy')
+  expect(brokenResult.error?.message).toContain('502')
+  expect(brokenResult.snapshot.state).toBe('failed')
+  assertStopped(brokenProxyRoot, 'api')
+  assertStopped(brokenProxyRoot, 'app')
+})
+
+it('Case #2: API port supplied as --ready in full-stack keeps API on API port and App on App port without swapping Vite, exporting MLCL_* URLs', async () => {
+  const defaultPortsFree = (await isPortFree(4000)) && (await isPortFree(3000))
+  const apiPort = defaultPortsFree ? 4000 : await freeLoopbackPort()
+  const appPort = defaultPortsFree ? 3000 : await freeLoopbackPort()
+  const root = createFullStackServeFixture({
+    apiPort,
+    appPort,
+    declareRuntime: !defaultPortsFree,
+  })
+  writeFileSync(
+    join(root, 'assert.cjs'),
+    `
+    const fs = require('node:fs')
+    fs.writeFileSync('assertion-env.json', JSON.stringify({
+      MLCL_SERVE_URL: process.env.MLCL_SERVE_URL,
+      MLCL_SERVE_PORT: process.env.MLCL_SERVE_PORT,
+      MLCL_API_URL: process.env.MLCL_API_URL,
+      MLCL_APP_URL: process.env.MLCL_APP_URL,
+    }))
+  `,
+  )
+
+  const res = await runCheckLocal(root, {
+    steps: ['serve'],
+    ready: `http://localhost:${apiPort}/health/ready`,
+    run: 'node assert.cjs',
+  })
+  if ('error' in res) throw new Error(res.error)
+  expect(res.ok, res.report).toBe(true)
+
+  const apiEnv = JSON.parse(readFileSync(join(root, 'api-env.json'), 'utf8')) as Record<
+    string,
+    string
+  >
+  const appEnv = JSON.parse(readFileSync(join(root, 'app-env.json'), 'utf8')) as Record<
+    string,
+    string
+  >
+  const assertionEnv = JSON.parse(readFileSync(join(root, 'assertion-env.json'), 'utf8')) as Record<
+    string,
+    string
+  >
+
+  expect(apiEnv.PORT).toBe(String(apiPort))
+  expect(apiEnv.API_PORT).toBe(String(apiPort))
+  expect(appEnv.VITE_PORT).toBe(String(appPort))
+  expect(appEnv.VITE_PORT).not.toBe(String(apiPort))
+  expect(appEnv.APP_PORT).toBe(String(appPort))
+  expect(appEnv.VITE_API_PROXY_TARGET).toBe(`http://127.0.0.1:${apiPort}`)
+
+  expect(assertionEnv.MLCL_SERVE_URL).toBe(`http://localhost:${apiPort}/health/ready`)
+  expect(assertionEnv.MLCL_SERVE_PORT).toBe(String(apiPort))
+  expect(assertionEnv.MLCL_API_URL).toBe(`http://127.0.0.1:${apiPort}`)
+  expect(assertionEnv.MLCL_APP_URL).toBe(`http://127.0.0.1:${appPort}`)
+
+  assertStopped(root, 'api')
+  assertStopped(root, 'app')
+})
+
+it('Case #3: foreign listeners on API port or App port fail fast with role-specific conflicts and stay running', async () => {
+  const foreignApi = createServer((socket) => socket.destroy())
+  const busyApiPort = await listen(foreignApi)
+  const freeAppPort = await freeLoopbackPort()
+  try {
+    const apiBusyRoot = createFullStackServeFixture({
+      apiPort: busyApiPort,
+      appPort: freeAppPort,
+    })
+    const apiRes = await runCheckLocal(apiBusyRoot, {
+      steps: ['serve'],
+      ready: `http://localhost:${freeAppPort}/`,
+      run: 'node -e "process.exit(0)"',
+    })
+    if ('error' in apiRes) throw new Error(apiRes.error)
+    expect(apiRes.ok).toBe(false)
+    expect(apiRes.results[0]?.errors.join('\n')).toContain(
+      `Port ${busyApiPort} required by service "api" is already in use by another process.`,
+    )
+    expect(existsSync(join(apiBusyRoot, 'api.pid'))).toBe(false)
+    expect(existsSync(join(apiBusyRoot, 'app.pid'))).toBe(false)
+    expect(foreignApi.listening).toBe(true)
+  } finally {
+    await close(foreignApi)
+  }
+
+  const foreignApp = createServer((socket) => socket.destroy())
+  const busyAppPort = await listen(foreignApp)
+  const freeApiPort = await freeLoopbackPort()
+  try {
+    const appBusyRoot = createFullStackServeFixture({
+      apiPort: freeApiPort,
+      appPort: busyAppPort,
+    })
+    const appRes = await runCheckLocal(appBusyRoot, {
+      steps: ['serve'],
+      ready: `http://localhost:${freeApiPort}/health/ready`,
+      run: 'node -e "process.exit(0)"',
+    })
+    if ('error' in appRes) throw new Error(appRes.error)
+    expect(appRes.ok).toBe(false)
+    expect(appRes.results[0]?.errors.join('\n')).toContain(
+      `Port ${busyAppPort} required by service "app" is already in use by another process.`,
+    )
+    expect(existsSync(join(appBusyRoot, 'api.pid'))).toBe(false)
+    expect(existsSync(join(appBusyRoot, 'app.pid'))).toBe(false)
+    expect(foreignApp.listening).toBe(true)
+  } finally {
+    await close(foreignApp)
+  }
+})
+
+it('Case #6: supervised child exiting mid-assertion aborts assertion immediately and surfaces crash plus server log', async () => {
+  const apiPort = await freeLoopbackPort()
+  const appPort = await freeLoopbackPort()
+  const root = createFullStackServeFixture({
+    apiPort,
+    appPort,
+    crashApiDuringAssertionMs: 120,
+  })
+  writeFileSync(
+    join(root, 'slow-assert.cjs'),
+    `
+    const fs = require('node:fs')
+    fs.writeFileSync('assertion.pid', String(process.pid))
+    fs.writeFileSync('assertion-started.txt', '1')
+    setTimeout(() => { console.log('should have been aborted'); process.exit(0) }, 15000)
+  `,
+  )
+
+  const startedAt = Date.now()
+  const res = await runServeCheck(
+    {
+      dir: root,
+      command: 'unused',
+      ready: new URL(`http://127.0.0.1:${appPort}/`),
+      run: 'node slow-assert.cjs',
+      projectKind: 'full-stack',
+      services: [
+        {
+          role: 'api',
+          dir: join(root, 'api'),
+          command: 'npm run -- dev',
+          port: apiPort,
+          readyPath: '/health/ready',
+          dependsOn: [],
+          portEnv: ['PORT', 'API_PORT'],
+        },
+        {
+          role: 'app',
+          dir: join(root, 'app'),
+          command: 'npm run -- dev',
+          port: appPort,
+          readyPath: '/',
+          dependsOn: ['api'],
+          portEnv: ['VITE_PORT', 'APP_PORT'],
+          upstreamEnv: { api: 'VITE_API_PROXY_TARGET' },
+          proxyReadyPath: '/health/ready',
+        },
+      ],
+    },
+    new AbortController().signal,
+  )
+  const elapsedMs = Date.now() - startedAt
+  expect(res.error).toBeDefined()
+  expect(res.error?.message).toContain('Service "api"')
+  expect(res.error?.message).toContain('during the assertion')
+  expect(res.log).toContain('FATAL_API_CRASH_DURING_ASSERTION')
+  expect(res.diagnostic).toContain('FATAL_API_CRASH_DURING_ASSERTION')
+  expect(res.snapshot.state).toBe('failed')
+  expect(res.snapshot.apiStatus).toBe('down')
+  expect(elapsedMs).toBeLessThan(5_000)
+  assertStopped(root, 'api')
+  assertStopped(root, 'app')
+  assertStopped(root, 'assertion')
+})
+
+it('ephemeral PORT=0 + MLCL_RUNTIME_DESCRIPTOR handoff passes bound API origin into downstream App without bind-and-close race', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'mlcl-serve-ephemeral-'))
+  roots.push(root)
+  mkdirSync(join(root, 'api'), { recursive: true })
+  mkdirSync(join(root, 'app'), { recursive: true })
+
+  writeFileSync(
+    join(root, 'api', 'server.cjs'),
+    `
+    const http = require('node:http')
+    const fs = require('node:fs')
+    const path = require('node:path')
+    const rootDir = path.resolve(__dirname, '..')
+    fs.writeFileSync(path.join(rootDir, 'api.pid'), String(process.pid))
+    if (process.env.PORT !== '0') {
+      console.error('Expected PORT=0, got ' + process.env.PORT)
+      process.exit(2)
+    }
+    const server = http.createServer((req, res) => {
+      if (req.url === '/health/ready') {
+        res.writeHead(200, { 'content-type': 'application/json' })
+        res.end(JSON.stringify({ ready: true }))
+        return
+      }
+      res.writeHead(200, { 'content-type': 'application/json' })
+      res.end(JSON.stringify({ source: 'ephemeral-api' }))
+    })
+    server.listen(0, '127.0.0.1', () => {
+      const port = server.address().port
+      const dest = process.env.MLCL_RUNTIME_DESCRIPTOR
+      const tmp = dest + '.' + process.pid + '.tmp'
+      fs.writeFileSync(tmp, JSON.stringify({
+        role: 'api',
+        pid: process.pid,
+        port,
+        origin: 'http://127.0.0.1:' + port,
+        readyPath: '/health/ready',
+      }))
+      fs.renameSync(tmp, dest)
+    })
+  `,
+  )
+
+  // App intentionally ignores MLCL_RUNTIME_DESCRIPTOR and uses stdout fallback to verify both paths.
+  writeFileSync(
+    join(root, 'app', 'server.cjs'),
+    `
+    const http = require('node:http')
+    const fs = require('node:fs')
+    const path = require('node:path')
+    const rootDir = path.resolve(__dirname, '..')
+    fs.writeFileSync(path.join(rootDir, 'app.pid'), String(process.pid))
+    const upstream = process.env.VITE_API_PROXY_TARGET
+    const server = http.createServer(async (req, res) => {
+      if (req.url === '/') {
+        res.writeHead(200, { 'content-type': 'text/html' })
+        res.end('<h1>ephemeral app</h1>')
+        return
+      }
+      const r = await fetch(upstream + req.url)
+      res.writeHead(r.status, { 'content-type': 'application/json' })
+      res.end(await r.text())
+    })
+    server.listen(0, '127.0.0.1', () => {
+      const port = server.address().port
+      console.log('Local:   http://127.0.0.1:' + port + '/')
+    })
+  `,
+  )
+
+  writeFileSync(
+    join(root, 'assert.cjs'),
+    `
+    const assert = require('node:assert/strict')
+    assert(process.env.MLCL_API_URL && process.env.MLCL_API_URL.startsWith('http://127.0.0.1:'))
+    assert(process.env.MLCL_APP_URL && process.env.MLCL_APP_URL.startsWith('http://127.0.0.1:'))
+    assert.notEqual(process.env.MLCL_API_URL, process.env.MLCL_APP_URL)
+    assert.equal(process.env.MLCL_SERVE_URL, process.env.MLCL_APP_URL + '/')
+    fetch(process.env.MLCL_APP_URL + '/api/ping').then(async (r) => {
+      assert.equal(r.status, 200)
+      assert.deepEqual(await r.json(), { source: 'ephemeral-api' })
+      console.log('ephemeral handoff passed')
+    })
+  `,
+  )
+
+  const res = await runServeCheck(
+    {
+      dir: root,
+      command: 'unused',
+      ready: new URL('http://127.0.0.1:1/'),
+      run: 'node assert.cjs',
+      projectKind: 'full-stack',
+      targetRole: 'app',
+      services: [
+        {
+          role: 'api',
+          dir: join(root, 'api'),
+          command: 'node server.cjs',
+          port: 'ephemeral',
+          readyPath: '/health/ready',
+          dependsOn: [],
+          portEnv: ['PORT', 'API_PORT'],
+        },
+        {
+          role: 'app',
+          dir: join(root, 'app'),
+          command: 'node server.cjs',
+          port: 'ephemeral',
+          readyPath: '/',
+          dependsOn: ['api'],
+          portEnv: ['VITE_PORT', 'APP_PORT'],
+          upstreamEnv: { api: 'VITE_API_PROXY_TARGET' },
+          proxyReadyPath: '/health/ready',
+        },
+      ],
+    },
+    new AbortController().signal,
+  )
+
+  expect(res.error).toBeUndefined()
+  expect(res.log).toContain('ephemeral handoff passed')
+  expect(res.snapshot.state).toBe('ready')
+  expect(res.snapshot.apiStatus).toBe('ready')
+  expect(res.snapshot.appStatus).toBe('ready')
+  const apiSnap = res.snapshot.services.find((s) => s.role === 'api')
+  const appSnap = res.snapshot.services.find((s) => s.role === 'app')
+  expect(apiSnap?.port).toBeGreaterThan(0)
+  expect(apiSnap?.pid).toBeGreaterThan(0)
+  expect(appSnap?.port).toBeGreaterThan(0)
+  expect(apiSnap?.port).not.toBe(appSnap?.port)
+  assertStopped(root, 'api')
+  assertStopped(root, 'app')
 })

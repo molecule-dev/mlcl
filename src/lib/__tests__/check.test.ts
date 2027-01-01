@@ -5107,4 +5107,50 @@ console.log(' Tests  1 passed (1)');
       expect(appStep?.rerunReason).toBe('Package source changed: app/src/Home.tsx')
     }
   })
+
+  it('Wave 37B: plans full-stack serve via RuntimePlan without swapping App onto API port 4000 and defaults requireOk to true', () => {
+    const root = fixtureDir({
+      'package.json': JSON.stringify({
+        name: 'blog-fullstack',
+        workspaces: ['api', 'app'],
+        scripts: {
+          dev: 'concurrently -k -n api,app npm:dev:api npm:dev:app',
+          'dev:api': 'npm run dev --workspace=api',
+          'dev:app': 'npm run dev --workspace=app',
+          start: 'npm run start --workspace=api',
+        },
+      }),
+      'api/package.json': JSON.stringify({
+        name: 'blog-api',
+        scripts: { dev: 'tsx src/server.ts' },
+      }),
+      'app/package.json': JSON.stringify({ name: 'blog-app', scripts: { dev: 'vite' } }),
+    })
+
+    const { steps } = planCheckSteps(discoverPackages(root), {
+      budgetMs: BUDGET,
+      steps: ['serve'],
+      serve: {
+        ready: new URL('http://localhost:4000/health/ready'),
+        run: 'curl -sf "$MLCL_SERVE_URL"',
+      },
+    })
+    const serveStep = steps.find((step) => step.kind === 'serve')
+    expect(serveStep).toBeDefined()
+    expect(serveStep?.kind).toBe('serve')
+    if (serveStep?.kind === 'serve') {
+      expect(serveStep.requireOk).toBe(true)
+      expect(serveStep.targetRole).toBe('api')
+      expect(serveStep.projectKind).toBe('full-stack')
+      expect(serveStep.services).toHaveLength(2)
+      const apiSvc = serveStep.services?.find((svc) => svc.role === 'api')
+      const appSvc = serveStep.services?.find((svc) => svc.role === 'app')
+      expect(apiSvc?.port).toBe(4000)
+      expect(apiSvc?.readyPath).toBe('/health/ready')
+      expect(appSvc?.port).toBe(3000)
+      expect(appSvc?.dependsOn).toEqual(['api'])
+      expect(appSvc?.upstreamEnv).toEqual({ api: 'VITE_API_PROXY_TARGET' })
+      expect(appSvc?.proxyReadyPath).toBe('/health/ready')
+    }
+  })
 })

@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'crypto'
-import { appendFileSync, existsSync, readFileSync } from 'fs'
+import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } from 'fs'
 import http from 'http'
 import { dirname, join, resolve } from 'path'
 
@@ -285,12 +285,40 @@ export const create = async (port: number = resolvePort(process.env.PORT)) => {
   }>('@molecule/api-realtime')
   if (realtime?.hasProvider()) realtime.getProvider().attachHttpServer?.(listener)
 
-  listener.listen(port, () => {
-    lifecycle?.markReady()
-    console.log(`Server running on port ${port}`)
+  await new Promise<void>((resolveListen, rejectListen) => {
+    const onError = (error: Error) => {
+      listener.off('listening', onListening)
+      rejectListen(error)
+    }
+    const onListening = () => {
+      listener.off('error', onError)
+      const address = listener.address()
+      const actualPort = typeof address === 'object' && address ? address.port : port
+      lifecycle?.markReady()
+      const descriptorPath = process.env.MLCL_RUNTIME_DESCRIPTOR?.trim()
+      if (descriptorPath) {
+        const descriptorTmp = `${descriptorPath}.${process.pid}.tmp`
+        writeFileSync(
+          descriptorTmp,
+          JSON.stringify({
+            role: 'api',
+            pid: process.pid,
+            port: actualPort,
+            origin: `http://127.0.0.1:${actualPort}`,
+            readyPath: '/health/ready',
+          }),
+        )
+        renameSync(descriptorTmp, descriptorPath)
+      }
+      console.log(`Server running on port ${actualPort}`)
+      resolveListen()
+    }
+    listener.once('error', onError)
+    listener.once('listening', onListening)
+    listener.listen(port)
   })
 
-  return app
+  return listener
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

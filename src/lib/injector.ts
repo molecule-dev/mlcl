@@ -5973,8 +5973,8 @@ function generateServerContentHeuristic(
       : `import { randomUUID } from 'crypto'`,
     fw.serverImport,
     isExpress
-      ? `import { appendFileSync, existsSync, readFileSync } from 'fs'`
-      : `import { appendFileSync, existsSync } from 'fs'`,
+      ? `import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } from 'fs'`
+      : `import { appendFileSync, existsSync, renameSync, writeFileSync } from 'fs'`,
     `import http from 'http'`,
     `import https from 'https'`,
     `import { createRequire } from 'module'`,
@@ -6563,27 +6563,58 @@ function generateServerContentHeuristic(
   lines.push(`    }`)
   lines.push(`  }`)
   lines.push(``)
-  lines.push(`  const listener = server.listen(listenPort, () => {`)
-  if (hasLifecycle) {
-    lines.push(`    lifecycle.markReady()`)
-  }
-  const startedMessage = `\`Started \${${envRead('NODE_ENV')} || 'development'} \${${envRead('HTTPS')} ? 'HTTPS' : 'HTTP'} server on port \${listenPort}.\``
-  const startedOneLine = `    ${logInfo}(${startedMessage})`
-  if (startedOneLine.length <= PRETTIER_PRINT_WIDTH) {
-    lines.push(startedOneLine)
-  } else {
-    lines.push(`    ${logInfo}(`)
-    lines.push(`      ${startedMessage},`)
-    lines.push(`    )`)
-  }
-  lines.push(`  })`)
-  lines.push(``)
+  lines.push(`  const listener = server.listen(listenPort)`)
   if (hasLifecycle) {
     lines.push(`  // Signal handlers are installed before any request is served, so a SIGTERM`)
     lines.push(`  // arriving during boot still drains instead of killing the process mid-boot.`)
     lines.push(`  lifecycle.attachServer(listener)`)
-    lines.push(``)
   }
+  lines.push(``)
+  lines.push(`  await new Promise<void>((resolveListen, rejectListen) => {`)
+  lines.push(`    const onError = (error: Error) => {`)
+  lines.push(`      listener.off('listening', onListening)`)
+  lines.push(`      rejectListen(error)`)
+  lines.push(`    }`)
+  lines.push(`    const onListening = () => {`)
+  lines.push(`      listener.off('error', onError)`)
+  lines.push(`      const address = listener.address()`)
+  lines.push(
+    `      const actualPort = typeof address === 'object' && address ? address.port : listenPort`,
+  )
+  if (hasLifecycle) {
+    lines.push(`      lifecycle.markReady()`)
+  }
+  lines.push(`      const descriptorPath = process.env.MLCL_RUNTIME_DESCRIPTOR?.trim()`)
+  lines.push(`      if (descriptorPath) {`)
+  lines.push(`        const descriptorTmp = \`\${descriptorPath}.\${process.pid}.tmp\``)
+  lines.push(`        const protocol = ${envRead('HTTPS')} ? 'https' : 'http'`)
+  lines.push(`        writeFileSync(`)
+  lines.push(`          descriptorTmp,`)
+  lines.push(`          JSON.stringify({`)
+  lines.push(`            role: 'api',`)
+  lines.push(`            pid: process.pid,`)
+  lines.push(`            port: actualPort,`)
+  lines.push(`            origin: \`\${protocol}://127.0.0.1:\${actualPort}\`,`)
+  lines.push(`            readyPath: '/health/ready',`)
+  lines.push(`          }),`)
+  lines.push(`        )`)
+  lines.push(`        renameSync(descriptorTmp, descriptorPath)`)
+  lines.push(`      }`)
+  const startedMessage = `\`Started \${${envRead('NODE_ENV')} || 'development'} \${${envRead('HTTPS')} ? 'HTTPS' : 'HTTP'} server on port \${actualPort}.\``
+  const startedOneLine = `      ${logInfo}(${startedMessage})`
+  if (startedOneLine.length <= PRETTIER_PRINT_WIDTH) {
+    lines.push(startedOneLine)
+  } else {
+    lines.push(`      ${logInfo}(`)
+    lines.push(`        ${startedMessage},`)
+    lines.push(`      )`)
+  }
+  lines.push(`      resolveListen()`)
+  lines.push(`    }`)
+  lines.push(`    listener.once('error', onError)`)
+  lines.push(`    listener.once('listening', onListening)`)
+  lines.push(`  })`)
+  lines.push(``)
   lines.push(`  return server`)
   lines.push(`}`)
   lines.push(``)

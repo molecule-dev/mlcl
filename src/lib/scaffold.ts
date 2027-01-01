@@ -106,6 +106,11 @@ import {
   requirePackageByRole,
 } from './registry.js'
 import { renderBaseResourceContracts } from './resource-contracts.js'
+import {
+  createApiRuntimePlan,
+  createFullStackRuntimePlan,
+  createStaticRuntimePlan,
+} from './runtime-plan.js'
 import { scaffoldNodeEngineManifests } from './scaffold-node-range.js'
 import {
   DEFAULT_TAILWIND_CSS_IMPORTS,
@@ -2822,6 +2827,17 @@ export async function useFullStackDevScript(projectRoot: string): Promise<void> 
     ...(pkg.devDependencies ?? {}),
     concurrently: CONCURRENTLY_VERSION,
   })
+  const existingMolecule =
+    pkg.molecule && typeof pkg.molecule === 'object' && !Array.isArray(pkg.molecule)
+      ? (pkg.molecule as Record<string, unknown>)
+      : {}
+  if (!existingMolecule.runtime) {
+    pkg.molecule = {
+      ...existingMolecule,
+      projectType: existingMolecule.projectType ?? 'full-stack',
+      runtime: createFullStackRuntimePlan(),
+    }
+  }
   await writeGuarded(packageJsonPath, JSON.stringify(pkg, null, 2) + '\n')
 }
 
@@ -4164,6 +4180,7 @@ export async function createApiProject(
       apiFramework,
       ...(runtime ? { apiRuntime } : {}),
       ...(selectedFeatures.length ? { selectedFeatures } : {}),
+      runtime: createApiRuntimePlan(),
     },
   }
 
@@ -4605,6 +4622,13 @@ export async function createFullStackProject(
     },
     devDependencies: { concurrently: CONCURRENTLY_VERSION },
     ...(Object.keys(npmOverrides).length > 0 ? { overrides: npmOverrides } : {}),
+    molecule: {
+      projectType: 'full-stack',
+      framework,
+      apiFramework,
+      ...(apiRuntime ? { apiRuntime } : {}),
+      runtime: createFullStackRuntimePlan(),
+    },
   }
 
   await writeFile(
@@ -4866,6 +4890,7 @@ export async function createStaticNodeProject(
       projectType: 'static',
       framework: 'none',
       devServer: 'script',
+      runtime: createStaticRuntimePlan(),
     },
     scripts: {
       dev: 'tsx watch --clear-screen=false --exclude dist --exclude ".dist-*" --exclude ".dist-staging-*" --exclude ".cache" --exclude ".*-cache" --exclude test-results --exclude playwright-report src/dev.ts',

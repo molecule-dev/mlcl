@@ -1,8 +1,10 @@
 // @vitest-environment node
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import type { Server as HttpServer } from 'node:http'
+import { createServer as createNetServer } from 'node:net'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { dirname, join } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import * as prettier from 'prettier'
 import ts from 'typescript'
@@ -10,6 +12,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { synthesizeProjectFiles } from '../injector.js'
 import { loadRegistry } from '../registry.js'
+import { parseRuntimeDescriptor } from '../runtime-plan.js'
 
 const dirs: string[] = []
 
@@ -123,5 +126,138 @@ describe('generated server.ts optional dev-only seed hook', () => {
       deps,
     )
     expect(existsSync(marker)).toBe(true)
+  })
+
+  it('awaits server listening, marks lifecycle ready, rejects EADDRINUSE, and atomically emits MLCL_RUNTIME_DESCRIPTOR in generated server.ts and server.ts.tpl', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'mlcl-server-listen-'))
+    dirs.push(dir)
+    const files = await synthesizeProjectFiles(
+      [],
+      [
+        '@molecule/api-database-sqlite',
+        '@molecule/api-config-dotenv',
+        '@molecule/api-process-lifecycle',
+        '@molecule/api-process-lifecycle-express',
+      ],
+      dir,
+      loadRegistry(),
+      'express',
+    )
+    const serverOp = files.find((f) => f.targetPath.endsWith('src/server.ts'))
+    expect(serverOp?.content).toBeDefined()
+    const source = serverOp!.content!
+
+    // Generated listening boundary and descriptor block must stay 100% Prettier-clean.
+    const listenStart = source.indexOf('  const listener = server.listen(listenPort)')
+    const listenEnd = source.indexOf('  return server', listenStart)
+    expect(listenStart).toBeGreaterThan(-1)
+    expect(listenEnd).toBeGreaterThan(listenStart)
+    const listenBlock = source.slice(listenStart, listenEnd)
+    expect(
+      await prettier.check(`async function _check() {\n${listenBlock.trimEnd()}\n}\n`, {
+        semi: false,
+        singleQuote: true,
+        trailingComma: 'all',
+        printWidth: 100,
+        filepath: join(dir, 'src/server.ts'),
+      }),
+    ).toBe(true)
+    expect(source).toContain('MLCL_RUNTIME_DESCRIPTOR')
+    expect(source).toContain('renameSync(descriptorTmp, descriptorPath)')
+    expect(source.indexOf('lifecycle.attachServer(listener)')).toBeLessThan(
+      source.indexOf('await new Promise<void>((resolveListen, rejectListen)'),
+    )
+
+    // Verify server.ts.tpl carries the matching listening boundary and descriptor emission.
+    const tplPath = join(
+      dirname(fileURLToPath(import.meta.url)),
+      '..',
+      '..',
+      '..',
+      'templates',
+      'api',
+      'server.ts.tpl',
+    )
+    const tpl = readFileSync(tplPath, 'utf8')
+    expect(tpl).toContain('MLCL_RUNTIME_DESCRIPTOR')
+    expect(tpl).toContain('renameSync(descriptorTmp, descriptorPath)')
+    expect(tpl).toContain('return listener')
+    expect(tpl).not.toContain('\u2014')
+    expect(
+      await prettier.check(tpl, {
+        semi: false,
+        singleQuote: true,
+        trailingComma: 'all',
+        printWidth: 100,
+        filepath: join(dir, 'src/server.ts'),
+      }),
+    ).toBe(true)
+
+    // Execute the exact listening promise block from generated server.ts on PORT=0 and occupied port.
+    const harnessTs = [
+      'import http from "node:http"',
+      'import { renameSync, writeFileSync } from "node:fs"',
+      'export async function runListenBlock(listenPort: number, events: string[]) {',
+      '  const server = http.createServer((_req, res) => res.end("ok"))',
+      '  const lifecycle = {',
+      '    attachServer: () => { events.push("attachServer") },',
+      '    markReady: () => { events.push("markReady") },',
+      '  }',
+      '  const getConfig = (k: string) => process.env[k]',
+      '  const logger = { info: () => {} }',
+      listenBlock,
+      '  return server',
+      '}',
+    ].join('\n')
+    const { outputText } = ts.transpileModule(harnessTs, {
+      compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+    })
+    const harnessFile = join(dir, 'listen-harness.mjs')
+    writeFileSync(harnessFile, outputText)
+    const { runListenBlock } = (await import(pathToFileURL(harnessFile).href)) as {
+      runListenBlock: (listenPort: number, events: string[]) => Promise<HttpServer>
+    }
+
+    const descriptorPath = join(dir, 'runtime.descriptor.json')
+    const prevDesc = process.env.MLCL_RUNTIME_DESCRIPTOR
+    process.env.MLCL_RUNTIME_DESCRIPTOR = descriptorPath
+    let boundServer: HttpServer | undefined
+    try {
+      const events: string[] = []
+      boundServer = await runListenBlock(0, events)
+      expect(boundServer.listening).toBe(true)
+      expect(events).toEqual(['attachServer', 'markReady'])
+      expect(existsSync(descriptorPath)).toBe(true)
+      const desc = parseRuntimeDescriptor(readFileSync(descriptorPath, 'utf8'))
+      const addr = boundServer.address()
+      const expectedPort = typeof addr === 'object' && addr ? addr.port : -1
+      expect(desc).toEqual({
+        role: 'api',
+        pid: process.pid,
+        port: expectedPort,
+        origin: `http://127.0.0.1:${expectedPort}`,
+        readyPath: '/health/ready',
+      })
+    } finally {
+      if (prevDesc === undefined) delete process.env.MLCL_RUNTIME_DESCRIPTOR
+      else process.env.MLCL_RUNTIME_DESCRIPTOR = prevDesc
+      if (boundServer) {
+        await new Promise<void>((resolve) => boundServer!.close(() => resolve()))
+      }
+    }
+
+    // Binding an already-occupied port must reject create() with EADDRINUSE.
+    const blocker = createNetServer()
+    await new Promise<void>((resolve, reject) => {
+      blocker.once('error', reject)
+      blocker.listen(0, '127.0.0.1', resolve)
+    })
+    try {
+      const blockerAddr = blocker.address()
+      const busyPort = typeof blockerAddr === 'object' && blockerAddr ? blockerAddr.port : 0
+      await expect(runListenBlock(busyPort, [])).rejects.toThrow(/EADDRINUSE/)
+    } finally {
+      await new Promise<void>((resolve) => blocker.close(() => resolve()))
+    }
   })
 })

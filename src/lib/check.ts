@@ -75,7 +75,14 @@ import {
   formatBoundedInstallDepsCommand,
   type PlaywrightLaunchDiagnostic,
   runServeCheck,
+  type ServeServiceSpec,
 } from './check-serve.js'
+import {
+  matchReadyTarget,
+  resolveProjectRuntimePlan,
+  type RuntimeProjectKind,
+  type ServiceRole,
+} from './runtime-plan.js'
 
 export {
   type BrowserReadinessDeps,
@@ -236,6 +243,9 @@ interface ServeCheckStep extends CheckStepCommand {
   requireOk?: boolean
   extraEnv?: Record<string, string>
   readyTimeoutMs?: number
+  services?: ServeServiceSpec[]
+  targetRole?: ServiceRole
+  projectKind?: RuntimeProjectKind
 }
 
 interface PreflightBrowserCheckStep extends CheckStepCommand {
@@ -306,10 +316,11 @@ export interface PlanCheckOptions {
     ready: URL
     run: string
     start?: string
-    apiPort?: number
     dir?: string
     requireOk?: boolean
     extraEnv?: Record<string, string>
+    ephemeral?: boolean
+    smoke?: boolean
   }
   /** Optional skip reason when smoke mode was requested but no start/preview script exists. */
   smokeSkipReason?: string
@@ -1346,81 +1357,157 @@ export function planCheckSteps(
   if (wanted.has('serve') && options.smokeSkipReason && !options.serve) {
     skip('serve', 'serve', options.smokeSkipReason)
   } else if (wanted.has('serve') && root && options.serve) {
-    const { ready, run, start, apiPort, dir: serveDir, requireOk, extraEnv } = options.serve
+    const {
+      ready,
+      run,
+      start,
+      dir: serveDir,
+      requireOk,
+      extraEnv,
+      ephemeral,
+      smoke,
+    } = options.serve
     const targetDir = serveDir ?? root.dir
     const targetPkg = packages.find((pkg) => pkg.dir === targetDir) ?? root
-    const script = start ?? (Object.hasOwn(targetPkg.scripts, 'start') ? 'start' : 'dev')
-    const port = ready.port || '80'
+    const runtimePlan = resolveProjectRuntimePlan(root.dir, {
+      packages,
+      ...(start ? { startScript: start } : {}),
+    })
+    const matched = matchReadyTarget(runtimePlan, ready)
+    const readyPort = Number(ready.port || 80)
     const host = ready.hostname || '127.0.0.1'
-    const inferredEnv: Record<string, string> = {}
-    if (!root.runtime && !root.go && !root.python && !members.some((member) => member.go)) {
+    const isNonNodeSingleRuntime = Boolean(
+      root.python ||
+      root.go ||
+      root.runtime === 'php' ||
+      root.runtime === 'ruby' ||
+      root.runtime === 'elixir' ||
+      root.runtime === 'rust',
+    )
+    const useMultiServicePlan =
+      !smoke &&
+      !isNonNodeSingleRuntime &&
+      runtimePlan.services.length > 1 &&
+      (!start || start === 'dev')
+
+    let services: ServeServiceSpec[]
+    let stepCommand: string
+    const stepRequireOk = requireOk ?? true
+    let mergedExtraEnv = extraEnv
+
+    if (isNonNodeSingleRuntime) {
+      const only = runtimePlan.services[0]!
+      const resolvedCommand = only.command.replace(/\$\{PORT\}/g, String(readyPort))
+      stepCommand = resolvedCommand
+      services = [
+        {
+          role: only.role,
+          dir: only.dir ? resolve(root.dir, only.dir) : targetDir,
+          command: resolvedCommand,
+          port: ephemeral ? 'ephemeral' : readyPort,
+          readyPath: matched.readyPath,
+          dependsOn: [],
+          host,
+          portEnv: only.portEnv ?? ['PORT'],
+          targetReadyUrl: ready,
+          ...(extraEnv ? { env: extraEnv } : {}),
+        },
+      ]
+    } else if (useMultiServicePlan) {
+      const effectiveApiReadyPath =
+        matched.role === 'api'
+          ? matched.readyPath
+          : (runtimePlan.services.find((svc) => svc.role === 'api')?.readyPath ?? '/health/ready')
+      services = runtimePlan.services.map((svc) => {
+        const isTarget = svc.role === matched.role
+        const svcDir = svc.dir ? resolve(root.dir, svc.dir) : root.dir
+        const svcPort: number | 'ephemeral' = ephemeral
+          ? 'ephemeral'
+          : isTarget
+            ? readyPort
+            : svc.port
+        return {
+          role: svc.role,
+          dir: svcDir,
+          command: svc.command,
+          port: svcPort,
+          readyPath: isTarget ? matched.readyPath : svc.readyPath,
+          dependsOn: [...svc.dependsOn],
+          host,
+          ...(svc.mountPath ? { mountPath: svc.mountPath } : {}),
+          ...(svc.portEnv ? { portEnv: [...svc.portEnv] } : {}),
+          ...(svc.upstreamEnv ? { upstreamEnv: { ...svc.upstreamEnv } } : {}),
+          ...(svc.dependsOn.length > 0
+            ? { proxyReadyPath: svc.proxyReadyPath ?? effectiveApiReadyPath }
+            : {}),
+          ...(isTarget ? { targetReadyUrl: ready } : {}),
+        }
+      })
+      stepCommand = services.map((svc) => svc.command).join(' & ')
+    } else {
+      const script = start ?? (Object.hasOwn(targetPkg.scripts, 'start') ? 'start' : 'dev')
+      const portStr = ephemeral ? '0' : String(readyPort)
+      const inferredEnv: Record<string, string> = {}
       if (script === 'preview') {
-        inferredEnv.PORT = port
-        inferredEnv.VITE_PREVIEW_PORT = port
+        inferredEnv.PORT = portStr
+        inferredEnv.VITE_PREVIEW_PORT = portStr
         inferredEnv.HOST = host
         inferredEnv.VITE_HOST = host
         inferredEnv.VITE_OPEN = 'false'
       } else if (script === 'dev') {
-        const hasNodeApi = members.some((member) => member.rel === 'api' && !member.runtime)
-        const hasApp = members.some((member) => member.rel === 'app')
-        if (hasNodeApi && hasApp && apiPort) {
-          inferredEnv.PORT = String(apiPort)
-          inferredEnv.VITE_API_PROXY_TARGET = `http://127.0.0.1:${apiPort}`
-          inferredEnv.VITE_PORT = port
-          inferredEnv.VITE_HOST = host
-          inferredEnv.VITE_OPEN = 'false'
-        } else {
-          inferredEnv.PORT = port
-          inferredEnv.VITE_PORT = port
-          inferredEnv.HOST = host
-          inferredEnv.VITE_HOST = host
-          inferredEnv.VITE_OPEN = 'false'
-        }
+        inferredEnv.PORT = portStr
+        inferredEnv.VITE_PORT = portStr
+        inferredEnv.HOST = host
+        inferredEnv.VITE_HOST = host
+        inferredEnv.VITE_OPEN = 'false'
       } else if (script === 'start') {
-        inferredEnv.PORT = port
+        inferredEnv.PORT = portStr
         inferredEnv.HOST = host
       }
+      mergedExtraEnv =
+        extraEnv || Object.keys(inferredEnv).length > 0
+          ? { ...inferredEnv, ...extraEnv }
+          : undefined
+      stepCommand = `npm run -- ${shellWord(script)}`
+      const portEnv =
+        script === 'preview'
+          ? ['PORT', 'VITE_PREVIEW_PORT']
+          : script === 'dev'
+            ? (matched.service.portEnv ?? ['PORT', 'VITE_PORT'])
+            : (matched.service.portEnv ?? ['PORT'])
+      services = [
+        {
+          role: matched.role,
+          dir: targetDir,
+          command: stepCommand,
+          port: ephemeral ? 'ephemeral' : readyPort,
+          readyPath: matched.readyPath,
+          dependsOn: [],
+          host,
+          ...(matched.service.mountPath ? { mountPath: matched.service.mountPath } : {}),
+          portEnv,
+          targetReadyUrl: ready,
+          ...(mergedExtraEnv ? { env: mergedExtraEnv } : {}),
+        },
+      ]
     }
-    const mergedExtraEnv =
-      extraEnv || Object.keys(inferredEnv).length > 0 ? { ...inferredEnv, ...extraEnv } : undefined
+
     const step: ServeCheckStep = {
       kind: 'serve',
       name: 'serve',
       dir: targetDir,
-      command: root.python
-        ? `uv run --locked --env-file .env uvicorn app:app --no-access-log --host 127.0.0.1 --port ${Number(ready.port || 80)}`
-        : `npm run -- ${shellWord(script)}`,
+      command: stepCommand,
       timeoutMs: options.budgetMs,
       logPath: logDir('serve'),
       ready,
       run,
-      ...(requireOk ? { requireOk: true } : {}),
+      requireOk: stepRequireOk,
+      services,
+      targetRole: matched.role,
+      projectKind: runtimePlan.projectKind,
       ...(mergedExtraEnv ? { extraEnv: mergedExtraEnv } : {}),
     }
-    if (root.runtime === 'php') {
-      step.command = `php -S 127.0.0.1:${Number(port)} -t public public/index.php`
-      step.requireOk = true
-    } else if (root.runtime === 'ruby') {
-      step.command = `bundle exec puma -b tcp://127.0.0.1:${Number(port)} config.ru`
-      step.requireOk = true
-    } else if (root.go) {
-      step.command = `PORT=${port} GOWORK=off go run -buildvcs=false .`
-      step.requireOk = true
-    } else if (members.some((member) => member.go)) {
-      const pickedApiPort = apiPort ? `PORT=${apiPort} ` : ''
-      step.command = `${pickedApiPort}VITE_PORT=${port} VITE_HOST=127.0.0.1 VITE_OPEN=false GOWORK=off ${step.command}`
-      step.requireOk = true
-    }
     steps.push(step)
-  }
-
-  if (root?.runtime === 'elixir') {
-    const serve = steps.find((step) => step.kind === 'serve')
-    if (serve) serve.command = 'mix phx.server'
-  }
-  if (root?.runtime === 'rust') {
-    const serve = steps.find((step) => step.kind === 'serve')
-    if (serve) serve.command = 'cargo run --locked'
   }
 
   return { steps, skipped }
@@ -6861,6 +6948,24 @@ async function defaultGoServeInput(input: CheckInput): Promise<CheckInput> {
   return { ...input, ready, run: `node -e ${shellWord(assertion)} ${shellWord(String(ready))}` }
 }
 
+function targetSupportsRuntimeDescriptor(projectRoot: string, targetDir: string): boolean {
+  const candidates = [
+    join(targetDir, 'dist', 'server.js'),
+    join(targetDir, 'src', 'server.ts'),
+    join(projectRoot, 'api', 'dist', 'server.js'),
+    join(projectRoot, 'api', 'src', 'server.ts'),
+  ]
+  for (const file of candidates) {
+    if (!existsSync(file)) continue
+    try {
+      if (readFileSync(file, 'utf8').includes('MLCL_RUNTIME_DESCRIPTOR')) return true
+    } catch (_error) {
+      // Ignore unreadable candidates.
+    }
+  }
+  return false
+}
+
 async function defaultSmokeServeOptions(
   projectRoot: string,
   packages: readonly CheckPackage[],
@@ -6883,7 +6988,9 @@ async function defaultSmokeServeOptions(
   if (!targetPkg || !script) {
     return { skipReason: 'no start or preview script for production smoke' }
   }
-  const port = await availableLoopbackPort()
+  const useEphemeral =
+    script === 'start' && targetSupportsRuntimeDescriptor(projectRoot, targetPkg.dir)
+  const port = useEphemeral ? 1 : await availableLoopbackPort()
   const readyPath = script === 'start' && hasApi ? '/health' : '/'
   const ready = new URL(`http://127.0.0.1:${port}${readyPath}`)
   const pageUrl = new URL(`http://127.0.0.1:${port}/`)
@@ -6930,7 +7037,9 @@ async function defaultSmokeServeOptions(
   }
 
   const assertion = [
-    'const [readyUrl, pageUrl, pwPkgJson, pwEntry, browserName, skipNote, checkPage] = process.argv.slice(1);',
+    'const [readyUrlArg, pageUrlArg, pwPkgJson, pwEntry, browserName, skipNote, checkPage] = process.argv.slice(1);',
+    'const readyUrl = process.env.MLCL_SERVE_URL || readyUrlArg;',
+    'const pageUrl = process.env.MLCL_SERVE_URL ? new URL("/", process.env.MLCL_SERVE_URL).href : pageUrlArg;',
     '(async () => {',
     '  const r = await fetch(readyUrl);',
     '  if (!r.ok) { console.error("HTTP " + r.status + " at " + readyUrl); process.exit(1); }',
@@ -7009,13 +7118,19 @@ async function defaultSmokeServeOptions(
       start: script,
       dir: targetPkg.dir,
       requireOk: true,
+      ephemeral: useEphemeral,
+      smoke: true,
       extraEnv: {
         NODE_ENV: 'production',
         ...(script === 'start' && hasFrontend && process.env.SERVE_STATIC === undefined
           ? { SERVE_STATIC: '1' }
           : {}),
-        PORT: String(port),
-        VITE_PREVIEW_PORT: String(port),
+        ...(useEphemeral
+          ? {}
+          : {
+              PORT: String(port),
+              VITE_PREVIEW_PORT: String(port),
+            }),
         HOST: '127.0.0.1',
         VITE_HOST: '127.0.0.1',
         VITE_OPEN: 'false',
@@ -7036,9 +7151,11 @@ async function resolveIsolatedE2EEnv(
   }
   if (existsSync(sandboxMarkerPath ?? '/etc/mol/app-root')) return { env: {} }
 
-  const hasApi = packages.some((pkg) => pkg.rel === 'api' && !pkg.runtime)
-  const hasApp = packages.some((pkg) => pkg.rel === 'app')
-  const isFullStackNode = hasApi && hasApp
+  const plan = resolveProjectRuntimePlan(root, { packages })
+  const isFullStackNode =
+    plan.projectKind === 'full-stack' &&
+    packages.some((pkg) => pkg.rel === 'api' && !pkg.runtime && !pkg.go) &&
+    packages.some((pkg) => pkg.rel === 'app')
   const host = process.env.VITE_HOST?.trim() || process.env.HOST?.trim() || '127.0.0.1'
 
   if (isFullStackNode) {
@@ -7078,16 +7195,18 @@ async function resolveIsolatedE2EEnv(
     }
   }
 
-  const isStaticNode =
-    resolve(step.dir) === resolve(root) &&
-    (existsSync(join(root, 'src', 'dev.ts')) || existsSync(join(root, 'src', 'build.ts')))
+  const isStaticNode = plan.projectKind === 'static' && resolve(step.dir) === resolve(root)
   if (isStaticNode) {
-    const rawPort = process.env.APP_PORT?.trim() || process.env.PORT?.trim()
+    const rawPort =
+      process.env.PLAYWRIGHT_STATIC_PORT?.trim() ||
+      process.env.APP_PORT?.trim() ||
+      process.env.PORT?.trim()
     const port = rawPort ? Number(rawPort) : await availableLoopbackPort()
     return {
       env: {
         PORT: String(port),
         APP_PORT: String(port),
+        PLAYWRIGHT_STATIC_PORT: String(port),
         HOST: host,
         MLCL_CHECK_ISOLATED_E2E: '1',
         MOL_E2E_ISOLATED: '1',
@@ -7238,15 +7357,6 @@ export async function runCheckLocal(
         return { error: 'Go APIs start with go run .; omit --start.' }
       }
       serve = resolved
-      const isFullStackNode =
-        packages.some((pkg) => pkg.rel === 'api' && !pkg.runtime) &&
-        packages.some((pkg) => pkg.rel === 'app')
-      const rootPkg = packages.find((pkg) => pkg.rel === '.')
-      const effectiveScript =
-        serve.start ?? (rootPkg && Object.hasOwn(rootPkg.scripts, 'start') ? 'start' : 'dev')
-      if ((fullStackGo || (isFullStackNode && effectiveScript === 'dev')) && !process.env.PORT) {
-        serve.apiPort = await availableDistinctPort(Number(serve.ready.port || '80'))
-      }
     }
   }
   if (serve && !packages.some((pkg) => pkg.rel === '.')) {

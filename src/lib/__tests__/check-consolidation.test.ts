@@ -1091,4 +1091,106 @@ describe('Wave 28 L4: consolidated check_project verification path', () => {
     expect(cleanPass).not.toContain('Invalidated:')
     expect(cleanPass).not.toContain('\u2014')
   })
+
+  it('Wave 37B: resolves isolated static-node E2E env with PLAYWRIGHT_STATIC_PORT and supports PORT=0 MLCL_RUNTIME_DESCRIPTOR smoke', async () => {
+    const externalDir = mkdtempSync(join(tmpdir(), 'mlcl-w37b-static-e2e-'))
+    tempDirs.push(externalDir)
+    const envOut = join(externalDir, 'static-e2e-env.json')
+
+    const staticRoot = makeFixture({
+      'package.json': JSON.stringify({
+        name: 'static-e2e-demo',
+        molecule: { projectType: 'static', framework: 'none' },
+        scripts: {
+          dev: 'tsx src/dev.ts',
+          'test:e2e': 'node e2e-runner.cjs',
+        },
+      }),
+      'src/dev.ts': 'export {}\n',
+      'playwright.config.ts': 'export default {}\n',
+      'e2e-runner.cjs': `
+        const fs = require('node:fs')
+        fs.writeFileSync(${JSON.stringify(envOut)}, JSON.stringify({
+          PORT: process.env.PORT,
+          APP_PORT: process.env.APP_PORT,
+          PLAYWRIGHT_STATIC_PORT: process.env.PLAYWRIGHT_STATIC_PORT,
+          MLCL_CHECK_ISOLATED_E2E: process.env.MLCL_CHECK_ISOLATED_E2E,
+          MOL_E2E_ISOLATED: process.env.MOL_E2E_ISOLATED,
+        }))
+        console.log('  1 passed (0.1s)')
+      `,
+    })
+
+    const savedKeys = ['PORT', 'APP_PORT', 'PLAYWRIGHT_STATIC_PORT', 'APP_BASE'] as const
+    const saved: Record<string, string | undefined> = {}
+    for (const k of savedKeys) {
+      saved[k] = process.env[k]
+      delete process.env[k]
+    }
+    try {
+      const e2eRes = await runCheckLocal(
+        staticRoot,
+        { steps: ['e2e'] },
+        { budgetMs: 30_000, sandboxMarkerPath: join(externalDir, 'no-sandbox') },
+      )
+      if ('error' in e2eRes) throw new Error(e2eRes.error)
+      expect(e2eRes.ok, e2eRes.report).toBe(true)
+      const captured = JSON.parse(readFileSync(envOut, 'utf8')) as Record<string, string>
+      expect(Number(captured.PORT)).toBeGreaterThan(0)
+      expect(captured.APP_PORT).toBe(captured.PORT)
+      expect(captured.PLAYWRIGHT_STATIC_PORT).toBe(captured.PORT)
+      expect(captured.MLCL_CHECK_ISOLATED_E2E).toBe('1')
+      expect(captured.MOL_E2E_ISOLATED).toBe('1')
+    } finally {
+      for (const k of savedKeys) {
+        if (saved[k] === undefined) delete process.env[k]
+        else process.env[k] = saved[k]
+      }
+    }
+
+    // Smoke mode uses OS-assigned PORT=0 + MLCL_RUNTIME_DESCRIPTOR when server emits descriptor.
+    const observedPortFile = join(externalDir, 'smoke-descriptor-port.txt')
+    const smokeRoot = makeFixture({
+      'package.json': JSON.stringify({
+        name: 'descriptor-smoke-demo',
+        scripts: { start: 'node dist/server.js' },
+      }),
+      'dist/server.js': `
+        const http = require('node:http')
+        const fs = require('node:fs')
+        if (process.env.PORT !== '0') {
+          console.error('Expected PORT=0 for descriptor-capable smoke server, got ' + process.env.PORT)
+          process.exit(3)
+        }
+        const server = http.createServer((_req, res) => {
+          res.writeHead(200, { 'content-type': 'text/html' })
+          res.end('<h1>ephemeral smoke ok</h1>')
+        })
+        server.listen(0, '127.0.0.1', () => {
+          const port = server.address().port
+          fs.writeFileSync(${JSON.stringify(observedPortFile)}, String(port))
+          const dest = process.env.MLCL_RUNTIME_DESCRIPTOR
+          if (dest) {
+            const tmp = dest + '.' + process.pid + '.tmp'
+            fs.writeFileSync(tmp, JSON.stringify({
+              role: 'api',
+              pid: process.pid,
+              port,
+              origin: 'http://127.0.0.1:' + port,
+              readyPath: '/',
+            }))
+            fs.renameSync(tmp, dest)
+          }
+        })
+      `,
+    })
+    const smokeRes = await runCheckLocal(
+      smokeRoot,
+      { steps: ['serve'], smoke: true },
+      { budgetMs: 30_000 },
+    )
+    if ('error' in smokeRes) throw new Error(smokeRes.error)
+    expect(smokeRes.ok, smokeRes.report).toBe(true)
+    expect(Number(readFileSync(observedPortFile, 'utf8'))).toBeGreaterThan(0)
+  })
 })

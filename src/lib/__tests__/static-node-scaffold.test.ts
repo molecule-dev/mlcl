@@ -12,7 +12,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs'
-import { createServer as createHttpServer, type Server } from 'node:http'
+import type { Server } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -75,7 +75,12 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as {
       name: string
       type: string
-      molecule: { projectType: string; framework: string; devServer: string }
+      molecule: {
+        projectType: string
+        framework: string
+        devServer: string
+        runtime?: Record<string, unknown>
+      }
       scripts: Record<string, string>
       dependencies: Record<string, string>
       devDependencies: Record<string, string>
@@ -87,6 +92,21 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       projectType: 'static',
       framework: 'none',
       devServer: 'script',
+      runtime: {
+        version: 1,
+        projectKind: 'static',
+        services: [
+          {
+            role: 'static',
+            command: 'npm run dev',
+            port: 4173,
+            readyPath: '/',
+            mountPath: '/',
+            dependsOn: [],
+            portEnv: ['PORT', 'APP_PORT'],
+          },
+        ],
+      },
     })
     expect(pkg.scripts).toMatchObject({
       dev: 'tsx watch --clear-screen=false --exclude dist --exclude ".dist-*" --exclude ".dist-staging-*" --exclude ".cache" --exclude ".*-cache" --exclude test-results --exclude playwright-report src/dev.ts',
@@ -255,6 +275,9 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     expect(pwConfig).toContain('PLAYWRIGHT_BASE_URL')
     expect(pwConfig).toContain('BASE_URL')
     expect(pwConfig).toContain('baseURL: resolveBaseURL(externalBase, serverUrl, site.basePath)')
+    expect(pwConfig).not.toContain('execFileSync')
+    expect(pwConfig).not.toContain('resolveIsolatedPort')
+    expect(pwConfig).not.toContain('\u2014')
     const smokeSpec = readFileSync(join(dir, 'e2e', 'smoke.spec.ts'), 'utf8')
     expect(smokeSpec).toContain("const response = await page.goto('./')")
     expect(smokeSpec).toContain('expect(response?.status() ?? 200).toBeLessThan(400)')
@@ -275,7 +298,6 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
 
     const pwConfigSrc = readFileSync(join(dir, 'playwright.config.ts'), 'utf8')
     const ts = await import('typescript')
-    const childProcessMod = await import('node:child_process')
     const loadConfig = async (
       env: Record<string, string | undefined>,
     ): Promise<{
@@ -290,10 +312,14 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       const envKeys = [
         'BASE_PATH',
         'PORT',
+        'APP_PORT',
         'APP_BASE',
         'PLAYWRIGHT_BASE_URL',
         'BASE_URL',
         'PLAYWRIGHT_STATIC_PORT',
+        'MLCL_CHECK_ISOLATED_E2E',
+        'MOL_E2E_ISOLATED',
+        'MLCL_CHECK_BUILT',
         'MOL_E2E_PROVIDER',
       ]
       const saved: Record<string, string | undefined> = {}
@@ -323,7 +349,6 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
           }
         } = {}
         new Function('require', 'exports', outputText)((spec: string) => {
-          if (spec === 'node:child_process') return childProcessMod
           if (spec === '@playwright/test') {
             return { defineConfig: (cfg: unknown) => cfg, devices: { 'Desktop Chrome': {} } }
           }
@@ -370,32 +395,42 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     expect(baseUrlCfg.use?.baseURL).toBe('http://127.0.0.1:5050/docs/')
     expect(baseUrlCfg.webServer).toBeUndefined()
 
-    // Stale running preview occupying the preferred port forces an isolated ephemeral port
-    // with reuseExistingServer: false instead of reusing the stale external preview.
-    const stalePreview = createHttpServer((_req, res) => {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
-      res.end('<!doctype html><html><body><h1>Stale External Preview</h1></body></html>')
+    // Isolated E2E runs select a deterministic non-racy port distinct from the live preview port
+    // without spawning a bind-and-close socket probe, and preserve explicit supervisor ports
+    // (PLAYWRIGHT_STATIC_PORT / APP_PORT) and MLCL_CHECK_BUILT.
+    const isolatedCfg = await loadConfig({
+      PORT: '4173',
+      BASE_PATH: '/handbook/',
+      MLCL_CHECK_ISOLATED_E2E: '1',
+      MLCL_CHECK_BUILT: '1',
     })
-    await new Promise<void>((res, rej) => {
-      stalePreview.once('error', rej)
-      stalePreview.listen(0, '127.0.0.1', () => res())
+    expect(isolatedCfg.webServer).toBeDefined()
+    expect(isolatedCfg.webServer?.reuseExistingServer).toBe(false)
+    expect(isolatedCfg.webServer?.command).toBe('npx tsx src/dev.ts --no-watch')
+    expect(isolatedCfg.webServer?.env?.PORT).toBeDefined()
+    expect(isolatedCfg.webServer?.env?.PORT).not.toBe('4173')
+    expect(Number(isolatedCfg.webServer?.env?.PORT)).toBeGreaterThanOrEqual(49_152)
+    expect(isolatedCfg.use?.baseURL).toBe(
+      `http://127.0.0.1:${isolatedCfg.webServer?.env?.PORT}/handbook/`,
+    )
+    expect(isolatedCfg.webServer?.url).toBe(isolatedCfg.use?.baseURL)
+
+    const supervisorAssignedCfg = await loadConfig({
+      PORT: '4173',
+      APP_PORT: '52345',
+      BASE_PATH: '/handbook/',
+      MLCL_CHECK_ISOLATED_E2E: '1',
     })
-    try {
-      const addr = stalePreview.address()
-      if (!addr || typeof addr === 'string') throw new Error('Expected TCP port for stale preview')
-      const busyPort = String(addr.port)
-      const isolatedCfg = await loadConfig({ PORT: busyPort, BASE_PATH: '/handbook/' })
-      expect(isolatedCfg.webServer).toBeDefined()
-      expect(isolatedCfg.webServer?.reuseExistingServer).toBe(false)
-      expect(isolatedCfg.webServer?.env?.PORT).toBeDefined()
-      expect(isolatedCfg.webServer?.env?.PORT).not.toBe(busyPort)
-      expect(isolatedCfg.use?.baseURL).toBe(
-        `http://127.0.0.1:${isolatedCfg.webServer?.env?.PORT}/handbook/`,
-      )
-      expect(isolatedCfg.webServer?.url).toBe(isolatedCfg.use?.baseURL)
-    } finally {
-      await new Promise<void>((res) => stalePreview.close(() => res()))
-    }
+    expect(supervisorAssignedCfg.webServer?.env?.PORT).toBe('52345')
+    expect(supervisorAssignedCfg.use?.baseURL).toBe('http://127.0.0.1:52345/handbook/')
+
+    const inheritedWorkerCfg = await loadConfig({
+      PORT: '4173',
+      PLAYWRIGHT_STATIC_PORT: '53456',
+      BASE_PATH: '/handbook/',
+    })
+    expect(inheritedWorkerCfg.webServer?.env?.PORT).toBe('53456')
+    expect(inheritedWorkerCfg.use?.baseURL).toBe('http://127.0.0.1:53456/handbook/')
 
     const originAppBase = await loadConfig({
       BASE_PATH: '/blog/',
@@ -2176,7 +2211,7 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
         renderPost: async ({ defaultRender }: { defaultRender: () => Promise<string> | string }) =>
           (await defaultRender()).replace(
             '</body>',
-            '<section id="main">Main</section><a href="#main">Jump</a><a href="/my%20docs/">Home</a></body>',
+            '<section id="r20-section">Section</section><a href="#r20-section">Jump</a><a href="#main">Main</a><a href="/my%20docs/">Home</a></body>',
           ),
       },
     )
@@ -2273,7 +2308,7 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
         renderPost: async ({ defaultRender }: { defaultRender: () => Promise<string> | string }) =>
           (await defaultRender()).replace(
             '</body>',
-            '<section id="main">Main</section><a href="#main">Jump</a><a href="/my%20docs/">Home</a></body>',
+            '<section id="r20-section">Section</section><a href="#r20-section">Jump</a><a href="#main">Main</a><a href="/my%20docs/">Home</a></body>',
           ),
       },
     )
