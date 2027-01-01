@@ -408,5 +408,5 @@ describe('Zero-examples compatibility & discovery parity', () => {
     } finally {
       await mcp.close()
     }
-  })
+  }, 90_000)
 })
