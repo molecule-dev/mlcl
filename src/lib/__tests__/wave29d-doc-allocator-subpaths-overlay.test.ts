@@ -40,8 +40,9 @@ import {
   DOC_BATCH_HARD_MAX_CHARS,
   DOC_BATCH_SOFT_MAX_CHARS,
   DOC_SERIALIZED_BATCH_MAX_CHARS,
-  DOC_SERIALIZED_NORMAL_BATCH_MAX_CHARS,
   DOC_SERIALIZED_SINGLE_MAX_CHARS,
+  DOC_TRANSPORT_MAX_CHARS,
+  DOC_TRANSPORT_SERIALIZED_BYTES,
   MCP_BARE_CONTRACT_SERIALIZED_BYTES,
   MCP_BARE_CONTRACT_TARGET_CHARS,
   MCP_DETAILED_BATCH_EXPANDED_SERIALIZED_BYTES,
@@ -195,11 +196,11 @@ async function connectStdioMcp(): Promise<{
 
 describe('Wave 29d: Documentation Budget Allocator, Compact Envelope, Subpaths, Local Overlay, and MCP Integration', () => {
   it('(a) 5-package prospective batch includes all 5 runnable Quick Starts with compact envelope and zero triplication', async () => {
-    // Verify Wave 29d allowance formulas directly.
+    // Verify transport-bounded allowance defaults when max_chars is omitted and explicit cap enforcement.
     expect(computeDocItemAllowance({ prospective: true })).toBe(DOC_ALLOWANCE_BARE_PROSPECTIVE)
     expect(computeDocItemAllowance({})).toBe(DOC_ALLOWANCE_BARE_INSTALLED)
-    expect(computeDocItemAllowance({ symbols: ['A'] })).toBe(4_000)
-    expect(computeDocItemAllowance({ symbols: ['A', 'B', 'C'] })).toBe(5_200)
+    expect(computeDocItemAllowance({ symbols: ['A'] })).toBe(DOC_TRANSPORT_MAX_CHARS)
+    expect(computeDocItemAllowance({ symbols: ['A', 'B', 'C'] })).toBe(DOC_TRANSPORT_MAX_CHARS)
     expect(
       computeDocItemAllowance({ symbols: Array.from({ length: 12 }, (_, i) => `S${i}`) }),
     ).toBe(DOC_ALLOWANCE_MAX_PER_PACKAGE)
@@ -208,16 +209,16 @@ describe('Wave 29d: Documentation Budget Allocator, Compact Envelope, Subpaths, 
     )
     expect(computeDocItemAllowance({ search: ['retry'] })).toBe(DOC_ALLOWANCE_SECTION_OR_SEARCH)
     expect(computeDocItemAllowance({ fullView: true })).toBe(DOC_ALLOWANCE_MAX_PER_PACKAGE)
+    expect(computeDocItemAllowance({ symbols: ['A'], maxChars: 2_500 })).toBe(2_500)
 
     const fiveProspective = Array.from({ length: 5 }, () => ({ prospective: true }))
     const budget = resolveDocBatchBudgets(fiveProspective, undefined)
-    expect(budget.totalBudget).toBe(DOC_BATCH_SOFT_MAX_CHARS)
-    expect(budget.totalBudget).toBeLessThanOrEqual(DOC_BATCH_SOFT_MAX_CHARS)
-    expect(budget.serializedCap).toBe(DOC_SERIALIZED_NORMAL_BATCH_MAX_CHARS)
+    expect(budget.totalBudget).toBe(DOC_TRANSPORT_MAX_CHARS)
+    expect(budget.serializedCap).toBe(DOC_TRANSPORT_SERIALIZED_BYTES)
 
     const singleBudget = resolveDocBatchBudgets([{}], undefined)
-    expect(singleBudget.totalBudget).toBe(3_000)
-    expect(singleBudget.serializedCap).toBe(DOC_SERIALIZED_NORMAL_BATCH_MAX_CHARS)
+    expect(singleBudget.totalBudget).toBe(DOC_TRANSPORT_MAX_CHARS)
+    expect(singleBudget.serializedCap).toBe(DOC_TRANSPORT_SERIALIZED_BYTES)
     const fullSingleBudget = resolveDocBatchBudgets([{ fullView: true }], undefined)
     expect(fullSingleBudget.serializedCap).toBe(DOC_SERIALIZED_SINGLE_MAX_CHARS)
 
@@ -390,21 +391,18 @@ describe('Wave 29d: Documentation Budget Allocator, Compact Envelope, Subpaths, 
       undefined,
       { requiredFloors },
     )
-    // Wave 31: 5 targeted symbols across 5 packages stays compact <= 7,200 doc / 8,000 serialized
-    // by default (delivering all 5 complete declarations with 0 omissions), and expands up to
-    // 20,000 / 32,000 only on explicit continuation.
-    expect(budgets.expandedBatch).toBeUndefined()
-    expect(budgets.totalBudget).toBe(DOC_BATCH_SOFT_MAX_CHARS)
-    expect(budgets.serializedCap).toBe(8_000)
+    // Omitted max_chars uses the 100,000-char transport safety ceiling so all 5 targeted contracts
+    // deliver complete declarations with 0 omissions.
+    expect(budgets.totalBudget).toBe(DOC_TRANSPORT_MAX_CHARS)
+    expect(budgets.serializedCap).toBe(DOC_TRANSPORT_SERIALIZED_BYTES)
 
     const continuationBudgets = resolveDocBatchBudgets(
       contracts.map((c) => ({ symbols: c.symbols.filter((s) => s.requested).map((s) => s.name) })),
       undefined,
       { requiredFloors, explicitContinuation: true },
     )
-    expect(continuationBudgets.expandedBatch).toBe(true)
-    expect(continuationBudgets.totalBudget).toBe(20_000)
-    expect(continuationBudgets.serializedCap).toBe(32_000)
+    expect(continuationBudgets.totalBudget).toBe(DOC_TRANSPORT_MAX_CHARS)
+    expect(continuationBudgets.serializedCap).toBe(DOC_TRANSPORT_SERIALIZED_BYTES)
 
     const detailed = renderPackageContractsBatchDetailed(contracts, {
       maxChars: budgets.totalBudget,
@@ -438,14 +436,14 @@ describe('Wave 29d: Documentation Budget Allocator, Compact Envelope, Subpaths, 
     expect(bioEntry?.truncated).toBe(false)
     expect(bioEntry?.hasMoreReference).toBe(true)
 
-    // Heavy floor batch stays compact by default and expands to 24k/32k only on explicit continuation.
+    // Heavy floor batch uses transport safety ceilings cleanly whether or not explicitContinuation is set.
     const heavyFloors = [4_800, 4_800, 4_800, 4_800, 4_800]
     const defaultHeavy = resolveDocBatchBudgets(
       heavyFloors.map((requiredFloor, idx) => ({ symbols: [`Sym_${idx}`], requiredFloor })),
       undefined,
     )
     expect(defaultHeavy.totalBudget).toBe(DOC_BATCH_SOFT_MAX_CHARS)
-    expect(defaultHeavy.serializedCap).toBe(8_000)
+    expect(defaultHeavy.serializedCap).toBe(DOC_TRANSPORT_SERIALIZED_BYTES)
 
     const expanded = resolveDocBatchBudgets(
       heavyFloors.map((requiredFloor, idx) => ({ symbols: [`Sym_${idx}`], requiredFloor })),
@@ -1730,11 +1728,11 @@ describe('Wave 29d: Documentation Budget Allocator, Compact Envelope, Subpaths, 
     expect(formatted).not.toContain('\u2014')
   })
 
-  it('Wave 35 A1: adaptively expands detailed batches past 7.2K up to 16K/20K bytes when requiredFloor exceeds 7.2K, respects explicit smaller caps and 24K/32K continuations, and validates 8K vs 12K vs 16K coverage candidates', async () => {
+  it('Wave 35 A1: uses transport safety ceilings when max_chars is omitted, strictly enforces explicit smaller caps, and delivers >= 95% actionable fact coverage across 6-package detailed batches', async () => {
     if (!existsSync(DEPS_MARKER)) return
     const { resolveMcpDocBudgets } = await import('../../../mcp/src/server.js')
 
-    // 1. Exact formula check: detailed batch whose required floors exceed 7,200 expands adaptively.
+    // 1. Omitted max_chars uses the 100,000-char / 100,000-byte transport safety ceiling.
     const detailed3 = normalizePackageDocRequests([
       { name: '@acme/inv-ledger', symbols: ['createEntry', 'listEntries'] },
       { name: '@acme/cron-jobs', symbols: ['scheduleJob', 'cancelJob'] },
@@ -1742,40 +1740,34 @@ describe('Wave 29d: Documentation Budget Allocator, Compact Envelope, Subpaths, 
     ])
     const floors = [3_400, 3_600, 3_200]
     const expanded = resolveMcpDocBudgets(detailed3, undefined, { requiredFloors: floors })
-    const expectedSeparators = 7 * (detailed3.length - 1)
-    const expectedRequired = 3_400 + 3_600 + 3_200 + expectedSeparators
-    expect(expanded.expandedBatch).toBe(true)
-    expect(expanded.totalBudget).toBe(expectedRequired)
-    expect(expanded.serializedCap).toBe(MCP_DETAILED_BATCH_EXPANDED_SERIALIZED_BYTES)
+    expect(expanded.totalBudget).toBe(DOC_TRANSPORT_MAX_CHARS)
+    expect(expanded.serializedCap).toBe(DOC_TRANSPORT_SERIALIZED_BYTES)
 
-    // 2. Cap at 16,000 content / 20,000 serialized UTF-8 bytes when required floors exceed 16K.
+    // 2. Heavy 6-package batch uses transport ceiling without artificial 16K/20K down-clamping.
     const heavyDetailed = normalizePackageDocRequests(
       Array.from({ length: 6 }, (_, i) => ({
         name: `@acme/mod-${i}`,
         symbols: [`run_${i}`, `inspect_${i}`, `configure_${i}`],
       })),
     )
-    const capped16k = resolveMcpDocBudgets(heavyDetailed, undefined, {
+    const heavyDefault = resolveMcpDocBudgets(heavyDetailed, undefined, {
       requiredFloors: Array.from({ length: 6 }, () => 4_200),
     })
-    expect(capped16k.expandedBatch).toBe(true)
-    expect(capped16k.totalBudget).toBe(MCP_DETAILED_BATCH_EXPANDED_TARGET_CHARS)
-    expect(capped16k.serializedCap).toBe(MCP_DETAILED_BATCH_EXPANDED_SERIALIZED_BYTES)
+    expect(heavyDefault.totalBudget).toBe(DOC_TRANSPORT_MAX_CHARS)
+    expect(heavyDefault.serializedCap).toBe(DOC_TRANSPORT_SERIALIZED_BYTES)
 
-    // 3. Explicit smaller max_chars strictly limits BOTH content budget and serialized ceiling.
+    // 3. Explicit max_chars strictly limits BOTH content budget and serialized ceiling.
     const explicitSmaller = resolveMcpDocBudgets(detailed3, 6_000, { requiredFloors: floors })
     expect(explicitSmaller.totalBudget).toBe(6_000)
     expect(explicitSmaller.serializedCap).toBe(6_000)
-    expect(explicitSmaller.expandedBatch).toBeUndefined()
 
     const explicitMid = resolveMcpDocBudgets(heavyDetailed, 11_000, {
       requiredFloors: Array.from({ length: 6 }, () => 4_200),
     })
     expect(explicitMid.totalBudget).toBe(11_000)
     expect(explicitMid.serializedCap).toBe(11_000)
-    expect(explicitMid.expandedBatch).toBe(true)
 
-    // 4. Ordinary non-detailed bare batch NEVER expands past 7,200 / 8,000.
+    // 4. Bare batches and subpath batches also use transport safety limits when max_chars is omitted.
     const ordinaryBare = normalizePackageDocRequests([
       { name: '@acme/mod-a' },
       { name: '@acme/mod-b' },
@@ -1785,11 +1777,9 @@ describe('Wave 29d: Documentation Budget Allocator, Compact Envelope, Subpaths, 
     const ordinaryBudget = resolveMcpDocBudgets(ordinaryBare, undefined, {
       requiredFloors: [3_000, 3_000, 3_000, 3_000],
     })
-    expect(ordinaryBudget.totalBudget).toBeLessThanOrEqual(MCP_NORMAL_BATCH_TARGET_CHARS)
-    expect(ordinaryBudget.serializedCap).toBe(MCP_NORMAL_BATCH_SERIALIZED_BYTES)
-    expect(ordinaryBudget.expandedBatch).toBeUndefined()
+    expect(ordinaryBudget.totalBudget).toBe(DOC_TRANSPORT_MAX_CHARS)
+    expect(ordinaryBudget.serializedCap).toBe(DOC_TRANSPORT_SERIALIZED_BYTES)
 
-    // 5. Detailed subpath batch expands when subpath required floors exceed 7,200.
     const subpathBatch = normalizePackageDocRequests([
       { name: '@acme/site-core', subpath: './annotated' },
       { name: '@acme/ui-notes', subpath: './testing' },
@@ -1798,18 +1788,16 @@ describe('Wave 29d: Documentation Budget Allocator, Compact Envelope, Subpaths, 
     const subpathExpanded = resolveMcpDocBudgets(subpathBatch, undefined, {
       requiredFloors: [3_800, 3_400, 2_200],
     })
-    expect(subpathExpanded.expandedBatch).toBe(true)
-    expect(subpathExpanded.totalBudget).toBe(3_800 + 3_400 + 2_200 + 14)
-    expect(subpathExpanded.serializedCap).toBe(MCP_DETAILED_BATCH_EXPANDED_SERIALIZED_BYTES)
+    expect(subpathExpanded.totalBudget).toBe(DOC_TRANSPORT_MAX_CHARS)
+    expect(subpathExpanded.serializedCap).toBe(DOC_TRANSPORT_SERIALIZED_BYTES)
 
-    // 6. Explicit continuation preserves existing 24K / 32K ceilings verbatim.
-    const cont24k = resolveMcpDocBudgets(heavyDetailed, undefined, {
+    // 5. Explicit continuation stays bounded by transport safety ceiling.
+    const cont = resolveMcpDocBudgets(heavyDetailed, undefined, {
       requiredFloors: Array.from({ length: 6 }, () => 4_200),
       explicitContinuation: true,
     })
-    expect(cont24k.expandedBatch).toBe(true)
-    expect(cont24k.totalBudget).toBe(DOC_BATCH_HARD_MAX_CHARS)
-    expect(cont24k.serializedCap).toBe(DOC_SERIALIZED_BATCH_MAX_CHARS)
+    expect(cont.totalBudget).toBe(DOC_BATCH_HARD_MAX_CHARS)
+    expect(cont.serializedCap).toBe(DOC_SERIALIZED_BATCH_MAX_CHARS)
 
     // 7. Replay identical 6-package detailed requests against 8K, 12K, and 16K candidates and verify
     //    adaptive expansion reaches >= 95% actionable fact coverage at the smallest sufficient cap.

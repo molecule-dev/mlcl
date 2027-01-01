@@ -38,7 +38,7 @@ export const LIST_TEMPLATES_SLUG_DESCRIPTION =
   'Template slug: return its catalog (data model, API handlers, screens) to judge whether it fits'
 
 const WHEN = [
-  'Molecule (molecule.dev): @molecule/* JS/TS packages, new or existing, built with Molecule or not. Bonds: `setProvider`/`createProvider`->core. Check `src/resources/*.ts` & `src/bonds/` first; batch `search_packages` & `read_package_doc` (contract-first <=8 KB, <=20 KB detailed; `view: "types"`, `symbols`/`section`/`search`) over node_modules/@molecule/*.',
+  'Molecule (molecule.dev): @molecule/* JS/TS packages, new or existing, built with Molecule or not. Bonds: `setProvider`/`createProvider`->core. Check `src/resources/*.ts` & `src/bonds/` first; batch `search_packages` & `read_package_doc` (contract-first; `view: "types"`, `symbols`/`section`/`search`) over node_modules/@molecule/*.',
 ]
 
 const ADD =

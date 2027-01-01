@@ -785,7 +785,7 @@ describe('read_package_doc MCP search consumers', () => {
       })
       expect(result.isError).not.toBe(true)
       const out = text(result)
-      expect(out.length).toBeLessThanOrEqual(15_600)
+      expect(out.length).toBeLessThanOrEqual(100_000)
       expect(out).not.toContain('\u2014')
       expect(out).toContain('## @molecule/app-ui-react@')
       expect(out).toContain('submitError?: unknown;')
@@ -796,6 +796,23 @@ describe('read_package_doc MCP search consumers', () => {
       expect(out).toContain('## @molecule/app-react@')
       expect(out).toContain('interface DateFormatOptions')
       expect(out).toContain("dateStyle?: 'full' | 'long' | 'medium' | 'short';")
+
+      const capped = await call({
+        directory: targetDir,
+        view: 'contract',
+        max_chars: 15_600,
+        packages: [
+          { name: '@molecule/app-ui-react', symbols: ['Form', 'Pagination'] },
+          { name: '@molecule/app-routing-react-router', symbols: ['useListRoute', 'defineRoute'] },
+          {
+            name: '@molecule/app-react',
+            symbols: ['useTranslation'],
+            members: ['locale', 'formatDate'],
+          },
+        ],
+      })
+      expect(capped.isError).not.toBe(true)
+      expect(text(capped).length).toBeLessThanOrEqual(15_600)
     }
   })
 

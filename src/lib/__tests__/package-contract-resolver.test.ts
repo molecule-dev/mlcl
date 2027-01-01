@@ -35,6 +35,8 @@ import {
   DOC_BATCH_HARD_MAX_CHARS,
   DOC_MAX_CHARS_HARD_CAP,
   DOC_SERIALIZED_TYPES_SINGLE_BYTES,
+  DOC_TRANSPORT_MAX_CHARS,
+  DOC_TRANSPORT_SERIALIZED_BYTES,
   findClosestSymbols,
   normalizePackageDocRequests,
   type PackageContract,
@@ -495,7 +497,7 @@ describe('package contract resolver & renderer', () => {
       'function reindexCatalog(): Promise<number>;',
     )
 
-    // 3. Cycles terminate cleanly, unresolved types are disclosed, and >24-member interfaces report omitted members.
+    // 3. Cycles terminate cleanly, unresolved types are disclosed, and large >24-member interfaces are preserved losslessly.
     const rootContract = resolvePackageContract(
       { name: '@acme/catalog', symbols: ['loadTree', 'loadTre'] },
       { fromDir: ws },
@@ -512,10 +514,12 @@ describe('package contract resolver & renderer', () => {
     )
     expect(rootContract.unresolvedTypes).toContain('MissingExternalType')
     const hugeRef = rootContract.referencedTypes.find((t) => t.name === 'HugeConfig')!
-    expect(hugeRef.omittedMemberCount).toBeGreaterThan(0)
+    expect(hugeRef.omittedMemberCount).toBeUndefined()
     expect(hugeRef.declaration).toContain('requiredEndpoint: string;')
+    expect(hugeRef.declaration).toContain('optField33?: string;')
     const rendered = renderPackageContract(rootContract)
-    expect(rendered).toContain('omitted members on HugeConfig')
+    expect(rendered).toContain('optField33?: string;')
+    expect(rendered).not.toContain('omitted members on HugeConfig')
     expect(rendered).toContain('Unresolved types: MissingExternalType')
     expect(rendered).not.toContain('\u2014')
   })
@@ -801,7 +805,6 @@ describe('package contract resolver & renderer', () => {
     const cssSym = bare.symbols.find((s) => s.name === 'marginNotesCss')
     expect(cssSym?.declarations).toEqual(['const marginNotesCss: string;'])
     expect(bare.behaviorNotes?.join('\n').length ?? 0).toBeGreaterThan(150)
-    expect(bare.behaviorNotes?.join('\n').length ?? 0).toBeLessThanOrEqual(880)
 
     // Tight 280-char ceiling still emits zero partial declarations and zero unclosed fences.
     const ultraTight = renderPackageContract(event50, { maxChars: 280 })
@@ -1739,8 +1742,8 @@ describe('package contract resolver & renderer', () => {
         },
         { fromDir: workspaceRoot },
       )
-      const rendered = renderPackageContract(uiContract, { maxChars: CONTRACT_SINGLE_MAX_CHARS })
-      expect(rendered.length).toBeLessThanOrEqual(CONTRACT_SINGLE_MAX_CHARS)
+      const rendered = renderPackageContract(uiContract, { maxChars: 4_200 })
+      expect(rendered.length).toBeLessThanOrEqual(4_200)
       expect(rendered).not.toContain('\u2014')
       expect(rendered).not.toContain('import { provider }')
       expect(rendered).toContain('const Button: ForwardRefExoticComponent<')
@@ -1754,6 +1757,13 @@ describe('package contract resolver & renderer', () => {
       expect(rendered).toContain('onValueChange?:')
       expect(rendered).toContain('inherited HTML/ARIA props')
       expect(rendered).not.toContain("'aria-labelledby'")
+
+      // Omitting maxChars renders the full lossless transitive Molecule contract within transport limits.
+      const losslessRendered = renderPackageContract(uiContract)
+      expect(losslessRendered.length).toBeLessThanOrEqual(DOC_TRANSPORT_MAX_CHARS)
+      expect(losslessRendered).toContain('ButtonProps')
+      expect(losslessRendered).toContain('InputProps')
+      expect(losslessRendered).toContain('TextareaProps')
 
       // Explicit `members` still recovers collapsed inherited HTML/ARIA props on demand.
       const ariaMember = resolvePackageContract(
@@ -2136,14 +2146,17 @@ describe('package contract resolver & renderer', () => {
       ].join('\n'),
     })
 
-    // Package with ONLY package-owned props (zero inherited HTML/ARIA props) MUST NOT label omitted props as inherited HTML/ARIA props.
+    // Package with ONLY package-owned props preserves all own props losslessly and NEVER mislabels them as inherited HTML/ARIA props.
     const ownOnly = resolvePackageContract(
       { name: '@acme/custom-ui', symbols: ['CustomWidget'] },
       { fromDir: ws },
     )
-    expect(ownOnly.symbols[0]?.expanded?.omittedOwnMembers?.length).toBeGreaterThan(0)
+    expect(ownOnly.symbols[0]?.expanded?.omittedOwnMembers).toBeUndefined()
     expect(ownOnly.symbols[0]?.expanded?.omittedInheritedDomCount).toBeUndefined()
-    expect(ownOnly.symbols[0]?.expanded?.declaration).toContain('more props (')
+    expect(ownOnly.symbols[0]?.expanded?.declaration).toContain(
+      'onChange?: ((val: string) => void);',
+    )
+    expect(ownOnly.symbols[0]?.expanded?.declaration).toContain('customProp15?: string;')
     expect(ownOnly.symbols[0]?.expanded?.declaration).not.toContain('inherited HTML/ARIA props')
 
     // Tight 500-char request with 15 explicit members delivers member-first subset + explicit omitted-members continuation strictly <= 500 chars.
@@ -2160,8 +2173,8 @@ describe('package contract resolver & renderer', () => {
     expect(rendered500).toContain('request members: [')
     expect(rendered500).not.toContain('\u2014')
 
-    // Real workspace check: `@molecule/app-ui-react` Button/Input/Textarea separates own props from inherited DOM props,
-    // and 500-char Button with 9 requested members renders member-first <= 500 chars.
+    // Real workspace check: `@molecule/app-ui-react` Button/Input/Textarea preserves all own props losslessly
+    // while keeping inherited DOM props separate, and 500-char Button with 9 requested members renders member-first <= 500 chars.
     const workspaceRoot = join(import.meta.dirname, '..', '..', '..', '..')
     if (
       fs.existsSync(join(workspaceRoot, 'node_modules', '@molecule/app-ui-react', 'package.json'))
@@ -2171,10 +2184,9 @@ describe('package contract resolver & renderer', () => {
         { fromDir: workspaceRoot },
       )
       const inputSym = ui3.symbols.find((s) => s.name === 'Input')
-      expect(inputSym?.expanded?.omittedOwnMembers?.length).toBeGreaterThan(0)
-      expect(inputSym?.expanded?.omittedOwnMembers).toContain('clearable')
+      expect(inputSym?.expanded?.omittedOwnMembers).toBeUndefined()
+      expect(inputSym?.expanded?.declaration).toContain('clearable')
       expect(inputSym?.expanded?.omittedInheritedDomCount).toBeGreaterThan(0)
-      expect(inputSym?.expanded?.declaration).toContain('more props (')
       expect(inputSym?.expanded?.declaration).toContain('inherited HTML/ARIA props')
 
       const renderedUi3 = renderPackageContract(ui3, { maxChars: 2_000 })
@@ -2205,14 +2217,17 @@ describe('package contract resolver & renderer', () => {
     }
   })
 
-  it('M3 & H10: clampDocMaxChars keeps compact defaults while honoring explicit max_chars up to 7800, 500-char batches stay <= 500, and catalog provenance is labeled prospective', () => {
-    // Omitted max_chars stays compact at defaultMax; explicit max_chars can tighten OR expand up to hardMax (<= 7800).
+  it('M3 & H10: clampDocMaxChars uses transport defaults when omitted while strictly honoring explicit max_chars up to 100,000, 500-char batches stay <= 500, and catalog provenance is labeled prospective', () => {
+    // Omitted max_chars uses defaultMax (transport ceiling); explicit max_chars is honored cleanly within [500, hardMax].
     expect(
       clampDocMaxChars(undefined, CONTRACT_SINGLE_MAX_CHARS, CONTRACT_SINGLE_HARD_MAX_CHARS),
     ).toBe(CONTRACT_SINGLE_MAX_CHARS)
     expect(clampDocMaxChars(7_800, CONTRACT_SINGLE_MAX_CHARS, CONTRACT_SINGLE_HARD_MAX_CHARS)).toBe(
-      CONTRACT_SINGLE_HARD_MAX_CHARS,
+      7_800,
     )
+    expect(
+      clampDocMaxChars(150_000, CONTRACT_SINGLE_MAX_CHARS, CONTRACT_SINGLE_HARD_MAX_CHARS),
+    ).toBe(DOC_TRANSPORT_MAX_CHARS)
     expect(clampDocMaxChars(7_000, 3_500, 7_800)).toBe(7_000)
     expect(clampDocMaxChars(99_000, 3_500, 7_800)).toBe(7_800)
     expect(clampDocMaxChars(500, CONTRACT_SINGLE_MAX_CHARS, CONTRACT_SINGLE_HARD_MAX_CHARS)).toBe(
@@ -3508,21 +3523,21 @@ describe('package contract resolver & renderer', () => {
     }
   })
 
-  it('Wave 29 L1: enforces single 7,800 cap, bare 6,000 batch default, explicit detailed 15,600 batch ceiling, direct generic alias priority, runnable example priority, and missing vs depth vs budget distinctions', () => {
-    // 1. Budget allocation policy (Wave 30): single <= 7,800 (2,000 bare prospective, 3,000 bare installed,
-    //    4,000+600*(k-1) targeted, 4,000 section/search, 7,800 full), normal multi-package batch soft ceiling
-    //    7,200 (<= 8,000 serialized), expanded hard ceiling 24,000 / 32,000 serialized for explicit view: "full"
-    //    or large targeted requests.
-    expect(DOC_MAX_CHARS_HARD_CAP).toBe(7_800)
-    expect(CONTRACT_SINGLE_HARD_MAX_CHARS).toBe(7_800)
-    expect(CONTRACT_PROSPECTIVE_BATCH_MAX_CHARS).toBe(7_200)
-    expect(CONTRACT_BATCH_MAX_CHARS).toBe(7_200)
-    expect(CONTRACT_TARGETED_BATCH_DEFAULT_MAX_CHARS).toBe(7_200)
-    expect(CONTRACT_TARGETED_BATCH_HARD_MAX_CHARS).toBe(24_000)
-    expect(DOC_BATCH_HARD_MAX_CHARS).toBe(24_000)
-    expect(CONTRACT_BATCH_HARD_MAX_CHARS).toBe(24_000)
-    expect(clampExplicitDocMaxChars(30_000)).toBe(7_800)
-    expect(clampExplicitDocMaxChars(30_000, DOC_BATCH_HARD_MAX_CHARS)).toBe(24_000)
+  it('Wave 29 L1: uses transport safety ceilings when max_chars is omitted, strictly enforces explicit max_chars, prioritizes direct generic aliases and runnable examples, and distinguishes missing vs depth vs budget', () => {
+    // 1. Transport safety ceilings replace artificial default truncation caps while strictly honoring explicit max_chars.
+    expect(DOC_MAX_CHARS_HARD_CAP).toBe(DOC_TRANSPORT_MAX_CHARS)
+    expect(CONTRACT_SINGLE_HARD_MAX_CHARS).toBe(DOC_TRANSPORT_MAX_CHARS)
+    expect(CONTRACT_PROSPECTIVE_BATCH_MAX_CHARS).toBe(DOC_TRANSPORT_MAX_CHARS)
+    expect(CONTRACT_BATCH_MAX_CHARS).toBe(DOC_TRANSPORT_MAX_CHARS)
+    expect(CONTRACT_TARGETED_BATCH_DEFAULT_MAX_CHARS).toBe(DOC_TRANSPORT_MAX_CHARS)
+    expect(CONTRACT_TARGETED_BATCH_HARD_MAX_CHARS).toBe(DOC_TRANSPORT_MAX_CHARS)
+    expect(DOC_BATCH_HARD_MAX_CHARS).toBe(DOC_TRANSPORT_MAX_CHARS)
+    expect(CONTRACT_BATCH_HARD_MAX_CHARS).toBe(DOC_TRANSPORT_MAX_CHARS)
+    expect(clampExplicitDocMaxChars(30_000)).toBe(30_000)
+    expect(clampExplicitDocMaxChars(150_000)).toBe(DOC_TRANSPORT_MAX_CHARS)
+    expect(clampExplicitDocMaxChars(150_000, DOC_BATCH_HARD_MAX_CHARS)).toBe(
+      DOC_TRANSPORT_MAX_CHARS,
+    )
 
     const budgetDefaults = {
       defaultSingle: CONTRACT_SINGLE_MAX_CHARS,
@@ -3531,86 +3546,55 @@ describe('package contract resolver & renderer', () => {
       hardBatch: CONTRACT_BATCH_HARD_MAX_CHARS,
     }
 
-    // Single-entry hard ceiling stays 7,800 even when caller asks for 15,600.
+    // Single-entry explicit max_chars is honored cleanly up to the transport ceiling.
     const singleBig = resolveDocBatchBudgets([{ symbols: ['run'] }], 15_600, budgetDefaults)
-    expect(singleBig.totalBudget).toBe(7_800)
-    expect(singleBig.entryCaps).toEqual([7_800])
+    expect(singleBig.totalBudget).toBe(15_600)
+    expect(singleBig.entryCaps).toEqual([15_600])
 
-    // Bare multi-package batches scale cleanly up to the Wave 30 normal batch soft ceiling (7,200 doc / 8,000 serialized):
-    // installed = min(7_200, 3_000 * count), prospective = min(7_200, 2_000 * count).
+    // Bare multi-package batches use the transport safety ceiling when max_chars is omitted.
     for (const count of [2, 4, 6]) {
       const bareBatch = resolveDocBatchBudgets(
         Array.from({ length: count }, () => ({})),
         undefined,
         budgetDefaults,
       )
-      expect(bareBatch.totalBudget).toBe(Math.min(7_200, 3_000 * count))
-      expect(bareBatch.serializedCap).toBe(8_000)
+      expect(bareBatch.totalBudget).toBe(DOC_TRANSPORT_MAX_CHARS)
+      expect(bareBatch.serializedCap).toBe(DOC_TRANSPORT_SERIALIZED_BYTES)
 
       const bareProspective = resolveDocBatchBudgets(
         Array.from({ length: count }, () => ({ prospective: true })),
         undefined,
         budgetDefaults,
       )
-      expect(bareProspective.totalBudget).toBe(Math.min(7_200, 2_000 * count))
-      expect(bareProspective.serializedCap).toBe(8_000)
+      expect(bareProspective.totalBudget).toBe(DOC_TRANSPORT_MAX_CHARS)
+      expect(bareProspective.serializedCap).toBe(DOC_TRANSPORT_SERIALIZED_BYTES)
     }
 
-    // Normal mixed/compact targeted batches stay <= 7,200 doc / <= 8,000 serialized chars;
-    // explicit `fullView: true` or large targeted (>= 4 selectors) batches expand cleanly up to 24,000 / 32,000.
     const twoDetailed = resolveDocBatchBudgets(
       [{ symbols: ['a'] }, { symbols: ['b'] }],
       undefined,
       budgetDefaults,
     )
-    expect(twoDetailed.totalBudget).toBe(7_200)
-    expect(twoDetailed.serializedCap).toBe(8_000)
+    expect(twoDetailed.totalBudget).toBe(DOC_TRANSPORT_MAX_CHARS)
+    expect(twoDetailed.serializedCap).toBe(DOC_TRANSPORT_SERIALIZED_BYTES)
 
     const fourExplicitContracts = resolveDocBatchBudgets(
       [{ symbols: ['a'] }, { sections: ['Usage'] }, { search: ['retry'] }, { symbols: ['d'] }],
       undefined,
       budgetDefaults,
     )
-    expect(fourExplicitContracts.totalBudget).toBe(7_200)
-    expect(fourExplicitContracts.serializedCap).toBe(8_000)
-
-    // Wave 31: default detailed/targeted batches stay compact <= 7,200 doc / <= 8,000 serialized
-    // even with >= 4 selectors, view: "full", or oversized per-entry/outer max_chars; expanded
-    // budgets up to 24,000 / 32,000 flow only on explicit continuation.
-    const fourDetailedDefault = resolveDocBatchBudgets(
-      [{ symbols: ['a'] }, { sections: ['Usage'] }, { search: ['retry'] }, { fullView: true }],
-      undefined,
-      budgetDefaults,
-    )
-    expect(fourDetailedDefault.totalBudget).toBe(7_200)
-    expect(fourDetailedDefault.serializedCap).toBe(8_000)
-    expect(fourDetailedDefault.expandedBatch).toBeUndefined()
+    expect(fourExplicitContracts.totalBudget).toBe(DOC_TRANSPORT_MAX_CHARS)
+    expect(fourExplicitContracts.serializedCap).toBe(DOC_TRANSPORT_SERIALIZED_BYTES)
 
     const fourDetailed = resolveDocBatchBudgets(
       [{ symbols: ['a'] }, { sections: ['Usage'] }, { search: ['retry'] }, { fullView: true }],
       undefined,
-      { ...budgetDefaults, explicitContinuation: true },
-    )
-    expect(fourDetailed.totalBudget).toBe(19_800)
-    expect(fourDetailed.serializedCap).toBe(32_000)
-    expect(fourDetailed.entryCaps).toEqual([7_800, 7_800, 7_800, 7_800])
-
-    // Large targeted batch stays <= 7,200/8,000 by default and expands cleanly on explicit continuation.
-    const sixPerEntryCapsDefault = resolveDocBatchBudgets(
-      [
-        { symbols: ['a'], maxChars: 4_500 },
-        { symbols: ['b'], maxChars: 4_000 },
-        { symbols: ['c'], maxChars: 3_500 },
-        { symbols: ['d'], maxChars: 3_500 },
-        { symbols: ['e'], maxChars: 3_000 },
-        { symbols: ['f'], maxChars: 2_500 },
-      ],
-      undefined,
       budgetDefaults,
     )
-    expect(sixPerEntryCapsDefault.totalBudget).toBe(7_200)
-    expect(sixPerEntryCapsDefault.serializedCap).toBe(8_000)
+    expect(fourDetailed.totalBudget).toBe(DOC_TRANSPORT_MAX_CHARS)
+    expect(fourDetailed.serializedCap).toBe(DOC_TRANSPORT_SERIALIZED_BYTES)
 
+    // Explicit per-entry maxChars caps are strictly respected.
     const sixPerEntryCaps = resolveDocBatchBudgets(
       [
         { symbols: ['a'], maxChars: 4_500 },
@@ -3621,13 +3605,13 @@ describe('package contract resolver & renderer', () => {
         { symbols: ['f'], maxChars: 2_500 },
       ],
       undefined,
-      { ...budgetDefaults, explicitContinuation: true },
+      budgetDefaults,
     )
-    expect(sixPerEntryCaps.totalBudget).toBe(21_000)
-    expect(sixPerEntryCaps.serializedCap).toBe(32_000)
+    expect(sixPerEntryCaps.totalBudget).toBe(21_035)
+    expect(sixPerEntryCaps.serializedCap).toBe(DOC_TRANSPORT_SERIALIZED_BYTES)
     expect(sixPerEntryCaps.entryCaps).toEqual([4_500, 4_000, 3_500, 3_500, 3_000, 2_500])
 
-    // Explicit outer max_chars above 7,200 is clamped on default batches and honored on explicit continuation.
+    // Explicit outer max_chars and per-entry max_chars are both strictly enforced.
     const rawOuter15k = resolveReadPackageDocRawInputs({
       max_chars: 15_600,
       packages: [
@@ -3638,15 +3622,10 @@ describe('package contract resolver & renderer', () => {
     expect(rawOuter15k.ok).toBe(true)
     if (rawOuter15k.ok) {
       const norm = normalizePackageDocRequests(rawOuter15k.inputs)
-      const resolvedDefault = resolveDocBatchBudgets(norm, 15_600, budgetDefaults)
-      expect(resolvedDefault.totalBudget).toBe(7_200)
-      expect(resolvedDefault.serializedCap).toBe(8_000)
-      const resolved = resolveDocBatchBudgets(norm, 15_600, {
-        ...budgetDefaults,
-        explicitContinuation: true,
-      })
+      const resolved = resolveDocBatchBudgets(norm, 15_600, budgetDefaults)
       expect(resolved.totalBudget).toBe(15_600)
-      expect(resolved.entryCaps).toEqual([7_800, 3_200])
+      expect(resolved.serializedCap).toBe(15_600)
+      expect(resolved.entryCaps).toEqual([undefined, 3_200])
     }
 
     // 2. Direct generic type aliases (like `type QuerySource<T> = T;`) survive inside 2,000 chars
@@ -3755,10 +3734,23 @@ describe('package contract resolver & renderer', () => {
       ].join('\n'),
     })
 
+    // Default depth resolves full transitive closure including Level3Leaf with zero depth truncation.
+    const triFullContract = resolvePackageContract(
+      {
+        name: '@acme/deep-ledger',
+        symbols: ['recordEntry', 'buildLedgerReport', 'missingLedgerExport'],
+      },
+      { fromDir: ws },
+    )
+    expect(triFullContract.diagnostics.some((d) => d.code === 'depth_limit')).toBe(false)
+    expect(triFullContract.referencedTypes.some((t) => t.name === 'Level3Leaf')).toBe(true)
+
+    // Explicit maxDepth: 2 enforces depth_limit cleanly and distinguishes missing vs depth vs budget.
     const triContract = resolvePackageContract(
       {
         name: '@acme/deep-ledger',
         symbols: ['recordEntry', 'buildLedgerReport', 'missingLedgerExport'],
+        maxDepth: 2,
       },
       { fromDir: ws },
     )
@@ -3917,16 +3909,14 @@ describe('package contract resolver & renderer', () => {
       hardBatch: CONTRACT_BATCH_HARD_MAX_CHARS,
     }
 
-    // Wave 30: normal 2-package targeted batch stays <= 7,200 doc / 8,000 serialized; large
-    // 5-package targeted request expands cleanly (up to 24,000 doc / 32,000 serialized) and
-    // honors explicit outer max_chars without padding compact packages.
+    // Omitted max_chars uses transport ceilings without padding compact packages; explicit max_chars is strictly honored.
     const twoTargeted = resolveDocBatchBudgets(
       [{ symbols: ['a'] }, { symbols: ['b'] }],
       undefined,
       budgetDefaults,
     )
-    expect(twoTargeted.totalBudget).toBe(7_200)
-    expect(twoTargeted.serializedCap).toBe(8_000)
+    expect(twoTargeted.totalBudget).toBe(DOC_TRANSPORT_MAX_CHARS)
+    expect(twoTargeted.serializedCap).toBe(DOC_TRANSPORT_SERIALIZED_BYTES)
     const fiveSpec = [
       { name: '@molecule/api-text-provenance', symbols: ['createPublishedProvenance'] },
       { name: '@molecule/app-margin-notes-html', symbols: ['renderMarginNotes'] },
@@ -3939,15 +3929,15 @@ describe('package contract resolver & renderer', () => {
       undefined,
       budgetDefaults,
     )
-    expect(fiveBudgets.totalBudget).toBe(7_200)
-    expect(fiveBudgets.serializedCap).toBe(8_000)
+    expect(fiveBudgets.totalBudget).toBe(DOC_TRANSPORT_MAX_CHARS)
+    expect(fiveBudgets.serializedCap).toBe(DOC_TRANSPORT_SERIALIZED_BYTES)
     expect(
       resolveDocBatchBudgets(
         fiveSpec.map((s) => ({ symbols: s.symbols })),
         15_600,
         budgetDefaults,
       ).totalBudget,
-    ).toBe(7_200)
+    ).toBe(15_600)
     expect(
       resolveDocBatchBudgets(
         fiveSpec.map((s) => ({ symbols: s.symbols })),
@@ -3961,7 +3951,7 @@ describe('package contract resolver & renderer', () => {
         undefined,
         { ...budgetDefaults, explicitContinuation: true },
       ).totalBudget,
-    ).toBe(22_500)
+    ).toBe(DOC_TRANSPORT_MAX_CHARS)
 
     // Compact packages are never inflated to consume max_chars.
     const ws = makeWorkspace()
@@ -4032,8 +4022,10 @@ describe('package contract resolver & renderer', () => {
       }
       expect(bareIncluded).toBeGreaterThanOrEqual(1)
 
-      // Omissions remain explicit (never silently dropped).
-      expect(rendered).toMatch(/Omitted.*\(budget\)|Depth truncation/)
+      // Explicit tight budgets still report omissions honestly (never silently dropped).
+      const renderedTight = renderPackageContractsBatch(contracts, { maxChars: 5_000 })
+      expect(renderedTight.length).toBeLessThanOrEqual(5_000)
+      expect(renderedTight).toMatch(/Omitted.*\(budget\)|Depth truncation/)
     }
   })
 

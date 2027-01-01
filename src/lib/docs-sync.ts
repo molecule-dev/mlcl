@@ -16,7 +16,7 @@ import { CLI_COMMAND } from '#cli-command'
 import { ts } from 'ts-morph'
 
 import { createApiExtractionSession } from './api-extraction-session.js'
-import { type ExtractedModule, extractPackageApi } from './api-extractor.js'
+import { type ExtractedExport, type ExtractedModule, extractPackageApi } from './api-extractor.js'
 import {
   buildEntryPointIndex,
   type EntryPointIndexItem,
@@ -25,7 +25,53 @@ import {
 } from './docs-generator.js'
 import { stripFrameworkSuffix } from './features.js'
 import { formatGeneratedMarkdown } from './format.js'
+import { type PackageWiringInfo, stripCommentEmDashes, stripEmDashes } from './package-contract.js'
+import { planPackageWiring, wiringInfoFromPlan } from './package-wiring-plan.js'
 import type { Registry, RegistryEntry } from './schema.js'
+
+/** Summary of one public export in a generated machine-readable package contract artifact. */
+export interface PackageDocContractExport {
+  /** Exported identifier name. */
+  name: string
+  /** Export kind. */
+  kind: ExtractedExport['kind']
+  /** Compact signature text, when extracted. */
+  signature?: string
+  /** Complete TypeScript declaration text, when extracted. */
+  declaration?: string
+  /** Authored export description, when present. */
+  description?: string
+  /** Source file relative to `src/`, when owned by this package. */
+  sourceFile?: string
+  /** True when marked `@deprecated`. */
+  deprecated?: boolean
+}
+
+/**
+ * Structured machine-readable package contract emitted alongside README.md from the
+ * same `(ExtractedModule, RegistryEntry, PackageJson)` source so tooling never drifts
+ * from authored package documentation.
+ */
+export interface PackageDocContractArtifact {
+  /** Schema version for forward-compatible consumers. */
+  schemaVersion: 1
+  /** Package name, e.g. `@molecule/api-logger`. */
+  name: string
+  /** Package version from `package.json`. */
+  version: string
+  /** Authored module summary from `src/index.ts` JSDoc or registry description. */
+  summary: string
+  /** Machine-readable entry-point index (root `.` plus concrete typed subpath exports). */
+  entryPoints: EntryPointIndexItem[]
+  /** Public exports extracted from the root entry point. */
+  exports: PackageDocContractExport[]
+  /** First executable example authored on the module, when present. */
+  firstExample?: string
+  /** Authored behavioral guarantees extracted from `Behavioral Guarantees` / `Key Contracts` sections. */
+  behavioralGuarantees: string[]
+  /** Canonical bond/provider wiring metadata derived from the registry entry. */
+  wiring?: PackageWiringInfo
+}
 
 /** One generated package doc, not yet written to disk. */
 export interface GeneratedDoc {
@@ -51,6 +97,141 @@ export interface GeneratedDoc {
   md: string
   /** Machine-readable entry-point index (root `.` plus any concrete typed subpath exports). */
   entryPoints?: EntryPointIndexItem[]
+  /** Machine-readable contract artifact emitted from the same extracted API and registry source. */
+  contract: PackageDocContractArtifact
+}
+
+function extractGuaranteesFromDocSource(source: string | undefined): string[] {
+  if (!source) return []
+  const lines = source.split('\n')
+  const out: string[] = []
+  const seen = new Set<string>()
+  let inFence = false
+  let inGuaranteesLevel: number | null = null
+  let current: string[] = []
+
+  const flush = (): void => {
+    if (current.length === 0) return
+    const raw = current.join(' ').trim()
+    current = []
+    if (!raw || /^[-•*]\s+\[\s*\]/.test(raw)) return
+    const cleaned = stripEmDashes(
+      raw
+        .replace(/^[-•*]\s+/, '')
+        .replace(/\s+/g, ' ')
+        .trim(),
+    )
+    if (cleaned.length < 12 || /^[^:]{2,72}:\s*$/.test(cleaned)) return
+    const key = cleaned.toLowerCase()
+    if (!seen.has(key)) {
+      seen.add(key)
+      out.push(cleaned)
+    }
+  }
+
+  for (const line of lines) {
+    if (/^\s*(?:```|~~~)/.test(line)) {
+      flush()
+      inFence = !inFence
+      continue
+    }
+    if (inFence) continue
+    const heading = /^(#{2,4})\s+(.+?)\s*#*\s*$/.exec(line)
+    if (heading) {
+      flush()
+      const level = heading[1]!.length
+      const title = heading[2]!.replace(/[`*_]/g, '').trim()
+      if (/^(?:behavioral\s+guarantees|key\s+contracts)\b/i.test(title)) {
+        inGuaranteesLevel = level
+      } else if (inGuaranteesLevel !== null && level <= inGuaranteesLevel) {
+        inGuaranteesLevel = null
+      }
+      continue
+    }
+    if (inGuaranteesLevel === null) {
+      if (/^\s*(?:behavioral\s+guarantees|key\s+contracts)\s*:\s*$/i.test(line)) {
+        inGuaranteesLevel = 99
+      }
+      continue
+    }
+    const trimmed = line.trim()
+    if (!trimmed || trimmed.startsWith('|')) {
+      flush()
+      continue
+    }
+    if (/^[-•*]\s+/.test(trimmed)) {
+      flush()
+      current.push(trimmed)
+      continue
+    }
+    current.push(trimmed)
+  }
+  flush()
+  return out
+}
+
+function normalizeFirstExampleCode(rawExample: string | undefined): string | undefined {
+  if (!rawExample) return undefined
+  const trimmed = rawExample.trim()
+  if (!trimmed) return undefined
+  const fenceMatch = /^```[^\n]*\n([\s\S]*?)```$/.exec(trimmed)
+  const code = (fenceMatch?.[1] ?? trimmed).trim()
+  return code ? stripCommentEmDashes(code) : undefined
+}
+
+/**
+ * Build a machine-readable {@link PackageDocContractArtifact} from the same
+ * `(ExtractedModule, RegistryEntry, PackageJson)` inputs used to generate README.md.
+ */
+export function buildPackageDocContractArtifact(
+  name: string,
+  extracted: ExtractedModule,
+  entry: RegistryEntry,
+  pkgJson: PackageJson,
+  entryPoints: EntryPointIndexItem[],
+  coreInterfaceEntry?: RegistryEntry,
+): PackageDocContractArtifact {
+  const summary = stripEmDashes((extracted.description || entry.description || '').trim())
+  const firstExample = normalizeFirstExampleCode(extracted.examples?.[0])
+  const guarantees: string[] = []
+  const seenGuarantee = new Set<string>()
+  const pushGuarantees = (items: readonly string[]): void => {
+    for (const g of items) {
+      const key = g.toLowerCase()
+      if (!seenGuarantee.has(key)) {
+        seenGuarantee.add(key)
+        guarantees.push(g)
+      }
+    }
+  }
+  pushGuarantees(extractGuaranteesFromDocSource(extracted.description))
+  pushGuarantees(extractGuaranteesFromDocSource(extracted.remarks))
+  for (const sub of extracted.subpaths ?? []) {
+    pushGuarantees(extractGuaranteesFromDocSource(sub.description))
+    pushGuarantees(extractGuaranteesFromDocSource(sub.remarks))
+  }
+  const exportsList: PackageDocContractExport[] = extracted.exports.map((exp) => ({
+    name: exp.name,
+    kind: exp.kind,
+    ...(exp.signature ? { signature: stripCommentEmDashes(exp.signature) } : {}),
+    ...(exp.declaration ? { declaration: stripCommentEmDashes(exp.declaration) } : {}),
+    ...(exp.description ? { description: stripEmDashes(exp.description.trim()) } : {}),
+    ...(exp.sourceFile ? { sourceFile: exp.sourceFile } : {}),
+    ...(exp.deprecated ? { deprecated: true } : {}),
+  }))
+  const wiringPlan = planPackageWiring(name, entry, coreInterfaceEntry)
+  const wiring = wiringInfoFromPlan(wiringPlan)
+  return {
+    schemaVersion: 1,
+    name,
+    version: pkgJson.version ?? '0.0.0',
+    summary,
+    entryPoints,
+    exports: exportsList,
+    ...(firstExample ? { firstExample } : {}),
+    behavioralGuarantees: guarantees,
+    ...(wiring ? { wiring } : {}),
+  }
 }
 
 /**
@@ -376,12 +557,21 @@ export async function generateDocs(
 
     const readmePath = join(pkgDir, 'README.md')
     const entryPoints = buildEntryPointIndex(name, extracted)
+    const contract = buildPackageDocContractArtifact(
+      name,
+      extracted,
+      entry,
+      pkgJson,
+      entryPoints,
+      coreInterfaceEntry,
+    )
     docs.push({
       name,
       entry,
       readmePath,
       md: await formatGeneratedMarkdown(md, readmePath),
       ...(entryPoints.length > 0 ? { entryPoints } : {}),
+      contract,
     })
   }
 

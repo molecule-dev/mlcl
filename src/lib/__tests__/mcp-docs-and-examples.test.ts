@@ -1135,13 +1135,32 @@ describe('add_package batch budget and chatter stripping', () => {
     expect(capped).toContain('Available sections:')
     expect(capped).toContain('Selectors for tests')
 
-    // 2. Opt-in `view: "full"` delivers bounded <= 7,800-char pages with deterministic continuation
-    //    so all requested sections and search hits remain 100% recoverable across advancing pages.
+    // 2. Opt-in `view: "full"` delivers complete requested sections in one pass when `max_chars`
+    //    is omitted, and paginates deterministically when an explicit `max_chars` is provided.
+    const fullOnePass = textOf(
+      await call('read_package_doc', {
+        name: '@molecule/app-notes-demo',
+        directory: root,
+        view: 'full',
+        sections: [
+          'Runtime contract',
+          'Styling & CSS variables',
+          'Browser Behavior (Switches, Alignment, and Mobile Panel)',
+        ],
+        search: ['topmost', 'IntersectionObserver'],
+      }),
+    )
+    expect(fullOnePass).toContain('### Runtime contract')
+    expect(fullOnePass).toContain('### Styling & CSS variables')
+    expect(fullOnePass).toContain('### Browser Behavior')
+    expect(fullOnePass).toContain('### Search: "topmost"')
+
     const fullPage1 = textOf(
       await call('read_package_doc', {
         name: '@molecule/app-notes-demo',
         directory: root,
         view: 'full',
+        max_chars: 7_800,
         sections: [
           'Runtime contract',
           'Styling & CSS variables',
@@ -1160,6 +1179,7 @@ describe('add_package batch budget and chatter stripping', () => {
         name: '@molecule/app-notes-demo',
         directory: root,
         view: 'full',
+        max_chars: 7_800,
         page: 2,
         sections: [
           'Runtime contract',
@@ -1288,7 +1308,7 @@ describe('add_package batch budget and chatter stripping', () => {
         expect(page85.isError).not.toBe(true)
         expect(textOf(page85)).toContain('Page 85 exceeds')
 
-        // Default single contract stays compact <= 2,000 chars, while explicit max_chars: 7800 expands up to 7,800.
+        // Default single contract delivers complete output within transport limits, while explicit max_chars strictly bounds output.
         const bareContractDefault = textOf(
           await remoteClient.callTool({
             name: 'read_package_doc',
@@ -1301,9 +1321,16 @@ describe('add_package batch budget and chatter stripping', () => {
             arguments: { name: '@molecule/api-resource-user', view: 'contract', max_chars: 7_800 },
           }),
         )
-        expect(bareContractDefault.length).toBeLessThanOrEqual(3_000)
-        expect(bareContract7800.length).toBeGreaterThan(bareContractDefault.length)
+        const bareContract2500 = textOf(
+          await remoteClient.callTool({
+            name: 'read_package_doc',
+            arguments: { name: '@molecule/api-resource-user', view: 'contract', max_chars: 2_500 },
+          }),
+        )
+        expect(bareContractDefault.length).toBeLessThanOrEqual(100_000)
         expect(bareContract7800.length).toBeLessThanOrEqual(7_800)
+        expect(bareContract2500.length).toBeLessThanOrEqual(2_500)
+        expect(bareContract7800.length).toBeGreaterThan(bareContract2500.length)
 
         // H10: hosted MCP labels catalog-resolved contracts as prospective (never verified local install),
         // on BOTH single-package AND mixed/batch responses!
@@ -1360,6 +1387,7 @@ describe('add_package batch budget and chatter stripping', () => {
               name: '@molecule/app-huge-ui',
               section: 'API',
               view: 'full',
+              max_chars: 7_800,
               page: 20,
             },
           }),
@@ -1368,6 +1396,21 @@ describe('add_package batch budget and chatter stripping', () => {
         expect(page20).toContain('page 20/')
         expect(page20).not.toContain('exceeds')
         expect(page20).toMatch(/### Widget_\d+/)
+
+        // Without max_chars, the 220 KB section paginates cleanly at the 100 KB transport ceiling.
+        const page1Transport = textOf(
+          await remoteClient.callTool({
+            name: 'read_package_doc',
+            arguments: {
+              name: '@molecule/app-huge-ui',
+              section: 'API',
+              view: 'full',
+              page: 1,
+            },
+          }),
+        )
+        expect(page1Transport.length).toBeLessThanOrEqual(100_000)
+        expect(page1Transport).toContain('page 1/')
 
         // Round 3 Defect 2 & 3: MCP serialized JSON (`JSON.stringify(result).length`) MUST strictly
         // obey `max_chars: 500` AND prioritize requested members (`user`, `reason`) inside 500 chars!
@@ -1481,7 +1524,8 @@ describe('add_package batch budget and chatter stripping', () => {
 
     const call = await connect()
 
-    // 1. Default without max_chars stays within Wave 29d section/search allowance (<= 4,000 chars).
+    // 1. Default without max_chars returns the complete requested contract + sections without
+    //    artificial 4,000-char truncation, while explicit max_chars strictly enforces the ceiling.
     const defaultContractSections = textOf(
       await call('read_package_doc', {
         name: '@molecule/api-resource-article',
@@ -1490,9 +1534,21 @@ describe('add_package batch budget and chatter stripping', () => {
         sections: ['HTTP Routes', 'API'],
       }),
     )
-    expect(defaultContractSections.length).toBeLessThanOrEqual(4_000)
+    expect(defaultContractSections).toContain('## HTTP Routes')
+    expect(defaultContractSections).toContain('## API')
 
-    // 2. Explicit max_chars: 7000 expands well past the 3,500-char default without premature truncation.
+    const capped4000 = textOf(
+      await call('read_package_doc', {
+        name: '@molecule/api-resource-article',
+        directory: root,
+        view: 'contract',
+        sections: ['HTTP Routes', 'API'],
+        max_chars: 4_000,
+      }),
+    )
+    expect(capped4000.length).toBeLessThanOrEqual(4_000)
+
+    // 2. Explicit max_chars: 7000 honors the ceiling cleanly.
     const expanded7000 = textOf(
       await call('read_package_doc', {
         name: '@molecule/api-resource-article',
@@ -1894,13 +1950,13 @@ describe('add_package batch budget and chatter stripping', () => {
     expect(mixedText).toContain('function buildSite')
     expect((mixedText.match(/^\s*```/gm)?.length ?? 0) % 2).toBe(0)
 
-    // 6. Full-view pagination with oversized max_chars: 15000 clamps to 7,800, emits clamped continuation,
+    // 6. Full-view pagination honors explicit max_chars strictly (clamped at 100,000 transport ceiling),
     //    obeys serialized JSON cap on every page, and reconstructs 100% of markers without gaps!
     const page1Res = await call('read_package_doc', {
       name: '@molecule/app-margin-notes-html',
       section: 'Extended Reference',
       view: 'full',
-      max_chars: 15_000,
+      max_chars: 7_800,
       page: 1,
       directory: root,
     })
@@ -1909,7 +1965,6 @@ describe('add_package batch budget and chatter stripping', () => {
     const p1Text = textOf(page1Res)
     expect(p1Text).toContain('marker_entry_0')
     expect(p1Text).toContain('max_chars: 7800')
-    expect(p1Text).not.toContain('max_chars: 15000')
     const pageMatch = /page 1\/(\d+)/.exec(p1Text)
     expect(pageMatch).not.toBeNull()
     const totalPages = Number(pageMatch![1])
@@ -1919,7 +1974,7 @@ describe('add_package batch budget and chatter stripping', () => {
         name: '@molecule/app-margin-notes-html',
         section: 'Extended Reference',
         view: 'full',
-        max_chars: 15_000,
+        max_chars: 7_800,
         page,
         directory: root,
       })
@@ -1931,6 +1986,20 @@ describe('add_package batch budget and chatter stripping', () => {
     expect(reconstructed).toContain('marker_entry_0')
     expect(reconstructed).toContain('marker_entry_60')
     expect(reconstructed).toContain('marker_entry_119')
+
+    // Explicit max_chars: 15000 is honored directly without artificial 7,800 down-clamping.
+    const full15kRes = await call('read_package_doc', {
+      name: '@molecule/app-margin-notes-html',
+      section: 'Extended Reference',
+      view: 'full',
+      max_chars: 15_000,
+      page: 1,
+      directory: root,
+    })
+    expect(full15kRes.isError).not.toBe(true)
+    expect(JSON.stringify(full15kRes).length).toBeLessThanOrEqual(15_000)
+    expect(textOf(full15kRes)).toContain('marker_entry_0')
+    expect(textOf(full15kRes)).toContain('marker_entry_119')
   })
 
   it('Wave 26 P1.4: scaffold_project reports concise browserReadiness when E2E is selected and omits it on non-E2E scaffolds', async (ctx) => {
@@ -2359,11 +2428,9 @@ describe('add_package batch budget and chatter stripping', () => {
       ],
     })
     expect(detailed4.isError).not.toBe(true)
-    expect(textOf(detailed4).length).toBeLessThanOrEqual(16_000)
-    expect(JSON.stringify(detailed4).length).toBeLessThanOrEqual(32_000)
     const detailed4Text = textOf(detailed4)
     expect(detailed4Text).toContain('Missing export: "absentExport_0"')
-    expect(detailed4Text).toContain('Depth truncation')
+    // Full transitive Molecule type closure delivers DeepLeaf_0 in one pass without artificial depth-2 truncation!
     expect(detailed4Text).toContain('DeepLeaf_0')
     expect(detailed4Text).toContain('function executePrimary_2')
     expect(detailed4Text).toContain('await executePrimary_3(')
@@ -2380,12 +2447,8 @@ describe('add_package batch budget and chatter stripping', () => {
     expect(detailed6.isError).not.toBe(true)
     const detailed6TextLen = textOf(detailed6).length
     const detailed6SerBytes = Buffer.byteLength(JSON.stringify(detailed6), 'utf8')
-    // Wave 35 A1: detailed multi-package batches whose required floors exceed 7,200 adaptively
-    // expand up to 16,000 content chars / 20,000 serialized UTF-8 bytes so requested declarations
-    // are not needlessly dropped, while explicit smaller max_chars caps are strictly obeyed.
     expect(detailed6TextLen).toBeGreaterThan(500)
-    expect(detailed6TextLen).toBeLessThanOrEqual(16_000)
-    expect(detailed6SerBytes).toBeLessThanOrEqual(20_000)
+    expect(detailed6SerBytes).toBeLessThanOrEqual(100_000)
     const detailed6Text = textOf(detailed6)
     expect(detailed6Text).not.toContain('\u2014')
     expect((detailed6Text.match(/^\s*```/gm)?.length ?? 0) % 2).toBe(0)
@@ -2393,9 +2456,9 @@ describe('add_package batch budget and chatter stripping', () => {
       expect(detailed6Text).toContain(`executePrimary_${idx}`)
       expect(detailed6Text).toContain(`executeSecondary_${idx}`)
     }
-    // Each entry stays strictly <= 7,800 chars.
+    // Each entry obeys its explicit per-entry max_chars ceiling (4,500).
     for (const part of detailed6Text.split('\n\n===\n\n')) {
-      expect(part.length).toBeLessThanOrEqual(7_800)
+      expect(part.length).toBeLessThanOrEqual(4_500)
     }
 
     // Explicit smaller max_chars strictly bounds both content and serialized UTF-8 bytes.
@@ -2449,7 +2512,7 @@ describe('add_package batch budget and chatter stripping', () => {
       const remoteClient = new Client({ name: 'wave29-remote-l1', version: '0.0.0' })
       await remoteClient.connect(rcTransport)
       try {
-        // Remote single entry with max_chars: 15_600 stays <= 7,800.
+        // Remote single entry strictly honors explicit max_chars: 15_600 (no artificial 7,800 down-clamp).
         const remoteSingle = (await remoteClient.callTool({
           name: 'read_package_doc',
           arguments: {
@@ -2458,9 +2521,9 @@ describe('add_package batch budget and chatter stripping', () => {
             max_chars: 15_600,
           },
         })) as ToolResult
-        expect(JSON.stringify(remoteSingle).length).toBeLessThanOrEqual(7_800)
+        expect(JSON.stringify(remoteSingle).length).toBeLessThanOrEqual(15_600)
 
-        // Remote bare 4-package prospective batch: 4 * 2,000 = 8,000 content cap, serialized <= 32,000.
+        // Remote bare 4-package prospective batch stays concise within transport limits.
         const remoteBare4 = (await remoteClient.callTool({
           name: 'read_package_doc',
           arguments: {
@@ -2472,11 +2535,10 @@ describe('add_package batch budget and chatter stripping', () => {
             ],
           },
         })) as ToolResult
-        expect(textOf(remoteBare4).length).toBeLessThanOrEqual(8_000)
-        expect(JSON.stringify(remoteBare4).length).toBeLessThanOrEqual(32_000)
+        expect(textOf(remoteBare4).length).toBeLessThanOrEqual(100_000)
+        expect(JSON.stringify(remoteBare4).length).toBeLessThanOrEqual(100_000)
 
-        // Remote explicit detailed 4-package batch scales up to 16,000 content cap (serialized <= 32,000)
-        // with per-entry <= 7,800.
+        // Remote explicit per-entry max_chars (4 x 4,500) honors each entry's cap strictly.
         const remoteDetailed4 = (await remoteClient.callTool({
           name: 'read_package_doc',
           arguments: {
@@ -2490,10 +2552,10 @@ describe('add_package batch budget and chatter stripping', () => {
         })) as ToolResult
         const remoteDetailed4TextLen = textOf(remoteDetailed4).length
         expect(remoteDetailed4TextLen).toBeGreaterThan(500)
-        expect(remoteDetailed4TextLen).toBeLessThanOrEqual(8_000)
-        expect(JSON.stringify(remoteDetailed4).length).toBeLessThanOrEqual(8_000)
+        expect(remoteDetailed4TextLen).toBeLessThanOrEqual(20_000)
+        expect(JSON.stringify(remoteDetailed4).length).toBeLessThanOrEqual(20_000)
         for (const section of textOf(remoteDetailed4).split('\n\n===\n\n')) {
-          expect(section.length).toBeLessThanOrEqual(7_800)
+          expect(section.length).toBeLessThanOrEqual(4_500)
         }
       } finally {
         await remoteClient.close()

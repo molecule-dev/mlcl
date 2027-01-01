@@ -364,7 +364,8 @@ describe('mlcl docs', () => {
         longBody('Behavior'),
       ].join('\n'),
     )
-    const cliCapped = await run(Docs, [
+    // Without --max-chars, named sections and search return complete content within transport limits.
+    const cliFullSinglePass = await run(Docs, [
       '@molecule/app-long-demo',
       '--section',
       'Runtime contract',
@@ -375,12 +376,19 @@ describe('mlcl docs', () => {
       '--search',
       'topmost',
     ])
-    expect(cliCapped.exit).toBe(0)
-    expect(cliCapped.out.length).toBeLessThanOrEqual(8_200)
+    expect(cliFullSinglePass.exit).toBe(0)
+    expect(cliFullSinglePass.out).toContain('### Runtime contract')
+    expect(cliFullSinglePass.out).toContain('### Styling & CSS variables')
+    expect(cliFullSinglePass.out).toContain('### Browser Behavior (Mobile Panel)')
+    expect(cliFullSinglePass.out).toContain('### Search: "topmost"')
+
+    // Explicit --max-chars strictly caps output and paginates across pages cleanly.
     const cliFullP1 = await run(Docs, [
       '@molecule/app-long-demo',
       '--view',
       'full',
+      '--max-chars',
+      '7800',
       '--section',
       'Runtime contract',
       '--section',
@@ -398,6 +406,8 @@ describe('mlcl docs', () => {
       '@molecule/app-long-demo',
       '--view',
       'full',
+      '--max-chars',
+      '7800',
       '--page',
       '2',
       '--section',
@@ -415,6 +425,8 @@ describe('mlcl docs', () => {
       '@molecule/app-long-demo',
       '--view',
       'full',
+      '--max-chars',
+      '7800',
       '--page',
       '3',
       '--section',
@@ -469,13 +481,16 @@ describe('mlcl docs', () => {
     expect(hugeApi.length).toBeGreaterThan(220_000)
     writeFileSync(join(hugePkgDir, 'README.md'), hugeApi)
 
-    // M2: page 20 of a 220 KB section returns real content <= 7,800 chars (never clipped at 64k / 9 pages).
+    // M2: explicit --max-chars 7800 paginates a 220 KB section to page 20+ without premature 64k clipping,
+    // and omitted --max-chars paginates cleanly at the 100 KB transport ceiling.
     const p20 = await run(Docs, [
       '@molecule/app-huge-cli',
       '--section',
       'API',
       '--view',
       'full',
+      '--max-chars',
+      '7800',
       '--page',
       '20',
     ])
@@ -484,6 +499,20 @@ describe('mlcl docs', () => {
     expect(p20.out).toContain('page 20/')
     expect(p20.out).not.toContain('exceeds')
     expect(p20.out).toMatch(/### Widget_\d+/)
+
+    const transportP1 = await run(Docs, [
+      '@molecule/app-huge-cli',
+      '--section',
+      'API',
+      '--view',
+      'full',
+      '--page',
+      '1',
+    ])
+    expect(transportP1.exit).toBe(0)
+    expect(transportP1.out.trimEnd().length).toBeLessThanOrEqual(100_000)
+    expect(transportP1.out).toContain('page 1/')
+    expect(transportP1.out).toContain('--page 2')
 
     // M3: `--max-chars 500` strictly bounds installed doc view, multi-package doc view, AND uninstalled npm fallback!
     const doc500 = await run(Docs, [
@@ -948,7 +977,7 @@ describe('mlcl docs', () => {
     }
     process.chdir(root)
 
-    // 1. Single-entry CLI call with `--max-chars 15600` stays strictly <= 7,800.
+    // 1. Single-entry CLI call strictly honors explicit `--max-chars 15600` (no artificial 7,800 down-clamp).
     const singleCapped = await run(Docs, [
       pkgNames[0]!,
       '--section',
@@ -957,16 +986,16 @@ describe('mlcl docs', () => {
       '15600',
     ])
     expect(singleCapped.exit).toBe(0)
-    expect(singleCapped.out.trimEnd().length).toBeLessThanOrEqual(7_800)
+    expect(singleCapped.out.trimEnd().length).toBeLessThanOrEqual(15_600)
 
-    // 2. Bare multi-package CLI batch (6 installed packages, no selectors) stays <= 16,000 soft cap (never padded).
+    // 2. Bare multi-package CLI batch (6 installed packages, no selectors) stays concise (never padded).
     const bare6 = await run(Docs, pkgNames)
     expect(bare6.exit).toBe(0)
     expect(bare6.out.trimEnd().length).toBeLessThanOrEqual(16_000)
 
-    // 3. Detailed 6-package CLI batch (`--symbols` + `--max-chars 15600`) stays within the
-    //    8,000-char compact non-continuation batch cap while still delivering all 6 packages'
-    //    symbols + direct generic aliases and clearly distinguishing Missing export vs Depth truncation.
+    // 3. Detailed 6-package CLI batch (`--symbols` + `--max-chars 15600`) strictly obeys the explicit
+    //    15,600 ceiling while resolving full transitive Molecule closure (including DeepLeaf_0)
+    //    without artificial depth-2 truncation and reporting Missing export clearly.
     const detailed6 = await run(Docs, [
       ...pkgNames,
       '--symbols',
@@ -977,18 +1006,14 @@ describe('mlcl docs', () => {
     expect(detailed6.exit).toBe(0)
     const detailed6Out = detailed6.out.trimEnd()
     expect(detailed6Out.length).toBeGreaterThan(4_000)
-    expect(detailed6Out.length).toBeLessThanOrEqual(8_000)
+    expect(detailed6Out.length).toBeLessThanOrEqual(15_600)
     expect(detailed6Out).toContain('Missing export: "absentCliSymbol"')
-    expect(detailed6Out).toContain('Depth truncation')
-    expect(detailed6Out).toContain('DeepLeaf_0')
+    expect(detailed6Out).toContain('interface DeepLeaf_0')
     expect(detailed6Out).not.toContain('\u2014')
     expect((detailed6Out.match(/^\s*```/gm)?.length ?? 0) % 2).toBe(0)
     for (let idx = 0; idx < 6; idx++) {
       expect(detailed6Out).toContain(`interface RunOpts_${idx}`)
       expect(detailed6Out).toContain(`type ValueSource_${idx}<T> = T;`)
-    }
-    for (const part of detailed6Out.split('\n\n===\n\n')) {
-      expect(part.length).toBeLessThanOrEqual(7_800)
     }
   })
 })

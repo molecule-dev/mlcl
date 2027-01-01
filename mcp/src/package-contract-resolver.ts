@@ -46,7 +46,7 @@ import {
   type ContractSymbol,
   type ContractSymbolKind,
   DOC_ALLOWANCE_TYPES_VIEW,
-  DOC_SERIALIZED_TYPES_SINGLE_BYTES,
+  DOC_TRANSPORT_MAX_CHARS,
   extractImportSpecifiersFromCode,
   extractQuickStartImportSymbols,
   findClosestSymbols,
@@ -86,17 +86,10 @@ const MAX_PROGRAM_FILES = 400
 const MAX_PROGRAM_BYTES = 12 * 1024 * 1024
 const MAX_SINGLE_FILE_BYTES = 1_500_000
 const MAX_PACKAGE_JSON_BYTES = 512 * 1024
-const MAX_README_BYTES = 512 * 1024
-/** Maximum character budget for heuristic inferred runtime behavior notes. */
-const MAX_BEHAVIOR_NOTES_CHARS = 860
-
-/** Maximum character budget when a package authors an explicit `Behavioral Guarantees` or `Key Contracts` section. */
-const MAX_STRUCTURED_BEHAVIOR_NOTES_CHARS = 3_400
-
-/** Preferred single-bullet cap for behavioral guarantees before splitting on sentence boundaries. */
-const BEHAVIOR_BULLET_MAX_CHARS = 360
-
-/** Maximum length for keeping a single indivisible complete sentence intact without mid-clause ellipsis. */
+const MAX_README_BYTES = 1_024 * 1024
+/** Preferred single-bullet cap used ONLY when compacting behavior under tight explicit `max_chars`. */
+const TIGHT_BEHAVIOR_BULLET_MAX_CHARS = 360
+/** Maximum length for keeping a single indivisible sentence intact under tight explicit `max_chars`. */
 const BEHAVIOR_SINGLE_SENTENCE_MAX_CHARS = 580
 const ACTIVE_INSTALL_STALE_MS = 90_000
 const DEFAULT_INSTALL_WAIT_MS = 10_000
@@ -104,9 +97,8 @@ const DEFAULT_INSTALL_POLL_MS = 120
 const MAX_DEP_PACKAGES = 48
 const MAX_PROGRAM_CACHE_ENTRIES = 64
 const MAX_CONTRACT_CACHE_ENTRIES = 128
-const MAX_DECL_MEMBERS_FULL = 24
-const MAX_DECL_CHARS_FULL = 1_500
-const MAX_DECL_CHARS_WITH_DOCS = 2_400
+/** Own-member threshold used solely to populate optional `ownMemberIndex` summary metadata. */
+const OWN_MEMBER_INDEX_THRESHOLD = 24
 
 const VIRTUAL_LIB_PATH = '/__molecule_contract_virtual__/lib.contract.d.ts'
 const VIRTUAL_REACT_PATH = '/__molecule_contract_virtual__/node_modules/@types/react/index.d.ts'
@@ -274,6 +266,7 @@ interface RawPackageJson {
   exports?: unknown
   imports?: unknown
   molecule?: unknown
+  workspaces?: unknown
 }
 
 /**
@@ -2243,8 +2236,8 @@ function formatObjectMembersDeclaration(
   keptProps: tsTypes.Symbol[]
   summarizedInheritedDom?: boolean
 } {
-  const maxMembers = options.maxMembers ?? MAX_DECL_MEMBERS_FULL
-  const maxChars = options.maxChars ?? MAX_DECL_CHARS_FULL
+  const maxMembers = options.maxMembers ?? Number.MAX_SAFE_INTEGER
+  const maxChars = options.maxChars ?? Number.MAX_SAFE_INTEGER
   const forceInclude = options.forceInclude ?? new Set<string>()
   const filterDom = Boolean(options.filterDomBoilerplate)
   const compactComponent = Boolean(options.compactComponentProps)
@@ -2804,7 +2797,7 @@ function collectTypeReferences(
     // For `Pick<T, K>` / `Omit<T, K>`, inspect ONLY the resulting selected properties rather than
     // dragging every unrelated property of `T` (e.g. `Pick<RouteObject, 'element'>`).
     if (aliasName === 'Pick' || aliasName === 'Omit') {
-      for (const prop of type.getProperties().slice(0, 32)) {
+      for (const prop of type.getProperties()) {
         const pType = checker.getTypeOfSymbolAtLocation(prop, enclosingNode)
         collectTypeReferences(
           ts,
@@ -2916,7 +2909,7 @@ function collectTypeReferences(
         )
       }
       if (isAnon) {
-        for (const prop of type.getProperties().slice(0, 32)) {
+        for (const prop of type.getProperties()) {
           const pType = checker.getTypeOfSymbolAtLocation(prop, enclosingNode)
           collectTypeReferences(
             ts,
@@ -3289,13 +3282,7 @@ function extractZodSchemaShape(
   if (outputProp) {
     const outType = checker.getTypeOfSymbolAtLocation(outputProp, entryFile)
     const outText = formatTypeClean(ts, checker, outType, entryFile)
-    if (
-      outText &&
-      outText !== 'any' &&
-      outText !== 'unknown' &&
-      !outText.includes('Zod') &&
-      outText.length <= MAX_DECL_CHARS_FULL
-    ) {
+    if (outText && outText !== 'any' && outText !== 'unknown' && !outText.includes('Zod')) {
       return outText
     }
   }
@@ -3722,7 +3709,7 @@ function ensureSentenceEnding(clause: string): string {
  */
 function formatCompleteBehaviorBullet(
   text: string,
-  maxChars = BEHAVIOR_BULLET_MAX_CHARS,
+  maxChars = TIGHT_BEHAVIOR_BULLET_MAX_CHARS,
   singleSentenceCap = BEHAVIOR_SINGLE_SENTENCE_MAX_CHARS,
 ): string {
   const clean = text.trim()
@@ -3760,7 +3747,7 @@ function formatCompleteBehaviorBullet(
   }
   const compacted = first
     .replace(/\s*\(([^()]{45,})\)/g, (full, inner: string) =>
-      /\b(?:401|403|404|non-author|draft|private|forbidden|oracle|auth|required|pkce|s256|withBase|published\.href|margin-notes)\b/i.test(
+      /\b(?:400|401|403|404|non-author|draft|private|forbidden|oracle|auth|allowedResourceTypes|unlisted|required|pkce|s256|withBase|published\.href|margin-notes)\b/i.test(
         inner,
       )
         ? full
@@ -3771,69 +3758,6 @@ function formatCompleteBehaviorBullet(
     .trim()
   if (compacted.length <= singleSentenceCap) return ensureSentenceEnding(compacted)
   return truncateCleanSentence(compacted, singleSentenceCap)
-}
-
-/**
- * Pack a potentially multi-sentence authored behavioral guarantee into one or more complete
- * bullets (preferring `<= targetMaxChars` per bullet, never slicing mid-sentence with `...`).
- */
-function packCompleteGuaranteeBullets(
-  text: string,
-  targetMaxChars = BEHAVIOR_BULLET_MAX_CHARS,
-  singleSentenceCap = BEHAVIOR_SINGLE_SENTENCE_MAX_CHARS,
-): string[] {
-  const clean = text.trim()
-  if (!clean) return []
-  if (clean.length <= targetMaxChars) return [clean]
-
-  const sentences = splitCompleteSentences(clean)
-  const units: string[] = []
-  for (const sentence of sentences) {
-    if (sentence.length <= singleSentenceCap) {
-      units.push(sentence)
-      continue
-    }
-    const clauses = splitTopLevelClauses(sentence)
-    if (clauses.length > 1) {
-      let cur = ''
-      for (const clause of clauses) {
-        const next = cur ? `${cur}; ${clause}` : clause
-        if (next.length + 1 <= targetMaxChars) {
-          cur = next
-        } else {
-          if (cur) units.push(ensureSentenceEnding(cur))
-          if (clause.length + 1 <= singleSentenceCap) {
-            cur = clause
-          } else {
-            units.push(formatCompleteBehaviorBullet(clause, targetMaxChars, singleSentenceCap))
-            cur = ''
-          }
-        }
-      }
-      if (cur) units.push(ensureSentenceEnding(cur))
-    } else {
-      units.push(formatCompleteBehaviorBullet(sentence, targetMaxChars, singleSentenceCap))
-    }
-  }
-
-  const packed: string[] = []
-  let current = ''
-  for (const unit of units) {
-    if (!unit) continue
-    if (!current) {
-      current = unit
-      continue
-    }
-    const joined = `${current} ${unit}`
-    if (joined.length <= targetMaxChars) {
-      current = joined
-    } else {
-      packed.push(current)
-      current = unit
-    }
-  }
-  if (current) packed.push(current)
-  return packed
 }
 
 /**
@@ -4070,25 +3994,26 @@ function extractResourceHttpSummary(
     }
   }
 
+  const uniqueRequiredRoutes = [...new Set(requiredRoutes)]
+  const uniqueOptionalRoutes = [...new Set(optionalRoutes)].filter(
+    (r) => !uniqueRequiredRoutes.includes(r),
+  )
   const summaryLines: string[] = []
-  if (requiredRoutes.length > 0 || optionalRoutes.length > 0) {
-    const shown = requiredRoutes.slice(0, 6)
-    const extraReq = requiredRoutes.length - shown.length
+  if (uniqueRequiredRoutes.length > 0 || uniqueOptionalRoutes.length > 0) {
     const extraParts: string[] = []
-    if (extraReq > 0) extraParts.push(`+${extraReq} more`)
-    if (optionalRoutes.length > 0) extraParts.push(`+${optionalRoutes.length} optional`)
+    if (uniqueOptionalRoutes.length > 0) {
+      extraParts.push(`+${uniqueOptionalRoutes.length} optional`)
+    }
     const suffix = extraParts.length > 0 ? ` (${extraParts.join(', ')})` : ''
-    if (shown.length > 0) {
-      summaryLines.push(`HTTP routes: ${shown.join(', ')}${suffix}.`)
+    if (uniqueRequiredRoutes.length > 0) {
+      summaryLines.push(`HTTP routes: ${uniqueRequiredRoutes.join(', ')}${suffix}.`)
     } else {
-      summaryLines.push(`HTTP routes (optional): ${optionalRoutes.slice(0, 6).join(', ')}.`)
+      summaryLines.push(`HTTP routes (optional): ${uniqueOptionalRoutes.join(', ')}.`)
     }
   }
   if (queryParams.length > 0) {
-    const shown = queryParams.slice(0, 10).map((p) => `?${p}=`)
-    const more =
-      queryParams.length > shown.length ? ` (+${queryParams.length - shown.length} more)` : ''
-    summaryLines.push(`Query params: ${shown.join(', ')}${more}.`)
+    const shown = queryParams.map((p) => `?${p}=`)
+    summaryLines.push(`Query params: ${shown.join(', ')}.`)
   }
   return { lines: summaryLines, headings }
 }
@@ -4138,30 +4063,35 @@ function extractJsdocRemarksSection(leadingComment: string): string {
 }
 
 /**
- * True when a behavioral statement describes consequential authorization, privacy, or HTTP
- * status distinctions (such as non-author draft `404` vs published `403`, or `401` vs `403`).
+ * True when a behavioral statement describes consequential authorization, privacy, validation,
+ * or HTTP status distinctions (such as `400` unlisted `allowedResourceTypes` vs `404` denied
+ * parent policy, non-author draft `404` vs published `403`, or `401` vs `403`).
  */
 function isConsequentialAuthPrivacyGuarantee(text: string): boolean {
-  const hasAuthStatus = /\b40[134]\b/.test(text)
+  const hasAuthStatus = /\b40[0134]\b/.test(text)
   const hasAuthPrivacyTerm =
-    /\b(?:non-author|draft|private|forbidden|unauthenticated|unauthorized|access\s+policy|permission|visibility|oracle|owner-only|author-only)\b/i.test(
+    /\b(?:non-author|draft|private|forbidden|unauthenticated|unauthorized|access\s+policy|permission|visibility|oracle|owner-only|author-only|allowedResourceTypes|unlisted|resource\s+type|invalid\s+resource|bad\s+request|precedence)\b/i.test(
       text,
     )
   if (hasAuthStatus && hasAuthPrivacyTerm) return true
-  const distinctAuthStatuses = new Set(text.match(/\b40[134]\b/g) ?? [])
+  const distinctAuthStatuses = new Set(text.match(/\b40[0134]\b/g) ?? [])
   return distinctAuthStatuses.size >= 2
 }
 
 /**
  * Compact verbose non-auth parentheticals (such as field-length limit lists) inside a long
- * consequential auth/privacy/HTTP-status guarantee so `401`/`403`/`404` privacy distinctions
- * are never truncated away.
+ * consequential auth/privacy/HTTP-status guarantee when a caller specifies a tight explicit
+ * budget, so `400`/`401`/`403`/`404` status and privacy distinctions are never truncated away.
  */
 function compactConsequentialGuarantee(text: string, maxChars: number): string {
   if (text.length <= maxChars) return text
   const compacted = text
     .replace(/\s*\(([^()]{45,})\)/g, (full, inner: string) =>
-      /\b(?:401|403|404|non-author|draft|private|forbidden|oracle|auth)\b/i.test(inner) ? full : '',
+      /\b(?:400|401|403|404|non-author|draft|private|forbidden|oracle|auth|allowedResourceTypes|unlisted)\b/i.test(
+        inner,
+      )
+        ? full
+        : '',
     )
     .replace(/\s{2,}/g, ' ')
     .replace(/\s+([;,.:])/g, '$1')
@@ -4176,8 +4106,8 @@ function compactConsequentialGuarantee(text: string, maxChars: number): string {
 /**
  * Extract explicit bullets or short statements from a dedicated `Behavioral Guarantees`
  * or `Key Contracts` section in a README or module JSDoc, ignoring fenced code blocks,
- * terminating cleanly at JSDoc block tags, and preserving complete sentences (never chopping
- * mid-clause with `...`) while prioritizing consequential auth/privacy/HTTP-status distinctions first.
+ * terminating cleanly at JSDoc block tags, and preserving authored guarantees verbatim without
+ * independent clipping while prioritizing consequential auth/privacy/HTTP-status distinctions first.
  */
 function extractStructuredBehavioralGuarantees(source: string): string[] {
   if (!source) return []
@@ -4200,19 +4130,11 @@ function extractStructuredBehavioralGuarantees(source: string): string[] {
     // Never emit empty label-only heading stubs (e.g. `Exact response shapes:` or `Contract defaults:`).
     if (/^[^:]{2,72}:\s*$/.test(cleaned)) return
     const isConsequential = isConsequentialAuthPrivacyGuarantee(cleaned)
-    const packedBullets = packCompleteGuaranteeBullets(
-      cleaned,
-      isConsequential ? 380 : BEHAVIOR_BULLET_MAX_CHARS,
-      isConsequential ? 600 : BEHAVIOR_SINGLE_SENTENCE_MAX_CHARS,
-    )
-    for (const bullet of packedBullets) {
-      if (bullet.length < 12) continue
-      const key = normalizeBehavioralGuaranteeKey(bullet)
-      if (!seen.has(key)) {
-        seen.add(key)
-        if (isConsequential) consequential.push(bullet)
-        else standard.push(bullet)
-      }
+    const key = normalizeBehavioralGuaranteeKey(cleaned)
+    if (!seen.has(key)) {
+      seen.add(key)
+      if (isConsequential) consequential.push(cleaned)
+      else standard.push(cleaned)
     }
   }
 
@@ -4319,13 +4241,7 @@ function extractInstalledBehaviorNotes(
   const seenStructuredKeys = new Set<string>()
   const structuredGuarantees: string[] = []
   for (const g of [
-    ...(declarativeGuarantees ?? []).map((item) =>
-      formatCompleteBehaviorBullet(
-        stripEmDashes(cleanDocProse(item)),
-        BEHAVIOR_BULLET_MAX_CHARS,
-        BEHAVIOR_SINGLE_SENTENCE_MAX_CHARS,
-      ),
-    ),
+    ...(declarativeGuarantees ?? []).map((item) => stripEmDashes(cleanDocProse(item))),
     ...entryGuarantees,
     ...readmeGuarantees,
   ]) {
@@ -4532,10 +4448,9 @@ function extractInstalledBehaviorNotes(
     }
   }
   if (statusMap.size > 0) {
-    const sorted = [...statusMap.entries()].sort(([a], [b]) => Number(a) - Number(b)).slice(0, 6)
-    const perClauseMax = sorted.length >= 4 ? 44 : 58
+    const sorted = [...statusMap.entries()].sort(([a], [b]) => Number(a) - Number(b))
     const entries = sorted.map(([code, clause]) => {
-      const cleanClause = truncateCleanSentence(clause, perClauseMax)
+      const cleanClause = clause
         .replace(/\.\.\.$/, '')
         .replace(
           /(?:\s+(?:and|or|the|a|an|to|of|with|for|in|on|from|by|as|that|which|is|are))+$/i,
@@ -4610,13 +4525,7 @@ function extractInstalledBehaviorNotes(
         score += 1
       }
       if (score >= 3) {
-        const text = isConsequentialAuthPrivacyGuarantee(cleaned)
-          ? compactConsequentialGuarantee(cleaned, 380)
-          : formatCompleteBehaviorBullet(
-              cleaned,
-              BEHAVIOR_BULLET_MAX_CHARS,
-              BEHAVIOR_SINGLE_SENTENCE_MAX_CHARS,
-            )
+        const text = stripEmDashes(cleaned)
         bulletCandidates.push({
           score,
           text,
@@ -4628,7 +4537,6 @@ function extractInstalledBehaviorNotes(
     bulletCandidates.sort((a, b) => b.score - a.score || a.order - b.order)
     const pickedBehaviors: Array<{ text: string; tokens: Set<string> }> = []
     for (const cand of bulletCandidates) {
-      if (pickedBehaviors.length >= 8) break
       const isDuplicate = pickedBehaviors.some((prev) => {
         if (prev.text.slice(0, 40) === cand.text.slice(0, 40)) return true
         const minSize = Math.min(prev.tokens.size, cand.tokens.size)
@@ -4651,61 +4559,9 @@ function extractInstalledBehaviorNotes(
   // Only emit detail section hints when substantive behavioral signals were found.
   if (notes.length === 0) return []
 
-  const maxBehaviorChars =
-    structuredGuarantees.length > 0 ? MAX_STRUCTURED_BEHAVIOR_NOTES_CHARS : MAX_BEHAVIOR_NOTES_CHARS
-
-  // Reserve space for `Full tables: sections [...]` when detail headings exist so behavioral
-  // bullets and the detail pointer both survive cleanly within maxBehaviorChars.
-  const tablesReserve =
-    detailHeadings.length > 0
-      ? Math.min(
-          110,
-          'Full tables: sections [].'.length +
-            detailHeadings.slice(0, 3).reduce((sum, h) => sum + stripEmDashes(h).length + 4, 0),
-        )
-      : 0
-  const bodyBudget = maxBehaviorChars - tablesReserve
-
-  // Enforce overall ceiling cleanly on WHOLE complete-sentence bullets (never chopping mid-sentence with `...`).
-  const bounded: string[] = []
-  let total = 0
-  for (const line of notes) {
-    const cleanLine = stripEmDashes(line)
-    const add = (bounded.length > 0 ? 1 : 0) + cleanLine.length
-    if (total + add <= bodyBudget) {
-      bounded.push(cleanLine)
-      total += add
-    } else {
-      const avail = bodyBudget - total - (bounded.length > 0 ? 1 : 0)
-      if (avail >= 70) {
-        const sentences = splitCompleteSentences(cleanLine)
-        if (sentences.length > 1 && sentences[0]!.length <= avail) {
-          let partial = ''
-          for (const s of sentences) {
-            const next = partial ? `${partial} ${s}` : s
-            if (next.length <= avail) partial = next
-            else break
-          }
-          if (partial) {
-            bounded.push(partial)
-            total += (bounded.length > 1 ? 1 : 0) + partial.length
-          }
-        }
-      }
-    }
-  }
+  const bounded: string[] = notes.map((line) => stripEmDashes(line))
   if (detailHeadings.length > 0) {
-    const fittedHeadings: string[] = []
-    for (const h of detailHeadings.slice(0, 3)) {
-      const next = [...fittedHeadings, JSON.stringify(stripEmDashes(h))]
-      const candidate = `Full tables: sections [${next.join(', ')}].`
-      const add = (bounded.length > 0 ? 1 : 0) + candidate.length
-      if (total + add <= maxBehaviorChars) {
-        fittedHeadings.push(JSON.stringify(stripEmDashes(h)))
-      } else {
-        break
-      }
-    }
+    const fittedHeadings = detailHeadings.slice(0, 6).map((h) => JSON.stringify(stripEmDashes(h)))
     if (fittedHeadings.length > 0) {
       bounded.push(`Full tables: sections [${fittedHeadings.join(', ')}].`)
     }
@@ -5682,7 +5538,7 @@ function resolveInterfaceInheritanceSummary(
     }
   }
   const ownMemberIndex =
-    ownMethods.length + ownProperties.length > MAX_DECL_MEMBERS_FULL
+    ownMethods.length + ownProperties.length > OWN_MEMBER_INDEX_THRESHOLD
       ? { methods: ownMethods, properties: ownProperties }
       : undefined
 
@@ -5704,7 +5560,7 @@ function resolveInterfaceInheritanceSummary(
   const queue: tsTypes.Type[] = [...initialBases]
   const inheritedGroups: ContractInheritedGroup[] = []
 
-  while (queue.length > 0 && inheritedGroups.length < 12) {
+  while (queue.length > 0) {
     const baseType = queue.shift()!
     const rawBaseSym = baseType.symbol
     if (!rawBaseSym) continue
@@ -5813,29 +5669,9 @@ function resolveInterfaceInheritanceSummary(
     if (totalMembers === 0) continue
 
     const signatures: string[] = []
-    if (totalMembers <= 12) {
-      for (const mName of memberOrder) {
-        for (const sig of sigsByMember.get(mName) ?? []) {
-          if (signatures.length >= 16) break
-          signatures.push(sig)
-        }
-      }
-    } else {
-      // For large ancestor interfaces, pick up to 6 concise representative signatures
-      // (first declared member plus shortest core methods/properties, purely structural).
-      const ranked = memberOrder.map((mName, idx) => ({
-        mName,
-        idx,
-        sig: sigsByMember.get(mName)?.[0] ?? '',
-      }))
-      ranked.sort((a, b) => {
-        if (a.idx === 0) return -1
-        if (b.idx === 0) return 1
-        return a.mName.length - b.mName.length || a.idx - b.idx
-      })
-      for (const item of ranked) {
-        if (signatures.length >= 6) break
-        if (item.sig && item.sig.length <= 160) signatures.push(item.sig)
+    for (const mName of memberOrder) {
+      for (const sig of sigsByMember.get(mName) ?? []) {
+        if (sig) signatures.push(sig)
       }
     }
 
@@ -5883,21 +5719,13 @@ function resolvePackageContractInternal(
     CONTRACT_HARD_MAX_DEPTH,
     Math.max(1, request.maxDepth ?? CONTRACT_DEFAULT_MAX_DEPTH),
   )
-  const requestedSymCount = request.symbols?.filter((s) => s.trim().length > 0).length ?? 0
-  const defaultMaxRefs =
-    requestedSymCount > 2
-      ? Math.min(
-          CONTRACT_HARD_MAX_REFERENCED_TYPES,
-          Math.max(CONTRACT_DEFAULT_MAX_REFERENCED_TYPES, requestedSymCount * 4),
-        )
-      : CONTRACT_DEFAULT_MAX_REFERENCED_TYPES
   const maxReferencedTypes = Math.min(
     CONTRACT_HARD_MAX_REFERENCED_TYPES,
-    Math.max(0, request.maxReferencedTypes ?? defaultMaxRefs),
+    Math.max(0, request.maxReferencedTypes ?? CONTRACT_DEFAULT_MAX_REFERENCED_TYPES),
   )
   const maxAutoSymbols = Math.max(
     1,
-    Math.min(20, request.maxAutoSymbols ?? CONTRACT_DEFAULT_MAX_AUTO_SYMBOLS),
+    Math.min(256, request.maxAutoSymbols ?? CONTRACT_DEFAULT_MAX_AUTO_SYMBOLS),
   )
 
   const spec = normalizePackageSpecifier(request.name, request.subpath, {
@@ -6462,8 +6290,9 @@ function resolvePackageContractInternal(
             name: spec.packageName,
             subpath: subPath,
             symbols: [candName],
-            maxDepth: 1,
-            maxReferencedTypes: 4,
+            ...(requestedMembers ? { members: requestedMembers } : {}),
+            maxDepth,
+            maxReferencedTypes,
             conditions,
           },
           {
@@ -6475,14 +6304,17 @@ function resolvePackageContractInternal(
         )
         const sym = subRep.symbols[0]
         if (!sym || sym.declarations.length === 0) return undefined
-        const directRefs = subRep.referencedTypes
-          .filter((r) => r.depth === 1 && !FRAMEWORK_PLUMBING_TYPE_NAMES.has(r.name))
-          .slice(0, 4)
+        const directRefs = subRep.referencedTypes.filter(
+          (r) => !FRAMEWORK_PLUMBING_TYPE_NAMES.has(r.name),
+        )
         return {
           name: sym.name,
           importPath: sym.importPath,
           kind: sym.kind,
           declarations: sym.declarations,
+          ...(sym.selectedMembers?.length ? { selectedMembers: sym.selectedMembers } : {}),
+          ...(sym.missingMembers?.length ? { missingMembers: sym.missingMembers } : {}),
+          ...(sym.inheritedGroups?.length ? { inheritedGroups: sym.inheritedGroups } : {}),
           ...(directRefs.length > 0 ? { referencedTypes: directRefs } : {}),
           ...(ambiguous ? { ambiguous: true } : {}),
         }
@@ -6492,14 +6324,43 @@ function resolvePackageContractInternal(
       const targetSym = resolveAliasSafe(ts, checker, rawSym)
       const printed = printSymbolDeclarations(ts, checker, candName, targetSym, entryFile)
       if (printed.declarations.length === 0) return undefined
-      // Resolve up to 4 direct depth-1 input/output/literal-union types for immediate callability.
       const repDirectRefs: ContractReferencedType[] = []
       const repTargetRefs: tsTypes.Symbol[] = []
       const repSeenTypes = new Set<tsTypes.Type>()
       const repSymType = printed.typeOnly
         ? checker.getDeclaredTypeOfSymbol(targetSym)
         : checker.getTypeOfSymbolAtLocation(targetSym, entryFile)
-      if (printed.kind === 'function' || printed.kind === 'hook') {
+      let repSelectedMembers: ContractMemberSummary[] | undefined
+      let repMissingMembers: string[] | undefined
+      let repInheritedGroups: ContractInheritedGroup[] | undefined
+
+      if (requestedMembers && requestedMembers.length > 0) {
+        const memberTargetTypes: tsTypes.Type[] = []
+        if (printed.kind === 'component') {
+          const propsType = extractComponentPropsType(ts, checker, repSymType, entryFile)
+          if (propsType) memberTargetTypes.push(propsType)
+        } else if (printed.kind === 'function' || printed.kind === 'hook') {
+          for (const sig of repSymType.getCallSignatures()) {
+            memberTargetTypes.push(unwrapPromiseType(checker, sig.getReturnType()))
+          }
+        } else {
+          memberTargetTypes.push(repSymType)
+        }
+        if (memberTargetTypes.length > 0) {
+          const memberRes = resolveRequestedMembersAcrossTypes(
+            ts,
+            checker,
+            memberTargetTypes,
+            requestedMembers,
+            entryFile,
+            packageRoots,
+            repTargetRefs,
+            repSeenTypes,
+          )
+          if (memberRes.selected.length > 0) repSelectedMembers = memberRes.selected
+          if (memberRes.missing.length > 0) repMissingMembers = memberRes.missing
+        }
+      } else if (printed.kind === 'function' || printed.kind === 'hook') {
         for (const sig of repSymType.getCallSignatures()) {
           for (const param of sig.parameters) {
             const pt = checker.getTypeOfSymbolAtLocation(param, entryFile)
@@ -6538,7 +6399,36 @@ function resolvePackageContractInternal(
           )
         }
       } else {
-        for (const prop of checker.getPropertiesOfType(repSymType).slice(0, 12)) {
+        if (printed.kind === 'interface') {
+          const inh = resolveInterfaceInheritanceSummary(
+            ts,
+            checker,
+            targetSym,
+            repSymType,
+            entryFile,
+            packageRoots,
+            realPkgRoot,
+          )
+          if (inh.inheritedGroups?.length) repInheritedGroups = inh.inheritedGroups
+        }
+        if ((repSymType.flags & ts.TypeFlags.Object) !== 0) {
+          try {
+            for (const base of checker.getBaseTypes(repSymType as tsTypes.InterfaceType)) {
+              collectTypeReferences(
+                ts,
+                checker,
+                base,
+                entryFile,
+                packageRoots,
+                repTargetRefs,
+                repSeenTypes,
+              )
+            }
+          } catch (_error) {
+            // Non-interface object types have no base types.
+          }
+        }
+        for (const prop of checker.getPropertiesOfType(repSymType)) {
           const pt = checker.getTypeOfSymbolAtLocation(prop, entryFile)
           collectTypeReferences(
             ts,
@@ -6551,38 +6441,106 @@ function resolvePackageContractInternal(
           )
         }
       }
-      const emittedRepNames = new Set<string>([candName])
-      for (const refRaw of repTargetRefs) {
-        if (repDirectRefs.length >= 4) break
-        const resolvedRef = resolveAliasSafe(ts, checker, refRaw)
+
+      // Run transitive Molecule type closure for the replacement (cycle-safe via ts.Symbol identity).
+      const visitedRepSyms = new Set<tsTypes.Symbol>([targetSym])
+      const repQueue: Array<{ sym: tsTypes.Symbol; depth: number }> = []
+      const enqueueRepRef = (raw: tsTypes.Symbol, depth: number): void => {
+        if (depth > maxDepth) return
+        const resolvedRef = resolveAliasSafe(ts, checker, raw)
         const refName = resolvedRef.getName()
         if (
           !refName ||
-          emittedRepNames.has(refName) ||
+          visitedRepSyms.has(resolvedRef) ||
           FRAMEWORK_PLUMBING_TYPE_NAMES.has(refName) ||
           isSkippedLibrarySymbol(ts, resolvedRef, packageRoots, realPkgRoot)
         ) {
-          continue
+          return
         }
+        visitedRepSyms.add(resolvedRef)
+        repQueue.push({ sym: resolvedRef, depth })
+      }
+      for (const refRaw of repTargetRefs) enqueueRepRef(refRaw, 1)
+
+      while (repQueue.length > 0 && repDirectRefs.length < maxReferencedTypes) {
+        const { sym: resolvedRef, depth } = repQueue.shift()!
+        const refName = resolvedRef.getName()
         const decl = resolvedRef.declarations?.[0]
         if (!decl) continue
-        emittedRepNames.add(refName)
         const refPrinted = printSymbolDeclarations(ts, checker, refName, resolvedRef, entryFile)
         const declText = refPrinted.declarations.join('\n')
-        if (!declText || declText.length > 1_200) continue
+        if (!declText) continue
         const refOwner = ownerPackageOfFile(decl.getSourceFile().fileName, packageRoots)
         repDirectRefs.push({
           name: refName,
           packageName: refOwner?.name ?? spec.packageName,
           declaration: declText,
-          depth: 1,
+          depth,
         })
+        if (depth < maxDepth) {
+          const nextRefs: tsTypes.Symbol[] = []
+          const nextSeen = new Set<tsTypes.Type>()
+          const refType = checker.getDeclaredTypeOfSymbol(resolvedRef)
+          if ((refType.flags & ts.TypeFlags.Object) !== 0) {
+            try {
+              for (const base of checker.getBaseTypes(refType as tsTypes.InterfaceType)) {
+                collectTypeReferences(
+                  ts,
+                  checker,
+                  base,
+                  entryFile,
+                  packageRoots,
+                  nextRefs,
+                  nextSeen,
+                )
+              }
+            } catch (_error) {
+              // Ignore non-interface base types.
+            }
+          }
+          for (const prop of checker.getPropertiesOfType(refType)) {
+            const pt = checker.getTypeOfSymbolAtLocation(prop, entryFile)
+            collectTypeReferences(ts, checker, pt, entryFile, packageRoots, nextRefs, nextSeen)
+          }
+          if (resolvedRef.declarations) {
+            collectAstTypeRefsAndUnresolved(
+              ts,
+              checker,
+              resolvedRef.declarations,
+              packageRoots,
+              nextRefs,
+              new Set<string>(),
+            )
+          }
+          for (const child of nextRefs) enqueueRepRef(child, depth + 1)
+        }
       }
+
+      const memberLiteralHints: string[] = []
+      if (repMissingMembers?.length && repDirectRefs.length > 0) {
+        for (const miss of repMissingMembers) {
+          const escaped = miss.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+          const litRe = new RegExp(`['"]${escaped}['"]`)
+          const matchedRef = repDirectRefs.find(
+            (r) => isLiteralUnionOrEnumDeclaration(r.declaration) && litRe.test(r.declaration),
+          )
+          if (matchedRef) {
+            memberLiteralHints.push(
+              `"${miss}" is a literal value in ${matchedRef.name} (not a separate method on ${candName}).`,
+            )
+          }
+        }
+      }
+
       return {
         name: candName,
         importPath: spec.importPath,
         kind: printed.kind,
         declarations: printed.declarations,
+        ...(repSelectedMembers?.length ? { selectedMembers: repSelectedMembers } : {}),
+        ...(repMissingMembers?.length ? { missingMembers: repMissingMembers } : {}),
+        ...(memberLiteralHints.length > 0 ? { memberLiteralHints } : {}),
+        ...(repInheritedGroups?.length ? { inheritedGroups: repInheritedGroups } : {}),
         ...(repDirectRefs.length > 0 ? { referencedTypes: repDirectRefs } : {}),
         ...(ambiguous ? { ambiguous: true } : {}),
       }
@@ -6924,9 +6882,6 @@ function resolvePackageContractInternal(
           if (props.length > 0) {
             const formatted = formatObjectMembersDeclaration(ts, checker, null, props, entryFile, {
               filterDomBoilerplate: true,
-              compactComponentProps: true,
-              maxMembers: 11,
-              maxChars: 360,
             })
             symEntry.expanded = {
               label: 'Resolved props',
@@ -6957,9 +6912,10 @@ function resolvePackageContractInternal(
                 seenTypes,
               )
             }
-            // Keep the named `*Props` interface/alias available at depth 1 without expanding
-            // its inherited HTML/wrapper subtree (own props are already projected above).
-            for (const refSym of propsTypeRefs) optionalOnlyRefs.push(refSym)
+            // Enqueue named `*Props` types with `expandChildren = true` so full Molecule
+            // inheritance chains (`ReactFormProps -> FormProps -> BaseProps -> ElementProps`)
+            // resolve completely in one pass.
+            for (const refSym of propsTypeRefs) discoveredRefs.push(refSym)
           } else {
             for (const refSym of propsTypeRefs) discoveredRefs.push(refSym)
           }
@@ -7074,8 +7030,6 @@ function resolvePackageContractInternal(
               entryFile,
               {
                 filterDomBoilerplate: false,
-                maxMembers: 16,
-                maxChars: 520,
               },
             )
             symEntry.expanded = {
@@ -7225,7 +7179,7 @@ function resolvePackageContractInternal(
               // Non-interface object types have no base types.
             }
           }
-          for (const prop of props.slice(0, 32)) {
+          for (const prop of props) {
             const pType = checker.getTypeOfSymbolAtLocation(prop, entryFile)
             collectTypeReferences(
               ts,
@@ -7328,15 +7282,16 @@ function resolvePackageContractInternal(
       let omittedMembers: string[] | undefined
       let omittedMemberCount: number | undefined
 
-      // If this referenced type is a large interface OR uses indexed access (e.g. `I18nProvider['formatDate']`)
-      // OR is a mapped/utility alias, render its concrete checker-resolved members cleanly!
+      // If this referenced type uses indexed access (e.g. `I18nProvider['formatDate']`)
+      // OR is a mapped/utility alias, render its concrete checker-resolved members cleanly;
+      // otherwise emit the complete declaration verbatim without artificial truncation.
       const isIface = refSym.declarations?.some((d) => ts.isInterfaceDeclaration(d)) ?? false
       if (
-        (isIface && (props.length > MAX_DECL_MEMBERS_FULL || hasIndexedAccessInDecl)) ||
+        (isIface && hasIndexedAccessInDecl) ||
         (isExpandableTypeAlias(ts, refSym) && props.length > 0)
       ) {
         const formatted = formatObjectMembersDeclaration(ts, checker, refName, props, entryFile, {
-          filterDomBoilerplate: props.length > MAX_DECL_MEMBERS_FULL,
+          filterDomBoilerplate: true,
         })
         printedDecl = formatted.declaration
         if (formatted.omittedMemberCount > 0) {
@@ -7346,19 +7301,6 @@ function resolvePackageContractInternal(
       } else {
         const rawPrinted = printSymbolDeclarations(ts, checker, refName, refSym, entryFile)
         printedDecl = rawPrinted.declarations.join('\n')
-        const isLiteralUnionOrEnum = isLiteralUnionOrEnumDeclaration(printedDecl)
-        const maxCharsForRef =
-          props.length <= MAX_DECL_MEMBERS_FULL ? MAX_DECL_CHARS_WITH_DOCS : MAX_DECL_CHARS_FULL
-        if (!isLiteralUnionOrEnum && printedDecl.length > maxCharsForRef && props.length > 0) {
-          const formatted = formatObjectMembersDeclaration(ts, checker, refName, props, entryFile, {
-            filterDomBoilerplate: true,
-          })
-          printedDecl = formatted.declaration
-          if (formatted.omittedMemberCount > 0) {
-            omittedMembers = formatted.omittedMembers
-            omittedMemberCount = formatted.omittedMemberCount
-          }
-        }
       }
 
       const refNote = extractConciseNotes(ts, checker, refSym)[0]
@@ -7374,14 +7316,13 @@ function resolvePackageContractInternal(
 
     // Do not transitively expand children of deprioritized framework plumbing types.
     // On optional-only parameter/config edges (`expandChildren === false`), still surface
-    // referenced leaf literal unions / enums (e.g. `format?: OutputFormat` or `icon?: IconName`)
-    // without expanding unrelated nested object graphs.
+    // referenced leaf literal unions / enums (e.g. `format?: OutputFormat` or `icon?: IconName`).
     if (isPlumbing || expandedChildSymbols.has(refSym)) continue
     if (!next.expandChildren) {
       const optType = checker.getDeclaredTypeOfSymbol(refSym)
       const optLeafRefs: tsTypes.Symbol[] = []
       const optLeafSeen = new Set<tsTypes.Type>()
-      for (const prop of checker.getPropertiesOfType(optType).slice(0, 28)) {
+      for (const prop of checker.getPropertiesOfType(optType)) {
         const pType = checker.getTypeOfSymbolAtLocation(prop, entryFile)
         if (!collectLiteralUnionInfo(ts, pType).isDiscriminatedUnion) continue
         collectTypeReferences(ts, checker, pType, entryFile, packageRoots, optLeafRefs, optLeafSeen)
@@ -7400,7 +7341,7 @@ function resolvePackageContractInternal(
     const props = checker.getPropertiesOfType(refType)
     const isDiscriminatedAlias = isDiscriminatedUnionAliasSymbol(refSym)
 
-    // Queue next-depth references (base types, required/discriminated properties, type alias targets).
+    // Queue next-depth references (base types, properties, type alias targets).
     // Optional callback/hook graph properties (e.g. `hooks?: UserResourceHooks`) stay compact by type identity.
     const requiredChildRefs: tsTypes.Symbol[] = []
     const optionalChildRefs: tsTypes.Symbol[] = []
@@ -7426,7 +7367,7 @@ function resolvePackageContractInternal(
       }
     }
     if (props.length > 0) {
-      for (const prop of props.slice(0, 28)) {
+      for (const prop of props) {
         const pType = checker.getTypeOfSymbolAtLocation(prop, entryFile)
         const isOpt = (prop.flags & ts.SymbolFlags.Optional) !== 0
         const propName = prop.getName()
@@ -7503,7 +7444,26 @@ function resolvePackageContractInternal(
     for (const child of requiredChildRefs) {
       enqueueRef(child, next.depth + 1, true, isDiscriminatedAlias)
     }
-    for (const child of optionalChildRefs) enqueueRef(child, next.depth + 1, false)
+    for (const child of optionalChildRefs) enqueueRef(child, next.depth + 1, true)
+  }
+
+  // Enrich any `missing_member` diagnostic when the queried name matches a literal arm in a
+  // resolved referenced union type (for example `'hidden'` in `DisplayBox`).
+  if (referencedTypes.length > 0) {
+    for (const diag of diagnostics) {
+      if (diag.code !== 'missing_member' || !diag.target) continue
+      const dot = diag.target.indexOf('.')
+      if (dot <= 0) continue
+      const memName = diag.target.slice(dot + 1)
+      const escaped = memName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      const litRe = new RegExp(`['"]${escaped}['"]`)
+      const matchedUnion = referencedTypes.find(
+        (r) => isLiteralUnionOrEnumDeclaration(r.declaration) && litRe.test(r.declaration),
+      )
+      if (matchedUnion && !diag.message.includes(matchedUnion.name)) {
+        diag.message = `${diag.message.replace(/\.$/, '')} (matches literal '${memName}' in ${matchedUnion.name}).`
+      }
+    }
   }
 
   // Merge referenced types from cross-subpath auto-resolved symbols (domain first, deduplicated).
@@ -8161,7 +8121,7 @@ function extractDeclBehaviorSnippets(
     const cleaned = cleanInline(currentTag.join(' '))
     currentTag = []
     if (cleaned && !/^[^:]{2,72}:\s*$/.test(cleaned)) {
-      tagNotes.push(`${name}: ${formatCompleteBehaviorBullet(cleaned, 280, 420)}`)
+      tagNotes.push(`${name}: ${cleaned}`)
     }
   }
   const flushPara = (): void => {
@@ -8218,27 +8178,13 @@ function extractDeclBehaviorSnippets(
   flushTag()
 
   const BEHAVIOR_DECL_SIGNAL_RE =
-    /\b(?:default(?:s|\s+to)?|throws?|rejects?|fail(?:s|ure|ed)?|policy|omit(?:s|ted)?|offline|provider-missing|provider|register|bond|strict|contained|validat\w*|401|403|404|minWords|maxWords|maxCharacters|maxAttempts|attempts|sentences?|heading|includeLead|lead|unconditional|conditional|emits?|writes?|provenance|summaries|transcripts?|follow|tap|accent|slot|order|rem|gutter|measure|gap|panel|relocat\w*|moves?|restores?|hidden|space-separated|data-mn-|metadata|system\s+prompt|clean\w*|normaliz\w*|strip(?:s|ped|ping)?|unwrap(?:s|ped|ping)?|retries?|retry|cache|warm|cold|keyless)\b/i
+    /\b(?:default(?:s|\s+to)?|throws?|rejects?|fail(?:s|ure|ed)?|policy|omit(?:s|ted)?|offline|provider-missing|provider|register|bond|strict|contained|validat\w*|400|401|403|404|allowedResourceTypes|unlisted|precedence|minWords|maxWords|maxCharacters|maxAttempts|attempts|sentences?|heading|includeLead|lead|unconditional|conditional|emits?|writes?|provenance|summaries|transcripts?|follow|tap|accent|slot|order|rem|gutter|measure|gap|panel|relocat\w*|moves?|restores?|hidden|space-separated|data-mn-|metadata|system\s+prompt|clean\w*|normaliz\w*|strip(?:s|ped|ping)?|unwrap(?:s|ped|ping)?|retries?|retry|cache|warm|cold|keyless)\b/i
 
   const highSignalParas = paragraphs.filter((p) => BEHAVIOR_DECL_SIGNAL_RE.test(p))
-  if (highSignalParas.length > 0) {
-    // Combine distinct high-signal paragraphs cleanly without slicing mid-sentence.
-    const primary = highSignalParas[0]!
-    const secondary = highSignalParas.length > 1 ? highSignalParas[1]! : ''
-    const mergedFirstTwo = Boolean(secondary && primary.length < 180)
-    const combined = mergedFirstTwo ? `${primary} ${secondary}` : primary
-    notes.push(
-      `${name}: ${formatCompleteBehaviorBullet(combined, BEHAVIOR_BULLET_MAX_CHARS, BEHAVIOR_SINGLE_SENTENCE_MAX_CHARS)}`,
-    )
-    const nextPara = mergedFirstTwo ? highSignalParas[2] : highSignalParas[1]
-    if (nextPara) {
-      notes.push(
-        `${name}: ${formatCompleteBehaviorBullet(nextPara, BEHAVIOR_BULLET_MAX_CHARS, BEHAVIOR_SINGLE_SENTENCE_MAX_CHARS)}`,
-      )
-    }
+  for (const para of highSignalParas) {
+    notes.push(`${name}: ${para}`)
   }
   for (const tn of tagNotes) {
-    if (notes.length >= 3) break
     notes.push(tn)
   }
   return notes
@@ -9175,13 +9121,11 @@ export function resolveMissingSymbolOwners(
   )
 
   const installedByPkg = new Map<string, string>()
-  let dir = fromDir
-  for (;;) {
-    const scopeDir = join(dir, 'node_modules', '@molecule')
+  const scanScopeDir = (scopeDir: string): void => {
     try {
       const entries = io.readdirSync(scopeDir, { withFileTypes: true })
       for (const entry of entries) {
-        if (installedByPkg.size >= 128) break
+        if (installedByPkg.size >= 256) break
         if (!entry.isDirectory() && !entry.isSymbolicLink()) continue
         const pkgName = `@molecule/${entry.name}`
         if (pkgName === queriedFull || installedByPkg.has(pkgName)) continue
@@ -9197,9 +9141,47 @@ export function resolveMissingSymbolOwners(
     } catch (_error) {
       // No node_modules/@molecule at this level.
     }
+  }
+
+  let dir = fromDir
+  for (;;) {
+    scanScopeDir(join(dir, 'node_modules', '@molecule'))
     const parent = dirname(dir)
     if (parent === dir) break
     dir = parent
+  }
+
+  // Also scan direct workspace child packages (e.g. `app/node_modules/@molecule` or
+  // `api/node_modules/@molecule`) and sibling sub-apps when invoked from a project root or sub-app.
+  const workspaceSubdirs = new Set<string>(['app', 'api', 'web', 'site'])
+  const rootPkgJson = readConfinedPackageJson(fromDir, io)
+  const rawWorkspaces = Array.isArray(rootPkgJson?.workspaces)
+    ? rootPkgJson.workspaces
+    : rootPkgJson?.workspaces &&
+        typeof rootPkgJson.workspaces === 'object' &&
+        Array.isArray((rootPkgJson.workspaces as { packages?: unknown }).packages)
+      ? (rootPkgJson.workspaces as { packages: unknown[] }).packages
+      : []
+  for (const entry of rawWorkspaces) {
+    if (typeof entry !== 'string') continue
+    const clean = entry
+      .replace(/^\.\//, '')
+      .replace(/\/\*+$/, '')
+      .trim()
+    if (clean && !clean.includes('*') && !clean.includes('..')) {
+      workspaceSubdirs.add(clean)
+    }
+  }
+  for (const sub of workspaceSubdirs) {
+    scanScopeDir(join(fromDir, sub, 'node_modules', '@molecule'))
+  }
+  const fromBase = relative(dirname(fromDir), fromDir)
+  if (fromBase === 'app' || fromBase === 'api' || fromBase === 'web' || fromBase === 'site') {
+    for (const sib of ['app', 'api', 'web', 'site']) {
+      if (sib !== fromBase) {
+        scanScopeDir(join(dirname(fromDir), sib, 'node_modules', '@molecule'))
+      }
+    }
   }
 
   // Also check configured local overlay packages not already installed in node_modules.
@@ -9269,7 +9251,7 @@ export function resolveMissingSymbolOwners(
         fileCache,
       )
       for (const sym of candidateSyms) {
-        if (index.byName.has(sym) || index.aliases.has(sym) || index.externalImports.has(sym)) {
+        if (index.byName.has(sym) || index.aliases.has(sym) || index.exportOrder.includes(sym)) {
           addOwner(sym, {
             packageName: pkgName,
             importPath: pkgName,
@@ -9296,7 +9278,7 @@ export function resolveMissingSymbolOwners(
         )
         const cleanSub = sp.replace(/^\.\//, '')
         for (const sym of remainingForSubpaths) {
-          if (index.byName.has(sym) || index.aliases.has(sym) || index.externalImports.has(sym)) {
+          if (index.byName.has(sym) || index.aliases.has(sym) || index.exportOrder.includes(sym)) {
             addOwner(sym, {
               packageName: pkgName,
               importPath: `${pkgName}/${cleanSub}`,
@@ -9415,13 +9397,13 @@ function buildCompactTypesBehaviorBlock(opts: {
   requestedSymbols?: readonly string[]
   isExplicitSymbols?: boolean
   maxChars: number
+  tightExplicitBudget?: boolean
 }): string | undefined {
   if (opts.maxChars < 120) return undefined
   const bullets: string[] = []
   const seenKey = new Set<string>()
-  const maxBullets = 16
+  const compactForTight = opts.tightExplicitBudget === true
   const pushBullet = (raw: string): void => {
-    if (bullets.length >= maxBullets) return
     const clean = stripEmDashes(
       raw
         .replace(/^\s*[-*]\s+/, '')
@@ -9432,9 +9414,16 @@ function buildCompactTypesBehaviorBlock(opts: {
     const key = clean.toLowerCase().slice(0, 72)
     if (seenKey.has(key)) return
     seenKey.add(key)
-    bullets.push(
-      `- ${formatCompleteBehaviorBullet(clean, BEHAVIOR_BULLET_MAX_CHARS, BEHAVIOR_SINGLE_SENTENCE_MAX_CHARS)}`,
-    )
+    const formatted = compactForTight
+      ? isConsequentialAuthPrivacyGuarantee(clean)
+        ? compactConsequentialGuarantee(clean, 380)
+        : formatCompleteBehaviorBullet(
+            clean,
+            TIGHT_BEHAVIOR_BULLET_MAX_CHARS,
+            BEHAVIOR_SINGLE_SENTENCE_MAX_CHARS,
+          )
+      : clean
+    bullets.push(`- ${formatted}`)
   }
 
   const wiringLines: string[] = []
@@ -9460,18 +9449,11 @@ function buildCompactTypesBehaviorBlock(opts: {
   )
 
   if (opts.isExplicitSymbols) {
-    // 1. Requested-symbol behavioral defaults, emitted outputs, and error contracts FIRST
-    //    so sequential truncation never drops the requested symbols' runtime semantics.
-    //    When 3+ symbols are requested together, take the primary bullet per symbol first
-    //    so module-level `### Key Contracts` bullets (such as `withBase` vs `published.href`)
-    //    still fit cleanly in the same block in parity with IDE `buildPackageTypesView`.
-    const perSymbolFirstPass = opts.deliveredEntries.length >= 3 ? 1 : 2
     for (const entry of opts.deliveredEntries) {
-      for (const note of entry.behaviorNotes.slice(0, perSymbolFirstPass)) {
+      for (const note of entry.behaviorNotes) {
         pushBullet(note)
       }
     }
-    // 2. Concise wiring + module/README notes that specifically reference requested symbols.
     for (const w of wiringLines) pushBullet(w)
     const needles = (opts.requestedSymbols ?? [])
       .map((s) => s.toLowerCase())
@@ -9487,25 +9469,15 @@ function buildCompactTypesBehaviorBlock(opts: {
       }
     }
     for (const note of matchingInstalled) pushBullet(note)
-    // 3. Remaining module-level behavioral contracts (and secondary symbol notes) while budget permits.
     for (const note of otherInstalled) pushBullet(note)
-    if (perSymbolFirstPass < 2) {
-      for (const entry of opts.deliveredEntries) {
-        for (const note of entry.behaviorNotes.slice(perSymbolFirstPass)) {
-          pushBullet(note)
-        }
-      }
-    }
   } else {
-    // Bare `view: "types"`: wiring -> leading module contracts -> top delivered symbol defaults -> rest.
     for (const w of wiringLines) pushBullet(w)
-    for (const note of installedNotes.slice(0, 5)) pushBullet(note)
+    for (const note of installedNotes) pushBullet(note)
     for (const entry of opts.deliveredEntries) {
       for (const note of entry.behaviorNotes) {
         pushBullet(note)
       }
     }
-    for (const note of installedNotes.slice(5)) pushBullet(note)
   }
 
   if (bullets.length === 0) return undefined
@@ -10078,11 +10050,12 @@ export function resolvePackageTypesView(
   }
   const declarationNote = noteParts.length > 0 ? noteParts.join(' ') : undefined
 
+  const hasExplicitMaxChars = request.maxChars !== undefined && Number.isFinite(request.maxChars)
   const docBudget = Math.max(
     400,
     Math.min(
-      DOC_SERIALIZED_TYPES_SINGLE_BYTES,
-      Math.floor(request.maxChars ?? DOC_ALLOWANCE_TYPES_VIEW),
+      DOC_TRANSPORT_MAX_CHARS,
+      Math.floor(hasExplicitMaxChars ? request.maxChars! : DOC_ALLOWANCE_TYPES_VIEW),
     ),
   )
   const utf8Bytes = (s: string): number => Buffer.byteLength(s, 'utf8')
@@ -10095,6 +10068,12 @@ export function resolvePackageTypesView(
   }
   if (declarationNote) headerLines.push(`Note: ${declarationNote}`)
   const headerText = stripEmDashes(headerLines.join('\n'))
+
+  // Resolve strong same-package replacements for missing symbols that have no external owner
+  // (e.g. `ClassMap` -> `UIClassMap`), so callers get the real declaration + inherited members
+  // + referenced types (like `DisplayBox`) in the same first pass.
+  const replacementTargets: Array<{ missingName: string; target: ResolvedTargetDecl }> = []
+  const seenReplacementNames = new Set<string>(resolvedTargets.map((t) => t.name))
 
   let missingBlock = ''
   if (missingSymbols.length > 0) {
@@ -10114,6 +10093,54 @@ export function resolvePackageTypesView(
         return `${sym} (exported by '${primary.importPath}'${provTag}; ${callHint}${alt})`
       }
       const ranked = rankMissingSymbolCandidates(sym, candidateInputs, 3)
+      const best = ranked[0]
+      const second = ranked[1]
+      const strongReplacement =
+        best &&
+        best.score >= 0.72 &&
+        (!second || second.score < best.score * 0.85) &&
+        !seenReplacementNames.has(best.name)
+      if (strongReplacement && best) {
+        let repHit = lookupPrinted(best.name, index)
+        let repOriginIndex = index
+        let repImportPath = spec.importPath
+        if (!repHit && spec.subpath !== '.') {
+          repHit = lookupPrinted(best.name, rootIndex)
+          if (repHit) {
+            repOriginIndex = rootIndex
+            repImportPath = spec.packageName
+          }
+        }
+        if (!repHit) {
+          for (const sp of getSubpathIndexes()) {
+            const spHit = lookupPrinted(best.name, sp.index)
+            if (spHit) {
+              repHit = spHit
+              repOriginIndex = sp.index
+              repImportPath = sp.importPath
+              break
+            }
+          }
+        }
+        if (repHit) {
+          seenReplacementNames.add(best.name)
+          let repDeclBody = repHit.entry.statements.join('\n')
+          if (memberFilter && memberFilter.size > 0) {
+            const narrowed = narrowDeclarationToMembers(ts, repDeclBody, memberFilter)
+            if (narrowed) repDeclBody = narrowed
+          }
+          const repDeclaration = `// Closest replacement for missing "${sym}" (import from '${repImportPath}'):\n${repDeclBody}`
+          replacementTargets.push({
+            missingName: sym,
+            target: {
+              name: best.name,
+              entry: repHit.entry,
+              originIndex: repOriginIndex,
+              declaration: repDeclaration,
+            },
+          })
+        }
+      }
       const nearest = ranked.map((cand) => {
         const origin = subpathExportOrigins[cand.name]
         return origin ? `${cand.name} (from '${origin}')` : cand.name
@@ -10125,16 +10152,22 @@ export function resolvePackageTypesView(
     )
   }
 
-  const maxBehaviorChars = Math.min(3_400, Math.max(480, Math.floor(docBudget * 0.36)))
+  const maxBehaviorChars = hasExplicitMaxChars
+    ? Math.max(480, Math.floor(docBudget * 0.36))
+    : docBudget
   const rawBehaviorBlock = buildCompactTypesBehaviorBlock({
     wiring: verifiedWiring,
     entryText,
     readmeText: installedReadme?.text ?? null,
     subpath: spec.subpath,
-    deliveredEntries: resolvedTargets.map((t) => t.entry),
+    deliveredEntries: [
+      ...resolvedTargets.map((t) => t.entry),
+      ...replacementTargets.map((r) => r.target.entry),
+    ],
     requestedSymbols,
     isExplicitSymbols,
     maxChars: maxBehaviorChars,
+    tightExplicitBudget: hasExplicitMaxChars && docBudget < 6_000,
   })
 
   // Pack COMPLETE declarations without ever slicing a declaration mid-block, while reserving
@@ -10143,11 +10176,11 @@ export function resolvePackageTypesView(
   const missingReserve = missingBlock ? utf8Bytes(missingBlock) + 2 : 0
   const behaviorReserve =
     rawBehaviorBlock && docBudget >= 1_000
-      ? Math.min(utf8Bytes(rawBehaviorBlock) + 2, Math.min(2_600, maxBehaviorChars) + 2)
+      ? Math.min(utf8Bytes(rawBehaviorBlock) + 2, maxBehaviorChars + 2)
       : 0
   const minExplicitBehaviorReserve =
     rawBehaviorBlock && docBudget >= 1_200 ? Math.min(behaviorReserve, 640) : 0
-  const continuationReserve = 240
+  const continuationReserve = hasExplicitMaxChars ? 240 : 0
   const primaryBudget = Math.max(
     200,
     docBudget -
@@ -10190,10 +10223,21 @@ export function resolvePackageTypesView(
     remainingSymbols.push(item.name)
   }
 
+  const deliveredReplacementTargets: ResolvedTargetDecl[] = []
+  for (const rep of replacementTargets) {
+    const itemBytes = utf8Bytes(rep.target.declaration)
+    const sepBytes = deliveredTargets.length + deliveredReplacementTargets.length > 0 ? 2 : 0
+    if (primaryUsedBytes + sepBytes + itemBytes <= primaryBudget) {
+      deliveredReplacementTargets.push(rep.target)
+      primaryUsedBytes += sepBytes + itemBytes
+    }
+  }
+
   const deliveredSymbols = deliveredTargets.map((t) => t.name)
   const parts: string[] = [headerText]
-  if (deliveredTargets.length > 0) {
-    const primaryCode = deliveredTargets.map((t) => t.declaration).join('\n\n')
+  const allPrimaryCodeTargets = [...deliveredTargets, ...deliveredReplacementTargets]
+  if (allPrimaryCodeTargets.length > 0) {
+    const primaryCode = allPrimaryCodeTargets.map((t) => t.declaration).join('\n\n')
     parts.push(`\`\`\`ts\n${primaryCode}\n\`\`\``)
   }
 
@@ -10212,12 +10256,19 @@ export function resolvePackageTypesView(
     }
   }
 
-  // Pack COMPLETE directly referenced types (depth 1 -> depth 2) when explicit symbols were
-  // requested and space remains after declarations + behavior block.
+  // Pack COMPLETE transitively referenced Molecule types (keyed by `${ownerPackage}:${subpath}:${symbolName}`
+  // so distinct same-named types such as `@molecule/app-ui-react` ButtonProps and `@molecule/app-ui`
+  // ButtonProps never collide, and following full transitive closure up to `CONTRACT_DEFAULT_MAX_DEPTH`).
   const omittedReferencedTypes: string[] = []
-  if (isExplicitSymbols && deliveredTargets.length > 0) {
-    const deliveredSet = new Set<string>(deliveredSymbols)
-    const visitedRefs = new Set<string>(deliveredSymbols)
+  if (isExplicitSymbols && allPrimaryCodeTargets.length > 0) {
+    const ownerKeyOf = (pkg: string, sub: string, symName: string): string =>
+      `${pkg}:${sub || '.'}:${symName}`
+    const deliveredOwnerKeys = new Set<string>(
+      allPrimaryCodeTargets.map((dt) =>
+        ownerKeyOf(dt.originPkg ?? spec.packageName, dt.originPkg ? '.' : spec.subpath, dt.name),
+      ),
+    )
+    const visitedRefs = new Set<string>(deliveredOwnerKeys)
     interface RefQueueItem {
       name: string
       targetPackage?: string
@@ -10225,6 +10276,7 @@ export function resolvePackageTypesView(
       depth: number
       originIndex: PrintedAstIndex
       originPkg?: string
+      originSubpath?: string
     }
     const queue: RefQueueItem[] = []
     const enqueueFrom = (
@@ -10232,6 +10284,7 @@ export function resolvePackageTypesView(
       entry: PrintedAstDeclEntry,
       originIdx: PrintedAstIndex,
       originPkg: string | undefined,
+      originSubpath: string | undefined,
       nextDepth: number,
     ): void => {
       const nsMap = new Map(originIdx.namespaceImports)
@@ -10240,10 +10293,11 @@ export function resolvePackageTypesView(
       for (const [k, v] of entry.importedTypes) impMap.set(k, v)
       for (const ref of referencedTypeTargetsFromDecl(code, entry.name, nsMap, impMap)) {
         if (FRAMEWORK_PLUMBING_TYPE_NAMES.has(ref.targetName)) continue
-        const key = `${ref.targetPackage ?? originPkg ?? spec.packageName}:${ref.targetSubpath ?? '.'}:${ref.targetName}`
-        if (visitedRefs.has(key) || (!ref.targetPackage && deliveredSet.has(ref.targetName))) {
-          continue
-        }
+        const targetPkg = ref.targetPackage ?? originPkg ?? spec.packageName
+        const targetSub =
+          ref.targetSubpath ?? (ref.targetPackage ? '.' : (originSubpath ?? spec.subpath))
+        const key = ownerKeyOf(targetPkg, targetSub, ref.targetName)
+        if (visitedRefs.has(key)) continue
         visitedRefs.add(key)
         queue.push({
           name: ref.targetName,
@@ -10252,40 +10306,71 @@ export function resolvePackageTypesView(
           depth: nextDepth,
           originIndex: originIdx,
           ...(originPkg ? { originPkg } : {}),
+          ...(originSubpath ? { originSubpath } : {}),
         })
       }
     }
-    for (const dt of deliveredTargets) {
-      enqueueFrom(dt.declaration, dt.entry, dt.originIndex, dt.originPkg, 1)
+    for (const dt of allPrimaryCodeTargets) {
+      enqueueFrom(
+        dt.declaration,
+        dt.entry,
+        dt.originIndex,
+        dt.originPkg,
+        dt.originPkg ? '.' : spec.subpath,
+        1,
+      )
     }
 
     const refBlocks: Array<{ name: string; declaration: string }> = []
-    const seenRefNames = new Set<string>(deliveredSymbols)
+    const seenRefNames = new Set<string>(deliveredOwnerKeys)
     const refWrapperBytes = utf8Bytes('### Referenced types\n```ts\n\n```') + 2
     const refBudget = Math.max(
       0,
-      docBudget - currentBytes() - refWrapperBytes - missingReserve - 200,
+      docBudget -
+        currentBytes() -
+        refWrapperBytes -
+        missingReserve -
+        (hasExplicitMaxChars ? 200 : 0),
     )
     let refUsedBytes = 0
     let refBudgetExhausted = false
 
     while (queue.length > 0) {
       const next = queue.shift()!
-      if (seenRefNames.has(next.name)) continue
+      const provisionalPkg = next.targetPackage ?? next.originPkg ?? spec.packageName
+      const provisionalSub =
+        next.targetSubpath ?? (next.targetPackage ? '.' : (next.originSubpath ?? spec.subpath))
+      if (seenRefNames.has(ownerKeyOf(provisionalPkg, provisionalSub, next.name))) continue
 
-      let hit: { entry: PrintedAstDeclEntry; fromPkg?: string; idx: PrintedAstIndex } | null = null
+      let hit: {
+        entry: PrintedAstDeclEntry
+        fromPkg?: string
+        fromSubpath?: string
+        idx: PrintedAstIndex
+      } | null = null
       if (next.targetPackage && next.targetPackage !== spec.packageName) {
-        const peerIdx = getPeerAstIndex(next.targetPackage, next.targetSubpath ?? '.')
+        const peerSub = next.targetSubpath ?? '.'
+        const peerIdx = getPeerAstIndex(next.targetPackage, peerSub)
         const pHit = peerIdx ? lookupPrinted(next.name, peerIdx, true) : null
         if (pHit && peerIdx) {
-          hit = { entry: pHit.entry, fromPkg: next.targetPackage, idx: peerIdx }
+          hit = {
+            entry: pHit.entry,
+            fromPkg: next.targetPackage,
+            fromSubpath: peerSub,
+            idx: peerIdx,
+          }
         }
       } else {
         const localHit =
           lookupPrinted(next.name, next.originIndex, true) ??
           (next.originIndex !== index ? lookupPrinted(next.name, index, true) : null)
         if (localHit) {
-          hit = { entry: localHit.entry, fromPkg: next.originPkg, idx: next.originIndex }
+          hit = {
+            entry: localHit.entry,
+            fromPkg: next.originPkg,
+            fromSubpath: next.originSubpath ?? spec.subpath,
+            idx: next.originIndex,
+          }
         } else {
           const ext =
             next.originIndex.externalImports.get(next.name) ?? index.externalImports.get(next.name)
@@ -10293,28 +10378,51 @@ export function resolvePackageTypesView(
             const peerIdx = getPeerAstIndex(ext.packageName, ext.subpath)
             const pHit = peerIdx ? lookupPrinted(ext.importedName, peerIdx, true) : null
             if (pHit && peerIdx) {
-              hit = { entry: pHit.entry, fromPkg: ext.packageName, idx: peerIdx }
+              hit = {
+                entry: pHit.entry,
+                fromPkg: ext.packageName,
+                fromSubpath: ext.subpath,
+                idx: peerIdx,
+              }
             }
           } else {
             const peerStar = resolvePeerReexportAst(next.name, next.originIndex)
             if (peerStar) {
-              hit = { entry: peerStar.entry, fromPkg: peerStar.fromPkg, idx: peerStar.peerIndex }
+              hit = {
+                entry: peerStar.entry,
+                fromPkg: peerStar.fromPkg,
+                fromSubpath: '.',
+                idx: peerStar.peerIndex,
+              }
             }
           }
         }
       }
 
       if (!hit) continue
-      seenRefNames.add(next.name)
-      const originComment = hit.fromPkg ? `// from ${hit.fromPkg}\n` : ''
-      const refDecl = `${originComment}${hit.entry.statements.join('\n')}`
+      const resolvedOwnerKey = ownerKeyOf(
+        hit.fromPkg ?? spec.packageName,
+        hit.fromSubpath ?? (hit.fromPkg ? '.' : spec.subpath),
+        hit.entry.name,
+      )
+      if (seenRefNames.has(resolvedOwnerKey)) continue
+      seenRefNames.add(resolvedOwnerKey)
+      seenRefNames.add(ownerKeyOf(provisionalPkg, provisionalSub, next.name))
+      const originComment =
+        hit.fromPkg && hit.fromPkg !== spec.packageName ? `// from ${hit.fromPkg}\n` : ''
+      let refBody = hit.entry.statements.join('\n')
+      if (memberFilter && memberFilter.size > 0) {
+        const narrowed = narrowDeclarationToMembers(ts, refBody, memberFilter)
+        if (narrowed) refBody = narrowed
+      }
+      const refDecl = `${originComment}${refBody}`
       const refBytes = utf8Bytes(refDecl)
       const sepBytes = refBlocks.length > 0 ? 2 : 0
       if (!refBudgetExhausted && refUsedBytes + sepBytes + refBytes <= refBudget) {
         refBlocks.push({ name: next.name, declaration: refDecl })
         refUsedBytes += sepBytes + refBytes
-        if (next.depth < 2) {
-          enqueueFrom(refDecl, hit.entry, hit.idx, hit.fromPkg, next.depth + 1)
+        if (next.depth < CONTRACT_DEFAULT_MAX_DEPTH) {
+          enqueueFrom(refDecl, hit.entry, hit.idx, hit.fromPkg, hit.fromSubpath, next.depth + 1)
         }
       } else {
         refBudgetExhausted = true

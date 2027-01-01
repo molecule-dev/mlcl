@@ -29173,7 +29173,7 @@
         "deterministic test data",
         "stub endpoints for e2e"
       ],
-      "quickStart": "import { createMockServer } from '@molecule/api-mock-server'\n\nconst server = await createMockServer({\n  appType: 'personal-finance',\n  fixturesPath: './api/fixtures', // directory of *.json fixture files\n  port: 4000,\n})\n\n// Control state programmatically ('GET /accounts' and 'GET /api/accounts'\n// are equivalent keys)\nserver.setState('GET /accounts', { state: 'error', statusCode: 500 })\nserver.setState('GET /transactions', { state: 'empty' })\nserver.setDefaultState('empty') // flips every endpoint at once\n\n// Undo an endpoint override so ?_state / the default control it again —\n// setState(key, { state: 'success' }) is NOT the same thing (see @remarks)\nserver.clearState('GET /accounts')\n\n// Teardown\nawait server.close()"
+      "quickStart": "import { createMockServer } from '@molecule/api-mock-server'\n\nconst server = await createMockServer({\n  appType: 'personal-finance',\n  fixturesPath: './api/fixtures', // directory of *.json fixture files\n  port: 4000,\n})\n\n// Control state programmatically ('GET /accounts' and 'GET /api/accounts'\n// are equivalent keys)\nserver.setState('GET /accounts', { state: 'error', statusCode: 500 })\nserver.setState('GET /transactions', { state: 'empty' })\nserver.setDefaultState('empty') // flips every endpoint at once\n\n// Undo an endpoint override so ?_state / the default control it again:\n// setState(key, { state: 'success' }) is NOT the same thing (see @remarks)\nserver.clearState('GET /accounts')\n\n// Teardown\nawait server.close()"
     },
     "@molecule/api-model-hosting": {
       "language": "typescript",
@@ -38406,7 +38406,7 @@
         "integer comment ids",
         "numbered comments"
       ],
-      "quickStart": "// Quick Start: configure the Express router in api/src/handlers/comments.ts\nimport { createCommentRouter } from '@molecule/api-resource-comment/express'\n\n// Mounts POST/GET /:resourceType/:resourceId/comments (+ /count)\n// and GET/PUT/DELETE /comments/:commentId (+ /replies).\n// DELETE /comments/:commentId status matrix:\n// - 204: comment author OR parent-resource owner/moderator (action: 'moderate')\n// - 403: signed-in non-owner/non-moderator\n// - 401: signed out; 404: missing comment or parent access closed/denied\n// PUT /comments/:commentId: 200 comment author only (403 non-author/parent owner/guest)\nexport default createCommentRouter({\n  allowGuestComments: true, // default is false (401 for unauthenticated POST)\n  allowedResourceTypes: ['article'],\n})"
+      "quickStart": "// Configure the Express router in api/src/handlers/comments.ts\nimport { createCommentRouter } from '@molecule/api-resource-comment/express'\n\n// Mounts POST/GET /:resourceType/:resourceId/comments (+ /count)\n// and GET/PUT/DELETE /comments/:commentId (+ /replies).\nexport default createCommentRouter({\n  allowGuestComments: true, // defaults to false (401 on unauthenticated POST)\n  allowedResourceTypes: ['article'],\n})"
     },
     "@molecule/api-resource-course": {
       "language": "typescript",

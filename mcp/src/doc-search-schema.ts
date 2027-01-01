@@ -31,11 +31,39 @@ const sectionsValue = z.array(sectionValue).max(10)
 
 const symbolNameValue = z.string().max(120)
 
-const symbolsValue = z.array(symbolNameValue).max(20)
+/** Maximum unique symbol or member selectors accepted in a single request after deduplication. */
+export const DOC_SELECTOR_MAX = 256
 
-const membersValue = z.array(symbolNameValue).max(20)
+const DOC_SELECTOR_RAW_MAX = 512
+
+function countUniqueTrimmed(values: readonly string[]): number {
+  const unique = new Set<string>()
+  for (const raw of values) {
+    const clean = raw.trim()
+    if (clean) unique.add(clean)
+  }
+  return unique.size
+}
+
+const symbolsValue = z
+  .array(symbolNameValue)
+  .max(DOC_SELECTOR_RAW_MAX)
+  .refine(
+    (items) => countUniqueTrimmed(items) <= DOC_SELECTOR_MAX,
+    `At most ${DOC_SELECTOR_MAX} unique symbols per request`,
+  )
+
+const membersValue = z
+  .array(symbolNameValue)
+  .max(DOC_SELECTOR_RAW_MAX)
+  .refine(
+    (items) => countUniqueTrimmed(items) <= DOC_SELECTOR_MAX,
+    `At most ${DOC_SELECTOR_MAX} unique members per request`,
+  )
 
 const subpathValue = z.string().max(120)
+
+const cursorValue = z.string().max(1024)
 
 const viewValue = z.enum(['contract', 'doc', 'full'])
 
@@ -44,13 +72,16 @@ const positiveInt = z.number().min(1).refine(Number.isInteger, 'Expected integer
 /** Output view mode for `read_package_doc`. */
 export const docViewSchema = viewValue
 
-/** Optional output ceiling for `read_package_doc` (omit for automatic sizing; use view="full" for reference pages). */
+/** Optional output ceiling for `read_package_doc` (omit for complete contracts within transport limits). */
 export const docMaxCharsSchema = positiveInt.describe(
-  'Optional output ceiling. Omit for automatic sizing. Use view="full" for reference pages.',
+  'Optional output ceiling (500-100000). Omit for complete contracts within transport limits.',
 )
 
 /** Optional 1-indexed page number for explicit `view: "full"` pagination. */
 export const docPageSchema = positiveInt
+
+/** Optional opaque continuation cursor returned when a response hits the transport ceiling. */
+export const docCursorSchema = cursorValue
 
 /** Exported symbols to resolve in contract view. */
 export const docSymbolsSchema = symbolsValue

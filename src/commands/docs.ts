@@ -24,15 +24,17 @@ import {
   CONTRACT_EXPLICIT_BATCH_DEFAULT_MAX_CHARS,
   CONTRACT_SINGLE_HARD_MAX_CHARS,
   CONTRACT_SINGLE_MAX_CHARS,
-  DOC_ALLOWANCE_BARE_INSTALLED,
   DOC_ALLOWANCE_BARE_PROSPECTIVE,
   DOC_ALLOWANCE_TYPES_VIEW,
   DOC_BATCH_HARD_MAX_CHARS,
   DOC_MAX_CHARS_HARD_CAP,
+  DOC_MAX_SELECTORS,
   DOC_SERIALIZED_TYPES_SINGLE_BYTES,
+  DOC_TRANSPORT_MAX_CHARS,
   extractImportSpecifiersFromCode,
   extractQuickStartImportSymbols,
   findClosestReadmeHeadings,
+  fingerprintContractBlock,
   type MissingSymbolOwner,
   type NormalizedPackageDocRequest,
   normalizePackageDocRequests,
@@ -40,6 +42,7 @@ import {
   type PackageContract,
   type PackageDocView,
   type PackageWiringInfo,
+  paginateTextWithContinuationCursor,
   type RawPackageDocRequest,
   resolveDocBatchBudgets,
   SCALAR_DOC_DEFAULT_MAX_CHARS,
@@ -175,8 +178,8 @@ function parseIdentifierList(
   if (out.length === 0) {
     throw new Error(`--${flagName} requires at least one non-empty identifier.`)
   }
-  if (out.length > 20) {
-    throw new Error(`--${flagName} accepts at most 20 identifiers.`)
+  if (out.length > DOC_MAX_SELECTORS) {
+    throw new Error(`--${flagName} accepts at most ${DOC_MAX_SELECTORS} unique identifiers.`)
   }
   return out
 }
@@ -331,7 +334,7 @@ export default class Docs extends Command {
       options: ['contract', 'types', 'doc', 'full'],
     }),
     'max-chars': Flags.integer({
-      description: `Optional character budget ceiling (500-${DOC_MAX_CHARS_HARD_CAP}, up to ${DOC_SERIALIZED_TYPES_SINGLE_BYTES} for --view types, or up to ${DOC_BATCH_HARD_MAX_CHARS} for multi-package batches)`,
+      description: `Optional character budget ceiling (500-${DOC_TRANSPORT_MAX_CHARS}); omit for complete contracts within transport limits`,
       min: 1,
     }),
     version: Flags.string({
@@ -340,6 +343,9 @@ export default class Docs extends Command {
     page: Flags.integer({
       description: '1-indexed page number for deterministic --view full pagination (1+)',
       min: 1,
+    }),
+    cursor: Flags.string({
+      description: 'Opaque continuation cursor returned when output hits the transport ceiling',
     }),
     symbols: Flags.string({
       description:
@@ -406,6 +412,7 @@ export default class Docs extends Command {
     const viewFlag = flags.view as PackageDocView | undefined
     const rawMaxCharsFlag = flags['max-chars']
     const pageFlag = flags.page
+    const cursorFlag = flags.cursor?.trim() || undefined
     const versionFlag = flags.version?.trim() || undefined
     const pageCheck = validateDocPageRequest({
       page: pageFlag,
@@ -662,9 +669,28 @@ export default class Docs extends Command {
         },
       )
 
-      this.log(
-        `${renderJointDocBatch(jointItems, { maxChars: Math.min(batchBudget, serializedCap), toolStyle: 'cli' }).trimEnd()}\n`,
-      )
+      const renderedBatch = renderJointDocBatch(jointItems, {
+        maxChars: Math.min(batchBudget, serializedCap),
+        toolStyle: 'cli',
+      }).trimEnd()
+      if (cursorFlag !== undefined) {
+        const paged = paginateTextWithContinuationCursor({
+          fullText: renderedBatch,
+          pkg: normalized.map((r) => r.importPath).join(','),
+          view: viewFlag ?? 'contract',
+          selHash: fingerprintContractBlock(JSON.stringify(normalized)),
+          maxChars: Math.min(batchBudget, serializedCap),
+          cursor: cursorFlag,
+          formatHint: (nextCursor) =>
+            `Continue with ${CLI_COMMAND} docs ${rawNames.join(' ')} --cursor ${JSON.stringify(nextCursor)}`,
+        })
+        if (paged.invalidCursor) {
+          this.error(paged.error ?? 'Invalid continuation cursor.', { exit: 2 })
+        }
+        this.log(`${paged.text}\n`)
+      } else {
+        this.log(`${renderedBatch}\n`)
+      }
       if (anyMissing) this.exit(1)
       return
     }
@@ -765,7 +791,26 @@ export default class Docs extends Command {
           (result.view === 'contract' || result.view === 'types') &&
           (result.source === 'installed' || result.source === 'local-overlay')
         ) {
-          this.log(`${result.text.trimEnd()}\n`)
+          const rawOut = result.text.trimEnd()
+          if (cursorFlag !== undefined || rawOut.length > DOC_TRANSPORT_MAX_CHARS) {
+            const paged = paginateTextWithContinuationCursor({
+              fullText: rawOut,
+              pkg: result.importPath ?? `@molecule/${result.package}`,
+              ver: result.version ?? '',
+              view: result.view,
+              selHash: fingerprintContractBlock(JSON.stringify(normalized)),
+              maxChars: maxCharsFlag ?? DOC_TRANSPORT_MAX_CHARS,
+              cursor: cursorFlag,
+              formatHint: (nextCursor) =>
+                `Continue with ${CLI_COMMAND} docs ${result.importPath ?? result.package} --cursor ${JSON.stringify(nextCursor)}`,
+            })
+            if (paged.invalidCursor) {
+              this.error(paged.error ?? 'Invalid continuation cursor.', { exit: 2 })
+            }
+            this.log(`${paged.text}\n`)
+          } else {
+            this.log(`${rawOut}\n`)
+          }
         } else {
           const from =
             result.source === 'installed'
@@ -865,7 +910,7 @@ export default class Docs extends Command {
           const renderToBudget = (budget: number, opts?: { inBatch?: boolean }): string =>
             packageDocView(readmeText, {
               sectionHint: `${CLI_COMMAND} docs ${req.packageName} --section "<heading>"`,
-              maxChars: Math.min(DOC_ALLOWANCE_BARE_INSTALLED, budget),
+              maxChars: Math.min(OVERVIEW_VIEW_MAX_CHARS, budget),
               ...(opts?.inBatch ? { omitTitle: true } : {}),
             }).text
           const textOut = renderToBudget(cap)
@@ -874,7 +919,7 @@ export default class Docs extends Command {
             source: 'installed',
             found: true,
             text: textOut,
-            estimatedChars: Math.min(readmeText.length, DOC_ALLOWANCE_BARE_INSTALLED),
+            estimatedChars: Math.min(readmeText.length, OVERVIEW_VIEW_MAX_CHARS),
             requiredFloor: estimateProspectiveReadmeFloor(readmeText),
             renderToBudget,
           }
@@ -888,7 +933,7 @@ export default class Docs extends Command {
           const renderToBudget = (budget: number, opts?: { inBatch?: boolean }): string =>
             packageDocView(readmeText, {
               sectionHint: `${CLI_COMMAND} docs ${req.packageName} --section "<heading>"`,
-              maxChars: Math.min(DOC_ALLOWANCE_BARE_INSTALLED, budget),
+              maxChars: Math.min(OVERVIEW_VIEW_MAX_CHARS, budget),
               ...(opts?.inBatch ? { omitTitle: true } : {}),
             }).text
           const textOut = renderToBudget(cap)
@@ -899,7 +944,7 @@ export default class Docs extends Command {
             overlayDigest: overlay.overlayDigest,
             found: true,
             text: textOut,
-            estimatedChars: Math.min(readmeText.length, DOC_ALLOWANCE_BARE_INSTALLED),
+            estimatedChars: Math.min(readmeText.length, OVERVIEW_VIEW_MAX_CHARS),
             requiredFloor: estimateProspectiveReadmeFloor(readmeText),
             renderToBudget,
           }
@@ -1405,11 +1450,7 @@ export default class Docs extends Command {
           ? sectionBudget !== undefined
             ? Math.min(OVERVIEW_VIEW_MAX_CHARS, sectionBudget)
             : undefined
-          : sectionBudget !== undefined
-            ? sections.length === 1 && !hasSearch && options.preserveOverviewCap
-              ? Math.min(DOC_VIEW_MAX_CHARS, sectionBudget)
-              : sectionBudget
-            : undefined
+          : sectionBudget
       const view = packageDocView(readme, {
         section: sections[0],
         sectionHint: `${CLI_COMMAND} docs ${importPath} --section "<heading>"`,
@@ -1434,8 +1475,11 @@ export default class Docs extends Command {
         )
         const sym = resolved.symbols.find((s) => s.name === reqSec)
         if (sym?.inheritedGroups?.length) {
-          const effectiveCap = singleCap ?? DOC_VIEW_MAX_CHARS
-          const summaryBudget = Math.min(1_500, Math.floor(effectiveCap * 0.42))
+          const effectiveCap = singleCap ?? DOC_TRANSPORT_MAX_CHARS
+          const summaryBudget =
+            singleCap !== undefined && singleCap < 6_000
+              ? Math.min(1_500, Math.floor(effectiveCap * 0.42))
+              : effectiveCap
           const inhSummary = formatContractInheritedSummary(sym, {
             includeOwnIndex: Boolean(
               sym.ownMemberIndex && sectionTextOut.length >= effectiveCap * 0.8,

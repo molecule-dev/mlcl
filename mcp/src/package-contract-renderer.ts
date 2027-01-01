@@ -34,10 +34,6 @@ import { CLI_COMMAND } from '#cli-command'
 import type * as tsTypes from 'typescript'
 
 import {
-  CONTRACT_BATCH_HARD_MAX_CHARS,
-  CONTRACT_BATCH_MAX_CHARS,
-  CONTRACT_SINGLE_HARD_MAX_CHARS,
-  CONTRACT_SINGLE_MAX_CHARS,
   contractBehaviorDigest,
   type ContractDeliveryContext,
   type ContractDiagnostic,
@@ -52,12 +48,12 @@ import {
   DOC_ALLOWANCE_TARGETED_BASE,
   DOC_ALLOWANCE_TARGETED_STEP,
   DOC_ALLOWANCE_TYPES_VIEW,
-  DOC_BATCH_HARD_MAX_CHARS,
   DOC_BATCH_SOFT_MAX_CHARS,
-  DOC_SERIALIZED_TYPES_SINGLE_BYTES,
-  DOC_TYPES_BATCH_SOFT_MAX_CHARS,
+  DOC_TRANSPORT_MAX_CHARS,
   type DocScopeKeyInput,
+  encodeDocContinuationCursor,
   findClosestSymbols,
+  fingerprintContractBlock,
   FRAMEWORK_PLUMBING_TYPE_NAMES,
   isLiteralUnionOrEnumDeclaration,
   isSchemaInternalTypeName,
@@ -437,7 +433,7 @@ export function formatContractInheritedSummary(
   const includeOwn = Boolean(options.includeOwnIndex && symbol.ownMemberIndex)
   const groups = options.includeInherited !== false ? (symbol.inheritedGroups ?? []) : []
   if (!includeOwn && groups.length === 0) return ''
-  const maxChars = Math.max(180, options.maxChars ?? 1_350)
+  const maxChars = Math.max(180, options.maxChars ?? DOC_TRANSPORT_MAX_CHARS)
   const blocks: string[] = []
   let used = 0
 
@@ -562,7 +558,8 @@ export function formatContractInheritedSummary(
         const sigPrefix = '  key signatures: '
         const kept: string[] = []
         let sigLen = sigPrefix.length
-        for (const rawSig of group.signatures.slice(0, 4)) {
+        const sigsToConsider = maxChars >= 4_000 ? group.signatures : group.signatures.slice(0, 4)
+        for (const rawSig of sigsToConsider) {
           const item = `\`${stripEmDashes(rawSig)}\``
           const add = (kept.length > 0 ? 2 : 0) + item.length
           if (sigLen + add > gRem) break
@@ -1069,7 +1066,7 @@ function renderOnePackage(
         (slot.symbol.kind === 'interface' || slot.symbol.kind === 'type')
       ) {
         for (const decl of slot.symbol.declarations) {
-          const key = `${slot.symbol.name}\0${normalizeDeclSignature(decl)}`
+          const key = `${contract.packageName}\0${slot.symbol.name}\0${normalizeDeclSignature(decl)}`
           if (!seenTypeDecls.has(key)) seenTypeDecls.set(key, contract.importPath)
         }
       }
@@ -1079,18 +1076,23 @@ function renderOnePackage(
   const includeRefNotes = state.symbolSlots.some((slot) => slot.includeNotes)
   const orderedTypes = [...state.includedTypes].sort((a, b) => a - b)
   const retainedTypeNames = state.deliveryPlan?.retainedTypeNames
+  const emittedOwnerNames = new Set<string>(
+    [...emittedInBlockNames].map((n) => `${contract.packageName}\0${n}`),
+  )
   if (orderedTypes.length > 0) {
     const emittedRefLines: string[] = []
     const sharedBySource = new Map<string, string[]>()
     const retainedHere: string[] = []
     for (const idx of orderedTypes) {
       const refType = contract.referencedTypes[idx]!
-      if (retainedTypeNames?.has(refType.name)) {
+      const refOwnerKey = `${refType.packageName}\0${refType.name}`
+      if (retainedTypeNames?.has(refOwnerKey) || retainedTypeNames?.has(refType.name)) {
         if (!retainedHere.includes(refType.name)) retainedHere.push(refType.name)
         emittedInBlockNames.add(refType.name)
+        emittedOwnerNames.add(refOwnerKey)
         continue
       }
-      const key = `${refType.name}\0${normalizeDeclSignature(refType.declaration)}`
+      const key = `${refType.packageName}\0${refType.name}\0${normalizeDeclSignature(refType.declaration)}`
       const firstImportPath = seenTypeDecls?.get(key)
       if (firstImportPath !== undefined) {
         if (firstImportPath !== contract.importPath) {
@@ -1099,10 +1101,12 @@ function renderOnePackage(
           sharedBySource.set(firstImportPath, list)
         }
         emittedInBlockNames.add(refType.name)
+        emittedOwnerNames.add(refOwnerKey)
         continue
       }
       if (seenTypeDecls) seenTypeDecls.set(key, contract.importPath)
       emittedInBlockNames.add(refType.name)
+      emittedOwnerNames.add(refOwnerKey)
       emittedRefLines.push(
         ...formatReferencedTypeLines(
           refType,
@@ -1127,7 +1131,9 @@ function renderOnePackage(
   }
 
   // Ranked replacement declarations for explicitly requested missing symbols (emitted immediately
-  // so callers receive the real callable signature and direct input types in one turn).
+  // so callers receive the real callable signature, requested inherited members, and referenced
+  // types in one turn).
+  const replacementInheritedSummaries: string[] = []
   if (state.includeMissingReplacements) {
     const missingWithRep = contract.diagnostics.filter(
       (d) => d.code === 'missing_symbol' && d.replacement && d.replacement.declarations.length > 0,
@@ -1137,7 +1143,7 @@ function renderOnePackage(
       const rep = diag.replacement!
       if (emittedRepNames.has(rep.name)) continue
       emittedRepNames.add(rep.name)
-      if (emittedInBlockNames.has(rep.name)) {
+      if (emittedInBlockNames.has(rep.name) && !rep.selectedMembers?.length) {
         if (tsLines.length > 0) tsLines.push('')
         tsLines.push(
           `// Closest replacement for missing ${JSON.stringify(diag.target ?? '')}: ${rep.name} (import from '${rep.importPath}'; declared above)`,
@@ -1146,17 +1152,51 @@ function renderOnePackage(
       }
       const repBlock: string[] = [
         `// Closest replacement for missing ${JSON.stringify(diag.target ?? '')} (import from '${rep.importPath}'):`,
-        ...rep.declarations.map((rawDecl) => {
-          const clean = stripEmDashes(rawDecl)
-          if (clean.length > 900) {
-            return summarizeObjectDeclarationCompact(clean, 700) ?? clean
-          }
-          return clean
-        }),
       ]
+      if (rep.selectedMembers && rep.selectedMembers.length > 0) {
+        const memLines = rep.selectedMembers.map((m) => {
+          const ro = m.readonly ? 'readonly ' : ''
+          const opt = m.optional ? '?' : ''
+          const doc = m.doc ? ` // ${stripEmDashes(m.doc)}` : ''
+          return `  ${ro}${m.name}${opt}: ${stripEmDashes(m.type)};${doc}`
+        })
+        repBlock.push(`// Selected members on ${rep.name}:`)
+        repBlock.push(`type ${rep.name}_SelectedMembers = {\n${memLines.join('\n')}\n};`)
+        if (rep.memberLiteralHints?.length) {
+          for (const hint of rep.memberLiteralHints) {
+            repBlock.push(`// Note: ${stripEmDashes(hint)}`)
+          }
+        }
+        if (rep.missingMembers?.length) {
+          const hintedSet = new Set(
+            (rep.memberLiteralHints ?? []).map((h) => h.match(/^"([^"]+)"/)?.[1] ?? ''),
+          )
+          const remainingMiss = rep.missingMembers.filter((m) => !hintedSet.has(m))
+          if (remainingMiss.length > 0) {
+            repBlock.push(`// Members not found on ${rep.name}: ${remainingMiss.join(', ')}`)
+          }
+        }
+      } else {
+        repBlock.push(...rep.declarations.map((rawDecl) => stripEmDashes(rawDecl)))
+        if (rep.inheritedGroups?.length) {
+          const inhSum = formatContractInheritedSummary(
+            { name: rep.name, inheritedGroups: rep.inheritedGroups },
+            { includeInherited: true, maxChars: DOC_TRANSPORT_MAX_CHARS },
+          )
+          if (inhSum) replacementInheritedSummaries.push(inhSum)
+        }
+      }
       if (rep.referencedTypes?.length) {
         for (const rType of rep.referencedTypes) {
-          if (emittedInBlockNames.has(rType.name) || retainedTypeNames?.has(rType.name)) continue
+          const rKey = `${rType.packageName}\0${rType.name}`
+          if (
+            emittedOwnerNames.has(rKey) ||
+            retainedTypeNames?.has(rKey) ||
+            retainedTypeNames?.has(rType.name)
+          ) {
+            continue
+          }
+          emittedOwnerNames.add(rKey)
           emittedInBlockNames.add(rType.name)
           repBlock.push(...formatReferencedTypeLines(rType, contract.packageName, false))
         }
@@ -1167,6 +1207,7 @@ function renderOnePackage(
         if (tsLines.length > 0) tsLines.push('')
         tsLines.push(...repBlock)
         emittedInBlockNames.add(rep.name)
+        emittedOwnerNames.add(`${contract.packageName}\0${rep.name}`)
       }
     }
   }
@@ -1176,6 +1217,10 @@ function renderOnePackage(
     if (isValidTypeScriptBlock(tsCode)) {
       sections.push(['```ts', tsCode, '```'].join('\n'))
     }
+  }
+
+  for (const repInh of replacementInheritedSummaries) {
+    sections.push(repInh)
   }
 
   // Resolved inherited members & compact own-member index for inherited/oversized interfaces (Priority 2)
@@ -1283,6 +1328,23 @@ function renderOnePackage(
   }
 
   const depthDiags = contract.diagnostics.filter((d) => d.code === 'depth_limit')
+  const isTypeOnlyTargetForFooters =
+    contract.symbols.length > 0 &&
+    contract.symbols.every(
+      (s) => s.requested && (s.kind === 'interface' || s.kind === 'type' || s.kind === 'enum'),
+    )
+  const omittedHighSignalGuarantees =
+    !state.deliveryPlan?.suppressBehavior &&
+    !isTypeOnlyTargetForFooters &&
+    contract.behaviorNotes?.length
+      ? contract.behaviorNotes.reduce(
+          (count, note, bIdx) =>
+            !state.includedBehaviorNotes.has(bIdx) && isHighSignalBehaviorLine(note)
+              ? count + 1
+              : count,
+          0,
+        )
+      : 0
 
   if (compactFooters) {
     const omittedParts: string[] = []
@@ -1303,6 +1365,9 @@ function renderOnePackage(
       const more =
         state.omittedTypesForBudget.length > 2 ? `, +${state.omittedTypesForBudget.length - 2}` : ''
       omittedParts.push(`types: ${shown}${more}`)
+    }
+    if (!state.suppressNonCriticalFooters && omittedHighSignalGuarantees > 0) {
+      omittedParts.push(`guarantees: +${omittedHighSignalGuarantees}`)
     }
     if (omittedParts.length > 0) {
       footerLines.push(`Omitted (budget): ${omittedParts.join('; ')}.`)
@@ -1386,6 +1451,11 @@ function renderOnePackage(
       } else {
         footerLines.push(`Omitted referenced types (budget): ${shown.join(', ')}${tail}.`)
       }
+    }
+    if (omittedHighSignalGuarantees > 0) {
+      footerLines.push(
+        `Omitted behavioral guarantees (budget): ${omittedHighSignalGuarantees} more (omit or raise max_chars for complete guarantees).`,
+      )
     }
     if (contract.unresolvedTypes.length > 0) {
       const shown = contract.unresolvedTypes.slice(0, 4)
@@ -1691,8 +1761,8 @@ function isHighSignalBehaviorLine(
       line,
     ) ||
     /^(?:GET|POST|PUT|PATCH|DELETE|HEAD)\s+\//.test(line) ||
-    (/\b40[134]\b/.test(line) &&
-      /\b(?:401|403|404|non-author|draft|private|forbidden|unauthenticated|unauthorized|access\s+policy|permission|visibility|oracle)\b/i.test(
+    (/\b40[0134]\b/.test(line) &&
+      /\b(?:400|401|403|404|non-author|draft|private|forbidden|unauthenticated|unauthorized|access\s+policy|permission|visibility|oracle|allowedResourceTypes|unlisted|precedence)\b/i.test(
         line,
       )) ||
     /\b(?:defaults?\s+to|defaultOn|preserveSlug|failurePolicy|onProviderError|onFailure|summarizers:\s*\[\]|published\.href|withBase\(|minWords|maxWords|maxCharacters|throws?\s*\{?Error|offline-cache-miss|provider-missing|margin-notes\.(?:css|js)|provenance\.json)\b/i.test(
@@ -1808,9 +1878,11 @@ export interface ContractBatchEntryDetail {
   hasMoreReference: boolean
   omittedSymbols: string[]
   omittedTypes: string[]
+  omittedGuaranteesCount?: number
   unresolvedSelectors: string[]
   requiredMinChars?: number
   continuation?: string
+  continuationCursor?: string
 }
 
 /** Structured result of {@link renderPackageContractsBatchDetailed}. */
@@ -2015,24 +2087,8 @@ export function renderPackageContractsBatchDetailed(
     (contract, idx) => mergedItemAllowances?.[idx] ?? defaultContractAllowance(contract),
   )
   const computedFloors = contracts.map((contract) => estimateContractRequiredFloor(contract))
-  const hasAnyTargetedContract = contracts.some(
-    (c) =>
-      c.symbols.some((s) => s.requested) ||
-      c.diagnostics.some((d) => d.code === 'missing_symbol' || d.code === 'missing_member'),
-  )
-  const sumAllowances = computedAllowances.reduce((a, b) => a + b, 0)
-  const sumFloors = computedFloors.reduce((a, b) => a + b, 0)
-  const defaultBudget =
-    contracts.length === 1
-      ? computedAllowances[0]!
-      : hasAnyTargetedContract && sumFloors > DOC_BATCH_SOFT_MAX_CHARS
-        ? Math.min(
-            DOC_BATCH_HARD_MAX_CHARS,
-            Math.max(Math.min(DOC_BATCH_SOFT_MAX_CHARS, sumAllowances), sumFloors),
-          )
-        : Math.min(DOC_BATCH_SOFT_MAX_CHARS, sumAllowances)
-  const hardCeiling =
-    contracts.length === 1 ? CONTRACT_SINGLE_HARD_MAX_CHARS : CONTRACT_BATCH_HARD_MAX_CHARS
+  const defaultBudget = DOC_TRANSPORT_MAX_CHARS
+  const hardCeiling = DOC_TRANSPORT_MAX_CHARS
   const maxChars = Math.min(hardCeiling, Math.max(200, options.maxChars ?? defaultBudget))
   const toolStyle = options.toolStyle ?? 'mcp'
   const allowExamples = options.includeExamples !== false
@@ -2067,13 +2123,7 @@ export function renderPackageContractsBatchDetailed(
     const deliveryPlan = deliveryCfg
       ? deliveryCfg.tracker.planDelivery(contract, selectorsByContract[idx], deliveryCfg.context)
       : undefined
-    const naturalCap = defaultContractAllowance(contract)
-    const optionalCap = Math.min(
-      entryCap ?? maxChars,
-      isTargeted
-        ? Math.min(naturalCap, DOC_BATCH_SOFT_MAX_CHARS)
-        : Math.min(naturalCap, DOC_ALLOWANCE_BARE_INSTALLED),
-    )
+    const optionalCap = entryCap ?? maxChars
     return {
       contract,
       ...(entryCap !== undefined ? { entryCap } : {}),
@@ -2098,7 +2148,7 @@ export function renderPackageContractsBatchDetailed(
         includeExpanded: false,
         includeInherited: false,
         includeOwnIndex: false,
-        inheritanceBudget: 1_200,
+        inheritanceBudget: entryCap ?? maxChars,
         includeNotes: false,
       })),
       includedTypes: new Set<number>(),
@@ -2260,6 +2310,45 @@ export function renderPackageContractsBatchDetailed(
         : bareQuickStartOmitted
           ? examplePointer(st.contract.importPath, st.contract.subpath, toolStyle)
           : undefined
+    const isTypeOnlyTarget =
+      requestedSlots.length > 0 &&
+      requestedSlots.every(
+        (slot) =>
+          slot.symbol.kind === 'interface' ||
+          slot.symbol.kind === 'type' ||
+          slot.symbol.kind === 'enum',
+      )
+    const omittedGuaranteesCount =
+      !st.deliveryPlan?.identicalRepeat &&
+      !st.deliveryPlan?.suppressBehavior &&
+      !isTypeOnlyTarget &&
+      st.contract.behaviorNotes?.length
+        ? st.contract.behaviorNotes.reduce(
+            (count, note, bIdx) =>
+              !st.includedBehaviorNotes.has(bIdx) && isHighSignalBehaviorLine(note)
+                ? count + 1
+                : count,
+            0,
+          )
+        : 0
+    const continuationCursor =
+      truncated ||
+      omittedNonPlumbingTypes.length > 0 ||
+      st.omittedSymbolsForBudget.length > 0 ||
+      omittedGuaranteesCount > 0
+        ? encodeDocContinuationCursor({
+            v: 1,
+            pkg: st.contract.importPath,
+            ver: st.contract.version ?? '',
+            digest: st.contract.contentDigest ?? fingerprintContractBlock(renderedText),
+            view: 'contract',
+            selHash: fingerprintContractBlock(
+              JSON.stringify(selectorsByContract[contracts.indexOf(st.contract)] ?? {}),
+            ),
+            offset: renderedText.length,
+            pageSize: maxChars,
+          })
+        : undefined
     return {
       importPath: st.contract.importPath,
       packageName: st.contract.packageName,
@@ -2272,9 +2361,11 @@ export function renderPackageContractsBatchDetailed(
       hasMoreReference,
       omittedSymbols: [...st.omittedSymbolsForBudget],
       omittedTypes: omittedNonPlumbingTypes,
+      ...(omittedGuaranteesCount > 0 ? { omittedGuaranteesCount } : {}),
       unresolvedSelectors,
       ...(truncated ? { requiredMinChars: st.requiredFloor } : {}),
       ...(continuation ? { continuation } : {}),
+      ...(continuationCursor ? { continuationCursor } : {}),
     }
   }
 
@@ -2656,13 +2747,22 @@ export function renderPackageContractsBatchDetailed(
       const pkgCap = capFor(st)
       if (!st.deliveryPlan?.suppressBehavior && st.contract.behaviorNotes?.length) {
         const effectiveBudget = pkgCap ?? st.entryCap ?? maxChars
-        const floorBudget = Math.min(720, Math.floor(effectiveBudget * 0.35))
+        const floorBudget =
+          effectiveBudget >= 12_000
+            ? effectiveBudget
+            : Math.min(720, Math.floor(effectiveBudget * 0.35))
         let usedChars = 0
         for (let bIdx = 0; bIdx < st.contract.behaviorNotes.length; bIdx++) {
           if (st.includedBehaviorNotes.has(bIdx)) continue
           const note = st.contract.behaviorNotes[bIdx]!
           if (!isHighSignalBehaviorLine(note)) continue
-          if (st.includedBehaviorNotes.size >= 2 && usedChars + note.length > floorBudget) continue
+          if (
+            effectiveBudget < 12_000 &&
+            st.includedBehaviorNotes.size >= 2 &&
+            usedChars + note.length > floorBudget
+          ) {
+            continue
+          }
           st.includedBehaviorNotes.add(bIdx)
           if (fitsStateBudget(st, pkgCap, maxChars, true)) {
             usedChars += note.length + 3
@@ -2810,14 +2910,15 @@ export function renderPackageContractsBatchDetailed(
                 60 &&
                 (pkgCap ?? st.entryCap ?? maxChars) >= 1_200)),
           ) && !slot.includeOwnIndex
+        const maxInhTarget = pkgCap ?? st.entryCap ?? maxChars
         const canUpgradeInheritance =
           pkgCap === undefined &&
           (slot.includeInherited || slot.includeOwnIndex) &&
-          slot.inheritanceBudget < 1_350
+          slot.inheritanceBudget < maxInhTarget
         if (!wantsInherited && !wantsOwnIndex && !canUpgradeInheritance) continue
         if (canUpgradeInheritance) {
           const prevBudget = slot.inheritanceBudget
-          for (const bud of [1_350, 1_220, 1_140]) {
+          for (const bud of [maxInhTarget, 4_000, 1_350, 1_220, 1_140]) {
             if (bud <= prevBudget) continue
             slot.inheritanceBudget = bud
             if (fitsStateBudget(st, pkgCap, maxChars, true)) break
@@ -2827,13 +2928,10 @@ export function renderPackageContractsBatchDetailed(
         }
         const exactAvail = Math.max(
           300,
-          Math.min(
-            1_550,
-            (pkgCap ?? st.entryCap ?? maxChars) - renderAll(useCompactAllocation).length - 36,
-          ),
+          Math.min(maxInhTarget, maxInhTarget - renderAll(useCompactAllocation).length - 36),
         )
         const candidateBudgets = [
-          ...new Set([exactAvail, 1_350, 1_220, 1_080, 920, 740, 560, 400, 280]),
+          ...new Set([exactAvail, 4_000, 2_400, 1_350, 1_220, 1_080, 920, 740, 560, 400, 280]),
         ].sort((a, b) => b - a)
         for (const bud of candidateBudgets) {
           slot.inheritanceBudget = bud
@@ -2893,7 +2991,7 @@ export function renderPackageContractsBatchDetailed(
         ) {
           continue
         }
-        if (slot.includeInherited && isBatch) continue
+        if (slot.includeInherited && isBatch && useFairFloor && maxChars < 16_000) continue
         const pkgCap = capFor(st)
         const coveredParents = coveredInheritedParentNames(st)
         const hasExpanded = Boolean(slot.symbol.expanded) && !slot.includeExpanded
@@ -2916,10 +3014,35 @@ export function renderPackageContractsBatchDetailed(
       }
     }
 
-    // Layer 1B-ii-c: Reserve primary consequential behavioral guarantees & defaults for explicitly
-    // requested callable/factory/router/hook symbols BEFORE depth-2+ aliases or omission boilerplate.
-    // On tight budgets where a single huge depth-1 options interface consumes nearly the entire
-    // slice, lightly compact that oversized interface so the #1 requested-symbol guarantee survives.
+    // Layer 1B-ii-c: Reserve compact depth-2/3 direct type aliases, discriminants, and literal unions/enums
+    // (e.g. `AccountFailureReason`, `IconName` -> `ComponentIconName`, `PublishedSummaryFailurePolicy`)
+    // for requested symbols BEFORE long behavior notes, examples, or omission boilerplate.
+    const curMaxRefCountL1 = Math.max(0, ...states.map((st) => st.contract.referencedTypes.length))
+    for (let refIdx = 0; refIdx < curMaxRefCountL1; refIdx++) {
+      for (const st of states) {
+        if (st.deliveryPlan?.identicalRepeat) continue
+        if (!st.symbolSlots.some((slot) => slot.symbol.requested)) continue
+        const refType = st.contract.referencedTypes[refIdx]
+        if (
+          !refType ||
+          refType.depth < 2 ||
+          st.includedTypes.has(refIdx) ||
+          !isCompactTypeAlias(refType)
+        ) {
+          continue
+        }
+        const pkgCap = capFor(st)
+        st.includedTypes.add(refIdx)
+        if (!fitsStateBudget(st, pkgCap, maxChars, true)) {
+          st.includedTypes.delete(refIdx)
+        }
+      }
+    }
+
+    // Layer 1B-ii-d: Reserve primary consequential behavioral guarantees & defaults for explicitly
+    // requested callable/factory/router/hook symbols BEFORE secondary prose or omission boilerplate.
+    // On tight explicit budgets where large depth-1 interfaces consume nearly the entire slice,
+    // lightly compact the largest oversized interface so essential options AND a guarantee survive.
     const maxBehavL1 = Math.max(0, ...states.map((st) => st.contract.behaviorNotes?.length ?? 0))
     const l1BehavCharsByState = new Map<PackageRenderState, number>()
     for (let bIdx = 0; bIdx < maxBehavL1; bIdx++) {
@@ -2945,9 +3068,18 @@ export function renderPackageContractsBatchDetailed(
         }
         const pkgCap = capFor(st)
         const effectiveBudget = pkgCap ?? st.entryCap ?? maxChars
-        const l1Cap = Math.min(640, Math.floor(effectiveBudget * 0.28))
+        const l1Cap =
+          effectiveBudget >= 12_000
+            ? effectiveBudget
+            : Math.min(640, Math.floor(effectiveBudget * 0.28))
         const usedBehav = l1BehavCharsByState.get(st) ?? 0
-        if (st.includedBehaviorNotes.size >= 2 && usedBehav + note.length > l1Cap) continue
+        if (
+          effectiveBudget < 12_000 &&
+          st.includedBehaviorNotes.size >= 2 &&
+          usedBehav + note.length > l1Cap
+        ) {
+          continue
+        }
         st.includedBehaviorNotes.add(bIdx)
         if (fitsStateBudget(st, pkgCap, maxChars, true)) {
           l1BehavCharsByState.set(st, usedBehav + note.length + 3)
@@ -2957,8 +3089,8 @@ export function renderPackageContractsBatchDetailed(
       }
     }
     // If a targeted callable read with a spacious budget (>= 1,400) has high-signal guarantees
-    // but ZERO fit because an oversized depth-1 interface (>= 1,100 chars) filled the entire slice,
-    // trim that interface lightly so both the essential options AND top guarantee survive together.
+    // but ZERO fit because large depth-1 interfaces filled the slice, compact the largest
+    // depth-1 interface lightly so both essential options AND a guarantee survive together.
     for (const st of states) {
       if (st.deliveryPlan?.identicalRepeat || st.deliveryPlan?.suppressBehavior) continue
       if (st.includedBehaviorNotes.size > 0 || !st.contract.behaviorNotes?.length) continue
@@ -2975,56 +3107,47 @@ export function renderPackageContractsBatchDetailed(
       const effectiveBudget = pkgCap ?? st.entryCap ?? maxChars
       if (effectiveBudget < 1_400) continue
       const requestedNames = new Set(requestedSlots.map((slot) => slot.symbol.name))
-      const firstHighIdx = st.contract.behaviorNotes.findIndex((n) =>
-        isHighSignalBehaviorLine(n, requestedNames),
-      )
-      if (firstHighIdx < 0) continue
-      const firstNote = st.contract.behaviorNotes[firstHighIdx]!
-      const largestRefIdx = [...st.includedTypes]
+      const highIndices = st.contract.behaviorNotes
+        .map((n, idx) => ({
+          idx,
+          len: n.length,
+          match: isHighSignalBehaviorLine(n, requestedNames),
+        }))
+        .filter((x) => x.match)
+        .sort((a, b) => a.len - b.len || a.idx - b.idx)
+      const bestNoteEntry = highIndices[0]
+      if (!bestNoteEntry) continue
+      const chosenNoteIdx = bestNoteEntry.idx
+      const chosenNote = st.contract.behaviorNotes[chosenNoteIdx]!
+      const compactableRefs = [...st.includedTypes]
         .filter((idx) => {
           const ref = st.contract.referencedTypes[idx]!
-          return ref.depth === 1 && !st.compactRefDecls.has(idx) && ref.declaration.length >= 1_100
+          return (
+            ref.depth === 1 &&
+            !st.compactRefDecls.has(idx) &&
+            !isCompactTypeAlias(ref) &&
+            ref.declaration.length >= 450
+          )
         })
         .sort(
           (a, b) =>
             st.contract.referencedTypes[b]!.declaration.length -
             st.contract.referencedTypes[a]!.declaration.length,
-        )[0]
-      if (largestRefIdx === undefined) continue
-      const ref = st.contract.referencedTypes[largestRefIdx]!
-      const targetRefBudget = Math.max(700, ref.declaration.length - (firstNote.length + 140))
-      const compactDecl = summarizeObjectDeclarationCompact(ref.declaration, targetRefBudget)
-      if (!compactDecl || compactDecl.length >= ref.declaration.length) continue
-      st.compactRefDecls.set(largestRefIdx, compactDecl)
-      st.includedBehaviorNotes.add(firstHighIdx)
-      if (!fitsStateBudget(st, pkgCap, maxChars, true)) {
-        st.includedBehaviorNotes.delete(firstHighIdx)
-        st.compactRefDecls.delete(largestRefIdx)
+        )
+      const appliedCompacts: number[] = []
+      st.includedBehaviorNotes.add(chosenNoteIdx)
+      for (const refIdx of compactableRefs.slice(0, 2)) {
+        if (fitsStateBudget(st, pkgCap, maxChars, true)) break
+        const ref = st.contract.referencedTypes[refIdx]!
+        const targetRefBudget = Math.max(260, ref.declaration.length - (chosenNote.length + 120))
+        const compactDecl = summarizeObjectDeclarationCompact(ref.declaration, targetRefBudget)
+        if (!compactDecl || compactDecl.length >= ref.declaration.length) continue
+        st.compactRefDecls.set(refIdx, compactDecl)
+        appliedCompacts.push(refIdx)
       }
-    }
-
-    // Layer 1B-ii-d: Reserve compact depth-2/3 direct type aliases, discriminants, and literal unions/enums
-    // (e.g. `IconName` -> `ComponentIconName`, `PublishedSummaryFailurePolicy`, `SummaryFailurePolicy`)
-    // for requested symbols BEFORE prose, examples, or verbose omission boilerplate.
-    const curMaxRefCountL1 = Math.max(0, ...states.map((st) => st.contract.referencedTypes.length))
-    for (let refIdx = 0; refIdx < curMaxRefCountL1; refIdx++) {
-      for (const st of states) {
-        if (st.deliveryPlan?.identicalRepeat) continue
-        if (!st.symbolSlots.some((slot) => slot.symbol.requested)) continue
-        const refType = st.contract.referencedTypes[refIdx]
-        if (
-          !refType ||
-          refType.depth < 2 ||
-          st.includedTypes.has(refIdx) ||
-          !isCompactTypeAlias(refType)
-        ) {
-          continue
-        }
-        const pkgCap = capFor(st)
-        st.includedTypes.add(refIdx)
-        if (!fitsStateBudget(st, pkgCap, maxChars, true)) {
-          st.includedTypes.delete(refIdx)
-        }
+      if (!fitsStateBudget(st, pkgCap, maxChars, true)) {
+        st.includedBehaviorNotes.delete(chosenNoteIdx)
+        for (const refIdx of appliedCompacts) st.compactRefDecls.delete(refIdx)
       }
     }
 
@@ -3056,11 +3179,20 @@ export function renderPackageContractsBatchDetailed(
       const effectiveBudget = pkgCap ?? st.entryCap ?? maxChars
       if (effectiveBudget < 1_000) continue
       let addedChars = 0
-      const targetFloor = Math.min(720, Math.floor(effectiveBudget * 0.25))
+      const targetFloor =
+        effectiveBudget >= 12_000
+          ? effectiveBudget
+          : Math.min(720, Math.floor(effectiveBudget * 0.25))
       for (let bIdx = 0; bIdx < st.contract.behaviorNotes.length; bIdx++) {
         if (st.includedBehaviorNotes.has(bIdx)) continue
         const note = st.contract.behaviorNotes[bIdx]!
-        if (st.includedBehaviorNotes.size >= 2 && addedChars + note.length > targetFloor) break
+        if (
+          effectiveBudget < 12_000 &&
+          st.includedBehaviorNotes.size >= 2 &&
+          addedChars + note.length > targetFloor
+        ) {
+          break
+        }
         st.includedBehaviorNotes.add(bIdx)
         if (fitsStateBudget(st, pkgCap)) {
           addedChars += note.length + 3
@@ -3074,8 +3206,8 @@ export function renderPackageContractsBatchDetailed(
     // input/output shapes + literal unions/enums FIRST, then complete minimal example!).
     const isConsequentialBehaviorLine = (line: string): boolean =>
       /^HTTP statuses:/i.test(line) ||
-      (/\b40[134]\b/.test(line) &&
-        /\b(?:401|403|404|non-author|draft|private|forbidden|unauthenticated|unauthorized|access\s+policy|permission|visibility|oracle)\b/i.test(
+      (/\b40[0134]\b/.test(line) &&
+        /\b(?:400|401|403|404|non-author|draft|private|forbidden|unauthenticated|unauthorized|access\s+policy|permission|visibility|oracle|allowedResourceTypes|unlisted|precedence)\b/i.test(
           line,
         ))
 
@@ -3289,7 +3421,10 @@ export function renderPackageContractsBatchDetailed(
       const pkgCap = capFor(st)
       const effectiveBudget = pkgCap ?? st.entryCap ?? maxChars
       if (effectiveBudget < 900) continue
-      const floorBudget = Math.min(840, Math.floor(effectiveBudget * 0.32))
+      const floorBudget =
+        effectiveBudget >= 12_000
+          ? effectiveBudget
+          : Math.min(840, Math.floor(effectiveBudget * 0.32))
       let reservedChars = [...st.includedBehaviorNotes].reduce(
         (sum, idx) => sum + (st.contract.behaviorNotes?.[idx]?.length ?? 0) + 3,
         0,
@@ -3308,6 +3443,7 @@ export function renderPackageContractsBatchDetailed(
         const note = st.contract.behaviorNotes[bIdx]!
         const isConseq = isConsequentialBehaviorLine(note)
         if (
+          effectiveBudget < 12_000 &&
           !isConseq &&
           st.includedBehaviorNotes.size >= 2 &&
           reservedChars + note.length > floorBudget
@@ -3910,7 +4046,7 @@ export function renderPackageContractsBatchDetailed(
         .filter((idx) => !st.compactRefDecls.has(idx))
         .map((idx) => {
           const ref = st.contract.referencedTypes[idx]!
-          return { name: ref.name, declaration: ref.declaration }
+          return { name: ref.name, packageName: ref.packageName, declaration: ref.declaration }
         })
       const emittedWiring =
         !st.useCompactHeader && !st.deliveryPlan?.suppressWiring && Boolean(st.contract.wiring)
@@ -4622,7 +4758,6 @@ export function renderJointDocBatch(
     )
   }
 
-  const hasTypesItem = items.some((item) => item.kind === 'types')
   const itemWeights = items.map(
     (item, idx) =>
       item.allowance ??
@@ -4633,18 +4768,8 @@ export function renderJointDocBatch(
           ? DOC_ALLOWANCE_TYPES_VIEW
           : DOC_ALLOWANCE_BARE_PROSPECTIVE),
   )
-  const singleHardCeiling = hasTypesItem
-    ? DOC_SERIALIZED_TYPES_SINGLE_BYTES
-    : CONTRACT_SINGLE_HARD_MAX_CHARS
-  const batchSoftCeiling = hasTypesItem ? DOC_TYPES_BATCH_SOFT_MAX_CHARS : CONTRACT_BATCH_MAX_CHARS
-  const defaultBudget =
-    items.length === 1
-      ? Math.min(singleHardCeiling, itemWeights[0] ?? CONTRACT_SINGLE_MAX_CHARS)
-      : Math.min(
-          batchSoftCeiling,
-          itemWeights.reduce((sum, w) => sum + w, 0),
-        )
-  const hardCeiling = items.length === 1 ? singleHardCeiling : CONTRACT_BATCH_HARD_MAX_CHARS
+  const defaultBudget = DOC_TRANSPORT_MAX_CHARS
+  const hardCeiling = DOC_TRANSPORT_MAX_CHARS
   const maxChars = Math.min(hardCeiling, Math.max(200, options.maxChars ?? defaultBudget))
   const toolStyle = options.toolStyle ?? 'mcp'
   const sepReserve = Math.max(0, items.length - 1) * SEP.length

@@ -21,6 +21,7 @@ import { CLI_COMMAND, renderCliCommands } from '#cli-command'
 import { z } from 'zod'
 
 import {
+  docCursorSchema,
   docMaxCharsSchema,
   docMembersSchema,
   docPackagesBatchSchema,
@@ -46,10 +47,14 @@ import {
   CONTRACT_SINGLE_HARD_MAX_CHARS,
   CONTRACT_SINGLE_MAX_CHARS,
   DOC_MAX_CHARS_HARD_CAP,
+  DOC_TRANSPORT_MAX_CHARS,
+  DOC_TRANSPORT_SERIALIZED_BYTES,
   findClosestReadmeHeadings,
+  fingerprintContractBlock,
   type NormalizedPackageDocRequest,
   normalizePackageDocRequests,
   type PackageContract,
+  paginateTextWithContinuationCursor,
   resolveDocBatchBudgets,
   resolveReadPackageDocRawInputs,
   SCALAR_DOC_FULL_MAX_CHARS,
@@ -64,7 +69,6 @@ import { fetchPublishedReadme, localPackageDoc } from './package-doc-files.js'
 import { searchPackageDoc } from './package-doc-search.js'
 import {
   boundedAtCleanBoundary,
-  DOC_VIEW_MAX_CHARS,
   estimateProspectiveReadmeFloor,
   extractAvailableSectionHeadings,
   extractDocumentedSubpathsFromReadme,
@@ -942,11 +946,7 @@ export function buildRemoteServer(): McpServer {
           ? budget !== undefined
             ? Math.min(OVERVIEW_VIEW_MAX_CHARS, budget)
             : undefined
-          : budget !== undefined
-            ? sectionList.length === 1 && !terms && options.preserveOverviewCap
-              ? Math.min(DOC_VIEW_MAX_CHARS, budget)
-              : budget
-            : undefined
+          : budget
       const view = packageDocView(doc, {
         section: sectionList[0],
         sectionHint: `read_package_doc with section: "<heading>"`,
@@ -982,9 +982,9 @@ export function buildRemoteServer(): McpServer {
           options.explicitMaxChars && maxChars !== undefined
             ? Math.max(
                 240,
-                rawPageCap - Math.min(220, Math.max(56, Math.ceil(rawPageCap * 0.04) + 48)),
+                rawPageCap - Math.min(1_000, Math.max(120, Math.ceil(rawPageCap * 0.08) + 80)),
               )
-            : rawPageCap
+            : Math.max(240, rawPageCap - Math.min(6_000, Math.ceil(rawPageCap * 0.06) + 128))
         let fullText: string
         if (terms && !hasSection) {
           fullText = searchPackageDoc(doc, terms, decls, note, { maxTotalChars: 256_000 }).doc
@@ -1089,6 +1089,7 @@ export function buildRemoteServer(): McpServer {
         packages: docPackagesBatchSchema.optional(),
         max_chars: docMaxCharsSchema.optional(),
         page: docPageSchema.optional(),
+        cursor: docCursorSchema.optional(),
       },
     },
     tracked(
@@ -1105,6 +1106,7 @@ export function buildRemoteServer(): McpServer {
         packages,
         max_chars: maxChars,
         page,
+        cursor,
       }) => {
         const resolvedInputs = resolveReadPackageDocRawInputs(
           {
@@ -1131,6 +1133,62 @@ export function buildRemoteServer(): McpServer {
         }
 
         const normalized = normalizePackageDocRequests(rawInputs, { defaultScope: '@molecule' })
+
+        const cursorPkgKey = normalized.map((r) => r.importPath).join(',')
+        const cursorViewKey = view ?? (normalized[0]?.includeContract ? 'contract' : 'doc')
+        const cursorSelHash = fingerprintContractBlock(
+          JSON.stringify(
+            normalized.map((r) => ({
+              p: r.importPath,
+              s: r.symbols ?? [],
+              m: r.members ?? [],
+              sec: r.sections,
+              q: r.search,
+            })),
+          ),
+        )
+        const finalizeRemoteDocResponse = (
+          rawText: string,
+          budgetInfo: ReturnType<typeof resolveDocBatchBudgets>,
+          rerender?: (textBudget: number) => string,
+          meta?: { ver?: string; digest?: string },
+        ): { isError?: boolean; content: Array<{ type: 'text'; text: string }> } => {
+          const serializedLen = Buffer.byteLength(JSON.stringify(text(rawText)), 'utf8')
+          const hitTransportCeiling =
+            budgetInfo.explicitTotal === undefined && serializedLen > DOC_TRANSPORT_SERIALIZED_BYTES
+          if (cursor !== undefined || hitTransportCeiling) {
+            const cap = Math.max(
+              500,
+              Math.min(
+                budgetInfo.serializedCap -
+                  Math.min(4_000, Math.ceil(budgetInfo.serializedCap * 0.04) + 128),
+                DOC_TRANSPORT_MAX_CHARS - 2_048,
+              ),
+            )
+            const paged = paginateTextWithContinuationCursor({
+              fullText: rawText,
+              pkg: cursorPkgKey,
+              ver: meta?.ver ?? '',
+              digest: meta?.digest,
+              view: cursorViewKey,
+              selHash: cursorSelHash,
+              maxChars: cap,
+              cursor,
+              formatHint: (nextCursor) =>
+                `Continue with read_package_doc({ ..., cursor: ${JSON.stringify(nextCursor)} })`,
+            })
+            if (paged.invalidCursor) {
+              return {
+                isError: true,
+                content: [
+                  { type: 'text' as const, text: paged.error ?? 'Invalid continuation cursor.' },
+                ],
+              }
+            }
+            return mcpRemoteTextWithinBudget(paged.text, budgetInfo.serializedCap)
+          }
+          return mcpRemoteTextWithinBudget(rawText, budgetInfo.serializedCap, rerender)
+        }
 
         const prepared: Array<{
           req: NormalizedPackageDocRequest
@@ -1229,17 +1287,21 @@ export function buildRemoteServer(): McpServer {
                 : {}),
               toolStyle: 'mcp',
             })
-          return mcpRemoteTextWithinBudget(
+          return finalizeRemoteDocResponse(
             renderContracts(budgetInfo.totalBudget),
-            budgetInfo.serializedCap,
+            budgetInfo,
             renderContracts,
+            {
+              ver: contracts.map((c) => c.version ?? '').join(','),
+              digest: contracts.map((c) => c.contentDigest ?? '').join(':'),
+            },
           )
         }
 
         if (!isBatchCall && prepared.length === 1) {
           const only = prepared[0]!
           if (!only.req.includeContract) {
-            return mcpRemoteTextWithinBudget(only.docBody ?? '', scalarBudgetInfo.serializedCap)
+            return finalizeRemoteDocResponse(only.docBody ?? '', scalarBudgetInfo)
           }
           const cRes = only.contractRes!
           if (cRes.kind === 'invalid') return text(cRes.message)
@@ -1282,7 +1344,7 @@ export function buildRemoteServer(): McpServer {
               docBudget,
             )
             const merged = `${contractText}\n\n---\n\n${docOut}`
-            return mcpRemoteTextWithinBudget(
+            return finalizeRemoteDocResponse(
               merged.length > combinedCap
                 ? boundedAtCleanBoundary(
                     merged,
@@ -1290,10 +1352,13 @@ export function buildRemoteServer(): McpServer {
                     'narrow symbols/members, section, or search (or increase max_chars)',
                   )
                 : merged,
-              singleBudget.serializedCap,
+              singleBudget,
             )
           }
-          return mcpRemoteTextWithinBudget(contractText, singleBudget.serializedCap, renderSingle)
+          return finalizeRemoteDocResponse(contractText, singleBudget, renderSingle, {
+            ver: cRes.kind === 'contract' ? (cRes.contract.version ?? '') : '',
+            digest: cRes.kind === 'contract' ? cRes.contract.contentDigest : undefined,
+          })
         }
 
         const budgetRequests = prepared.map(({ req, contractRes, docBody }) => {
@@ -1403,9 +1468,9 @@ export function buildRemoteServer(): McpServer {
             }
           },
         )
-        return mcpRemoteTextWithinBudget(
+        return finalizeRemoteDocResponse(
           renderSinglePassBatchDocs(batchEntries, budgetInfo.totalBudget, 'mcp'),
-          budgetInfo.serializedCap,
+          budgetInfo,
           (budget) => renderSinglePassBatchDocs(batchEntries, budget, 'mcp'),
         )
       },

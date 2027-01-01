@@ -837,11 +837,11 @@ describe('Wave 27 P0.3: prospective reads, lossless code fragments, and serializ
 })
 
 describe('Wave 29b: inherited interface resolution in section lookups and reshaped overview/batch defaults', () => {
-  it('sets Wave 30 overview default to 2,000 and normal batch soft ceiling to 7,200 (<= 8,000 serialized)', () => {
+  it('keeps overview default at 2,000 and sets batch defaults to the 100,000 transport ceiling', () => {
     expect(OVERVIEW_VIEW_MAX_CHARS).toBe(2_000)
-    expect(BATCH_DOC_PROSPECTIVE_DEFAULT_MAX_CHARS).toBe(7_200)
-    expect(BATCH_DOC_DEFAULT_MAX_CHARS).toBe(7_200)
-    expect(BATCH_DOC_EXPLICIT_DEFAULT_MAX_CHARS).toBe(7_200)
+    expect(BATCH_DOC_PROSPECTIVE_DEFAULT_MAX_CHARS).toBe(100_000)
+    expect(BATCH_DOC_DEFAULT_MAX_CHARS).toBe(100_000)
+    expect(BATCH_DOC_EXPLICIT_DEFAULT_MAX_CHARS).toBe(100_000)
   })
 
   it('resolves inherited members when querying section: "ChildConfig" in a synthetic README', () => {
@@ -933,7 +933,7 @@ describe('Wave 29b: inherited interface resolution in section lookups and reshap
       ].join('\n'),
     )
 
-    // 1. Multi-package batch capped at 7,200 doc / 8,000 serialized stays strictly bounded.
+    // 1. Multi-package batch with explicit 7,200 cap stays strictly bounded <= 7,200 doc / 8,000 serialized.
     const batchDoc = renderSinglePassBatchDocs(
       bigReadmes.map((doc, i) => ({
         short: `@acme/service-${i}`,
@@ -947,7 +947,7 @@ describe('Wave 29b: inherited interface resolution in section lookups and reshap
               `read_package_doc({ name: "@acme/service-${i}", view: "full", page: ${next} })`,
           ).text,
       })),
-      BATCH_DOC_EXPLICIT_DEFAULT_MAX_CHARS,
+      7_200,
     )
     expect(batchDoc.length).toBeLessThanOrEqual(7_200)
     const boundedBatch = repackWholeUnitsForSerializedBudget(

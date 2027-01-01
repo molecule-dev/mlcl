@@ -49,6 +49,7 @@ import {
 } from './browser-readiness.js'
 import { CLI_TIMEOUT_DEFAULT_MS, type CliCommand, cliCommand, forgetCli } from './cli-command.js'
 import {
+  docCursorSchema,
   docMembersSchema,
   docOptionalSearchSchema,
   docPageSchema,
@@ -72,34 +73,24 @@ import {
 } from './local-search.js'
 import {
   clampDocMaxChars,
-  computeNaturalDocItemAllowance,
   CONTRACT_BATCH_HARD_MAX_CHARS,
   CONTRACT_BATCH_MAX_CHARS,
   CONTRACT_SINGLE_HARD_MAX_CHARS,
   CONTRACT_SINGLE_MAX_CHARS,
-  DOC_ALLOWANCE_BARE_INSTALLED,
   DOC_ALLOWANCE_SECTION_OR_SEARCH,
-  DOC_ALLOWANCE_TYPES_VIEW,
   DOC_MAX_CHARS_HARD_CAP,
   DOC_SERIALIZED_TYPES_SINGLE_BYTES,
+  DOC_TRANSPORT_MAX_CHARS,
+  DOC_TRANSPORT_SERIALIZED_BYTES,
   extractImportSpecifiersFromCode,
   extractQuickStartImportSymbols,
   findClosestReadmeHeadings,
-  isDetailedDocBatchRequest,
-  MCP_BARE_CONTRACT_SERIALIZED_BYTES,
-  MCP_BARE_CONTRACT_TARGET_CHARS,
-  MCP_DETAILED_BATCH_EXPANDED_SERIALIZED_BYTES,
-  MCP_DETAILED_BATCH_EXPANDED_TARGET_CHARS,
-  MCP_NORMAL_BATCH_SERIALIZED_BYTES,
-  MCP_NORMAL_BATCH_TARGET_CHARS,
-  MCP_TARGETED_CONTRACT_SERIALIZED_BYTES,
-  MCP_TARGETED_CONTRACT_TARGET_CHARS,
-  MCP_TARGETED_TYPES_SERIALIZED_BYTES,
-  MCP_TARGETED_TYPES_TARGET_CHARS,
+  fingerprintContractBlock,
   type NormalizedPackageDocRequest,
   normalizePackageDocRequests,
   type PackageContract,
   type PackageWiringInfo,
+  paginateTextWithContinuationCursor,
   resolveDocBatchBudgets,
   resolveReadPackageDocRawInputs,
   SCALAR_DOC_FULL_MAX_CHARS,
@@ -2049,7 +2040,7 @@ function renderLoadedDocSectionsAndSearch(
   const pageCap =
     options.explicitMaxChars && maxChars !== undefined
       ? Math.max(240, rawPageCap - Math.min(220, Math.max(56, Math.ceil(rawPageCap * 0.04) + 48)))
-      : rawPageCap
+      : Math.max(240, rawPageCap - Math.min(4_000, Math.ceil(rawPageCap * 0.04) + 128))
   const showPrefixNote = !options.omitNote && (!loaded.isLocal || loaded.source === 'local-overlay')
   const availableHeadings = extractAvailableSectionHeadings(loaded.readme, 12)
   const formatMultiSectionMiss = (missingSections: readonly string[]): string => {
@@ -2201,11 +2192,7 @@ function renderLoadedDocSectionsAndSearch(
         ? availableAfterNote !== undefined
           ? Math.min(OVERVIEW_VIEW_MAX_CHARS, availableAfterNote)
           : undefined
-        : sectionBudget !== undefined
-          ? sections.length === 1 && !hasSearch && options.preserveOverviewCap
-            ? Math.min(DOC_VIEW_MAX_CHARS, sectionBudget)
-            : sectionBudget
-          : undefined
+        : sectionBudget
     const view = packageDocView(loaded.readme, {
       section: sections[0],
       sectionHint: batchSectionHint ?? `read_package_doc with section: "<heading>"`,
@@ -2347,16 +2334,12 @@ type ResolvedTypesViewResult =
     }
 
 /**
- * Resolve Wave 35 adaptive MCP documentation budgets (UTF-8 serialized byte ceilings):
- * - Bare single contract: 2,000 content target, <= 2,500 serialized UTF-8 bytes
- * - Targeted single contract/section/search: 3,200 content target, <= 4,000 serialized UTF-8 bytes
- * - Targeted single `view: "types"`: 4,800 content target, <= 6,000 serialized UTF-8 bytes
- * - Ordinary multi-package batch: <= 7,200 content target, <= 8,000 serialized UTF-8 bytes
- * - Detailed multi-package batch whose required floors exceed 7,200 chars (symbols/members/subpaths/
- *   sections/search/types/contract where actual requested contract material would otherwise be dropped):
- *   adaptively expands up to 16,000 content chars / 20,000 serialized UTF-8 bytes
- * - Explicit continuation (`explicitContinuation: true`): preserves 24,000 chars / 32,000 bytes
- * - Preserves explicit smaller `max_chars` ceilings and `view: "full"` pagination cleanly.
+ * Resolve MCP documentation budgets:
+ * - When `max_chars` is omitted, removes artificial 2.5K/4K/6K/8K/12K/20K ceilings and allows
+ *   complete requested contracts, transitive types, behavioral guarantees, and runnable examples
+ *   up to the genuine transport safety ceiling (`100,000` chars / UTF-8 bytes).
+ * - When caller supplies an explicit `max_chars` (top-level or per-entry), strictly enforces it
+ *   within `[500, DOC_TRANSPORT_MAX_CHARS]`.
  */
 export function resolveMcpDocBudgets(
   requests: ReadonlyArray<
@@ -2373,210 +2356,13 @@ export function resolveMcpDocBudgets(
     explicitContinuation?: boolean
   } = {},
 ): ReturnType<typeof resolveDocBatchBudgets> {
-  const isTargetedEntry = (req: NormalizedPackageDocRequest | undefined): boolean =>
-    Boolean(
-      req &&
-      ((req.symbols?.length ?? 0) > 0 ||
-        (req.members?.length ?? 0) > 0 ||
-        req.sections.length > 0 ||
-        req.search.length > 0),
-    )
-
-  const isDetailedBatchEntry = (
-    req: (NormalizedPackageDocRequest & { prospective?: boolean }) | undefined,
-  ): boolean =>
-    Boolean(
-      req &&
-      (isDetailedDocBatchRequest(req) ||
-        req.explicitContract ||
-        (req.subpath && req.subpath !== '.')),
-    )
-
-  if (requests.length <= 1) {
-    const base = resolveDocBatchBudgets(requests, outerMaxChars, defaults)
-    const req = requests[0]
-    const hasExplicitLimit = base.explicitTotal !== undefined
-    if (req?.typesView === true) {
-      if (hasExplicitLimit) {
-        return base
-      }
-      const isTargetedTypes = (req.symbols?.length ?? 0) > 0 || (req.members?.length ?? 0) > 0
-      if (isTargetedTypes) {
-        return {
-          ...base,
-          totalBudget: MCP_TARGETED_TYPES_TARGET_CHARS,
-          entryCaps: [MCP_TARGETED_TYPES_TARGET_CHARS],
-          itemAllowances: [MCP_TARGETED_TYPES_TARGET_CHARS],
-          serializedCap: MCP_TARGETED_TYPES_SERIALIZED_BYTES,
-        }
-      }
-      return {
-        ...base,
-        totalBudget: MCP_NORMAL_BATCH_TARGET_CHARS,
-        entryCaps: [MCP_NORMAL_BATCH_TARGET_CHARS],
-        itemAllowances: [MCP_NORMAL_BATCH_TARGET_CHARS],
-        serializedCap: MCP_NORMAL_BATCH_SERIALIZED_BYTES,
-      }
-    }
-    const isFullSingle = req?.fullView === true
-    if (isFullSingle) {
-      return base
-    }
-    if (hasExplicitLimit) {
-      const explicitCap = Math.min(base.explicitTotal!, DOC_MAX_CHARS_HARD_CAP)
-      return {
-        ...base,
-        totalBudget: Math.min(base.totalBudget, explicitCap),
-        entryCaps: requests.length === 1 ? [Math.min(base.totalBudget, explicitCap)] : [],
-        serializedCap: explicitCap,
-      }
-    }
-    const targeted = isTargetedEntry(req)
-    const compactTarget = targeted
-      ? MCP_TARGETED_CONTRACT_TARGET_CHARS
-      : MCP_BARE_CONTRACT_TARGET_CHARS
-    const compactSerialized = targeted
-      ? MCP_TARGETED_CONTRACT_SERIALIZED_BYTES
-      : MCP_BARE_CONTRACT_SERIALIZED_BYTES
-    return {
-      ...base,
-      totalBudget: Math.min(base.totalBudget, compactTarget),
-      entryCaps: requests.length === 1 ? [Math.min(base.totalBudget, compactTarget)] : [],
-      itemAllowances: requests.length === 1 ? [compactTarget] : [],
-      serializedCap: compactSerialized,
-    }
-  }
-
-  // Preserve existing 24K / 32K continuation ceilings verbatim when explicitly continuing.
-  if (defaults.explicitContinuation === true) {
-    return resolveDocBatchBudgets(requests, outerMaxChars, defaults)
-  }
-
-  const hardSingle = Math.max(
-    500,
-    Math.min(defaults.hardSingle ?? DOC_MAX_CHARS_HARD_CAP, DOC_MAX_CHARS_HARD_CAP),
-  )
-  const softLimit = MCP_NORMAL_BATCH_TARGET_CHARS
-  const base = resolveDocBatchBudgets(requests, outerMaxChars, {
+  return resolveDocBatchBudgets(requests, outerMaxChars, {
     ...defaults,
-    softBatch: softLimit,
+    defaultSingle: defaults.defaultSingle ?? DOC_TRANSPORT_MAX_CHARS,
+    defaultBatch: defaults.defaultBatch ?? DOC_TRANSPORT_MAX_CHARS,
+    hardSingle: defaults.hardSingle ?? DOC_TRANSPORT_MAX_CHARS,
+    hardBatch: defaults.hardBatch ?? DOC_TRANSPORT_MAX_CHARS,
   })
-  const userLimit =
-    outerMaxChars !== undefined && Number.isFinite(outerMaxChars) && outerMaxChars >= 500
-      ? Math.floor(outerMaxChars)
-      : undefined
-  const separators = 7 * (requests.length - 1)
-  const hasDetailedBatch = requests.some((req) => isDetailedBatchEntry(req))
-
-  const compactItemAllowances = requests.map((req) => {
-    const rawNatural = req.typesView
-      ? (req.symbols?.length ?? 0) > 0 || (req.members?.length ?? 0) > 0
-        ? MCP_TARGETED_TYPES_TARGET_CHARS
-        : MCP_NORMAL_BATCH_TARGET_CHARS
-      : req.fullView
-        ? DOC_MAX_CHARS_HARD_CAP
-        : isTargetedEntry(req)
-          ? MCP_TARGETED_CONTRACT_TARGET_CHARS
-          : MCP_BARE_CONTRACT_TARGET_CHARS
-    const itemCap =
-      req.maxChars !== undefined && Number.isFinite(req.maxChars)
-        ? Math.max(500, Math.min(Math.floor(req.maxChars), DOC_SERIALIZED_TYPES_SINGLE_BYTES))
-        : undefined
-    return itemCap !== undefined ? Math.min(itemCap, rawNatural) : rawNatural
-  })
-
-  if (hasDetailedBatch) {
-    const detailedItemAllowances = requests.map((req) => {
-      const natural = computeNaturalDocItemAllowance(req, {
-        prospective: defaults.prospective,
-        hardSingle,
-      })
-      const subpathBoost =
-        req.subpath && req.subpath !== '.' && req.prospective !== true
-          ? Math.max(natural, DOC_ALLOWANCE_SECTION_OR_SEARCH)
-          : natural
-      const batchEntryCeiling = req.typesView
-        ? Math.min(DOC_ALLOWANCE_TYPES_VIEW, DOC_MAX_CHARS_HARD_CAP)
-        : hardSingle
-      const uncappedAllowance = Math.min(batchEntryCeiling, subpathBoost)
-      const itemMax = req.typesView ? DOC_SERIALIZED_TYPES_SINGLE_BYTES : hardSingle
-      const itemCap =
-        req.maxChars !== undefined && Number.isFinite(req.maxChars)
-          ? Math.max(500, Math.min(Math.floor(req.maxChars), itemMax))
-          : undefined
-      return itemCap !== undefined ? Math.min(itemCap, itemMax) : uncappedAllowance
-    })
-    const required =
-      requests.reduce((sum, req, idx) => {
-        const rawFloor = defaults.requiredFloors?.[idx] ?? req.requiredFloor
-        if (rawFloor === undefined || !Number.isFinite(rawFloor) || rawFloor <= 0) return sum
-        return sum + Math.min(Math.floor(rawFloor), detailedItemAllowances[idx]!)
-      }, 0) + separators
-
-    if (required > softLimit) {
-      const sumAllowances = detailedItemAllowances.reduce((a, b) => a + b, 0)
-      const budget = Math.max(
-        500,
-        Math.min(
-          userLimit ?? Infinity,
-          sumAllowances + separators,
-          MCP_DETAILED_BATCH_EXPANDED_TARGET_CHARS,
-          Math.max(softLimit, required),
-        ),
-      )
-      const expanded = budget > softLimit
-      const serializedLimit = Math.max(
-        500,
-        Math.min(
-          userLimit ?? Infinity,
-          expanded
-            ? MCP_DETAILED_BATCH_EXPANDED_SERIALIZED_BYTES
-            : MCP_NORMAL_BATCH_SERIALIZED_BYTES,
-        ),
-      )
-      const entryCaps = requests.map((req) => {
-        const itemHard = req.typesView ? DOC_SERIALIZED_TYPES_SINGLE_BYTES : hardSingle
-        const itemCap =
-          req.maxChars !== undefined && Number.isFinite(req.maxChars)
-            ? Math.max(500, Math.min(Math.floor(req.maxChars), itemHard))
-            : undefined
-        if (itemCap !== undefined) return Math.min(itemCap, budget)
-        return budget > itemHard ? itemHard : undefined
-      })
-      return {
-        ...base,
-        totalBudget: budget,
-        entryCaps,
-        itemAllowances: detailedItemAllowances,
-        serializedCap: serializedLimit,
-        ...(expanded ? { expandedBatch: true } : { expandedBatch: undefined }),
-        ...(userLimit !== undefined ? { explicitTotal: budget } : {}),
-      }
-    }
-  }
-
-  // Ordinary multi-package batch (or detailed batch whose required floors fit within 7,200 chars):
-  // stays compact <= 7,200 content target and <= 8,000 serialized UTF-8 bytes.
-  const sumCompactAllowances = compactItemAllowances.reduce((a, b) => a + b, 0)
-  const cappedDoc = Math.max(
-    500,
-    Math.min(userLimit ?? Infinity, base.totalBudget, softLimit, sumCompactAllowances + separators),
-  )
-  const cappedSerialized = Math.max(
-    500,
-    Math.min(userLimit ?? Infinity, MCP_NORMAL_BATCH_SERIALIZED_BYTES),
-  )
-  const entryCaps = base.entryCaps.map((cap) =>
-    cap !== undefined ? Math.min(cap, cappedDoc) : undefined,
-  )
-  return {
-    ...base,
-    totalBudget: cappedDoc,
-    entryCaps,
-    itemAllowances: compactItemAllowances,
-    serializedCap: cappedSerialized,
-    expandedBatch: undefined,
-  }
 }
 
 async function resolveTypesViewOrFallbackCoalesced(
@@ -2662,13 +2448,8 @@ async function resolveTypesViewOrFallback(
       ? { registryPackages: packages as Readonly<Record<string, RegistrySymbolMetaLike>> }
       : {}),
   }
-  const defaultTypesBudget =
-    entry.maxChars ??
-    ((entry.symbols?.length ?? 0) > 0 || (entry.members?.length ?? 0) > 0
-      ? MCP_TARGETED_TYPES_TARGET_CHARS
-      : MCP_NORMAL_BATCH_TARGET_CHARS)
   const resolved = await resolvePackageTypesViewAsync(
-    { ...baseRequest, maxChars: defaultTypesBudget },
+    { ...baseRequest, ...(entry.maxChars !== undefined ? { maxChars: entry.maxChars } : {}) },
     baseOptions,
   )
   if (resolved.source === 'installed' || resolved.source === 'local-overlay') {
@@ -2876,12 +2657,12 @@ async function resolveContractOrFallback(
           kind: 'local-readme',
           source: 'installed',
           label: entry.importPath,
-          estimatedChars: Math.min(localReadme.length, DOC_ALLOWANCE_BARE_INSTALLED),
+          estimatedChars: Math.min(localReadme.length, OVERVIEW_VIEW_MAX_CHARS),
           requiredFloor: estimateProspectiveReadmeFloor(localReadme),
           renderToBudget: (budget: number, opts?: { inBatch?: boolean }) =>
             packageDocView(localReadme, {
               sectionHint: `read_package_doc with section: "<heading>"`,
-              maxChars: Math.min(DOC_ALLOWANCE_BARE_INSTALLED, budget),
+              maxChars: Math.min(OVERVIEW_VIEW_MAX_CHARS, budget),
               ...(opts?.inBatch ? { omitTitle: true } : {}),
             }).text,
         }
@@ -2896,7 +2677,7 @@ async function resolveContractOrFallback(
           kind: 'local-readme',
           source: 'local-overlay',
           label: `${entry.importPath}@${overlay.version} (local-overlay)`,
-          estimatedChars: Math.min(overlayReadme.length, DOC_ALLOWANCE_BARE_INSTALLED),
+          estimatedChars: Math.min(overlayReadme.length, OVERVIEW_VIEW_MAX_CHARS),
           requiredFloor: estimateProspectiveReadmeFloor(overlayReadme),
           renderToBudget: (budget: number, opts?: { inBatch?: boolean }) => {
             const prefix = opts?.inBatch ? '' : `${overlayNote}\n\n`
@@ -2904,7 +2685,7 @@ async function resolveContractOrFallback(
             return `${prefix}${
               packageDocView(overlayReadme, {
                 sectionHint: `read_package_doc with section: "<heading>"`,
-                maxChars: Math.min(DOC_ALLOWANCE_BARE_INSTALLED, avail),
+                maxChars: Math.min(OVERVIEW_VIEW_MAX_CHARS, avail),
                 omitTitle: true,
               }).text
             }`
@@ -3044,6 +2825,7 @@ server.registerTool(
       packages: localDocPackagesBatchSchema.optional(),
       max_chars: localDocPositiveInt.optional(),
       page: docPageSchema.optional(),
+      cursor: docCursorSchema.optional(),
       directory: z.string().optional(),
     },
   },
@@ -3063,6 +2845,7 @@ server.registerTool(
       packages,
       max_chars: maxChars,
       page,
+      cursor,
     }) => {
       const base = directory ?? process.cwd()
       const resolvedInputs = resolveReadPackageDocRawInputs(
@@ -3093,6 +2876,68 @@ server.registerTool(
       // Normalize pure, mixed, and scalar requests through ONE shared pipeline, coalescing
       // repeated `(package, subpath)` entries and preserving accompanying `sections`/`search`.
       const normalized = normalizePackageDocRequests(rawInputs, { defaultScope: '@molecule' })
+
+      const cursorPkgKey = normalized.map((r) => r.importPath).join(',')
+      const cursorViewKey = view ?? (normalized[0]?.includeContract ? 'contract' : 'doc')
+      const cursorSelHash = fingerprintContractBlock(
+        JSON.stringify(
+          normalized.map((r) => ({
+            p: r.importPath,
+            v: r.version ?? '',
+            s: r.symbols ?? [],
+            m: r.members ?? [],
+            sec: r.sections,
+            q: r.search,
+          })),
+        ),
+      )
+
+      const finalizeMcpDocResponse = (
+        rawText: string,
+        budgetInfo: ReturnType<typeof resolveDocBatchBudgets>,
+        rerender?: (textBudget: number) => string,
+        meta?: { ver?: string; digest?: string },
+      ): { isError?: boolean; content: Array<{ type: 'text'; text: string }> } => {
+        const serializedBytes = Buffer.byteLength(JSON.stringify(text(rawText)), 'utf8')
+        const hitTransportCeiling =
+          budgetInfo.explicitTotal === undefined && serializedBytes > DOC_TRANSPORT_SERIALIZED_BYTES
+        if (cursor !== undefined || hitTransportCeiling) {
+          const cap = Math.max(
+            500,
+            Math.min(
+              budgetInfo.serializedCap -
+                Math.min(4_000, Math.ceil(budgetInfo.serializedCap * 0.04) + 128),
+              DOC_TRANSPORT_MAX_CHARS - 2_048,
+            ),
+          )
+          const paged = paginateTextWithContinuationCursor({
+            fullText: rawText,
+            pkg: cursorPkgKey,
+            ver: meta?.ver ?? '',
+            digest: meta?.digest,
+            view: cursorViewKey,
+            selHash: cursorSelHash,
+            maxChars: cap,
+            cursor,
+            formatHint: (nextCursor) =>
+              `Continue with read_package_doc({ ..., cursor: ${JSON.stringify(nextCursor)} })`,
+          })
+          if (paged.invalidCursor) {
+            return {
+              isError: true,
+              content: [
+                { type: 'text' as const, text: paged.error ?? 'Invalid continuation cursor.' },
+              ],
+            }
+          }
+          return mcpTextWithinBudget(paged.text, budgetInfo.serializedCap, undefined, {
+            useUtf8Bytes: true,
+          })
+        }
+        return mcpTextWithinBudget(rawText, budgetInfo.serializedCap, rerender, {
+          useUtf8Bytes: true,
+        })
+      }
 
       interface PreparedEntry {
         req: NormalizedPackageDocRequest
@@ -3188,11 +3033,14 @@ server.registerTool(
             ...(deliveryOption ? { delivery: deliveryOption } : {}),
             toolStyle: 'mcp',
           } as Parameters<typeof renderPackageContractsBatch>[1])
-        return mcpTextWithinBudget(
+        return finalizeMcpDocResponse(
           renderContracts(budgetInfo.totalBudget),
-          budgetInfo.serializedCap,
+          budgetInfo,
           renderContracts,
-          { useUtf8Bytes: true },
+          {
+            ver: contracts.map((c) => c.version ?? '').join(','),
+            digest: contracts.map((c) => c.contentDigest ?? '').join(':'),
+          },
         )
       }
 
@@ -3240,11 +3088,14 @@ server.registerTool(
               : only.docRes.message
             return `${baseBody}\n\n---\n\n${docBody}`
           }
-          return mcpTextWithinBudget(
+          return finalizeMcpDocResponse(
             renderScalarTypes(typesBudgetInfo.totalBudget),
-            typesBudgetInfo.serializedCap,
+            typesBudgetInfo,
             renderScalarTypes,
-            { useUtf8Bytes: true },
+            {
+              ver: tRes.kind === 'types' ? (tRes.result.version ?? '') : '',
+              digest: tRes.kind === 'types' ? (tRes.result.overlayDigest ?? undefined) : undefined,
+            },
           )
         }
         const isProspectiveScalar = only.req.includeContract
@@ -3289,10 +3140,11 @@ server.registerTool(
                   explicitMaxChars: scalarBudgetInfo.explicitTotal !== undefined,
                 })
               : doc.message
-          return mcpTextWithinBudget(
+          return finalizeMcpDocResponse(
             renderScalarDoc(scalarCap),
-            scalarBudgetInfo.serializedCap,
+            scalarBudgetInfo,
             renderScalarDoc,
+            { ver: doc.ok ? (doc.version ?? '') : '' },
           )
         }
         const cRes = only.contractRes!
@@ -3322,10 +3174,11 @@ server.registerTool(
           ]
           const renderCombined = (budget: number): string =>
             renderJointDocBatch(singleJoint, { maxChars: budget, toolStyle: 'mcp' })
-          return mcpTextWithinBudget(
+          return finalizeMcpDocResponse(
             renderCombined(combinedCap),
-            scalarBudgetInfo.serializedCap,
+            scalarBudgetInfo,
             renderCombined,
+            { ver: cRes.contract.version ?? '', digest: cRes.contract.contentDigest },
           )
         }
         const renderSingle = (budget: number): string => {
@@ -3363,11 +3216,10 @@ server.registerTool(
               )
             : merged
         }
-        return mcpTextWithinBudget(
-          renderSingle(combinedCap),
-          scalarBudgetInfo.serializedCap,
-          renderSingle,
-        )
+        return finalizeMcpDocResponse(renderSingle(combinedCap), scalarBudgetInfo, renderSingle, {
+          ver: cRes.kind === 'contract' ? (cRes.contract.version ?? '') : '',
+          digest: cRes.kind === 'contract' ? cRes.contract.contentDigest : undefined,
+        })
       }
 
       // 3. Multi-entry mixed, types, doc, or prospective batch: canonical Wave 29d/35 joint allocator.
@@ -3381,19 +3233,19 @@ server.registerTool(
         const docSelectionFloor =
           wantsDocToo && docRes?.ok
             ? Math.min(
-                req.includeContract || req.typesView ? 1_500 : DOC_ALLOWANCE_SECTION_OR_SEARCH,
+                DOC_ALLOWANCE_SECTION_OR_SEARCH,
                 renderLoadedDocSectionsAndSearch(
                   docRes,
                   req.sections,
                   req.search,
-                  req.includeContract || req.typesView ? 1_500 : DOC_ALLOWANCE_SECTION_OR_SEARCH,
+                  DOC_ALLOWANCE_SECTION_OR_SEARCH,
                   { omitNote: true, omitTitle: true },
                 ).length + 48,
               )
             : 0
         const requiredFloor =
           typesRes?.kind === 'types'
-            ? Math.min(MCP_TARGETED_TYPES_TARGET_CHARS, typesRes.result.doc.length) +
+            ? Math.min(DOC_TRANSPORT_MAX_CHARS, typesRes.result.doc.length) +
               (wantsDocToo ? docSelectionFloor || 600 : 0)
             : typesRes?.kind === 'prospective'
               ? typesRes.requiredFloor + (wantsDocToo ? docSelectionFloor || 400 : 0)
@@ -3493,7 +3345,9 @@ server.registerTool(
                 ...(wantsDocToo && docRes
                   ? {
                       docSupplement: {
-                        estimatedChars: docRes.ok ? Math.min(docRes.readme.length, 1_500) : 200,
+                        estimatedChars: docRes.ok
+                          ? Math.min(docRes.readme.length, DOC_TRANSPORT_MAX_CHARS)
+                          : 200,
                         renderToBudget: (docBudget: number) =>
                           docRes.ok
                             ? renderLoadedDocSectionsAndSearch(
@@ -3631,12 +3485,7 @@ server.registerTool(
       const renderBatch = (budget: number): string =>
         renderJointDocBatch(jointItems, { maxChars: budget, toolStyle: 'mcp' })
 
-      return mcpTextWithinBudget(
-        renderBatch(budgetInfo.totalBudget),
-        budgetInfo.serializedCap,
-        renderBatch,
-        { useUtf8Bytes: true },
-      )
+      return finalizeMcpDocResponse(renderBatch(budgetInfo.totalBudget), budgetInfo, renderBatch)
     },
   ),
 )

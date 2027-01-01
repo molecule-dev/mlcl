@@ -8,133 +8,139 @@
  * @module
  */
 
-/** Wave 29d content allowance for a bare prospective package (not installed). */
-export const DOC_ALLOWANCE_BARE_PROSPECTIVE = 2_000
+/** Genuine transport safety ceiling for documentation content characters when `max_chars` is omitted. */
+export const DOC_TRANSPORT_MAX_CHARS = 100_000
 
-/** Wave 29d content allowance for a bare installed package. */
-export const DOC_ALLOWANCE_BARE_INSTALLED = 3_000
+/** Genuine transport safety ceiling for final serialized UTF-8 documentation responses. */
+export const DOC_TRANSPORT_SERIALIZED_BYTES = 100_000
 
-/** Wave 29d base content allowance for 1 targeted symbol/member selector. */
-export const DOC_ALLOWANCE_TARGETED_BASE = 4_000
+/** Maximum unique symbol or member selectors accepted per documentation request after deduplication. */
+export const DOC_MAX_SELECTORS = 256
 
-/** Wave 29d incremental content allowance per extra targeted symbol/member selector. */
+/** Default content allowance for a bare prospective package (unbounded up to transport ceiling). */
+export const DOC_ALLOWANCE_BARE_PROSPECTIVE = DOC_TRANSPORT_MAX_CHARS
+
+/** Default content allowance for a bare installed package (unbounded up to transport ceiling). */
+export const DOC_ALLOWANCE_BARE_INSTALLED = DOC_TRANSPORT_MAX_CHARS
+
+/** Base content allowance for targeted symbol/member selectors (unbounded up to transport ceiling). */
+export const DOC_ALLOWANCE_TARGETED_BASE = DOC_TRANSPORT_MAX_CHARS
+
+/** Legacy incremental step constant preserved for backwards-compatible imports. */
 export const DOC_ALLOWANCE_TARGETED_STEP = 600
 
-/** Wave 29d content allowance for section or search requests. */
-export const DOC_ALLOWANCE_SECTION_OR_SEARCH = 4_000
+/** Default content allowance for section or search requests (unbounded up to transport ceiling). */
+export const DOC_ALLOWANCE_SECTION_OR_SEARCH = DOC_TRANSPORT_MAX_CHARS
 
-/** Wave 29d content allowance for explicit `view: "full"` and maximum per package. */
-export const DOC_ALLOWANCE_MAX_PER_PACKAGE = 7_800
+/** Default maximum content allowance per package (transport safety ceiling). */
+export const DOC_ALLOWANCE_MAX_PER_PACKAGE = DOC_TRANSPORT_MAX_CHARS
 
-/** Wave 32 content allowance for `view: "types"` exact comment-stripped TypeScript declarations. */
-export const DOC_ALLOWANCE_TYPES_VIEW = 9_600
+/** Default content allowance for `view: "types"` exact comment-stripped TypeScript declarations. */
+export const DOC_ALLOWANCE_TYPES_VIEW = DOC_TRANSPORT_MAX_CHARS
 
-/** Wave 32 final serialized UTF-8 byte ceiling for a single explicit full-detail `view: "types"` response. */
-export const DOC_SERIALIZED_TYPES_SINGLE_BYTES = 12_000
+/** Final serialized UTF-8 byte ceiling for `view: "types"` responses. */
+export const DOC_SERIALIZED_TYPES_SINGLE_BYTES = DOC_TRANSPORT_SERIALIZED_BYTES
 
-/** Wave 34 unified soft ceiling for any normal multi-package batch (including mixed / `view: "types"` batches). */
-export const DOC_TYPES_BATCH_SOFT_MAX_CHARS = 7_200
+/** Default aggregate ceiling for multi-package batches (transport safety ceiling). */
+export const DOC_TYPES_BATCH_SOFT_MAX_CHARS = DOC_TRANSPORT_MAX_CHARS
 
-/** Wave 34 compact MCP default content target for a bare single-package contract. */
-export const MCP_BARE_CONTRACT_TARGET_CHARS = 2_000
+/** Default MCP content target for a bare single-package contract. */
+export const MCP_BARE_CONTRACT_TARGET_CHARS = DOC_TRANSPORT_MAX_CHARS
 
-/** Wave 34 compact MCP default serialized UTF-8 byte ceiling for a bare single-package contract. */
-export const MCP_BARE_CONTRACT_SERIALIZED_BYTES = 2_500
+/** Default MCP serialized UTF-8 byte ceiling for a bare single-package contract. */
+export const MCP_BARE_CONTRACT_SERIALIZED_BYTES = DOC_TRANSPORT_SERIALIZED_BYTES
 
-/** Wave 34 compact MCP default content target for a targeted single-package contract/section/search read. */
-export const MCP_TARGETED_CONTRACT_TARGET_CHARS = 3_200
+/** Default MCP content target for a targeted single-package contract/section/search read. */
+export const MCP_TARGETED_CONTRACT_TARGET_CHARS = DOC_TRANSPORT_MAX_CHARS
 
-/** Wave 34 compact MCP default serialized UTF-8 byte ceiling for a targeted single-package contract/section/search read. */
-export const MCP_TARGETED_CONTRACT_SERIALIZED_BYTES = 4_000
+/** Default MCP serialized UTF-8 byte ceiling for a targeted single-package contract/section/search read. */
+export const MCP_TARGETED_CONTRACT_SERIALIZED_BYTES = DOC_TRANSPORT_SERIALIZED_BYTES
 
-/** Wave 34 compact MCP default content target for a targeted single-package `view: "types"` read. */
-export const MCP_TARGETED_TYPES_TARGET_CHARS = 4_800
+/** Default MCP content target for a targeted single-package `view: "types"` read. */
+export const MCP_TARGETED_TYPES_TARGET_CHARS = DOC_TRANSPORT_MAX_CHARS
 
-/** Wave 34 compact MCP default serialized UTF-8 byte ceiling for a targeted single-package `view: "types"` read. */
-export const MCP_TARGETED_TYPES_SERIALIZED_BYTES = 6_000
+/** Default MCP serialized UTF-8 byte ceiling for a targeted single-package `view: "types"` read. */
+export const MCP_TARGETED_TYPES_SERIALIZED_BYTES = DOC_TRANSPORT_SERIALIZED_BYTES
 
-/** Wave 34 compact MCP default content target for any normal multi-package batch (including mixed / types batches). */
-export const MCP_NORMAL_BATCH_TARGET_CHARS = 7_200
+/** Default MCP content target for a multi-package batch. */
+export const MCP_NORMAL_BATCH_TARGET_CHARS = DOC_TRANSPORT_MAX_CHARS
 
-/** Wave 34 compact MCP default serialized UTF-8 byte ceiling for any normal multi-package batch. */
-export const MCP_NORMAL_BATCH_SERIALIZED_BYTES = 8_000
+/** Default MCP serialized UTF-8 byte ceiling for a multi-package batch. */
+export const MCP_NORMAL_BATCH_SERIALIZED_BYTES = DOC_TRANSPORT_SERIALIZED_BYTES
 
-/** Wave 35 adaptive expanded content ceiling for detailed multi-package batches whose required floors exceed 7,200 chars. */
-export const MCP_DETAILED_BATCH_EXPANDED_TARGET_CHARS = 16_000
+/** Default MCP content ceiling for detailed multi-package batches. */
+export const MCP_DETAILED_BATCH_EXPANDED_TARGET_CHARS = DOC_TRANSPORT_MAX_CHARS
 
-/** Wave 35 adaptive expanded serialized UTF-8 byte ceiling for detailed multi-package batches whose required floors exceed 7,200 chars. */
-export const MCP_DETAILED_BATCH_EXPANDED_SERIALIZED_BYTES = 20_000
+/** Default MCP serialized UTF-8 byte ceiling for detailed multi-package batches. */
+export const MCP_DETAILED_BATCH_EXPANDED_SERIALIZED_BYTES = DOC_TRANSPORT_SERIALIZED_BYTES
 
 /** Supported output view modes for `read_package_doc` and `mlcl docs`. */
 export type PackageDocView = 'contract' | 'types' | 'doc' | 'full'
 
-/** Wave 30 automatic normal multi-package batch soft ceiling (documentation content chars). */
-export const DOC_BATCH_SOFT_MAX_CHARS = 7_200
+/** Default multi-package batch ceiling (documentation content chars). */
+export const DOC_BATCH_SOFT_MAX_CHARS = DOC_TRANSPORT_MAX_CHARS
 
-/** Wave 30 final serialized normal multi-package batch response cap (envelope + escaping). */
-export const DOC_SERIALIZED_NORMAL_BATCH_MAX_CHARS = 8_000
+/** Final serialized multi-package batch ceiling (transport safety ceiling). */
+export const DOC_SERIALIZED_NORMAL_BATCH_MAX_CHARS = DOC_TRANSPORT_SERIALIZED_BYTES
 
-/** Wave 30 expanded multi-package batch hard ceiling for explicit full-view or large targeted requests. */
-export const DOC_BATCH_HARD_MAX_CHARS = 24_000
+/** Hard multi-package batch ceiling (transport safety ceiling). */
+export const DOC_BATCH_HARD_MAX_CHARS = DOC_TRANSPORT_MAX_CHARS
 
-/** Wave 30 final serialized single-package response cap (envelope + escaping). */
-export const DOC_SERIALIZED_SINGLE_MAX_CHARS = 10_000
+/** Final serialized single-package response ceiling (transport safety ceiling). */
+export const DOC_SERIALIZED_SINGLE_MAX_CHARS = DOC_TRANSPORT_SERIALIZED_BYTES
 
-/** Wave 30 final serialized expanded multi-package batch response cap (full-view or large targeted). */
-export const DOC_SERIALIZED_BATCH_MAX_CHARS = 32_000
+/** Final serialized expanded multi-package batch response ceiling (transport safety ceiling). */
+export const DOC_SERIALIZED_BATCH_MAX_CHARS = DOC_TRANSPORT_SERIALIZED_BYTES
 
 /** Default character budget for a single-package installed contract view. */
-export const CONTRACT_SINGLE_MAX_CHARS = DOC_ALLOWANCE_BARE_INSTALLED
+export const CONTRACT_SINGLE_MAX_CHARS = DOC_TRANSPORT_MAX_CHARS
 
 /** Hard character ceiling for a single-package contract view. */
-export const CONTRACT_SINGLE_HARD_MAX_CHARS = DOC_ALLOWANCE_MAX_PER_PACKAGE
+export const CONTRACT_SINGLE_HARD_MAX_CHARS = DOC_TRANSPORT_MAX_CHARS
 
-/** Default aggregate soft ceiling for a bare prospective multi-package batch (not installed). */
-export const CONTRACT_PROSPECTIVE_BATCH_MAX_CHARS = DOC_BATCH_SOFT_MAX_CHARS
+/** Default aggregate ceiling for a bare prospective multi-package batch (not installed). */
+export const CONTRACT_PROSPECTIVE_BATCH_MAX_CHARS = DOC_TRANSPORT_MAX_CHARS
 
-/** Default aggregate soft ceiling for a multi-package batched contract view. */
-export const CONTRACT_BATCH_MAX_CHARS = DOC_BATCH_SOFT_MAX_CHARS
+/** Default aggregate ceiling for a multi-package batched contract view. */
+export const CONTRACT_BATCH_MAX_CHARS = DOC_TRANSPORT_MAX_CHARS
 
-/** Minimum automatic aggregate character budget for a targeted `symbols`/`members` batch. */
-export const CONTRACT_TARGETED_BATCH_MIN_CHARS = DOC_ALLOWANCE_TARGETED_BASE
+/** Minimum aggregate character budget constant preserved for backwards-compatible imports. */
+export const CONTRACT_TARGETED_BATCH_MIN_CHARS = DOC_TRANSPORT_MAX_CHARS
 
-/** Standard automatic aggregate soft ceiling for a targeted `symbols`/`members` batch. */
-export const CONTRACT_TARGETED_BATCH_DEFAULT_MAX_CHARS = DOC_BATCH_SOFT_MAX_CHARS
+/** Default aggregate ceiling for a targeted `symbols`/`members` batch. */
+export const CONTRACT_TARGETED_BATCH_DEFAULT_MAX_CHARS = DOC_TRANSPORT_MAX_CHARS
 
-/** Hard automatic expansion ceiling for batches whose required floors exceed soft ceiling. */
-export const CONTRACT_TARGETED_BATCH_HARD_MAX_CHARS = DOC_BATCH_HARD_MAX_CHARS
+/** Hard aggregate ceiling for a targeted `symbols`/`members` batch. */
+export const CONTRACT_TARGETED_BATCH_HARD_MAX_CHARS = DOC_TRANSPORT_MAX_CHARS
 
-/** Default automatic aggregate soft ceiling for a detailed mixed batch (`sections`/`search` + `symbols`). */
-export const CONTRACT_MIXED_BATCH_DEFAULT_MAX_CHARS = DOC_BATCH_SOFT_MAX_CHARS
+/** Default aggregate ceiling for a detailed mixed batch (`sections`/`search` + `symbols`). */
+export const CONTRACT_MIXED_BATCH_DEFAULT_MAX_CHARS = DOC_TRANSPORT_MAX_CHARS
 
-/**
- * Automatic aggregate soft ceiling for a detailed mixed multi-package contract/doc batch.
- */
-export const CONTRACT_EXPLICIT_BATCH_DEFAULT_MAX_CHARS = DOC_BATCH_SOFT_MAX_CHARS
+/** Default aggregate ceiling for a detailed mixed multi-package contract/doc batch. */
+export const CONTRACT_EXPLICIT_BATCH_DEFAULT_MAX_CHARS = DOC_TRANSPORT_MAX_CHARS
 
-/** Hard aggregate content ceiling for expanded multi-package reference batches. */
-export const CONTRACT_BATCH_HARD_MAX_CHARS = DOC_BATCH_HARD_MAX_CHARS
+/** Hard aggregate content ceiling for multi-package reference batches. */
+export const CONTRACT_BATCH_HARD_MAX_CHARS = DOC_TRANSPORT_MAX_CHARS
 
 /** Default aggregate content allowance for scalar `read_package_doc` section/search responses. */
-export const SCALAR_DOC_DEFAULT_MAX_CHARS = DOC_ALLOWANCE_SECTION_OR_SEARCH
+export const SCALAR_DOC_DEFAULT_MAX_CHARS = DOC_TRANSPORT_MAX_CHARS
 
-/** Hard per-page content allowance for explicit `view: "full"` scalar doc responses (with continuation). */
-export const SCALAR_DOC_FULL_MAX_CHARS = DOC_ALLOWANCE_MAX_PER_PACKAGE
+/** Default per-page content allowance for explicit `view: "full"` scalar doc responses. */
+export const SCALAR_DOC_FULL_MAX_CHARS = DOC_TRANSPORT_MAX_CHARS
 
 /** Hard single-entry content ceiling accepted for `max_chars` / `--max-chars` across CLI and MCP. */
-export const DOC_MAX_CHARS_HARD_CAP = DOC_ALLOWANCE_MAX_PER_PACKAGE
+export const DOC_MAX_CHARS_HARD_CAP = DOC_TRANSPORT_MAX_CHARS
 
 /**
  * Clamp an optional caller-supplied `max_chars` value to `[500, hardCap]`, returning `undefined`
- * when omitted or non-finite. Defaults to the single-entry ceiling ({@link DOC_MAX_CHARS_HARD_CAP}, 7,800);
- * pass {@link DOC_BATCH_HARD_MAX_CHARS} (24,000) for explicit multi-package aggregate budgets.
+ * when omitted or non-finite. Defaults to {@link DOC_TRANSPORT_MAX_CHARS} (100,000).
  */
 export function clampExplicitDocMaxChars(
   requested: number | undefined,
   hardCap: number = DOC_MAX_CHARS_HARD_CAP,
 ): number | undefined {
   if (requested === undefined || !Number.isFinite(requested)) return undefined
-  const safeCap = Math.max(500, Math.min(Math.floor(hardCap), DOC_BATCH_HARD_MAX_CHARS))
+  const safeCap = Math.max(500, Math.min(Math.floor(hardCap), DOC_TRANSPORT_MAX_CHARS))
   return Math.max(500, Math.min(Math.floor(requested), safeCap))
 }
 
@@ -157,17 +163,15 @@ export function combineExplicitMaxChars(
 
 /**
  * Clamp a caller-supplied `max_chars` budget against a mode's default and hard ceiling.
- * When omitted, returns `defaultMax` (keeping default responses compact). When explicitly
- * provided, permits both tightening and expanding within `[500, hardMax]` up to
- * {@link DOC_BATCH_HARD_MAX_CHARS} (24,000), with single-entry callers passing
- * {@link DOC_MAX_CHARS_HARD_CAP} (7,800) as `hardMax`.
+ * When omitted, returns `defaultMax`. When explicitly provided, enforces `[500, hardMax]`
+ * bounded by {@link DOC_TRANSPORT_MAX_CHARS} (100,000).
  */
 export function clampDocMaxChars(
   requested: number | undefined,
   defaultMax: number,
   hardMax: number = defaultMax,
 ): number {
-  const safeHard = Math.max(500, Math.min(hardMax, DOC_BATCH_HARD_MAX_CHARS))
+  const safeHard = Math.max(500, Math.min(hardMax, DOC_TRANSPORT_MAX_CHARS))
   const safeDefault = Math.max(500, Math.min(defaultMax, safeHard))
   const clamped = clampExplicitDocMaxChars(requested, safeHard)
   if (clamped === undefined) return safeDefault
@@ -207,68 +211,33 @@ export function isDetailedDocBatchRequest(req: DocBudgetRequestLike): boolean {
 }
 
 /**
- * Compute the natural semantic documentation allowance for one package request (ignoring `maxChars`
- * ceiling so a large `max_chars` permits genuine required detail without expanding filler):
- * - Explicit `view: "types"`: `9_600` (comment-stripped TS declarations + compact behavior block)
- * - Explicit `view: "full"`: `7_800`
- * - Targeted `symbols`/`members`: `Math.min(7_800, 4_000 + 600 * Math.max(0, selectorCount - 1))`
- * - Section or search: `4_000`
- * - Bare prospective package: `2_000`
- * - Bare installed package: `3_000`
+ * Compute the default documentation content allowance for one package request when `max_chars`
+ * is omitted: unbounded by semantic caps up to the genuine transport safety ceiling
+ * ({@link DOC_TRANSPORT_MAX_CHARS}, 100,000) or an explicit `options.hardSingle`.
  */
 export function computeNaturalDocItemAllowance(
-  req: DocBudgetRequestLike,
+  _req: DocBudgetRequestLike,
   options: { prospective?: boolean; hardSingle?: number } = {},
 ): number {
-  if (req.typesView === true) return DOC_ALLOWANCE_TYPES_VIEW
-  const hardSingle = Math.max(
+  return Math.max(
     500,
-    Math.min(options.hardSingle ?? DOC_ALLOWANCE_MAX_PER_PACKAGE, DOC_ALLOWANCE_MAX_PER_PACKAGE),
-  )
-  if (req.fullView === true) return hardSingle
-  const selectorCount = (req.symbols?.length ?? 0) + (req.members?.length ?? 0)
-  if (selectorCount > 0) {
-    return Math.min(
-      hardSingle,
-      DOC_ALLOWANCE_TARGETED_BASE + DOC_ALLOWANCE_TARGETED_STEP * Math.max(0, selectorCount - 1),
-    )
-  }
-  const hasDocSelectors = (req.sections?.length ?? 0) > 0 || (req.search?.length ?? 0) > 0
-  if (hasDocSelectors) {
-    return Math.min(hardSingle, DOC_ALLOWANCE_SECTION_OR_SEARCH)
-  }
-  const isProspective =
-    req.prospective === true || (options.prospective === true && req.prospective !== false)
-  return Math.min(
-    hardSingle,
-    isProspective ? DOC_ALLOWANCE_BARE_PROSPECTIVE : DOC_ALLOWANCE_BARE_INSTALLED,
+    Math.min(options.hardSingle ?? DOC_TRANSPORT_MAX_CHARS, DOC_TRANSPORT_MAX_CHARS),
   )
 }
 
 /**
  * Compute the documentation content allowance for one package request:
- * - Explicit item `maxChars`: authoritative upper/lower ceiling within `[500, hardSingle]` (or `12_000` for `view: "types"`)
- * - Explicit `view: "types"`: `9_600`
- * - Explicit `view: "full"`: `7_800`
- * - Targeted `symbols`/`members`: `Math.min(7_800, 4_000 + 600 * Math.max(0, selectorCount - 1))`
- * - Section or search: `4_000`
- * - Bare prospective package: `2_000`
- * - Bare installed package: `3_000`
+ * - Explicit item `maxChars`: strictly enforced within `[500, hardSingle]`
+ * - Omitted `maxChars`: defaults to the transport safety ceiling ({@link DOC_TRANSPORT_MAX_CHARS})
  */
 export function computeDocItemAllowance(
   req: DocBudgetRequestLike,
   options: { prospective?: boolean; hardSingle?: number } = {},
 ): number {
-  const hardSingle =
-    req.typesView === true
-      ? DOC_SERIALIZED_TYPES_SINGLE_BYTES
-      : Math.max(
-          500,
-          Math.min(
-            options.hardSingle ?? DOC_ALLOWANCE_MAX_PER_PACKAGE,
-            DOC_ALLOWANCE_MAX_PER_PACKAGE,
-          ),
-        )
+  const hardSingle = Math.max(
+    500,
+    Math.min(options.hardSingle ?? DOC_TRANSPORT_MAX_CHARS, DOC_TRANSPORT_MAX_CHARS),
+  )
   const explicit = clampExplicitDocMaxChars(req.maxChars, hardSingle)
   if (explicit !== undefined) return explicit
   return computeNaturalDocItemAllowance(req, options)
@@ -278,38 +247,30 @@ export function computeDocItemAllowance(
 export interface ResolvedDocBatchBudgets {
   /** Authoritative documentation content character allowance for the response. */
   totalBudget: number
-  /** Per-entry hard content caps (explicit item `max_chars`, or `hardSingle` when batch exceeds it). */
+  /** Per-entry hard content caps (present when explicitly constrained by caller `max_chars`). */
   entryCaps: Array<number | undefined>
-  /** Per-entry natural semantic content allowances (used for order-independent fair floor allocation). */
+  /** Per-entry allowances used for order-independent fair floor allocation under tight explicit caps. */
   itemAllowances: number[]
   /**
    * Independent final serialized response ceiling:
-   * - Normal single or multi-package batch (including detailed/targeted batches by default): `8,000` (or explicit smaller `max_chars`)
-   * - Single package explicit `view: "full"`: `10,000` (bounded cleanly with pagination)
-   * - Explicit continuation batch (`explicitContinuation: true`): up to `32,000` (or explicit `max_chars`)
+   * - Explicit caller `max_chars`: strictly enforced at `[500, DOC_TRANSPORT_SERIALIZED_BYTES]`
+   * - Omitted `max_chars`: genuine transport safety ceiling (`DOC_TRANSPORT_SERIALIZED_BYTES`, 100,000)
    */
   serializedCap: number
-  /** True when an explicit continuation batch expands past 8,000 serialized chars. */
+  /** True when an expanded multi-package batch exceeds legacy soft thresholds. */
   expandedBatch?: boolean
   /** Present when the caller supplied an authoritative explicit aggregate ceiling. */
   explicitTotal?: number
 }
 
 /**
- * Compute unified Wave 31 documentation content budgets and independent serialized ceilings
- * for `read_package_doc` and `mlcl docs`:
- * - Distinguishes required content from maximum allowance (`max_chars` is strictly a downward
- *   ceiling on default responses and never inflates batches past the 8,000-char serialized cap).
- * - Bare prospective package: 2,000c
- * - Bare installed package: 3,000c
- * - Targeted symbols/members: `min(7_800, 4_000 + 600 * max(0, selectorCount - 1))`
- * - Section or search: 4,000c
- * - Single explicit `view: "full"`: 7,800c per page / `<= 10,000c` serialized with pagination
- * - Default multi-package batch (bare, targeted with 4+ selectors, mixed, or batch `view: "full"`):
- *   `<= 7,200c` doc content / `<= 8,000c` serialized ceiling, with deterministic continuation for
- *   remaining symbols, packages, or pages.
- * - Explicit continuation (`explicitContinuation: true`): expands up to `24,000c` / `32,000c`.
- * - Explicit downward `max_chars` always caps strictly; never pads responses to allowance.
+ * Compute documentation content budgets and serialized transport ceilings for
+ * `read_package_doc` and `mlcl docs`:
+ * - When caller omits `max_chars`, delivers complete requested contracts, transitive types,
+ *   behavioral guarantees, and runnable examples up to the genuine transport safety ceiling
+ *   (`100,000` chars / UTF-8 bytes) with zero artificial 2K/3K/4K/7.2K/8K/12K/20K truncation.
+ * - When caller supplies an explicit `max_chars` (top-level or per-entry), strictly enforces
+ *   that ceiling within `[500, DOC_TRANSPORT_MAX_CHARS]`.
  */
 export function resolveDocBatchBudgets(
   requests: ReadonlyArray<DocBudgetRequestLike>,
@@ -327,183 +288,100 @@ export function resolveDocBatchBudgets(
     prospective?: boolean
     /** Optional per-entry minimum content chars required for atomic declarations or Quick Starts. */
     requiredFloors?: ReadonlyArray<number | undefined>
-    /** True ONLY when this call is an explicit continuation request allowed to expand past 8,000 serialized chars. */
+    /** Legacy flag preserved for backwards-compatible callers. */
     explicitContinuation?: boolean
   } = {},
 ): ResolvedDocBatchBudgets {
   const hardSingle = Math.max(
     500,
-    Math.min(defaults.hardSingle ?? DOC_ALLOWANCE_MAX_PER_PACKAGE, DOC_ALLOWANCE_MAX_PER_PACKAGE),
+    Math.min(defaults.hardSingle ?? DOC_TRANSPORT_MAX_CHARS, DOC_TRANSPORT_MAX_CHARS),
   )
   if (requests.length <= 1) {
     const req = requests[0]
-    if (req?.typesView === true) {
-      const typesHard = DOC_SERIALIZED_TYPES_SINGLE_BYTES
-      const clampedOuter = clampExplicitDocMaxChars(outerMaxChars, typesHard)
-      const inner = clampExplicitDocMaxChars(req.maxChars, typesHard)
-      const explicit = combineExplicitMaxChars(clampedOuter, inner, typesHard)
-      const totalBudget =
-        explicit !== undefined
-          ? Math.min(explicit, DOC_ALLOWANCE_TYPES_VIEW)
-          : DOC_ALLOWANCE_TYPES_VIEW
-      const serializedCap = explicit !== undefined ? Math.min(explicit, typesHard) : typesHard
-      return {
-        totalBudget,
-        entryCaps: [totalBudget],
-        itemAllowances: [DOC_ALLOWANCE_TYPES_VIEW],
-        serializedCap,
-        ...(explicit !== undefined ? { explicitTotal: explicit } : {}),
-      }
-    }
-    const isFullSingle = req?.fullView === true
     const clampedOuter = clampExplicitDocMaxChars(outerMaxChars, hardSingle)
     const inner = clampExplicitDocMaxChars(req?.maxChars, hardSingle)
     const explicit = combineExplicitMaxChars(clampedOuter, inner, hardSingle)
-    const rawDefault =
-      requests.length === 1
-        ? computeNaturalDocItemAllowance(req!, { prospective: defaults.prospective, hardSingle })
-        : Math.max(
-            500,
-            Math.min(defaults.defaultSingle ?? DOC_ALLOWANCE_BARE_INSTALLED, hardSingle),
-          )
-    const computedDefault = isFullSingle
-      ? rawDefault
-      : Math.min(rawDefault, DOC_BATCH_SOFT_MAX_CHARS)
-    const totalBudget = explicit !== undefined ? Math.min(explicit, hardSingle) : computedDefault
-    const defaultSingleSerialized = isFullSingle
-      ? DOC_SERIALIZED_SINGLE_MAX_CHARS
-      : DOC_SERIALIZED_NORMAL_BATCH_MAX_CHARS
+    const defaultSingle = Math.max(
+      500,
+      Math.min(defaults.defaultSingle ?? DOC_TRANSPORT_MAX_CHARS, hardSingle),
+    )
+    const totalBudget = explicit !== undefined ? explicit : defaultSingle
     const serializedCap =
       explicit !== undefined
-        ? Math.min(
-            totalBudget,
-            isFullSingle ? DOC_SERIALIZED_SINGLE_MAX_CHARS : DOC_SERIALIZED_NORMAL_BATCH_MAX_CHARS,
+        ? Math.min(explicit, DOC_TRANSPORT_SERIALIZED_BYTES)
+        : Math.min(
+            DOC_TRANSPORT_SERIALIZED_BYTES,
+            Math.max(defaultSingle, DOC_TRANSPORT_SERIALIZED_BYTES),
           )
-        : defaultSingleSerialized
     return {
       totalBudget,
       entryCaps: requests.length === 1 ? [totalBudget] : [],
-      itemAllowances: requests.length === 1 ? [computedDefault] : [],
+      itemAllowances: requests.length === 1 ? [defaultSingle] : [],
       serializedCap,
-      ...(explicit !== undefined ? { explicitTotal: totalBudget } : {}),
+      ...(explicit !== undefined ? { explicitTotal: explicit } : {}),
     }
   }
 
   const hardBatch = Math.max(
     500,
-    Math.min(defaults.hardBatch ?? DOC_BATCH_HARD_MAX_CHARS, DOC_BATCH_HARD_MAX_CHARS),
+    Math.min(defaults.hardBatch ?? DOC_TRANSPORT_MAX_CHARS, DOC_TRANSPORT_MAX_CHARS),
   )
   const softBatch = Math.max(
     500,
-    Math.min(defaults.softBatch ?? DOC_BATCH_SOFT_MAX_CHARS, hardBatch),
+    Math.min(defaults.softBatch ?? defaults.defaultBatch ?? DOC_TRANSPORT_MAX_CHARS, hardBatch),
   )
-  const hasFullView = requests.some((req) => req.fullView === true)
-  const hasTypesView = requests.some((req) => req.typesView === true)
-  const totalTargetedSelectors = requests.reduce(
-    (sum, req) => sum + (req.symbols?.length ?? 0) + (req.members?.length ?? 0),
-    0,
-  )
-  const hasAnyDetailed = requests.some((req) => isDetailedDocBatchRequest(req))
-  const naturalItemAllowances = requests.map((req) =>
-    computeNaturalDocItemAllowance(req, { prospective: defaults.prospective, hardSingle }),
-  )
-  const itemAllowances = requests.map((req, idx) => {
-    const itemHard = req.typesView === true ? DOC_SERIALIZED_TYPES_SINGLE_BYTES : hardSingle
-    const itemCap = clampExplicitDocMaxChars(req.maxChars, itemHard)
-    const natural = naturalItemAllowances[idx]!
-    // Explicit item `maxChars` can tighten any entry, or expand a targeted/full entry,
-    // without inflating a bare entry's fair share weight.
-    if (itemCap === undefined) return natural
-    return isDetailedDocBatchRequest(req) ? itemCap : Math.min(itemCap, natural)
+  const itemAllowances = requests.map((req) => {
+    const itemCap = clampExplicitDocMaxChars(req.maxChars, hardSingle)
+    const natural = computeNaturalDocItemAllowance(req, {
+      prospective: defaults.prospective,
+      hardSingle,
+    })
+    return itemCap !== undefined ? Math.min(itemCap, natural) : natural
   })
-  const sumItemAllowances = itemAllowances.reduce((sum, n) => sum + n, 0)
-  const sumRequiredFloors = requests.reduce((sum, req, idx) => {
-    const rawFloor = defaults.requiredFloors?.[idx] ?? req.requiredFloor
-    if (rawFloor === undefined || !Number.isFinite(rawFloor) || rawFloor <= 0) return sum
-    const itemMax = req.typesView === true ? DOC_SERIALIZED_TYPES_SINGLE_BYTES : hardSingle
-    const itemHard = clampExplicitDocMaxChars(req.maxChars, itemMax) ?? itemMax
-    return sum + Math.min(Math.floor(rawFloor), itemHard)
-  }, 0)
-
   const clampedOuter = clampExplicitDocMaxChars(outerMaxChars, hardBatch)
-  const allowExpandedBatch = defaults.explicitContinuation === true
-  const isLargeTargetedRequest =
-    allowExpandedBatch &&
-    !hasFullView &&
-    !hasTypesView &&
-    hasAnyDetailed &&
-    (sumRequiredFloors > softBatch ||
-      totalTargetedSelectors >= 4 ||
-      (clampedOuter !== undefined && clampedOuter > DOC_SERIALIZED_NORMAL_BATCH_MAX_CHARS))
-
-  const expandedBatch =
-    allowExpandedBatch && (hasFullView || hasTypesView || isLargeTargetedRequest)
-
-  let totalBudget: number
-  if (expandedBatch && (hasFullView || hasTypesView)) {
-    const fullTarget = Math.max(500, Math.min(hardBatch, sumItemAllowances))
-    totalBudget = clampedOuter !== undefined ? Math.min(clampedOuter, hardBatch) : fullTarget
-  } else if (expandedBatch && isLargeTargetedRequest) {
-    const targetedFloor =
-      sumRequiredFloors > softBatch
-        ? Math.min(hardBatch, sumRequiredFloors)
-        : Math.min(hardBatch, sumItemAllowances)
-    totalBudget =
-      clampedOuter !== undefined
-        ? Math.min(clampedOuter, hardBatch)
-        : Math.max(softBatch, targetedFloor)
-  } else {
-    // Default compact multi-package batch (bare, targeted with 4+ selectors, mixed, types, or batch
-    // full-view): strictly <= softBatch (`7,200` doc chars -> `<= 8,000` serialized UTF-8 bytes).
-    // Oversized outer `max_chars` never inflates a default batch past `softBatch`; explicit
-    // smaller `max_chars` tightens cleanly, and omissions emit deterministic continuations.
-    const normalTarget = Math.max(500, Math.min(softBatch, sumItemAllowances))
-    totalBudget = clampedOuter !== undefined ? Math.min(clampedOuter, normalTarget) : normalTarget
-  }
+  let totalBudget = clampedOuter !== undefined ? clampedOuter : softBatch
 
   const allExplicitItemCaps = requests.every((req) => req.maxChars !== undefined)
   if (allExplicitItemCaps) {
     const sepReserve = Math.max(0, requests.length - 1) * 7
-    const sumExplicitItemCaps = requests.reduce((sum, req) => {
-      const itemMax = req.typesView === true ? DOC_SERIALIZED_TYPES_SINGLE_BYTES : hardSingle
-      return sum + (clampExplicitDocMaxChars(req.maxChars, itemMax) ?? itemMax)
-    }, 0)
+    const sumExplicitItemCaps = requests.reduce(
+      (sum, req) => sum + (clampExplicitDocMaxChars(req.maxChars, hardSingle) ?? hardSingle),
+      0,
+    )
     totalBudget = Math.max(500, Math.min(totalBudget, sumExplicitItemCaps + sepReserve))
   }
 
   const entryCaps = requests.map((req) => {
-    const itemMax = req.typesView === true ? DOC_SERIALIZED_TYPES_SINGLE_BYTES : hardSingle
-    const itemCap = clampExplicitDocMaxChars(req.maxChars, itemMax)
+    const itemCap = clampExplicitDocMaxChars(req.maxChars, hardSingle)
     if (itemCap !== undefined) return Math.min(itemCap, totalBudget)
-    return totalBudget > itemMax ? itemMax : undefined
+    return undefined
   })
-  const baseSerializedCap = expandedBatch
-    ? DOC_SERIALIZED_BATCH_MAX_CHARS
-    : DOC_SERIALIZED_NORMAL_BATCH_MAX_CHARS
   const serializedCap =
-    clampedOuter !== undefined ? Math.min(clampedOuter, baseSerializedCap) : baseSerializedCap
+    clampedOuter !== undefined
+      ? Math.min(clampedOuter, DOC_TRANSPORT_SERIALIZED_BYTES)
+      : Math.min(
+          DOC_TRANSPORT_SERIALIZED_BYTES,
+          Math.max(totalBudget, DOC_TRANSPORT_SERIALIZED_BYTES),
+        )
   return {
     totalBudget,
     entryCaps,
     itemAllowances,
     serializedCap,
-    ...(expandedBatch ? { expandedBatch: true } : {}),
-    ...(clampedOuter !== undefined
-      ? { explicitTotal: expandedBatch ? clampedOuter : totalBudget }
-      : {}),
+    ...(clampedOuter !== undefined ? { explicitTotal: clampedOuter } : {}),
   }
 }
 
 /** Default maximum number of symbols auto-selected when callers omit `symbols`. */
 export const CONTRACT_DEFAULT_MAX_AUTO_SYMBOLS = 8
 
-/** Default and hard-capped transitive type-following depth. */
-export const CONTRACT_DEFAULT_MAX_DEPTH = 2
-export const CONTRACT_HARD_MAX_DEPTH = 5
+/** Default and hard-capped transitive type-following depth (runs full Molecule symbol closure). */
+export const CONTRACT_DEFAULT_MAX_DEPTH = 16
+export const CONTRACT_HARD_MAX_DEPTH = 32
 
 /** Default and hard-capped count of automatically followed referenced types. */
-export const CONTRACT_DEFAULT_MAX_REFERENCED_TYPES = 24
-export const CONTRACT_HARD_MAX_REFERENCED_TYPES = 48
+export const CONTRACT_DEFAULT_MAX_REFERENCED_TYPES = 256
+export const CONTRACT_HARD_MAX_REFERENCED_TYPES = 512
 
 /**
  * True when a TypeScript declaration is a string/number/boolean literal union type alias
@@ -911,7 +789,15 @@ export interface ContractMissingReplacement {
   kind: ContractSymbolKind
   /** Complete, parse-valid TypeScript declaration(s) of the replacement. */
   declarations: string[]
-  /** Direct depth-1 referenced types needed to call or construct the replacement. */
+  /** Resolved requested members on the replacement (including inherited ancestor members). */
+  selectedMembers?: ContractMemberSummary[]
+  /** Requested members absent from the replacement. */
+  missingMembers?: string[]
+  /** Helpful notes when a missing member matches a literal value in a referenced union type. */
+  memberLiteralHints?: string[]
+  /** Resolved inherited public members grouped by ancestor interface on the replacement. */
+  inheritedGroups?: ContractInheritedGroup[]
+  /** Referenced types needed to call or construct the replacement (or its selected members). */
   referencedTypes?: ContractReferencedType[]
   /** True when competing candidates remain plausible alongside this replacement. */
   ambiguous?: boolean
@@ -2573,7 +2459,7 @@ export interface RecordedContractDelivery {
   emittedExampleDigest?: string
   emittedTopics?: boolean
   emittedSymbols?: ReadonlyArray<{ name: string; declaration: string }>
-  emittedTypes?: ReadonlyArray<{ name: string; declaration: string }>
+  emittedTypes?: ReadonlyArray<{ name: string; packageName?: string; declaration: string }>
 }
 
 interface DeliveredIdentityRecord {
@@ -2754,9 +2640,14 @@ export class PackageContractDeliveryTracker {
 
     const retainedTypeNames = new Set<string>()
     for (const ref of contract.referencedTypes) {
-      if (requestedSymSet.has(ref.name)) continue
+      if (requestedSymSet.has(ref.name) && ref.packageName === contract.packageName) continue
       const expected = fingerprintContractBlock(ref.declaration)
-      if (record.deliveredTypes.get(ref.name) === expected) {
+      const ownerKey = `${ref.packageName}\0${ref.name}`
+      if (
+        record.deliveredTypes.get(ownerKey) === expected ||
+        record.deliveredTypes.get(ref.name) === expected
+      ) {
+        retainedTypeNames.add(ownerKey)
         retainedTypeNames.add(ref.name)
       }
     }
@@ -2832,7 +2723,9 @@ export class PackageContractDeliveryTracker {
     }
     if (delivered.emittedTypes) {
       for (const ref of delivered.emittedTypes) {
-        record.deliveredTypes.set(ref.name, fingerprintContractBlock(ref.declaration))
+        const digest = fingerprintContractBlock(ref.declaration)
+        const key = ref.packageName ? `${ref.packageName}\0${ref.name}` : ref.name
+        record.deliveredTypes.set(key, digest)
       }
     }
   }
@@ -3053,4 +2946,257 @@ export function deduplicateOverlappingContracts(contracts: readonly PackageContr
   }
 
   return { contracts: merged, sourceIndices }
+}
+
+/** Opaque continuation cursor prefix shared across CLI, MCP, and IDE documentation reads. */
+export const DOC_CONTINUATION_CURSOR_PREFIX = 'mc1_'
+
+/** Opaque continuation cursor payload bound to package version, digest, view, and selection. */
+export interface DocContinuationCursorPayload {
+  v: 1
+  pkg: string
+  ver: string
+  digest: string
+  view: string
+  selHash: string
+  offset: number
+  pageSize: number
+}
+
+/** Encode a structured continuation cursor into an opaque URL-safe `mc1_...` token. */
+export function encodeDocContinuationCursor(payload: DocContinuationCursorPayload): string {
+  const json = JSON.stringify(payload)
+  const b64 = Buffer.from(json, 'utf8').toString('base64url')
+  return `${DOC_CONTINUATION_CURSOR_PREFIX}${b64}`
+}
+
+/** Decode and strictly validate an opaque `mc1_...` continuation cursor token. */
+export function decodeDocContinuationCursor(raw: string): DocContinuationCursorPayload | null {
+  if (!raw || typeof raw !== 'string' || !raw.startsWith(DOC_CONTINUATION_CURSOR_PREFIX)) {
+    return null
+  }
+  try {
+    const json = Buffer.from(
+      raw.slice(DOC_CONTINUATION_CURSOR_PREFIX.length),
+      'base64url',
+    ).toString('utf8')
+    const parsed = JSON.parse(json) as Record<string, unknown>
+    if (
+      parsed.v !== 1 ||
+      typeof parsed.pkg !== 'string' ||
+      typeof parsed.ver !== 'string' ||
+      typeof parsed.digest !== 'string' ||
+      typeof parsed.view !== 'string' ||
+      typeof parsed.selHash !== 'string' ||
+      typeof parsed.offset !== 'number' ||
+      !Number.isInteger(parsed.offset) ||
+      parsed.offset < 0 ||
+      typeof parsed.pageSize !== 'number' ||
+      !Number.isInteger(parsed.pageSize) ||
+      parsed.pageSize < 1
+    ) {
+      return null
+    }
+    return {
+      v: 1,
+      pkg: parsed.pkg,
+      ver: parsed.ver,
+      digest: parsed.digest,
+      view: parsed.view,
+      selHash: parsed.selHash,
+      offset: parsed.offset,
+      pageSize: parsed.pageSize,
+    }
+  } catch (_error) {
+    return null
+  }
+}
+
+/**
+ * Find the largest whole-block cut point in `text` starting at `startOffset` that stays within
+ * `budget` characters without ever cutting inside a fenced code block (``` or ~~~).
+ */
+export function findWholeBlockEndOffset(text: string, startOffset: number, budget: number): number {
+  const clampedStart = Math.max(0, Math.min(startOffset, text.length))
+  const hardEnd = Math.min(text.length, clampedStart + Math.max(1, budget))
+  if (hardEnd >= text.length) return text.length
+
+  // Walk lines from 0..hardEnd tracking fence state so cut points never land inside a code fence.
+  let pos = 0
+  let fenceChar: string | null = null
+  let fenceLen = 0
+  let lastBlockBreak = -1
+  let lastLineBreak = -1
+  let prevWasBlank = false
+
+  while (pos < hardEnd) {
+    const nl = text.indexOf('\n', pos)
+    const lineEnd = nl === -1 ? text.length : nl
+    const line = text.slice(pos, lineEnd)
+    const nextPos = nl === -1 ? text.length : nl + 1
+
+    const fenceMatch = /^\s*(`{3,}|~{3,})/.exec(line)
+    if (fenceChar === null) {
+      if (fenceMatch?.[1]) {
+        fenceChar = fenceMatch[1][0]!
+        fenceLen = fenceMatch[1].length
+      }
+    } else {
+      const closeMatch = /^\s*(`{3,}|~{3,})\s*$/.exec(line)
+      if (closeMatch?.[1] && closeMatch[1][0] === fenceChar && closeMatch[1].length >= fenceLen) {
+        fenceChar = null
+        fenceLen = 0
+      }
+    }
+
+    if (nextPos > clampedStart && nextPos <= hardEnd && fenceChar === null) {
+      lastLineBreak = nextPos
+      const isBlank = line.trim().length === 0
+      if (isBlank && !prevWasBlank) {
+        lastBlockBreak = nextPos
+      }
+      prevWasBlank = isBlank
+    } else if (fenceChar !== null) {
+      prevWasBlank = false
+    }
+    pos = nextPos
+  }
+
+  if (lastBlockBreak > clampedStart) return lastBlockBreak
+  if (lastLineBreak > clampedStart) return lastLineBreak
+  return hardEnd
+}
+
+/** Result of paginating a document at whole-block boundaries with an opaque `mc1_...` cursor. */
+export interface CursorPaginatedDocResult {
+  text: string
+  startOffset: number
+  endOffset: number
+  totalChars: number
+  truncated: boolean
+  nextCursor?: string
+  cursorReset?: boolean
+  invalidCursor?: boolean
+  error?: string
+}
+
+/**
+ * Paginate `fullText` strictly at whole-block boundaries within `maxChars`, binding continuation
+ * state to `(pkg, ver, digest, view, selHash, offset, pageSize)` via an opaque `mc1_...` cursor.
+ * Returns a deterministic start-from-0 notice when a supplied cursor no longer matches current
+ * package version, digest, view, or selection.
+ */
+export function paginateTextWithContinuationCursor(params: {
+  fullText: string
+  pkg: string
+  ver?: string
+  digest?: string
+  view: string
+  selHash: string
+  maxChars: number
+  cursor?: string
+  formatHint?: (nextCursor: string) => string
+}): CursorPaginatedDocResult {
+  const { fullText, pkg, view, selHash, cursor } = params
+  const ver = params.ver ?? ''
+  const digest = params.digest ?? fingerprintContractBlock(fullText)
+  const safeMax = Math.max(500, Math.min(Math.floor(params.maxChars), DOC_TRANSPORT_MAX_CHARS))
+
+  let startOffset = 0
+  let cursorReset = false
+  if (cursor !== undefined) {
+    const decoded = decodeDocContinuationCursor(cursor)
+    if (!decoded) {
+      return {
+        text: '',
+        startOffset: 0,
+        endOffset: 0,
+        totalChars: fullText.length,
+        truncated: false,
+        invalidCursor: true,
+        error: 'Invalid continuation cursor token. Omit `cursor` to read from the beginning.',
+      }
+    }
+    const matches =
+      decoded.pkg === pkg &&
+      decoded.ver === ver &&
+      decoded.digest === digest &&
+      decoded.view === view &&
+      decoded.selHash === selHash &&
+      decoded.offset < fullText.length
+    if (matches) {
+      startOffset = decoded.offset
+    } else {
+      startOffset = 0
+      cursorReset = true
+    }
+  }
+
+  const resetNotice = cursorReset
+    ? 'Note: continuation cursor did not match current document version, digest, or selection; restarting from offset 0.\n\n'
+    : ''
+
+  if (startOffset === 0 && !cursorReset && fullText.length <= safeMax) {
+    return {
+      text: fullText,
+      startOffset: 0,
+      endOffset: fullText.length,
+      totalChars: fullText.length,
+      truncated: false,
+    }
+  }
+
+  // Reserve exact space for reset notice and continuation footer so final output <= safeMax.
+  const sampleCursor = encodeDocContinuationCursor({
+    v: 1,
+    pkg,
+    ver,
+    digest,
+    view,
+    selHash,
+    offset: fullText.length,
+    pageSize: safeMax,
+  })
+  const sampleFooter = params.formatHint
+    ? `\n\n${params.formatHint(sampleCursor)}`
+    : `\n\nContinuation (offset ${fullText.length}/${fullText.length}): pass cursor "${sampleCursor}".`
+  const footerReserve = sampleFooter.length + 16
+  const bodyBudget = Math.max(200, safeMax - resetNotice.length - footerReserve)
+
+  const endOffset = findWholeBlockEndOffset(fullText, startOffset, bodyBudget)
+  const chunk = fullText.slice(startOffset, endOffset).trimEnd()
+  const hasMore = endOffset < fullText.length
+  if (!hasMore) {
+    return {
+      text: `${resetNotice}${chunk}`,
+      startOffset,
+      endOffset,
+      totalChars: fullText.length,
+      truncated: false,
+      ...(cursorReset ? { cursorReset: true } : {}),
+    }
+  }
+
+  const nextCursor = encodeDocContinuationCursor({
+    v: 1,
+    pkg,
+    ver,
+    digest,
+    view,
+    selHash,
+    offset: endOffset,
+    pageSize: safeMax,
+  })
+  const footer = params.formatHint
+    ? `\n\n${params.formatHint(nextCursor)}`
+    : `\n\nContinuation (offset ${endOffset}/${fullText.length}): pass cursor "${nextCursor}".`
+  return {
+    text: `${resetNotice}${chunk}${footer}`,
+    startOffset,
+    endOffset,
+    totalChars: fullText.length,
+    truncated: true,
+    nextCursor,
+    ...(cursorReset ? { cursorReset: true } : {}),
+  }
 }

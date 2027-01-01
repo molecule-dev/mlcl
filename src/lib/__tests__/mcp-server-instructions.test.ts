@@ -201,6 +201,8 @@ it('instructions.ts and conventions.md prioritize generated resource clients and
     expect(text, label).toContain('src/bonds/')
     expect(text, label).toContain('view: "types"')
     expect(text, label).not.toContain('find_example')
+    expect(text, label).not.toContain('<=8 KB')
+    expect(text, label).not.toContain('<=20 KB')
     expect(text, label).not.toContain('\u2014')
   }
   expect(conventions).not.toContain('for working tested feature slices before writing')

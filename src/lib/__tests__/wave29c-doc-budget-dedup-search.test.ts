@@ -30,6 +30,8 @@ import {
   CONTRACT_SINGLE_HARD_MAX_CHARS,
   CONTRACT_SINGLE_MAX_CHARS,
   CONTRACT_TARGETED_BATCH_DEFAULT_MAX_CHARS,
+  DOC_TRANSPORT_MAX_CHARS,
+  DOC_TRANSPORT_SERIALIZED_BYTES,
   isDetailedDocBatchRequest,
   resolveDocBatchBudgets,
 } from '../package-contract.js'
@@ -100,7 +102,7 @@ describe('Wave 29c Stream 1: caller intent vs max_chars ceiling & automatic batc
     expect(isDetailedDocBatchRequest({ fullView: true })).toBe(true)
 
     expect(docMaxCharsSchema.description).toBe(
-      'Optional output ceiling. Omit for automatic sizing. Use view="full" for reference pages.',
+      'Optional output ceiling (500-100000). Omit for complete contracts within transport limits.',
     )
     expect(docMaxCharsSchema.description).not.toContain('\u2014')
     expect(docMaxCharsSchema.safeParse(2_000).success).toBe(true)
@@ -108,56 +110,60 @@ describe('Wave 29c Stream 1: caller intent vs max_chars ceiling & automatic batc
     expect(docMaxCharsSchema.safeParse(12.5).success).toBe(false)
   })
 
-  it('computes Wave 30 per-item allowances, 7,200/8,000 normal batch cap, 24,000/32,000 full-view and large targeted expansion, and downward explicit max_chars', () => {
+  it('uses transport safety defaults when max_chars is omitted and strictly enforces explicit max_chars across single and batch calls', () => {
     const bareSixProspective = Array.from({ length: 6 }, () => ({ prospective: true }))
     const bareSixInstalled = Array.from({ length: 6 }, () => ({}))
 
-    // Normal bare prospective batch stays <= 7,200 doc / 8,000 serialized (even with large outer max_chars);
-    // explicit downward max_chars tightens cleanly.
+    // Omitted max_chars uses the 100,000-char transport safety ceiling; explicit max_chars is strictly enforced.
     const prospAuto = resolveDocBatchBudgets(bareSixProspective, undefined, budgetDefaults)
-    expect(prospAuto.totalBudget).toBe(7_200)
-    expect(prospAuto.serializedCap).toBe(8_000)
+    expect(prospAuto.totalBudget).toBe(DOC_TRANSPORT_MAX_CHARS)
+    expect(prospAuto.serializedCap).toBe(DOC_TRANSPORT_SERIALIZED_BYTES)
     expect(resolveDocBatchBudgets(bareSixProspective, 1_800, budgetDefaults).totalBudget).toBe(
       1_800,
     )
     expect(resolveDocBatchBudgets(bareSixProspective, 15_600, budgetDefaults).totalBudget).toBe(
-      7_200,
+      15_600,
     )
     expect(resolveDocBatchBudgets(bareSixProspective, 15_600, budgetDefaults).serializedCap).toBe(
-      8_000,
+      15_600,
     )
 
-    // Normal bare installed batch stays <= 7,200 doc / 8,000 serialized; downward ceiling works.
+    // Installed batch behaves symmetrically: full transport ceiling when omitted, explicit cap when supplied.
     const instAuto = resolveDocBatchBudgets(bareSixInstalled, undefined, budgetDefaults)
-    expect(instAuto.totalBudget).toBe(7_200)
-    expect(instAuto.serializedCap).toBe(8_000)
+    expect(instAuto.totalBudget).toBe(DOC_TRANSPORT_MAX_CHARS)
+    expect(instAuto.serializedCap).toBe(DOC_TRANSPORT_SERIALIZED_BYTES)
     expect(resolveDocBatchBudgets(bareSixInstalled, 2_200, budgetDefaults).totalBudget).toBe(2_200)
 
-    // Bare single package: 3,000 installed (2,000 prospective), explicit max_chars up to 7,800.
-    expect(resolveDocBatchBudgets([{}], undefined, budgetDefaults).totalBudget).toBe(3_000)
+    // Single package: transport ceiling when omitted, explicit max_chars strictly enforced up to 100,000.
+    expect(resolveDocBatchBudgets([{}], undefined, budgetDefaults).totalBudget).toBe(
+      DOC_TRANSPORT_MAX_CHARS,
+    )
     expect(
       resolveDocBatchBudgets([{ prospective: true }], undefined, budgetDefaults).totalBudget,
-    ).toBe(2_000)
+    ).toBe(DOC_TRANSPORT_MAX_CHARS)
     expect(resolveDocBatchBudgets([{}], 5_500, budgetDefaults).totalBudget).toBe(5_500)
-    expect(resolveDocBatchBudgets([{}], 15_600, budgetDefaults).totalBudget).toBe(7_800)
+    expect(resolveDocBatchBudgets([{}], 15_600, budgetDefaults).totalBudget).toBe(15_600)
+    expect(resolveDocBatchBudgets([{}], 150_000, budgetDefaults).totalBudget).toBe(
+      DOC_TRANSPORT_MAX_CHARS,
+    )
 
-    // Normal targeted batch (<= 3 selectors, no heavy floor overflow): 7,200 doc / 8,000 serialized;
-    // large targeted batch expands up to 24,000 doc / 32,000 serialized when required floors need it.
+    // Targeted and mixed batches get complete contracts within transport limits by default,
+    // and strictly honor explicit max_chars ceilings when requested.
     const twoTargeted = resolveDocBatchBudgets(
       [{ symbols: ['a'] }, { symbols: ['b'] }],
       undefined,
       budgetDefaults,
     )
-    expect(twoTargeted.totalBudget).toBe(7_200)
-    expect(twoTargeted.serializedCap).toBe(8_000)
+    expect(twoTargeted.totalBudget).toBe(DOC_TRANSPORT_MAX_CHARS)
+    expect(twoTargeted.serializedCap).toBe(DOC_TRANSPORT_SERIALIZED_BYTES)
 
     const threeTargeted = resolveDocBatchBudgets(
       [{ symbols: ['a'] }, { members: ['b'] }, { symbols: ['c'] }],
       undefined,
       budgetDefaults,
     )
-    expect(threeTargeted.totalBudget).toBe(7_200)
-    expect(threeTargeted.serializedCap).toBe(8_000)
+    expect(threeTargeted.totalBudget).toBe(DOC_TRANSPORT_MAX_CHARS)
+    expect(threeTargeted.serializedCap).toBe(DOC_TRANSPORT_SERIALIZED_BYTES)
 
     const heavyTargetedDefault = resolveDocBatchBudgets(
       Array.from({ length: 6 }, (_, i) => ({
@@ -167,8 +173,8 @@ describe('Wave 29c Stream 1: caller intent vs max_chars ceiling & automatic batc
       undefined,
       budgetDefaults,
     )
-    expect(heavyTargetedDefault.totalBudget).toBe(7_200)
-    expect(heavyTargetedDefault.serializedCap).toBe(8_000)
+    expect(heavyTargetedDefault.totalBudget).toBe(DOC_TRANSPORT_MAX_CHARS)
+    expect(heavyTargetedDefault.serializedCap).toBe(DOC_TRANSPORT_SERIALIZED_BYTES)
 
     const heavyTargeted = resolveDocBatchBudgets(
       Array.from({ length: 6 }, (_, i) => ({
@@ -178,9 +184,8 @@ describe('Wave 29c Stream 1: caller intent vs max_chars ceiling & automatic batc
       undefined,
       { ...budgetDefaults, explicitContinuation: true },
     )
-    expect(heavyTargeted.totalBudget).toBe(21_000)
-    expect(heavyTargeted.serializedCap).toBe(32_000)
-    // Explicit aggregate max_chars > 7,200 stays compact on default batches and honors continuation up to 24,000.
+    expect(heavyTargeted.totalBudget).toBe(DOC_TRANSPORT_MAX_CHARS)
+    expect(heavyTargeted.serializedCap).toBe(DOC_TRANSPORT_SERIALIZED_BYTES)
     expect(
       resolveDocBatchBudgets(
         Array.from({ length: 6 }, (_, i) => ({
@@ -190,7 +195,7 @@ describe('Wave 29c Stream 1: caller intent vs max_chars ceiling & automatic batc
         15_600,
         budgetDefaults,
       ).totalBudget,
-    ).toBe(7_200)
+    ).toBe(15_600)
     expect(
       resolveDocBatchBudgets(
         Array.from({ length: 6 }, (_, i) => ({
@@ -202,21 +207,20 @@ describe('Wave 29c Stream 1: caller intent vs max_chars ceiling & automatic batc
       ).totalBudget,
     ).toBe(15_600)
 
-    // Normal mixed batch (sections/search + symbols) stays <= 7,200 doc / 8,000 serialized unless explicitly continuing.
     const mixed2 = resolveDocBatchBudgets(
       [{ symbols: ['a'] }, { sections: ['Quick Start'] }],
       undefined,
       budgetDefaults,
     )
-    expect(mixed2.totalBudget).toBe(7_200)
-    expect(mixed2.serializedCap).toBe(8_000)
+    expect(mixed2.totalBudget).toBe(DOC_TRANSPORT_MAX_CHARS)
+    expect(mixed2.serializedCap).toBe(DOC_TRANSPORT_SERIALIZED_BYTES)
 
     const mixed4Default = resolveDocBatchBudgets(
       [{ symbols: ['a'] }, { sections: ['Usage'] }, { search: ['retry'] }, { symbols: ['b'] }],
       15_600,
       budgetDefaults,
     )
-    expect(mixed4Default.totalBudget).toBe(7_200)
+    expect(mixed4Default.totalBudget).toBe(15_600)
     const mixed4 = resolveDocBatchBudgets(
       [{ symbols: ['a'] }, { sections: ['Usage'] }, { search: ['retry'] }, { symbols: ['b'] }],
       15_600,
@@ -224,19 +228,18 @@ describe('Wave 29c Stream 1: caller intent vs max_chars ceiling & automatic batc
     )
     expect(mixed4.totalBudget).toBe(15_600)
 
-    // Batch view: "full" stays compact <= 7,200 by default and expands cleanly on explicit continuation.
     const fullBatchDefault = resolveDocBatchBudgets(
       [{ fullView: true }, { fullView: true }],
       undefined,
       budgetDefaults,
     )
-    expect(fullBatchDefault.totalBudget).toBe(7_200)
-    expect(fullBatchDefault.serializedCap).toBe(8_000)
+    expect(fullBatchDefault.totalBudget).toBe(DOC_TRANSPORT_MAX_CHARS)
+    expect(fullBatchDefault.serializedCap).toBe(DOC_TRANSPORT_SERIALIZED_BYTES)
     const fullBatch = resolveDocBatchBudgets([{ fullView: true }, { fullView: true }], undefined, {
       ...budgetDefaults,
       explicitContinuation: true,
     })
-    expect(fullBatch.totalBudget).toBe(15_600)
+    expect(fullBatch.totalBudget).toBe(DOC_TRANSPORT_MAX_CHARS)
     expect(
       resolveDocBatchBudgets([{ fullView: true }, { fullView: true }], 11_000, {
         ...budgetDefaults,

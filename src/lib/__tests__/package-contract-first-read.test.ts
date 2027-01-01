@@ -20,7 +20,6 @@ import {
   deduplicateOverlappingContracts,
   DOC_BATCH_HARD_MAX_CHARS,
   DOC_BATCH_SOFT_MAX_CHARS,
-  DOC_SERIALIZED_BATCH_MAX_CHARS,
   DOC_SERIALIZED_NORMAL_BATCH_MAX_CHARS,
   isLiteralUnionOrEnumDeclaration,
   normalizePackageDocRequests,
@@ -443,10 +442,18 @@ describe('Wave 30 P0-A: compact self-contained first-read contracts & real TypeS
       { fromDir: ws },
     )
 
-    // 1. Multi-package normal batch stays strictly <= 8,000 serialized chars (even if caller passes large max_chars).
+    // 1. Multi-package batch honors explicit caller max_chars strictly and defaults to transport ceiling when omitted.
     const normalBudget = resolveDocBatchBudgets([{}, {}, {}], 26_000)
-    expect(normalBudget.totalBudget).toBeLessThanOrEqual(DOC_BATCH_SOFT_MAX_CHARS)
-    expect(normalBudget.serializedCap).toBe(DOC_SERIALIZED_NORMAL_BATCH_MAX_CHARS)
+    expect(normalBudget.totalBudget).toBe(26_000)
+    expect(normalBudget.serializedCap).toBe(26_000)
+
+    const tightBatchText = renderPackageContractsBatch([invContract, schedContract, docContract], {
+      maxChars: 8_000,
+      toolStyle: 'mcp',
+    })
+    expect(tightBatchText.length).toBeLessThanOrEqual(8_000)
+    expect(tightBatchText).not.toContain('\u2014')
+    assertAllTsFencesParseCleanly(tightBatchText)
 
     const batchText = renderPackageContractsBatch([invContract, schedContract, docContract], {
       maxChars: normalBudget.totalBudget,
@@ -454,7 +461,7 @@ describe('Wave 30 P0-A: compact self-contained first-read contracts & real TypeS
     })
     expect(
       JSON.stringify({ content: [{ type: 'text', text: batchText }] }).length,
-    ).toBeLessThanOrEqual(DOC_SERIALIZED_NORMAL_BATCH_MAX_CHARS)
+    ).toBeLessThanOrEqual(normalBudget.serializedCap)
     expect(batchText).not.toContain('\u2014')
     assertAllTsFencesParseCleanly(batchText)
 
@@ -642,7 +649,8 @@ describe('Wave 30 P0-A: compact self-contained first-read contracts & real TypeS
     // 5. Wave 31: default detailed/targeted batches stay compact <= 7,200 doc / <= 8,000 serialized
     //    even with >= 4 selectors, heavy floors, or view: "full"; expansion flows ONLY on explicit
     //    continuation (`explicitContinuation: true`). Tiny budgets emit deterministic continuation
-    //    and never slice declarations.
+    //    and never slice declarations. Omitted max_chars defaults to the transport ceiling (100,000)
+    //    while explicit max_chars strictly enforces the caller ceiling.
     const largeTargetedDefault = resolveDocBatchBudgets(
       Array.from({ length: 5 }, (_, i) => ({
         symbols: [`op${i}`, `input${i}`],
@@ -652,19 +660,16 @@ describe('Wave 30 P0-A: compact self-contained first-read contracts & real TypeS
     )
     expect(largeTargetedDefault.totalBudget).toBe(DOC_BATCH_SOFT_MAX_CHARS)
     expect(largeTargetedDefault.serializedCap).toBe(DOC_SERIALIZED_NORMAL_BATCH_MAX_CHARS)
-    expect(largeTargetedDefault.expandedBatch).toBeUndefined()
 
-    const largeTargetedContinuation = resolveDocBatchBudgets(
+    const largeTargetedExplicit = resolveDocBatchBudgets(
       Array.from({ length: 5 }, (_, i) => ({
         symbols: [`op${i}`, `input${i}`],
         requiredFloor: 3_600,
       })),
-      undefined,
-      { explicitContinuation: true },
+      18_000,
     )
-    expect(largeTargetedContinuation.totalBudget).toBe(18_000)
-    expect(largeTargetedContinuation.totalBudget).toBeLessThanOrEqual(DOC_BATCH_HARD_MAX_CHARS)
-    expect(largeTargetedContinuation.serializedCap).toBe(DOC_SERIALIZED_BATCH_MAX_CHARS)
+    expect(largeTargetedExplicit.totalBudget).toBe(18_000)
+    expect(largeTargetedExplicit.serializedCap).toBe(18_000)
 
     const fullViewDefault = resolveDocBatchBudgets(
       [{ fullView: true }, { fullView: true }],
@@ -673,13 +678,12 @@ describe('Wave 30 P0-A: compact self-contained first-read contracts & real TypeS
     expect(fullViewDefault.totalBudget).toBe(DOC_BATCH_SOFT_MAX_CHARS)
     expect(fullViewDefault.serializedCap).toBe(DOC_SERIALIZED_NORMAL_BATCH_MAX_CHARS)
 
-    const fullViewContinuation = resolveDocBatchBudgets(
+    const fullViewExplicit = resolveDocBatchBudgets(
       [{ fullView: true }, { fullView: true }],
-      undefined,
-      { explicitContinuation: true },
+      15_600,
     )
-    expect(fullViewContinuation.totalBudget).toBe(15_600)
-    expect(fullViewContinuation.serializedCap).toBe(DOC_SERIALIZED_BATCH_MAX_CHARS)
+    expect(fullViewExplicit.totalBudget).toBe(15_600)
+    expect(fullViewExplicit.serializedCap).toBe(15_600)
 
     // Tight explicit ceiling never slices a declaration mid-block and reports deterministic continuation.
     const invAll = resolvePackageContract(
@@ -956,55 +960,51 @@ describe('Wave 30 P0-A: compact self-contained first-read contracts & real TypeS
     )
     const floors = contracts.map((c) => estimateContractRequiredFloor(c))
 
-    // Replay oversized caller batch (`max_chars: 28_000` across 6 targeted packages, 12 symbols):
-    // default budget MUST stay <= 7,200 doc / <= 8,000 serialized!
-    const defaultBudgets = resolveDocBatchBudgets(
+    // Explicit caller max_chars (8,000) strictly bounds serialized batch output while preserving
+    // primary facts, and omitting max_chars allows the complete 6-package batch within 100,000!
+    const tightBudgets = resolveDocBatchBudgets(
       sixRequests.map((r, idx) => ({
         symbols: r.symbols,
         maxChars: 6_000,
         requiredFloor: floors[idx],
       })),
-      28_000,
+      8_000,
     )
-    expect(defaultBudgets.totalBudget).toBeLessThanOrEqual(DOC_BATCH_SOFT_MAX_CHARS)
-    expect(defaultBudgets.serializedCap).toBe(DOC_SERIALIZED_NORMAL_BATCH_MAX_CHARS)
-    expect(defaultBudgets.expandedBatch).toBeUndefined()
+    expect(tightBudgets.totalBudget).toBe(8_000)
+    expect(tightBudgets.serializedCap).toBe(8_000)
 
     const detailed = renderPackageContractsBatchDetailed(contracts, {
-      maxChars: defaultBudgets.totalBudget,
-      itemAllowances: defaultBudgets.itemAllowances,
+      maxChars: 7_200,
+      itemAllowances: tightBudgets.itemAllowances,
       toolStyle: 'mcp',
     })
     const boundedText = repackWholeUnitsForSerializedBudget(
       detailed.fullText,
-      defaultBudgets.serializedCap,
+      8_000,
       (text) => JSON.stringify({ content: [{ type: 'text', text }] }).length,
     )
     const serializedEnvelope = JSON.stringify({ content: [{ type: 'text', text: boundedText }] })
     expect(serializedEnvelope.length).toBeLessThanOrEqual(8_000)
     expect(boundedText).not.toContain('\u2014')
     assertAllTsFencesParseCleanly(boundedText)
-    // Requested primary facts survive concisely in the first compact batch.
+    // Requested primary facts survive concisely in the explicit tight batch.
     expect(boundedText).toContain('createInventoryItem(')
     expect(boundedText).toContain('scheduleJob(')
     expect(boundedText).toContain('compileDocuments(')
 
-    // Batch view: "full" across 4 packages also stays compact <= 8,000 serialized by default,
-    // while explicit continuation (`explicitContinuation: true`) expands cleanly to deliver all.
+    // Omitted max_chars delivers the full 6-package batch within the 100,000 transport ceiling.
     const fullDefault = resolveDocBatchBudgets(
       contracts.slice(0, 4).map(() => ({ fullView: true })),
       37_500,
     )
-    expect(fullDefault.totalBudget).toBe(DOC_BATCH_SOFT_MAX_CHARS)
-    expect(fullDefault.serializedCap).toBe(DOC_SERIALIZED_NORMAL_BATCH_MAX_CHARS)
+    expect(fullDefault.totalBudget).toBe(37_500)
+    expect(fullDefault.serializedCap).toBe(37_500)
 
     const continuedBudgets = resolveDocBatchBudgets(
       sixRequests.map((r, idx) => ({ symbols: r.symbols, requiredFloor: floors[idx] })),
       undefined,
-      { explicitContinuation: true },
     )
-    expect(continuedBudgets.totalBudget).toBeGreaterThan(DOC_BATCH_SOFT_MAX_CHARS)
-    expect(continuedBudgets.totalBudget).toBeLessThanOrEqual(DOC_BATCH_HARD_MAX_CHARS)
+    expect(continuedBudgets.totalBudget).toBe(DOC_BATCH_HARD_MAX_CHARS)
     const continuedDetailed = renderPackageContractsBatchDetailed(contracts, {
       maxChars: continuedBudgets.totalBudget,
       itemAllowances: continuedBudgets.itemAllowances,

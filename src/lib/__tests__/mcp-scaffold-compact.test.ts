@@ -8140,7 +8140,8 @@ describe('compactScaffoldResult', () => {
         expect(text, `${face}/${mode}`).not.toContain('\u2014')
       }
     }
-    expect(serverInstructions('local', 'compact')).toContain('<=8 KB')
+    expect(serverInstructions('local', 'compact')).toContain('contract-first')
+    expect(serverInstructions('local', 'compact')).not.toMatch(/<=\s*(?:8|20)\s*KB/i)
     expect(serverInstructions('local', 'compact')).toContain('doctor --fix')
 
     // 2. Direct-logout vs drawer UserMenu controls & renderRoute auto-init survive compactScaffoldResult.
