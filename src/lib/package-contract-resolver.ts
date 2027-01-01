@@ -9455,9 +9455,10 @@ function buildCompactTypesBehaviorBlock(opts: {
   if (opts.isExplicitSymbols) {
     // 1. Requested-symbol behavioral defaults, emitted outputs, and error contracts FIRST
     //    so sequential truncation never drops the requested symbols' runtime semantics.
-    //    When many symbols are requested together (5+), take the primary bullet per symbol first
-    //    so module-level `### Key Contracts` bullets still fit cleanly in the same block.
-    const perSymbolFirstPass = opts.deliveredEntries.length >= 5 ? 1 : 2
+    //    When 3+ symbols are requested together, take the primary bullet per symbol first
+    //    so module-level `### Key Contracts` bullets (such as `withBase` vs `published.href`)
+    //    still fit cleanly in the same block in parity with IDE `buildPackageTypesView`.
+    const perSymbolFirstPass = opts.deliveredEntries.length >= 3 ? 1 : 2
     for (const entry of opts.deliveredEntries) {
       for (const note of entry.behaviorNotes.slice(0, perSymbolFirstPass)) {
         pushBullet(note)
@@ -10117,7 +10118,7 @@ export function resolvePackageTypesView(
     )
   }
 
-  const maxBehaviorChars = Math.min(3_200, Math.max(480, Math.floor(docBudget * 0.3)))
+  const maxBehaviorChars = Math.min(3_400, Math.max(480, Math.floor(docBudget * 0.36)))
   const rawBehaviorBlock = buildCompactTypesBehaviorBlock({
     wiring: verifiedWiring,
     entryText,
@@ -10135,7 +10136,7 @@ export function resolvePackageTypesView(
   const missingReserve = missingBlock ? utf8Bytes(missingBlock) + 2 : 0
   const behaviorReserve =
     rawBehaviorBlock && docBudget >= 1_000
-      ? Math.min(utf8Bytes(rawBehaviorBlock) + 2, Math.min(2_400, maxBehaviorChars) + 2)
+      ? Math.min(utf8Bytes(rawBehaviorBlock) + 2, Math.min(2_600, maxBehaviorChars) + 2)
       : 0
   const minExplicitBehaviorReserve =
     rawBehaviorBlock && docBudget >= 1_200 ? Math.min(behaviorReserve, 640) : 0
