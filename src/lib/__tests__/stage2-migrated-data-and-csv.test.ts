@@ -9,9 +9,9 @@ import { setProvider as setAiProvider } from '@molecule/api-ai'
 import { setProvider as setEmbeddingsProvider } from '@molecule/api-ai-embeddings'
 import { answerQuestion, deleteDocument, indexDocument, retrieve } from '@molecule/api-ai-rag-qa'
 import {
+  type AIVectorStoreProvider,
   setProvider as setVectorProvider,
   type VectorRecord,
-  type VectorStoreProvider,
 } from '@molecule/api-ai-vector-store'
 import { createPool, createStore } from '@molecule/api-database-sqlite'
 import { validateQuery } from '@molecule/api-middleware-validation'
@@ -393,7 +393,7 @@ describe('Stage 2 migrated: @molecule/api-ai-rag-qa scoped retrieval, shrinking 
   it('enforces caller user_id filter on retrieve/answerQuestion and replaces shrinking documents cleanly via deleteDocument before indexDocument', async () => {
     const records = new Map<string, VectorRecord>()
 
-    const vectorStore: VectorStoreProvider = {
+    const vectorStore: AIVectorStoreProvider = {
       name: 'memory-rag-test',
       createCollection: async () => {},
       deleteCollection: async () => {},
