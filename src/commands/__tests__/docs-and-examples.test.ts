@@ -1039,6 +1039,115 @@ describe('mlcl docs', () => {
     expect(explicit.out.length).toBeGreaterThan(3_500)
     expect(explicit.out.length).toBeLessThanOrEqual(5_200)
   })
+
+  it('Wave 38: exposes --references transitive and preserves batch declaration ledger in CLI --view types batches', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'mlcl-docs-w38-'))
+    dirs.push(root)
+    const pkgDir = join(root, 'node_modules', '@molecule', 'api-cli-refs')
+    mkdirSync(join(pkgDir, 'dist'), { recursive: true })
+    writeFileSync(
+      join(pkgDir, 'package.json'),
+      JSON.stringify({
+        name: '@molecule/api-cli-refs',
+        version: '1.0.0',
+        exports: {
+          '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+          './extra': { types: './dist/extra.d.ts', import: './dist/extra.js' },
+        },
+      }),
+    )
+    writeFileSync(
+      join(pkgDir, 'dist', 'shared.d.ts'),
+      [
+        'export interface DeepOptionalConfig {',
+        '  readonly retries: number;',
+        '  readonly jitterMs?: number;',
+        '  readonly tags?: readonly string[];',
+        '  readonly headers?: Record<string, string>;',
+        '}',
+        'export interface SharedPayload {',
+        '  readonly id: string;',
+        '  readonly deep?: DeepOptionalConfig;',
+        '}',
+      ].join('\n'),
+    )
+    writeFileSync(
+      join(pkgDir, 'dist', 'index.d.ts'),
+      [
+        "import type { SharedPayload } from './shared.js';",
+        'export declare function readItem(input: SharedPayload): void;',
+        'export declare function handleItem(input: SharedPayload): void;',
+      ].join('\n'),
+    )
+    writeFileSync(
+      join(pkgDir, 'dist', 'extra.d.ts'),
+      [
+        "import type { SharedPayload } from './shared.js';",
+        'export declare function handleItem(input: SharedPayload): void;',
+      ].join('\n'),
+    )
+    process.chdir(root)
+
+    // Default mode keeps depth-1 semantic boundary (omits DeepOptionalConfig).
+    const defContract = await run(Docs, ['@molecule/api-cli-refs', '--symbols', 'readItem'])
+    expect(defContract.exit).toBe(0)
+    expect(defContract.out).toContain('interface SharedPayload')
+    expect(defContract.out).not.toContain('interface DeepOptionalConfig')
+
+    // Explicit --references transitive expands DeepOptionalConfig in both contract and types views.
+    const transContract = await run(Docs, [
+      '@molecule/api-cli-refs',
+      '--symbols',
+      'readItem',
+      '--references',
+      'transitive',
+    ])
+    expect(transContract.exit).toBe(0)
+    expect(transContract.out).toContain('interface DeepOptionalConfig')
+
+    const transTypes = await run(Docs, [
+      '@molecule/api-cli-refs',
+      '--view',
+      'types',
+      '--symbols',
+      'readItem',
+      '--references',
+      'transitive',
+    ])
+    expect(transTypes.exit).toBe(0)
+    expect(transTypes.out).toContain('export interface DeepOptionalConfig')
+
+    // Multi-package CLI --view types batch preserves shared BatchDeclarationLedger.
+    const batchTypes = await run(Docs, [
+      '@molecule/api-cli-refs',
+      '@molecule/api-cli-refs/extra',
+      '--view',
+      'types',
+      '--symbols',
+      'handleItem',
+    ])
+    expect(batchTypes.exit).toBe(0)
+    const [firstPart, secondPart] = batchTypes.out.split('\n\n===\n\n')
+    expect(firstPart).toContain('export interface SharedPayload')
+    expect(secondPart).toContain(
+      'import type { SharedPayload } from "@molecule/api-cli-refs"; // shared above',
+    )
+    expect(secondPart).not.toContain('export interface SharedPayload')
+  })
+
+  it('Wave 38: CLI preserves app-ui-react Behavioral Guarantees for Card DOM attributes and PageHeader heading', async () => {
+    const workspaceRoot = join(MLCL_ROOT, '..')
+    process.chdir(workspaceRoot)
+
+    const cardOut = await run(Docs, ['@molecule/app-ui-react', '--symbols', 'Card'])
+    expect(cardOut.exit).toBe(0)
+    expect(cardOut.out).toContain('automationId as data-mol-id')
+    expect(cardOut.out).toContain('testId as data-testid')
+
+    const headerOut = await run(Docs, ['@molecule/app-ui-react', '--symbols', 'PageHeader'])
+    expect(headerOut.exit).toBe(0)
+    expect(headerOut.out).toContain('PageHeader title renders an h1')
+  })
 })
 
 describe('mlcl examples (zero-examples compatibility)', () => {

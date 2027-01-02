@@ -34,6 +34,7 @@ import { CLI_COMMAND } from '#cli-command'
 import type * as tsTypes from 'typescript'
 
 import {
+  BatchDeclarationLedger,
   contractBehaviorDigest,
   type ContractDeliveryContext,
   type ContractDiagnostic,
@@ -189,6 +190,12 @@ export interface RenderContractOptions {
    * one entry inside a mixed batch (prevents repeated continuation footers across entries).
    */
   omitBatchFooter?: boolean
+  /**
+   * Optional shared batch declaration ledger for deduplicating identical supporting declarations
+   * across contract, types, and mixed-view batch entries without aliasing distinct packages,
+   * versions, subpaths, or digests.
+   */
+  batchLedger?: BatchDeclarationLedger
   /**
    * Optional delivery-aware deduplication configuration. Suppresses previously delivered
    * optional blocks ONLY when `context.contextRetained === true` and package digest/version/
@@ -1021,7 +1028,7 @@ function renderOnePackage(
   toolStyle: 'mcp' | 'ide' | 'cli',
   compactFooters: boolean,
   isBatch: boolean,
-  seenTypeDecls?: Map<string, string>,
+  batchLedger?: BatchDeclarationLedger,
   seenExamples?: Map<string, string>,
   suppressInlineContinuation = false,
 ): { text: string; emittedContinuationHint: boolean } {
@@ -1061,13 +1068,32 @@ function renderOnePackage(
       tsLines.push(...lines)
       emittedInBlockNames.add(slot.symbol.name)
       if (
-        seenTypeDecls &&
+        batchLedger &&
         slot.includeDecl &&
-        (slot.symbol.kind === 'interface' || slot.symbol.kind === 'type')
+        !slot.compactDecls &&
+        (slot.symbol.kind === 'interface' ||
+          slot.symbol.kind === 'type' ||
+          slot.symbol.kind === 'enum')
       ) {
+        const ownerPkg = slot.symbol.definedInPackage ?? contract.packageName
+        const ownerSub =
+          slot.symbol.ownerSubpath ?? (slot.symbol.definedInPackage ? '.' : contract.subpath)
+        const ownerVer = slot.symbol.definedInPackage ? undefined : contract.version
+        const ownerDigest =
+          slot.symbol.sourceDigest ??
+          (slot.symbol.definedInPackage ? undefined : contract.contentDigest)
         for (const decl of slot.symbol.declarations) {
-          const key = `${contract.packageName}\0${slot.symbol.name}\0${normalizeDeclSignature(decl)}`
-          if (!seenTypeDecls.has(key)) seenTypeDecls.set(key, contract.importPath)
+          batchLedger.record(
+            {
+              ownerPackage: ownerPkg,
+              subpath: ownerSub,
+              ...(ownerVer ? { version: ownerVer } : {}),
+              ...(ownerDigest ? { sourceDigest: ownerDigest } : {}),
+              name: slot.symbol.name,
+              declaration: decl,
+            },
+            contract.importPath,
+          )
         }
       }
     }
@@ -1082,29 +1108,72 @@ function renderOnePackage(
   if (orderedTypes.length > 0) {
     const emittedRefLines: string[] = []
     const sharedBySource = new Map<string, string[]>()
+    const importOnlyBySpec = new Map<string, string[]>()
     const retainedHere: string[] = []
     for (const idx of orderedTypes) {
       const refType = contract.referencedTypes[idx]!
       const refOwnerKey = `${refType.packageName}\0${refType.name}`
-      if (retainedTypeNames?.has(refOwnerKey) || retainedTypeNames?.has(refType.name)) {
+      if (refType.importOnly) {
+        const sub =
+          refType.subpath && refType.subpath !== '.'
+            ? `/${refType.subpath.replace(/^\.\//, '')}`
+            : ''
+        const importSpec = `${refType.packageName}${sub}`
+        const list = importOnlyBySpec.get(importSpec) ?? []
+        if (!list.includes(refType.name)) list.push(refType.name)
+        importOnlyBySpec.set(importSpec, list)
+        emittedInBlockNames.add(refType.name)
+        emittedOwnerNames.add(refOwnerKey)
+        continue
+      }
+      const refSub =
+        refType.subpath ?? (refType.packageName === contract.packageName ? contract.subpath : '.')
+      const refVer =
+        refType.version ??
+        (refType.packageName === contract.packageName ? contract.version : undefined)
+      const fullRetainedKey = JSON.stringify([
+        refType.packageName.trim(),
+        refSub,
+        refVer?.trim() ?? '',
+        refType.sourceDigest?.trim() ?? '',
+        refType.name.trim(),
+      ])
+      if (
+        retainedTypeNames?.has(fullRetainedKey) ||
+        retainedTypeNames?.has(refOwnerKey) ||
+        retainedTypeNames?.has(refType.name)
+      ) {
         if (!retainedHere.includes(refType.name)) retainedHere.push(refType.name)
         emittedInBlockNames.add(refType.name)
         emittedOwnerNames.add(refOwnerKey)
         continue
       }
-      const key = `${refType.packageName}\0${refType.name}\0${normalizeDeclSignature(refType.declaration)}`
-      const firstImportPath = seenTypeDecls?.get(key)
-      if (firstImportPath !== undefined) {
-        if (firstImportPath !== contract.importPath) {
-          const list = sharedBySource.get(firstImportPath) ?? []
+      const ledgerId = {
+        ownerPackage: refType.packageName,
+        subpath: refSub,
+        ...(refVer ? { version: refVer } : {}),
+        ...(refType.sourceDigest ? { sourceDigest: refType.sourceDigest } : {}),
+        name: refType.name,
+        declaration: refType.declaration,
+      }
+      const priorDelivered = batchLedger?.get(ledgerId)
+      if (priorDelivered !== undefined) {
+        if (priorDelivered.deliveredIn !== contract.importPath) {
+          const ownerImportSpec =
+            priorDelivered.subpath && priorDelivered.subpath !== '.'
+              ? `${priorDelivered.ownerPackage}/${priorDelivered.subpath.replace(/^\.\//, '')}`
+              : priorDelivered.ownerPackage
+          const list = sharedBySource.get(ownerImportSpec) ?? []
           if (!list.includes(refType.name)) list.push(refType.name)
-          sharedBySource.set(firstImportPath, list)
+          sharedBySource.set(ownerImportSpec, list)
         }
         emittedInBlockNames.add(refType.name)
         emittedOwnerNames.add(refOwnerKey)
         continue
       }
-      if (seenTypeDecls) seenTypeDecls.set(key, contract.importPath)
+      if (batchLedger && !state.compactRefDecls.has(idx)) {
+        batchLedger.record(ledgerId, contract.importPath)
+      }
       emittedInBlockNames.add(refType.name)
       emittedOwnerNames.add(refOwnerKey)
       emittedRefLines.push(
@@ -1116,15 +1185,23 @@ function renderOnePackage(
         ),
       )
     }
-    if (emittedRefLines.length > 0 || sharedBySource.size > 0 || retainedHere.length > 0) {
+    if (
+      emittedRefLines.length > 0 ||
+      sharedBySource.size > 0 ||
+      importOnlyBySpec.size > 0 ||
+      retainedHere.length > 0
+    ) {
       if (tsLines.length > 0) tsLines.push('', '// Referenced types:')
       if (retainedHere.length > 0) {
         tsLines.push(`// Already in context: ${retainedHere.join(', ')}`)
       }
-      for (const [sourceImportPath, names] of sharedBySource) {
+      for (const [ownerImportSpec, names] of sharedBySource) {
         tsLines.push(
-          `import type { ${names.join(', ')} } from ${JSON.stringify(sourceImportPath)}; // shared above`,
+          `import type { ${names.join(', ')} } from ${JSON.stringify(ownerImportSpec)}; // shared above`,
         )
+      }
+      for (const [importSpec, names] of importOnlyBySpec) {
+        tsLines.push(`import type { ${names.join(', ')} } from ${JSON.stringify(importSpec)};`)
       }
       tsLines.push(...emittedRefLines)
     }
@@ -1757,7 +1834,7 @@ function isHighSignalBehaviorLine(
     }
   }
   return (
-    /^(?:HTTP routes|Query params|HTTP statuses|HTTP error statuses|CSS custom properties|CSS tokens|DOM selectors|Full tables):/i.test(
+    /^(?:HTTP routes|Query params|HTTP statuses|HTTP error statuses|CSS custom properties|CSS tokens|DOM selectors):/i.test(
       line,
     ) ||
     /^(?:GET|POST|PUT|PATCH|DELETE|HEAD)\s+\//.test(line) ||
@@ -2370,7 +2447,11 @@ export function renderPackageContractsBatchDetailed(
   }
 
   const buildRenderSnapshot = (compactFooters: boolean): DetailedContractBatchResult => {
-    const seenTypeDecls = isBatch ? new Map<string, string>() : undefined
+    const batchLedger = options.batchLedger
+      ? options.batchLedger.clone()
+      : isBatch
+        ? new BatchDeclarationLedger()
+        : undefined
     const seenExamples = isBatch ? new Map<string, string>() : undefined
     const rendered = states.map((st) =>
       renderOnePackage(
@@ -2378,7 +2459,7 @@ export function renderPackageContractsBatchDetailed(
         toolStyle,
         compactFooters,
         isBatch,
-        seenTypeDecls,
+        batchLedger,
         seenExamples,
         omitBatchFooter,
       ),
@@ -3436,11 +3517,14 @@ export function renderPackageContractsBatchDetailed(
         ...st.contract.behaviorNotes
           .map((n, idx) => ({
             idx,
+            note: n,
             priority: isConsequentialBehaviorLine(n) ? 0 : isHighSignalBehaviorLine(n) ? 1 : 2,
           }))
+          .filter((item) => !/^Full tables:/i.test(item.note))
           .sort((a, b) => a.priority - b.priority || a.idx - b.idx)
           .map((item) => item.idx),
       ]
+      if (orderedBehaviorIndices.length === 0) continue
       for (const bIdx of orderedBehaviorIndices) {
         if (st.includedBehaviorNotes.has(bIdx)) continue
         const note = st.contract.behaviorNotes[bIdx]!
@@ -4030,6 +4114,63 @@ export function renderPackageContractsBatchDetailed(
   const recordDeliveryForResult = (
     res: DetailedContractBatchResult,
   ): DetailedContractBatchResult => {
+    // Commit ONLY actually delivered declarations to an external batch ledger once the final
+    // snapshot is locked in (speculative budget probes never pollute the caller's ledger).
+    if (options.batchLedger) {
+      for (let i = 0; i < states.length; i++) {
+        const st = states[i]!
+        if (!res.entries[i] || st.deliveryPlan?.identicalRepeat) continue
+        const c = st.contract
+        for (const slot of st.symbolSlots) {
+          if (
+            slot.includeDecl &&
+            !slot.compactDecls &&
+            (slot.symbol.kind === 'interface' ||
+              slot.symbol.kind === 'type' ||
+              slot.symbol.kind === 'enum')
+          ) {
+            const ownerPkg = slot.symbol.definedInPackage ?? c.packageName
+            const ownerSub =
+              slot.symbol.ownerSubpath ?? (slot.symbol.definedInPackage ? '.' : c.subpath)
+            const ownerVer = slot.symbol.definedInPackage ? undefined : c.version
+            const ownerDigest =
+              slot.symbol.sourceDigest ??
+              (slot.symbol.definedInPackage ? undefined : c.contentDigest)
+            for (const decl of slot.symbol.declarations) {
+              options.batchLedger.record(
+                {
+                  ownerPackage: ownerPkg,
+                  subpath: ownerSub,
+                  ...(ownerVer ? { version: ownerVer } : {}),
+                  ...(ownerDigest ? { sourceDigest: ownerDigest } : {}),
+                  name: slot.symbol.name,
+                  declaration: decl,
+                },
+                c.importPath,
+              )
+            }
+          }
+        }
+        for (const idx of st.includedTypes) {
+          if (st.compactRefDecls.has(idx)) continue
+          const ref = c.referencedTypes[idx]
+          if (!ref || ref.importOnly) continue
+          const refSub = ref.subpath ?? (ref.packageName === c.packageName ? c.subpath : '.')
+          const refVer = ref.version ?? (ref.packageName === c.packageName ? c.version : undefined)
+          options.batchLedger.record(
+            {
+              ownerPackage: ref.packageName,
+              subpath: refSub,
+              ...(refVer ? { version: refVer } : {}),
+              ...(ref.sourceDigest ? { sourceDigest: ref.sourceDigest } : {}),
+              name: ref.name,
+              declaration: ref.declaration,
+            },
+            c.importPath,
+          )
+        }
+      }
+    }
     if (!deliveryCfg) return res
     for (let i = 0; i < states.length; i++) {
       const st = states[i]!
@@ -4046,10 +4187,24 @@ export function renderPackageContractsBatchDetailed(
           declaration: slot.symbol.declarations.join('\n'),
         }))
       const emittedTypes = [...st.includedTypes]
-        .filter((idx) => !st.compactRefDecls.has(idx))
+        .filter(
+          (idx) => !st.compactRefDecls.has(idx) && !st.contract.referencedTypes[idx]?.importOnly,
+        )
         .map((idx) => {
           const ref = st.contract.referencedTypes[idx]!
-          return { name: ref.name, packageName: ref.packageName, declaration: ref.declaration }
+          const refSub =
+            ref.subpath ?? (ref.packageName === st.contract.packageName ? st.contract.subpath : '.')
+          const refVer =
+            ref.version ??
+            (ref.packageName === st.contract.packageName ? st.contract.version : undefined)
+          return {
+            name: ref.name,
+            packageName: ref.packageName,
+            subpath: refSub,
+            ...(refVer ? { version: refVer } : {}),
+            ...(ref.sourceDigest ? { sourceDigest: ref.sourceDigest } : {}),
+            declaration: ref.declaration,
+          }
         })
       const emittedWiring =
         !st.useCompactHeader && !st.deliveryPlan?.suppressWiring && Boolean(st.contract.wiring)
@@ -4746,7 +4901,7 @@ export type JointBatchDocItem =
       /** True when the most recent render still had deferred declarations or referenced types. */
       hasRemaining?: () => boolean
       /** Re-render complete comment-stripped TypeScript declarations cleanly to `budget` without mid-block slicing. */
-      renderToBudget: (budget: number) => string
+      renderToBudget: (budget: number, batchLedger?: BatchDeclarationLedger) => string
     }
   | {
       kind: 'doc'
@@ -4989,8 +5144,25 @@ export function renderJointDocBatch(
       maxChars - sepReserve - reservedNonContractChars + contractSepSavings - 80,
     )
     const contractAllowances = contractIndices.map((idx) => itemWeights[idx])
+    const deferDeliveryTrackingToFinalPass =
+      typesBodies.size > 0 && typesBodies.size + contractIndices.length >= 2
+    const pass2Delivery = deferDeliveryTrackingToFinalPass
+      ? undefined
+      : options.delivery
+        ? {
+            ...options.delivery,
+            ...(options.delivery.selectorsByIndex
+              ? {
+                  selectorsByIndex: contractIndices.map(
+                    (idx) => options.delivery!.selectorsByIndex![idx],
+                  ),
+                }
+              : {}),
+          }
+        : undefined
     const detailed = renderPackageContractsBatchDetailed(contractContracts, {
       ...options,
+      delivery: pass2Delivery,
       maxChars: contractBudget,
       ...(contractEntryCaps.some((c) => c !== undefined)
         ? { entryMaxChars: contractEntryCaps }
@@ -5186,6 +5358,67 @@ export function renderJointDocBatch(
 
   const withFooter = (joinedText: string, footerText: string): string =>
     footerText ? `${joinedText}\n\n${footerText}` : joinedText
+
+  // Final sequential batch-deduplication pass across mixed `types` and `contract` entries in exact
+  // output order (`0..items.length-1`) using ONE shared `BatchDeclarationLedger`, so supporting
+  // declarations already delivered in an earlier entry emit a short backreference instead of
+  // repeating verbatim (while preserving distinct same-name declarations across packages/versions).
+  const hasTypesItem = typesBodies.size > 0
+  const hasMultiTypedOrContractItems = typesBodies.size + contractIndices.length >= 2
+  if (hasTypesItem && hasMultiTypedOrContractItems) {
+    const sharedLedger = options.batchLedger
+      ? options.batchLedger.clone()
+      : new BatchDeclarationLedger()
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i]!
+      if (item.kind === 'types') {
+        const prev = typesBodies.get(i)
+        if (!prev) continue
+        const settledBudget =
+          prev.maxBody !== undefined
+            ? Math.min(prev.maxBody, Math.max(prev.body.length + 320, 1_200))
+            : Math.min(maxChars, Math.max(prev.body.length + 320, 1_200))
+        const dedupedBody = item.renderToBudget(settledBudget, sharedLedger).trimEnd()
+        if (dedupedBody.length <= prev.body.length + 120) {
+          typesBodies.set(i, { ...prev, body: dedupedBody })
+        }
+      } else if (item.kind === 'contract') {
+        const prevBlock = contractBlocks.get(i)
+        if (prevBlock === undefined) continue
+        const suppText = suppBodies.get(i)?.body
+        const contractForPass =
+          item.contract.example &&
+          suppText &&
+          ((normalizeDeclSignature(stripEmDashes(item.contract.example.code)).length >= 24 &&
+            normalizeDeclSignature(stripEmDashes(suppText)).includes(
+              normalizeDeclSignature(stripEmDashes(item.contract.example.code)),
+            )) ||
+            (/^##+\s+Quick\s+Start\b/im.test(suppText) && /```/.test(suppText)))
+            ? { ...item.contract, example: undefined }
+            : item.contract
+        const finalPassDelivery = options.delivery
+          ? {
+              ...options.delivery,
+              ...(options.delivery.selectorsByIndex
+                ? { selectorsByIndex: [options.delivery.selectorsByIndex[i]] }
+                : {}),
+            }
+          : undefined
+        const dedupedContract = renderPackageContractsBatchDetailed([contractForPass], {
+          ...options,
+          ...(finalPassDelivery ? { delivery: finalPassDelivery } : {}),
+          maxChars: Math.max(200, prevBlock.length),
+          omitBatchFooter: true,
+          batchLedger: sharedLedger,
+        })
+        const nextText = dedupedContract.entries[0]?.text
+        if (nextText !== undefined && nextText.length <= prevBlock.length + 120) {
+          contractBlocks.set(i, nextText)
+        }
+      }
+    }
+    current = assembleBody()
+  }
 
   const footer = buildFooter([])
   const full = withFooter(current.joined, footer)

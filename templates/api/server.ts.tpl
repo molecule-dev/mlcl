@@ -1,10 +1,10 @@
-import { createHash, randomUUID } from 'crypto'
-import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } from 'fs'
-import http from 'http'
-import { dirname, join, resolve } from 'path'
+import { createHash, randomUUID } from 'node:crypto'
+import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import http from 'node:http'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import express from 'express'
-import { fileURLToPath, pathToFileURL } from 'url'
 
 import { setupBonds } from './bonds/index.js'
 
@@ -53,7 +53,9 @@ function normalizeOrigin(raw: string): string {
   return raw
 }
 
-export const create = async (port: number = resolvePort(process.env.PORT)) => {
+export const create = async (
+  port: number = resolvePort(process.env.PORT),
+): Promise<http.Server> => {
   await setupBonds()
 
   // Import router after setupBonds so handlers see bonded providers.
@@ -320,11 +322,11 @@ export const create = async (port: number = resolvePort(process.env.PORT)) => {
   }
 
   await new Promise<void>((resolveListen, rejectListen) => {
-    const onError = (error: Error) => {
+    const onError = (error: Error): void => {
       listener.off('listening', onListening)
       rejectListen(error)
     }
-    const onListening = () => {
+    const onListening = (): void => {
       listener.off('error', onError)
       const address = listener.address()
       const actualPort = typeof address === 'object' && address ? address.port : port

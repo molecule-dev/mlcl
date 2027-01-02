@@ -22,7 +22,7 @@ import {
 } from '../capability-map.js'
 import { synthesizeAppProjectFiles } from '../injector.js'
 import { getRawRegistry, loadRegistry } from '../registry.js'
-import { ensureAgentsMd } from '../scaffold.js'
+import { createApiProject, createAppProject, ensureAgentsMd } from '../scaffold.js'
 
 const registry = getRawRegistry()
 let dir: string
@@ -779,4 +779,74 @@ describe('installed packages summary and unbonded core detection', () => {
     expect(flagshipRendered).toContain('src/bonds/')
     expect(flagshipRendered).not.toContain('\u2014')
   })
+
+  it('Wave 38 W38-12: emits compact auth, API test, and UI test scaffold contract lines when verified in source without fabricating them on partial projects', async () => {
+    await writeFile(
+      join(dir, 'package.json'),
+      JSON.stringify({ name: 'w38-contracts-app', private: true, workspaces: ['api', 'app'] }),
+    )
+    await createApiProject(join(dir, 'api'), 'w38-contracts-api')
+    await createAppProject(join(dir, 'app'), 'w38-contracts-app', 'react', false, '', {}, [
+      '@molecule/app-auth',
+    ])
+
+    const contracts = await readProjectSourceContracts(dir, registry)
+    expect(contracts.authCallbacks?.declaresRouteAccess).toBe(true)
+    expect(contracts.authCallbacks?.hasAuthGuard).toBe(true)
+    expect(contracts.authCallbacks?.hasAwaitSession).toBe(true)
+    expect(contracts.authCallbacks?.authPagesReturnToFrom).toBe(true)
+    expect(contracts.apiTestHelpers?.isolatedTempSqlite).toBe(true)
+    expect(contracts.appTestHelpers?.routedRenderContract).toBe(true)
+
+    const rendered = renderProjectSourceContracts(contracts)
+    expect(rendered).toContain(
+      'Declare route `access` in `App.tsx`. Keep `AuthGuard` and `awaitSession`. Login and Signup return to safe `location.state.from` or `/`.',
+    )
+    expect(rendered).toContain(
+      '`await startTestApi()` provides isolated temporary SQLite, `client()`, `signupUser({ email, password })`, `restart()`, `resetRateLimits()` and `cleanup()`.',
+    )
+    expect(rendered).toContain(
+      '`await renderRoute(path, { session, fetch })` mounts the routed app, initializes providers and clears query state. Await `unmount()` for cleanup.',
+    )
+    expect(rendered).not.toContain('\u2014')
+
+    const fullMap = await renderProjectCapabilityMap(dir, registry)
+    expect(Buffer.byteLength(fullMap, 'utf8')).toBeLessThanOrEqual(CAPABILITY_MAP_MAX_BYTES)
+    expect(fullMap).not.toContain('\u2014')
+
+    // Partial / customized project without auth redirect state, SQLite testServer, or full renderRoute
+    // must not fabricate unverified scaffold lines.
+    const partialDir = await mkdtemp(join(tmpdir(), 'mlcl-w38-partial-'))
+    try {
+      await mkdir(join(partialDir, 'api', 'src', 'test-utils'), { recursive: true })
+      await mkdir(join(partialDir, 'app', 'src', 'pages'), { recursive: true })
+      await mkdir(join(partialDir, 'app', 'src', 'test-utils'), { recursive: true })
+      await writeFile(
+        join(partialDir, 'api', 'src', 'test-utils', 'testServer.ts'),
+        'export async function startTestApi() { return { client: () => ({}), cleanup: async () => {} } }\n',
+      )
+      await writeFile(
+        join(partialDir, 'app', 'src', 'App.tsx'),
+        'export function App() { return null }\n',
+      )
+      await writeFile(
+        join(partialDir, 'app', 'src', 'pages', 'Login.tsx'),
+        'export function Login() { return null }\n',
+      )
+      await writeFile(
+        join(partialDir, 'app', 'src', 'test-utils', 'renderApp.tsx'),
+        'export async function renderRoute() { return {} }\n',
+      )
+      const partialContracts = await readProjectSourceContracts(partialDir, registry)
+      expect(partialContracts.authCallbacks).toBeUndefined()
+      expect(partialContracts.apiTestHelpers?.isolatedTempSqlite).toBeUndefined()
+      expect(partialContracts.appTestHelpers?.routedRenderContract).toBeUndefined()
+      const partialRendered = renderProjectSourceContracts(partialContracts)
+      expect(partialRendered).not.toContain('Declare route `access` in `App.tsx`.')
+      expect(partialRendered).not.toContain('isolated temporary SQLite')
+      expect(partialRendered).not.toContain('Await `unmount()` for cleanup.')
+    } finally {
+      await rm(partialDir, { recursive: true, force: true })
+    }
+  }, 60_000)
 })

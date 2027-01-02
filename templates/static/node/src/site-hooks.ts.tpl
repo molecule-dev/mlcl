@@ -31,7 +31,10 @@ export { mergeBuildSiteHooks } from '@molecule/api-static-site'
  * - Isolated `env`: pass an explicit `env` map instead of mutating `process.env`.
  * - Asset ownership: emit `margin-notes.css`, conditional `margin-notes.js`, and manifests via
  *   `extraFiles`; assert emitted artifacts in `validateDist` (`@molecule/api-static-verify`
- *   allows `http://localhost:3000` in prose while rejecting localhost deployment URLs).
+ *   allows `http://localhost:3000` in prose while rejecting localhost deployment URLs; if a
+ *   strict `validateDist` policy forbids `localhost` in prose/feeds too, configure
+ *   `StaticSiteLocalhostProsePolicy` as `{ mode: 'forbid', rejectError: /Loopback hostname/i }`
+ *   in `src/__tests__/build.test.ts`).
  *
  * @example
  * ```ts

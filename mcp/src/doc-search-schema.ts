@@ -67,10 +67,18 @@ const cursorValue = z.string().max(1024)
 
 const viewValue = z.enum(['contract', 'doc', 'full'])
 
+const referencesValue = z.enum(['default', 'transitive'])
+
 const positiveInt = z.number().min(1).refine(Number.isInteger, 'Expected integer')
 
 /** Output view mode for `read_package_doc`. */
 export const docViewSchema = viewValue
+
+/** Reference traversal mode for `read_package_doc` (`'default'` semantic boundary vs `'transitive'` closure). */
+export const docReferencesSchema = referencesValue
+
+/** Optional bypass for delivery-aware deduplication on tracked MCP sessions (forces fresh delivery). */
+export const docRefreshSchema = z.boolean()
 
 /** Optional output ceiling for `read_package_doc` (omit for complete contracts within transport limits). */
 export const docMaxCharsSchema = positiveInt.describe(
@@ -111,6 +119,7 @@ export const docPackageRequestSchema = z.object({
   symbols: symbolsValue.optional(),
   members: membersValue.optional(),
   view: viewValue.optional(),
+  references: referencesValue.optional(),
   search: optionalSearchValue.optional(),
   section: sectionValue.optional(),
   sections: sectionsValue.optional(),

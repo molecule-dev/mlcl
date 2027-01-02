@@ -18,6 +18,7 @@ import { Args, Command, Flags } from '@oclif/core'
 import { CLI_COMMAND } from '#cli-command'
 
 import {
+  type BatchDeclarationLedger,
   clampDocMaxChars,
   CONTRACT_BATCH_HARD_MAX_CHARS,
   CONTRACT_BATCH_MAX_CHARS,
@@ -40,6 +41,7 @@ import {
   normalizePackageDocRequests,
   normalizePackageSpecifier,
   type PackageContract,
+  type PackageDocReferencesMode,
   type PackageDocView,
   type PackageWiringInfo,
   paginateTextWithContinuationCursor,
@@ -331,6 +333,11 @@ export default class Docs extends Command {
         'Output view mode: "contract" (installed TypeScript contract), "types" (comment-stripped TypeScript declarations + compact behavior/wiring), "doc" (bounded README), or "full" (expanded README)',
       options: ['contract', 'types', 'doc', 'full'],
     }),
+    references: Flags.string({
+      description:
+        'Reference expansion mode for contract/types views: "default" (semantic depth-1 boundary) or "transitive" (full closure)',
+      options: ['default', 'transitive'],
+    }),
     'max-chars': Flags.integer({
       description: `Optional character budget ceiling (500-${DOC_TRANSPORT_MAX_CHARS}); omit for complete contracts within transport limits`,
       min: 1,
@@ -408,6 +415,7 @@ export default class Docs extends Command {
     }
 
     const viewFlag = flags.view as PackageDocView | undefined
+    const referencesFlag = flags.references as PackageDocReferencesMode | undefined
     const rawMaxCharsFlag = flags['max-chars']
     const pageFlag = flags.page
     const cursorFlag = flags.cursor?.trim() || undefined
@@ -425,6 +433,7 @@ export default class Docs extends Command {
       name: rawName,
       subpath: flags.subpath,
       view: viewFlag,
+      ...(referencesFlag ? { references: referencesFlag } : {}),
       ...(versionFlag ? { version: versionFlag } : {}),
       symbols,
       members,
@@ -541,8 +550,8 @@ export default class Docs extends Command {
                 ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
                 estimatedChars: typesRes.result.doc.length,
                 hasRemaining: () => lastHasRemaining,
-                renderToBudget: (budget: number) => {
-                  const rendered = typesRes.renderToBudget(budget)
+                renderToBudget: (budget: number, batchLedger?: BatchDeclarationLedger) => {
+                  const rendered = typesRes.renderToBudget(budget, batchLedger)
                   lastHasRemaining =
                     rendered.remainingSymbols.length > 0 ||
                     rendered.omittedReferencedTypes.length > 0
@@ -887,6 +896,7 @@ export default class Docs extends Command {
         subpath: req.subpath,
         ...(useExplicitSymbols ? { symbols: req.symbols } : {}),
         members: req.members,
+        ...(req.references ? { references: req.references } : {}),
         ...(mergedPriorities.length > 0 ? { prioritySymbols: mergedPriorities } : {}),
         wiring: meta.wiring,
         example: meta.example,
@@ -1534,7 +1544,10 @@ export default class Docs extends Command {
         kind: 'types'
         result: PackageTypesViewResult
         found: boolean
-        renderToBudget: (budget: number) => PackageTypesViewResult
+        renderToBudget: (
+          budget: number,
+          batchLedger?: BatchDeclarationLedger,
+        ) => PackageTypesViewResult
       }
     | {
         kind: 'fallback'
@@ -1557,6 +1570,7 @@ export default class Docs extends Command {
       subpath: req.subpath,
       ...(req.symbols?.length ? { symbols: req.symbols } : {}),
       ...(req.members?.length ? { members: req.members } : {}),
+      ...(req.references ? { references: req.references } : {}),
       ...(req.version ? { version: req.version } : {}),
       wiring: meta.wiring,
       toolStyle: 'cli' as const,
@@ -1570,8 +1584,11 @@ export default class Docs extends Command {
         kind: 'types',
         result: resolved,
         found: resolved.found && !resolved.missingSubpath,
-        renderToBudget: (budget: number) =>
-          resolvePackageTypesView({ ...baseRequest, maxChars: budget }, baseOptions),
+        renderToBudget: (budget: number, batchLedger?: BatchDeclarationLedger) =>
+          resolvePackageTypesView(
+            { ...baseRequest, maxChars: budget },
+            { ...baseOptions, ...(batchLedger ? { batchLedger } : {}) },
+          ),
       }
     }
     // Not installed locally: fall back cleanly to published npm README (prospective).

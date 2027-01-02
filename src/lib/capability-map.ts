@@ -2881,6 +2881,14 @@ export interface ProjectSourceContracts {
     userMenuOmitsAuthPaths?: boolean
     /** Verified UserMenu rendered control pattern (direct logout button with no dropdown vs settings drawer). */
     userMenuControls?: 'direct-logout' | 'drawer'
+    /** True when `App.tsx` declares explicit route `access` policies. */
+    declaresRouteAccess?: boolean
+    /** True when the app wires `AuthGuard` (component or `App.tsx`). */
+    hasAuthGuard?: boolean
+    /** True when `App.tsx` keeps `awaitSession` on `MoleculeProvider`. */
+    hasAwaitSession?: boolean
+    /** True when `Login.tsx` and `Signup.tsx` return to safe `location.state.from` or `/`. */
+    authPagesReturnToFrom?: boolean
   }
   /** Local runtime URL & API base contract verified from workspace layout and config. */
   runtimeUrls?: string
@@ -2890,6 +2898,8 @@ export interface ProjectSourceContracts {
     entry: string
     helpers: Array<{ name: string; signature: string }>
     responseType?: string
+    /** True when `startTestApi()` provisions an isolated temporary SQLite database. */
+    isolatedTempSqlite?: boolean
   }
   /** Starter UI test helpers verified from `test-utils/renderApp.tsx`. */
   appTestHelpers?: {
@@ -2897,6 +2907,8 @@ export interface ProjectSourceContracts {
     helpers: string[]
     autoSetupProviders?: boolean
     autoClearQueryCache?: boolean
+    /** True when `renderRoute(path, { session, fetch })` mounts the routed app with provider init, query clear, and async `unmount()`. */
+    routedRenderContract?: boolean
   }
   /** Page-facing resource module calls verified via {@link resourceModuleCallsFromSource}. */
   resourceModuleCalls: Array<{ path: string; names: string[] }>
@@ -3419,6 +3431,7 @@ function extractAuthConfigOptions(source: string): Record<string, string> {
 }
 
 const TRACKED_TEST_SERVER_HELPERS = [
+  'client',
   'signupUser',
   'createClient',
   'assertLogoutRevokes',
@@ -3428,6 +3441,7 @@ const TRACKED_TEST_SERVER_HELPERS = [
 ] as const
 
 const DEFAULT_TEST_SERVER_SIGNATURES: Record<string, string> = {
+  client: 'client()',
   signupUser: 'signupUser(input, client?)',
   createClient: 'createClient(options?)',
   assertLogoutRevokes: 'assertLogoutRevokes(tokenOrOptions?)',
@@ -3476,6 +3490,7 @@ function extractApiTestServerHelpers(source: string): {
   entry: string
   helpers: Array<{ name: string; signature: string }>
   responseType?: string
+  isolatedTempSqlite?: boolean
 } | null {
   if (!source.trim()) return null
   const ast = ts.createSourceFile('testServer.ts', source, ts.ScriptTarget.Latest, true)
@@ -3483,6 +3498,7 @@ function extractApiTestServerHelpers(source: string): {
   const foundSignatures = new Map<string, string>()
   const customSignatures = new Map<string, string>()
   const hasTestResponse = /\bTestResponse\b/.test(source)
+  const isolatedTempSqlite = /\bSQLITE_PATH\b/.test(source) && /\bmkdtemp(?:Sync)?\b/.test(source)
 
   const recordMember = (name: string, params?: readonly ts.ParameterDeclaration[]): void => {
     if ((TRACKED_TEST_SERVER_HELPERS as readonly string[]).includes(name)) {
@@ -3617,6 +3633,7 @@ function extractApiTestServerHelpers(source: string): {
     ...(hasTestResponse
       ? { responseType: 'TestResponse<T>{status,ok,body,headers,text,setCookies}' }
       : {}),
+    ...(isolatedTempSqlite ? { isolatedTempSqlite: true } : {}),
   }
 }
 
@@ -3894,11 +3911,39 @@ export async function readProjectSourceContracts(
           ? 'direct-logout'
           : undefined
       : undefined
+    const appTsxSrc = await readFileIfPresent(join(projectRoot, `${appPrefix}src/App.tsx`))
+    const authGuardSrc = await readFileIfPresent(
+      join(projectRoot, `${appPrefix}src/components/AuthGuard.tsx`),
+    )
+    const loginSrc = await readFileIfPresent(join(projectRoot, `${appPrefix}src/pages/Login.tsx`))
+    const signupSrc = await readFileIfPresent(join(projectRoot, `${appPrefix}src/pages/Signup.tsx`))
+    const declaresRouteAccess = Boolean(
+      appTsxSrc &&
+      (/\baccess\s*:\s*['"](?:public|private)['"]/.test(appTsxSrc) ||
+        (/\bAppRoute\b/.test(appTsxSrc) &&
+          authGuardSrc &&
+          /\baccess\s*:\s*['"]public['"]\s*\|\s*['"]private['"]/.test(authGuardSrc))),
+    )
+    const hasAuthGuard = Boolean(
+      (authGuardSrc && /\bAuthGuard\b/.test(authGuardSrc)) ||
+      (appTsxSrc && /\bAuthGuard\b/.test(appTsxSrc)),
+    )
+    const hasAwaitSession = Boolean(appTsxSrc && /\bawaitSession\b/.test(appTsxSrc))
+    const authPagesReturnToFrom = Boolean(
+      loginSrc &&
+      signupSrc &&
+      /\bgetSafeRedirectFrom\b|\blocation\.state\b/.test(loginSrc) &&
+      /\bgetSafeRedirectFrom\b|\blocation\.state\b/.test(signupSrc),
+    )
     if (
       callbacks.length > 0 ||
       Object.keys(configOptions).length > 0 ||
       userMenuOmitsAuthPaths ||
-      userMenuControls
+      userMenuControls ||
+      declaresRouteAccess ||
+      hasAuthGuard ||
+      hasAwaitSession ||
+      authPagesReturnToFrom
     ) {
       authCallbacks = {
         bondFiles,
@@ -3907,6 +3952,10 @@ export async function readProjectSourceContracts(
         configOptions,
         ...(userMenuOmitsAuthPaths ? { userMenuOmitsAuthPaths: true } : {}),
         ...(userMenuControls ? { userMenuControls } : {}),
+        ...(declaresRouteAccess ? { declaresRouteAccess: true } : {}),
+        ...(hasAuthGuard ? { hasAuthGuard: true } : {}),
+        ...(hasAwaitSession ? { hasAwaitSession: true } : {}),
+        ...(authPagesReturnToFrom ? { authPagesReturnToFrom: true } : {}),
       }
     }
   }
@@ -3930,6 +3979,7 @@ export async function readProjectSourceContracts(
           entry: parsed.entry,
           helpers: parsed.helpers,
           ...(parsed.responseType ? { responseType: parsed.responseType } : {}),
+          ...(parsed.isolatedTempSqlite ? { isolatedTempSqlite: true } : {}),
         }
       }
     }
@@ -3947,11 +3997,20 @@ export async function readProjectSourceContracts(
       if (helpers.length > 0) {
         const autoSetupProviders = /\bensureProviders\s*\(|\bsetupProviders\s*\(/.test(src)
         const autoClearQueryCache = /\bclearQueryCache\s*\(/.test(src)
+        const routedRenderContract =
+          helpers.includes('renderRoute') &&
+          autoSetupProviders &&
+          autoClearQueryCache &&
+          /\bsession\??\s*:/.test(src) &&
+          /\bfetch\??\s*:/.test(src) &&
+          /\bunmount\b/.test(src) &&
+          /<App\b|\bMemoryRouter\b/.test(src)
         appTestHelpers = {
           file: rel,
           helpers,
           ...(autoSetupProviders ? { autoSetupProviders: true } : {}),
           ...(autoClearQueryCache ? { autoClearQueryCache: true } : {}),
+          ...(routedRenderContract ? { routedRenderContract: true } : {}),
         }
         break
       }
@@ -4074,31 +4133,68 @@ export function renderProjectSourceContracts(
     } else if (contracts.authCallbacks.userMenuControls === 'drawer') {
       parts.push('UserMenu authed:drawer button[data-mol-id="user-menu"]')
     }
-    if (parts.length > 0) bullets.push(`- Auth: ${parts.join('; ')}.`)
+    const authScaffoldSentences: string[] = []
+    if (contracts.authCallbacks.declaresRouteAccess) {
+      authScaffoldSentences.push('Declare route `access` in `App.tsx`.')
+    }
+    if (contracts.authCallbacks.hasAuthGuard && contracts.authCallbacks.hasAwaitSession) {
+      authScaffoldSentences.push('Keep `AuthGuard` and `awaitSession`.')
+    } else if (contracts.authCallbacks.hasAuthGuard) {
+      authScaffoldSentences.push('Keep `AuthGuard`.')
+    } else if (contracts.authCallbacks.hasAwaitSession) {
+      authScaffoldSentences.push('Keep `awaitSession`.')
+    }
+    if (contracts.authCallbacks.authPagesReturnToFrom) {
+      authScaffoldSentences.push('Login and Signup return to safe `location.state.from` or `/`.')
+    }
+    const authParts = parts.length > 0 ? `${parts.join('; ')}.` : ''
+    const authScaffoldLine = authScaffoldSentences.join(' ')
+    const combinedAuth = [authParts, authScaffoldLine].filter(Boolean).join(' ')
+    if (combinedAuth) bullets.push(`- Auth: ${combinedAuth}`)
   }
   if (contracts.runtimeUrls) {
     bullets.push(`- URLs: ${contracts.runtimeUrls}.`)
   }
   if (contracts.apiTestHelpers) {
-    const helperList =
-      contracts.apiTestHelpers.helpers.length > 0
-        ? ` -> ${contracts.apiTestHelpers.helpers.map((h) => `\`${h.signature}\``).join(', ')}`
-        : ''
-    bullets.push(
-      `- API tests (\`${contracts.apiTestHelpers.file}\`): \`${contracts.apiTestHelpers.entry}\`${helperList}.`,
-    )
+    const helperNames = new Set(contracts.apiTestHelpers.helpers.map((h) => h.name))
+    const hasStandardScaffoldApiHelpers =
+      Boolean(contracts.apiTestHelpers.isolatedTempSqlite) &&
+      helperNames.has('client') &&
+      helperNames.has('signupUser') &&
+      helperNames.has('restart') &&
+      helperNames.has('resetRateLimits') &&
+      helperNames.has('cleanup')
+    if (hasStandardScaffoldApiHelpers) {
+      bullets.push(
+        `- API tests (\`${contracts.apiTestHelpers.file}\`): \`await startTestApi()\` provides isolated temporary SQLite, \`client()\`, \`signupUser({ email, password })\`, \`restart()\`, \`resetRateLimits()\` and \`cleanup()\`.`,
+      )
+    } else {
+      const helperList =
+        contracts.apiTestHelpers.helpers.length > 0
+          ? ` -> ${contracts.apiTestHelpers.helpers.map((h) => `\`${h.signature}\``).join(', ')}`
+          : ''
+      bullets.push(
+        `- API tests (\`${contracts.apiTestHelpers.file}\`): \`${contracts.apiTestHelpers.entry}\`${helperList}.`,
+      )
+    }
   }
   if (contracts.appTestHelpers) {
-    const autoNotes: string[] = []
-    if (contracts.appTestHelpers.autoSetupProviders) autoNotes.push('auto setupProviders')
-    if (contracts.appTestHelpers.autoClearQueryCache) autoNotes.push('auto clearQueryCache')
-    const autoSuffix = autoNotes.length > 0 ? ` (${autoNotes.join(', ')})` : ''
-    bullets.push(
-      `- UI tests (\`${contracts.appTestHelpers.file}\`): ${contracts.appTestHelpers.helpers
-        .slice(0, 4)
-        .map((h) => `\`${h}\``)
-        .join(', ')}${autoSuffix}.`,
-    )
+    if (contracts.appTestHelpers.routedRenderContract) {
+      bullets.push(
+        `- UI tests (\`${contracts.appTestHelpers.file}\`): \`await renderRoute(path, { session, fetch })\` mounts the routed app, initializes providers and clears query state. Await \`unmount()\` for cleanup.`,
+      )
+    } else {
+      const autoNotes: string[] = []
+      if (contracts.appTestHelpers.autoSetupProviders) autoNotes.push('auto setupProviders')
+      if (contracts.appTestHelpers.autoClearQueryCache) autoNotes.push('auto clearQueryCache')
+      const autoSuffix = autoNotes.length > 0 ? ` (${autoNotes.join(', ')})` : ''
+      bullets.push(
+        `- UI tests (\`${contracts.appTestHelpers.file}\`): ${contracts.appTestHelpers.helpers
+          .slice(0, 4)
+          .map((h) => `\`${h}\``)
+          .join(', ')}${autoSuffix}.`,
+      )
+    }
   }
   const uncoveredResources = contracts.resourceModuleCalls.filter(
     (mod) => !coveredResourcePaths.has(mod.path),

@@ -96,18 +96,69 @@ function installFixturePkg(
 function ambientModulesFromRenderedContract(rendered: string): string {
   const sections = rendered.split('\n\n===\n\n')
   const moduleBlocks: string[] = []
+  const externalOwnerDecls = new Map<string, string[]>()
   for (const section of sections) {
     const importMatch = section.match(/Import: `from '([^']+)'`/)
     const fenceMatch = section.match(/```ts\n([\s\S]*?)\n```/)
     if (!importMatch?.[1] || !fenceMatch?.[1]) continue
     const importPath = importMatch[1]
-    const bodyLines = fenceMatch[1]
-      .split('\n')
-      // Turn top-level printed declarations inside `declare module` into exported declarations.
-      .map((line) =>
-        /^(?:function|const|class|interface|type|enum)\s+/.test(line) ? `export ${line}` : line,
-      )
+    const rawLines = fenceMatch[1].split('\n')
+    const bodyLines = rawLines.map((line) =>
+      /^(?:function|const|class|interface|type|enum)\s+/.test(line) ? `export ${line}` : line,
+    )
+    // Also register declarations annotated with `// from <ownerPkg>` under their real owner module
+    // so `import type { X } from "<ownerPkg>"; // shared above` compiles strictly against the owner.
+    let activeOwner: string | null = null
+    let collecting: string[] = []
+    let braceDepth = 0
+    const flushOwnerDecl = (): void => {
+      if (activeOwner && collecting.length > 0) {
+        const list = externalOwnerDecls.get(activeOwner) ?? []
+        const block = collecting
+          .map((l, idx) =>
+            idx === 0 && /^(?:function|const|class|interface|type|enum)\s+/.test(l)
+              ? `export ${l}`
+              : l,
+          )
+          .join('\n')
+        if (!list.includes(block)) list.push(block)
+        externalOwnerDecls.set(activeOwner, list)
+      }
+      activeOwner = null
+      collecting = []
+      braceDepth = 0
+    }
+    for (const line of rawLines) {
+      const fromMatch = /^\/\/\s*from\s+(\S+)\s*$/.exec(line)
+      if (fromMatch?.[1]) {
+        flushOwnerDecl()
+        activeOwner = fromMatch[1]
+        continue
+      }
+      if (activeOwner) {
+        if (collecting.length > 0 && braceDepth <= 0 && !/^\s/.test(line)) {
+          flushOwnerDecl()
+          continue
+        }
+        if (line.trim() === '' || line.startsWith('//')) {
+          if (collecting.length > 0 && braceDepth <= 0) flushOwnerDecl()
+          continue
+        }
+        collecting.push(line)
+        for (const ch of line) {
+          if (ch === '{') braceDepth++
+          else if (ch === '}') braceDepth--
+        }
+        if (braceDepth <= 0 && (line.trimEnd().endsWith(';') || line.trimEnd().endsWith('}'))) {
+          flushOwnerDecl()
+        }
+      }
+    }
+    flushOwnerDecl()
     moduleBlocks.push(`declare module ${JSON.stringify(importPath)} {\n${bodyLines.join('\n')}\n}`)
+  }
+  for (const [ownerPkg, decls] of externalOwnerDecls) {
+    moduleBlocks.push(`declare module ${JSON.stringify(ownerPkg)} {\n${decls.join('\n')}\n}`)
   }
   return moduleBlocks.join('\n\n')
 }
@@ -1535,20 +1586,27 @@ describe('package contract resolver & renderer', () => {
     )
     const rendered = renderPackageContract(contract, { maxChars: 3_500 })
     expect(rendered).not.toContain('\u2014')
-    // Discriminated union property `panel?: 'follow' | 'tap'` preserves BOTH variant behaviors!
-    expect(rendered).toContain("panel?: 'follow' | 'tap'; //")
+    // Declarations stay comment-free (W38-02) while consequential option behaviors are preserved once in Runtime behavior.
+    expect(rendered).toContain("panel?: 'follow' | 'tap';")
+    expect(rendered).not.toContain("panel?: 'follow' | 'tap'; //")
+    expect(rendered).toContain('Runtime behavior:')
+    expect(rendered).toContain('MarginNoteKind.panel:')
     expect(rendered).toContain("'follow' (default)")
     expect(rendered).toContain("'tap'")
     expect(rendered).toContain('second tap')
     // Discriminated union property `align?: 'row' | 'first-target'` preserves variant behaviors!
-    expect(rendered).toContain("align?: 'row' | 'first-target'; //")
+    expect(rendered).toContain("align?: 'row' | 'first-target';")
+    expect(rendered).toContain('RenderMarginNotesOptions.align:')
     expect(rendered).toContain("'first-target'")
     // Optional boolean option `defaultOn?: boolean` preserves default true!
-    expect(rendered).toContain('defaultOn?: boolean; //')
+    expect(rendered).toContain('defaultOn?: boolean;')
+    expect(rendered).toContain('MarginNoteKind.defaultOn:')
     expect(rendered).toContain('Default true')
-    // Plain fields `id` and `label` stay compact without comment noise.
+    // Plain fields `id` and `label` stay compact without comment noise or behavior prose.
     expect(rendered).toMatch(/^\s+id: string;$/m)
     expect(rendered).toMatch(/^\s+label: string;$/m)
+    expect(rendered).not.toContain('MarginNoteKind.id:')
+    expect(rendered).not.toContain('MarginNoteKind.label:')
 
     // Comments MUST remain 100% valid TypeScript that compiles cleanly and still catches type errors.
     const okErrors = compileAgainstContractOnly(
@@ -1669,9 +1727,9 @@ describe('package contract resolver & renderer', () => {
     )
 
     const rendered = renderPackageContractsBatch([c1, c2], { maxChars: 2_200 })
-    // `interface PaginatedResult<T>` appears ONLY ONCE across the whole batch; second package references it via `import type`.
+    // `interface PaginatedResult<T>` appears ONLY ONCE across the whole batch; second package references it via `import type` from the real owner.
     expect(rendered.match(/interface PaginatedResult<T>/g)).toHaveLength(1)
-    expect(rendered).toContain('import type { PaginatedResult } from "@acme/articles"')
+    expect(rendered).toContain('import type { PaginatedResult } from "@acme/shared-page"')
     // Wave 29d: unsolicited continuation footers are omitted when zero requested symbols/types were cut!
     expect(rendered.match(/Inspect more symbols via/g) ?? []).toHaveLength(0)
     // Both packages still compile cleanly against ONLY the deduplicated rendered contract.

@@ -77,6 +77,9 @@ export const MCP_DETAILED_BATCH_EXPANDED_SERIALIZED_BYTES = DOC_TRANSPORT_SERIAL
 /** Supported output view modes for `read_package_doc` and `mlcl docs`. */
 export type PackageDocView = 'contract' | 'types' | 'doc' | 'full'
 
+/** Reference expansion mode for contract and types views (`'default'` semantic depth-1 boundary vs `'transitive'` full closure). */
+export type PackageDocReferencesMode = 'default' | 'transitive'
+
 /** Default multi-package batch ceiling (documentation content chars). */
 export const DOC_BATCH_SOFT_MAX_CHARS = DOC_TRANSPORT_MAX_CHARS
 
@@ -531,6 +534,7 @@ export interface DocScopeKeyInput {
     sections?: readonly string[]
     search?: readonly string[]
     page?: number
+    references?: PackageDocReferencesMode
   }
   contentDigest?: string
 }
@@ -559,6 +563,9 @@ export function buildDocScopeKey(input: DocScopeKeyInput): string {
       sections: normList(input.selectors?.sections),
       search: normList(input.selectors?.search),
       page: input.selectors?.page ?? 1,
+      ...(input.selectors?.references && input.selectors.references !== 'default'
+        ? { references: input.selectors.references }
+        : {}),
     },
     contentDigest: input.contentDigest ?? '',
   })
@@ -743,6 +750,10 @@ export interface ContractSymbol {
   directReferencedTypes?: string[]
   /** Owning package name when re-exported from another package. */
   definedInPackage?: string
+  /** Normalized owning subpath of this symbol's defining declaration file (for batch dedup). */
+  ownerSubpath?: string
+  /** Digest of this symbol's defining declaration file (for batch dedup). */
+  sourceDigest?: string
   /** True when the caller explicitly requested this symbol via `symbols`. */
   requested?: boolean
 }
@@ -753,10 +764,18 @@ export interface ContractReferencedType {
   name: string
   /** Package that defines this type. */
   packageName: string
-  /** Complete, whole TypeScript declaration text. */
+  /** Normalized export subpath of the owning package when known. */
+  subpath?: string
+  /** Resolved version of the owning package when known. */
+  version?: string
+  /** Digest of the owning source declaration file when known. */
+  sourceDigest?: string
+  /** Complete, whole TypeScript declaration text (or empty when `importOnly` is true). */
   declaration: string
   /** BFS depth from the selected root symbol (1 = direct input/output, 2+ = nested). */
   depth: number
+  /** True when this entry should render only an import reference (e.g. external provider protocol). */
+  importOnly?: boolean
   /** Omitted member names when a large interface was summarized at a member boundary. */
   omittedMembers?: string[]
   /** Total count of omitted members when summarized. */
@@ -911,7 +930,9 @@ export interface PackageContractRequest {
   prioritySymbols?: readonly string[]
   /** Maximum auto-selected symbols when `symbols` is omitted (default 8). */
   maxAutoSymbols?: number
-  /** Maximum transitive type-following depth (default 3, max 5). */
+  /** Reference traversal policy (`'default'` semantic depth-1 boundary vs `'transitive'` full closure). */
+  references?: PackageDocReferencesMode
+  /** Maximum transitive type-following depth (default 16, max 32). */
   maxDepth?: number
   /** Maximum referenced types to collect (default 24, max 48). */
   maxReferencedTypes?: number
@@ -1587,6 +1608,8 @@ export interface RawPackageDocRequest {
   name: string
   subpath?: string
   view?: PackageDocView
+  /** Reference expansion policy (`'default'` semantic boundary vs `'transitive'` full graph). */
+  references?: PackageDocReferencesMode
   /** Optional expected package version for version-bound continuations. */
   version?: string
   symbols?: readonly string[]
@@ -1608,6 +1631,7 @@ export interface RawReadPackageDocCall {
   name?: string
   subpath?: string
   view?: PackageDocView
+  references?: PackageDocReferencesMode
   version?: string
   symbols?: readonly string[]
   members?: readonly string[]
@@ -1676,9 +1700,12 @@ function normalizeOptionalSelectors(
       : maxCharsHardCap
   const cleanedMaxChars = combineExplicitMaxChars(raw.maxChars, raw.max_chars, effectiveCap)
   const cleanedVersion = cleanOptionalString(raw.version)
+  const cleanedReferences: PackageDocReferencesMode | undefined =
+    raw.references === 'transitive' || raw.references === 'default' ? raw.references : undefined
   const cleaned: Omit<RawPackageDocRequest, 'name'> = {
     subpath: cleanOptionalString(raw.subpath),
     view: raw.view,
+    ...(cleanedReferences !== undefined ? { references: cleanedReferences } : {}),
     ...(cleanedVersion !== undefined ? { version: cleanedVersion } : {}),
     symbols: cleanOptionalStringList(raw.symbols),
     members: cleanOptionalStringList(raw.members),
@@ -1742,6 +1769,7 @@ export function resolveReadPackageDocRawInputs(
     {
       subpath: call.subpath,
       view: call.view,
+      references: call.references,
       version: call.version,
       symbols: call.symbols,
       members: call.members,
@@ -1760,6 +1788,7 @@ export function resolveReadPackageDocRawInputs(
   const {
     subpath,
     view,
+    references,
     version,
     symbols,
     members,
@@ -1778,6 +1807,7 @@ export function resolveReadPackageDocRawInputs(
           name: trimmedDefaultName!,
           subpath,
           view,
+          ...(references !== undefined ? { references } : {}),
           ...(version !== undefined ? { version } : {}),
           symbols,
           members,
@@ -1821,6 +1851,7 @@ export function resolveReadPackageDocRawInputs(
         name: trimmedPkg,
         subpath,
         view,
+        ...(references !== undefined ? { references } : {}),
         ...(version !== undefined ? { version } : {}),
         symbols,
         members,
@@ -1843,6 +1874,7 @@ export function resolveReadPackageDocRawInputs(
       {
         subpath: raw.subpath ?? subpath,
         view: itemView,
+        references: raw.references ?? references,
         version: raw.version ?? version,
         symbols: raw.symbols ?? symbols,
         members: raw.members ?? members,
@@ -1894,6 +1926,7 @@ export function resolveReadPackageDocRawInputs(
         name: trimmedDefaultName!,
         subpath,
         view,
+        ...(references !== undefined ? { references } : {}),
         ...(version !== undefined ? { version } : {}),
         symbols,
         members,
@@ -1921,6 +1954,8 @@ export interface NormalizedPackageDocRequest {
   explicitContract: boolean
   /** True when the caller explicitly requested `view: "types"` exact declaration delivery. */
   typesView?: boolean
+  /** Reference expansion policy (`'default'` semantic boundary vs `'transitive'` full graph). */
+  references?: PackageDocReferencesMode
   /** Optional expected package version for version-bound continuations. */
   version?: string
   /** Explicitly requested symbols (deduplicated). */
@@ -2045,6 +2080,8 @@ export function normalizePackageDocRequests(
     const typesView = raw.view === 'types'
     const includeContract = isContractModeDocRequest(raw)
     const explicitContract = isExplicitContractDocRequest(raw)
+    const cleanReferences: PackageDocReferencesMode | undefined =
+      raw.references === 'transitive' || raw.references === 'default' ? raw.references : undefined
     const cleanVersion = cleanOptionalString(raw.version)
     const cleanSymbols: string[] = []
     appendUniqueStrings(cleanSymbols, raw.symbols)
@@ -2072,6 +2109,7 @@ export function normalizePackageDocRequests(
         includeContract,
         explicitContract,
         ...(typesView ? { typesView: true } : {}),
+        ...(cleanReferences !== undefined ? { references: cleanReferences } : {}),
         ...(cleanVersion !== undefined ? { version: cleanVersion } : {}),
         ...(cleanSymbols.length > 0 ? { symbols: cleanSymbols } : {}),
         autoSelectSymbols,
@@ -2127,6 +2165,7 @@ export function normalizePackageDocRequests(
         includeContract,
         explicitContract,
         ...(typesView ? { typesView: true } : {}),
+        ...(cleanReferences !== undefined ? { references: cleanReferences } : {}),
         ...(cleanVersion !== undefined ? { version: cleanVersion } : {}),
         ...(cleanSymbols.length > 0 ? { symbols: cleanSymbols } : {}),
         autoSelectSymbols,
@@ -2152,6 +2191,11 @@ export function normalizePackageDocRequests(
     } else if (!existing.typesView) {
       existing.includeContract = existing.includeContract || includeContract
       existing.explicitContract = existing.explicitContract || explicitContract
+    }
+    if (cleanReferences === 'transitive') {
+      existing.references = 'transitive'
+    } else if (cleanReferences === 'default' && existing.references === undefined) {
+      existing.references = 'default'
     }
     if (cleanVersion !== undefined && existing.version === undefined) {
       existing.version = cleanVersion
@@ -2430,6 +2474,8 @@ export interface ContractDeliveryContext {
    * Preserves full output and refreshes the retained record.
    */
   explicitReread?: boolean
+  /** Alias for `explicitReread`: requests a fresh self-contained answer. */
+  refresh?: boolean
 }
 
 /** Optional blocks that can be suppressed when retained unchanged in the caller's context. */
@@ -2459,7 +2505,90 @@ export interface RecordedContractDelivery {
   emittedExampleDigest?: string
   emittedTopics?: boolean
   emittedSymbols?: ReadonlyArray<{ name: string; declaration: string }>
-  emittedTypes?: ReadonlyArray<{ name: string; packageName?: string; declaration: string }>
+  emittedTypes?: ReadonlyArray<{
+    name: string
+    packageName?: string
+    subpath?: string
+    version?: string
+    sourceDigest?: string
+    declaration: string
+  }>
+}
+
+/** Canonical identity of a delivered declaration shared across contract, types, and mixed batches. */
+export interface BatchDeclarationIdentity {
+  ownerPackage: string
+  subpath?: string
+  version?: string
+  sourceDigest?: string
+  name: string
+  declaration: string
+}
+
+/** Record of where an identical supporting declaration was delivered earlier in the same batch. */
+export interface BatchDeclarationRecord {
+  deliveredIn: string
+  ownerPackage: string
+  subpath: string
+  name: string
+}
+
+/**
+ * Shared declaration ledger across a single multi-package batch (contract, types, or mixed-view).
+ * Keyed strictly by resolved owner package, normalized subpath, version, source digest, exported
+ * name, and canonical declaration shape so distinct same-name declarations from different packages,
+ * versions, subpaths, or digests never collide.
+ */
+export class BatchDeclarationLedger {
+  private readonly delivered = new Map<string, BatchDeclarationRecord>()
+
+  public constructor(initial?: ReadonlyMap<string, BatchDeclarationRecord>) {
+    if (initial) {
+      for (const [k, v] of initial) this.delivered.set(k, v)
+    }
+  }
+
+  public get size(): number {
+    return this.delivered.size
+  }
+
+  public keyFor(id: BatchDeclarationIdentity): string {
+    const normSub = normalizeSubpath(id.subpath)
+    const subpath = normSub.valid ? normSub.subpath : id.subpath?.trim() || '.'
+    const canonicalDecl = id.declaration
+      .replace(/^(?:\s*\/\/[^\n]*\n)+/, '')
+      .replace(/^\s*(?:export\s+)?(?:declare\s+)?/, '')
+      .trim()
+    return JSON.stringify([
+      id.ownerPackage.trim(),
+      subpath,
+      id.version?.trim() ?? '',
+      id.sourceDigest?.trim() ?? '',
+      id.name.trim(),
+      fingerprintContractBlock(canonicalDecl),
+    ])
+  }
+
+  public get(id: BatchDeclarationIdentity): BatchDeclarationRecord | undefined {
+    return this.delivered.get(this.keyFor(id))
+  }
+
+  public record(id: BatchDeclarationIdentity, deliveredIn: string): void {
+    const key = this.keyFor(id)
+    if (this.delivered.has(key)) return
+    const normSub = normalizeSubpath(id.subpath)
+    const subpath = normSub.valid ? normSub.subpath : id.subpath?.trim() || '.'
+    this.delivered.set(key, {
+      deliveredIn,
+      ownerPackage: id.ownerPackage.trim(),
+      subpath,
+      name: id.name.trim(),
+    })
+  }
+
+  public clone(): BatchDeclarationLedger {
+    return new BatchDeclarationLedger(this.delivered)
+  }
 }
 
 interface DeliveredIdentityRecord {
@@ -2610,7 +2739,7 @@ export class PackageContractDeliveryTracker {
       this.invalidateContext(context.contextEpoch)
       return EMPTY_DELIVERY_PLAN
     }
-    if (context.explicitReread || selectors?.view === 'full') {
+    if (context.explicitReread || context.refresh || selectors?.view === 'full') {
       return EMPTY_DELIVERY_PLAN
     }
     // Never suppress when a package has no verifiable content digest (e.g. missing/unverified).
@@ -2640,13 +2769,24 @@ export class PackageContractDeliveryTracker {
 
     const retainedTypeNames = new Set<string>()
     for (const ref of contract.referencedTypes) {
+      if (ref.importOnly) continue
       if (requestedSymSet.has(ref.name) && ref.packageName === contract.packageName) continue
       const expected = fingerprintContractBlock(ref.declaration)
+      const normSub = normalizeSubpath(ref.subpath)
+      const refSub = normSub.valid ? normSub.subpath : ref.subpath?.trim() || '.'
+      const fullKey = JSON.stringify([
+        ref.packageName.trim(),
+        refSub,
+        ref.version?.trim() ?? '',
+        ref.sourceDigest?.trim() ?? '',
+        ref.name.trim(),
+      ])
       const ownerKey = `${ref.packageName}\0${ref.name}`
       if (
-        record.deliveredTypes.get(ownerKey) === expected ||
-        record.deliveredTypes.get(ref.name) === expected
+        record.deliveredTypes.get(fullKey) === expected ||
+        (!ref.version && !ref.sourceDigest && record.deliveredTypes.get(ownerKey) === expected)
       ) {
+        retainedTypeNames.add(fullKey)
         retainedTypeNames.add(ownerKey)
         retainedTypeNames.add(ref.name)
       }
@@ -2724,8 +2864,23 @@ export class PackageContractDeliveryTracker {
     if (delivered.emittedTypes) {
       for (const ref of delivered.emittedTypes) {
         const digest = fingerprintContractBlock(ref.declaration)
-        const key = ref.packageName ? `${ref.packageName}\0${ref.name}` : ref.name
-        record.deliveredTypes.set(key, digest)
+        if (ref.packageName) {
+          const normSub = normalizeSubpath(ref.subpath)
+          const refSub = normSub.valid ? normSub.subpath : ref.subpath?.trim() || '.'
+          const fullKey = JSON.stringify([
+            ref.packageName.trim(),
+            refSub,
+            ref.version?.trim() ?? '',
+            ref.sourceDigest?.trim() ?? '',
+            ref.name.trim(),
+          ])
+          record.deliveredTypes.set(fullKey, digest)
+          if (!ref.version && !ref.sourceDigest) {
+            record.deliveredTypes.set(`${ref.packageName}\0${ref.name}`, digest)
+          }
+        } else {
+          record.deliveredTypes.set(ref.name, digest)
+        }
       }
     }
   }
@@ -2832,8 +2987,16 @@ function mergeTwoContracts(base: PackageContract, incoming: PackageContract): Pa
     if (existingIdx === undefined) {
       refIdxByKey.set(key, referencedTypes.length)
       referencedTypes.push({ ...ref })
-    } else if (ref.depth < referencedTypes[existingIdx]!.depth) {
-      referencedTypes[existingIdx] = { ...referencedTypes[existingIdx]!, depth: ref.depth }
+    } else {
+      const existing = referencedTypes[existingIdx]!
+      if (existing.importOnly && !ref.importOnly) {
+        referencedTypes[existingIdx] = {
+          ...ref,
+          depth: Math.min(existing.depth, ref.depth),
+        }
+      } else if (ref.depth < existing.depth) {
+        referencedTypes[existingIdx] = { ...existing, depth: ref.depth }
+      }
     }
   }
 

@@ -53,6 +53,8 @@ import {
   docMembersSchema,
   docOptionalSearchSchema,
   docPageSchema,
+  docReferencesSchema,
+  docRefreshSchema,
   docSectionSchema,
   docSectionsSchema,
   docSubpathSchema,
@@ -72,6 +74,7 @@ import {
   validateQuickStartSyntax,
 } from './local-search.js'
 import {
+  type BatchDeclarationLedger,
   clampDocMaxChars,
   CONTRACT_BATCH_HARD_MAX_CHARS,
   CONTRACT_BATCH_MAX_CHARS,
@@ -89,6 +92,7 @@ import {
   type NormalizedPackageDocRequest,
   normalizePackageDocRequests,
   type PackageContract,
+  type PackageDocReferencesMode,
   type PackageWiringInfo,
   paginateTextWithContinuationCursor,
   resolveDocBatchBudgets,
@@ -2253,6 +2257,7 @@ export interface McpContractDeliveryContext {
   contextEpoch: string | number
   contextRetained: boolean
   explicitReread?: boolean
+  refresh?: boolean
 }
 
 export interface McpContractDeliveryTrackerLike {
@@ -2263,6 +2268,7 @@ export interface McpContractDeliveryTrackerLike {
           view?: string
           symbols?: readonly string[]
           members?: readonly string[]
+          references?: PackageDocReferencesMode
           sections?: readonly string[]
           search?: readonly string[]
           page?: number
@@ -2285,6 +2291,7 @@ export interface McpContractDeliveryTrackerLike {
           view?: string
           symbols?: readonly string[]
           members?: readonly string[]
+          references?: PackageDocReferencesMode
           sections?: readonly string[]
           search?: readonly string[]
           page?: number
@@ -2317,7 +2324,10 @@ type ResolvedTypesViewResult =
   | {
       kind: 'types'
       result: PackageTypesViewResult
-      renderToBudget: (budget: number) => PackageTypesViewResult
+      renderToBudget: (
+        budget: number,
+        batchLedger?: BatchDeclarationLedger,
+      ) => PackageTypesViewResult
     }
   | { kind: 'invalid'; message: string; label: string }
   | {
@@ -2375,6 +2385,7 @@ async function resolveTypesViewOrFallbackCoalesced(
     valid: entry.valid,
     rawName: entry.rawName,
     version: entry.version ?? null,
+    references: entry.references ?? 'default',
     symbols: entry.symbols ?? null,
     members: entry.members ?? null,
     maxChars: entry.maxChars ?? null,
@@ -2434,6 +2445,7 @@ async function resolveTypesViewOrFallback(
     subpath: entry.subpath,
     ...(entry.symbols?.length ? { symbols: entry.symbols } : {}),
     ...(entry.members?.length ? { members: entry.members } : {}),
+    ...(entry.references ? { references: entry.references } : {}),
     ...(entry.version ? { version: entry.version } : {}),
     wiring,
     toolStyle: 'mcp' as const,
@@ -2452,8 +2464,11 @@ async function resolveTypesViewOrFallback(
     return {
       kind: 'types',
       result: resolved,
-      renderToBudget: (budget: number) =>
-        resolvePackageTypesView({ ...baseRequest, maxChars: budget }, baseOptions),
+      renderToBudget: (budget: number, batchLedger?: BatchDeclarationLedger) =>
+        resolvePackageTypesView(
+          { ...baseRequest, maxChars: budget },
+          batchLedger ? { ...baseOptions, batchLedger } : baseOptions,
+        ),
     }
   }
   // Not installed locally and not in local overlay: fall back cleanly to published npm README.
@@ -2538,6 +2553,7 @@ async function resolveContractOrFallbackCoalesced(
     rawName: entry.rawName,
     explicitContract: entry.explicitContract,
     autoSelectSymbols: entry.autoSelectSymbols,
+    references: entry.references ?? 'default',
     symbols: entry.symbols ?? null,
     members: entry.members ?? null,
   })
@@ -2627,6 +2643,7 @@ async function resolveContractOrFallback(
       subpath: entry.subpath,
       ...(useExplicitSymbols ? { symbols: entry.symbols } : {}),
       members: entry.members,
+      ...(entry.references ? { references: entry.references } : {}),
       ...(mergedPriorities.length > 0 ? { prioritySymbols: mergedPriorities } : {}),
       wiring,
       example,
@@ -2786,6 +2803,7 @@ const localDocPackagesBatchSchema = z
         symbols: docSymbolsSchema.optional(),
         members: docMembersSchema.optional(),
         view: localDocViewSchema.optional(),
+        references: docReferencesSchema.optional(),
         version: localDocVersionSchema.optional(),
         search: docOptionalSearchSchema.optional(),
         section: docSectionSchema.optional(),
@@ -2812,6 +2830,7 @@ server.registerTool(
       name: z.string().max(200).optional(),
       subpath: docSubpathSchema.optional(),
       view: localDocViewSchema.optional(),
+      references: docReferencesSchema.optional(),
       version: localDocVersionSchema.optional(),
       symbols: docSymbolsSchema.optional(),
       members: docMembersSchema.optional(),
@@ -2822,6 +2841,7 @@ server.registerTool(
       max_chars: localDocPositiveInt.optional(),
       page: docPageSchema.optional(),
       cursor: docCursorSchema.optional(),
+      refresh: docRefreshSchema.optional(),
       directory: z.string().optional(),
     },
   },
@@ -2831,6 +2851,7 @@ server.registerTool(
       name,
       subpath,
       view,
+      references,
       version,
       symbols,
       members,
@@ -2842,6 +2863,7 @@ server.registerTool(
       max_chars: maxChars,
       page,
       cursor,
+      refresh,
     }) => {
       const base = directory ?? process.cwd()
       const resolvedInputs = resolveReadPackageDocRawInputs(
@@ -2849,6 +2871,7 @@ server.registerTool(
           name,
           subpath,
           view,
+          references,
           version,
           symbols,
           members,
@@ -2880,6 +2903,7 @@ server.registerTool(
           normalized.map((r) => ({
             p: r.importPath,
             v: r.version ?? '',
+            r: r.references ?? 'default',
             s: r.symbols ?? [],
             m: r.members ?? [],
             sec: r.sections,
@@ -3003,7 +3027,7 @@ server.registerTool(
         deliveryScope && deliveryContext
           ? {
               tracker: deliveryScope.tracker,
-              context: deliveryContext,
+              context: refresh ? { ...deliveryContext, refresh: true } : deliveryContext,
               selectorsByIndex: prepared.map(({ req }) => ({
                 view: req.typesView
                   ? 'types'
@@ -3014,6 +3038,9 @@ server.registerTool(
                       : 'doc',
                 ...(req.symbols?.length ? { symbols: req.symbols } : {}),
                 ...(req.members?.length ? { members: req.members } : {}),
+                ...(req.references && req.references !== 'default'
+                  ? { references: req.references }
+                  : {}),
                 ...(req.sections.length ? { sections: req.sections } : {}),
                 ...(req.search.length ? { search: req.search } : {}),
                 ...(page !== undefined ? { page } : {}),
@@ -3195,7 +3222,11 @@ server.registerTool(
             },
           ]
           const renderCombined = (budget: number): string =>
-            renderJointDocBatch(singleJoint, { maxChars: budget, toolStyle: 'mcp' })
+            renderJointDocBatch(singleJoint, {
+              maxChars: budget,
+              ...(deliveryOption ? { delivery: deliveryOption } : {}),
+              toolStyle: 'mcp',
+            } as Parameters<typeof renderJointDocBatch>[1])
           return finalizeMcpDocResponse(
             renderCombined(combinedCap),
             scalarBudgetInfo,
@@ -3208,8 +3239,9 @@ server.registerTool(
             return cRes.kind === 'contract'
               ? renderPackageContractsBatch([cRes.contract], {
                   maxChars: budget,
+                  ...(deliveryOption ? { delivery: deliveryOption } : {}),
                   toolStyle: 'mcp',
-                })
+                } as Parameters<typeof renderPackageContractsBatch>[1])
               : cRes.renderToBudget(budget)
           }
           const cCap = Math.min(CONTRACT_SINGLE_HARD_MAX_CHARS, Math.floor(budget * 0.6))
@@ -3217,8 +3249,9 @@ server.registerTool(
             cRes.kind === 'contract'
               ? renderPackageContractsBatch([cRes.contract], {
                   maxChars: cCap,
+                  ...(deliveryOption ? { delivery: deliveryOption } : {}),
                   toolStyle: 'mcp',
-                })
+                } as Parameters<typeof renderPackageContractsBatch>[1])
               : cRes.renderToBudget(cCap)
           const docBudget = Math.max(120, budget - contractText.length - 7)
           const docText = only.docRes.ok
@@ -3310,11 +3343,11 @@ server.registerTool(
                 ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
                 estimatedChars: typesRes.result.doc.length,
                 hasRemaining: () => lastHasRemaining,
-                renderToBudget: (entryBudget: number) => {
+                renderToBudget: (entryBudget: number, batchLedger?: BatchDeclarationLedger) => {
                   const typesBudget = wantsDocToo
                     ? Math.max(400, Math.floor(entryBudget * 0.65))
                     : entryBudget
-                  const tv = typesRes.renderToBudget(typesBudget)
+                  const tv = typesRes.renderToBudget(typesBudget, batchLedger)
                   lastHasRemaining =
                     tv.remainingSymbols.length > 0 || tv.omittedReferencedTypes.length > 0
                   if (!wantsDocToo || !docRes) return tv.doc
@@ -3505,7 +3538,11 @@ server.registerTool(
       )
 
       const renderBatch = (budget: number): string =>
-        renderJointDocBatch(jointItems, { maxChars: budget, toolStyle: 'mcp' })
+        renderJointDocBatch(jointItems, {
+          maxChars: budget,
+          ...(deliveryOption ? { delivery: deliveryOption } : {}),
+          toolStyle: 'mcp',
+        } as Parameters<typeof renderJointDocBatch>[1])
 
       return finalizeMcpDocResponse(renderBatch(budgetInfo.totalBudget), budgetInfo, renderBatch)
     },

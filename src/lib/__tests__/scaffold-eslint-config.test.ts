@@ -16,7 +16,7 @@ import { ESLint } from 'eslint'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { getMoleculeVersion, loadToolchain } from '../registry.js'
-import { createAppProject } from '../scaffold.js'
+import { createApiProject, createAppProject } from '../scaffold.js'
 
 const require = createRequire(import.meta.url)
 
@@ -123,4 +123,29 @@ describe('what a scaffolded workspace receives', () => {
     },
     120_000,
   )
+
+  it('lints a freshly scaffolded API src/server.ts with zero errors and zero warnings', async () => {
+    const apiDir = join(dir, 'fresh-api')
+    await createApiProject(apiDir, 'fresh-api')
+    const serverSource = await readFile(join(apiDir, 'src', 'server.ts'), 'utf8')
+    expect(serverSource).toContain('const onError = (error: Error): void => {')
+    expect(serverSource).toContain('const onListening = (): void => {')
+    expect(serverSource).not.toContain('\u2014')
+
+    await copyFile(join(apiDir, 'eslint.config.js'), join(apiDir, 'eslint.config.mjs'))
+    await symlink(NODE_MODULES, join(apiDir, 'node_modules'), 'dir')
+    const apiEslint = new ESLint({
+      cwd: apiDir,
+      overrideConfigFile: join(apiDir, 'eslint.config.mjs'),
+      overrideConfig: { languageOptions: { parserOptions: { tsconfigRootDir: apiDir } } },
+    })
+    const [result] = await apiEslint.lintFiles([join(apiDir, 'src', 'server.ts')])
+    expect(
+      result.messages.map(
+        (m) => `${m.line}:${m.column} [${m.severity}] ${m.ruleId ?? ''}: ${m.message}`,
+      ),
+    ).toEqual([])
+    expect(result.errorCount).toBe(0)
+    expect(result.warningCount).toBe(0)
+  }, 60_000)
 })

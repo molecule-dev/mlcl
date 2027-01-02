@@ -7095,11 +7095,11 @@ function generateServerContentHeuristic(
   }
   lines.push(``)
   lines.push(`  await new Promise<void>((resolveListen, rejectListen) => {`)
-  lines.push(`    const onError = (error: Error) => {`)
+  lines.push(`    const onError = (error: Error): void => {`)
   lines.push(`      listener.off('listening', onListening)`)
   lines.push(`      rejectListen(error)`)
   lines.push(`    }`)
-  lines.push(`    const onListening = () => {`)
+  lines.push(`    const onListening = (): void => {`)
   lines.push(`      listener.off('error', onError)`)
   lines.push(`      const address = listener.address()`)
   lines.push(

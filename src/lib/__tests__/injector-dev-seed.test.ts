@@ -187,6 +187,8 @@ describe('generated server.ts optional dev-only seed hook', () => {
     const tpl = readFileSync(tplPath, 'utf8')
     expect(tpl).toContain('MLCL_RUNTIME_DESCRIPTOR')
     expect(tpl).toContain('renameSync(descriptorTmp, descriptorPath)')
+    expect(tpl).toContain('const onError = (error: Error): void => {')
+    expect(tpl).toContain('const onListening = (): void => {')
     expect(tpl).toContain('return listener')
     expect(tpl).not.toContain('\u2014')
     expect(
@@ -198,6 +200,61 @@ describe('generated server.ts optional dev-only seed hook', () => {
         filepath: join(dir, 'src/server.ts'),
       }),
     ).toBe(true)
+
+    // Execute server.ts.tpl's own listening block on PORT=0 to verify descriptor emission.
+    const tplListenStart = tpl.indexOf(
+      '  await new Promise<void>((resolveListen, rejectListen) => {',
+    )
+    const tplListenEnd = tpl.indexOf('  return listener', tplListenStart)
+    expect(tplListenStart).toBeGreaterThan(-1)
+    expect(tplListenEnd).toBeGreaterThan(tplListenStart)
+    const tplListenBlock = tpl.slice(tplListenStart, tplListenEnd)
+    const tplHarnessTs = [
+      'import http from "node:http"',
+      'import { renameSync, writeFileSync } from "node:fs"',
+      'export async function runTplListenBlock(port: number, events: string[]) {',
+      '  const listener = http.createServer((_req, res) => res.end("ok"))',
+      '  const lifecycle = { markReady: () => { events.push("markReady") } }',
+      tplListenBlock,
+      '  return listener',
+      '}',
+    ].join('\n')
+    const { outputText: tplOutputText } = ts.transpileModule(tplHarnessTs, {
+      compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+    })
+    const tplHarnessFile = join(dir, 'tpl-listen-harness.mjs')
+    writeFileSync(tplHarnessFile, tplOutputText)
+    const { runTplListenBlock } = (await import(pathToFileURL(tplHarnessFile).href)) as {
+      runTplListenBlock: (port: number, events: string[]) => Promise<HttpServer>
+    }
+    const tplDescriptorPath = join(dir, 'tpl-runtime.descriptor.json')
+    const prevTplDesc = process.env.MLCL_RUNTIME_DESCRIPTOR
+    process.env.MLCL_RUNTIME_DESCRIPTOR = tplDescriptorPath
+    let tplBoundServer: HttpServer | undefined
+    try {
+      const tplEvents: string[] = []
+      tplBoundServer = await runTplListenBlock(0, tplEvents)
+      expect(tplBoundServer.listening).toBe(true)
+      expect(tplEvents).toEqual(['markReady'])
+      expect(existsSync(tplDescriptorPath)).toBe(true)
+      const tplDesc = parseRuntimeDescriptor(readFileSync(tplDescriptorPath, 'utf8'))
+      const tplAddr = tplBoundServer.address()
+      const tplExpectedPort = typeof tplAddr === 'object' && tplAddr ? tplAddr.port : -1
+      expect(tplExpectedPort).toBeGreaterThan(0)
+      expect(tplDesc).toEqual({
+        role: 'api',
+        pid: process.pid,
+        port: tplExpectedPort,
+        origin: `http://127.0.0.1:${tplExpectedPort}`,
+        readyPath: '/health/ready',
+      })
+    } finally {
+      if (prevTplDesc === undefined) delete process.env.MLCL_RUNTIME_DESCRIPTOR
+      else process.env.MLCL_RUNTIME_DESCRIPTOR = prevTplDesc
+      if (tplBoundServer) {
+        await new Promise<void>((resolve) => tplBoundServer!.close(() => resolve()))
+      }
+    }
 
     // Execute the exact listening promise block from generated server.ts on PORT=0 and occupied port.
     const harnessTs = [

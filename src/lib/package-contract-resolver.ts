@@ -25,6 +25,7 @@ import { CLI_COMMAND } from '#cli-command'
 import type * as tsTypes from 'typescript'
 
 import {
+  type BatchDeclarationLedger,
   buildDocScopeKey,
   CONTRACT_DEFAULT_MAX_AUTO_SYMBOLS,
   CONTRACT_DEFAULT_MAX_DEPTH,
@@ -52,6 +53,7 @@ import {
   type PackageContract,
   type PackageContractRequest,
   type PackageContractSource,
+  type PackageDocReferencesMode,
   type PackageWiringInfo,
   rankMissingSymbolCandidates,
   stripCommentEmDashes,
@@ -1793,15 +1795,24 @@ function formatTypeClean(
   return sanitizeTypeText(printed)
 }
 
-/** Extract a concise first-sentence JSDoc summary plus `@default`/`@throws`/`@deprecated` notes. */
-function extractConciseNotes(ts: TS, checker: tsTypes.TypeChecker, sym: tsTypes.Symbol): string[] {
-  const notes: string[] = []
+/** Extract a concise first-sentence JSDoc summary for explicitly requested `members`. */
+function extractExplicitMemberDoc(
+  ts: TS,
+  checker: tsTypes.TypeChecker,
+  sym: tsTypes.Symbol,
+): string | undefined {
   const doc = ts.displayPartsToString(sym.getDocumentationComment(checker)).trim()
   if (doc) {
     const clean = stripEmDashes(doc.replace(/\s+/g, ' '))
     const firstSentence = clean.match(/^(.+?[.!?])(?:\s|$)/)?.[1] ?? clean
-    notes.push(firstSentence.length <= 160 ? firstSentence : `${firstSentence.slice(0, 157)}...`)
+    return firstSentence.length <= 160 ? firstSentence : `${firstSentence.slice(0, 157)}...`
   }
+  return extractConciseNotes(ts, checker, sym)[0]
+}
+
+/** Extract strictly consequential `@deprecated` / `@throws` / `@default` tags (never mundane descriptions). */
+function extractConciseNotes(ts: TS, checker: tsTypes.TypeChecker, sym: tsTypes.Symbol): string[] {
+  const notes: string[] = []
   const tags = sym.getJsDocTags(checker)
   for (const tag of tags) {
     if (tag.name === 'default' || tag.name === 'throws' || tag.name === 'deprecated') {
@@ -1810,7 +1821,7 @@ function extractConciseNotes(ts: TS, checker: tsTypes.TypeChecker, sym: tsTypes.
       )
       if (text) {
         const entry = `@${tag.name} ${text}`
-        notes.push(entry.length <= 140 ? entry : `${entry.slice(0, 137)}...`)
+        notes.push(entry.length <= 160 ? entry : `${entry.slice(0, 157)}...`)
       } else if (tag.name === 'deprecated') {
         notes.push('@deprecated')
       }
@@ -1886,16 +1897,35 @@ function collectLiteralUnionInfo(
   }
 }
 
-const PROPERTY_BEHAVIOR_DOC_SIGNAL_RE =
-  /\b(?:default(?:s|\s+to)?|when\s+(?:true|false)|set\s+['"]?(?:true|false)|enables?|disables?|prevents?|allows?|allowlist|whitelist|unlisted|rejects?|throws?|rangeerror|400|401|403|404|500|precedence|policy|pattern|schema|invariants?|rate\s*limit|opt-in|before\s+the\s+reader|guest|preserve|omit|strip|skip|force|strict|must\s+be|between\s+\d|limit|max|min|validated|validat\w*)\b/i
+const CONSEQUENTIAL_PROPERTY_BEHAVIOR_RE =
+  /\b(?:default(?:s|\s+to)?|when\s+omitted|omitting\b|if\s+omitted|mutually\s+exclusive|cannot\s+be\s+combined|takes\s+precedence|precedence|ignored\s+when|falls?\s+back\s+to|alias\s+of\b|allowlist|whitelist|unlisted|rejects?|throws?|rangeerror|typeerror|400|401|403|404|409|422|429|500|503|fail\s+closed|non-author|private\b|permission|access\s+policy|rate\s*limit|must\s+be\b|clamped?\s+to|between\s+\d|minimum\s+\d|maximum\s+\d|before\s+(?:the\s+reader|parent\s+access|json\s+parsing)|bond(?:ed|ing)?\b|setProvider|register[A-Z]\w*|singleton|atomically|idempotent|deeply\s+frozen|server-only|throws?\s+in\s+browser|never\s+short-circuit|hashed\s+into\s+cache|cache\s+key|non-key\s+provenance|no-op\s+when|unconditional|conditional)\b/i
+
+const HIGH_SEVERITY_PROPERTY_BEHAVIOR_RE =
+  /\b(?:400|401|403|404|409|422|429|500|503|allowlist|whitelist|unlisted|throws?|rejects?|rangeerror|typeerror|precedence|mutually\s+exclusive|cannot\s+be\s+combined|fail\s+closed|non-author|access\s+policy|before\s+(?:parent\s+access|json\s+parsing))\b/i
+
+const GENERIC_PROP_DESCRIPTION_RE =
+  /^(?:whether\s+to|enable[sd]?\s+|disable[sd]?\s+|apply\s+(?:in|when|for)\s+|if\s+true,?\s+(?:enables?|shows?|hides?|applies?)|optional\s+(?:caller-supplied\s+|default\s+|stable\s+)?(?:model|prompt|error|reason|label|title|name|id|callback|observer|predicate|validator|identifier|override|header|message|text|value|list|map|path|url|dir|file|flag)|the\s+(?:error|reason|message|label|title|name|id|model|prompt|summary|value|result|status|type|kind|ai\s+provider)|machine-readable\s+reason|human-readable\s+|error\s+message|back-compat\s+alias|creates?\s+an?\s+|returns?\s+(?:the|an?)\s+)\b/i
 
 const OPTIONS_LIKE_TYPE_NAME_RE = /(?:Options|Config|Settings|Params|Input|Init)$/
 
+function hasPerVariantDefinitions(text: string, literalStrings: readonly string[]): boolean {
+  if (literalStrings.length < 2) return false
+  let matched = 0
+  for (const lit of literalStrings) {
+    const esc = lit.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    if (new RegExp(`['"\`]?${esc}['"\`]?(?:\\s*\\([^)]{1,24}\\))?\\s*:`, 'i').test(text)) {
+      matched++
+    }
+  }
+  return matched >= 2
+}
+
 /**
- * Extract concise per-member behavioral JSDoc for option, configuration, discriminated union,
- * and behavior-carrying option properties so callers see exact defaults, validation bounds, and
- * HTTP status rules (e.g. `allowedResourceTypes` 400 vs 404, `defaultLimit`, `rateLimit`) on first
- * read while keeping ordinary data/result interfaces compact.
+ * Extract strictly consequential per-member behavioral JSDoc (non-obvious defaults, omission or
+ * mutual-exclusion semantics, validation/HTTP status rules such as `allowedResourceTypes` 400 vs
+ * 404, permissions/privacy, required provider wiring, or per-variant runtime contracts) while
+ * excluding ordinary property descriptions, boolean restatements (e.g. `dark?: boolean` -> dark
+ * mode), and generic field labels.
  */
 function extractPropertyBehavioralDoc(
   ts: TS,
@@ -1905,7 +1935,10 @@ function extractPropertyBehavioralDoc(
   isOptional: boolean,
   ownerTypeName?: string,
 ): string | undefined {
-  const { literalStrings, isDiscriminatedUnion } = collectLiteralUnionInfo(ts, propType)
+  const { literalStrings, isDiscriminatedUnion, isPureBoolean } = collectLiteralUnionInfo(
+    ts,
+    propType,
+  )
 
   const rawDoc = ts.displayPartsToString(propSym.getDocumentationComment(checker)).trim()
   const defaultTag = propSym
@@ -1934,104 +1967,93 @@ function extractPropertyBehavioralDoc(
   }
   if (!cleaned) return undefined
 
+  const hasConsequentialSignal =
+    Boolean(defaultVal) || CONSEQUENTIAL_PROPERTY_BEHAVIOR_RE.test(cleaned)
+
   if (isDiscriminatedUnion) {
-    const mentionsVariantDef = (text: string): boolean =>
-      literalStrings.some((lit) => {
-        const esc = lit.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-        return new RegExp(`['"\`]?${esc}['"\`]?(?:\\s*\\([^)]{1,24}\\))?\\s*:`, 'i').test(text)
-      })
-    // If a generic lead-in sentence precedes per-variant definitions (e.g.
-    // "How this kind reaches the phone panel. 'follow' (default): ... 'tap': ..."),
-    // start at the variant definitions so every option arm's behavior fits cleanly.
+    const mentionsVariants = hasPerVariantDefinitions(cleaned, literalStrings)
+    if (!mentionsVariants && !hasConsequentialSignal) {
+      return undefined
+    }
     const firstSentenceEnd = cleaned.search(/[.!?]\s+/)
     if (firstSentenceEnd > 0) {
       const lead = cleaned.slice(0, firstSentenceEnd + 1)
       const tail = cleaned.slice(firstSentenceEnd + 1).trim()
-      if (tail.length > 0 && !mentionsVariantDef(lead) && mentionsVariantDef(tail)) {
+      if (
+        tail.length > 0 &&
+        !hasPerVariantDefinitions(lead, literalStrings) &&
+        hasPerVariantDefinitions(tail, literalStrings)
+      ) {
         cleaned = tail
       }
     }
     return truncateCleanSentence(cleaned, 320)
   }
 
-  const isOptionsOwner = Boolean(ownerTypeName && OPTIONS_LIKE_TYPE_NAME_RE.test(ownerTypeName))
-  if (!isOptional && !isOptionsOwner && !defaultVal) {
+  // Ordinary boolean flags (e.g. `dark?: boolean`, `rtl?: boolean`) need no prose unless they carry
+  // a non-obvious default, mutual exclusion, throw, HTTP status, or runtime side effect.
+  if (isPureBoolean && !hasConsequentialSignal) {
     return undefined
   }
-  if (!defaultVal && !PROPERTY_BEHAVIOR_DOC_SIGNAL_RE.test(cleaned)) {
+  if (!hasConsequentialSignal) {
     return undefined
+  }
+  const isOptionsOwner = Boolean(ownerTypeName && OPTIONS_LIKE_TYPE_NAME_RE.test(ownerTypeName))
+  const hasHighSeverityRule =
+    /\b(?:400|401|403|404|409|422|429|500|503|allowlist|whitelist|unlisted|throws?|rejects?|rangeerror|precedence|mutually\s+exclusive|fail\s+closed|non-author|access\s+policy|before\s+parent\s+access|bond(?:ed|ing)?\b|setProvider|register[A-Z]\w*)\b/i.test(
+      cleaned,
+    )
+  if (!isOptionsOwner && !isOptional && !defaultVal && !hasHighSeverityRule) {
+    return undefined
+  }
+  if (GENERIC_PROP_DESCRIPTION_RE.test(cleaned) && !hasHighSeverityRule && !defaultVal) {
+    // Allow only when an explicit default/omission/precedence rule is stated after the lead-in.
+    if (
+      !/\b(?:defaults?\s+to|when\s+omitted|if\s+omitted|omitting\b|takes\s+precedence|mutually\s+exclusive|ignored\s+when|falls?\s+back\s+to|clamped?\s+to|must\s+be\b)\b/i.test(
+        cleaned,
+      )
+    ) {
+      return undefined
+    }
   }
   return truncateCleanSentence(cleaned, 240)
 }
 
-function printInterfaceDeclarationWithBehavioralDocs(
+/**
+ * Extract consequential property-level behavioral notes for an interface separately from its
+ * comment-stripped TypeScript declaration so declarations stay clean and option semantics are
+ * emitted once in the behavior section.
+ */
+function extractInterfacePropertyBehaviorNotes(
   ts: TS,
   checker: tsTypes.TypeChecker,
   iface: tsTypes.InterfaceDeclaration,
   exportName: string,
   enclosingNode: tsTypes.Node,
-): string {
-  const sf = iface.getSourceFile()
-  const f = ts.factory
-  const makeName = (original: tsTypes.Identifier | undefined): tsTypes.Identifier =>
-    original && original.text === exportName ? original : f.createIdentifier(exportName)
-
-  const memberComments = new Map<tsTypes.TypeElement, string>()
+  highSeverityOnly = false,
+): string[] {
+  const out: string[] = []
   for (const member of iface.members) {
-    if (!ts.isPropertySignature(member)) continue
+    if (!ts.isPropertySignature(member) || !member.name) continue
     const propSym = checker.getSymbolAtLocation(member.name)
     if (!propSym) continue
     const propType = checker.getTypeOfSymbolAtLocation(propSym, enclosingNode)
     const isOpt = Boolean(member.questionToken) || (propSym.flags & ts.SymbolFlags.Optional) !== 0
     const doc = extractPropertyBehavioralDoc(ts, checker, propSym, propType, isOpt, exportName)
-    if (doc) memberComments.set(member, doc)
-  }
-
-  const updated = f.updateInterfaceDeclaration(
-    iface,
-    cleanModifiers(ts, iface),
-    makeName(iface.name),
-    iface.typeParameters,
-    iface.heritageClauses,
-    iface.members,
-  )
-  if (memberComments.size === 0) {
-    return printAstNode(ts, updated, sf)
-  }
-
-  const emptyHeader = printAstNode(
-    ts,
-    f.updateInterfaceDeclaration(
-      iface,
-      cleanModifiers(ts, iface),
-      makeName(iface.name),
-      iface.typeParameters,
-      iface.heritageClauses,
-      [],
-    ),
-    sf,
-  )
-  const openIdx = emptyHeader.indexOf('{')
-  const headerPrefix =
-    openIdx >= 0 ? emptyHeader.slice(0, openIdx).trimEnd() : `interface ${exportName}`
-  const lines: string[] = [`${headerPrefix} {`]
-  for (const member of iface.members) {
-    const memberText = printAstNode(ts, member, sf)
-    const indented = memberText
-      .split('\n')
-      .map((l) => `  ${l}`)
-      .join('\n')
-    const comment = memberComments.get(member)
-    if (!comment) {
-      lines.push(indented)
-    } else if (indented.includes('\n')) {
-      lines.push(`  // ${comment}`, indented)
-    } else {
-      lines.push(`${indented} // ${comment}`)
+    if (!doc) continue
+    if (highSeverityOnly) {
+      const { literalStrings, isDiscriminatedUnion } = collectLiteralUnionInfo(ts, propType)
+      const isVariantDef = isDiscriminatedUnion && hasPerVariantDefinitions(doc, literalStrings)
+      if (!isVariantDef && !HIGH_SEVERITY_PROPERTY_BEHAVIOR_RE.test(doc)) {
+        continue
+      }
+    }
+    const propName = propSym.getName()
+    if (propName) {
+      out.push(`${exportName}.${propName}: ${doc}`)
     }
   }
-  lines.push('}')
-  return lines.join('\n')
+  return out
 }
 
 /** Declaration source files belonging to external React/DOM/lib type definitions. */
@@ -2626,16 +2648,23 @@ function printSymbolDeclarations(
     return { declarations: [...new Set(printed)], kind, typeOnly: false }
   }
 
-  // Interface declaration(s) (handle declaration merging cleanly, preserving behavioral option docs).
+  // Interface declaration(s) printed strictly comment-free via the TS AST printer;
+  // consequential option/property semantics are surfaced separately once in behaviorNotes.
   const ifaceDecls = decls.filter((d): d is tsTypes.InterfaceDeclaration =>
     ts.isInterfaceDeclaration(d),
   )
   if (ifaceDecls.length > 0) {
     kind = 'interface'
     for (const iface of ifaceDecls) {
-      printed.push(
-        printInterfaceDeclarationWithBehavioralDocs(ts, checker, iface, exportName, entryFile),
+      const updated = f.updateInterfaceDeclaration(
+        iface,
+        cleanModifiers(ts, iface),
+        makeName(iface.name),
+        iface.typeParameters,
+        iface.heritageClauses,
+        iface.members,
       )
+      printed.push(printAstNode(ts, updated, iface.getSourceFile()))
     }
     return { declarations: [...new Set(printed)], kind, typeOnly: true }
   }
@@ -4029,9 +4058,31 @@ const JSDOC_BLOCK_TAG_LINE_RE =
 function normalizeBehavioralGuaranteeKey(statement: string): string {
   return statement
     .toLowerCase()
+    .replace(/[`*_]/g, '')
     .replace(/\s+/g, ' ')
     .replace(/[.:\s]+$/, '')
     .trim()
+}
+
+/**
+ * Compute full-text + owning symbol/member identity deduplication keys for behavioral notes.
+ * Never truncates to a fixed prefix (such as 72 chars), so distinct guarantees sharing a long
+ * prefix remain distinct while exact duplicates with or without a symbol prefix collapse cleanly.
+ */
+function canonicalBehaviorDedupKeys(
+  statement: string,
+  ownerIdentity?: string,
+): { exactKey: string; bodyKey: string } {
+  const clean = stripEmDashes(statement.replace(/^\s*[-*]\s+/, '').trim())
+  const ownerPrefixMatch = /^([A-Za-z_$][A-Za-z0-9_$.]*)\s*:\s+([\s\S]+)$/.exec(clean)
+  const owner = (ownerIdentity ?? ownerPrefixMatch?.[1] ?? '').trim().toLowerCase()
+  const body = ownerPrefixMatch ? ownerPrefixMatch[2]! : clean
+  const normBody = normalizeBehavioralGuaranteeKey(body)
+  const normFull = normalizeBehavioralGuaranteeKey(clean)
+  return {
+    exactKey: `${owner}\0${normBody || normFull}`,
+    bodyKey: normBody || normFull,
+  }
 }
 
 /**
@@ -4114,7 +4165,14 @@ function compactConsequentialGuarantee(text: string, maxChars: number): string {
  * terminating cleanly at JSDoc block tags, and preserving authored guarantees verbatim without
  * independent clipping while prioritizing consequential auth/privacy/HTTP-status distinctions first.
  */
-function extractStructuredBehavioralGuarantees(source: string): string[] {
+const AUTHORED_GUARANTEES_HEADING_RE = /^(?:behavioral\s+guarantees|key\s+contracts)\b/i
+const COMPACT_CONTRACT_HEADING_RE = /^compact\s+(?:[a-z0-9-]+\s+){0,3}contracts?\b/i
+
+function extractStructuredBehavioralGuarantees(
+  source: string,
+  headingRe: RegExp = AUTHORED_GUARANTEES_HEADING_RE,
+  allowColonLabelLine = true,
+): string[] {
   if (!source) return []
   const lines = source.split('\n')
   const consequential: string[] = []
@@ -4134,8 +4192,13 @@ function extractStructuredBehavioralGuarantees(source: string): string[] {
     currentIndent = null
     if (!raw) return
     if (/^[-•*]\s+\[\s*\]/.test(raw)) return
+    const isBullet = /^[-•*]\s+/.test(raw)
     const cleaned = stripEmDashes(cleanDocProse(raw.replace(/^[-•*]\s+/, '')))
     if (cleaned.length < 12) return
+    // Skip non-bullet intro sentences ending with ':' that introduce a following bullet list.
+    if (!isBullet && /:\s*$/.test(cleaned)) {
+      return
+    }
     // Treat label-only parent bullets (e.g. `HTTP status precedence (createCommentRouter):`) as a
     // contextual prefix for immediately following indented sub-bullets instead of dropping them.
     if (/^[^:]{2,96}:\s*$/.test(cleaned)) {
@@ -4179,7 +4242,7 @@ function extractStructuredBehavioralGuarantees(source: string): string[] {
       parentPrefix = null
       const level = headingMatch[1]!.length
       const title = headingMatch[2]!.replace(/[`*_]/g, '').trim()
-      if (/^(?:behavioral\s+guarantees|key\s+contracts)\b/i.test(title)) {
+      if (headingRe.test(title)) {
         inGuaranteesLevel = level
       } else if (inGuaranteesLevel !== null && level <= inGuaranteesLevel) {
         inGuaranteesLevel = null
@@ -4188,7 +4251,10 @@ function extractStructuredBehavioralGuarantees(source: string): string[] {
     }
 
     if (inGuaranteesLevel === null) {
-      if (/^\s*(?:behavioral\s+guarantees|key\s+contracts)\s*:\s*$/i.test(line)) {
+      if (
+        allowColonLabelLine &&
+        /^\s*(?:behavioral\s+guarantees|key\s+contracts)\s*:\s*$/i.test(line)
+      ) {
         inGuaranteesLevel = 99
       }
       continue
@@ -4201,7 +4267,7 @@ function extractStructuredBehavioralGuarantees(source: string): string[] {
       parentPrefix = null
       continue
     }
-    if (/^\|/.test(trimmed)) {
+    if (/^[|>]/.test(trimmed)) {
       flushParagraph()
       parentPrefix = null
       continue
@@ -4228,6 +4294,31 @@ function extractStructuredBehavioralGuarantees(source: string): string[] {
  * mid-sentence `...` truncation. For non-root subpaths (for example `./annotated`), subpath
  * entry JSDoc and subpath README sections take strict precedence over generic parent prose.
  */
+/** Strip H2 subpath sections (`## Foo (\`./subpath\`)`) from a root README so subpath Key Contracts never bleed into the root contract. */
+function stripSubpathReadmeSections(readme: string): string {
+  const lines = readme.split('\n')
+  const out: string[] = []
+  let inFence = false
+  let skippingSubpath = false
+  for (const line of lines) {
+    if (/^\s*(?:```|~~~)/.test(line)) {
+      inFence = !inFence
+      if (!skippingSubpath) out.push(line)
+      continue
+    }
+    if (!inFence) {
+      const h2 = /^##\s+(.+)$/.exec(line)
+      if (h2) {
+        const title = h2[1]!
+        skippingSubpath =
+          /`\.\/[a-z0-9._/-]+`/i.test(title) || /^subpath\s*:\s*\.\/[a-z0-9._/-]+/i.test(title)
+      }
+    }
+    if (!skippingSubpath) out.push(line)
+  }
+  return out.join('\n')
+}
+
 function extractInstalledBehaviorNotes(
   entryFileText: string,
   readmeText: string | null,
@@ -4235,7 +4326,8 @@ function extractInstalledBehaviorNotes(
   subpath = '.',
   subpathContextSymbols?: readonly string[],
   declarativeGuarantees?: readonly string[],
-): string[] {
+  options?: { skipFallbackProse?: boolean },
+): { notes: string[]; hasAuthoredGuarantees: boolean } {
   const leadingComment = (entryFileText.match(/^\s*\/\*[\s\S]*?\*\//)?.[0] ?? '')
     .replace(/^\/\*\*?/, '')
     .replace(/\*\/$/, '')
@@ -4260,13 +4352,25 @@ function extractInstalledBehaviorNotes(
       ? subpathReadmeSection.text
       : ''
     : cleanReadme
+      ? stripSubpathReadmeSections(cleanReadme)
+      : ''
 
   const entryGuarantees = extractStructuredBehavioralGuarantees(
     `${jsdocOverview}\n\n${jsdocRemarks}`,
   )
   const readmeGuarantees = extractStructuredBehavioralGuarantees(scopedReadme)
+  const entryCompactContracts = extractStructuredBehavioralGuarantees(
+    `${jsdocOverview}\n\n${jsdocRemarks}`,
+    COMPACT_CONTRACT_HEADING_RE,
+    false,
+  )
+  const readmeCompactContracts = extractStructuredBehavioralGuarantees(
+    scopedReadme,
+    COMPACT_CONTRACT_HEADING_RE,
+    false,
+  )
   const seenStructuredKeys = new Set<string>()
-  const structuredGuarantees: string[] = []
+  const authoredGuarantees: string[] = []
   for (const g of [
     ...(declarativeGuarantees ?? []).map((item) => stripEmDashes(cleanDocProse(item))),
     ...entryGuarantees,
@@ -4276,12 +4380,22 @@ function extractInstalledBehaviorNotes(
     const key = normalizeBehavioralGuaranteeKey(g)
     if (seenStructuredKeys.has(key)) continue
     seenStructuredKeys.add(key)
+    authoredGuarantees.push(g)
+  }
+  const structuredGuarantees: string[] = [...authoredGuarantees]
+  for (const g of [...entryCompactContracts, ...readmeCompactContracts]) {
+    if (!g || g.length < 12 || /^[^:]{2,72}:\s*$/.test(g)) continue
+    const key = normalizeBehavioralGuaranteeKey(g)
+    if (seenStructuredKeys.has(key)) continue
+    seenStructuredKeys.add(key)
     structuredGuarantees.push(g)
   }
-  // For a subpath, also merge parent README guarantees that explicitly target this subpath or one
-  // of its exported router/factory/option symbols (e.g. `createCommentRouter` or `/express`
-  // documented in root README for `./express`), without leaking unrelated root guarantees.
-  if (isSubpath && cleanReadme) {
+  const hasAuthoredGuarantees = authoredGuarantees.length > 0
+  // For a subpath WITHOUT its own authored `Behavioral Guarantees` / `Key Contracts`, also merge
+  // parent README guarantees that explicitly target this subpath or one of its exported
+  // router/factory/option symbols (e.g. `createCommentRouter` or `/express` documented in root
+  // README for `./express`), without leaking unrelated or redundant root summaries.
+  if (isSubpath && cleanReadme && structuredGuarantees.length === 0) {
     const subToken = subpath.replace(/^\.\//, '').toLowerCase()
     const genericSubpathSymbols = new Set(['types', 'index', 'default', 'options', 'routes'])
     const contextSymbolRegexes = [
@@ -4295,7 +4409,6 @@ function extractInstalledBehaviorNotes(
       subToken.length >= 3
         ? new RegExp(`\\b${subToken.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`)
         : null
-    const hasOwnGuarantees = structuredGuarantees.length > 0
     const parentGuarantees = [
       ...extractStructuredBehavioralGuarantees(cleanReadme),
       // Also inspect explicit `## Compact Contract` bullets when present in parent README.
@@ -4313,7 +4426,7 @@ function extractInstalledBehaviorNotes(
         subToken.length > 0 &&
         (low.includes(`/${subToken}`) ||
           low.includes(`./${subToken}`) ||
-          (!hasOwnGuarantees && Boolean(subWordRe?.test(low))))
+          Boolean(subWordRe?.test(low)))
       const matchesContextSymbol = contextSymbolRegexes.some((re) => re.test(low))
       if (matchesSubpathExplicit || matchesContextSymbol) {
         const key = normalizeBehavioralGuaranteeKey(g)
@@ -4326,6 +4439,7 @@ function extractInstalledBehaviorNotes(
   }
 
   let readmeBehaviorText = ''
+  let readmeTokenText = ''
   const detailHeadings: string[] = []
   if (scopedReadme) {
     // Capture headings for on-demand detail pointers.
@@ -4345,7 +4459,8 @@ function extractInstalledBehaviorNotes(
       }
     }
     const behaviorHeadingRe =
-      /(?:behavioral\s+guarantees|compact\s+contract|runtime\s+contract|styling|custom\s+propert|layout\s+geometry|css\s+(?:var|token|custom|propert)|theming|selector|browser\s+behavior|behavior|interaction|lifecycle|alignment|injection\s+notes|http\s+status|access\s+policy|auth(?:entication|orization)?|privacy|permissions?|security|validation\s+limit)/i
+      /(?:behavioral\s+guarantees|key\s+contracts|compact\s+(?:[a-z0-9-]+\s+){0,3}contracts?|prop\s+contracts?|runtime\s+contract|styling|custom\s+propert|layout\s+geometry|css\s+(?:var|token|custom|propert)|theming|selector|browser\s+behavior|behavior|interaction|lifecycle|alignment|injection\s+notes|http\s+status|access\s+policy|auth(?:entication|orization)?|privacy|permissions?|security|validation\s+limit)/i
+    const detailedTopicHeadingRe = /^(?:detailed|extended|full|complete)\b/i
     const boilerplateHeadingRe =
       /^(?:installation|requirements|dependencies|license|api|exports|functions|types|interfaces|constants|classes|metadata|related\s+packages|quick\s+start|extended\s+examples?|examples?)$/i
     const markdownTableRe = /^\|[^\n]+\|\s*\n\|[\s:|-]+\|/m
@@ -4354,17 +4469,26 @@ function extractInstalledBehaviorNotes(
       const nextLine =
         sectionStarts.slice(s + 1).find((later) => later.level <= sec.level)?.line ?? lines.length
       const secBody = lines.slice(sec.line + 1, nextLine).join('\n')
-      const matchesHeading = behaviorHeadingRe.test(sec.title)
+      const cleanSecTitle = sec.title.replace(/[`*_]/g, '').trim()
+      const matchesHeading = behaviorHeadingRe.test(cleanSecTitle)
+      const isDetailedTopic = detailedTopicHeadingRe.test(cleanSecTitle)
       const hasTokenOrSelectorTable =
         !matchesHeading &&
-        !boilerplateHeadingRe.test(sec.title) &&
+        !boilerplateHeadingRe.test(cleanSecTitle) &&
         markdownTableRe.test(secBody) &&
         /(?:--[a-z][a-z0-9-]{2,}|\bdata-[a-z][a-z0-9-]{2,}\b)/i.test(secBody)
       if (!matchesHeading && !hasTokenOrSelectorTable) continue
-      readmeBehaviorText += `\n${sec.title}\n${secBody}\n`
+      // Detailed/extended sections (e.g. `## Detailed Browser Behavior Contract`) stay on-demand
+      // topics: scan them ONLY for compact CSS/DOM token inventories and heading pointers, never
+      // scraping their prose into default contracts.
+      readmeTokenText += `\n${sec.title}\n${secBody}\n`
+      if (!isDetailedTopic && !boilerplateHeadingRe.test(cleanSecTitle)) {
+        readmeBehaviorText += `\n${sec.title}\n${secBody}\n`
+      }
       if (
-        sec.title.toLowerCase() !== 'injection notes' &&
-        !/^behavioral\s+guarantees\b/i.test(sec.title) &&
+        cleanSecTitle.toLowerCase() !== 'injection notes' &&
+        !AUTHORED_GUARANTEES_HEADING_RE.test(cleanSecTitle) &&
+        !COMPACT_CONTRACT_HEADING_RE.test(cleanSecTitle) &&
         !detailHeadings.includes(sec.title)
       ) {
         detailHeadings.push(sec.title)
@@ -4374,6 +4498,9 @@ function extractInstalledBehaviorNotes(
 
   const stripFences = (src: string): string => src.replace(/```[\s\S]*?```/g, '')
   const behaviorCorpus = stripFences(`${jsdocRemarks}\n${readmeBehaviorText}\n${jsdocOverview}`)
+  const tokenCorpus = stripFences(
+    `${jsdocRemarks}\n${readmeTokenText || readmeBehaviorText}\n${jsdocOverview}`,
+  )
   const notes: string[] = []
   if (resourceHttpSummary?.lines.length) {
     notes.push(...resourceHttpSummary.lines)
@@ -4384,13 +4511,15 @@ function extractInstalledBehaviorNotes(
   if (structuredGuarantees.length > 0) {
     notes.push(...structuredGuarantees)
   }
-  if (!behaviorCorpus.trim() && notes.length === 0) return []
+  if (!behaviorCorpus.trim() && !tokenCorpus.trim() && notes.length === 0) {
+    return { notes: [], hasAuthoredGuarantees: false }
+  }
 
   // 1. CSS custom properties (`--*`) + styling ordering / breakpoint notes.
   const cssVars: string[] = []
   const cssVarRe = /(?:^|[\s`(|,])(--[a-z][a-z0-9-]{2,})(?=$|[\s`),.;:|])/gm
   let cm: RegExpExecArray | null
-  while ((cm = cssVarRe.exec(behaviorCorpus)) !== null) {
+  while ((cm = cssVarRe.exec(tokenCorpus)) !== null) {
     const token = cm[1]!
     // Ignore CLI flags like `--no-install` / `--dry-run` / `--json` / `--section`.
     if (
@@ -4405,17 +4534,17 @@ function extractInstalledBehaviorNotes(
   const hasStylingContext =
     cssVars.length >= 2 ||
     (cssVars.length === 1 &&
-      /\b(?:css|custom propert|stylesheet|:root|breakpoint)\b/i.test(behaviorCorpus))
+      /\b(?:css|custom propert|stylesheet|:root|breakpoint)\b/i.test(tokenCorpus))
   if (hasStylingContext) {
     const shown = cssVars.slice(0, 10)
     const more = cssVars.length > shown.length ? ` (+${cssVars.length - shown.length} more)` : ''
     const extras: string[] = []
-    if (/before\s+your\s+site(?:'s)?\s+css/i.test(behaviorCorpus)) {
+    if (/before\s+your\s+site(?:'s)?\s+css/i.test(tokenCorpus)) {
       extras.push('include base CSS before site CSS')
     }
     const bpMatch =
-      behaviorCorpus.match(/\bbreakpoint[^.\n]{0,30}?(\d{3,4}px)/i) ??
-      behaviorCorpus.match(/(\d{3,4}px)\b[^.\n]{0,30}?breakpoint/i)
+      tokenCorpus.match(/\bbreakpoint[^.\n]{0,30}?(\d{3,4}px)/i) ??
+      tokenCorpus.match(/(\d{3,4}px)\b[^.\n]{0,30}?breakpoint/i)
     if (bpMatch?.[1]) {
       extras.push(`breakpoint ${bpMatch[1]}`)
     }
@@ -4427,7 +4556,7 @@ function extractInstalledBehaviorNotes(
   const dataAttrs: string[] = []
   const dataAttrRe = /\b(data-[a-z][a-z0-9-]{2,})\b/g
   let dm: RegExpExecArray | null
-  while ((dm = dataAttrRe.exec(behaviorCorpus)) !== null) {
+  while ((dm = dataAttrRe.exec(tokenCorpus)) !== null) {
     const attr = dm[1]!
     if (!dataAttrs.includes(attr)) dataAttrs.push(attr)
   }
@@ -4441,7 +4570,7 @@ function extractInstalledBehaviorNotes(
   // 3. Documented HTTP status outcomes (400, 401, 403, 404, 409, 422, 429, 503).
   //    Skip heuristic status scraping when explicit `Behavioral Guarantees` were already authored.
   const statusMap = new Map<string, string>()
-  if (structuredGuarantees.length === 0) {
+  if (!hasAuthoredGuarantees) {
     const proseLines = behaviorCorpus
       .split(/\n+/)
       .map((l) => l.trim())
@@ -4506,15 +4635,45 @@ function extractInstalledBehaviorNotes(
   }
 
   // 4. Concise built-in runtime interactions, constraints, and resource defaults/policies.
-  //    Skip heuristic prose scoring when explicit `Behavioral Guarantees` were already authored.
-  if (structuredGuarantees.length === 0) {
+  //    Skip heuristic prose scoring when explicit `Behavioral Guarantees` were already authored
+  //    or when caller requested a pure type/interface declaration.
+  if (!hasAuthoredGuarantees && !options?.skipFallbackProse) {
     const bulletCandidates: Array<{
       score: number
       text: string
+      normKey: string
       tokens: Set<string>
       order: number
     }> = []
-    const rawBullets = behaviorCorpus.split(/\n(?=[ \t]*[-•*]\s+)/)
+    // Parse markdown list items line-by-line, terminating cleanly at blank lines, headings,
+    // tables, or the next bullet so a single bullet never swallows subsequent README sections.
+    const rawBullets: string[] = []
+    let curBullet: string[] = []
+    const flushBullet = (): void => {
+      if (curBullet.length > 0) {
+        rawBullets.push(curBullet.join(' ').trim())
+        curBullet = []
+      }
+    }
+    for (const rawLine of behaviorCorpus.split('\n')) {
+      const trimmed = rawLine.trim()
+      if (!trimmed || /^#{1,6}\s/.test(trimmed) || /^\|/.test(trimmed)) {
+        flushBullet()
+        continue
+      }
+      if (/^[-•*]\s+/.test(trimmed)) {
+        flushBullet()
+        curBullet.push(trimmed)
+        continue
+      }
+      if (curBullet.length > 0 && /^[ \t]{2,}\S/.test(rawLine)) {
+        curBullet.push(trimmed)
+      } else {
+        flushBullet()
+      }
+    }
+    flushBullet()
+
     const bulletTokenize = (text: string): Set<string> =>
       new Set(
         text
@@ -4526,11 +4685,18 @@ function extractInstalledBehaviorNotes(
     for (const rawBullet of rawBullets) {
       const trimmed = rawBullet.trim()
       if (!/^[-•*]\s+/.test(trimmed)) continue
-      // Skip requirements/dependency bullets like `- @molecule/app-i18n ^1.0.1`
-      if (/^[-•*]\s+`?@molecule\/[^\s`]+`?(?:\s+\^?\d|\s*$)/.test(trimmed)) continue
+      // Skip requirements/dependency bullets like `- @molecule/app-i18n ^1.0.1` or `@molecule/api-secrets`
+      if (/^[-•*]\s+`?@molecule\/[^\s`]+`?(?:\s+\^?\d|\s*$|\s+Config\b)/i.test(trimmed)) continue
       if (/^[-•*]\s+\[\s*\]/.test(trimmed)) continue // skip @e2e checklists
       const cleaned = cleanDocProse(trimmed.replace(/^[-•*]\s+/, ''))
       if (cleaned.length < 25) continue
+      // Skip API parameter/return descriptions harvested from README API sections.
+      if (
+        /^(?:options|params|input|config|props|returns?|parameters?)\s*:/i.test(cleaned) ||
+        /\bReturns:\s+[A-Z]/.test(cleaned)
+      ) {
+        continue
+      }
       // Skip bullets that merely duplicate CSS token or DOM selector inventories already emitted above.
       if (
         (hasStylingContext && /^(?:Styling\b|CSS\s+tokens?:)/i.test(cleaned)) ||
@@ -4571,26 +4737,28 @@ function extractInstalledBehaviorNotes(
         bulletCandidates.push({
           score,
           text,
+          normKey: normalizeBehavioralGuaranteeKey(text),
           tokens: bulletTokenize(text),
           order: bulletOrder++,
         })
       }
     }
     bulletCandidates.sort((a, b) => b.score - a.score || a.order - b.order)
-    const pickedBehaviors: Array<{ text: string; tokens: Set<string> }> = []
+    const pickedBehaviors: Array<{ text: string; normKey: string; tokens: Set<string> }> = []
     for (const cand of bulletCandidates) {
+      if (seenStructuredKeys.has(cand.normKey)) continue
       const isDuplicate = pickedBehaviors.some((prev) => {
-        if (prev.text.slice(0, 40) === cand.text.slice(0, 40)) return true
+        if (prev.normKey === cand.normKey) return true
         const minSize = Math.min(prev.tokens.size, cand.tokens.size)
         if (minSize === 0) return false
         let overlap = 0
         for (const tok of cand.tokens) {
           if (prev.tokens.has(tok)) overlap++
         }
-        return overlap / minSize >= 0.65
+        return overlap / minSize >= 0.72
       })
       if (isDuplicate) continue
-      pickedBehaviors.push({ text: cand.text, tokens: cand.tokens })
+      pickedBehaviors.push({ text: cand.text, normKey: cand.normKey, tokens: cand.tokens })
     }
     for (let i = 0; i < pickedBehaviors.length; i++) {
       const line = i === 0 ? `Behavior: ${pickedBehaviors[i]!.text}` : pickedBehaviors[i]!.text
@@ -4599,7 +4767,9 @@ function extractInstalledBehaviorNotes(
   }
 
   // Only emit detail section hints when substantive behavioral signals were found.
-  if (notes.length === 0) return []
+  if (notes.length === 0) {
+    return { notes: [], hasAuthoredGuarantees }
+  }
 
   const bounded: string[] = notes.map((line) => stripEmDashes(line))
   if (detailHeadings.length > 0) {
@@ -4608,7 +4778,7 @@ function extractInstalledBehaviorNotes(
       bounded.push(`Full tables: sections [${fittedHeadings.join(', ')}].`)
     }
   }
-  return bounded
+  return { notes: bounded, hasAuthoredGuarantees }
 }
 
 const BOND_ACCESSOR_NAMES = new Set([
@@ -5153,7 +5323,7 @@ function resolveRequestedMembersAcrossTypes(
         overloadSigs,
         armName: armNames[armIdx],
         armTag: armTags[armIdx],
-        doc: extractConciseNotes(ts, checker, prop)[0],
+        doc: extractExplicitMemberDoc(ts, checker, prop),
       })
       collectTypeReferences(ts, checker, pType, entryFile, packageRoots, discoveredRefs, seenTypes)
     }
@@ -5757,6 +5927,8 @@ function resolvePackageContractInternal(
   const conditions = request.conditions?.length
     ? [...request.conditions]
     : [...DEFAULT_EXPORT_CONDITIONS]
+  const referencesMode: PackageDocReferencesMode =
+    request.references === 'transitive' ? 'transitive' : 'default'
   const maxDepth = Math.min(
     CONTRACT_HARD_MAX_DEPTH,
     Math.max(1, request.maxDepth ?? CONTRACT_DEFAULT_MAX_DEPTH),
@@ -6033,12 +6205,14 @@ function resolvePackageContractInternal(
     selectors: {
       symbols: request.symbols,
       members: request.members,
+      ...(referencesMode !== 'default' ? { references: referencesMode } : {}),
     },
     contentDigest,
   })
   const requestFingerprint = JSON.stringify({
     prioritySymbols: request.prioritySymbols ?? null,
     maxAutoSymbols,
+    references: referencesMode,
     maxDepth,
     maxReferencedTypes,
     wiring: request.wiring ?? null,
@@ -6220,6 +6394,7 @@ function resolvePackageContractInternal(
             subpath: candSub,
             symbols: remainingMissing,
             ...(requestedMembers ? { members: requestedMembers } : {}),
+            ...(request.references ? { references: request.references } : {}),
             maxDepth,
             maxReferencedTypes,
             conditions,
@@ -6333,6 +6508,7 @@ function resolvePackageContractInternal(
             subpath: subPath,
             symbols: [candName],
             ...(requestedMembers ? { members: requestedMembers } : {}),
+            ...(request.references ? { references: request.references } : {}),
             maxDepth,
             maxReferencedTypes,
             conditions,
@@ -6484,10 +6660,42 @@ function resolvePackageContractInternal(
         }
       }
 
-      // Run transitive Molecule type closure for the replacement (cycle-safe via ts.Symbol identity).
+      // Run semantically bounded type closure for the replacement (cycle-safe via ts.Symbol identity).
+      // When `requestedMembers` is active, never expand a large fluent owner/ancestor interface
+      // (such as `UIClassMapPrimitives` returned by `when(...)`) into dozens of unrelated types.
+      const isLargeMethodIfaceForRep = (sym: tsTypes.Symbol, symType: tsTypes.Type): boolean => {
+        if (
+          !sym.declarations?.some((d) => ts.isInterfaceDeclaration(d) || ts.isClassDeclaration(d))
+        ) {
+          return false
+        }
+        const ps = checker.getPropertiesOfType(symType)
+        if (ps.length <= 20) return false
+        let callableCount = 0
+        const sample = ps.slice(0, 24)
+        for (const p of sample) {
+          const pt = checker.getTypeOfSymbolAtLocation(p, entryFile)
+          if (propHasCallbackType(ts, pt)) callableCount++
+        }
+        return callableCount / sample.length >= 0.5
+      }
+      const isLiteralUnionSymForRep = (sym: tsTypes.Symbol): boolean => {
+        const decls = sym.declarations ?? []
+        if (decls.some((d) => ts.isEnumDeclaration(d))) return true
+        const alias = decls.find((d): d is tsTypes.TypeAliasDeclaration =>
+          ts.isTypeAliasDeclaration(d),
+        )
+        if (!alias) return false
+        const raw = alias.getText()
+        if (raw.length > 0 && raw.length <= 3_200 && isLiteralUnionOrEnumDeclaration(raw)) {
+          return true
+        }
+        return collectLiteralUnionInfo(ts, checker.getDeclaredTypeOfSymbol(sym))
+          .isDiscriminatedUnion
+      }
       const visitedRepSyms = new Set<tsTypes.Symbol>([targetSym])
-      const repQueue: Array<{ sym: tsTypes.Symbol; depth: number }> = []
-      const enqueueRepRef = (raw: tsTypes.Symbol, depth: number): void => {
+      const repQueue: Array<{ sym: tsTypes.Symbol; depth: number; expand: boolean }> = []
+      const enqueueRepRef = (raw: tsTypes.Symbol, depth: number, expand = true): void => {
         if (depth > maxDepth) return
         const resolvedRef = resolveAliasSafe(ts, checker, raw)
         const refName = resolvedRef.getName()
@@ -6499,13 +6707,29 @@ function resolvePackageContractInternal(
         ) {
           return
         }
+        const refType = checker.getDeclaredTypeOfSymbol(resolvedRef)
+        if (
+          referencesMode !== 'transitive' &&
+          requestedMembers &&
+          requestedMembers.length > 0 &&
+          isLargeMethodIfaceForRep(resolvedRef, refType)
+        ) {
+          // Fluent return to a huge ancestor interface (e.g. `UIClassMapPrimitives`) stays a named reference.
+          return
+        }
         visitedRepSyms.add(resolvedRef)
-        repQueue.push({ sym: resolvedRef, depth })
+        repQueue.push({ sym: resolvedRef, depth, expand })
       }
-      for (const refRaw of repTargetRefs) enqueueRepRef(refRaw, 1)
+      for (const refRaw of repTargetRefs) {
+        enqueueRepRef(
+          refRaw,
+          1,
+          referencesMode === 'transitive' || !isLargeMethodIfaceForRep(targetSym, repSymType),
+        )
+      }
 
       while (repQueue.length > 0 && repDirectRefs.length < maxReferencedTypes) {
-        const { sym: resolvedRef, depth } = repQueue.shift()!
+        const { sym: resolvedRef, depth, expand } = repQueue.shift()!
         const refName = resolvedRef.getName()
         const decl = resolvedRef.declarations?.[0]
         if (!decl) continue
@@ -6513,13 +6737,26 @@ function resolvePackageContractInternal(
         const declText = refPrinted.declarations.join('\n')
         if (!declText) continue
         const refOwner = ownerPackageOfFile(decl.getSourceFile().fileName, packageRoots)
+        const refOwnerPkg = refOwner?.name ?? spec.packageName
+        const refSubpath =
+          refOwner && refOwner.root === realPkgRoot
+            ? decl.getSourceFile().fileName === entryFile.fileName
+              ? spec.subpath
+              : '.'
+            : '.'
+        const refVersion =
+          refOwner?.version ?? (refOwner?.root === realPkgRoot ? version : undefined)
+        const refSourceDigest = sha256Text(decl.getSourceFile().getFullText()).slice(0, 16)
         repDirectRefs.push({
           name: refName,
-          packageName: refOwner?.name ?? spec.packageName,
+          packageName: refOwnerPkg,
+          subpath: refSubpath,
+          ...(refVersion ? { version: refVersion } : {}),
+          sourceDigest: refSourceDigest,
           declaration: declText,
           depth,
         })
-        if (depth < maxDepth) {
+        if (depth < maxDepth && expand) {
           const nextRefs: tsTypes.Symbol[] = []
           const nextSeen = new Set<tsTypes.Type>()
           const refType = checker.getDeclaredTypeOfSymbol(resolvedRef)
@@ -6542,9 +6779,17 @@ function resolvePackageContractInternal(
           }
           for (const prop of checker.getPropertiesOfType(refType)) {
             const pt = checker.getTypeOfSymbolAtLocation(prop, entryFile)
+            const isOpt = (prop.flags & ts.SymbolFlags.Optional) !== 0
+            if (
+              referencesMode !== 'transitive' &&
+              isOpt &&
+              !collectLiteralUnionInfo(ts, pt).isDiscriminatedUnion
+            ) {
+              continue
+            }
             collectTypeReferences(ts, checker, pt, entryFile, packageRoots, nextRefs, nextSeen)
           }
-          if (resolvedRef.declarations) {
+          if (referencesMode === 'transitive' && resolvedRef.declarations) {
             collectAstTypeRefsAndUnresolved(
               ts,
               checker,
@@ -6554,7 +6799,19 @@ function resolvePackageContractInternal(
               new Set<string>(),
             )
           }
-          for (const child of nextRefs) enqueueRepRef(child, depth + 1)
+          for (const child of nextRefs) {
+            const rChild = resolveAliasSafe(ts, checker, child)
+            if (
+              referencesMode === 'transitive' ||
+              depth < 1 ||
+              isLiteralUnionSymForRep(rChild) ||
+              rChild.declarations?.some((d) => ts.isTypeAliasDeclaration(d))
+            ) {
+              enqueueRepRef(child, depth + 1, referencesMode === 'transitive')
+            } else {
+              enqueueRepRef(child, depth + 1, false)
+            }
+          }
         }
       }
 
@@ -6669,17 +6926,39 @@ function resolvePackageContractInternal(
   const omittedExports = allExports.filter((n) => !chosenSet.has(n))
 
   // Track BFS queue of referenced types & already-visited symbols.
-  // Defer framework plumbing types to a lower-priority queue so they never steal domain slots.
-  // Distinguish required/return edges (`expandChildren: true`) from optional parameter/hook edges
-  // (`expandChildren: false`) so optional hook graphs stay compact by type identity unless requested.
-  const rootTargets = new Set<tsTypes.Symbol>()
-  const visitedRefSymbols = new Map<tsTypes.Symbol, { depth: number; expandChildren: boolean }>()
-  const refQueue: Array<{ symbol: tsTypes.Symbol; depth: number; expandChildren: boolean }> = []
-  const plumbingRefQueue: Array<{
+  // Carry explicit follow-reason (`RefFollowReason`) and `isInput` through the work queue so
+  // default mode enforces a semantic depth-1 boundary with explicit exceptions for:
+  //   1. Required construction inputs (`required_input`)
+  //   2. Alias & inheritance resolution (`inheritance_or_alias`)
+  //   3. Explicitly requested members (`explicit_member`)
+  //   4. Discriminated union branches & necessary literal unions (`discriminated_arm`, `literal_union`)
+  // while leaving optional nested configuration as named references and external provider protocols
+  // as import references (unless `references: "transitive"` is requested).
+  type RefFollowReason =
+    | 'direct'
+    | 'explicit_member'
+    | 'inheritance_or_alias'
+    | 'required_input'
+    | 'discriminated_arm'
+    | 'literal_union'
+    | 'transitive'
+
+  interface RefQueueEntry {
     symbol: tsTypes.Symbol
     depth: number
     expandChildren: boolean
-  }> = []
+    reason: RefFollowReason
+    isInput: boolean
+    importOnly?: boolean
+  }
+
+  const rootTargets = new Set<tsTypes.Symbol>()
+  const visitedRefSymbols = new Map<
+    tsTypes.Symbol,
+    { depth: number; expandChildren: boolean; isInput: boolean; importOnly: boolean }
+  >()
+  const refQueue: RefQueueEntry[] = []
+  const plumbingRefQueue: RefQueueEntry[] = []
   const unresolvedTypes = new Set<string>(crossSubpathUnresolved)
   const depthStoppedTypes = new Set<string>()
   const expandedChildSymbols = new Set<tsTypes.Symbol>()
@@ -6697,6 +6976,17 @@ function resolvePackageContractInternal(
     if (arms.length === 0) return false
     if (arms.some((arm) => arm.getCallSignatures().length > 0)) return true
     for (const arm of arms) {
+      // Do not treat an external provider protocol (e.g. `AIProvider` in `aiProvider?: AIProvider | string`)
+      // as an internal callback/hook to drop: those should emit an `import type` pointer instead.
+      const armSym = arm.symbol ? resolveAliasSafe(ts, checker, arm.symbol) : undefined
+      if (armSym) {
+        const armDecl = armSym.declarations?.[0]
+        const armOwner = armDecl
+          ? (ownerPackageOfFile(armDecl.getSourceFile().fileName, packageRoots)?.name ??
+            spec.packageName)
+          : spec.packageName
+        if (isExternalProviderProtocolSymbol(armSym, armOwner)) continue
+      }
       const armProps = checker.getPropertiesOfType(arm)
       if (armProps.length >= 2) {
         let fnCount = 0
@@ -6706,6 +6996,18 @@ function resolvePackageContractInternal(
         }
         if (fnCount / Math.min(armProps.length, 20) >= 0.6) return true
       }
+    }
+    return false
+  }
+
+  const isCallbackAliasSymbol = (sym: tsTypes.Symbol): boolean => {
+    const decl = sym.declarations?.find((d): d is tsTypes.TypeAliasDeclaration =>
+      ts.isTypeAliasDeclaration(d),
+    )
+    if (!decl) return false
+    if (ts.isFunctionTypeNode(decl.type)) return true
+    if (ts.isUnionTypeNode(decl.type)) {
+      return decl.type.types.some((arm) => ts.isFunctionTypeNode(arm))
     }
     return false
   }
@@ -6727,7 +7029,74 @@ function resolvePackageContractInternal(
     )
     if (!decl || !ts.isUnionTypeNode(decl.type)) return false
     const arms = decl.type.types
-    return arms.length >= 2 && arms.length <= 4
+    if (arms.length < 2 || arms.length > 4) return false
+    // Exclude unions containing callback functions or generic map/record wrappers
+    // (e.g. `Record<...> | ReadonlyMap<...> | Resolver`).
+    for (const arm of arms) {
+      if (ts.isFunctionTypeNode(arm)) return false
+      if (ts.isTypeReferenceNode(arm)) {
+        const refName = arm.typeName.getText()
+        if (
+          /^(?:Record|ReadonlyMap|Map|Set|ReadonlySet|Promise|Array|ReadonlyArray)$/.test(refName)
+        ) {
+          return false
+        }
+        const armSym = checker.getSymbolAtLocation(arm.typeName)
+        if (armSym && isCallbackAliasSymbol(resolveAliasSafe(ts, checker, armSym))) return false
+      }
+    }
+    // Check that the union has >= 2 object arms sharing a literal discriminant property
+    // (e.g. `available: true | false`, `ok: true | false`, `kind: ...`, `type: ...`, `status: ...`).
+    const declared = checker.getDeclaredTypeOfSymbol(sym)
+    if (!declared.isUnion()) return false
+    const objArms = declared.types.filter(
+      (t) =>
+        (t.flags & ts.TypeFlags.Object) !== 0 &&
+        t.getCallSignatures().length === 0 &&
+        checker.getPropertiesOfType(t).length > 0,
+    )
+    if (objArms.length < 2) return false
+    const sharedProps = checker.getPropertiesOfType(objArms[0]!).slice(0, 16)
+    for (const p of sharedProps) {
+      const pName = p.getName()
+      const litVals = new Set<string>()
+      let litCount = 0
+      for (const arm of objArms) {
+        const ap = arm.getProperty(pName)
+        if (!ap || (ap.flags & ts.SymbolFlags.Optional) !== 0) continue
+        const at = checker.getTypeOfSymbolAtLocation(ap, entryFile)
+        if (isLiteralMemberType(ts, at)) {
+          litCount++
+          litVals.add(formatTypeClean(ts, checker, at, entryFile))
+        }
+      }
+      if (litCount >= 2 && litVals.size >= 2) return true
+    }
+    return false
+  }
+
+  /** Collect `Target` from `interface X extends ..., Pick<Target, K>` heritage clauses without leaking `Omit<...>`. */
+  const collectPickedHeritageTargets = (
+    decls: readonly tsTypes.Declaration[] | undefined,
+    out: tsTypes.Symbol[],
+  ): void => {
+    if (!decls) return
+    for (const d of decls) {
+      if (!ts.isInterfaceDeclaration(d) || !d.heritageClauses) continue
+      for (const hc of d.heritageClauses) {
+        for (const expr of hc.types) {
+          if (expr.expression.getText() !== 'Pick' || !expr.typeArguments?.length) continue
+          const firstArg = expr.typeArguments[0]!
+          if (!ts.isTypeReferenceNode(firstArg)) continue
+          const sym = checker.getSymbolAtLocation(firstArg.typeName)
+          if (!sym) continue
+          const resolved = resolveAliasSafe(ts, checker, sym)
+          if (!isSkippedLibrarySymbol(ts, resolved, packageRoots, realPkgRoot)) {
+            out.push(resolved)
+          }
+        }
+      }
+    }
   }
 
   const isCompactTypeAliasSymbol = (sym: tsTypes.Symbol): boolean => {
@@ -6741,11 +7110,111 @@ function resolvePackageContractInternal(
     return raw.length > 0 && raw.length <= 240
   }
 
+  const isLargeMethodInterfaceSymbol = (sym: tsTypes.Symbol, symType: tsTypes.Type): boolean => {
+    if (!sym.declarations?.some((d) => ts.isInterfaceDeclaration(d) || ts.isClassDeclaration(d))) {
+      return false
+    }
+    const ps = checker.getPropertiesOfType(symType)
+    if (ps.length <= 20) return false
+    let callableCount = 0
+    const sample = ps.slice(0, 24)
+    for (const p of sample) {
+      const pt = checker.getTypeOfSymbolAtLocation(p, entryFile)
+      if (propHasCallbackType(ts, pt)) callableCount++
+    }
+    return callableCount / sample.length >= 0.5
+  }
+
+  const NON_PROTOCOL_DATA_TYPE_RE =
+    /(?:Props|Result|Return|State|Options|Config|Settings|Params|Context|Input|Output|Item|Entry|Event|Meta|Summary|Record|Info|Data|Payload|Response|Request|Spec|Schema|Policy|Filter|Selection|Change|Auth|Stats|Span|Turn|Node|Block|Section|Post|Note|Kind|Asset|Link|Route)$/
+  const PROTOCOL_SERVICE_NAME_RE =
+    /(?:Provider|Client|Adapter|Transport|Driver|Store|Cache|Logger|Reader|Writer|Service|Engine|Queue|Pool|Session|Summarizer|Renderer|Runner|Manager|Registry|Broker|Dispatcher|Handler|Gateway|Bridge|Connector|Validator|Parser|Serializer|Compiler|Resolver|Fetcher|Loader|Signer|Verifier|Hasher|Cipher|Mailer|Notifier|Scheduler|Tracker|Monitor|Tracer|Profiler|Meter|Collector|Exporter|Importer|Processor|Pipeline|Executor|Orchestrator|Controller|Coordinator)$/
+
+  const isExternalProviderProtocolSymbol = (sym: tsTypes.Symbol, ownerPkgName: string): boolean => {
+    if (ownerPkgName === spec.packageName) return false
+    const name = sym.getName()
+    if (NON_PROTOCOL_DATA_TYPE_RE.test(name)) return false
+    const decls = sym.declarations ?? []
+    const isIfaceOrClass = decls.some(
+      (d) => ts.isInterfaceDeclaration(d) || ts.isClassDeclaration(d),
+    )
+    if (!isIfaceOrClass) return false
+    let methodCount = 0
+    let totalMembers = 0
+    for (const d of decls) {
+      if (ts.isInterfaceDeclaration(d)) {
+        for (const m of d.members) {
+          totalMembers++
+          if (ts.isMethodSignature(m) || ts.isCallSignatureDeclaration(m)) {
+            methodCount++
+          }
+        }
+      } else if (ts.isClassDeclaration(d)) {
+        for (const m of d.members) {
+          totalMembers++
+          if (ts.isMethodDeclaration(m)) methodCount++
+        }
+      }
+    }
+    if (methodCount === 0) return false
+    return (
+      PROTOCOL_SERVICE_NAME_RE.test(name) || (totalMembers > 0 && methodCount / totalMembers >= 0.4)
+    )
+  }
+
+  const isPrimitiveOrLiteralLeafType = (type: tsTypes.Type, depth = 0): boolean => {
+    if (depth > 2) return false
+    const primitiveMask =
+      ts.TypeFlags.StringLike |
+      ts.TypeFlags.NumberLike |
+      ts.TypeFlags.BooleanLike |
+      ts.TypeFlags.BigIntLike |
+      ts.TypeFlags.Undefined |
+      ts.TypeFlags.Null |
+      ts.TypeFlags.Void |
+      ts.TypeFlags.Never |
+      ts.TypeFlags.Unknown |
+      ts.TypeFlags.Any
+    if ((type.flags & primitiveMask) !== 0) return true
+    if (type.isUnion()) {
+      return type.types.every((arm) => isPrimitiveOrLiteralLeafType(arm, depth + 1))
+    }
+    const symName = type.symbol?.getName()
+    if (symName === 'Array' || symName === 'ReadonlyArray') {
+      const args = checker.getTypeArguments(type as tsTypes.TypeReference)
+      return args.length === 1 && isPrimitiveOrLiteralLeafType(args[0]!, depth + 1)
+    }
+    if (type.symbol && isLiteralUnionOrEnumSymbol(resolveAliasSafe(ts, checker, type.symbol))) {
+      return true
+    }
+    return false
+  }
+
+  const isCompactRequiredLeafSymbol = (sym: tsTypes.Symbol): boolean => {
+    const decls = sym.declarations ?? []
+    if (!decls.some((d) => ts.isInterfaceDeclaration(d) || ts.isTypeAliasDeclaration(d))) {
+      return false
+    }
+    const symType = checker.getDeclaredTypeOfSymbol(sym)
+    const ps = checker.getPropertiesOfType(symType)
+    if (ps.length === 0 || ps.length > 4) return false
+    let hasRequired = false
+    for (const p of ps) {
+      if ((p.flags & ts.SymbolFlags.Optional) === 0) hasRequired = true
+      const pt = checker.getTypeOfSymbolAtLocation(p, entryFile)
+      if (!isPrimitiveOrLiteralLeafType(pt)) return false
+    }
+    return hasRequired
+  }
+
   const enqueueRef = (
     sym: tsTypes.Symbol,
     depth: number,
     expandChildren = true,
     allowOneHopPastDepth = false,
+    reason: RefFollowReason = referencesMode === 'transitive' ? 'transitive' : 'direct',
+    isInput = false,
+    importOnly = false,
   ): string | null => {
     const resolved = resolveAliasSafe(ts, checker, sym)
     if (rootTargets.has(resolved)) return null
@@ -6754,12 +7223,26 @@ function resolvePackageContractInternal(
     const isLeafUnion = isLiteralUnionOrEnumSymbol(resolved)
     const existing = visitedRefSymbols.get(resolved)
     if (existing) {
-      // Required edge arriving after an optional edge upgrades expansion so required info is never lost.
-      if (expandChildren && !existing.expandChildren && depth <= maxDepth) {
-        existing.expandChildren = true
+      const upgradedFromImport = existing.importOnly && !importOnly
+      const upgradedExpand = expandChildren && !existing.expandChildren && depth <= maxDepth
+      const upgradedInput = isInput && !existing.isInput && depth <= maxDepth
+      if (upgradedFromImport || upgradedExpand || upgradedInput) {
+        if (upgradedFromImport) existing.importOnly = false
+        if (upgradedExpand) existing.expandChildren = true
+        if (upgradedInput) existing.isInput = true
         existing.depth = Math.min(existing.depth, depth)
-        if (!expandedChildSymbols.has(resolved) && !FRAMEWORK_PLUMBING_TYPE_NAMES.has(name)) {
-          refQueue.push({ symbol: resolved, depth: existing.depth, expandChildren: true })
+        if (!FRAMEWORK_PLUMBING_TYPE_NAMES.has(name)) {
+          if (upgradedInput) expandedChildSymbols.delete(resolved)
+          if (upgradedFromImport || !expandedChildSymbols.has(resolved)) {
+            refQueue.push({
+              symbol: resolved,
+              depth: existing.depth,
+              expandChildren: existing.expandChildren,
+              reason,
+              isInput: existing.isInput,
+              importOnly: existing.importOnly,
+            })
+          }
         }
       }
       return name
@@ -6769,14 +7252,35 @@ function resolvePackageContractInternal(
     // so callers get complete union branches and valid literals on first read.
     const canBypassDepth = (isLeafUnion || allowOneHopPastDepth) && depth <= maxDepth + 1
     if (depth > maxDepth && !canBypassDepth) {
-      if (expandChildren) depthStoppedTypes.add(name)
+      if (
+        expandChildren &&
+        (referencesMode === 'transitive' ||
+          request.maxDepth !== undefined ||
+          reason === 'required_input' ||
+          reason === 'inheritance_or_alias')
+      ) {
+        depthStoppedTypes.add(name)
+      }
       return null
     }
-    const effectiveExpand = depth > maxDepth ? false : expandChildren
-    visitedRefSymbols.set(resolved, { depth, expandChildren: effectiveExpand })
+    const effectiveExpand = importOnly || depth > maxDepth ? false : expandChildren
+    visitedRefSymbols.set(resolved, {
+      depth,
+      expandChildren: effectiveExpand,
+      isInput,
+      importOnly,
+    })
+    const entry: RefQueueEntry = {
+      symbol: resolved,
+      depth,
+      expandChildren: effectiveExpand,
+      reason,
+      isInput,
+      ...(importOnly ? { importOnly: true } : {}),
+    }
     if (FRAMEWORK_PLUMBING_TYPE_NAMES.has(name)) {
-      plumbingRefQueue.push({ symbol: resolved, depth, expandChildren: false })
-    } else if (isCompactTypeAliasSymbol(resolved)) {
+      plumbingRefQueue.push({ ...entry, expandChildren: false })
+    } else if (!importOnly && isCompactTypeAliasSymbol(resolved)) {
       // Place compact direct type aliases, discriminated unions, and literal unions/enums ahead of
       // heavier object interfaces at the same depth so `maxReferencedTypes` never starves them.
       const insertAt = refQueue.findIndex(
@@ -6784,12 +7288,12 @@ function resolvePackageContractInternal(
           item.depth > depth || (item.depth === depth && !isCompactTypeAliasSymbol(item.symbol)),
       )
       if (insertAt === -1) {
-        refQueue.push({ symbol: resolved, depth, expandChildren: effectiveExpand })
+        refQueue.push(entry)
       } else {
-        refQueue.splice(insertAt, 0, { symbol: resolved, depth, expandChildren: effectiveExpand })
+        refQueue.splice(insertAt, 0, entry)
       }
     } else {
-      refQueue.push({ symbol: resolved, depth, expandChildren: effectiveExpand })
+      refQueue.push(entry)
     }
     return name
   }
@@ -6818,6 +7322,15 @@ function resolvePackageContractInternal(
       ? ownerPackageOfFile(primaryDecl.getSourceFile().fileName, packageRoots)
       : undefined
     const definedInPackage = ownerPkg && ownerPkg.root !== realPkgRoot ? ownerPkg.name : undefined
+    const symOwnerSubpath =
+      primaryDecl && ownerPkg && ownerPkg.root === realPkgRoot
+        ? primaryDecl.getSourceFile().fileName === entryFile.fileName
+          ? spec.subpath
+          : '.'
+        : '.'
+    const symSourceDigest = primaryDecl
+      ? sha256Text(primaryDecl.getSourceFile().getFullText()).slice(0, 16)
+      : undefined
     const notes = extractConciseNotes(ts, checker, target)
     if (notes.length === 0 && rawSym !== target) {
       notes.push(...extractConciseNotes(ts, checker, rawSym))
@@ -6831,6 +7344,8 @@ function resolvePackageContractInternal(
       declarations,
       ...(notes.length > 0 ? { notes } : {}),
       ...(definedInPackage ? { definedInPackage } : {}),
+      ownerSubpath: symOwnerSubpath,
+      ...(symSourceDigest ? { sourceDigest: symSourceDigest } : {}),
       ...(requestedSymbols ? { requested: true } : {}),
     }
 
@@ -6840,7 +7355,11 @@ function resolvePackageContractInternal(
       : checker.getTypeOfSymbolAtLocation(target, entryFile)
 
     const discoveredRefs: tsTypes.Symbol[] = []
+    const shallowLiteralRefs: tsTypes.Symbol[] = []
+    const inputRefs: tsTypes.Symbol[] = []
+    const inheritanceRefs: tsTypes.Symbol[] = []
     const optionalOnlyRefs: tsTypes.Symbol[] = []
+    const importOnlyRefs: tsTypes.Symbol[] = []
     const seenTypes = new Set<tsTypes.Type>()
     const seenOptionalTypes = new Set<tsTypes.Type>()
 
@@ -6944,22 +7463,39 @@ function resolvePackageContractInternal(
             }
             for (const prop of formatted.keptProps) {
               const pType = checker.getTypeOfSymbolAtLocation(prop, entryFile)
-              collectTypeReferences(
-                ts,
-                checker,
-                pType,
-                entryFile,
-                packageRoots,
-                discoveredRefs,
-                seenTypes,
-              )
+              const isOptProp = (prop.flags & ts.SymbolFlags.Optional) !== 0
+              if (
+                referencesMode !== 'transitive' &&
+                isOptProp &&
+                !collectLiteralUnionInfo(ts, pType).isDiscriminatedUnion
+              ) {
+                collectTypeReferences(
+                  ts,
+                  checker,
+                  pType,
+                  entryFile,
+                  packageRoots,
+                  optionalOnlyRefs,
+                  seenOptionalTypes,
+                )
+              } else {
+                collectTypeReferences(
+                  ts,
+                  checker,
+                  pType,
+                  entryFile,
+                  packageRoots,
+                  inputRefs,
+                  seenTypes,
+                )
+              }
             }
-            // Enqueue named `*Props` types with `expandChildren = true` so full Molecule
+            // Enqueue named `*Props` types with `inheritance_or_alias` so full Molecule
             // inheritance chains (`ReactFormProps -> FormProps -> BaseProps -> ElementProps`)
             // resolve completely in one pass.
-            for (const refSym of propsTypeRefs) discoveredRefs.push(refSym)
+            for (const refSym of propsTypeRefs) inheritanceRefs.push(refSym)
           } else {
-            for (const refSym of propsTypeRefs) discoveredRefs.push(refSym)
+            for (const refSym of propsTypeRefs) inheritanceRefs.push(refSym)
           }
         }
       }
@@ -7008,9 +7544,11 @@ function resolvePackageContractInternal(
       }
 
       if (kind === 'hook') {
-        discoveredRefs.push(...returnRefs, ...paramRefs)
+        discoveredRefs.push(...returnRefs)
+        inputRefs.push(...paramRefs)
       } else {
-        discoveredRefs.push(...paramRefs, ...returnRefs)
+        inputRefs.push(...paramRefs)
+        discoveredRefs.push(...returnRefs)
       }
 
       if (requestedMembers && memberTargetTypes.length > 0) {
@@ -7109,7 +7647,9 @@ function resolvePackageContractInternal(
             unresolvedTypes,
           )
           const optOnlySet = new Set(optionalOnlyRefs.map((s) => resolveAliasSafe(ts, checker, s)))
-          const reqSet = new Set(discoveredRefs.map((s) => resolveAliasSafe(ts, checker, s)))
+          const reqSet = new Set(
+            [...discoveredRefs, ...inputRefs].map((s) => resolveAliasSafe(ts, checker, s)),
+          )
           for (const refSym of astRefs) {
             const resolved = resolveAliasSafe(ts, checker, refSym)
             if (optOnlySet.has(resolved) && !reqSet.has(resolved)) continue
@@ -7207,13 +7747,15 @@ function resolvePackageContractInternal(
             try {
               const baseTypes = checker.getBaseTypes(symType as tsTypes.InterfaceType)
               for (const base of baseTypes) {
+                const baseAliasName = base.aliasSymbol?.getName()
+                if (baseAliasName === 'Pick' || baseAliasName === 'Omit') continue
                 collectTypeReferences(
                   ts,
                   checker,
                   base,
                   entryFile,
                   packageRoots,
-                  discoveredRefs,
+                  inheritanceRefs,
                   seenTypes,
                 )
               }
@@ -7221,40 +7763,223 @@ function resolvePackageContractInternal(
               // Non-interface object types have no base types.
             }
           }
+          collectPickedHeritageTargets(target.declarations, inheritanceRefs)
+          const isLargeMethodRoot =
+            referencesMode !== 'transitive' && isLargeMethodInterfaceSymbol(target, symType)
+          const isOptionsLikeRoot = OPTIONS_LIKE_TYPE_NAME_RE.test(exportName)
+          const skippedRootOptCallbackSyms = new Set<tsTypes.Symbol>()
           for (const prop of props) {
             const pType = checker.getTypeOfSymbolAtLocation(prop, entryFile)
+            const isOpt = (prop.flags & ts.SymbolFlags.Optional) !== 0
+            if (isLargeMethodRoot) {
+              // Retain the full declaration of large method-bearing interfaces (e.g.
+              // `UIClassMapPrimitives`) and keep only directly referenced literal token unions /
+              // enums by default rather than expanding 70+ unrelated nested option objects.
+              const propRefsTmp: tsTypes.Symbol[] = []
+              collectTypeReferences(
+                ts,
+                checker,
+                pType,
+                entryFile,
+                packageRoots,
+                propRefsTmp,
+                new Set<tsTypes.Type>(),
+              )
+              for (const pr of propRefsTmp) {
+                const resolvedPr = resolveAliasSafe(ts, checker, pr)
+                if (isLiteralUnionOrEnumSymbol(resolvedPr)) {
+                  shallowLiteralRefs.push(resolvedPr)
+                }
+              }
+              continue
+            }
+            if (referencesMode !== 'transitive' && isOpt) {
+              const propName = prop.getName()
+              const isCallbackProp =
+                (isOptionsLikeRoot ||
+                  /^(?:hooks?|callbacks?|handlers?|listeners?|on[A-Z]|before[A-Z]|after[A-Z])/.test(
+                    propName,
+                  )) &&
+                isCallbackOrHooksType(pType)
+              if (isCallbackProp) {
+                const tmpCb: tsTypes.Symbol[] = []
+                collectTypeReferences(
+                  ts,
+                  checker,
+                  pType,
+                  entryFile,
+                  packageRoots,
+                  tmpCb,
+                  new Set<tsTypes.Type>(),
+                )
+                for (const s of tmpCb)
+                  skippedRootOptCallbackSyms.add(resolveAliasSafe(ts, checker, s))
+                continue
+              }
+              if (!collectLiteralUnionInfo(ts, pType).isDiscriminatedUnion) {
+                const optPropSyms: tsTypes.Symbol[] = []
+                collectTypeReferences(
+                  ts,
+                  checker,
+                  pType,
+                  entryFile,
+                  packageRoots,
+                  optPropSyms,
+                  seenOptionalTypes,
+                )
+                for (const os of optPropSyms) {
+                  const rOs = resolveAliasSafe(ts, checker, os)
+                  const osDecl = rOs.declarations?.[0]
+                  const osOwner = osDecl
+                    ? (ownerPackageOfFile(osDecl.getSourceFile().fileName, packageRoots)?.name ??
+                      spec.packageName)
+                    : spec.packageName
+                  if (isExternalProviderProtocolSymbol(rOs, osOwner)) {
+                    importOnlyRefs.push(rOs)
+                  } else if (isLiteralUnionOrEnumSymbol(rOs)) {
+                    discoveredRefs.push(rOs)
+                  } else {
+                    optionalOnlyRefs.push(rOs)
+                  }
+                }
+                continue
+              }
+            }
             collectTypeReferences(
               ts,
               checker,
               pType,
               entryFile,
               packageRoots,
-              discoveredRefs,
+              isOptionsLikeRoot && !isOpt ? inputRefs : discoveredRefs,
               seenTypes,
             )
           }
-          if (target.declarations) {
+          if (target.declarations && !isLargeMethodRoot) {
+            const astTypeRefs: tsTypes.Symbol[] = []
             collectAstTypeRefsAndUnresolved(
               ts,
               checker,
               target.declarations,
               packageRoots,
-              discoveredRefs,
+              astTypeRefs,
               unresolvedTypes,
             )
+            const optSet = new Set(
+              [...optionalOnlyRefs, ...importOnlyRefs].map((s) => resolveAliasSafe(ts, checker, s)),
+            )
+            const reqSet = new Set(
+              [...discoveredRefs, ...inputRefs, ...inheritanceRefs].map((s) =>
+                resolveAliasSafe(ts, checker, s),
+              ),
+            )
+            for (const astRef of astTypeRefs) {
+              const resolvedAst = resolveAliasSafe(ts, checker, astRef)
+              if (skippedRootOptCallbackSyms.has(resolvedAst)) continue
+              if (optSet.has(resolvedAst) && !reqSet.has(resolvedAst)) continue
+              if (kind === 'type' || kind === 'class') {
+                inheritanceRefs.push(astRef)
+              } else {
+                discoveredRefs.push(astRef)
+              }
+            }
           }
         }
       }
     }
 
     const directRefNames: string[] = []
-    for (const refSym of discoveredRefs) {
-      const refName = enqueueRef(refSym, 1, true)
+    const isRequestedMembersScope = Boolean(requestedMembers && requestedMembers.length > 0)
+    const enqueueDirect = (
+      refSym: tsTypes.Symbol,
+      expandChildren: boolean,
+      reason: RefFollowReason,
+      isInputFlag: boolean,
+      importOnlyFlag = false,
+    ): void => {
+      const resolved = resolveAliasSafe(ts, checker, refSym)
+      const rDecl = resolved.declarations?.[0]
+      const rOwnerPkg = rDecl
+        ? (ownerPackageOfFile(rDecl.getSourceFile().fileName, packageRoots)?.name ??
+          spec.packageName)
+        : spec.packageName
+      if (
+        referencesMode !== 'transitive' &&
+        isRequestedMembersScope &&
+        isLargeMethodInterfaceSymbol(resolved, checker.getDeclaredTypeOfSymbol(resolved))
+      ) {
+        return
+      }
+      if (
+        referencesMode !== 'transitive' &&
+        isExternalProviderProtocolSymbol(resolved, rOwnerPkg)
+      ) {
+        const isImplementedCore =
+          Boolean(request.wiring?.implements) && request.wiring!.implements === rOwnerPkg
+        if (importOnlyFlag || (!isImplementedCore && reason !== 'inheritance_or_alias')) {
+          const refName = enqueueRef(resolved, 1, false, false, reason, false, true)
+          if (refName && !directRefNames.includes(refName)) directRefNames.push(refName)
+          return
+        }
+        // Core interface implemented by this package (e.g. `AIProvider` in `api-ai-deepseek`):
+        // include its compact depth-1 signature without expanding nested protocol wire types.
+        const refName = enqueueRef(resolved, 1, false, false, reason, false, false)
+        if (refName && !directRefNames.includes(refName)) directRefNames.push(refName)
+        return
+      }
+      const refName = enqueueRef(
+        resolved,
+        1,
+        expandChildren,
+        false,
+        reason,
+        isInputFlag,
+        importOnlyFlag,
+      )
       if (refName && !directRefNames.includes(refName)) directRefNames.push(refName)
     }
+
+    for (const refSym of inheritanceRefs) {
+      enqueueDirect(
+        refSym,
+        true,
+        'inheritance_or_alias',
+        kind === 'component' || kind === 'interface',
+      )
+    }
+    for (const refSym of inputRefs) {
+      enqueueDirect(
+        refSym,
+        true,
+        isRequestedMembersScope ? 'explicit_member' : 'required_input',
+        true,
+      )
+    }
+    for (const refSym of shallowLiteralRefs) {
+      enqueueDirect(refSym, false, 'literal_union', false)
+    }
+    for (const refSym of discoveredRefs) {
+      enqueueDirect(
+        refSym,
+        true,
+        isRequestedMembersScope
+          ? 'explicit_member'
+          : isDiscriminatedUnionAliasSymbol(resolveAliasSafe(ts, checker, refSym))
+            ? 'discriminated_arm'
+            : 'direct',
+        false,
+      )
+    }
     for (const refSym of optionalOnlyRefs) {
-      const refName = enqueueRef(refSym, 1, false)
-      if (refName && !directRefNames.includes(refName)) directRefNames.push(refName)
+      enqueueDirect(
+        refSym,
+        referencesMode === 'transitive',
+        referencesMode === 'transitive' ? 'transitive' : 'direct',
+        false,
+      )
+    }
+    for (const refSym of importOnlyRefs) {
+      enqueueDirect(refSym, false, 'direct', false, true)
     }
     symEntry.directReferencedTypes = directRefNames
     symbols.push(symEntry)
@@ -7291,10 +8016,10 @@ function resolvePackageContractInternal(
     }
   }
 
-  // BFS transitive type-following (depth 1 -> maxDepth, bounded by maxReferencedTypes).
+  // BFS semantically bounded type-following (depth 1 -> maxDepth, bounded by maxReferencedTypes).
   // Process all domain types before framework plumbing types so plumbing never steals domain slots.
   const referencedTypes: ContractReferencedType[] = []
-  const emittedRefSymbols = new Set<tsTypes.Symbol>()
+  const emittedRefIndexBySymbol = new Map<tsTypes.Symbol, number>()
   const cappedTypes: string[] = []
 
   while (refQueue.length > 0 || plumbingRefQueue.length > 0) {
@@ -7304,87 +8029,182 @@ function resolvePackageContractInternal(
     const refName = refSym.getName()
     const decl = refSym.declarations?.[0]
     if (!decl) continue
-    const alreadyEmitted = emittedRefSymbols.has(refSym)
-    if (!alreadyEmitted) {
-      if (referencedTypes.length >= maxReferencedTypes) {
+    const refOwner = ownerPackageOfFile(decl.getSourceFile().fileName, packageRoots)
+    const refPackageName = refOwner?.name ?? spec.packageName
+    const refSubpath =
+      refOwner && refOwner.root === realPkgRoot
+        ? decl.getSourceFile().fileName === entryFile.fileName
+          ? spec.subpath
+          : '.'
+        : '.'
+    const refVersion = refOwner?.version ?? (refOwner?.root === realPkgRoot ? version : undefined)
+    const refSourceDigest = sha256Text(decl.getSourceFile().getFullText()).slice(0, 16)
+    const existingIdx = emittedRefIndexBySymbol.get(refSym)
+    const upgradingFromImport =
+      existingIdx !== undefined &&
+      Boolean(referencedTypes[existingIdx]?.importOnly) &&
+      !next.importOnly
+    if (existingIdx === undefined || upgradingFromImport) {
+      if (existingIdx === undefined && referencedTypes.length >= maxReferencedTypes) {
         cappedTypes.push(refName)
         continue
       }
-      emittedRefSymbols.add(refSym)
-      const refOwner = ownerPackageOfFile(decl.getSourceFile().fileName, packageRoots)
-      const refPackageName = refOwner?.name ?? spec.packageName
-
-      const refType = checker.getDeclaredTypeOfSymbol(refSym)
-      const props = checker.getPropertiesOfType(refType)
-      const hasIndexedAccessInDecl = refSym.declarations?.some((d) =>
-        /\[\s*['"][^'"]+['"]\s*\]/.test(d.getText()),
-      )
-
-      let printedDecl: string
-      let omittedMembers: string[] | undefined
-      let omittedMemberCount: number | undefined
-
-      // If this referenced type uses indexed access (e.g. `I18nProvider['formatDate']`)
-      // OR is a mapped/utility alias, render its concrete checker-resolved members cleanly;
-      // otherwise emit the complete declaration verbatim without artificial truncation.
-      const isIface = refSym.declarations?.some((d) => ts.isInterfaceDeclaration(d)) ?? false
-      if (
-        (isIface && hasIndexedAccessInDecl) ||
-        (isExpandableTypeAlias(ts, refSym) && props.length > 0)
-      ) {
-        const formatted = formatObjectMembersDeclaration(ts, checker, refName, props, entryFile, {
-          filterDomBoilerplate: true,
-        })
-        printedDecl = formatted.declaration
-        if (formatted.omittedMemberCount > 0) {
-          omittedMembers = formatted.omittedMembers
-          omittedMemberCount = formatted.omittedMemberCount
+      let nextRecord: ContractReferencedType
+      if (next.importOnly) {
+        nextRecord = {
+          name: refName,
+          packageName: refPackageName,
+          subpath: refSubpath,
+          ...(refVersion ? { version: refVersion } : {}),
+          sourceDigest: refSourceDigest,
+          declaration: '',
+          depth: next.depth,
+          importOnly: true,
         }
       } else {
-        const rawPrinted = printSymbolDeclarations(ts, checker, refName, refSym, entryFile)
-        printedDecl = rawPrinted.declarations.join('\n')
-      }
+        const refType = checker.getDeclaredTypeOfSymbol(refSym)
+        const props = checker.getPropertiesOfType(refType)
+        const hasIndexedAccessInDecl = refSym.declarations?.some((d) =>
+          /\[\s*['"][^'"]+['"]\s*\]/.test(d.getText()),
+        )
 
-      const refNote = extractConciseNotes(ts, checker, refSym)[0]
-      referencedTypes.push({
-        name: refName,
-        packageName: refPackageName,
-        declaration: printedDecl,
-        depth: next.depth,
-        ...(omittedMemberCount ? { omittedMembers, omittedMemberCount } : {}),
-        ...(refNote ? { note: refNote } : {}),
-      })
+        let printedDecl: string
+        let omittedMembers: string[] | undefined
+        let omittedMemberCount: number | undefined
+
+        // If this referenced type uses indexed access (e.g. `I18nProvider['formatDate']`)
+        // OR is a mapped/utility alias, render its concrete checker-resolved members cleanly;
+        // otherwise emit the complete comment-free declaration verbatim.
+        const isIface = refSym.declarations?.some((d) => ts.isInterfaceDeclaration(d)) ?? false
+        if (
+          (isIface && hasIndexedAccessInDecl) ||
+          (isExpandableTypeAlias(ts, refSym) && props.length > 0)
+        ) {
+          const formatted = formatObjectMembersDeclaration(ts, checker, refName, props, entryFile, {
+            filterDomBoilerplate: true,
+          })
+          printedDecl = formatted.declaration
+          if (formatted.omittedMemberCount > 0) {
+            omittedMembers = formatted.omittedMembers
+            omittedMemberCount = formatted.omittedMemberCount
+          }
+        } else {
+          const rawPrinted = printSymbolDeclarations(ts, checker, refName, refSym, entryFile)
+          printedDecl = rawPrinted.declarations.join('\n')
+        }
+
+        const refNote = extractConciseNotes(ts, checker, refSym)[0]
+        nextRecord = {
+          name: refName,
+          packageName: refPackageName,
+          subpath: refSubpath,
+          ...(refVersion ? { version: refVersion } : {}),
+          sourceDigest: refSourceDigest,
+          declaration: printedDecl,
+          depth: next.depth,
+          ...(omittedMemberCount ? { omittedMembers, omittedMemberCount } : {}),
+          ...(refNote ? { note: refNote } : {}),
+        }
+      }
+      if (existingIdx !== undefined) {
+        referencedTypes[existingIdx] = nextRecord
+      } else {
+        emittedRefIndexBySymbol.set(refSym, referencedTypes.length)
+        referencedTypes.push(nextRecord)
+      }
     }
 
-    // Do not transitively expand children of deprioritized framework plumbing types.
-    // On optional-only parameter/config edges (`expandChildren === false`), still surface
-    // referenced leaf literal unions / enums (e.g. `format?: OutputFormat` or `icon?: IconName`).
-    if (isPlumbing || expandedChildSymbols.has(refSym)) continue
+    // Do not transitively expand children of deprioritized framework plumbing types, import-only
+    // external provider references, or external provider protocols in default mode.
+    if (isPlumbing || next.importOnly || expandedChildSymbols.has(refSym)) continue
+    if (
+      referencesMode !== 'transitive' &&
+      isExternalProviderProtocolSymbol(refSym, refPackageName)
+    ) {
+      continue
+    }
+
+    const refType = checker.getDeclaredTypeOfSymbol(refSym)
+    const props = checker.getPropertiesOfType(refType)
+
     if (!next.expandChildren) {
-      const optType = checker.getDeclaredTypeOfSymbol(refSym)
+      // Even on depth-1 non-expanding edges, surface directly referenced literal unions/enums
+      // and `extends` bases so valid literals and inherited members are never lost.
       const optLeafRefs: tsTypes.Symbol[] = []
       const optLeafSeen = new Set<tsTypes.Type>()
-      for (const prop of checker.getPropertiesOfType(optType)) {
+      if ((refType.flags & ts.TypeFlags.Object) !== 0) {
+        try {
+          for (const base of checker.getBaseTypes(refType as tsTypes.InterfaceType)) {
+            const baseAliasName = base.aliasSymbol?.getName()
+            if (baseAliasName === 'Pick' || baseAliasName === 'Omit') continue
+            const baseRefs: tsTypes.Symbol[] = []
+            collectTypeReferences(
+              ts,
+              checker,
+              base,
+              entryFile,
+              packageRoots,
+              baseRefs,
+              new Set<tsTypes.Type>(),
+            )
+            for (const b of baseRefs) {
+              enqueueRef(b, next.depth + 1, true, false, 'inheritance_or_alias', next.isInput)
+            }
+          }
+        } catch (_error) {
+          // Non-interface type.
+        }
+      }
+      const pickedBases: tsTypes.Symbol[] = []
+      collectPickedHeritageTargets(refSym.declarations, pickedBases)
+      for (const pb of pickedBases) {
+        enqueueRef(pb, next.depth + 1, true, false, 'inheritance_or_alias', next.isInput)
+      }
+      for (const prop of props) {
         const pType = checker.getTypeOfSymbolAtLocation(prop, entryFile)
         if (!collectLiteralUnionInfo(ts, pType).isDiscriminatedUnion) continue
         collectTypeReferences(ts, checker, pType, entryFile, packageRoots, optLeafRefs, optLeafSeen)
       }
+      if (refSym.declarations) {
+        const astOptRefs: tsTypes.Symbol[] = []
+        collectAstTypeRefsAndUnresolved(
+          ts,
+          checker,
+          refSym.declarations,
+          packageRoots,
+          astOptRefs,
+          unresolvedTypes,
+        )
+        for (const a of astOptRefs) {
+          const resolvedA = resolveAliasSafe(ts, checker, a)
+          if (isLiteralUnionOrEnumSymbol(resolvedA)) optLeafRefs.push(resolvedA)
+        }
+      }
       for (const leaf of optLeafRefs) {
         const resolvedLeaf = resolveAliasSafe(ts, checker, leaf)
         if (isLiteralUnionOrEnumSymbol(resolvedLeaf)) {
-          enqueueRef(resolvedLeaf, next.depth + 1, false)
+          enqueueRef(resolvedLeaf, next.depth + 1, false, true, 'literal_union', false)
         }
       }
       continue
     }
     expandedChildSymbols.add(refSym)
 
-    const refType = checker.getDeclaredTypeOfSymbol(refSym)
-    const props = checker.getPropertiesOfType(refType)
     const isDiscriminatedAlias = isDiscriminatedUnionAliasSymbol(refSym)
+    const isCallbackAlias = isCallbackAliasSymbol(refSym)
+    const isAliasDecl =
+      !isCallbackAlias && Boolean(refSym.declarations?.some((d) => ts.isTypeAliasDeclaration(d)))
 
-    // Queue next-depth references (base types, properties, type alias targets).
-    // Optional callback/hook graph properties (e.g. `hooks?: UserResourceHooks`) stay compact by type identity.
+    // Queue next-depth references according to follow-reason policy:
+    //   - `references: "transitive"`: full reachable graph (up to maxDepth)
+    //   - `references: "default"`: follow ONLY:
+    //       1. Inheritance (`extends` bases) & non-callback alias targets (`inheritance_or_alias`)
+    //       2. Discriminated union arms (`discriminated_arm`)
+    //       3. Literal unions & enums (`literal_union`)
+    //       4. Required construction inputs (`required_input`) on input types, compact required
+    //          leaves on targeted depth-1 inputs or depth-1 results, and import-only pointers
+    //          for optional external provider protocols (`aiProvider?: AIProvider`).
+    const baseChildRefs: tsTypes.Symbol[] = []
     const requiredChildRefs: tsTypes.Symbol[] = []
     const optionalChildRefs: tsTypes.Symbol[] = []
     const skippedHookChildRefs = new Set<tsTypes.Symbol>()
@@ -7394,13 +8214,15 @@ function resolvePackageContractInternal(
     if ((refType.flags & ts.TypeFlags.Object) !== 0) {
       try {
         for (const base of checker.getBaseTypes(refType as tsTypes.InterfaceType)) {
+          const baseAliasName = base.aliasSymbol?.getName()
+          if (baseAliasName === 'Pick' || baseAliasName === 'Omit') continue
           collectTypeReferences(
             ts,
             checker,
             base,
             entryFile,
             packageRoots,
-            requiredChildRefs,
+            baseChildRefs,
             childSeen,
           )
         }
@@ -7408,7 +8230,8 @@ function resolvePackageContractInternal(
         // Not an interface/class with base types.
       }
     }
-    if (props.length > 0) {
+    collectPickedHeritageTargets(refSym.declarations, baseChildRefs)
+    if (props.length > 0 && !isDiscriminatedAlias) {
       for (const prop of props) {
         const pType = checker.getTypeOfSymbolAtLocation(prop, entryFile)
         const isOpt = (prop.flags & ts.SymbolFlags.Optional) !== 0
@@ -7475,18 +8298,115 @@ function resolvePackageContractInternal(
         unresolvedTypes,
       )
       const optChildSet = new Set(optionalChildRefs.map((s) => resolveAliasSafe(ts, checker, s)))
-      const reqChildSet = new Set(requiredChildRefs.map((s) => resolveAliasSafe(ts, checker, s)))
+      const reqChildSet = new Set(
+        [...baseChildRefs, ...requiredChildRefs].map((s) => resolveAliasSafe(ts, checker, s)),
+      )
       for (const child of astChildRefs) {
         const resolved = resolveAliasSafe(ts, checker, child)
         if (skippedHookChildRefs.has(resolved)) continue
         if (optChildSet.has(resolved) && !reqChildSet.has(resolved)) continue
-        requiredChildRefs.push(child)
+        if (isAliasDecl || isDiscriminatedAlias) {
+          requiredChildRefs.push(child)
+        } else if (referencesMode === 'transitive') {
+          requiredChildRefs.push(child)
+        } else if (isLiteralUnionOrEnumSymbol(resolved)) {
+          // TypeScript often distributes `MyLiteralUnion | undefined` on optional properties,
+          // erasing `aliasSymbol`; preserve the named literal union from AST references.
+          requiredChildRefs.push(child)
+        } else if (next.depth === 1 && isDiscriminatedUnionAliasSymbol(resolved)) {
+          // Catch generic defaults like `TEntry extends PublishedSummary = PublishedSummary`.
+          requiredChildRefs.push(child)
+        }
       }
     }
-    for (const child of requiredChildRefs) {
-      enqueueRef(child, next.depth + 1, true, isDiscriminatedAlias)
+
+    // 1. Always follow `extends` base interfaces (`inheritance_or_alias`).
+    for (const baseSym of baseChildRefs) {
+      enqueueRef(baseSym, next.depth + 1, true, false, 'inheritance_or_alias', next.isInput)
     }
-    for (const child of optionalChildRefs) enqueueRef(child, next.depth + 1, true)
+
+    if (referencesMode === 'transitive') {
+      for (const child of requiredChildRefs) {
+        enqueueRef(child, next.depth + 1, true, isDiscriminatedAlias, 'transitive', next.isInput)
+      }
+      for (const child of optionalChildRefs) {
+        enqueueRef(child, next.depth + 1, true, false, 'transitive', false)
+      }
+      continue
+    }
+
+    // 2. Default semantic mode: evaluate each required and optional child by follow-reason.
+    for (const child of requiredChildRefs) {
+      const resolvedChild = resolveAliasSafe(ts, checker, child)
+      const childDecl = resolvedChild.declarations?.[0]
+      const childOwnerPkg = childDecl
+        ? (ownerPackageOfFile(childDecl.getSourceFile().fileName, packageRoots)?.name ??
+          spec.packageName)
+        : spec.packageName
+
+      if (isLiteralUnionOrEnumSymbol(resolvedChild)) {
+        enqueueRef(resolvedChild, next.depth + 1, true, true, 'literal_union', false)
+        continue
+      }
+      if (isDiscriminatedAlias) {
+        // Discriminated union arms: expand their inheritance + literal unions, not arbitrary sub-trees.
+        enqueueRef(resolvedChild, next.depth + 1, true, true, 'discriminated_arm', next.isInput)
+        continue
+      }
+      if (isAliasDecl) {
+        enqueueRef(resolvedChild, next.depth + 1, true, false, 'inheritance_or_alias', next.isInput)
+        continue
+      }
+      if (isExternalProviderProtocolSymbol(resolvedChild, childOwnerPkg)) {
+        enqueueRef(resolvedChild, next.depth + 1, false, false, 'direct', false, true)
+        continue
+      }
+      if (isDiscriminatedUnionAliasSymbol(resolvedChild)) {
+        enqueueRef(resolvedChild, next.depth + 1, true, true, 'discriminated_arm', false)
+        continue
+      }
+      if (next.isInput) {
+        // Required construction input on an input/options/props type: follow until usable!
+        enqueueRef(resolvedChild, next.depth + 1, true, false, 'required_input', true)
+        continue
+      }
+      // On a depth-1 result type, follow compact all-primitive/literal leaf value objects
+      // (such as `MoneyAmount`) without dragging deep multi-level result trees.
+      if (next.depth === 1 && isCompactRequiredLeafSymbol(resolvedChild)) {
+        enqueueRef(resolvedChild, next.depth + 1, false, false, 'required_input', false)
+      }
+    }
+
+    for (const child of optionalChildRefs) {
+      const resolvedChild = resolveAliasSafe(ts, checker, child)
+      const childDecl = resolvedChild.declarations?.[0]
+      const childOwnerPkg = childDecl
+        ? (ownerPackageOfFile(childDecl.getSourceFile().fileName, packageRoots)?.name ??
+          spec.packageName)
+        : spec.packageName
+
+      if (isLiteralUnionOrEnumSymbol(resolvedChild)) {
+        enqueueRef(resolvedChild, next.depth + 1, false, true, 'literal_union', false)
+        continue
+      }
+      if (isExternalProviderProtocolSymbol(resolvedChild, childOwnerPkg)) {
+        // Optional external provider protocol (e.g. `LlmSummarizationConfig.aiProvider?: AIProvider`):
+        // emit import reference only so callers see the owning package without wire-protocol bloat.
+        enqueueRef(resolvedChild, next.depth + 1, false, false, 'direct', false, true)
+        continue
+      }
+      // On an explicitly targeted symbol's depth-1 options type, expand compact required-field leaf
+      // shapes (such as `ListRouteAuth { status: ...; redirectTo: string }`) without dragging
+      // large optional configuration subtrees.
+      if (
+        requestedSymbols &&
+        next.depth === 1 &&
+        next.isInput &&
+        isCompactRequiredLeafSymbol(resolvedChild)
+      ) {
+        enqueueRef(resolvedChild, next.depth + 1, false, false, 'required_input', false)
+      }
+    }
   }
 
   // Enrich any `missing_member` diagnostic when the queried name matches a literal arm in a
@@ -7576,30 +8496,61 @@ function resolvePackageContractInternal(
           exportMap,
         )
       : undefined
-  const installedBehaviorNotes = extractInstalledBehaviorNotes(
+  const hasOnlyTypeReplacements =
+    finalSymbols.length === 0 &&
+    diagnostics.some((d) => d.code === 'missing_symbol' && d.replacement) &&
+    diagnostics
+      .filter((d) => d.code === 'missing_symbol' && d.replacement)
+      .every(
+        (d) =>
+          d.replacement!.kind === 'interface' ||
+          d.replacement!.kind === 'type' ||
+          d.replacement!.kind === 'enum',
+      )
+  const isTypeOnlyTargetedEarly = Boolean(
+    requestedSymbols?.length &&
+    ((finalSymbols.length > 0 &&
+      finalSymbols.every(
+        (s) => s.kind === 'interface' || s.kind === 'type' || s.kind === 'enum',
+      )) ||
+      hasOnlyTypeReplacements),
+  )
+  const installedBehaviorRes = extractInstalledBehaviorNotes(
     entryFile.getFullText(),
     installedReadme?.text ?? null,
     resourceHttpSummary,
     spec.subpath,
     [...new Set([...finalSymbols.map((s) => s.name), ...allExports])],
     subpathContractMeta.guarantees,
+    { skipFallbackProse: isTypeOnlyTargetedEarly },
   )
-  // Extract symbol-specific behavioral defaults, outputs, and error contracts from the resolved
-  // declarations' JSDoc so targeted reads put requested-symbol runtime semantics FIRST ahead of
-  // generic module prose.
+  const installedBehaviorNotes = installedBehaviorRes.notes
+  const hasAuthoredGuarantees = installedBehaviorRes.hasAuthoredGuarantees
+  // Extract symbol-specific behavioral defaults, outputs, error contracts, and consequential
+  // option-property semantics separately from comment-stripped declarations, deduplicated by
+  // complete normalized text + owning symbol/member identity (never a fixed-prefix slice).
+  // When the package already authored explicit `Behavioral Guarantees` / `Key Contracts`, keep
+  // only high-severity property rules (HTTP statuses, allowlists, throws, precedence, mutual
+  // exclusion, discriminated-union variant definitions) instead of repeating every option default.
   const symbolBehaviorNotes: string[] = []
-  const seenSymNoteKey = new Set<string>()
-  const pushSymBehavior = (raw: string): void => {
+  const highSeverityPropNotes: string[] = []
+  const standardPropNotes: string[] = []
+  const seenSymExact = new Set<string>()
+  const seenSymBody = new Set<string>()
+  const pushToList = (targetList: string[], raw: string, ownerIdentity?: string): void => {
     const clean = stripEmDashes(raw.replace(/\s+/g, ' ').trim())
     if (!clean) return
-    const key = clean.toLowerCase().slice(0, 72)
-    if (seenSymNoteKey.has(key)) return
-    seenSymNoteKey.add(key)
-    symbolBehaviorNotes.push(clean)
+    const { exactKey, bodyKey } = canonicalBehaviorDedupKeys(clean, ownerIdentity)
+    if (seenSymExact.has(exactKey) || seenSymBody.has(bodyKey)) return
+    seenSymExact.add(exactKey)
+    seenSymBody.add(bodyKey)
+    targetList.push(clean)
   }
   const symbolsForNotes = requestedSymbols?.length
     ? finalSymbols.filter((s) => s.requested)
-    : finalSymbols.slice(0, 4)
+    : hasAuthoredGuarantees
+      ? []
+      : finalSymbols.slice(0, 4)
   for (const symContract of symbolsForNotes) {
     const rawSym = exportMap.get(symContract.name)
     if (!rawSym) continue
@@ -7612,42 +8563,196 @@ function resolvePackageContractInternal(
       if (node && ts.isStatement(node)) {
         const declSf = node.getSourceFile()
         for (const snippet of extractDeclBehaviorSnippets(declSf, node, symContract.name)) {
-          pushSymBehavior(snippet)
+          pushToList(symbolBehaviorNotes, snippet, symContract.name)
+        }
+      }
+      if (ts.isInterfaceDeclaration(decl)) {
+        for (const propNote of extractInterfacePropertyBehaviorNotes(
+          ts,
+          checker,
+          decl,
+          symContract.name,
+          entryFile,
+          hasAuthoredGuarantees,
+        )) {
+          const targetBucket = HIGH_SEVERITY_PROPERTY_BEHAVIOR_RE.test(propNote)
+            ? highSeverityPropNotes
+            : standardPropNotes
+          pushToList(targetBucket, propNote)
         }
       }
     }
   }
+  // Preserve high-severity option-property contracts (e.g. `allowedResourceTypes` 400 vs 404,
+  // discriminated-union variant behavior `'follow'` vs `'tap'`) from depth-1 referenced options
+  // interfaces once, separately from their comment-stripped TS declarations.
+  const collectedRefPropTypes = new Set<string>()
+  for (const [refSym, idx] of emittedRefIndexBySymbol) {
+    const refEntry = referencedTypes[idx]
+    if (!refEntry || refEntry.importOnly || refEntry.depth > 1) continue
+    if (collectedRefPropTypes.has(refEntry.name)) continue
+    collectedRefPropTypes.add(refEntry.name)
+    for (const decl of refSym.declarations ?? []) {
+      if (!ts.isInterfaceDeclaration(decl)) continue
+      for (const propNote of extractInterfacePropertyBehaviorNotes(
+        ts,
+        checker,
+        decl,
+        refEntry.name,
+        entryFile,
+        hasAuthoredGuarantees,
+      )) {
+        const targetBucket = HIGH_SEVERITY_PROPERTY_BEHAVIOR_RE.test(propNote)
+          ? highSeverityPropNotes
+          : standardPropNotes
+        pushToList(targetBucket, propNote)
+      }
+    }
+  }
+
   let behaviorNotes: string[]
   if (requestedSymbols?.length) {
-    const requestedLower = requestedSymbols.map((s) => s.toLowerCase()).filter((s) => s.length >= 3)
+    const hasResolvedTargets = finalSymbols.length > 0
+    const relatedNames = new Set<string>([
+      ...requestedSymbols,
+      ...finalSymbols.map((s) => s.name),
+      ...finalSymbols.flatMap((s) => s.directReferencedTypes ?? []),
+      ...referencedTypes.filter((r) => r.depth <= 1).map((r) => r.name),
+    ])
+    const relatedPropertyNames = new Set<string>()
+    for (const symContract of finalSymbols) {
+      const rawSym = exportMap.get(symContract.name)
+      if (!rawSym) continue
+      const t = resolveAliasSafe(ts, checker, rawSym)
+      const st = symContract.typeOnly
+        ? checker.getDeclaredTypeOfSymbol(t)
+        : checker.getTypeOfSymbolAtLocation(t, entryFile)
+      for (const p of checker.getPropertiesOfType(st).slice(0, 32)) {
+        const pn = p.getName()
+        if (pn.length >= 4) relatedPropertyNames.add(pn)
+      }
+    }
+    const relatedLower = [...relatedNames, ...relatedPropertyNames]
+      .map((s) => s.toLowerCase())
+      .filter((s) => s.length >= 4)
+    const otherExportTokens = new Set<string>()
+    for (const name of allExports) {
+      if (name.length >= 4 && !relatedNames.has(name)) {
+        otherExportTokens.add(name)
+        const propsStem = name.endsWith('Props') ? name.slice(0, -5) : ''
+        if (propsStem.length >= 4 && !relatedNames.has(propsStem)) {
+          otherExportTokens.add(propsStem)
+        }
+      }
+    }
+    const otherExportRegexes = [...otherExportTokens].map(
+      (name) => new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`),
+    )
+    const isScopedToOtherExport = (note: string): boolean => {
+      if (!hasResolvedTargets) return false
+      const low = note.toLowerCase()
+      if (relatedLower.some((r) => low.includes(r))) return false
+      if (
+        (relatedNames.has('UIClassMapPrimitives') || relatedNames.has('UIClassMap')) &&
+        /\bcm\./.test(note)
+      ) {
+        return false
+      }
+      return otherExportRegexes.some((re) => re.test(note))
+    }
+
     const structuredOpsRe =
-      /^(?:HTTP routes|Query params|HTTP statuses|HTTP error statuses|CSS custom properties|CSS tokens|DOM selectors|Full tables):/i
+      /^(?:HTTP routes|Query params|HTTP statuses|HTTP error statuses|CSS custom properties|CSS tokens|DOM selectors):/i
+    const trailingMetaRe = /^Full tables:/i
     const structuredOps: string[] = []
     const matchingInstalled: string[] = []
-    const otherInstalled: string[] = []
+    const generalInstalled: string[] = []
+    const trailingMeta: string[] = []
     for (const note of installedBehaviorNotes) {
+      if (trailingMetaRe.test(note)) {
+        if (
+          isTypeOnlyTargetedEarly &&
+          !finalSymbols.some((s) => /Margin|Dom|Html|Element|Router|Option/i.test(s.name))
+        ) {
+          continue
+        }
+        trailingMeta.push(note)
+        continue
+      }
       if (structuredOpsRe.test(note)) {
+        if (
+          isTypeOnlyTargetedEarly &&
+          /^DOM selectors:/i.test(note) &&
+          !finalSymbols.some((s) => /Margin|Dom|Html|Element|Router|Option/i.test(s.name))
+        ) {
+          continue
+        }
         structuredOps.push(note)
         continue
       }
+      if (isScopedToOtherExport(note)) continue
       const low = note.toLowerCase()
-      if (requestedLower.some((r) => low.includes(r))) matchingInstalled.push(note)
-      else otherInstalled.push(note)
+      if (relatedLower.some((r) => low.includes(r))) matchingInstalled.push(note)
+      else generalInstalled.push(note)
     }
-    behaviorNotes = [
-      ...structuredOps,
-      ...symbolBehaviorNotes,
-      ...matchingInstalled,
-      ...otherInstalled,
-    ]
+
+    const merged: string[] = []
+    const mergedExact = new Set<string>()
+    const mergedBody = new Set<string>()
+    const pushMerged = (note: string): void => {
+      const { exactKey, bodyKey } = canonicalBehaviorDedupKeys(note)
+      if (mergedExact.has(exactKey) || mergedBody.has(bodyKey)) return
+      mergedExact.add(exactKey)
+      mergedBody.add(bodyKey)
+      merged.push(note)
+    }
+    for (const note of structuredOps) pushMerged(note)
+    for (const note of highSeverityPropNotes) pushMerged(note)
+    for (const note of symbolBehaviorNotes) pushMerged(note)
+    for (const note of matchingInstalled) pushMerged(note)
+    for (const note of standardPropNotes) pushMerged(note)
+    for (const note of generalInstalled) pushMerged(note)
+    for (const note of trailingMeta) pushMerged(note)
+    behaviorNotes = merged
   } else {
-    // Bare contract: keep explicitly authored guarantees & high-signal notes, then top symbol defaults.
-    behaviorNotes = [...installedBehaviorNotes]
-    for (const note of symbolBehaviorNotes) {
-      const key = note.toLowerCase().slice(0, 64)
-      if (!behaviorNotes.some((existing) => existing.toLowerCase().slice(0, 64) === key)) {
-        behaviorNotes.push(note)
-      }
+    // Bare contract: authored Behavioral Guarantees & Key Contracts first, plus high-severity
+    // property rules (or standard option rules when no authored Behavioral Guarantees exist).
+    const merged: string[] = []
+    const mergedExact = new Set<string>()
+    const mergedBody = new Set<string>()
+    const pushMerged = (note: string): void => {
+      const { exactKey, bodyKey } = canonicalBehaviorDedupKeys(note)
+      if (mergedExact.has(exactKey) || mergedBody.has(bodyKey)) return
+      mergedExact.add(exactKey)
+      mergedBody.add(bodyKey)
+      merged.push(note)
+    }
+    for (const note of installedBehaviorNotes) pushMerged(note)
+    for (const note of highSeverityPropNotes) pushMerged(note)
+    for (const note of symbolBehaviorNotes) pushMerged(note)
+    if (!hasAuthoredGuarantees) {
+      for (const note of standardPropNotes) pushMerged(note)
+    }
+    behaviorNotes = merged
+  }
+
+  // Drop symbol/reference JSDoc `notes` already surfaced in `behaviorNotes` so `@throws`/`@default`
+  // guarantees are never printed twice (once inline inside the TS fence and again in Runtime behavior).
+  if (behaviorNotes.length > 0) {
+    const behaviorBodies = new Set(behaviorNotes.map((n) => canonicalBehaviorDedupKeys(n).bodyKey))
+    for (const symContract of finalSymbols) {
+      if (!symContract.notes?.length) continue
+      const filtered = symContract.notes.filter((n) => {
+        const cleanedTag = n.replace(/^@(?:throws?|default)\s+/i, '').trim()
+        const normNote = normalizeBehavioralGuaranteeKey(cleanedTag)
+        if (!normNote) return false
+        for (const b of behaviorBodies) {
+          if (b === normNote || b.includes(normNote)) return false
+        }
+        return true
+      })
+      if (filtered.length > 0) symContract.notes = filtered
+      else delete symContract.notes
     }
   }
   const topics = extractInstalledReadmeTopics(installedReadme?.text ?? null)
@@ -7822,6 +8927,7 @@ export async function resolvePackageContractAsync(
     members: request.members ?? null,
     prioritySymbols: request.prioritySymbols ?? null,
     maxAutoSymbols: request.maxAutoSymbols ?? null,
+    references: request.references ?? 'default',
     maxDepth: request.maxDepth ?? null,
     maxReferencedTypes: request.maxReferencedTypes ?? null,
     conditions: request.conditions ?? null,
@@ -8019,6 +9125,8 @@ export interface PrintedAstDeclEntry {
   kind: ContractSymbolKind
   statements: string[]
   path: string
+  /** Source file content digest for batch/delivery declaration identity. */
+  sourceDigest?: string
   importedTypes: Map<string, ExternalTypeImportRef>
   namespaceImports: Map<string, { packageName: string; subpath: string }>
   behaviorNotes: string[]
@@ -8041,6 +9149,8 @@ export interface PackageTypesViewRequest {
   subpath?: string
   symbols?: readonly string[]
   members?: readonly string[]
+  /** Reference traversal policy (`'default'` semantic boundary vs `'transitive'` full closure). */
+  references?: PackageDocReferencesMode
   /** Optional expected package version for version-bound continuations. */
   version?: string
   /** Target doc byte/char ceiling (defaults to `DOC_ALLOWANCE_TYPES_VIEW`, 9,600). */
@@ -8056,7 +9166,10 @@ export interface PackageTypesViewRequest {
 }
 
 /** Options for {@link resolvePackageTypesView} / {@link resolvePackageTypesViewAsync}. */
-export type ResolvePackageTypesOptions = ResolvePackageContractAsyncOptions
+export type ResolvePackageTypesOptions = ResolvePackageContractAsyncOptions & {
+  /** Optional shared batch declaration ledger for deduplicating supporting declarations across batch entries. */
+  batchLedger?: BatchDeclarationLedger
+}
 
 /** Structured result returned by {@link resolvePackageTypesView} (`view: "types"`). */
 export interface PackageTypesViewResult {
@@ -8220,9 +9333,24 @@ function extractDeclBehaviorSnippets(
   flushTag()
 
   const BEHAVIOR_DECL_SIGNAL_RE =
-    /\b(?:default(?:s|\s+to)?|throws?|rejects?|fail(?:s|ure|ed)?|policy|omit(?:s|ted)?|offline|provider-missing|provider|register|bond|strict|contained|validat\w*|400|401|403|404|allowedResourceTypes|unlisted|precedence|minWords|maxWords|maxCharacters|maxAttempts|attempts|sentences?|heading|includeLead|lead|unconditional|conditional|emits?|writes?|provenance|summaries|transcripts?|follow|tap|accent|slot|order|rem|gutter|measure|gap|panel|relocat\w*|moves?|restores?|hidden|space-separated|data-mn-|metadata|system\s+prompt|clean\w*|normaliz\w*|strip(?:s|ped|ping)?|unwrap(?:s|ped|ping)?|retries?|retry|cache|warm|cold|keyless)\b/i
+    /\b(?:default(?:s|\s+to)?|when\s+omitted|if\s+omitted|mutually\s+exclusive|throws?|rejects?|fail(?:s|ure|ed)?\s+(?:closed|with|fast)|offline|provider-missing|register[A-Z]\w*|bond\(|bonded\s+provider|must\s+be\s+bonded|setProvider|strict\s+mode|allowlist|whitelist|unlisted|400|401|403|404|409|422|429|500|503|allowedResourceTypes|precedence|minWords|maxWords|maxCharacters|maxAttempts|includeLead|unconditional|conditional|emits?\s+[^.]{2,40}\.(?:json|css|js)|writes?\s+[^.]{2,40}atomically|relocat\w*|restores?|space-separated|data-mn-|non-author|private\b|permission|access\s+policy|rate\s*limit|clamps?\b|idempotent|deeply\s+frozen|server-only|throws?\s+in\s+browser|never\s+short-circuit|retries?\s+up\s+to|debounc\w*|serialized\s+rebuild|trailing-slash|basePath|127\.0\.0\.1)\b/i
 
-  const highSignalParas = paragraphs.filter((p) => BEHAVIOR_DECL_SIGNAL_RE.test(p))
+  const highSignalParas = paragraphs.filter((p) => {
+    if (!BEHAVIOR_DECL_SIGNAL_RE.test(p)) return false
+    // Skip ordinary one-line summaries (e.g. "Creates an LLM summarization provider.") that do
+    // not state a consequential default, throw, HTTP status, wiring requirement, or runtime effect.
+    if (
+      /^(?:creates?\s+an?\s+|returns?\s+(?:the|an?)\s+|back-compat\s+alias\b|alias\s+for\b|helper\s+(?:to|for)\b|options?\s+for\b|configuration\s+for\b|config\s+for\b|result\s+(?:of|from)\b|represents?\s+an?\s+)/i.test(
+        p,
+      ) &&
+      !/\b(?:default(?:s|\s+to)?|throws?|rejects?|400|401|403|404|409|422|429|500|503|allowlist|unlisted|precedence|minWords|maxWords|maxAttempts|emits?|atomically|idempotent|offline|debounc\w*|serialized|trailing-slash|127\.0\.0\.1|strict\s+mode|register[A-Z]\w*|setProvider|bond\()\b/i.test(
+        p,
+      )
+    ) {
+      return false
+    }
+    return true
+  })
   for (const para of highSignalParas) {
     notes.push(`${name}: ${para}`)
   }
@@ -8233,9 +9361,10 @@ function extractDeclBehaviorSnippets(
 }
 
 /**
- * Extract concise option/member JSDoc notes from interface or object-type-literal members so
- * comment-stripped `view: "types"` outputs preserve option defaults and HTTP status rules
- * (for example `CreateCommentRouterOptions.allowedResourceTypes` 400 vs 404).
+ * Extract strictly consequential option/member JSDoc notes from interface or object-type-literal
+ * members so comment-stripped `view: "types"` outputs preserve non-obvious defaults, omission or
+ * mutual-exclusion semantics, and validation/HTTP status rules (e.g. `allowedResourceTypes` 400
+ * vs 404) while excluding ordinary property descriptions and boolean restatements.
  */
 function extractMemberBehaviorSnippets(
   ts: TS,
@@ -8295,13 +9424,27 @@ function extractMemberBehaviorSnippets(
       cleaned = cleaned ? `${cleaned} Default: ${cleanDef}.` : `Default: ${cleanDef}.`
     }
     if (!cleaned) continue
+
+    const hasConsequential = Boolean(defaultVal) || CONSEQUENTIAL_PROPERTY_BEHAVIOR_RE.test(cleaned)
+    if (!hasConsequential) continue
+
     const isOpt = Boolean(member.questionToken)
     const isOptionsOwner = OPTIONS_LIKE_TYPE_NAME_RE.test(ownerName)
-    if (!isOpt && !isOptionsOwner && !defaultVal) {
+    const hasHighSeverityRule =
+      /\b(?:400|401|403|404|409|422|429|500|503|allowlist|whitelist|unlisted|throws?|rejects?|rangeerror|precedence|mutually\s+exclusive|fail\s+closed|non-author|access\s+policy|before\s+parent\s+access|bond(?:ed|ing)?\b|setProvider|register[A-Z]\w*)\b/i.test(
+        cleaned,
+      )
+    if (!isOpt && !isOptionsOwner && !defaultVal && !hasHighSeverityRule) {
       continue
     }
-    if (!defaultVal && !PROPERTY_BEHAVIOR_DOC_SIGNAL_RE.test(cleaned)) {
-      continue
+    if (GENERIC_PROP_DESCRIPTION_RE.test(cleaned) && !hasHighSeverityRule && !defaultVal) {
+      if (
+        !/\b(?:defaults?\s+to|when\s+omitted|if\s+omitted|omitting\b|takes\s+precedence|mutually\s+exclusive|ignored\s+when|falls?\s+back\s+to|clamped?\s+to|must\s+be\b)\b/i.test(
+          cleaned,
+        )
+      ) {
+        continue
+      }
     }
     const sentences = splitCompleteSentences(cleaned)
     let snippet = ''
@@ -8425,6 +9568,7 @@ function parseSingleDeclFileCommentFree(
   resolveLocalRel?: (specifier: string) => string | undefined,
 ): ParsedDeclFileInfo {
   const sf = ts.createSourceFile(filePath, text, ts.ScriptTarget.Latest, true)
+  const fileDigest = sha256Text(text).slice(0, 16)
   const exported = new Map<string, PrintedAstDeclEntry>()
   const priv = new Map<string, PrintedAstDeclEntry>()
   const exportOrder: string[] = []
@@ -8439,37 +9583,40 @@ function parseSingleDeclFileCommentFree(
   const sameFileNamedExports: Array<{ exported: string; local: string }> = []
 
   const record = (entry: PrintedAstDeclEntry, isExp: boolean): void => {
+    const withDigest: PrintedAstDeclEntry = entry.sourceDigest
+      ? entry
+      : { ...entry, sourceDigest: fileDigest }
     if (!isExp) {
-      const ex = priv.get(entry.name)
+      const ex = priv.get(withDigest.name)
       if (!ex) {
-        priv.set(entry.name, entry)
+        priv.set(withDigest.name, withDigest)
       } else {
-        for (const s of entry.statements) {
+        for (const s of withDigest.statements) {
           if (!ex.statements.includes(s)) ex.statements.push(s)
         }
       }
       return
     }
-    const existing = exported.get(entry.name)
+    const existing = exported.get(withDigest.name)
     if (!existing) {
-      exported.set(entry.name, entry)
-      exportOrder.push(entry.name)
+      exported.set(withDigest.name, withDigest)
+      exportOrder.push(withDigest.name)
       return
     }
     if (
-      existing.kind === entry.kind &&
-      (entry.kind === 'function' ||
-        entry.kind === 'component' ||
-        entry.kind === 'hook' ||
-        entry.kind === 'interface' ||
-        entry.kind === 'class')
+      existing.kind === withDigest.kind &&
+      (withDigest.kind === 'function' ||
+        withDigest.kind === 'component' ||
+        withDigest.kind === 'hook' ||
+        withDigest.kind === 'interface' ||
+        withDigest.kind === 'class')
     ) {
-      for (const s of entry.statements) {
+      for (const s of withDigest.statements) {
         if (!existing.statements.includes(s)) existing.statements.push(s)
       }
-      for (const [k, v] of entry.importedTypes) existing.importedTypes.set(k, v)
-      for (const [k, v] of entry.namespaceImports) existing.namespaceImports.set(k, v)
-      for (const note of entry.behaviorNotes) {
+      for (const [k, v] of withDigest.importedTypes) existing.importedTypes.set(k, v)
+      for (const [k, v] of withDigest.namespaceImports) existing.namespaceImports.set(k, v)
+      for (const note of withDigest.behaviorNotes) {
         if (!existing.behaviorNotes.includes(note)) existing.behaviorNotes.push(note)
       }
     }
@@ -9609,9 +10756,10 @@ function buildCompactTypesBehaviorBlock(opts: {
 }): string | undefined {
   if (opts.maxChars < 120) return undefined
   const bullets: string[] = []
-  const seenKey = new Set<string>()
+  const seenExact = new Set<string>()
+  const seenBody = new Set<string>()
   const compactForTight = opts.tightExplicitBudget === true
-  const pushBullet = (raw: string): void => {
+  const pushBullet = (raw: string, ownerIdentity?: string): void => {
     const clean = stripEmDashes(
       raw
         .replace(/^\s*[-*]\s+/, '')
@@ -9619,9 +10767,10 @@ function buildCompactTypesBehaviorBlock(opts: {
         .trim(),
     )
     if (!clean) return
-    const key = clean.toLowerCase().slice(0, 72)
-    if (seenKey.has(key)) return
-    seenKey.add(key)
+    const { exactKey, bodyKey } = canonicalBehaviorDedupKeys(clean, ownerIdentity)
+    if (seenExact.has(exactKey) || seenBody.has(bodyKey)) return
+    seenExact.add(exactKey)
+    seenBody.add(bodyKey)
     const formatted = compactForTight
       ? isConsequentialAuthPrivacyGuarantee(clean)
         ? compactConsequentialGuarantee(clean, 380)
@@ -9649,47 +10798,116 @@ function buildCompactTypesBehaviorBlock(opts: {
     wiringLines.push(`Env: ${envList}`)
   }
 
-  const installedNotes = extractInstalledBehaviorNotes(
+  const isPureTypeOnlyEarly =
+    Boolean(opts.isExplicitSymbols) &&
+    opts.deliveredEntries.length > 0 &&
+    opts.deliveredEntries.every(
+      (e) => e.kind === 'interface' || e.kind === 'type' || e.kind === 'enum',
+    )
+  const installedRes = extractInstalledBehaviorNotes(
     opts.entryText,
     opts.readmeText,
     undefined,
     opts.subpath ?? '.',
     opts.subpathContextSymbols,
+    undefined,
+    { skipFallbackProse: isPureTypeOnlyEarly },
   )
+  const installedNotes = installedRes.notes
 
   if (opts.isExplicitSymbols) {
+    const hasResolvedTargets = opts.deliveredEntries.length > 0
+    const propNotePrefixRe = /^[A-Za-z_$][A-Za-z0-9_$]*\.[A-Za-z_$][A-Za-z0-9_$]*\s*:/
     for (const entry of opts.deliveredEntries) {
       for (const note of entry.behaviorNotes) {
-        pushBullet(note)
+        if (
+          installedRes.hasAuthoredGuarantees &&
+          propNotePrefixRe.test(note) &&
+          !HIGH_SEVERITY_PROPERTY_BEHAVIOR_RE.test(note)
+        ) {
+          continue
+        }
+        pushBullet(note, entry.name)
       }
     }
     for (const refEntry of opts.referencedEntries ?? []) {
       for (const note of refEntry.behaviorNotes) {
-        pushBullet(note)
+        if (
+          installedRes.hasAuthoredGuarantees &&
+          propNotePrefixRe.test(note) &&
+          !HIGH_SEVERITY_PROPERTY_BEHAVIOR_RE.test(note)
+        ) {
+          continue
+        }
+        pushBullet(note, refEntry.name)
       }
     }
-    for (const w of wiringLines) pushBullet(w)
-    const needles = (opts.requestedSymbols ?? [])
-      .map((s) => s.toLowerCase())
-      .filter((s) => s.length >= 3)
+    if (!isPureTypeOnlyEarly) {
+      for (const w of wiringLines) pushBullet(w)
+    }
+    const relatedNames = new Set<string>([
+      ...(opts.requestedSymbols ?? []),
+      ...opts.deliveredEntries.map((e) => e.name),
+      ...(opts.referencedEntries ?? []).map((e) => e.name),
+    ])
+    const needles = [...relatedNames].map((s) => s.toLowerCase()).filter((s) => s.length >= 4)
+    const otherTokens = new Set<string>()
+    for (const name of opts.subpathContextSymbols ?? []) {
+      if (name.length >= 4 && !relatedNames.has(name)) {
+        otherTokens.add(name)
+        const propsStem = name.endsWith('Props') ? name.slice(0, -5) : ''
+        if (propsStem.length >= 4 && !relatedNames.has(propsStem)) otherTokens.add(propsStem)
+      }
+    }
+    const otherExportRegexes = [...otherTokens].map(
+      (name) => new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`),
+    )
     const matchingInstalled: string[] = []
-    const otherInstalled: string[] = []
+    const generalInstalled: string[] = []
+    const trailingMeta: string[] = []
     for (const note of installedNotes) {
+      if (/^Full tables:/i.test(note)) {
+        if (
+          !isPureTypeOnlyEarly ||
+          opts.deliveredEntries.some((e) => /Margin|Dom|Html|Element|Router|Option/i.test(e.name))
+        ) {
+          trailingMeta.push(note)
+        }
+        continue
+      }
+      if (
+        isPureTypeOnlyEarly &&
+        /^DOM selectors:/i.test(note) &&
+        !opts.deliveredEntries.some((e) => /Margin|Dom|Html|Element|Router|Option/i.test(e.name))
+      ) {
+        continue
+      }
       const low = note.toLowerCase()
-      if (needles.length > 0 && needles.some((n) => low.includes(n))) {
+      const matchesRelated =
+        (needles.length > 0 && needles.some((n) => low.includes(n))) ||
+        ((relatedNames.has('UIClassMapPrimitives') || relatedNames.has('UIClassMap')) &&
+          /\bcm\./.test(note))
+      if (matchesRelated) {
         matchingInstalled.push(note)
-      } else {
-        otherInstalled.push(note)
+      } else if (
+        installedRes.hasAuthoredGuarantees ||
+        !hasResolvedTargets ||
+        !otherExportRegexes.some((re) => re.test(note))
+      ) {
+        generalInstalled.push(note)
       }
     }
     for (const note of matchingInstalled) pushBullet(note)
-    for (const note of otherInstalled) pushBullet(note)
+    for (const note of generalInstalled) pushBullet(note)
+    for (const note of trailingMeta) pushBullet(note)
   } else {
     for (const w of wiringLines) pushBullet(w)
     for (const note of installedNotes) pushBullet(note)
-    for (const entry of opts.deliveredEntries) {
-      for (const note of entry.behaviorNotes) {
-        pushBullet(note)
+    if (!installedRes.hasAuthoredGuarantees) {
+      for (const entry of opts.deliveredEntries) {
+        for (const note of entry.behaviorNotes) {
+          pushBullet(note, entry.name)
+        }
       }
     }
   }
@@ -9933,8 +11151,11 @@ export function resolvePackageTypesView(
   }
 
   // Lazily index peer installed `@molecule/*` packages for cross-package re-exports & referenced types.
-  const peerAstIndexes = new Map<string, PrintedAstIndex | null>()
-  const getPeerAstIndex = (peerPkgName: string, peerSubpath = '.'): PrintedAstIndex | null => {
+  const peerAstIndexes = new Map<string, { index: PrintedAstIndex; version?: string } | null>()
+  const getPeerAstMeta = (
+    peerPkgName: string,
+    peerSubpath = '.',
+  ): { index: PrintedAstIndex; version?: string } | null => {
     const key = `${peerPkgName}\0${peerSubpath}`
     if (peerAstIndexes.has(key)) return peerAstIndexes.get(key)!
     let peerRoot =
@@ -9952,6 +11173,7 @@ export function resolvePackageTypesView(
       peerAstIndexes.set(key, null)
       return null
     }
+    const peerVersion = typeof peerJson.version === 'string' ? peerJson.version : undefined
     const peerEntry = resolveSubpathDeclarationEntry(
       peerRoot,
       peerJson,
@@ -9970,9 +11192,12 @@ export function resolvePackageTypesView(
       io,
       new Map<string, ParsedDeclFileInfo>(),
     )
-    peerAstIndexes.set(key, peerIdx)
-    return peerIdx
+    const meta = { index: peerIdx, ...(peerVersion ? { version: peerVersion } : {}) }
+    peerAstIndexes.set(key, meta)
+    return meta
   }
+  const getPeerAstIndex = (peerPkgName: string, peerSubpath = '.'): PrintedAstIndex | null =>
+    getPeerAstMeta(peerPkgName, peerSubpath)?.index ?? null
 
   const lookupPrinted = (
     sym: string,
@@ -10374,6 +11599,13 @@ export function resolvePackageTypesView(
     ])
     const seenDirectRef = new Set<string>(primaryNames)
     for (const t of [...resolvedTargets, ...replacementTargets.map((r) => r.target)]) {
+      // Skip scraping behavior notes from all 70+ method parameter types of large method-bearing
+      // interfaces (e.g. `UIClassMapPrimitives`) when the caller did not scope via `members`.
+      if (!memberFilter?.size && t.entry.kind === 'interface') {
+        const methodLines = (t.declaration.match(/^\s+[a-zA-Z_$][a-zA-Z0-9_$]*\s*\(/gm) ?? [])
+          .length
+        if (methodLines > 20) continue
+      }
       const nsMap = new Map(t.originIndex.namespaceImports)
       for (const [k, v] of t.entry.namespaceImports) nsMap.set(k, v)
       const impMap = new Map(t.originIndex.externalImports)
@@ -10506,10 +11738,45 @@ export function resolvePackageTypesView(
     }
   }
 
-  // Pack COMPLETE transitively referenced Molecule types (keyed by `${ownerPackage}:${subpath}:${symbolName}`
+  // Pack semantically bounded referenced Molecule types (keyed by `${ownerPackage}:${subpath}:${symbolName}`
   // so distinct same-named types such as `@molecule/app-ui-react` ButtonProps and `@molecule/app-ui`
-  // ButtonProps never collide, and following full transitive closure up to `CONTRACT_DEFAULT_MAX_DEPTH`).
+  // ButtonProps never collide). In default mode (`references !== "transitive"`), enforces the depth-1
+  // boundary with semantic exceptions for inheritance/aliases, required construction inputs,
+  // discriminated union arms, literal unions/enums, and explicitly requested members, while keeping
+  // optional nested configuration as named references and external provider protocols as import refs.
+  const typesReferencesMode: PackageDocReferencesMode =
+    request.references === 'transitive' ? 'transitive' : 'default'
+  const batchLedger = options.batchLedger
   const omittedReferencedTypes: string[] = []
+  const deliveredPrimaryToRecord: Array<{
+    ownerPackage: string
+    subpath: string
+    version?: string
+    sourceDigest?: string
+    name: string
+    declaration: string
+  }> = []
+  for (const dt of allPrimaryCodeTargets) {
+    const ownerPkg = dt.originPkg
+      ? parseMoleculeSpecifierRef(dt.originPkg).packageName
+      : spec.packageName
+    const ownerSub = dt.originPkg
+      ? parseMoleculeSpecifierRef(dt.originPkg).subpath
+      : dt.entry.path === entryRes.entryFile
+        ? spec.subpath
+        : '.'
+    const ownerVer =
+      ownerPkg === spec.packageName ? version : getPeerAstMeta(ownerPkg, ownerSub)?.version
+    deliveredPrimaryToRecord.push({
+      ownerPackage: ownerPkg,
+      subpath: ownerSub,
+      ...(ownerVer ? { version: ownerVer } : {}),
+      ...(dt.entry.sourceDigest ? { sourceDigest: dt.entry.sourceDigest } : {}),
+      name: dt.entry.name,
+      declaration: dt.entry.statements.join('\n'),
+    })
+  }
+
   if (isExplicitSymbols && allPrimaryCodeTargets.length > 0) {
     const ownerKeyOf = (pkg: string, sub: string, symName: string): string =>
       `${pkg}:${sub || '.'}:${symName}`
@@ -10518,60 +11785,522 @@ export function resolvePackageTypesView(
         ownerKeyOf(dt.originPkg ?? spec.packageName, dt.originPkg ? '.' : spec.subpath, dt.name),
       ),
     )
-    const visitedRefs = new Set<string>(deliveredOwnerKeys)
+
+    type TypesRefReason =
+      | 'direct'
+      | 'inheritance_or_alias'
+      | 'required_input'
+      | 'discriminated_arm'
+      | 'literal_union'
+      | 'transitive'
+
     interface RefQueueItem {
       name: string
       targetPackage?: string
       targetSubpath?: string
       depth: number
+      reason: TypesRefReason
+      isInput: boolean
+      fromOptionalProp?: boolean
       originIndex: PrintedAstIndex
       originPkg?: string
       originSubpath?: string
     }
+
+    const inspectAstDecl = (
+      code: string,
+      selfName: string,
+      nsMap: ReadonlyMap<string, { packageName: string; subpath: string }>,
+      impMap: ReadonlyMap<string, ExternalTypeImportRef>,
+    ): {
+      isLargeMethodInterface: boolean
+      isProviderProtocol: boolean
+      isLiteralUnionOrEnum: boolean
+      isUnionAlias: boolean
+      isAlias: boolean
+      isCompactRequiredLeaf: boolean
+      heritageRefs: ReferencedTypeTarget[]
+      requiredRefs: ReferencedTypeTarget[]
+      optionalRefs: ReferencedTypeTarget[]
+      inputParamRefs: ReferencedTypeTarget[]
+    } => {
+      const sf = ts.createSourceFile('inspect.d.ts', code, ts.ScriptTarget.Latest, true)
+      const isLiteral = isLiteralUnionOrEnumDeclaration(code)
+      let isLargeMethodInterface = false
+      let isProviderProtocol = false
+      let isUnionAlias = false
+      let isAlias = false
+      let isCompactRequiredLeaf = false
+      const heritageCode: string[] = []
+      const requiredCode: string[] = []
+      const optionalCode: string[] = []
+      const inputParamCode: string[] = []
+
+      const NON_PROTO_TYPES_RE =
+        /(?:Props|Result|Return|State|Options|Config|Settings|Params|Context|Input|Output|Item|Entry|Event|Meta|Summary|Record|Info|Data|Payload|Response|Request|Spec|Schema|Policy|Filter|Selection|Change|Auth|Stats|Span|Turn|Node|Block|Section|Post|Note|Kind|Asset|Link|Route)$/
+      const PROTO_SERVICE_RE =
+        /(?:Provider|Client|Adapter|Transport|Driver|Store|Cache|Logger|Reader|Writer|Service|Engine|Queue|Pool|Session|Summarizer|Renderer|Runner|Manager|Registry|Broker|Dispatcher|Handler|Gateway|Bridge|Connector|Validator|Parser|Serializer|Compiler|Resolver|Fetcher|Loader|Signer|Verifier|Hasher|Cipher|Mailer|Notifier|Scheduler|Tracker|Monitor|Tracer|Profiler|Meter|Collector|Exporter|Importer|Processor|Pipeline|Executor|Orchestrator|Controller|Coordinator)$/
+
+      const collectMembers = (members: tsTypes.NodeArray<tsTypes.TypeElement>): void => {
+        let methodSigCount = 0
+        let fnPropCount = 0
+        let propCount = 0
+        let reqCount = 0
+        for (const m of members) {
+          if (ts.isMethodSignature(m) || ts.isCallSignatureDeclaration(m)) {
+            methodSigCount++
+            requiredCode.push(m.getText(sf))
+          } else if (ts.isPropertySignature(m)) {
+            propCount++
+            if (m.type && ts.isFunctionTypeNode(m.type)) fnPropCount++
+            if (m.questionToken) {
+              optionalCode.push(m.getText(sf))
+            } else {
+              reqCount++
+              requiredCode.push(m.getText(sf))
+            }
+          } else {
+            requiredCode.push(m.getText(sf))
+          }
+        }
+        const total = methodSigCount + propCount
+        const callableTotal = methodSigCount + fnPropCount
+        if (total > 20 && callableTotal / total >= 0.5) {
+          isLargeMethodInterface = true
+        }
+        if (
+          methodSigCount > 0 &&
+          !NON_PROTO_TYPES_RE.test(selfName) &&
+          (PROTO_SERVICE_RE.test(selfName) || (total > 0 && methodSigCount / total >= 0.4))
+        ) {
+          isProviderProtocol = true
+        }
+        if (propCount > 0 && propCount <= 4 && reqCount > 0 && callableTotal === 0) {
+          const allRefs = referencedTypeTargetsFromDecl(
+            members.map((m) => m.getText(sf)).join('\n'),
+            selfName,
+            nsMap,
+            impMap,
+          )
+          isCompactRequiredLeaf = allRefs.length === 0
+        }
+      }
+
+      for (const stmt of sf.statements) {
+        if (ts.isInterfaceDeclaration(stmt)) {
+          for (const hc of stmt.heritageClauses ?? []) {
+            for (const ht of hc.types) {
+              heritageCode.push(ht.getText(sf))
+            }
+          }
+          collectMembers(stmt.members)
+        } else if (ts.isClassDeclaration(stmt)) {
+          for (const hc of stmt.heritageClauses ?? []) {
+            for (const ht of hc.types) heritageCode.push(ht.getText(sf))
+          }
+          let methodCount = 0
+          for (const m of stmt.members) {
+            if (ts.isMethodDeclaration(m)) {
+              methodCount++
+              isProviderProtocol = true
+            }
+            requiredCode.push(m.getText(sf))
+          }
+          if (stmt.members.length > 20 && methodCount / stmt.members.length >= 0.5) {
+            isLargeMethodInterface = true
+          }
+        } else if (ts.isTypeAliasDeclaration(stmt)) {
+          isAlias = true
+          if (ts.isUnionTypeNode(stmt.type)) {
+            isUnionAlias = !isLiteral && stmt.type.types.length >= 2 && stmt.type.types.length <= 6
+            requiredCode.push(stmt.type.getText(sf))
+          } else if (ts.isTypeLiteralNode(stmt.type)) {
+            collectMembers(stmt.type.members)
+          } else {
+            requiredCode.push(stmt.type.getText(sf))
+          }
+        } else if (ts.isFunctionDeclaration(stmt)) {
+          const hasReqParam = stmt.parameters.some((p) => !p.questionToken && !p.initializer)
+          for (const p of stmt.parameters) {
+            const pText = p.type ? p.type.getText(sf) : ''
+            if (!pText) continue
+            if ((p.questionToken || p.initializer) && hasReqParam) {
+              optionalCode.push(pText)
+            } else {
+              inputParamCode.push(pText)
+            }
+          }
+          if (stmt.type) requiredCode.push(stmt.type.getText(sf))
+        } else if (ts.isVariableStatement(stmt)) {
+          for (const decl of stmt.declarationList.declarations) {
+            if (decl.type) {
+              const tText = decl.type.getText(sf)
+              if (/ForwardRefExoticComponent|MemoExoticComponent|ComponentType|FC</.test(tText)) {
+                heritageCode.push(tText)
+              } else {
+                requiredCode.push(tText)
+              }
+            }
+          }
+        }
+      }
+
+      const toTargets = (chunks: readonly string[]): ReferencedTypeTarget[] =>
+        chunks.length > 0
+          ? referencedTypeTargetsFromDecl(chunks.join('\n'), selfName, nsMap, impMap)
+          : []
+      return {
+        isLargeMethodInterface,
+        isProviderProtocol,
+        isLiteralUnionOrEnum: isLiteral,
+        isUnionAlias,
+        isAlias,
+        isCompactRequiredLeaf,
+        heritageRefs: toTargets(heritageCode),
+        requiredRefs: toTargets(requiredCode),
+        optionalRefs: toTargets(optionalCode),
+        inputParamRefs: toTargets(inputParamCode),
+      }
+    }
+
+    const resolveTargetHit = (
+      targetName: string,
+      targetPackage: string | undefined,
+      targetSubpath: string | undefined,
+      originIdx: PrintedAstIndex,
+      originPkg: string | undefined,
+      originSubpath: string | undefined,
+    ): {
+      entry: PrintedAstDeclEntry
+      fromPkg?: string
+      fromSubpath?: string
+      fromVersion?: string
+      idx: PrintedAstIndex
+    } | null => {
+      if (targetPackage && targetPackage !== spec.packageName) {
+        const peerSub = targetSubpath ?? '.'
+        const peerMeta = getPeerAstMeta(targetPackage, peerSub)
+        const pHit = peerMeta ? lookupPrinted(targetName, peerMeta.index, true) : null
+        if (pHit && peerMeta) {
+          return {
+            entry: pHit.entry,
+            fromPkg: targetPackage,
+            fromSubpath: peerSub,
+            ...(peerMeta.version ? { fromVersion: peerMeta.version } : {}),
+            idx: peerMeta.index,
+          }
+        }
+        return null
+      }
+      const localHit =
+        lookupPrinted(targetName, originIdx, true) ??
+        (originIdx !== index ? lookupPrinted(targetName, index, true) : null)
+      if (localHit) {
+        const ownerPkg = originPkg ?? spec.packageName
+        const ownerVer =
+          ownerPkg === spec.packageName
+            ? version
+            : getPeerAstMeta(ownerPkg, originSubpath ?? '.')?.version
+        return {
+          entry: localHit.entry,
+          fromPkg: originPkg,
+          fromSubpath: originSubpath ?? spec.subpath,
+          ...(ownerVer ? { fromVersion: ownerVer } : {}),
+          idx: originIdx,
+        }
+      }
+      const ext = originIdx.externalImports.get(targetName) ?? index.externalImports.get(targetName)
+      if (ext) {
+        const peerMeta = getPeerAstMeta(ext.packageName, ext.subpath)
+        const pHit = peerMeta ? lookupPrinted(ext.importedName, peerMeta.index, true) : null
+        if (pHit && peerMeta) {
+          return {
+            entry: pHit.entry,
+            fromPkg: ext.packageName,
+            fromSubpath: ext.subpath,
+            ...(peerMeta.version ? { fromVersion: peerMeta.version } : {}),
+            idx: peerMeta.index,
+          }
+        }
+      }
+      const peerStar = resolvePeerReexportAst(targetName, originIdx)
+      if (peerStar) {
+        const starParsed = parseMoleculeSpecifierRef(peerStar.fromPkg)
+        const starVer = getPeerAstMeta(starParsed.packageName, starParsed.subpath)?.version
+        return {
+          entry: peerStar.entry,
+          fromPkg: starParsed.packageName,
+          fromSubpath: starParsed.subpath,
+          ...(starVer ? { fromVersion: starVer } : {}),
+          idx: peerStar.peerIndex,
+        }
+      }
+      return null
+    }
+
+    const visitedRefs = new Set<string>(deliveredOwnerKeys)
     const queue: RefQueueItem[] = []
-    const enqueueFrom = (
+    const pushQueueItem = (
+      ref: ReferencedTypeTarget,
+      originIdx: PrintedAstIndex,
+      originPkg: string | undefined,
+      originSubpath: string | undefined,
+      nextDepth: number,
+      reason: TypesRefReason,
+      isInput: boolean,
+      fromOptionalProp = false,
+    ): void => {
+      if (FRAMEWORK_PLUMBING_TYPE_NAMES.has(ref.targetName)) return
+      const targetPkg = ref.targetPackage ?? originPkg ?? spec.packageName
+      const targetSub =
+        ref.targetSubpath ?? (ref.targetPackage ? '.' : (originSubpath ?? spec.subpath))
+      const key = ownerKeyOf(targetPkg, targetSub, ref.targetName)
+      if (visitedRefs.has(key)) return
+      visitedRefs.add(key)
+      queue.push({
+        name: ref.targetName,
+        ...(ref.targetPackage ? { targetPackage: ref.targetPackage } : {}),
+        ...(ref.targetSubpath ? { targetSubpath: ref.targetSubpath } : {}),
+        depth: nextDepth,
+        reason,
+        isInput,
+        ...(fromOptionalProp ? { fromOptionalProp: true } : {}),
+        originIndex: originIdx,
+        ...(originPkg ? { originPkg } : {}),
+        ...(originSubpath ? { originSubpath } : {}),
+      })
+    }
+
+    const enqueueFromDecl = (
       code: string,
       entry: PrintedAstDeclEntry,
       originIdx: PrintedAstIndex,
       originPkg: string | undefined,
       originSubpath: string | undefined,
       nextDepth: number,
+      parentIsInput: boolean,
+      isRootTarget: boolean,
     ): void => {
       const nsMap = new Map(originIdx.namespaceImports)
       for (const [k, v] of entry.namespaceImports) nsMap.set(k, v)
       const impMap = new Map(originIdx.externalImports)
       for (const [k, v] of entry.importedTypes) impMap.set(k, v)
-      for (const ref of referencedTypeTargetsFromDecl(code, entry.name, nsMap, impMap)) {
-        if (FRAMEWORK_PLUMBING_TYPE_NAMES.has(ref.targetName)) continue
-        const targetPkg = ref.targetPackage ?? originPkg ?? spec.packageName
-        const targetSub =
-          ref.targetSubpath ?? (ref.targetPackage ? '.' : (originSubpath ?? spec.subpath))
-        const key = ownerKeyOf(targetPkg, targetSub, ref.targetName)
-        if (visitedRefs.has(key)) continue
-        visitedRefs.add(key)
-        queue.push({
-          name: ref.targetName,
-          ...(ref.targetPackage ? { targetPackage: ref.targetPackage } : {}),
-          ...(ref.targetSubpath ? { targetSubpath: ref.targetSubpath } : {}),
-          depth: nextDepth,
-          originIndex: originIdx,
-          ...(originPkg ? { originPkg } : {}),
-          ...(originSubpath ? { originSubpath } : {}),
-        })
+
+      if (typesReferencesMode === 'transitive') {
+        for (const ref of referencedTypeTargetsFromDecl(code, entry.name, nsMap, impMap)) {
+          pushQueueItem(
+            ref,
+            originIdx,
+            originPkg,
+            originSubpath,
+            nextDepth,
+            'transitive',
+            parentIsInput,
+          )
+        }
+        return
+      }
+
+      const info = inspectAstDecl(code, entry.name, nsMap, impMap)
+
+      // 1. Always follow `extends` heritage clauses & component `*Props` wrappers (`inheritance_or_alias`).
+      for (const ref of info.heritageRefs) {
+        pushQueueItem(
+          ref,
+          originIdx,
+          originPkg,
+          originSubpath,
+          nextDepth,
+          'inheritance_or_alias',
+          true,
+        )
+      }
+
+      // 2. Large method-bearing interface explicitly requested without `members` (e.g. `UIClassMapPrimitives`):
+      //    keep ONLY directly referenced literal token unions / enums by default (skip 30+ nested option objects).
+      if (
+        isRootTarget &&
+        info.isLargeMethodInterface &&
+        (!memberFilter || memberFilter.size === 0)
+      ) {
+        for (const ref of [...info.requiredRefs, ...info.optionalRefs]) {
+          const cand = resolveTargetHit(
+            ref.targetName,
+            ref.targetPackage,
+            ref.targetSubpath,
+            originIdx,
+            originPkg,
+            originSubpath,
+          )
+          if (cand && isLiteralUnionOrEnumDeclaration(cand.entry.statements.join('\n'))) {
+            pushQueueItem(
+              ref,
+              originIdx,
+              originPkg,
+              originSubpath,
+              nextDepth,
+              'literal_union',
+              false,
+              true,
+            )
+          }
+        }
+        return
+      }
+
+      // 3. Root targets enqueue depth-1 direct params (`isInput: true`), returns, and direct options.
+      if (isRootTarget) {
+        for (const ref of info.inputParamRefs) {
+          pushQueueItem(ref, originIdx, originPkg, originSubpath, nextDepth, 'required_input', true)
+        }
+        for (const ref of info.requiredRefs) {
+          const isOptOwner = OPTIONS_LIKE_TYPE_NAME_RE.test(entry.name)
+          pushQueueItem(
+            ref,
+            originIdx,
+            originPkg,
+            originSubpath,
+            nextDepth,
+            info.isUnionAlias ? 'discriminated_arm' : isOptOwner ? 'required_input' : 'direct',
+            isOptOwner || parentIsInput,
+          )
+        }
+        for (const ref of info.optionalRefs) {
+          pushQueueItem(ref, originIdx, originPkg, originSubpath, nextDepth, 'direct', false, true)
+        }
+        return
+      }
+
+      // 4. Depth >= 1 expansion: stop at depth 1 EXCEPT for inheritance/alias, discriminated arms,
+      //    literal unions/enums, and required construction inputs (on input types).
+      for (const ref of info.requiredRefs) {
+        const cand = resolveTargetHit(
+          ref.targetName,
+          ref.targetPackage,
+          ref.targetSubpath,
+          originIdx,
+          originPkg,
+          originSubpath,
+        )
+        if (!cand) continue
+        const candBody = cand.entry.statements.join('\n')
+        const candIsLiteral = isLiteralUnionOrEnumDeclaration(candBody)
+        if (candIsLiteral) {
+          pushQueueItem(ref, originIdx, originPkg, originSubpath, nextDepth, 'literal_union', false)
+          continue
+        }
+        if (info.isUnionAlias) {
+          pushQueueItem(
+            ref,
+            originIdx,
+            originPkg,
+            originSubpath,
+            nextDepth,
+            'discriminated_arm',
+            parentIsInput,
+          )
+          continue
+        }
+        if (info.isAlias) {
+          pushQueueItem(
+            ref,
+            originIdx,
+            originPkg,
+            originSubpath,
+            nextDepth,
+            'inheritance_or_alias',
+            parentIsInput,
+          )
+          continue
+        }
+        const candInfo = inspectAstDecl(
+          candBody,
+          cand.entry.name,
+          cand.idx.namespaceImports,
+          cand.idx.externalImports,
+        )
+        if (candInfo.isUnionAlias) {
+          pushQueueItem(
+            ref,
+            originIdx,
+            originPkg,
+            originSubpath,
+            nextDepth,
+            'discriminated_arm',
+            false,
+          )
+          continue
+        }
+        if (parentIsInput) {
+          pushQueueItem(ref, originIdx, originPkg, originSubpath, nextDepth, 'required_input', true)
+        } else if (nextDepth === 2 && candInfo.isCompactRequiredLeaf) {
+          pushQueueItem(
+            ref,
+            originIdx,
+            originPkg,
+            originSubpath,
+            nextDepth,
+            'required_input',
+            false,
+          )
+        }
+      }
+
+      for (const ref of info.optionalRefs) {
+        const cand = resolveTargetHit(
+          ref.targetName,
+          ref.targetPackage,
+          ref.targetSubpath,
+          originIdx,
+          originPkg,
+          originSubpath,
+        )
+        if (!cand) continue
+        const candBody = cand.entry.statements.join('\n')
+        if (isLiteralUnionOrEnumDeclaration(candBody)) {
+          pushQueueItem(ref, originIdx, originPkg, originSubpath, nextDepth, 'literal_union', false)
+          continue
+        }
+        const candPkg = cand.fromPkg ?? spec.packageName
+        const candInfo = inspectAstDecl(
+          candBody,
+          cand.entry.name,
+          cand.idx.namespaceImports,
+          cand.idx.externalImports,
+        )
+        if (candPkg !== spec.packageName && candInfo.isProviderProtocol) {
+          pushQueueItem(ref, originIdx, originPkg, originSubpath, nextDepth, 'direct', false, true)
+        }
       }
     }
+
     for (const dt of allPrimaryCodeTargets) {
-      enqueueFrom(
+      enqueueFromDecl(
         dt.declaration,
         dt.entry,
         dt.originIndex,
         dt.originPkg,
         dt.originPkg ? '.' : spec.subpath,
         1,
+        OPTIONS_LIKE_TYPE_NAME_RE.test(dt.name),
+        true,
       )
     }
 
-    const refBlocks: Array<{ name: string; declaration: string }> = []
+    const refBlocks: Array<{
+      name: string
+      declaration: string
+      ledgerRecord?: {
+        ownerPackage: string
+        subpath: string
+        version?: string
+        sourceDigest?: string
+        name: string
+        declaration: string
+      }
+    }> = []
+    const sharedBackrefsByEntry = new Map<string, string[]>()
+    const importOnlyByPackage = new Map<string, string[]>()
     const seenRefNames = new Set<string>(deliveredOwnerKeys)
     const refWrapperBytes = utf8Bytes('### Referenced types\n```ts\n\n```') + 2
     const refBudget = Math.max(
@@ -10592,137 +12321,193 @@ export function resolvePackageTypesView(
         next.targetSubpath ?? (next.targetPackage ? '.' : (next.originSubpath ?? spec.subpath))
       if (seenRefNames.has(ownerKeyOf(provisionalPkg, provisionalSub, next.name))) continue
 
-      let hit: {
-        entry: PrintedAstDeclEntry
-        fromPkg?: string
-        fromSubpath?: string
-        idx: PrintedAstIndex
-      } | null = null
-      if (next.targetPackage && next.targetPackage !== spec.packageName) {
-        const peerSub = next.targetSubpath ?? '.'
-        const peerIdx = getPeerAstIndex(next.targetPackage, peerSub)
-        const pHit = peerIdx ? lookupPrinted(next.name, peerIdx, true) : null
-        if (pHit && peerIdx) {
-          hit = {
-            entry: pHit.entry,
-            fromPkg: next.targetPackage,
-            fromSubpath: peerSub,
-            idx: peerIdx,
-          }
-        }
-      } else {
-        const localHit =
-          lookupPrinted(next.name, next.originIndex, true) ??
-          (next.originIndex !== index ? lookupPrinted(next.name, index, true) : null)
-        if (localHit) {
-          hit = {
-            entry: localHit.entry,
-            fromPkg: next.originPkg,
-            fromSubpath: next.originSubpath ?? spec.subpath,
-            idx: next.originIndex,
-          }
-        } else {
-          const ext =
-            next.originIndex.externalImports.get(next.name) ?? index.externalImports.get(next.name)
-          if (ext) {
-            const peerIdx = getPeerAstIndex(ext.packageName, ext.subpath)
-            const pHit = peerIdx ? lookupPrinted(ext.importedName, peerIdx, true) : null
-            if (pHit && peerIdx) {
-              hit = {
-                entry: pHit.entry,
-                fromPkg: ext.packageName,
-                fromSubpath: ext.subpath,
-                idx: peerIdx,
-              }
-            }
-          } else {
-            const peerStar = resolvePeerReexportAst(next.name, next.originIndex)
-            if (peerStar) {
-              hit = {
-                entry: peerStar.entry,
-                fromPkg: peerStar.fromPkg,
-                fromSubpath: '.',
-                idx: peerStar.peerIndex,
-              }
-            }
-          }
-        }
-      }
-
-      if (!hit) continue
-      const resolvedOwnerKey = ownerKeyOf(
-        hit.fromPkg ?? spec.packageName,
-        hit.fromSubpath ?? (hit.fromPkg ? '.' : spec.subpath),
-        hit.entry.name,
+      const hit = resolveTargetHit(
+        next.name,
+        next.targetPackage,
+        next.targetSubpath,
+        next.originIndex,
+        next.originPkg,
+        next.originSubpath,
       )
+      if (!hit) continue
+
+      const resolvedOwnerPkg = hit.fromPkg ?? spec.packageName
+      const resolvedOwnerSub =
+        hit.fromPkg && hit.fromPkg !== spec.packageName
+          ? (hit.fromSubpath ?? '.')
+          : hit.entry.path === entryRes.entryFile
+            ? spec.subpath
+            : '.'
+      const resolvedOwnerKey = ownerKeyOf(resolvedOwnerPkg, resolvedOwnerSub, hit.entry.name)
       if (seenRefNames.has(resolvedOwnerKey)) continue
       seenRefNames.add(resolvedOwnerKey)
       seenRefNames.add(ownerKeyOf(provisionalPkg, provisionalSub, next.name))
-      const originComment =
-        hit.fromPkg && hit.fromPkg !== spec.packageName ? `// from ${hit.fromPkg}\n` : ''
+
       let refBody = hit.entry.statements.join('\n')
       if (memberFilter && memberFilter.size > 0) {
         const narrowed = narrowDeclarationToMembers(ts, refBody, memberFilter)
         if (narrowed) refBody = narrowed
       }
-      const refDecl = `${originComment}${refBody}`
-      const refBytes = utf8Bytes(refDecl)
-      const sepBytes = refBlocks.length > 0 ? 2 : 0
-      if (!refBudgetExhausted && refUsedBytes + sepBytes + refBytes <= refBudget) {
-        refBlocks.push({ name: next.name, declaration: refDecl })
-        refUsedBytes += sepBytes + refBytes
-        if (next.depth < CONTRACT_DEFAULT_MAX_DEPTH) {
-          enqueueFrom(refDecl, hit.entry, hit.idx, hit.fromPkg, hit.fromSubpath, next.depth + 1)
-        } else {
-          // Depth safety guard stopped traversal: record any unvisited resolvable child types so
-          // truncation reporting stays honest instead of silently claiming `truncated: false`.
+
+      // Check external provider protocol policy in default mode.
+      const hitInfo =
+        typesReferencesMode !== 'transitive'
+          ? inspectAstDecl(
+              refBody,
+              hit.entry.name,
+              hit.idx.namespaceImports,
+              hit.idx.externalImports,
+            )
+          : null
+      if (
+        typesReferencesMode !== 'transitive' &&
+        hitInfo &&
+        resolvedOwnerPkg !== spec.packageName &&
+        hitInfo.isProviderProtocol
+      ) {
+        const isImplementedCore =
+          Boolean(request.wiring?.implements) && request.wiring!.implements === resolvedOwnerPkg
+        if (next.fromOptionalProp || !isImplementedCore) {
+          const importSpec =
+            resolvedOwnerSub === '.'
+              ? resolvedOwnerPkg
+              : `${resolvedOwnerPkg}/${resolvedOwnerSub.replace(/^\.\//, '')}`
+          const list = importOnlyByPackage.get(importSpec) ?? []
+          if (!list.includes(hit.entry.name)) list.push(hit.entry.name)
+          importOnlyByPackage.set(importSpec, list)
+          continue
+        }
+      }
+
+      const enqueueChildrenOrRecordDepthStop = (codeForDepthStop: string): void => {
+        const stopShallowLiteral =
+          typesReferencesMode !== 'transitive' &&
+          next.reason === 'literal_union' &&
+          Boolean(next.fromOptionalProp)
+        const stopExternalProtocol =
+          typesReferencesMode !== 'transitive' &&
+          Boolean(hitInfo?.isProviderProtocol && resolvedOwnerPkg !== spec.packageName)
+        if (
+          !stopExternalProtocol &&
+          !stopShallowLiteral &&
+          next.depth < CONTRACT_DEFAULT_MAX_DEPTH
+        ) {
+          enqueueFromDecl(
+            refBody,
+            hit.entry,
+            hit.idx,
+            hit.fromPkg,
+            hit.fromSubpath,
+            next.depth + 1,
+            next.isInput,
+            false,
+          )
+        } else if (
+          !stopExternalProtocol &&
+          !stopShallowLiteral &&
+          next.depth >= CONTRACT_DEFAULT_MAX_DEPTH
+        ) {
+          // Depth safety guard stopped transitive traversal: record unvisited resolvable child types.
           const nsMap = new Map(hit.idx.namespaceImports)
           for (const [k, v] of hit.entry.namespaceImports) nsMap.set(k, v)
           const impMap = new Map(hit.idx.externalImports)
           for (const [k, v] of hit.entry.importedTypes) impMap.set(k, v)
-          for (const ref of referencedTypeTargetsFromDecl(refDecl, hit.entry.name, nsMap, impMap)) {
+          for (const ref of referencedTypeTargetsFromDecl(
+            codeForDepthStop,
+            hit.entry.name,
+            nsMap,
+            impMap,
+          )) {
             if (FRAMEWORK_PLUMBING_TYPE_NAMES.has(ref.targetName)) continue
             const childPkg = ref.targetPackage ?? hit.fromPkg ?? spec.packageName
             const childSub =
               ref.targetSubpath ?? (ref.targetPackage ? '.' : (hit.fromSubpath ?? spec.subpath))
             const childKey = ownerKeyOf(childPkg, childSub, ref.targetName)
             if (visitedRefs.has(childKey) || seenRefNames.has(childKey)) continue
-            let resolvable: boolean
-            if (ref.targetPackage && ref.targetPackage !== spec.packageName) {
-              const peerIdx = getPeerAstIndex(ref.targetPackage, ref.targetSubpath ?? '.')
-              resolvable = Boolean(peerIdx && lookupPrinted(ref.targetName, peerIdx, true))
-            } else {
-              resolvable = Boolean(
-                lookupPrinted(ref.targetName, hit.idx, true) ??
-                (hit.idx !== index ? lookupPrinted(ref.targetName, index, true) : null),
-              )
-              if (!resolvable) {
-                const ext =
-                  hit.idx.externalImports.get(ref.targetName) ??
-                  index.externalImports.get(ref.targetName)
-                if (ext) {
-                  const peerIdx = getPeerAstIndex(ext.packageName, ext.subpath)
-                  resolvable = Boolean(peerIdx && lookupPrinted(ext.importedName, peerIdx, true))
-                } else {
-                  resolvable = Boolean(resolvePeerReexportAst(ref.targetName, hit.idx))
-                }
-              }
-            }
-            if (resolvable && !omittedReferencedTypes.includes(ref.targetName)) {
+            const childHit = resolveTargetHit(
+              ref.targetName,
+              ref.targetPackage,
+              ref.targetSubpath,
+              hit.idx,
+              hit.fromPkg,
+              hit.fromSubpath,
+            )
+            if (childHit && !omittedReferencedTypes.includes(ref.targetName)) {
               omittedReferencedTypes.push(ref.targetName)
             }
           }
         }
+      }
+
+      // Check batch declaration ledger before repeating an identical supporting declaration
+      // already delivered in an earlier entry of this batch. Always emit the shared-above import
+      // against the resolved owner package (never an earlier consuming package), and when
+      // `references === 'transitive'`, continue traversing child types so deeper declarations
+      // omitted by an earlier default-mode entry are still delivered.
+      const ledgerId = {
+        ownerPackage: resolvedOwnerPkg,
+        subpath: resolvedOwnerSub,
+        ...(hit.fromVersion ? { version: hit.fromVersion } : {}),
+        ...(hit.entry.sourceDigest ? { sourceDigest: hit.entry.sourceDigest } : {}),
+        name: hit.entry.name,
+        declaration: refBody,
+      }
+      const priorDelivered = batchLedger?.get(ledgerId)
+      if (priorDelivered && priorDelivered.deliveredIn !== spec.importPath) {
+        const ownerImportSpec =
+          priorDelivered.subpath && priorDelivered.subpath !== '.'
+            ? `${priorDelivered.ownerPackage}/${priorDelivered.subpath.replace(/^\.\//, '')}`
+            : priorDelivered.ownerPackage
+        const list = sharedBackrefsByEntry.get(ownerImportSpec) ?? []
+        if (!list.includes(hit.entry.name)) list.push(hit.entry.name)
+        sharedBackrefsByEntry.set(ownerImportSpec, list)
+        if (typesReferencesMode === 'transitive') {
+          enqueueChildrenOrRecordDepthStop(refBody)
+        }
+        continue
+      }
+
+      const originComment =
+        hit.fromPkg && hit.fromPkg !== spec.packageName ? `// from ${hit.fromPkg}\n` : ''
+      const refDecl = `${originComment}${refBody}`
+      const refBytes = utf8Bytes(refDecl)
+      const sepBytes = refBlocks.length > 0 ? 2 : 0
+      if (!refBudgetExhausted && refUsedBytes + sepBytes + refBytes <= refBudget) {
+        refBlocks.push({ name: next.name, declaration: refDecl, ledgerRecord: ledgerId })
+        refUsedBytes += sepBytes + refBytes
+        enqueueChildrenOrRecordDepthStop(refDecl)
       } else {
         refBudgetExhausted = true
         if (!omittedReferencedTypes.includes(next.name)) omittedReferencedTypes.push(next.name)
       }
     }
 
-    if (refBlocks.length > 0) {
-      parts.push(
-        `### Referenced types\n\`\`\`ts\n${refBlocks.map((r) => r.declaration).join('\n\n')}\n\`\`\``,
+    const refBodyLines: string[] = []
+    for (const [ownerImportSpec, names] of sharedBackrefsByEntry) {
+      refBodyLines.push(
+        `import type { ${names.join(', ')} } from ${JSON.stringify(ownerImportSpec)}; // shared above`,
       )
+    }
+    for (const [importSpec, names] of importOnlyByPackage) {
+      refBodyLines.push(`import type { ${names.join(', ')} } from ${JSON.stringify(importSpec)};`)
+    }
+    for (const r of refBlocks) {
+      refBodyLines.push(r.declaration)
+    }
+    if (refBodyLines.length > 0) {
+      parts.push(`### Referenced types\n\`\`\`ts\n${refBodyLines.join('\n\n')}\n\`\`\``)
+      if (batchLedger) {
+        for (const r of refBlocks) {
+          if (r.ledgerRecord) batchLedger.record(r.ledgerRecord, spec.importPath)
+        }
+      }
+    }
+  }
+
+  // Record delivered primary declarations into the batch ledger ONLY after packing succeeded.
+  if (batchLedger) {
+    for (const rec of deliveredPrimaryToRecord) {
+      batchLedger.record(rec, spec.importPath)
     }
   }
 
@@ -10826,6 +12611,7 @@ export async function resolvePackageTypesViewAsync(
     subpath: spec.subpath,
     symbols: request.symbols ?? null,
     members: request.members ?? null,
+    references: request.references ?? 'default',
     version: request.version ?? null,
     maxChars: request.maxChars ?? null,
     toolStyle: request.toolStyle ?? 'mcp',

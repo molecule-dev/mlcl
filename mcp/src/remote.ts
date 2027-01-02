@@ -26,6 +26,7 @@ import {
   docMembersSchema,
   docPackagesBatchSchema,
   docPageSchema,
+  docReferencesSchema,
   docSearchSchema,
   docSectionSchema,
   docSectionsSchema,
@@ -757,6 +758,7 @@ export function buildRemoteServer(): McpServer {
           ? { prioritySymbols: entry.symbols }
           : {}),
         members: entry.members,
+        ...(entry.references ? { references: entry.references } : {}),
       },
       { fromDir: import.meta.dirname },
     )
@@ -1078,6 +1080,7 @@ export function buildRemoteServer(): McpServer {
         name: z.string().max(200).optional().describe('Package name (or use `packages` batch)'),
         subpath: docSubpathSchema.optional(),
         view: docViewSchema.optional(),
+        references: docReferencesSchema.optional(),
         symbols: docSymbolsSchema.optional(),
         members: docMembersSchema.optional(),
         search: docSearchSchema.optional(),
@@ -1095,6 +1098,7 @@ export function buildRemoteServer(): McpServer {
         name,
         subpath,
         view,
+        references,
         symbols,
         members,
         search,
@@ -1110,6 +1114,7 @@ export function buildRemoteServer(): McpServer {
             name,
             subpath,
             view,
+            references,
             symbols,
             members,
             search,
@@ -1137,6 +1142,7 @@ export function buildRemoteServer(): McpServer {
           JSON.stringify(
             normalized.map((r) => ({
               p: r.importPath,
+              r: r.references ?? 'default',
               s: r.symbols ?? [],
               m: r.members ?? [],
               sec: r.sections,

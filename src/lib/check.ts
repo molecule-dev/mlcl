@@ -6080,6 +6080,7 @@ function hashDirectoryFiles(
       const full = join(currentDir, entry.name)
       const rel = relPrefix ? `${relPrefix}/${entry.name}` : entry.name
       if (entry.isDirectory()) {
+        if (rel === '.keys') continue
         if (
           IGNORED_INPUT_DIRS.has(entry.name) ||
           /^\.dist-(?:staging|backup)-/.test(entry.name) ||

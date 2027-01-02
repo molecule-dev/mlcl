@@ -1430,7 +1430,7 @@ function resolveSectionHeadingMatch(
 }
 
 const PROSPECTIVE_BEHAVIOR_HEADING_RE =
-  /^(?:compact\s+contract|behavioral\s+guarantees|key\s+contracts|runtime\s+contract|behavior(?:\s*(?:&|and)\s*defaults)?|http\s+routes(?:\s*(?:&|and)\s*query\s+parameters)?|http\s+endpoints|routes|endpoints|http\s+status(?:es|\s+matrix)?|access\s+policy|authentication|authorization|error\s+handling|failure\s+behavior|error\s+behavior|limits|validation|constraints|caveats|retries|injection\s+notes)$/i
+  /^(?:compact\s+(?:[a-z0-9-]+\s+){0,3}contracts?|behavioral\s+guarantees|key\s+contracts|runtime\s+contract|behavior(?:\s*(?:&|and)\s*defaults)?|http\s+routes(?:\s*(?:&|and)\s*query\s+parameters)?|http\s+endpoints|routes|endpoints|http\s+status(?:es|\s+matrix)?|access\s+policy|authentication|authorization|error\s+handling|failure\s+behavior|error\s+behavior|limits|validation|constraints|caveats|retries|injection\s+notes)$/i
 
 const PROSPECTIVE_OPTIONS_HEADING_RE =
   /^(?:options|configuration|config|defaults|options\s*(?:&|and)\s*defaults|configuration\s*(?:&|and)\s*defaults|inputs?|returns?|responses?|parameters|layout\s+geometry(?:\s*(?:&|and)\s*custom\s+properties)?|css\s+(?:variables|custom\s+properties|tokens)|custom\s+properties|styling|selectors(?:\s+for\s+tests)?)$/i
@@ -1576,7 +1576,11 @@ function extractProspectiveBehavioralContract(
   //    `HTTP Routes & Query Parameters`, `Access Policy`, `Injection Notes`, etc.).
   const behaviorRank = (title: string): number => {
     const norm = normalizeHeadingForMatch(title)
-    if (/^(?:compact contract|behavioral guarantees|key contracts|runtime contract)$/.test(norm)) {
+    if (
+      /^(?:compact (?:\S+ ){0,3}contracts?|behavioral guarantees|key contracts|runtime contract)$/.test(
+        norm,
+      )
+    ) {
       return 0
     }
     if (/^(?:http routes|http endpoints|routes|endpoints)/.test(norm)) return 1

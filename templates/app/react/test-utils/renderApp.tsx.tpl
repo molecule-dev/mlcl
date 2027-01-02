@@ -522,7 +522,11 @@ function readRenderedAlertSignature(explicitContainer?: ParentNode | null): stri
       ? (document.body as ParentNode | null)
       : null
   const rootNode = explicitContainer ?? latestMount?.container ?? fallbackBody
-  if (!rootNode || typeof rootNode !== 'object' || typeof rootNode.querySelectorAll !== 'function') {
+  if (
+    !rootNode ||
+    typeof rootNode !== 'object' ||
+    typeof rootNode.querySelectorAll !== 'function'
+  ) {
     return ''
   }
   try {

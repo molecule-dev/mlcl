@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { generateKeyPairSync } from 'node:crypto'
 import {
   chmodSync,
   existsSync,
@@ -4635,6 +4636,95 @@ describe('Wave 29d: dependency-aware check cache, parallel Vitest worker cap, an
     const r6b = await runCheckLocal(root, { steps: ['typecheck'] }, { budgetMs: 30_000 })
     if ('error' in r6b) throw new Error(r6b.error)
     expect(r6b.results.find((s) => s.name === 'typecheck (api)')?.reused).toBeUndefined()
+  })
+
+  it('W38-10: ignores generated package-root .keys/ during lint fingerprint while still invalidating on API source, ESLint config, and nested .keys/ edits', async () => {
+    const externalDir = mkdtempSync(join(tmpdir(), 'mlcl-keys-cache-'))
+    dirs.push(externalDir)
+    const runLog = join(externalDir, 'runs.log')
+    const rec = (name: string): string =>
+      `node -e "require('node:fs').appendFileSync('${runLog}', '${name}\\n')"`
+    const count = (name: string): number =>
+      existsSync(runLog)
+        ? readFileSync(runLog, 'utf8')
+            .trim()
+            .split('\n')
+            .filter((line) => line === name).length
+        : 0
+
+    const root = fixtureDir({
+      'package.json': JSON.stringify({
+        name: 'api-keys-cache-test',
+        workspaces: ['api'],
+      }),
+      'api/package.json': JSON.stringify({
+        name: '@demo/api',
+        scripts: {
+          lint: rec('lint-api'),
+        },
+      }),
+      'api/eslint.config.js': 'export default []\n',
+      'api/src/server.ts': 'export const version = 1\n',
+    })
+
+    // 1. Cold API lint runs once.
+    const r1 = await runCheckLocal(root, { steps: ['lint'] }, { budgetMs: 30_000 })
+    if ('error' in r1) throw new Error(r1.error)
+    expect(r1.ok).toBe(true)
+    expect(r1.results.find((s) => s.name === 'lint (api)')?.reused).toBeUndefined()
+    expect(count('lint-api')).toBe(1)
+
+    const fpBeforeKeys = computeWorkspaceFingerprints(root, discoverPackages(root))
+    const apiFpBefore = fpBeforeKeys?.byDir.get(join(root, 'api'))
+    expect(apiFpBefore).toBeDefined()
+
+    // 2. Generate test JWT keys under api/.keys/development/ (matching @molecule/api-jwt).
+    const devKeysDir = join(root, 'api', '.keys', 'development')
+    mkdirSync(devKeysDir, { recursive: true })
+    const { privateKey, publicKey } = generateKeyPairSync('rsa', {
+      modulusLength: 2048,
+      publicKeyEncoding: { type: 'spki', format: 'pem' },
+      privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+    })
+    writeFileSync(join(devKeysDir, 'jwt_private_key.pem'), privateKey)
+    writeFileSync(join(devKeysDir, 'jwt_public_key.pem'), publicKey)
+
+    const fpAfterKeys = computeWorkspaceFingerprints(root, discoverPackages(root))
+    const apiFpAfter = fpAfterKeys?.byDir.get(join(root, 'api'))
+    expect(apiFpAfter?.appSource).toBe(apiFpBefore?.appSource)
+    expect(apiFpAfter?.configAndScripts).toBe(apiFpBefore?.configAndScripts)
+
+    // 3. Repeat lint and assert cache reuse (no second lint execution).
+    const r2 = await runCheckLocal(root, { steps: ['lint'] }, { budgetMs: 30_000 })
+    if ('error' in r2) throw new Error(r2.error)
+    expect(r2.ok).toBe(true)
+    expect(r2.results.find((s) => s.name === 'lint (api)')?.reused).toBe(true)
+    expect(count('lint-api')).toBe(1)
+
+    // 4. Modify API source and assert invalidation.
+    writeFileSync(join(root, 'api', 'src', 'server.ts'), 'export const version = 2\n')
+    const r3 = await runCheckLocal(root, { steps: ['lint'] }, { budgetMs: 30_000 })
+    if ('error' in r3) throw new Error(r3.error)
+    expect(r3.ok).toBe(true)
+    expect(r3.results.find((s) => s.name === 'lint (api)')?.reused).toBeUndefined()
+    expect(count('lint-api')).toBe(2)
+
+    // 5. Modify ESLint config and assert invalidation.
+    writeFileSync(join(root, 'api', 'eslint.config.js'), 'export default [{ rules: {} }]\n')
+    const r4 = await runCheckLocal(root, { steps: ['lint'] }, { budgetMs: 30_000 })
+    if ('error' in r4) throw new Error(r4.error)
+    expect(r4.ok).toBe(true)
+    expect(r4.results.find((s) => s.name === 'lint (api)')?.reused).toBeUndefined()
+    expect(count('lint-api')).toBe(3)
+
+    // 6. Unrelated nested source directory named `.keys/` is NOT ignored and invalidates cache.
+    mkdirSync(join(root, 'api', 'src', '.keys'), { recursive: true })
+    writeFileSync(join(root, 'api', 'src', '.keys', 'helper.ts'), 'export const k = 1\n')
+    const r5 = await runCheckLocal(root, { steps: ['lint'] }, { budgetMs: 30_000 })
+    if ('error' in r5) throw new Error(r5.error)
+    expect(r5.ok).toBe(true)
+    expect(r5.results.find((s) => s.name === 'lint (api)')?.reused).toBeUndefined()
+    expect(count('lint-api')).toBe(4)
   })
 
   it('bounds concurrent Vitest workers under parallel check runs while preserving explicit overrides', async () => {

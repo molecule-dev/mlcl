@@ -4074,4 +4074,219 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     }
     expect(failedOnBrokenPostsJson).toBe(true)
   }, 60_000)
+
+  it('W38-12: documents StaticSiteLocalhostProsePolicy beside validateDist in site-hooks.ts and verifies both default and strict (mode: forbid) localhost policies with a custom renderer', async () => {
+    const dir = makeTempDir()
+    await createStaticNodeProject(dir, 'custom-renderer-policy-site')
+    await ensureMoleculePeerClosure(dir)
+    const mode = linkStaticNodeTestDeps(dir)
+    if (mode === 'stubs') return
+
+    // 1. Scaffolded src/site-hooks.ts documents StaticSiteLocalhostProsePolicy beside validateDist.
+    const siteHooksSrc = readFileSync(join(dir, 'src', 'site-hooks.ts'), 'utf8')
+    expect(siteHooksSrc).toContain('validateDist')
+    expect(siteHooksSrc).toContain('StaticSiteLocalhostProsePolicy')
+    expect(siteHooksSrc).toContain("{ mode: 'forbid', rejectError: /Loopback hostname/i }")
+    expect(siteHooksSrc).toContain('src/__tests__/build.test.ts')
+    expect(siteHooksSrc).not.toContain('\u2014')
+
+    const testingMod = await import('@molecule/api-static-site/testing')
+    const buildMod = (await import(
+      `${pathToFileURL(join(dir, 'src', 'build.ts')).href}?t=${Date.now()}`
+    )) as {
+      buildSite: (
+        overrides?: Record<string, unknown>,
+        hooks?: Record<string, unknown>,
+      ) => Promise<{
+        outDir: string
+        emitRoot: string
+        postCount: number
+        tagCount: number
+        fileCount: number
+      }>
+    }
+    const contentMod = (await import(
+      `${pathToFileURL(join(dir, 'src', 'content.ts')).href}?t=${Date.now()}`
+    )) as {
+      loadPosts: (
+        postsDir: string,
+        options?: Record<string, unknown>,
+      ) => Promise<Array<Record<string, unknown>>>
+    }
+    const hooksMod = (await import(
+      `${pathToFileURL(join(dir, 'src', 'site-hooks.ts')).href}?t=${Date.now()}`
+    )) as {
+      siteHooks: Record<string, unknown>
+      defineSiteHooks: (h?: Record<string, unknown>) => Record<string, unknown>
+      composeSiteHooks: (
+        ...l: Array<Record<string, unknown> | undefined>
+      ) => Record<string, unknown>
+    }
+    const siteMod = (await import(
+      `${pathToFileURL(join(dir, 'src', 'site.ts')).href}?t=${Date.now()}`
+    )) as {
+      normalizeBasePath: (raw?: string) => string
+      withBase: (p: string, b: string) => string
+      absoluteUrl: (p: string, s: string, b: string) => string
+    }
+
+    const liveTarget: StaticSiteConformanceTarget = {
+      buildSite: buildMod.buildSite as never,
+      loadPosts: contentMod.loadPosts as never,
+      siteHooks: hooksMod.siteHooks as never,
+      defineSiteHooks: hooksMod.defineSiteHooks as never,
+      composeSiteHooks: hooksMod.composeSiteHooks as never,
+      normalizeBasePath: siteMod.normalizeBasePath,
+      withBase: siteMod.withBase,
+      absoluteUrl: siteMod.absoluteUrl,
+    }
+
+    // Wire a custom renderPost renderer on project siteHooks to verify both policy modes work
+    // through custom rendering without breaking engine prose acceptance or URL rejection.
+    hooksMod.siteHooks.renderPost = async ({
+      post,
+      defaultRender,
+    }: {
+      post: { slug: string }
+      defaultRender: () => Promise<string>
+    }) => {
+      const baseHtml = await defaultRender()
+      return baseHtml.replace(
+        '</body>',
+        `<aside data-custom-renderer="true" data-slug="${post.slug}">Custom rendered</aside></body>`,
+      )
+    }
+
+    const walkFiles = (rootDir: string): string[] => {
+      const found: string[] = []
+      for (const entry of readdirSync(rootDir, { withFileTypes: true })) {
+        const full = join(rootDir, entry.name)
+        if (entry.isDirectory()) found.push(...walkFiles(full))
+        else if (entry.isFile()) found.push(full)
+      }
+      return found
+    }
+
+    const fixtures = testingMod.createStaticSiteFixtureManager({ prefix: 'w38-localhost-' })
+    try {
+      // 2. Default policy ({ mode: 'allow' }): custom renderer builds technical localhost prose
+      //    and engine rejects localhost deployment URLs.
+      await testingMod.assertStaticSiteLocalhostUrlPolicy(liveTarget)
+
+      const proseFixture = fixtures.create({
+        'dev-notes.md':
+          '---\ntitle: Dev Notes\ndate: 2026-07-04\ndescription: Localhost prose check.\ntags: [dev]\n---\n\nOpen `http://localhost:3000` locally.\n',
+      })
+      const defaultSummary = await buildMod.buildSite({
+        rootDir: proseFixture.root,
+        postsDir: proseFixture.postsDir,
+        publicDir: proseFixture.publicDir,
+        outDir: join(proseFixture.root, 'dist-default'),
+        siteUrl: 'https://notes.example.com',
+        basePath: '/',
+      })
+      const renderedHtml = readFileSync(
+        join(defaultSummary.emitRoot, 'posts', 'dev-notes', 'index.html'),
+        'utf8',
+      )
+      expect(renderedHtml).toContain('data-custom-renderer="true"')
+      expect(renderedHtml).toContain('http://localhost:3000')
+
+      // Even with a custom renderer, a localhost deployment link is always rejected by the engine.
+      await expect(
+        buildMod.buildSite(
+          {
+            rootDir: proseFixture.root,
+            postsDir: proseFixture.postsDir,
+            publicDir: proseFixture.publicDir,
+            outDir: join(proseFixture.root, 'dist-bad-deploy-url'),
+            siteUrl: 'https://notes.example.com',
+            basePath: '/',
+          },
+          {
+            renderPost: async ({ defaultRender }: { defaultRender: () => Promise<string> }) =>
+              (await defaultRender()).replace(
+                '</body>',
+                '<a href="http://localhost:3000/bad">Bad</a></body>',
+              ),
+          },
+        ),
+      ).rejects.toThrow(/Local deployment URL/i)
+
+      // 3. Strict publication policy ({ mode: 'forbid', rejectError: /Loopback hostname/i }):
+      //    recursive validateDist rejects localhost/loopback mentions in any published file
+      //    (including atom.xml / HTML prose).
+      hooksMod.siteHooks.validateDist = (emitRoot: string) => {
+        for (const filePath of walkFiles(emitRoot)) {
+          if (/\.(?:html|xml|json|txt|md)$/i.test(filePath)) {
+            const text = readFileSync(filePath, 'utf8')
+            if (/\b(?:localhost|127\.0\.0\.1)\b/i.test(text)) {
+              throw new Error(`Loopback hostname found in published file: ${filePath}`)
+            }
+          }
+        }
+      }
+
+      // Under default { mode: 'allow' }, strict validateDist fails with an actionable policy hint.
+      await expect(testingMod.assertStaticSiteLocalhostUrlPolicy(liveTarget)).rejects.toThrow(
+        /Loopback hostname[\s\S]*mode: 'forbid'/,
+      )
+
+      // Under { mode: 'forbid', rejectError: /Loopback hostname/i }, BOTH strict project prose
+      // rejection AND isolated engine deployment-URL checks pass with the custom renderer active.
+      await testingMod.assertStaticSiteLocalhostUrlPolicy({
+        ...liveTarget,
+        localhostProsePolicy: {
+          mode: 'forbid',
+          rejectError: /Loopback hostname/i,
+        },
+      })
+
+      // Clean posts without loopback mentions still build through both custom renderer and strict validateDist.
+      const cleanFixture = fixtures.create({
+        'clean-release.md':
+          '---\ntitle: Clean Release\ndate: 2026-07-05\ndescription: Production ready.\ntags: [release]\n---\n\nDeployed to https://notes.example.com.\n',
+      })
+      const cleanSummary = await buildMod.buildSite({
+        rootDir: cleanFixture.root,
+        postsDir: cleanFixture.postsDir,
+        publicDir: cleanFixture.publicDir,
+        outDir: join(cleanFixture.root, 'dist-clean'),
+        siteUrl: 'https://notes.example.com',
+        basePath: '/',
+      })
+      const cleanHtml = readFileSync(
+        join(cleanSummary.emitRoot, 'posts', 'clean-release', 'index.html'),
+        'utf8',
+      )
+      expect(cleanHtml).toContain('data-custom-renderer="true"')
+      expect(cleanHtml).toContain('Deployed to ')
+      expect(cleanHtml).toContain('https://notes.example.com')
+
+      // Strict mode must NEVER weaken mandatory engine rejection of localhost deployment URLs.
+      await expect(
+        testingMod.assertStaticSiteLocalhostUrlPolicy({
+          ...liveTarget,
+          localhostProsePolicy: {
+            mode: 'forbid',
+            rejectError: /Loopback hostname/i,
+          },
+          buildSite: async (o, h) =>
+            h?.renderPost
+              ? ({
+                  outDir: String(o?.outDir ?? ''),
+                  emitRoot: String(o?.outDir ?? ''),
+                  postCount: 1,
+                  tagCount: 1,
+                  fileCount: 1,
+                } as never)
+              : liveTarget.buildSite(o, h),
+        }),
+      ).rejects.toThrow(/localhost anchor deployment URL/i)
+    } finally {
+      fixtures.cleanup()
+      delete hooksMod.siteHooks.renderPost
+      delete hooksMod.siteHooks.validateDist
+    }
+  }, 60_000)
 })
