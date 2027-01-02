@@ -29,6 +29,9 @@ import {
   createApiProject,
   createAppProject,
   createStaticNodeProject,
+  ensureE2EManifest,
+  ensureMoleculePeerClosure,
+  ensureStaticNodeE2EFiles,
 } from '../scaffold.js'
 import type { Registry } from '../schema.js'
 
@@ -1315,5 +1318,365 @@ describe('Wave 29b Stream F: Usable Scaffold Edit Contracts & Unified Browser Re
     expect(staticWithE2E.editMap?.static).not.toContain('e2e/smoke.spec.ts')
     expect(staticWithE2E.editMap?.static).not.toContain('src/__tests__/build.test.ts')
     expect(staticWithE2E.editPoints?.verify).toContain('preflight-browser,e2e')
+  })
+
+  it('W40-06: derives compact static-node scaffold notes from actual present exports, tests, and Playwright webServer config across plain, annotated, E2E-off, and customized projects', async () => {
+    const pwTemplate = readFileSync(
+      join(MLCL_ROOT, 'templates', 'static', 'node', 'playwright.config.ts.tpl'),
+      'utf8',
+    )
+
+    // 1. Plain static-node project (no annotated hooks, no E2E): must NOT claim annotated helpers or webServer.
+    const plainDir = makeTempDir('mlcl-w40-06-plain-')
+    await createStaticNodeProject(plainDir, 'plain-guide')
+    const plainPayload = JSON.stringify({
+      ok: true,
+      project: 'plain-guide',
+      path: plainDir,
+      type: 'static',
+      framework: 'none',
+      packages: ['@molecule/api-static-site', '@molecule/api-content-markdown'],
+    })
+    for (const cap of [undefined, 2_120] as const) {
+      const raw = compactScaffoldResult(plainPayload, REGISTRY_PATH, cap)
+      expect(raw.length).toBeLessThanOrEqual(cap ?? SCAFFOLD_STATIC_NODE_TARGET_CHARS)
+      expect(raw).not.toContain('\u2014')
+      expect(raw).not.toContain('createProjectSiteHooks')
+      expect(raw).not.toContain('assertAnnotatedSummaryCacheRoundtrip')
+      expect(raw).not.toContain('registerMarginNotesTests')
+      expect(raw).not.toContain('@molecule/app-margin-notes-html/testing')
+      expect(raw).not.toContain('webServer')
+    }
+
+    // 2. Annotated static-node project with E2E OFF: preserves createProjectSiteHooks + assertAnnotatedSummaryCacheRoundtrip
+    //    even under tight compaction, and NEVER names absent E2E files or webServer.
+    const annotatedNoE2eDir = makeTempDir('mlcl-w40-06-ann-noe2e-')
+    await createStaticNodeProject(annotatedNoE2eDir, 'annotated-noe2e')
+    writeFileSync(
+      join(annotatedNoE2eDir, 'src', 'site-hooks.ts'),
+      [
+        "import { createAnnotatedSiteHooks } from '@molecule/api-static-site/annotated'",
+        'export function defineSiteHooks(h = {}) { return h }',
+        'export function composeSiteHooks(...layers: unknown[]) { return layers[0] }',
+        'export function createProjectSiteHooks(options = {}) { return createAnnotatedSiteHooks(options) }',
+        'export const siteHooks = createProjectSiteHooks()',
+      ].join('\n'),
+    )
+    mkdirSync(join(annotatedNoE2eDir, 'src', '__tests__'), { recursive: true })
+    writeFileSync(
+      join(annotatedNoE2eDir, 'src', '__tests__', 'build.test.ts'),
+      [
+        "import { assertAnnotatedSummaryCacheRoundtrip } from '@molecule/api-static-site/testing'",
+        "import { createProjectSiteHooks } from '../site-hooks.js'",
+        'void assertAnnotatedSummaryCacheRoundtrip; void createProjectSiteHooks;',
+      ].join('\n'),
+    )
+    const annNoE2ePayload = JSON.stringify({
+      ok: true,
+      project: 'annotated-noe2e',
+      path: annotatedNoE2eDir,
+      type: 'static',
+      framework: 'none',
+      packages: [
+        '@molecule/api-static-site',
+        '@molecule/api-content-markdown',
+        '@molecule/api-ai-summarization-llm',
+        '@molecule/app-margin-notes-html',
+      ],
+    })
+    for (const cap of [undefined, 2_120] as const) {
+      const raw = compactScaffoldResult(annNoE2ePayload, REGISTRY_PATH, cap)
+      expect(raw.length).toBeLessThanOrEqual(cap ?? SCAFFOLD_STATIC_NODE_TARGET_CHARS)
+      expect(raw).not.toContain('\u2014')
+      const parsed = JSON.parse(raw) as { editPoints?: { static?: string; verify?: string } }
+      expect(parsed.editPoints?.static).toContain('createProjectSiteHooks')
+      expect(parsed.editPoints?.static).toContain('assertAnnotatedSummaryCacheRoundtrip')
+      expect(raw).not.toContain('registerMarginNotesTests')
+      expect(raw).not.toContain('@molecule/app-margin-notes-html/testing')
+      expect(raw).not.toContain('playwright.config.ts')
+      expect(raw).not.toContain('webServer')
+    }
+
+    // 3. Annotated static-node project with E2E ON (frozen L2 interface: registerMarginNotesTests +
+    //    @molecule/app-margin-notes-html/testing composed verifiers + managed Playwright webServer):
+    //    ALL facts MUST survive both normal (<= 3,000) and e2e-reserved tight compaction (<= 2,120).
+    const annotatedE2eDir = makeTempDir('mlcl-w40-06-ann-e2e-')
+    await createStaticNodeProject(annotatedE2eDir, 'annotated-e2e')
+    writeFileSync(
+      join(annotatedE2eDir, 'src', 'site-hooks.ts'),
+      readFileSync(join(annotatedNoE2eDir, 'src', 'site-hooks.ts'), 'utf8'),
+    )
+    mkdirSync(join(annotatedE2eDir, 'src', '__tests__'), { recursive: true })
+    writeFileSync(
+      join(annotatedE2eDir, 'src', '__tests__', 'build.test.ts'),
+      readFileSync(join(annotatedNoE2eDir, 'src', '__tests__', 'build.test.ts'), 'utf8'),
+    )
+    writeFileSync(join(annotatedE2eDir, 'playwright.config.ts'), pwTemplate)
+    mkdirSync(join(annotatedE2eDir, 'e2e'), { recursive: true })
+    writeFileSync(
+      join(annotatedE2eDir, 'e2e', 'smoke.spec.ts'),
+      [
+        "import { expect, test } from '@molecule/app-e2e-fixtures-default'",
+        'import {',
+        '  verifyMarginNotesDesktopPage,',
+        '  verifyMarginNotesPhonePage,',
+        '  verifyMarginNotesPlainPage,',
+        "} from '@molecule/app-margin-notes-html/testing'",
+        'export function registerMarginNotesTests(cases: unknown[]) {',
+        '  void expect; void test; void verifyMarginNotesDesktopPage; void verifyMarginNotesPlainPage; void verifyMarginNotesPhonePage; void cases;',
+        '}',
+      ].join('\n'),
+    )
+    const annE2ePayload = JSON.stringify({
+      ok: true,
+      project: 'annotated-e2e',
+      path: annotatedE2eDir,
+      type: 'static',
+      framework: 'none',
+      packages: [
+        '@molecule/api-static-site',
+        '@molecule/api-content-markdown',
+        '@molecule/api-ai-summarization-llm',
+        '@molecule/app-margin-notes-html',
+        '@playwright/test',
+      ],
+    })
+    for (const cap of [undefined, 2_120] as const) {
+      const raw = compactScaffoldResult(annE2ePayload, REGISTRY_PATH, cap)
+      expect(raw.length).toBeLessThanOrEqual(cap ?? SCAFFOLD_STATIC_NODE_TARGET_CHARS)
+      expect(raw).not.toContain('\u2014')
+      const parsed = JSON.parse(raw) as { editPoints?: { static?: string; verify?: string } }
+      const combined = `${parsed.editPoints?.static ?? ''}\n${parsed.editPoints?.verify ?? ''}`
+      expect(combined).toContain('createProjectSiteHooks')
+      expect(combined).toContain('assertAnnotatedSummaryCacheRoundtrip')
+      expect(combined).toContain('registerMarginNotesTests')
+      expect(combined).toContain('@molecule/app-margin-notes-html/testing')
+      expect(combined).toContain('webServer')
+      expect(combined).toMatch(/manual preview|BASE_URL/i)
+    }
+
+    // 4. Custom Playwright config WITHOUT managed webServer: MUST NOT claim managed webServer!
+    const noWebServerDir = makeTempDir('mlcl-w40-06-no-ws-')
+    await createStaticNodeProject(noWebServerDir, 'custom-pw')
+    writeFileSync(
+      join(noWebServerDir, 'playwright.config.ts'),
+      "import { defineConfig } from '@playwright/test'\nexport default defineConfig({ testDir: './e2e', use: { baseURL: 'http://127.0.0.1:4173' } })\n",
+    )
+    mkdirSync(join(noWebServerDir, 'e2e'), { recursive: true })
+    writeFileSync(join(noWebServerDir, 'e2e', 'smoke.spec.ts'), 'export {}\n')
+    const noWsRaw = compactScaffoldResult(
+      JSON.stringify({
+        ok: true,
+        project: 'custom-pw',
+        path: noWebServerDir,
+        type: 'static',
+        framework: 'none',
+        packages: ['@molecule/api-static-site', '@playwright/test'],
+      }),
+      REGISTRY_PATH,
+    )
+    expect(noWsRaw).not.toContain('manages local webServer')
+    expect(noWsRaw).not.toContain('runs a local managed webServer')
+    expect(noWsRaw).not.toContain('runs managed webServer')
+
+    // 5. Preexisting customized static project (missing public/site.js and posts/, custom exports):
+    //    MUST NOT name missing files or uninstalled helpers.
+    const customDir = makeTempDir('mlcl-w40-06-custom-')
+    mkdirSync(join(customDir, 'src'), { recursive: true })
+    mkdirSync(join(customDir, 'public'), { recursive: true })
+    writeFileSync(
+      join(customDir, 'src', 'site.ts'),
+      'export function resolveSiteConfig() { return {} }\n',
+    )
+    writeFileSync(
+      join(customDir, 'src', 'site-hooks.ts'),
+      'export function buildCustomHooks() { return {} }\n',
+    )
+    writeFileSync(join(customDir, 'public', 'site.css'), 'body {}\n')
+    const customRaw = compactScaffoldResult(
+      JSON.stringify({
+        ok: true,
+        project: 'custom-static',
+        path: customDir,
+        type: 'static',
+        framework: 'none',
+        packages: ['@molecule/api-static-site'],
+      }),
+      REGISTRY_PATH,
+      2_120,
+    )
+    expect(customRaw.length).toBeLessThanOrEqual(2_120)
+    expect(customRaw).not.toContain('public/site.js')
+    expect(customRaw).not.toContain('posts/*.md')
+    expect(customRaw).not.toContain('createProjectSiteHooks')
+    expect(customRaw).not.toContain('assertAnnotatedSummaryCacheRoundtrip')
+    expect(customRaw).not.toContain('registerMarginNotesTests')
+    expect(customRaw).toContain('buildCustomHooks')
+  })
+
+  it('W40-P5 (M19, M20, M21): parses real annotated testing imports without crossing statements, omits starter inventions on sparse customized static projects, and preserves local helper pointers at 500 chars', async () => {
+    // M19: Real generated annotated static-node project with E2E enabled (has preceding
+    // `@molecule/app-e2e-fixtures-default` import + multiline `type ...` + 3 verifiers).
+    const realAnnDir = makeTempDir('mlcl-w40-p5-m19-')
+    await createStaticNodeProject(realAnnDir, 'real-ann-site', [
+      '@molecule/api-ai-summarization-llm',
+    ])
+    await ensureMoleculePeerClosure(realAnnDir)
+    await ensureE2EManifest(realAnnDir)
+    await ensureStaticNodeE2EFiles(realAnnDir)
+    const realAnnPayload = JSON.stringify({
+      ok: true,
+      project: 'real-ann-site',
+      path: realAnnDir,
+      type: 'static',
+      framework: 'none',
+      packages: [
+        '@molecule/api-static-site',
+        '@molecule/api-content-markdown',
+        '@molecule/api-ai-summarization-llm',
+        '@molecule/app-margin-notes-html',
+        '@playwright/test',
+      ],
+    })
+    for (const cap of [undefined, 2_120, 1_200] as const) {
+      const raw = compactScaffoldResult(realAnnPayload, REGISTRY_PATH, cap)
+      expect(raw.length, `M19 cap=${String(cap)}`).toBeLessThanOrEqual(
+        cap ?? SCAFFOLD_STATIC_NODE_TARGET_CHARS,
+      )
+      expect(raw, `M19 cap=${String(cap)}`).not.toContain('\u2014')
+      const parsed = JSON.parse(raw) as { editPoints?: { static?: string; verify?: string } }
+      const staticNote = parsed.editPoints?.static ?? ''
+      expect(staticNote, `M19 cap=${String(cap)} no fixtures leak`).not.toContain(
+        '@molecule/app-e2e-fixtures-default',
+      )
+      expect(staticNote, `M19 cap=${String(cap)} no import brace leak`).not.toContain('import {')
+      expect(staticNote, `M19 cap=${String(cap)} no type import leak`).not.toContain(
+        'MarginNotesDesktopPageOptions',
+      )
+      expect(staticNote, `M19 cap=${String(cap)} desktop verifier`).toContain(
+        'verifyMarginNotesDesktopPage',
+      )
+      expect(staticNote, `M19 cap=${String(cap)} phone verifier`).toContain(
+        'verifyMarginNotesPhonePage',
+      )
+      expect(staticNote, `M19 cap=${String(cap)} plain verifier`).toContain(
+        'verifyMarginNotesPlainPage',
+      )
+      // All three actual verifier names appear BEFORE auxiliary add_package prose.
+      const addPkgIdx = staticNote.indexOf('add_package')
+      expect(addPkgIdx, `M19 cap=${String(cap)} add_package present`).toBeGreaterThan(-1)
+      expect(staticNote.indexOf('verifyMarginNotesPlainPage')).toBeLessThan(addPkgIdx)
+    }
+
+    // M19 alias & lowercase type-only control.
+    const aliasDir = makeTempDir('mlcl-w40-p5-m19-alias-')
+    await createStaticNodeProject(aliasDir, 'alias-site')
+    mkdirSync(join(aliasDir, 'e2e'), { recursive: true })
+    writeFileSync(join(aliasDir, 'playwright.config.ts'), 'export default {}\n')
+    writeFileSync(
+      join(aliasDir, 'e2e', 'smoke.spec.ts'),
+      [
+        "import { expect, test } from '@molecule/app-e2e-fixtures-default'",
+        "import type { MarginNotesDesktopPageOptions } from '@molecule/app-margin-notes-html/testing'",
+        'import {',
+        '  type lowerTypeAlias,',
+        '  verifyMarginNotesDesktopPage as checkDesk,',
+        '  verifyMarginNotesPhonePage,',
+        '  verifyMarginNotesPlainPage,',
+        "} from '@molecule/app-margin-notes-html/testing'",
+        'void expect; void test; void checkDesk; void verifyMarginNotesPhonePage; void verifyMarginNotesPlainPage;',
+        'export type Unused = MarginNotesDesktopPageOptions | lowerTypeAlias',
+      ].join('\n'),
+    )
+    const aliasRaw = compactScaffoldResult(
+      JSON.stringify({
+        ok: true,
+        project: 'alias-site',
+        path: aliasDir,
+        type: 'static',
+        framework: 'none',
+        packages: ['@molecule/api-static-site', '@playwright/test'],
+      }),
+      REGISTRY_PATH,
+      2_120,
+    )
+    expect(aliasRaw).toContain('verifyMarginNotesDesktopPage as checkDesk')
+    expect(aliasRaw).toContain('verifyMarginNotesPhonePage')
+    expect(aliasRaw).toContain('verifyMarginNotesPlainPage')
+    expect(aliasRaw).not.toContain('lowerTypeAlias')
+    expect(aliasRaw).not.toContain('MarginNotesDesktopPageOptions')
+    expect(aliasRaw).not.toContain('@molecule/app-e2e-fixtures-default')
+
+    // M20: Customized sparse static project (SiteName + Title only, unrelated tests, no stylesheet).
+    const sparseDir = makeTempDir('mlcl-w40-p5-m20-')
+    mkdirSync(join(sparseDir, 'src', '__tests__'), { recursive: true })
+    mkdirSync(join(sparseDir, 'e2e'), { recursive: true })
+    writeFileSync(join(sparseDir, 'src', 'site.ts'), "export const SiteName = 'FieldNotes'\n")
+    writeFileSync(join(sparseDir, 'src', 'render.ts'), "export const Title = 'FieldNotes'\n")
+    writeFileSync(join(sparseDir, 'vitest.config.ts'), 'export default {}\n')
+    writeFileSync(
+      join(sparseDir, 'src', '__tests__', 'build.test.ts'),
+      "import { expect, it } from 'vitest'\nit('math', () => expect(1 + 1).toBe(2))\n",
+    )
+    writeFileSync(
+      join(sparseDir, 'e2e', 'smoke.spec.ts'),
+      "import { expect, test } from '@playwright/test'\ntest('ok', () => expect(true).toBe(true))\n",
+    )
+    const sparsePayload = JSON.stringify({
+      ok: true,
+      project: 'sparse-site',
+      path: sparseDir,
+      type: 'static',
+      framework: 'none',
+      packages: ['@molecule/api-static-site'],
+    })
+    for (const cap of [undefined, 2_120, 1_200] as const) {
+      const raw = compactScaffoldResult(sparsePayload, REGISTRY_PATH, cap)
+      expect(raw.length, `M20 cap=${String(cap)}`).toBeLessThanOrEqual(
+        cap ?? SCAFFOLD_STATIC_NODE_TARGET_CHARS,
+      )
+      expect(raw, `M20 cap=${String(cap)}`).not.toContain('\u2014')
+      expect(raw, `M20 cap=${String(cap)} observed SiteName`).toContain('SiteName')
+      expect(raw, `M20 cap=${String(cap)} observed Title`).toContain('Title')
+      for (const invented of [
+        'resolveSiteConfig',
+        'renderLayout',
+        'Local deployment URL',
+        'outside configured basePath',
+        'Primary+Posts',
+        '390px',
+        'headStyles',
+        'site.css',
+        'webServer',
+        'excludes dist/ and e2e/',
+      ]) {
+        expect(raw, `M20 cap=${String(cap)} must not invent ${invented}`).not.toContain(invented)
+      }
+    }
+
+    // M21: Smallest supported 500-char response preserves actionable local-file pointers for
+    // actual existing hook, build test, smoke spec, and Playwright config files.
+    const raw500 = compactScaffoldResult(realAnnPayload, REGISTRY_PATH, 500)
+    expect(raw500.length).toBeLessThanOrEqual(500)
+    expect(raw500).not.toContain('\u2014')
+    expect(raw500).toContain('src/site-hooks.ts')
+    expect(raw500).toContain('src/__tests__/build.test.ts')
+    expect(raw500).toContain('e2e/smoke.spec.ts')
+    expect(raw500).toContain('playwright.config.ts')
+    expect(raw500).toContain('createProjectSiteHooks')
+    expect(raw500).toContain('assertAnnotatedSummaryCacheRoundtrip')
+    expect(raw500).toContain('registerMarginNotesTests')
+    expect(raw500).toContain('webServer')
+
+    // M21 negative control: sparse project without site-hooks.ts or playwright.config.ts at 500 chars
+    // mentions ONLY files that actually exist!
+    const sparse500 = compactScaffoldResult(sparsePayload, REGISTRY_PATH, 500)
+    expect(sparse500.length).toBeLessThanOrEqual(500)
+    expect(sparse500).not.toContain('\u2014')
+    expect(sparse500).not.toContain('src/site-hooks.ts')
+    expect(sparse500).not.toContain('playwright.config.ts')
+    expect(sparse500).not.toContain('createProjectSiteHooks')
+    expect(sparse500).toContain('src/__tests__/build.test.ts')
+    expect(sparse500).toContain('e2e/smoke.spec.ts')
   })
 })

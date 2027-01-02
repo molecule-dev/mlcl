@@ -37689,7 +37689,7 @@
         "article response envelope",
         "article request handlers"
       ],
-      "quickStart": "import { createArticleRouter } from '@molecule/api-resource-article/express'\n\n// Mounts POST/GET /articles, GET /articles/tags, and GET/PUT/DELETE /articles/:slug.\n// Defaults: preserveSlug: 'published', rateLimit: true, registerAccessPolicy: true,\n// metadata omitted unless metadataSchema is provided, feed/favorites opt-in.\nconst router = createArticleRouter({ enableFeed: false, enableFavorites: false })\nexport default router"
+      "quickStart": "import { createArticleRouter } from '@molecule/api-resource-article/express'\n\n// Mounts POST/GET /articles, GET /articles/tags, and GET/PUT/DELETE /articles/:slug.\n// Defaults: preserveSlug: 'published', rateLimit: true, registerAccessPolicy: true,\n// default POST/PUT schemas omit metadata unless metadataSchema or createSchema/updateSchema accepts it, feed/favorites opt-in.\nconst router = createArticleRouter({ enableFeed: false, enableFavorites: false })\nexport default router"
     },
     "@molecule/api-resource-booking": {
       "language": "typescript",
@@ -47870,7 +47870,7 @@
           "when": "framework-free margin-notes reading layout and ./testing Playwright geometry assertions (pair with @molecule/api-static-site/annotated)"
         }
       ],
-      "quickStart": "import { buildSite, defineSiteHooks, resolveSiteConfig } from '@molecule/api-static-site'\n\nconst hooks = defineSiteHooks({\n  routes: { postPath: (slug) => `docs/${encodeURIComponent(slug)}/` },\n})\nconst site = resolveSiteConfig({ rootDir: process.cwd(), title: 'Docs' })\nconst summary = await buildSite({\n  site,\n  hooks,\n  loadPosts: () => [{ slug: 'intro', title: 'Intro', description: 'Start here.', tags: [] }],\n  render: {\n    homePage: () => '<!doctype html><html><body><h1>Docs</h1></body></html>',\n    postPage: (_s, post) => `<!doctype html><html><body><h1>${post.title}</h1></body></html>`,\n  },\n})\nconsole.log(summary.fileCount, summary.outDir)"
+      "quickStart": "import { buildSite, defineSiteHooks, resolveSiteConfig, withBase } from '@molecule/api-static-site'\n\nconst hooks = defineSiteHooks({\n  routes: { postPath: (slug) => `docs/${encodeURIComponent(slug)}/` },\n  extraFiles: () => ({ 'site.css': 'body{margin:0}\\n' }),\n})\nconst site = resolveSiteConfig({ rootDir: process.cwd(), title: 'Docs' })\nconst summary = await buildSite({\n  site,\n  hooks,\n  loadPosts: () => [{ slug: 'intro', title: 'Intro', description: 'Start.', tags: [] }],\n  render: {\n    homePage: (s, ps, _p, _t, r, pub) =>\n      `<link rel=\"stylesheet\" href=\"${pub?.href('site.css') ?? ''}\" /><a href=\"${withBase(r.postPath(ps[0]!.slug), s.basePath)}\">Intro</a>`,\n    postPage: (_s, post) => `<!doctype html><html><body><h1>${post.title}</h1></body></html>`,\n  },\n})\nconsole.log(summary.fileCount, summary.outDir)"
     },
     "@molecule/api-static-verify": {
       "language": "typescript",
@@ -48911,7 +48911,7 @@
         "human or ai authorship",
         "written with ai disclosure"
       ],
-      "quickStart": "import {\n  createPublishedProvenance,\n  projectAuxiliarySpans,\n  setProvider as setAttribution,\n} from '@molecule/api-text-provenance'\nimport { provider as overlap } from '@molecule/api-text-provenance-overlap'\n\nsetAttribution(overlap)\n\nconst dto = createPublishedProvenance({\n  paragraphs: ['Human authored article prose.'],\n  sessions: [],\n  auxiliary: [\n    { id: 'sum-intro', kind: 'summary', sectionId: 'intro', contentHash: 'h1', text: 'TL;DR.' },\n  ],\n})\n// { version: 1, words, aiWords, aiShare, models, prompts, spans, auxiliary }\nconst auxSpans = projectAuxiliarySpans(dto)\nconsole.log(dto.version, dto.words, dto.aiWords, dto.aiShare, dto.models, auxSpans)"
+      "quickStart": "import {\n  attributeText,\n  createAttributionProjection,\n  createPublishedProvenance,\n  projectAuxiliarySpans,\n  setProvider,\n} from '@molecule/api-text-provenance'\nimport { provider as overlap } from '@molecule/api-text-provenance-overlap'\n\nsetProvider(overlap)\nconst blocks = ['Human authored prose.']\nconst raw = attributeText({ paragraphs: blocks, sessions: [] })\nconst rawText = blocks[raw.paragraphs[0]!.index]\nconst proj = createAttributionProjection({ paragraphs: blocks, sessions: [] })\nconst pub = createPublishedProvenance({\n  paragraphs: blocks,\n  sessions: [],\n  auxiliary: [{ id: 'sum-0', kind: 'summary', sectionId: 'lead', text: 'TL;DR.' }],\n})\nconsole.log(rawText, proj.units[0]!.text, pub.spans[0]!.text, projectAuxiliarySpans(pub).length)"
     },
     "@molecule/api-text-provenance-overlap": {
       "language": "typescript",
@@ -136326,7 +136326,7 @@
         "default vite config",
         "vite plugin defaults"
       ],
-      "quickStart": "import { defineConfig } from 'vite'\n\nimport { createDefaultViteConfig } from '@molecule/app-vite-config-default'\n\n// In a scaffolded app these come from './src/branding.js'.\nconst APP_NAME = 'Acme'\nconst APP_DESCRIPTION = 'Acme dashboard'\nconst BRAND_COLOR = '#6750a4'\n\n// The app's vite.config.ts wraps this exact call in `export default`.\nconst config = defineConfig(createDefaultViteConfig({ APP_NAME, APP_DESCRIPTION, BRAND_COLOR }))"
+      "quickStart": "import { defineConfig } from 'vite'\n\nimport { createDefaultViteConfig } from '@molecule/app-vite-config-default'\n\n// In a scaffolded app these come from './src/branding.js'.\nconst APP_NAME = 'Acme'\nconst APP_DESCRIPTION = 'Acme dashboard'\nconst BRAND_COLOR = '#6750a4'\n\n// Dev: VITE_PORT (3000). Preview: VITE_PREVIEW_PORT (4173).\nconst config = defineConfig(createDefaultViteConfig({ APP_NAME, APP_DESCRIPTION, BRAND_COLOR }))"
     },
     "@molecule/app-vote-cluster-angular": {
       "language": "typescript",

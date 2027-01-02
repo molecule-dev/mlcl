@@ -17,6 +17,7 @@ import ts from 'typescript'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import {
+  decodeDocContinuationCursor,
   deduplicateOverlappingContracts,
   DOC_BATCH_HARD_MAX_CHARS,
   DOC_BATCH_SOFT_MAX_CHARS,
@@ -1811,5 +1812,477 @@ describe('Wave 30 P0-A: compact self-contained first-read contracts & real TypeS
     expect(batchOut).toContain('Missing export: "EngineRunner"')
     expect(batchOut).toContain('runEngine')
     expect(batchOut).not.toContain('\u2014')
+  })
+
+  it('W40-07: five unrelated packages under 10,000/6,500 and 12,000/7,500 reserve primary callables, overloads, required arg/return types, and primary constraints ahead of generic examples and low-priority siblings, with deterministic tiny+large reallocation and CLI/MCP parity', () => {
+    const ws = makeWorkspace()
+
+    const writePkg = (pkgName: string, files: Record<string, string>): void => {
+      const dir = join(ws, 'node_modules', ...pkgName.split('/'))
+      for (const [rel, content] of Object.entries(files)) {
+        const abs = join(dir, rel)
+        fs.mkdirSync(dirname(abs), { recursive: true })
+        fs.writeFileSync(abs, content, 'utf8')
+      }
+    }
+
+    const longBehavior = (prefix: string): string[] =>
+      Array.from(
+        { length: 6 },
+        (_, i) =>
+          `- ${prefix} rule ${i + 1}: enforces deterministic validation and serialization invariants across staged build outputs with strict error handling (${'detail '.repeat(14).trim()}).`,
+      )
+
+    writePkg('@acme/site-engine', {
+      'package.json': JSON.stringify({
+        name: '@acme/site-engine',
+        version: '1.4.0',
+        exports: {
+          '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+          './enriched': { types: './dist/enriched.d.ts', import: './dist/enriched.js' },
+        },
+      }),
+      'README.md': [
+        '# @acme/site-engine',
+        '',
+        '## Behavioral Guarantees',
+        ...longBehavior('Engine'),
+        '',
+        '## Quick Start',
+        '```ts',
+        "import { buildProject, defineProjectHooks } from '@acme/site-engine'",
+        'const hooks = defineProjectHooks({ validate: () => {} })',
+        "await buildProject({ rootDir: '.', outDir: 'dist', basePath: '/' }, hooks)",
+        '```',
+      ].join('\n'),
+      'dist/internal.d.ts': 'export interface InternalSecretState { token: string; }\n',
+      'dist/index.d.ts': [
+        "import type { InternalSecretState } from './internal.js';",
+        'export interface SiteRecord { slug: string; title: string; date: string; tags: readonly string[]; }',
+        'export interface BuildProjectOptions<T extends SiteRecord = SiteRecord> { rootDir: string; outDir: string; basePath?: string; drafts?: boolean; hooks?: BuildProjectHooks<T>; }',
+        'export interface BuildProjectHooks<T extends SiteRecord = SiteRecord> { enrich?: (items: T[]) => T[]; extraFiles?: () => Record<string, string>; validate?: (dir: string) => void; }',
+        'export interface BuildProjectSummary { count: number; emitRoot: string; }',
+        'export declare function buildProject<T extends SiteRecord = SiteRecord>(options: BuildProjectOptions<T>): Promise<BuildProjectSummary>;',
+        'export declare function buildProject<T extends SiteRecord = SiteRecord>(options: BuildProjectOptions<T>, hooks: BuildProjectHooks<T>): Promise<BuildProjectSummary>;',
+        'export declare function defineProjectHooks<T extends SiteRecord = SiteRecord>(hooks?: BuildProjectHooks<T>): BuildProjectHooks<T>;',
+        'export declare function inspectInternalState(): InternalSecretState;',
+        'export declare function composeProjectHooks<T extends SiteRecord = SiteRecord>(...layers: BuildProjectHooks<T>[]): BuildProjectHooks<T>;',
+        'export declare function siblingHelperOne(v: string): string;',
+        'export declare function siblingHelperTwo(v: string): string;',
+        'export declare function siblingHelperThree(v: string): string;',
+      ].join('\n'),
+      'dist/enriched.d.ts': [
+        "import type { BuildProjectHooks, SiteRecord } from './index.js';",
+        'export interface EnrichedHooksOptions<T extends SiteRecord = SiteRecord> { cacheFilePath?: string; offline?: boolean; policy?: { minWords?: number; maxWords?: number }; transform?: (rec: T) => T; }',
+        'export declare function createEnrichedSiteHooks<T extends SiteRecord = SiteRecord>(options?: EnrichedHooksOptions<T>): BuildProjectHooks<T>;',
+        'export declare function prepareEnrichedDoc(slug: string): { html: string; notes: number };',
+        'export declare function extraSiblingAlpha(x: string): string;',
+        'export declare function extraSiblingBeta(x: string): string;',
+      ].join('\n'),
+    })
+
+    writePkg('@acme/markup-parser', {
+      'package.json': JSON.stringify({
+        name: '@acme/markup-parser',
+        version: '2.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'README.md': [
+        '# @acme/markup-parser',
+        '',
+        '## Behavioral Guarantees',
+        ...longBehavior('Parser'),
+        '',
+        '## Quick Start',
+        '```ts',
+        "import { parseMarkup } from '@acme/markup-parser'",
+        "parseMarkup('# Title', { headingIds: true })",
+        '```',
+      ].join('\n'),
+      'dist/index.d.ts': [
+        'export interface MarkupRenderOptions { sanitize?: boolean; headingIds?: boolean; basePath?: string; breaks?: boolean; }',
+        'export interface ParsedMarkupResult { html: string; headings: Array<{ id: string; text: string }>; }',
+        'export declare function parseMarkup(input: string, options?: MarkupRenderOptions): ParsedMarkupResult;',
+        'export declare function escapeText(s: string): string;',
+        'export declare function slugText(s: string): string;',
+        'export declare function safeHref(s: string): boolean;',
+      ].join('\n'),
+    })
+
+    writePkg('@acme/doc-loader', {
+      'package.json': JSON.stringify({
+        name: '@acme/doc-loader',
+        version: '1.1.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'README.md': [
+        '# @acme/doc-loader',
+        '',
+        '## Behavioral Guarantees',
+        ...longBehavior('Loader'),
+      ].join('\n'),
+      'dist/index.d.ts': [
+        'export interface DocReadOptions { includeDrafts?: boolean; slugFrom?: "frontMatter" | "filename"; requiredFields?: readonly string[]; }',
+        'export interface DocEntry { slug: string; body: string; frontMatter: Record<string, unknown>; }',
+        'export declare function loadDocEntries(dir: string, options?: DocReadOptions): Promise<DocEntry[]>;',
+        'export declare function parseDocMeta(raw: string): Record<string, unknown>;',
+        'export declare function validateSlug(slug: string): boolean;',
+      ].join('\n'),
+    })
+
+    writePkg('@acme/margin-layout', {
+      'package.json': JSON.stringify({
+        name: '@acme/margin-layout',
+        version: '3.2.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'README.md': [
+        '# @acme/margin-layout',
+        '',
+        '## Behavioral Guarantees',
+        ...longBehavior('Margin'),
+        '',
+        '## Quick Start',
+        '```ts',
+        "import { layoutMarginNotes } from '@acme/margin-layout'",
+        "layoutMarginNotes({ blocks: [], notes: [], panel: 'follow' })",
+        '```',
+      ].join('\n'),
+      'dist/index.d.ts': [
+        'export interface MarginLayoutOptions { blocks: readonly string[]; notes: readonly string[]; panel?: "follow" | "tap"; align?: "row" | "first"; }',
+        'export interface MarginLayoutResult { html: string; switchesHtml: string; hasNotes: boolean; }',
+        'export declare function layoutMarginNotes(options: MarginLayoutOptions): MarginLayoutResult;',
+        'export declare function formatMarginAttrs(id: string): Record<string, string>;',
+        'export declare function mergeMarginAttrs(...items: Record<string, string>[]): Record<string, string>;',
+      ].join('\n'),
+    })
+
+    writePkg('@acme/tiny-util', {
+      'package.json': JSON.stringify({
+        name: '@acme/tiny-util',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts':
+        'export declare function tinyClamp(n: number, min: number, max: number): number;\n',
+    })
+
+    const fiveRequests = [
+      { name: '@acme/site-engine' },
+      { name: '@acme/site-engine', subpath: './enriched' },
+      { name: '@acme/markup-parser' },
+      { name: '@acme/doc-loader' },
+      { name: '@acme/margin-layout' },
+    ] as const
+    const contracts = fiveRequests.map((r) => resolvePackageContract(r, { fromDir: ws }))
+
+    // 1. Replay under 10,000/6,500 and 12,000/7,500 (also testing tight 7,200/6,500 pressure).
+    for (const [outerCap, itemCap] of [
+      [7_200, 6_500],
+      [10_000, 6_500],
+      [12_000, 7_500],
+    ] as const) {
+      const budgetInfo = resolveDocBatchBudgets(
+        contracts.map((c) => ({
+          maxChars: itemCap,
+          requiredFloor: estimateContractRequiredFloor(c),
+        })),
+        outerCap,
+      )
+      expect(budgetInfo.totalBudget).toBe(outerCap)
+      expect(budgetInfo.serializedCap).toBe(outerCap)
+      const detailed = renderPackageContractsBatchDetailed(contracts, {
+        maxChars: budgetInfo.totalBudget,
+        entryMaxChars: budgetInfo.entryCaps,
+        itemAllowances: budgetInfo.itemAllowances,
+        toolStyle: 'mcp',
+      })
+      const text = detailed.fullText
+      expect(text.length, `${outerCap}/${itemCap}`).toBeLessThanOrEqual(outerCap)
+      expect(text, `${outerCap}/${itemCap}`).not.toContain('\u2014')
+      // All 5 identities survive in stable caller order (zero starvation).
+      const positions = [
+        text.indexOf('## @acme/site-engine@1.4.0'),
+        text.indexOf('## @acme/site-engine/enriched@1.4.0'),
+        text.indexOf('## @acme/markup-parser@2.0.0'),
+        text.indexOf('## @acme/doc-loader@1.1.0'),
+        text.indexOf('## @acme/margin-layout@3.2.0'),
+      ]
+      for (const pos of positions) expect(pos, `${outerCap}/${itemCap}`).toBeGreaterThanOrEqual(0)
+      for (let i = 1; i < positions.length; i++) {
+        expect(positions[i]!, `${outerCap}/${itemCap} order`).toBeGreaterThan(positions[i - 1]!)
+      }
+      // Overload links preserved for buildProject (both overloads present!).
+      expect(text, `${outerCap}/${itemCap} overload 1`).toContain(
+        'buildProject<T extends SiteRecord = SiteRecord>(options: BuildProjectOptions<T>): Promise<BuildProjectSummary>;',
+      )
+      expect(text, `${outerCap}/${itemCap} overload 2`).toContain(
+        'buildProject<T extends SiteRecord = SiteRecord>(options: BuildProjectOptions<T>, hooks: BuildProjectHooks<T>): Promise<BuildProjectSummary>;',
+      )
+      // Required argument/return type shapes survive on first read for EVERY package!
+      expect(text, `${outerCap}/${itemCap}`).toContain('interface BuildProjectOptions')
+      expect(text, `${outerCap}/${itemCap}`).toContain('interface BuildProjectHooks')
+      expect(text, `${outerCap}/${itemCap}`).toContain('interface EnrichedHooksOptions')
+      expect(text, `${outerCap}/${itemCap}`).toContain('interface MarkupRenderOptions')
+      expect(text, `${outerCap}/${itemCap}`).toContain('interface DocReadOptions')
+      expect(text, `${outerCap}/${itemCap}`).toContain('interface MarginLayoutOptions')
+      // Primary behavioral constraint survives for each package!
+      expect(text, `${outerCap}/${itemCap}`).toContain('Engine rule 1:')
+      expect(text, `${outerCap}/${itemCap}`).toContain('Parser rule 1:')
+      expect(text, `${outerCap}/${itemCap}`).toContain('Loader rule 1:')
+      expect(text, `${outerCap}/${itemCap}`).toContain('Margin rule 1:')
+      // Shared BuildProjectHooks deduplicated across . and ./enriched (no duplicate full declaration).
+      expect(text.match(/interface BuildProjectHooks/g)?.length ?? 0).toBe(1)
+      // Unexported internal type is NEVER suggested in continuation!
+      const contLine = detailed.trailingLines.find((l) => l.startsWith('Continue with '))
+      if (contLine) {
+        expect(contLine).not.toContain('InternalSecretState')
+        // Explicit subpath preserved cleanly on ./enriched when present in continuation!
+        if (contLine.includes('@acme/site-engine') && contLine.includes('enriched')) {
+          expect(contLine).toContain('subpath: "./enriched"')
+        }
+      }
+    }
+
+    // 2. Tiny + Large deterministic reallocation regardless of caller order!
+    const tiny = resolvePackageContract({ name: '@acme/tiny-util' }, { fromDir: ws })
+    const large = contracts[0]!
+    const forward = renderPackageContractsBatch([tiny, large], {
+      maxChars: 2_600,
+      itemAllowances: [estimateContractRequiredFloor(tiny), estimateContractRequiredFloor(large)],
+    })
+    const reversed = renderPackageContractsBatch([large, tiny], {
+      maxChars: 2_600,
+      itemAllowances: [estimateContractRequiredFloor(large), estimateContractRequiredFloor(tiny)],
+    })
+    for (const [label, out] of [
+      ['tiny+large', forward],
+      ['large+tiny', reversed],
+    ] as const) {
+      expect(out.length, label).toBeLessThanOrEqual(2_600)
+      expect(out, label).toContain('function tinyClamp')
+      expect(out, label).toContain('interface BuildProjectOptions')
+      expect(out, label).toContain('interface BuildProjectHooks')
+    }
+
+    // 3. CLI vs MCP parity on delivered primary declarations under 7,200 cap.
+    const cliOut = renderPackageContractsBatch(contracts, { maxChars: 7_200, toolStyle: 'cli' })
+    expect(cliOut.length).toBeLessThanOrEqual(7_200)
+    expect(cliOut).not.toContain('\u2014')
+    expect(cliOut).toContain('interface BuildProjectOptions')
+    expect(cliOut).toContain('interface BuildProjectHooks')
+    expect(cliOut).toContain('interface MarkupRenderOptions')
+    expect(cliOut).toContain('interface MarginLayoutOptions')
+  })
+
+  it('W40-P5 (H6, M22, M23, M24): enforces per-entry ceilings strictly including footers, preserves complete grouped or valid-cursor continuations without abandoning tail selectors, preserves per-owner omitted members, and emits executable multi-package CLI continuations', () => {
+    const ws = makeWorkspace()
+    const writeAcmePkg = (pkgName: string): void => {
+      const dir = join(ws, 'node_modules', ...pkgName.split('/'))
+      fs.mkdirSync(join(dir, 'dist'), { recursive: true })
+      fs.writeFileSync(
+        join(dir, 'package.json'),
+        JSON.stringify({
+          name: pkgName,
+          version: '1.2.3',
+          exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+        }),
+        'utf8',
+      )
+      const hiddenFields = Array.from({ length: 14 }, (_, i) => `  field${i}: string;`).join('\n')
+      const runTasks = Array.from(
+        { length: 10 },
+        (_, i) =>
+          `export declare function runTask${i}(input: Hidden, empty: boolean, timeoutMs: number): Promise<number>;`,
+      ).join('\n')
+      const helperMethods = Array.from(
+        { length: 14 },
+        (_, i) =>
+          `  execute${i}(key: string, value: string, limit: number, window: Date): Promise<boolean>;`,
+      ).join('\n')
+      fs.writeFileSync(
+        join(dir, 'dist', 'index.d.ts'),
+        [
+          `interface Hidden {\n${hiddenFields}\n}`,
+          runTasks,
+          `export interface Helpers {\n${helperMethods}\n}`,
+          'export {}',
+        ].join('\n'),
+        'utf8',
+      )
+    }
+
+    writeAcmePkg('@acme/alpha')
+    writeAcmePkg('@acme/beta')
+    writeAcmePkg('@acme/gamma')
+
+    const allTasks = Array.from({ length: 10 }, (_, i) => `runTask${i}`)
+    const allExecutes = Array.from({ length: 14 }, (_, i) => `execute${i}`)
+    const contracts10 = ['@acme/alpha', '@acme/beta', '@acme/gamma'].map((name) =>
+      resolvePackageContract({ name, symbols: allTasks }, { fromDir: ws }),
+    )
+
+    // M22 + M24: Direct detailed rendering at 2,500 AND 10,000 with explicit 500-char entry ceilings:
+    // EVERY entry strictly <= 500 chars including its footer, ALL 3 packages kept, and the grouped
+    // continuation carries EVERY SINGLE omitted runTask* (including runTask8 & runTask9, zero cutoff!).
+    for (const totalBudget of [2_500, 10_000] as const) {
+      const detailed = renderPackageContractsBatchDetailed(contracts10, {
+        maxChars: totalBudget,
+        entryMaxChars: [500, 500, 500],
+        toolStyle: 'mcp',
+      })
+      expect(detailed.fullText.length, `M22/M24 ${totalBudget}`).toBeLessThanOrEqual(totalBudget)
+      expect(detailed.fullText, `M22/M24 ${totalBudget}`).not.toContain('\u2014')
+      expect(detailed.entries, `M22/M24 ${totalBudget} all 3 kept`).toHaveLength(3)
+      expect(detailed.omittedPackages, `M22/M24 ${totalBudget} no dropped pkg`).toEqual([])
+      for (const entry of detailed.entries) {
+        expect(entry.text.length, `${totalBudget} ${entry.importPath} <= 500`).toBeLessThanOrEqual(
+          500,
+        )
+        expect(entry.omittedSymbols.length).toBeGreaterThan(0)
+      }
+      const contLine = detailed.trailingLines.find((l) => l.startsWith('Continue with '))
+      expect(contLine, `${totalBudget} continuation present`).toBeDefined()
+      const contMatch = /^Continue with read_package_doc\((\{[\s\S]*\})\)$/.exec(contLine!)
+      expect(contMatch, `${totalBudget} runnable JSON args`).not.toBeNull()
+      const parsedArgs = JSON.parse(
+        contMatch![1]!.replace(/([{,]\s*)([A-Za-z_][A-Za-z0-9_]*)(\s*:)/g, '$1"$2"$3'),
+      ) as { packages: Array<{ name: string; symbols?: string[] }> }
+      expect(parsedArgs.packages).toHaveLength(3)
+      for (let i = 0; i < 3; i++) {
+        const entry = detailed.entries[i]!
+        const nextPkg = parsedArgs.packages.find((p) => p.name === entry.packageName)
+        expect(nextPkg?.symbols, `${totalBudget} complete tail for ${entry.packageName}`).toEqual(
+          entry.omittedSymbols,
+        )
+        // Must include the very last requested symbols (runTask8, runTask9), never sliced to 3!
+        expect(nextPkg?.symbols).toContain('runTask8')
+        expect(nextPkg?.symbols).toContain('runTask9')
+        // Internal unexported `Hidden` is NEVER suggested as a public symbol!
+        expect(nextPkg?.symbols).not.toContain('Hidden')
+      }
+
+      // M24 CLI parity: preserves EVERY affected package and its OWN complete selectors in executable syntax!
+      const cliDetailed = renderPackageContractsBatchDetailed(contracts10, {
+        maxChars: totalBudget,
+        entryMaxChars: [500, 500, 500],
+        toolStyle: 'cli',
+      })
+      expect(cliDetailed.fullText.length, `CLI ${totalBudget}`).toBeLessThanOrEqual(totalBudget)
+      const cliCont = cliDetailed.trailingLines.find((l) => l.startsWith('Continue with '))
+      expect(cliCont, `CLI ${totalBudget} continuation`).toBeDefined()
+      expect(cliCont).toContain('@acme/alpha')
+      expect(cliCont).toContain('@acme/beta')
+      expect(cliCont).toContain('@acme/gamma')
+      expect(cliCont).toContain(' && ')
+      expect(cliCont).toContain('runTask8')
+      expect(cliCont).toContain('runTask9')
+    }
+
+    // M23: Shared 2,500 budget (no entry caps) AND tight 950 budget where Gamma is dropped:
+    // BOTH MCP and CLI ALWAYS emit a runnable continuation (complete grouped call or valid cursor),
+    // NEVER returning an omission-only response with free space!
+    for (const toolStyle of ['mcp', 'cli'] as const) {
+      for (const sharedCap of [2_500, 950, 520] as const) {
+        const res = renderPackageContractsBatchDetailed(contracts10, {
+          maxChars: sharedCap,
+          toolStyle,
+        })
+        expect(res.fullText.length, `M23 ${toolStyle} ${sharedCap}`).toBeLessThanOrEqual(sharedCap)
+        expect(res.fullText, `M23 ${toolStyle} ${sharedCap}`).not.toContain('\u2014')
+        const contLine = res.trailingLines.find((l) => l.startsWith('Continue with '))
+        expect(contLine, `M23 ${toolStyle} ${sharedCap} has continuation`).toBeDefined()
+        const cursorMatch = /cursor(?::\s*|\s+)"(mc1_[^"]+)"/.exec(contLine!)
+        if (cursorMatch?.[1]) {
+          expect(
+            decodeDocContinuationCursor(cursorMatch[1]),
+            `M23 ${toolStyle} ${sharedCap} valid cursor`,
+          ).not.toBeNull()
+        } else {
+          // Complete inline continuation must cover EVERY omitted symbol and EVERY dropped package!
+          for (const dropped of res.omittedPackages) {
+            expect(contLine, `M23 ${toolStyle} ${sharedCap} includes dropped ${dropped}`).toContain(
+              dropped,
+            )
+          }
+          for (const e of res.entries) {
+            for (const sym of e.omittedSymbols) {
+              expect(contLine, `M23 ${toolStyle} ${sharedCap} includes ${sym}`).toContain(sym)
+            }
+          }
+        }
+      }
+    }
+
+    // H6: Direct renderJointDocBatch with `@acme/alpha@1.2.3` (`symbols: ['Helpers']`,
+    // `members: execute0..13`) + `@acme/beta` (`view: 'types'`, `symbols: ['runTask0']`) at 1,600 chars:
+    // continuation preserves owner `Helpers`, `version: "1.2.3"`, subtracts delivered methods, and
+    // lists ONLY the final omitted methods!
+    const alphaMembersContract = resolvePackageContract(
+      { name: '@acme/alpha', symbols: ['Helpers'], members: allExecutes },
+      { fromDir: ws },
+    )
+    let betaLastRem: string[] = []
+    const jointItems: JointBatchDocItem[] = [
+      {
+        kind: 'contract',
+        contract: alphaMembersContract,
+        requestMeta: {
+          packageName: '@acme/alpha',
+          subpath: '.',
+          version: '1.2.3',
+          symbols: ['Helpers'],
+          members: allExecutes,
+        },
+      },
+      {
+        kind: 'types',
+        short: '@acme/beta',
+        requestMeta: {
+          packageName: '@acme/beta',
+          subpath: '.',
+          version: '1.2.3',
+          view: 'types',
+          symbols: ['runTask0'],
+        },
+        hasRemaining: () => betaLastRem.length > 0,
+        remainingSymbols: () => betaLastRem,
+        renderToBudget: (budget, batchLedger) => {
+          const tv = resolvePackageTypesView(
+            { name: '@acme/beta', symbols: ['runTask0'], maxChars: budget },
+            { fromDir: ws, batchLedger },
+          )
+          betaLastRem = [...tv.remainingSymbols]
+          return tv.doc
+        },
+      },
+    ]
+    const jointOut = renderJointDocBatch(jointItems, { maxChars: 1_600, toolStyle: 'mcp' })
+    expect(jointOut.length).toBeLessThanOrEqual(1_600)
+    expect(jointOut).not.toContain('\u2014')
+    const deliveredExecs = [...jointOut.matchAll(/\/\/\s+(execute\d+):/g)].map((m) => m[1]!)
+    expect(deliveredExecs.length).toBeGreaterThan(0)
+    expect(deliveredExecs.length).toBeLessThan(allExecutes.length)
+    const expectedOmittedExecs = allExecutes.filter((m) => !deliveredExecs.includes(m))
+    const jointContMatch = /Continue with read_package_doc\((\{[\s\S]*\})\)\s*$/m.exec(jointOut)
+    expect(jointContMatch).not.toBeNull()
+    const jointArgs = JSON.parse(
+      jointContMatch![1]!.replace(/([{,]\s*)([A-Za-z_][A-Za-z0-9_]*)(\s*:)/g, '$1"$2"$3'),
+    ) as {
+      name?: string
+      version?: string
+      symbols?: string[]
+      members?: string[]
+      packages?: Array<{ name: string; version?: string; symbols?: string[]; members?: string[] }>
+    }
+    const alphaNext = jointArgs.packages
+      ? jointArgs.packages.find((p) => p.name === '@acme/alpha')
+      : jointArgs
+    expect(alphaNext?.version).toBe('1.2.3')
+    expect(alphaNext?.symbols).toEqual(['Helpers'])
+    expect(alphaNext?.members).toEqual(expectedOmittedExecs)
+    for (const alreadySent of deliveredExecs) {
+      expect(alphaNext?.members).not.toContain(alreadySent)
+    }
   })
 })

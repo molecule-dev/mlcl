@@ -58,6 +58,7 @@ import {
   type PackageContract,
   type PackageContractDeliveryTracker,
   type PackageContractSource,
+  type PackageDocView,
   type PendingContractDelivery,
   stripCommentEmDashes,
   stripEmDashes,
@@ -169,6 +170,26 @@ function astMemberDisplayName(ts: TS, sf: tsTypes.SourceFile, member: tsTypes.Ty
   return collapseTsSnippetSingleLine(ts, member.getText(sf)).slice(0, 24)
 }
 
+/** Request-local continuation metadata preserved across constrained batch follow-ups. */
+export interface ContractRequestContinuationMeta {
+  /** Owning package name (used by non-contract `types`/`doc` joint batch entries). */
+  packageName?: string
+  /** Explicit package subpath requested by the caller (e.g. `'./annotated'`). */
+  subpath?: string
+  /** Explicit request-local package version requested by the caller. */
+  version?: string
+  /** Explicit output view requested by the caller. */
+  view?: PackageDocView
+  /** Explicit requested symbols, if any. */
+  symbols?: readonly string[]
+  /** Explicit requested members, if any. */
+  members?: readonly string[]
+  /** Explicit requested README sections, if any (for doc entries). */
+  sections?: readonly string[]
+  /** Explicit requested literal search terms, if any (for doc entries). */
+  search?: readonly string[]
+}
+
 /** Rendering options for single or batched package contracts. */
 export interface RenderContractOptions {
   /** Unified total character budget for the entire rendered output. */
@@ -177,6 +198,10 @@ export interface RenderContractOptions {
   entryMaxChars?: ReadonlyArray<number | undefined>
   /** Optional per-entry allowances (parallel to `contracts`) for order-independent fair floors. */
   itemAllowances?: ReadonlyArray<number | undefined>
+  /** Optional per-entry request metadata (parallel to `contracts`) preserved in grouped continuations. */
+  requestMeta?: ReadonlyArray<ContractRequestContinuationMeta | undefined>
+  /** Optional existing continuation cursor preferred when a grouped next request cannot fit. */
+  fallbackCursor?: string
   /** Tool style for continuation hints (`'mcp'` default, `'ide'`, or `'cli'`). */
   toolStyle?: 'mcp' | 'ide' | 'cli'
   /** Whether to include runnable examples when remaining budget allows (default true). */
@@ -643,7 +668,11 @@ interface PackageRenderState {
   headerLines: string[]
   compactHeaderLines: string[]
   useCompactHeader: boolean
+  useCompactFooters: boolean
+  compactOmittedList: boolean
   suppressNonCriticalFooters: boolean
+  includeCompactContinue: boolean
+  requestMeta?: ContractRequestContinuationMeta
   symbolSlots: Array<{
     symbol: ContractSymbol
     includeDecl: boolean
@@ -1540,7 +1569,8 @@ function renderOnePackage(
       ? contract.companions.length
       : 0
 
-  if (compactFooters) {
+  const effectiveCompactFooters = compactFooters || state.useCompactFooters
+  if (effectiveCompactFooters) {
     const omittedParts: string[] = []
     if (state.omittedSymbolsForBudget.length > 0) {
       const requestedNameSet = new Set(
@@ -1548,11 +1578,17 @@ function renderOnePackage(
       )
       const omittedRequested = state.omittedSymbolsForBudget.filter((n) => requestedNameSet.has(n))
       const omittedAuto = state.omittedSymbolsForBudget.filter((n) => !requestedNameSet.has(n))
-      const autoLimit = Math.max(0, 4 - omittedRequested.length)
-      const shownList = [...omittedRequested, ...omittedAuto.slice(0, autoLimit)]
-      const hiddenAuto = Math.max(0, omittedAuto.length - autoLimit)
-      const more = hiddenAuto > 0 ? `, +${hiddenAuto}` : ''
-      omittedParts.push(`symbols: ${shownList.join(', ')}${more}`)
+      if (state.compactOmittedList && omittedRequested.length > 3) {
+        const shownReq = omittedRequested.slice(0, 3)
+        const hiddenTotal = omittedRequested.length - shownReq.length + omittedAuto.length
+        omittedParts.push(`symbols: ${shownReq.join(', ')}, +${hiddenTotal}`)
+      } else {
+        const autoLimit = Math.max(0, 4 - omittedRequested.length)
+        const shownList = [...omittedRequested, ...omittedAuto.slice(0, autoLimit)]
+        const hiddenAuto = Math.max(0, omittedAuto.length - autoLimit)
+        const more = hiddenAuto > 0 ? `, +${hiddenAuto}` : ''
+        omittedParts.push(`symbols: ${shownList.join(', ')}${more}`)
+      }
     }
     if (!state.suppressNonCriticalFooters && state.omittedTypesForBudget.length > 0) {
       const shown = state.omittedTypesForBudget.slice(0, 2).join(', ')
@@ -1576,6 +1612,7 @@ function renderOnePackage(
       !isBatch &&
       !suppressInlineContinuation &&
       !state.suppressNonCriticalFooters &&
+      state.includeCompactContinue &&
       (omittedCompanionsCount > 0 || omittedHighSignalGuarantees > 0)
     ) {
       const requestedNames = contract.symbols.filter((s) => s.requested).map((s) => s.name)
@@ -1629,10 +1666,7 @@ function renderOnePackage(
           `Omitted symbols (budget): ${state.omittedSymbolsForBudget.join(', ')}${minNote}. Inspect with ${continuationCall(
             contract.packageName,
             contract.subpath,
-            state.omittedSymbolsForBudget
-              .slice(0, 3)
-              .map((s) => JSON.stringify(s))
-              .join(', '),
+            state.omittedSymbolsForBudget.map((s) => JSON.stringify(s)).join(', '),
             toolStyle,
           )}`,
         )
@@ -1693,12 +1727,18 @@ function renderOnePackage(
         omittedGuaranteeTopics.length > shownTopics.length
           ? `, +${omittedGuaranteeTopics.length - shownTopics.length} more`
           : ''
-      const requestedNames = contract.symbols.filter((s) => s.requested).map((s) => s.name)
-      const contSpec = budgetContinuationCall(contract, toolStyle, requestedNames)
-      if (!isBatch && !suppressInlineContinuation) emittedContinuationHint = true
-      footerLines.push(
-        `Omitted behavioral guarantees (budget): ${shownTopics.join(', ')}${topicTail}. Continue with ${contSpec} (omit/raise max_chars).`,
-      )
+      if (isBatch || suppressInlineContinuation) {
+        footerLines.push(
+          `Omitted behavioral guarantees (budget): ${shownTopics.join(', ')}${topicTail}.`,
+        )
+      } else {
+        const requestedNames = contract.symbols.filter((s) => s.requested).map((s) => s.name)
+        const contSpec = budgetContinuationCall(contract, toolStyle, requestedNames)
+        emittedContinuationHint = true
+        footerLines.push(
+          `Omitted behavioral guarantees (budget): ${shownTopics.join(', ')}${topicTail}. Continue with ${contSpec} (omit/raise max_chars).`,
+        )
+      }
     }
     if (contract.unresolvedTypes.length > 0) {
       const shown = contract.unresolvedTypes.slice(0, 4)
@@ -2049,61 +2089,238 @@ function directDepth1IndicesForSymbol(
   return out
 }
 
-function batchContinuationCall(
-  affected: ReadonlyArray<{ packageName: string; subpath: string; symbols: readonly string[] }>,
-  omittedPackages: readonly string[],
-  toolStyle: 'mcp' | 'ide' | 'cli',
-): string | null {
-  if (affected.length === 0 && omittedPackages.length === 0) return null
-  if (affected.length === 1 && omittedPackages.length === 0) {
-    const only = affected[0]!
-    const symHint =
-      only.symbols.length > 0
-        ? only.symbols
-            .slice(0, 4)
-            .map((s) => JSON.stringify(s))
-            .join(', ')
-        : '"<symbol>"'
-    return continuationCall(only.packageName, only.subpath, symHint, toolStyle)
+/** Deterministic max-min fair water-filling so small entries reallocate unused room to larger siblings. */
+function allocateFairBatchShares(
+  demands: readonly number[],
+  caps: ReadonlyArray<number | undefined>,
+  totalAvail: number,
+  minShare = 180,
+): number[] {
+  const n = demands.length
+  if (n === 0) return []
+  const avail = Math.max(minShare * n, Math.floor(totalAvail))
+  const cappedNeeds = demands.map((raw, i) => {
+    const cap = caps[i]
+    const cleanDemand = Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : avail
+    const upper =
+      cap !== undefined && Number.isFinite(cap) ? Math.min(avail, Math.floor(cap)) : avail
+    return Math.max(Math.min(minShare, upper), Math.min(upper, cleanDemand))
+  })
+  const alloc = new Array<number>(n).fill(0)
+  let remaining = Math.floor(totalAvail)
+  const active = new Set<number>(Array.from({ length: n }, (_, i) => i))
+
+  while (active.size > 0 && remaining > 0) {
+    const equalShare = Math.floor(remaining / active.size)
+    if (equalShare <= 0) break
+    const satisfied: number[] = []
+    for (const idx of active) {
+      if (cappedNeeds[idx]! - alloc[idx]! <= equalShare) {
+        satisfied.push(idx)
+      }
+    }
+    if (satisfied.length > 0) {
+      for (const idx of satisfied) {
+        const grant = Math.max(0, cappedNeeds[idx]! - alloc[idx]!)
+        alloc[idx] = alloc[idx]! + grant
+        remaining -= grant
+        active.delete(idx)
+      }
+      continue
+    }
+    for (const idx of active) {
+      alloc[idx] = alloc[idx]! + equalShare
+      remaining -= equalShare
+    }
+    break
   }
+
+  return alloc.map((val, i) => {
+    const cap = caps[i]
+    const bounded = cap !== undefined && Number.isFinite(cap) ? Math.min(val, Math.floor(cap)) : val
+    return Math.max(160, bounded)
+  })
+}
+
+export interface BatchContinuationEntry {
+  packageName: string
+  subpath: string
+  version?: string
+  view?: PackageDocView
+  symbols: readonly string[]
+  members?: readonly string[]
+  sections?: readonly string[]
+  search?: readonly string[]
+  includeBare?: boolean
+}
+
+/** Compact, deterministic package-key binding for multi-package continuation cursors. */
+export function compactCursorPkgKey(importPaths: readonly string[]): string {
+  const joined = importPaths.join(',')
+  return importPaths.length <= 1 || joined.length <= 28
+    ? joined
+    : `b${importPaths.length}:${fingerprintContractBlock(joined).slice(0, 8)}`
+}
+
+/** Compact, deterministic version-key binding for multi-package continuation cursors. */
+export function compactCursorVerKey(versions: readonly string[]): string {
+  const unique = [...new Set(versions.filter(Boolean))]
+  const joined = unique.length <= 1 ? (unique[0] ?? '') : versions.join(',')
+  return joined.length <= 16 ? joined : fingerprintContractBlock(joined).slice(0, 8)
+}
+
+function formatCursorContinuation(
+  cursor: string,
+  toolStyle: 'mcp' | 'ide' | 'cli',
+  cliTargets: readonly string[] = [],
+): string {
   if (toolStyle === 'cli') {
-    const first = affected[0]
-    if (first && first.symbols.length > 0) {
-      return continuationCall(
-        first.packageName,
-        first.subpath,
-        first.symbols
-          .slice(0, 3)
-          .map((s) => JSON.stringify(s))
-          .join(', '),
-        toolStyle,
-      )
-    }
-    if (omittedPackages.length > 0) {
-      return `${CLI_COMMAND} docs ${omittedPackages.slice(0, 4).join(' ')} --view contract`
-    }
-    return null
+    const targetList = cliTargets.length > 0 ? `${cliTargets.slice(0, 4).join(' ')} ` : ''
+    return `${CLI_COMMAND} docs ${targetList}--cursor ${JSON.stringify(cursor)}`
   }
   const toolName = toolStyle === 'ide' ? 'read_molecule_doc' : 'read_package_doc'
-  const entries: string[] = []
-  const maxEntries = Math.max(4, Math.min(8, affected.length + omittedPackages.length))
-  for (const item of affected.slice(0, maxEntries)) {
-    const spec =
-      item.subpath === '.' ? item.packageName : `${item.packageName}/${item.subpath.slice(2)}`
-    const syms = item.symbols
-      .slice(0, 3)
-      .map((s) => JSON.stringify(s))
-      .join(', ')
-    entries.push(
-      syms
-        ? `{ name: ${JSON.stringify(spec)}, symbols: [${syms}] }`
-        : `{ name: ${JSON.stringify(spec)}, view: "contract" }`,
+  return `${toolName}({ ..., cursor: ${JSON.stringify(cursor)} })`
+}
+
+function formatSingleContinuationObject(item: BatchContinuationEntry): string {
+  const fields: string[] = [`name: ${JSON.stringify(item.packageName)}`]
+  if (item.subpath && item.subpath !== '.') {
+    fields.push(`subpath: ${JSON.stringify(item.subpath)}`)
+  }
+  if (item.version) {
+    fields.push(`version: ${JSON.stringify(item.version)}`)
+  }
+  if (
+    item.view &&
+    (item.view !== 'contract' ||
+      (item.symbols.length === 0 &&
+        !item.members?.length &&
+        !item.sections?.length &&
+        !item.search?.length))
+  ) {
+    fields.push(`view: ${JSON.stringify(item.view)}`)
+  }
+  if (item.symbols.length > 0) {
+    fields.push(`symbols: [${item.symbols.map((s) => JSON.stringify(s)).join(', ')}]`)
+  }
+  if (item.members && item.members.length > 0) {
+    fields.push(`members: [${item.members.map((m) => JSON.stringify(m)).join(', ')}]`)
+  }
+  if (item.sections && item.sections.length > 0) {
+    if (item.sections.length === 1) fields.push(`section: ${JSON.stringify(item.sections[0])}`)
+    else fields.push(`sections: [${item.sections.map((s) => JSON.stringify(s)).join(', ')}]`)
+  }
+  if (item.search && item.search.length > 0) {
+    fields.push(
+      item.search.length === 1
+        ? `search: ${JSON.stringify(item.search[0])}`
+        : `search: [${item.search.map((q) => JSON.stringify(q)).join(', ')}]`,
     )
   }
-  for (const pkg of omittedPackages.slice(0, Math.max(0, maxEntries - entries.length))) {
-    entries.push(JSON.stringify(pkg))
+  if (
+    item.symbols.length === 0 &&
+    !item.members?.length &&
+    !item.sections?.length &&
+    !item.search?.length &&
+    !item.view
+  ) {
+    fields.push('view: "contract"')
   }
-  return `${toolName}({ packages: [${entries.join(', ')}] })`
+  return `{ ${fields.join(', ')} }`
+}
+
+function formatCliContinuationEntry(item: BatchContinuationEntry): string {
+  const spec =
+    item.subpath && item.subpath !== '.'
+      ? `${item.packageName}/${item.subpath.replace(/^\.\//, '')}`
+      : item.packageName
+  const parts: string[] = [`${CLI_COMMAND} docs ${spec}`]
+  parts.push(`--view ${item.view ?? 'contract'}`)
+  if (item.version) parts.push(`--version ${JSON.stringify(item.version)}`)
+  if (item.symbols.length > 0) parts.push(`--symbols ${JSON.stringify(item.symbols.join(','))}`)
+  if (item.members && item.members.length > 0) {
+    parts.push(`--members ${JSON.stringify(item.members.join(','))}`)
+  }
+  if (item.sections && item.sections.length > 0) {
+    for (const sec of item.sections) {
+      parts.push(`--section ${JSON.stringify(sec)}`)
+    }
+  }
+  if (item.search && item.search.length > 0) {
+    for (const q of item.search) {
+      parts.push(`--search ${JSON.stringify(q)}`)
+    }
+  }
+  return parts.join(' ')
+}
+
+function batchContinuationCall(
+  affected: ReadonlyArray<BatchContinuationEntry>,
+  omittedPackages: ReadonlyArray<string | BatchContinuationEntry>,
+  toolStyle: 'mcp' | 'ide' | 'cli',
+): string | null {
+  const normalizedOmitted: BatchContinuationEntry[] = omittedPackages.map((pkg) => {
+    if (typeof pkg !== 'string') return pkg
+    const parts = pkg.split('/')
+    if (pkg.startsWith('@') && parts.length > 2) {
+      return {
+        packageName: `${parts[0]}/${parts[1]}`,
+        subpath: `./${parts.slice(2).join('/')}`,
+        symbols: [],
+        includeBare: true,
+      }
+    }
+    return { packageName: pkg, subpath: '.', symbols: [], includeBare: true }
+  })
+  const allEntries: BatchContinuationEntry[] = []
+  const seenKeys = new Set<string>()
+  for (const item of [...affected, ...normalizedOmitted]) {
+    const key = JSON.stringify([
+      item.packageName,
+      item.subpath || '.',
+      item.version ?? '',
+      item.view ?? 'contract',
+      item.symbols,
+      item.members ?? [],
+      item.sections ?? [],
+      item.search ?? [],
+    ])
+    if (seenKeys.has(key)) continue
+    seenKeys.add(key)
+    allEntries.push(item)
+  }
+  if (allEntries.length === 0) return null
+
+  if (toolStyle === 'cli') {
+    const hasPerEntrySelectors = allEntries.some(
+      (e) =>
+        e.symbols.length > 0 ||
+        (e.members?.length ?? 0) > 0 ||
+        Boolean(e.version) ||
+        (e.sections?.length ?? 0) > 0 ||
+        (e.search?.length ?? 0) > 0 ||
+        (e.view && e.view !== 'contract'),
+    )
+    if (!hasPerEntrySelectors && allEntries.length > 1) {
+      const specs = allEntries.map((e) =>
+        e.subpath && e.subpath !== '.'
+          ? `${e.packageName}/${e.subpath.replace(/^\.\//, '')}`
+          : e.packageName,
+      )
+      return `${CLI_COMMAND} docs ${specs.join(' ')} --view contract`
+    }
+    if (allEntries.length === 1) {
+      return formatCliContinuationEntry(allEntries[0]!)
+    }
+    return allEntries.map((entry) => formatCliContinuationEntry(entry)).join(' && ')
+  }
+
+  const toolName = toolStyle === 'ide' ? 'read_molecule_doc' : 'read_package_doc'
+  if (allEntries.length === 1) {
+    return `${toolName}(${formatSingleContinuationObject(allEntries[0]!)})`
+  }
+  const formatted = allEntries.map((item) => formatSingleContinuationObject(item))
+  return `${toolName}({ packages: [${formatted.join(', ')}] })`
 }
 
 /** Compact structured per-entry envelope metadata returned alongside rendered contract output. */
@@ -2121,6 +2338,8 @@ export interface ContractBatchEntryDetail {
   hasMoreReference: boolean
   omittedSymbols: string[]
   omittedTypes: string[]
+  /** Exact omitted requested members grouped per declaring owner symbol. */
+  omittedMembersBySymbol?: Array<{ symbol: string; members: string[] }>
   omittedGuaranteesCount?: number
   omittedGuaranteeTopics?: string[]
   omittedCompanionsCount?: number
@@ -2134,6 +2353,10 @@ export interface ContractBatchEntryDetail {
 export interface DetailedContractBatchResult {
   entries: ContractBatchEntryDetail[]
   omittedPackages: string[]
+  /** Structured continuation entries for every package dropped from the batch for budget. */
+  omittedContinuationEntries?: BatchContinuationEntry[]
+  /** True when the response emitted a cursor continuation instead of an inline grouped request. */
+  usedCursorFallback?: boolean
   trailingLines: string[]
   fullText: string
   /** Staged delivery mutations returned when `delivery.stageOnly === true`. */
@@ -2303,6 +2526,33 @@ export function renderPackageContractsBatchDetailed(
         return vals.length > 0 ? Math.max(...vals) : undefined
       })
     : undefined
+  const mergedRequestMeta = options.requestMeta
+    ? deduped.sourceIndices.map((indices): ContractRequestContinuationMeta | undefined => {
+        const metas = indices
+          .map((i) => options.requestMeta?.[i])
+          .filter((m): m is ContractRequestContinuationMeta => Boolean(m))
+        if (metas.length === 0) return undefined
+        const first = metas[0]!
+        const members = [...new Set(metas.flatMap((m) => m.members ?? []))]
+        const sections = [...new Set(metas.flatMap((m) => m.sections ?? []))]
+        const search = [...new Set(metas.flatMap((m) => m.search ?? []))]
+        return {
+          ...first,
+          ...(members.length > 0 ? { members } : {}),
+          ...(sections.length > 0 ? { sections } : {}),
+          ...(search.length > 0 ? { search } : {}),
+        }
+      })
+    : undefined
+  // Track package+subpath pairs appearing with multiple distinct installed versions in the same batch
+  // so grouped continuations preserve version disambiguation even without explicit requestMeta.
+  const versionsByPkgSubpath = new Map<string, Set<string>>()
+  for (const c of contracts) {
+    const k = `${c.packageName}\0${c.subpath}`
+    const set = versionsByPkgSubpath.get(k) ?? new Set<string>()
+    if (c.version) set.add(c.version)
+    versionsByPkgSubpath.set(k, set)
+  }
   const mergedSelectorsByIndex = options.delivery?.selectorsByIndex
     ? deduped.sourceIndices.map((indices) => {
         const first = options.delivery!.selectorsByIndex![indices[0]!]
@@ -2371,6 +2621,7 @@ export function renderPackageContractsBatchDetailed(
       ? deliveryCfg.tracker.planDelivery(contract, selectorsByContract[idx], deliveryCfg.context)
       : undefined
     const optionalCap = entryCap ?? maxChars
+    const reqMeta = mergedRequestMeta?.[idx]
     return {
       contract,
       ...(entryCap !== undefined ? { entryCap } : {}),
@@ -2385,7 +2636,11 @@ export function renderPackageContractsBatchDetailed(
       }),
       compactHeaderLines: buildCompactHeaderLines(contract, toolStyle),
       useCompactHeader: false,
+      useCompactFooters: false,
+      compactOmittedList: false,
       suppressNonCriticalFooters: false,
+      includeCompactContinue: false,
+      ...(reqMeta ? { requestMeta: reqMeta } : {}),
       symbolSlots: contract.symbols.map((symbol) => ({
         symbol,
         includeDecl: false,
@@ -2418,28 +2673,125 @@ export function renderPackageContractsBatchDetailed(
   const omittedPackagesForBudget: string[] = []
   const omittedPackageRequiredMin = new Map<string, number>()
   const omittedPackageSelectors = new Map<string, string[]>()
+  const omittedPackageContinuationEntries = new Map<string, BatchContinuationEntry[]>()
+
+  const addOmittedSymbolOrdered = (st: PackageRenderState, name: string): void => {
+    if (st.omittedSymbolsForBudget.includes(name)) return
+    st.omittedSymbolsForBudget.push(name)
+    const order = new Map<string, number>()
+    for (let idx = 0; idx < st.symbolSlots.length; idx++) {
+      const symName = st.symbolSlots[idx]!.symbol.name
+      if (!order.has(symName)) order.set(symName, idx)
+    }
+    st.omittedSymbolsForBudget.sort(
+      (a, b) =>
+        (order.get(a) ?? Number.MAX_SAFE_INTEGER) - (order.get(b) ?? Number.MAX_SAFE_INTEGER),
+    )
+  }
+
+  const effectiveVersionFor = (st: PackageRenderState): string | undefined => {
+    if (st.requestMeta?.version) return st.requestMeta.version
+    const multi = versionsByPkgSubpath.get(`${st.contract.packageName}\0${st.contract.subpath}`)
+    return multi && multi.size > 1 ? st.contract.version : undefined
+  }
 
   const recordOmittedPackage = (removed: PackageRenderState): void => {
     const key = removed.contract.importPath
     omittedPackageRequiredMin.set(key, removed.requiredFloor)
-    const reqSyms = removed.symbolSlots
-      .filter((s) => Boolean(s.symbol.requested))
-      .map((s) => s.symbol.name)
-    if (reqSyms.length > 0) {
-      omittedPackageSelectors.set(key, reqSyms)
+    const exportSet =
+      removed.contract.allExports.length > 0 ? new Set(removed.contract.allExports) : null
+    const ver = effectiveVersionFor(removed)
+    const sub = removed.requestMeta?.subpath ?? removed.contract.subpath
+    const reqView = removed.requestMeta?.view
+    const entriesForRemoved: BatchContinuationEntry[] = []
+    const memberOwnerNames = new Set<string>()
+    for (const slot of removed.symbolSlots) {
+      const sel = slot.symbol.selectedMembers
+      if (!sel || sel.length === 0) continue
+      memberOwnerNames.add(slot.symbol.name)
+      entriesForRemoved.push({
+        packageName: removed.contract.packageName,
+        subpath: sub,
+        ...(ver ? { version: ver } : {}),
+        ...(reqView ? { view: reqView } : {}),
+        symbols: [slot.symbol.name],
+        members: sel.map((m) => m.name),
+      })
     }
+    const reqSyms = removed.symbolSlots
+      .filter((s) => Boolean(s.symbol.requested) && !memberOwnerNames.has(s.symbol.name))
+      .map((s) => s.symbol.name)
+      .filter((n) => !exportSet || exportSet.has(n))
+    const allDisplayedReqSyms = [
+      ...removed.symbolSlots
+        .filter((s) => Boolean(s.symbol.requested))
+        .map((s) => s.symbol.name)
+        .filter((n) => memberOwnerNames.has(n) || !exportSet || exportSet.has(n)),
+    ]
+    if (allDisplayedReqSyms.length > 0) {
+      omittedPackageSelectors.set(key, allDisplayedReqSyms)
+    }
+    if (reqSyms.length > 0 || entriesForRemoved.length === 0) {
+      entriesForRemoved.push({
+        packageName: removed.contract.packageName,
+        subpath: sub,
+        ...(ver ? { version: ver } : {}),
+        ...(reqView ? { view: reqView } : {}),
+        symbols: reqSyms,
+        includeBare: reqSyms.length === 0,
+      })
+    }
+    omittedPackageContinuationEntries.set(key, entriesForRemoved)
     if (!omittedPackagesForBudget.includes(key)) {
       omittedPackagesForBudget.unshift(key)
     }
   }
 
-  const omittedPackagesLine = (): string | null => {
+  const collectOmittedContinuationEntries = (): BatchContinuationEntry[] =>
+    omittedPackagesForBudget.flatMap((key) => omittedPackageContinuationEntries.get(key) ?? [])
+
+  const buildBatchCursorToken = (): string => {
+    if (options.fallbackCursor) return options.fallbackCursor
+    const allPkgs = [...states.map((s) => s.contract.importPath), ...omittedPackagesForBudget]
+    const allVers = contracts.map((c) => c.version ?? '')
+    const allDigests = contracts.map((c) => c.contentDigest ?? '').join(':')
+    const selSig = fingerprintContractBlock(
+      JSON.stringify(
+        contracts.map((c, idx) => ({
+          p: c.importPath,
+          v: c.version ?? '',
+          s: selectorsByContract[idx] ?? {},
+        })),
+      ),
+    )
+    return encodeDocContinuationCursor({
+      v: 1,
+      pkg: compactCursorPkgKey(allPkgs),
+      ver: compactCursorVerKey(allVers),
+      digest: fingerprintContractBlock(allDigests || allPkgs.join(',')).slice(0, 8),
+      view: 'contract',
+      selHash: selSig.slice(0, 8),
+      offset: Math.max(
+        1,
+        states.reduce((sum, s) => sum + s.contract.importPath.length, 0),
+      ),
+      pageSize: maxChars,
+    })
+  }
+
+  const omittedPackagesLine = (style: 'full' | 'names' | 'summary' = 'full'): string | null => {
     if (omittedPackagesForBudget.length === 0) return null
     const extraMin = omittedPackagesForBudget.reduce(
       (sum, pkg) => sum + (omittedPackageRequiredMin.get(pkg) ?? 0),
       0,
     )
     const minTag = extraMin > 0 ? `, required min ~${maxChars + extraMin} chars` : ''
+    if (style === 'summary' && omittedPackagesForBudget.length > 2) {
+      return `Omitted packages (budget ${maxChars} chars${minTag}): ${omittedPackagesForBudget.slice(0, 2).join(', ')}, +${omittedPackagesForBudget.length - 2} more.`
+    }
+    if (style === 'names' || style === 'summary') {
+      return `Omitted packages (budget ${maxChars} chars${minTag}): ${omittedPackagesForBudget.join(', ')}.`
+    }
     const formatted = omittedPackagesForBudget.map((pkg) => {
       const syms = omittedPackageSelectors.get(pkg)
       return syms && syms.length > 0 ? `${pkg} (${syms.slice(0, 3).join(', ')})` : pkg
@@ -2465,6 +2817,17 @@ export function renderPackageContractsBatchDetailed(
     const compactedRequestedSyms = requestedSlots
       .filter((slot) => slot.compactDecls !== undefined)
       .map((slot) => slot.symbol.name)
+    const omittedMembersBySymbol: Array<{ symbol: string; members: string[] }> = []
+    for (const slot of st.symbolSlots) {
+      const sel = slot.symbol.selectedMembers
+      if (!sel || sel.length === 0) continue
+      const missing = sel
+        .filter((_, idx) => !slot.includedMemberIndices.has(idx))
+        .map((m) => m.name)
+      if (missing.length > 0) {
+        omittedMembersBySymbol.push({ symbol: slot.symbol.name, members: missing })
+      }
+    }
     const omittedRequestedMembers = requestedSlots.flatMap((slot) => {
       const sel = slot.symbol.selectedMembers
       if (!sel || sel.length === 0) return []
@@ -2577,23 +2940,36 @@ export function renderPackageContractsBatchDetailed(
       compactedRefTypes.length > 0 ||
       compactedBareSyms.length > 0
     const continuation =
-      continuationTargets.length > 0 &&
-      (truncated || depthLimitTargets.length > 0 || hasBudgetOmittedContent)
-        ? continuationCall(
-            st.contract.packageName,
-            st.contract.subpath,
-            continuationTargets.map((s) => JSON.stringify(s)).join(', '),
+      omittedMembersBySymbol.length > 0
+        ? (batchContinuationCall(
+            omittedMembersBySymbol.map(({ symbol, members }) => ({
+              packageName: st.contract.packageName,
+              subpath: st.requestMeta?.subpath ?? st.contract.subpath,
+              ...(effectiveVersionFor(st) ? { version: effectiveVersionFor(st) } : {}),
+              ...(st.requestMeta?.view ? { view: st.requestMeta.view } : {}),
+              symbols: [symbol],
+              members,
+            })),
+            [],
             toolStyle,
-          )
-        : omittedCompanionsCount > 0 || omittedGuaranteesCount > 0
-          ? budgetContinuationCall(
-              st.contract,
+          ) ?? undefined)
+        : continuationTargets.length > 0 &&
+            (truncated || depthLimitTargets.length > 0 || hasBudgetOmittedContent)
+          ? continuationCall(
+              st.contract.packageName,
+              st.contract.subpath,
+              continuationTargets.map((s) => JSON.stringify(s)).join(', '),
               toolStyle,
-              requestedSlots.map((slot) => slot.symbol.name),
             )
-          : bareQuickStartOmitted
-            ? examplePointer(st.contract.importPath, st.contract.subpath, toolStyle)
-            : undefined
+          : omittedCompanionsCount > 0 || omittedGuaranteesCount > 0
+            ? budgetContinuationCall(
+                st.contract,
+                toolStyle,
+                requestedSlots.map((slot) => slot.symbol.name),
+              )
+            : bareQuickStartOmitted
+              ? examplePointer(st.contract.importPath, st.contract.subpath, toolStyle)
+              : undefined
     const continuationCursor =
       truncated ||
       omittedNonPlumbingTypes.length > 0 ||
@@ -2625,6 +3001,7 @@ export function renderPackageContractsBatchDetailed(
       hasMoreReference,
       omittedSymbols: [...st.omittedSymbolsForBudget],
       omittedTypes: omittedNonPlumbingTypes,
+      ...(omittedMembersBySymbol.length > 0 ? { omittedMembersBySymbol } : {}),
       ...(omittedGuaranteesCount > 0 ? { omittedGuaranteesCount } : {}),
       ...(omittedGuaranteeTopics.length > 0 ? { omittedGuaranteeTopics } : {}),
       ...(omittedCompanionsCount > 0 ? { omittedCompanionsCount } : {}),
@@ -2635,7 +3012,109 @@ export function renderPackageContractsBatchDetailed(
     }
   }
 
-  const buildRenderSnapshot = (compactFooters: boolean): DetailedContractBatchResult => {
+  const isCallableBareKind = (kind: ContractSymbol['kind']): boolean =>
+    kind === 'function' || kind === 'hook' || kind === 'component' || kind === 'class'
+
+  /** Per-package boundary of primary callables (up to 2 primary callables for bare contracts). */
+  const primarySlotEndFor = (st: PackageRenderState): number => {
+    if (st.isTargeted) return st.symbolSlots.length
+    if (st.symbolSlots.length === 0) return 0
+    let callablesSeen = 0
+    let end = 0
+    for (let i = 0; i < Math.min(4, st.symbolSlots.length); i++) {
+      if (isCallableBareKind(st.symbolSlots[i]!.symbol.kind)) {
+        callablesSeen++
+        if (callablesSeen <= 2) end = Math.max(end, i + 1)
+      }
+    }
+    return callablesSeen > 0 ? end : Math.min(2, st.symbolSlots.length)
+  }
+
+  /** Depth-1 `referencedTypes` indices (plus direct union arms) belonging to this package's requested or primary callables. */
+  const collectPrimaryDirectRefIndices = (st: PackageRenderState): Set<number> => {
+    const out = new Set<number>()
+    const primaryEnd = primarySlotEndFor(st)
+    for (let sIdx = 0; sIdx < st.symbolSlots.length; sIdx++) {
+      const slot = st.symbolSlots[sIdx]!
+      if (st.isTargeted ? !slot.symbol.requested : sIdx >= primaryEnd) continue
+      for (const rIdx of directDepth1IndicesForSymbol(st.contract, sIdx, slot.symbol)) {
+        out.add(rIdx)
+      }
+    }
+    for (const seedIdx of [...out]) {
+      const seedRef = st.contract.referencedTypes[seedIdx]
+      if (!seedRef || !/^type\s+\w+(?:<[^>]+>)?\s*=/.test(seedRef.declaration.trim())) continue
+      for (let rIdx = 0; rIdx < st.contract.referencedTypes.length; rIdx++) {
+        if (out.has(rIdx)) continue
+        const cand = st.contract.referencedTypes[rIdx]!
+        if (cand.depth > 2 || isFrameworkPlumbingRef(cand)) continue
+        const re = new RegExp(`\\b${cand.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`)
+        if (re.test(seedRef.declaration)) out.add(rIdx)
+      }
+    }
+    return out
+  }
+
+  /**
+   * Find top-level exported `interface`/`type`/`enum` slots referenced directly by `symbol`
+   * (following direct alias/type links up to 2 hops with a strict cycle/recursion guard).
+   */
+  const collectDirectTypeSlotsForSymbol = (st: PackageRenderState, symIdx: number): number[] => {
+    const slot = st.symbolSlots[symIdx]
+    if (!slot) return []
+    const typeSlotByName = new Map<string, number>()
+    for (let idx = 0; idx < st.symbolSlots.length; idx++) {
+      if (idx === symIdx) continue
+      const other = st.symbolSlots[idx]!.symbol
+      if (
+        (other.kind === 'interface' || other.kind === 'type' || other.kind === 'enum') &&
+        !FRAMEWORK_PLUMBING_TYPE_NAMES.has(other.name) &&
+        !isSchemaInternalTypeName(other.name)
+      ) {
+        typeSlotByName.set(other.name, idx)
+      }
+    }
+    if (typeSlotByName.size === 0) return []
+    const visited = new Set<string>([slot.symbol.name])
+    const found: number[] = []
+    const queue: Array<{ text: string; directNames: readonly string[]; depth: number }> = [
+      {
+        text: slot.symbol.declarations.join('\n'),
+        directNames: slot.symbol.directReferencedTypes ?? [],
+        depth: 0,
+      },
+    ]
+    while (queue.length > 0) {
+      const cur = queue.shift()!
+      for (const [typeName, otherIdx] of typeSlotByName) {
+        if (visited.has(typeName)) continue
+        const matches =
+          cur.directNames.includes(typeName) ||
+          new RegExp(`\\b${typeName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(cur.text)
+        if (!matches) continue
+        visited.add(typeName)
+        found.push(otherIdx)
+        // Follow direct type aliases (`type Alias = A | B`) up to 1 extra hop so discriminated
+        // result arms travel with their callable, without pulling unrelated optional properties
+        // nested inside options interfaces (e.g. `ref?: BigOptionalReference`).
+        if (cur.depth < 1 && st.symbolSlots[otherIdx]!.symbol.kind === 'type') {
+          const nextSym = st.symbolSlots[otherIdx]!.symbol
+          queue.push({
+            text: nextSym.declarations.join('\n'),
+            directNames: nextSym.directReferencedTypes ?? [],
+            depth: cur.depth + 1,
+          })
+        }
+      }
+    }
+    return found
+  }
+
+  const buildRenderSnapshot = (
+    compactFooters: boolean,
+    continuationMode: 'complete' | 'cursor' | 'none' = 'complete',
+    omittedPkgStyle: 'full' | 'names' | 'summary' = 'full',
+  ): DetailedContractBatchResult => {
     const batchLedger = options.batchLedger
       ? options.batchLedger.clone()
       : isBatch
@@ -2655,13 +3134,15 @@ export function renderPackageContractsBatchDetailed(
     )
     const entries = states.map((st, idx) => buildEntryDetail(st, rendered[idx]!.text))
     const joined = rendered.map((r) => r.text).join(SEP)
-    const pkgOmitLine = omittedPackagesLine()
+    const pkgOmitLine = omittedPackagesLine(omittedPkgStyle)
+    const omittedContinuationEntries = collectOmittedContinuationEntries()
     if (omitBatchFooter) {
       const trailing: string[] = []
       if (pkgOmitLine) trailing.push(pkgOmitLine)
       return {
         entries,
         omittedPackages: [...omittedPackagesForBudget],
+        ...(omittedContinuationEntries.length > 0 ? { omittedContinuationEntries } : {}),
         trailingLines: trailing,
         fullText: trailing.length > 0 ? `${joined}\n\n${trailing.join('\n')}` : joined,
       }
@@ -2688,76 +3169,196 @@ export function renderPackageContractsBatchDetailed(
       }
     }
     const anyAlreadyEmittedHint = rendered.some((r) => r.emittedContinuationHint)
-    if (!compactFooters || (isBatch && states.length > 1 && maxChars >= 1_000)) {
-      const affectedForBudgetContinuation = states
-        .map((st) => {
-          const compactedSyms = st.symbolSlots
-            .filter((slot) => slot.compactDecls !== undefined)
-            .map((slot) => slot.symbol.name)
-          const compactedRefTypes = [...st.compactRefDecls.keys()]
-            .map((idx) => st.contract.referencedTypes[idx]?.name)
+    let usedCursorFallback = false
+    if (continuationMode !== 'none' && (!compactFooters || isBatch)) {
+      const affectedForBudgetContinuation: BatchContinuationEntry[] = []
+      for (let stIdx = 0; stIdx < states.length; stIdx++) {
+        const st = states[stIdx]!
+        if (st.deliveryPlan?.identicalRepeat) continue
+        const exportSet = st.contract.allExports.length > 0 ? new Set(st.contract.allExports) : null
+        const foreignRefNames = new Set(
+          st.contract.referencedTypes
             .filter(
-              (name): name is string => Boolean(name) && !FRAMEWORK_PLUMBING_TYPE_NAMES.has(name),
+              (r) =>
+                r.packageName !== st.contract.packageName ||
+                (r.subpath !== undefined && r.subpath !== st.contract.subpath),
             )
-          const nonPlumbingTypes = st.omittedTypesForBudget.filter(
-            (t) => !FRAMEWORK_PLUMBING_TYPE_NAMES.has(t),
-          )
-          const depthLimitTypes = isBatch
-            ? st.contract.diagnostics
-                .filter((d) => d.code === 'depth_limit')
-                .flatMap((d) => d.suggestions ?? [])
-                .filter((name) => Boolean(name) && !FRAMEWORK_PLUMBING_TYPE_NAMES.has(name))
-            : []
-          const targets = [
-            ...new Set([
-              ...st.omittedSymbolsForBudget,
-              ...compactedSyms,
-              ...nonPlumbingTypes,
-              ...compactedRefTypes,
-              ...depthLimitTypes,
-            ]),
-          ]
-          const exampleOmitted =
-            !st.includeExample &&
-            (st.showExamplePointer || !st.isTargeted) &&
-            Boolean(st.contract.example)
-          const entryDetail = entries[states.indexOf(st)]
-          const omittedCompOrGuarantees = Boolean(
-            (entryDetail?.omittedCompanionsCount ?? 0) > 0 ||
-            (entryDetail?.omittedGuaranteesCount ?? 0) > 0,
-          )
-          return {
-            packageName: st.contract.packageName,
-            subpath: st.contract.subpath,
-            symbols: targets,
-            includeForExample: (exampleOmitted || omittedCompOrGuarantees) && targets.length === 0,
+            .map((r) => r.name),
+        )
+        const isPublicExport = (name: string): boolean =>
+          (!exportSet || exportSet.has(name)) && !foreignRefNames.has(name)
+        const deliveredCompleteSyms = new Set(
+          st.symbolSlots
+            .filter(
+              (slot) =>
+                slot.includeDecl &&
+                !slot.compactDecls &&
+                (!slot.symbol.selectedMembers?.length ||
+                  slot.includedMemberIndices.size === slot.symbol.selectedMembers.length),
+            )
+            .map((slot) => slot.symbol.name),
+        )
+        const deliveredCompleteTypes = new Set(
+          [...st.includedTypes]
+            .filter((idx) => !st.compactRefDecls.has(idx))
+            .map((idx) => st.contract.referencedTypes[idx]?.name)
+            .filter((n): n is string => Boolean(n)),
+        )
+        const reqVersion = effectiveVersionFor(st)
+        const reqSubpath = st.requestMeta?.subpath ?? st.contract.subpath
+        const reqView = st.requestMeta?.view
+
+        // 1. Omitted explicitly requested members -> emit per-owner `{ symbols: [owner], members: [missing...] }`
+        const memberOwnerNames = new Set<string>()
+        const entryDetail = entries[stIdx]
+        if (entryDetail?.omittedMembersBySymbol?.length) {
+          for (const { symbol, members } of entryDetail.omittedMembersBySymbol) {
+            memberOwnerNames.add(symbol)
+            affectedForBudgetContinuation.push({
+              packageName: st.contract.packageName,
+              subpath: reqSubpath,
+              ...(reqVersion ? { version: reqVersion } : {}),
+              ...(reqView ? { view: reqView } : {}),
+              symbols: [symbol],
+              members,
+            })
           }
-        })
-        .filter((item) => item.symbols.length > 0 || item.includeForExample)
-      if (!anyAlreadyEmittedHint) {
-        if (affectedForBudgetContinuation.length > 0 || omittedPackagesForBudget.length > 0) {
-          const callHint = batchContinuationCall(
-            affectedForBudgetContinuation,
-            omittedPackagesForBudget,
-            toolStyle,
+        }
+
+        // 2. Prioritize genuinely missing verified public exports (excluding member owners already emitted above):
+        //    requested symbols -> primary direct required types -> other omitted types -> auto sibling symbols.
+        const requestedNameSet = new Set(
+          st.symbolSlots.filter((s) => Boolean(s.symbol.requested)).map((s) => s.symbol.name),
+        )
+        const primaryDirectNames = new Set<string>()
+        const primaryEnd = primarySlotEndFor(st)
+        for (let sIdx = 0; sIdx < st.symbolSlots.length; sIdx++) {
+          const sl = st.symbolSlots[sIdx]!
+          if (!sl.symbol.requested && sIdx >= primaryEnd) continue
+          for (const dName of sl.symbol.directReferencedTypes ?? []) {
+            primaryDirectNames.add(dName)
+          }
+        }
+        const omittedRequestedSyms = st.omittedSymbolsForBudget.filter((n) =>
+          requestedNameSet.has(n),
+        )
+        const compactedRequestedSyms = st.symbolSlots
+          .filter((slot) => slot.symbol.requested && slot.compactDecls !== undefined)
+          .map((slot) => slot.symbol.name)
+        const compactedBareSyms = st.symbolSlots
+          .filter((slot) => !slot.symbol.requested && slot.compactDecls !== undefined)
+          .map((slot) => slot.symbol.name)
+        const compactedRefTypes = [...st.compactRefDecls.keys()]
+          .map((idx) => st.contract.referencedTypes[idx]?.name)
+          .filter(
+            (name): name is string => Boolean(name) && !FRAMEWORK_PLUMBING_TYPE_NAMES.has(name),
           )
-          if (callHint) trailingLines.push(`Continue with ${callHint}`)
+        const nonPlumbingTypes = st.omittedTypesForBudget.filter(
+          (t) => !FRAMEWORK_PLUMBING_TYPE_NAMES.has(t),
+        )
+        const omittedPrimaryTypes = [...nonPlumbingTypes, ...compactedRefTypes].filter((t) =>
+          primaryDirectNames.has(t),
+        )
+        const omittedOtherTypes = [...nonPlumbingTypes, ...compactedRefTypes].filter(
+          (t) => !primaryDirectNames.has(t),
+        )
+        const depthLimitTypes = isBatch
+          ? st.contract.diagnostics
+              .filter((d) => d.code === 'depth_limit')
+              .flatMap((d) => d.suggestions ?? [])
+              .filter((name) => Boolean(name) && !FRAMEWORK_PLUMBING_TYPE_NAMES.has(name))
+          : []
+        const omittedAutoSyms = st.omittedSymbolsForBudget.filter((n) => !requestedNameSet.has(n))
+
+        const targets = [
+          ...new Set([
+            ...omittedRequestedSyms,
+            ...compactedRequestedSyms,
+            ...omittedPrimaryTypes,
+            ...omittedOtherTypes,
+            ...compactedBareSyms,
+            ...depthLimitTypes,
+            ...omittedAutoSyms,
+          ]),
+        ].filter(
+          (name) =>
+            !memberOwnerNames.has(name) &&
+            isPublicExport(name) &&
+            !deliveredCompleteSyms.has(name) &&
+            !deliveredCompleteTypes.has(name),
+        )
+
+        const exampleOmitted =
+          !st.includeExample &&
+          (st.showExamplePointer || !st.isTargeted) &&
+          Boolean(st.contract.example)
+        const omittedCompOrGuarantees = Boolean(
+          (entryDetail?.omittedCompanionsCount ?? 0) > 0 ||
+          (entryDetail?.omittedGuaranteesCount ?? 0) > 0,
+        )
+        const hasUnexportedMissingType =
+          nonPlumbingTypes.some((t) => !isPublicExport(t)) ||
+          compactedRefTypes.some((t) => !isPublicExport(t))
+        if (
+          targets.length > 0 ||
+          (memberOwnerNames.size === 0 &&
+            (exampleOmitted || omittedCompOrGuarantees || hasUnexportedMissingType))
+        ) {
+          affectedForBudgetContinuation.push({
+            packageName: st.contract.packageName,
+            subpath: reqSubpath,
+            ...(reqVersion ? { version: reqVersion } : {}),
+            ...(reqView ? { view: reqView } : {}),
+            symbols: targets,
+            includeBare: targets.length === 0,
+          })
+        }
+      }
+      if (!anyAlreadyEmittedHint) {
+        const omittedPkgEntries: Array<string | BatchContinuationEntry> =
+          omittedContinuationEntries.length > 0
+            ? omittedContinuationEntries
+            : omittedPackagesForBudget
+        if (affectedForBudgetContinuation.length > 0 || omittedPkgEntries.length > 0) {
+          if (continuationMode === 'cursor') {
+            usedCursorFallback = true
+            trailingLines.push(
+              `Continue with ${formatCursorContinuation(
+                buildBatchCursorToken(),
+                toolStyle,
+                states.map((s) => s.contract.importPath),
+              )}`,
+            )
+          } else {
+            const callHint = batchContinuationCall(
+              affectedForBudgetContinuation,
+              omittedPkgEntries,
+              toolStyle,
+            )
+            if (callHint) {
+              trailingLines.push(`Continue with ${callHint}`)
+            }
+          }
         }
       }
     }
     return {
       entries,
       omittedPackages: [...omittedPackagesForBudget],
+      ...(omittedContinuationEntries.length > 0 ? { omittedContinuationEntries } : {}),
+      ...(usedCursorFallback ? { usedCursorFallback: true } : {}),
       trailingLines,
       fullText: trailingLines.length > 0 ? `${joined}\n\n${trailingLines.join('\n')}` : joined,
     }
   }
 
-  const renderAll = (compactFooters: boolean): string =>
-    buildRenderSnapshot(compactFooters).fullText
+  const renderAll = (compactFooters: boolean, suppressBatchContinue = true): string =>
+    buildRenderSnapshot(compactFooters, suppressBatchContinue ? 'none' : 'complete').fullText
 
-  // Always measure WITH explicit omission & missing-target markers enabled.
-  const fits = (budget: number, compact = false): boolean => renderAll(compact).length <= budget
+  // Always measure WITH explicit omission & missing-target markers enabled (suppressing speculative
+  // grouped batch continuations during allocation so temporary omission lines never distort floors).
+  const fits = (budget: number, compact = false, suppressBatchContinue = true): boolean =>
+    renderAll(compact, suppressBatchContinue).length <= budget
 
   // Use compact footers automatically during allocation when the per-package slice is tight,
   // ensuring headers + Layer 1 usable contracts win budget over verbose continuation prose.
@@ -2788,8 +3389,7 @@ export function renderPackageContractsBatchDetailed(
       renderAll(true).length + 140 > maxChars
     ) {
       const removed = states.pop()!
-      omittedPackageRequiredMin.set(removed.contract.importPath, removed.requiredFloor)
-      omittedPackagesForBudget.unshift(removed.contract.importPath)
+      recordOmittedPackage(removed)
     }
   }
 
@@ -2814,29 +3414,39 @@ export function renderPackageContractsBatchDetailed(
   // Reserve the expanded 16,000..24,000 band strictly for required declarations, direct input/props
   // shapes, and atomic Quick Starts (never backfilling optional prose, JSDoc notes, topics, or
   // plumbing types past the soft batch ceiling).
-  const lowPriorityBatchBudget = isBatch ? Math.min(maxChars, DOC_BATCH_SOFT_MAX_CHARS) : maxChars
+  // For multi-package batches with room (>= 1,000 chars), reserve realistic headroom for ONE
+  // consolidated grouped continuation line during Phase 2/3/4 (optional notes, examples, siblings)
+  // so the continuation line never forces Layer 5 to evict primary direct types or callables.
+  const batchContinueReserve =
+    isBatch && !omitBatchFooter && maxChars >= 800
+      ? Math.min(Math.floor(maxChars * 0.16), 120 + states.length * 70)
+      : 0
+  const optionalPhaseGlobalCap = Math.max(200, maxChars - batchContinueReserve)
+  const lowPriorityBatchBudget = isBatch
+    ? Math.min(optionalPhaseGlobalCap, DOC_BATCH_SOFT_MAX_CHARS)
+    : maxChars
   const optionalNestedBatchBudget =
-    isBatch && maxChars > DOC_BATCH_SOFT_MAX_CHARS ? DOC_BATCH_SOFT_MAX_CHARS : maxChars
+    isBatch && maxChars > DOC_BATCH_SOFT_MAX_CHARS
+      ? Math.min(optionalPhaseGlobalCap, DOC_BATCH_SOFT_MAX_CHARS)
+      : optionalPhaseGlobalCap
 
   const computeFairPkgFloorFor = (st: PackageRenderState): number | undefined => {
     if (states.length <= 1) return undefined
     const sepReserve = (states.length - 1) * SEP.length
     const footerReserve = useCompactAllocation ? 40 : 120
     const avail = Math.max(240, maxChars - sepReserve - footerReserve)
-    const minFairPerSelector = Math.min(
-      maxChars > DOC_BATCH_SOFT_MAX_CHARS ? 2_000 : 1_600,
-      Math.floor((avail / states.length) * 0.55),
-    )
-    const baseSum = states.reduce(
-      (sum, item) => sum + Math.min(item.entryCap ?? avail, minFairPerSelector),
-      0,
-    )
-    const surplusAvail = Math.max(0, avail - baseSum)
-    const totalWeight = states.reduce((sum, item) => sum + Math.max(1, item.itemAllowance), 0)
-    const myBase = Math.min(st.entryCap ?? avail, minFairPerSelector)
-    const weighted =
-      myBase + Math.floor((surplusAvail * Math.max(1, st.itemAllowance)) / totalWeight)
-    return Math.max(200, Math.min(st.entryCap ?? DOC_ALLOWANCE_MAX_PER_PACKAGE, weighted))
+    const demands = states.map((item) => {
+      const floorNeed = Math.max(200, item.requiredFloor)
+      const allowance = Math.max(200, item.itemAllowance)
+      // Cap demand at the tighter of itemAllowance and requiredFloor when a tiny package has a
+      // small contract so unused room is deterministically reallocated to larger siblings.
+      return Math.min(allowance, floorNeed)
+    })
+    const caps = states.map((item) => item.entryCap ?? DOC_ALLOWANCE_MAX_PER_PACKAGE)
+    const shares = allocateFairBatchShares(demands, caps, avail, 180)
+    const idx = states.indexOf(st)
+    const share = idx >= 0 ? shares[idx]! : Math.floor(avail / states.length)
+    return Math.max(200, Math.min(st.entryCap ?? DOC_ALLOWANCE_MAX_PER_PACKAGE, share))
   }
 
   /**
@@ -2911,13 +3521,19 @@ export function renderPackageContractsBatchDetailed(
     slot: PackageRenderState['symbolSlots'][number],
     compactModeFlag: boolean,
     pkgCap?: number,
+    continuationMode: 'complete' | 'cursor' | 'none' = 'none',
   ): boolean => {
     if (slot.symbol.declarations.length === 0) return false
     const prevInclude = slot.includeDecl
     const prevCompact = slot.compactDecls
+    const prevCompactTotal = prevCompact
+      ? prevCompact.reduce((sum, d) => sum + d.length, 0)
+      : undefined
     slot.includeDecl = false
     slot.compactDecls = undefined
-    const baseline = renderAll(compactModeFlag).length
+    const measureTotal = (): number =>
+      buildRenderSnapshot(compactModeFlag, continuationMode).fullText.length
+    const baseline = measureTotal()
     let avail = maxChars - baseline - 16
     const effectiveCap =
       st.entryCap !== undefined && pkgCap !== undefined
@@ -2935,7 +3551,7 @@ export function renderPackageContractsBatchDetailed(
     const declHeadCap = hasInheritanceSummary
       ? Math.max(220, Math.min(340, Math.floor((effectiveCap ?? maxChars) * 0.18)))
       : undefined
-    for (let attempt = 0; attempt < 2 && avail >= 72; attempt++) {
+    for (let attempt = 0; attempt < 3 && avail >= 72; attempt++) {
       const rawPerDecl = Math.floor(avail / slot.symbol.declarations.length)
       const perDeclBudget =
         declHeadCap !== undefined ? Math.min(rawPerDecl, declHeadCap) : rawPerDecl
@@ -2951,9 +3567,17 @@ export function renderPackageContractsBatchDetailed(
         }
       }
       if (!anyCompacted) break
+      const compactedTotal = compacted.reduce((sum, d) => sum + d.length, 0)
+      if (prevCompactTotal !== undefined && compactedTotal >= prevCompactTotal) {
+        avail = Math.min(
+          avail - 16,
+          Math.floor((prevCompactTotal - 16) / slot.symbol.declarations.length),
+        )
+        continue
+      }
       slot.compactDecls = compacted
       slot.includeDecl = true
-      const actualLen = renderAll(compactModeFlag).length
+      const actualLen = measureTotal()
       const actualPkgLen =
         effectiveCap !== undefined
           ? renderOnePackage(st, toolStyle, compactModeFlag, isBatch).text.length
@@ -3014,18 +3638,233 @@ export function renderPackageContractsBatchDetailed(
     return false
   }
 
-  // Layer 1A..1C wrapped so multi-package batches run a weighted Fair Guaranteed Floor pass FIRST
-  // (order-independent share per package BEFORE any sibling expands into surplus) and then a
-  // Surplus Water-Fill pass across the remaining global budget.
-  const allocateLayer1 = (useFairFloor: boolean, recordOmissions = true): void => {
+  // Cross-batch layered allocation:
+  //   Phase 1 (allocatePrimaryLayer): requested symbols/members + bare primary callables
+  //     (slot 0 across all packages, then slot 1) + direct required input/output types +
+  //     referenced literal unions/enums + 1 primary behavioral constraint per package.
+  //   Phase 2 (allocateSecondaryCoreLayer): companions + remaining authored/consequential/
+  //     high-signal behavioral notes + uncompacting refs + remaining depth-1 types +
+  //     missing-symbol suggestions + compact depth-2/3 aliases.
+  //   Phase 3 (allocateExamplesAndSiblingsLayer): runnable Quick Start examples +
+  //     low-priority automatic sibling exports (NEVER shedding primary direct types).
+  //   Phase 4 (allocateGeneralBehaviorProse): remaining general runtime behavior prose.
+  const isConsequentialBehaviorLine = (line: string): boolean =>
+    /^(?:HTTP routes|Query params|HTTP statuses|HTTP error statuses|CSS tokens|DOM selectors):/i.test(
+      line,
+    ) ||
+    (/^[A-Za-z][A-Za-z0-9 &/'()._-]{2,56}:\s+\S/.test(line) && !/^Full tables:/i.test(line)) ||
+    (/\b40[0134]\b/.test(line) &&
+      /\b(?:400|401|403|404|non-author|draft|private|forbidden|unauthenticated|unauthorized|access\s+policy|permission|visibility|oracle|allowedResourceTypes|unlisted|precedence)\b/i.test(
+        line,
+      ))
+
+  const isReferencedByIncluded = (st: PackageRenderState, typeName: string): boolean => {
+    const re = new RegExp(`\\b${typeName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`)
+    for (const slot of st.symbolSlots) {
+      if (!slot.includeDecl && slot.includedMemberIndices.size === 0) continue
+      if (slot.symbol.directReferencedTypes?.includes(typeName)) return true
+      if (slot.symbol.declarations.some((d) => re.test(d))) return true
+      if (
+        slot.includeExpanded &&
+        slot.symbol.expanded &&
+        re.test(slot.symbol.expanded.declaration)
+      ) {
+        return true
+      }
+    }
+    for (const incIdx of st.includedTypes) {
+      const incRef = st.contract.referencedTypes[incIdx]
+      if (incRef && re.test(st.compactRefDecls.get(incIdx) ?? incRef.declaration)) return true
+    }
+    return false
+  }
+
+  const orderedBehaviorItemsFor = (
+    st: PackageRenderState,
+    requestedNames?: ReadonlySet<string>,
+  ): Array<{ idx: number; note: string; authored: boolean; priority: number }> => {
+    if (!st.contract.behaviorNotes?.length) return []
+    return st.contract.behaviorNotes
+      .map((note, idx) => ({
+        idx,
+        note,
+        authored: isAuthoredBehaviorIndex(st.contract, idx),
+        priority: isAuthoredBehaviorIndex(st.contract, idx)
+          ? 0
+          : isConsequentialBehaviorLine(note)
+            ? 1
+            : isHighSignalBehaviorLine(note, requestedNames)
+              ? 2
+              : 3,
+      }))
+      .filter((item) => !/^Full tables:/i.test(item.note))
+      .sort((a, b) => a.priority - b.priority || a.idx - b.idx)
+  }
+
+  const allocateAutoSymbolRange = (opts: {
+    onlyPrimary: boolean
+    useFairFloor: boolean
+    recordOmissions: boolean
+  }): void => {
+    const capFor = (st: PackageRenderState): number | undefined =>
+      opts.useFairFloor ? computeFairPkgFloorFor(st) : undefined
+    const curMaxSymCount = Math.max(0, ...states.map((st) => st.symbolSlots.length))
+    const upperBound = opts.onlyPrimary
+      ? Math.max(0, ...states.map((st) => primarySlotEndFor(st)))
+      : curMaxSymCount
+
+    for (let symIdx = 0; symIdx < upperBound; symIdx++) {
+      for (const st of states) {
+        if (st.deliveryPlan?.identicalRepeat) continue
+        const pEnd = primarySlotEndFor(st)
+        if (opts.onlyPrimary ? symIdx >= pEnd : symIdx < pEnd) continue
+        const slot = st.symbolSlots[symIdx]
+        if (!slot || slot.symbol.requested) continue
+        const pkgCap = capFor(st)
+
+        // When a callable was already included in an earlier pass (for example Phase 1A fair floor),
+        // retry any missing direct required type slots and depth-1 referenced types (and uncompact
+        // compacted direct refs) when water-fill opens up additional budget.
+        const allocCompact = opts.onlyPrimary || useCompactAllocation
+        const symGlobalCap = opts.onlyPrimary ? maxChars : optionalPhaseGlobalCap
+        if (slot.includeDecl || slot.includedMemberIndices.size > 0) {
+          const directTypeSlotIndices = collectDirectTypeSlotsForSymbol(st, symIdx).filter(
+            (idx) =>
+              !st.symbolSlots[idx]!.includeDecl &&
+              st.symbolSlots[idx]!.includedMemberIndices.size === 0,
+          )
+          for (const idx of directTypeSlotIndices) {
+            const typeSlot = st.symbolSlots[idx]!
+            typeSlot.includeDecl = true
+            if (!fitsStateBudget(st, pkgCap, symGlobalCap, allocCompact)) {
+              typeSlot.includeDecl = false
+              tryIncludeCompactSymbol(st, typeSlot, allocCompact, pkgCap)
+            }
+          }
+          const directRefs = directDepth1IndicesForSymbol(st.contract, symIdx, slot.symbol)
+          for (const idx of directRefs) {
+            if (st.includedTypes.has(idx)) {
+              const prevCompact = st.compactRefDecls.get(idx)
+              if (prevCompact !== undefined) {
+                st.compactRefDecls.delete(idx)
+                if (!fitsStateBudget(st, pkgCap, symGlobalCap, allocCompact)) {
+                  st.compactRefDecls.set(idx, prevCompact)
+                }
+              }
+              continue
+            }
+            st.includedTypes.add(idx)
+            if (!fitsStateBudget(st, pkgCap, symGlobalCap, allocCompact)) {
+              st.includedTypes.delete(idx)
+              tryIncludeCompactRefType(st, idx, allocCompact, pkgCap)
+            }
+          }
+          continue
+        }
+
+        const memberCount = slot.symbol.selectedMembers?.length ?? 0
+        const hasMembers = memberCount > 0
+        const hasExpanded = Boolean(slot.symbol.expanded)
+        const directRefs = directDepth1IndicesForSymbol(st.contract, symIdx, slot.symbol).filter(
+          (idx) => !st.includedTypes.has(idx),
+        )
+        const directTypeSlotIndices = collectDirectTypeSlotsForSymbol(st, symIdx).filter(
+          (idx) =>
+            !st.symbolSlots[idx]!.includeDecl &&
+            st.symbolSlots[idx]!.includedMemberIndices.size === 0,
+        )
+
+        if (hasMembers) {
+          if (allocateRequestedMembersFirst(st, slot, pkgCap)) {
+            for (const idx of directTypeSlotIndices) {
+              const typeSlot = st.symbolSlots[idx]!
+              typeSlot.includeDecl = true
+              if (!fitsStateBudget(st, pkgCap, symGlobalCap, allocCompact)) {
+                typeSlot.includeDecl = false
+                tryIncludeCompactSymbol(st, typeSlot, allocCompact, pkgCap)
+              }
+            }
+            for (const idx of directRefs) {
+              st.includedTypes.add(idx)
+              if (!fitsStateBudget(st, pkgCap, symGlobalCap, allocCompact)) {
+                st.includedTypes.delete(idx)
+                tryIncludeCompactRefType(st, idx, allocCompact, pkgCap)
+              }
+            }
+            continue
+          }
+        }
+
+        // Try the ENTIRE indivisible usable contract unit together first.
+        slot.includeDecl = true
+        slot.includedMemberIndices = new Set(Array.from({ length: memberCount }, (_, idx) => idx))
+        slot.includeExpanded = hasExpanded
+        for (const idx of directTypeSlotIndices) st.symbolSlots[idx]!.includeDecl = true
+        for (const idx of directRefs) st.includedTypes.add(idx)
+
+        if (fitsStateBudget(st, pkgCap, symGlobalCap, allocCompact)) continue
+
+        // Revert and gracefully step down ONLY within this symbol before ever dropping it.
+        slot.includeExpanded = false
+        for (const idx of directTypeSlotIndices) st.symbolSlots[idx]!.includeDecl = false
+        for (const idx of directRefs) st.includedTypes.delete(idx)
+
+        const preferExpandedFirst =
+          hasExpanded &&
+          (slot.symbol.kind === 'component' ||
+            slot.symbol.kind === 'type' ||
+            slot.symbol.kind === 'const')
+
+        if (fitsStateBudget(st, pkgCap, symGlobalCap, allocCompact)) {
+          if (preferExpandedFirst) {
+            slot.includeExpanded = true
+            if (!fitsStateBudget(st, pkgCap, symGlobalCap, allocCompact))
+              slot.includeExpanded = false
+          }
+          for (const idx of directTypeSlotIndices) {
+            const typeSlot = st.symbolSlots[idx]!
+            typeSlot.includeDecl = true
+            if (!fitsStateBudget(st, pkgCap, symGlobalCap, allocCompact)) {
+              typeSlot.includeDecl = false
+              tryIncludeCompactSymbol(st, typeSlot, allocCompact, pkgCap)
+            }
+          }
+          for (const idx of directRefs) {
+            st.includedTypes.add(idx)
+            if (!fitsStateBudget(st, pkgCap, symGlobalCap, allocCompact)) {
+              st.includedTypes.delete(idx)
+              tryIncludeCompactRefType(st, idx, allocCompact, pkgCap)
+            }
+          }
+          if (!preferExpandedFirst && hasExpanded) {
+            slot.includeExpanded = true
+            if (!fitsStateBudget(st, pkgCap, symGlobalCap, allocCompact))
+              slot.includeExpanded = false
+          }
+          continue
+        }
+
+        if (hasMembers && allocateRequestedMembersFirst(st, slot, pkgCap)) continue
+        slot.includedMemberIndices.clear()
+        slot.includeDecl = true
+        if (fitsStateBudget(st, pkgCap, symGlobalCap, allocCompact)) continue
+
+        slot.includeDecl = false
+        slot.includedMemberIndices.clear()
+        if (tryIncludeCompactSymbol(st, slot, allocCompact, pkgCap)) continue
+        if (opts.recordOmissions && !st.omittedSymbolsForBudget.includes(slot.symbol.name)) {
+          st.omittedSymbolsForBudget.push(slot.symbol.name)
+        }
+      }
+    }
+  }
+
+  const allocatePrimaryLayer = (useFairFloor: boolean, recordOmissions = true): void => {
     const capFor = (st: PackageRenderState): number | undefined =>
       useFairFloor ? computeFairPkgFloorFor(st) : undefined
     const curMaxSymCount = Math.max(0, ...states.map((st) => st.symbolSlots.length))
 
-    // Declaration-free / prospective bare requests: reserve consequential behavioral guarantees
-    // (Priority 3) BEFORE the complete runnable usage example (Priority 4). For installed bare
-    // packages with `.d.ts` declarations, Priorities 1-3 (import + callable signatures, required
-    // inputs/options/returns, consequential behavioral guarantees) run BEFORE the example in Layer 1C.
+    // Declaration-free / prospective bare requests: reserve companions and top behavioral note(s).
     for (const st of states) {
       if (st.deliveryPlan?.identicalRepeat || st.isTargeted) continue
       if (
@@ -3046,19 +3885,8 @@ export function renderPackageContractsBatchDetailed(
         }
       }
       if (!st.deliveryPlan?.suppressBehavior && st.contract.behaviorNotes?.length) {
-        const ordered = st.contract.behaviorNotes
-          .map((note, idx) => ({
-            idx,
-            note,
-            tier: isAuthoredBehaviorIndex(st.contract, idx)
-              ? 0
-              : isHighSignalBehaviorLine(note)
-                ? 1
-                : 2,
-          }))
-          .filter((item) => item.tier <= 1 && !/^Full tables:/i.test(item.note))
-          .sort((a, b) => a.tier - b.tier || a.idx - b.idx)
-        for (const item of ordered) {
+        const ordered = orderedBehaviorItemsFor(st).filter((item) => item.priority <= 2)
+        for (const item of ordered.slice(0, isBatch ? 1 : ordered.length)) {
           if (st.includedBehaviorNotes.has(item.idx)) continue
           st.includedBehaviorNotes.add(item.idx)
           if (!fitsStateBudget(st, pkgCap, maxChars, true)) {
@@ -3066,20 +3894,9 @@ export function renderPackageContractsBatchDetailed(
           }
         }
       }
-      if (
-        allowExamples &&
-        !st.deliveryPlan?.suppressExample &&
-        st.contract.example &&
-        !st.includeExample
-      ) {
-        st.includeExample = true
-        if (!fitsStateBudget(st, pkgCap)) {
-          st.includeExample = false
-        }
-      }
     }
 
-    // Layer 1A (Priority 3): Reserve EVERY explicitly requested symbol's requested members / signature
+    // Layer 1A: Reserve EVERY explicitly requested symbol's requested members / signature
     // FIRST, round-robin across all packages BEFORE expanding secondary details.
     for (let symIdx = 0; symIdx < curMaxSymCount; symIdx++) {
       for (const st of states) {
@@ -3090,24 +3907,23 @@ export function renderPackageContractsBatchDetailed(
         const pkgCap = capFor(st)
         const hasMembers = Boolean(slot.symbol.selectedMembers?.length)
         if (!hasMembers && slot.symbol.sharedSelectedMembers?.length) {
-          // All requested members on this symbol were deduplicated onto an earlier shared entry.
           continue
         }
         if (hasMembers) {
           if (allocateRequestedMembersFirst(st, slot, pkgCap)) continue
           slot.includeDecl = true
-          if (fitsStateBudget(st, pkgCap)) continue
+          if (fitsStateBudget(st, pkgCap, maxChars, true)) continue
           slot.includeDecl = false
-          if (tryIncludeCompactSymbol(st, slot, useCompactAllocation, pkgCap)) continue
+          if (tryIncludeCompactSymbol(st, slot, true, pkgCap)) continue
           if (recordOmissions && !st.omittedSymbolsForBudget.includes(slot.symbol.name)) {
             st.omittedSymbolsForBudget.push(slot.symbol.name)
           }
           continue
         }
         slot.includeDecl = true
-        if (fitsStateBudget(st, pkgCap)) continue
+        if (fitsStateBudget(st, pkgCap, maxChars, true)) continue
         slot.includeDecl = false
-        if (tryIncludeCompactSymbol(st, slot, useCompactAllocation, pkgCap)) continue
+        if (tryIncludeCompactSymbol(st, slot, true, pkgCap)) continue
         if (recordOmissions && !st.omittedSymbolsForBudget.includes(slot.symbol.name)) {
           st.omittedSymbolsForBudget.push(slot.symbol.name)
         }
@@ -3115,8 +3931,7 @@ export function renderPackageContractsBatchDetailed(
     }
 
     // Layer 1A-zero: When ALL explicitly requested symbols were missing (`contract.symbols.length === 0`),
-    // immediately surface the ranked callable replacement declaration (and relevant exports index when
-    // ambiguity remains) so the caller gets a callable answer without a second guesswork turn.
+    // immediately surface the ranked callable replacement declaration (and relevant exports index).
     for (const st of states) {
       if (st.deliveryPlan?.identicalRepeat || st.contract.symbols.length > 0) continue
       const pkgCap = capFor(st)
@@ -3141,8 +3956,7 @@ export function renderPackageContractsBatchDetailed(
       }
     }
 
-    // Layer 1A-ii (Priority 4): Reserve at least ONE verified missing-symbol/member candidate
-    // (with its public subpath when cross-subpath, e.g. `./express: CreateArticleRouterOptions`).
+    // Layer 1A-ii: Reserve at least ONE verified missing-symbol/member candidate.
     for (const st of states) {
       if (st.deliveryPlan?.identicalRepeat) continue
       if (st.contract.symbols.length === 0 || st.missingSuggestionsLimit >= 1) continue
@@ -3159,8 +3973,7 @@ export function renderPackageContractsBatchDetailed(
       }
     }
 
-    // Layer 1B-i: Expand resolved props/shapes for ALL explicitly requested components, types,
-    // and consts FIRST (round-robin across packages & symbols).
+    // Layer 1B-i: Expand resolved props/shapes for explicitly requested components/hooks/types/consts.
     for (let symIdx = 0; symIdx < curMaxSymCount; symIdx++) {
       for (const st of states) {
         const slot = st.symbolSlots[symIdx]
@@ -3185,8 +3998,7 @@ export function renderPackageContractsBatchDetailed(
       }
     }
 
-    // Layer 1B-i-b: Surface resolved inherited public members (and compact own-member index when
-    // an oversized interface declaration was compacted) right after requested signatures.
+    // Layer 1B-i-b: Surface resolved inherited public members & compact own-member index.
     for (let symIdx = 0; symIdx < curMaxSymCount; symIdx++) {
       for (const st of states) {
         const slot = st.symbolSlots[symIdx]
@@ -3266,52 +4078,16 @@ export function renderPackageContractsBatchDetailed(
         )
         for (const idx of directAliases) {
           st.includedTypes.add(idx)
-          if (!fitsStateBudget(st, pkgCap)) {
+          if (!fitsStateBudget(st, pkgCap, maxChars, true)) {
             st.includedTypes.delete(idx)
           }
         }
       }
     }
 
-    // Layer 1B-ii-b (Priority 3): Reserve EVERY directly referenced input/props shape (depth-1
-    // non-plumbing types like `ProvisionUserProps`, `AuthorBioCardProps`, `CreateArticleRouterOptions`)
-    // for explicitly requested symbols BEFORE optional examples or prose.
-    for (let symIdx = 0; symIdx < curMaxSymCount; symIdx++) {
-      for (const st of states) {
-        const slot = st.symbolSlots[symIdx]
-        if (
-          !slot ||
-          !slot.symbol.requested ||
-          (!slot.includeDecl && slot.includedMemberIndices.size === 0)
-        ) {
-          continue
-        }
-        if (slot.includeInherited && isBatch && useFairFloor && maxChars < 16_000) continue
-        const pkgCap = capFor(st)
-        const coveredParents = coveredInheritedParentNames(st)
-        const hasExpanded = Boolean(slot.symbol.expanded) && !slot.includeExpanded
-        const directRefs = directDepth1IndicesForSymbol(st.contract, symIdx, slot.symbol).filter(
-          (idx) =>
-            !st.includedTypes.has(idx) &&
-            !coveredParents.has(st.contract.referencedTypes[idx]!.name),
-        )
-        for (const idx of directRefs) {
-          st.includedTypes.add(idx)
-          if (!fitsStateBudget(st, pkgCap)) {
-            st.includedTypes.delete(idx)
-            tryIncludeCompactRefType(st, idx, useCompactAllocation, pkgCap)
-          }
-        }
-        if (hasExpanded) {
-          slot.includeExpanded = true
-          if (!fitsStateBudget(st, pkgCap)) slot.includeExpanded = false
-        }
-      }
-    }
-
-    // Layer 1B-ii-c: Reserve compact depth-2/3 direct type aliases, discriminants, and literal unions/enums
-    // (e.g. `AccountFailureReason`, `IconName` -> `ComponentIconName`, `PublishedSummaryFailurePolicy`)
-    // for requested symbols BEFORE long behavior notes, examples, or omission boilerplate.
+    // Layer 1B-ii-a2: Reserve compact depth-2/3 direct type aliases, discriminants, and literal unions/enums
+    // (e.g. `SummaryFailurePolicy`, `AccountFailureReason`, `IconName`) BEFORE expanding large depth-1
+    // interfaces or union arms so compact literal enums are never crowded out on tight targeted reads.
     const curMaxRefCountL1 = Math.max(0, ...states.map((st) => st.contract.referencedTypes.length))
     for (let refIdx = 0; refIdx < curMaxRefCountL1; refIdx++) {
       for (const st of states) {
@@ -3334,193 +4110,95 @@ export function renderPackageContractsBatchDetailed(
       }
     }
 
-    // Layer 1B-ii-d: Reserve companion wiring and ALL authored/consequential behavioral guarantees
-    // for explicitly requested callable/factory/router/hook/adapter symbols using smooth
-    // priority-based whole-fact selection (zero 12,000-char cliff). Under tight explicit budgets
-    // where large depth-1 option interfaces consume the slice, compact oversized interfaces so
-    // indispensable option shapes, companion wiring, and authored guarantees survive together.
-    for (const st of states) {
-      if (st.deliveryPlan?.identicalRepeat || st.deliveryPlan?.suppressCompanions) continue
-      if (st.includeCompanions || !st.contract.companions?.length) continue
-      const requestedSlots = st.symbolSlots.filter((slot) => slot.symbol.requested)
-      if (requestedSlots.length === 0) continue
-      const pkgCap = capFor(st)
-      st.includeCompanions = true
-      if (!fitsStateBudget(st, pkgCap, maxChars, true)) {
-        st.includeCompanions = false
-      }
-    }
-    const maxBehavL1 = Math.max(0, ...states.map((st) => st.contract.behaviorNotes?.length ?? 0))
-    for (let bIdx = 0; bIdx < maxBehavL1; bIdx++) {
-      for (const st of states) {
-        if (st.deliveryPlan?.identicalRepeat || st.deliveryPlan?.suppressBehavior) continue
-        const requestedSlots = st.symbolSlots.filter((slot) => slot.symbol.requested)
-        if (requestedSlots.length === 0) continue
-        const isTypeOnlyReq = requestedSlots.every(
-          (slot) =>
-            slot.symbol.kind === 'interface' ||
-            slot.symbol.kind === 'type' ||
-            slot.symbol.kind === 'enum',
-        )
-        if (isTypeOnlyReq) continue
-        const requestedNames = new Set(requestedSlots.map((slot) => slot.symbol.name))
-        const note = st.contract.behaviorNotes?.[bIdx]
-        if (!note || st.includedBehaviorNotes.has(bIdx) || /^Full tables:/i.test(note)) {
-          continue
-        }
-        const isAuthored = isAuthoredBehaviorIndex(st.contract, bIdx)
-        if (!isAuthored && !isHighSignalBehaviorLine(note, requestedNames)) {
-          continue
-        }
-        const pkgCap = capFor(st)
-        st.includedBehaviorNotes.add(bIdx)
-        if (!fitsStateBudget(st, pkgCap, maxChars, true)) {
-          st.includedBehaviorNotes.delete(bIdx)
-        }
-      }
-    }
-    // If a targeted callable read has missing companions or authored guarantees because large
-    // depth-1 interfaces filled a tight explicit budget (>= 1,000), compact oversized depth-1
-    // interfaces so BOTH essential option fields AND companion/behavioral guarantees survive.
-    for (const st of states) {
-      if (st.deliveryPlan?.identicalRepeat) continue
-      const requestedSlots = st.symbolSlots.filter((slot) => slot.symbol.requested)
-      if (requestedSlots.length === 0) continue
-      const isTypeOnlyReq = requestedSlots.every(
-        (slot) =>
-          slot.symbol.kind === 'interface' ||
-          slot.symbol.kind === 'type' ||
-          slot.symbol.kind === 'enum',
-      )
-      if (isTypeOnlyReq) continue
-      const pkgCap = capFor(st)
-      const effectiveBudget = pkgCap ?? st.entryCap ?? maxChars
-      if (effectiveBudget < 1_000) continue
-      const requestedNames = new Set(requestedSlots.map((slot) => slot.symbol.name))
-      const wantsCompanions =
-        Boolean(st.contract.companions?.length) &&
-        !st.includeCompanions &&
-        !st.deliveryPlan?.suppressCompanions
-      const missingAuthoredIndices =
-        !st.deliveryPlan?.suppressBehavior && st.contract.behaviorNotes?.length
-          ? st.contract.behaviorNotes
-              .map((n, idx) => ({
-                idx,
-                len: n.length,
-                authored: isAuthoredBehaviorIndex(st.contract, idx),
-                high: isHighSignalBehaviorLine(n, requestedNames),
-              }))
-              .filter(
-                (x) =>
-                  !st.includedBehaviorNotes.has(x.idx) &&
-                  !/^Full tables:/i.test(st.contract.behaviorNotes![x.idx]!) &&
-                  (x.authored || x.high),
-              )
-              .sort((a, b) => (a.authored === b.authored ? a.idx - b.idx : a.authored ? -1 : 1))
-              .map((x) => x.idx)
-          : []
-      if (!wantsCompanions && missingAuthoredIndices.length === 0) continue
-
-      const compactOversizedRefsForReserve = (
-        extraNeeded: number,
-        allowDeferNonOptionRefs: boolean,
-      ): {
-        compacted: Array<{ refIdx: number; prev: string | undefined }>
-        deferred: number[]
-      } => {
-        const compacted: Array<{ refIdx: number; prev: string | undefined }> = []
-        const deferred: number[] = []
-        const compactableRefs = [...st.includedTypes]
-          .filter((idx) => {
-            const ref = st.contract.referencedTypes[idx]!
-            const curDecl = st.compactRefDecls.get(idx) ?? ref.declaration
-            return ref.depth === 1 && !isCompactTypeAlias(ref) && curDecl.length >= 240
-          })
-          .sort((a, b) => {
-            const lenA = (st.compactRefDecls.get(a) ?? st.contract.referencedTypes[a]!.declaration)
-              .length
-            const lenB = (st.compactRefDecls.get(b) ?? st.contract.referencedTypes[b]!.declaration)
-              .length
-            return lenB - lenA
-          })
-        for (const refIdx of compactableRefs.slice(0, 4)) {
-          if (fitsStateBudget(st, pkgCap, maxChars, true)) break
-          const ref = st.contract.referencedTypes[refIdx]!
-          const prev = st.compactRefDecls.get(refIdx)
-          const curDecl = prev ?? ref.declaration
-          const targetRefBudget = Math.max(170, curDecl.length - (extraNeeded + 80))
-          const compactDecl = summarizeObjectDeclarationCompact(curDecl, targetRefBudget)
-          if (!compactDecl || compactDecl.length >= curDecl.length) continue
-          st.compactRefDecls.set(refIdx, compactDecl)
-          compacted.push({ refIdx, prev })
-        }
-        if (allowDeferNonOptionRefs && !fitsStateBudget(st, pkgCap, maxChars, true)) {
-          const deferrableRefs = [...st.includedTypes]
-            .filter((idx) => {
-              const ref = st.contract.referencedTypes[idx]!
-              if (ref.depth !== 1 || isCompactTypeAlias(ref)) return false
-              if (/(?:Options|Input|Params|Config|Props|Auth)$/.test(ref.name)) return false
-              return true
-            })
-            .sort((a, b) => {
-              const lenA = (
-                st.compactRefDecls.get(a) ?? st.contract.referencedTypes[a]!.declaration
-              ).length
-              const lenB = (
-                st.compactRefDecls.get(b) ?? st.contract.referencedTypes[b]!.declaration
-              ).length
-              return lenB - lenA
-            })
-          for (const refIdx of deferrableRefs) {
-            if (fitsStateBudget(st, pkgCap, maxChars, true)) break
-            st.includedTypes.delete(refIdx)
-            deferred.push(refIdx)
+    const expandDirectUnionArmIndices = (
+      st: PackageRenderState,
+      seedIndices: readonly number[],
+    ): number[] => {
+      const seen = new Set<number>(seedIndices)
+      const extras: number[] = []
+      for (const seedIdx of seedIndices) {
+        const seedRef = st.contract.referencedTypes[seedIdx]
+        if (!seedRef) continue
+        // Follow union/alias members (e.g. `type AccountResult = AccountSession | AccountFailure`)
+        // to depth-1/2 non-plumbing referenced types so discriminated result arms stay with their callable.
+        if (!/^type\s+\w+(?:<[^>]+>)?\s*=/.test(seedRef.declaration.trim())) continue
+        for (let rIdx = 0; rIdx < st.contract.referencedTypes.length; rIdx++) {
+          if (seen.has(rIdx) || st.includedTypes.has(rIdx)) continue
+          const cand = st.contract.referencedTypes[rIdx]!
+          if (cand.depth > 2 || isFrameworkPlumbingRef(cand)) continue
+          const re = new RegExp(`\\b${cand.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`)
+          if (re.test(seedRef.declaration)) {
+            seen.add(rIdx)
+            extras.push(rIdx)
           }
         }
-        return { compacted, deferred }
       }
+      return extras
+    }
 
-      const revertReserveEdits = (edits: {
-        compacted: Array<{ refIdx: number; prev: string | undefined }>
-        deferred: number[]
-      }): void => {
-        for (const { refIdx, prev } of edits.compacted) {
-          if (prev !== undefined) st.compactRefDecls.set(refIdx, prev)
-          else st.compactRefDecls.delete(refIdx)
+    // Layer 1B-ii-b: Reserve EVERY directly referenced input/props/return shape for explicitly
+    // requested symbols (including exported sibling type slots and discriminated union arms) BEFORE examples or prose.
+    for (let symIdx = 0; symIdx < curMaxSymCount; symIdx++) {
+      for (const st of states) {
+        const slot = st.symbolSlots[symIdx]
+        if (
+          !slot ||
+          !slot.symbol.requested ||
+          (!slot.includeDecl && slot.includedMemberIndices.size === 0)
+        ) {
+          continue
         }
-        for (const refIdx of edits.deferred) {
-          st.includedTypes.add(refIdx)
-        }
-      }
-
-      if (wantsCompanions) {
-        st.includeCompanions = true
-        const compLen = formatCompanionsSection(st.contract.companions!, toolStyle).length
-        const edits = compactOversizedRefsForReserve(compLen, true)
-        if (!fitsStateBudget(st, pkgCap, maxChars, true)) {
-          st.includeCompanions = false
-          revertReserveEdits(edits)
-        }
-      }
-      for (const bIdx of missingAuthoredIndices) {
-        if (st.includedBehaviorNotes.has(bIdx)) continue
-        const chosenNote = st.contract.behaviorNotes![bIdx]!
-        const isAuth = isAuthoredBehaviorIndex(st.contract, bIdx)
-        st.includedBehaviorNotes.add(bIdx)
-        const edits = compactOversizedRefsForReserve(
-          chosenNote.length,
-          isAuth && st.includedBehaviorNotes.size <= 2,
+        if (slot.includeInherited && isBatch && useFairFloor && maxChars < 16_000) continue
+        const pkgCap = capFor(st)
+        const coveredParents = coveredInheritedParentNames(st)
+        const hasExpanded = Boolean(slot.symbol.expanded) && !slot.includeExpanded
+        const directTypeSlots = collectDirectTypeSlotsForSymbol(st, symIdx).filter(
+          (idx) =>
+            !st.symbolSlots[idx]!.includeDecl &&
+            st.symbolSlots[idx]!.includedMemberIndices.size === 0 &&
+            !coveredParents.has(st.symbolSlots[idx]!.symbol.name),
         )
-        if (!fitsStateBudget(st, pkgCap, maxChars, true)) {
-          st.includedBehaviorNotes.delete(bIdx)
-          revertReserveEdits(edits)
+        for (const idx of directTypeSlots) {
+          const typeSlot = st.symbolSlots[idx]!
+          typeSlot.includeDecl = true
+          if (!fitsStateBudget(st, pkgCap, maxChars, true)) {
+            typeSlot.includeDecl = false
+            tryIncludeCompactSymbol(st, typeSlot, true, pkgCap)
+          }
+        }
+        const directRefs = directDepth1IndicesForSymbol(st.contract, symIdx, slot.symbol).filter(
+          (idx) =>
+            !st.includedTypes.has(idx) &&
+            !coveredParents.has(st.contract.referencedTypes[idx]!.name),
+        )
+        for (const idx of directRefs) {
+          st.includedTypes.add(idx)
+          if (!fitsStateBudget(st, pkgCap, maxChars, true)) {
+            st.includedTypes.delete(idx)
+            tryIncludeCompactRefType(st, idx, true, pkgCap)
+          }
+        }
+        const allIncludedDirect = directDepth1IndicesForSymbol(
+          st.contract,
+          symIdx,
+          slot.symbol,
+        ).filter((idx) => st.includedTypes.has(idx))
+        for (const armIdx of expandDirectUnionArmIndices(st, allIncludedDirect)) {
+          if (coveredParents.has(st.contract.referencedTypes[armIdx]!.name)) continue
+          st.includedTypes.add(armIdx)
+          if (!fitsStateBudget(st, pkgCap, maxChars, true)) {
+            st.includedTypes.delete(armIdx)
+            tryIncludeCompactRefType(st, armIdx, true, pkgCap)
+          }
+        }
+        if (hasExpanded) {
+          slot.includeExpanded = true
+          if (!fitsStateBudget(st, pkgCap, maxChars, true)) slot.includeExpanded = false
         }
       }
     }
 
-    // Layer 1B-iii: For partial hits (some symbols resolved + some missed), attach ranked callable
-    // replacement declarations right after resolved direct types (relevant-export listings run in
-    // Layer 2b after depth-1 types so an export index never evicts direct input/return shapes).
+    // Layer 1B-iii: Partial-hit missing-symbol replacements.
     for (const st of states) {
       if (st.deliveryPlan?.identicalRepeat || st.contract.symbols.length === 0) continue
       const pkgCap = capFor(st)
@@ -3535,226 +4213,12 @@ export function renderPackageContractsBatchDetailed(
         }
       }
     }
-    // Guarantee primary behavioral guarantees survive on missing-symbol replacement views
-    // (for example targeted subpath requests whose guessed symbol names were replaced).
-    for (const st of states) {
-      if (st.deliveryPlan?.identicalRepeat || st.deliveryPlan?.suppressBehavior) continue
-      if (!st.isTargeted || st.contract.symbols.length > 0 || !st.contract.behaviorNotes?.length) {
-        continue
-      }
-      const pkgCap = capFor(st)
-      const effectiveBudget = pkgCap ?? st.entryCap ?? maxChars
-      if (effectiveBudget < 1_000) continue
-      const ordered = st.contract.behaviorNotes
-        .map((note, idx) => ({
-          idx,
-          note,
-          tier: isAuthoredBehaviorIndex(st.contract, idx)
-            ? 0
-            : isHighSignalBehaviorLine(note)
-              ? 1
-              : 2,
-        }))
-        .filter((item) => !/^Full tables:/i.test(item.note))
-        .sort((a, b) => a.tier - b.tier || a.idx - b.idx)
-      for (const item of ordered) {
-        if (st.includedBehaviorNotes.has(item.idx)) continue
-        st.includedBehaviorNotes.add(item.idx)
-        if (!fitsStateBudget(st, pkgCap)) {
-          st.includedBehaviorNotes.delete(item.idx)
-        }
-      }
-    }
 
-    // Layer 1C: Auto-selected symbols for bare requests (principal operations + direct required
-    // input/output shapes + literal unions/enums + companion wiring + ALL authored behavioral
-    // guarantees FIRST, then complete minimal example, then secondary exports/fixtures!).
-    const isConsequentialBehaviorLine = (line: string): boolean =>
-      /^(?:HTTP routes|Query params|HTTP statuses|HTTP error statuses|CSS tokens|DOM selectors):/i.test(
-        line,
-      ) ||
-      (/^[A-Za-z][A-Za-z0-9 &/'()._-]{2,56}:\s+\S/.test(line) && !/^Full tables:/i.test(line)) ||
-      (/\b40[0134]\b/.test(line) &&
-        /\b(?:400|401|403|404|non-author|draft|private|forbidden|unauthenticated|unauthorized|access\s+policy|permission|visibility|oracle|allowedResourceTypes|unlisted|precedence)\b/i.test(
-          line,
-        ))
+    // Layer 1C: Bare primary callables (slot 0 across ALL packages, then slot 1) + their direct
+    // required arg/return types (full first, else AST-compact) across all packages.
+    allocateAutoSymbolRange({ onlyPrimary: true, useFairFloor, recordOmissions })
 
-    const allocateAutoSymbolRange = (startIdx: number, endIdx: number): void => {
-      for (let symIdx = startIdx; symIdx < Math.min(endIdx, curMaxSymCount); symIdx++) {
-        for (const st of states) {
-          if (st.deliveryPlan?.identicalRepeat) continue
-          const slot = st.symbolSlots[symIdx]
-          if (!slot || slot.symbol.requested) continue
-          if (slot.includeDecl || slot.includedMemberIndices.size > 0) continue
-          const pkgCap = capFor(st)
-          const memberCount = slot.symbol.selectedMembers?.length ?? 0
-          const hasMembers = memberCount > 0
-          const hasExpanded = Boolean(slot.symbol.expanded)
-          const directRefs = directDepth1IndicesForSymbol(st.contract, symIdx, slot.symbol).filter(
-            (idx) => !st.includedTypes.has(idx),
-          )
-          // Required input/options/return shapes may also be exported as top-level type/interface/enum
-          // entries later in `symbolSlots` (removed from `referencedTypes` to avoid duplication).
-          // Pull those direct sibling type symbols alongside their callable in Priority 2 so secondary
-          // helper functions never crowd out required input types of principal operations.
-          const directTypeSlotIndices: number[] = []
-          const declText = slot.symbol.declarations.join('\n')
-          const directNameSet = new Set(slot.symbol.directReferencedTypes ?? [])
-          for (let otherIdx = 0; otherIdx < st.symbolSlots.length; otherIdx++) {
-            if (otherIdx === symIdx) continue
-            const other = st.symbolSlots[otherIdx]!
-            if (other.includeDecl || other.includedMemberIndices.size > 0) continue
-            if (
-              other.symbol.kind !== 'interface' &&
-              other.symbol.kind !== 'type' &&
-              other.symbol.kind !== 'enum'
-            ) {
-              continue
-            }
-            if (
-              FRAMEWORK_PLUMBING_TYPE_NAMES.has(other.symbol.name) ||
-              isSchemaInternalTypeName(other.symbol.name)
-            ) {
-              continue
-            }
-            if (
-              directNameSet.has(other.symbol.name) ||
-              new RegExp(`\\b${other.symbol.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(
-                declText,
-              )
-            ) {
-              directTypeSlotIndices.push(otherIdx)
-            }
-          }
-
-          if (hasMembers) {
-            if (allocateRequestedMembersFirst(st, slot, pkgCap)) {
-              for (const idx of directTypeSlotIndices) {
-                st.symbolSlots[idx]!.includeDecl = true
-                if (!fitsStateBudget(st, pkgCap)) st.symbolSlots[idx]!.includeDecl = false
-              }
-              for (const idx of directRefs) {
-                st.includedTypes.add(idx)
-                if (!fitsStateBudget(st, pkgCap)) st.includedTypes.delete(idx)
-              }
-              continue
-            }
-          }
-
-          // Try the ENTIRE indivisible usable contract unit together.
-          slot.includeDecl = true
-          slot.includedMemberIndices = new Set(Array.from({ length: memberCount }, (_, idx) => idx))
-          slot.includeExpanded = hasExpanded
-          for (const idx of directTypeSlotIndices) st.symbolSlots[idx]!.includeDecl = true
-          for (const idx of directRefs) st.includedTypes.add(idx)
-
-          if (fitsStateBudget(st, pkgCap)) continue
-
-          // Revert and gracefully step down ONLY within this symbol before ever dropping it.
-          slot.includeExpanded = false
-          for (const idx of directTypeSlotIndices) st.symbolSlots[idx]!.includeDecl = false
-          for (const idx of directRefs) st.includedTypes.delete(idx)
-
-          const preferExpandedFirst =
-            hasExpanded &&
-            (slot.symbol.kind === 'component' ||
-              slot.symbol.kind === 'type' ||
-              slot.symbol.kind === 'const')
-
-          if (preferExpandedFirst) {
-            slot.includeExpanded = true
-            if (!fitsStateBudget(st, pkgCap)) {
-              slot.includeExpanded = false
-            }
-            for (const idx of directTypeSlotIndices) {
-              st.symbolSlots[idx]!.includeDecl = true
-              if (!fitsStateBudget(st, pkgCap)) st.symbolSlots[idx]!.includeDecl = false
-            }
-            for (const idx of directRefs) {
-              st.includedTypes.add(idx)
-              if (!fitsStateBudget(st, pkgCap)) st.includedTypes.delete(idx)
-            }
-          } else {
-            for (const idx of directTypeSlotIndices) {
-              st.symbolSlots[idx]!.includeDecl = true
-              if (!fitsStateBudget(st, pkgCap)) st.symbolSlots[idx]!.includeDecl = false
-            }
-            for (const idx of directRefs) {
-              st.includedTypes.add(idx)
-              if (!fitsStateBudget(st, pkgCap)) st.includedTypes.delete(idx)
-            }
-            if (hasExpanded) {
-              slot.includeExpanded = true
-              if (!fitsStateBudget(st, pkgCap)) slot.includeExpanded = false
-            }
-          }
-
-          if (fitsStateBudget(st, pkgCap)) continue
-
-          for (const idx of directTypeSlotIndices) st.symbolSlots[idx]!.includeDecl = false
-          for (const idx of directRefs) st.includedTypes.delete(idx)
-          slot.includeExpanded = false
-          if (hasMembers && allocateRequestedMembersFirst(st, slot, pkgCap)) continue
-          slot.includedMemberIndices.clear()
-          slot.includeDecl = true
-          if (fitsStateBudget(st, pkgCap)) continue
-
-          slot.includeDecl = false
-          slot.includedMemberIndices.clear()
-          if (tryIncludeCompactSymbol(st, slot, useCompactAllocation, pkgCap)) continue
-          if (recordOmissions && !st.omittedSymbolsForBudget.includes(slot.symbol.name)) {
-            st.omittedSymbolsForBudget.push(slot.symbol.name)
-          }
-        }
-      }
-    }
-
-    // Wave 35 A2 strict packing priority for bare installed contracts:
-    //   1. Exact import path + principal callable signatures (up to 2 primary callables)
-    //   2. Required inputs, discriminated options, directly referenced literal unions/enums, and return shapes
-    //   3. Consequential behavioral guarantees & failure behavior
-    //   4. One complete runnable usage example
-    //   5. Optional members & additional auto-selected exports
-    const isCallableBareKind = (kind: ContractSymbol['kind']): boolean =>
-      kind === 'function' || kind === 'hook' || kind === 'component' || kind === 'class'
-    let primaryAutoEnd = Math.min(2, curMaxSymCount)
-    for (const st of states) {
-      if (st.deliveryPlan?.identicalRepeat || st.isTargeted) continue
-      let callablesSeen = 0
-      for (let i = 0; i < Math.min(4, st.symbolSlots.length); i++) {
-        if (isCallableBareKind(st.symbolSlots[i]!.symbol.kind)) {
-          callablesSeen++
-          if (callablesSeen <= 2) {
-            primaryAutoEnd = Math.max(primaryAutoEnd, i + 1)
-          }
-        }
-      }
-    }
-    allocateAutoSymbolRange(0, primaryAutoEnd)
-
-    // Priority 2b: Reserve leaf literal unions / enums that are actually referenced by an
-    // already-included symbol or referenced type (never unreferenced depth-2/3 unions) BEFORE
-    // behavioral guarantees/examples so callers never guess invalid enum/icon literals.
-    const isReferencedByIncluded = (st: PackageRenderState, typeName: string): boolean => {
-      const re = new RegExp(`\\b${typeName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`)
-      for (const slot of st.symbolSlots) {
-        if (!slot.includeDecl && slot.includedMemberIndices.size === 0) continue
-        if (slot.symbol.directReferencedTypes?.includes(typeName)) return true
-        if (slot.symbol.declarations.some((d) => re.test(d))) return true
-        if (
-          slot.includeExpanded &&
-          slot.symbol.expanded &&
-          re.test(slot.symbol.expanded.declaration)
-        ) {
-          return true
-        }
-      }
-      for (const incIdx of st.includedTypes) {
-        const incRef = st.contract.referencedTypes[incIdx]
-        if (incRef && re.test(st.compactRefDecls.get(incIdx) ?? incRef.declaration)) return true
-      }
-      return false
-    }
+    // Layer 1D: Referenced leaf literal unions / enums for bare packages (2 passes).
     for (let pass = 0; pass < 2; pass++) {
       let addedAny = false
       for (let refIdx = 0; refIdx < curMaxRefCountL1; refIdx++) {
@@ -3781,157 +4245,390 @@ export function renderPackageContractsBatchDetailed(
       if (!addedAny) break
     }
 
-    // Priority 3: Reserve entry-specific companion wiring AND ALL authored behavioral guarantees
-    // using smooth priority-based whole-fact selection (zero 12,000-char cliff) BEFORE verbose
-    // referenced types, examples, and secondary exports/fixtures consume budget.
+    // For single-package micro-budgets (<= 1,200 chars), reserve the compact `Continue:` hint
+    // AFTER primary callables, direct required types, and literal unions/enums fit, and BEFORE
+    // multi-line behavior notes. If a targeted read (`>= 1,000` chars) filled the slice with
+    // oversized or non-option depth-1 refs, compact oversized refs / defer non-option refs so
+    // the compact `Continue:` hint survives alongside the primary options shape.
+    if (states.length === 1 && !useFairFloor && maxChars <= 1_200) {
+      const only = states[0]!
+      only.includeCompactContinue = true
+      if (!fitsStateBudget(only, undefined, maxChars, true)) {
+        if (only.isTargeted && maxChars >= 1_000) {
+          const compacted: Array<{ refIdx: number; prev: string | undefined }> = []
+          const deferred: number[] = []
+          const compactable = [...only.includedTypes]
+            .filter((idx) => {
+              const ref = only.contract.referencedTypes[idx]!
+              const curDecl = only.compactRefDecls.get(idx) ?? ref.declaration
+              return (
+                !isLiteralUnionOrEnumDeclaration(ref.declaration) &&
+                !isCompactTypeAlias(ref) &&
+                curDecl.length >= 240
+              )
+            })
+            .sort(
+              (a, b) =>
+                (only.compactRefDecls.get(b) ?? only.contract.referencedTypes[b]!.declaration)
+                  .length -
+                (only.compactRefDecls.get(a) ?? only.contract.referencedTypes[a]!.declaration)
+                  .length,
+            )
+          for (const refIdx of compactable.slice(0, 4)) {
+            if (fitsStateBudget(only, undefined, maxChars, true)) break
+            const ref = only.contract.referencedTypes[refIdx]!
+            const prev = only.compactRefDecls.get(refIdx)
+            const curDecl = prev ?? ref.declaration
+            const compactDecl = summarizeObjectDeclarationCompact(
+              curDecl,
+              Math.max(170, curDecl.length - 220),
+            )
+            if (!compactDecl || compactDecl.length >= curDecl.length) continue
+            only.compactRefDecls.set(refIdx, compactDecl)
+            compacted.push({ refIdx, prev })
+          }
+          if (!fitsStateBudget(only, undefined, maxChars, true)) {
+            const deferrable = [...only.includedTypes]
+              .filter((idx) => {
+                const ref = only.contract.referencedTypes[idx]!
+                return (
+                  !isLiteralUnionOrEnumDeclaration(ref.declaration) &&
+                  !isCompactTypeAlias(ref) &&
+                  !/(?:Options|Input|Params|Config|Props|Auth)$/.test(ref.name)
+                )
+              })
+              .sort(
+                (a, b) =>
+                  (only.compactRefDecls.get(b) ?? only.contract.referencedTypes[b]!.declaration)
+                    .length -
+                  (only.compactRefDecls.get(a) ?? only.contract.referencedTypes[a]!.declaration)
+                    .length,
+              )
+            for (const refIdx of deferrable) {
+              if (fitsStateBudget(only, undefined, maxChars, true)) break
+              only.includedTypes.delete(refIdx)
+              deferred.push(refIdx)
+            }
+          }
+          if (!fitsStateBudget(only, undefined, maxChars, true)) {
+            for (const refIdx of deferred) only.includedTypes.add(refIdx)
+            for (const { refIdx, prev } of compacted) {
+              if (prev !== undefined) only.compactRefDecls.set(refIdx, prev)
+              else only.compactRefDecls.delete(refIdx)
+            }
+            only.includeCompactContinue = false
+          }
+        } else {
+          only.includeCompactContinue = false
+        }
+      }
+    }
+
+    // Layer 1E: Reserve 1 primary behavioral constraint per package when it fits WITHOUT deleting
+    // any primary direct input/output type (ensuring every package retains its top invariant
+    // without multi-paragraph prose starving primary types across a constrained batch).
     for (const st of states) {
-      if (st.deliveryPlan?.identicalRepeat || st.isTargeted) continue
+      if (st.deliveryPlan?.identicalRepeat || st.deliveryPlan?.suppressBehavior) continue
+      if (st.includedBehaviorNotes.size >= 1 || !st.contract.behaviorNotes?.length) continue
+      const requestedSlots = st.symbolSlots.filter((slot) => slot.symbol.requested)
+      const isTypeOnlyReq =
+        requestedSlots.length > 0 &&
+        requestedSlots.every(
+          (slot) =>
+            slot.symbol.kind === 'interface' ||
+            slot.symbol.kind === 'type' ||
+            slot.symbol.kind === 'enum',
+        )
+      if (isTypeOnlyReq) continue
       const pkgCap = capFor(st)
       const effectiveBudget = pkgCap ?? st.entryCap ?? maxChars
       if (effectiveBudget < 900) continue
+      const requestedNames =
+        requestedSlots.length > 0
+          ? new Set(requestedSlots.map((slot) => slot.symbol.name))
+          : undefined
+      const topNote = orderedBehaviorItemsFor(st, requestedNames).find((item) => item.priority <= 2)
+      if (!topNote) continue
+      st.includedBehaviorNotes.add(topNote.idx)
+      if (!fitsStateBudget(st, pkgCap, optionalPhaseGlobalCap, true)) {
+        st.includedBehaviorNotes.delete(topNote.idx)
+      }
+    }
+  }
 
-      const primarySlot = st.symbolSlots[0]
-      const primaryDirectSet = new Set(
-        primarySlot ? directDepth1IndicesForSymbol(st.contract, 0, primarySlot.symbol) : [],
-      )
-      const shedNonPrimaryOrCompactRef = (
-        neededChars: number,
-      ): {
-        removedRefs: number[]
-        compacted: Array<{ refIdx: number; prev: string | undefined }>
-      } => {
-        const removedRefs: number[] = []
+  const allocateSecondaryCoreLayer = (useFairFloor: boolean, recordOmissions = true): void => {
+    const capFor = (st: PackageRenderState): number | undefined =>
+      useFairFloor ? computeFairPkgFloorFor(st) : undefined
+    const curMaxRefCount = Math.max(0, ...states.map((st) => st.contract.referencedTypes.length))
+
+    // Layer 2a: Uncompact previously compacted primary/depth-1 referenced types when room exists.
+    for (const primaryOnly of [true, false]) {
+      for (let refIdx = 0; refIdx < curMaxRefCount; refIdx++) {
+        for (const st of states) {
+          if (st.deliveryPlan?.identicalRepeat) continue
+          const prevCompact = st.compactRefDecls.get(refIdx)
+          if (prevCompact === undefined || !st.includedTypes.has(refIdx)) continue
+          const isPrimary = collectPrimaryDirectRefIndices(st).has(refIdx)
+          if (isPrimary !== primaryOnly) continue
+          const pkgCap = capFor(st)
+          st.compactRefDecls.delete(refIdx)
+          if (!fitsStateBudget(st, pkgCap, primaryOnly ? maxChars : optionalPhaseGlobalCap, true)) {
+            st.compactRefDecls.set(refIdx, prevCompact)
+          }
+        }
+      }
+    }
+
+    // Layer 2b: Entry-specific companion wiring (NEVER deleting primary direct types in batches;
+    // on single-package targeted reads, preserves non-option ref deferral for companions/authored guarantees).
+    for (const st of states) {
+      if (st.deliveryPlan?.identicalRepeat || st.deliveryPlan?.suppressCompanions) continue
+      if (st.includeCompanions || !st.contract.companions?.length) continue
+      const pkgCap = capFor(st)
+      const effectiveBudget = pkgCap ?? st.entryCap ?? maxChars
+      if (!st.isTargeted && effectiveBudget < 900) continue
+      st.includeCompanions = true
+      if (fitsStateBudget(st, pkgCap, optionalPhaseGlobalCap, true)) continue
+      if (!isBatch && effectiveBudget >= 1_000) {
+        const primaryDirect = collectPrimaryDirectRefIndices(st)
+        const minLen = st.isTargeted ? 240 : 480
+        const compLen = formatCompanionsSection(st.contract.companions, toolStyle).length
         const compacted: Array<{ refIdx: number; prev: string | undefined }> = []
-        const removableRefs = [...st.includedTypes]
+        const removedRefs: number[] = []
+        const compactableRefs = [...st.includedTypes]
           .filter((idx) => {
             const ref = st.contract.referencedTypes[idx]!
-            return !isLiteralUnionOrEnumDeclaration(ref.declaration) && !isCompactTypeAlias(ref)
-          })
-          .sort((a, b) => {
-            const aPrimary = primaryDirectSet.has(a) ? 1 : 0
-            const bPrimary = primaryDirectSet.has(b) ? 1 : 0
-            if (aPrimary !== bPrimary) return aPrimary - bPrimary
+            const curDecl = st.compactRefDecls.get(idx) ?? ref.declaration
             return (
-              st.contract.referencedTypes[b]!.declaration.length -
-              st.contract.referencedTypes[a]!.declaration.length
+              !isLiteralUnionOrEnumDeclaration(ref.declaration) &&
+              !isCompactTypeAlias(ref) &&
+              curDecl.length >= minLen
             )
           })
-        // First try compacting oversized non-alias referenced types lightly before shedding any.
-        for (const refIdx of removableRefs.slice(0, 3)) {
+          .sort((a, b) => {
+            const aPrim = primaryDirect.has(a) ? 1 : 0
+            const bPrim = primaryDirect.has(b) ? 1 : 0
+            if (aPrim !== bPrim) return aPrim - bPrim
+            const lenA = (st.compactRefDecls.get(a) ?? st.contract.referencedTypes[a]!.declaration)
+              .length
+            const lenB = (st.compactRefDecls.get(b) ?? st.contract.referencedTypes[b]!.declaration)
+              .length
+            return lenB - lenA
+          })
+        for (const refIdx of compactableRefs.slice(0, 4)) {
           if (fitsStateBudget(st, pkgCap, maxChars, true)) break
           const ref = st.contract.referencedTypes[refIdx]!
           const prev = st.compactRefDecls.get(refIdx)
           const curDecl = prev ?? ref.declaration
-          if (curDecl.length < 480) continue
           const compactDecl = summarizeObjectDeclarationCompact(
             curDecl,
-            Math.max(260, curDecl.length - (neededChars + 120)),
+            Math.max(st.isTargeted ? 170 : 260, curDecl.length - (compLen + 100)),
           )
           if (!compactDecl || compactDecl.length >= curDecl.length) continue
           st.compactRefDecls.set(refIdx, compactDecl)
           compacted.push({ refIdx, prev })
         }
-        // If still over budget, shed non-primary referenced types (keeping at least 2 primary types).
-        for (const refIdx of removableRefs) {
-          if (fitsStateBudget(st, pkgCap, maxChars, true)) break
-          if (st.includedTypes.size <= 2) break
-          st.includedTypes.delete(refIdx)
-          removedRefs.push(refIdx)
+        if (!fitsStateBudget(st, pkgCap, maxChars, true)) {
+          const deferrable = [...st.includedTypes]
+            .filter((idx) => {
+              const ref = st.contract.referencedTypes[idx]!
+              if (isLiteralUnionOrEnumDeclaration(ref.declaration) || isCompactTypeAlias(ref)) {
+                return false
+              }
+              if (st.isTargeted) {
+                return (
+                  ref.depth === 1 && !/(?:Options|Input|Params|Config|Props|Auth)$/.test(ref.name)
+                )
+              }
+              return !primaryDirect.has(idx)
+            })
+            .sort((a, b) => {
+              const lenA = (
+                st.compactRefDecls.get(a) ?? st.contract.referencedTypes[a]!.declaration
+              ).length
+              const lenB = (
+                st.compactRefDecls.get(b) ?? st.contract.referencedTypes[b]!.declaration
+              ).length
+              return lenB - lenA
+            })
+          for (const refIdx of deferrable) {
+            if (fitsStateBudget(st, pkgCap, maxChars, true)) break
+            st.includedTypes.delete(refIdx)
+            removedRefs.push(refIdx)
+          }
         }
-        return { removedRefs, compacted }
-      }
-      const restoreRefs = (undo: {
-        removedRefs: number[]
-        compacted: Array<{ refIdx: number; prev: string | undefined }>
-      }): void => {
-        for (const refIdx of undo.removedRefs) st.includedTypes.add(refIdx)
-        for (const { refIdx, prev } of undo.compacted) {
+        if (fitsStateBudget(st, pkgCap, maxChars, true)) continue
+        for (const refIdx of removedRefs) st.includedTypes.add(refIdx)
+        for (const { refIdx, prev } of compacted) {
           if (prev !== undefined) st.compactRefDecls.set(refIdx, prev)
           else st.compactRefDecls.delete(refIdx)
         }
       }
-
-      // 3a: Entry-specific companion wiring & install status.
-      if (
-        !st.deliveryPlan?.suppressCompanions &&
-        !st.includeCompanions &&
-        st.contract.companions?.length
-      ) {
-        st.includeCompanions = true
-        if (!fitsStateBudget(st, pkgCap, maxChars, true)) {
-          const compLen = formatCompanionsSection(st.contract.companions, toolStyle).length
-          const undo = shedNonPrimaryOrCompactRef(compLen)
-          if (!fitsStateBudget(st, pkgCap, maxChars, true)) {
-            st.includeCompanions = false
-            restoreRefs(undo)
-          }
-        }
-      }
-
-      // 3b: ALL authored behavioral guarantees & consequential failure/cache/wiring contracts.
-      if (st.deliveryPlan?.suppressBehavior || !st.contract.behaviorNotes?.length) continue
-      const orderedBehavior = st.contract.behaviorNotes
-        .map((note, idx) => ({
-          idx,
-          note,
-          authored: isAuthoredBehaviorIndex(st.contract, idx),
-          priority: isAuthoredBehaviorIndex(st.contract, idx)
-            ? 0
-            : isConsequentialBehaviorLine(note)
-              ? 1
-              : isHighSignalBehaviorLine(note)
-                ? 2
-                : 3,
-        }))
-        .filter((item) => !/^Full tables:/i.test(item.note))
-        .sort((a, b) => a.priority - b.priority || a.idx - b.idx)
-      if (orderedBehavior.length === 0) continue
-
-      for (const item of orderedBehavior) {
-        if (st.includedBehaviorNotes.has(item.idx)) continue
-        // Only pull Tier 0/1/2 (authored + consequential + high-signal) ahead of the runnable example;
-        // Tier 3 general prose waits until after Priority 4 (example).
-        if (item.priority > 2 && st.includedBehaviorNotes.size >= 2) continue
-        st.includedBehaviorNotes.add(item.idx)
-        if (fitsStateBudget(st, pkgCap, maxChars, true)) continue
-        if (item.authored || st.includedBehaviorNotes.size === 1) {
-          const undo = shedNonPrimaryOrCompactRef(item.note.length + 3)
-          if (fitsStateBudget(st, pkgCap, maxChars, true)) continue
-          st.includedBehaviorNotes.delete(item.idx)
-          restoreRefs(undo)
-        } else {
-          st.includedBehaviorNotes.delete(item.idx)
-        }
-      }
+      st.includeCompanions = false
     }
 
-    // Priority 4: Reserve ONE complete minimal runnable usage example for bare installed contracts
-    // right after Priorities 1-3 (import + principal signatures, required inputs/options/returns,
-    // consequential behavioral guarantees & failure behavior), BEFORE secondary exports.
-    // Measure with compact explicit omission footers (same as Priority 3) so verbose continuation
-    // prose never evicts the runnable example in favor of secondary helper exports.
+    // Layer 2c: Remaining authored, consequential, and high-signal behavioral guarantees
+    // (round-robin across packages so no single package hoards all remaining prose ahead of siblings,
+    // and NEVER deleting any primary direct type in multi-package batches).
+    const orderedPerState = states.map((st) => {
+      if (st.deliveryPlan?.identicalRepeat || st.deliveryPlan?.suppressBehavior) return []
+      const requestedSlots = st.symbolSlots.filter((slot) => slot.symbol.requested)
+      const isTypeOnlyReq =
+        requestedSlots.length > 0 &&
+        requestedSlots.every(
+          (slot) =>
+            slot.symbol.kind === 'interface' ||
+            slot.symbol.kind === 'type' ||
+            slot.symbol.kind === 'enum',
+        )
+      if (isTypeOnlyReq) return []
+      const requestedNames =
+        requestedSlots.length > 0
+          ? new Set(requestedSlots.map((slot) => slot.symbol.name))
+          : undefined
+      return orderedBehaviorItemsFor(st, requestedNames).filter((item) => item.priority <= 2)
+    })
+    const maxBehavDepth = Math.max(0, ...orderedPerState.map((arr) => arr.length))
+    for (let rank = 0; rank < maxBehavDepth; rank++) {
+      for (let stIdx = 0; stIdx < states.length; stIdx++) {
+        const st = states[stIdx]!
+        const item = orderedPerState[stIdx]![rank]
+        if (!item || st.includedBehaviorNotes.has(item.idx)) continue
+        const pkgCap = capFor(st)
+        const effectiveBudget = pkgCap ?? st.entryCap ?? maxChars
+        if (!st.isTargeted && effectiveBudget < 900) continue
+        st.includedBehaviorNotes.add(item.idx)
+        if (fitsStateBudget(st, pkgCap, optionalPhaseGlobalCap, true)) continue
+        if (!isBatch && effectiveBudget >= 1_000 && (item.authored || st.isTargeted)) {
+          const primaryDirect = collectPrimaryDirectRefIndices(st)
+          const minLen = st.isTargeted ? 240 : 480
+          const compacted: Array<{ refIdx: number; prev: string | undefined }> = []
+          const removedRefs: number[] = []
+          const compactableRefs = [...st.includedTypes]
+            .filter((idx) => {
+              const ref = st.contract.referencedTypes[idx]!
+              const curDecl = st.compactRefDecls.get(idx) ?? ref.declaration
+              return (
+                !isLiteralUnionOrEnumDeclaration(ref.declaration) &&
+                !isCompactTypeAlias(ref) &&
+                curDecl.length >= minLen
+              )
+            })
+            .sort((a, b) => {
+              const aPrim = primaryDirect.has(a) ? 1 : 0
+              const bPrim = primaryDirect.has(b) ? 1 : 0
+              if (aPrim !== bPrim) return aPrim - bPrim
+              const lenA = (
+                st.compactRefDecls.get(a) ?? st.contract.referencedTypes[a]!.declaration
+              ).length
+              const lenB = (
+                st.compactRefDecls.get(b) ?? st.contract.referencedTypes[b]!.declaration
+              ).length
+              return lenB - lenA
+            })
+          for (const refIdx of compactableRefs.slice(0, 4)) {
+            if (fitsStateBudget(st, pkgCap, maxChars, true)) break
+            const ref = st.contract.referencedTypes[refIdx]!
+            const prev = st.compactRefDecls.get(refIdx)
+            const curDecl = prev ?? ref.declaration
+            const compactDecl = summarizeObjectDeclarationCompact(
+              curDecl,
+              Math.max(st.isTargeted ? 170 : 260, curDecl.length - (item.note.length + 100)),
+            )
+            if (!compactDecl || compactDecl.length >= curDecl.length) continue
+            st.compactRefDecls.set(refIdx, compactDecl)
+            compacted.push({ refIdx, prev })
+          }
+          if (!fitsStateBudget(st, pkgCap, maxChars, true)) {
+            const includedUnionArms = new Set<number>()
+            for (const incIdx of st.includedTypes) {
+              const incRef = st.contract.referencedTypes[incIdx]
+              if (!incRef || !/^type\s+\w+(?:<[^>]+>)?\s*=/.test(incRef.declaration.trim()))
+                continue
+              if (!incRef.declaration.includes('|')) continue
+              for (const candIdx of st.includedTypes) {
+                if (candIdx === incIdx) continue
+                const cand = st.contract.referencedTypes[candIdx]!
+                const re = new RegExp(`\\b${cand.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`)
+                if (re.test(incRef.declaration)) includedUnionArms.add(candIdx)
+              }
+            }
+            const deferrable = [...st.includedTypes]
+              .filter((idx) => {
+                if (includedUnionArms.has(idx)) return false
+                const ref = st.contract.referencedTypes[idx]!
+                if (isLiteralUnionOrEnumDeclaration(ref.declaration) || isCompactTypeAlias(ref)) {
+                  return false
+                }
+                if (st.isTargeted && item.authored) {
+                  return (
+                    ref.depth === 1 && !/(?:Options|Input|Params|Config|Props|Auth)$/.test(ref.name)
+                  )
+                }
+                return !primaryDirect.has(idx)
+              })
+              .sort((a, b) => {
+                const lenA = (
+                  st.compactRefDecls.get(a) ?? st.contract.referencedTypes[a]!.declaration
+                ).length
+                const lenB = (
+                  st.compactRefDecls.get(b) ?? st.contract.referencedTypes[b]!.declaration
+                ).length
+                return lenB - lenA
+              })
+            for (const refIdx of deferrable) {
+              if (fitsStateBudget(st, pkgCap, maxChars, true)) break
+              st.includedTypes.delete(refIdx)
+              removedRefs.push(refIdx)
+            }
+          }
+          if (fitsStateBudget(st, pkgCap, maxChars, true)) continue
+          for (const refIdx of removedRefs) st.includedTypes.add(refIdx)
+          for (const { refIdx, prev } of compacted) {
+            if (prev !== undefined) st.compactRefDecls.set(refIdx, prev)
+            else st.compactRefDecls.delete(refIdx)
+          }
+        }
+        st.includedBehaviorNotes.delete(item.idx)
+      }
+    }
+    void recordOmissions
+  }
+
+  const allocateExamplesAndSiblingsLayer = (
+    useFairFloor: boolean,
+    recordOmissions = true,
+  ): void => {
+    const capFor = (st: PackageRenderState): number | undefined =>
+      useFairFloor ? computeFairPkgFloorFor(st) : undefined
+    const curMaxSymCount = Math.max(0, ...states.map((st) => st.symbolSlots.length))
+    const curMaxRefCount = Math.max(0, ...states.map((st) => st.contract.referencedTypes.length))
+
+    // Phase 3a: Complete minimal runnable Quick Start example for bare requests (BEFORE secondary
+    // depth-1 types, depth-2 aliases, and secondary sibling exports; NEVER shedding primary direct
+    // types in multi-package batches, and protecting symbolSlots[0] direct types in single-package reads).
     if (allowExamples) {
       for (const st of states) {
         if (st.deliveryPlan?.identicalRepeat || st.deliveryPlan?.suppressExample) continue
         if (!st.contract.example || st.includeExample || st.isTargeted) continue
         const pkgCap = capFor(st)
         st.includeExample = true
-        if (fitsStateBudget(st, pkgCap, maxChars, true)) continue
+        if (fitsStateBudget(st, pkgCap, optionalPhaseGlobalCap, true)) continue
 
-        // When a bare package's runnable Quick Start is compact (<= 1,100 chars) and secondary
-        // auto-pulled types/callables filled the slice, shed non-primary referenced types (keeping
-        // primary signatures, literal unions/enums, and behavioral guarantees) so first-read bare
-        // batches still deliver a runnable usage example.
         const effectiveBudget = pkgCap ?? st.entryCap ?? maxChars
         const exampleLen = st.contract.example.code.trimEnd().length
         if (effectiveBudget >= 1_400 && exampleLen <= 1_100) {
-          const primarySlot = st.symbolSlots[0]
-          const primaryDirectSet = new Set(
-            primarySlot ? directDepth1IndicesForSymbol(st.contract, 0, primarySlot.symbol) : [],
-          )
+          const primaryDirectSet = isBatch
+            ? collectPrimaryDirectRefIndices(st)
+            : new Set(
+                st.symbolSlots[0]
+                  ? directDepth1IndicesForSymbol(st.contract, 0, st.symbolSlots[0].symbol)
+                  : [],
+              )
           const removedRefs: number[] = []
           const removableRefs = [...st.includedTypes]
             .filter((idx) => {
+              if (isBatch && primaryDirectSet.has(idx)) return false
               const ref = st.contract.referencedTypes[idx]!
               return !isLiteralUnionOrEnumDeclaration(ref.declaration) && !isCompactTypeAlias(ref)
             })
@@ -3945,27 +4642,26 @@ export function renderPackageContractsBatchDetailed(
               )
             })
           for (const refIdx of removableRefs) {
-            if (fitsStateBudget(st, pkgCap, maxChars, true)) break
-            if (st.includedTypes.size <= 1) break
+            if (fitsStateBudget(st, pkgCap, optionalPhaseGlobalCap, true)) break
+            if (!isBatch && st.includedTypes.size <= 1) break
             st.includedTypes.delete(refIdx)
             removedRefs.push(refIdx)
           }
-          if (fitsStateBudget(st, pkgCap, maxChars, true)) continue
+          if (fitsStateBudget(st, pkgCap, optionalPhaseGlobalCap, true)) continue
           for (const refIdx of removedRefs) st.includedTypes.add(refIdx)
         }
         st.includeExample = false
+        if (recordOmissions) {
+          st.showExamplePointer = true
+          if (!fitsStateBudget(st, pkgCap, optionalPhaseGlobalCap)) {
+            st.showExamplePointer = false
+          }
+        }
       }
     }
 
-    // Priority 5: Remaining auto-selected operations & optional members.
-    allocateAutoSymbolRange(primaryAutoEnd, curMaxSymCount)
-  }
-
-  const allocateLayer2 = (useFairFloor: boolean, recordOmissions = true): void => {
-    const capFor = (st: PackageRenderState): number | undefined =>
-      useFairFloor ? computeFairPkgFloorFor(st) : undefined
-    const curMaxSymCount = Math.max(0, ...states.map((st) => st.symbolSlots.length))
-    // Layer 2a: Remaining expanded shapes & depth-1 referenced types not yet included (round-robin)
+    // Phase 3b: Remaining expanded shapes, remaining depth-1 non-plumbing types, missing-symbol
+    // suggestions (1 -> 3) & relevant exports, and compact depth-2/3 aliases.
     for (let symIdx = 0; symIdx < curMaxSymCount; symIdx++) {
       for (const st of states) {
         if (st.deliveryPlan?.identicalRepeat) continue
@@ -3973,23 +4669,10 @@ export function renderPackageContractsBatchDetailed(
         if (!slot || !slot.includeDecl || slot.includeExpanded || !slot.symbol.expanded) continue
         const pkgCap = capFor(st)
         slot.includeExpanded = true
-        if (!fitsStateBudget(st, pkgCap)) slot.includeExpanded = false
+        if (!fitsStateBudget(st, pkgCap, optionalPhaseGlobalCap)) slot.includeExpanded = false
       }
     }
 
-    const curMaxRefCount = Math.max(0, ...states.map((st) => st.contract.referencedTypes.length))
-    for (let refIdx = 0; refIdx < curMaxRefCount; refIdx++) {
-      for (const st of states) {
-        if (st.deliveryPlan?.identicalRepeat) continue
-        const prevCompact = st.compactRefDecls.get(refIdx)
-        if (prevCompact === undefined || !st.includedTypes.has(refIdx)) continue
-        const pkgCap = capFor(st)
-        st.compactRefDecls.delete(refIdx)
-        if (!fitsStateBudget(st, pkgCap)) {
-          st.compactRefDecls.set(refIdx, prevCompact)
-        }
-      }
-    }
     for (let refIdx = 0; refIdx < curMaxRefCount; refIdx++) {
       for (const st of states) {
         if (st.deliveryPlan?.identicalRepeat) continue
@@ -4005,7 +4688,7 @@ export function renderPackageContractsBatchDetailed(
         }
         const pkgCap = capFor(st)
         st.includedTypes.add(refIdx)
-        if (!fitsStateBudget(st, pkgCap)) {
+        if (!fitsStateBudget(st, pkgCap, optionalPhaseGlobalCap)) {
           st.includedTypes.delete(refIdx)
           const alreadyExpandedAsComponentProps = st.symbolSlots.some(
             (slot) => slot.includeExpanded && refType.name === `${slot.symbol.name}Props`,
@@ -4022,8 +4705,6 @@ export function renderPackageContractsBatchDetailed(
       }
     }
 
-    // Layer 2b: Optional expansion of missing-symbol/member suggestions (1 -> up to 3) and
-    // relevant export listings on partial hits (after depth-1 referenced types are allocated).
     for (const st of states) {
       if (st.deliveryPlan?.identicalRepeat) continue
       if (st.contract.symbols.length === 0) continue
@@ -4037,7 +4718,7 @@ export function renderPackageContractsBatchDetailed(
         if (hasMissingWithSuggestions) {
           const prevLimit = st.missingSuggestionsLimit
           st.missingSuggestionsLimit = 3
-          if (!fitsStateBudget(st, pkgCap)) {
+          if (!fitsStateBudget(st, pkgCap, optionalPhaseGlobalCap)) {
             st.missingSuggestionsLimit = prevLimit
           }
         }
@@ -4047,13 +4728,12 @@ export function renderPackageContractsBatchDetailed(
       )
       if (hasRel && !st.includeRelevantExports) {
         st.includeRelevantExports = true
-        if (!fitsStateBudget(st, pkgCap)) {
+        if (!fitsStateBudget(st, pkgCap, optionalPhaseGlobalCap)) {
           st.includeRelevantExports = false
         }
       }
     }
 
-    // Layer 2c: Compact depth-2/3 type aliases and leaf literal unions/enums.
     for (let refIdx = 0; refIdx < curMaxRefCount; refIdx++) {
       for (const st of states) {
         if (st.deliveryPlan?.identicalRepeat) continue
@@ -4068,7 +4748,7 @@ export function renderPackageContractsBatchDetailed(
         }
         const pkgCap = capFor(st)
         st.includedTypes.add(refIdx)
-        if (!fitsStateBudget(st, pkgCap)) {
+        if (!fitsStateBudget(st, pkgCap, optionalPhaseGlobalCap)) {
           st.includedTypes.delete(refIdx)
           const alreadyExpandedAsComponentProps = st.symbolSlots.some(
             (slot) => slot.includeExpanded && refType.name === `${slot.symbol.name}Props`,
@@ -4085,55 +4765,9 @@ export function renderPackageContractsBatchDetailed(
       }
     }
 
-    // Layer 2d-i: High-signal installed behavioral guarantees (suppressed when already retained in context).
-    const curMaxBehaviorLines = Math.max(
-      0,
-      ...states.map((st) => st.contract.behaviorNotes?.length ?? 0),
-    )
-    for (let bIdx = 0; bIdx < curMaxBehaviorLines; bIdx++) {
-      for (const st of states) {
-        if (st.deliveryPlan?.identicalRepeat || st.deliveryPlan?.suppressBehavior) continue
-        const requestedNames = new Set(
-          st.symbolSlots.filter((slot) => slot.symbol.requested).map((slot) => slot.symbol.name),
-        )
-        const note = st.contract.behaviorNotes?.[bIdx]
-        if (
-          !note ||
-          st.includedBehaviorNotes.has(bIdx) ||
-          !isHighSignalBehaviorLine(note, requestedNames)
-        ) {
-          continue
-        }
-        const pkgCap = capFor(st)
-        st.includedBehaviorNotes.add(bIdx)
-        if (!fitsStateBudget(st, pkgCap, maxChars, true)) {
-          st.includedBehaviorNotes.delete(bIdx)
-        }
-      }
-    }
-
-    // Layer 2e (Priority 6): Complete minimal Quick Start example for bare requests that didn't
-    // fit earlier (omitted on targeted reads unless explicitly requested via section, and suppressed
-    // when already retained in caller context).
-    if (allowExamples) {
-      for (const st of states) {
-        if (st.deliveryPlan?.identicalRepeat || st.deliveryPlan?.suppressExample) continue
-        if (!st.contract.example || st.includeExample) continue
-        // Omit unrelated examples on targeted symbol/member reads.
-        if (st.isTargeted) continue
-        const pkgCap = capFor(st)
-        st.includeExample = true
-        if (!fitsStateBudget(st, pkgCap)) {
-          st.includeExample = false
-          if (recordOmissions) {
-            st.showExamplePointer = true
-            if (!fitsStateBudget(st, pkgCap)) {
-              st.showExamplePointer = false
-            }
-          }
-        }
-      }
-    }
+    // Phase 3c: Low-priority automatic sibling exports strictly AFTER every package has received
+    // its primary callables, direct required types, companions, authored behavior, and example.
+    allocateAutoSymbolRange({ onlyPrimary: false, useFairFloor, recordOmissions })
   }
 
   const allocateGeneralBehaviorProse = (): void => {
@@ -4202,19 +4836,21 @@ export function renderPackageContractsBatchDetailed(
 
   const runFairAndWaterFillAllocation = (): void => {
     if (states.length > 1) {
-      // Phase 1: Weighted order-independent fair floor across EVERY package.
-      allocateLayer1(true, false)
-      // Phase 2: Redistribute unused space across packages for remaining required declarations/types.
-      allocateLayer1(false, true)
-      // Phase 3: Weighted fair floor for Layer 2 (depth-1 types + high-signal notes + runnable examples).
-      allocateLayer2(true, false)
-      // Phase 4: Water-fill remaining global budget across Layer 2 (including runnable examples).
-      allocateLayer2(false, true)
-      // Phase 5: General runtime behavior prose strictly after runnable examples across all packages.
+      // Phase 1: Cross-batch primary callables + direct required types + 1 primary behavior note.
+      allocatePrimaryLayer(true, false)
+      allocatePrimaryLayer(false, true)
+      // Phase 2: Cross-batch companions + remaining authored/high-signal behavior + depth-1 types.
+      allocateSecondaryCoreLayer(true, false)
+      allocateSecondaryCoreLayer(false, true)
+      // Phase 3: Cross-batch runnable Quick Start examples + low-priority sibling exports.
+      allocateExamplesAndSiblingsLayer(true, false)
+      allocateExamplesAndSiblingsLayer(false, true)
+      // Phase 4: General runtime behavior prose strictly after runnable examples & siblings.
       allocateGeneralBehaviorProse()
     } else {
-      allocateLayer1(false, true)
-      allocateLayer2(false, true)
+      allocatePrimaryLayer(false, true)
+      allocateSecondaryCoreLayer(false, true)
+      allocateExamplesAndSiblingsLayer(false, true)
       allocateGeneralBehaviorProse()
     }
   }
@@ -4230,8 +4866,7 @@ export function renderPackageContractsBatchDetailed(
     states.slice(0, -1).some(hasUnsuppressedDeclSlot)
   ) {
     const removed = states.pop()!
-    omittedPackageRequiredMin.set(removed.contract.importPath, removed.requiredFloor)
-    omittedPackagesForBudget.unshift(removed.contract.importPath)
+    recordOmittedPackage(removed)
     for (const st of states) {
       st.omittedSymbolsForBudget.length = 0
       st.omittedTypesForBudget.length = 0
@@ -4240,6 +4875,8 @@ export function renderPackageContractsBatchDetailed(
       st.includeCompanions = false
       st.includedBehaviorNotes.clear()
       st.missingSuggestionsLimit = 0
+      st.includeExample = false
+      st.showExamplePointer = false
       for (const slot of st.symbolSlots) {
         slot.includeDecl = false
         slot.compactDecls = undefined
@@ -4322,22 +4959,29 @@ export function renderPackageContractsBatchDetailed(
     }
   }
 
-  // Layer 5a: Enforce explicit per-entry `entryCap` ceilings strictly AFTER omission footers
-  // are known so an inner-capped entry never overflows its requested `max_chars` ceiling.
-  // Shed in reverse priority order: Topics -> plumbing -> depth-2+ non-alias -> JSDoc notes ->
-  // general behavior prose -> example -> high-signal behavior -> depth-1 types (compact aliases last).
-  for (const st of states) {
-    if (st.entryCap === undefined) continue
+  // Layer 5a: Strictly enforce explicit per-entry `entryCap` ceilings INCLUDING the entry's actual
+  // omission footer, moving excess requested selectors cleanly into `omittedSymbolsForBudget` /
+  // `omittedMembersBySymbol` (and into the reserved continuation) BEFORE any sibling is dropped.
+  const enforceEntryCapForState = (st: PackageRenderState, compactFootersFlag: boolean): void => {
+    if (st.entryCap === undefined) return
     const cap = st.entryCap
     const lenOf = (): number =>
-      renderOnePackage(st, toolStyle, useCompactAllocation, isBatch).text.length
-    if (lenOf() <= cap) continue
+      renderOnePackage(
+        st,
+        toolStyle,
+        compactFootersFlag,
+        isBatch,
+        undefined,
+        undefined,
+        omitBatchFooter,
+      ).text.length
+    if (lenOf() <= cap) return
     if (st.includeTopics) st.includeTopics = false
-    if (lenOf() <= cap) continue
+    if (lenOf() <= cap) return
     if (st.includeRelevantExports && st.contract.symbols.length > 0) {
       st.includeRelevantExports = false
     }
-    if (lenOf() <= cap) continue
+    if (lenOf() <= cap) return
     for (const idx of [...st.includedTypes]
       .filter((i) => isFrameworkPlumbingRef(st.contract.referencedTypes[i]!))
       .sort((a, b) => b - a)) {
@@ -4347,7 +4991,7 @@ export function renderPackageContractsBatchDetailed(
       if (!st.omittedTypesForBudget.includes(victimName)) st.omittedTypesForBudget.push(victimName)
       if (lenOf() <= cap) break
     }
-    if (lenOf() <= cap) continue
+    if (lenOf() <= cap) return
     for (const idx of [...st.includedTypes]
       .filter((i) => {
         const ref = st.contract.referencedTypes[i]!
@@ -4360,14 +5004,14 @@ export function renderPackageContractsBatchDetailed(
       if (!st.omittedTypesForBudget.includes(victimName)) st.omittedTypesForBudget.push(victimName)
       if (lenOf() <= cap) break
     }
-    if (lenOf() <= cap) continue
+    if (lenOf() <= cap) return
     for (const slot of st.symbolSlots) {
       if (slot.includeNotes) {
         slot.includeNotes = false
         if (lenOf() <= cap) break
       }
     }
-    if (lenOf() <= cap) continue
+    if (lenOf() <= cap) return
     for (const idx of [...st.includedBehaviorNotes]
       .filter(
         (i) =>
@@ -4379,15 +5023,15 @@ export function renderPackageContractsBatchDetailed(
       st.includedBehaviorNotes.delete(idx)
       if (lenOf() <= cap) break
     }
-    if (lenOf() <= cap) continue
+    if (lenOf() <= cap) return
     if (st.showExamplePointer) st.showExamplePointer = false
-    if (lenOf() <= cap) continue
+    if (lenOf() <= cap) return
     if (st.includeExample) {
       st.includeExample = false
       st.showExamplePointer = true
       if (lenOf() > cap) st.showExamplePointer = false
     }
-    if (lenOf() <= cap) continue
+    if (lenOf() <= cap) return
     for (const idx of [...st.includedBehaviorNotes]
       .filter((i) => !isAuthoredBehaviorIndex(st.contract, i))
       .sort((a, b) => b - a)) {
@@ -4395,9 +5039,9 @@ export function renderPackageContractsBatchDetailed(
       st.includedBehaviorNotes.delete(idx)
       if (lenOf() <= cap) break
     }
-    if (lenOf() <= cap) continue
+    if (lenOf() <= cap) return
     if (st.missingSuggestionsLimit > 1) st.missingSuggestionsLimit = 1
-    if (lenOf() <= cap) continue
+    if (lenOf() <= cap) return
     // Shed remaining non-alias referenced types before compact direct type aliases.
     for (const dropAliases of [false, true]) {
       for (const idx of [...st.includedTypes]
@@ -4413,19 +5057,21 @@ export function renderPackageContractsBatchDetailed(
       }
       if (lenOf() <= cap) break
     }
-    if (lenOf() <= cap) continue
+    if (lenOf() <= cap) return
     for (const idx of [...st.includedBehaviorNotes].sort((a, b) => b - a)) {
       if (!st.isTargeted && cap >= 900 && st.includedBehaviorNotes.size <= 1) break
       st.includedBehaviorNotes.delete(idx)
       if (lenOf() <= cap) break
     }
-    if (lenOf() <= cap) continue
+    if (lenOf() <= cap) return
     if (st.includeCompanions) st.includeCompanions = false
-    if (lenOf() <= cap) continue
+    if (lenOf() <= cap) return
     st.useCompactHeader = true
-    if (lenOf() <= cap) continue
+    if (lenOf() <= cap) return
+    st.useCompactFooters = true
+    if (lenOf() <= cap) return
     st.suppressNonCriticalFooters = true
-    if (lenOf() <= cap) continue
+    if (lenOf() <= cap) return
     for (let s = st.symbolSlots.length - 1; s >= 0 && lenOf() > cap; s--) {
       const slot = st.symbolSlots[s]!
       if (slot.includeExpanded) {
@@ -4444,12 +5090,53 @@ export function renderPackageContractsBatchDetailed(
         slot.includeDecl = false
         slot.compactDecls = undefined
         slot.includedMemberIndices.clear()
-        if (!st.omittedSymbolsForBudget.includes(slot.symbol.name)) {
-          st.omittedSymbolsForBudget.push(slot.symbol.name)
+        addOmittedSymbolOrdered(st, slot.symbol.name)
+      }
+    }
+    if (lenOf() <= cap) return
+    st.compactOmittedList = true
+    if (lenOf() <= cap) return
+    // Shed excess explicitly requested members/symbols into the reserved continuation so the
+    // entry strictly obeys its explicit `entryCap` including its actual rendered footer.
+    for (let s = st.symbolSlots.length - 1; s >= 0 && lenOf() > cap; s--) {
+      const slot = st.symbolSlots[s]!
+      if (!slot.symbol.requested) continue
+      if (slot.includeDecl && slot.includedMemberIndices.size > 0) {
+        slot.includeDecl = false
+        if (lenOf() <= cap) break
+      }
+      if (slot.includedMemberIndices.size > 0 && !slot.compactMembers) {
+        slot.compactMembers = true
+        if (lenOf() <= cap) break
+      }
+      if (slot.includedMemberIndices.size > 0 && !slot.dropMemberDocs) {
+        slot.dropMemberDocs = true
+        if (lenOf() <= cap) break
+      }
+      const sortedMems = [...slot.includedMemberIndices].sort((a, b) => b - a)
+      for (const memIdx of sortedMems) {
+        if (lenOf() <= cap) break
+        slot.includedMemberIndices.delete(memIdx)
+      }
+      if (lenOf() <= cap) break
+      if (slot.includeDecl || slot.includedMemberIndices.size > 0) {
+        if (slot.includeDecl && tryIncludeCompactSymbol(st, slot, true, cap) && lenOf() <= cap) {
+          break
         }
+        slot.includeDecl = false
+        slot.compactDecls = undefined
+        slot.includedMemberIndices.clear()
+        addOmittedSymbolOrdered(st, slot.symbol.name)
       }
     }
   }
+
+  const enforceAllEntryCaps = (compactFootersFlag: boolean): void => {
+    for (const st of states) {
+      enforceEntryCapForState(st, compactFootersFlag)
+    }
+  }
+  enforceAllEntryCaps(useCompactAllocation)
 
   const recordDeliveryForResult = (
     res: DetailedContractBatchResult,
@@ -4520,48 +5207,63 @@ export function renderPackageContractsBatchDetailed(
       if (!entry || st.deliveryPlan?.identicalRepeat) continue
       const origIdx = contracts.indexOf(st.contract)
       const sel = origIdx >= 0 ? selectorsByContract[origIdx] : undefined
-      const emittedSymbols = st.symbolSlots
-        .filter(
-          (slot) => slot.includeDecl && !slot.compactDecls && slot.symbol.declarations.length > 0,
-        )
-        .map((slot) => ({
-          name: slot.symbol.name,
-          declaration: slot.symbol.declarations.join('\n'),
-        }))
-      const emittedTypes = [...st.includedTypes]
-        .filter(
-          (idx) => !st.compactRefDecls.has(idx) && !st.contract.referencedTypes[idx]?.importOnly,
-        )
-        .map((idx) => {
-          const ref = st.contract.referencedTypes[idx]!
-          const refSub =
-            ref.subpath ?? (ref.packageName === st.contract.packageName ? st.contract.subpath : '.')
-          const refVer =
-            ref.version ??
-            (ref.packageName === st.contract.packageName ? st.contract.version : undefined)
-          return {
-            name: ref.name,
-            packageName: ref.packageName,
-            subpath: refSub,
-            ...(refVer ? { version: refVer } : {}),
-            ...(ref.sourceDigest ? { sourceDigest: ref.sourceDigest } : {}),
-            declaration: ref.declaration,
-          }
-        })
+      const emittedSymbols = clamped
+        ? []
+        : st.symbolSlots
+            .filter(
+              (slot) =>
+                slot.includeDecl &&
+                !slot.compactDecls &&
+                slot.symbol.declarations.length > 0 &&
+                (!slot.symbol.selectedMembers?.length ||
+                  slot.includedMemberIndices.size === slot.symbol.selectedMembers.length),
+            )
+            .map((slot) => ({
+              name: slot.symbol.name,
+              declaration: slot.symbol.declarations.join('\n'),
+            }))
+      const emittedTypes = clamped
+        ? []
+        : [...st.includedTypes]
+            .filter(
+              (idx) =>
+                !st.compactRefDecls.has(idx) && !st.contract.referencedTypes[idx]?.importOnly,
+            )
+            .map((idx) => {
+              const ref = st.contract.referencedTypes[idx]!
+              const refSub =
+                ref.subpath ??
+                (ref.packageName === st.contract.packageName ? st.contract.subpath : '.')
+              const refVer =
+                ref.version ??
+                (ref.packageName === st.contract.packageName ? st.contract.version : undefined)
+              return {
+                name: ref.name,
+                packageName: ref.packageName,
+                subpath: refSub,
+                ...(refVer ? { version: refVer } : {}),
+                ...(ref.sourceDigest ? { sourceDigest: ref.sourceDigest } : {}),
+                declaration: ref.declaration,
+              }
+            })
       const emittedWiring =
-        !st.useCompactHeader && !st.deliveryPlan?.suppressWiring && Boolean(st.contract.wiring)
+        !clamped &&
+        !st.useCompactHeader &&
+        !st.deliveryPlan?.suppressWiring &&
+        Boolean(st.contract.wiring)
       const emittedCompanionsDigest =
-        st.includeCompanions && st.contract.companions?.length
+        !clamped && st.includeCompanions && st.contract.companions?.length
           ? contractCompanionsDigest(st.contract.companions)
           : undefined
       const emittedBehaviorDigest =
+        !clamped &&
         st.includedBehaviorNotes.size > 0 &&
         st.contract.behaviorNotes &&
         st.includedBehaviorNotes.size === st.contract.behaviorNotes.length
           ? contractBehaviorDigest(st.contract.behaviorNotes)
           : undefined
       const emittedExampleDigest =
-        st.includeExample && st.contract.example
+        !clamped && st.includeExample && st.contract.example
           ? contractExampleDigest(st.contract.example)
           : undefined
       const omittedGuaranteesCount = entry.omittedGuaranteesCount ?? 0
@@ -4570,7 +5272,13 @@ export function renderPackageContractsBatchDetailed(
       const compactedSymCount = st.symbolSlots.filter(
         (slot) => slot.compactDecls !== undefined,
       ).length
-      const omittedSymbolsCount = entry.omittedSymbols.length + compactedSymCount
+      const omittedPartialMemberCount = st.symbolSlots.filter(
+        (slot) =>
+          Boolean(slot.symbol.selectedMembers?.length) &&
+          slot.includedMemberIndices.size < slot.symbol.selectedMembers!.length,
+      ).length
+      const omittedSymbolsCount =
+        entry.omittedSymbols.length + compactedSymCount + omittedPartialMemberCount
       const omittedReplacement =
         st.contract.diagnostics.some(
           (d) =>
@@ -4607,7 +5315,7 @@ export function renderPackageContractsBatchDetailed(
           ...(emittedCompanionsDigest ? { emittedCompanionsDigest } : {}),
           ...(emittedBehaviorDigest ? { emittedBehaviorDigest } : {}),
           ...(emittedExampleDigest ? { emittedExampleDigest } : {}),
-          emittedTopics: st.includeTopics,
+          emittedTopics: !clamped && st.includeTopics,
           emittedSymbols,
           emittedTypes,
         },
@@ -4622,24 +5330,66 @@ export function renderPackageContractsBatchDetailed(
   }
 
   // Layer 5: Finalize with explicit footers against the real `maxChars` ceiling.
-  // Try full footers first; if tight, gracefully shed optional layers, then switch to compact
-  // explicit omission footers so omission markers are NEVER dropped and declarations are NEVER sliced.
+  // Reserve the complete grouped continuation while fitting the batch, revalidate every explicit
+  // `entryCap` after every format change, and fall back to a valid continuation cursor ONLY when
+  // the complete grouped request cannot fit.
+  let finalWasClamped = false
   const finalResult = ((): DetailedContractBatchResult => {
     let compactMode = false
-    let snapshot = buildRenderSnapshot(false)
+    let continuationMode: 'complete' | 'cursor' | 'none' = 'complete'
+    const entryCapsSatisfied = (snap: DetailedContractBatchResult): boolean =>
+      states.every(
+        (st, idx) =>
+          st.entryCap === undefined || (snap.entries[idx]?.text.length ?? 0) <= st.entryCap,
+      )
+    const finalizeSnapshot = (snap: DetailedContractBatchResult): DetailedContractBatchResult => {
+      if (!entryCapsSatisfied(snap)) {
+        enforceAllEntryCaps(compactMode)
+        snap = buildRenderSnapshot(compactMode, continuationMode)
+      }
+      if (continuationMode !== 'complete' && isBatch && !omitBatchFooter) {
+        const withComplete = buildRenderSnapshot(compactMode, 'complete')
+        if (withComplete.fullText.length <= maxChars && entryCapsSatisfied(withComplete)) {
+          return withComplete
+        }
+        if (continuationMode === 'none') {
+          const withCursor = buildRenderSnapshot(compactMode, 'cursor')
+          if (withCursor.fullText.length <= maxChars && entryCapsSatisfied(withCursor)) {
+            return withCursor
+          }
+        }
+      }
+      if (
+        states.length === 1 &&
+        compactMode &&
+        !states[0]!.includeCompactContinue &&
+        !states[0]!.suppressNonCriticalFooters
+      ) {
+        states[0]!.includeCompactContinue = true
+        const withCont = buildRenderSnapshot(compactMode, continuationMode)
+        if (withCont.fullText.length <= maxChars && entryCapsSatisfied(withCont)) return withCont
+        states[0]!.includeCompactContinue = false
+      }
+      return snap
+    }
+    enforceAllEntryCaps(false)
+    let snapshot = buildRenderSnapshot(false, continuationMode)
     let out = snapshot.fullText
-    if (out.length <= maxChars) return snapshot
+    if (out.length <= maxChars && entryCapsSatisfied(snapshot)) return finalizeSnapshot(snapshot)
 
     if (useCompactAllocation) {
-      const compactSnap = buildRenderSnapshot(true)
-      if (compactSnap.fullText.length <= maxChars) return compactSnap
       compactMode = true
+      enforceAllEntryCaps(true)
+      const compactSnap = buildRenderSnapshot(true, continuationMode)
+      if (compactSnap.fullText.length <= maxChars && entryCapsSatisfied(compactSnap)) {
+        return finalizeSnapshot(compactSnap)
+      }
       snapshot = compactSnap
       out = compactSnap.fullText
     }
 
     const reRender = (): string => {
-      snapshot = buildRenderSnapshot(compactMode)
+      snapshot = buildRenderSnapshot(compactMode, continuationMode)
       out = snapshot.fullText
       return out
     }
@@ -4671,14 +5421,16 @@ export function renderPackageContractsBatchDetailed(
         if (out.length <= maxChars) break
       }
     }
-    // Shed unrelated depth >= 2 non-alias nested object types BEFORE runnable Quick Start examples.
+    // Shed unrelated depth >= 2 non-alias nested object types (never primary union arms!) BEFORE examples.
     while (out.length > maxChars) {
       let bestState: PackageRenderState | null = null
       let bestCount = 0
       let bestVictim = -1
       for (const st of states) {
+        const primaryDirect = collectPrimaryDirectRefIndices(st)
         const candidates = [...st.includedTypes]
           .filter((idx) => {
+            if (primaryDirect.has(idx)) return false
             const ref = st.contract.referencedTypes[idx]!
             return ref.depth >= 2 && !isCompactTypeAlias(ref)
           })
@@ -4725,8 +5477,9 @@ export function renderPackageContractsBatchDetailed(
     // boilerplate NEVER crowds out essential contract facts.
     if (out.length > maxChars && !compactMode) {
       compactMode = true
+      enforceAllEntryCaps(true)
       reRender()
-      if (out.length <= maxChars) return snapshot
+      if (out.length <= maxChars) return finalizeSnapshot(snapshot)
     }
     // Shed excess general runtime behavior prose BEFORE runnable Quick Start examples,
     // while keeping at least 1 primary behavioral guarantee protected on bare packages when budget >= 900/pkg.
@@ -4751,11 +5504,11 @@ export function renderPackageContractsBatchDetailed(
         if (out.length <= maxChars) break
       }
     }
-    // When a multi-package batch carries runnable Quick Start examples, shed ONLY secondary
-    // optional depth-1 types (not directly required by primary callables 0..1, or on an inherited
-    // interface that already carries its inherited summary) BEFORE dropping a runnable example.
-    // Direct input/options/return shapes of primary callables (Priority 2) remain protected ahead of examples (Priority 4).
-    const hasBatchExamplesToProtect = isBatch && states.some((st) => st.includeExample)
+    // When any contract carries a runnable Quick Start example, shed ONLY secondary optional
+    // depth-1 types (not directly required by primary callables, or on an inherited interface
+    // that already carries its inherited summary) BEFORE dropping a runnable example.
+    // Direct input/options/return shapes of primary callables remain protected ahead of examples.
+    const hasBatchExamplesToProtect = states.some((st) => st.includeExample)
     while (hasBatchExamplesToProtect && out.length > maxChars) {
       let bestState: PackageRenderState | null = null
       let bestExcess = 0
@@ -4801,12 +5554,13 @@ export function renderPackageContractsBatchDetailed(
     // preserving every omitted requested symbol, missing export, and depth-truncation marker.
     if (hasBatchExamplesToProtect && out.length > maxChars && !compactMode) {
       compactMode = true
+      enforceAllEntryCaps(true)
       reRender()
     }
-    // Wave 35 A2: Shed Priority 5 secondary auto-selected exports (unrequested symbols beyond
-    // principal callables that are not referenced as input/return types by an earlier included
-    // symbol) BEFORE ever dropping a Priority 4 bare runnable usage example.
-    if (out.length > maxChars && states.some((st) => st.includeExample && !st.isTargeted)) {
+    // Wave 35 A2 / W40-07: Always shed Priority 5 secondary auto-selected exports (unrequested
+    // sibling exports beyond primary callables that are not referenced as input/return types by an
+    // earlier included symbol) BEFORE dropping runnable examples, primary direct types, or guarantees.
+    if (out.length > maxChars) {
       const isTypeReferencedByEarlierSymbol = (
         st: PackageRenderState,
         candidateIdx: number,
@@ -4823,17 +5577,8 @@ export function renderPackageContractsBatchDetailed(
       }
       for (let i = states.length - 1; i >= 0 && out.length > maxChars; i--) {
         const st = states[i]!
-        if (!st.includeExample || st.isTargeted) continue
-        // Preserve up to 2 primary callables (indices 0..primaryKeepEnd-1).
-        let callablesKept = 0
-        let primaryKeepEnd = Math.min(2, st.symbolSlots.length)
-        for (let s = 0; s < Math.min(4, st.symbolSlots.length); s++) {
-          const k = st.symbolSlots[s]!.symbol.kind
-          if (k === 'function' || k === 'hook' || k === 'component' || k === 'class') {
-            callablesKept++
-            if (callablesKept <= 2) primaryKeepEnd = Math.max(primaryKeepEnd, s + 1)
-          }
-        }
+        if (st.isTargeted) continue
+        const primaryKeepEnd = primarySlotEndFor(st)
         for (let s = st.symbolSlots.length - 1; s >= primaryKeepEnd && out.length > maxChars; s--) {
           const slot = st.symbolSlots[s]!
           if (slot.symbol.requested) continue
@@ -4999,62 +5744,90 @@ export function renderPackageContractsBatchDetailed(
       }
     }
     for (const dropAliases of [false, true]) {
-      for (const minDepth of [2, 1]) {
-        while (out.length > maxChars) {
-          // Drop fairly from the package holding the MOST included referenced types at >= minDepth
-          // (tie-breaking by largest declaration) so a package with only 1 critical depth-1 type
-          // like `RenderMarginNotesOptions` or `DateFormatOptions` is never starved, keeping compact
-          // direct type aliases until last.
-          let bestState: PackageRenderState | null = null
-          let bestCount = 0
-          let bestVictim = -1
-          for (const st of states) {
-            const candidates = [...st.includedTypes]
-              .filter((idx) => {
-                const ref = st.contract.referencedTypes[idx]!
-                return ref.depth >= minDepth && isCompactTypeAlias(ref) === dropAliases
-              })
-              .sort((a, b) => b - a)
-            if (candidates.length === 0) continue
-            if (
-              candidates.length > bestCount ||
-              (candidates.length === bestCount &&
-                bestState !== null &&
-                st.contract.referencedTypes[candidates[0]!]!.declaration.length >
-                  bestState.contract.referencedTypes[bestVictim]!.declaration.length)
-            ) {
-              bestState = st
-              bestCount = candidates.length
-              bestVictim = candidates[0]!
+      for (const allowPrimary of [false, true]) {
+        // Before shedding primary direct types (including primary discriminated union arms):
+        // Shed excess authored behavior notes beyond 1 primary constraint per package
+        // (from the package holding the most behavior notes first) so multi-paragraph prose
+        // never evicts required argument/return types like `CreateAccountInput`, `AccountFailure`,
+        // or `BuildProjectHooks`. Never slice the grouped continuation selector list.
+        if (allowPrimary && out.length > maxChars) {
+          while (out.length > maxChars) {
+            let bestBehaviorState: PackageRenderState | null = null
+            let bestBehaviorCount = 1
+            for (const st of states) {
+              if (st.includedBehaviorNotes.size > bestBehaviorCount) {
+                bestBehaviorCount = st.includedBehaviorNotes.size
+                bestBehaviorState = st
+              }
             }
-          }
-          if (!bestState || bestVictim < 0) break
-          if (
-            minDepth === 1 &&
-            !dropAliases &&
-            tryIncludeCompactRefType(bestState, bestVictim, compactMode)
-          ) {
+            if (!bestBehaviorState) break
+            const sortedDesc = [...bestBehaviorState.includedBehaviorNotes].sort((a, b) => b - a)
+            bestBehaviorState.includedBehaviorNotes.delete(sortedDesc[0]!)
             reRender()
-            if (out.length <= maxChars) break
-            continue
           }
-          bestState.includedTypes.delete(bestVictim)
-          bestState.compactRefDecls.delete(bestVictim)
-          const victimName = bestState.contract.referencedTypes[bestVictim]!.name
-          if (!bestState.omittedTypesForBudget.includes(victimName)) {
-            bestState.omittedTypesForBudget.push(victimName)
+          if (out.length <= maxChars) return finalizeSnapshot(snapshot)
+        }
+        for (const minDepth of [2, 1]) {
+          while (out.length > maxChars) {
+            // Drop fairly from the package holding the MOST included referenced types at >= minDepth
+            // (tie-breaking by largest declaration), shedding non-primary types before any primary
+            // callable's direct input/output type or union arm, and keeping compact aliases until last.
+            let bestState: PackageRenderState | null = null
+            let bestCount = 0
+            let bestVictim = -1
+            for (const st of states) {
+              const primaryDirect = !allowPrimary ? collectPrimaryDirectRefIndices(st) : null
+              const candidates = [...st.includedTypes]
+                .filter((idx) => {
+                  const ref = st.contract.referencedTypes[idx]!
+                  if (ref.depth < minDepth || isCompactTypeAlias(ref) !== dropAliases) return false
+                  if (primaryDirect && primaryDirect.has(idx)) return false
+                  return true
+                })
+                .sort((a, b) => b - a)
+              if (candidates.length === 0) continue
+              if (
+                candidates.length > bestCount ||
+                (candidates.length === bestCount &&
+                  bestState !== null &&
+                  st.contract.referencedTypes[candidates[0]!]!.declaration.length >
+                    bestState.contract.referencedTypes[bestVictim]!.declaration.length)
+              ) {
+                bestState = st
+                bestCount = candidates.length
+                bestVictim = candidates[0]!
+              }
+            }
+            if (!bestState || bestVictim < 0) break
+            if (
+              minDepth === 1 &&
+              !dropAliases &&
+              !bestState.compactRefDecls.has(bestVictim) &&
+              tryIncludeCompactRefType(bestState, bestVictim, compactMode)
+            ) {
+              reRender()
+              if (out.length <= maxChars) break
+              continue
+            }
+            bestState.includedTypes.delete(bestVictim)
+            bestState.compactRefDecls.delete(bestVictim)
+            const victimName = bestState.contract.referencedTypes[bestVictim]!.name
+            if (!bestState.omittedTypesForBudget.includes(victimName)) {
+              bestState.omittedTypesForBudget.push(victimName)
+            }
+            reRender()
           }
-          reRender()
         }
       }
     }
-    if (out.length <= maxChars) return snapshot
+    if (out.length <= maxChars) return finalizeSnapshot(snapshot)
 
     // Switch to compact explicit footers and compact headers BEFORE dropping any expanded/symbol.
     if (!compactMode) {
       compactMode = true
+      enforceAllEntryCaps(true)
       reRender()
-      if (out.length <= maxChars) return snapshot
+      if (out.length <= maxChars) return finalizeSnapshot(snapshot)
     }
     for (let i = states.length - 1; i >= 0 && out.length > maxChars; i--) {
       if (!states[i]!.useCompactHeader) {
@@ -5086,7 +5859,7 @@ export function renderPackageContractsBatchDetailed(
         reRender()
       }
     }
-    if (out.length <= maxChars) return snapshot
+    if (out.length <= maxChars) return finalizeSnapshot(snapshot)
 
     // Shed expanded shapes, then own-index / inherited summaries, then auto-selected symbols, then explicitly requested symbols whole
     // (dropping parent declarations before shedding individual requested members; NEVER slicing mid-declaration).
@@ -5107,96 +5880,175 @@ export function renderPackageContractsBatchDetailed(
         }
       }
     }
-    for (const dropRequested of [false, true]) {
-      if (dropRequested && states.length > 1 && out.length > maxChars) {
-        // Before shedding explicitly requested declarations/members from kept packages in a tight
-        // multi-package batch (e.g. 500 chars), drop trailing packages cleanly so earlier packages
-        // retain real declarations/members instead of emitting empty headers.
-        while (states.length > 1 && out.length > maxChars) {
-          const removed = states.pop()!
-          omittedPackageRequiredMin.set(removed.contract.importPath, removed.requiredFloor)
-          omittedPackagesForBudget.unshift(removed.contract.importPath)
+    // First shed unrequested auto-selected symbols while keeping the complete continuation intact.
+    for (let i = states.length - 1; i >= 0 && out.length > maxChars; i--) {
+      for (let s = states[i]!.symbolSlots.length - 1; s >= 0 && out.length > maxChars; s--) {
+        const slot = states[i]!.symbolSlots[s]!
+        if (slot.symbol.requested) continue
+        if (slot.includeDecl && slot.includedMemberIndices.size > 0) {
+          slot.includeDecl = false
+          reRender()
+          if (out.length <= maxChars) break
+        }
+        const sortedDesc = [...slot.includedMemberIndices].sort((a, b) => b - a)
+        for (const memIdx of sortedDesc) {
+          if (out.length <= maxChars) break
+          slot.includedMemberIndices.delete(memIdx)
           reRender()
         }
-        if (out.length <= maxChars) return snapshot
-      }
-      for (let i = states.length - 1; i >= 0 && out.length > maxChars; i--) {
-        for (let s = states[i]!.symbolSlots.length - 1; s >= 0 && out.length > maxChars; s--) {
-          const slot = states[i]!.symbolSlots[s]!
-          if (Boolean(slot.symbol.requested) !== dropRequested) continue
-          if (slot.includeDecl && slot.includedMemberIndices.size > 0) {
-            // Drop parent declaration before shedding explicitly selected members.
-            slot.includeDecl = false
-            reRender()
-            if (out.length <= maxChars) break
-          }
+        if (out.length <= maxChars) break
+        if (slot.includeDecl || slot.includedMemberIndices.size > 0) {
           if (
-            slot.includedMemberIndices.size > 0 &&
-            !slot.compactMembers &&
-            out.length > maxChars
+            states.length > 1 &&
+            i === 0 &&
+            states[0]!.symbolSlots.filter(
+              (sl) => sl.includeDecl || sl.includedMemberIndices.size > 0,
+            ).length <= 1
           ) {
-            slot.compactMembers = true
-            reRender()
-            if (out.length <= maxChars) break
-          }
-          if (
-            slot.includedMemberIndices.size > 0 &&
-            !slot.dropMemberDocs &&
-            out.length > maxChars
-          ) {
-            slot.dropMemberDocs = true
-            reRender()
-            if (out.length <= maxChars) break
-          }
-          const sortedDesc = [...slot.includedMemberIndices].sort((a, b) => b - a)
-          for (const memIdx of sortedDesc) {
-            if (out.length <= maxChars) break
-            slot.includedMemberIndices.delete(memIdx)
-            reRender()
-          }
-          if (out.length <= maxChars) break
-          if (slot.includeDecl || slot.includedMemberIndices.size > 0) {
-            if (
-              dropRequested &&
-              slot.includeDecl &&
-              tryIncludeCompactSymbol(states[i]!, slot, compactMode)
-            ) {
+            while (states.length > 1 && out.length > maxChars) {
+              const removed = states.pop()!
+              recordOmittedPackage(removed)
               reRender()
-              if (out.length <= maxChars) break
             }
-            if (
-              !dropRequested &&
-              states.length > 1 &&
-              i === 0 &&
-              states[0]!.symbolSlots.filter(
-                (sl) => sl.includeDecl || sl.includedMemberIndices.size > 0,
-              ).length <= 1
-            ) {
-              while (states.length > 1 && out.length > maxChars) {
-                const removed = states.pop()!
-                recordOmittedPackage(removed)
-                reRender()
-              }
-              if (out.length <= maxChars) return snapshot
-            }
-            slot.includeDecl = false
-            slot.compactDecls = undefined
-            slot.includedMemberIndices.clear()
-            if (!states[i]!.omittedSymbolsForBudget.includes(slot.symbol.name)) {
-              states[i]!.omittedSymbolsForBudget.push(slot.symbol.name)
-            }
-            reRender()
-          } else if (
-            slot.symbol.selectedMembers?.length &&
-            !states[i]!.omittedSymbolsForBudget.includes(slot.symbol.name)
-          ) {
-            states[i]!.omittedSymbolsForBudget.push(slot.symbol.name)
-            reRender()
+            if (out.length <= maxChars) return finalizeSnapshot(snapshot)
           }
+          slot.includeDecl = false
+          slot.compactDecls = undefined
+          slot.includedMemberIndices.clear()
+          addOmittedSymbolOrdered(states[i]!, slot.symbol.name)
+          reRender()
         }
       }
     }
-    if (out.length <= maxChars) return snapshot
+    if (out.length <= maxChars) return finalizeSnapshot(snapshot)
+
+    // Compact long inline per-entry omitted-symbol lists BEFORE shedding any requested symbol or
+    // package (the full omitted selector list stays intact in the grouped continuation).
+    for (let i = states.length - 1; i >= 0 && out.length > maxChars; i--) {
+      if (!states[i]!.compactOmittedList) {
+        states[i]!.compactOmittedList = true
+        reRender()
+      }
+    }
+    if (out.length <= maxChars) return finalizeSnapshot(snapshot)
+
+    // Helper: count how many requested items (members or declarations) are currently rendered on `st`.
+    const renderedRequestedUnits = (st: PackageRenderState): number => {
+      let total = 0
+      for (const slot of st.symbolSlots) {
+        if (!slot.symbol.requested) continue
+        if (slot.symbol.selectedMembers?.length) {
+          total += slot.includedMemberIndices.size + (slot.includeDecl ? 1 : 0)
+        } else if (slot.includeDecl) {
+          total += 1
+        }
+      }
+      return total
+    }
+
+    const shedOneRequestedUnit = (st: PackageRenderState): boolean => {
+      for (let s = st.symbolSlots.length - 1; s >= 0; s--) {
+        const slot = st.symbolSlots[s]!
+        if (!slot.symbol.requested) continue
+        if (slot.includeDecl && slot.includedMemberIndices.size > 0) {
+          slot.includeDecl = false
+          return true
+        }
+        if (slot.includedMemberIndices.size > 0 && !slot.compactMembers) {
+          slot.compactMembers = true
+          return true
+        }
+        if (slot.includedMemberIndices.size > 0 && !slot.dropMemberDocs) {
+          slot.dropMemberDocs = true
+          return true
+        }
+        if (slot.includedMemberIndices.size > 0) {
+          const lastMem = Math.max(...slot.includedMemberIndices)
+          slot.includedMemberIndices.delete(lastMem)
+          return true
+        }
+        if (slot.includeDecl) {
+          if (tryIncludeCompactSymbol(st, slot, compactMode, undefined, continuationMode)) {
+            return true
+          }
+          slot.includeDecl = false
+          slot.compactDecls = undefined
+          slot.includedMemberIndices.clear()
+          addOmittedSymbolOrdered(st, slot.symbol.name)
+          return true
+        }
+      }
+      return false
+    }
+
+    // Fairly shed excess requested declarations/members across kept packages (retaining >= 1
+    // requested unit per package) WHILE keeping the complete grouped continuation reserved!
+    while (out.length > maxChars) {
+      let bestState: PackageRenderState | null = null
+      let bestUnits = 1
+      let bestLen = -1
+      for (let i = 0; i < states.length; i++) {
+        const st = states[i]!
+        const units = renderedRequestedUnits(st)
+        if (units <= 1) continue
+        const curLen = snapshot.entries[i]?.text.length ?? 0
+        if (units > bestUnits || (units === bestUnits && curLen >= bestLen)) {
+          bestUnits = units
+          bestLen = curLen
+          bestState = st
+        }
+      }
+      if (!bestState || !shedOneRequestedUnit(bestState)) break
+      reRender()
+    }
+    if (out.length <= maxChars) return finalizeSnapshot(snapshot)
+
+    // Still over budget with every package down to <= 1 requested unit: pop trailing packages
+    // cleanly while recomputing the complete grouped continuation after every pop!
+    if (states.length > 1 && out.length > maxChars) {
+      while (states.length > 1 && out.length > maxChars) {
+        const removed = states.pop()!
+        recordOmittedPackage(removed)
+        reRender()
+        if (out.length <= maxChars) return finalizeSnapshot(snapshot)
+      }
+      if (out.length <= maxChars) return finalizeSnapshot(snapshot)
+    }
+
+    // If the complete grouped continuation itself still exceeds `maxChars` (e.g. a 500-char
+    // multi-package batch where listing every omitted package/symbol exceeds the budget),
+    // switch to a valid continuation cursor BEFORE shedding the final kept declarations!
+    if (isBatch && !omitBatchFooter && continuationMode === 'complete' && out.length > maxChars) {
+      continuationMode = 'cursor'
+      for (const pkgStyle of ['full', 'names', 'summary'] as const) {
+        const cursorSnap = buildRenderSnapshot(compactMode, 'cursor', pkgStyle)
+        if (cursorSnap.fullText.length <= maxChars && entryCapsSatisfied(cursorSnap)) {
+          return cursorSnap
+        }
+        if (pkgStyle === 'full') {
+          snapshot = cursorSnap
+          out = cursorSnap.fullText
+        }
+      }
+    }
+
+    // Shed remaining requested declarations/members on surviving package(s) if still over budget.
+    for (let i = states.length - 1; i >= 0 && out.length > maxChars; i--) {
+      while (out.length > maxChars && shedOneRequestedUnit(states[i]!)) {
+        reRender()
+      }
+      for (const slot of states[i]!.symbolSlots) {
+        if (
+          slot.symbol.requested &&
+          slot.symbol.selectedMembers?.length &&
+          slot.includedMemberIndices.size === 0 &&
+          !slot.includeDecl
+        ) {
+          addOmittedSymbolOrdered(states[i]!, slot.symbol.name)
+        }
+      }
+    }
+    if (out.length <= maxChars) return finalizeSnapshot(snapshot)
 
     // Final safety fallback under extreme micro-budgets: shed authored behavioral guarantees
     // and companion wiring only after secondary symbols, optional types, and examples are shed.
@@ -5214,25 +6066,52 @@ export function renderPackageContractsBatchDetailed(
         reRender()
       }
     }
-    if (out.length <= maxChars) return snapshot
+    if (out.length <= maxChars) return finalizeSnapshot(snapshot)
 
     // Hard aggregate budget guarantee: if multiple package headers + omission notes STILL exceed
-    // `maxChars` (e.g. a 500-char multi-package batch), drop trailing packages cleanly and emit ONE
-    // aggregate omission line reserving its exact space upfront so output NEVER exceeds `maxChars`.
+    // `maxChars` (e.g. a 500-char multi-package batch), drop trailing packages cleanly and preserve
+    // a complete continuation or valid cursor reserving exact space upfront.
     if (states.length > 1) {
       while (states.length > 1) {
         const removed = states.pop()!
         recordOmittedPackage(removed)
-        const candidateWithCont = buildRenderSnapshot(false)
-        if (candidateWithCont.fullText.length <= maxChars) return candidateWithCont
-        const candidate = buildRenderSnapshot(true)
-        if (candidate.fullText.length <= maxChars) return candidate
+        const candidateComplete = buildRenderSnapshot(true, 'complete')
+        if (
+          candidateComplete.fullText.length <= maxChars &&
+          entryCapsSatisfied(candidateComplete)
+        ) {
+          return candidateComplete
+        }
+        const candidateCursor = buildRenderSnapshot(true, 'cursor')
+        if (candidateCursor.fullText.length <= maxChars && entryCapsSatisfied(candidateCursor)) {
+          return candidateCursor
+        }
+        const candidateNone = buildRenderSnapshot(true, 'none')
+        if (candidateNone.fullText.length <= maxChars && entryCapsSatisfied(candidateNone)) {
+          return candidateNone
+        }
       }
       const pkgOmit = omittedPackagesLine()
+      const cursorLine = !omitBatchFooter
+        ? `Continue with ${formatCursorContinuation(
+            buildBatchCursorToken(),
+            toolStyle,
+            states.map((s) => s.contract.importPath),
+          )}`
+        : null
       const firstOnly = renderOnePackage(states[0]!, toolStyle, true, true).text
+      const footerLines = [pkgOmit, cursorLine].filter((l): l is string => Boolean(l))
+      const combinedFooter = footerLines.join('\n')
       let clampedText: string
       let clampedEntry: string
-      if (pkgOmit) {
+      finalWasClamped = true
+      let usedCursor = false
+      if (combinedFooter && maxChars - combinedFooter.length - 2 >= 60) {
+        const availForFirst = maxChars - combinedFooter.length - 2
+        clampedEntry = clampTextToBudget(firstOnly, availForFirst)
+        clampedText = `${clampedEntry}\n\n${combinedFooter}`
+        usedCursor = Boolean(cursorLine)
+      } else if (pkgOmit) {
         const availForFirst = maxChars - pkgOmit.length - 2
         if (availForFirst >= 60) {
           clampedEntry = clampTextToBudget(firstOnly, availForFirst)
@@ -5241,6 +6120,10 @@ export function renderPackageContractsBatchDetailed(
           clampedEntry = clampTextToBudget(firstOnly, maxChars)
           clampedText = clampTextToBudget(`${firstOnly}\n\n${pkgOmit}`, maxChars)
         }
+      } else if (cursorLine && maxChars - cursorLine.length - 2 >= 60) {
+        clampedEntry = clampTextToBudget(firstOnly, maxChars - cursorLine.length - 2)
+        clampedText = `${clampedEntry}\n\n${cursorLine}`
+        usedCursor = true
       } else {
         clampedEntry = clampTextToBudget(firstOnly, maxChars)
         clampedText = clampedEntry
@@ -5248,20 +6131,63 @@ export function renderPackageContractsBatchDetailed(
       return {
         entries: [buildEntryDetail(states[0]!, clampedEntry)],
         omittedPackages: [...omittedPackagesForBudget],
-        trailingLines: pkgOmit ? [pkgOmit] : [],
+        omittedContinuationEntries: collectOmittedContinuationEntries(),
+        ...(usedCursor ? { usedCursorFallback: true } : {}),
+        trailingLines: usedCursor ? footerLines : pkgOmit ? [pkgOmit] : [],
         fullText: clampedText,
       }
     }
 
+    // Last-resort single-package clamp (still preserving a valid cursor if space permits).
+    const cursorLine =
+      isBatch &&
+      !omitBatchFooter &&
+      (omittedPackagesForBudget.length > 0 ||
+        states.some((s) => s.omittedSymbolsForBudget.length > 0))
+        ? `Continue with ${formatCursorContinuation(
+            buildBatchCursorToken(),
+            toolStyle,
+            states.map((s) => s.contract.importPath),
+          )}`
+        : null
+    const pkgOmitFull = omittedPackagesLine('names')
+    const pkgOmitCompact = omittedPackagesLine('summary')
+    const fullFooterLines = [pkgOmitFull, cursorLine].filter((l): l is string => Boolean(l))
+    const compactFooterLines = [pkgOmitCompact, cursorLine].filter((l): l is string => Boolean(l))
+    const chosenFooterLines =
+      fullFooterLines.length > 0 && maxChars - fullFooterLines.join('\n').length - 2 >= 60
+        ? fullFooterLines
+        : compactFooterLines.length > 0 && maxChars - compactFooterLines.join('\n').length - 2 >= 60
+          ? compactFooterLines
+          : cursorLine && maxChars - cursorLine.length - 2 >= 60
+            ? [cursorLine]
+            : pkgOmitCompact && maxChars - pkgOmitCompact.length - 2 >= 60
+              ? [pkgOmitCompact]
+              : []
+    const combinedFooter = chosenFooterLines.join('\n')
+    finalWasClamped = true
+    if (states.length === 1 && combinedFooter && maxChars - combinedFooter.length - 2 >= 60) {
+      const firstOnly = renderOnePackage(states[0]!, toolStyle, true, isBatch).text
+      const clampedEntry = clampTextToBudget(firstOnly, maxChars - combinedFooter.length - 2)
+      const hasCursor = Boolean(cursorLine && chosenFooterLines.includes(cursorLine))
+      return {
+        entries: [buildEntryDetail(states[0]!, clampedEntry)],
+        omittedPackages: [...omittedPackagesForBudget],
+        omittedContinuationEntries: collectOmittedContinuationEntries(),
+        ...(hasCursor ? { usedCursorFallback: true } : {}),
+        trailingLines: chosenFooterLines,
+        fullText: `${clampedEntry}\n\n${combinedFooter}`,
+      }
+    }
     const finalClamped = clampTextToBudget(out, maxChars)
     return {
       entries: states.length === 1 ? [buildEntryDetail(states[0]!, finalClamped)] : [],
       omittedPackages: [...omittedPackagesForBudget],
+      omittedContinuationEntries: collectOmittedContinuationEntries(),
       trailingLines: [],
       fullText: finalClamped,
     }
   })()
-  const finalWasClamped = finalResult.fullText.includes(`...(budget ${maxChars} chars)`)
   return recordDeliveryForResult(finalResult, finalWasClamped)
 }
 
@@ -5284,6 +6210,8 @@ export type JointBatchDocItem =
       allowance?: number
       /** Optional explicit per-entry character ceiling within the aggregate batch budget. */
       maxChars?: number
+      /** Optional request metadata preserved in grouped continuation hints. */
+      requestMeta?: ContractRequestContinuationMeta
       /** Optional accompanying README section/search text rendered beneath this contract. */
       docSupplement?: {
         estimatedChars?: number
@@ -5298,8 +6226,12 @@ export type JointBatchDocItem =
       /** Optional explicit per-entry character ceiling within the aggregate batch budget. */
       maxChars?: number
       estimatedChars?: number
+      /** Optional request metadata preserved in grouped continuation hints. */
+      requestMeta?: ContractRequestContinuationMeta
       /** True when the most recent render still had deferred declarations or referenced types. */
       hasRemaining?: () => boolean
+      /** Verified remaining public symbol names from the most recent types render. */
+      remainingSymbols?: () => readonly string[]
       /** Re-render complete comment-stripped TypeScript declarations cleanly to `budget` without mid-block slicing. */
       renderToBudget: (budget: number, batchLedger?: BatchDeclarationLedger) => string
     }
@@ -5312,25 +6244,28 @@ export type JointBatchDocItem =
       /** Optional explicit per-entry character ceiling within the aggregate batch budget. */
       maxChars?: number
       estimatedChars?: number
+      /** Optional request metadata preserved in grouped continuation hints. */
+      requestMeta?: ContractRequestContinuationMeta
       renderToBudget: (budget: number) => string
     }
+
+/** Detailed result returned by {@link renderJointDocBatchDetailed}. */
+export interface DetailedJointBatchResult {
+  fullText: string
+  /** True when the rendered batch fell back to a continuation cursor instead of an inline grouped call. */
+  usedCursorFallback?: boolean
+}
 
 /**
  * Canonical joint batch renderer shared by CLI (`mlcl docs`), stdio MCP (`read_package_doc`),
  * and hosted/IDE consumers. Handles single, pure-contract batch, contract+section/search,
- * `view: "types"`, and mixed batches with ONE priority-ordered allocation policy:
- * - Pure contract batches delegate directly to {@link renderPackageContractsBatch}.
- * - Mixed batches reserve a fair minimum floor for EVERY independent selector (order-independent)
- *   so no single heavy contract can starve a sibling search, section, symbol, or types request;
- *   allocate all contract items jointly through the same priority allocator (sharing cross-package
- *   type deduplication), redistribute unused surplus to truncated items, emit ONE consolidated
- *   continuation footer, and strictly obey `maxChars` without slicing declarations or fenced examples.
+ * `view: "types"`, and mixed batches with ONE priority-ordered allocation policy.
  */
-export function renderJointDocBatch(
+export function renderJointDocBatchDetailed(
   items: readonly JointBatchDocItem[],
   options: RenderContractOptions = {},
-): string {
-  if (items.length === 0) return ''
+): DetailedJointBatchResult {
+  if (items.length === 0) return { fullText: '' }
   const isPureContracts = items.every(
     (item): item is Extract<JointBatchDocItem, { kind: 'contract' }> =>
       item.kind === 'contract' && !item.docSupplement,
@@ -5342,14 +6277,22 @@ export function renderJointDocBatch(
     const itemAllowances = items.some((item) => item.allowance !== undefined)
       ? items.map((item) => item.allowance)
       : options.itemAllowances
-    return renderPackageContractsBatch(
+    const requestMeta = items.some((item) => item.requestMeta !== undefined)
+      ? items.map((item, idx) => item.requestMeta ?? options.requestMeta?.[idx])
+      : options.requestMeta
+    const res = renderPackageContractsBatchDetailed(
       items.map((item) => item.contract),
       {
         ...options,
         ...(entryMaxChars ? { entryMaxChars } : {}),
         ...(itemAllowances ? { itemAllowances } : {}),
+        ...(requestMeta ? { requestMeta } : {}),
       },
     )
+    return {
+      fullText: res.fullText,
+      ...(res.usedCursorFallback ? { usedCursorFallback: true } : {}),
+    }
   }
 
   const itemWeights = items.map(
@@ -5382,30 +6325,69 @@ export function renderJointDocBatch(
         ? item.short
         : `@molecule/${item.short}`
 
-  const totalWeight = itemWeights.reduce((sum, w) => sum + Math.max(1, w), 0)
-  const availForSlots = Math.max(200, maxChars - sepReserve - 96)
-  // Reserve a fair minimum floor for EVERY independent selector in multi-entry batches so no
-  // single heavy contract or types entry can starve a sibling search, section, or symbol lookup.
-  const minFairPerSelector =
-    items.length >= 2
-      ? Math.min(
-          maxChars > DOC_BATCH_SOFT_MAX_CHARS ? 2_000 : 1_600,
-          Math.floor((availForSlots / items.length) * 0.55),
-        )
-      : 0
-  const baseFloorSum = items.reduce(
-    (sum, item) => sum + Math.min(item.maxChars ?? availForSlots, minFairPerSelector),
-    0,
-  )
-  const surplusForWeights = Math.max(0, availForSlots - baseFloorSum)
-  const fairSlotFor = (idx: number): number => {
-    const item = items[idx]!
-    const myBase = Math.min(item.maxChars ?? availForSlots, minFairPerSelector)
-    const weightedExtra = Math.floor(
-      (surplusForWeights * Math.max(1, itemWeights[idx]!)) / totalWeight,
-    )
-    return Math.max(160, myBase + weightedExtra)
+  const itemPackageNameOf = (item: JointBatchDocItem): string => {
+    if (item.kind === 'contract') return item.contract.packageName
+    const raw = item.short.startsWith('@') ? item.short : `@molecule/${item.short}`
+    const parts = raw.split('/')
+    return raw.startsWith('@') && parts.length >= 2 ? `${parts[0]}/${parts[1]}` : parts[0]!
   }
+
+  const itemSubpathOf = (item: JointBatchDocItem, idx: number): string => {
+    const metaSub = item.requestMeta?.subpath ?? options.requestMeta?.[idx]?.subpath
+    if (metaSub) return metaSub
+    if (item.kind === 'contract') return item.contract.subpath
+    const raw = item.short.startsWith('@') ? item.short : `@molecule/${item.short}`
+    const parts = raw.split('/')
+    if (raw.startsWith('@') && parts.length > 2) return `./${parts.slice(2).join('/')}`
+    if (!raw.startsWith('@') && parts.length > 1) return `./${parts.slice(1).join('/')}`
+    return '.'
+  }
+
+  const itemMetaOf = (
+    item: JointBatchDocItem,
+    idx: number,
+  ): ContractRequestContinuationMeta | undefined => item.requestMeta ?? options.requestMeta?.[idx]
+
+  const footerReserveEstimate =
+    !options.omitBatchFooter && items.length > 1
+      ? Math.min(260, Math.max(120, Math.floor(maxChars * 0.28)))
+      : 96
+  const stripDuplicateTypesContinue = (rendered: string): string => {
+    if (options.omitBatchFooter || items.length <= 1) return rendered
+    return rendered.replace(
+      /(\bRemaining declarations \(\d+\):[^\n]*?)\.\s+Continue with (?:read_package_doc|mlcl docs)[^\n]*\.?$/,
+      '$1.',
+    )
+  }
+
+  const availForSlots = Math.max(200, maxChars - sepReserve - footerReserveEstimate)
+  // Order-independent max-min water-filling based on actual demand so tiny entries never hoard
+  // unused fair-floor room while larger siblings get clipped.
+  const itemDemands = items.map((item, idx) => {
+    const weight = Math.max(200, itemWeights[idx]!)
+    if (item.kind === 'contract') {
+      const floor =
+        estimateContractRequiredFloor(item.contract) +
+        (item.docSupplement?.estimatedChars !== undefined
+          ? Math.min(1_200, item.docSupplement.estimatedChars + 48)
+          : item.docSupplement
+            ? 600
+            : 0)
+      return Math.min(weight, Math.max(200, floor))
+    }
+    if (item.estimatedChars !== undefined) {
+      return Math.min(weight, Math.max(200, item.estimatedChars + 48))
+    }
+    return weight
+  })
+  const itemCaps = items.map((item) => item.maxChars ?? DOC_TRANSPORT_MAX_CHARS)
+  const fairShares = allocateFairBatchShares(
+    itemDemands,
+    itemCaps,
+    availForSlots,
+    items.length >= 2 ? 180 : 0,
+  )
+  const fairSlotFor = (idx: number): number => Math.max(160, fairShares[idx]!)
 
   // Pass 1: Render compact guaranteed fair floors for doc-only items, `view: "types"` items,
   // and contract docSupplements so exact unused characters flow immediately into the joint
@@ -5426,12 +6408,13 @@ export function renderJointDocBatch(
     if (item.kind === 'types') {
       const maxBody = item.maxChars
       const bodyCap = maxBody !== undefined ? Math.min(itemSlot, maxBody) : itemSlot
-      const rendered = item.renderToBudget(Math.max(400, bodyCap)).trimEnd()
+      const rawRendered = item.renderToBudget(Math.max(300, bodyCap)).trimEnd()
+      const rendered = stripDuplicateTypesContinue(rawRendered)
       const atMax = maxBody !== undefined && bodyCap >= maxBody
       const capped =
         !atMax &&
         (item.hasRemaining?.() === true ||
-          (item.estimatedChars !== undefined && item.estimatedChars > rendered.length) ||
+          (item.estimatedChars !== undefined && item.estimatedChars > rawRendered.length) ||
           rendered.includes('Remaining declarations ('))
       typesBodies.set(i, {
         body: rendered,
@@ -5509,12 +6492,82 @@ export function renderJointDocBatch(
   // passes, overflow drops, and clamps NEVER mutate the tracker before the final string is accepted.
   const contractBlocks = new Map<number, string>()
   const stagedByItemIdx = new Map<number, PendingContractDelivery[]>()
+  const contractContinuationEntriesByIdx = new Map<number, BatchContinuationEntry[]>()
   let omittedContractPackages: string[] = []
-  const omittedContractEntries: Array<{
-    packageName: string
-    subpath: string
-    symbols: readonly string[]
-  }> = []
+  let omittedContractPkgEntries: BatchContinuationEntry[] = []
+
+  const buildContractEntriesFromDetail = (
+    entry: ContractBatchEntryDetail,
+    contract: PackageContract,
+    meta: ContractRequestContinuationMeta | undefined,
+  ): BatchContinuationEntry[] => {
+    const outEntries: BatchContinuationEntry[] = []
+    const ver = meta?.version
+    const sub = meta?.subpath ?? entry.subpath
+    const view = meta?.view
+    const memberOwnerNames = new Set<string>()
+    if (entry.omittedMembersBySymbol && entry.omittedMembersBySymbol.length > 0) {
+      for (const { symbol, members } of entry.omittedMembersBySymbol) {
+        memberOwnerNames.add(symbol)
+        outEntries.push({
+          packageName: entry.packageName,
+          subpath: sub,
+          ...(ver ? { version: ver } : {}),
+          ...(view ? { view } : {}),
+          symbols: [symbol],
+          members,
+        })
+      }
+    }
+    const exportSet = contract.allExports.length > 0 ? new Set(contract.allExports) : null
+    const foreignRefNames = new Set(
+      contract.referencedTypes
+        .filter(
+          (r) =>
+            r.packageName !== contract.packageName ||
+            (r.subpath !== undefined && r.subpath !== contract.subpath),
+        )
+        .map((r) => r.name),
+    )
+    const verifiedTargets = [...new Set([...entry.omittedTypes, ...entry.omittedSymbols])].filter(
+      (name) =>
+        !memberOwnerNames.has(name) &&
+        (!exportSet || exportSet.has(name)) &&
+        !foreignRefNames.has(name),
+    )
+    if (verifiedTargets.length > 0) {
+      outEntries.push({
+        packageName: entry.packageName,
+        subpath: sub,
+        ...(ver ? { version: ver } : {}),
+        ...(view ? { view } : {}),
+        symbols: verifiedTargets,
+      })
+    } else if (
+      memberOwnerNames.size === 0 &&
+      (entry.truncated ||
+        (entry.omittedCompanionsCount ?? 0) > 0 ||
+        (entry.omittedGuaranteesCount ?? 0) > 0)
+    ) {
+      outEntries.push({
+        packageName: entry.packageName,
+        subpath: sub,
+        ...(ver ? { version: ver } : {}),
+        ...(view ? { view } : {}),
+        symbols: [],
+        includeBare: true,
+      })
+    }
+    return outEntries
+  }
+
+  const computeContractEntryCaps = (): Array<number | undefined> =>
+    contractIndices.map((idx) => {
+      const cItem = items[idx] as Extract<JointBatchDocItem, { kind: 'contract' }>
+      if (cItem.maxChars === undefined) return undefined
+      const suppLen = suppBodies.get(idx)?.body.length ?? 0
+      return suppLen > 0 ? Math.max(200, cItem.maxChars - suppLen - 7) : cItem.maxChars
+    })
 
   if (contractIndices.length > 0) {
     const supplementHasOverlappingQuickStart = (
@@ -5534,18 +6587,14 @@ export function renderJointDocBatch(
         ? { ...cItem.contract, example: undefined }
         : cItem.contract
     })
-    const contractEntryCaps = contractIndices.map((idx) => {
-      const cItem = items[idx] as Extract<JointBatchDocItem, { kind: 'contract' }>
-      if (cItem.maxChars === undefined) return undefined
-      const suppLen = suppBodies.get(idx)?.body.length ?? 0
-      return suppLen > 0 ? Math.max(200, cItem.maxChars - suppLen - 7) : cItem.maxChars
-    })
+    const contractEntryCaps = computeContractEntryCaps()
     const contractSepSavings = Math.max(0, contractIndices.length - 1) * SEP.length
     const contractBudget = Math.max(
       200,
-      maxChars - sepReserve - reservedNonContractChars + contractSepSavings - 80,
+      maxChars - sepReserve - reservedNonContractChars + contractSepSavings - footerReserveEstimate,
     )
     const contractAllowances = contractIndices.map((idx) => itemWeights[idx])
+    const contractRequestMeta = contractIndices.map((idx) => itemMetaOf(items[idx]!, idx))
     const pass2Delivery = options.delivery
       ? {
           tracker: options.delivery.tracker,
@@ -5568,20 +6617,22 @@ export function renderJointDocBatch(
         ? { entryMaxChars: contractEntryCaps }
         : {}),
       itemAllowances: contractAllowances,
+      ...(contractRequestMeta.some((m) => m !== undefined)
+        ? { requestMeta: contractRequestMeta }
+        : {}),
       omitBatchFooter: true,
     })
     omittedContractPackages = detailed.omittedPackages
+    omittedContractPkgEntries = detailed.omittedContinuationEntries ?? []
     for (let k = 0; k < detailed.entries.length; k++) {
       const origIdx = contractIndices[k]!
       const entry = detailed.entries[k]!
+      const cItem = items[origIdx] as Extract<JointBatchDocItem, { kind: 'contract' }>
+      const meta = itemMetaOf(cItem, origIdx)
       contractBlocks.set(origIdx, entry.text)
-      const omittedTargets = [...new Set([...entry.omittedSymbols, ...entry.omittedTypes])]
-      if (omittedTargets.length > 0) {
-        omittedContractEntries.push({
-          packageName: entry.packageName,
-          subpath: entry.subpath,
-          symbols: omittedTargets,
-        })
+      const contEntries = buildContractEntriesFromDetail(entry, cItem.contract, meta)
+      if (contEntries.length > 0) {
+        contractContinuationEntriesByIdx.set(origIdx, contEntries)
       }
     }
     if (detailed.pendingDeliveries) {
@@ -5622,21 +6673,196 @@ export function renderJointDocBatch(
     return { blocks, joined: blocks.map((b) => b.text).join(SEP) }
   }
 
-  const buildFooter = (extraOmittedPackages: readonly string[]): string => {
-    const allOmittedPkgs = [...new Set([...omittedContractPackages, ...extraOmittedPackages])]
+  const buildDroppedEntriesFor = (idx: number): BatchContinuationEntry[] => {
+    const item = items[idx]!
+    const meta = itemMetaOf(item, idx)
+    const pkgName = itemPackageNameOf(item)
+    const sub = itemSubpathOf(item, idx)
+    const view = meta?.view ?? (item.kind === 'types' ? 'types' : undefined)
+    if (item.kind === 'contract') {
+      const entriesOut: BatchContinuationEntry[] = []
+      const memberOwnerNames = new Set<string>()
+      for (const sym of item.contract.symbols) {
+        if (sym.selectedMembers && sym.selectedMembers.length > 0) {
+          memberOwnerNames.add(sym.name)
+          entriesOut.push({
+            packageName: pkgName,
+            subpath: sub,
+            ...(meta?.version ? { version: meta.version } : {}),
+            ...(view ? { view } : {}),
+            symbols: [sym.name],
+            members: sym.selectedMembers.map((m) => m.name),
+          })
+        }
+      }
+      const reqSyms = item.contract.symbols
+        .filter((s) => Boolean(s.requested) && !memberOwnerNames.has(s.name))
+        .map((s) => s.name)
+      const fallbackSyms =
+        reqSyms.length > 0
+          ? reqSyms
+          : [...(meta?.symbols ?? [])].filter((s) => !memberOwnerNames.has(s))
+      if (fallbackSyms.length > 0 || entriesOut.length === 0) {
+        entriesOut.push({
+          packageName: pkgName,
+          subpath: sub,
+          ...(meta?.version ? { version: meta.version } : {}),
+          ...(view ? { view } : {}),
+          ...(meta?.sections?.length ? { sections: meta.sections } : {}),
+          ...(meta?.search?.length ? { search: meta.search } : {}),
+          symbols: fallbackSyms,
+          includeBare:
+            fallbackSyms.length === 0 && !meta?.sections?.length && !meta?.search?.length,
+        })
+      }
+      return entriesOut
+    }
+    const reqSyms = meta?.symbols ? [...meta.symbols] : []
+    return [
+      {
+        packageName: pkgName,
+        subpath: sub,
+        ...(meta?.version ? { version: meta.version } : {}),
+        ...(view ? { view } : {}),
+        ...(meta?.members?.length ? { members: meta.members } : {}),
+        ...(meta?.sections?.length ? { sections: meta.sections } : {}),
+        ...(meta?.search?.length ? { search: meta.search } : {}),
+        symbols: reqSyms,
+        includeBare:
+          reqSyms.length === 0 &&
+          !meta?.members?.length &&
+          !meta?.sections?.length &&
+          !meta?.search?.length,
+      },
+    ]
+  }
+
+  const buildJointCursorToken = (): string => {
+    if (options.fallbackCursor) return options.fallbackCursor
+    const labels = items.map(itemLabelOf)
+    const vers = items.map((item, idx) =>
+      item.kind === 'contract'
+        ? (item.contract.version ?? '')
+        : (itemMetaOf(item, idx)?.version ?? ''),
+    )
+    const selSig = fingerprintContractBlock(
+      JSON.stringify(
+        items.map((item, idx) => ({
+          k: item.kind,
+          l: itemLabelOf(item),
+          m: itemMetaOf(item, idx) ?? {},
+        })),
+      ),
+    )
+    return encodeDocContinuationCursor({
+      v: 1,
+      pkg: compactCursorPkgKey(labels),
+      ver: compactCursorVerKey(vers),
+      digest: fingerprintContractBlock(labels.join(',')).slice(0, 8),
+      view: 'contract',
+      selHash: selSig.slice(0, 8),
+      offset: Math.max(1, labels.join(',').length),
+      pageSize: maxChars,
+    })
+  }
+
+  const buildFooter = (
+    extraOmittedIndices: readonly number[],
+    preferCursorOnly = false,
+  ): { text: string; usedCursor: boolean } => {
+    const extraOmittedNames = extraOmittedIndices.map((idx) => itemLabelOf(items[idx]!))
+    const allOmittedPkgs = [...new Set([...omittedContractPackages, ...extraOmittedNames])]
     const lines: string[] = []
+    let usedCursor = false
     if (allOmittedPkgs.length > 0) {
       lines.push(`Omitted packages (budget ${maxChars} chars): ${allOmittedPkgs.join(', ')}.`)
     }
     if (!options.omitBatchFooter) {
-      const cont = batchContinuationCall(omittedContractEntries, allOmittedPkgs, toolStyle)
-      if (cont) lines.push(`Continue with ${cont}`)
+      const droppedSet = new Set(extraOmittedIndices)
+      const continuationEntries: BatchContinuationEntry[] = []
+      for (const idx of contractIndices) {
+        if (droppedSet.has(idx)) continue
+        const entriesForIdx = contractContinuationEntriesByIdx.get(idx)
+        if (entriesForIdx?.length) continuationEntries.push(...entriesForIdx)
+      }
+      for (const [idx, t] of typesBodies) {
+        if (!t.capped || droppedSet.has(idx)) continue
+        const item = items[idx] as Extract<JointBatchDocItem, { kind: 'types' }>
+        const meta = itemMetaOf(item, idx)
+        const remSyms = item.remainingSymbols?.() ?? []
+        continuationEntries.push({
+          packageName: itemPackageNameOf(item),
+          subpath: itemSubpathOf(item, idx),
+          ...(meta?.version ? { version: meta.version } : {}),
+          view: meta?.view ?? 'types',
+          symbols: remSyms,
+          includeBare: remSyms.length === 0,
+        })
+      }
+      for (const [idx, d] of docBodies) {
+        if (!d.capped || droppedSet.has(idx)) continue
+        const item = items[idx] as Extract<JointBatchDocItem, { kind: 'doc' }>
+        const meta = itemMetaOf(item, idx)
+        continuationEntries.push({
+          packageName: itemPackageNameOf(item),
+          subpath: itemSubpathOf(item, idx),
+          ...(meta?.version ? { version: meta.version } : {}),
+          ...(meta?.view ? { view: meta.view } : {}),
+          ...(meta?.sections?.length ? { sections: meta.sections } : {}),
+          ...(meta?.search?.length ? { search: meta.search } : {}),
+          symbols: [],
+          includeBare: !meta?.sections?.length && !meta?.search?.length,
+        })
+      }
+      for (const [idx, s] of suppBodies) {
+        if (!s.capped || droppedSet.has(idx)) continue
+        const item = items[idx] as Extract<JointBatchDocItem, { kind: 'contract' }>
+        const meta = itemMetaOf(item, idx)
+        const alreadyListed = continuationEntries.some(
+          (e) =>
+            e.packageName === item.contract.packageName &&
+            e.subpath === (meta?.subpath ?? item.contract.subpath),
+        )
+        if (!alreadyListed) {
+          continuationEntries.push({
+            packageName: item.contract.packageName,
+            subpath: meta?.subpath ?? item.contract.subpath,
+            ...(meta?.version ? { version: meta.version } : {}),
+            ...(meta?.sections?.length ? { sections: meta.sections } : {}),
+            ...(meta?.search?.length ? { search: meta.search } : {}),
+            symbols: [],
+            includeBare: !meta?.sections?.length && !meta?.search?.length,
+          })
+        }
+      }
+      const omittedPkgEntries: Array<string | BatchContinuationEntry> = [
+        ...(omittedContractPkgEntries.length > 0
+          ? omittedContractPkgEntries
+          : omittedContractPackages),
+        ...extraOmittedIndices.flatMap((idx) => buildDroppedEntriesFor(idx)),
+      ]
+      const hasAnythingToContinue = continuationEntries.length > 0 || omittedPkgEntries.length > 0
+      if (hasAnythingToContinue) {
+        if (preferCursorOnly) {
+          usedCursor = true
+          lines.push(
+            `Continue with ${formatCursorContinuation(
+              buildJointCursorToken(),
+              toolStyle,
+              items.map(itemLabelOf),
+            )}`,
+          )
+        } else {
+          const cont = batchContinuationCall(continuationEntries, omittedPkgEntries, toolStyle)
+          if (cont) lines.push(`Continue with ${cont}`)
+        }
+      }
     }
-    return lines.join('\n')
+    return { text: lines.join('\n'), usedCursor }
   }
 
   const initialFooter = buildFooter([])
-  const initialFooterReserve = initialFooter ? initialFooter.length + 2 : 0
+  const initialFooterReserve = initialFooter.text ? initialFooter.text.length + 2 : 0
   let current = assembleBody()
   let surplus = maxChars - current.joined.length - initialFooterReserve
 
@@ -5672,7 +6898,7 @@ export function renderJointDocBatch(
           typesBodies.set(target.idx, { ...prev, capped: false })
           continue
         }
-        const nextBody = item.renderToBudget(nextBudget).trimEnd()
+        const nextBody = stripDuplicateTypesContinue(item.renderToBudget(nextBudget).trimEnd())
         const delta = nextBody.length - prev.body.length
         if (delta > 0 && delta <= surplus) {
           const atMax = prev.maxBody !== undefined && nextBudget >= prev.maxBody
@@ -5789,9 +7015,19 @@ export function renderJointDocBatch(
           prev.maxBody !== undefined
             ? Math.min(prev.maxBody, Math.max(prev.body.length + 320, 1_200))
             : Math.min(maxChars, Math.max(prev.body.length + 320, 1_200))
-        const dedupedBody = item.renderToBudget(settledBudget, sharedLedger).trimEnd()
-        if (dedupedBody.length <= prev.body.length + 120) {
-          typesBodies.set(i, { ...prev, body: dedupedBody })
+        const dedupedBody = stripDuplicateTypesContinue(
+          item.renderToBudget(settledBudget, sharedLedger).trimEnd(),
+        )
+        const withinItemCap = prev.maxBody === undefined || dedupedBody.length <= prev.maxBody
+        if (withinItemCap && dedupedBody.length <= prev.body.length + 120) {
+          const atMax = prev.maxBody !== undefined && settledBudget >= prev.maxBody
+          typesBodies.set(i, {
+            ...prev,
+            body: dedupedBody,
+            capped:
+              !atMax &&
+              (item.hasRemaining?.() === true || dedupedBody.includes('Remaining declarations (')),
+          })
         }
       } else if (item.kind === 'contract') {
         const prevBlock = contractBlocks.get(i)
@@ -5817,16 +7053,42 @@ export function renderJointDocBatch(
                 : {}),
             }
           : undefined
+        const entryCapForPass =
+          item.maxChars !== undefined
+            ? suppText
+              ? Math.max(200, item.maxChars - suppText.length - 7)
+              : item.maxChars
+            : undefined
+        const dedupedBudget =
+          entryCapForPass !== undefined
+            ? Math.min(entryCapForPass, Math.max(200, prevBlock.length))
+            : Math.max(200, prevBlock.length)
         const dedupedContract = renderPackageContractsBatchDetailed([contractForPass], {
           ...options,
           ...(finalPassDelivery ? { delivery: finalPassDelivery } : {}),
-          maxChars: Math.max(200, prevBlock.length),
+          maxChars: dedupedBudget,
+          ...(entryCapForPass !== undefined ? { entryMaxChars: [entryCapForPass] } : {}),
           omitBatchFooter: true,
           batchLedger: sharedLedger,
         })
-        const nextText = dedupedContract.entries[0]?.text
-        if (nextText !== undefined && nextText.length <= prevBlock.length + 120) {
+        const nextEntry = dedupedContract.entries[0]
+        const nextText = nextEntry?.text
+        const withinItemCap =
+          entryCapForPass === undefined || (nextText?.length ?? Infinity) <= entryCapForPass
+        if (
+          nextEntry &&
+          nextText !== undefined &&
+          withinItemCap &&
+          nextText.length <= prevBlock.length + 120
+        ) {
           contractBlocks.set(i, nextText)
+          const meta = itemMetaOf(item, i)
+          const updatedEntries = buildContractEntriesFromDetail(nextEntry, item.contract, meta)
+          if (updatedEntries.length > 0) {
+            contractContinuationEntriesByIdx.set(i, updatedEntries)
+          } else {
+            contractContinuationEntriesByIdx.delete(i)
+          }
           if (dedupedContract.pendingDeliveries) {
             stagedByItemIdx.set(i, dedupedContract.pendingDeliveries)
           }
@@ -5840,7 +7102,8 @@ export function renderJointDocBatch(
     outputText: string,
     keptIndices: ReadonlySet<number>,
     clamped = false,
-  ): string => {
+    usedCursorFallback = false,
+  ): DetailedJointBatchResult => {
     if (options.delivery) {
       const surviving: PendingContractDelivery[] = []
       for (const idx of keptIndices) {
@@ -5849,7 +7112,18 @@ export function renderJointDocBatch(
             clamped
               ? {
                   ...item,
-                  delivered: { ...item.delivered, complete: false, truncated: true },
+                  delivered: {
+                    ...item.delivered,
+                    complete: false,
+                    truncated: true,
+                    emittedWiring: false,
+                    emittedTopics: false,
+                    emittedCompanionsDigest: undefined,
+                    emittedBehaviorDigest: undefined,
+                    emittedExampleDigest: undefined,
+                    emittedSymbols: [],
+                    emittedTypes: [],
+                  },
                 }
               : item,
           )
@@ -5861,47 +7135,179 @@ export function renderJointDocBatch(
         commitStagedDeliveries(options.delivery.tracker, surviving)
       }
     }
-    return outputText
+    return {
+      fullText: outputText,
+      ...(usedCursorFallback ? { usedCursorFallback: true } : {}),
+    }
   }
 
   const allCurrentIndices = new Set(current.blocks.map((b) => b.idx))
   const footer = buildFooter([])
-  const full = withFooter(current.joined, footer)
-  if (full.length <= maxChars) return finalizeJointOutput(full, allCurrentIndices)
+  const full = withFooter(current.joined, footer.text)
+  if (full.length <= maxChars)
+    return finalizeJointOutput(full, allCurrentIndices, false, footer.usedCursor)
 
-  // If only the optional continuation footer pushed slightly over, keep the omission line or trim
-  // cleanly without slicing mid-declaration.
+  // If the grouped continuation footer pushed slightly over, try shrinking contract blocks once
+  // to make room for the complete consolidated grouped next request, then fall back to a valid
+  // continuation cursor when the complete grouped request cannot fit.
   if (current.joined.length <= maxChars) {
-    const omitOnly =
-      omittedContractPackages.length > 0
-        ? `Omitted packages (budget ${maxChars} chars): ${omittedContractPackages.join(', ')}.`
-        : ''
-    const cand = withFooter(current.joined, omitOnly)
-    if (cand.length <= maxChars) return finalizeJointOutput(cand, allCurrentIndices)
-    return finalizeJointOutput(current.joined, allCurrentIndices)
+    if (footer.text && contractIndices.length > 0 && !options.omitBatchFooter) {
+      const overflow = full.length - maxChars
+      const currentContractsChars = contractIndices.reduce(
+        (sum, idx) => sum + (contractBlocks.get(idx)?.length ?? 0),
+        0,
+      )
+      const reducedBudget = currentContractsChars - overflow - 24
+      if (reducedBudget >= 200 * contractIndices.length) {
+        const contractContracts = contractIndices.map((idx) => {
+          const cItem = items[idx] as Extract<JointBatchDocItem, { kind: 'contract' }>
+          return cItem.contract
+        })
+        const contractEntryCaps = computeContractEntryCaps()
+        const contractAllowances = contractIndices.map((idx) => itemWeights[idx])
+        const contractRequestMeta = contractIndices.map((idx) => itemMetaOf(items[idx]!, idx))
+        const retryDelivery = options.delivery
+          ? {
+              tracker: options.delivery.tracker,
+              context: options.delivery.context,
+              stageOnly: true,
+              ...(options.delivery.selectorsByIndex
+                ? {
+                    selectorsByIndex: contractIndices.map(
+                      (idx) => options.delivery!.selectorsByIndex![idx],
+                    ),
+                  }
+                : {}),
+            }
+          : undefined
+        const retried = renderPackageContractsBatchDetailed(contractContracts, {
+          ...options,
+          delivery: retryDelivery,
+          maxChars: reducedBudget,
+          ...(contractEntryCaps.some((c) => c !== undefined)
+            ? { entryMaxChars: contractEntryCaps }
+            : {}),
+          itemAllowances: contractAllowances,
+          ...(contractRequestMeta.some((m) => m !== undefined)
+            ? { requestMeta: contractRequestMeta }
+            : {}),
+          omitBatchFooter: true,
+        })
+        const savedBlocks = new Map(contractBlocks)
+        const savedStaged = new Map(stagedByItemIdx)
+        const savedContEntries = new Map(contractContinuationEntriesByIdx)
+        const savedOmittedPkgs = [...omittedContractPackages]
+        const savedOmittedPkgEntries = [...omittedContractPkgEntries]
+        omittedContractPackages = retried.omittedPackages
+        omittedContractPkgEntries = retried.omittedContinuationEntries ?? []
+        contractContinuationEntriesByIdx.clear()
+        for (let k = 0; k < retried.entries.length; k++) {
+          const origIdx = contractIndices[k]!
+          const entry = retried.entries[k]!
+          const cItem = items[origIdx] as Extract<JointBatchDocItem, { kind: 'contract' }>
+          const meta = itemMetaOf(cItem, origIdx)
+          contractBlocks.set(origIdx, entry.text)
+          const updatedEntries = buildContractEntriesFromDetail(entry, cItem.contract, meta)
+          if (updatedEntries.length > 0) {
+            contractContinuationEntriesByIdx.set(origIdx, updatedEntries)
+          }
+        }
+        const retryAssembled = assembleBody()
+        const retryFooter = buildFooter([])
+        const retryFull = withFooter(retryAssembled.joined, retryFooter.text)
+        if (retryFull.length <= maxChars) {
+          if (retried.pendingDeliveries) {
+            for (const origIdx of contractIndices) stagedByItemIdx.delete(origIdx)
+            for (const pending of retried.pendingDeliveries) {
+              const matchK = contractContracts.indexOf(pending.contract)
+              const origIdx = matchK >= 0 ? contractIndices[matchK] : undefined
+              if (origIdx !== undefined) {
+                const list = stagedByItemIdx.get(origIdx) ?? []
+                list.push(pending)
+                stagedByItemIdx.set(origIdx, list)
+              }
+            }
+          }
+          return finalizeJointOutput(
+            retryFull,
+            new Set(retryAssembled.blocks.map((b) => b.idx)),
+            false,
+            retryFooter.usedCursor,
+          )
+        }
+        contractBlocks.clear()
+        for (const [k, v] of savedBlocks) contractBlocks.set(k, v)
+        stagedByItemIdx.clear()
+        for (const [k, v] of savedStaged) stagedByItemIdx.set(k, v)
+        contractContinuationEntriesByIdx.clear()
+        for (const [k, v] of savedContEntries) contractContinuationEntriesByIdx.set(k, v)
+        omittedContractPackages = savedOmittedPkgs
+        omittedContractPkgEntries = savedOmittedPkgEntries
+      }
+    }
+    const cursorFooter = buildFooter([], true)
+    if (cursorFooter.text) {
+      const cursorCand = withFooter(current.joined, cursorFooter.text)
+      if (cursorCand.length <= maxChars) {
+        return finalizeJointOutput(cursorCand, allCurrentIndices, false, cursorFooter.usedCursor)
+      }
+    }
+    if (!cursorFooter.text) {
+      const omitOnly =
+        omittedContractPackages.length > 0
+          ? `Omitted packages (budget ${maxChars} chars): ${omittedContractPackages.join(', ')}.`
+          : ''
+      const cand = withFooter(current.joined, omitOnly)
+      if (cand.length <= maxChars) return finalizeJointOutput(cand, allCurrentIndices)
+      return finalizeJointOutput(current.joined, allCurrentIndices)
+    }
   }
 
-  // Tight budget overflow: drop trailing entries cleanly first, then clamp at clean block boundary.
+  // Tight budget overflow: drop trailing entries cleanly first, preferring complete grouped next
+  // request, then valid continuation cursor when grouped request cannot fit, then omission-only line.
   const keptBlocks = [...current.blocks]
-  const droppedNames: string[] = []
+  const droppedIndices: number[] = []
   while (keptBlocks.length > 1) {
     const removed = keptBlocks.pop()!
-    droppedNames.unshift(itemLabelOf(items[removed.idx]!))
+    droppedIndices.unshift(removed.idx)
     const keptIdxSet = new Set(keptBlocks.map((b) => b.idx))
-    const dropFooter = buildFooter(droppedNames)
-    const candidate = withFooter(keptBlocks.map((b) => b.text).join(SEP), dropFooter)
-    if (candidate.length <= maxChars) return finalizeJointOutput(candidate, keptIdxSet)
+    const dropFooter = buildFooter(droppedIndices)
+    const candidate = withFooter(keptBlocks.map((b) => b.text).join(SEP), dropFooter.text)
+    if (candidate.length <= maxChars) {
+      return finalizeJointOutput(candidate, keptIdxSet, false, dropFooter.usedCursor)
+    }
+    const cursorFooter = buildFooter(droppedIndices, true)
+    if (cursorFooter.text) {
+      const cursorCand = withFooter(keptBlocks.map((b) => b.text).join(SEP), cursorFooter.text)
+      if (cursorCand.length <= maxChars) {
+        return finalizeJointOutput(cursorCand, keptIdxSet, false, cursorFooter.usedCursor)
+      }
+    }
+    const droppedNames = droppedIndices.map((idx) => itemLabelOf(items[idx]!))
     const omitOnly = `Omitted packages (budget ${maxChars} chars): ${[...new Set([...omittedContractPackages, ...droppedNames])].join(', ')}.`
     const compactCand = withFooter(keptBlocks.map((b) => b.text).join(SEP), omitOnly)
     if (compactCand.length <= maxChars) return finalizeJointOutput(compactCand, keptIdxSet)
   }
 
+  const droppedNames = droppedIndices.map((idx) => itemLabelOf(items[idx]!))
   const finalOmit =
     droppedNames.length > 0 || omittedContractPackages.length > 0
       ? `Omitted packages (budget ${maxChars} chars): ${[...new Set([...omittedContractPackages, ...droppedNames])].join(', ')}.`
       : ''
+  const cursorLine = !options.omitBatchFooter
+    ? `Continue with ${formatCursorContinuation(buildJointCursorToken(), toolStyle, items.map(itemLabelOf))}`
+    : ''
+  const combinedFinalFooter = [finalOmit, cursorLine].filter(Boolean).join('\n')
   const firstText = keptBlocks[0]?.text ?? ''
   const firstIdxSet = new Set(keptBlocks.map((b) => b.idx))
+  if (combinedFinalFooter && maxChars - combinedFinalFooter.length - 2 >= 60) {
+    return finalizeJointOutput(
+      `${clampTextToBudget(firstText, maxChars - combinedFinalFooter.length - 2)}\n\n${combinedFinalFooter}`,
+      firstIdxSet,
+      true,
+      Boolean(cursorLine),
+    )
+  }
   if (finalOmit) {
     const avail = maxChars - finalOmit.length - 2
     if (avail >= 60) {
@@ -5918,6 +7324,16 @@ export function renderJointDocBatch(
     )
   }
   return finalizeJointOutput(clampTextToBudget(firstText, maxChars), firstIdxSet, true)
+}
+
+/**
+ * Canonical joint batch renderer returning the final rendered text.
+ */
+export function renderJointDocBatch(
+  items: readonly JointBatchDocItem[],
+  options: RenderContractOptions = {},
+): string {
+  return renderJointDocBatchDetailed(items, options).fullText
 }
 
 /**

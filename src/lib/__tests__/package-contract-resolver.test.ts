@@ -40,6 +40,7 @@ import {
   findClosestSymbols,
   normalizePackageDocRequests,
   type PackageContract,
+  PackageContractDeliveryTracker,
   rankMissingSymbolCandidates,
   resolveDocBatchBudgets,
   resolveReadPackageDocRawInputs,
@@ -48,6 +49,7 @@ import {
   renderJointDocBatch,
   renderPackageContract,
   renderPackageContractsBatch,
+  renderPackageContractsBatchDetailed,
 } from '../package-contract-renderer.js'
 import {
   clearPackageContractCache,
@@ -4432,5 +4434,124 @@ describe('package contract resolver & renderer', () => {
     expect(rendered).toContain('compileDigest:')
     expect(rendered).toContain('minWords: 40')
     expect(rendered).not.toContain('\u2014')
+  })
+
+  it('W40-07: handles cyclic types, explicit members omission continuation, mismatched versions, repeated package subpaths, and never marks omitted or clamped symbols as seen', () => {
+    const ws = makeWorkspace()
+
+    // 1. Cyclic types + generic alias + overloads under constrained batch.
+    installFixturePkg(ws, '@acme/graph-cycle', {
+      'package.json': JSON.stringify({
+        name: '@acme/graph-cycle',
+        version: '1.3.0',
+        exports: {
+          '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+          './extra': { types: './dist/extra.d.ts', import: './dist/extra.js' },
+        },
+      }),
+      'dist/index.d.ts': [
+        'export type CycleResult<T> = { ok: true; value: T } | { ok: false; error: string };',
+        'export interface GraphNode { id: string; parent?: GraphNode; edges: GraphEdge[]; }',
+        'export interface GraphEdge { from: GraphNode; to: GraphNode; weight: number; }',
+        'export declare function walkGraph(root: GraphNode): CycleResult<GraphNode[]>;',
+        'export declare function walkGraph(root: GraphNode, maxDepth: number): CycleResult<GraphNode[]>;',
+        'export declare function extraGraphHelper(n: number): number;',
+      ].join('\n'),
+      'dist/extra.d.ts': [
+        'export interface ExtraNodeMeta { label: string; depth: number; }',
+        'export declare function annotateNode(id: string, meta: ExtraNodeMeta): string;',
+        'export declare function extraUtilA(): void;',
+        'export declare function extraUtilB(): void;',
+      ].join('\n'),
+    })
+
+    // 2. Explicit members omission + mismatched request-local version.
+    installFixturePkg(ws, '@acme/widget-members', {
+      'package.json': JSON.stringify({
+        name: '@acme/widget-members',
+        version: '2.4.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        'export interface WidgetApi {',
+        '  render: (target: string, options: { width: number; height: number; padding: number }) => string;',
+        '  measure: (target: string, options: { includeMargin: boolean; dpr: number }) => { w: number; h: number };',
+        '  destroy: (target: string, options: { keepDom: boolean; flush: boolean }) => void;',
+        '  reset: (target: string, options: { clearCache: boolean; notify: boolean }) => void;',
+        '}',
+      ].join('\n'),
+    })
+
+    const cGraphRoot = resolvePackageContract({ name: '@acme/graph-cycle' }, { fromDir: ws })
+    const cGraphExtra = resolvePackageContract(
+      { name: '@acme/graph-cycle', subpath: './extra' },
+      { fromDir: ws },
+    )
+    const cWidget = resolvePackageContract(
+      {
+        name: '@acme/widget-members',
+        symbols: ['WidgetApi'],
+        members: ['render', 'measure', 'destroy', 'reset'],
+      },
+      { fromDir: ws },
+    )
+
+    // Render cyclic + repeated subpath + explicit members under a tight cap where some members/siblings omit.
+    const detailed = renderPackageContractsBatchDetailed([cGraphRoot, cGraphExtra, cWidget], {
+      maxChars: 960,
+      toolStyle: 'mcp',
+      requestMeta: [
+        { version: '1.3.0', subpath: '.', view: 'contract' },
+        { version: '1.3.0', subpath: './extra', view: 'contract' },
+        {
+          version: '2.4.0',
+          subpath: '.',
+          view: 'contract',
+          members: ['render', 'measure', 'destroy', 'reset'],
+        },
+      ],
+    })
+    expect(detailed.fullText.length).toBeLessThanOrEqual(960)
+    expect(detailed.fullText).not.toContain('\u2014')
+    // Cyclic graph terminates cleanly and keeps generic alias / overloads.
+    expect(detailed.fullText).toContain('walkGraph')
+    const contLine = detailed.trailingLines.find((l) => l.startsWith('Continue with '))
+    expect(contLine).toBeDefined()
+    // Continuation must preserve request-local version and explicit subpath, and NEVER emit broken `"WidgetApi.reset"` as a symbol!
+    expect(contLine).not.toContain('WidgetApi.')
+    expect(contLine).toContain('version: "1.3.0"')
+    if (contLine!.includes('@acme/widget-members')) {
+      expect(contLine).toContain('version: "2.4.0"')
+      expect(contLine).toContain('members: [')
+    }
+    if (contLine!.includes('./extra')) {
+      expect(contLine).toContain('subpath: "./extra"')
+    }
+
+    // 3. Delivery tracker NEVER marks omitted or clamped symbols/types as seen!
+    const tracker = new PackageContractDeliveryTracker()
+    const ctx = { contextEpoch: 1, contextRetained: true }
+    const tightTracked = renderPackageContractsBatchDetailed([cGraphRoot], {
+      maxChars: 350,
+      delivery: {
+        tracker,
+        context: ctx,
+        selectorsByIndex: [{ view: 'contract' }],
+      },
+    })
+    expect(tightTracked.fullText.length).toBeLessThanOrEqual(350)
+    // Repeating at full budget MUST deliver full declarations (never "Already delivered unchanged" or "Already in context").
+    const fullAfterClamp = renderPackageContractsBatchDetailed([cGraphRoot], {
+      maxChars: 10_000,
+      delivery: {
+        tracker,
+        context: ctx,
+        selectorsByIndex: [{ view: 'contract' }],
+      },
+    })
+    expect(fullAfterClamp.fullText).not.toContain('Already delivered unchanged')
+    expect(fullAfterClamp.fullText).toContain('interface GraphNode')
+    expect(fullAfterClamp.fullText).toContain('interface GraphEdge')
+    expect(fullAfterClamp.fullText).toContain('type CycleResult')
   })
 })

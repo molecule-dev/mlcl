@@ -340,13 +340,18 @@ export function resolveDocBatchBudgets(
     500,
     Math.min(defaults.softBatch ?? defaults.defaultBatch ?? DOC_TRANSPORT_MAX_CHARS, hardBatch),
   )
-  const itemAllowances = requests.map((req) => {
+  const itemAllowances = requests.map((req, idx) => {
     const itemCap = clampExplicitDocMaxChars(req.maxChars, hardSingle)
     const natural = computeNaturalDocItemAllowance(req, {
       prospective: defaults.prospective,
       hardSingle,
     })
-    return itemCap !== undefined ? Math.min(itemCap, natural) : natural
+    const ceiling = itemCap !== undefined ? Math.min(itemCap, natural) : natural
+    const rawFloor = req.requiredFloor ?? defaults.requiredFloors?.[idx]
+    if (rawFloor !== undefined && Number.isFinite(rawFloor) && rawFloor > 0) {
+      return Math.max(240, Math.min(ceiling, Math.floor(rawFloor)))
+    }
+    return ceiling
   })
   const clampedOuter = clampExplicitDocMaxChars(outerMaxChars, hardBatch)
   let totalBudget = clampedOuter !== undefined ? clampedOuter : softBatch

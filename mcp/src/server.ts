@@ -50,6 +50,7 @@ import {
 import { CLI_TIMEOUT_DEFAULT_MS, type CliCommand, cliCommand, forgetCli } from './cli-command.js'
 import {
   docCursorSchema,
+  docMaxCharsSchema,
   docMembersSchema,
   docOptionalSearchSchema,
   docPageSchema,
@@ -106,10 +107,15 @@ import {
   validateDocPageRequest,
 } from './package-contract.js'
 import {
+  compactCursorPkgKey,
+  compactCursorVerKey,
+  type ContractRequestContinuationMeta,
   estimateContractRequiredFloor,
   type JointBatchDocItem,
   renderJointDocBatch,
+  renderJointDocBatchDetailed,
   renderPackageContractsBatch,
+  renderPackageContractsBatchDetailed,
 } from './package-contract-renderer.js'
 import {
   clearPackageContractCache,
@@ -2928,7 +2934,7 @@ server.registerTool(
       section: docSectionSchema.optional(),
       sections: docSectionsSchema.optional(),
       packages: localDocPackagesBatchSchema.optional(),
-      max_chars: localDocPositiveInt.optional(),
+      max_chars: docMaxCharsSchema.optional(),
       page: docPageSchema.optional(),
       cursor: docCursorSchema.optional(),
       refresh: docRefreshSchema.optional(),
@@ -2986,7 +2992,7 @@ server.registerTool(
       // repeated `(package, subpath)` entries and preserving accompanying `sections`/`search`.
       const normalized = normalizePackageDocRequests(rawInputs, { defaultScope: '@molecule' })
 
-      const cursorPkgKey = normalized.map((r) => r.importPath).join(',')
+      const cursorPkgKey = compactCursorPkgKey(normalized.map((r) => r.importPath))
       const cursorViewKey = view ?? (normalized[0]?.includeContract ? 'contract' : 'doc')
       const cursorSelHash = fingerprintContractBlock(
         JSON.stringify(
@@ -3000,11 +3006,12 @@ server.registerTool(
             q: r.search,
           })),
         ),
-      )
+      ).slice(0, 12)
 
       interface StagedMcpRender {
         text: string
         staged?: PendingContractDelivery[]
+        usedCursorFallback?: boolean
       }
 
       const finalizeMcpDocResponse = (
@@ -3013,6 +3020,7 @@ server.registerTool(
         rerender?: (textBudget: number) => string | StagedMcpRender,
         meta?: { ver?: string; digest?: string },
         trackerToCommit?: McpContractDeliveryTrackerLike,
+        renderFullForCursor?: () => string | StagedMcpRender,
       ): { isError?: boolean; content: Array<{ type: 'text'; text: string }> } => {
         const unwrap = (val: string | StagedMcpRender): StagedMcpRender =>
           typeof val === 'string' ? { text: val } : val
@@ -3057,11 +3065,22 @@ server.registerTool(
           })
         }
 
+        const paginateFullSource = (): {
+          isError?: boolean
+          content: Array<{ type: 'text'; text: string }>
+        } => {
+          if (renderFullForCursor) {
+            const fullRender = unwrap(renderFullForCursor())
+            return paginateWithinByteCap(fullRender.text, fullRender.staged)
+          }
+          return paginateWithinByteCap(rawText, initialRender.staged)
+        }
+
         const serializedBytes = measureUtf8(rawText)
         const hitTransportCeiling =
           budgetInfo.explicitTotal === undefined && serializedBytes > DOC_TRANSPORT_SERIALIZED_BYTES
-        if (cursor !== undefined || hitTransportCeiling) {
-          return paginateWithinByteCap(rawText, initialRender.staged)
+        if (cursor !== undefined || hitTransportCeiling || initialRender.usedCursorFallback) {
+          return paginateFullSource()
         }
         if (serializedBytes <= budgetInfo.serializedCap) {
           commitMcpStagedDeliveries(trackerToCommit, initialRender.staged)
@@ -3077,8 +3096,14 @@ server.registerTool(
             const nextBudget = Math.max(80, cur.text.length - charOverflow - (pass > 0 ? 8 : 0))
             if (nextBudget < 200) break
             const next = unwrap(rerender(nextBudget))
+            if (next.usedCursorFallback) {
+              return paginateFullSource()
+            }
             if (next.text.length >= cur.text.length) break
             cur = next
+          }
+          if (cur.usedCursorFallback) {
+            return paginateFullSource()
           }
           if (measureUtf8(cur.text) <= budgetInfo.serializedCap) {
             commitMcpStagedDeliveries(trackerToCommit, cur.staged)
@@ -3088,7 +3113,7 @@ server.registerTool(
         // When serialized UTF-8 byte limits still cut the response (for example multi-byte Unicode
         // content), emit a lossless continuation cursor from the exact delivered substring instead
         // of silently dropping the remainder. Never commit truncated deliveries as complete.
-        return paginateWithinByteCap(rawText, initialRender.staged)
+        return paginateFullSource()
       }
 
       interface PreparedEntry {
@@ -3173,6 +3198,24 @@ server.registerTool(
         | undefined =>
         deliveryOption ? { ...deliveryOption, stageOnly: true, stagedOut } : undefined
 
+      const requestMetaFor = (
+        req: NormalizedPackageDocRequest,
+      ): ContractRequestContinuationMeta => ({
+        subpath: req.subpath,
+        ...(req.version ? { version: req.version } : {}),
+        ...(req.typesView
+          ? { view: 'types' as const }
+          : req.fullView
+            ? { view: 'full' as const }
+            : !req.includeContract
+              ? { view: 'doc' as const }
+              : {}),
+        ...(req.symbols?.length ? { symbols: req.symbols } : {}),
+        ...(req.members?.length ? { members: req.members } : {}),
+        ...(req.sections.length ? { sections: req.sections } : {}),
+        ...(req.search.length ? { search: req.search } : {}),
+      })
+
       // 1. Pure installed / local-overlay contract path (scalar OR multi-package batch):
       //    separate content budget (`totalBudget`) from final serialized ceiling (`serializedCap`).
       const allPureInstalledContracts = prepared.every(
@@ -3190,6 +3233,7 @@ server.registerTool(
         const requiredFloors = prepared.map(
           (item) => (item.contractRes as { kind: 'contract'; requiredFloor: number }).requiredFloor,
         )
+        const requestMeta = prepared.map(({ req }) => requestMetaFor(req))
         const budgetInfo = resolveMcpDocBudgets(normalized, maxChars, {
           defaultSingle: CONTRACT_SINGLE_MAX_CHARS,
           defaultBatch: CONTRACT_BATCH_MAX_CHARS,
@@ -3200,26 +3244,47 @@ server.registerTool(
         const renderContracts = (budget: number): StagedMcpRender => {
           const staged: PendingContractDelivery[] = []
           const stagedDelivery = stagedDeliveryForAttempt(staged)
-          const rendered = renderPackageContractsBatch(contracts, {
+          const detailed = renderPackageContractsBatchDetailed(contracts, {
             maxChars: budget,
             itemAllowances: budgetInfo.itemAllowances,
+            requestMeta,
             ...(contracts.length > 1 && budgetInfo.entryCaps.some((c) => c !== undefined)
               ? { entryMaxChars: budgetInfo.entryCaps }
               : {}),
             ...(stagedDelivery ? { delivery: stagedDelivery } : {}),
             toolStyle: 'mcp',
-          } as Parameters<typeof renderPackageContractsBatch>[1])
-          return { text: rendered, staged }
+          } as Parameters<typeof renderPackageContractsBatchDetailed>[1])
+          return {
+            text: detailed.fullText,
+            staged,
+            ...(detailed.usedCursorFallback ? { usedCursorFallback: true } : {}),
+          }
+        }
+        const renderContractsFullForCursor = (): StagedMcpRender => {
+          const staged: PendingContractDelivery[] = []
+          const stagedDelivery = stagedDeliveryForAttempt(staged)
+          const detailed = renderPackageContractsBatchDetailed(contracts, {
+            maxChars: DOC_TRANSPORT_MAX_CHARS,
+            requestMeta,
+            ...(stagedDelivery ? { delivery: stagedDelivery } : {}),
+            toolStyle: 'mcp',
+          } as Parameters<typeof renderPackageContractsBatchDetailed>[1])
+          return { text: detailed.fullText, staged }
         }
         return finalizeMcpDocResponse(
-          renderContracts(budgetInfo.totalBudget),
+          cursor !== undefined
+            ? renderContractsFullForCursor()
+            : renderContracts(budgetInfo.totalBudget),
           budgetInfo,
           renderContracts,
           {
-            ver: contracts.map((c) => c.version ?? '').join(','),
-            digest: contracts.map((c) => c.contentDigest ?? '').join(':'),
+            ver: compactCursorVerKey(contracts.map((c) => c.version ?? '')),
+            digest: fingerprintContractBlock(
+              contracts.map((c) => c.contentDigest ?? '').join(':'),
+            ).slice(0, 12),
           },
           deliveryScope?.tracker,
+          renderContractsFullForCursor,
         )
       }
 
@@ -3483,19 +3548,23 @@ server.registerTool(
           const wantsDocToo = req.sections.length > 0 || req.search.length > 0
           const entryCap = budgetInfo.entryCaps[idx]
           const allowance = budgetInfo.itemAllowances[idx]
+          const itemRequestMeta = requestMetaFor(req)
 
           if (req.typesView && typesRes) {
             if (typesRes.kind === 'types') {
               let lastHasRemaining =
                 typesRes.result.remainingSymbols.length > 0 ||
                 typesRes.result.omittedReferencedTypes.length > 0
+              let lastRemainingSymbols: readonly string[] = typesRes.result.remainingSymbols
               return {
                 kind: 'types',
                 short,
                 ...(allowance !== undefined ? { allowance } : {}),
                 ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
                 estimatedChars: typesRes.result.doc.length,
+                requestMeta: itemRequestMeta,
                 hasRemaining: () => lastHasRemaining,
+                remainingSymbols: () => lastRemainingSymbols,
                 renderToBudget: (entryBudget: number, batchLedger?: BatchDeclarationLedger) => {
                   const typesBudget = wantsDocToo
                     ? Math.max(400, Math.floor(entryBudget * 0.65))
@@ -3503,6 +3572,7 @@ server.registerTool(
                   const tv = typesRes.renderToBudget(typesBudget, batchLedger)
                   lastHasRemaining =
                     tv.remainingSymbols.length > 0 || tv.omittedReferencedTypes.length > 0
+                  lastRemainingSymbols = tv.remainingSymbols
                   if (!wantsDocToo || !docRes) return tv.doc
                   const remainingForDoc = Math.max(160, entryBudget - tv.doc.length - 7)
                   const docBody = docRes.ok
@@ -3525,6 +3595,7 @@ server.registerTool(
                 ...(allowance !== undefined ? { allowance } : {}),
                 ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
                 estimatedChars: typesRes.message.length,
+                requestMeta: itemRequestMeta,
                 renderToBudget: () => typesRes.message,
               }
             }
@@ -3538,6 +3609,7 @@ server.registerTool(
               ...(allowance !== undefined ? { allowance } : {}),
               ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
               estimatedChars: typesRes.estimatedChars,
+              requestMeta: itemRequestMeta,
               renderToBudget: (entryBudget: number) =>
                 typesRes.renderToBudget(entryBudget, { inBatch: true }),
             }
@@ -3550,6 +3622,7 @@ server.registerTool(
                 contract: contractRes.contract,
                 ...(allowance !== undefined ? { allowance } : {}),
                 ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
+                requestMeta: itemRequestMeta,
                 ...(wantsDocToo && docRes
                   ? {
                       docSupplement: {
@@ -3578,6 +3651,7 @@ server.registerTool(
                 ...(allowance !== undefined ? { allowance } : {}),
                 ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
                 estimatedChars: contractRes.message.length,
+                requestMeta: itemRequestMeta,
                 renderToBudget: () => contractRes.message,
               }
             }
@@ -3592,6 +3666,7 @@ server.registerTool(
               ...(allowance !== undefined ? { allowance } : {}),
               ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
               estimatedChars: contractRes.estimatedChars + (wantsDocToo ? 900 : 0),
+              requestMeta: itemRequestMeta,
               renderToBudget: (entryBudget: number) => {
                 const contractBudget = wantsDocToo
                   ? Math.min(
@@ -3624,6 +3699,7 @@ server.registerTool(
               ...(allowance !== undefined ? { allowance } : {}),
               ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
               estimatedChars: msg.length,
+              requestMeta: itemRequestMeta,
               renderToBudget: () => msg,
             }
           }
@@ -3640,6 +3716,7 @@ server.registerTool(
             ...(allowance !== undefined ? { allowance } : {}),
             ...(entryCap !== undefined ? { maxChars: entryCap } : {}),
             estimatedChars: Math.min(docRes.readme.length, DOC_MAX_CHARS_HARD_CAP),
+            requestMeta: itemRequestMeta,
             renderToBudget: (entryBudget: number) => {
               if (req.fullView) {
                 const canKeepExactPageCap = entryBudget >= 500
@@ -3693,20 +3770,63 @@ server.registerTool(
       const renderBatch = (budget: number): StagedMcpRender => {
         const staged: PendingContractDelivery[] = []
         const stagedDelivery = stagedDeliveryForAttempt(staged)
-        const rendered = renderJointDocBatch(jointItems, {
+        const detailed = renderJointDocBatchDetailed(jointItems, {
           maxChars: budget,
           ...(stagedDelivery ? { delivery: stagedDelivery } : {}),
           toolStyle: 'mcp',
-        } as Parameters<typeof renderJointDocBatch>[1])
-        return { text: rendered, staged }
+        } as Parameters<typeof renderJointDocBatchDetailed>[1])
+        return {
+          text: detailed.fullText,
+          staged,
+          ...(detailed.usedCursorFallback ? { usedCursorFallback: true } : {}),
+        }
+      }
+      const renderBatchFullForCursor = (): StagedMcpRender => {
+        const staged: PendingContractDelivery[] = []
+        const stagedDelivery = stagedDeliveryForAttempt(staged)
+        const uncappedItems = jointItems.map((item) => {
+          const { maxChars: _dropCap, ...restItem } = item
+          return restItem
+        })
+        const detailed = renderJointDocBatchDetailed(uncappedItems, {
+          maxChars: DOC_TRANSPORT_MAX_CHARS,
+          ...(stagedDelivery ? { delivery: stagedDelivery } : {}),
+          toolStyle: 'mcp',
+        } as Parameters<typeof renderJointDocBatchDetailed>[1])
+        return { text: detailed.fullText, staged }
+      }
+      const jointMeta = {
+        ver: compactCursorVerKey(
+          prepared.map(({ req, contractRes, typesRes, docRes }) =>
+            contractRes?.kind === 'contract'
+              ? (contractRes.contract.version ?? '')
+              : typesRes?.kind === 'types'
+                ? (typesRes.result.version ?? '')
+                : docRes?.ok
+                  ? (docRes.version ?? '')
+                  : (req.version ?? ''),
+          ),
+        ),
+        digest: fingerprintContractBlock(
+          prepared
+            .map(({ contractRes, typesRes }) =>
+              contractRes?.kind === 'contract'
+                ? (contractRes.contract.contentDigest ?? '')
+                : typesRes?.kind === 'types'
+                  ? (typesRes.result.overlayDigest ?? '')
+                  : '',
+            )
+            .join(':'),
+        ).slice(0, 12),
       }
 
       return finalizeMcpDocResponse(
-        renderBatch(budgetInfo.totalBudget),
+        cursor !== undefined ? renderBatchFullForCursor() : renderBatch(budgetInfo.totalBudget),
         budgetInfo,
         renderBatch,
-        undefined,
+        jointMeta,
         deliveryScope?.tracker,
+        renderBatchFullForCursor,
       )
     },
   ),
@@ -4464,7 +4584,7 @@ server.registerTool(
     _meta: LOAD_UP_FRONT,
     title: 'Run the project’s checks',
     description:
-      'Run checks (typecheck/lint/build/unit/E2E/smoke) with step reuse. Await finite build/test calls synchronously (no wait polling). Await completion before reading generated files or installed contracts; allow 120s for creation and checks; batch independent lookups.',
+      'Run checks (typecheck/lint/build/unit/E2E/smoke) with automatic step caching: changed inputs invalidate dependent steps while unchanged steps reuse cache. Await finite calls synchronously before reading generated files or installed contracts; allow 120s; batch independent lookups.',
     inputSchema: {
       directory: z.string().optional().describe('Project root'),
       steps: z
@@ -4476,7 +4596,12 @@ server.registerTool(
       run: z.string().max(4000).optional().describe('Serve shell assertion'),
       start: z.string().max(200).optional().describe('Serve npm script'),
       smoke: z.boolean().optional().describe('Production smoke check'),
-      no_cache: z.boolean().optional().describe('Run all steps fresh'),
+      no_cache: z
+        .boolean()
+        .optional()
+        .describe(
+          'Force rerun of all steps; omit normally since changed inputs already invalidate dependent steps',
+        ),
       e2e: z.string().optional().describe('Extra Playwright args'),
     },
   },

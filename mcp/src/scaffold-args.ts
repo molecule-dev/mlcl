@@ -129,6 +129,147 @@ function extractExportedSymbols(filePath: string): string[] {
   }
 }
 
+/** Extract actual exported value/function/class names (including named value re-exports, preserving PascalCase exports like `SiteName` / `Title`) from a TypeScript source file. */
+function extractExportedValueSymbols(filePath: string, searchFrom?: string): string[] {
+  if (!existsSync(filePath)) return []
+  try {
+    const src = readFileSync(filePath, 'utf8')
+    const tsMod = loadTypeScript(searchFrom)
+    if (tsMod) {
+      const sf = tsMod.createSourceFile(
+        filePath,
+        src,
+        tsMod.ScriptTarget.Latest,
+        true,
+        tsMod.ScriptKind.TS,
+      )
+      const names: string[] = []
+      const push = (name: string | undefined): void => {
+        if (name && !names.includes(name)) names.push(name)
+      }
+      const hasExportModifier = (node: ts.Node): boolean =>
+        tsMod.canHaveModifiers(node) &&
+        Boolean(tsMod.getModifiers(node)?.some((m) => m.kind === tsMod.SyntaxKind.ExportKeyword))
+      for (const stmt of sf.statements) {
+        if (
+          tsMod.isExportDeclaration(stmt) &&
+          !stmt.isTypeOnly &&
+          stmt.exportClause &&
+          tsMod.isNamedExports(stmt.exportClause)
+        ) {
+          for (const el of stmt.exportClause.elements) {
+            if (!el.isTypeOnly) push(el.name.text)
+          }
+          continue
+        }
+        if (!hasExportModifier(stmt)) continue
+        if (tsMod.isFunctionDeclaration(stmt) || tsMod.isClassDeclaration(stmt)) {
+          push(stmt.name?.text)
+        } else if (tsMod.isVariableStatement(stmt)) {
+          for (const decl of stmt.declarationList.declarations) {
+            if (tsMod.isIdentifier(decl.name)) push(decl.name.text)
+          }
+        }
+      }
+      return names
+    }
+    const stripped = stripJsComments(src)
+    const names: string[] = []
+    for (const m of stripped.matchAll(
+      /^export\s+(?:async\s+)?(?:function|const|let|var|class)\s+([A-Za-z_$][A-Za-z0-9_$]*)/gm,
+    )) {
+      if (m[1] && !names.includes(m[1])) names.push(m[1])
+    }
+    for (const block of stripped.matchAll(/^export\s+\{([^}]+)\}/gm)) {
+      for (const raw of block[1].split(',')) {
+        const cleaned = raw.trim()
+        if (!cleaned || /^type\s+/.test(cleaned)) continue
+        const alias = /\bas\s+([A-Za-z_$][A-Za-z0-9_$]*)$/.exec(cleaned)
+        const name = alias ? alias[1] : /^([A-Za-z_$][A-Za-z0-9_$]*)$/.exec(cleaned)?.[1]
+        if (name && !names.includes(name)) names.push(name)
+      }
+    }
+    return names
+  } catch (_error) {
+    return []
+  }
+}
+
+/**
+ * Extract named value imports from a `@molecule/<pkg>/testing` TypeScript import declaration,
+ * ignoring `import type` declarations and inline `type` specifiers while preserving aliases.
+ */
+function extractTestingVerifierImports(
+  smokePath: string,
+  searchFrom?: string,
+): { pkg: string; imports: string[] } | undefined {
+  if (!existsSync(smokePath)) return undefined
+  let src: string
+  try {
+    src = readFileSync(smokePath, 'utf8')
+  } catch (_error) {
+    return undefined
+  }
+  const tsMod = loadTypeScript(searchFrom)
+  if (tsMod) {
+    const sf = tsMod.createSourceFile(
+      smokePath,
+      src,
+      tsMod.ScriptTarget.Latest,
+      true,
+      tsMod.ScriptKind.TS,
+    )
+    let matchedPkg: string | undefined
+    const imports: string[] = []
+    for (const stmt of sf.statements) {
+      if (!tsMod.isImportDeclaration(stmt)) continue
+      if (!tsMod.isStringLiteral(stmt.moduleSpecifier)) continue
+      const pkg = stmt.moduleSpecifier.text
+      if (!/^@molecule\/[^/]+\/testing(?:\/|$)/.test(pkg)) continue
+      const clause = stmt.importClause
+      if (!clause || clause.isTypeOnly) continue
+      const bindings = clause.namedBindings
+      if (!bindings || !tsMod.isNamedImports(bindings)) continue
+      if (matchedPkg !== undefined && matchedPkg !== pkg) continue
+      for (const el of bindings.elements) {
+        if (el.isTypeOnly) continue
+        const entry = el.propertyName ? `${el.propertyName.text} as ${el.name.text}` : el.name.text
+        if (entry && !imports.includes(entry)) {
+          matchedPkg ??= pkg
+          imports.push(entry)
+        }
+      }
+    }
+    if (matchedPkg && imports.length > 0) {
+      return { pkg: matchedPkg, imports }
+    }
+    return undefined
+  }
+
+  // Fallback when TypeScript compiler API is unavailable: match only a single import block (`[^}]*`).
+  const stripped = stripJsComments(src)
+  for (const match of stripped.matchAll(
+    /import\s+(type\s+)?\{([^}]*)\}\s+from\s+['"](@molecule\/[^/'"]+\/testing(?:\/[^'"]*)?)['"]/g,
+  )) {
+    if (match[1]) continue
+    const body = match[2] ?? ''
+    const pkg = match[3]
+    if (!pkg) continue
+    const imports: string[] = []
+    for (const raw of body.split(',')) {
+      const cleaned = raw.trim()
+      if (!cleaned || /^type\s+/.test(cleaned)) continue
+      const alias = /^([A-Za-z_$][A-Za-z0-9_$]*)\s+as\s+([A-Za-z_$][A-Za-z0-9_$]*)$/.exec(cleaned)
+      const entry = alias
+        ? `${alias[1]} as ${alias[2]}`
+        : /^([A-Za-z_$][A-Za-z0-9_$]*)$/.exec(cleaned)?.[1]
+      if (entry && !imports.includes(entry)) imports.push(entry)
+    }
+    if (imports.length > 0) return { pkg, imports }
+  }
+  return undefined
+}
+
 /** Extract field names declared directly inside `export interface Post { ... }`. */
 function extractInterfaceFields(filePath: string, interfaceName: string): string[] {
   if (!existsSync(filePath)) return []
@@ -149,80 +290,652 @@ function extractInterfaceFields(filePath: string, interfaceName: string): string
   }
 }
 
+/** Strip JS/TS comments cleanly without mutating string literals. */
+function stripJsComments(source: string): string {
+  return source.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, ' ')
+}
+
+/** Extract declared augmentation keys from `src/app-colors.d.ts` or `src/app-styles.d.ts`. */
+function extractDeclaredAugmentationKeys(
+  appRoot: string | undefined,
+  relFile: string,
+  interfaceName: string,
+): string[] {
+  if (!appRoot) return []
+  const absPath = join(appRoot, 'src', relFile)
+  if (!existsSync(absPath)) return []
+  try {
+    const stripped = stripJsComments(readFileSync(absPath, 'utf8'))
+    const match = new RegExp(`interface\\s+${interfaceName}\\s*\\{([\\s\\S]*?)\\}`).exec(stripped)
+    if (!match?.[1]) return []
+    const keys: string[] = []
+    for (const line of match[1].split('\n')) {
+      const m = /^\s*(?:'([^']+)'|"([^"]+)"|([A-Za-z_$][A-Za-z0-9_$-]*))\??\s*:/.exec(line)
+      const key = m?.[1] ?? m?.[2] ?? m?.[3]
+      if (key && !keys.includes(key)) keys.push(key)
+      if (keys.length >= 4) break
+    }
+    return keys
+  } catch (_error) {
+    return []
+  }
+}
+
+interface StaticNodeProjectInspection {
+  hasProjectPath: boolean
+  hasSiteTs: boolean
+  hasContentTs: boolean
+  hasRenderTs: boolean
+  hasSiteHooksTs: boolean
+  hasBuildTs: boolean
+  hasSiteCss: boolean
+  hasSiteJs: boolean
+  hasPostsDir: boolean
+  hasVitestConfig: boolean
+  hasBuildTest: boolean
+  hasSmokeSpec: boolean
+  hasPlaywrightConfig: boolean
+  siteExports: string[]
+  contentExports: string[]
+  postFields: string[]
+  renderExports: string[]
+  hooksExports: string[]
+  buildExports: string[]
+  hasSiteConfigBehavior: boolean
+  hasContentLoaderBehavior: boolean
+  hasRenderHeadStylesBeforeSiteCss: boolean
+  hasSiteHooksContractBehavior: boolean
+  hasStaticVerifyContract: boolean
+  hasBuildEngineBehavior: boolean
+  hasVitestDistE2eExclude: boolean
+  hasCreateProjectSiteHooks: boolean
+  customHookExports: string[]
+  hasAnnotatedCacheRoundtrip: boolean
+  buildTestUsesCreateProjectSiteHooks: boolean
+  buildTestUsesComposeSiteHooks: boolean
+  buildTestHasDeploymentUrlChecks: boolean
+  hasRegisterMarginNotesTests: boolean
+  smokeVerifier?: { pkg: string; imports: string[] }
+  smokeHasH1Check: boolean
+  smokeHasPrimaryPostsCheck: boolean
+  smokeHas390pxCheck: boolean
+  hasManagedWebServer: boolean
+  hasExternalBaseOverride: boolean
+}
+
+const STOCK_STATIC_HOOK_EXPORTS = new Set([
+  'defineSiteHooks',
+  'composeSiteHooks',
+  'mergeBuildSiteHooks',
+  'siteHooks',
+  'createProjectSiteHooks',
+])
+
+const STOCK_STATIC_UPPER_CONSTS = new Set([
+  'SITE_DEFAULTS',
+  'CONTENT_DEFAULTS',
+  'DEFAULT_SITE_JS',
+  'DEFAULT_SITE_ROUTES',
+])
+
+/**
+ * Inspect actual generated static-node source, test, and Playwright config files on disk.
+ * Never assumes absent files, uninstalled features, unexported starter functions, or unconfigured tests.
+ */
+function inspectStaticNodeProject(projectPath: string | undefined): StaticNodeProjectInspection {
+  const hasProjectPath = Boolean(projectPath && existsSync(projectPath))
+  const exists = (rel: string): boolean =>
+    Boolean(hasProjectPath && existsSync(join(projectPath!, rel)))
+  const readStripped = (rel: string): string => {
+    if (!hasProjectPath) return ''
+    const abs = join(projectPath!, rel)
+    if (!existsSync(abs)) return ''
+    try {
+      return stripJsComments(readFileSync(abs, 'utf8'))
+    } catch (_error) {
+      return ''
+    }
+  }
+  const hasSiteTs = !hasProjectPath || exists('src/site.ts')
+  const hasContentTs = !hasProjectPath || exists('src/content.ts')
+  const hasRenderTs = !hasProjectPath || exists('src/render.ts')
+  const hasSiteHooksTs = !hasProjectPath || exists('src/site-hooks.ts')
+  const hasBuildTs = !hasProjectPath || exists('src/build.ts')
+  const hasSiteCss = !hasProjectPath || exists('public/site.css')
+  const hasSiteJs = !hasProjectPath || exists('public/site.js')
+  const hasPostsDir = !hasProjectPath || exists('posts')
+  const hasVitestConfig = !hasProjectPath || exists('vitest.config.ts')
+  const hasBuildTest = exists('src/__tests__/build.test.ts')
+  const hasSmokeSpec = exists('e2e/smoke.spec.ts')
+  const hasPlaywrightConfig = exists('playwright.config.ts')
+
+  const filterStockNoise = (syms: string[]): string[] =>
+    syms.filter((s) => !STOCK_STATIC_UPPER_CONSTS.has(s))
+
+  const siteExports =
+    hasProjectPath && hasSiteTs
+      ? filterStockNoise(
+          extractExportedValueSymbols(join(projectPath!, 'src', 'site.ts'), projectPath),
+        )
+      : []
+  const contentExports =
+    hasProjectPath && hasContentTs
+      ? filterStockNoise(
+          extractExportedValueSymbols(join(projectPath!, 'src', 'content.ts'), projectPath),
+        )
+      : []
+  const postFields =
+    hasProjectPath && hasContentTs
+      ? extractInterfaceFields(join(projectPath!, 'src', 'content.ts'), 'Post')
+      : []
+  const renderExports =
+    hasProjectPath && hasRenderTs
+      ? filterStockNoise(
+          extractExportedValueSymbols(join(projectPath!, 'src', 'render.ts'), projectPath),
+        )
+      : []
+  const hooksExports =
+    hasProjectPath && hasSiteHooksTs
+      ? filterStockNoise(
+          extractExportedValueSymbols(join(projectPath!, 'src', 'site-hooks.ts'), projectPath),
+        )
+      : []
+  const buildExports =
+    hasProjectPath && hasBuildTs
+      ? filterStockNoise(
+          extractExportedValueSymbols(join(projectPath!, 'src', 'build.ts'), projectPath),
+        )
+      : []
+
+  const siteSrc = hasSiteTs ? readStripped('src/site.ts') : ''
+  const contentSrc = hasContentTs ? readStripped('src/content.ts') : ''
+  const renderSrc = hasRenderTs ? readStripped('src/render.ts') : ''
+  const hooksSrc = hasSiteHooksTs ? readStripped('src/site-hooks.ts') : ''
+  const buildSrc = hasBuildTs ? readStripped('src/build.ts') : ''
+  const vitestSrc = hasVitestConfig ? readStripped('vitest.config.ts') : ''
+
+  const hasSiteConfigBehavior =
+    !hasProjectPath ||
+    siteExports.includes('resolveSiteConfig') ||
+    /\b(?:resolveSiteConfig|normalizeBasePath|mountBasePath|basePath)\b/.test(siteSrc)
+  const hasContentLoaderBehavior =
+    !hasProjectPath ||
+    /\b(?:@molecule\/api-content-markdown|@molecule\/app-markdown-marked|loadPosts)\b/.test(
+      contentSrc,
+    )
+  const hasRenderHeadStylesBeforeSiteCss =
+    !hasProjectPath ||
+    (hasSiteCss &&
+      renderExports.includes('renderLayout') &&
+      /\bheadStyles\b/.test(renderSrc) &&
+      /\bsite\.css\b/.test(renderSrc))
+  const hasSiteHooksContractBehavior =
+    !hasProjectPath ||
+    /\b(?:defineSiteHooks|composeSiteHooks|createProjectSiteHooks|createAnnotatedSiteHooks|enrichPosts|extraFiles|validateDist)\b/.test(
+      hooksSrc,
+    )
+  const hasStaticVerifyContract =
+    !hasProjectPath ||
+    (hasSiteHooksTs &&
+      (/\bvalidateDist\b/.test(hooksSrc) || /@molecule\/api-static-(?:verify|site)/.test(hooksSrc)))
+  const hasBuildEngineBehavior =
+    !hasProjectPath || /\b(?:@molecule\/api-static-site|buildSite)\b/.test(buildSrc)
+  const hasVitestDistE2eExclude =
+    !hasProjectPath || (hasVitestConfig && /\bdist\b/.test(vitestSrc) && /\be2e\b/.test(vitestSrc))
+
+  const hasCreateProjectSiteHooks = hooksExports.includes('createProjectSiteHooks')
+  const customHookExports = hooksExports.filter((sym) => !STOCK_STATIC_HOOK_EXPORTS.has(sym))
+
+  let hasAnnotatedCacheRoundtrip = false
+  let buildTestUsesCreateProjectSiteHooks = false
+  let buildTestUsesComposeSiteHooks = false
+  let buildTestHasDeploymentUrlChecks = false
+  if (hasBuildTest) {
+    const strippedBuildTest = readStripped('src/__tests__/build.test.ts')
+    hasAnnotatedCacheRoundtrip = /\bassertAnnotatedSummaryCacheRoundtrip\b/.test(strippedBuildTest)
+    buildTestUsesCreateProjectSiteHooks = /\bcreateProjectSiteHooks\b/.test(strippedBuildTest)
+    buildTestUsesComposeSiteHooks = /\bcomposeSiteHooks\b/.test(strippedBuildTest)
+    buildTestHasDeploymentUrlChecks =
+      /\bregisterStaticSiteConformanceSuite\b|Local deployment URL|outside configured basePath/.test(
+        strippedBuildTest,
+      )
+  }
+
+  let hasRegisterMarginNotesTests = false
+  let smokeVerifier: { pkg: string; imports: string[] } | undefined
+  let smokeHasH1Check = false
+  let smokeHasPrimaryPostsCheck = false
+  let smokeHas390pxCheck = false
+  if (hasSmokeSpec) {
+    const smokePath = join(projectPath!, 'e2e', 'smoke.spec.ts')
+    const smokeExports = extractExportedValueSymbols(smokePath, projectPath)
+    hasRegisterMarginNotesTests = smokeExports.includes('registerMarginNotesTests')
+    smokeVerifier = extractTestingVerifierImports(smokePath, projectPath)
+    const strippedSmoke = readStripped('e2e/smoke.spec.ts')
+    smokeHasH1Check = /getByRole\(\s*['"]heading['"]\s*,\s*\{\s*level\s*:\s*1\s*\}\s*\)/.test(
+      strippedSmoke,
+    )
+    smokeHasPrimaryPostsCheck =
+      /getByRole\(\s*['"]navigation['"]\s*,\s*\{\s*name\s*:\s*['"]Primary['"]\s*\}\s*\)/.test(
+        strippedSmoke,
+      ) &&
+      /getByRole\(\s*['"]link['"]\s*,\s*\{\s*name\s*:\s*['"]Posts['"]\s*\}\s*\)/.test(strippedSmoke)
+    smokeHas390pxCheck =
+      /\bwidth\s*:\s*390\b/.test(strippedSmoke) &&
+      /scrollWidth\s*-\s*window\.innerWidth/.test(strippedSmoke)
+  }
+
+  let hasManagedWebServer = false
+  let hasExternalBaseOverride = false
+  if (hasPlaywrightConfig) {
+    const strippedPw = readStripped('playwright.config.ts')
+    hasManagedWebServer = /\bwebServer\s*:\s*\{[\s\S]*?\bcommand\s*:/.test(strippedPw)
+    hasExternalBaseOverride = /\b(?:PLAYWRIGHT_BASE_URL|BASE_URL|APP_BASE)\b/.test(strippedPw)
+  }
+
+  return {
+    hasProjectPath,
+    hasSiteTs,
+    hasContentTs,
+    hasRenderTs,
+    hasSiteHooksTs,
+    hasBuildTs,
+    hasSiteCss,
+    hasSiteJs,
+    hasPostsDir,
+    hasVitestConfig,
+    hasBuildTest,
+    hasSmokeSpec,
+    hasPlaywrightConfig,
+    siteExports,
+    contentExports,
+    postFields,
+    renderExports,
+    hooksExports,
+    buildExports,
+    hasSiteConfigBehavior,
+    hasContentLoaderBehavior,
+    hasRenderHeadStylesBeforeSiteCss,
+    hasSiteHooksContractBehavior,
+    hasStaticVerifyContract,
+    hasBuildEngineBehavior,
+    hasVitestDistE2eExclude,
+    hasCreateProjectSiteHooks,
+    customHookExports,
+    hasAnnotatedCacheRoundtrip,
+    buildTestUsesCreateProjectSiteHooks,
+    buildTestUsesComposeSiteHooks,
+    buildTestHasDeploymentUrlChecks,
+    hasRegisterMarginNotesTests,
+    ...(smokeVerifier ? { smokeVerifier } : {}),
+    smokeHasH1Check,
+    smokeHasPrimaryPostsCheck,
+    smokeHas390pxCheck,
+    hasManagedWebServer,
+    hasExternalBaseOverride,
+  }
+}
+
 /**
  * Derive truthful exported contracts directly from generated static/node TypeScript sources,
- * falling back to the canonical template exports only when `projectPath` is absent.
+ * falling back to the canonical template exports ONLY when `projectPath` is absent.
  */
-function buildStaticNodeContractsNote(projectPath: string | undefined): string {
-  const siteExports = projectPath
-    ? extractExportedSymbols(join(projectPath, 'src', 'site.ts')).filter((s) => /^[a-z]/.test(s))
-    : []
-  const contentExports = projectPath
-    ? extractExportedSymbols(join(projectPath, 'src', 'content.ts')).filter((s) => /^[a-z]/.test(s))
-    : []
-  const postFields = projectPath
-    ? extractInterfaceFields(join(projectPath, 'src', 'content.ts'), 'Post')
-    : []
-  const renderExports = projectPath
-    ? extractExportedSymbols(join(projectPath, 'src', 'render.ts')).filter((s) => /^[a-z]/.test(s))
-    : []
-  const hooksExports = projectPath
-    ? extractExportedSymbols(join(projectPath, 'src', 'site-hooks.ts')).filter((s) =>
-        /^[a-z]/.test(s),
-      )
-    : []
-  const buildExports = projectPath
-    ? extractExportedSymbols(join(projectPath, 'src', 'build.ts')).filter((s) => /^[a-z]/.test(s))
-    : []
-
+function buildStaticNodeContractsNote(info: StaticNodeProjectInspection): string {
   const siteList =
-    siteExports.length > 0
-      ? siteExports.join(', ')
-      : 'loadEnvFile, normalizeBasePath, normalizeSiteUrl, resolveMountedDir, resolveSiteConfig, withBase, absoluteUrl'
+    info.siteExports.length > 0
+      ? info.siteExports.join(', ')
+      : !info.hasProjectPath
+        ? 'loadEnvFile, normalizeBasePath, normalizeSiteUrl, resolveMountedDir, resolveSiteConfig, withBase, absoluteUrl'
+        : ''
   const contentList =
-    contentExports.length > 0
-      ? contentExports.join(', ')
-      : 'initContentBonds, loadPosts, collectTags, paginate'
+    info.contentExports.length > 0
+      ? info.contentExports.join(', ')
+      : !info.hasProjectPath
+        ? 'initContentBonds, loadPosts, collectTags, paginate'
+        : ''
   const postList =
-    postFields.length > 0
-      ? postFields.join(', ')
-      : 'slug, title, date, description, tags, body, html, toc, blocks, readingMinutes, sourcePath, rawMarkdown, frontMatter'
+    info.postFields.length > 0
+      ? info.postFields.join(', ')
+      : !info.hasProjectPath
+        ? 'slug, title, date, description, tags, body, html, toc, blocks, readingMinutes, sourcePath, rawMarkdown, frontMatter'
+        : ''
   const renderList =
-    renderExports.length > 0
-      ? renderExports.join(', ')
-      : 'renderLayout, renderHomePage, renderPostPage, renderTagsPage, renderTagPage, renderAboutPage, renderNotFoundPage'
-  const hooksList = hooksExports.length > 0 ? hooksExports.join(', ') : 'defineSiteHooks, siteHooks'
+    info.renderExports.length > 0
+      ? info.renderExports.join(', ')
+      : !info.hasProjectPath
+        ? 'renderLayout, renderHomePage, renderPostPage, renderTagsPage, renderTagPage, renderAboutPage, renderNotFoundPage'
+        : ''
+  const hooksList =
+    info.hooksExports.length > 0
+      ? info.hooksExports.join(', ')
+      : !info.hasProjectPath
+        ? 'defineSiteHooks, siteHooks'
+        : ''
   const buildList =
-    buildExports.length > 0
-      ? buildExports.join(', ')
-      : 'buildSite, mergeBuildSiteHooks, verifyStagedOutput'
+    info.buildExports.length > 0
+      ? info.buildExports.join(', ')
+      : !info.hasProjectPath
+        ? 'buildSite, mergeBuildSiteHooks, verifyStagedOutput'
+        : ''
 
-  const hasBuildTest = Boolean(
-    projectPath && existsSync(join(projectPath, 'src', '__tests__', 'build.test.ts')),
-  )
-  const hasSmokeSpec = Boolean(projectPath && existsSync(join(projectPath, 'e2e', 'smoke.spec.ts')))
-  const starterTestSummary =
-    hasBuildTest || hasSmokeSpec
-      ? ` Tests:${[
-          hasBuildTest
-            ? "build.test.ts('Local deployment URL','outside configured basePath',composeSiteHooks)"
-            : '',
-          hasSmokeSpec ? 'smoke.spec.ts(h1,Primary+Posts,390px)' : '',
+  const seamParts: string[] = []
+  if (info.hasSiteTs) {
+    const label = siteList ? `src/site.ts: ${siteList}` : 'src/site.ts'
+    seamParts.push(
+      info.hasSiteConfigBehavior
+        ? `${label} (config/origin/basePath,mountBasePath->dist/<basePath>/)`
+        : label,
+    )
+  }
+  if (info.hasContentTs) {
+    const label = contentList ? `src/content.ts: ${contentList}` : 'src/content.ts'
+    if (info.hasContentLoaderBehavior) {
+      const postSuffix = postList ? ` Post fields: ${postList};` : ''
+      seamParts.push(
+        `${label} (pure Markdown loader;${postSuffix} @molecule/api-content-markdown [slugFrom: 'frontMatter'|'filename' default 'frontMatter', includeDrafts: false, date-desc then slug-asc] + @molecule/app-markdown-marked)`,
+      )
+    } else if (postList) {
+      seamParts.push(`${label} (Post fields: ${postList})`)
+    } else {
+      seamParts.push(label)
+    }
+  }
+  if (info.hasRenderTs) {
+    const label = renderList ? `src/render.ts: ${renderList}` : 'src/render.ts'
+    seamParts.push(
+      info.hasRenderHeadStylesBeforeSiteCss
+        ? `${label} (renderLayout: headStyles [loaded BEFORE site.css],headExtra,bodyEndExtra)`
+        : label,
+    )
+  }
+  if (info.hasSiteHooksTs) {
+    const label = hooksList ? `src/site-hooks.ts: ${hooksList}` : 'src/site-hooks.ts'
+    if (info.hasSiteHooksContractBehavior) {
+      const verifyTag = info.hasStaticVerifyContract
+        ? '[@molecule/api-static-verify validates deployment URLs]'
+        : ''
+      seamParts.push(
+        `${label} (routes?;enrichPosts(posts,site);renderPost({site,post,neighbors,routes,defaultRender});extraFiles({site,posts,tags,routes});watchDirs(site);validateDist(emitRoot,ctx)${verifyTag})`,
+      )
+    } else {
+      seamParts.push(label)
+    }
+  }
+  if (info.hasBuildTs) {
+    const label = buildList ? `src/build.ts: ${buildList}` : 'src/build.ts'
+    seamParts.push(
+      info.hasBuildEngineBehavior
+        ? `${label} (@molecule/api-static-site atomic staging,RSS/Atom/sitemap/llms.txt/posts.json)`
+        : label,
+    )
+  }
+  const assetList = [
+    ...(info.hasSiteCss ? ['public/site.css'] : []),
+    ...(info.hasSiteJs ? ['public/site.js'] : []),
+    ...(info.hasPostsDir ? ['posts/*.md'] : []),
+    ...(info.hasVitestConfig
+      ? [
+          info.hasVitestDistE2eExclude
+            ? 'vitest.config.ts (excludes dist/ and e2e/)'
+            : 'vitest.config.ts',
         ]
-          .filter(Boolean)
-          .join(';')}.`
-      : ''
+      : []),
+  ]
+  if (assetList.length > 0) seamParts.push(assetList.join(', '))
+
+  const testItems: string[] = []
+  if (info.hasBuildTest) {
+    const buildDetails = [
+      ...(info.hasAnnotatedCacheRoundtrip ? ['assertAnnotatedSummaryCacheRoundtrip'] : []),
+      ...(info.buildTestUsesCreateProjectSiteHooks ? ['createProjectSiteHooks'] : []),
+      ...(info.buildTestHasDeploymentUrlChecks
+        ? ["'Local deployment URL','outside configured basePath'"]
+        : []),
+      ...(info.buildTestUsesComposeSiteHooks ? ['composeSiteHooks'] : []),
+    ]
+    testItems.push(
+      buildDetails.length > 0 ? `build.test.ts(${buildDetails.join(',')})` : 'build.test.ts',
+    )
+  }
+  if (info.hasSmokeSpec) {
+    const smokeObservedChecks = [
+      ...(info.smokeHasH1Check ? ['h1'] : []),
+      ...(info.smokeHasPrimaryPostsCheck ? ['Primary+Posts'] : []),
+      ...(info.smokeHas390pxCheck ? ['390px'] : []),
+    ]
+    const smokeDetails = [
+      ...(info.hasRegisterMarginNotesTests ? ['registerMarginNotesTests'] : []),
+      ...(info.smokeVerifier
+        ? [`${info.smokeVerifier.pkg}:${info.smokeVerifier.imports.join(',')}`]
+        : []),
+      ...(smokeObservedChecks.length > 0 ? [smokeObservedChecks.join(',')] : []),
+    ]
+    testItems.push(
+      smokeDetails.length > 0 ? `smoke.spec.ts(${smokeDetails.join(';')})` : 'smoke.spec.ts',
+    )
+  }
+  const starterTestSummary = testItems.length > 0 ? ` Tests:${testItems.join(';')}.` : ''
+  const pwNote = info.hasManagedWebServer
+    ? ` Playwright:playwright.config.ts manages local webServer (manual preview${info.hasExternalBaseOverride ? '/BASE_URL' : ''} supported).`
+    : ''
 
   return (
-    `src/: ` +
-    `src/site.ts: ${siteList} (config/origin/basePath,mountBasePath->dist/<basePath>/); ` +
-    `src/content.ts: ${contentList} (pure Markdown loader; Post fields: ${postList}; @molecule/api-content-markdown [slugFrom: 'frontMatter'|'filename' default 'frontMatter', includeDrafts: false, date-desc then slug-asc] + @molecule/app-markdown-marked); ` +
-    `src/render.ts: ${renderList} (renderLayout: headStyles [loaded BEFORE site.css],headExtra,bodyEndExtra); ` +
-    `src/site-hooks.ts: ${hooksList} (routes?;enrichPosts(posts,site);renderPost({site,post,neighbors,routes,defaultRender});extraFiles({site,posts,tags,routes});watchDirs(site);validateDist(emitRoot,ctx)[@molecule/api-static-verify validates deployment URLs]); ` +
-    `src/build.ts: ${buildList} (@molecule/api-static-site atomic staging,RSS/Atom/sitemap/llms.txt/posts.json); ` +
-    `public/site.css, public/site.js, posts/*.md, vitest.config.ts (excludes dist/ and e2e/).${starterTestSummary} ` +
+    `src/: ${seamParts.join('; ')}.${starterTestSummary}${pwNote} ` +
     `Batch search_packages({ queries }) and add_package({ names }). add_package resolves exact required peers under legacy-peer-deps=true (even without bond injection).`
   )
+}
+
+/**
+ * Derive compact, minimal, and pointer-only static-node fallbacks strictly from actual observed
+ * exports, assets, tests, and Playwright config. Never invents starter facts or absent files.
+ */
+function buildStaticNodeCompactFallback(info: StaticNodeProjectInspection): {
+  compact: string
+  minimal: string
+  pointer: string
+  pathsOnly: string
+} {
+  const parts: string[] = []
+  if (info.hasSiteTs) {
+    parts.push(
+      info.hasSiteConfigBehavior
+        ? 'src/site.ts (config/origin/basePath)'
+        : info.siteExports.length > 0
+          ? `src/site.ts (${info.siteExports.slice(0, 3).join(',')})`
+          : 'src/site.ts',
+    )
+  }
+  if (info.hasContentTs) {
+    parts.push(
+      info.hasContentLoaderBehavior
+        ? 'src/content.ts (pure Markdown loader)'
+        : info.contentExports.length > 0
+          ? `src/content.ts (${info.contentExports.slice(0, 3).join(',')})`
+          : 'src/content.ts',
+    )
+  }
+  if (info.hasSiteHooksTs) {
+    const notableHooks = [
+      ...(info.hasCreateProjectSiteHooks ? ['createProjectSiteHooks'] : []),
+      ...info.customHookExports.slice(0, 2),
+    ]
+    if (info.hasSiteHooksContractBehavior) {
+      const hookPrefix = notableHooks.length > 0 ? `${notableHooks.join(',')}, ` : ''
+      const verifySuffix = info.hasStaticVerifyContract
+        ? '; @molecule/api-static-verify validates deployment URLs'
+        : ''
+      parts.push(
+        `src/site-hooks.ts (${hookPrefix}enrichPosts, extraFiles, watchDirs, validateDist${verifySuffix})`,
+      )
+    } else if (info.hooksExports.length > 0) {
+      parts.push(`src/site-hooks.ts (${info.hooksExports.slice(0, 3).join(',')})`)
+    } else {
+      parts.push('src/site-hooks.ts')
+    }
+  }
+  if (info.hasRenderTs) {
+    parts.push(
+      info.hasRenderHeadStylesBeforeSiteCss
+        ? 'src/render.ts (headStyles before site.css)'
+        : info.renderExports.length > 0
+          ? `src/render.ts (${info.renderExports.slice(0, 3).join(',')})`
+          : 'src/render.ts',
+    )
+  }
+  if (info.hasBuildTs) {
+    parts.push(
+      info.hasBuildEngineBehavior || info.buildExports.length === 0
+        ? 'src/build.ts'
+        : `src/build.ts (${info.buildExports.slice(0, 3).join(',')})`,
+    )
+  }
+  if (info.hasSiteCss) parts.push('public/site.css')
+  if (info.hasSiteJs) parts.push('public/site.js')
+  if (info.hasPostsDir) parts.push('posts/*.md')
+
+  const testNotes: string[] = []
+  if (info.hasBuildTest) {
+    testNotes.push(
+      info.hasAnnotatedCacheRoundtrip
+        ? 'src/__tests__/build.test.ts(assertAnnotatedSummaryCacheRoundtrip)'
+        : 'src/__tests__/build.test.ts',
+    )
+  }
+  if (info.hasSmokeSpec) {
+    const smokeParts = [
+      ...(info.hasRegisterMarginNotesTests ? ['registerMarginNotesTests'] : []),
+      ...(info.smokeVerifier
+        ? [`${info.smokeVerifier.pkg}:${info.smokeVerifier.imports.join(',')}`]
+        : []),
+    ]
+    testNotes.push(
+      smokeParts.length > 0 ? `e2e/smoke.spec.ts(${smokeParts.join(';')})` : 'e2e/smoke.spec.ts',
+    )
+  }
+  const testSentence = testNotes.length > 0 ? ` Tests:${testNotes.join(';')}.` : ''
+  const pwSentence = info.hasManagedWebServer
+    ? ` playwright.config.ts manages local webServer (manual preview${info.hasExternalBaseOverride ? '/BASE_URL' : ''} supported).`
+    : ''
+  const compact = `${parts.join(', ')}.${testSentence}${pwSentence} Add pkgs via add_package({ names }) (resolves exact required peers under legacy-peer-deps=true, even without bond injection).`
+
+  const minimalFiles = [
+    ...(info.hasSiteTs
+      ? [
+          !info.hasSiteConfigBehavior && info.siteExports.length > 0
+            ? `src/site.ts(${info.siteExports.slice(0, 2).join(',')})`
+            : 'src/site.ts',
+        ]
+      : []),
+    ...(info.hasContentTs ? ['src/content.ts'] : []),
+    ...(info.hasSiteHooksTs
+      ? [
+          info.hasCreateProjectSiteHooks
+            ? 'src/site-hooks.ts(createProjectSiteHooks)'
+            : info.customHookExports.length > 0
+              ? `src/site-hooks.ts(${info.customHookExports.slice(0, 2).join(',')})`
+              : 'src/site-hooks.ts',
+        ]
+      : []),
+    ...(info.hasRenderTs
+      ? [
+          !info.hasRenderHeadStylesBeforeSiteCss && info.renderExports.length > 0
+            ? `src/render.ts(${info.renderExports.slice(0, 2).join(',')})`
+            : 'src/render.ts',
+        ]
+      : []),
+  ]
+  const minimalExtras = [
+    ...(info.hasBuildTest
+      ? [
+          info.hasAnnotatedCacheRoundtrip
+            ? 'src/__tests__/build.test.ts(assertAnnotatedSummaryCacheRoundtrip)'
+            : 'src/__tests__/build.test.ts',
+        ]
+      : []),
+    ...(info.hasSmokeSpec
+      ? [
+          (() => {
+            const smokeParts = [
+              ...(info.hasRegisterMarginNotesTests ? ['registerMarginNotesTests'] : []),
+              ...(info.smokeVerifier
+                ? [`${info.smokeVerifier.pkg}:${info.smokeVerifier.imports.join(',')}`]
+                : []),
+            ]
+            return smokeParts.length > 0
+              ? `e2e/smoke.spec.ts(${smokeParts.join(';')})`
+              : 'e2e/smoke.spec.ts'
+          })(),
+        ]
+      : []),
+    ...(info.hasManagedWebServer ? ['playwright.config.ts webServer'] : []),
+  ]
+  const minimal = `${minimalFiles.join(',')}${minimalExtras.length > 0 ? `;${minimalExtras.join(',')}` : ''}; add_package({ names }) (legacy-peer-deps=true).`
+
+  const pointerEntries: string[] = []
+  const pathEntries: string[] = []
+  if (info.hasSiteHooksTs) {
+    pathEntries.push('src/site-hooks.ts')
+    pointerEntries.push(
+      info.hasCreateProjectSiteHooks
+        ? 'src/site-hooks.ts(createProjectSiteHooks)'
+        : info.customHookExports.length > 0
+          ? `src/site-hooks.ts(${info.customHookExports.slice(0, 2).join(',')})`
+          : 'src/site-hooks.ts',
+    )
+  }
+  if (info.hasBuildTest) {
+    pathEntries.push('src/__tests__/build.test.ts')
+    pointerEntries.push(
+      info.hasAnnotatedCacheRoundtrip
+        ? 'src/__tests__/build.test.ts(assertAnnotatedSummaryCacheRoundtrip)'
+        : 'src/__tests__/build.test.ts',
+    )
+  }
+  if (info.hasSmokeSpec) {
+    pathEntries.push('e2e/smoke.spec.ts')
+    const smokeHint = [
+      ...(info.hasRegisterMarginNotesTests ? ['registerMarginNotesTests'] : []),
+      ...(info.smokeVerifier ? [info.smokeVerifier.imports.join(',')] : []),
+    ]
+    pointerEntries.push(
+      smokeHint.length > 0 ? `e2e/smoke.spec.ts(${smokeHint.join(';')})` : 'e2e/smoke.spec.ts',
+    )
+  }
+  if (info.hasPlaywrightConfig) {
+    pathEntries.push('playwright.config.ts')
+    pointerEntries.push(
+      info.hasManagedWebServer ? 'playwright.config.ts(webServer)' : 'playwright.config.ts',
+    )
+  }
+  if (pointerEntries.length === 0) {
+    if (info.hasSiteTs) {
+      pathEntries.push('src/site.ts')
+      pointerEntries.push(
+        info.siteExports.length > 0
+          ? `src/site.ts(${info.siteExports.slice(0, 2).join(',')})`
+          : 'src/site.ts',
+      )
+    }
+    if (info.hasRenderTs) {
+      pathEntries.push('src/render.ts')
+      pointerEntries.push(
+        info.renderExports.length > 0
+          ? `src/render.ts(${info.renderExports.slice(0, 2).join(',')})`
+          : 'src/render.ts',
+      )
+    }
+    if (info.hasContentTs) {
+      pathEntries.push('src/content.ts')
+      pointerEntries.push('src/content.ts')
+    }
+    if (info.hasBuildTs) {
+      pathEntries.push('src/build.ts')
+      pointerEntries.push('src/build.ts')
+    }
+  }
+  const pointer = pointerEntries.join(',')
+  const pathsOnly = pathEntries.join(',')
+  return { compact, minimal, pointer, pathsOnly }
 }
 
 /** Extract exported type/interface names (including `export type { ... }`) from api/src/types/contracts.ts. */
@@ -557,6 +1270,7 @@ export function findSupersededPackageOverlaps(
 interface RegistryAppFrameworkMeta extends AppFrameworkInstalls {
   sharedCodeDir?: string
   templateRequires?: readonly string[]
+  bundler?: string
 }
 
 const STATIC_UI_DISCOVERY_LOOKUP =
@@ -6053,15 +6767,24 @@ function enforceScaffoldBudget(
     api?: string
     app?: string
     static?: string
+    staticMinimal?: string
+    staticPointer?: string
+    staticPathsOnly?: string
+    uiCompact?: string
+    uiMinimal?: string
   },
   continuationHint?: string,
 ): string {
   const savedUiContract =
-    compact.contracts &&
+    shortFallbacks.uiMinimal ??
+    shortFallbacks.uiCompact ??
+    (compact.contracts &&
     typeof compact.contracts === 'object' &&
     typeof (compact.contracts as Record<string, unknown>).ui === 'string'
       ? String((compact.contracts as Record<string, unknown>).ui)
-      : undefined
+      : undefined)
+  const savedStaticPointer =
+    shortFallbacks.staticPointer || shortFallbacks.staticPathsOnly || undefined
   syncTrustFieldReferences(compact)
   let serialized = safeJsonStringify(compact)
   if (serialized === null) {
@@ -6334,6 +7057,17 @@ function enforceScaffoldBudget(
     typeof ep === 'object' &&
     ep.static &&
     tryStep(() => {
+      if (Array.isArray(compact.editBoundaries)) delete compact.editBoundaries
+    }, true)
+  )
+    return out
+  if (tryStep(() => delete compact.infra, true)) return out
+  if (
+    shortFallbacks.static &&
+    ep &&
+    typeof ep === 'object' &&
+    ep.static &&
+    tryStep(() => {
       const tightenedStatic = ep.static
         .replace(/ \[slugFrom:[^\]]+\]/, '')
         .replace(/ \(excludes dist\/ and e2e\/\)/, '')
@@ -6377,17 +7111,6 @@ function enforceScaffoldBudget(
     }, true)
   )
     return out
-  if (tryStep(() => delete compact.infra, true)) return out
-  if (
-    shortFallbacks.static &&
-    ep &&
-    typeof ep === 'object' &&
-    ep.static &&
-    tryStep(() => {
-      if (Array.isArray(compact.editBoundaries)) delete compact.editBoundaries
-    }, true)
-  )
-    return out
   if (
     shortFallbacks.static &&
     ep &&
@@ -6411,6 +7134,7 @@ function enforceScaffoldBudget(
     ep.static &&
     tryStep(() => {
       ep.static =
+        shortFallbacks.staticMinimal ??
         'src/site.ts,src/content.ts,src/site-hooks.ts,src/render.ts; add_package({ names }) (legacy-peer-deps=true).'
     }, true)
   )
@@ -7219,11 +7943,32 @@ function enforceScaffoldBudget(
       let changed = false
       if (c && typeof c === 'object') {
         if (typeof c.ui === 'string') {
-          const next = c.ui.replace(
-            /; no custom page\/component \.css files or raw Tailwind;/,
-            ';no custom .css/raw Tailwind;',
-          )
-          if (next !== c.ui) {
+          const next = c.ui
+            .replace(
+              / \+ getClassMap\(\) inside render \+ cm\.cn\(\); JS classes: /,
+              '+getClassMap() in render+cm.cn();JS:',
+            )
+            .replace(
+              / or hardcoded palette values, semantic colors\//,
+              '/hardcoded palette,semantic colors/',
+            )
+            .replace(
+              /, cm\.textTruncate \(string\), cm\.lineClamp\(1\) \(fn\); CSS: no custom page\/component \.css files, /,
+              ',cm.textTruncate:string,cm.lineClamp(1):fn;CSS:no custom .css,',
+            )
+            .replace(
+              /, effects outside primitives via @utility in index\.css \+ /,
+              ',@utility in index.css+',
+            )
+            .replace(
+              / \+ cm\.appStyle\(name\) \(app-styles\.d\.ts\)/,
+              '+cm.appStyle(name)(app-styles.d.ts)',
+            )
+            .replace(
+              /; cm patterns: borderWidth\(1,'top'\), flex\(\{direction:'col',wrap:'wrap'\}\), when\(\{from:'md'\}\)\.flexDirection\('row'\), wordBreak\('words'\)/,
+              ";cm:borderWidth(1,'top'),flex({direction:'col',wrap:'wrap'}),when({from:'md'}).flexDirection('row'),wordBreak('words')",
+            )
+          if (next.length < c.ui.length && next !== c.ui) {
             c.ui = next
             changed = true
           }
@@ -7336,12 +8081,11 @@ function enforceScaffoldBudget(
       let changed = false
       const c = compact.contracts as Record<string, unknown> | undefined
       if (c && typeof c === 'object') {
-        if (typeof c.ui === 'string') {
-          const next = c.ui
-            .replace(/,cm\.grid\(\{cols,gap,responsive\?:boolean\}\)/, ',cm.grid({cols,gap})')
-            .replace(/\/\.gridColumns\(n\)/, '')
-            .replace(/;no custom \.css\/raw Tailwind;/, ';no custom .css;')
-            .replace(/;\s+useListRoute\(\)\.?/, ';useListRoute()')
+        if (typeof c.ui === 'string' && shortFallbacks.uiCompact) {
+          const iconSuffixMatch = /;Icon\([^)]+\)\.$/.exec(c.ui)
+          const next = iconSuffixMatch
+            ? shortFallbacks.uiCompact.replace(/\.$/, iconSuffixMatch[0])
+            : shortFallbacks.uiCompact
           if (next !== c.ui) {
             c.ui = next
             changed = true
@@ -7703,7 +8447,8 @@ function enforceScaffoldBudget(
     return out
 
   // 7. Final hard mathematical ceiling (tiny explicit caller micro-budgets): drop remaining
-  // secondary contracts before `contracts.ui`.
+  // secondary contracts before `contracts.ui`, and preserve compact static facts or an
+  // actionable local-file pointer before deleting `editPoints`.
   if (
     tryStep(() => {
       const c = compact.contracts as Record<string, unknown> | undefined
@@ -7711,13 +8456,41 @@ function enforceScaffoldBudget(
     })
   )
     return out
+  if (
+    (shortFallbacks.staticMinimal || savedStaticPointer) &&
+    tryStep(() => {
+      if (compact.contractDigest !== undefined) delete compact.contractDigest
+    })
+  )
+    return out
+  if (
+    shortFallbacks.staticMinimal &&
+    tryStep(() => {
+      compact.editPoints = { static: shortFallbacks.staticMinimal! }
+    })
+  )
+    return out
+  if (
+    shortFallbacks.staticPointer &&
+    tryStep(() => {
+      compact.editPoints = { static: shortFallbacks.staticPointer! }
+    })
+  )
+    return out
+  if (
+    shortFallbacks.staticPathsOnly &&
+    tryStep(() => {
+      compact.editPoints = { static: shortFallbacks.staticPathsOnly! }
+    })
+  )
+    return out
   if (tryStep(() => delete compact.editPoints)) return out
   if (
     tryStep(() => {
       const c = compact.contracts as Record<string, unknown> | undefined
-      if (c && typeof c === 'object' && typeof c.ui === 'string') {
-        const tightened = c.ui.replace(/\s+\(cm\.borderWidth\([^;]+\)/, '')
-        if (tightened !== c.ui) c.ui = tightened
+      const uiTarget = shortFallbacks.uiMinimal ?? shortFallbacks.uiCompact
+      if (c && typeof c === 'object' && typeof c.ui === 'string' && uiTarget) {
+        if (c.ui !== uiTarget) c.ui = uiTarget
       }
     })
   )
@@ -7747,9 +8520,9 @@ function enforceScaffoldBudget(
     if (
       tryStep(() => {
         const c = compact.contracts as Record<string, unknown> | undefined
-        if (c && typeof c === 'object' && typeof c.ui === 'string') {
-          const tightened = c.ui.replace(/\s+\(cm\.borderWidth\([^;]+\)/, '')
-          if (tightened !== c.ui) c.ui = tightened
+        const uiTarget = shortFallbacks.uiMinimal ?? shortFallbacks.uiCompact
+        if (c && typeof c === 'object' && typeof c.ui === 'string' && uiTarget) {
+          if (c.ui !== uiTarget) c.ui = uiTarget
         }
       })
     )
@@ -7764,6 +8537,7 @@ function enforceScaffoldBudget(
         ok: compact.ok,
         ...(compact.backend !== undefined ? { backend: compact.backend } : {}),
         ...(savedUiContract ? { contracts: { ui: savedUiContract } } : {}),
+        ...(savedStaticPointer ? { editPoints: { static: savedStaticPointer } } : {}),
         path: boundJsonValue(compact.path, strCap, 1, 0, keyCap),
         ports: compact.ports,
         ...(compact.installFailure !== undefined
@@ -7826,6 +8600,9 @@ function enforceScaffoldBudget(
       ok: Boolean(compact.ok),
       ...(compact.backend !== undefined ? { backend: compact.backend } : {}),
       ...(savedUiContract ? { contracts: { ui: savedUiContract } } : {}),
+      ...(savedStaticPointer
+        ? { editPoints: { static: shortFallbacks.staticPathsOnly || savedStaticPointer } }
+        : {}),
       ...(safeInstallFailure !== undefined ? { installFailure: safeInstallFailure } : {}),
       ...(safeInjectFailure !== undefined ? { injectFailure: safeInjectFailure } : {}),
       ...(safePendingSetup !== undefined ? { pendingSetup: safePendingSetup } : {}),
@@ -8248,6 +9025,17 @@ export function compactScaffoldResult(
     )
     const isStatic = type === 'static'
     const isStaticNode = isStatic && framework === 'none'
+    const staticNodeInfo = isStaticNode ? inspectStaticNodeProject(projectPath) : undefined
+    const staticNodeFallbacks = staticNodeInfo
+      ? buildStaticNodeCompactFallback(staticNodeInfo)
+      : undefined
+    const isNativeApp =
+      !isStatic &&
+      !isEdgeWorker &&
+      hasApp &&
+      (framework === 'react-native' ||
+        appFrameworks[framework]?.bundler === 'metro' ||
+        /^(?:native|ios|android|flutter|swiftui|compose)$/.test(framework))
     const effectivePorts = isStaticNode ? { app: 4173 } : ports
     const isCloudflareApi =
       hasApi &&
@@ -8575,7 +9363,28 @@ export function compactScaffoldResult(
     const trust = isEdgeWorker
       ? `${scaffoldState}. Cloudflare Workers edge project (Wrangler + KV, no Node Express server or SQLite). Scripts: npm run dev (wrangler dev :8787), test (vitest), build (tsc), deploy (wrangler deploy). Edit src/index.ts and wrangler.toml.`
       : isStaticNode
-        ? `Node + TypeScript static-site generator (@molecule/api-static-site +/dev). Pair build-time @molecule/api-* packages with framework-free @molecule/app-* HTML UI packages. ${staticUiDiscovery!.full} Edit src/{site,content,render,site-hooks}.ts, public/site.css, posts/*.md; check_project({ steps: "${verifySteps}", fix: true }).`
+        ? (() => {
+            const editTargets = [
+              ...(staticNodeInfo &&
+              (staticNodeInfo.hasSiteTs ||
+                staticNodeInfo.hasContentTs ||
+                staticNodeInfo.hasRenderTs ||
+                staticNodeInfo.hasSiteHooksTs)
+                ? [
+                    `src/{${[
+                      ...(staticNodeInfo.hasSiteTs ? ['site'] : []),
+                      ...(staticNodeInfo.hasContentTs ? ['content'] : []),
+                      ...(staticNodeInfo.hasRenderTs ? ['render'] : []),
+                      ...(staticNodeInfo.hasSiteHooksTs ? ['site-hooks'] : []),
+                    ].join(',')}}.ts`,
+                  ]
+                : []),
+              ...(staticNodeInfo?.hasSiteCss ? ['public/site.css'] : []),
+              ...(staticNodeInfo?.hasPostsDir ? ['posts/*.md'] : []),
+            ]
+            const editPhrase = editTargets.length > 0 ? ` Edit ${editTargets.join(', ')};` : ''
+            return `Node + TypeScript static-site generator (@molecule/api-static-site +/dev). Pair build-time @molecule/api-* packages with framework-free @molecule/app-* HTML UI packages. ${staticUiDiscovery!.full}${editPhrase} check_project({ steps: "${verifySteps}", fix: true }).`
+          })()
         : isStatic
           ? `Complete static-site app (Vite + React prerendered to dist/, no API server). Pair build-time @molecule/api-* packages with framework-free @molecule/app-* HTML UI packages. ${staticUiDiscovery!.full} Only read files you plan to edit; trust untouched Vite/shell/locale files, then run check_project({ steps: "typecheck,lint,build,unit", fix: true }).`
           : isTemplate
@@ -8699,9 +9508,42 @@ export function compactScaffoldResult(
       ...(hasBrandingFile ? [`i18n:${appLocalePath}`] : []),
     ]
     const themeCssContract =
-      !isStatic && !isEdgeWorker && hasApp
+      !isStatic && !isEdgeWorker && hasApp && !isNativeApp
         ? extractThemeCssContract(appRoot, appPrefix)
-        : "theme.css vars([data-mol-mode='dark'])"
+        : undefined
+    const declaredAppColors =
+      !isStatic && !isEdgeWorker && hasApp
+        ? extractDeclaredAugmentationKeys(appRoot, 'app-colors.d.ts', 'AppColors')
+        : []
+    const declaredAppStyles =
+      !isStatic && !isEdgeWorker && hasApp && !isNativeApp
+        ? extractDeclaredAugmentationKeys(appRoot, 'app-styles.d.ts', 'AppStyles')
+        : []
+    const appColorsContractRef =
+      declaredAppColors.length > 0
+        ? `AppColors{${declaredAppColors.join(',')}}(app-colors.d.ts)`
+        : 'AppColors(app-colors.d.ts)'
+    const appStylesContractRef =
+      declaredAppStyles.length > 0 ? `AppStyles{${declaredAppStyles.join(',')}}` : 'AppStyles'
+    const activeUiKitPkg = isReact ? reactUiKitPkg : uiKitPkg
+    const uiContractFull =
+      !isStatic && !isEdgeWorker && hasApp
+        ? isNativeApp
+          ? `Use ${activeUiKitPkg} + getClassMap() inside render + cm.cn(); no raw class strings or hardcoded palette values; semantic colors${declaredAppColors.length > 0 ? `/${appColorsContractRef}` : ''}; cm.textTruncate (string), cm.lineClamp(1) (fn).`
+          : `Use ${activeUiKitPkg} + getClassMap() inside render + cm.cn(); JS classes: no raw class strings or hardcoded palette values, semantic colors/${appColorsContractRef}, cm.textTruncate (string), cm.lineClamp(1) (fn); CSS: no custom page/component .css files, ${themeCssContract!}, effects outside primitives via @utility in index.css + ${appStylesContractRef} + cm.appStyle(name) (app-styles.d.ts); cm patterns: borderWidth(1,'top'), flex({direction:'col',wrap:'wrap'}), when({from:'md'}).flexDirection('row'), wordBreak('words')${isReact ? '; useListRoute()' : ''}.`
+        : undefined
+    const uiContractCompact =
+      !isStatic && !isEdgeWorker && hasApp
+        ? isNativeApp
+          ? `Use ${activeUiKitPkg}+getClassMap() in render+cm.cn();no raw class strings/hardcoded palette;semantic colors${declaredAppColors.length > 0 ? `/${appColorsContractRef}` : ''};cm.textTruncate:string,cm.lineClamp(1):fn.`
+          : `Use ${activeUiKitPkg}+getClassMap() in render+cm.cn();JS:no raw class strings/hardcoded palette,semantic colors/${appColorsContractRef},cm.textTruncate:string,cm.lineClamp(1):fn;CSS:no custom .css,${themeCssContract!},@utility in index.css+${appStylesContractRef}+cm.appStyle(name)(app-styles.d.ts);cm:borderWidth(1,'top'),flex({direction:'col',wrap:'wrap'}),when({from:'md'}).flexDirection('row'),wordBreak('words')${isReact ? ';useListRoute()' : ''}.`
+        : undefined
+    const uiContractMinimal =
+      !isStatic && !isEdgeWorker && hasApp
+        ? isNativeApp
+          ? `Use ${activeUiKitPkg}+getClassMap() in render+cm.cn();no raw class strings/hardcoded palette;semantic colors${declaredAppColors.length > 0 ? `/${appColorsContractRef}` : ''};cm.textTruncate:string,cm.lineClamp(1):fn.`
+          : `Use ${activeUiKitPkg}+getClassMap() in render+cm.cn();JS:no raw class strings/hardcoded palette,semantic colors/${appColorsContractRef},cm.textTruncate:string,cm.lineClamp(1):fn;CSS:no custom .css,theme.css,@utility in index.css+${appStylesContractRef}+cm.appStyle(name)(app-styles.d.ts)${isReact ? ';useListRoute()' : ''}.`
+        : undefined
     const headerContract =
       !isStatic && !isEdgeWorker && hasApp && isReact
         ? extractHeaderContract(appRoot, appPrefix, hasAppAuthUi)
@@ -8755,14 +9597,11 @@ export function compactScaffoldResult(
             hasApi && !isCloudflareApi,
           )
         : undefined
-    const classMapKeyPatterns =
-      "(cm.borderWidth(1,'top'),cm.flex({direction:'col',wrap:'wrap'}),cm.when({from:'md'}).flexDirection('row')/.gridColumns(n),cm.grid({cols,gap,responsive?:boolean}),cm.wordBreak('normal'|'words'))"
-    const appStylesContractHint = `@utility in index.css + AppStyles + cm.appStyle() (app-styles.d.ts)`
     const contracts =
       !isStatic && !isEdgeWorker && hasApp
         ? isReact
           ? {
-              ui: `Use ${reactUiKitPkg} + getClassMap() ${classMapKeyPatterns}; no custom page/component .css files or raw Tailwind; ${themeCssContract}; ${appStylesContractHint}; useListRoute().`,
+              ui: uiContractFull!,
               ...(reactShellParts.length > 0 ? { shell: `${reactShellParts.join('; ')}.` } : {}),
               header: headerContract!,
               forms:
@@ -8776,7 +9615,7 @@ export function compactScaffoldResult(
               tests: reactTestsContract,
             }
           : {
-              ui: `Use ${uiKitPkg} + getClassMap() ${classMapKeyPatterns}; no custom page/component .css files or raw Tailwind; ${themeCssContract}; ${appStylesContractHint}.`,
+              ui: uiContractFull!,
               ...(otherFwShellParts.length > 0
                 ? { shell: `${otherFwShellParts.join('; ')}.` }
                 : {}),
@@ -8814,9 +9653,11 @@ export function compactScaffoldResult(
         }
       : isStaticNode
         ? {
-            static: buildStaticNodeContractsNote(projectPath),
+            static: buildStaticNodeContractsNote(staticNodeInfo!),
             verify: hasE2E
-              ? `Edit code + Vitest (src/__tests__/) + Playwright (e2e/*.spec.ts) + README.md, then check_project({ steps: "${verifySteps}", fix: true }) (0 errors/warnings). Playwright is already configured against built dist/.`
+              ? staticNodeInfo?.hasManagedWebServer
+                ? `Edit code + Vitest (src/__tests__/) + Playwright (e2e/*.spec.ts) + README.md, then check_project({ steps: "${verifySteps}", fix: true }) (0 errors/warnings). playwright.config.ts manages local webServer against built dist/ (manual preview${staticNodeInfo.hasExternalBaseOverride ? '/BASE_URL' : ''} supported).`
+                : `Edit code + Vitest (src/__tests__/) + Playwright (e2e/*.spec.ts) + README.md, then check_project({ steps: "${verifySteps}", fix: true }) (0 errors/warnings). Playwright is already configured (no managed webServer in playwright.config.ts; supply a running server or BASE_URL).`
               : `Edit code + Vitest + README.md, then check_project({ steps: "${verifySteps}", fix: true }) ONCE (0 errors/warnings; Vitest checks are complete, do not download ad-hoc headless browsers such as @sparticuz/chromium for routine visual checks).`,
           }
         : isStatic
@@ -8841,7 +9682,9 @@ export function compactScaffoldResult(
                       ? hasAppAuthUi
                         ? `UI:resources/*.ts,PageHeader,QueryContent,LoadErrorBanner(message,onRetry={query.refetch}),ConfirmButton;key={record?.id??'new'};routes: AppRoute[];<AppHeader appName={APP_NAME} userMenu={<UserMenu />} />. useAuth<UserProfile>()(NEVER bare useAuth()),useTranslation()(${appLocalePath},NEVER pass t(\`k.\${x}\`)). useQuery(all incl secondary:handle status==='idle'||status==='loading', status==='error'+Retry;query.refetch());getQueryClient().invalidate(['/path']) '@molecule/app-query'. MemoryRouter, useListRoute ('@molecule/app-routing-react-router':useListRoute({filters:{q:{}}})->{page,pageSize,offset,filters,setFilters,setPage,href,navigate}). ALWAYS use @molecule/app-ui-react + getClassMap()(theme.css:--color-{background,surface,muted,foreground,primary,border,error};no bg-white/bg-neutral-*). ${uiApiCheatSheet}`
                         : `UI:resources/*.ts,PageHeader,QueryContent,LoadErrorBanner(message,onRetry={query.refetch}),ConfirmButton;key={record?.id??'new'};routes: AppRoute[];<AppHeader appName={APP_NAME} />. useTranslation()(${appLocalePath},NEVER pass t(\`k.\${x}\`)). useQuery(principal:'public';all incl secondary:handle status==='idle'||status==='loading', status==='error'+Retry;query.refetch());getQueryClient().invalidate(['/path']) '@molecule/app-query'. MemoryRouter, useListRoute ('@molecule/app-routing-react-router':useListRoute({filters:{q:{}}})->{page,pageSize,offset,filters,setFilters,setPage,href,navigate};signInPath={false}). ALWAYS use @molecule/app-ui-react + getClassMap()(theme.css:--color-{background,surface,muted,foreground,primary,border,error};no bg-white/bg-neutral-*). ${uiApiCheatSheet}`
-                      : `UI (${framework}): use ${appResourcesGlob}, ${uiKitPkg} + getClassMap() (theme.css:--color-{background,surface,muted,foreground,primary,border,error}; no bg-white/bg-neutral-*), @molecule/app-i18n (${appLocalePath}; static keys only), @molecule/app-query (${hasAppAuthUi ? 'authenticated + public queries; ' : "principal:'public'; "}getQueryClient().invalidate(['/path'])), and @molecule/app-routing.`,
+                      : isNativeApp
+                        ? `UI (${framework}): use ${appResourcesGlob}, ${uiKitPkg} + getClassMap() inside render + cm.cn() (semantic colors; no raw class strings or hardcoded palette values), @molecule/app-i18n (${appLocalePath}; static keys only), @molecule/app-query (${hasAppAuthUi ? 'authenticated + public queries; ' : "principal:'public'; "}getQueryClient().invalidate(['/path'])), and @molecule/app-routing.`
+                        : `UI (${framework}): use ${appResourcesGlob}, ${uiKitPkg} + getClassMap() (theme.css:--color-{background,surface,muted,foreground,primary,border,error}; no bg-white/bg-neutral-*), @molecule/app-i18n (${appLocalePath}; static keys only), @molecule/app-query (${hasAppAuthUi ? 'authenticated + public queries; ' : "principal:'public'; "}getQueryClient().invalidate(['/path'])), and @molecule/app-routing.`,
                   }
                 : {}),
               verify: !hasApp
@@ -9359,6 +10202,9 @@ export function compactScaffoldResult(
         ? Math.max(500, Math.min(Math.floor(maxChars), SCAFFOLD_COMPACT_MAX_CHARS))
         : defaultBudgetChars
     const continuationParts = [
+      ...(isStaticNode && staticNodeFallbacks?.pointer
+        ? [`local files: ${staticNodeFallbacks.pointer}`]
+        : []),
       'read_package_doc({ name, symbols: ["<sym>"] }) for package APIs',
       ...(hasApi && !dtoOwnershipNote ? [`${apiPrefix}src/types/contracts.ts`] : []),
     ]
@@ -9379,7 +10225,9 @@ export function compactScaffoldResult(
           : `${compactNoBulkCat} No auth/login;principal:'public'.`
     const verifyFallback = isStaticNode
       ? hasE2E
-        ? `README;check_project({steps:"${verifySteps}",fix:true}). Playwright is already configured (preflight-browser,e2e).`
+        ? staticNodeInfo?.hasManagedWebServer
+          ? `README;check_project({steps:"${verifySteps}",fix:true}). playwright.config.ts manages local webServer (preflight-browser,e2e; manual preview${staticNodeInfo.hasExternalBaseOverride ? '/BASE_URL' : ''} supported).`
+          : `README;check_project({steps:"${verifySteps}",fix:true}). Playwright is already configured (preflight-browser,e2e; no managed webServer in playwright.config.ts).`
         : `README;check_project({steps:"${verifySteps}",fix:true}). Vitest checks are complete; do not download ad-hoc headless browsers (@sparticuz/chromium) for routine visual checks.`
       : hasApp
         ? hasE2E
@@ -9388,7 +10236,9 @@ export function compactScaffoldResult(
         : `${readmeNote};check_project({steps:"${verifySteps}",fix:true}). HTTP tests via check_project are complete; do not download ad-hoc headless browsers.`
     const verifyMinimal = isStaticNode
       ? hasE2E
-        ? `check_project({steps:"${verifySteps}",fix:true});Playwright E2E (preflight-browser,e2e).`
+        ? staticNodeInfo?.hasManagedWebServer
+          ? `check_project({steps:"${verifySteps}",fix:true});playwright.config.ts webServer (preflight-browser,e2e; manual preview/BASE_URL supported).`
+          : `check_project({steps:"${verifySteps}",fix:true});Playwright E2E (preflight-browser,e2e).`
         : `check_project({steps:"${verifySteps}",fix:true});do not download ad-hoc headless browsers (@sparticuz/chromium).`
       : hasApp && domainPageCoverageHint
         ? `check_project({steps:"${verifySteps}",fix:true});${hasApi ? '.env.example;' : ''}${hasApi && hasTestServer ? 'startTestApi,' : ''}${isReact ? 'renderRoute;' : ''}${domainPageCoverageHint}.`
@@ -9402,10 +10252,18 @@ export function compactScaffoldResult(
         trust: compactTrustFallback,
         verify: verifyFallback,
         verifyMinimal,
-        ...(isStaticNode
+        ...(uiContractCompact ? { uiCompact: uiContractCompact } : {}),
+        ...(uiContractMinimal ? { uiMinimal: uiContractMinimal } : {}),
+        ...(isStaticNode && staticNodeFallbacks
           ? {
-              static:
-                'src/site.ts (config/origin/basePath), src/content.ts (pure Markdown loader), src/site-hooks.ts (enrichPosts, extraFiles, watchDirs, validateDist; @molecule/api-static-verify validates deployment URLs), src/render.ts (headStyles before site.css), src/build.ts, public/site.css, public/site.js, posts/*.md. Add pkgs via add_package({ names }) (resolves exact required peers under legacy-peer-deps=true, even without bond injection).',
+              static: staticNodeFallbacks.compact,
+              staticMinimal: staticNodeFallbacks.minimal,
+              ...(staticNodeFallbacks.pointer
+                ? { staticPointer: staticNodeFallbacks.pointer }
+                : {}),
+              ...(staticNodeFallbacks.pathsOnly
+                ? { staticPathsOnly: staticNodeFallbacks.pathsOnly }
+                : {}),
             }
           : {}),
         ...(hasApi

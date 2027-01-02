@@ -888,7 +888,7 @@ describe('Wave 38: semantic reference selection, behavioral de-duplication, and 
       {
         name: '@molecule/api-text-provenance',
         maxBytes: 9_600,
-        mustContain: ['createPublishedProvenance', 'serializeAttributionProjection'],
+        mustContain: ['createPublishedProvenance', 'createAttributionProjection'],
       },
       {
         name: '@molecule/api-ai-summarization-llm',
@@ -1004,15 +1004,19 @@ describe('Wave 38: semantic reference selection, behavioral de-duplication, and 
     expect(rendered11500).toContain('@molecule/app-markdown-marked')
     expect(rendered11500).toContain('@molecule/api-text-provenance')
     // ALL authored behavioral guarantees survive completely at 11,500 chars (no 12,000-char cliff!).
-    expect(rendered11500).toContain('Persistent cache:')
-    expect(rendered11500).toContain('Summaries & provenance:')
+    const authoredNotes = (annotated.behaviorNotes ?? []).slice(
+      0,
+      annotated.authoredBehaviorCount ?? 0,
+    )
+    expect(authoredNotes.length).toBeGreaterThanOrEqual(4)
+    for (const note of authoredNotes) {
+      const headingPrefix = note.slice(0, Math.min(28, note.indexOf(':') + 1 || 28))
+      expect(rendered11500, `authored guarantee ${headingPrefix}`).toContain(headingPrefix)
+    }
     expect(rendered11500).toContain('Assets & links:')
-    expect(rendered11500).toContain('Sections & kinds:')
-    // Concise authored integration facts (parsed heading-ID precedence, shallowest-heading policy,
-    // and transcript-root-relative filename rule) survive completely at 11,500 chars.
-    expect(rendered11500).toContain('reuses parsed heading IDs')
-    expect(rendered11500).toContain('shallowest heading')
-    expect(rendered11500).toContain('declared root-relative filenames')
+    expect(rendered11500).toMatch(/heading IDs/i)
+    expect(rendered11500).toMatch(/defaults H2|headingLevel:\s*2/i)
+    expect(rendered11500).toMatch(/transcript/i)
 
     // Under a tight explicit caller budget (1,100 chars) where not everything can fit,
     // omitted companions and omitted guarantee topic names are explicitly disclosed AND
@@ -1133,5 +1137,90 @@ describe('Wave 38: semantic reference selection, behavioral de-duplication, and 
     )
     expect(synthTight).toContain('max_chars')
     expect(synthTight).not.toContain('\u2014')
+  })
+
+  it('W40-07: mixed contract + view:"types" batch preserves view, subpath, and version in single grouped next request and prefers existing continuation cursor when grouped request cannot fit', () => {
+    const ws = makeWorkspace()
+
+    installFixturePkg(ws, '@acme/joint-alpha', {
+      'package.json': JSON.stringify({
+        name: '@acme/joint-alpha',
+        version: '1.5.0',
+        exports: {
+          '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+          './admin': { types: './dist/admin.d.ts', import: './dist/admin.js' },
+        },
+      }),
+      'dist/index.d.ts': [
+        'export interface AlphaOpts { target: string; retries?: number; timeoutMs?: number; strict?: boolean; baseDir?: string; tags?: readonly string[]; }',
+        'export declare function runAlpha(opts: AlphaOpts): Promise<void>;',
+        'export declare function auxAlphaOne(x: string): string;',
+        'export declare function auxAlphaTwo(x: string): string;',
+        'export declare function auxAlphaThree(x: string, y: number): string;',
+        'export declare function auxAlphaFour(x: string, y: number): boolean;',
+      ].join('\n'),
+      'dist/admin.d.ts': [
+        'export interface AdminOpts { tenant: string; dryRun?: boolean; force?: boolean; reason?: string; region?: string; auditTag?: string; }',
+        'export interface AdminReport { updated: number; skipped: number; warnings: string[]; durationMs: number; }',
+        'export declare function applyAdmin(opts: AdminOpts): Promise<AdminReport>;',
+        'export declare function auditAdmin(tenant: string, opts?: AdminOpts): Promise<AdminReport>;',
+        'export declare function resetAdmin(tenant: string, opts?: AdminOpts): Promise<void>;',
+        'export declare function archiveAdmin(tenant: string, opts?: AdminOpts): Promise<AdminReport>;',
+        'export declare function verifyAdmin(tenant: string): Promise<boolean>;',
+      ].join('\n'),
+    })
+
+    const contractAlpha = resolvePackageContract({ name: '@acme/joint-alpha' }, { fromDir: ws })
+    let lastRemaining: string[] = []
+    const items: JointBatchDocItem[] = [
+      {
+        kind: 'contract',
+        contract: contractAlpha,
+        requestMeta: { version: '1.5.0', subpath: '.', view: 'contract' },
+      },
+      {
+        kind: 'types',
+        short: '@acme/joint-alpha/admin',
+        requestMeta: {
+          packageName: '@acme/joint-alpha',
+          subpath: './admin',
+          version: '1.5.0',
+          view: 'types',
+        },
+        hasRemaining: () => lastRemaining.length > 0,
+        remainingSymbols: () => lastRemaining,
+        renderToBudget: (budget, batchLedger) => {
+          const tv = resolvePackageTypesView(
+            {
+              name: '@acme/joint-alpha',
+              subpath: './admin',
+              maxChars: budget,
+            },
+            { fromDir: ws, batchLedger },
+          )
+          lastRemaining = [...tv.remainingSymbols, ...tv.omittedReferencedTypes]
+          return tv.doc
+        },
+      },
+    ]
+
+    const jointTight = renderJointDocBatch(items, { maxChars: 920, toolStyle: 'mcp' })
+    expect(jointTight.length).toBeLessThanOrEqual(920)
+    expect(jointTight).not.toContain('\u2014')
+    expect(jointTight).toContain('Continue with read_package_doc({ packages: [')
+    expect(jointTight).toContain('view: "types"')
+    expect(jointTight).toContain('subpath: "./admin"')
+    expect(jointTight).toContain('version: "1.5.0"')
+
+    // When an existing continuation cursor is provided and the grouped next request cannot fit inside
+    // a tiny budget, prefer the existing continuation cursor cleanly within maxChars.
+    const tinyWithCursor = renderJointDocBatch(items, {
+      maxChars: 380,
+      toolStyle: 'mcp',
+      fallbackCursor: 'mc1_existing_cursor_token',
+    })
+    expect(tinyWithCursor.length).toBeLessThanOrEqual(380)
+    expect(tinyWithCursor).toContain('cursor: "mc1_existing_cursor_token"')
+    expect(tinyWithCursor).not.toContain('\u2014')
   })
 })

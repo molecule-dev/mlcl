@@ -908,7 +908,10 @@ describe('compactScaffoldResult', () => {
         join(staticDir, 'src', 'content.ts'),
         'export interface Post {\n  slug: string\n  blocks: unknown[]\n}\nexport async function loadPosts() { return [] }\n',
       )
-      writeFileSync(join(staticDir, 'vitest.config.ts'), 'export default {}\n')
+      writeFileSync(
+        join(staticDir, 'vitest.config.ts'),
+        "export default { test: { exclude: ['dist/**', 'e2e/**'] } }\n",
+      )
       writeFileSync(join(staticDir, 'playwright.config.ts'), 'export default {}\n')
       writeFileSync(
         join(staticDir, 'package.json'),
@@ -1316,7 +1319,7 @@ describe('compactScaffoldResult', () => {
       expect(parsed.contracts?.ui).toContain('getClassMap()')
       expect(parsed.contracts?.ui).toContain('theme.css')
       expect(parsed.contracts?.ui).toContain('@utility')
-      expect(parsed.contracts?.ui).toContain('cm.appStyle()')
+      expect(parsed.contracts?.ui).toContain('cm.appStyle(name)')
       expect(parsed.contracts?.ui).toContain('useListRoute()')
       expect(parsed.contracts?.forms).toContain('<Form noValidate onFormSubmit={...}>')
       expect(parsed.contracts?.pagination).toContain('<Pagination')
@@ -5888,9 +5891,10 @@ describe('compactScaffoldResult', () => {
       }
       expect(heavy.contracts?.ui).toContain('@molecule/app-ui-react')
       expect(heavy.contracts?.ui).toContain('getClassMap()')
-      expect(heavy.contracts?.ui).toContain('no custom page/component .css files or raw Tailwind')
+      expect(heavy.contracts?.ui).toContain('no custom page/component .css files')
+      expect(heavy.contracts?.ui).toContain('no raw class strings')
       expect(heavy.contracts?.ui).toContain('theme.css')
-      expect(heavy.contracts?.ui).toContain('@utility in index.css + AppStyles + cm.appStyle()')
+      expect(heavy.contracts?.ui).toContain('@utility in index.css + AppStyles + cm.appStyle(name)')
       expect(heavy.contracts?.ui).toContain('useListRoute()')
       expect(heavy.contracts?.forms).toContain('<Form noValidate onFormSubmit={...}>')
       expect(heavy.contracts?.pagination).toContain('<Pagination')
@@ -5979,7 +5983,7 @@ describe('compactScaffoldResult', () => {
       const vue = JSON.parse(vueRaw) as { contracts?: { ui?: string } }
       expect(vue.contracts?.ui).toContain('@molecule/app-ui-vue')
       expect(vue.contracts?.ui).toContain('getClassMap()')
-      expect(vue.contracts?.ui).toContain('@utility in index.css + AppStyles + cm.appStyle()')
+      expect(vue.contracts?.ui).toContain('@utility in index.css + AppStyles + cm.appStyle(name)')
       expect(vue.contracts?.ui).not.toContain('useListRoute')
       expect(vue.contracts?.ui).not.toContain('@molecule/app-ui-react')
 
@@ -8965,6 +8969,246 @@ describe('compactScaffoldResult', () => {
       expect(modernTestServer).toBeDefined()
       expect(modernTestServer).toContain('signupAuthenticatedUser')
       expect(modernTestServer).toContain('signupUser')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('W40-06: preserves mandatory ClassMap/CSS UI contract across full, constrained, and smallest 500-char fallback across React, Vue, native, API-only, and static; compiles class examples and rejects nonexistent calls', async () => {
+    const ts = await import('typescript')
+    const regFile = join(import.meta.dirname, '..', '..', '..', 'registry.json')
+    const dir = mkdtempSync(join(tmpdir(), 'scaffold-w40-06-ui-'))
+    try {
+      mkdirSync(join(dir, 'api', 'src', 'handlers'), { recursive: true })
+      mkdirSync(join(dir, 'api', 'src', 'types'), { recursive: true })
+      mkdirSync(join(dir, 'app', 'src', 'pages'), { recursive: true })
+      mkdirSync(join(dir, 'app', 'src', 'resources'), { recursive: true })
+      writeFileSync(
+        join(dir, 'app', 'src', 'theme.css'),
+        ":root { --color-background: #fff; --color-primary: #111; }\n[data-mol-mode='dark'] { --color-background: #111; }\n",
+      )
+      writeFileSync(
+        join(dir, 'app', 'src', 'app-colors.d.ts'),
+        "declare module '@molecule/app-ui' {\n  interface AppColors {\n    accent: true\n  }\n}\nexport {}\n",
+      )
+      writeFileSync(
+        join(dir, 'app', 'src', 'app-styles.d.ts'),
+        "declare module '@molecule/app-ui' {\n  interface AppStyles {\n    'hero-glow': true\n  }\n}\nexport {}\n",
+      )
+      for (const entity of ['orders', 'invoices', 'shipments', 'returns', 'refunds']) {
+        writeFileSync(
+          join(dir, 'api', 'src', 'handlers', `${entity}.ts`),
+          `router.get('/${entity}', h)\nrouter.post('/${entity}', h)\nrouter.get('/${entity}/:id', h)\n`,
+        )
+        writeFileSync(
+          join(dir, 'app', 'src', 'resources', `${entity}.ts`),
+          `export async function list_${entity}(page: number): Promise<unknown[]> { return [] }\nexport async function create_${entity}(input: Record<string, unknown>): Promise<unknown> { return {} }\n`,
+        )
+      }
+
+      const reactPayload = JSON.stringify({
+        ok: true,
+        project: 'ledger-desk',
+        path: dir,
+        type: 'full-stack',
+        framework: 'react',
+        packages: [
+          '@molecule/api-database-sqlite',
+          '@molecule/api-resource-user',
+          '@molecule/app-ui-react',
+          '@molecule/app-ui-tailwind',
+          '@molecule/app-query-react',
+          '@molecule/app-routing-react-router',
+          ...Array.from({ length: 24 }, (_, i) => `@molecule/extra-${i}`),
+        ],
+      })
+
+      // 1. Normal, constrained (hits compact UI tightening), and smallest supported 500-char envelope.
+      for (const [label, cap] of [
+        ['normal', undefined],
+        ['constrained-3200', 3_200],
+        ['smallest-500', 500],
+      ] as const) {
+        const raw = compactScaffoldResult(reactPayload, regFile, cap)
+        expect(raw.length, label).toBeLessThanOrEqual(cap ?? SCAFFOLD_COMPACT_TARGET_CHARS)
+        expect(raw, label).not.toContain('\u2014')
+        const parsed = JSON.parse(raw) as { contracts?: { ui?: string } }
+        const ui = parsed.contracts?.ui ?? ''
+        expect(ui, `${label} ui present`).toBeTruthy()
+        expect(ui, `${label} kit`).toContain('@molecule/app-ui-react')
+        expect(ui, `${label} getClassMap in render`).toMatch(
+          /getClassMap\(\)\s+(?:inside|in)\s+render/,
+        )
+        expect(ui, `${label} cm.cn`).toContain('cm.cn')
+        expect(ui, `${label} raw class restriction preserved`).toMatch(/no raw class/i)
+        expect(ui, `${label} hardcoded palette restriction`).toMatch(/hardcoded palette/i)
+        expect(ui, `${label} semantic colors`).toContain('semantic colors')
+        expect(ui, `${label} AppColors declared`).toContain('AppColors')
+        expect(ui, `${label} app-colors.d.ts`).toContain('app-colors.d.ts')
+        expect(ui, `${label} cm.textTruncate string`).toMatch(/cm\.textTruncate\b[^,;]*str/i)
+        expect(ui, `${label} cm.lineClamp(1) fn`).toMatch(/cm\.lineClamp\(1\)[^,;]*fn/i)
+        expect(ui, `${label} custom css restriction`).toMatch(
+          /no custom (?:page\/component )?\.css/i,
+        )
+        expect(ui, `${label} @utility`).toContain('@utility')
+        expect(ui, `${label} AppStyles`).toContain('AppStyles')
+        expect(ui, `${label} cm.appStyle(name)`).toContain('cm.appStyle(name)')
+        expect(ui, `${label} app-styles.d.ts`).toContain('app-styles.d.ts')
+        // Never allow ambiguous callable syntax like `cm.textTruncate(`.
+        expect(ui, `${label} no callable textTruncate`).not.toContain('cm.textTruncate(')
+      }
+
+      // 2. Another web renderer (Vue): same mandatory web ClassMap/CSS fragment without React leaks.
+      const vueRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'ledger-vue',
+          path: dir,
+          type: 'full-stack',
+          framework: 'vue',
+          packages: ['@molecule/api-database-sqlite', '@molecule/app-ui-vue'],
+        }),
+        regFile,
+      )
+      const vueUi = (JSON.parse(vueRaw) as { contracts?: { ui?: string } }).contracts?.ui ?? ''
+      expect(vueUi).toContain('@molecule/app-ui-vue')
+      expect(vueUi).toMatch(/getClassMap\(\)\s+(?:inside|in)\s+render/)
+      expect(vueUi).toContain('cm.cn')
+      expect(vueUi).toMatch(/no raw class/i)
+      expect(vueUi).toContain('cm.textTruncate')
+      expect(vueUi).toContain('cm.lineClamp(1)')
+      expect(vueUi).toContain('cm.appStyle(name)')
+      expect(vueUi).not.toContain('useListRoute')
+
+      // 3. Native (react-native): ClassMap contract with ZERO web CSS leakage.
+      const nativeDir = join(dir, 'native-app')
+      mkdirSync(join(nativeDir, 'app', 'src'), { recursive: true })
+      const nativeRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'ledger-mobile',
+          path: nativeDir,
+          type: 'app',
+          framework: 'react-native',
+          packages: ['@molecule/app-ui-react-native'],
+        }),
+        regFile,
+      )
+      expect(nativeRaw).not.toContain('\u2014')
+      const nativeParsed = JSON.parse(nativeRaw) as {
+        contracts?: { ui?: string }
+        editPoints?: { app?: string }
+      }
+      expect(nativeParsed.contracts?.ui).toContain('@molecule/app-ui-react-native')
+      expect(nativeParsed.contracts?.ui).toMatch(/getClassMap\(\)\s+(?:inside|in)\s+render/)
+      expect(nativeParsed.contracts?.ui).toContain('cm.cn')
+      expect(nativeParsed.contracts?.ui).toMatch(/no raw class/i)
+      expect(nativeParsed.contracts?.ui).toContain('cm.textTruncate')
+      expect(nativeParsed.contracts?.ui).toContain('cm.lineClamp(1)')
+      expect(nativeRaw).not.toContain('theme.css')
+      expect(nativeRaw).not.toContain('index.css')
+      expect(nativeRaw).not.toContain('@utility')
+      expect(nativeRaw).not.toContain('.css')
+
+      // 4. API-only and static outputs: ZERO web ClassMap CSS injection.
+      const apiOnlyRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'ledger-api',
+          type: 'api',
+          packages: ['@molecule/api-database-sqlite'],
+        }),
+        regFile,
+      )
+      expect(apiOnlyRaw).not.toContain('theme.css')
+      expect(apiOnlyRaw).not.toContain('@utility')
+      expect(apiOnlyRaw).not.toContain('AppStyles')
+      expect(apiOnlyRaw).not.toContain('getClassMap')
+
+      const staticOnlyRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'ledger-docs',
+          type: 'static',
+          framework: 'none',
+          packages: ['@molecule/api-static-site'],
+        }),
+        regFile,
+      )
+      expect(staticOnlyRaw).not.toContain('theme.css')
+      expect(staticOnlyRaw).not.toContain('@utility')
+      expect(staticOnlyRaw).not.toContain('AppStyles')
+      expect(staticOnlyRaw).not.toContain('getClassMap')
+
+      // 5. Compile documented ClassMap examples against real @molecule/app-ui + AppColors/AppStyles
+      //    and verify nonexistent calls (`cm.truncate()`, `cm.textTruncate()`, unregistered appStyle) fail tsc!
+      const uiRoot = join(
+        import.meta.dirname,
+        '..',
+        '..',
+        '..',
+        '..',
+        'node_modules',
+        '@molecule',
+        'app-ui',
+      )
+      const compileDir = join(dir, 'ts-check')
+      mkdirSync(compileDir, { recursive: true })
+      const colorsDts = join(compileDir, 'app-colors.d.ts')
+      const stylesDts = join(compileDir, 'app-styles.d.ts')
+      const goodFile = join(compileDir, 'good.ts')
+      const badFile = join(compileDir, 'bad.ts')
+      writeFileSync(
+        colorsDts,
+        "declare module '@molecule/app-ui' {\n  interface AppColors { accent: true }\n}\nexport {}\n",
+      )
+      writeFileSync(
+        stylesDts,
+        "declare module '@molecule/app-ui' {\n  interface AppStyles { 'hero-glow': true }\n}\nexport {}\n",
+      )
+      writeFileSync(
+        goodFile,
+        [
+          "import { getClassMap } from '@molecule/app-ui'",
+          'export function renderClasses(): string {',
+          '  const cm = getClassMap()',
+          "  return cm.cn(cm.textTruncate, cm.lineClamp(1), cm.bgColor('accent'), cm.appStyle('hero-glow'))",
+          '}',
+        ].join('\n'),
+      )
+      writeFileSync(
+        badFile,
+        [
+          "import { getClassMap } from '@molecule/app-ui'",
+          'export function broken(): string {',
+          '  const cm = getClassMap()',
+          "  return cm.cn(cm.truncate(), cm.textTruncate(), cm.appStyle('missing-style'))",
+          '}',
+        ].join('\n'),
+      )
+      const compilerOpts: ts.CompilerOptions = {
+        noEmit: true,
+        strict: true,
+        target: ts.ScriptTarget.ES2022,
+        module: ts.ModuleKind.NodeNext,
+        moduleResolution: ts.ModuleResolutionKind.NodeNext,
+        skipLibCheck: true,
+        paths: { '@molecule/app-ui': [join(uiRoot, 'dist', 'index.d.ts')] },
+      }
+      const goodProg = ts.createProgram([colorsDts, stylesDts, goodFile], compilerOpts)
+      const goodDiags = ts
+        .getPreEmitDiagnostics(goodProg)
+        .filter((d) => d.file?.fileName === goodFile)
+      expect(goodDiags.map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n'))).toEqual([])
+
+      const badProg = ts.createProgram([colorsDts, stylesDts, badFile], compilerOpts)
+      const badCodes = ts
+        .getPreEmitDiagnostics(badProg)
+        .filter((d) => d.file?.fileName === badFile)
+        .map((d) => d.code)
+      expect(badCodes).toContain(2339) // Property 'truncate' does not exist
+      expect(badCodes).toContain(2349) // Expression is not callable ('textTruncate')
+      expect(badCodes).toContain(2345) // Unregistered AppStyles key
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

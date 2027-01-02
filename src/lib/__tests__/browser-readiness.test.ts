@@ -882,4 +882,113 @@ describe('browser readiness (Wave 29 L2)', () => {
     expect(chainRes.exitCode).toBe(17)
     expect(chainRes.stdout).toContain('step2 failed')
   })
+
+  it('W40-06: static annotated scaffold preserves ready vs unavailable browserReadiness alongside managed webServer and derived hooks within 2,500 chars', async () => {
+    const { compactScaffoldResult } = await import('../../../mcp/src/scaffold-args.js')
+    const { attachBrowserReadinessWithinBudget } = await import('../../../mcp/src/server.js')
+    const { createStaticNodeProject } = await import('../scaffold.js')
+    const { readFileSync } = await import('node:fs')
+
+    const mlclRoot = join(import.meta.dirname, '..', '..', '..')
+    const regFile = join(mlclRoot, 'registry.json')
+    const pwTemplate = readFileSync(
+      join(mlclRoot, 'templates', 'static', 'node', 'playwright.config.ts.tpl'),
+      'utf8',
+    )
+    const dir = makeTempDir('mlcl-w40-06-readiness-')
+    await createStaticNodeProject(dir, 'annotated-browser')
+    writeFileSync(
+      join(dir, 'src', 'site-hooks.ts'),
+      [
+        "import { createAnnotatedSiteHooks } from '@molecule/api-static-site/annotated'",
+        'export function createProjectSiteHooks(options = {}) { return createAnnotatedSiteHooks(options) }',
+        'export const siteHooks = createProjectSiteHooks()',
+      ].join('\n'),
+    )
+    mkdirSync(join(dir, 'src', '__tests__'), { recursive: true })
+    writeFileSync(
+      join(dir, 'src', '__tests__', 'build.test.ts'),
+      "import { assertAnnotatedSummaryCacheRoundtrip } from '@molecule/api-static-site/testing'\nvoid assertAnnotatedSummaryCacheRoundtrip\n",
+    )
+    writeFileSync(join(dir, 'playwright.config.ts'), pwTemplate)
+    mkdirSync(join(dir, 'e2e'), { recursive: true })
+    writeFileSync(
+      join(dir, 'e2e', 'smoke.spec.ts'),
+      [
+        "import { verifyMarginNotesDesktopPage, verifyMarginNotesPlainPage, verifyMarginNotesPhonePage } from '@molecule/app-margin-notes-html/testing'",
+        'export function registerMarginNotesTests() { void verifyMarginNotesDesktopPage; void verifyMarginNotesPlainPage; void verifyMarginNotesPhonePage }',
+      ].join('\n'),
+    )
+
+    const compacted = JSON.parse(
+      compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'annotated-browser',
+          path: dir,
+          type: 'static',
+          framework: 'none',
+          packages: [
+            '@molecule/api-static-site',
+            '@molecule/api-content-markdown',
+            '@molecule/api-ai-summarization-llm',
+            '@molecule/app-margin-notes-html',
+            '@playwright/test',
+          ],
+        }),
+        regFile,
+        2_120,
+      ),
+    ) as Record<string, unknown>
+
+    const scenarios = [
+      {
+        label: 'ready',
+        readiness: {
+          status: 'ready' as const,
+          browser: 'chromium' as const,
+          playwrightVersion: '1.64.1',
+          revision: '1248',
+          summary:
+            'Playwright chromium 1.64.1 (rev 1248) is ready. Run check_project({ steps: "e2e" }).',
+        },
+      },
+      {
+        label: 'unavailable-missing-binary',
+        readiness: {
+          status: 'missing-binary' as const,
+          browser: 'chromium' as const,
+          playwrightVersion: '1.64.1',
+          revision: '1248',
+          nextAction: 'check_project({ steps: "preflight-browser", fix: true })',
+          summary:
+            'Playwright chromium binary is missing. Run check_project({ steps: "preflight-browser", fix: true }).',
+        },
+      },
+    ]
+
+    for (const scenario of scenarios) {
+      const attached = attachBrowserReadinessWithinBudget(
+        structuredClone(compacted),
+        scenario.readiness,
+        dir,
+        2_500,
+        true,
+      )
+      expect(attached, scenario.label).not.toBeNull()
+      expect(attached!.length, scenario.label).toBeLessThanOrEqual(2_500)
+      expect(attached!, scenario.label).not.toContain('\u2014')
+      const parsed = JSON.parse(attached!) as {
+        browserReadiness?: { status?: string; nextAction?: string }
+        editPoints?: { static?: string; verify?: string }
+      }
+      expect(parsed.browserReadiness?.status, scenario.label).toBe(scenario.readiness.status)
+      const combined = `${parsed.editPoints?.static ?? ''}\n${parsed.editPoints?.verify ?? ''}`
+      expect(combined, scenario.label).toContain('createProjectSiteHooks')
+      expect(combined, scenario.label).toContain('assertAnnotatedSummaryCacheRoundtrip')
+      expect(combined, scenario.label).toContain('registerMarginNotesTests')
+      expect(combined, scenario.label).toContain('@molecule/app-margin-notes-html/testing')
+      expect(combined, scenario.label).toContain('webServer')
+    }
+  })
 })

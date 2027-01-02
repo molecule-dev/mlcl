@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 {{#feature annotated-summaries}}
 import { createFixtureSummarizer } from '@molecule/api-static-site/annotated'
 import {
+  type AnnotatedCacheRoundtripBuildContext,
   assertAnnotatedSummaryCacheRoundtrip,
   createStaticSiteFixtureManager,
   registerStaticSiteConformanceSuite,
@@ -43,40 +44,46 @@ import {
 import { composeSiteHooks, defineSiteHooks, siteHooks } from '../site-hooks.js'
 {{/feature}}
 
-const DEFAULT_PUBLIC_FILES = { 'site.css': 'body { margin: 0; }\n' } as const
+const PUBLIC = { 'site.css': 'body { margin: 0; }\n' } as const
+const SITE_URL = 'https://notes.example.com'
+const fixtures = createStaticSiteFixtureManager({ prefix: 'static-node-', publicFiles: PUBLIC })
 
-const fixtureManager = createStaticSiteFixtureManager({
-  prefix: 'static-node-test-',
-  publicFiles: DEFAULT_PUBLIC_FILES,
-})
-
-/** Active route policy combining defaults with project `siteHooks.routes`. */
 export function effectiveRoutes(): SiteRoutePolicy {
   return { ...DEFAULT_SITE_ROUTES, ...siteHooks.routes }
 }
 
-/** Create a temporary static-site fixture removed after each test. */
 export function makeFixture(
   posts: Record<string, string>,
   options?: Omit<StaticSiteFixtureOptions, 'prefix'>,
 ): StaticSiteFixture {
-  return fixtureManager.create(posts, options)
+  return fixtures.create(posts, options)
 }
 
-/** Remove temporary directories created via {@link makeFixture}. */
 export function cleanupFixtures(): void {
-  fixtureManager.cleanup()
+  fixtures.cleanup()
 }
 
 /** Set `{ mode: 'forbid', rejectError: /Loopback hostname/i }` if `validateDist` bans localhost prose. */
 const localhostProsePolicy: StaticSiteLocalhostProsePolicy = { mode: 'allow' }
-
-/** Extra publication checks; use `assertAnnotatedSummaryCacheRoundtrip` for annotated sites. */
+/** Extra checks; use `assertAnnotatedSummaryCacheRoundtrip` for annotated sites. */
 const publicationPolicies: readonly StaticSitePublicationPolicyCheck<Post>[] = []
 
-afterEach(() => {
-  cleanupFixtures()
+const postHtml = (emitRoot: string, slug: string) =>
+  join(emitRoot, effectiveRoutes().postPath(slug), 'index.html')
+
+const md = (title: string, body: string, extra = '') =>
+  `---\ntitle: ${title}\ndate: 2026-07-01\ndescription: ${title}.\ntags: [guides]${extra}\n---\n\n${body}\n`
+
+const siteOpts = (f: StaticSiteFixture, outDir = f.outDir, basePath = '/') => ({
+  rootDir: f.root,
+  postsDir: f.postsDir,
+  publicDir: f.publicDir,
+  outDir,
+  siteUrl: SITE_URL,
+  basePath,
 })
+
+afterEach(() => cleanupFixtures())
 
 registerStaticSiteConformanceSuite(
   { describe, it },
@@ -90,101 +97,98 @@ registerStaticSiteConformanceSuite(
     normalizeBasePath,
     withBase,
     absoluteUrl,
-    defaultPublicFiles: DEFAULT_PUBLIC_FILES,
+    defaultPublicFiles: PUBLIC,
     stylesheetPath: 'site.css',
-    createTestSecret: () => ['fixture', 'leak', randomBytes(12).toString('hex')].join('-'),
+    createTestSecret: () => ['fix', randomBytes(12).toString('hex')].join('-'),
     localhostProsePolicy,
     publicationPolicies,
   },
 )
 
 describe('published JSON and artifact contracts', () => {
-  it('writes typed posts.json, excludes drafts, and emits site.css and post HTML', async () => {
-    const siteUrl = 'https://notes.example.com'
-    const fixture = makeFixture({
-      'published-note.md':
-        '---\ntitle: Published Note\ndate: 2026-07-01\ndescription: Verified JSON.\ntags: [guides, notes]\n---\n\nBody.\n',
-      'draft-note.md':
-        '---\ntitle: Hidden Draft\ndate: 2026-07-02\ndescription: Draft.\ntags: [drafts]\ndraft: true\n---\n\nDraft.\n',
+  it('writes posts.json, skips drafts, emits CSS and HTML', async () => {
+    const f = makeFixture({
+      'note.md': md('Note', 'Body.'),
+      'draft.md': md('Draft', 'Draft.', '\ndraft: true'),
     })
-    const summary = await buildSite({
-      rootDir: fixture.root,
-      postsDir: fixture.postsDir,
-      publicDir: fixture.publicDir,
-      outDir: fixture.outDir,
-      siteUrl,
-      basePath: '/',
-    })
-    const routes = effectiveRoutes()
-    const rows = JSON.parse(readFileSync(join(summary.emitRoot, 'posts.json'), 'utf8')) as unknown[]
-    expect(Array.isArray(rows)).toBe(true)
-    expect(rows).toHaveLength(1)
-    expect(rows[0]).toMatchObject({
-      slug: 'published-note',
-      title: 'Published Note',
-      date: '2026-07-01',
-      description: 'Verified JSON.',
-      tags: ['guides', 'notes'],
-      url: absoluteUrl(routes.postPath('published-note'), siteUrl, '/'),
-    })
-    const htmlPath = (slug: string): string =>
-      join(
-        summary.emitRoot,
-        ...routes
-          .postPath(slug)
-          .replace(/^\/+|\/+$/g, '')
-          .split('/'),
-        'index.html',
-      )
-    expect(existsSync(join(summary.emitRoot, 'site.css'))).toBe(true)
-    expect(existsSync(htmlPath('published-note'))).toBe(true)
-    expect(existsSync(htmlPath('draft-note'))).toBe(false)
+    const { emitRoot } = await buildSite(siteOpts(f))
+    const rows = JSON.parse(readFileSync(join(emitRoot, 'posts.json'), 'utf8')) as unknown[]
+    expect(rows).toEqual([
+      expect.objectContaining({
+        slug: 'note',
+        title: 'Note',
+        date: '2026-07-01',
+        tags: ['guides'],
+        url: absoluteUrl(effectiveRoutes().postPath('note'), SITE_URL, '/'),
+      }),
+    ])
+    expect(existsSync(join(emitRoot, 'site.css'))).toBe(true)
+    expect(existsSync(postHtml(emitRoot, 'note'))).toBe(true)
+    expect(existsSync(postHtml(emitRoot, 'draft'))).toBe(false)
   })
 })
 {{#feature annotated-summaries}}
 
 describe('annotated cache roundtrip', () => {
-  it('persists summaries across online, warm, mixed, and cold builds', async () => {
-    let keylessCalls = 0
-    const res = await assertAnnotatedSummaryCacheRoundtrip({
+  it('persists summaries and policy; fails without cache', async () => {
+    const ai = 'Nodes flush logs across three isolated zones for durable quorum writes.'
+    const shared = {
       routes: effectiveRoutes,
       posts: {
-        'cache-note.md':
-          '---\ntitle: Cache\ndate: 2026-07-03\ndescription: Cache.\ntags: [cache]\n---\n\n## Design\n\nNodes flush write-ahead logs across three zones for durable quorum writes and startup checks.\n',
+        'cached.md': md(
+          'Cached',
+          `Lead prose with eleven short words stays excluded under default policy.\n\n### Design\n\n${ai}`,
+          '\ntranscripts: [s.md]',
+        ),
       },
-      mixedExtraPosts: {
-        'fresh-note.md':
-          '---\ntitle: Fresh\ndate: 2026-07-04\ndescription: Fresh.\ntags: [cache]\n---\n\n## Scope\n\nCompaction thresholds, snapshot shipping, and recovery guarantees across active replicas.\n',
+      extraFiles: {
+        'transcripts/s.md': `# Codex conversation\nModel: fixture-v1\n\n## User\nExplain.\n\n## Assistant\n${ai}\n`,
       },
-      assertZeroProviderCalls: () => expect(keylessCalls).toBe(0),
-      buildAnnotatedSite: async ({ fixture: f, outDir, cacheFilePath, env, online }) => {
-        const base = createFixtureSummarizer(['Nodes flush logs across three zones for quorum.'], {
-          model: 'fixture-v1',
-        })
-        const tracked = {
-          ...base,
-          summarize: async (input: Parameters<typeof base.summarize>[0]) => {
-            if (!online) keylessCalls += 1
-            return base.summarize(input)
-          },
-        }
-        return buildSite(
-          {
-            rootDir: f.root,
-            postsDir: f.postsDir,
-            publicDir: f.publicDir,
-            outDir,
-            siteUrl: 'https://notes.example.com',
-            basePath: '/docs/',
-          },
-          createProjectSiteHooks({ cacheFilePath, env, summarizers: online ? [tracked] : [] }),
+    }
+    const sum = createFixtureSummarizer(['Nodes flush logs across zones.'], { model: 'fixture-v1' })
+    const makeBuild =
+      (drop = false) =>
+      async (ctx: AnnotatedCacheRoundtripBuildContext) => {
+        const cache =
+          !ctx.online && drop ? join(ctx.fixture.root, 'missing.json') : ctx.cacheFilePath
+        const summary = await buildSite(
+          siteOpts(ctx.fixture, ctx.outDir, '/docs/'),
+          createProjectSiteHooks({
+            cacheFilePath: cache,
+            env: ctx.env,
+            summarizers: ctx.online ? [sum] : [],
+            sectionPolicy: { headingLevel: [2, 3] },
+            presentation: {
+              kinds: [
+                { id: 'summary', label: 'Summaries', defaultOn: true },
+                { id: 'provenance', label: 'Provenance', defaultOn: false, panel: 'tap' },
+              ],
+            },
+          }),
         )
+        expect(readFileSync(postHtml(summary.emitRoot, 'cached'), 'utf8')).toContain(
+          'data-mn-tap-kinds="provenance"',
+        )
+        return summary
+      }
+    const res = await assertAnnotatedSummaryCacheRoundtrip({
+      ...shared,
+      mixedExtraPosts: {
+        'fresh.md': md(
+          'Fresh',
+          '## Scope\n\nCompaction thresholds, snapshots, and recovery checks across all active replicas.',
+        ),
       },
+      expectProvenanceInColdKeyless: true,
+      assertZeroProviderCalls: () => expect(sum.calls).toHaveLength(1),
+      buildAnnotatedSite: makeBuild(),
     })
-    expect(res.cacheEntryCount).toBeGreaterThanOrEqual(1)
-    expect(res.onlineSeed[0]?.availableSummaries).toBe(1)
     expect(res.warmKeyless[0]?.cachedSummaries).toBe(1)
-    expect(res.coldKeyless[0]?.availableSummaries).toBe(0)
+    expect(res.coldKeyless[0]?.provenanceNoteCount).toBeGreaterThan(0)
+    sum.reset()
+    await expect(
+      assertAnnotatedSummaryCacheRoundtrip({ ...shared, buildAnnotatedSite: makeBuild(true) }),
+    ).rejects.toThrow(/warm-keyless.*recover/i)
   })
 })
 {{/feature}}

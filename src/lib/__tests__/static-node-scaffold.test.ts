@@ -4635,4 +4635,522 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
     )
     expect(runOutput).toContain('10 passed')
   }, 60_000)
+
+  it('W40-02 (dependency-independent scaffold): verifies generated hooks, build.test.ts, smoke.spec.ts, plain/E2E-off/manifest/non-fresh guards, and relative-href mount escape rejection in all modes', async () => {
+    const { formatGeneratedSource } = await import('../format.js')
+    const ts = await import('typescript')
+
+    // 1. Annotated static-node project with E2E enabled (no external runtime deps required).
+    const annotatedDir = makeTempDir()
+    await createStaticNodeProject(annotatedDir, 'w40-annotated-site', [
+      '@molecule/api-ai-summarization-llm',
+    ])
+    await ensureMoleculePeerClosure(annotatedDir)
+    await ensureE2EManifest(annotatedDir)
+    await ensureStaticNodeE2EFiles(annotatedDir)
+
+    const siteHooksPath = join(annotatedDir, 'src', 'site-hooks.ts')
+    const buildTestPath = join(annotatedDir, 'src', '__tests__', 'build.test.ts')
+    const smokePath = join(annotatedDir, 'e2e', 'smoke.spec.ts')
+    const siteHooksSrc = readFileSync(siteHooksPath, 'utf8')
+    const buildTestSrc = readFileSync(buildTestPath, 'utf8')
+    const smokeSrc = readFileSync(smokePath, 'utf8')
+
+    // Zero leftover template directives, zero em-dashes, and Prettier-clean across all three files.
+    for (const [label, src, filePath] of [
+      ['src/site-hooks.ts', siteHooksSrc, siteHooksPath],
+      ['src/__tests__/build.test.ts', buildTestSrc, buildTestPath],
+      ['e2e/smoke.spec.ts', smokeSrc, smokePath],
+    ] as const) {
+      expect(src, `${label} leftover directives`).not.toMatch(/\{\{[#^/]feature\b/)
+      expect(src, `${label} em-dash`).not.toContain('\u2014')
+      expect(src, `${label} Prettier`).toBe(await formatGeneratedSource(src, filePath))
+    }
+
+    // site-hooks.ts exposes the expanded createProjectSiteHooks options and leaves custom cache out.
+    for (const opt of [
+      'cacheFilePath',
+      'env',
+      'summarizers',
+      'offline',
+      'presentation',
+      'sectionPolicy',
+      'getDeclaredTranscripts',
+      'transcriptsDir',
+    ]) {
+      expect(siteHooksSrc, `site-hooks option ${opt}`).toContain(opt)
+    }
+
+    // build.test.ts includes policy override + negative control for persistence loss within 6,144 bytes.
+    expect(Buffer.byteLength(buildTestSrc, 'utf8')).toBeLessThanOrEqual(6_144)
+    expect(buildTestSrc).toContain('sectionPolicy:')
+    expect(buildTestSrc).toContain('presentation:')
+    expect(buildTestSrc).toContain('expectProvenanceInColdKeyless: true')
+    expect(buildTestSrc).toContain('rejects.toThrow')
+
+    // e2e/smoke.spec.ts keeps both home tests unconditional, imports verifiers directly,
+    // exports registerMarginNotesTests, and never auto-invokes it on an empty scaffold.
+    expect(smokeSrc).toContain("from '@molecule/app-margin-notes-html/testing'")
+    expect(smokeSrc).toContain('verifyMarginNotesDesktopPage')
+    expect(smokeSrc).toContain('verifyMarginNotesPlainPage')
+    expect(smokeSrc).toContain('verifyMarginNotesPhonePage')
+    expect(smokeSrc).toContain('export function registerMarginNotesTests')
+    expect(smokeSrc).toContain(
+      "test('the home page renders visible content and accessible navigation'",
+    )
+    expect(smokeSrc).toContain("test('the home page fits phone width without horizontal overflow'")
+    expect(smokeSrc).not.toMatch(/^registerMarginNotesTests\s*\(/m)
+
+    // M3: Transpile generated smoke.spec.ts and verify relative-href mount-escape rejection synchronously.
+    const { outputText } = ts.transpileModule(smokeSrc, {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    })
+    const registered: string[] = []
+    const smokeExports: Record<string, unknown> = {}
+    new Function('require', 'exports', outputText)((spec: string) => {
+      if (spec === './bonds.js') return {}
+      if (spec === '@molecule/app-e2e-fixtures-default') {
+        return {
+          expect: () => ({}),
+          test: (name: string) => registered.push(name),
+        }
+      }
+      if (spec === '@molecule/app-margin-notes-html/testing') return {}
+      throw new Error(`Unexpected import: ${spec}`)
+    }, smokeExports)
+    const registerFn = smokeExports.registerMarginNotesTests as (
+      cases: readonly Record<string, unknown>[],
+    ) => void
+    for (const badHref of [
+      '/posts/a/',
+      '../posts/a/',
+      '%2e%2e/posts/a/',
+      '%2E%2E/posts/a/',
+      './%2e%2e/posts/a/',
+      '%252e%252e/posts/a/',
+      '\\posts/a/',
+      '%5cposts/a/',
+      'posts/..\\..\\a/',
+      '//evil.test/posts/a/',
+      'https://example.test/docs/posts/a/',
+    ]) {
+      expect(
+        () =>
+          registerFn([{ name: `bad ${badHref}`, annotatedHref: badHref, requireTapKind: false }]),
+        `reject ${badHref}`,
+      ).toThrow(/relative href/i)
+    }
+    registerFn([
+      {
+        name: 'valid relative pair',
+        annotatedHref: './posts/a/',
+        plainHref: './posts/caf%C3%A9/',
+        requireTapKind: false,
+      },
+    ])
+    expect(registered).toContain('valid relative pair')
+
+    // 2. Plain static-node project with E2E enabled: no margin-notes import, no directives, Prettier clean.
+    const plainDir = makeTempDir()
+    await createStaticNodeProject(plainDir, 'w40-plain-site')
+    await ensureMoleculePeerClosure(plainDir)
+    await ensureE2EManifest(plainDir)
+    await ensureStaticNodeE2EFiles(plainDir)
+    const plainSmoke = readFileSync(join(plainDir, 'e2e', 'smoke.spec.ts'), 'utf8')
+    expect(plainSmoke).not.toMatch(/\{\{[#^/]feature\b/)
+    expect(plainSmoke).not.toContain('@molecule/app-margin-notes-html/testing')
+    expect(plainSmoke).not.toContain('registerMarginNotesTests')
+    expect(plainSmoke).toContain(
+      "test('the home page renders visible content and accessible navigation'",
+    )
+    expect(plainSmoke).toContain(
+      "test('the home page fits phone width without horizontal overflow'",
+    )
+    expect(plainSmoke).toBe(
+      await formatGeneratedSource(plainSmoke, join(plainDir, 'e2e', 'smoke.spec.ts')),
+    )
+
+    // 3. E2E-off annotated project: no e2e/ or playwright.config.ts.
+    const noE2eDir = makeTempDir()
+    await createStaticNodeProject(noE2eDir, 'w40-no-e2e-site', [
+      '@molecule/api-ai-summarization-llm',
+    ])
+    await ensureMoleculePeerClosure(noE2eDir)
+    expect(existsSync(join(noE2eDir, 'e2e'))).toBe(false)
+    expect(existsSync(join(noE2eDir, 'playwright.config.ts'))).toBe(false)
+
+    // 4. Missing manifest, malformed manifest, partial deps (missing margin-notes or summarization),
+    //    and non-fresh directory preserving preexisting files byte-for-byte.
+    const missingManifestDir = makeTempDir()
+    await ensureStaticNodeE2EFiles(missingManifestDir)
+    const missingSmoke = readFileSync(join(missingManifestDir, 'e2e', 'smoke.spec.ts'), 'utf8')
+    expect(missingSmoke).not.toMatch(/\{\{[#^/]feature\b/)
+    expect(missingSmoke).not.toContain('@molecule/app-margin-notes-html/testing')
+
+    const invalidManifestDir = makeTempDir()
+    writeFileSync(join(invalidManifestDir, 'package.json'), '{not valid json', 'utf8')
+    await ensureStaticNodeE2EFiles(invalidManifestDir)
+    const invalidSmoke = readFileSync(join(invalidManifestDir, 'e2e', 'smoke.spec.ts'), 'utf8')
+    expect(invalidSmoke).not.toMatch(/\{\{[#^/]feature\b/)
+    expect(invalidSmoke).not.toContain('@molecule/app-margin-notes-html/testing')
+
+    const summaryOnlyManifestDir = makeTempDir()
+    writeFileSync(
+      join(summaryOnlyManifestDir, 'package.json'),
+      JSON.stringify({ dependencies: { '@molecule/api-ai-summarization-llm': '0.1.0' } }),
+      'utf8',
+    )
+    await ensureStaticNodeE2EFiles(summaryOnlyManifestDir)
+    expect(
+      readFileSync(join(summaryOnlyManifestDir, 'e2e', 'smoke.spec.ts'), 'utf8'),
+    ).not.toContain('@molecule/app-margin-notes-html/testing')
+
+    const marginNotesOnlyManifestDir = makeTempDir()
+    writeFileSync(
+      join(marginNotesOnlyManifestDir, 'package.json'),
+      JSON.stringify({ dependencies: { '@molecule/app-margin-notes-html': '0.1.0' } }),
+      'utf8',
+    )
+    await ensureStaticNodeE2EFiles(marginNotesOnlyManifestDir)
+    expect(
+      readFileSync(join(marginNotesOnlyManifestDir, 'e2e', 'smoke.spec.ts'), 'utf8'),
+    ).not.toContain('@molecule/app-margin-notes-html/testing')
+
+    // Non-fresh directory preserves every preexisting E2E file byte-for-byte.
+    const existingDir = makeTempDir()
+    writeFileSync(
+      join(existingDir, 'package.json'),
+      JSON.stringify({
+        dependencies: {
+          '@molecule/api-ai-summarization-llm': '0.1.0',
+          '@molecule/app-margin-notes-html': '0.1.0',
+        },
+      }),
+      'utf8',
+    )
+    mkdirSync(join(existingDir, 'e2e'), { recursive: true })
+    const customFiles = {
+      'e2e/smoke.spec.ts': '// custom smoke spec bytes\nexport const kept = 1\n',
+      'e2e/bonds.ts': '// custom bonds bytes\n',
+      'e2e/global-setup.ts': '// custom setup bytes\n',
+      'playwright.config.ts': '// custom config bytes\n',
+    } as const
+    for (const [rel, body] of Object.entries(customFiles)) {
+      writeFileSync(join(existingDir, rel), body, 'utf8')
+    }
+    await ensureStaticNodeE2EFiles(existingDir)
+    for (const [rel, body] of Object.entries(customFiles)) {
+      expect(readFileSync(join(existingDir, rel), 'utf8'), rel).toBe(body)
+    }
+  }, 60_000)
+
+  it('W40-02 (real-deps verification): passes ESLint, strict typechecks, and runtime annotated build/policy roundtrip (requires real dependencies, never passes silently in stub mode)', async () => {
+    const ts = await import('typescript')
+
+    const linkAnnotatedWorkspaceDeps = (dir: string): void => {
+      const workspaceNodeModules = resolve(import.meta.dirname, '../../../../node_modules')
+      for (const pkg of [
+        '@molecule/api-ai-summarization',
+        '@molecule/api-ai-summarization-llm',
+        '@molecule/app-margin-notes-html',
+        '@molecule/api-text-provenance',
+        '@molecule/api-agent-transcript-autodetect',
+        '@molecule/app-e2e',
+        '@molecule/app-e2e-playwright',
+        '@molecule/app-e2e-preview',
+        '@molecule/app-e2e-fixtures-default',
+        '@playwright/test',
+      ]) {
+        const target = join(workspaceNodeModules, ...pkg.split('/'))
+        const linkPath = join(dir, 'node_modules', ...pkg.split('/'))
+        if (existsSync(target) && !existsSync(linkPath)) {
+          mkdirSync(join(dir, 'node_modules', pkg.split('/')[0]!), { recursive: true })
+          symlinkSync(target, linkPath, 'dir')
+        }
+      }
+    }
+
+    const typecheckProject = (dir: string, extraFiles: Record<string, string> = {}): string[] => {
+      const created: string[] = []
+      try {
+        for (const [rel, body] of Object.entries(extraFiles)) {
+          const abs = join(dir, rel)
+          mkdirSync(resolve(abs, '..'), { recursive: true })
+          writeFileSync(abs, body, 'utf8')
+          created.push(abs)
+        }
+        const tsconfig = JSON.parse(readFileSync(join(dir, 'tsconfig.json'), 'utf8')) as Record<
+          string,
+          unknown
+        >
+        const parsed = ts.parseJsonConfigFileContent(tsconfig, ts.sys, dir)
+        const program = ts.createProgram(parsed.fileNames, {
+          ...parsed.options,
+          noEmit: true,
+          skipLibCheck: true,
+        })
+        return ts
+          .getPreEmitDiagnostics(program)
+          .filter((d) => d.file && d.file.fileName.startsWith(resolve(dir)))
+          .map(
+            (d) =>
+              `TS${d.code} ${d.file?.fileName}: ${ts.flattenDiagnosticMessageText(d.messageText, '\n')}`,
+          )
+      } finally {
+        for (const abs of created) rmSync(abs, { force: true })
+      }
+    }
+
+    // Require real dependencies explicitly (`forceStubs: false`) so stub mode can NEVER silently pass.
+    const annotatedDir = makeTempDir()
+    await createStaticNodeProject(annotatedDir, 'w40-annotated-site', [
+      '@molecule/api-ai-summarization-llm',
+    ])
+    await ensureMoleculePeerClosure(annotatedDir)
+    await ensureE2EManifest(annotatedDir)
+    await ensureStaticNodeE2EFiles(annotatedDir)
+    const mode = installStaticNodeTestDeps(annotatedDir, { forceStubs: false })
+    expect(mode).not.toBe('stubs')
+    linkAnnotatedWorkspaceDeps(annotatedDir)
+
+    const siteHooksPath = join(annotatedDir, 'src', 'site-hooks.ts')
+
+    // Real ESLint + TypeScript pass on the freshly generated annotated project.
+    const eslintBin = [
+      resolve(import.meta.dirname, '../../../node_modules/.bin/eslint'),
+      resolve(import.meta.dirname, '../../../../node_modules/.bin/eslint'),
+    ].find((p) => existsSync(p))
+    expect(eslintBin).toBeDefined()
+    expect(
+      execFileSync(eslintBin!, ['.', '--max-warnings', '0'], {
+        cwd: annotatedDir,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      }).trim(),
+    ).toBe('')
+    expect(typecheckProject(annotatedDir)).toEqual([])
+
+    // Typecheck object and resolver sectionPolicy, presentation, getDeclaredTranscripts,
+    // transcriptsDir, and valid registerMarginNotesTests calls; reject disallowed cache and
+    // missing requireTapKind on annotated cases.
+    expect(
+      typecheckProject(annotatedDir, {
+        'src/__w40_hooks_check__.ts': [
+          "import { createProjectSiteHooks } from './site-hooks.js'",
+          'export const objectHooks = createProjectSiteHooks({',
+          '  sectionPolicy: { headingLevel: [2, 3], focus: "Summarize concisely." },',
+          '  transcriptsDir: "logs",',
+          '  getDeclaredTranscripts: (post) => (post.slug ? ["session.md"] : []),',
+          '  presentation: {',
+          '    kinds: [',
+          "      { id: 'summary', label: 'Summaries', defaultOn: true, panel: 'follow' },",
+          "      { id: 'provenance', label: 'Provenance', defaultOn: false, panel: 'tap' },",
+          '    ],',
+          '  },',
+          '})',
+          'export const resolverHooks = createProjectSiteHooks({',
+          '  sectionPolicy: (post, site) => ({',
+          "    headingLevel: post.slug === 'guide' && site.basePath === '/docs/' ? 3 : 2,",
+          '  }),',
+          '})',
+          '',
+        ].join('\n'),
+        'e2e/__w40_smoke_call_check__.ts': [
+          "import { registerMarginNotesTests } from './smoke.spec.js'",
+          'export function wireCases(): void {',
+          '  registerMarginNotesTests([',
+          '    {',
+          "      name: 'paired annotated and plain pages',",
+          "      annotatedHref: './posts/guide/',",
+          "      plainHref: './posts/plain/',",
+          '      requireTapKind: true,',
+          "      desktop: { rootSelector: '#main', scroll: true, checkIds: { geometry: 'CHECK 1', scroll: 'CHECK 2' } },",
+          "      plain: { checkIds: { plain: 'CHECK 3' } },",
+          "      phone: { rootSelector: '#main', scroll: true, checkIds: { panel: 'CHECK 4' } },",
+          '      afterVerify: ({ desktop, plain, phone }) => {',
+          '        void desktop?.geometry.proseWidthPx',
+          '        void plain?.proseScaleMatched',
+          '        void phone?.panel.canonicalNoteCount',
+          '      },',
+          '    },',
+          "    { name: 'annotated only', annotatedHref: './posts/guide/', requireTapKind: false },",
+          "    { name: 'plain only', plainHref: './posts/plain/' },",
+          '  ])',
+          '}',
+          '',
+        ].join('\n'),
+      }),
+    ).toEqual([])
+
+    const disallowedCacheDiags = typecheckProject(annotatedDir, {
+      'src/__w40_disallowed_cache__.ts': [
+        "import { createMemorySummaryCache } from '@molecule/api-static-site/annotated'",
+        "import { createProjectSiteHooks } from './site-hooks.js'",
+        'export const bad = createProjectSiteHooks({ cache: createMemorySummaryCache() })',
+        '',
+      ].join('\n'),
+    })
+    expect(disallowedCacheDiags.some((msg) => /TS2353/.test(msg) && msg.includes('cache'))).toBe(
+      true,
+    )
+
+    const missingTapExpectationDiags = typecheckProject(annotatedDir, {
+      'e2e/__w40_missing_tap__.ts': [
+        "import { registerMarginNotesTests } from './smoke.spec.js'",
+        "registerMarginNotesTests([{ name: 'missing tap', annotatedHref: './posts/guide/' }])",
+        '',
+      ].join('\n'),
+    })
+    expect(missingTapExpectationDiags.some((msg) => msg.includes('requireTapKind'))).toBe(true)
+
+    // Runtime check: partial object & single-invocation resolver preserve 10/25/160 lead-off policy,
+    // forward presentation/transcriptsDir/getDeclaredTranscripts, and keep mounted asset order.
+    const buildMod = (await import(
+      `${pathToFileURL(join(annotatedDir, 'src', 'build.ts')).href}?t=${Date.now()}`
+    )) as {
+      buildSite: (
+        overrides?: Record<string, unknown>,
+        hooks?: Record<string, unknown>,
+      ) => Promise<{ outDir: string; emitRoot: string; postCount: number }>
+    }
+    const hooksMod = (await import(`${pathToFileURL(siteHooksPath).href}?t=${Date.now()}`)) as {
+      createProjectSiteHooks: (options?: Record<string, unknown>) => Record<string, unknown>
+    }
+    const annotatedMod = await import('@molecule/api-static-site/annotated')
+
+    const runtimeFixture = makeTempDir()
+    mkdirSync(join(runtimeFixture, 'posts'), { recursive: true })
+    mkdirSync(join(runtimeFixture, 'public'), { recursive: true })
+    mkdirSync(join(runtimeFixture, 'custom-logs'), { recursive: true })
+    writeFileSync(join(runtimeFixture, 'public', 'site.css'), 'body { margin: 0; }\n')
+    const aiText =
+      'Nodes replicate write-ahead logs across three availability zones for durable quorum writes.'
+    writeFileSync(
+      join(runtimeFixture, 'custom-logs', 'custom-session.md'),
+      `# Codex conversation\nModel: runtime-author-v1\n\n## User\nDescribe quorum writes.\n\n## Assistant\n${aiText}\n`,
+    )
+    writeFileSync(
+      join(runtimeFixture, 'posts', 'h3-guide.md'),
+      [
+        '---',
+        'title: H3 Guide',
+        'date: 2026-07-05',
+        'description: Guide using H3 headings.',
+        'tags: [guides]',
+        '---',
+        '',
+        'Lead prose over ten words must remain excluded from summaries when partial policy overrides headingLevel.',
+        '',
+        '### Replication',
+        '',
+        aiText,
+        '',
+      ].join('\n'),
+    )
+    writeFileSync(
+      join(runtimeFixture, 'posts', 'second-guide.md'),
+      [
+        '---',
+        'title: Second Guide',
+        'date: 2026-07-06',
+        'description: Second post.',
+        'tags: [guides]',
+        '---',
+        '',
+        '## Overview',
+        '',
+        'Replicas compact log segments periodically and verify checksums during startup recovery.',
+        '',
+      ].join('\n'),
+    )
+
+    const seenCalls: Array<{ slug: string; basePath: string }> = []
+    const runtimeSummarizer = annotatedMod.createFixtureSummarizer(
+      [
+        'Nodes replicate logs across three zones for quorum durability.',
+        'Replicas compact segments and verify checksums during recovery.',
+      ],
+      { model: 'runtime-summary-v1' },
+    )
+    const runtimeSummary = await buildMod.buildSite(
+      {
+        rootDir: runtimeFixture,
+        postsDir: join(runtimeFixture, 'posts'),
+        publicDir: join(runtimeFixture, 'public'),
+        outDir: join(runtimeFixture, 'dist-mounted'),
+        siteUrl: 'https://notes.example.com',
+        basePath: '/docs/',
+        mountBasePath: true,
+      },
+      hooksMod.createProjectSiteHooks({
+        cacheFilePath: join(runtimeFixture, '.cache', 'summaries.json'),
+        env: {},
+        summarizers: [runtimeSummarizer],
+        transcriptsDir: 'custom-logs',
+        getDeclaredTranscripts: (post: { slug: string }) =>
+          post.slug === 'h3-guide' ? ['custom-session.md'] : [],
+        sectionPolicy: (post: { slug: string }, site: { basePath: string }) => {
+          seenCalls.push({ slug: post.slug, basePath: site.basePath })
+          return post.slug === 'h3-guide'
+            ? { headingLevel: 3, minWords: undefined }
+            : { headingLevel: 2 }
+        },
+        presentation: {
+          kinds: [
+            { id: 'summary', label: 'Summaries', defaultOn: true, panel: 'follow' },
+            { id: 'provenance', label: 'Provenance', defaultOn: false, panel: 'tap' },
+          ],
+        },
+      }),
+    )
+
+    // Function resolver invoked exactly once per post with original (post, site).
+    expect(seenCalls).toHaveLength(2)
+    expect(seenCalls.map((c) => c.slug).sort()).toEqual(['h3-guide', 'second-guide'])
+    expect(seenCalls.every((c) => c.basePath === '/docs/')).toBe(true)
+
+    // Lead prose stayed excluded (includeLead: false preserved), H3 summarized (minWords: 10 preserved).
+    const h3Summaries = JSON.parse(
+      readFileSync(join(runtimeSummary.emitRoot, 'posts', 'h3-guide', 'summaries.json'), 'utf8'),
+    ) as Array<{ id: string; available: boolean }>
+    expect(h3Summaries).toHaveLength(1)
+    expect(h3Summaries[0]?.id).toBe('replication')
+    expect(h3Summaries[0]?.available).toBe(true)
+
+    // Presentation tap kind, transcript artifact, and mounted asset order preserved.
+    const h3Html = readFileSync(
+      join(runtimeSummary.emitRoot, 'posts', 'h3-guide', 'index.html'),
+      'utf8',
+    )
+    expect(h3Html).toContain('data-mn-tap-kinds="provenance"')
+    expect(h3Html.indexOf('/docs/margin-notes.css')).toBeGreaterThan(-1)
+    expect(h3Html.indexOf('/docs/site.css')).toBeGreaterThan(
+      h3Html.indexOf('/docs/margin-notes.css'),
+    )
+    expect(h3Html).toContain('/docs/margin-notes.js')
+    expect(
+      existsSync(
+        join(runtimeSummary.emitRoot, 'posts', 'h3-guide', 'transcripts', 'custom-session.md'),
+      ),
+    ).toBe(true)
+
+    // Plain + E2E-off projects also typecheck cleanly with real dependencies.
+    const plainDir = makeTempDir()
+    await createStaticNodeProject(plainDir, 'w40-plain-site')
+    await ensureMoleculePeerClosure(plainDir)
+    await ensureE2EManifest(plainDir)
+    await ensureStaticNodeE2EFiles(plainDir)
+    installStaticNodeTestDeps(plainDir, { forceStubs: false })
+    linkAnnotatedWorkspaceDeps(plainDir)
+    expect(typecheckProject(plainDir)).toEqual([])
+
+    const noE2eDir = makeTempDir()
+    await createStaticNodeProject(noE2eDir, 'w40-no-e2e-site', [
+      '@molecule/api-ai-summarization-llm',
+    ])
+    await ensureMoleculePeerClosure(noE2eDir)
+    installStaticNodeTestDeps(noE2eDir, { forceStubs: false })
+    linkAnnotatedWorkspaceDeps(noE2eDir)
+    expect(typecheckProject(noE2eDir)).toEqual([])
+  }, 90_000)
 })

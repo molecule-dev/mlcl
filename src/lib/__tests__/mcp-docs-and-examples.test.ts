@@ -3110,4 +3110,525 @@ describe('Wave 32: MCP read_package_doc and CLI mlcl docs view="types", cross-pa
       vi.unstubAllGlobals()
     }
   })
+
+  it('W40-06 & W40-07: check_project explains no_cache vs automatic invalidation and forwards --no-cache iff true; read_package_doc schema explains shared outer max_chars with mixed example and executes constrained 5-package + Unicode grouped continuation', async (ctx) => {
+    if (skipped(ctx)) return
+    const ws = temp()
+
+    // Fake CLI recording exact argv for check_project no_cache verification.
+    const argvLog = join(ws, 'argv-log.json')
+    const fakeCli = join(ws, 'fake-cli.mjs')
+    writeFileSync(
+      fakeCli,
+      [
+        '#!/usr/bin/env node',
+        'import { appendFileSync } from "node:fs";',
+        `appendFileSync(${JSON.stringify(argvLog)}, JSON.stringify(process.argv.slice(2)) + "\\n");`,
+        'process.stdout.write(JSON.stringify({ ok: true, results: [{ kind: "unit", status: "passed", reused: !process.argv.includes("--no-cache") }] }));',
+      ].join('\n'),
+    )
+    chmodSync(fakeCli, 0o755)
+
+    // Install 5 synthetic unrelated packages (including repeated package with explicit subpath + Unicode).
+    const writePkg = (pkgName: string, files: Record<string, string>): void => {
+      const dir = join(ws, 'node_modules', ...pkgName.split('/'))
+      for (const [rel, content] of Object.entries(files)) {
+        const abs = join(dir, rel)
+        mkdirSync(join(abs, '..'), { recursive: true })
+        writeFileSync(abs, content, 'utf8')
+      }
+    }
+
+    writePkg('@molecule/api-w40-builder', {
+      'package.json': JSON.stringify({
+        name: '@molecule/api-w40-builder',
+        version: '1.2.0',
+        exports: {
+          '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+          './enriched': { types: './dist/enriched.d.ts', import: './dist/enriched.js' },
+        },
+      }),
+      'README.md': [
+        '# @molecule/api-w40-builder',
+        '',
+        '## Behavioral Guarantees',
+        '- Atomic staging: stages output into a temporary directory before atomic rename.',
+        '- Base path handling: normalizes leading and trailing slashes across routes.',
+        '- Extra narrative 1: detailed walkthrough of internal staging heuristics and directory cleanup policies across platforms.',
+        '- Extra narrative 2: extended operational checklist for archival manifests, checksum files, and incremental directory diffing.',
+        '- Extra narrative 3: secondary developer tips for organizing content folders and draft filtering workflows.',
+        '',
+        '## Quick Start',
+        '```ts',
+        "import { buildBundle } from '@molecule/api-w40-builder'",
+        "await buildBundle({ rootDir: '.', outDir: 'dist' })",
+        '```',
+      ].join('\n'),
+      'dist/index.d.ts': [
+        'export interface BundleRecord { slug: string; title: string; body: string; }',
+        'export interface BundleOptions { rootDir: string; outDir: string; basePath?: string; strict?: boolean; drafts?: boolean; }',
+        'export interface BundleHooks<T extends BundleRecord = BundleRecord> { enrich?: (items: T[]) => T[]; extraFiles?: () => Record<string, string>; validate?: (outDir: string) => void; }',
+        'export interface BundleSummary { emitted: number; emitRoot: string; }',
+        'export declare function buildBundle<T extends BundleRecord = BundleRecord>(options: BundleOptions, hooks?: BundleHooks<T>): Promise<BundleSummary>;',
+        'export declare function defineBundleHooks<T extends BundleRecord = BundleRecord>(hooks: BundleHooks<T>): BundleHooks<T>;',
+        'export declare function composeBundleHooks<T extends BundleRecord = BundleRecord>(...layers: BundleHooks<T>[]): BundleHooks<T>;',
+        'export declare function helperSlug(input: string): string;',
+        'export declare function helperJoin(a: string, b: string): string;',
+        'export declare function helperClean(path: string): string;',
+      ].join('\n'),
+      'dist/enriched.d.ts': [
+        "import type { BundleHooks, BundleRecord } from './index.js';",
+        'export interface EnrichedOptions<T extends BundleRecord = BundleRecord> { cacheFilePath?: string; offline?: boolean; locale?: string; format?: (item: T) => string; }',
+        'export declare function createEnrichedHooks<T extends BundleRecord = BundleRecord>(options?: EnrichedOptions<T>): BundleHooks<T>;',
+        'export declare function resolveEnrichedEntry(slug: string): { html: string; label: string };',
+        'export declare function helperEnrichTag(tag: string): string;',
+      ].join('\n'),
+    })
+
+    writePkg('@molecule/app-w40-parser', {
+      'package.json': JSON.stringify({
+        name: '@molecule/app-w40-parser',
+        version: '2.1.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'README.md': [
+        '# @molecule/app-w40-parser',
+        '',
+        '## Behavioral Guarantees',
+        '- Heading IDs: preserves unique anchor IDs for Unicode headings (日本語テスト).',
+        '- Extended parser details 1: walks block elements recursively to maintain stable structural indices across nested lists and tables.',
+        '- Extended parser details 2: handles footnotes, code fences, and inline HTML escaping cleanly.',
+        '',
+        '## Quick Start',
+        '```ts',
+        "import { parseBlocks } from '@molecule/app-w40-parser'",
+        "const out = parseBlocks('# Hello', { sanitize: true })",
+        '```',
+      ].join('\n'),
+      'dist/index.d.ts': [
+        'export interface ParseRenderOptions { sanitize?: boolean; headingIds?: boolean; basePath?: string; }',
+        'export interface ParsedBlocksResult { html: string; blocks: Array<{ id: string; text: string }>; }',
+        'export declare function parseBlocks(source: string, options?: ParseRenderOptions): ParsedBlocksResult;',
+        'export declare function escapeMarkup(raw: string): string;',
+        'export declare function stripTags(raw: string): string;',
+        'export declare function normalizeAnchor(raw: string): string;',
+      ].join('\n'),
+    })
+
+    writePkg('@molecule/api-w40-loader', {
+      'package.json': JSON.stringify({
+        name: '@molecule/api-w40-loader',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'README.md': [
+        '# @molecule/api-w40-loader',
+        '',
+        '## Behavioral Guarantees',
+        '- Strict validation: malformed front matter throws a LoaderError instead of skipping files.',
+      ].join('\n'),
+      'dist/index.d.ts': [
+        'export interface LoaderReadOptions { includeDrafts?: boolean; requiredFields?: readonly string[]; }',
+        'export interface LoadedDocument { slug: string; raw: string; }',
+        'export declare function readDocuments(dir: string, options?: LoaderReadOptions): Promise<LoadedDocument[]>;',
+        'export declare function parseHeader(raw: string): Record<string, unknown>;',
+      ].join('\n'),
+    })
+
+    writePkg('@molecule/app-w40-notes', {
+      'package.json': JSON.stringify({
+        name: '@molecule/app-w40-notes',
+        version: '3.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'README.md': [
+        '# @molecule/app-w40-notes',
+        '',
+        '## Behavioral Guarantees',
+        '- Layout tokens: exposes --note-gap and data-note-panel for deterministic responsive relocation.',
+        '- Extended behavior 1: manages sticky reading-line selection across mobile viewports and touch taps.',
+        '- Extended behavior 2: coordinates keyboard focus, hover emphasis, and dismiss controls.',
+      ].join('\n'),
+      'dist/index.d.ts': [
+        'export interface NoteRenderOptions { blocks: readonly string[]; notes: readonly string[]; panel?: "follow" | "tap"; }',
+        'export interface RenderedNotes { html: string; switchesHtml: string; hasNotes: boolean; }',
+        'export declare function renderNotes(options: NoteRenderOptions): RenderedNotes;',
+        'export declare function buildNoteAttrs(id: string): Record<string, string>;',
+        'export declare function mergeNoteAttrs(...maps: Record<string, string>[]): Record<string, string>;',
+      ].join('\n'),
+    })
+
+    process.env.DO_NOT_TRACK = '1'
+    process.env.MOLECULE_MCP_CLI = fakeCli
+    vi.resetModules()
+    const { createStdioServer } = await import('../../../mcp/src/server.js')
+    const { buildRemoteServer } = await import('../../../mcp/src/remote.js')
+    const { Client } = await import(join(SDK_ESM, 'client', 'index.js'))
+    const { InMemoryTransport } = await import(join(SDK_ESM, 'inMemory.js'))
+
+    const [clientT, serverT] = InMemoryTransport.createLinkedPair()
+    const stdioServer = createStdioServer({ mode: 'compact' })
+    await stdioServer.connect(serverT)
+    const client = new Client({ name: 'w40-mcp-test', version: '0.0.0' })
+    await client.connect(clientT)
+
+    const [remClientT, remServerT] = InMemoryTransport.createLinkedPair()
+    await buildRemoteServer().connect(remServerT)
+    const remClient = new Client({ name: 'w40-rem-test', version: '0.0.0' })
+    await remClient.connect(remClientT)
+
+    try {
+      const { tools } = (await client.listTools()) as {
+        tools: Array<{
+          name: string
+          description?: string
+          inputSchema?: { properties?: Record<string, { description?: string }> }
+        }>
+      }
+      const { tools: remoteTools } = (await remClient.listTools()) as {
+        tools: Array<{
+          name: string
+          inputSchema?: { properties?: Record<string, { description?: string }> }
+        }>
+      }
+      // Compact tool list stays strictly below 12,000 UTF-8 bytes.
+      expect(Buffer.byteLength(JSON.stringify(tools), 'utf8')).toBeLessThan(12_000)
+
+      // W40-06: check_project explains changed-input invalidation vs explicit forced no_cache rerun.
+      const checkTool = tools.find((t) => t.name === 'check_project')
+      expect(checkTool?.description ?? '').toMatch(/changed inputs.*invalidate/i)
+      expect(checkTool?.description ?? '').not.toContain('\u2014')
+      const noCacheDesc = checkTool?.inputSchema?.properties?.no_cache?.description ?? ''
+      expect(noCacheDesc).toMatch(/force/i)
+      expect(noCacheDesc).toMatch(/changed inputs/i)
+      expect(noCacheDesc).not.toContain('\u2014')
+
+      // Exact --no-cache forwarding: absent/false omit --no-cache; true passes --no-cache.
+      await client.callTool({ name: 'check_project', arguments: { directory: ws } })
+      await client.callTool({
+        name: 'check_project',
+        arguments: { directory: ws, no_cache: false },
+      })
+      await client.callTool({
+        name: 'check_project',
+        arguments: { directory: ws, no_cache: true },
+      })
+      const recordedCalls = readFileSync(argvLog, 'utf8')
+        .trim()
+        .split('\n')
+        .map((line) => JSON.parse(line) as string[])
+      expect(recordedCalls).toHaveLength(3)
+      expect(recordedCalls[0]).not.toContain('--no-cache')
+      expect(recordedCalls[1]).not.toContain('--no-cache')
+      expect(recordedCalls[2]).toContain('--no-cache')
+
+      // W40-07: read_package_doc schema advises omission, says outer max_chars is shared, and gives one mixed example.
+      for (const [label, listed] of [
+        ['stdio', tools],
+        ['remote', remoteTools],
+      ] as const) {
+        const docTool = listed.find((t) => t.name === 'read_package_doc')
+        const maxDesc = docTool?.inputSchema?.properties?.max_chars?.description ?? ''
+        expect(maxDesc, `${label} omit advice`).toMatch(/omit/i)
+        expect(maxDesc, `${label} shared outer`).toMatch(/shared/i)
+        expect(maxDesc, `${label} mixed example`).toContain('packages')
+        expect(maxDesc, `${label} no em-dash`).not.toContain('\u2014')
+      }
+
+      // W40-07: Constrained 5-package batch preserves all 5 identities + primary callables +
+      // required argument/return types + executable grouped continuation within UTF-8 byte cap.
+      const res1 = (await client.callTool({
+        name: 'read_package_doc',
+        arguments: {
+          directory: ws,
+          max_chars: 3_600,
+          packages: [
+            { name: '@molecule/api-w40-builder', max_chars: 6_500 },
+            { name: '@molecule/api-w40-builder', subpath: './enriched', max_chars: 6_500 },
+            { name: '@molecule/app-w40-parser', max_chars: 6_500 },
+            { name: '@molecule/api-w40-loader', max_chars: 6_500 },
+            { name: '@molecule/app-w40-notes', max_chars: 6_500 },
+          ],
+        },
+      })) as ToolResult
+      expect(res1.isError).not.toBe(true)
+      expect(Buffer.byteLength(JSON.stringify(res1), 'utf8')).toBeLessThanOrEqual(3_600)
+      const txt1 = textOf(res1)
+      expect(txt1).not.toContain('\u2014')
+      // All 5 package identities + primary callables + required arg/return types survive first read!
+      expect(txt1).toContain('## @molecule/api-w40-builder')
+      expect(txt1).toContain('## @molecule/api-w40-builder/enriched')
+      expect(txt1).toContain('## @molecule/app-w40-parser')
+      expect(txt1).toContain('## @molecule/api-w40-loader')
+      expect(txt1).toContain('## @molecule/app-w40-notes')
+      expect(txt1).toContain('interface BundleOptions')
+      expect(txt1).toContain('interface BundleHooks')
+      expect(txt1).toContain('interface EnrichedOptions')
+      expect(txt1).toContain('interface ParseRenderOptions')
+      expect(txt1).toContain('interface LoaderReadOptions')
+      expect(txt1).toContain('interface NoteRenderOptions')
+      // Grouped next request is executable and preserves explicit subpath.
+      const contMatch = /Continue with read_package_doc\((\{[\s\S]*\})\)\s*$/m.exec(txt1)
+      expect(contMatch).not.toBeNull()
+      const contArgText = contMatch![1]!.replace(
+        /([{,]\s*)([A-Za-z_][A-Za-z0-9_]*)(\s*:)/g,
+        '$1"$2"$3',
+      )
+      const contArgs = JSON.parse(contArgText) as {
+        packages?: Array<{ name: string; subpath?: string; symbols?: string[] }>
+      }
+      expect(Array.isArray(contArgs.packages)).toBe(true)
+      const enrichedNext = contArgs.packages?.find((p) => p.subpath === './enriched')
+      expect(enrichedNext).toBeDefined()
+      // Execute the grouped next request directly through MCP and verify zero missing exports!
+      const res2 = (await client.callTool({
+        name: 'read_package_doc',
+        arguments: { directory: ws, ...contArgs },
+      })) as ToolResult
+      expect(res2.isError).not.toBe(true)
+      const txt2 = textOf(res2)
+      expect(txt2).not.toContain('Missing export')
+      expect(txt2).not.toContain('\u2014')
+    } finally {
+      await client.close()
+      await remClient.close()
+    }
+  })
+
+  it('W40-P5 (H6, M22, M23, M24): replays @acme/{alpha,beta,gamma} MCP member continuation to recover every omitted method, enforces 500-char per-package ceilings without dropping gamma, and completes cursor pagination with zero abandoned tail', async (ctx) => {
+    if (skipped(ctx)) return
+    const ws = temp()
+
+    const writeAcmePkg = (pkgName: string): void => {
+      const dir = join(ws, 'node_modules', ...pkgName.split('/'))
+      mkdirSync(join(dir, 'dist'), { recursive: true })
+      writeFileSync(
+        join(dir, 'package.json'),
+        JSON.stringify({
+          name: pkgName,
+          version: '1.2.3',
+          exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+        }),
+        'utf8',
+      )
+      const hiddenFields = Array.from({ length: 14 }, (_, i) => `  field${i}: string;`).join('\n')
+      const runTasks = Array.from(
+        { length: 10 },
+        (_, i) =>
+          `export declare function runTask${i}(input: Hidden, empty: boolean, timeoutMs: number): Promise<number>;`,
+      ).join('\n')
+      const helperMethods = Array.from(
+        { length: 14 },
+        (_, i) =>
+          `  execute${i}(key: string, value: string, limit: number, window: Date): Promise<boolean>;`,
+      ).join('\n')
+      writeFileSync(
+        join(dir, 'dist', 'index.d.ts'),
+        [
+          `interface Hidden {\n${hiddenFields}\n}`,
+          runTasks,
+          `export interface Helpers {\n${helperMethods}\n}`,
+          'export {}',
+        ].join('\n'),
+        'utf8',
+      )
+    }
+
+    writeAcmePkg('@acme/alpha')
+    writeAcmePkg('@acme/beta')
+    writeAcmePkg('@acme/gamma')
+
+    const allTasks = Array.from({ length: 10 }, (_, i) => `runTask${i}`)
+    const allExecutes = Array.from({ length: 14 }, (_, i) => `execute${i}`)
+
+    process.env.DO_NOT_TRACK = '1'
+    vi.resetModules()
+    const { createStdioServer } = await import('../../../mcp/src/server.js')
+    const { Client } = await import(join(SDK_ESM, 'client', 'index.js'))
+    const { InMemoryTransport } = await import(join(SDK_ESM, 'inMemory.js'))
+
+    const [clientT, serverT] = InMemoryTransport.createLinkedPair()
+    const stdioServer = createStdioServer({ mode: 'compact' })
+    await stdioServer.connect(serverT)
+    const client = new Client({ name: 'w40-p5-mcp-test', version: '0.0.0' })
+    await client.connect(clientT)
+
+    const parseContinueArgs = (text: string): Record<string, unknown> => {
+      const m = /Continue with read_package_doc\((\{[\s\S]*\})\)\s*$/m.exec(text)
+      expect(m, `Expected Continue with read_package_doc(...) in:\n${text}`).not.toBeNull()
+      const jsonish = m![1]!.replace(/([{,]\s*)([A-Za-z_][A-Za-z0-9_]*)(\s*:)/g, '$1"$2"$3')
+      return JSON.parse(jsonish) as Record<string, unknown>
+    }
+
+    try {
+      // 1. H6: @acme/alpha@1.2.3 symbols:["Helpers"] members:execute0..13 + @acme/beta view:"types" runTask0 at max_chars:1600.
+      const h6First = (await client.callTool({
+        name: 'read_package_doc',
+        arguments: {
+          directory: ws,
+          refresh: true,
+          max_chars: 1_600,
+          packages: [
+            {
+              name: '@acme/alpha',
+              version: '1.2.3',
+              symbols: ['Helpers'],
+              members: allExecutes,
+            },
+            {
+              name: '@acme/beta',
+              view: 'types',
+              symbols: ['runTask0'],
+            },
+          ],
+        },
+      })) as ToolResult
+      expect(h6First.isError).not.toBe(true)
+      expect(Buffer.byteLength(JSON.stringify(h6First), 'utf8')).toBeLessThanOrEqual(1_600)
+      const h6Text1 = textOf(h6First)
+      expect(h6Text1).not.toContain('\u2014')
+      const delivered1 = [...h6Text1.matchAll(/\/\/\s+(execute\d+):/g)].map((m) => m[1]!)
+      expect(delivered1.length).toBeGreaterThan(0)
+      expect(delivered1.length).toBeLessThan(allExecutes.length)
+      const omitted1 = allExecutes.filter((m) => !delivered1.includes(m))
+
+      // Exact continuation MUST preserve Helpers, version 1.2.3, subtract delivered methods, and ask for ALL omitted methods!
+      const h6Cont = parseContinueArgs(h6Text1) as {
+        name?: string
+        version?: string
+        symbols?: string[]
+        members?: string[]
+        packages?: Array<{ name: string; version?: string; symbols?: string[]; members?: string[] }>
+      }
+      const alphaCont = h6Cont.packages
+        ? h6Cont.packages.find((p) => p.name === '@acme/alpha')
+        : h6Cont
+      expect(alphaCont?.version).toBe('1.2.3')
+      expect(alphaCont?.symbols).toEqual(['Helpers'])
+      expect(alphaCont?.members).toEqual(omitted1)
+
+      // Replay THAT EXACT continuation via MCP and assert ALL omitted methods are recovered with zero unrelated runTask functions!
+      const h6Second = (await client.callTool({
+        name: 'read_package_doc',
+        arguments: { directory: ws, refresh: true, ...h6Cont },
+      })) as ToolResult
+      expect(h6Second.isError).not.toBe(true)
+      const h6Text2 = textOf(h6Second)
+      expect(h6Text2).not.toContain('\u2014')
+      expect(h6Text2).not.toContain('function runTask')
+      const delivered2 = [...h6Text2.matchAll(/\/\/\s+(execute\d+):/g)].map((m) => m[1]!)
+      expect(delivered2).toEqual(omitted1)
+      expect([...new Set([...delivered1, ...delivered2])].sort()).toEqual([...allExecutes].sort())
+
+      // 2. M22 + M24 (MCP): 3 packages each requesting runTask0..9 with max_chars:500 at outer max_chars:8000:
+      //    ALL 3 packages present (gamma NOT dropped!), EVERY package block <= 500 chars, and replaying
+      //    the complete grouped continuation recovers EVERY omitted runTask* across all 3 packages!
+      const m22First = (await client.callTool({
+        name: 'read_package_doc',
+        arguments: {
+          directory: ws,
+          refresh: true,
+          max_chars: 8_000,
+          packages: [
+            { name: '@acme/alpha', symbols: allTasks, max_chars: 500 },
+            { name: '@acme/beta', symbols: allTasks, max_chars: 500 },
+            { name: '@acme/gamma', symbols: allTasks, max_chars: 500 },
+          ],
+        },
+      })) as ToolResult
+      expect(m22First.isError).not.toBe(true)
+      expect(Buffer.byteLength(JSON.stringify(m22First), 'utf8')).toBeLessThanOrEqual(8_000)
+      const m22Text1 = textOf(m22First)
+      expect(m22Text1).not.toContain('\u2014')
+      expect(m22Text1).toContain('## @acme/alpha@1.2.3')
+      expect(m22Text1).toContain('## @acme/beta@1.2.3')
+      expect(m22Text1).toContain('## @acme/gamma@1.2.3')
+      expect(m22Text1).not.toContain('Omitted packages')
+
+      // Strip the trailing batch footer from the last block and assert EVERY package block <= 500 chars!
+      const rawBlocks = m22Text1.split('\n\n===\n\n')
+      expect(rawBlocks).toHaveLength(3)
+      const contIdxInLast = rawBlocks[2]!.indexOf('\n\nContinue with ')
+      const cleanBlocks = [
+        rawBlocks[0]!,
+        rawBlocks[1]!,
+        contIdxInLast >= 0 ? rawBlocks[2]!.slice(0, contIdxInLast) : rawBlocks[2]!,
+      ]
+      for (let i = 0; i < 3; i++) {
+        expect(cleanBlocks[i]!.length, `M22 block ${i} <= 500`).toBeLessThanOrEqual(500)
+      }
+
+      const m22Cont = parseContinueArgs(m22Text1) as {
+        packages?: Array<{ name: string; symbols?: string[] }>
+      }
+      expect(m22Cont.packages).toHaveLength(3)
+      for (const pkg of m22Cont.packages ?? []) {
+        expect(pkg.symbols).toContain('runTask8')
+        expect(pkg.symbols).toContain('runTask9')
+      }
+      const m22Second = (await client.callTool({
+        name: 'read_package_doc',
+        arguments: { directory: ws, refresh: true, ...m22Cont },
+      })) as ToolResult
+      expect(m22Second.isError).not.toBe(true)
+      const m22Text2 = textOf(m22Second)
+      expect(m22Text2).not.toContain('Missing export')
+      const combinedM22 = `${m22Text1}\n${m22Text2}`
+      for (const taskName of allTasks) {
+        expect(combinedM22, `M22 combined contains ${taskName}`).toContain(`function ${taskName}(`)
+      }
+
+      // 3. M23 + M24 (MCP extreme-budget cursor replay): 3 packages * 10 functions at max_chars:620:
+      //    switches to lossless MCP cursor pagination and recovers ALL 30 declarations across pages!
+      const baseCursorArgs = {
+        directory: ws,
+        refresh: true,
+        max_chars: 620,
+        packages: [
+          { name: '@acme/alpha', symbols: allTasks },
+          { name: '@acme/beta', symbols: allTasks },
+          { name: '@acme/gamma', symbols: allTasks },
+        ],
+      }
+      let cursor: string | undefined
+      const collectedPages: string[] = []
+      const seenCursors = new Set<string>()
+      for (let step = 0; step < 35; step++) {
+        const pageRes = (await client.callTool({
+          name: 'read_package_doc',
+          arguments: { ...baseCursorArgs, ...(cursor ? { cursor } : {}) },
+        })) as ToolResult
+        expect(pageRes.isError).not.toBe(true)
+        expect(Buffer.byteLength(JSON.stringify(pageRes), 'utf8')).toBeLessThanOrEqual(620)
+        const pageText = textOf(pageRes)
+        expect(pageText).not.toContain('\u2014')
+        const curMatch =
+          /\n\nContinue with read_package_doc\(\{ \.\.\., cursor: "(mc1_[^"]+)" \}\)$/.exec(
+            pageText,
+          )
+        if (curMatch?.[1]) {
+          expect(seenCursors.has(curMatch[1])).toBe(false)
+          seenCursors.add(curMatch[1])
+          collectedPages.push(pageText.slice(0, curMatch.index))
+          cursor = curMatch[1]
+        } else {
+          collectedPages.push(pageText)
+          cursor = undefined
+          break
+        }
+      }
+      expect(cursor).toBeUndefined()
+      expect(collectedPages.length).toBeGreaterThanOrEqual(2)
+      const fullCursorUnion = collectedPages.join('')
+      expect(fullCursorUnion).toContain('## @acme/alpha@1.2.3')
+      expect(fullCursorUnion).toContain('## @acme/beta@1.2.3')
+      expect(fullCursorUnion).toContain('## @acme/gamma@1.2.3')
+      for (const taskName of allTasks) {
+        const matches = fullCursorUnion.match(new RegExp(`function ${taskName}\\(`, 'g')) ?? []
+        expect(matches, `cursor union delivers ${taskName} for all 3 packages`).toHaveLength(3)
+      }
+    } finally {
+      await client.close()
+    }
+  })
 })

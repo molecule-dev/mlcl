@@ -7,6 +7,7 @@ import {
 import {
   type AnnotatedSiteHooksOptions,
   createAnnotatedSiteHooks,
+  type DocumentSectionPolicy,
   resolveAnnotatedPageRender,
 } from '@molecule/api-static-site/annotated'
 import { escapeHtml } from '@molecule/app-markdown-marked'
@@ -82,18 +83,67 @@ export { mergeBuildSiteHooks } from '@molecule/api-static-site'
  * ```
  */
 {{#feature annotated-summaries}}
-/** Build project-level annotated site hooks with optional cache/provider overrides. */
-export function createProjectSiteHooks(
-  options: Pick<
-    AnnotatedSiteHooksOptions<Post>,
-    'cacheFilePath' | 'env' | 'summarizers' | 'offline'
-  > = {},
-): BuildSiteHooks {
+export type ProjectSiteHooksOptions = Pick<
+  AnnotatedSiteHooksOptions<Post>,
+  | 'cacheFilePath'
+  | 'env'
+  | 'summarizers'
+  | 'offline'
+  | 'presentation'
+  | 'sectionPolicy'
+  | 'getDeclaredTranscripts'
+  | 'transcriptsDir'
+>
+
+const DEFAULT_PROJECT_SECTION_POLICY: DocumentSectionPolicy = {
+  minWords: 10,
+  maxWords: 25,
+  maxCharacters: 160,
+  includeLead: false,
+}
+
+function mergeSectionPolicy(override?: DocumentSectionPolicy): DocumentSectionPolicy {
+  if (!override) return DEFAULT_PROJECT_SECTION_POLICY
+  const next: { -readonly [K in keyof DocumentSectionPolicy]: DocumentSectionPolicy[K] } = {
+    ...DEFAULT_PROJECT_SECTION_POLICY,
+  }
+  for (const key of Object.keys(override) as Array<keyof DocumentSectionPolicy>) {
+    const value = override[key]
+    if (value !== undefined) {
+      ;(next as Record<keyof DocumentSectionPolicy, unknown>)[key] = value
+    }
+  }
+  return next
+}
+
+/** Build project-level annotated site hooks with optional cache, provider, policy, transcript, and presentation overrides. */
+export function createProjectSiteHooks(options: ProjectSiteHooksOptions = {}): BuildSiteHooks {
+  const {
+    cacheFilePath,
+    env,
+    summarizers,
+    offline,
+    presentation,
+    sectionPolicy,
+    getDeclaredTranscripts,
+    transcriptsDir,
+  } = options
+  const resolvedSectionPolicy: AnnotatedSiteHooksOptions<Post>['sectionPolicy'] =
+    typeof sectionPolicy === 'function'
+      ? (post, site) => mergeSectionPolicy(sectionPolicy(post, site))
+      : mergeSectionPolicy(sectionPolicy)
+
   return composeSiteHooks(
     createAnnotatedSiteHooks<Post>({
-      sectionPolicy: { minWords: 10, maxWords: 25, maxCharacters: 160, includeLead: false },
+      ...(cacheFilePath !== undefined ? { cacheFilePath } : {}),
+      ...(env !== undefined ? { env } : {}),
+      ...(summarizers !== undefined ? { summarizers } : {}),
+      ...(offline !== undefined ? { offline } : {}),
+      ...(presentation !== undefined ? { presentation } : {}),
+      ...(getDeclaredTranscripts !== undefined ? { getDeclaredTranscripts } : {}),
+      ...(transcriptsDir !== undefined ? { transcriptsDir } : {}),
+      sectionPolicy: resolvedSectionPolicy,
       failurePolicy: 'throw-on-provider-error',
-      ...options,
     }),
     {
       renderPost: ({ site, post, routes, published }) => {

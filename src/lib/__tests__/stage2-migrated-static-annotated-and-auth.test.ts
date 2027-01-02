@@ -11,10 +11,12 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs'
+import { createServer, type Server } from 'node:http'
 import { tmpdir } from 'node:os'
-import { basename, dirname, join, resolve } from 'node:path'
+import { basename, dirname, extname, join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
-import type { Page, TestType } from '@playwright/test'
+import ts from 'typescript'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import type { AgentSession } from '@molecule/api-agent-transcript'
@@ -45,7 +47,14 @@ import {
   resolveAnnotatedPageRender,
 } from '@molecule/api-static-site/annotated'
 import { ProvenancePublicationError } from '@molecule/api-text-provenance'
-import { withConsoleGuard } from '@molecule/app-e2e-fixtures-default'
+import {
+  type Browser,
+  chromium,
+  expect as pwExpect,
+  type Page,
+  type TestType,
+  withConsoleGuard,
+} from '@molecule/app-e2e-fixtures-default'
 import {
   escapeHtml,
   marginNotesCss,
@@ -65,7 +74,15 @@ import {
 } from '@molecule/app-margin-notes-html/testing'
 import { parseMarkdownBlocks } from '@molecule/app-markdown-marked'
 
-import { createFullStackProject, ensureE2EFiles } from '../scaffold.js'
+import {
+  createFullStackProject,
+  createStaticNodeProject,
+  ensureE2EFiles,
+  ensureE2EManifest,
+  ensureMoleculePeerClosure,
+  ensureStaticNodeE2EFiles,
+} from '../scaffold.js'
+import { installStaticNodeTestDeps } from './static-node-test-deps.js'
 
 const MLCL_ROOT = resolve(import.meta.dirname, '..', '..', '..')
 const tempDirs: string[] = []
@@ -668,6 +685,540 @@ describe('Stage 2 migrated embedded tests: margin-notes desktop, plain, and phon
     expect(typeof verifyMarginNotesDesktopPage).toBe('function')
     expect(typeof verifyMarginNotesPhonePage).toBe('function')
   })
+
+  it('W40-02 (dependency-independent href guard): rejects parent, encoded parent, backslash, and cross-origin href escapes before navigation in all modes', async () => {
+    const dir = makeTempDir('stage2-w40-href-guard-')
+    await createStaticNodeProject(dir, 'w40-href-guard', ['@molecule/api-ai-summarization-llm'])
+    await ensureMoleculePeerClosure(dir)
+    await ensureE2EManifest(dir)
+    await ensureStaticNodeE2EFiles(dir)
+    const smokeSrc = readFileSync(join(dir, 'e2e', 'smoke.spec.ts'), 'utf8')
+    const { outputText } = ts.transpileModule(smokeSrc, {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    })
+    const registered: string[] = []
+    const exportsObj: Record<string, unknown> = {}
+    new Function('require', 'exports', outputText)((spec: string) => {
+      if (spec === './bonds.js') return {}
+      if (spec === '@molecule/app-e2e-fixtures-default') {
+        return {
+          expect: pwExpect,
+          test: (name: string) => registered.push(name),
+        }
+      }
+      if (spec === '@molecule/app-margin-notes-html/testing') return {}
+      throw new Error(`Unexpected import in smoke.spec.ts: ${spec}`)
+    }, exportsObj)
+    const registerFn = exportsObj.registerMarginNotesTests as (
+      cases: readonly Record<string, unknown>[],
+    ) => void
+
+    for (const badHref of [
+      '/posts/a/',
+      '../posts/a/',
+      '%2e%2e/posts/a/',
+      '%2E%2E/posts/a/',
+      './%2e%2e/posts/a/',
+      '%252e%252e/posts/a/',
+      '\\posts/a/',
+      '%5cposts/a/',
+      '//evil.test/posts/a/',
+      'https://example.test/docs/posts/a/',
+    ]) {
+      expect(
+        () =>
+          registerFn([
+            { name: `escape ${badHref}`, annotatedHref: badHref, requireTapKind: false },
+          ]),
+        `annotatedHref ${badHref}`,
+      ).toThrow(/relative href/i)
+      expect(
+        () => registerFn([{ name: `plain escape ${badHref}`, plainHref: badHref }]),
+        `plainHref ${badHref}`,
+      ).toThrow(/relative href/i)
+    }
+    registerFn([
+      {
+        name: 'valid mounted pair',
+        annotatedHref: './posts/a/',
+        plainHref: './posts/b/',
+        requireTapKind: true,
+      },
+    ])
+    expect(registered).toContain('valid mounted pair')
+  })
+
+  it(
+    'W40-02: runs generated registerMarginNotesTests against built annotated and plain pages at root (/), single mount (/docs/), nested mount (/org/docs/), and two-root #main pages (requires real deps, never returns early in stub mode)',
+    { timeout: 60_000 },
+    async () => {
+      const dir = makeTempDir('stage2-w40-smoke-e2e-')
+      await createStaticNodeProject(dir, 'w40-e2e-handbook', ['@molecule/api-ai-summarization-llm'])
+      await ensureMoleculePeerClosure(dir)
+      await ensureE2EManifest(dir)
+      await ensureStaticNodeE2EFiles(dir)
+      const depMode = installStaticNodeTestDeps(dir, { forceStubs: false })
+      expect(depMode).not.toBe('stubs')
+
+      const workspaceNodeModules = resolve(MLCL_ROOT, '../node_modules')
+      for (const pkg of [
+        '@molecule/api-ai-summarization',
+        '@molecule/api-ai-summarization-llm',
+        '@molecule/app-margin-notes-html',
+        '@molecule/api-text-provenance',
+        '@molecule/api-agent-transcript-autodetect',
+      ]) {
+        const target = join(workspaceNodeModules, ...pkg.split('/'))
+        const linkPath = join(dir, 'node_modules', ...pkg.split('/'))
+        if (existsSync(target) && !existsSync(linkPath)) {
+          mkdirSync(join(dir, 'node_modules', '@molecule'), { recursive: true })
+          symlinkSync(target, linkPath, 'dir')
+        }
+      }
+
+      const smokeSrc = readFileSync(join(dir, 'e2e', 'smoke.spec.ts'), 'utf8')
+      expect(smokeSrc).not.toMatch(/\{\{[#^/]feature\b/)
+      expect(smokeSrc).toContain('export function registerMarginNotesTests')
+      expect(smokeSrc).toContain("from '@molecule/app-margin-notes-html/testing'")
+
+      // Write an annotated multi-section post (with transcript + H3 heading) and a short plain post.
+      const aiParagraph =
+        'Replicas flush write-ahead logs across three isolated zones before confirming quorum commits to readers.'
+      mkdirSync(join(dir, 'transcripts'), { recursive: true })
+      writeFileSync(
+        join(dir, 'transcripts', 'quorum-session.md'),
+        [
+          '# Codex conversation',
+          'Model: stage2-author-v1',
+          '',
+          '## User',
+          'Explain quorum commit durability.',
+          '',
+          '## Assistant',
+          aiParagraph,
+          '',
+        ].join('\n'),
+      )
+      const longParas = Array.from(
+        { length: 10 },
+        (_, i) =>
+          `Paragraph ${i + 1} describes replication epochs, log retention, segment verification, and replica startup checks so scrolling crosses multiple viewport heights cleanly.`,
+      ).join('\n\n')
+      writeFileSync(
+        join(dir, 'posts', 'annotated-guide.md'),
+        [
+          '---',
+          'title: Annotated Guide',
+          'date: 2026-07-08',
+          'description: Scrollable annotated guide.',
+          'tags: [guides]',
+          'transcripts: [quorum-session.md]',
+          '---',
+          '',
+          '## Replication Architecture',
+          '',
+          longParas,
+          '',
+          '### Closing Guarantees',
+          '',
+          aiParagraph,
+          '',
+        ].join('\n'),
+      )
+      writeFileSync(
+        join(dir, 'posts', 'plain-note.md'),
+        [
+          '---',
+          'title: Plain Note',
+          'date: 2026-07-09',
+          'description: Short note-free reference.',
+          'tags: [notes]',
+          '---',
+          '',
+          'Short plain note.',
+          '',
+        ].join('\n'),
+      )
+      rmSync(join(dir, 'posts', 'welcome.md'), { force: true })
+
+      const buildMod = (await import(
+        `${pathToFileURL(join(dir, 'src', 'build.ts')).href}?t=${Date.now()}`
+      )) as {
+        buildSite: (
+          overrides?: Record<string, unknown>,
+          hooks?: Record<string, unknown>,
+        ) => Promise<{ outDir: string; emitRoot: string }>
+      }
+      const hooksMod = (await import(
+        `${pathToFileURL(join(dir, 'src', 'site-hooks.ts')).href}?t=${Date.now()}`
+      )) as {
+        createProjectSiteHooks: (options?: Record<string, unknown>) => Record<string, unknown>
+      }
+
+      const makeSummarizer = (): ReturnType<typeof createFixtureSummarizer> =>
+        createFixtureSummarizer(
+          [
+            'Replicas verify log segments across epochs during startup checks.',
+            'Replicas flush write-ahead logs across three zones for quorum durability.',
+          ],
+          { model: 'stage2-summary-v1' },
+        )
+
+      const tapPresentation = {
+        kinds: [
+          {
+            id: 'summary',
+            label: 'Summaries',
+            barLabel: 'Summary',
+            defaultOn: true,
+            panel: 'follow',
+          },
+          {
+            id: 'provenance',
+            label: 'Provenance',
+            barLabel: 'Origin',
+            defaultOn: false,
+            panel: 'tap',
+          },
+        ],
+      }
+
+      const rootOut = join(dir, 'dist-root')
+      await buildMod.buildSite(
+        { rootDir: dir, outDir: rootOut, siteUrl: 'https://notes.example.com', basePath: '/' },
+        hooksMod.createProjectSiteHooks({
+          cacheFilePath: join(dir, '.cache', 'root.json'),
+          env: {},
+          summarizers: [makeSummarizer()],
+          sectionPolicy: { headingLevel: [2, 3] },
+          presentation: tapPresentation,
+        }),
+      )
+
+      const mountedOut = join(dir, 'dist-mounted')
+      await buildMod.buildSite(
+        {
+          rootDir: dir,
+          outDir: mountedOut,
+          siteUrl: 'https://notes.example.com',
+          basePath: '/docs/',
+          mountBasePath: true,
+        },
+        hooksMod.createProjectSiteHooks({
+          cacheFilePath: join(dir, '.cache', 'mounted.json'),
+          env: {},
+          summarizers: [makeSummarizer()],
+          sectionPolicy: { headingLevel: [2, 3] },
+          presentation: tapPresentation,
+        }),
+      )
+
+      const nestedMountedOut = join(dir, 'dist-nested-mounted')
+      await buildMod.buildSite(
+        {
+          rootDir: dir,
+          outDir: nestedMountedOut,
+          siteUrl: 'https://notes.example.com',
+          basePath: '/org/docs/',
+          mountBasePath: true,
+        },
+        hooksMod.createProjectSiteHooks({
+          cacheFilePath: join(dir, '.cache', 'nested-mounted.json'),
+          env: {},
+          summarizers: [makeSummarizer()],
+          sectionPolicy: { headingLevel: [2, 3] },
+          presentation: tapPresentation,
+        }),
+      )
+
+      // M2 fixture: add a second attached margin-note root (#sidebar) alongside #main on a
+      // dedicated two-root page so caller-selected `rootSelector: '#main'` is verified in Chromium.
+      const annotatedHtmlPath = join(rootOut, 'posts', 'annotated-guide', 'index.html')
+      const originalAnnotatedHtml = readFileSync(annotatedHtmlPath, 'utf8')
+      const twoRootDir = join(rootOut, 'posts', 'two-roots')
+      mkdirSync(twoRootDir, { recursive: true })
+      const origRootMatch = /<div\b[^>]*\bdata-mn-root\b[^>]*\bid="([^"]+)"/.exec(
+        originalAnnotatedHtml,
+      )
+      expect(origRootMatch?.[1]).toBeTruthy()
+      const origRootId = origRootMatch![1]!
+      const withMainId = originalAnnotatedHtml
+        .replace('<main id="main"', '<main id="page-main"')
+        .replace('href="#main"', 'href="#page-main"')
+        .replace(
+          new RegExp(`<div\\b([^>]*\\bdata-mn-root\\b[^>]*)\\bid="${origRootId}"`),
+          '<aside id="sidebar" data-mn-root data-mn-attached style="display:block;min-height:1px"></aside><div$1id="main"',
+        )
+        .replaceAll(`data-mn-for="${origRootId}"`, 'data-mn-for="main"')
+        .replaceAll(`"${origRootId}"`, '"main"')
+      expect(withMainId).toContain('id="sidebar" data-mn-root data-mn-attached')
+      expect(withMainId).toContain('id="main"')
+      expect(withMainId).toContain('data-mn-has-notes')
+      writeFileSync(join(twoRootDir, 'index.html'), withMainId, 'utf8')
+
+      const followOnlyOut = join(dir, 'dist-follow-only')
+      await buildMod.buildSite(
+        {
+          rootDir: dir,
+          outDir: followOnlyOut,
+          siteUrl: 'https://notes.example.com',
+          basePath: '/',
+        },
+        hooksMod.createProjectSiteHooks({
+          cacheFilePath: join(dir, '.cache', 'follow-only.json'),
+          env: {},
+          summarizers: [makeSummarizer()],
+          sectionPolicy: { headingLevel: [2, 3] },
+        }),
+      )
+
+      const mimeType = (filePath: string): string => {
+        switch (extname(filePath)) {
+          case '.html':
+            return 'text/html; charset=utf-8'
+          case '.css':
+            return 'text/css; charset=utf-8'
+          case '.js':
+            return 'application/javascript; charset=utf-8'
+          case '.json':
+            return 'application/json; charset=utf-8'
+          case '.md':
+            return 'text/markdown; charset=utf-8'
+          case '.xml':
+            return 'application/xml; charset=utf-8'
+          default:
+            return 'text/plain; charset=utf-8'
+        }
+      }
+
+      const startStaticServer = async (
+        serveRoot: string,
+      ): Promise<{ server: Server; url: string }> => {
+        const srv = createServer((req, res) => {
+          const pathname = decodeURIComponent((req.url ?? '/').split('?')[0] ?? '/')
+          const rel = pathname.replace(/^\/+/, '')
+          let target = join(serveRoot, rel)
+          if (!existsSync(target) || pathname.endsWith('/')) {
+            const idx = join(serveRoot, rel, 'index.html')
+            if (existsSync(idx)) target = idx
+          }
+          if (!existsSync(target)) {
+            res.writeHead(404)
+            res.end('Not found')
+            return
+          }
+          res.writeHead(200, { 'content-type': mimeType(target) })
+          res.end(readFileSync(target))
+        })
+        await new Promise<void>((res) => srv.listen(0, '127.0.0.1', res))
+        const addr = srv.address()
+        const port = typeof addr === 'object' && addr ? addr.port : 0
+        return { server: srv, url: `http://127.0.0.1:${port}` }
+      }
+
+      type RegisteredTest = {
+        name: string
+        fn: (
+          fixtures: { browser: Browser; baseURL: string; page: Page },
+          testInfo: MarginNotesTestInfoLike,
+        ) => Promise<void>
+      }
+
+      const loadGeneratedSmoke = (): {
+        exportsObj: Record<string, unknown>
+        registered: RegisteredTest[]
+      } => {
+        const registered: RegisteredTest[] = []
+        const { outputText } = ts.transpileModule(smokeSrc, {
+          compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+        })
+        const exportsObj: Record<string, unknown> = {}
+        new Function('require', 'exports', outputText)((spec: string) => {
+          if (spec === './bonds.js') return {}
+          if (spec === '@molecule/app-e2e-fixtures-default') {
+            const fakeTest = (name: string, fn: RegisteredTest['fn']): void => {
+              registered.push({ name, fn })
+            }
+            return { expect: pwExpect, test: fakeTest }
+          }
+          if (spec === '@molecule/app-margin-notes-html/testing') {
+            return {
+              verifyMarginNotesDesktopPage,
+              verifyMarginNotesPhonePage,
+              verifyMarginNotesPlainPage,
+            }
+          }
+          throw new Error(`Unexpected import in smoke.spec.ts: ${spec}`)
+        }, exportsObj)
+        return {
+          registered,
+          registerMarginNotesTests: exportsObj.registerMarginNotesTests as (
+            cases: readonly Record<string, unknown>[],
+          ) => void,
+        }
+      }
+
+      const runRegistered = async (
+        browser: Browser,
+        baseURL: string,
+        entry: RegisteredTest,
+      ): Promise<MarginNotesTestInfoLike> => {
+        const testInfo: MarginNotesTestInfoLike = { annotations: [] }
+        const ctx = await browser.newContext({ baseURL, viewport: { width: 1280, height: 900 } })
+        try {
+          const page = await ctx.newPage()
+          await entry.fn({ browser, baseURL, page }, testInfo)
+          return testInfo
+        } finally {
+          await ctx.close()
+        }
+      }
+
+      const rootSrv = await startStaticServer(rootOut)
+      const mountedSrv = await startStaticServer(mountedOut)
+      const nestedMountedSrv = await startStaticServer(nestedMountedOut)
+      const followSrv = await startStaticServer(followOnlyOut)
+      const browser = await chromium.launch({ headless: true })
+      try {
+        const smoke = loadGeneratedSmoke()
+        // Both home tests are registered unconditionally; empty cases registers zero extra tests.
+        expect(smoke.registered).toHaveLength(2)
+        smoke.registerMarginNotesTests([])
+        expect(smoke.registered).toHaveLength(2)
+
+        // M3: Rejects absolute, parent, encoded-parent, and backslash escapes synchronously.
+        for (const badHref of [
+          '/posts/annotated-guide/',
+          '../posts/a/',
+          '%2e%2e/posts/a/',
+          '\\posts/a/',
+        ]) {
+          expect(() =>
+            smoke.registerMarginNotesTests([
+              {
+                name: `bad href ${badHref}`,
+                annotatedHref: badHref,
+                requireTapKind: true,
+              },
+            ]),
+          ).toThrow(/relative href/i)
+        }
+
+        let afterVerifyCount = 0
+        smoke.registerMarginNotesTests([
+          {
+            name: 'annotated and plain pair',
+            annotatedHref: './posts/annotated-guide/',
+            plainHref: './posts/plain-note/',
+            requireTapKind: true,
+            desktop: {
+              scroll: true,
+              checkIds: { geometry: 'CHECK 1', scroll: 'CHECK 2' },
+            },
+            plain: {
+              checkIds: { plain: 'CHECK 3' },
+            },
+            phone: {
+              scroll: true,
+              checkIds: { panel: 'CHECK 4', scroll: 'CHECK 5' },
+            },
+            afterVerify: ({ desktop, plain, phone }) => {
+              expect(desktop?.geometry.proseWidthPx).toBeGreaterThan(240)
+              expect(plain?.proseScaleMatched).toBe(true)
+              expect(phone?.panel.verifiedTapKindId).toBe('provenance')
+              afterVerifyCount += 1
+            },
+          },
+        ])
+        expect(smoke.registered).toHaveLength(3)
+
+        // Run ALL 3 tests at root (/), single mount (/docs/), and nested mount (/org/docs/).
+        for (const baseURL of [
+          `${rootSrv.url}/`,
+          `${mountedSrv.url}/docs/`,
+          `${nestedMountedSrv.url}/org/docs/`,
+        ]) {
+          for (const entry of smoke.registered) {
+            const info = await runRegistered(browser, baseURL, entry)
+            if (entry.name === 'annotated and plain pair') {
+              const descs = info.annotations.map((a) => a.description ?? '')
+              expect(descs.some((d) => d.includes('CHECK 1'))).toBe(true)
+              expect(descs.some((d) => d.includes('CHECK 3'))).toBe(true)
+              expect(descs.some((d) => d.includes('CHECK 4'))).toBe(true)
+            }
+          }
+        }
+        expect(afterVerifyCount).toBe(3)
+
+        // M2: Two attached margin-note roots (#sidebar + #main): caller-selected `rootSelector: '#main'`
+        // MUST pass desktop and touch-phone verification in real Chromium without strict-mode failure!
+        const twoRootSmoke = loadGeneratedSmoke()
+        let twoRootVerified = false
+        twoRootSmoke.registerMarginNotesTests([
+          {
+            name: 'two-root caller-selected #main',
+            annotatedHref: './posts/two-roots/',
+            requireTapKind: true,
+            desktop: {
+              rootSelector: '#main',
+              scroll: true,
+              checkIds: { geometry: 'CHECK 20' },
+            },
+            phone: {
+              rootSelector: '#main',
+              scroll: true,
+              checkIds: { panel: 'CHECK 21' },
+            },
+            afterVerify: ({ desktop, phone }) => {
+              expect(desktop?.geometry.proseWidthPx).toBeGreaterThan(240)
+              expect(phone?.panel.verifiedTapKindId).toBe('provenance')
+              twoRootVerified = true
+            },
+          },
+        ])
+        await runRegistered(browser, `${rootSrv.url}/`, twoRootSmoke.registered[2]!)
+        expect(twoRootVerified).toBe(true)
+
+        // M2 negative control: omitting rootSelector on the same two-root page hits strict-mode ambiguity.
+        const ambiguousTwoRootSmoke = loadGeneratedSmoke()
+        ambiguousTwoRootSmoke.registerMarginNotesTests([
+          {
+            name: 'two-root default selector fails strict mode',
+            annotatedHref: './posts/two-roots/',
+            requireTapKind: true,
+          },
+        ])
+        await expect(
+          runRegistered(browser, `${rootSrv.url}/`, ambiguousTwoRootSmoke.registered[2]!),
+        ).rejects.toThrow(/strict mode violation/i)
+
+        // Negative control: follow-only build FAILS when requireTapKind: true, PASSES when false.
+        const followSmoke = loadGeneratedSmoke()
+        followSmoke.registerMarginNotesTests([
+          {
+            name: 'tap required on follow-only',
+            annotatedHref: './posts/annotated-guide/',
+            requireTapKind: true,
+          },
+          {
+            name: 'follow-only allowed',
+            annotatedHref: './posts/annotated-guide/',
+            requireTapKind: false,
+          },
+        ])
+        await expect(
+          runRegistered(browser, `${followSrv.url}/`, followSmoke.registered[2]!),
+        ).rejects.toThrow(/tap-kind/i)
+        await runRegistered(browser, `${followSrv.url}/`, followSmoke.registered[3]!)
+      } finally {
+        await browser.close()
+        await new Promise<void>((res) => rootSrv.server.close(() => res()))
+        await new Promise<void>((res) => mountedSrv.server.close(() => res()))
+        await new Promise<void>((res) => nestedMountedSrv.server.close(() => res()))
+        await new Promise<void>((res) => followSrv.server.close(() => res()))
+      }
+    },
+  )
 })
 
 describe('Stage 2 migrated embedded tests: authenticated API + cross-user + restart + E2E console guard', () => {

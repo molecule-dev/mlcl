@@ -3498,6 +3498,46 @@ export async function ensureE2EFiles(
 }
 
 /**
+ * Derive active static-node template features from declared package dependencies.
+ * Requires both a summarization capability and `@molecule/app-margin-notes-html` so
+ * annotated-summary templates never emit unresolved imports.
+ */
+function deriveStaticNodeFeatures(deps: Record<string, unknown>): Set<string> {
+  const hasDep = (name: string): boolean =>
+    typeof deps[name] === 'string' && deps[name].trim().length > 0
+  const hasSummarization =
+    hasDep('@molecule/api-ai-summarization-llm') || hasDep('@molecule/api-ai-summarization')
+  const hasMarginNotes = hasDep('@molecule/app-margin-notes-html')
+  return hasSummarization && hasMarginNotes ? new Set(['annotated-summaries']) : new Set()
+}
+
+/**
+ * Read active static-node template features from `<projectPath>/package.json`.
+ * Missing or malformed manifests safely yield an empty feature set.
+ */
+function readStaticNodeFeatures(projectPath: string): Set<string> {
+  const manifestPath = join(projectPath, 'package.json')
+  if (!existsSync(manifestPath)) return new Set()
+  try {
+    const parsed = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
+      dependencies?: unknown
+      devDependencies?: unknown
+    }
+    const deps: Record<string, unknown> = {
+      ...(parsed && typeof parsed.dependencies === 'object' && parsed.dependencies !== null
+        ? (parsed.dependencies as Record<string, unknown>)
+        : {}),
+      ...(parsed && typeof parsed.devDependencies === 'object' && parsed.devDependencies !== null
+        ? (parsed.devDependencies as Record<string, unknown>)
+        : {}),
+    }
+    return deriveStaticNodeFeatures(deps)
+  } catch (_error) {
+    return new Set()
+  }
+}
+
+/**
  * Give a static Node site (`--type static --framework none`) a runnable `e2e/`
  * directory and a `playwright.config.ts` that builds and previews `dist/`.
  * Idempotent.
@@ -3512,10 +3552,13 @@ export async function ensureStaticNodeE2EFiles(projectPath: string): Promise<voi
   if (!existsSync(setup))
     await writeFile(setup, await loadTemplate('app/shared/e2e/global-setup.ts.tpl'))
   if (fresh) {
-    await writeFile(
-      join(e2eDir, 'smoke.spec.ts'),
-      await loadTemplateUnsorted('static/node/e2e/smoke.spec.ts.tpl'),
+    const staticFeatures = readStaticNodeFeatures(projectPath)
+    const raw = await loadTemplateUnsorted('static/node/e2e/smoke.spec.ts.tpl')
+    const rendered = sortImportStatements(
+      applyFeatureSections(raw, staticFeatures, 'static/node/e2e/smoke.spec.ts.tpl'),
+      'e2e/smoke.spec.ts',
     )
+    await writeFile(join(e2eDir, 'smoke.spec.ts'), rendered)
   }
   const config = join(projectPath, 'playwright.config.ts')
   if (!existsSync(config)) {
@@ -4919,7 +4962,7 @@ export async function createStaticNodeProject(
       addWithCore(companion)
     }
   }
-  const staticFeatures = new Set<string>(hasAnnotatedSummaries ? ['annotated-summaries'] : [])
+  const staticFeatures = deriveStaticNodeFeatures(moleculeDeps)
 
   const packageJson = {
     name: projectName,

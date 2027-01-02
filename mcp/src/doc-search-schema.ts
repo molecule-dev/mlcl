@@ -80,9 +80,9 @@ export const docReferencesSchema = referencesValue
 /** Optional bypass for delivery-aware deduplication on tracked MCP sessions (forces fresh delivery). */
 export const docRefreshSchema = z.boolean()
 
-/** Optional output ceiling for `read_package_doc` (omit for complete contracts within transport limits). */
+/** Optional shared output ceiling for `read_package_doc` (omit for complete contracts within transport limits). */
 export const docMaxCharsSchema = positiveInt.describe(
-  'Optional output ceiling (500-100000). Omit for complete contracts within transport limits.',
+  'Optional outer ceiling (500-100000) shared across all packages[] entries; omit for complete contracts. Mixed example: {packages:[{name:"pkg",symbols:["fn"]},{name:"pkg",subpath:"./sub",section:"Quick Start"}]}.',
 )
 
 /** Optional 1-indexed page number for explicit `view: "full"` pagination. */
