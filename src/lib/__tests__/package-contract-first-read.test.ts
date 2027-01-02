@@ -1689,4 +1689,127 @@ describe('Wave 30 P0-A: compact self-contained first-read contracts & real TypeS
     expect(missingOut).toContain('Missing export: "ArticleLimits" (closest: ARTICLE_LIMITS')
     expect(missingOut).not.toContain('\u2014')
   })
+
+  it('Wave 39: preserves mutually-exclusive union option types, prioritizes companions and authored guarantees below 12,000 chars, and keeps batch missing-symbol suggestions alongside repeat backreferences', () => {
+    const ws = makeWorkspace('wave39-first-read-')
+
+    // 1. Mutually-exclusive union intersection (`Base & ({ cache?: ...; cacheFilePath?: never } | { cache?: never; cacheFilePath?: ... })`)
+    //    stays un-flattened so callers see the exact exclusivity contract instead of a duplicated lossy interface.
+    writeFiles(join(ws, 'node_modules', '@acme', 'exclusive-cache'), {
+      'package.json': JSON.stringify({
+        name: '@acme/exclusive-cache',
+        version: '1.0.0',
+        exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      }),
+      'dist/index.d.ts': [
+        'export interface BaseCacheOptions { readonly offline?: boolean; readonly ttlMs?: number; }',
+        'export type CacheTarget = { readonly cache?: object; readonly cacheFilePath?: never } | { readonly cache?: never; readonly cacheFilePath?: string };',
+        'export type RunCacheOptions = BaseCacheOptions & CacheTarget;',
+        'export declare function runWithCache(options: RunCacheOptions): Promise<void>;',
+      ].join('\n'),
+    })
+    const exclContract = resolvePackageContract(
+      { name: '@acme/exclusive-cache', symbols: ['runWithCache'] },
+      { fromDir: ws },
+    )
+    const exclRendered = renderPackageContract(exclContract)
+    expect(exclRendered).toContain('type RunCacheOptions = BaseCacheOptions & CacheTarget;')
+    expect(exclRendered).toContain('cacheFilePath?: never')
+    assertAllTsFencesParseCleanly(exclRendered)
+
+    // 2. Priority-based whole-fact selection below 12,000 chars reserves companions + authored
+    //    behavioral guarantees ahead of verbose secondary referenced types, and lists omitted
+    //    guarantee topics when tight explicit `maxChars` genuinely cannot fit everything.
+    writeFiles(join(ws, 'node_modules', '@acme', 'prio-subpath'), {
+      'package.json': JSON.stringify({
+        name: '@acme/prio-subpath',
+        version: '1.0.0',
+        exports: {
+          '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+          './engine': { types: './dist/engine.d.ts', import: './dist/engine.js' },
+        },
+        peerDependencies: { '@acme/optional-renderer': '^1.0.0' },
+        peerDependenciesMeta: { '@acme/optional-renderer': { optional: true } },
+        molecule: {
+          contracts: {
+            './engine': {
+              companions: [
+                {
+                  package: '@acme/optional-renderer',
+                  when: 'HTML rendering and interactive assets',
+                },
+              ],
+            },
+          },
+        },
+      }),
+      'dist/index.d.ts': 'export declare function rootHelper(): string;\n',
+      'dist/engine.d.ts': [
+        '/**',
+        ' * Engine subpath.',
+        ' *',
+        ' * @remarks',
+        ' * ### Behavioral Guarantees',
+        ' *',
+        ' * - **Warm cache retention:** keep default `cacheFilePath` across online and keyless builds; never swap to an empty memory cache.',
+        ' * - **Deterministic output:** emits identical manifests when source inputs and focus strings are unchanged.',
+        ' */',
+        'export interface EngineOptions { readonly cacheFilePath?: string; readonly strict?: boolean; }',
+        'export interface VerboseTelemetryReport {',
+        '  readonly a1: string; readonly a2: string; readonly a3: string; readonly a4: string;',
+        '  readonly a5: string; readonly a6: string; readonly a7: string; readonly a8: string;',
+        '  readonly a9: string; readonly a10: string; readonly a11: string; readonly a12: string;',
+        '}',
+        'export declare function runEngine(options?: EngineOptions): Promise<VerboseTelemetryReport>;',
+      ].join('\n'),
+    })
+    const engineContract = resolvePackageContract(
+      { name: '@acme/prio-subpath', subpath: './engine' },
+      { fromDir: ws },
+    )
+    const engineMid = renderPackageContract(engineContract, { maxChars: 1_500, toolStyle: 'mcp' })
+    expect(engineMid.length).toBeLessThanOrEqual(1_500)
+    expect(engineMid).toContain('@acme/optional-renderer')
+    expect(engineMid).toContain('Warm cache retention:')
+    expect(engineMid).toContain('Deterministic output:')
+    expect(engineMid).not.toContain('\u2014')
+
+    const engineTight = renderPackageContract(engineContract, { maxChars: 650, toolStyle: 'mcp' })
+    expect(engineTight.length).toBeLessThanOrEqual(650)
+    expect(engineTight).toContain('Omitted (budget):')
+    expect(engineTight).not.toContain('\u2014')
+
+    // 3. Batch allocator keeps missing-symbol suggestions intact when a sibling entry is a
+    //    suppressed repeat backreference (no empty-declaration recovery drop).
+    const tracker = new PackageContractDeliveryTracker()
+    const deliveredCtx = { contextEpoch: 1, contextRetained: true }
+    renderPackageContract(exclContract, {
+      delivery: {
+        tracker,
+        context: deliveredCtx,
+        selector: { view: 'contract', symbols: ['runWithCache'] },
+      },
+    })
+    const missingSibling = resolvePackageContract(
+      { name: '@acme/prio-subpath', subpath: './engine', symbols: ['EngineRunner'] },
+      { fromDir: ws },
+    )
+    const batchOut = renderPackageContractsBatch([exclContract, missingSibling], {
+      maxChars: 2_400,
+      toolStyle: 'mcp',
+      delivery: {
+        tracker,
+        context: deliveredCtx,
+        selectorsByIndex: [
+          { view: 'contract', symbols: ['runWithCache'] },
+          { view: 'contract', symbols: ['EngineRunner'] },
+        ],
+      },
+    })
+    expect(batchOut).toContain('Already delivered unchanged in current context')
+    expect(batchOut).toContain('refresh: true')
+    expect(batchOut).toContain('Missing export: "EngineRunner"')
+    expect(batchOut).toContain('runEngine')
+    expect(batchOut).not.toContain('\u2014')
+  })
 })

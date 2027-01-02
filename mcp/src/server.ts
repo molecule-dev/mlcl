@@ -92,9 +92,11 @@ import {
   type NormalizedPackageDocRequest,
   normalizePackageDocRequests,
   type PackageContract,
+  PackageContractDeliveryTracker,
   type PackageDocReferencesMode,
   type PackageWiringInfo,
   paginateTextWithContinuationCursor,
+  type PendingContractDelivery,
   resolveDocBatchBudgets,
   resolveReadPackageDocRawInputs,
   SCALAR_DOC_FULL_MAX_CHARS,
@@ -2258,6 +2260,7 @@ export interface McpContractDeliveryContext {
   contextRetained: boolean
   explicitReread?: boolean
   refresh?: boolean
+  workspaceKey?: string
 }
 
 export interface McpContractDeliveryTrackerLike {
@@ -2278,6 +2281,7 @@ export interface McpContractDeliveryTrackerLike {
   ) => {
     identicalRepeat: boolean
     suppressWiring: boolean
+    suppressCompanions?: boolean
     suppressBehavior: boolean
     suppressExample: boolean
     suppressTopics: boolean
@@ -2300,14 +2304,86 @@ export interface McpContractDeliveryTrackerLike {
     context: McpContractDeliveryContext | undefined,
     delivered: {
       complete: boolean
+      truncated?: boolean
+      omittedGuaranteesCount?: number
+      omittedTypesCount?: number
+      omittedSymbolsCount?: number
+      omittedCompanionsCount?: number
       emittedWiring?: boolean
+      emittedCompanionsDigest?: string
       emittedBehaviorDigest?: string
       emittedExampleDigest?: string
       emittedTopics?: boolean
       emittedSymbols?: ReadonlyArray<{ name: string; declaration: string }>
-      emittedTypes?: ReadonlyArray<{ name: string; declaration: string }>
+      emittedTypes?: ReadonlyArray<{
+        name: string
+        packageName?: string
+        subpath?: string
+        version?: string
+        sourceDigest?: string
+        declaration: string
+      }>
     },
   ) => void
+  commitStaged?: (staged: readonly PendingContractDelivery[]) => void
+}
+
+/** Connection-scoped delivery tracking session owned by one live stdio MCP connection. */
+export interface StdioDeliverySession {
+  readonly connectionId: string
+  readonly tracker: PackageContractDeliveryTracker
+  getContext: () => McpContractDeliveryContext | undefined
+  /** Advance context generation and drop retained deliveries (e.g. compaction or session reset). */
+  invalidate: () => void
+  /** End retention and drop all tracked deliveries when the connection closes. */
+  close: () => void
+}
+
+let nextStdioDeliverySessionSeq = 0
+
+/**
+ * Create a fresh, connection-scoped delivery tracking session for one stdio MCP connection.
+ * Never shared across processes or reconnects; invalidated on `invalidate()` or `close()`.
+ */
+export function createStdioDeliverySession(): StdioDeliverySession {
+  const connectionId = `stdio-${process.pid}-${++nextStdioDeliverySessionSeq}-${Date.now().toString(36)}`
+  const tracker = new PackageContractDeliveryTracker()
+  let generation = 1
+  let closed = false
+  return {
+    connectionId,
+    tracker,
+    getContext: () =>
+      closed
+        ? undefined
+        : {
+            contextEpoch: `${connectionId}:g${generation}`,
+            contextRetained: true,
+          },
+    invalidate: () => {
+      if (closed) return
+      generation++
+      tracker.invalidateContext(`${connectionId}:g${generation}`)
+    },
+    close: () => {
+      closed = true
+      tracker.invalidateContext(undefined)
+    },
+  }
+}
+
+function commitMcpStagedDeliveries(
+  tracker: McpContractDeliveryTrackerLike | undefined,
+  staged: readonly PendingContractDelivery[] | undefined,
+): void {
+  if (!tracker || !staged || staged.length === 0) return
+  if (typeof tracker.commitStaged === 'function') {
+    tracker.commitStaged(staged)
+    return
+  }
+  for (const item of staged) {
+    tracker.recordDelivery(item.contract, item.selectors, item.context, item.delivered)
+  }
 }
 
 interface ActiveMcpDeliveryScope {
@@ -2574,7 +2650,21 @@ async function resolveContractOrFallbackCoalesced(
       !res.contract.incomplete &&
       (res.contract.source === 'installed' || res.contract.source === 'local-overlay')
     ) {
-      const watchPaths = collectProjectWatchPaths(absBase, res.contract.packageRoot)
+      const companionWatchFiles: string[] = []
+      for (const comp of res.contract.companions ?? []) {
+        companionWatchFiles.push(
+          join(absBase, 'node_modules', ...comp.packageName.split('/'), 'package.json'),
+        )
+        const installedCompRoot = resolveInstalledPackageRoot(comp.packageName, absBase)
+        if (installedCompRoot) {
+          companionWatchFiles.push(join(installedCompRoot, 'package.json'))
+        }
+      }
+      const watchPaths = collectProjectWatchPaths(
+        absBase,
+        res.contract.packageRoot,
+        companionWatchFiles,
+      )
       mcpSessionLruSet(
         sessionContractCache,
         key,
@@ -2912,16 +3002,27 @@ server.registerTool(
         ),
       )
 
+      interface StagedMcpRender {
+        text: string
+        staged?: PendingContractDelivery[]
+      }
+
       const finalizeMcpDocResponse = (
-        rawText: string,
+        initial: string | StagedMcpRender,
         budgetInfo: ReturnType<typeof resolveDocBatchBudgets>,
-        rerender?: (textBudget: number) => string,
+        rerender?: (textBudget: number) => string | StagedMcpRender,
         meta?: { ver?: string; digest?: string },
+        trackerToCommit?: McpContractDeliveryTrackerLike,
       ): { isError?: boolean; content: Array<{ type: 'text'; text: string }> } => {
+        const unwrap = (val: string | StagedMcpRender): StagedMcpRender =>
+          typeof val === 'string' ? { text: val } : val
+        const initialRender = unwrap(initial)
+        const rawText = initialRender.text
         const measureUtf8 = (s: string): number =>
           Buffer.byteLength(JSON.stringify(text(s)), 'utf8')
         const paginateWithinByteCap = (
           fullSource: string,
+          stagedForWhole?: readonly PendingContractDelivery[],
         ): { isError?: boolean; content: Array<{ type: 'text'; text: string }> } => {
           const paged = paginateTextWithContinuationCursor({
             fullText: fullSource,
@@ -2945,6 +3046,9 @@ server.registerTool(
               ],
             }
           }
+          if (!paged.truncated && cursor === undefined) {
+            commitMcpStagedDeliveries(trackerToCommit, stagedForWhole)
+          }
           if (measureUtf8(paged.text) <= budgetInfo.serializedCap) {
             return text(paged.text)
           }
@@ -2957,32 +3061,34 @@ server.registerTool(
         const hitTransportCeiling =
           budgetInfo.explicitTotal === undefined && serializedBytes > DOC_TRANSPORT_SERIALIZED_BYTES
         if (cursor !== undefined || hitTransportCeiling) {
-          return paginateWithinByteCap(rawText)
+          return paginateWithinByteCap(rawText, initialRender.staged)
         }
         if (serializedBytes <= budgetInfo.serializedCap) {
+          commitMcpStagedDeliveries(trackerToCommit, initialRender.staged)
           return text(rawText)
         }
         if (rerender) {
-          let cur = rawText
-          for (let pass = 0; pass < 6 && measureUtf8(cur) > budgetInfo.serializedCap; pass++) {
-            const measured = measureUtf8(cur)
+          let cur = initialRender
+          for (let pass = 0; pass < 6 && measureUtf8(cur.text) > budgetInfo.serializedCap; pass++) {
+            const measured = measureUtf8(cur.text)
             const overflow = measured - budgetInfo.serializedCap
-            const bytesPerChar = cur.length > 0 ? Math.max(1, measured / cur.length) : 1
+            const bytesPerChar = cur.text.length > 0 ? Math.max(1, measured / cur.text.length) : 1
             const charOverflow = Math.ceil(overflow / bytesPerChar)
-            const nextBudget = Math.max(80, cur.length - charOverflow - (pass > 0 ? 8 : 0))
+            const nextBudget = Math.max(80, cur.text.length - charOverflow - (pass > 0 ? 8 : 0))
             if (nextBudget < 200) break
-            const next = rerender(nextBudget)
-            if (next.length >= cur.length) break
+            const next = unwrap(rerender(nextBudget))
+            if (next.text.length >= cur.text.length) break
             cur = next
           }
-          if (measureUtf8(cur) <= budgetInfo.serializedCap) {
-            return text(cur)
+          if (measureUtf8(cur.text) <= budgetInfo.serializedCap) {
+            commitMcpStagedDeliveries(trackerToCommit, cur.staged)
+            return text(cur.text)
           }
         }
         // When serialized UTF-8 byte limits still cut the response (for example multi-byte Unicode
         // content), emit a lossless continuation cursor from the exact delivered substring instead
-        // of silently dropping the remainder.
-        return paginateWithinByteCap(rawText)
+        // of silently dropping the remainder. Never commit truncated deliveries as complete.
+        return paginateWithinByteCap(rawText, initialRender.staged)
       }
 
       interface PreparedEntry {
@@ -3023,11 +3129,24 @@ server.registerTool(
 
       const deliveryScope = activeDeliveryScope.getStore()
       const deliveryContext = deliveryScope?.getContext()
+      let workspaceKey = resolve(base)
+      try {
+        workspaceKey = realpathSync(workspaceKey)
+      } catch (_error) {
+        // Non-existent directory falls back cleanly to resolved path.
+      }
+      const scopedDeliveryContext = deliveryContext
+        ? {
+            ...deliveryContext,
+            workspaceKey: deliveryContext.workspaceKey ?? workspaceKey,
+            ...(refresh ? { refresh: true } : {}),
+          }
+        : undefined
       const deliveryOption =
-        deliveryScope && deliveryContext
+        deliveryScope && scopedDeliveryContext
           ? {
               tracker: deliveryScope.tracker,
-              context: refresh ? { ...deliveryContext, refresh: true } : deliveryContext,
+              context: scopedDeliveryContext,
               selectorsByIndex: prepared.map(({ req }) => ({
                 view: req.typesView
                   ? 'types'
@@ -3047,6 +3166,12 @@ server.registerTool(
               })),
             }
           : undefined
+      const stagedDeliveryForAttempt = (
+        stagedOut: PendingContractDelivery[],
+      ):
+        | (typeof deliveryOption & { stageOnly: true; stagedOut: PendingContractDelivery[] })
+        | undefined =>
+        deliveryOption ? { ...deliveryOption, stageOnly: true, stagedOut } : undefined
 
       // 1. Pure installed / local-overlay contract path (scalar OR multi-package batch):
       //    separate content budget (`totalBudget`) from final serialized ceiling (`serializedCap`).
@@ -3072,16 +3197,20 @@ server.registerTool(
           hardBatch: CONTRACT_BATCH_HARD_MAX_CHARS,
           requiredFloors,
         })
-        const renderContracts = (budget: number): string =>
-          renderPackageContractsBatch(contracts, {
+        const renderContracts = (budget: number): StagedMcpRender => {
+          const staged: PendingContractDelivery[] = []
+          const stagedDelivery = stagedDeliveryForAttempt(staged)
+          const rendered = renderPackageContractsBatch(contracts, {
             maxChars: budget,
             itemAllowances: budgetInfo.itemAllowances,
             ...(contracts.length > 1 && budgetInfo.entryCaps.some((c) => c !== undefined)
               ? { entryMaxChars: budgetInfo.entryCaps }
               : {}),
-            ...(deliveryOption ? { delivery: deliveryOption } : {}),
+            ...(stagedDelivery ? { delivery: stagedDelivery } : {}),
             toolStyle: 'mcp',
           } as Parameters<typeof renderPackageContractsBatch>[1])
+          return { text: rendered, staged }
+        }
         return finalizeMcpDocResponse(
           renderContracts(budgetInfo.totalBudget),
           budgetInfo,
@@ -3090,6 +3219,7 @@ server.registerTool(
             ver: contracts.map((c) => c.version ?? '').join(','),
             digest: contracts.map((c) => c.contentDigest ?? '').join(':'),
           },
+          deliveryScope?.tracker,
         )
       }
 
@@ -3221,35 +3351,44 @@ server.registerTool(
               },
             },
           ]
-          const renderCombined = (budget: number): string =>
-            renderJointDocBatch(singleJoint, {
+          const renderCombined = (budget: number): StagedMcpRender => {
+            const staged: PendingContractDelivery[] = []
+            const stagedDelivery = stagedDeliveryForAttempt(staged)
+            const rendered = renderJointDocBatch(singleJoint, {
               maxChars: budget,
-              ...(deliveryOption ? { delivery: deliveryOption } : {}),
+              ...(stagedDelivery ? { delivery: stagedDelivery } : {}),
               toolStyle: 'mcp',
             } as Parameters<typeof renderJointDocBatch>[1])
+            return { text: rendered, staged }
+          }
           return finalizeMcpDocResponse(
             renderCombined(combinedCap),
             scalarBudgetInfo,
             renderCombined,
             { ver: cRes.contract.version ?? '', digest: cRes.contract.contentDigest },
+            deliveryScope?.tracker,
           )
         }
-        const renderSingle = (budget: number): string => {
+        const renderSingle = (budget: number): StagedMcpRender => {
+          const staged: PendingContractDelivery[] = []
+          const stagedDelivery = stagedDeliveryForAttempt(staged)
           if (!wantsDocToo || !only.docRes) {
-            return cRes.kind === 'contract'
-              ? renderPackageContractsBatch([cRes.contract], {
-                  maxChars: budget,
-                  ...(deliveryOption ? { delivery: deliveryOption } : {}),
-                  toolStyle: 'mcp',
-                } as Parameters<typeof renderPackageContractsBatch>[1])
-              : cRes.renderToBudget(budget)
+            const rendered =
+              cRes.kind === 'contract'
+                ? renderPackageContractsBatch([cRes.contract], {
+                    maxChars: budget,
+                    ...(stagedDelivery ? { delivery: stagedDelivery } : {}),
+                    toolStyle: 'mcp',
+                  } as Parameters<typeof renderPackageContractsBatch>[1])
+                : cRes.renderToBudget(budget)
+            return { text: rendered, staged }
           }
           const cCap = Math.min(CONTRACT_SINGLE_HARD_MAX_CHARS, Math.floor(budget * 0.6))
           const contractText =
             cRes.kind === 'contract'
               ? renderPackageContractsBatch([cRes.contract], {
                   maxChars: cCap,
-                  ...(deliveryOption ? { delivery: deliveryOption } : {}),
+                  ...(stagedDelivery ? { delivery: stagedDelivery } : {}),
                   toolStyle: 'mcp',
                 } as Parameters<typeof renderPackageContractsBatch>[1])
               : cRes.renderToBudget(cCap)
@@ -3263,18 +3402,32 @@ server.registerTool(
               )
             : only.docRes.message
           const merged = `${contractText}\n\n---\n\n${docText}`
-          return merged.length > budget
-            ? boundedAtCleanBoundary(
-                merged,
-                budget,
-                'narrow symbols/members, section, or search (or increase max_chars)',
-              )
-            : merged
+          if (merged.length > budget) {
+            const bounded = boundedAtCleanBoundary(
+              merged,
+              budget,
+              'narrow symbols/members, section, or search (or increase max_chars)',
+            )
+            return {
+              text: bounded,
+              staged: staged.map((item) => ({
+                ...item,
+                delivered: { ...item.delivered, complete: false, truncated: true },
+              })),
+            }
+          }
+          return { text: merged, staged }
         }
-        return finalizeMcpDocResponse(renderSingle(combinedCap), scalarBudgetInfo, renderSingle, {
-          ver: cRes.kind === 'contract' ? (cRes.contract.version ?? '') : '',
-          digest: cRes.kind === 'contract' ? cRes.contract.contentDigest : undefined,
-        })
+        return finalizeMcpDocResponse(
+          renderSingle(combinedCap),
+          scalarBudgetInfo,
+          renderSingle,
+          {
+            ver: cRes.kind === 'contract' ? (cRes.contract.version ?? '') : '',
+            digest: cRes.kind === 'contract' ? cRes.contract.contentDigest : undefined,
+          },
+          deliveryScope?.tracker,
+        )
       }
 
       // 3. Multi-entry mixed, types, doc, or prospective batch: canonical Wave 29d/35 joint allocator.
@@ -3537,14 +3690,24 @@ server.registerTool(
         },
       )
 
-      const renderBatch = (budget: number): string =>
-        renderJointDocBatch(jointItems, {
+      const renderBatch = (budget: number): StagedMcpRender => {
+        const staged: PendingContractDelivery[] = []
+        const stagedDelivery = stagedDeliveryForAttempt(staged)
+        const rendered = renderJointDocBatch(jointItems, {
           maxChars: budget,
-          ...(deliveryOption ? { delivery: deliveryOption } : {}),
+          ...(stagedDelivery ? { delivery: stagedDelivery } : {}),
           toolStyle: 'mcp',
         } as Parameters<typeof renderJointDocBatch>[1])
+        return { text: rendered, staged }
+      }
 
-      return finalizeMcpDocResponse(renderBatch(budgetInfo.totalBudget), budgetInfo, renderBatch)
+      return finalizeMcpDocResponse(
+        renderBatch(budgetInfo.totalBudget),
+        budgetInfo,
+        renderBatch,
+        undefined,
+        deliveryScope?.tracker,
+      )
     },
   ),
 )
@@ -8225,19 +8388,37 @@ const RETIRED_COMPAT_TOOLS: ReadonlySet<string> = new Set(['find_example'])
 export function createStdioServer(
   options: {
     mode?: 'compact' | 'all'
-    deliveryTracker?: McpContractDeliveryTrackerLike
+    deliveryTracker?: McpContractDeliveryTrackerLike | null
     getDeliveryContext?: () => McpContractDeliveryContext | undefined
+    trackDelivery?: boolean
   } = {},
 ): McpServer {
   const mode = options.mode ?? 'compact'
-  const deliveryScope: ActiveMcpDeliveryScope | undefined =
-    options.deliveryTracker && options.getDeliveryContext
-      ? { tracker: options.deliveryTracker, getContext: options.getDeliveryContext }
-      : undefined
+  let ownedDeliverySession: StdioDeliverySession | undefined
+  let deliveryScope: ActiveMcpDeliveryScope | undefined
+  if (options.deliveryTracker === null || options.trackDelivery === false) {
+    deliveryScope = undefined
+  } else if (options.deliveryTracker && options.getDeliveryContext) {
+    deliveryScope = { tracker: options.deliveryTracker, getContext: options.getDeliveryContext }
+  } else {
+    ownedDeliverySession = createStdioDeliverySession()
+    deliveryScope = {
+      tracker: options.deliveryTracker ?? ownedDeliverySession.tracker,
+      getContext: options.getDeliveryContext ?? ownedDeliverySession.getContext,
+    }
+  }
   const mcp = new McpServer(
     { name: 'molecule', version: serverVersion() },
     { instructions: serverInstructions('local', mode) },
   )
+  if (ownedDeliverySession) {
+    const prevOnClose = mcp.server.onclose
+    const sessionToClose = ownedDeliverySession
+    mcp.server.onclose = () => {
+      sessionToClose.close()
+      prevOnClose?.()
+    }
+  }
 
   const platformTools = new Map<string, CapturedTool>()
   for (const [name, entry] of capturedTools) {

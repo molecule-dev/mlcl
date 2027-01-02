@@ -4289,4 +4289,350 @@ describe('createStaticNodeProject (--type static --framework none)', () => {
       delete hooksMod.siteHooks.validateDist
     }
   }, 60_000)
+
+  it('W39-08: normalizes valid ISO/leap/RFC-2822 dates, rejects invalid dates, supports mounted builds and localhost prose vs invalid URLs, and runs real persistent annotated cache roundtrips', async () => {
+    const dir = makeTempDir()
+    await createStaticNodeProject(dir, 'w39-static-site')
+    await ensureMoleculePeerClosure(dir)
+    await ensureAgentsMd(dir)
+    const mode = linkStaticNodeTestDeps(dir)
+    if (mode === 'stubs') return
+
+    // 1. Verify scaffold guidance surfaces persistent cache ownership, roundtrip testing, and date normalization.
+    const contentSrc = readFileSync(join(dir, 'src', 'content.ts'), 'utf8')
+    const siteHooksSrc = readFileSync(join(dir, 'src', 'site-hooks.ts'), 'utf8')
+    const buildTestSrc = readFileSync(join(dir, 'src', '__tests__', 'build.test.ts'), 'utf8')
+    const agentsMd = readFileSync(join(dir, 'AGENTS.md'), 'utf8')
+    expect(contentSrc).toContain('record.date')
+    expect(contentSrc).toContain('RFC-2822')
+    expect(siteHooksSrc).toContain('cacheFilePath')
+    expect(siteHooksSrc).toContain('createMemorySummaryCache()')
+    expect(siteHooksSrc).toContain('assertAnnotatedSummaryCacheRoundtrip')
+    expect(buildTestSrc).toContain('assertAnnotatedSummaryCacheRoundtrip')
+    expect(buildTestSrc).toContain('StaticSiteLocalhostProsePolicy')
+    expect(agentsMd).toContain('cacheFilePath')
+    expect(agentsMd).toContain('assertAnnotatedSummaryCacheRoundtrip')
+    expect(Buffer.byteLength(agentsMd, 'utf8')).toBeLessThanOrEqual(1_600)
+    for (const text of [contentSrc, siteHooksSrc, buildTestSrc, agentsMd]) {
+      expect(text).not.toContain('\u2014')
+    }
+
+    const testingMod = await import('@molecule/api-static-site/testing')
+    const annotatedMod = await import('@molecule/api-static-site/annotated')
+    const buildMod = (await import(
+      `${pathToFileURL(join(dir, 'src', 'build.ts')).href}?t=${Date.now()}`
+    )) as {
+      buildSite: (
+        overrides?: Record<string, unknown>,
+        hooks?: Record<string, unknown>,
+      ) => Promise<{
+        outDir: string
+        emitRoot: string
+        postCount: number
+        tagCount: number
+        fileCount: number
+      }>
+    }
+    const contentMod = (await import(
+      `${pathToFileURL(join(dir, 'src', 'content.ts')).href}?t=${Date.now()}`
+    )) as {
+      loadPosts: (
+        postsDir: string,
+        options?: Record<string, unknown>,
+      ) => Promise<Array<{ slug: string; date: string; html: string }>>
+    }
+    const hooksMod = (await import(
+      `${pathToFileURL(join(dir, 'src', 'site-hooks.ts')).href}?t=${Date.now()}`
+    )) as {
+      composeSiteHooks: (
+        ...l: Array<Record<string, unknown> | undefined>
+      ) => Record<string, unknown>
+    }
+    const renderMod = (await import(
+      `${pathToFileURL(join(dir, 'src', 'render.ts')).href}?t=${Date.now()}`
+    )) as {
+      renderLayout: (options: Record<string, unknown>) => string
+    }
+
+    const fixtures = testingMod.createStaticSiteFixtureManager({ prefix: 'w39-08-scaffold-' })
+    try {
+      // 2. Valid ISO date, ISO timestamp, leap-day date, and RFC-2822 date normalize cleanly;
+      //    mounted build emits under outDir/docs/ with base-prefixed assets and localhost prose.
+      const validFixture = fixtures.create({
+        'iso-date.md':
+          '---\ntitle: ISO Date\ndate: 2026-05-01\ndescription: Plain ISO date.\ntags: [dates]\n---\n\nRun `http://localhost:3000` locally.\n',
+        'iso-ts.md':
+          '---\ntitle: ISO Timestamp\ndate: 2026-05-02T14:30:00Z\ndescription: Full ISO timestamp.\ntags: [dates]\n---\n\nTimestamp body.\n',
+        'leap-day.md':
+          '---\ntitle: Leap Day\ndate: 2024-02-29\ndescription: Valid leap day.\ntags: [dates]\n---\n\nLeap day body.\n',
+        'rfc-2822.md':
+          '---\ntitle: RFC 2822\ndate: Tue, 05 May 2026 00:00:00 GMT\ndescription: RFC-2822 date.\ntags: [dates]\n---\n\nRFC body.\n',
+      })
+      const loaded = await contentMod.loadPosts(validFixture.postsDir)
+      const dateBySlug = Object.fromEntries(loaded.map((p) => [p.slug, p.date]))
+      expect(dateBySlug).toEqual({
+        'iso-date': '2026-05-01',
+        'iso-ts': '2026-05-02',
+        'leap-day': '2024-02-29',
+        'rfc-2822': '2026-05-05',
+      })
+
+      const mounted = await buildMod.buildSite({
+        rootDir: validFixture.root,
+        postsDir: validFixture.postsDir,
+        publicDir: validFixture.publicDir,
+        outDir: validFixture.outDir,
+        siteUrl: 'https://handbook.example.com',
+        basePath: '/docs/',
+        mountBasePath: true,
+      })
+      expect(mounted.emitRoot).toBe(join(validFixture.outDir, 'docs'))
+      expect(mounted.postCount).toBe(4)
+      const isoHtml = readFileSync(
+        join(mounted.emitRoot, 'posts', 'iso-date', 'index.html'),
+        'utf8',
+      )
+      expect(isoHtml).toContain('http://localhost:3000')
+      expect(isoHtml).toContain('href="/docs/site.css"')
+
+      // Invalid production deployment URL in rendered output still rejects loudly.
+      await expect(
+        buildMod.buildSite(
+          {
+            rootDir: validFixture.root,
+            postsDir: validFixture.postsDir,
+            publicDir: validFixture.publicDir,
+            outDir: join(validFixture.root, 'dist-bad-url'),
+            siteUrl: 'https://handbook.example.com',
+            basePath: '/docs/',
+          },
+          {
+            renderPost: async ({ defaultRender }: { defaultRender: () => Promise<string> }) =>
+              (await defaultRender()).replace(
+                '</body>',
+                '<a href="http://localhost:3000/bad">Bad</a></body>',
+              ),
+          },
+        ),
+      ).rejects.toThrow(/Local deployment URL/i)
+
+      // Invalid front-matter dates reject loudly.
+      for (const [label, rawDate] of [
+        ['non-existent-feb-30', '2026-02-30'],
+        ['relative-word', 'yesterday'],
+      ] as const) {
+        const badDateFixture = fixtures.create({
+          [`${label}.md`]: `---\ntitle: Bad Date\ndate: ${rawDate}\ndescription: Invalid.\ntags: [bad]\n---\n\nBody.\n`,
+        })
+        await expect(contentMod.loadPosts(badDateFixture.postsDir)).rejects.toThrow(/date/i)
+      }
+
+      // 3. Real persistent cache roundtrip with createAnnotatedSiteHooks + composeSiteHooks
+      //    and assertAnnotatedSummaryCacheRoundtrip (online seed -> warm keyless -> mixed keyless -> cold keyless).
+      const aiSentence =
+        'Storage replicas flush write-ahead logs across three isolated zones before confirming durable quorum writes.'
+      const transcriptBody = [
+        '# Codex conversation',
+        'Model: gpt-example-1',
+        '',
+        '## User',
+        'Explain write-ahead log durability across zones.',
+        '',
+        '## Assistant',
+        aiSentence,
+        '',
+      ].join('\n')
+
+      let keylessProviderCalls = 0
+      const roundtrip = await testingMod.assertAnnotatedSummaryCacheRoundtrip({
+        posts: {
+          'wal-durability.md': [
+            '---',
+            'title: WAL Durability',
+            'date: 2026-05-10',
+            'description: Durable quorum writes.',
+            'tags: [storage]',
+            'transcripts: [wal-session.md]',
+            '---',
+            '',
+            '## Architecture',
+            '',
+            `${aiSentence} Nodes verify checksums on startup and replay committed frames deterministically.`,
+            '',
+          ].join('\n'),
+        },
+        mixedExtraPosts: {
+          'fresh-uncached.md': [
+            '---',
+            'title: Fresh Uncached',
+            'date: 2026-05-11',
+            'description: Added after online seed.',
+            'tags: [storage]',
+            '---',
+            '',
+            '## Overview',
+            '',
+            'Newly added long section explaining compaction thresholds, snapshot shipping, and recovery guarantees across replicas.',
+            '',
+          ].join('\n'),
+        },
+        extraFiles: {
+          'transcripts/wal-session.md': transcriptBody,
+        },
+        expectProvenanceInColdKeyless: true,
+        assertZeroProviderCalls: () => {
+          expect(keylessProviderCalls).toBe(0)
+        },
+        buildAnnotatedSite: async ({ fixture, outDir, cacheFilePath, env, online }) => {
+          const onlineSummarizer = annotatedMod.createFixtureSummarizer(
+            [
+              'Replicas flush write-ahead logs across three zones for deterministic quorum durability.',
+            ],
+            { model: 'fixture-model-v1' },
+          )
+          const trackedSummarizer = {
+            ...onlineSummarizer,
+            summarize: async (input: Parameters<typeof onlineSummarizer.summarize>[0]) => {
+              if (!online) keylessProviderCalls += 1
+              return onlineSummarizer.summarize(input)
+            },
+          }
+          // Persistent cacheFilePath stays active across BOTH online and keyless phases;
+          // credentials control only `summarizers`.
+          const annotatedHooks = annotatedMod.createAnnotatedSiteHooks({
+            cacheFilePath,
+            env,
+            summarizers: online ? [trackedSummarizer] : [],
+            transcriptsDir: 'transcripts',
+            sectionPolicy: {
+              minWords: 10,
+              maxWords: 25,
+              maxCharacters: 160,
+              includeLead: false,
+            },
+            failurePolicy: 'throw-on-provider-error',
+          })
+          const composed = hooksMod.composeSiteHooks(annotatedHooks as Record<string, unknown>, {
+            renderPost: ({
+              site,
+              post,
+              routes,
+              published,
+            }: {
+              site: Record<string, unknown>
+              post: Record<string, unknown>
+              routes: Record<string, unknown>
+              published: Record<string, unknown>
+            }) => {
+              const page = annotatedMod.resolveAnnotatedPageRender({
+                site: site as never,
+                post: post as never,
+                routes: routes as never,
+                published: published as never,
+              })
+              return renderMod.renderLayout({
+                site,
+                title: String(post.title ?? ''),
+                description: String(post.description ?? ''),
+                canonicalPath: (routes.postPath as (s: string) => string)(String(post.slug ?? '')),
+                published,
+                headStyles: page.headStyles,
+                bodyEndExtra: page.bodyEndExtra,
+                body: `<article><h1>${String(post.title ?? '')}</h1>${page.switchesHtml}${page.bodyHtml}</article>`,
+              })
+            },
+          })
+          return buildMod.buildSite(
+            {
+              rootDir: fixture.root,
+              postsDir: fixture.postsDir,
+              publicDir: fixture.publicDir,
+              outDir,
+              siteUrl: 'https://handbook.example.com',
+              basePath: '/docs/',
+            },
+            composed,
+          )
+        },
+      })
+
+      expect(roundtrip.cacheEntryCount).toBeGreaterThanOrEqual(1)
+      expect(roundtrip.onlineSeed[0]?.availableSummaries).toBe(1)
+      expect(roundtrip.warmKeyless[0]?.cachedSummaries).toBe(1)
+      expect(roundtrip.coldKeyless[0]?.availableSummaries).toBe(0)
+      expect(roundtrip.coldKeyless[0]?.provenanceNoteCount).toBeGreaterThan(0)
+      expect(roundtrip.mixedKeyless?.[0]?.cachedSummaries).toBe(1)
+      expect(roundtrip.mixedKeyless?.[1]?.availableSummaries).toBe(0)
+    } finally {
+      fixtures.cleanup()
+    }
+  }, 60_000)
+
+  it('W39-08: generates Prettier-clean executable annotated cache roundtrip test when @molecule/api-ai-summarization-llm is selected', async () => {
+    const dir = makeTempDir()
+    await createStaticNodeProject(dir, 'annotated-handbook', ['@molecule/api-ai-summarization-llm'])
+    await ensureMoleculePeerClosure(dir)
+    const mode = linkStaticNodeTestDeps(dir)
+    if (mode === 'stubs') return
+
+    const siteHooksPath = join(dir, 'src', 'site-hooks.ts')
+    const buildTestPath = join(dir, 'src', '__tests__', 'build.test.ts')
+    const siteHooksSrc = readFileSync(siteHooksPath, 'utf8')
+    const buildTestSrc = readFileSync(buildTestPath, 'utf8')
+
+    // Generated site-hooks.ts wires createAnnotatedSiteHooks + resolveAnnotatedPageRender.
+    expect(siteHooksSrc).toContain('createProjectSiteHooks')
+    expect(siteHooksSrc).toContain('createAnnotatedSiteHooks')
+    expect(siteHooksSrc).toContain('resolveAnnotatedPageRender')
+    expect(siteHooksSrc).not.toContain('\u2014')
+
+    // Generated build.test.ts invokes assertAnnotatedSummaryCacheRoundtrip directly against
+    // the project's actual buildSite + createProjectSiteHooks composition.
+    expect(buildTestSrc).toContain('assertAnnotatedSummaryCacheRoundtrip({')
+    expect(buildTestSrc).toContain('createProjectSiteHooks({')
+    expect(buildTestSrc).toContain('createFixtureSummarizer(')
+    expect(buildTestSrc).not.toContain('\u2014')
+    expect(Buffer.byteLength(buildTestSrc, 'utf8')).toBeLessThanOrEqual(6_144)
+
+    // Both generated files are Prettier-clean out of the box.
+    const { formatGeneratedSource } = await import('../format.js')
+    expect(siteHooksSrc).toBe(await formatGeneratedSource(siteHooksSrc, siteHooksPath))
+    expect(buildTestSrc).toBe(await formatGeneratedSource(buildTestSrc, buildTestPath))
+
+    // Link workspace @molecule annotated companions when running in workspace mode.
+    const workspaceNodeModules = resolve(import.meta.dirname, '../../../../node_modules')
+    for (const pkg of [
+      '@molecule/api-ai-summarization',
+      '@molecule/api-ai-summarization-llm',
+      '@molecule/app-margin-notes-html',
+      '@molecule/api-text-provenance',
+      '@molecule/api-agent-transcript-autodetect',
+    ]) {
+      const target = join(workspaceNodeModules, ...pkg.split('/'))
+      const linkPath = join(dir, 'node_modules', ...pkg.split('/'))
+      if (existsSync(target) && !existsSync(linkPath)) {
+        mkdirSync(join(dir, 'node_modules', '@molecule'), { recursive: true })
+        symlinkSync(target, linkPath, 'dir')
+      }
+    }
+
+    const tscBin = [
+      resolve(import.meta.dirname, '../../../node_modules/.bin/tsc'),
+      resolve(import.meta.dirname, '../../../../node_modules/.bin/tsc'),
+    ].find((p) => existsSync(p))
+    const vitestBin = [
+      resolve(import.meta.dirname, '../../../node_modules/.bin/vitest'),
+      resolve(import.meta.dirname, '../../../../node_modules/.bin/vitest'),
+    ].find((p) => existsSync(p))
+    expect(tscBin).toBeDefined()
+    expect(vitestBin).toBeDefined()
+
+    execFileSync(tscBin!, ['--noEmit'], { cwd: dir, encoding: 'utf8', stdio: 'pipe' })
+    const runOutput = execFileSync(
+      vitestBin!,
+      ['run', 'src/__tests__/build.test.ts', '--maxWorkers=1'],
+      { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+    )
+    expect(runOutput).toContain('10 passed')
+  }, 60_000)
 })

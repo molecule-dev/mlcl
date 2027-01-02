@@ -20,6 +20,8 @@ export interface AppNavItem {
   visibility?: NavVisibility
   /** Optional active-state matcher; defaults to exact pathname match. */
   isActive?: (pathname: string) => boolean
+  /** Optional accessible name override to disambiguate repeated controls. */
+  ariaLabel?: string
   /** Optional `data-mol-id` attribute for stable selectors. */
   dataMolId?: string
 }
@@ -41,19 +43,25 @@ export interface AppNavigationConfig {
   /** Optional action links rendered inside `UserMenu` for signed-in users. */
   userMenuActions?: readonly AppNavItem[]
 {{/feature}}
-  /** Optional theme toggle override passed to `<AppHeader>` (`null` hides the toggle). */
+  /** Optional theme toggle override passed to `<AppHeader>` (omit to keep the default toggle). */
   themeToggle?: ReactNode
+  /** Optional right-side header slot (for example a `<Form role="search">` search landmark). */
+  extraActions?: ReactNode
 }
 
 {{#feature auth}}
 /**
  * Return the application's navigation links, extra auth paths, user menu actions,
- * and optional theme toggle override. Edit this file instead of `Header.tsx` or `UserMenu.tsx`.
+ * optional header actions (such as a search landmark), and optional theme toggle override.
+ * Omit `themeToggle` to keep the working theme toggle, and use `useListRoute()` + `<Pagination />`
+ * on list pages for URL-backed pagination. Edit this file instead of `Header.tsx` or `UserMenu.tsx`.
  */
 {{/feature}}
 {{^feature auth}}
 /**
- * Return the application's navigation links and optional theme toggle override.
+ * Return the application's navigation links, optional header actions (such as a search landmark),
+ * and optional theme toggle override. Omit `themeToggle` to keep the working theme toggle, and use
+ * `useListRoute()` + `<Pagination />` on list pages for URL-backed pagination.
  * Edit this file instead of `Header.tsx`.
  */
 {{/feature}}

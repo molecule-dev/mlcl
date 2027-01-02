@@ -21,7 +21,7 @@ import { dirname, join, relative } from 'node:path'
 
 import { marginNotesCss } from '@molecule/app-margin-notes-html'
 
-import { sectionSummaries, worthSummary } from './ai-summaries.js'
+import { openSummaryCache, sectionSummaries, worthSummary } from './ai-summaries.js'
 import {
   ABOUT_PATH,
   loadPosts,
@@ -131,12 +131,40 @@ async function buildSummaries(
   sources: Map<string, string>,
 ): Promise<Map<string, Record<number, string>>> {
   const summaries = new Map<string, Record<number, string>>()
-  await Promise.all(
-    [...sources].map(async ([slug, markdown]) => {
-      const filled = await sectionSummaries(root, slug, postSections(markdown))
-      if (Object.keys(filled).length > 0) summaries.set(slug, filled)
-    }),
-  )
+  const candidates = [...sources]
+    .map(([slug, markdown]) => ({ slug, sections: postSections(markdown) }))
+    .filter(({ sections }) => sections.some((section) => worthSummary(section.text)))
+  if (candidates.length === 0) return summaries
+
+  let cache: ReturnType<typeof openSummaryCache>
+  try {
+    cache = openSummaryCache(root)
+  } catch (error) {
+    console.warn(
+      `[summaries] build: could not open summary cache: ${error instanceof Error ? error.message : String(error)}`,
+    )
+    return summaries
+  }
+
+  const beforeEntries = JSON.stringify(cache.entries())
+  try {
+    await Promise.all(
+      candidates.map(async ({ slug, sections }) => {
+        const filled = await sectionSummaries(root, slug, sections, { cache, saveCache: false })
+        if (Object.keys(filled).length > 0) summaries.set(slug, filled)
+      }),
+    )
+  } finally {
+    if (JSON.stringify(cache.entries()) !== beforeEntries) {
+      try {
+        cache.save()
+      } catch (error) {
+        console.warn(
+          `[summaries] build: could not save summary cache: ${error instanceof Error ? error.message : String(error)}`,
+        )
+      }
+    }
+  }
   return summaries
 }
 

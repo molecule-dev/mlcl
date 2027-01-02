@@ -8,6 +8,7 @@ Static Node + TS (`--type static --framework none`, [mlcl](https://molecule.dev)
 
 - **Packages**: batch `search_packages` + `add_package` (`{{CLI_COMMAND}} add ... --inject`; resolves required peers); HTML/CSS UI: `search_packages({ query: "<interaction>", stack: "app", framework: "none" })`. Call `read_package_doc` / `{{CLI_COMMAND}} docs <pkg>` for missing options, behavior, defaults, styling tokens, examples, or signatures.
 - **Seams**: `src/{site,content,render,site-hooks,build,dev}.ts`, `public/site.{css,js}`, `posts/`. Escape HTML/URLs, keep `.env` secrets out of `dist/`, `.js` imports.
+- **Caches**: keep persistent `cacheFilePath` (`.cache/summaries.json`) across online/keyless builds (keys control only `summarizers`); verify via `assertAnnotatedSummaryCacheRoundtrip`.
 
 ## Verify
 

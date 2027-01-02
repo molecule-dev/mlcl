@@ -749,6 +749,7 @@ function buildStaticUiDiscoveryNote(
 }
 
 const TRACKED_SCAFFOLD_TEST_HELPERS = [
+  'signupAuthenticatedUser',
   'signupUser',
   'createClient',
   'assertLogoutRevokes',
@@ -6577,8 +6578,8 @@ function enforceScaffoldBudget(
             'create(port?):/api,/health/ready(503->200),CSRF,static;devSeed',
           )
           .replace(
-            /startTestApi\(\): signupUser,createClient\/actor,assertLogoutRevokes,restart\[re-acquire\],rate-limit isolation,cleanup/,
-            'startTestApi():signupUser,createClient,assertLogoutRevokes,restart,cleanup',
+            /startTestApi\(\): (signupAuthenticatedUser,)?signupUser,createClient\/actor,assertLogoutRevokes,restart\[re-acquire\],rate-limit isolation,cleanup/,
+            'startTestApi():$1signupUser,createClient,assertLogoutRevokes,restart,cleanup',
           )
           .replace(/matched-ancestor access\+publicQuery/, 'matched-ancestor+publicQuery')
           .replace(
@@ -6742,8 +6743,8 @@ function enforceScaffoldBudget(
               'create():/api,/health/ready(503->200),CSRF;devSeed',
             )
             .replace(
-              /^startTestApi\(\):signupUser,createClient,assertLogoutRevokes,restart,cleanup$/,
-              'startTestApi():signupUser,createClient,assertLogoutRevokes',
+              /^startTestApi\(\):(signupAuthenticatedUser,)?signupUser,createClient,assertLogoutRevokes,restart,cleanup$/,
+              'startTestApi():$1signupUser,createClient,assertLogoutRevokes',
             )
             .replace(/^BrowserRouter>AppRoot>AppLayout>RouteAccess$/, 'AppLayout>RouteAccess')
             .replace(/^AppLayout:layout:'none' opts out$/, "layout:'none'")
@@ -6849,8 +6850,16 @@ function enforceScaffoldBudget(
               'TestResponse{status,ok,body,headers,text,setCookies}',
             )
             .replace(
+              /signupAuthenticatedUser\(input,client\?\)->\{client,user,accessToken\};/,
+              'signupAuthenticatedUser(input)->{client,user,accessToken};',
+            )
+            .replace(
               /signupUser\(\{email,password,username\?,name\?\},client\?\)->\{response,user\?,accessToken\?\}/,
               'signupUser(input,client?)->{user?,accessToken?}',
+            )
+            .replace(
+              /;pair API\(400\/403\/restart\)\+UI\(load\/error\/delete->empty,no neg text on unmounted\)/,
+              ';API(400/403/restart)+UI(load/err/delete->empty)',
             )
             .replace(
               /createClient\(\) per actor \(\{headers\?,cookies\?\}\)/,
@@ -8476,8 +8485,13 @@ export function compactScaffoldResult(
                   parts.push(
                     `call contract auth routes${authContractInfo.signupHint ? ` (${authContractInfo.signupHint})` : ''} via client`,
                   )
-                } else if (hasAuth && testServerHasHelper('signupUser')) {
-                  parts.push('signupUser(input,client?)->{response,user?,accessToken?}')
+                } else if (hasAuth) {
+                  if (testServerHasHelper('signupAuthenticatedUser')) {
+                    parts.push('signupAuthenticatedUser(input,client?)->{client,user,accessToken}')
+                  }
+                  if (testServerHasHelper('signupUser')) {
+                    parts.push('signupUser(input,client?)->{response,user?,accessToken?}')
+                  }
                 }
                 if (testServerHasHelper('createClient'))
                   parts.push('createClient({headers?,cookies?})')
@@ -8596,10 +8610,15 @@ export function compactScaffoldResult(
               parts.push('TestResponse<T>{status,ok,body,headers,text,setCookies}')
             }
             const helpers: string[] = []
-            if (hasAuth && !authContractInfo.isCustom && testServerHasHelper('signupUser')) {
-              helpers.push(
-                'signupUser({email,password,username?,name?},client?)->{response,user?,accessToken?}',
-              )
+            if (hasAuth && !authContractInfo.isCustom) {
+              if (testServerHasHelper('signupAuthenticatedUser')) {
+                helpers.push('signupAuthenticatedUser(input,client?)->{client,user,accessToken}')
+              }
+              if (testServerHasHelper('signupUser')) {
+                helpers.push(
+                  'signupUser({email,password,username?,name?},client?)->{response,user?,accessToken?}',
+                )
+              }
             }
             if (testServerHasHelper('createClient')) {
               helpers.push('createClient() per actor ({headers?,cookies?})')
@@ -8649,7 +8668,7 @@ export function compactScaffoldResult(
         : renderAppInfo.autoSetupProviders
           ? '[auto setupProviders]'
           : ''
-    const reactTestsContract = `${apiTestsContractPart}UI:import { renderRoute, renderApp, waitForCondition } from '../test-utils/renderApp.js' (renderRoute(initialPath${hasAppAuthUi ? ',{session?,fetch?}' : ',{fetch?}'})|renderApp(el))${renderAppAutoInitNote},MountedApp{container,rerender,unmount};mockFetch->MockFetchRequest{method,url,parsedUrl,pathname,searchParams,init?},MockFetchController{calls,pending,errors,restore}${renderAppCustomSuffix};new tests in separate files;${domainPageCoverageHint ?? 'cover >= 2 custom domain pages via unit renderRoute or e2e (>=3 if 4+,1 if 1)'};assert destinations.${e2eContractPart}`
+    const reactTestsContract = `${apiTestsContractPart}UI:import { renderRoute, renderApp, waitForCondition } from '../test-utils/renderApp.js' (renderRoute(initialPath${hasAppAuthUi ? ',{session?,fetch?}' : ',{fetch?}'})|renderApp(el))${renderAppAutoInitNote},MountedApp{container,rerender,unmount};mockFetch->MockFetchRequest{method,url,parsedUrl,pathname,searchParams,init?},MockFetchController{calls,pending,errors,restore}${renderAppCustomSuffix};pair API(400/403/restart)+UI(load/error/delete->empty,no neg text on unmounted);new tests in separate files;${domainPageCoverageHint ?? 'cover >= 2 custom domain pages via unit renderRoute or e2e (>=3 if 4+,1 if 1)'};assert destinations.${e2eContractPart}`
     const otherFwTestsContract = `${apiTestsContractPart}UI: setupProviders(), getQueryClient().clear(); new tests in separate files; ${domainPageCoverageHint ?? 'cover >= 2 custom domain pages via unit or e2e (>=3 if 4+,1 if 1)'};assert destinations.${e2eContractPart}`
     const hasAppEntryFile = Boolean(appRoot && existsSync(join(appRoot, 'src', 'App.tsx')))
     const brandingContract = extractBrandingContract(appRoot, appPrefix)
@@ -8999,8 +9018,13 @@ export function compactScaffoldResult(
               )
               if (hasTestServer) {
                 const wiredHelpers: string[] = []
-                if (hasAuth && !authContractInfo.isCustom && testServerHasHelper('signupUser')) {
-                  wiredHelpers.push('signupUser')
+                if (hasAuth && !authContractInfo.isCustom) {
+                  if (testServerHasHelper('signupAuthenticatedUser')) {
+                    wiredHelpers.push('signupAuthenticatedUser')
+                  }
+                  if (testServerHasHelper('signupUser')) {
+                    wiredHelpers.push('signupUser')
+                  }
                 }
                 if (testServerHasHelper('createClient')) wiredHelpers.push('createClient/actor')
                 if (

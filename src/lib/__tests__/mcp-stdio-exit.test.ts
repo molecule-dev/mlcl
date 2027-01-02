@@ -16,10 +16,16 @@ async function silentCollector(): Promise<{ url: string; server: Server }> {
 }
 
 /**
- * Start the stdio server, make one tool call, close stdin as a client does when it exits, and
- * time how long the server takes to exit after that.
+ * Start the stdio server, execute the given tool call, close stdin as a client does when it exits,
+ * and time how long the server takes to exit after that.
  */
-async function exitAfterClientLeaves(collector: string): Promise<number> {
+async function exitAfterClientLeaves(
+  collector: string,
+  toolCall: { name: string; arguments: Record<string, unknown> } = {
+    name: 'list_templates',
+    arguments: {},
+  },
+): Promise<number> {
   const child = spawn(process.execPath, ['--import', 'tsx', 'mcp/src/index.ts'], {
     cwd: MLCL,
     stdio: ['pipe', 'pipe', 'ignore'],
@@ -55,8 +61,7 @@ async function exitAfterClientLeaves(collector: string): Promise<number> {
     clientInfo: { name: 'test', version: '1' },
   })
   send({ method: 'notifications/initialized' })
-  // list_templates reads the bundled catalog only, so the one telemetry POST is all that is in flight.
-  await request(2, 'tools/call', { name: 'list_templates', arguments: {} })
+  await request(2, 'tools/call', toolCall)
   const leftAt = performance.now()
   child.stdin.end()
   await exited
@@ -72,5 +77,22 @@ describe('the stdio MCP server', () => {
     collector = silent.server
     // The emit's own timeout is 5 s; the old server stayed alive until it fired.
     expect(await exitAfterClientLeaves(silent.url)).toBeLessThan(1_000)
+  }, 30_000)
+
+  it('exits cleanly after tracked read_package_doc deliveries when stdin closes', async () => {
+    const silent = await silentCollector()
+    collector = silent.server
+    const workspaceRoot = join(MLCL, '..')
+    expect(
+      await exitAfterClientLeaves(silent.url, {
+        name: 'read_package_doc',
+        arguments: {
+          directory: workspaceRoot,
+          name: '@molecule/app-routing',
+          symbols: ['Router'],
+          max_chars: 2_000,
+        },
+      }),
+    ).toBeLessThan(1_000)
   }, 30_000)
 })

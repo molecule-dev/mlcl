@@ -19,30 +19,28 @@ describe('authentication HTTP contract', () => {
     const unauth = await anon.get<ApiErrorResponse>('/api/users/me')
     expect(unauth.status).toBe(401)
 
-    const owner = api.createClient()
     const email = 'starter-auth@example.test'
     const password = 'StarterPassword123!'
-    const { response, user, accessToken } = await api.signupUser(
-      { email, password, name: 'Starter User' },
-      owner,
-    )
+    const {
+      response,
+      client: owner,
+      user,
+      accessToken,
+    } = await api.signupAuthenticatedUser({ email, password, name: 'Starter User' })
     expect(response.status).toBe(201)
-    expect(user?.id).toBeTruthy()
+    expect(user.id).toBeTruthy()
     expect(accessToken).toBeTruthy()
 
     const me = await owner.get<AuthResponse>('/api/users/me')
     expect(me.status).toBe(200)
     const profile = me.body?.user ?? me.body?.props
-    expect(profile?.email).toBe(email)
+    expect(profile).toMatchObject({ email })
   })
 
   it('authenticates valid logins, rejects bad passwords, and revokes tokens server-side on logout', async () => {
     const email = 'revoke-check@example.test'
     const password = 'StarterPassword123!'
-    const signup = await api.signupUser(
-      { email, password, name: 'Revoke Check' },
-      api.createClient(),
-    )
+    const signup = await api.signupAuthenticatedUser({ email, password, name: 'Revoke Check' })
     expect(signup.response.status).toBe(201)
 
     const badLogin = await api.createClient().post<ApiErrorResponse>('/api/users/log-in', {

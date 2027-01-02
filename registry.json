@@ -5265,7 +5265,7 @@
         "read transcripts from several ai harnesses",
         "detect transcript format"
       ],
-      "quickStart": "import { setProvider as setReader } from '@molecule/api-agent-transcript'\nimport {\n  prepareTranscriptArtifacts,\n  provider as autodetect,\n  readTranscriptFiles,\n} from '@molecule/api-agent-transcript-autodetect'\n\nsetReader(autodetect)\n// Direct reader API uses detect() + read() (never canRead()):\nconst sample = { text: '# Codex conversation\\n## User\\nHi\\n## Assistant\\nOk\\n' }\nif (autodetect.detect(sample)) autodetect.read(sample)\n\nconst loaded = readTranscriptFiles(\n  ['./transcripts/my-post', './transcripts'],\n  ['session-1.md', 'my-post/session-2.md'],\n)\nconst artifacts = prepareTranscriptArtifacts(loaded, { outputName: (f) => f.fileName })\nconsole.log(artifacts.map((a) => `${a.outputName}: ${a.session.model ?? 'unknown'}`))"
+      "quickStart": "import { setProvider as setReader } from '@molecule/api-agent-transcript'\nimport {\n  prepareTranscriptArtifacts,\n  provider as autodetect,\n  readTranscriptFiles,\n} from '@molecule/api-agent-transcript-autodetect'\n\nsetReader(autodetect)\nconst sample = { text: '# Codex conversation\\n## User\\nHi\\n## Assistant\\nOk\\n' }\nif (autodetect.detect(sample)) autodetect.read(sample)\n\nconst loaded = readTranscriptFiles(\n  ['./transcripts/my-post', './transcripts'],\n  ['session-1.md', 'my-post/session-2.md'],\n)\nconst artifacts = prepareTranscriptArtifacts(loaded, { outputName: (f) => f.fileName })\nconsole.log(artifacts.map((a) => `${a.outputName}: ${a.session.model ?? 'unknown'}`))"
     },
     "@molecule/api-agent-transcript-claude-code": {
       "language": "typescript",
@@ -9119,11 +9119,15 @@
         "SummaryFailureInfo",
         "BatchSummaryItem",
         "BatchSummaryFailure",
+        "SummaryCacheTargetOptions",
+        "SummarizeBatchStrictBaseOptions",
         "SummarizeBatchStrictOptions",
         "CachedSummary",
         "SummaryCache",
+        "SummarizeCachedBaseOptions",
         "SummarizeCachedOptions",
         "SummarizeCachedResult",
+        "SummarizeCachedStrictBaseOptions",
         "SummarizeCachedStrictOptions",
         "createProvider",
         "cleanSummary",
@@ -9152,6 +9156,7 @@
         "PublishedSummaryOptions",
         "PublishedSummaryFailure",
         "PublishedSummariesStats",
+        "CreatePublishedSummariesBaseOptions",
         "CreatePublishedSummariesOptions",
         "PublishedSummariesResult",
         "StrictMetadataPublishedSummariesResult"

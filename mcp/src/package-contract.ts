@@ -852,14 +852,50 @@ export interface ContractDiagnostic {
   relevantExports?: string[]
 }
 
-/** Optional subpath-bound author metadata prioritizing public symbols, related types, and guarantees. */
+/** Declarative companion package entry inside `molecule.contracts[subpath].companions`. */
+export interface SubpathCompanionMetadata {
+  /** Companion package name (e.g. `@molecule/api-ai-summarization-llm`). */
+  packageName: string
+  /** Concise conditional role describing when this companion is needed. */
+  role: string
+  /** Whether this companion is optional/conditional (default true). */
+  optional?: boolean
+  /** Optional adapter, option, or export symbol names linked to this companion. */
+  adapterSymbols?: readonly string[]
+  /** Optional explicit export symbol names to which this companion applies on targeted symbol reads. */
+  forSymbols?: readonly string[]
+}
+
+/** Optional subpath-bound author metadata prioritizing public symbols, related types, companions, and guarantees. */
 export interface SubpathContractMetadata {
   /** Primary public export names to prioritize on bare reads of this subpath. */
   symbols?: readonly string[]
+  /** Primary orchestration export names that receive subpath companion recommendations on targeted reads. */
+  orchestrationSymbols?: readonly string[]
   /** Related public type names to prioritize alongside requested operations on this subpath. */
   relatedTypes?: readonly string[]
   /** Concise behavioral guarantees bound specifically to this export subpath. */
   guarantees?: readonly string[]
+  /** Entry-specific companion package metadata bound strictly to this export subpath. */
+  companions?: readonly SubpathCompanionMetadata[]
+}
+
+/** Resolved entry-specific companion package discovery record. */
+export interface ContractCompanionInfo {
+  /** Validated companion package name declared in package dependencies, peers, or adapter relationships. */
+  packageName: string
+  /** Concise conditional role describing when this companion is needed. */
+  role: string
+  /** Declared manifest relationship for this companion package. */
+  relation: 'optionalPeer' | 'peer' | 'optionalDependency' | 'dependency'
+  /** Whether this companion is currently installed in the target workspace. */
+  installed: boolean
+  /** Installed version when `installed === true`. */
+  installedVersion?: string
+  /** True when suggesting `add_package` / `mlcl add` is appropriate for this missing companion. */
+  installSuggested?: boolean
+  /** Adapter, option, or export symbol names associated with this companion. */
+  adapterSymbols?: string[]
 }
 
 /** Complete resolved contract for one package entry point. */
@@ -882,6 +918,8 @@ export interface PackageContract {
   allExports: string[]
   /** Wiring and environment metadata. */
   wiring?: PackageWiringInfo
+  /** Entry-specific companion packages validated against manifest relationships and workspace install state. */
+  companions?: ContractCompanionInfo[]
   /** Selected symbols in requested/priority order. */
   symbols: ContractSymbol[]
   /** Automatically followed input, output, and nested types (including cross-package types). */
@@ -892,6 +930,13 @@ export interface PackageContract {
    * interactions, documented router HTTP statuses, and detail section names).
    */
   behaviorNotes?: string[]
+  /**
+   * Number of leading entries in `behaviorNotes` that are author-owned structured behavioral
+   * guarantees (`molecule.contracts[subpath].guarantees`, `Behavioral Guarantees`, `Key Contracts`,
+   * or structured HTTP/CSS/DOM summaries). Prioritized whole before verbose referenced types,
+   * fixtures, and fallback prose.
+   */
+  authoredBehaviorCount?: number
   /** Compact topic index of substantive README section headings for bare contract discovery. */
   topics?: string[]
   /** Complete, minimal runnable example (never sliced mid-code). */
@@ -2483,6 +2528,8 @@ export interface ContractDeliveryContext {
   explicitReread?: boolean
   /** Alias for `explicitReread`: requests a fresh self-contained answer. */
   refresh?: boolean
+  /** Canonical workspace root scoping deliveries so distinct workspaces never alias. */
+  workspaceKey?: string
 }
 
 /** Optional blocks that can be suppressed when retained unchanged in the caller's context. */
@@ -2491,6 +2538,8 @@ export interface DeliveryDeduplicationPlan {
   identicalRepeat: boolean
   /** Suppress previously delivered wiring/env header lines when unchanged. */
   suppressWiring: boolean
+  /** Suppress previously delivered entry-specific companion wiring when unchanged. */
+  suppressCompanions?: boolean
   /** Suppress previously delivered runtime behavior notes when unchanged. */
   suppressBehavior: boolean
   /** Suppress previously delivered runnable example when unchanged. */
@@ -2507,7 +2556,18 @@ export interface DeliveryDeduplicationPlan {
 export interface RecordedContractDelivery {
   /** True when the delivered entry was complete (not truncated/omitted for budget). */
   complete: boolean
+  /** True when output was truncated or clamped for budget. */
+  truncated?: boolean
+  /** Count of omitted behavioral guarantees under budget constraints. */
+  omittedGuaranteesCount?: number
+  /** Count of omitted or compacted referenced types under budget constraints. */
+  omittedTypesCount?: number
+  /** Count of omitted or compacted symbols under budget constraints. */
+  omittedSymbolsCount?: number
+  /** Count of omitted entry-specific companions under budget constraints. */
+  omittedCompanionsCount?: number
   emittedWiring?: boolean
+  emittedCompanionsDigest?: string
   emittedBehaviorDigest?: string
   emittedExampleDigest?: string
   emittedTopics?: boolean
@@ -2520,6 +2580,14 @@ export interface RecordedContractDelivery {
     sourceDigest?: string
     declaration: string
   }>
+}
+
+/** Staged delivery record held until the final serialized response is accepted. */
+export interface PendingContractDelivery {
+  contract: PackageContract
+  selectors: DocScopeKeyInput['selectors'] | undefined
+  context: ContractDeliveryContext | undefined
+  delivered: RecordedContractDelivery
 }
 
 /** Canonical identity of a delivered declaration shared across contract, types, and mixed batches. */
@@ -2601,6 +2669,7 @@ export class BatchDeclarationLedger {
 interface DeliveredIdentityRecord {
   deliveredScopes: Set<string>
   wiringDigest?: string
+  companionsDigest?: string
   behaviorDigest?: string
   exampleDigest?: string
   topicsDelivered: boolean
@@ -2641,6 +2710,27 @@ export function contractWiringDigest(wiring: PackageWiringInfo | undefined): str
 }
 
 /**
+ * Compute the canonical companion-list fingerprint for a contract (including install state so
+ * installing or removing a companion package invalidates stale delivery records).
+ */
+export function contractCompanionsDigest(
+  companions: readonly ContractCompanionInfo[] | undefined,
+): string | undefined {
+  if (!companions || companions.length === 0) return undefined
+  const raw = JSON.stringify(
+    companions.map((c) => ({
+      p: c.packageName,
+      r: c.role,
+      rel: c.relation,
+      i: c.installed,
+      v: c.installedVersion ?? '',
+      s: Boolean(c.installSuggested),
+    })),
+  )
+  return fingerprintContractBlock(raw)
+}
+
+/**
  * Compute the canonical behavior-notes fingerprint for a contract.
  */
 export function contractBehaviorDigest(
@@ -2663,6 +2753,7 @@ export function contractExampleDigest(
 const EMPTY_DELIVERY_PLAN: DeliveryDeduplicationPlan = {
   identicalRepeat: false,
   suppressWiring: false,
+  suppressCompanions: false,
   suppressBehavior: false,
   suppressExample: false,
   suppressTopics: false,
@@ -2674,10 +2765,11 @@ const EMPTY_DELIVERY_PLAN: DeliveryDeduplicationPlan = {
  * Optional, context-aware delivery deduplication tracker layered over scoped contract resolution.
  *
  * - Suppresses previously delivered optional blocks ONLY when `context.contextRetained === true`.
- * - Preserves explicit rereads (`context.explicitReread === true`, `view: "full"`, and explicitly
- *   requested `symbols`/`members`).
- * - Automatically invalidates on ANY change to `contentDigest`, `overlayDigest`, `version`,
- *   `source`, `subpath`, `selectors`, or `contextEpoch` (e.g. post-compaction).
+ * - Preserves explicit rereads (`context.explicitReread === true`, `context.refresh === true`,
+ *   `view: "full"`, and explicitly requested `symbols`/`members`).
+ * - Automatically invalidates on ANY change to workspace, resolved package root, `contentDigest`,
+ *   `overlayDigest`, companion installation status, `version`, `source`, `subpath`, `selectors`,
+ *   or `contextEpoch` (e.g. post-compaction).
  */
 export class PackageContractDeliveryTracker {
   private currentEpoch: string | number | undefined
@@ -2694,38 +2786,66 @@ export class PackageContractDeliveryTracker {
     return this.byIdentity.size
   }
 
-  /** Canonical package-entry identity key separating version, subpath, source, and digests. */
+  /** Canonical package-entry identity key separating workspace, package root, version, subpath, source, companions, and digests. */
   public identityKeyFor(
     contract: Pick<
       PackageContract,
-      'packageName' | 'version' | 'subpath' | 'source' | 'contentDigest' | 'overlayDigest'
+      | 'packageName'
+      | 'version'
+      | 'subpath'
+      | 'source'
+      | 'packageRoot'
+      | 'companions'
+      | 'contentDigest'
+      | 'overlayDigest'
     >,
+    workspaceKey?: string,
   ): string {
     return JSON.stringify([
+      workspaceKey?.trim() ?? '',
+      contract.packageRoot?.trim() ?? '',
       contract.packageName.trim(),
       contract.version?.trim() ?? '',
       contract.subpath,
       contract.source,
       contract.contentDigest ?? '',
       contract.overlayDigest ?? '',
+      contractCompanionsDigest(contract.companions) ?? '',
     ])
   }
 
-  /** Canonical scoped request key separating selectors alongside package identity and digests. */
+  /** Canonical scoped request key separating workspace and selectors alongside package identity and digests. */
   public scopeKeyFor(
     contract: Pick<
       PackageContract,
-      'packageName' | 'version' | 'subpath' | 'source' | 'contentDigest' | 'overlayDigest'
+      | 'packageName'
+      | 'version'
+      | 'subpath'
+      | 'source'
+      | 'packageRoot'
+      | 'companions'
+      | 'contentDigest'
+      | 'overlayDigest'
     >,
     selectors?: DocScopeKeyInput['selectors'],
+    workspaceKey?: string,
   ): string {
+    const compDigest = contractCompanionsDigest(contract.companions) ?? ''
+    const wsPrefix = workspaceKey?.trim() ? `ws=${workspaceKey.trim()}` : ''
+    const rootPrefix = contract.packageRoot?.trim() ? `root=${contract.packageRoot.trim()}` : ''
     return buildDocScopeKey({
       packageName: contract.packageName,
       version: contract.version,
       resolvedSubpath: contract.subpath,
       source: contract.source,
       selectors,
-      contentDigest: [contract.contentDigest ?? '', contract.overlayDigest ?? '']
+      contentDigest: [
+        wsPrefix,
+        rootPrefix,
+        contract.contentDigest ?? '',
+        contract.overlayDigest ?? '',
+        compDigest,
+      ]
         .filter(Boolean)
         .join(':'),
     })
@@ -2734,7 +2854,8 @@ export class PackageContractDeliveryTracker {
   /**
    * Plan which optional blocks may be safely suppressed for this render call.
    * Never suppresses when `contextRetained` is false, when `contextEpoch` changed, when
-   * `explicitReread` or `view: "full"` was requested, or when package digest/version/source changed.
+   * `explicitReread` / `refresh` or `view: "full"` was requested, or when workspace, package
+   * digest, companion install state, version, or source changed.
    */
   public planDelivery(
     contract: PackageContract,
@@ -2755,11 +2876,11 @@ export class PackageContractDeliveryTracker {
     )
     if (!hasIdentityAnchor) return EMPTY_DELIVERY_PLAN
 
-    const identityKey = this.identityKeyFor(contract)
+    const identityKey = this.identityKeyFor(contract, context.workspaceKey)
     const record = this.byIdentity.get(identityKey)
     if (!record) return EMPTY_DELIVERY_PLAN
 
-    const scopeKey = this.scopeKeyFor(contract, selectors)
+    const scopeKey = this.scopeKeyFor(contract, selectors, context.workspaceKey)
     const requestedSymSet = new Set(
       (selectors?.symbols ?? contract.symbols.filter((s) => s.requested).map((s) => s.name)).map(
         (s) => s.trim(),
@@ -2771,6 +2892,7 @@ export class PackageContractDeliveryTracker {
     const identicalRepeat = !hasDocSelector && record.deliveredScopes.has(scopeKey)
 
     const wiringDig = contractWiringDigest(contract.wiring)
+    const companionsDig = contractCompanionsDigest(contract.companions)
     const behaviorDig = contractBehaviorDigest(contract.behaviorNotes)
     const exampleDig = contractExampleDigest(contract.example)
 
@@ -2810,6 +2932,7 @@ export class PackageContractDeliveryTracker {
     return {
       identicalRepeat,
       suppressWiring: Boolean(wiringDig && record.wiringDigest === wiringDig),
+      suppressCompanions: Boolean(companionsDig && record.companionsDigest === companionsDig),
       suppressBehavior: Boolean(behaviorDig && record.behaviorDigest === behaviorDig),
       suppressExample: Boolean(exampleDig && record.exampleDigest === exampleDig),
       suppressTopics: record.topicsDelivered,
@@ -2819,7 +2942,10 @@ export class PackageContractDeliveryTracker {
   }
 
   /**
-   * Record ONLY the blocks that were actually delivered in the final response.
+   * Record ONLY the blocks that were actually delivered in the final accepted response.
+   * Incomplete deliveries (truncated, omitted guarantees, omitted referenced types, omitted
+   * symbols, or omitted companions) never mark the selector scope as completely delivered,
+   * so repeating the request under a larger budget supplies the missing material.
    */
   public recordDelivery(
     contract: PackageContract,
@@ -2836,7 +2962,7 @@ export class PackageContractDeliveryTracker {
     )
     if (!hasIdentityAnchor) return
 
-    const identityKey = this.identityKeyFor(contract)
+    const identityKey = this.identityKeyFor(contract, context.workspaceKey)
     let record = this.byIdentity.get(identityKey)
     if (!record) {
       record = {
@@ -2847,12 +2973,22 @@ export class PackageContractDeliveryTracker {
       }
       this.byIdentity.set(identityKey, record)
     }
-    if (delivered.complete) {
-      record.deliveredScopes.add(this.scopeKeyFor(contract, selectors))
+    const isTrulyComplete =
+      delivered.complete &&
+      !delivered.truncated &&
+      (delivered.omittedGuaranteesCount ?? 0) === 0 &&
+      (delivered.omittedTypesCount ?? 0) === 0 &&
+      (delivered.omittedSymbolsCount ?? 0) === 0 &&
+      (delivered.omittedCompanionsCount ?? 0) === 0
+    if (isTrulyComplete) {
+      record.deliveredScopes.add(this.scopeKeyFor(contract, selectors, context.workspaceKey))
     }
     if (delivered.emittedWiring) {
       const wiringDig = contractWiringDigest(contract.wiring)
       if (wiringDig) record.wiringDigest = wiringDig
+    }
+    if (delivered.emittedCompanionsDigest) {
+      record.companionsDigest = delivered.emittedCompanionsDigest
     }
     if (delivered.emittedBehaviorDigest) {
       record.behaviorDigest = delivered.emittedBehaviorDigest
@@ -2889,6 +3025,13 @@ export class PackageContractDeliveryTracker {
           record.deliveredTypes.set(ref.name, digest)
         }
       }
+    }
+  }
+
+  /** Commit a batch of staged deliveries once a final serialized response is accepted. */
+  public commitStaged(staged: readonly PendingContractDelivery[]): void {
+    for (const item of staged) {
+      this.recordDelivery(item.contract, item.selectors, item.context, item.delivered)
     }
   }
 }
@@ -3007,9 +3150,53 @@ function mergeTwoContracts(base: PackageContract, incoming: PackageContract): Pa
     }
   }
 
+  const baseAuthCount = base.authoredBehaviorCount ?? 0
+  const incomingAuthCount = incoming.authoredBehaviorCount ?? 0
+  const baseBehav = base.behaviorNotes ?? []
+  const incomingBehav = incoming.behaviorNotes ?? []
+  const mergedAuthored = [
+    ...new Set([
+      ...baseBehav.slice(0, baseAuthCount),
+      ...incomingBehav.slice(0, incomingAuthCount),
+    ]),
+  ]
+  const mergedRest = [
+    ...new Set([...baseBehav.slice(baseAuthCount), ...incomingBehav.slice(incomingAuthCount)]),
+  ].filter((n) => !mergedAuthored.includes(n))
   const behaviorNotes =
-    base.behaviorNotes || incoming.behaviorNotes
-      ? [...new Set([...(base.behaviorNotes ?? []), ...(incoming.behaviorNotes ?? [])])]
+    mergedAuthored.length > 0 || mergedRest.length > 0
+      ? [...mergedAuthored, ...mergedRest]
+      : undefined
+  const authoredBehaviorCount = mergedAuthored.length > 0 ? mergedAuthored.length : undefined
+
+  const companions: ContractCompanionInfo[] | undefined =
+    base.companions || incoming.companions
+      ? (() => {
+          const byPkg = new Map<string, ContractCompanionInfo>()
+          for (const item of [...(base.companions ?? []), ...(incoming.companions ?? [])]) {
+            const existing = byPkg.get(item.packageName)
+            if (!existing) {
+              byPkg.set(item.packageName, {
+                ...item,
+                ...(item.adapterSymbols ? { adapterSymbols: [...item.adapterSymbols] } : {}),
+              })
+            } else {
+              const mergedAdapters = [
+                ...new Set([...(existing.adapterSymbols ?? []), ...(item.adapterSymbols ?? [])]),
+              ]
+              byPkg.set(item.packageName, {
+                ...existing,
+                installed: existing.installed || item.installed,
+                installedVersion: existing.installedVersion ?? item.installedVersion,
+                installSuggested:
+                  !(existing.installed || item.installed) &&
+                  Boolean(existing.installSuggested || item.installSuggested),
+                ...(mergedAdapters.length > 0 ? { adapterSymbols: mergedAdapters } : {}),
+              })
+            }
+          }
+          return [...byPkg.values()]
+        })()
       : undefined
   const topics =
     base.topics || incoming.topics
@@ -3061,9 +3248,11 @@ function mergeTwoContracts(base: PackageContract, incoming: PackageContract): Pa
     availableSubpaths,
     allExports,
     wiring: base.wiring ?? incoming.wiring,
+    ...(companions && companions.length > 0 ? { companions } : {}),
     symbols,
     referencedTypes,
     ...(behaviorNotes && behaviorNotes.length > 0 ? { behaviorNotes } : {}),
+    ...(authoredBehaviorCount !== undefined ? { authoredBehaviorCount } : {}),
     ...(topics && topics.length > 0 ? { topics } : {}),
     example: base.example ?? incoming.example,
     diagnostics,

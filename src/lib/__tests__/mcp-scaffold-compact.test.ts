@@ -8777,4 +8777,196 @@ describe('compactScaffoldResult', () => {
       rmSync(dir, { recursive: true, force: true })
     }
   })
+
+  it('preserves matched testServer helper lists during tight budget compression without fabricating signupAuthenticatedUser on legacy scaffolds', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'scaffold-compact-testserver-fidelity-'))
+    try {
+      const regFile = join(dir, 'registry.json')
+      const makeResource = (category: string): Record<string, unknown> => ({
+        type: 'resource',
+        category,
+        routes: [
+          { method: 'get', path: `/${category}`, handler: 'list' },
+          { method: 'post', path: `/${category}`, handler: 'create' },
+          { method: 'patch', path: `/${category}/:id`, handler: 'update' },
+          { method: 'delete', path: `/${category}/:id`, handler: 'del' },
+        ],
+        responseRecord: {
+          name: `${category[0]!.toUpperCase()}${category.slice(1)}Item`,
+          fields: [
+            { name: 'id', type: 'string' },
+            { name: 'title', type: 'string' },
+            { name: 'summary', type: 'string' },
+            { name: 'status', type: "'draft' | 'published'" },
+          ],
+        },
+      })
+      const resourceNames = [
+        'articles',
+        'comments',
+        'categories',
+        'tags',
+        'bookmarks',
+        'notifications',
+        'drafts',
+      ]
+      writeFileSync(
+        regFile,
+        JSON.stringify({
+          packages: Object.fromEntries(
+            resourceNames.map((res) => [`@molecule/api-resource-${res}`, makeResource(res)]),
+          ),
+        }),
+      )
+
+      const scaffoldFixture = (rootDir: string, includeCheckedHelper: boolean): void => {
+        for (const rel of [
+          'api/src/handlers',
+          'api/src/types',
+          'api/src/test-utils',
+          'api/src/__tests__',
+          'app/src/resources',
+          'app/src/components',
+          'app/src/pages',
+          'app/src/test-utils',
+          'app/e2e',
+        ]) {
+          mkdirSync(join(rootDir, rel), { recursive: true })
+        }
+        writeFileSync(
+          join(rootDir, 'api', 'src', 'server.ts'),
+          'export async function create(port = 4000) { return { port } }\n',
+        )
+        writeFileSync(
+          join(rootDir, 'api', 'src', 'resource-options.ts'),
+          'export interface ResourceOptions { comments?: boolean }\nexport const resourceOptions: ResourceOptions = {}\n',
+        )
+        writeFileSync(
+          join(rootDir, 'api', 'src', 'devSeed.ts'),
+          'export async function seedDevData(): Promise<void> {}\n',
+        )
+        writeFileSync(
+          join(rootDir, 'api', 'src', 'types', 'contracts.ts'),
+          Array.from(
+            { length: 18 },
+            (_, i) => `export interface Dto${String(i + 1).padStart(2, '0')} { id: string }`,
+          ).join('\n') + '\n',
+        )
+        writeFileSync(
+          join(rootDir, 'api', 'src', 'handlers', 'index.ts'),
+          [
+            "import { Router } from 'express'",
+            'const router = Router()',
+            ...resourceNames.map((res) => `router.get('/${res}', (_req, res) => res.json([]))`),
+            'export default router',
+          ].join('\n') + '\n',
+        )
+        writeFileSync(
+          join(rootDir, 'api', 'src', 'test-utils', 'testServer.ts'),
+          includeCheckedHelper
+            ? [
+                'export async function startTestApi() { return { createClient: () => ({}), signupAuthenticatedUser: async () => ({}), signupUser: async () => ({}), assertLogoutRevokes: async () => ({}), restart: async () => {}, cleanup: async () => {} } }',
+                'export async function signupAuthenticatedUser() { return {} }',
+                'export async function signupUser() { return {} }',
+                'export async function assertLogoutRevokes() { return {} }',
+                '',
+              ].join('\n')
+            : [
+                'export async function startTestApi() { return { createClient: () => ({}), signupUser: async () => ({}), assertLogoutRevokes: async () => ({}), restart: async () => {}, cleanup: async () => {} } }',
+                'export async function signupUser() { return {} }',
+                'export async function assertLogoutRevokes() { return {} }',
+                '',
+              ].join('\n'),
+        )
+        for (const res of resourceNames) {
+          writeFileSync(
+            join(rootDir, 'app', 'src', 'resources', `${res}.ts`),
+            `export function use_${res}() { return { data: [] } }\nexport async function create_${res}(input: { title: string; summary: string }) { return input }\n`,
+          )
+        }
+        writeFileSync(
+          join(rootDir, 'app', 'src', 'routes.tsx'),
+          "export const appRoutes = [{ path: '/', element: null }]\nexport const appPrivateViews = [] as const\n",
+        )
+        writeFileSync(
+          join(rootDir, 'app', 'src', 'navigation.ts'),
+          'export function getAppNavigation() { return { items: [] } }\n',
+        )
+        writeFileSync(
+          join(rootDir, 'app', 'src', 'components', 'UserMenu.tsx'),
+          'export function UserMenu() { return null }\n',
+        )
+        writeFileSync(
+          join(rootDir, 'app', 'src', 'test-utils', 'renderApp.tsx'),
+          [
+            'export interface MockFetchRequest { method: string; url: string; path: string }',
+            'export interface MockFetchController { calls: MockFetchRequest[]; reset: () => void }',
+            'export function mockFetch() { return { calls: [], reset: () => {} } }',
+            'export async function renderRoute(path: string) { return { path } }',
+            'export async function renderApp() { return {} }',
+            'export async function waitForCondition() { return true }',
+            'export function setupProviders() {}',
+            'export function clearQueryCache() {}',
+          ].join('\n'),
+        )
+        writeFileSync(join(rootDir, 'app', 'playwright.config.ts'), 'export default {}\n')
+        writeFileSync(join(rootDir, 'app', 'e2e', 'smoke.spec.ts'), 'export {}\n')
+      }
+
+      const packages = [
+        '@molecule/api-database-sqlite',
+        '@molecule/api-resource-user',
+        ...resourceNames.map((res) => `@molecule/api-resource-${res}`),
+        '@molecule/app-auth',
+        '@molecule/app-ui-react',
+        '@molecule/app-query',
+        '@molecule/app-query-react',
+        '@molecule/app-routing-react-router',
+        '@playwright/test',
+      ]
+
+      const legacyDir = join(dir, 'legacy-scaffold')
+      scaffoldFixture(legacyDir, false)
+      const legacyRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'legacy-scaffold',
+          path: legacyDir,
+          type: 'full-stack',
+          framework: 'react',
+          packages,
+        }),
+        regFile,
+      )
+      expect(legacyRaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
+      expect(legacyRaw).not.toContain('signupAuthenticatedUser')
+      const legacyParsed = JSON.parse(legacyRaw) as { alreadyWired?: Record<string, string> }
+      const legacyTestServer = legacyParsed.alreadyWired?.['api/src/test-utils/testServer.ts']
+      expect(legacyTestServer).toBeDefined()
+      expect(legacyTestServer).toContain('signupUser')
+      expect(legacyTestServer).not.toContain('signupAuthenticatedUser')
+
+      const modernDir = join(dir, 'modern-scaffold')
+      scaffoldFixture(modernDir, true)
+      const modernRaw = compactScaffoldResult(
+        JSON.stringify({
+          ok: true,
+          project: 'modern-scaffold',
+          path: modernDir,
+          type: 'full-stack',
+          framework: 'react',
+          packages,
+        }),
+        regFile,
+      )
+      expect(modernRaw.length).toBeLessThanOrEqual(SCAFFOLD_COMPACT_TARGET_CHARS)
+      const modernParsed = JSON.parse(modernRaw) as { alreadyWired?: Record<string, string> }
+      const modernTestServer = modernParsed.alreadyWired?.['api/src/test-utils/testServer.ts']
+      expect(modernTestServer).toBeDefined()
+      expect(modernTestServer).toContain('signupAuthenticatedUser')
+      expect(modernTestServer).toContain('signupUser')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
 })

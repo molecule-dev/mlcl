@@ -18,6 +18,7 @@ import {
 } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { useListRoute } from '@molecule/app-routing-react-router'
 import type * as AppUi from '@molecule/app-ui'
 
 import { useCatalogParams } from './fixtures/list-route-url-hooks.js'
@@ -745,5 +746,69 @@ describe('food-delivery URL-owned category selection', () => {
     expect(
       container.querySelector('[data-testid="cuisine-pizza"]')?.getAttribute('aria-pressed'),
     ).toBe('true')
+  })
+})
+
+function PaginatedCatalog(): ReactElement {
+  const list = useListRoute({ pageSize: 2, pageParam: 'page' })
+  const items = ['Item 1', 'Item 2', 'Item 3', 'Item 4']
+  const visible = items.slice(list.offset, list.offset + list.pageSize)
+  const totalPages = Math.ceil(items.length / list.pageSize)
+  return createElement(
+    'section',
+    null,
+    createElement(
+      'ul',
+      null,
+      visible.map((item) => createElement('li', { key: item }, item)),
+    ),
+    createElement(
+      'nav',
+      { 'aria-label': 'Pagination' },
+      createElement('span', { 'data-testid': 'page-indicator' }, `${list.page}/${totalPages}`),
+      createElement(
+        'button',
+        {
+          type: 'button',
+          'data-testid': 'page-prev',
+          disabled: list.page <= 1,
+          onClick: () => list.setPage(list.page - 1),
+        },
+        'Previous page',
+      ),
+      createElement(
+        'button',
+        {
+          type: 'button',
+          'data-testid': 'page-next',
+          disabled: list.page >= totalPages,
+          onClick: () => list.setPage(list.page + 1),
+        },
+        'Next page',
+      ),
+    ),
+  )
+}
+
+describe('W39-10 URL-backed pagination via useListRoute', () => {
+  it('writes page changes to URL history and restores active page and items across reload and Back', async () => {
+    const router = await mount('/items', createElement(PaginatedCatalog), '/items')
+    expect(container.querySelector('[data-testid="page-indicator"]')?.textContent).toBe('1/2')
+    expect(container.textContent).toContain('Item 1')
+    expect(container.textContent).not.toContain('Item 3')
+
+    await click('[data-testid="page-next"]')
+    expect(new URLSearchParams(router.state.location.search).get('page')).toBe('2')
+    expect(container.querySelector('[data-testid="page-indicator"]')?.textContent).toBe('2/2')
+    expect(container.textContent).toContain('Item 3')
+    expect(container.textContent).not.toContain('Item 1')
+
+    await reload(router)
+    expect(container.querySelector('[data-testid="page-indicator"]')?.textContent).toBe('2/2')
+    expect(container.textContent).toContain('Item 3')
+
+    await back(router)
+    expect(container.querySelector('[data-testid="page-indicator"]')?.textContent).toBe('1/2')
+    expect(container.textContent).toContain('Item 1')
   })
 })

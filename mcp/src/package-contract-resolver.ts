@@ -39,6 +39,8 @@ import {
   CONTRACT_DEFAULT_MAX_REFERENCED_TYPES,
   CONTRACT_HARD_MAX_DEPTH,
   CONTRACT_HARD_MAX_REFERENCED_TYPES,
+  type ContractCompanionInfo,
+  contractCompanionsDigest,
   type ContractDiagnostic,
   type ContractInheritedGroup,
   type ContractMemberSummary,
@@ -65,6 +67,7 @@ import {
   rankMissingSymbolCandidates,
   stripCommentEmDashes,
   stripEmDashes,
+  type SubpathCompanionMetadata,
   type SubpathContractMetadata,
 } from './package-contract.js'
 import { extractSubpathDocSection } from './package-doc-view.js'
@@ -269,12 +272,17 @@ interface RawPackageJson {
   imports?: unknown
   molecule?: unknown
   workspaces?: unknown
+  dependencies?: unknown
+  peerDependencies?: unknown
+  peerDependenciesMeta?: unknown
+  optionalDependencies?: unknown
 }
 
 /**
  * Extract declarative author-owned contract metadata bound strictly to `subpath` from
  * `package.json` (`molecule.contracts[subpath]`) and the resolved subpath entry `.d.ts`
- * leading module JSDoc (`@contractSymbols`, `@contractTypes`, `@keySymbols`, `@keyTypes`).
+ * leading module JSDoc (`@contractSymbols`, `@contractTypes`, `@keySymbols`, `@keyTypes`,
+ * `@contractCompanion`, `@companion`).
  */
 function extractSubpathContractMetadata(
   pkgJson: RawPackageJson,
@@ -282,12 +290,58 @@ function extractSubpathContractMetadata(
   subpath: string,
 ): SubpathContractMetadata {
   const symbols: string[] = []
+  const orchestrationSymbols: string[] = []
   const relatedTypes: string[] = []
   const guarantees: string[] = []
+  const companions: SubpathCompanionMetadata[] = []
+  const seenCompanions = new Set<string>()
   const pushUnique = (list: string[], raw: unknown, maxLen: number): void => {
     if (typeof raw !== 'string') return
     const clean = stripEmDashes(raw.trim())
     if (clean && clean.length <= maxLen && !list.includes(clean)) list.push(clean)
+  }
+  const pushCompanion = (
+    rawPkg: unknown,
+    rawRole: unknown,
+    optional?: unknown,
+    rawAdapters?: unknown,
+    rawForSymbols?: unknown,
+  ): void => {
+    if (typeof rawPkg !== 'string') return
+    const spec = normalizePackageSpecifier(rawPkg.trim())
+    if (!spec.valid || spec.subpath !== '.') return
+    if (seenCompanions.has(spec.packageName)) return
+    const role = typeof rawRole === 'string' ? stripEmDashes(rawRole.trim()).slice(0, 220) : ''
+    const adapterSymbols: string[] = []
+    if (Array.isArray(rawAdapters)) {
+      for (const a of rawAdapters.slice(0, 10)) {
+        if (typeof a === 'string') {
+          const cleanA = a.trim()
+          if (/^[A-Za-z_$][A-Za-z0-9_$.]*$/.test(cleanA) && !adapterSymbols.includes(cleanA)) {
+            adapterSymbols.push(cleanA)
+          }
+        }
+      }
+    }
+    const forSymbols: string[] = []
+    if (Array.isArray(rawForSymbols)) {
+      for (const s of rawForSymbols.slice(0, 12)) {
+        if (typeof s === 'string') {
+          const cleanS = s.trim()
+          if (/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(cleanS) && !forSymbols.includes(cleanS)) {
+            forSymbols.push(cleanS)
+          }
+        }
+      }
+    }
+    seenCompanions.add(spec.packageName)
+    companions.push({
+      packageName: spec.packageName,
+      role,
+      ...(typeof optional === 'boolean' ? { optional } : {}),
+      ...(adapterSymbols.length > 0 ? { adapterSymbols } : {}),
+      ...(forSymbols.length > 0 ? { forSymbols } : {}),
+    })
   }
 
   const molField = pkgJson.molecule
@@ -300,11 +354,53 @@ function extractSubpathContractMetadata(
         if (Array.isArray(rec.symbols)) {
           for (const item of rec.symbols.slice(0, 12)) pushUnique(symbols, item, 120)
         }
+        if (Array.isArray(rec.orchestrationSymbols)) {
+          for (const item of rec.orchestrationSymbols.slice(0, 12)) {
+            pushUnique(orchestrationSymbols, item, 120)
+          }
+        }
         if (Array.isArray(rec.relatedTypes)) {
           for (const item of rec.relatedTypes.slice(0, 12)) pushUnique(relatedTypes, item, 120)
         }
         if (Array.isArray(rec.guarantees)) {
           for (const item of rec.guarantees.slice(0, 10)) pushUnique(guarantees, item, 420)
+        }
+        if (Array.isArray(rec.companions)) {
+          for (const item of rec.companions.slice(0, 12)) {
+            if (typeof item === 'string') {
+              pushCompanion(item, '')
+            } else if (item && typeof item === 'object' && !Array.isArray(item)) {
+              const c = item as Record<string, unknown>
+              pushCompanion(
+                c.package ?? c.packageName ?? c.name,
+                c.when ?? c.role ?? c.purpose ?? c.description,
+                c.optional,
+                c.adapterSymbols ?? c.adapters,
+                c.forSymbols ?? c.symbols,
+              )
+            }
+          }
+        } else if (
+          rec.companions &&
+          typeof rec.companions === 'object' &&
+          !Array.isArray(rec.companions)
+        ) {
+          for (const [pkgKey, val] of Object.entries(
+            rec.companions as Record<string, unknown>,
+          ).slice(0, 12)) {
+            if (typeof val === 'string') {
+              pushCompanion(pkgKey, val)
+            } else if (val && typeof val === 'object' && !Array.isArray(val)) {
+              const c = val as Record<string, unknown>
+              pushCompanion(
+                pkgKey,
+                c.when ?? c.role ?? c.purpose ?? c.description,
+                c.optional,
+                c.adapterSymbols ?? c.adapters,
+                c.forSymbols ?? c.symbols,
+              )
+            }
+          }
         }
       }
     }
@@ -329,13 +425,590 @@ function extractSubpathContractMetadata(
         if (/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(clean)) pushUnique(relatedTypes, clean, 120)
       }
     }
+    for (const m of leadingComment.matchAll(
+      /^[ \t]*@(?:contractCompanion|companion)\s+(`?@[a-z0-9._-]+\/[a-z0-9._-]+`?|`?[a-z0-9][a-z0-9._-]*`?)(?:\s*[:-]?\s*([^\n]+))?/gim,
+    )) {
+      const rawPkg = (m[1] ?? '').replace(/`/g, '').trim()
+      const rawRole = (m[2] ?? '').trim()
+      pushCompanion(rawPkg, rawRole)
+    }
   }
 
   return {
     ...(symbols.length > 0 ? { symbols } : {}),
+    ...(orchestrationSymbols.length > 0 ? { orchestrationSymbols } : {}),
     ...(relatedTypes.length > 0 ? { relatedTypes } : {}),
     ...(guarantees.length > 0 ? { guarantees } : {}),
+    ...(companions.length > 0 ? { companions } : {}),
   }
+}
+
+const PACKAGE_MENTION_RE = /`?(@[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*)`?/g
+const ADAPTER_OWNER_NAME_RE =
+  /(?:Adapter|Adapters|Collaborator|Collaborators|Options|Config|Hooks|Input|Plugin|Plugins|Provider|Providers|Deps|Dependencies)$/i
+const ORCHESTRATOR_FALLBACK_TYPE_RE =
+  /(?:Adapter|Adapters|Collaborator|Collaborators|Options|Config|Hooks|Plugin|Plugins|Provider|Providers|Deps|Dependencies)$/i
+const ADAPTER_PROP_SIGNAL_RE =
+  /\b(?:defaults?\s+to|lazy|lazily|loaded?\s+(?:lazily|dynamically|on\s+demand)|override|adapter|collaborator|optional\s+peer|when\s+omitted|falls?\s+back\s+to|delegates?\s+to|backed\s+by|powered\s+by|requires?|uses?)\b/i
+const DECL_COMPANION_SIGNAL_RE =
+  /\b(?:wires?|lazily|lazy|defaults?\s+to|loads?|requires?|delegates?\s+to|backed\s+by|powered\s+by|optional\s+peer)\b/i
+const STANDALONE_FIXTURE_SYMBOL_RE = /^(?:create|make)?(?:Memory|Fixture|Mock|Stub|Fake|Test)[A-Z]/
+
+function collectManifestPackageRelations(
+  pkgJson: RawPackageJson,
+  selfPackageName: string,
+): Map<string, ContractCompanionInfo['relation']> {
+  const relations = new Map<string, ContractCompanionInfo['relation']>()
+  const addFromRecord = (
+    raw: unknown,
+    relation: ContractCompanionInfo['relation'],
+    optionalPeerMeta?: Record<string, unknown>,
+  ): void => {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return
+    for (const key of Object.keys(raw as Record<string, unknown>)) {
+      const spec = normalizePackageSpecifier(key)
+      if (!spec.valid || spec.subpath !== '.' || spec.packageName === selfPackageName) continue
+      let resolvedRel = relation
+      if (relation === 'peer' && optionalPeerMeta) {
+        const meta = optionalPeerMeta[key]
+        if (
+          meta &&
+          typeof meta === 'object' &&
+          (meta as { optional?: unknown }).optional === true
+        ) {
+          resolvedRel = 'optionalPeer'
+        }
+      }
+      if (!relations.has(spec.packageName)) {
+        relations.set(spec.packageName, resolvedRel)
+      }
+    }
+  }
+  const peerMeta =
+    pkgJson.peerDependenciesMeta &&
+    typeof pkgJson.peerDependenciesMeta === 'object' &&
+    !Array.isArray(pkgJson.peerDependenciesMeta)
+      ? (pkgJson.peerDependenciesMeta as Record<string, unknown>)
+      : undefined
+  addFromRecord(pkgJson.peerDependencies, 'peer', peerMeta)
+  addFromRecord(pkgJson.optionalDependencies, 'optionalDependency')
+  addFromRecord(pkgJson.dependencies, 'dependency')
+  return relations
+}
+
+function cleanJsdocCommentText(rawBlock: string): string {
+  return stripEmDashes(
+    rawBlock
+      .replace(/^\/\*\*?/, '')
+      .replace(/\*\/$/, '')
+      .replace(/^[ \t]*\*[ \t]?/gm, '')
+      .split(/^[ \t]*@(?:param|returns?|throws?|example|deprecated|see|module)\b/im)[0]!
+      .replace(/\{@link\s+([^|}]+?)(?:\s*\|\s*([^}]+))?\}/g, (_m, target: string, label?: string) =>
+        (label ?? target).trim(),
+      )
+      .replace(/\s+/g, ' ')
+      .trim(),
+  )
+}
+
+function extractConciseCompanionRole(jsdocText: string, pkgName: string): string {
+  const escapedPkg = pkgName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  let role = jsdocText
+    .replace(new RegExp(`\\([^)]*\\b${escapedPkg}\\b[^)]*\\)`, 'g'), '')
+    .replace(new RegExp(`\`?${escapedPkg}\`?`, 'g'), '')
+    .replace(/^(?:Custom|Optional)\s+/i, '')
+    .replace(/\s+override\b/i, '')
+    .replace(/\s+/g, ' ')
+    .replace(/[.;:,\s]+$/, '')
+    .trim()
+  if (role.length > 120) {
+    const firstSentence = role.split(/\.\s+/)[0] ?? role
+    role = firstSentence.length <= 120 ? firstSentence : `${firstSentence.slice(0, 117)}...`
+  }
+  return stripEmDashes(role)
+}
+
+function extractPackageMentionsFromText(text: string): string[] {
+  const out: string[] = []
+  PACKAGE_MENTION_RE.lastIndex = 0
+  let match: RegExpExecArray | null
+  while ((match = PACKAGE_MENTION_RE.exec(text)) !== null) {
+    const raw = match[1]!
+    const spec = normalizePackageSpecifier(raw)
+    if (spec.valid && spec.subpath === '.' && !out.includes(spec.packageName)) {
+      out.push(spec.packageName)
+    }
+  }
+  return out
+}
+
+/**
+ * Discover entry-specific companion packages generically BEFORE `.d.ts` comments are stripped:
+ * 1. Author-owned `molecule.contracts[subpath].companions` and `@companion` tags (strictly
+ *    validated against actual manifest dependencies/peers/adapter relationships).
+ * 2. Entry-owned AST adapter/collaborator/options property JSDoc referencing optional peers.
+ * 3. Direct static `import`/`export ... from` of optional peers in this entry point's `.d.ts` files.
+ * 4. Entry-owned exported declaration JSDoc explicitly wiring or lazy-loading optional peers.
+ *
+ * Strictly distinguishes root (`.`) from subpaths (`./annotated`, `./icons`, `./optional/*`),
+ * never dumps unrelated optional peers from multi-concern orchestrators, checks workspace
+ * installation status, and offers `add_package` only for relevant missing companions.
+ */
+function discoverEntryCompanions(opts: {
+  ts: TS
+  pkgJson: RawPackageJson
+  packageName: string
+  subpath: string
+  entrySourceFiles: readonly tsTypes.SourceFile[]
+  subpathContractMeta: SubpathContractMetadata
+  fromDir: string
+  io: typeof fs
+  registryPackages?: Readonly<Record<string, RegistrySymbolMetaLike>>
+  requestedSymbols?: readonly string[]
+  resolvedSymbolNames?: readonly string[]
+  directTypeNames?: readonly string[]
+  resolvedDeclarationsText?: string
+}): { companions: ContractCompanionInfo[]; entryCompanionPackages: string[] } {
+  const { ts, pkgJson, packageName, subpath, entrySourceFiles, subpathContractMeta, fromDir, io } =
+    opts
+  const manifestRelations = collectManifestPackageRelations(pkgJson, packageName)
+  if (manifestRelations.size === 0 && !subpathContractMeta.companions?.length) {
+    return { companions: [], entryCompanionPackages: [] }
+  }
+
+  const validateCompanion = (
+    rawPkg: string,
+  ): { packageName: string; relation: ContractCompanionInfo['relation'] } | null => {
+    const spec = normalizePackageSpecifier(rawPkg)
+    if (!spec.valid || spec.subpath !== '.' || spec.packageName === packageName) return null
+    const directRel = manifestRelations.get(spec.packageName)
+    if (directRel) return { packageName: spec.packageName, relation: directRel }
+    // Allow a registry-verified adapter/provider that implements a core package declared in manifest.
+    const regEntry = opts.registryPackages?.[spec.packageName]
+    if (regEntry?.implements && manifestRelations.has(regEntry.implements)) {
+      return { packageName: spec.packageName, relation: 'optionalPeer' }
+    }
+    return null
+  }
+
+  interface CandidateAcc {
+    packageName: string
+    relation: ContractCompanionInfo['relation']
+    authoredRole?: string
+    inferredRoles: string[]
+    adapterSymbols: Set<string>
+    forSymbols: Set<string>
+    ownerTypeNames: Set<string>
+    importedIdentifiers: Set<string>
+    fromMetadata: boolean
+    fromStaticImport: boolean
+    optionalExplicit?: boolean
+  }
+
+  const accByPkg = new Map<string, CandidateAcc>()
+  const ensureAcc = (
+    valid: { packageName: string; relation: ContractCompanionInfo['relation'] },
+    fromMetadata = false,
+  ): CandidateAcc => {
+    let acc = accByPkg.get(valid.packageName)
+    if (!acc) {
+      acc = {
+        packageName: valid.packageName,
+        relation: valid.relation,
+        inferredRoles: [],
+        adapterSymbols: new Set<string>(),
+        forSymbols: new Set<string>(),
+        ownerTypeNames: new Set<string>(),
+        importedIdentifiers: new Set<string>(),
+        fromMetadata,
+        fromStaticImport: false,
+      }
+      accByPkg.set(valid.packageName, acc)
+    } else if (fromMetadata) {
+      acc.fromMetadata = true
+    }
+    return acc
+  }
+
+  const addInferredRole = (acc: CandidateAcc, rawRole: string): void => {
+    const clean = stripEmDashes(rawRole.trim())
+    if (!clean || clean.length < 4) return
+    const low = clean.toLowerCase()
+    if (acc.inferredRoles.some((r) => r.toLowerCase() === low || r.toLowerCase().includes(low))) {
+      return
+    }
+    if (acc.inferredRoles.length < 3) acc.inferredRoles.push(clean)
+  }
+
+  // 1. Validated declarative `molecule.contracts[subpath].companions` and `@companion` tags.
+  for (const metaComp of subpathContractMeta.companions ?? []) {
+    const valid = validateCompanion(metaComp.packageName)
+    if (!valid) continue
+    const acc = ensureAcc(valid, true)
+    if (metaComp.role) acc.authoredRole = metaComp.role
+    if (metaComp.optional !== undefined) acc.optionalExplicit = metaComp.optional
+    for (const sym of metaComp.adapterSymbols ?? []) {
+      acc.adapterSymbols.add(sym)
+    }
+    for (const sym of metaComp.forSymbols ?? []) {
+      acc.forSymbols.add(sym)
+    }
+  }
+
+  // Lightweight entry-AST symbol/type reference graph so targeted symbol reads can distinguish
+  // orchestration exports (whose option/config/return types reach companion adapter interfaces)
+  // from pure leaf helpers without hardcoding package or export names.
+  const declRefsByName = new Map<string, Set<string>>()
+  const declHasAdaptersField = new Set<string>()
+  const exportedCallables = new Set<string>()
+  const recordDeclRefs = (declName: string, node: tsTypes.Node): void => {
+    if (!declName) return
+    let refs = declRefsByName.get(declName)
+    if (!refs) {
+      refs = new Set<string>()
+      declRefsByName.set(declName, refs)
+    }
+    const visit = (cur: tsTypes.Node): void => {
+      if (ts.isTypeReferenceNode(cur)) {
+        const tn = cur.typeName
+        const id = ts.isIdentifier(tn) ? tn.text : ts.isQualifiedName(tn) ? tn.right.text : ''
+        if (id && id !== declName) refs!.add(id)
+      } else if (ts.isExpressionWithTypeArguments(cur) && ts.isIdentifier(cur.expression)) {
+        if (cur.expression.text !== declName) refs!.add(cur.expression.text)
+      } else if (ts.isPropertySignature(cur) && cur.name) {
+        const propName = cur.name.getText().replace(/^['"]|['"]$/g, '')
+        if (propName === 'adapters' || propName === 'providers') {
+          declHasAdaptersField.add(declName)
+        }
+      }
+      ts.forEachChild(cur, visit)
+    }
+    visit(node)
+  }
+
+  // 2-4. Scan strictly this entry point's `.d.ts` files BEFORE comments are stripped.
+  const inspectMembers = (
+    sf: tsTypes.SourceFile,
+    ownerName: string,
+    members: tsTypes.NodeArray<tsTypes.TypeElement>,
+  ): void => {
+    const ownerIsAdapterLike = ADAPTER_OWNER_NAME_RE.test(ownerName)
+    for (const member of members) {
+      if (!ts.isPropertySignature(member) && !ts.isMethodSignature(member)) continue
+      const trivia = sf.text.slice(member.pos, member.getStart(sf))
+      const matches = [...trivia.matchAll(/\/\*\*[\s\S]*?\*\//g)]
+      const rawBlock = matches[matches.length - 1]?.[0]
+      if (!rawBlock) continue
+      const cleaned = cleanJsdocCommentText(rawBlock)
+      if (!cleaned) continue
+      const mentioned = extractPackageMentionsFromText(cleaned)
+      if (mentioned.length === 0) continue
+      const hasSignal = ADAPTER_PROP_SIGNAL_RE.test(cleaned)
+      if (!hasSignal && !ownerIsAdapterLike) continue
+      const propName = member.name ? member.name.getText(sf).replace(/^['"]|['"]$/g, '') : ''
+      for (const pkg of mentioned) {
+        const valid = validateCompanion(pkg)
+        if (!valid) continue
+        if (
+          valid.relation !== 'optionalPeer' &&
+          valid.relation !== 'optionalDependency' &&
+          !accByPkg.get(valid.packageName)?.fromMetadata
+        ) {
+          continue
+        }
+        const acc = ensureAcc(valid)
+        if (propName) acc.adapterSymbols.add(propName)
+        if (ownerName) acc.ownerTypeNames.add(ownerName)
+        const role = extractConciseCompanionRole(cleaned, valid.packageName)
+        if (role) addInferredRole(acc, role)
+      }
+    }
+  }
+
+  const walkTypeNodeForMembers = (
+    sf: tsTypes.SourceFile,
+    ownerName: string,
+    node: tsTypes.TypeNode,
+  ): void => {
+    if (ts.isTypeLiteralNode(node)) {
+      inspectMembers(sf, ownerName, node.members)
+    } else if (ts.isParenthesizedTypeNode(node)) {
+      walkTypeNodeForMembers(sf, ownerName, node.type)
+    } else if (ts.isIntersectionTypeNode(node) || ts.isUnionTypeNode(node)) {
+      for (const arm of node.types) walkTypeNodeForMembers(sf, ownerName, arm)
+    }
+  }
+
+  for (const sf of entrySourceFiles) {
+    const fileLeadingMatch = sf.text.match(/^\s*\/\*\*[\s\S]*?\*\//)?.[0]
+    const fileSummary = fileLeadingMatch
+      ? (cleanJsdocCommentText(fileLeadingMatch).split(/\.\s+/)[0] ?? '').slice(0, 100)
+      : ''
+
+    for (const stmt of sf.statements) {
+      // Static `import ... from '<optional-peer>'` or `export ... from '<optional-peer>'`
+      if (
+        (ts.isImportDeclaration(stmt) || ts.isExportDeclaration(stmt)) &&
+        stmt.moduleSpecifier &&
+        ts.isStringLiteral(stmt.moduleSpecifier)
+      ) {
+        const modSpec = stmt.moduleSpecifier.text
+        if (!modSpec.startsWith('.') && !modSpec.startsWith('#')) {
+          const pkgOnly = barePackageNameOf(modSpec)
+          if (pkgOnly) {
+            const rel = manifestRelations.get(pkgOnly)
+            if (rel === 'optionalPeer' || rel === 'optionalDependency') {
+              const acc = ensureAcc({ packageName: pkgOnly, relation: rel })
+              acc.fromStaticImport = true
+              if (ts.isImportDeclaration(stmt) && stmt.importClause) {
+                if (stmt.importClause.name) acc.importedIdentifiers.add(stmt.importClause.name.text)
+                const bindings = stmt.importClause.namedBindings
+                if (bindings) {
+                  if (ts.isNamespaceImport(bindings)) {
+                    acc.importedIdentifiers.add(bindings.name.text)
+                  } else if (ts.isNamedImports(bindings)) {
+                    for (const el of bindings.elements) acc.importedIdentifiers.add(el.name.text)
+                  }
+                }
+              } else if (
+                ts.isExportDeclaration(stmt) &&
+                stmt.exportClause &&
+                ts.isNamedExports(stmt.exportClause)
+              ) {
+                for (const el of stmt.exportClause.elements) {
+                  acc.importedIdentifiers.add(el.name.text)
+                }
+              }
+              const role =
+                fileSummary && fileSummary.length >= 8 && !/^@/.test(fileSummary)
+                  ? fileSummary
+                  : `used by ${subpath === '.' ? packageName : subpath}`
+              addInferredRole(acc, role)
+            }
+          }
+        }
+        continue
+      }
+
+      if (ts.isInterfaceDeclaration(stmt)) {
+        recordDeclRefs(stmt.name.text, stmt)
+        inspectMembers(sf, stmt.name.text, stmt.members)
+        continue
+      }
+      if (ts.isTypeAliasDeclaration(stmt)) {
+        recordDeclRefs(stmt.name.text, stmt)
+        walkTypeNodeForMembers(sf, stmt.name.text, stmt.type)
+        continue
+      }
+      if (ts.isFunctionDeclaration(stmt) && stmt.name?.text) {
+        recordDeclRefs(stmt.name.text, stmt)
+        const isExportedFn =
+          ts.canHaveModifiers(stmt) &&
+          Boolean(ts.getModifiers(stmt)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword))
+        if (isExportedFn) exportedCallables.add(stmt.name.text)
+      } else if (ts.isClassDeclaration(stmt) && stmt.name?.text) {
+        recordDeclRefs(stmt.name.text, stmt)
+        const isExportedCls =
+          ts.canHaveModifiers(stmt) &&
+          Boolean(ts.getModifiers(stmt)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword))
+        if (isExportedCls) exportedCallables.add(stmt.name.text)
+      } else if (ts.isVariableStatement(stmt)) {
+        const isExportedVar =
+          ts.canHaveModifiers(stmt) &&
+          Boolean(ts.getModifiers(stmt)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword))
+        for (const decl of stmt.declarationList.declarations) {
+          if (ts.isIdentifier(decl.name)) {
+            recordDeclRefs(decl.name.text, decl)
+            if (isExportedVar) exportedCallables.add(decl.name.text)
+          }
+        }
+      }
+
+      // Exported function/class/const JSDoc explicitly describing wiring or lazy-loading an optional peer.
+      const isExported =
+        ts.canHaveModifiers(stmt) &&
+        Boolean(ts.getModifiers(stmt)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword))
+      if (!isExported) continue
+      if (
+        !ts.isFunctionDeclaration(stmt) &&
+        !ts.isClassDeclaration(stmt) &&
+        !ts.isVariableStatement(stmt)
+      ) {
+        continue
+      }
+      const trivia = sf.text.slice(stmt.pos, stmt.getStart(sf))
+      const matches = [...trivia.matchAll(/\/\*\*[\s\S]*?\*\//g)]
+      const rawBlock = matches[matches.length - 1]?.[0]
+      if (!rawBlock) continue
+      const cleaned = cleanJsdocCommentText(rawBlock)
+      if (!cleaned || !DECL_COMPANION_SIGNAL_RE.test(cleaned)) continue
+      const mentioned = extractPackageMentionsFromText(cleaned)
+      if (mentioned.length === 0) continue
+      const declName =
+        ts.isFunctionDeclaration(stmt) || ts.isClassDeclaration(stmt)
+          ? (stmt.name?.text ?? '')
+          : ts.isVariableStatement(stmt)
+            ? (stmt.declarationList.declarations[0]?.name.getText(sf) ?? '')
+            : ''
+      for (const pkg of mentioned) {
+        const rel = manifestRelations.get(pkg)
+        if (rel !== 'optionalPeer' && rel !== 'optionalDependency') continue
+        const acc = ensureAcc({ packageName: pkg, relation: rel })
+        if (declName) acc.adapterSymbols.add(declName)
+        const role = extractConciseCompanionRole(cleaned, pkg)
+        if (role) addInferredRole(acc, role)
+      }
+    }
+  }
+
+  if (accByPkg.size === 0) return { companions: [], entryCompanionPackages: [] }
+
+  const entryCompanionPackages = [...accByPkg.keys()]
+
+  // Relevance filtering when the caller explicitly targeted specific symbols: distinguish
+  // primary orchestration exports (declared in `orchestrationSymbols` / `forSymbols`, or
+  // transitively reaching companion adapter/owner types in entry declarations) from pure
+  // leaf helpers (`groupBlocksIntoSections`, `createMemorySummaryCache`, `createFixtureSummarizer`).
+  let candidates = [...accByPkg.values()]
+  if (opts.requestedSymbols && opts.requestedSymbols.length > 0) {
+    const resolvedSet = new Set(opts.resolvedSymbolNames ?? opts.requestedSymbols)
+    const directSet = new Set(opts.directTypeNames ?? [])
+    const declHaystack = opts.resolvedDeclarationsText ?? ''
+    const orchestrationMetaSet = new Set(subpathContractMeta.orchestrationSymbols ?? [])
+    const hasExplicitOrchestrationConfig = orchestrationMetaSet.size > 0
+    const allStandaloneFixtures =
+      resolvedSet.size > 0 && [...resolvedSet].every((n) => STANDALONE_FIXTURE_SYMBOL_RE.test(n))
+    const hitsExplicitOrchestrator =
+      !allStandaloneFixtures && [...resolvedSet].some((n) => orchestrationMetaSet.has(n))
+
+    if (allStandaloneFixtures) {
+      candidates = []
+    } else {
+      // Traverse entry AST type references up to depth 4 from requested symbols and direct types.
+      const reachableNames = new Set<string>([...resolvedSet, ...directSet])
+      let frontier = [...reachableNames]
+      let reachableHasAdaptersField = false
+      for (let depth = 0; depth < 4 && frontier.length > 0 && reachableNames.size < 250; depth++) {
+        const nextFrontier: string[] = []
+        for (const name of frontier) {
+          if (declHasAdaptersField.has(name)) reachableHasAdaptersField = true
+          const refs = declRefsByName.get(name)
+          if (!refs) continue
+          for (const target of refs) {
+            if (!reachableNames.has(target)) {
+              reachableNames.add(target)
+              nextFrontier.push(target)
+              if (declHasAdaptersField.has(target)) reachableHasAdaptersField = true
+            }
+          }
+        }
+        frontier = nextFrontier
+      }
+
+      const matchesWordInDecl = (token: string): boolean =>
+        token.length >= 4 &&
+        new RegExp(`\\b${token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(declHaystack)
+
+      const soleExportedCallableHit =
+        exportedCallables.size === 1 && [...resolvedSet].some((n) => exportedCallables.has(n))
+      const fallbackOrchestratorHit =
+        !hasExplicitOrchestrationConfig &&
+        (soleExportedCallableHit ||
+          reachableHasAdaptersField ||
+          /\badapters\??\s*:/.test(declHaystack) ||
+          [...resolvedSet, ...directSet].some((n) => ORCHESTRATOR_FALLBACK_TYPE_RE.test(n)))
+
+      candidates = candidates.filter((acc) => {
+        if (acc.forSymbols.size > 0) {
+          return [...resolvedSet].some((sym) => acc.forSymbols.has(sym))
+        }
+        if (hitsExplicitOrchestrator) return true
+        const hasSpecificOwnership =
+          acc.ownerTypeNames.size > 0 || acc.adapterSymbols.size > 0 || acc.fromStaticImport
+        if (hasSpecificOwnership) {
+          for (const owner of acc.ownerTypeNames) {
+            if (reachableNames.has(owner) || matchesWordInDecl(owner)) return true
+          }
+          for (const sym of acc.adapterSymbols) {
+            if (resolvedSet.has(sym) || reachableNames.has(sym) || matchesWordInDecl(sym)) {
+              return true
+            }
+          }
+          if (acc.fromStaticImport) {
+            if (acc.importedIdentifiers.size === 0) return true
+            for (const id of acc.importedIdentifiers) {
+              if (reachableNames.has(id) || matchesWordInDecl(id)) return true
+            }
+          }
+          return false
+        }
+        // Manifest-only companion without AST ownership metadata: attach only to orchestration exports.
+        return fallbackOrchestratorHit
+      })
+    }
+  }
+
+  const results: ContractCompanionInfo[] = []
+  for (const acc of candidates) {
+    const compRoot = resolveInstalledPackageRoot(acc.packageName, fromDir, io)
+    let installedVersion: string | undefined
+    if (compRoot) {
+      const compPkg = readConfinedPackageJson(compRoot, io)
+      if (typeof compPkg?.version === 'string') installedVersion = compPkg.version
+    }
+    const installed = Boolean(compRoot)
+    const role =
+      acc.authoredRole ||
+      acc.inferredRoles.join(', ') ||
+      (acc.relation === 'optionalPeer'
+        ? `optional peer for ${subpath === '.' ? packageName : subpath}`
+        : `companion for ${subpath === '.' ? packageName : subpath}`)
+    const installSuggested =
+      !installed &&
+      (acc.relation === 'optionalPeer' ||
+        acc.relation === 'optionalDependency' ||
+        acc.relation === 'peer')
+    const adapterList = [...acc.adapterSymbols]
+    results.push({
+      packageName: acc.packageName,
+      role: stripEmDashes(role),
+      relation: acc.relation,
+      installed,
+      ...(installedVersion ? { installedVersion } : {}),
+      ...(installSuggested ? { installSuggested: true } : {}),
+      ...(adapterList.length > 0 ? { adapterSymbols: adapterList } : {}),
+    })
+  }
+  return { companions: results, entryCompanionPackages }
+}
+
+/**
+ * True when a behavioral note purely enumerates optional peers/companions discovered for this
+ * entry point (stripped both to avoid 3x repetition beside `Companions:` and to prevent excluded
+ * companions from leaking back through prose guarantees on targeted leaf helpers).
+ */
+function isPureCompanionListNote(
+  note: string,
+  companionPackageNames: readonly (string | ContractCompanionInfo)[],
+): boolean {
+  if (companionPackageNames.length === 0) return false
+  const trimmed = note.trim()
+  if (!/^\*{0,2}(?:Optional\s+peers|Companions|Lazy-loaded\s+optional\s+peers)\b/i.test(trimmed)) {
+    return false
+  }
+  if (
+    /\b(?:HTTP\s+\d{3}|40[0134]|50[03]|cacheFilePath|margin-notes\.css|withBase|throws?|rate\s*limit|access\s+policy)\b/i.test(
+      trimmed,
+    )
+  ) {
+    return false
+  }
+  const mentioned = extractPackageMentionsFromText(trimmed)
+  if (mentioned.length === 0) return false
+  const compSet = new Set(
+    companionPackageNames.map((c) => (typeof c === 'string' ? c : c.packageName)),
+  )
+  return mentioned.every((pkg) => compSet.has(pkg))
 }
 
 /** Active project creation or npm-install state detected on an ancestor directory. */
@@ -2771,15 +3444,32 @@ function printSymbolDeclarations(
 }
 
 /** Detect if a type alias is a mapped/utility/intersection wrapper whose resolved props help callers. */
-function isExpandableTypeAlias(ts: TS, target: tsTypes.Symbol): boolean {
+function isExpandableTypeAlias(
+  ts: TS,
+  checker: tsTypes.TypeChecker,
+  target: tsTypes.Symbol,
+): boolean {
   const alias = target.declarations?.find((d): d is tsTypes.TypeAliasDeclaration =>
     ts.isTypeAliasDeclaration(d),
   )
   if (!alias) return false
-  const node = alias.type
+  // Preserve union aliases and intersections that distribute over a union arm (e.g.
+  // `BaseOptions & CacheTargetUnion` where `cache` and `cacheFilePath` are mutually exclusive)
+  // intact rather than flattening them into a lossy, duplicated interface.
+  if (checker.getDeclaredTypeOfSymbol(target).isUnion()) return false
+  let node = alias.type
+  while (ts.isParenthesizedTypeNode(node)) node = node.type
+  if (ts.isIntersectionTypeNode(node)) {
+    const hasUnionBranch = node.types.some((arm) => {
+      let inner = arm
+      while (ts.isParenthesizedTypeNode(inner)) inner = inner.type
+      return ts.isUnionTypeNode(inner)
+    })
+    if (hasUnionBranch) return false
+    return true
+  }
   if (
     ts.isMappedTypeNode(node) ||
-    ts.isIntersectionTypeNode(node) ||
     ts.isIndexedAccessTypeNode(node) ||
     ts.isConditionalTypeNode(node)
   ) {
@@ -4076,6 +4766,69 @@ function normalizeBehavioralGuaranteeKey(statement: string): string {
  * Never truncates to a fixed prefix (such as 72 chars), so distinct guarantees sharing a long
  * prefix remain distinct while exact duplicates with or without a symbol prefix collapse cleanly.
  */
+/**
+ * True when a scraped `OwnerType.propName: ...` note is already explicitly covered by the
+ * package's own authored `### Behavioral Guarantees` (matching the exact property name plus
+ * at least 2 shared domain tokens or status codes/string literals), avoiding redundant prose.
+ */
+function isPropNoteCoveredByAuthoredGuarantees(
+  propNote: string,
+  authoredNotes: readonly string[],
+): boolean {
+  if (authoredNotes.length === 0) return false
+  const m = /^[A-Za-z_$][A-Za-z0-9_$]*\.([A-Za-z_$][A-Za-z0-9_$]*)\s*:\s*([\s\S]+)$/.exec(propNote)
+  if (!m) return false
+  const propName = m[1]!
+  const body = m[2]!
+  if (propName.length < 5) return false
+  const propRe = new RegExp(`\\b${propName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`)
+  const bodyTokens = [
+    ...new Set(
+      (body.toLowerCase().match(/[a-z][a-z0-9_-]{4,}|\b[45]\d\d\b/g) ?? []).filter(
+        (t) =>
+          ![
+            'when',
+            'true',
+            'false',
+            'default',
+            'defaults',
+            'returns',
+            'return',
+            'instead',
+            'without',
+            'before',
+            'after',
+            'should',
+            'would',
+            'could',
+            'about',
+            'which',
+            'where',
+            'their',
+            'there',
+            'these',
+            'those',
+            'being',
+            'value',
+            'values',
+          ].includes(t),
+      ),
+    ),
+  ]
+  for (const authored of authoredNotes) {
+    if (!propRe.test(authored)) continue
+    const lowAuth = authored.toLowerCase()
+    let overlap = 0
+    for (const tok of bodyTokens) {
+      if (lowAuth.includes(tok)) {
+        overlap++
+        if (overlap >= 2) return true
+      }
+    }
+  }
+  return false
+}
+
 function canonicalBehaviorDedupKeys(
   statement: string,
   ownerIdentity?: string,
@@ -4334,7 +5087,7 @@ function extractInstalledBehaviorNotes(
   subpathContextSymbols?: readonly string[],
   declarativeGuarantees?: readonly string[],
   options?: { skipFallbackProse?: boolean },
-): { notes: string[]; hasAuthoredGuarantees: boolean } {
+): { notes: string[]; hasAuthoredGuarantees: boolean; authoredCount: number } {
   const leadingComment = (entryFileText.match(/^\s*\/\*[\s\S]*?\*\//)?.[0] ?? '')
     .replace(/^\/\*\*?/, '')
     .replace(/\*\/$/, '')
@@ -4365,17 +5118,20 @@ function extractInstalledBehaviorNotes(
   const entryGuarantees = extractStructuredBehavioralGuarantees(
     `${jsdocOverview}\n\n${jsdocRemarks}`,
   )
-  const readmeGuarantees = extractStructuredBehavioralGuarantees(scopedReadme)
+  // The entry `.d.ts` is the authoritative source of truth from which README contract sections
+  // are generated: prefer its authored guarantees when present so stale README copies never
+  // duplicate live `.d.ts` guarantees.
+  const readmeGuarantees =
+    entryGuarantees.length > 0 ? [] : extractStructuredBehavioralGuarantees(scopedReadme)
   const entryCompactContracts = extractStructuredBehavioralGuarantees(
     `${jsdocOverview}\n\n${jsdocRemarks}`,
     COMPACT_CONTRACT_HEADING_RE,
     false,
   )
-  const readmeCompactContracts = extractStructuredBehavioralGuarantees(
-    scopedReadme,
-    COMPACT_CONTRACT_HEADING_RE,
-    false,
-  )
+  const readmeCompactContracts =
+    entryGuarantees.length > 0
+      ? []
+      : extractStructuredBehavioralGuarantees(scopedReadme, COMPACT_CONTRACT_HEADING_RE, false)
   const seenStructuredKeys = new Set<string>()
   const authoredGuarantees: string[] = []
   for (const g of [
@@ -4519,8 +5275,9 @@ function extractInstalledBehaviorNotes(
     notes.push(...structuredGuarantees)
   }
   if (!behaviorCorpus.trim() && !tokenCorpus.trim() && notes.length === 0) {
-    return { notes: [], hasAuthoredGuarantees: false }
+    return { notes: [], hasAuthoredGuarantees: false, authoredCount: 0 }
   }
+  const structuredNoteCount = notes.length
 
   // 1. CSS custom properties (`--*`) + styling ordering / breakpoint notes.
   const cssVars: string[] = []
@@ -4775,9 +5532,11 @@ function extractInstalledBehaviorNotes(
 
   // Only emit detail section hints when substantive behavioral signals were found.
   if (notes.length === 0) {
-    return { notes: [], hasAuthoredGuarantees }
+    return { notes: [], hasAuthoredGuarantees, authoredCount: 0 }
   }
 
+  const authoredCount =
+    structuredNoteCount + (hasStylingContext ? 1 : 0) + (dataAttrs.length > 0 ? 1 : 0)
   const bounded: string[] = notes.map((line) => stripEmDashes(line))
   if (detailHeadings.length > 0) {
     const fittedHeadings = detailHeadings.slice(0, 6).map((h) => JSON.stringify(stripEmDashes(h)))
@@ -4785,7 +5544,7 @@ function extractInstalledBehaviorNotes(
       bounded.push(`Full tables: sections [${fittedHeadings.join(', ')}].`)
     }
   }
-  return { notes: bounded, hasAuthoredGuarantees }
+  return { notes: bounded, hasAuthoredGuarantees, authoredCount }
 }
 
 const BOND_ACCESSOR_NAMES = new Set([
@@ -5020,6 +5779,7 @@ function scoreAutoExport(
 /** Lightweight registry package metadata used for cross-package missing-symbol owner lookups. */
 export interface RegistrySymbolMetaLike {
   exports?: readonly string[]
+  implements?: string
   framework?: string
   stack?: string
   type?: string
@@ -6200,10 +6960,29 @@ function resolvePackageContractInternal(
     resolvedSource,
   )
 
-  const contentDigest = overlayDigest
-    ? `${loaded.contentHash}:${overlayDigest}`
-    : loaded.contentHash
-  // Scope contract cache strictly by (packageName, version, resolvedSubpath, source, selectors, contentDigest).
+  const pkgJsonDigest = sha256Text(JSON.stringify(pkgJson)).slice(0, 12)
+  const readmeDigest = installedReadme?.sha256 ? installedReadme.sha256.slice(0, 12) : ''
+  const baseContentDigest = [
+    loaded.contentHash,
+    pkgJsonDigest,
+    ...(readmeDigest ? [readmeDigest] : []),
+    ...(overlayDigest ? [overlayDigest] : []),
+  ].join(':')
+  // Scope contract cache strictly by (fromDir, packageName, version, resolvedSubpath, source, selectors, contentDigest).
+  // Re-verify installed companion status per workspace so workspace A and workspace B never alias.
+  const manifestRelForCache = collectManifestPackageRelations(pkgJson, spec.packageName)
+  const workspaceCompanionsStamp = [...manifestRelForCache.keys()]
+    .sort()
+    .map((dep) => {
+      const r = resolveInstalledPackageRoot(dep, fromDir, io)
+      if (!r) return `${dep}:0`
+      const v = readConfinedPackageJson(r, io)?.version
+      return `${dep}:${typeof v === 'string' ? v : '1'}`
+    })
+    .join(',')
+  const contentDigest = workspaceCompanionsStamp
+    ? `${baseContentDigest}:${sha256Text(workspaceCompanionsStamp).slice(0, 10)}`
+    : baseContentDigest
   const scopeKey = buildDocScopeKey({
     packageName: spec.packageName,
     version,
@@ -6217,6 +6996,7 @@ function resolvePackageContractInternal(
     contentDigest,
   })
   const requestFingerprint = JSON.stringify({
+    fromDir,
     prioritySymbols: request.prioritySymbols ?? null,
     maxAutoSymbols,
     references: referencesMode,
@@ -6225,6 +7005,7 @@ function resolvePackageContractInternal(
     wiring: request.wiring ?? null,
     example: request.example ?? null,
     readmeHash: installedReadme?.sha256 ?? null,
+    workspaceCompanionsStamp,
   })
   const fullCacheKey = `${scopeKey}\0${requestFingerprint}`
   if (!underActiveInstall) {
@@ -6905,28 +7686,34 @@ function resolvePackageContractInternal(
       })
     }
   } else {
-    // Auto-select the highest-value public callables/components/hooks first.
-    const scored = allExports.map((name) => {
-      const sym = exportMap.get(name)!
-      const target = resolveAliasSafe(ts, checker, sym)
-      return {
-        name,
-        score: scoreAutoExport(
-          ts,
-          checker,
+    // Honor explicitly curated subpath contract symbol lists (2+ valid exports) on bare reads so
+    // testing-only fixtures don't pad production bare contracts; otherwise auto-select highest-value exports.
+    const curatedSymbols = (subpathContractMeta.symbols ?? []).filter((name) => exportMap.has(name))
+    if (request.maxAutoSymbols === undefined && curatedSymbols.length >= 2) {
+      chosenNames = curatedSymbols.slice(0, maxAutoSymbols)
+    } else {
+      const scored = allExports.map((name) => {
+        const sym = exportMap.get(name)!
+        const target = resolveAliasSafe(ts, checker, sym)
+        return {
           name,
-          target,
-          entryFile,
-          realPkgRoot,
-          spec.packageName,
-          prioritySignals,
-        ),
-      }
-    })
-    scored.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
-    const nonPlumbing = scored.filter((item) => !FRAMEWORK_PLUMBING_TYPE_NAMES.has(item.name))
-    const autoPool = nonPlumbing.length > 0 ? nonPlumbing : scored
-    chosenNames = autoPool.slice(0, maxAutoSymbols).map((item) => item.name)
+          score: scoreAutoExport(
+            ts,
+            checker,
+            name,
+            target,
+            entryFile,
+            realPkgRoot,
+            spec.packageName,
+            prioritySignals,
+          ),
+        }
+      })
+      scored.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
+      const nonPlumbing = scored.filter((item) => !FRAMEWORK_PLUMBING_TYPE_NAMES.has(item.name))
+      const autoPool = nonPlumbing.length > 0 ? nonPlumbing : scored
+      chosenNames = autoPool.slice(0, maxAutoSymbols).map((item) => item.name)
+    }
   }
 
   const chosenSet = new Set(chosenNames)
@@ -7514,6 +8301,7 @@ function resolvePackageContractInternal(
       const memberTargetTypes: tsTypes.Type[] = []
       const paramRefs: tsTypes.Symbol[] = []
       const returnRefs: tsTypes.Symbol[] = []
+      const skippedWideUnionRefs = new Set<tsTypes.Symbol>()
       const seenReturnTypes = new Set<tsTypes.Type>()
 
       for (const sig of callSigs) {
@@ -7521,7 +8309,43 @@ function resolvePackageContractInternal(
         for (const param of sig.parameters) {
           const pType = checker.getTypeOfSymbolAtLocation(param, entryFile)
           const isOptParam = isOptionalParameterSymbol(param)
-          if (isOptParam && hasRequiredParam) {
+          const nonNullishUnionArms = pType.isUnion()
+            ? pType.types.filter(
+                (t) =>
+                  (t.flags & (ts.TypeFlags.Undefined | ts.TypeFlags.Null | ts.TypeFlags.Void)) ===
+                    0 &&
+                  (t.flags & ts.TypeFlags.Object) !== 0 &&
+                  t.getCallSignatures().length === 0,
+              )
+            : []
+          const isWidePolymorphicObjectUnion =
+            referencesMode !== 'transitive' && nonNullishUnionArms.length >= 5
+          if (isWidePolymorphicObjectUnion) {
+            // Wide polymorphic input unions (e.g. a formatter/recorder accepting 6+ result shapes
+            // produced by other APIs) do not require expanding every arm and its nested tree on
+            // bare reads; on targeted reads keep direct alias or non-expanding arms only.
+            const armTmp: tsTypes.Symbol[] = []
+            collectTypeReferences(
+              ts,
+              checker,
+              pType,
+              entryFile,
+              packageRoots,
+              armTmp,
+              new Set<tsTypes.Type>(),
+            )
+            for (const armSym of armTmp) {
+              skippedWideUnionRefs.add(resolveAliasSafe(ts, checker, armSym))
+            }
+            if (pType.aliasSymbol) {
+              const resolvedAlias = resolveAliasSafe(ts, checker, pType.aliasSymbol)
+              if (!isSkippedLibrarySymbol(ts, resolvedAlias, packageRoots, realPkgRoot)) {
+                optionalOnlyRefs.push(resolvedAlias)
+              }
+            } else if (requestedSymbols) {
+              for (const armSym of armTmp) optionalOnlyRefs.push(armSym)
+            }
+          } else if (isOptParam && hasRequiredParam) {
             collectTypeReferences(
               ts,
               checker,
@@ -7602,7 +8426,11 @@ function resolvePackageContractInternal(
             primaryRet.isIntersection() ||
             Boolean(
               primaryRet.aliasSymbol &&
-              isExpandableTypeAlias(ts, resolveAliasSafe(ts, checker, primaryRet.aliasSymbol)),
+              isExpandableTypeAlias(
+                ts,
+                checker,
+                resolveAliasSafe(ts, checker, primaryRet.aliasSymbol),
+              ),
             ) ||
             !hasNamedReturnRef
           const declAlreadyInlinesObjectReturn = /\):\s*(?:Promise<)?\s*\{/.test(
@@ -7659,7 +8487,12 @@ function resolvePackageContractInternal(
           )
           for (const refSym of astRefs) {
             const resolved = resolveAliasSafe(ts, checker, refSym)
-            if (optOnlySet.has(resolved) && !reqSet.has(resolved)) continue
+            if (
+              (optOnlySet.has(resolved) || skippedWideUnionRefs.has(resolved)) &&
+              !reqSet.has(resolved)
+            ) {
+              continue
+            }
             discoveredRefs.push(refSym)
           }
         }
@@ -7708,7 +8541,7 @@ function resolvePackageContractInternal(
           }
         } else {
           // Expand mapped/utility type aliases (e.g. `WithNodes<Core.FormProps, 'children'>`, `Omit<...>`, `Partial<...>`)
-          if (kind === 'type' && isExpandableTypeAlias(ts, target) && props.length > 0) {
+          if (kind === 'type' && isExpandableTypeAlias(ts, checker, target) && props.length > 0) {
             const formatted = formatObjectMembersDeclaration(ts, checker, null, props, entryFile, {
               filterDomBoilerplate: true,
             })
@@ -8085,7 +8918,7 @@ function resolvePackageContractInternal(
         const isIface = refSym.declarations?.some((d) => ts.isInterfaceDeclaration(d)) ?? false
         if (
           (isIface && hasIndexedAccessInDecl) ||
-          (isExpandableTypeAlias(ts, refSym) && props.length > 0)
+          (isExpandableTypeAlias(ts, checker, refSym) && props.length > 0)
         ) {
           const formatted = formatObjectMembersDeclaration(ts, checker, refName, props, entryFile, {
             filterDomBoilerplate: true,
@@ -8372,7 +9205,7 @@ function resolvePackageContractInternal(
         enqueueRef(resolvedChild, next.depth + 1, true, true, 'discriminated_arm', false)
         continue
       }
-      if (next.isInput) {
+      if (next.isInput && !/(?:Result|Measurement|Snapshot|Report)$/.test(refName)) {
         // Required construction input on an input/options/props type: follow until usable!
         enqueueRef(resolvedChild, next.depth + 1, true, false, 'required_input', true)
         continue
@@ -8533,6 +9366,8 @@ function resolvePackageContractInternal(
   )
   const installedBehaviorNotes = installedBehaviorRes.notes
   const hasAuthoredGuarantees = installedBehaviorRes.hasAuthoredGuarantees
+  const authoredNotesList = installedBehaviorNotes.slice(0, installedBehaviorRes.authoredCount)
+  const authoredInstalledSet = new Set(authoredNotesList)
   // Extract symbol-specific behavioral defaults, outputs, error contracts, and consequential
   // option-property semantics separately from comment-stripped declarations, deduplicated by
   // complete normalized text + owning symbol/member identity (never a fixed-prefix slice).
@@ -8582,6 +9417,12 @@ function resolvePackageContractInternal(
           entryFile,
           hasAuthoredGuarantees,
         )) {
+          if (
+            hasAuthoredGuarantees &&
+            isPropNoteCoveredByAuthoredGuarantees(propNote, authoredNotesList)
+          ) {
+            continue
+          }
           const targetBucket = HIGH_SEVERITY_PROPERTY_BEHAVIOR_RE.test(propNote)
             ? highSeverityPropNotes
             : standardPropNotes
@@ -8609,6 +9450,12 @@ function resolvePackageContractInternal(
         entryFile,
         hasAuthoredGuarantees,
       )) {
+        if (
+          hasAuthoredGuarantees &&
+          isPropNoteCoveredByAuthoredGuarantees(propNote, authoredNotesList)
+        ) {
+          continue
+        }
         const targetBucket = HIGH_SEVERITY_PROPERTY_BEHAVIOR_RE.test(propNote)
           ? highSeverityPropNotes
           : standardPropNotes
@@ -8618,6 +9465,7 @@ function resolvePackageContractInternal(
   }
 
   let behaviorNotes: string[]
+  let authoredBehaviorCount: number
   if (requestedSymbols?.length) {
     const hasResolvedTargets = finalSymbols.length > 0
     const relatedNames = new Set<string>([
@@ -8637,6 +9485,15 @@ function resolvePackageContractInternal(
       for (const p of checker.getPropertiesOfType(st).slice(0, 32)) {
         const pn = p.getName()
         if (pn.length >= 4) relatedPropertyNames.add(pn)
+      }
+    }
+    for (const [refSym, idx] of emittedRefIndexBySymbol) {
+      const refEntry = referencedTypes[idx]
+      if (!refEntry || refEntry.importOnly || refEntry.depth > 1) continue
+      const rt = checker.getDeclaredTypeOfSymbol(refSym)
+      for (const p of checker.getPropertiesOfType(rt).slice(0, 32)) {
+        const pn = p.getName()
+        if (pn.length >= 5) relatedPropertyNames.add(pn)
       }
     }
     const relatedLower = [...relatedNames, ...relatedPropertyNames]
@@ -8672,6 +9529,8 @@ function resolvePackageContractInternal(
       /^(?:HTTP routes|Query params|HTTP statuses|HTTP error statuses|CSS custom properties|CSS tokens|DOM selectors):/i
     const trailingMetaRe = /^Full tables:/i
     const structuredOps: string[] = []
+    const authoredMatching: string[] = []
+    const authoredGeneral: string[] = []
     const matchingInstalled: string[] = []
     const generalInstalled: string[] = []
     const trailingMeta: string[] = []
@@ -8698,24 +9557,35 @@ function resolvePackageContractInternal(
         continue
       }
       if (isScopedToOtherExport(note)) continue
+      const isAuth = authoredInstalledSet.has(note)
       const low = note.toLowerCase()
-      if (relatedLower.some((r) => low.includes(r))) matchingInstalled.push(note)
-      else generalInstalled.push(note)
+      if (relatedLower.some((r) => low.includes(r))) {
+        if (isAuth) authoredMatching.push(note)
+        else matchingInstalled.push(note)
+      } else if (isAuth) {
+        authoredGeneral.push(note)
+      } else {
+        generalInstalled.push(note)
+      }
     }
 
     const merged: string[] = []
     const mergedExact = new Set<string>()
     const mergedBody = new Set<string>()
-    const pushMerged = (note: string): void => {
+    const pushMerged = (note: string): boolean => {
       const { exactKey, bodyKey } = canonicalBehaviorDedupKeys(note)
-      if (mergedExact.has(exactKey) || mergedBody.has(bodyKey)) return
+      if (mergedExact.has(exactKey) || mergedBody.has(bodyKey)) return false
       mergedExact.add(exactKey)
       mergedBody.add(bodyKey)
       merged.push(note)
+      return true
     }
     for (const note of structuredOps) pushMerged(note)
+    for (const note of authoredMatching) pushMerged(note)
     for (const note of highSeverityPropNotes) pushMerged(note)
     for (const note of symbolBehaviorNotes) pushMerged(note)
+    for (const note of authoredGeneral) pushMerged(note)
+    authoredBehaviorCount = merged.length
     for (const note of matchingInstalled) pushMerged(note)
     for (const note of standardPropNotes) pushMerged(note)
     for (const note of generalInstalled) pushMerged(note)
@@ -8727,14 +9597,21 @@ function resolvePackageContractInternal(
     const merged: string[] = []
     const mergedExact = new Set<string>()
     const mergedBody = new Set<string>()
-    const pushMerged = (note: string): void => {
+    const pushMerged = (note: string): boolean => {
       const { exactKey, bodyKey } = canonicalBehaviorDedupKeys(note)
-      if (mergedExact.has(exactKey) || mergedBody.has(bodyKey)) return
+      if (mergedExact.has(exactKey) || mergedBody.has(bodyKey)) return false
       mergedExact.add(exactKey)
       mergedBody.add(bodyKey)
       merged.push(note)
+      return true
     }
-    for (const note of installedBehaviorNotes) pushMerged(note)
+    for (const note of installedBehaviorNotes.slice(0, installedBehaviorRes.authoredCount)) {
+      pushMerged(note)
+    }
+    authoredBehaviorCount = merged.length
+    for (const note of installedBehaviorNotes.slice(installedBehaviorRes.authoredCount)) {
+      pushMerged(note)
+    }
     for (const note of highSeverityPropNotes) pushMerged(note)
     for (const note of symbolBehaviorNotes) pushMerged(note)
     if (!hasAuthoredGuarantees) {
@@ -8864,6 +9741,46 @@ function resolvePackageContractInternal(
     wiringVerifyOptions,
   )
 
+  const { companions, entryCompanionPackages } = discoverEntryCompanions({
+    ts,
+    pkgJson,
+    packageName: spec.packageName,
+    subpath: spec.subpath,
+    entrySourceFiles: [...visitedExportFiles],
+    subpathContractMeta,
+    fromDir,
+    io,
+    registryPackages: options.registryPackages,
+    requestedSymbols,
+    resolvedSymbolNames: finalSymbols.map((s) => s.name),
+    directTypeNames: [
+      ...finalSymbols.flatMap((s) => s.directReferencedTypes ?? []),
+      ...referencedTypes.filter((r) => r.depth <= 1).map((r) => r.name),
+    ],
+    resolvedDeclarationsText: [
+      ...finalSymbols.flatMap((s) => s.declarations),
+      ...referencedTypes.filter((r) => r.depth <= 1).map((r) => r.declaration),
+    ].join('\n'),
+  })
+
+  if (entryCompanionPackages.length > 0 && behaviorNotes.length > 0) {
+    const filteredNotes: string[] = []
+    let nextAuthoredCount = 0
+    for (let i = 0; i < behaviorNotes.length; i++) {
+      const note = behaviorNotes[i]!
+      if (isPureCompanionListNote(note, entryCompanionPackages)) continue
+      if (i < authoredBehaviorCount) nextAuthoredCount++
+      filteredNotes.push(note)
+    }
+    behaviorNotes = filteredNotes
+    authoredBehaviorCount = nextAuthoredCount
+  }
+
+  const finalContentDigest =
+    companions.length > 0
+      ? `${contentDigest}:${contractCompanionsDigest(companions) ?? ''}`
+      : contentDigest
+
   const contract: PackageContract = {
     packageName: spec.packageName,
     importPath: spec.importPath,
@@ -8874,9 +9791,11 @@ function resolvePackageContractInternal(
     availableSubpaths: entryRes.availableSubpaths,
     allExports,
     ...(verifiedWiring ? { wiring: verifiedWiring } : {}),
+    ...(companions.length > 0 ? { companions } : {}),
     symbols: finalSymbols,
     referencedTypes,
     ...(behaviorNotes.length > 0 ? { behaviorNotes } : {}),
+    ...(authoredBehaviorCount > 0 ? { authoredBehaviorCount } : {}),
     ...(topics.length > 0 ? { topics } : {}),
     ...(resolvedExample ? { example: resolvedExample } : {}),
     diagnostics,
@@ -8885,7 +9804,7 @@ function resolvePackageContractInternal(
     incomplete,
     ...(priorityRelatedTypes.length > 0 ? { priorityRelatedTypes } : {}),
     cacheKey: scopeKey,
-    contentDigest,
+    contentDigest: finalContentDigest,
     ...(overlayDigest ? { overlayDigest } : {}),
   }
 
@@ -10750,6 +11669,10 @@ function formatTypesContinuationCall(
 
 function buildCompactTypesBehaviorBlock(opts: {
   wiring?: PackageWiringInfo
+  companions?: readonly ContractCompanionInfo[]
+  entryCompanionPackages?: readonly string[]
+  declarativeGuarantees?: readonly string[]
+  toolStyle?: 'mcp' | 'ide' | 'cli'
   entryText: string
   readmeText: string | null
   subpath?: string
@@ -10804,6 +11727,25 @@ function buildCompactTypesBehaviorBlock(opts: {
       .join(', ')
     wiringLines.push(`Env: ${envList}`)
   }
+  if (opts.companions && opts.companions.length > 0) {
+    const compSummary = opts.companions
+      .map(
+        (c) => `\`${c.packageName}\` [${c.installed ? 'installed' : 'not installed'}]: ${c.role}`,
+      )
+      .join('; ')
+    wiringLines.push(`Companions: ${compSummary}`)
+    const missing = opts.companions.filter((c) => c.installSuggested && !c.installed)
+    if (missing.length > 0) {
+      const names = missing.map((c) => c.packageName)
+      const cmd =
+        opts.toolStyle === 'cli'
+          ? `${CLI_COMMAND} add ${names.join(' ')}`
+          : names.length === 1
+            ? `add_package({ name: ${JSON.stringify(names[0])} })`
+            : `add_package({ names: ${JSON.stringify(names)} })`
+      wiringLines.push(`Install missing companions if needed: \`${cmd}\``)
+    }
+  }
 
   const isPureTypeOnlyEarly =
     Boolean(opts.isExplicitSymbols) &&
@@ -10817,10 +11759,19 @@ function buildCompactTypesBehaviorBlock(opts: {
     undefined,
     opts.subpath ?? '.',
     opts.subpathContextSymbols,
-    undefined,
+    opts.declarativeGuarantees,
     { skipFallbackProse: isPureTypeOnlyEarly },
   )
-  const installedNotes = installedRes.notes
+  const companionPackagesForStrip =
+    opts.entryCompanionPackages && opts.entryCompanionPackages.length > 0
+      ? opts.entryCompanionPackages
+      : (opts.companions ?? []).map((c) => c.packageName)
+  const installedNotes =
+    companionPackagesForStrip.length > 0
+      ? installedRes.notes.filter(
+          (note) => !isPureCompanionListNote(note, companionPackagesForStrip),
+        )
+      : installedRes.notes
 
   if (opts.isExplicitSymbols) {
     const hasResolvedTargets = opts.deliveredEntries.length > 0
@@ -11639,11 +12590,42 @@ export function resolvePackageTypesView(
     }
   }
 
+  const typesSubpathMeta = extractSubpathContractMetadata(pkgJson, entryText, spec.subpath)
+  const typesEntrySf = ts.createSourceFile(
+    entryRes.entryFile ?? 'entry.d.ts',
+    entryText,
+    ts.ScriptTarget.Latest,
+    true,
+  )
+  const { companions: typesCompanions, entryCompanionPackages: typesEntryCompanionPackages } =
+    discoverEntryCompanions({
+      ts,
+      pkgJson,
+      packageName: spec.packageName,
+      subpath: spec.subpath,
+      entrySourceFiles: [typesEntrySf],
+      subpathContractMeta: typesSubpathMeta,
+      fromDir,
+      io,
+      registryPackages: options.registryPackages,
+      requestedSymbols: isExplicitSymbols ? requestedSymbols : undefined,
+      resolvedSymbolNames: resolvedTargets.map((t) => t.name),
+      directTypeNames: directReferencedEntries.map((e) => e.name),
+      resolvedDeclarationsText: [
+        ...resolvedTargets.map((t) => t.declaration),
+        ...directReferencedEntries.flatMap((e) => e.statements),
+      ].join('\n'),
+    })
+
   const maxBehaviorChars = hasExplicitMaxChars
     ? Math.max(480, Math.floor(docBudget * 0.36))
     : docBudget
   const rawBehaviorBlock = buildCompactTypesBehaviorBlock({
     wiring: verifiedWiring,
+    companions: typesCompanions,
+    entryCompanionPackages: typesEntryCompanionPackages,
+    declarativeGuarantees: typesSubpathMeta.guarantees,
+    toolStyle,
     entryText,
     readmeText: installedReadme?.text ?? null,
     subpath: spec.subpath,

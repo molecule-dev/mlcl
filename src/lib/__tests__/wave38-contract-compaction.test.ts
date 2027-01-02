@@ -474,7 +474,7 @@ describe('Wave 38: semantic reference selection, behavioral de-duplication, and 
     ).toBeUndefined()
   })
 
-  it('W38-01 + W38-04 MCP: supports references: "transitive" and keeps stateless MCP clients to batch-only dedup', async () => {
+  it('W38-01 + W38-04 + W39-03 MCP: supports references: "transitive", connection-scoped repeat backreferences with refresh: true, and explicit trackDelivery: false stateless mode', async () => {
     const ws = makeWorkspace()
 
     installFixturePkg(ws, '@molecule/api-shared-mcp', {
@@ -523,7 +523,7 @@ describe('Wave 38: semantic reference selection, behavioral de-duplication, and 
       )
       expect(p2).not.toContain('interface SharedPayload')
 
-      // Separate MCP tool call MUST NOT suppress declarations delivered in the prior call (stateless!).
+      // Exact repeat on the same stdio connection collapses to a recoverable backreference exposing refresh: true.
       const secondCallRes = await client.callTool({
         name: 'read_package_doc',
         arguments: {
@@ -536,11 +536,30 @@ describe('Wave 38: semantic reference selection, behavioral de-duplication, and 
       const secondCallText = (secondCallRes.content as Array<{ text?: string }>)
         .map((c) => c.text ?? '')
         .join('\n')
-      expect(secondCallText).toContain('interface SharedPayload')
-      expect(secondCallText).not.toContain('Already delivered')
-      expect(secondCallText).not.toContain('// shared above')
+      expect(secondCallText).toContain('Already delivered unchanged in current context')
+      expect(secondCallText).toContain('refresh: true')
 
-      // Explicit `references: "transitive"` via MCP expands optional nested types.
+      // Explicit refresh: true redelivers full declarations cleanly.
+      const refreshedRes = await client.callTool({
+        name: 'read_package_doc',
+        arguments: {
+          directory: ws,
+          name: '@molecule/api-shared-mcp',
+          subpath: './sub',
+          symbols: ['writePayload'],
+          refresh: true,
+        },
+      })
+      const refreshedText = (refreshedRes.content as Array<{ text?: string }>)
+        .map((c) => c.text ?? '')
+        .join('\n')
+      expect(refreshedText).toContain('interface SharedPayload')
+      expect(refreshedText).not.toContain('Already delivered')
+      expect(refreshedText).not.toContain('// shared above')
+
+      // Explicit `references: "transitive"` via MCP expands optional nested types while
+      // recognizing `SharedPayload` as already delivered on this connection (and `refresh: true`
+      // redelivers both).
       const transitiveRes = await client.callTool({
         name: 'read_package_doc',
         arguments: {
@@ -553,9 +572,57 @@ describe('Wave 38: semantic reference selection, behavioral de-duplication, and 
       const transitiveText = (transitiveRes.content as Array<{ text?: string }>)
         .map((c) => c.text ?? '')
         .join('\n')
-      expect(transitiveText).toContain('interface SharedPayload')
+      expect(transitiveText).toContain('SharedPayload')
       expect(transitiveText).toContain('interface DeepOptionalLeaf')
+
+      const transitiveRefreshRes = await client.callTool({
+        name: 'read_package_doc',
+        arguments: {
+          directory: ws,
+          name: '@molecule/api-shared-mcp',
+          symbols: ['readPayload'],
+          references: 'transitive',
+          refresh: true,
+        },
+      })
+      const transitiveRefreshText = (transitiveRefreshRes.content as Array<{ text?: string }>)
+        .map((c) => c.text ?? '')
+        .join('\n')
+      expect(transitiveRefreshText).toContain('interface SharedPayload')
+      expect(transitiveRefreshText).toContain('interface DeepOptionalLeaf')
     })
+
+    // Explicit `trackDelivery: false` opts out to stateless batch-only dedup.
+    await withMcpClient(
+      async (client) => {
+        await client.callTool({
+          name: 'read_package_doc',
+          arguments: {
+            directory: ws,
+            packages: [
+              { name: '@molecule/api-shared-mcp', symbols: ['readPayload'] },
+              { name: '@molecule/api-shared-mcp', subpath: './sub', symbols: ['writePayload'] },
+            ],
+          },
+        })
+        const statelessSecond = await client.callTool({
+          name: 'read_package_doc',
+          arguments: {
+            directory: ws,
+            name: '@molecule/api-shared-mcp',
+            subpath: './sub',
+            symbols: ['writePayload'],
+          },
+        })
+        const statelessText = (statelessSecond.content as Array<{ text?: string }>)
+          .map((c) => c.text ?? '')
+          .join('\n')
+        expect(statelessText).toContain('interface SharedPayload')
+        expect(statelessText).not.toContain('Already delivered')
+        expect(statelessText).not.toContain('// shared above')
+      },
+      { trackDelivery: false },
+    )
   })
 
   it('W38-04: speculative mixed-batch pass does not poison an empty delivery tracker on first request, and MCP refresh bypasses cached repeat', async () => {
@@ -915,5 +982,156 @@ describe('Wave 38: semantic reference selection, behavioral de-duplication, and 
       { fromDir: WORKSPACE_ROOT },
     )
     expect(pageHeaderTypes.doc).toContain('PageHeader title renders an h1')
+  })
+
+  it('W39-03: eliminates the 12,000-char cliff so an 11,500-char annotated contract retains ALL authored behavioral guarantees and companion wiring, and discloses omitted topics cleanly under tight budgets', () => {
+    const hasStaticSite = fs.existsSync(
+      path.join(WORKSPACE_ROOT, 'node_modules', '@molecule', 'api-static-site', 'package.json'),
+    )
+    if (!hasStaticSite) return
+
+    const annotated = resolvePackageContract(
+      { name: '@molecule/api-static-site', subpath: './annotated' },
+      { fromDir: WORKSPACE_ROOT },
+    )
+    const rendered11500 = renderPackageContract(annotated, { maxChars: 11_500, toolStyle: 'mcp' })
+    expect(rendered11500.length).toBeLessThanOrEqual(11_500)
+    expect(rendered11500).not.toContain('\u2014')
+    // Companion wiring survives completely.
+    expect(rendered11500).toContain('@molecule/api-ai-summarization-llm')
+    expect(rendered11500).toContain('@molecule/app-margin-notes-html')
+    expect(rendered11500).toContain('@molecule/api-agent-transcript-autodetect')
+    expect(rendered11500).toContain('@molecule/app-markdown-marked')
+    expect(rendered11500).toContain('@molecule/api-text-provenance')
+    // ALL authored behavioral guarantees survive completely at 11,500 chars (no 12,000-char cliff!).
+    expect(rendered11500).toContain('Persistent cache:')
+    expect(rendered11500).toContain('Summaries & provenance:')
+    expect(rendered11500).toContain('Assets & links:')
+    expect(rendered11500).toContain('Sections & kinds:')
+    // Concise authored integration facts (parsed heading-ID precedence, shallowest-heading policy,
+    // and transcript-root-relative filename rule) survive completely at 11,500 chars.
+    expect(rendered11500).toContain('reuses parsed heading IDs')
+    expect(rendered11500).toContain('shallowest heading')
+    expect(rendered11500).toContain('declared root-relative filenames')
+
+    // Under a tight explicit caller budget (1,100 chars) where not everything can fit,
+    // omitted companions and omitted guarantee topic names are explicitly disclosed AND
+    // a precise actionable continuation naming exact tool parameters is reserved BEFORE
+    // optional references.
+    const hooksContract = resolvePackageContract(
+      {
+        name: '@molecule/api-static-site',
+        subpath: './annotated',
+        symbols: ['createAnnotatedSiteHooks'],
+      },
+      { fromDir: WORKSPACE_ROOT },
+    )
+    const renderedTight = renderPackageContract(hooksContract, {
+      maxChars: 1_100,
+      toolStyle: 'mcp',
+    })
+    expect(renderedTight.length).toBeLessThanOrEqual(1_100)
+    expect(renderedTight).toContain('createAnnotatedSiteHooks')
+    expect(renderedTight).toContain('Omitted (budget):')
+    expect(renderedTight).toContain('guarantees:')
+    expect(renderedTight).toContain(
+      'read_package_doc({ name: "@molecule/api-static-site", subpath: "./annotated", symbols: ["createAnnotatedSiteHooks"] })',
+    )
+    expect(renderedTight).toContain('max_chars')
+    expect(renderedTight).not.toContain('\u2014')
+
+    const renderedBareTightMcp = renderPackageContract(annotated, {
+      maxChars: 1_100,
+      toolStyle: 'mcp',
+    })
+    expect(renderedBareTightMcp.length).toBeLessThanOrEqual(1_100)
+    expect(renderedBareTightMcp).toContain('Omitted (budget):')
+    expect(renderedBareTightMcp).toContain(
+      'read_package_doc({ name: "@molecule/api-static-site", subpath: "./annotated" })',
+    )
+    expect(renderedBareTightMcp).toContain('max_chars')
+    expect(renderedBareTightMcp).not.toContain('\u2014')
+
+    const renderedBareTightCli = renderPackageContract(annotated, {
+      maxChars: 1_100,
+      toolStyle: 'cli',
+    })
+    expect(renderedBareTightCli.length).toBeLessThanOrEqual(1_100)
+    expect(renderedBareTightCli).toContain(
+      'mlcl docs @molecule/api-static-site/annotated --view contract',
+    )
+    expect(renderedBareTightCli).toContain('max_chars')
+    expect(renderedBareTightCli).not.toContain('\u2014')
+
+    // Synthetic annotated-shape package verifies the renderer always preserves all three concise
+    // authored facts at 11,500 chars and reserves actionable continuation at 1,100 chars.
+    const synthWs = makeWorkspace()
+    installFixturePkg(synthWs, '@acme/annotated-ssg', {
+      'package.json': JSON.stringify({
+        name: '@acme/annotated-ssg',
+        version: '1.0.0',
+        exports: {
+          './annotated': { types: './dist/annotated.d.ts', import: './dist/annotated.js' },
+        },
+        peerDependencies: {
+          '@acme/comp-a': '^1.0.0',
+          '@acme/comp-b': '^1.0.0',
+          '@acme/comp-c': '^1.0.0',
+          '@acme/comp-d': '^1.0.0',
+          '@acme/comp-e': '^1.0.0',
+        },
+        peerDependenciesMeta: {
+          '@acme/comp-a': { optional: true },
+          '@acme/comp-b': { optional: true },
+          '@acme/comp-c': { optional: true },
+          '@acme/comp-d': { optional: true },
+          '@acme/comp-e': { optional: true },
+        },
+        molecule: {
+          contracts: {
+            './annotated': {
+              symbols: ['createHooks'],
+              companions: [
+                { package: '@acme/comp-a', when: 'Summaries' },
+                { package: '@acme/comp-b', when: 'Margin notes' },
+                { package: '@acme/comp-c', when: 'Transcripts' },
+                { package: '@acme/comp-d', when: 'Markdown' },
+                { package: '@acme/comp-e', when: 'Provenance' },
+              ],
+            },
+          },
+        },
+      }),
+      'dist/annotated.d.ts': [
+        '/**',
+        ' * Annotated publishing entry.',
+        ' * @remarks',
+        ' * ### Behavioral Guarantees',
+        ' * - **Sections & kinds:** `groupBlocksIntoSections` reuses parsed heading IDs (`block.headingId`), never synthesizing competing IDs; set `sectionPolicy` `headingLevel` to each post shallowest heading.',
+        ' * - **Transcripts:** `transcriptsDir` loads only declared transcript-root-relative filenames without escaping root.',
+        ' */',
+        'export interface BigOptionalReference {',
+        ...Array.from({ length: 24 }, (_, i) => `  optionalField${i}?: string;`),
+        '}',
+        'export interface HooksOptions { ref?: BigOptionalReference; strict?: boolean; }',
+        'export declare function createHooks(options?: HooksOptions): void;',
+      ].join('\n'),
+    })
+    const synthContract = resolvePackageContract(
+      { name: '@acme/annotated-ssg', subpath: './annotated' },
+      { fromDir: synthWs },
+    )
+    const synth11500 = renderPackageContract(synthContract, { maxChars: 11_500, toolStyle: 'mcp' })
+    expect(synth11500).toContain('block.headingId')
+    expect(synth11500).toContain('shallowest heading')
+    expect(synth11500).toContain('transcript-root-relative')
+
+    const synthTight = renderPackageContract(synthContract, { maxChars: 700, toolStyle: 'mcp' })
+    expect(synthTight.length).toBeLessThanOrEqual(700)
+    expect(synthTight).toContain(
+      'read_package_doc({ name: "@acme/annotated-ssg", subpath: "./annotated" })',
+    )
+    expect(synthTight).toContain('max_chars')
+    expect(synthTight).not.toContain('\u2014')
   })
 })

@@ -4,6 +4,19 @@ import { join } from 'node:path'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
+{{#feature annotated-summaries}}
+import { createFixtureSummarizer } from '@molecule/api-static-site/annotated'
+import {
+  assertAnnotatedSummaryCacheRoundtrip,
+  createStaticSiteFixtureManager,
+  registerStaticSiteConformanceSuite,
+  type StaticSiteFixture,
+  type StaticSiteFixtureOptions,
+  type StaticSiteLocalhostProsePolicy,
+  type StaticSitePublicationPolicyCheck,
+} from '@molecule/api-static-site/testing'
+{{/feature}}
+{{^feature annotated-summaries}}
 import {
   createStaticSiteFixtureManager,
   registerStaticSiteConformanceSuite,
@@ -12,12 +25,23 @@ import {
   type StaticSiteLocalhostProsePolicy,
   type StaticSitePublicationPolicyCheck,
 } from '@molecule/api-static-site/testing'
+{{/feature}}
 
 import { buildSite } from '../build.js'
 import { loadPosts, type Post } from '../content.js'
 import { DEFAULT_SITE_ROUTES, type SiteRoutePolicy } from '../render.js'
 import { absoluteUrl, normalizeBasePath, withBase } from '../site.js'
+{{#feature annotated-summaries}}
+import {
+  composeSiteHooks,
+  createProjectSiteHooks,
+  defineSiteHooks,
+  siteHooks,
+} from '../site-hooks.js'
+{{/feature}}
+{{^feature annotated-summaries}}
 import { composeSiteHooks, defineSiteHooks, siteHooks } from '../site-hooks.js'
+{{/feature}}
 
 const DEFAULT_PUBLIC_FILES = { 'site.css': 'body { margin: 0; }\n' } as const
 
@@ -44,10 +68,10 @@ export function cleanupFixtures(): void {
   fixtureManager.cleanup()
 }
 
-/** Set `{ mode: 'forbid', rejectError: /Loopback hostname/i }` if `validateDist` forbids localhost prose. */
+/** Set `{ mode: 'forbid', rejectError: /Loopback hostname/i }` if `validateDist` bans localhost prose. */
 const localhostProsePolicy: StaticSiteLocalhostProsePolicy = { mode: 'allow' }
 
-/** Project-specific publication rules alongside core engine checks. */
+/** Extra publication checks; use `assertAnnotatedSummaryCacheRoundtrip` for annotated sites. */
 const publicationPolicies: readonly StaticSitePublicationPolicyCheck<Post>[] = []
 
 afterEach(() => {
@@ -117,3 +141,50 @@ describe('published JSON and artifact contracts', () => {
     expect(existsSync(htmlPath('draft-note'))).toBe(false)
   })
 })
+{{#feature annotated-summaries}}
+
+describe('annotated cache roundtrip', () => {
+  it('persists summaries across online, warm, mixed, and cold builds', async () => {
+    let keylessCalls = 0
+    const res = await assertAnnotatedSummaryCacheRoundtrip({
+      routes: effectiveRoutes,
+      posts: {
+        'cache-note.md':
+          '---\ntitle: Cache\ndate: 2026-07-03\ndescription: Cache.\ntags: [cache]\n---\n\n## Design\n\nNodes flush write-ahead logs across three zones for durable quorum writes and startup checks.\n',
+      },
+      mixedExtraPosts: {
+        'fresh-note.md':
+          '---\ntitle: Fresh\ndate: 2026-07-04\ndescription: Fresh.\ntags: [cache]\n---\n\n## Scope\n\nCompaction thresholds, snapshot shipping, and recovery guarantees across active replicas.\n',
+      },
+      assertZeroProviderCalls: () => expect(keylessCalls).toBe(0),
+      buildAnnotatedSite: async ({ fixture: f, outDir, cacheFilePath, env, online }) => {
+        const base = createFixtureSummarizer(['Nodes flush logs across three zones for quorum.'], {
+          model: 'fixture-v1',
+        })
+        const tracked = {
+          ...base,
+          summarize: async (input: Parameters<typeof base.summarize>[0]) => {
+            if (!online) keylessCalls += 1
+            return base.summarize(input)
+          },
+        }
+        return buildSite(
+          {
+            rootDir: f.root,
+            postsDir: f.postsDir,
+            publicDir: f.publicDir,
+            outDir,
+            siteUrl: 'https://notes.example.com',
+            basePath: '/docs/',
+          },
+          createProjectSiteHooks({ cacheFilePath, env, summarizers: online ? [tracked] : [] }),
+        )
+      },
+    })
+    expect(res.cacheEntryCount).toBeGreaterThanOrEqual(1)
+    expect(res.onlineSeed[0]?.availableSummaries).toBe(1)
+    expect(res.warmKeyless[0]?.cachedSummaries).toBe(1)
+    expect(res.coldKeyless[0]?.availableSummaries).toBe(0)
+  })
+})
+{{/feature}}

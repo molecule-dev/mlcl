@@ -146,6 +146,8 @@ async function toPost(record: ContentRecord, options: PostValidationOptions): Pr
   return {
     slug,
     title: record.title ?? slug,
+    // Retain normalized record.date from @molecule/api-content-markdown (valid ISO, leap, and
+    // RFC-2822 dates); avoid re-parsing frontMatter.date with a strict YYYY-MM-DD regex.
     date: (record.date ?? '').slice(0, 10),
     description,
     tags,

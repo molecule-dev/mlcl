@@ -3,8 +3,19 @@ import {
   composeBuildSiteHooks,
   defineSiteHooks as defineEngineSiteHooks,
 } from '@molecule/api-static-site'
+{{#feature annotated-summaries}}
+import {
+  type AnnotatedSiteHooksOptions,
+  createAnnotatedSiteHooks,
+  resolveAnnotatedPageRender,
+} from '@molecule/api-static-site/annotated'
+import { escapeHtml } from '@molecule/app-markdown-marked'
+{{/feature}}
 
 import type { Post } from './content.js'
+{{#feature annotated-summaries}}
+import { renderLayout } from './render.js'
+{{/feature}}
 
 export type BuildSiteHooks = EngineBuildSiteHooks<Post>
 
@@ -29,6 +40,10 @@ export { mergeBuildSiteHooks } from '@molecule/api-static-site'
  * - Drafts: `loadPosts()` omits `draft: true` via `readContentDirectory()`, and `buildSite()`
  *   re-filters `post.draft === true` before and after `enrichPosts()`.
  * - Isolated `env`: pass an explicit `env` map instead of mutating `process.env`.
+ * - Annotated summaries & cache: keep persistent `cacheFilePath` (default `.cache/summaries.json`)
+ *   in `createAnnotatedSiteHooks` across online and keyless (`summarizers: []`) builds; keys
+ *   control only `summarizers` (never swap `cache` to `createMemorySummaryCache()` without keys).
+ *   Verify roundtrips via `assertAnnotatedSummaryCacheRoundtrip` (`@molecule/api-static-site/testing`).
  * - Asset ownership: emit `margin-notes.css`, conditional `margin-notes.js`, and manifests via
  *   `extraFiles`; assert emitted artifacts in `validateDist` (`@molecule/api-static-verify`
  *   allows `http://localhost:3000` in prose while rejecting localhost deployment URLs; if a
@@ -66,4 +81,40 @@ export { mergeBuildSiteHooks } from '@molecule/api-static-site'
  * })
  * ```
  */
+{{#feature annotated-summaries}}
+/** Build project-level annotated site hooks with optional cache/provider overrides. */
+export function createProjectSiteHooks(
+  options: Pick<
+    AnnotatedSiteHooksOptions<Post>,
+    'cacheFilePath' | 'env' | 'summarizers' | 'offline'
+  > = {},
+): BuildSiteHooks {
+  return composeSiteHooks(
+    createAnnotatedSiteHooks<Post>({
+      sectionPolicy: { minWords: 10, maxWords: 25, maxCharacters: 160, includeLead: false },
+      failurePolicy: 'throw-on-provider-error',
+      ...options,
+    }),
+    {
+      renderPost: ({ site, post, routes, published }) => {
+        const page = resolveAnnotatedPageRender({ site, post, routes, published })
+        return renderLayout({
+          site,
+          title: post.title,
+          description: post.description,
+          canonicalPath: routes.postPath(post.slug),
+          published,
+          headStyles: page.headStyles,
+          bodyEndExtra: page.bodyEndExtra,
+          body: `<article class="prose"><h1>${escapeHtml(post.title)}</h1>${page.switchesHtml}${page.bodyHtml}</article>`,
+        })
+      },
+    },
+  )
+}
+
+export const siteHooks: BuildSiteHooks = createProjectSiteHooks()
+{{/feature}}
+{{^feature annotated-summaries}}
 export const siteHooks: BuildSiteHooks = defineSiteHooks()
+{{/feature}}

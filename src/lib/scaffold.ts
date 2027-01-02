@@ -4906,6 +4906,21 @@ export async function createStaticNodeProject(
     addWithCore(name)
   }
 
+  const hasAnnotatedSummaries = Boolean(
+    moleculeDeps['@molecule/api-ai-summarization-llm'] ||
+    moleculeDeps['@molecule/api-ai-summarization'],
+  )
+  if (hasAnnotatedSummaries) {
+    for (const companion of [
+      '@molecule/api-ai-summarization-llm',
+      '@molecule/app-margin-notes-html',
+      '@molecule/api-text-provenance',
+    ]) {
+      addWithCore(companion)
+    }
+  }
+  const staticFeatures = new Set<string>(hasAnnotatedSummaries ? ['annotated-summaries'] : [])
+
   const packageJson = {
     name: projectName,
     version: '0.0.1',
@@ -4997,7 +5012,12 @@ export async function createStaticNodeProject(
     'src/dev.ts',
     'src/__tests__/build.test.ts',
   ]) {
-    await writeFile(join(projectPath, rel), await loadTemplate(`static/node/${rel}.tpl`, vars))
+    const raw = await loadTemplateUnsorted(`static/node/${rel}.tpl`, vars)
+    const rendered = sortImportStatements(
+      applyFeatureSections(raw, staticFeatures, `static/node/${rel}.tpl`),
+      rel,
+    )
+    await writeFile(join(projectPath, rel), rendered)
   }
 }
 

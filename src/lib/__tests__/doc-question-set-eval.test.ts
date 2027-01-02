@@ -339,7 +339,8 @@ describe('Wave 26 P1.1: frozen doc question-set eval (>= 95% answered in <= 2 ca
     const { createStdioServer } = await import('../../../mcp/src/server.js')
     const { Client } = await import(join(SDK_ESM, 'client', 'index.js'))
     const { InMemoryTransport } = await import(join(SDK_ESM, 'inMemory.js'))
-    const server = createStdioServer({ mode: 'compact' })
+    // Each of the 24 eval questions is scored independently despite sharing one in-memory server.
+    const server = createStdioServer({ mode: 'compact', trackDelivery: false })
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
     await server.connect(serverTransport)
     const client = new Client({ name: 'doc-eval-test', version: '0.0.0' })

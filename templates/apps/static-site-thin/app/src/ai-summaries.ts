@@ -29,6 +29,7 @@ import {
   createFileSummaryCache,
   provider as summarizer,
   summarizeCached,
+  type SummaryCache,
 } from '@molecule/api-ai-summarization-llm'
 import { bond } from '@molecule/api-bond'
 
@@ -82,11 +83,34 @@ const MAX_WORDS = 25
 /** Where summaries are cached between builds, relative to the app root. */
 const CACHE_FILE = join('.cache', 'summaries.json')
 
+/** Optional cache and retry controls for {@link sectionSummaries}. */
+export interface SectionSummariesOptions {
+  /** Shared persistent cache opened once per build (avoids parallel save races across posts). */
+  cache?: SummaryCache
+  /** Persist fresh cache writes before returning (defaults to true when opening a local cache). */
+  saveCache?: boolean
+  /** Retry delay in milliseconds after a transient section failure (defaults to 1500). */
+  retryDelayMs?: number
+}
+
+/**
+ * Opens the persistent summary cache under `<root>/.cache/summaries.json`.
+ *
+ * Call once per build and pass the returned cache into parallel
+ * {@link sectionSummaries} calls so every post shares one cache lifecycle.
+ *
+ * @param root - The app root directory.
+ * @returns Persistent file-backed {@link SummaryCache}.
+ */
+export function openSummaryCache(root: string): SummaryCache {
+  return createFileSummaryCache(join(root, CACHE_FILE))
+}
+
 let ready = false
 
 /**
  * Bond the AI summarizer: the `ai` chat bond first, then the summarizer that
- * composes it. Bonded once per process, on the first post that needs it.
+ * composes it. Bonded once per process, on the first cache miss with credentials.
  */
 function bondSummarizer(): void {
   if (ready) return
@@ -99,69 +123,116 @@ function bondSummarizer(): void {
  * One sentence about each section of a post, keyed by the section's first block
  * index (`sectionStarts()` in src/post-notes.ts).
  *
- * Sections below `MIN_WORDS` are skipped, and so is any section the model could
- * not summarize — a summary that runs past the cap comes back with
- * `withinCap: false` and is not stored, so the next build tries it again.
+ * Sections below `MIN_WORDS` are skipped. Persistent cache lookup runs first
+ * independently of credentials so warm keyless rebuilds recover cached
+ * summaries without dialing out. Providers are initialized only when
+ * credentials exist and at least one eligible section misses the cache.
+ * A summary that runs past the cap comes back with `withinCap: false` and is
+ * not stored, so the next online build tries it again.
  *
  * @param root - The app root (where `.cache/summaries.json` lives).
  * @param slug - The post's slug, for the log lines.
  * @param sections - Each section: the index of its first block, and its text.
- * @returns The summaries, empty when the AI is unavailable.
+ * @param options - Optional shared cache, save control, and retry delay.
+ * @returns The summaries recovered from cache and/or generated online.
  */
 export async function sectionSummaries(
   root: string,
   slug: string,
   sections: Array<{ index: number; text: string }>,
+  options?: SectionSummariesOptions,
 ): Promise<Record<number, string>> {
   const wanted = sections.filter((section) => worthSummary(section.text))
   if (wanted.length === 0) return {}
-  // No key, no model: the site builds without summaries (the posts and every
-  // page still work). Checked here so a keyless build or test never dials out.
-  if (!process.env.DEEPSEEK_API_KEY) return {}
-  const summaries: Record<number, string> = {}
-  let cache: ReturnType<typeof createFileSummaryCache>
+
+  const ownsCache = options?.cache === undefined
+  const shouldSaveCache = options?.saveCache ?? ownsCache
+  const retryDelayMs = options?.retryDelayMs ?? 1500
+
+  let cache: SummaryCache
   try {
-    bondSummarizer()
-    cache = createFileSummaryCache(join(root, CACHE_FILE))
+    cache = options?.cache ?? openSummaryCache(root)
   } catch (error) {
     // A build without summaries is a working site; a build that fails is not.
-    console.warn(`[summaries] ${slug}: no section summaries this build — ${message(error)}`)
+    console.warn(`[summaries] ${slug}: no section summaries this build: ${message(error)}`)
     return {}
   }
-  // Each section on its own, with one retry: one failed call (a rate limit, a
-  // timeout) used to throw away the WHOLE post's summaries, cached ones
-  // included, and the next deploy published a post with none. Now a failure costs only that section, the cache keeps every
-  // answer that came back, and the build says how many are missing.
-  const missed: number[] = []
+
+  // Always check persistent cache first independently of credentials so warm
+  // keyless and mixed-cache rebuilds reuse cached summaries with zero provider calls.
+  const summaries: Record<number, string> = {}
+  const uncached: Array<{ index: number; text: string }> = []
   for (const section of wanted) {
+    try {
+      const hit = await summarizeCached(
+        { text: section.text, format: 'tldr', maxWords: MAX_WORDS, model: MODEL },
+        { cache, offline: true, strictCap: true },
+      )
+      if (hit.cached && hit.withinCap !== false && hit.summary) {
+        summaries[section.index] = hit.summary
+        continue
+      }
+    } catch (error) {
+      console.warn(
+        `[summaries] ${slug}: offline cache lookup failed at block ${section.index}: ${message(error)}`,
+      )
+    }
+    uncached.push(section)
+  }
+
+  if (uncached.length === 0) return summaries
+
+  // No key, no model: keep every warm cache hit and leave only uncached misses empty.
+  if (!process.env.DEEPSEEK_API_KEY?.trim()) return summaries
+
+  try {
+    bondSummarizer()
+  } catch (error) {
+    console.warn(`[summaries] ${slug}: could not initialize summarizer: ${message(error)}`)
+    return summaries
+  }
+
+  // Each uncached section on its own, with one retry: one failed call (a rate
+  // limit, a timeout) costs only that section, the cache keeps every answer
+  // that came back, and the build reports how many are missing.
+  const missed: number[] = []
+  let wroteFresh = false
+  for (const section of uncached) {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const result = await summarizeCached(
           { text: section.text, format: 'tldr', maxWords: MAX_WORDS, model: MODEL },
-          { cache },
+          { cache, strictCap: true },
         )
-        // Over the cap or unfinished (no full stop, ends on "and"/"the"…): the
-        // summarizer's fallback, not a TL;DR. Leave the section without one; the
-        // next build asks again. Publishing it showed readers a sentence that
-        // stops mid-phrase.
-        if (result.withinCap !== false) summaries[section.index] = result.summary
+        // Over the cap or unfinished: leave the section without one so the
+        // next online build asks again instead of publishing a clipped sentence.
+        if (result.withinCap !== false && result.summary) {
+          summaries[section.index] = result.summary
+          if (!result.cached) wroteFresh = true
+        }
         break
       } catch (error) {
         if (attempt === 1) {
           missed.push(section.index)
           console.warn(
-            `[summaries] ${slug}: section at block ${section.index} has no summary this build — ${message(error)}`,
+            `[summaries] ${slug}: section at block ${section.index} has no summary this build: ${message(error)}`,
           )
-        } else {
-          await new Promise((resolve) => setTimeout(resolve, 1500))
+        } else if (retryDelayMs > 0) {
+          await new Promise((resolve) => setTimeout(resolve, retryDelayMs))
         }
       }
     }
   }
-  cache.save()
+  if (shouldSaveCache && wroteFresh) {
+    try {
+      cache.save()
+    } catch (error) {
+      console.warn(`[summaries] ${slug}: could not save summary cache: ${message(error)}`)
+    }
+  }
   if (missed.length > 0) {
     console.warn(
-      `[summaries] ${slug}: ${missed.length} of ${wanted.length} long sections have NO summary — rebuild before deploying (answers that came back are cached, so a rebuild only asks for these).`,
+      `[summaries] ${slug}: ${missed.length} of ${wanted.length} long sections have NO summary: rebuild before deploying (answers that came back are cached, so a rebuild only asks for these).`,
     )
   }
   return summaries

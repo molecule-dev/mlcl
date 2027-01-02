@@ -6,7 +6,11 @@
  * - Returns `TestApiHandle` (`get`/`post`/`put`/`patch`/`delete`/`request` returning
  *   `TestResponse<T>` `{ status, ok, body, headers, text, setCookies }`):
  *   - `api.client(opts?)` / `api.createClient(opts?)`: fresh actor client with isolated cookie jar.
- *   - `api.signupUser({ email, password, username?, name? }, client?)`: returns `{ response, user, accessToken }`.
+ *   - `api.signupAuthenticatedUser({ email, password, username?, name? }, client?)`: asserts HTTP 201
+ *     and returns guaranteed non-optional `{ response, client, user, accessToken, authHeaders, cookies }`
+ *     (prefer for happy-path tests so assertions read `user.id` directly without `user?.id`).
+ *   - `api.signupUser({ email, password, username?, name? }, client?)`: response-level helper returning
+ *     `{ response, user, accessToken }` for negative or status-code assertions.
  *   - `api.assertLogoutRevokes(tokenOrOpts?)`: proves 200 before -> 2xx logout -> 401 replay.
  *   - `api.restart()`: reboots server + DB pool on same `dbPath` (re-acquire actor clients after).
  *   - `api.resetRateLimits()` / `api.cleanup()` (always call `await api.cleanup()` in `afterEach`).
@@ -40,6 +44,16 @@ export interface TestSignupInput {
 /** Normalized user payload returned by `POST /api/users` (exact alias of shared {@link AuthUser}). */
 export type TestSignedUpUser = AuthUser
 
+/** Guaranteed authenticated actor returned by {@link TestApiHandle.signupAuthenticatedUser}. */
+export interface TestAuthenticatedUser {
+  response: TestResponse<AuthResponse>
+  client: TestHttpClient
+  user: TestSignedUpUser
+  accessToken: string
+  authHeaders: { Authorization: string }
+  cookies: Record<string, string>
+}
+
 /** Optional configuration for {@link startTestApi}. */
 export interface StartTestApiOptions {
   /** Target an explicit database URL (for example PostgreSQL) instead of forcing a temp `SQLITE_PATH`. */
@@ -65,24 +79,16 @@ export interface AssertLogoutRevokesOptions {
  *
  * @example
  * ```ts
- * import type { TestHttpClient } from '@molecule/api-testing'
- * import { startTestApi, type TestApiHandle } from '../test-utils/testServer.js'
- * import type { AuthUser } from '../types/contracts.js'
+ * import { startTestApi } from '../test-utils/testServer.js'
  *
- * async function signupActor(
- *   api: TestApiHandle,
- *   email: string,
- * ): Promise<{ client: TestHttpClient; user: AuthUser; accessToken: string }> {
- *   const client = api.client()
- *   const { response, user, accessToken } = await api.signupUser(
- *     { email, password: 'TestPassword123!' },
- *     client,
- *   )
- *   if (response.status !== 201 || !user || !accessToken) {
- *     throw new Error(`Expected 201 signup for ${email}, got ${response.status}`)
- *   }
- *   return { client, user, accessToken }
- * }
+ * const api = await startTestApi()
+ * const author = await api.signupAuthenticatedUser({
+ *   email: 'author@example.test',
+ *   password: 'TestPassword123!',
+ * })
+ * // `author.user.id` and `author.accessToken` are guaranteed non-optional strings.
+ * console.log(author.user.id, author.authHeaders.Authorization)
+ * await api.cleanup()
  * ```
  */
 export interface TestApiHandle extends TestHttpClient {
@@ -91,6 +97,15 @@ export interface TestApiHandle extends TestHttpClient {
   createClient: TestApp['createClient']
   /** Concise alias for {@link createClient}; returns a fresh actor client bound to the current server generation. */
   client: TestApp['createClient']
+  /**
+   * Sign up a user, assert HTTP 201 and non-empty `user.id` + `accessToken`, and return a
+   * guaranteed non-optional authenticated actor with an isolated cookie-jar client.
+   */
+  signupAuthenticatedUser(
+    input: TestSignupInput,
+    client?: TestHttpClient,
+  ): Promise<TestAuthenticatedUser>
+  /** Response-level signup helper for negative and status-code assertions (does not throw on 4xx). */
   signupUser(
     input: TestSignupInput,
     client?: TestHttpClient,
@@ -570,6 +585,36 @@ export async function startTestApi(options?: StartTestApiOptions): Promise<TestA
     clearCookies: () => activeApp.clearCookies(),
     createClient: createGenerationClient,
     client: createGenerationClient,
+    async signupAuthenticatedUser(input, client) {
+      assertServerOpen()
+      const actorClient = client ?? createGenerationClient()
+      const response = await actorClient.post<AuthResponse>('/api/users', input)
+      const user = response.body?.user ?? response.body?.props
+      const accessToken = response.body?.accessToken
+      if (response.status !== 201) {
+        throw new Error(
+          `signupAuthenticatedUser: expected HTTP 201 for ${input.email}, got ${response.status}: ${response.text}`,
+        )
+      }
+      if (!user || typeof user.id !== 'string' || !user.id) {
+        throw new Error(
+          `signupAuthenticatedUser: HTTP 201 response for ${input.email} omitted user.id`,
+        )
+      }
+      if (typeof accessToken !== 'string' || !accessToken) {
+        throw new Error(
+          `signupAuthenticatedUser: HTTP 201 response for ${input.email} omitted accessToken`,
+        )
+      }
+      return {
+        response,
+        client: actorClient,
+        user,
+        accessToken,
+        authHeaders: { Authorization: `Bearer ${accessToken}` },
+        cookies: actorClient.getCookies(),
+      }
+    },
     async signupUser(input, client = activeApp) {
       assertServerOpen()
       const response = await client.post<AuthResponse>('/api/users', input)
