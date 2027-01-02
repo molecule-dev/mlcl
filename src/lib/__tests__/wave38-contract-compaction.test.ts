@@ -50,6 +50,17 @@ function installFixturePkg(ws: string, pkgName: string, files: Record<string, st
   return pkgDir
 }
 
+function hasWorkspaceBuiltPkgs(checks: ReadonlyArray<readonly [string, string?]>): boolean {
+  return checks.every(([pkgName, rel = 'dist/index.d.ts']) =>
+    fs.existsSync(path.join(WORKSPACE_ROOT, 'node_modules', ...pkgName.split('/'), rel)),
+  )
+}
+
+function readSiblingMoleculeReadme(relPkgDir: string): string | undefined {
+  const readmePath = path.join(WORKSPACE_ROOT, 'molecule', relPkgDir, 'README.md')
+  return fs.existsSync(readmePath) ? fs.readFileSync(readmePath, 'utf8') : undefined
+}
+
 afterEach(() => {
   clearPackageContractCache()
   clearRemoteCaches()
@@ -206,9 +217,86 @@ describe('Wave 38: semantic reference selection, behavioral de-duplication, and 
   })
 
   it('W38-01: keeps real UIClassMapPrimitives, Form, Button, ClassMap, and api-ai-summarization-llm semantic guarantees compact', () => {
+    const useWorkspace = hasWorkspaceBuiltPkgs([
+      ['@molecule/app-ui'],
+      ['@molecule/app-ui-react'],
+      ['@molecule/api-ai'],
+      ['@molecule/api-ai-summarization-llm'],
+    ])
+    let fromDir = WORKSPACE_ROOT
+    if (!useWorkspace) {
+      fromDir = makeWorkspace()
+      installFixturePkg(fromDir, '@molecule/app-ui', {
+        'package.json': JSON.stringify({
+          name: '@molecule/app-ui',
+          version: '1.26.4',
+          exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+        }),
+        'dist/index.d.ts': [
+          "export type DisplayBox = 'block' | 'inline' | 'flex' | 'grid' | 'hidden';",
+          'export type StyleCondition = { from?: "sm" | "md" | "lg"; dark?: boolean };',
+          'export interface UIClassMapPrimitives {',
+          '  display(box: DisplayBox): string;',
+          '  hidden: string;',
+          '  when(condition: StyleCondition): UIClassMapPrimitives;',
+          '}',
+          'export interface UIClassMap extends UIClassMapPrimitives {',
+          '  surface: string;',
+          '  cn(...classes: Array<string | false | null | undefined>): string;',
+          '}',
+          'export interface ElementProps { id?: string; className?: string; }',
+          'export interface BaseProps extends ElementProps { automationId?: string; testId?: string; }',
+          'export interface FormProps extends BaseProps { submitting?: boolean; onFormSubmit?: (data: Record<string, unknown>) => void | Promise<void>; }',
+          'export declare function getClassMap(): UIClassMap;',
+        ].join('\n'),
+      })
+      installFixturePkg(fromDir, '@molecule/app-ui-react', {
+        'package.json': JSON.stringify({
+          name: '@molecule/app-ui-react',
+          version: '4.20.4',
+          exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+        }),
+        'dist/index.d.ts': [
+          "import type { FormProps } from '@molecule/app-ui';",
+          'export interface ReactFormProps extends FormProps { children?: unknown; submitError?: unknown; }',
+          'export declare function Form(props: ReactFormProps): unknown;',
+        ].join('\n'),
+      })
+      installFixturePkg(fromDir, '@molecule/api-ai', {
+        'package.json': JSON.stringify({
+          name: '@molecule/api-ai',
+          version: '1.14.0',
+          exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+        }),
+        'dist/index.d.ts': [
+          'export interface ChatMessage { role: "system" | "user" | "assistant"; content: string; }',
+          'export interface ChatParams { messages: ChatMessage[]; model?: string; temperature?: number; }',
+          'export type ChatEvent = { type: "delta"; text: string } | { type: "done" };',
+          'export interface AIProvider {',
+          '  readonly name: string;',
+          '  complete(params: ChatParams): Promise<{ text: string }>;',
+          '  stream(params: ChatParams): AsyncIterable<ChatEvent>;',
+          '}',
+        ].join('\n'),
+      })
+      installFixturePkg(fromDir, '@molecule/api-ai-summarization-llm', {
+        'package.json': JSON.stringify({
+          name: '@molecule/api-ai-summarization-llm',
+          version: '1.9.0',
+          exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+        }),
+        'dist/index.d.ts': [
+          "import type { AIProvider } from '@molecule/api-ai';",
+          'export interface PublishedSummaryOptions { aiProvider?: AIProvider; cacheFile?: string; offline?: boolean; }',
+          'export interface PublishedSummaryResult { text: string; cached: boolean; }',
+          'export declare function createPublishedSummaries(options?: PublishedSummaryOptions): Promise<PublishedSummaryResult>;',
+        ].join('\n'),
+      })
+    }
+
     const uiPrimContract = resolvePackageContract(
       { name: '@molecule/app-ui', symbols: ['UIClassMapPrimitives'] },
-      { fromDir: WORKSPACE_ROOT },
+      { fromDir },
     )
     const uiPrimRendered = renderPackageContract(uiPrimContract)
     expect(uiPrimRendered).toContain('interface UIClassMapPrimitives')
@@ -218,7 +306,7 @@ describe('Wave 38: semantic reference selection, behavioral de-duplication, and 
 
     const uiPrimTypes = resolvePackageTypesView(
       { name: '@molecule/app-ui', symbols: ['UIClassMapPrimitives'] },
-      { fromDir: WORKSPACE_ROOT },
+      { fromDir },
     )
     expect(uiPrimTypes.doc).toContain('export interface UIClassMapPrimitives')
     expect(uiPrimTypes.doc).toContain('export type DisplayBox =')
@@ -226,7 +314,7 @@ describe('Wave 38: semantic reference selection, behavioral de-duplication, and 
 
     const classMapContract = resolvePackageContract(
       { name: '@molecule/app-ui', symbols: ['ClassMap'], members: ['display', 'hidden', 'when'] },
-      { fromDir: WORKSPACE_ROOT },
+      { fromDir },
     )
     const classMapRendered = renderPackageContract(classMapContract)
     expect(classMapRendered).toContain('UIClassMap')
@@ -235,7 +323,7 @@ describe('Wave 38: semantic reference selection, behavioral de-duplication, and 
 
     const formContract = resolvePackageContract(
       { name: '@molecule/app-ui-react', symbols: ['Form'] },
-      { fromDir: WORKSPACE_ROOT },
+      { fromDir },
     )
     const formRefNames = formContract.referencedTypes.map((r) => r.name)
     expect(formRefNames).toEqual(
@@ -244,7 +332,7 @@ describe('Wave 38: semantic reference selection, behavioral de-duplication, and 
 
     const llmContract = resolvePackageContract(
       { name: '@molecule/api-ai-summarization-llm' },
-      { fromDir: WORKSPACE_ROOT },
+      { fromDir },
     )
     const llmRendered = renderPackageContract(llmContract)
     expect(llmRendered).toContain('import type { AIProvider } from "@molecule/api-ai";')
@@ -760,13 +848,49 @@ describe('Wave 38: semantic reference selection, behavioral de-duplication, and 
   })
 
   it('W38-04: shared references always import from the resolved owner package, never an earlier consuming package', () => {
+    const useWorkspace = hasWorkspaceBuiltPkgs([
+      ['@molecule/app-ui'],
+      ['@molecule/app-ui-react'],
+      ['@molecule/app-ui-solid'],
+    ])
+    let fromDir = WORKSPACE_ROOT
+    if (!useWorkspace) {
+      fromDir = makeWorkspace()
+      installFixturePkg(fromDir, '@molecule/app-ui', {
+        'package.json': JSON.stringify({
+          name: '@molecule/app-ui',
+          version: '1.26.4',
+          exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+        }),
+        'dist/index.d.ts': [
+          'export interface OverlayTarget { id?: string; portalRoot?: unknown; }',
+          'export interface ModalProps { open: boolean; onClose: () => void; target?: OverlayTarget; }',
+          'export interface TooltipProps { content: string; placement?: "top" | "bottom" | "left" | "right"; target?: OverlayTarget; }',
+        ].join('\n'),
+      })
+      for (const pkg of ['@molecule/app-ui-react', '@molecule/app-ui-solid']) {
+        installFixturePkg(fromDir, pkg, {
+          'package.json': JSON.stringify({
+            name: pkg,
+            version: '1.0.0',
+            exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+          }),
+          'dist/index.d.ts': [
+            "import type { ModalProps, OverlayTarget, TooltipProps } from '@molecule/app-ui';",
+            'export declare function Modal(props: ModalProps & { target?: OverlayTarget }): unknown;',
+            'export declare function Tooltip(props: TooltipProps): unknown;',
+          ].join('\n'),
+        })
+      }
+    }
+
     const reactModal = resolvePackageContract(
       { name: '@molecule/app-ui-react', symbols: ['Modal'] },
-      { fromDir: WORKSPACE_ROOT },
+      { fromDir },
     )
     const solidModal = resolvePackageContract(
       { name: '@molecule/app-ui-solid', symbols: ['Modal'] },
-      { fromDir: WORKSPACE_ROOT },
+      { fromDir },
     )
     const modalBatch = renderPackageContractsBatch([reactModal, solidModal])
     const [reactPart, solidPart] = modalBatch.split('\n\n===\n\n')
@@ -781,11 +905,11 @@ describe('Wave 38: semantic reference selection, behavioral de-duplication, and 
     const ledger = new BatchDeclarationLedger()
     resolvePackageTypesView(
       { name: '@molecule/app-ui-react', symbols: ['Tooltip'] },
-      { fromDir: WORKSPACE_ROOT, batchLedger: ledger },
+      { fromDir, batchLedger: ledger },
     )
     const solidTooltipTypes = resolvePackageTypesView(
       { name: '@molecule/app-ui-solid', symbols: ['Tooltip'] },
-      { fromDir: WORKSPACE_ROOT, batchLedger: ledger },
+      { fromDir, batchLedger: ledger },
     )
     expect(solidTooltipTypes.doc).toMatch(
       /import type \{[^}]*\bTooltipProps\b[^}]*\} from "@molecule\/app-ui"; \/\/ shared above/,
@@ -873,6 +997,129 @@ describe('Wave 38: semantic reference selection, behavioral de-duplication, and 
   })
 
   it('W38-05: enforces installed-renderer bare-contract byte ceilings and zero comment bloat on all 5 targeted packages', () => {
+    const useWorkspace = hasWorkspaceBuiltPkgs([
+      ['@molecule/app-margin-notes-html', 'dist/index.d.ts'],
+      ['@molecule/app-margin-notes-html', 'dist/testing.d.ts'],
+      ['@molecule/api-text-provenance', 'dist/index.d.ts'],
+      ['@molecule/api-ai', 'dist/index.d.ts'],
+      ['@molecule/api-ai-summarization-llm', 'dist/index.d.ts'],
+      ['@molecule/api-static-site', 'dist/annotated.d.ts'],
+    ])
+    let fromDir = WORKSPACE_ROOT
+    if (!useWorkspace) {
+      fromDir = makeWorkspace()
+      installFixturePkg(fromDir, '@molecule/api-ai', {
+        'package.json': JSON.stringify({
+          name: '@molecule/api-ai',
+          version: '1.14.0',
+          exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+        }),
+        'dist/index.d.ts': [
+          'export interface ChatMessage { role: "system" | "user" | "assistant"; content: string; }',
+          'export interface ChatParams { messages: ChatMessage[]; model?: string; }',
+          'export type ChatEvent = { type: "delta"; text: string } | { type: "done" };',
+          'export interface AIProvider {',
+          '  readonly name: string;',
+          '  complete(params: ChatParams): Promise<{ text: string }>;',
+          '  stream(params: ChatParams): AsyncIterable<ChatEvent>;',
+          '}',
+        ].join('\n'),
+      })
+      const mnReadme = readSiblingMoleculeReadme('packages/app/features/margin-notes-html')
+      installFixturePkg(fromDir, '@molecule/app-margin-notes-html', {
+        'package.json': JSON.stringify({
+          name: '@molecule/app-margin-notes-html',
+          version: '1.10.0',
+          exports: {
+            '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+            './testing': { types: './dist/testing.d.ts', import: './dist/testing.js' },
+          },
+        }),
+        ...(mnReadme ? { 'README.md': mnReadme } : {}),
+        'dist/index.d.ts': [
+          '/**',
+          ' * Margin notes HTML renderer.',
+          ' * @remarks',
+          ' * ### Behavioral Guarantees',
+          ' * - **DOM & CSS tokens:** emits `data-mn-where` attributes and `--mn-measure` layout variable.',
+          ' */',
+          'export interface MarginNoteInput {',
+          '  /** Internal JSDoc that must be stripped from contract TS blocks. */',
+          '  id: string;',
+          '  html: string;',
+          '}',
+          'export declare function renderMarginNotes(input: { blocks: unknown[]; notes: MarginNoteInput[] }): string;',
+        ].join('\n'),
+        'dist/testing.d.ts': [
+          'export interface MarginNotesPageCheckOptions {',
+          '  /** Internal JSDoc that must be stripped from contract TS blocks. */',
+          '  url: string;',
+          '}',
+          'export declare function verifyMarginNotesDesktopPage(page: unknown, opts?: MarginNotesPageCheckOptions): Promise<void>;',
+          'export declare function verifyMarginNotesPlainPage(page: unknown, opts?: MarginNotesPageCheckOptions): Promise<void>;',
+          'export declare function verifyMarginNotesPhonePage(page: unknown, opts?: MarginNotesPageCheckOptions): Promise<void>;',
+        ].join('\n'),
+      })
+      const provReadme = readSiblingMoleculeReadme('packages/api/core/text-provenance')
+      installFixturePkg(fromDir, '@molecule/api-text-provenance', {
+        'package.json': JSON.stringify({
+          name: '@molecule/api-text-provenance',
+          version: '1.2.1',
+          exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+        }),
+        ...(provReadme ? { 'README.md': provReadme } : {}),
+        'dist/index.d.ts': [
+          'export interface ProvenanceOptions {',
+          '  /** Verbose inline JSDoc that must not leak into TS fence. */',
+          '  minOverlap?: number;',
+          '}',
+          'export declare function createPublishedProvenance(opts?: ProvenanceOptions): unknown;',
+          'export declare function createAttributionProjection(opts?: ProvenanceOptions): unknown;',
+        ].join('\n'),
+      })
+      const llmReadme = readSiblingMoleculeReadme('packages/api/bonds/ai-summarization/llm')
+      installFixturePkg(fromDir, '@molecule/api-ai-summarization-llm', {
+        'package.json': JSON.stringify({
+          name: '@molecule/api-ai-summarization-llm',
+          version: '1.9.0',
+          exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+        }),
+        ...(llmReadme ? { 'README.md': llmReadme } : {}),
+        'dist/index.d.ts': [
+          "import type { AIProvider } from '@molecule/api-ai';",
+          'export interface PublishedSummariesOptions {',
+          '  /** Verbose inline JSDoc that must not leak into TS fence. */',
+          '  aiProvider?: AIProvider;',
+          '  cacheFile?: string;',
+          '}',
+          'export declare function createPublishedSummaries(opts?: PublishedSummariesOptions): Promise<unknown>;',
+        ].join('\n'),
+      })
+      const ssgReadme = readSiblingMoleculeReadme('packages/api/utilities/static-site')
+      installFixturePkg(fromDir, '@molecule/api-static-site', {
+        'package.json': JSON.stringify({
+          name: '@molecule/api-static-site',
+          version: '1.3.0',
+          exports: {
+            '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+            './annotated': { types: './dist/annotated.d.ts', import: './dist/annotated.js' },
+          },
+        }),
+        ...(ssgReadme ? { 'README.md': ssgReadme } : {}),
+        'dist/index.d.ts': 'export declare function buildSite(): Promise<void>;\n',
+        'dist/annotated.d.ts': [
+          'export type AnnotatedFailurePolicy = "throw" | "warn" | "skip";',
+          'export interface AnnotatedSiteHooksOptions {',
+          '  /** Verbose inline JSDoc that must not leak into TS fence. */',
+          '  failurePolicy?: AnnotatedFailurePolicy;',
+          '}',
+          'export declare function createAnnotatedSiteHooks(opts?: AnnotatedSiteHooksOptions): unknown;',
+          'export declare function resolveAnnotatedPageRender(opts?: AnnotatedSiteHooksOptions): unknown;',
+          'export declare function prepareAnnotatedDocument(opts?: AnnotatedSiteHooksOptions): unknown;',
+        ].join('\n'),
+      })
+    }
+
     const targets: Array<{
       name: string
       subpath?: string
@@ -926,7 +1173,7 @@ describe('Wave 38: semantic reference selection, behavioral de-duplication, and 
     for (const target of targets) {
       const contract = resolvePackageContract(
         { name: target.name, ...(target.subpath ? { subpath: target.subpath } : {}) },
-        { fromDir: WORKSPACE_ROOT },
+        { fromDir },
       )
       expect(contract.source, contract.importPath).toBe('installed')
       const rendered = renderPackageContract(contract)
@@ -948,10 +1195,47 @@ describe('Wave 38: semantic reference selection, behavioral de-duplication, and 
   })
 
   it('W38-12: recognizes ### Behavioral Guarantees headings and preserves app-ui-react DOM attribute mapping and PageHeader heading behavior', () => {
+    const useWorkspace = hasWorkspaceBuiltPkgs([['@molecule/app-ui-react']])
+    let fromDir = WORKSPACE_ROOT
+    if (!useWorkspace) {
+      fromDir = makeWorkspace()
+      const readme =
+        readSiblingMoleculeReadme('packages/app/frameworks/react-ui') ??
+        [
+          '# @molecule/app-ui-react',
+          '',
+          '> **Auto-generated, AI-first package reference** for molecule.dev.',
+          '',
+          '### Behavioral Guarantees',
+          '',
+          '- **DOM attributes (`Card`, `Button`, `Input`):** `Card`, `Button` and `Input` forward `automationId` as `data-mol-id`, `testId` as `data-testid`, and `id` as the DOM id (`Input` places these on the native input).',
+          '- **`PageHeader` heading:** `PageHeader` `title` renders an `h1`; custom children without a title suppress the default heading (avoid adding a duplicate `<h1>`).',
+        ].join('\n')
+      installFixturePkg(fromDir, '@molecule/app-ui-react', {
+        'package.json': JSON.stringify({
+          name: '@molecule/app-ui-react',
+          version: '4.20.4',
+          exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+        }),
+        'README.md': readme,
+        'dist/index.d.ts': [
+          'export interface BaseProps { id?: string; automationId?: string; testId?: string; className?: string; }',
+          'export interface CardProps extends BaseProps { children?: unknown; }',
+          'export interface ButtonProps extends BaseProps { type?: "button" | "submit" | "reset"; children?: unknown; }',
+          'export interface InputProps extends BaseProps { value?: string; label?: string; }',
+          'export interface PageHeaderProps extends BaseProps { title?: string; description?: string; children?: unknown; }',
+          'export declare function Card(props: CardProps): unknown;',
+          'export declare function Button(props: ButtonProps): unknown;',
+          'export declare function Input(props: InputProps): unknown;',
+          'export declare function PageHeader(props: PageHeaderProps): unknown;',
+        ].join('\n'),
+      })
+    }
+
     for (const sym of ['Card', 'Button', 'Input']) {
       const contract = resolvePackageContract(
         { name: '@molecule/app-ui-react', symbols: [sym] },
-        { fromDir: WORKSPACE_ROOT },
+        { fromDir },
       )
       const rendered = renderPackageContract(contract)
       expect(rendered, `contract ${sym} automationId mapping`).toContain(
@@ -962,7 +1246,7 @@ describe('Wave 38: semantic reference selection, behavioral de-duplication, and 
 
       const typesView = resolvePackageTypesView(
         { name: '@molecule/app-ui-react', symbols: [sym] },
-        { fromDir: WORKSPACE_ROOT },
+        { fromDir },
       )
       expect(typesView.doc, `types ${sym} automationId mapping`).toContain(
         'automationId as data-mol-id',
@@ -971,7 +1255,7 @@ describe('Wave 38: semantic reference selection, behavioral de-duplication, and 
 
     const pageHeaderContract = resolvePackageContract(
       { name: '@molecule/app-ui-react', symbols: ['PageHeader'] },
-      { fromDir: WORKSPACE_ROOT },
+      { fromDir },
     )
     const pageHeaderRendered = renderPackageContract(pageHeaderContract)
     expect(pageHeaderRendered).toContain('PageHeader title renders an h1')
@@ -979,93 +1263,93 @@ describe('Wave 38: semantic reference selection, behavioral de-duplication, and 
 
     const pageHeaderTypes = resolvePackageTypesView(
       { name: '@molecule/app-ui-react', symbols: ['PageHeader'] },
-      { fromDir: WORKSPACE_ROOT },
+      { fromDir },
     )
     expect(pageHeaderTypes.doc).toContain('PageHeader title renders an h1')
   })
 
   it('W39-03: eliminates the 12,000-char cliff so an 11,500-char annotated contract retains ALL authored behavioral guarantees and companion wiring, and discloses omitted topics cleanly under tight budgets', () => {
-    const hasStaticSite = fs.existsSync(
-      path.join(WORKSPACE_ROOT, 'node_modules', '@molecule', 'api-static-site', 'package.json'),
-    )
-    if (!hasStaticSite) return
+    const hasStaticSite = hasWorkspaceBuiltPkgs([
+      ['@molecule/api-static-site', 'dist/annotated.d.ts'],
+    ])
+    if (hasStaticSite) {
+      const annotated = resolvePackageContract(
+        { name: '@molecule/api-static-site', subpath: './annotated' },
+        { fromDir: WORKSPACE_ROOT },
+      )
+      const rendered11500 = renderPackageContract(annotated, { maxChars: 11_500, toolStyle: 'mcp' })
+      expect(rendered11500.length).toBeLessThanOrEqual(11_500)
+      expect(rendered11500).not.toContain('\u2014')
+      // Companion wiring survives completely.
+      expect(rendered11500).toContain('@molecule/api-ai-summarization-llm')
+      expect(rendered11500).toContain('@molecule/app-margin-notes-html')
+      expect(rendered11500).toContain('@molecule/api-agent-transcript-autodetect')
+      expect(rendered11500).toContain('@molecule/app-markdown-marked')
+      expect(rendered11500).toContain('@molecule/api-text-provenance')
+      // ALL authored behavioral guarantees survive completely at 11,500 chars (no 12,000-char cliff!).
+      const authoredNotes = (annotated.behaviorNotes ?? []).slice(
+        0,
+        annotated.authoredBehaviorCount ?? 0,
+      )
+      expect(authoredNotes.length).toBeGreaterThanOrEqual(4)
+      for (const note of authoredNotes) {
+        const headingPrefix = note.slice(0, Math.min(28, note.indexOf(':') + 1 || 28))
+        expect(rendered11500, `authored guarantee ${headingPrefix}`).toContain(headingPrefix)
+      }
+      expect(rendered11500).toContain('Assets & links:')
+      expect(rendered11500).toMatch(/heading IDs/i)
+      expect(rendered11500).toMatch(/defaults H2|headingLevel:\s*2/i)
+      expect(rendered11500).toMatch(/transcript/i)
 
-    const annotated = resolvePackageContract(
-      { name: '@molecule/api-static-site', subpath: './annotated' },
-      { fromDir: WORKSPACE_ROOT },
-    )
-    const rendered11500 = renderPackageContract(annotated, { maxChars: 11_500, toolStyle: 'mcp' })
-    expect(rendered11500.length).toBeLessThanOrEqual(11_500)
-    expect(rendered11500).not.toContain('\u2014')
-    // Companion wiring survives completely.
-    expect(rendered11500).toContain('@molecule/api-ai-summarization-llm')
-    expect(rendered11500).toContain('@molecule/app-margin-notes-html')
-    expect(rendered11500).toContain('@molecule/api-agent-transcript-autodetect')
-    expect(rendered11500).toContain('@molecule/app-markdown-marked')
-    expect(rendered11500).toContain('@molecule/api-text-provenance')
-    // ALL authored behavioral guarantees survive completely at 11,500 chars (no 12,000-char cliff!).
-    const authoredNotes = (annotated.behaviorNotes ?? []).slice(
-      0,
-      annotated.authoredBehaviorCount ?? 0,
-    )
-    expect(authoredNotes.length).toBeGreaterThanOrEqual(4)
-    for (const note of authoredNotes) {
-      const headingPrefix = note.slice(0, Math.min(28, note.indexOf(':') + 1 || 28))
-      expect(rendered11500, `authored guarantee ${headingPrefix}`).toContain(headingPrefix)
+      // Under a tight explicit caller budget (1,100 chars) where not everything can fit,
+      // omitted companions and omitted guarantee topic names are explicitly disclosed AND
+      // a precise actionable continuation naming exact tool parameters is reserved BEFORE
+      // optional references.
+      const hooksContract = resolvePackageContract(
+        {
+          name: '@molecule/api-static-site',
+          subpath: './annotated',
+          symbols: ['createAnnotatedSiteHooks'],
+        },
+        { fromDir: WORKSPACE_ROOT },
+      )
+      const renderedTight = renderPackageContract(hooksContract, {
+        maxChars: 1_100,
+        toolStyle: 'mcp',
+      })
+      expect(renderedTight.length).toBeLessThanOrEqual(1_100)
+      expect(renderedTight).toContain('createAnnotatedSiteHooks')
+      expect(renderedTight).toContain('Omitted (budget):')
+      expect(renderedTight).toContain('guarantees:')
+      expect(renderedTight).toContain(
+        'read_package_doc({ name: "@molecule/api-static-site", subpath: "./annotated", symbols: ["createAnnotatedSiteHooks"] })',
+      )
+      expect(renderedTight).toContain('max_chars')
+      expect(renderedTight).not.toContain('\u2014')
+
+      const renderedBareTightMcp = renderPackageContract(annotated, {
+        maxChars: 1_100,
+        toolStyle: 'mcp',
+      })
+      expect(renderedBareTightMcp.length).toBeLessThanOrEqual(1_100)
+      expect(renderedBareTightMcp).toContain('Omitted (budget):')
+      expect(renderedBareTightMcp).toContain(
+        'read_package_doc({ name: "@molecule/api-static-site", subpath: "./annotated" })',
+      )
+      expect(renderedBareTightMcp).toContain('max_chars')
+      expect(renderedBareTightMcp).not.toContain('\u2014')
+
+      const renderedBareTightCli = renderPackageContract(annotated, {
+        maxChars: 1_100,
+        toolStyle: 'cli',
+      })
+      expect(renderedBareTightCli.length).toBeLessThanOrEqual(1_100)
+      expect(renderedBareTightCli).toContain(
+        'mlcl docs @molecule/api-static-site/annotated --view contract',
+      )
+      expect(renderedBareTightCli).toContain('max_chars')
+      expect(renderedBareTightCli).not.toContain('\u2014')
     }
-    expect(rendered11500).toContain('Assets & links:')
-    expect(rendered11500).toMatch(/heading IDs/i)
-    expect(rendered11500).toMatch(/defaults H2|headingLevel:\s*2/i)
-    expect(rendered11500).toMatch(/transcript/i)
-
-    // Under a tight explicit caller budget (1,100 chars) where not everything can fit,
-    // omitted companions and omitted guarantee topic names are explicitly disclosed AND
-    // a precise actionable continuation naming exact tool parameters is reserved BEFORE
-    // optional references.
-    const hooksContract = resolvePackageContract(
-      {
-        name: '@molecule/api-static-site',
-        subpath: './annotated',
-        symbols: ['createAnnotatedSiteHooks'],
-      },
-      { fromDir: WORKSPACE_ROOT },
-    )
-    const renderedTight = renderPackageContract(hooksContract, {
-      maxChars: 1_100,
-      toolStyle: 'mcp',
-    })
-    expect(renderedTight.length).toBeLessThanOrEqual(1_100)
-    expect(renderedTight).toContain('createAnnotatedSiteHooks')
-    expect(renderedTight).toContain('Omitted (budget):')
-    expect(renderedTight).toContain('guarantees:')
-    expect(renderedTight).toContain(
-      'read_package_doc({ name: "@molecule/api-static-site", subpath: "./annotated", symbols: ["createAnnotatedSiteHooks"] })',
-    )
-    expect(renderedTight).toContain('max_chars')
-    expect(renderedTight).not.toContain('\u2014')
-
-    const renderedBareTightMcp = renderPackageContract(annotated, {
-      maxChars: 1_100,
-      toolStyle: 'mcp',
-    })
-    expect(renderedBareTightMcp.length).toBeLessThanOrEqual(1_100)
-    expect(renderedBareTightMcp).toContain('Omitted (budget):')
-    expect(renderedBareTightMcp).toContain(
-      'read_package_doc({ name: "@molecule/api-static-site", subpath: "./annotated" })',
-    )
-    expect(renderedBareTightMcp).toContain('max_chars')
-    expect(renderedBareTightMcp).not.toContain('\u2014')
-
-    const renderedBareTightCli = renderPackageContract(annotated, {
-      maxChars: 1_100,
-      toolStyle: 'cli',
-    })
-    expect(renderedBareTightCli.length).toBeLessThanOrEqual(1_100)
-    expect(renderedBareTightCli).toContain(
-      'mlcl docs @molecule/api-static-site/annotated --view contract',
-    )
-    expect(renderedBareTightCli).toContain('max_chars')
-    expect(renderedBareTightCli).not.toContain('\u2014')
 
     // Synthetic annotated-shape package verifies the renderer always preserves all three concise
     // authored facts at 11,500 chars and reserves actionable continuation at 1,100 chars.

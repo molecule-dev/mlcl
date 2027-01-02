@@ -25,6 +25,7 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -37,13 +38,78 @@ import { readDeclaredPackages } from '../capability-map.js'
 import { runStaticQualityChecks } from '../check-quality.js'
 import { getRawRegistry } from '../registry.js'
 
+const require = createRequire(import.meta.url)
 const MLCL_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const WORKSPACE_ROOT = join(MLCL_ROOT, '..')
 const WORKSPACE_NODE_MODULES = join(WORKSPACE_ROOT, 'node_modules')
 const MLCL_BIN = join(MLCL_ROOT, 'bin', 'run.js')
 const REGISTRY_PATH = join(MLCL_ROOT, 'registry.json')
-const TSC_BIN = join(WORKSPACE_NODE_MODULES, '.bin', 'tsc')
-const VITEST_BIN = join(WORKSPACE_NODE_MODULES, '.bin', 'vitest')
+const FALLBACK_NODE_MODULES = dirname(dirname(require.resolve('typescript/package.json')))
+
+function hasWorkspacePackages(packages: readonly string[]): boolean {
+  if (process.env.MLCL_TEST_NO_WORKSPACE_SYMLINK === '1') return false
+  if (!existsSync(join(WORKSPACE_NODE_MODULES, '.bin', 'tsc'))) return false
+  if (!existsSync(join(WORKSPACE_NODE_MODULES, '.bin', 'vitest'))) return false
+  if (!existsSync(join(WORKSPACE_NODE_MODULES, '@types', 'express', 'package.json'))) return false
+  return packages.every((pkg) =>
+    existsSync(join(WORKSPACE_NODE_MODULES, ...pkg.split('/'), 'package.json')),
+  )
+}
+
+async function scaffoldAndInstallProject(opts: {
+  root: string
+  type: 'full-stack' | 'api'
+  framework?: 'react'
+  packages: readonly string[]
+}): Promise<{ createOut: string; tscBin: string; vitestBin: string }> {
+  const useWorkspaceSymlink = hasWorkspacePackages(opts.packages)
+  const createArgs = [
+    MLCL_BIN,
+    'create',
+    opts.root,
+    '--type',
+    opts.type,
+    ...(opts.framework ? ['--framework', opts.framework] : []),
+    '--packages',
+    opts.packages.join(','),
+    '--no-interactive',
+    ...(useWorkspaceSymlink ? ['--skip-install'] : ['--no-verify']),
+    ...(opts.type === 'full-stack' ? ['--no-e2e'] : []),
+    '--json',
+  ]
+  const createOut = runBin(process.execPath, createArgs, MLCL_ROOT)
+  if (useWorkspaceSymlink) {
+    await symlink(WORKSPACE_NODE_MODULES, join(opts.root, 'node_modules'), 'dir')
+    if (opts.type === 'full-stack') {
+      runBin(
+        process.execPath,
+        [MLCL_BIN, 'inject', '--force', '-p', join(opts.root, 'api')],
+        MLCL_ROOT,
+      )
+      runBin(
+        process.execPath,
+        [MLCL_BIN, 'inject', '--force', '-p', join(opts.root, 'app')],
+        MLCL_ROOT,
+      )
+    } else {
+      runBin(process.execPath, [MLCL_BIN, 'inject', '--force', '-p', opts.root], MLCL_ROOT)
+    }
+    return {
+      createOut,
+      tscBin: join(WORKSPACE_NODE_MODULES, '.bin', 'tsc'),
+      vitestBin: join(WORKSPACE_NODE_MODULES, '.bin', 'vitest'),
+    }
+  }
+  const projectTsc = join(opts.root, 'node_modules', '.bin', 'tsc')
+  const projectVitest = join(opts.root, 'node_modules', '.bin', 'vitest')
+  return {
+    createOut,
+    tscBin: existsSync(projectTsc) ? projectTsc : join(FALLBACK_NODE_MODULES, '.bin', 'tsc'),
+    vitestBin: existsSync(projectVitest)
+      ? projectVitest
+      : join(FALLBACK_NODE_MODULES, '.bin', 'vitest'),
+  }
+}
 
 const tempDirs: string[] = []
 
@@ -106,30 +172,14 @@ describe('application-owned extension points consumer proof (W37-03)', () => {
       '@molecule/app-shell-layout-react',
     ]
 
-    // 1. Scaffold with real `mlcl create --skip-install`, symlink local workspace node_modules,
-    //    then run real `mlcl inject` on api/ and app/.
-    const createOut = runBin(
-      process.execPath,
-      [
-        MLCL_BIN,
-        'create',
-        root,
-        '--type',
-        'full-stack',
-        '--framework',
-        'react',
-        '--packages',
-        packages.join(','),
-        '--no-interactive',
-        '--skip-install',
-        '--no-e2e',
-        '--json',
-      ],
-      MLCL_ROOT,
-    )
-    await symlink(WORKSPACE_NODE_MODULES, join(root, 'node_modules'), 'dir')
-    runBin(process.execPath, [MLCL_BIN, 'inject', '--force', '-p', join(root, 'api')], MLCL_ROOT)
-    runBin(process.execPath, [MLCL_BIN, 'inject', '--force', '-p', join(root, 'app')], MLCL_ROOT)
+    // 1. Scaffold and inject: fast-path via workspace node_modules symlink in the polyrepo
+    //    checkout, or real `mlcl create --no-verify` install + inject in isolated CI checkouts.
+    const { createOut, tscBin, vitestBin } = await scaffoldAndInstallProject({
+      root,
+      type: 'full-stack',
+      framework: 'react',
+      packages,
+    })
 
     // 2. Verify post-injection scaffold contract advertises digest, extensionPoints, runtimePlan,
     //    and complete test harness shapes without omitting any extension point.
@@ -676,17 +726,17 @@ describe('application-owned extension points consumer proof (W37-03)', () => {
     expect(afterHashes).toEqual(beforeHashesAfterClientSync)
 
     // 7. Real `tsc --noEmit` on BOTH api/ and app/.
-    runBin(TSC_BIN, ['--noEmit', '-p', join(root, 'api', 'tsconfig.json')], join(root, 'api'))
-    runBin(TSC_BIN, ['--noEmit', '-p', join(root, 'app', 'tsconfig.json')], join(root, 'app'))
+    runBin(tscBin, ['--noEmit', '-p', join(root, 'api', 'tsconfig.json')], join(root, 'api'))
+    runBin(tscBin, ['--noEmit', '-p', join(root, 'app', 'tsconfig.json')], join(root, 'app'))
 
     // 8. Real Vitest execution on new HTTP test, new rendered-route test, and shipped Header test.
     runBin(
-      VITEST_BIN,
+      vitestBin,
       ['run', '--maxWorkers=1', 'src/__tests__/editorial.test.ts'],
       join(root, 'api'),
     )
     runBin(
-      VITEST_BIN,
+      vitestBin,
       [
         'run',
         '--maxWorkers=1',
@@ -701,7 +751,7 @@ describe('application-owned extension points consumer proof (W37-03)', () => {
     expect(apiQuality.errors).toEqual([])
     const appQuality = runStaticQualityChecks(root, join(root, 'app'))
     expect(appQuality.errors).toEqual([])
-  }, 180_000)
+  }, 240_000)
 
   it('non-blog control: builds an unrelated task-tracker app and standalone API exclusively through the same extension points', async () => {
     const scratch = await mkdtemp(join(tmpdir(), 'mlcl-ext-proof-control-'))
@@ -721,28 +771,12 @@ describe('application-owned extension points consumer proof (W37-03)', () => {
       '@molecule/app-shell-layout-react',
     ]
 
-    const createOut = runBin(
-      process.execPath,
-      [
-        MLCL_BIN,
-        'create',
-        root,
-        '--type',
-        'full-stack',
-        '--framework',
-        'react',
-        '--packages',
-        packages.join(','),
-        '--no-interactive',
-        '--skip-install',
-        '--no-e2e',
-        '--json',
-      ],
-      MLCL_ROOT,
-    )
-    await symlink(WORKSPACE_NODE_MODULES, join(root, 'node_modules'), 'dir')
-    runBin(process.execPath, [MLCL_BIN, 'inject', '--force', '-p', join(root, 'api')], MLCL_ROOT)
-    runBin(process.execPath, [MLCL_BIN, 'inject', '--force', '-p', join(root, 'app')], MLCL_ROOT)
+    const { createOut, tscBin, vitestBin } = await scaffoldAndInstallProject({
+      root,
+      type: 'full-stack',
+      framework: 'react',
+      packages,
+    })
 
     const compacted = JSON.parse(compactScaffoldResult(createOut, REGISTRY_PATH)) as {
       contractDigest?: string
@@ -839,35 +873,22 @@ describe('application-owned extension points consumer proof (W37-03)', () => {
 
     expect(snapshotHashes(root, frameworkFiles)).toEqual(beforeHashes)
 
-    runBin(TSC_BIN, ['--noEmit', '-p', join(root, 'api', 'tsconfig.json')], join(root, 'api'))
-    runBin(TSC_BIN, ['--noEmit', '-p', join(root, 'app', 'tsconfig.json')], join(root, 'app'))
-    runBin(VITEST_BIN, ['run', '--maxWorkers=1', 'src/__tests__/tasks.test.ts'], join(root, 'api'))
+    runBin(tscBin, ['--noEmit', '-p', join(root, 'api', 'tsconfig.json')], join(root, 'api'))
+    runBin(tscBin, ['--noEmit', '-p', join(root, 'app', 'tsconfig.json')], join(root, 'app'))
+    runBin(vitestBin, ['run', '--maxWorkers=1', 'src/__tests__/tasks.test.ts'], join(root, 'api'))
     runBin(
-      VITEST_BIN,
+      vitestBin,
       ['run', '--maxWorkers=1', 'src/components/Header.test.tsx'],
       join(root, 'app'),
     )
 
     // Standalone API control: same resource-options.ts + devSeed.ts + handlers/index.ts seams work with zero app workspace.
     const apiOnlyRoot = join(scratch, 'inventory-api')
-    const apiCreateOut = runBin(
-      process.execPath,
-      [
-        MLCL_BIN,
-        'create',
-        apiOnlyRoot,
-        '--type',
-        'api',
-        '--packages',
-        '@molecule/api-database-sqlite',
-        '--no-interactive',
-        '--skip-install',
-        '--json',
-      ],
-      MLCL_ROOT,
-    )
-    await symlink(WORKSPACE_NODE_MODULES, join(apiOnlyRoot, 'node_modules'), 'dir')
-    runBin(process.execPath, [MLCL_BIN, 'inject', '--force', '-p', apiOnlyRoot], MLCL_ROOT)
+    const { createOut: apiCreateOut, tscBin: apiTscBin } = await scaffoldAndInstallProject({
+      root: apiOnlyRoot,
+      type: 'api',
+      packages: ['@molecule/api-database-sqlite'],
+    })
     const apiCompacted = JSON.parse(compactScaffoldResult(apiCreateOut, REGISTRY_PATH)) as {
       contractDigest?: string
       extensionPoints?: {
@@ -897,6 +918,6 @@ describe('application-owned extension points consumer proof (W37-03)', () => {
       'export async function seedDevData(): Promise<void> {}\n',
     )
     expect(snapshotHashes(apiOnlyRoot, apiFrameworkFiles)).toEqual(apiBeforeHashes)
-    runBin(TSC_BIN, ['--noEmit', '-p', join(apiOnlyRoot, 'tsconfig.json')], apiOnlyRoot)
-  }, 180_000)
+    runBin(apiTscBin, ['--noEmit', '-p', join(apiOnlyRoot, 'tsconfig.json')], apiOnlyRoot)
+  }, 240_000)
 })

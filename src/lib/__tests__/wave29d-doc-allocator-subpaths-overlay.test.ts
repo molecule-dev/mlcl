@@ -1427,7 +1427,28 @@ describe('Wave 29d: Documentation Budget Allocator, Compact Envelope, Subpaths, 
     expect(annotatedEntry?.continuation).toBeDefined()
     expect(annotatedEntry?.continuation).toContain('@molecule/api-static-site/annotated')
     expect(annotatedEntry?.continuation).not.toContain('@molecule/app-markdown-marked')
-    expect(tightDetail.trailingLines.join('\n')).toContain('@molecule/api-static-site/annotated')
+    const tightContMatch = /Continue with read_package_doc\((\{[\s\S]*\})\)/.exec(
+      tightDetail.trailingLines.join('\n'),
+    )
+    expect(tightContMatch).not.toBeNull()
+    const tightContArgs = JSON.parse(
+      tightContMatch![1]!.replace(/([{,]\s*)([A-Za-z_][A-Za-z0-9_]*)(\s*:)/g, '$1"$2"$3'),
+    ) as { packages?: Array<{ name: string; subpath?: string; symbols?: string[] }> }
+    const annotatedCont = tightContArgs.packages?.find(
+      (p) => p.name === '@molecule/api-static-site' && p.subpath === './annotated',
+    )
+    expect(annotatedCont).toBeDefined()
+    expect(annotatedCont?.symbols?.length).toBeGreaterThan(0)
+    const roundTrippedAnnotated = resolvePackageContract(
+      {
+        name: annotatedCont!.name,
+        subpath: annotatedCont!.subpath,
+        symbols: annotatedCont!.symbols,
+      },
+      { fromDir: ws },
+    )
+    expect(roundTrippedAnnotated.importPath).toBe('@molecule/api-static-site/annotated')
+    expect(roundTrippedAnnotated.diagnostics.filter((d) => d.code === 'missing_symbol')).toEqual([])
     expect(tightDetail.fullText).not.toContain('ROOT_ONLY_SENTINEL_HOOK')
     expect(tightDetail.fullText).not.toContain('\u2014')
 
@@ -1562,12 +1583,18 @@ describe('Wave 29d: Documentation Budget Allocator, Compact Envelope, Subpaths, 
         tools: Array<{ name: string; description?: string }>
       }
       expect(Buffer.byteLength(JSON.stringify(tools), 'utf8')).toBeLessThan(12_000)
-      for (const toolName of ['scaffold_project', 'add_package', 'check_project']) {
+      const expectedContracts: Record<string, string> = {
+        scaffold_project:
+          'Await completion before reading generated files or installed contracts; allow 120s for creation and checks; batch independent lookups.',
+        add_package:
+          'Await completion before reading generated files or installed contracts; allow 120s for creation and checks; batch independent lookups.',
+        check_project:
+          'Await finite calls synchronously before reading generated files or installed contracts; allow 120s; batch independent lookups.',
+      }
+      for (const [toolName, expectedContract] of Object.entries(expectedContracts)) {
         const tool = tools.find((t) => t.name === toolName)
         expect(tool?.description, `${toolName} exists`).toBeDefined()
-        expect(tool!.description).toContain(
-          'Await completion before reading generated files or installed contracts; allow 120s for creation and checks; batch independent lookups.',
-        )
+        expect(tool!.description).toContain(expectedContract)
         expect(tool!.description).not.toContain('\u2014')
       }
     } finally {

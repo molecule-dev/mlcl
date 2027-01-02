@@ -192,7 +192,7 @@ describe('W39-03: real stdio MCP delivery lifecycle, batch allocator preservatio
   it('replays Blog CLI ev=28 -> ev=46 on REAL production compact and --all-tools stdio servers with short backreference, intact missing-export suggestion, intact package redirect, and refresh: true recovery', async () => {
     const hasWorkspacePkgs =
       fs.existsSync(
-        path.join(WORKSPACE_ROOT, 'node_modules', '@molecule', 'app-react', 'package.json'),
+        path.join(WORKSPACE_ROOT, 'node_modules', '@molecule', 'app-react', 'dist', 'index.d.ts'),
       ) &&
       fs.existsSync(
         path.join(
@@ -200,13 +200,97 @@ describe('W39-03: real stdio MCP delivery lifecycle, batch allocator preservatio
           'node_modules',
           '@molecule',
           'api-resource-article',
-          'package.json',
+          'dist',
+          'router.d.ts',
         ),
       ) &&
       fs.existsSync(
-        path.join(WORKSPACE_ROOT, 'node_modules', '@molecule', 'app-routing', 'package.json'),
+        path.join(WORKSPACE_ROOT, 'node_modules', '@molecule', 'app-routing', 'dist', 'index.d.ts'),
       )
-    expect(hasWorkspacePkgs).toBe(true)
+
+    let targetDir: string
+    if (hasWorkspacePkgs) {
+      targetDir = WORKSPACE_ROOT
+    } else {
+      targetDir = makeWorkspace('mlcl-w39-blog-replay-')
+      installFixturePkg(targetDir, '@molecule/app-react', {
+        'package.json': JSON.stringify({
+          name: '@molecule/app-react',
+          version: '5.0.5',
+          exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+        }),
+        'dist/index.d.ts': [
+          '/**',
+          ' * React bindings for molecule.dev.',
+          ' * @remarks',
+          ' * ### Behavioral Guarantees',
+          ' * - **useAuth:** `status === "loading"` is undecided; redirect only on `status === "unauthenticated"`. A restore failure other than 401/403 never signs out.',
+          ' * - **useListRoute:** throws Error when `pageSize` is not a positive safe integer or a protected view has no `auth`.',
+          ' */',
+          'export type AuthStatus = "loading" | "authenticated" | "unauthenticated" | "unavailable";',
+          'export interface UserProfile { id: string; email?: string; name?: string; }',
+          'export interface UseAuthOptions { redirectTo?: string; }',
+          'export interface UseAuthResult<T = UserProfile> {',
+          '  status: AuthStatus;',
+          '  isAuthenticated: boolean;',
+          '  user: T | null;',
+          '  login(email: string, password: string): Promise<void>;',
+          '  logout(): Promise<void>;',
+          '}',
+          'export interface UseRouterResult {',
+          '  pathname: string;',
+          '  search: string;',
+          '  navigate(to: string, opts?: { replace?: boolean }): void;',
+          '}',
+          'export interface ListRouteOptions<Filter extends string = string> {',
+          '  pageSize?: number;',
+          '  pageParam?: string;',
+          '  defaultFilter?: Filter;',
+          '}',
+          'export interface ListRouteResult<Filter extends string = string> {',
+          '  page: number;',
+          '  pageSize: number;',
+          '  filter: Filter;',
+          '  setPage(next: number): void;',
+          '}',
+          'export declare function useAuth<T = UserProfile>(options?: UseAuthOptions): UseAuthResult<T>;',
+          'export declare function useRouter(): UseRouterResult;',
+          'export declare function useListRoute<Filter extends string = string>(options?: ListRouteOptions<Filter>): ListRouteResult<Filter>;',
+        ].join('\n'),
+      })
+      installFixturePkg(targetDir, '@molecule/api-resource-article', {
+        'package.json': JSON.stringify({
+          name: '@molecule/api-resource-article',
+          version: '1.12.8',
+          exports: {
+            '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+            './express': { types: './dist/router.d.ts', import: './dist/router.js' },
+          },
+        }),
+        'dist/index.d.ts':
+          'export interface Article { id: string; slug: string; title: string; }\n',
+        'dist/router.d.ts': [
+          'export interface CreateArticleRouterOptions {',
+          '  registerAccessPolicy?: boolean;',
+          '  enableFeed?: boolean;',
+          '  enableFavorites?: boolean;',
+          '  rateLimit?: boolean;',
+          '}',
+          'export declare function createArticleRouter(options?: CreateArticleRouterOptions): unknown;',
+        ].join('\n'),
+      })
+      installFixturePkg(targetDir, '@molecule/app-routing', {
+        'package.json': JSON.stringify({
+          name: '@molecule/app-routing',
+          version: '1.5.5',
+          exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+        }),
+        'dist/index.d.ts': [
+          'export interface Router { navigate(path: string): void; getLocation(): { pathname: string }; }',
+          'export declare function getRouter(): Router;',
+        ].join('\n'),
+      })
+    }
 
     for (const cliArgs of [[], ['--all-tools']]) {
       const client = await startRealStdioMcp(cliArgs)
@@ -214,23 +298,23 @@ describe('W39-03: real stdio MCP delivery lifecycle, batch allocator preservatio
         const tools = await client.listTools()
         expect(tools).toContain('read_package_doc')
 
-        // ev=28: initial targeted read of @molecule/app-react
+        // ev=28: initial targeted read of @molecule/app-react (budget large enough for a complete delivery)
         const ev28 = await client.callTool('read_package_doc', {
-          directory: WORKSPACE_ROOT,
+          directory: targetDir,
           name: '@molecule/app-react',
           symbols: ['useAuth', 'useRouter', 'useListRoute'],
-          max_chars: 10_000,
+          max_chars: 12_000,
         })
         expect(ev28.isError).toBe(false)
         expect(ev28.text).toContain('useAuth')
         expect(ev28.text).toContain('useRouter')
         expect(ev28.text).toContain('useListRoute')
         expect(ev28.text).not.toContain('Already delivered unchanged')
-        expect(Buffer.byteLength(ev28.text, 'utf8')).toBeLessThanOrEqual(10_000)
+        expect(Buffer.byteLength(ev28.text, 'utf8')).toBeLessThanOrEqual(12_000)
 
         // ev=46: mixed batch repeating @molecule/app-react alongside missing export + wrong-package redirect
         const ev46 = await client.callTool('read_package_doc', {
-          directory: WORKSPACE_ROOT,
+          directory: targetDir,
           packages: [
             { name: '@molecule/app-react', symbols: ['useAuth', 'useRouter', 'useListRoute'] },
             { name: '@molecule/api-resource-article/express', symbols: ['ArticleRouterOptions'] },
@@ -257,10 +341,10 @@ describe('W39-03: real stdio MCP delivery lifecycle, batch allocator preservatio
 
         // 4. Explicit `refresh: true` redelivers the full contract on the same stdio connection.
         const refreshed = await client.callTool('read_package_doc', {
-          directory: WORKSPACE_ROOT,
+          directory: targetDir,
           name: '@molecule/app-react',
           symbols: ['useAuth', 'useRouter', 'useListRoute'],
-          max_chars: 10_000,
+          max_chars: 12_000,
           refresh: true,
         })
         expect(refreshed.isError).toBe(false)

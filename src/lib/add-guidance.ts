@@ -136,6 +136,7 @@ export function quickStartDeclarations(
         name: api,
         symbols: uniqueImported,
         maxDepth: DECLARATION_DEPTH,
+        references: 'transitive',
       },
       { packageDir, fromDir: packageDir },
     )

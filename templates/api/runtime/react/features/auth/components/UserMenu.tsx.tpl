@@ -6,7 +6,7 @@ import { useAuth, useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 import { UserMenu as MoleculeUserMenu, usePanelClose } from '@molecule/app-ui-react'
 
-import { getAppNavigation } from '../navigation.js'
+import { type AppNavItem, getAppNavigation } from '../navigation.js'
 
 {{#feature emails}}
 /** Auth routes where the page itself renders login/signup controls and header auth links are omitted. */
@@ -87,9 +87,9 @@ export function UserMenu() {
       </div>
     )
   }
-  const menuActions = (navConfig.userMenuActions ?? []).filter(
-    (item) => (item.visibility ?? 'auth') !== 'unauth',
-  )
+  const menuActions: ReadonlyArray<AppNavItem & { ariaLabel?: string }> = (
+    navConfig.userMenuActions ?? []
+  ).filter((item) => (item.visibility ?? 'auth') !== 'unauth')
   if (menuActions.length === 0) {
     return (
       <MoleculeUserMenu>
@@ -103,6 +103,7 @@ export function UserMenu() {
         <Link
           key={item.to}
           to={item.to}
+          aria-label={item.ariaLabel}
           className={cm.button({ variant: 'ghost', size: 'sm' })}
           data-mol-id={item.dataMolId}
         >
@@ -125,7 +126,7 @@ import { useAuth, useTranslation } from '@molecule/app-react'
 import { getClassMap } from '@molecule/app-ui'
 import { Button } from '@molecule/app-ui-react'
 
-import { getAppNavigation } from '../navigation.js'
+import { type AppNavItem, getAppNavigation } from '../navigation.js'
 
 {{#feature emails}}
 /** Auth routes where the page itself renders login/signup controls and header auth links are omitted. */
@@ -190,9 +191,9 @@ export function UserMenu() {
       </div>
     )
   }
-  const menuActions = (navConfig.userMenuActions ?? []).filter(
-    (item) => (item.visibility ?? 'auth') !== 'unauth',
-  )
+  const menuActions: ReadonlyArray<AppNavItem & { ariaLabel?: string }> = (
+    navConfig.userMenuActions ?? []
+  ).filter((item) => (item.visibility ?? 'auth') !== 'unauth')
   const displayName = user?.name?.trim() || user?.username?.trim() || user?.email?.trim()
   const handleLogout = async (): Promise<void> => {
     if (loggingOut) return
@@ -211,6 +212,7 @@ export function UserMenu() {
         <Link
           key={item.to}
           to={item.to}
+          aria-label={item.ariaLabel}
           className={cm.button({ variant: 'ghost', size: 'sm' })}
           data-mol-id={item.dataMolId}
         >

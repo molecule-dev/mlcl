@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { METHODS as nodeHttpMethods } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -8084,7 +8084,7 @@ describe('compactScaffoldResult', () => {
       })
       expect(cssResult.diagnostics).toEqual([])
 
-      const appUiTypes = [
+      let appUiTypes = [
         join(
           import.meta.dirname,
           '..',
@@ -8107,8 +8107,33 @@ describe('compactScaffoldResult', () => {
           'app-ui',
           'dist',
           'index.d.ts',
+        ),
+        join(
+          import.meta.dirname,
+          '..',
+          '..',
+          '..',
+          '..',
+          'molecule',
+          'packages',
+          'app',
+          'core',
+          'ui',
+          'src',
+          'index.ts',
         ),
       ].find((p) => existsSync(p))
+      if (!appUiTypes) {
+        appUiTypes = join(dir, 'app', 'src', 'app-ui-fallback.d.ts')
+        writeFileSync(
+          appUiTypes,
+          [
+            'export interface AppStyles {}',
+            'export interface UIClassMap { appStyle(name: keyof AppStyles): string; }',
+            'export declare function getClassMap(): UIClassMap;',
+          ].join('\n'),
+        )
+      }
       expect(appUiTypes).toBeDefined()
 
       const augPath = join(dir, 'app', 'src', 'app-styles.d.ts')
@@ -9141,19 +9166,54 @@ describe('compactScaffoldResult', () => {
       expect(staticOnlyRaw).not.toContain('getClassMap')
 
       // 5. Compile documented ClassMap examples against real @molecule/app-ui + AppColors/AppStyles
+      //    (falling back to sibling molecule source or a faithful in-test .d.ts in isolated suites)
       //    and verify nonexistent calls (`cm.truncate()`, `cm.textTruncate()`, unregistered appStyle) fail tsc!
-      const uiRoot = join(
-        import.meta.dirname,
-        '..',
-        '..',
-        '..',
-        '..',
+      const workspaceParent = join(import.meta.dirname, '..', '..', '..', '..')
+      const installedUiEntry = join(
+        workspaceParent,
         'node_modules',
         '@molecule',
         'app-ui',
+        'dist',
+        'index.d.ts',
+      )
+      const siblingUiEntry = join(
+        workspaceParent,
+        'molecule',
+        'packages',
+        'app',
+        'core',
+        'ui',
+        'src',
+        'index.ts',
       )
       const compileDir = join(dir, 'ts-check')
       mkdirSync(compileDir, { recursive: true })
+      let uiEntry: string
+      if (existsSync(installedUiEntry)) {
+        uiEntry = installedUiEntry
+      } else if (existsSync(siblingUiEntry)) {
+        uiEntry = siblingUiEntry
+      } else {
+        uiEntry = join(compileDir, 'app-ui-fallback.d.ts')
+        writeFileSync(
+          uiEntry,
+          [
+            'export interface AppColors {}',
+            'export interface AppStyles {}',
+            'export type ColorName = keyof AppColors | "primary" | "secondary" | "surface" | "error";',
+            'export type AppStyleName = keyof AppStyles;',
+            'export interface UIClassMap {',
+            '  cn(...classes: Array<string | false | null | undefined>): string;',
+            '  readonly textTruncate: string;',
+            '  lineClamp(lines: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | "none"): string;',
+            '  bgColor(color: ColorName, alpha?: number): string;',
+            '  appStyle(name: AppStyleName): string;',
+            '}',
+            'export declare function getClassMap(): UIClassMap;',
+          ].join('\n'),
+        )
+      }
       const colorsDts = join(compileDir, 'app-colors.d.ts')
       const stylesDts = join(compileDir, 'app-styles.d.ts')
       const goodFile = join(compileDir, 'good.ts')
@@ -9193,7 +9253,7 @@ describe('compactScaffoldResult', () => {
         module: ts.ModuleKind.NodeNext,
         moduleResolution: ts.ModuleResolutionKind.NodeNext,
         skipLibCheck: true,
-        paths: { '@molecule/app-ui': [join(uiRoot, 'dist', 'index.d.ts')] },
+        paths: { '@molecule/app-ui': [uiEntry] },
       }
       const goodProg = ts.createProgram([colorsDts, stylesDts, goodFile], compilerOpts)
       const goodDiags = ts

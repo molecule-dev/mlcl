@@ -1543,17 +1543,22 @@ function renderOnePackage(
   }
 
   const depthDiags = contract.diagnostics.filter((d) => d.code === 'depth_limit')
+  const requestedSymbolsForFooters = contract.symbols.filter((s) => s.requested)
   const isTypeOnlyTargetForFooters =
-    contract.symbols.length > 0 &&
-    contract.symbols.every(
-      (s) => s.requested && (s.kind === 'interface' || s.kind === 'type' || s.kind === 'enum'),
+    requestedSymbolsForFooters.length > 0 &&
+    requestedSymbolsForFooters.every(
+      (s) => s.kind === 'interface' || s.kind === 'type' || s.kind === 'enum',
     )
   const omittedGuaranteeTopics: string[] =
-    !state.deliveryPlan?.suppressBehavior &&
-    !isTypeOnlyTargetForFooters &&
-    contract.behaviorNotes?.length
+    !state.deliveryPlan?.suppressBehavior && contract.behaviorNotes?.length
       ? contract.behaviorNotes.reduce<string[]>((acc, note, bIdx) => {
           if (state.includedBehaviorNotes.has(bIdx) || /^Full tables:/i.test(note)) return acc
+          if (
+            isTypeOnlyTargetForFooters &&
+            !isBehaviorNoteRelevantToTypeOnlyTargets(note, requestedSymbolsForFooters)
+          ) {
+            return acc
+          }
           if (isAuthoredBehaviorIndex(contract, bIdx) || isHighSignalBehaviorLine(note)) {
             const label = extractBehaviorTopicLabel(note)
             if (!acc.includes(label)) acc.push(label)
@@ -2017,6 +2022,64 @@ function isCompactTypeAlias(refType: ContractReferencedType): boolean {
   return refType.declaration.includes('\n')
     ? refType.declaration.length <= 200
     : refType.declaration.length <= 260
+}
+
+/**
+ * Generic property names too common across UI/HTTP interfaces to trigger package-wide
+ * behavioral prose on a type-only lookup (`symbols: ["SomeProps"]`).
+ */
+const TYPE_ONLY_GENERIC_PROP_NAMES = new Set([
+  'children',
+  'className',
+  'disabled',
+  'default',
+  'loading',
+  'options',
+  'required',
+  'onClick',
+  'onChange',
+  'onSubmit',
+  'onClose',
+  'variant',
+  'message',
+  'content',
+  'headers',
+  'timeout',
+  'payload',
+])
+
+/**
+ * True when a high-signal behavior note is directly relevant to explicitly requested
+ * type-only symbols (such as an Options/Config interface whose inline property JSDoc
+ * was moved to `behaviorNotes` or covered by authored `### Behavioral Guarantees`).
+ */
+function isBehaviorNoteRelevantToTypeOnlyTargets(
+  note: string,
+  requestedSymbols: ReadonlyArray<Pick<ContractSymbol, 'name' | 'declarations'>>,
+): boolean {
+  for (const sym of requestedSymbols) {
+    if (note.startsWith(`${sym.name}.`)) return true
+    if (new RegExp(`\\b${sym.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(note)) {
+      return true
+    }
+  }
+  const propNames = new Set<string>()
+  for (const sym of requestedSymbols) {
+    for (const decl of sym.declarations) {
+      for (const m of decl.matchAll(/^\s*(?:readonly\s+)?([A-Za-z_$][A-Za-z0-9_$]*)\s*\??:/gm)) {
+        const prop = m[1]!
+        if (prop.length >= 6 && !TYPE_ONLY_GENERIC_PROP_NAMES.has(prop)) {
+          propNames.add(prop)
+        }
+      }
+    }
+  }
+  for (const prop of propNames) {
+    if (new RegExp(`\\b${prop.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(note)) {
+      return true
+    }
+  }
+  return false
 }
 
 /**
@@ -2912,13 +2975,19 @@ export function renderPackageContractsBatchDetailed(
           slot.symbol.kind === 'type' ||
           slot.symbol.kind === 'enum',
       )
+    const requestedTypeOnlySyms = isTypeOnlyTarget ? requestedSlots.map((slot) => slot.symbol) : []
     const omittedGuaranteeTopics: string[] =
       !st.deliveryPlan?.identicalRepeat &&
       !st.deliveryPlan?.suppressBehavior &&
-      !isTypeOnlyTarget &&
       st.contract.behaviorNotes?.length
         ? st.contract.behaviorNotes.reduce<string[]>((acc, note, bIdx) => {
             if (st.includedBehaviorNotes.has(bIdx) || /^Full tables:/i.test(note)) return acc
+            if (
+              isTypeOnlyTarget &&
+              !isBehaviorNoteRelevantToTypeOnlyTargets(note, requestedTypeOnlySyms)
+            ) {
+              return acc
+            }
             if (isAuthoredBehaviorIndex(st.contract, bIdx) || isHighSignalBehaviorLine(note)) {
               const label = extractBehaviorTopicLabel(note)
               if (!acc.includes(label)) acc.push(label)
@@ -4339,7 +4408,6 @@ export function renderPackageContractsBatchDetailed(
             slot.symbol.kind === 'type' ||
             slot.symbol.kind === 'enum',
         )
-      if (isTypeOnlyReq) continue
       const pkgCap = capFor(st)
       const effectiveBudget = pkgCap ?? st.entryCap ?? maxChars
       if (effectiveBudget < 900) continue
@@ -4347,7 +4415,13 @@ export function renderPackageContractsBatchDetailed(
         requestedSlots.length > 0
           ? new Set(requestedSlots.map((slot) => slot.symbol.name))
           : undefined
-      const topNote = orderedBehaviorItemsFor(st, requestedNames).find((item) => item.priority <= 2)
+      const requestedTypeOnlySyms = isTypeOnlyReq ? requestedSlots.map((slot) => slot.symbol) : []
+      const topNote = orderedBehaviorItemsFor(st, requestedNames).find(
+        (item) =>
+          item.priority <= 2 &&
+          (!isTypeOnlyReq ||
+            isBehaviorNoteRelevantToTypeOnlyTargets(item.note, requestedTypeOnlySyms)),
+      )
       if (!topNote) continue
       st.includedBehaviorNotes.add(topNote.idx)
       if (!fitsStateBudget(st, pkgCap, optionalPhaseGlobalCap, true)) {
@@ -4481,12 +4555,17 @@ export function renderPackageContractsBatchDetailed(
             slot.symbol.kind === 'type' ||
             slot.symbol.kind === 'enum',
         )
-      if (isTypeOnlyReq) return []
       const requestedNames =
         requestedSlots.length > 0
           ? new Set(requestedSlots.map((slot) => slot.symbol.name))
           : undefined
-      return orderedBehaviorItemsFor(st, requestedNames).filter((item) => item.priority <= 2)
+      const requestedTypeOnlySyms = isTypeOnlyReq ? requestedSlots.map((slot) => slot.symbol) : []
+      return orderedBehaviorItemsFor(st, requestedNames).filter(
+        (item) =>
+          item.priority <= 2 &&
+          (!isTypeOnlyReq ||
+            isBehaviorNoteRelevantToTypeOnlyTargets(item.note, requestedTypeOnlySyms)),
+      )
     })
     const maxBehavDepth = Math.max(0, ...orderedPerState.map((arr) => arr.length))
     for (let rank = 0; rank < maxBehavDepth; rank++) {

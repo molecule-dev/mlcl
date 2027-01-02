@@ -3,7 +3,7 @@
  * working example slice, the way the Molecule harness's `read_molecule_doc` and `find_example`
  * tools do.
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { format, stripVTControlCharacters } from 'node:util'
@@ -1137,16 +1137,79 @@ describe('mlcl docs', () => {
 
   it('Wave 38: CLI preserves app-ui-react Behavioral Guarantees for Card DOM attributes and PageHeader heading', async () => {
     const workspaceRoot = join(MLCL_ROOT, '..')
-    process.chdir(workspaceRoot)
+    const installedDist = join(
+      workspaceRoot,
+      'node_modules',
+      '@molecule',
+      'app-ui-react',
+      'dist',
+      'index.d.ts',
+    )
+    if (existsSync(installedDist)) {
+      process.chdir(workspaceRoot)
+    } else {
+      const root = mkdtempSync(join(tmpdir(), 'mlcl-docs-ui-react-'))
+      dirs.push(root)
+      const pkgDir = join(root, 'node_modules', '@molecule', 'app-ui-react')
+      mkdirSync(join(pkgDir, 'dist'), { recursive: true })
+      const siblingPkgDir = join(
+        workspaceRoot,
+        'molecule',
+        'packages',
+        'app',
+        'frameworks',
+        'react-ui',
+      )
+      const siblingPkgJson = join(siblingPkgDir, 'package.json')
+      const siblingReadme = join(siblingPkgDir, 'README.md')
+      const pkgVersion = existsSync(siblingPkgJson)
+        ? ((JSON.parse(readFileSync(siblingPkgJson, 'utf8')) as { version?: string }).version ??
+          '4.20.4')
+        : '4.20.4'
+      const readme = existsSync(siblingReadme)
+        ? readFileSync(siblingReadme, 'utf8')
+        : [
+            '# @molecule/app-ui-react',
+            '',
+            'React UI components for molecule.dev.',
+            '',
+            '### Behavioral Guarantees',
+            '',
+            '- **DOM attributes (`Card`, `Button`, `Input`):** `Card`, `Button` and `Input` forward `automationId` as `data-mol-id`, `testId` as `data-testid`, and `id` as the DOM id (`Input` places these on the native input).',
+            '- **`PageHeader` heading:** `PageHeader` `title` renders an `h1`; custom children without a title suppress the default heading (avoid adding a duplicate `<h1>`).',
+          ].join('\n')
+      writeFileSync(
+        join(pkgDir, 'package.json'),
+        JSON.stringify({
+          name: '@molecule/app-ui-react',
+          version: pkgVersion,
+          exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+        }),
+      )
+      writeFileSync(join(pkgDir, 'README.md'), readme)
+      writeFileSync(
+        join(pkgDir, 'dist', 'index.d.ts'),
+        [
+          'export interface BaseProps { id?: string; automationId?: string; testId?: string; className?: string; }',
+          'export interface CardProps extends BaseProps { children?: unknown; }',
+          'export interface PageHeaderProps extends BaseProps { title?: string; description?: string; children?: unknown; }',
+          'export declare function Card(props: CardProps): unknown;',
+          'export declare function PageHeader(props: PageHeaderProps): unknown;',
+        ].join('\n'),
+      )
+      process.chdir(root)
+    }
 
     const cardOut = await run(Docs, ['@molecule/app-ui-react', '--symbols', 'Card'])
     expect(cardOut.exit).toBe(0)
     expect(cardOut.out).toContain('automationId as data-mol-id')
     expect(cardOut.out).toContain('testId as data-testid')
+    expect(cardOut.out).not.toContain('\u2014')
 
     const headerOut = await run(Docs, ['@molecule/app-ui-react', '--symbols', 'PageHeader'])
     expect(headerOut.exit).toBe(0)
     expect(headerOut.out).toContain('PageHeader title renders an h1')
+    expect(headerOut.out).not.toContain('\u2014')
   })
 })
 

@@ -62,7 +62,7 @@ function evalConfigResolve(configSrc: string): {
   return mod.exports as { resolveApiBaseUrl: (rawUrl?: string, defaultPrefix?: string) => string }
 }
 
-function evalTsxModule<T>(source: string): T {
+function evalTsxModule<T>(source: string, localModules: Record<string, unknown> = {}): T {
   const { outputText } = ts.transpileModule(source, {
     compilerOptions: {
       module: ts.ModuleKind.CommonJS,
@@ -73,6 +73,7 @@ function evalTsxModule<T>(source: string): T {
   })
   const mod: { exports: Record<string, unknown> } = { exports: {} }
   const req = (spec: string): unknown => {
+    if (Object.prototype.hasOwnProperty.call(localModules, spec)) return localModules[spec]
     if (spec === 'react') return reactNs
     if (spec === 'react/jsx-runtime') return jsxRuntime
     if (spec === 'react-router') return reactRouter
@@ -143,10 +144,12 @@ describe('Wave 28 L5: full-stack API base/proxy contract and explicit auth/logou
 
     const authGuardPath = join(dir, 'src', 'components', 'AuthGuard.tsx')
     const userMenuPath = join(dir, 'src', 'components', 'UserMenu.tsx')
+    const navigationPath = join(dir, 'src', 'navigation.ts')
     const navTestPath = join(dir, 'src', '__tests__', 'navigation.test.tsx')
 
     const authGuardSrc = readFileSync(authGuardPath, 'utf8')
     const userMenuSrc = readFileSync(userMenuPath, 'utf8')
+    const navigationSrc = readFileSync(navigationPath, 'utf8')
     const navTestSrc = readFileSync(navTestPath, 'utf8')
     expect(authGuardSrc).toContain('export const LOGIN_PATH')
     expect(authGuardSrc).toContain('export function isPrivateRouteLocation')
@@ -168,11 +171,12 @@ describe('Wave 28 L5: full-stack API base/proxy contract and explicit auth/logou
         location: { pathname: string; search: string },
       ) => string | null
     }>(authGuardSrc)
+    const navigationMod = evalTsxModule<Record<string, unknown>>(navigationSrc)
     const userMenuMod = evalTsxModule<{
       AUTH_PATHS: ReadonlySet<string>
       isAuthPath: (pathname: string) => boolean
       UserMenu: () => ReactNode
-    }>(userMenuSrc)
+    }>(userMenuSrc, { '../navigation.js': navigationMod })
 
     const { Route, Routes, useLocation } = await import('react-router')
     const testRoutes = [

@@ -1005,12 +1005,17 @@ describe('withQuickStarts', () => {
       'read_package_doc({ name: "@molecule/api-static-site", section: "Quick Start" })',
     )
 
-    // When budget accommodates the actual `buildSite()` call, keep the runnable Quick Start.
+    // When budget accommodates the actual `buildSite()` call (while still truncating trailing
+    // statements), keep the runnable Quick Start rather than falling back to quickStartDoc.
+    const trailingLogIdx = staticSiteQs.lastIndexOf('\nconsole.log(')
+    expect(trailingLogIdx).toBeGreaterThan(600)
+    expect(trailingLogIdx).toBeLessThan(staticSiteQs.length)
     const expanded = formatHitQuickStart(
       { name: '@molecule/api-static-site', quickStart: staticSiteQs },
-      { maxChars: 700, toolStyle: 'mcp' },
+      { maxChars: trailingLogIdx, toolStyle: 'mcp' },
     )
     expect(expanded.quickStart).toContain('buildSite(')
+    expect(expanded.quickStart).toContain('// ... (full example: read_package_doc)')
     expect(expanded.quickStartDoc).toBeUndefined()
 
     // Setup-only truncation of a provider Quick Start (only `setProvider(provider)` left after

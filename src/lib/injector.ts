@@ -4221,7 +4221,7 @@ function synthesizeResourceOptionsContent(
       ' * and resource access policies.',
       ' *',
       ' * Edit this file instead of generated `src/handlers/*.ts` or `src/server.ts`.',
-      ' * `mlcl inject` manages the typed `ResourceOptions` slots while preserving your',
+      ` * \`${CLI_COMMAND} inject\` manages the typed \`ResourceOptions\` slots while preserving your`,
       ' * configured option values and `registerResourcePolicies()` implementation.',
       ' */',
       '',

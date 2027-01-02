@@ -438,8 +438,29 @@ describe('Wave 29e P0 #1: exact-subpath Quick Start resolution, version/export c
     expect(marked?.continuation).toBeDefined()
     expect(marked?.continuation).toContain('@molecule/app-markdown-marked')
     const trailing = detail.trailingLines.join('\n')
-    expect(trailing).toContain('@molecule/api-static-site/annotated')
-    expect(trailing).toContain('@molecule/app-markdown-marked')
+    const contMatch = /Continue with read_package_doc\((\{[\s\S]*\})\)/.exec(trailing)
+    expect(contMatch).not.toBeNull()
+    const contArgs = JSON.parse(
+      contMatch![1]!.replace(/([{,]\s*)([A-Za-z_][A-Za-z0-9_]*)(\s*:)/g, '$1"$2"$3'),
+    ) as { packages?: Array<{ name: string; subpath?: string; symbols?: string[] }> }
+    const annotatedNext = contArgs.packages?.find(
+      (p) => p.name === '@molecule/api-static-site' && p.subpath === './annotated',
+    )
+    const markedNext = contArgs.packages?.find((p) => p.name === '@molecule/app-markdown-marked')
+    expect(annotatedNext).toBeDefined()
+    expect(annotatedNext?.symbols?.length).toBeGreaterThan(0)
+    expect(markedNext).toBeDefined()
+    // Verify the structured subpath continuation round-trips cleanly.
+    const roundTripped = resolvePackageContract(
+      {
+        name: annotatedNext!.name,
+        subpath: annotatedNext!.subpath,
+        symbols: annotatedNext!.symbols,
+      },
+      { fromDir: ws },
+    )
+    expect(roundTripped.importPath).toBe('@molecule/api-static-site/annotated')
+    expect(roundTripped.diagnostics.filter((d) => d.code === 'missing_symbol')).toEqual([])
   })
 
   it('strips em-dashes in code comments while preserving literal string values', () => {

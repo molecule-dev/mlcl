@@ -228,6 +228,36 @@ describe('withProjectLock', () => {
     )
   })
 
+  it('explains when node_modules is a broken symlink instead of throwing a raw ENOENT', async () => {
+    symlinkSync(join(root, 'missing-node-modules'), join(project, 'node_modules'))
+    await expect(withProjectLock(project, async () => 'ran')).rejects.toThrow(
+      'is a broken symlink, so mlcl cannot create its project lock',
+    )
+  })
+
+  it('retries ensurePrivateDir when a releasing owner removes the cache directory concurrently', async () => {
+    vi.resetModules()
+    let failOnce = true
+    vi.doMock('node:fs', async (original) => {
+      const actual = await original<typeof NodeFs>()
+      return {
+        ...actual,
+        lstatSync: (target: Parameters<typeof actual.lstatSync>[0]) => {
+          if (failOnce && String(target) === dirname(file)) {
+            failOnce = false
+            throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' })
+          }
+          return actual.lstatSync(target)
+        },
+      }
+    })
+    const { withProjectLock: withRetry } = await import('../project-lock.js')
+    expect(await withRetry(project, async () => 'retried', { pollMs: 10, timeoutMs: 2_000 })).toBe(
+      'retried',
+    )
+    expect(failOnce).toBe(false)
+  })
+
   it('makes a lock directory of its own private when others could write to it', async () => {
     mkdirSync(dirname(file), { recursive: true })
     chmodSync(dirname(file), 0o777)

@@ -11,6 +11,7 @@ import * as fs from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
+import ts from 'typescript'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import {
@@ -41,7 +42,8 @@ import { getRawRegistry } from '../registry.js'
 import type { Registry } from '../schema.js'
 
 const tempDirs: string[] = []
-const WORKSPACE_ROOT = join(import.meta.dirname, '..', '..', '..', '..')
+const MLCL_ROOT = join(import.meta.dirname, '..', '..', '..')
+const WORKSPACE_ROOT = join(MLCL_ROOT, '..')
 const SDK_ESM = join(WORKSPACE_ROOT, 'node_modules', '@modelcontextprotocol', 'sdk', 'dist', 'esm')
 const HAS_MCP_SDK = fs.existsSync(join(SDK_ESM, 'client', 'index.js'))
 
@@ -862,7 +864,7 @@ describe('W37-01: lossless transitive contract resolution, deduplication, guaran
   })
 
   it('Wave 37 Phase 5: real @molecule/api-resource-comment/express preserves 400 vs 404 precedence and allowedResourceTypes JSDoc across contract, types, and MCP read_package_doc', async () => {
-    const realCommentDir = join(
+    const siblingCommentDir = join(
       WORKSPACE_ROOT,
       'molecule',
       'packages',
@@ -870,12 +872,82 @@ describe('W37-01: lossless transitive contract resolution, deduplication, guaran
       'resources',
       'comment',
     )
-    const hasRealComment =
-      fs.existsSync(join(realCommentDir, 'package.json')) &&
-      fs.existsSync(join(realCommentDir, 'dist', 'router.d.ts'))
-    expect(hasRealComment).toBe(true)
+    let commentPkgDir: string
+    if (
+      fs.existsSync(join(siblingCommentDir, 'package.json')) &&
+      fs.existsSync(join(siblingCommentDir, 'dist', 'router.d.ts'))
+    ) {
+      commentPkgDir = siblingCommentDir
+    } else if (
+      fs.existsSync(join(siblingCommentDir, 'package.json')) &&
+      fs.existsSync(join(siblingCommentDir, 'src', 'router.ts'))
+    ) {
+      const stagedWs = makeTempWorkspace('mlcl-w37-comment-transpiled-')
+      commentPkgDir = join(stagedWs, 'node_modules', '@molecule', 'api-resource-comment')
+      fs.mkdirSync(join(commentPkgDir, 'dist'), { recursive: true })
+      fs.copyFileSync(join(siblingCommentDir, 'package.json'), join(commentPkgDir, 'package.json'))
+      if (fs.existsSync(join(siblingCommentDir, 'README.md'))) {
+        fs.copyFileSync(join(siblingCommentDir, 'README.md'), join(commentPkgDir, 'README.md'))
+      }
+      for (const rel of ['router.ts', 'types.ts', 'validation.ts', 'index.ts']) {
+        const srcPath = join(siblingCommentDir, 'src', rel)
+        if (!fs.existsSync(srcPath)) continue
+        const emitted = ts.transpileDeclaration(fs.readFileSync(srcPath, 'utf8'), {
+          compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.NodeNext },
+        })
+        fs.writeFileSync(
+          join(commentPkgDir, 'dist', rel.replace(/\.ts$/, '.d.ts')),
+          emitted.outputText,
+          'utf8',
+        )
+      }
+    } else {
+      const stagedWs = makeTempWorkspace('mlcl-w37-comment-fixture-')
+      commentPkgDir = installFixturePackage(stagedWs, '@molecule/api-resource-comment', {
+        'package.json': JSON.stringify({
+          name: '@molecule/api-resource-comment',
+          version: '1.8.7',
+          exports: {
+            '.': { types: './dist/index.d.ts', import: './dist/index.js' },
+            './express': { types: './dist/router.d.ts', import: './dist/router.js' },
+          },
+        }),
+        'dist/index.d.ts': 'export interface Comment { id: string; body: string; }\n',
+        'dist/router.d.ts': [
+          '/**',
+          ' * Configurable Express router factory for `@molecule/api-resource-comment`.',
+          ' *',
+          ' * @module',
+          ' *',
+          ' * @remarks',
+          ' * ### Behavioral Guarantees',
+          ' *',
+          ' * - **HTTP status precedence (`createCommentRouter`):**',
+          ' *   - `POST /:resourceType/:resourceId/comments`: `401` (unauthenticated when `allowGuestComments` is `false`) -> `400` (invalid `:resourceType` or unlisted in `allowedResourceTypes`, checked BEFORE access policy) -> `404` (denied, closed, or unregistered parent access policy) -> `201` with `Comment`.',
+          ' *   - `GET /:resourceType/:resourceId/comments` and `/count`: `400` (invalid `:resourceType` or unlisted in `allowedResourceTypes`, checked BEFORE access policy) -> `404` (denied, closed, or unregistered parent access policy) -> `200`.',
+          ' *   - Single-comment routes (`/comments/:commentId` GET/PUT/DELETE/replies): `404` (missing comment, unlisted `allowedResourceTypes`, or denied/closed/unregistered parent access policy).',
+          ' */',
+          'export interface CreateCommentRouterOptions {',
+          '  /** Allow unauthenticated callers to post comments. Defaults to `false`. */',
+          '  allowGuestComments?: boolean;',
+          '  /** Require a registered parent-resource access policy, failing closed with `404`. Defaults to `false`. */',
+          '  requireAccessPolicy?: boolean;',
+          '  /**',
+          '   * Optional explicit allowlist of `:resourceType` values accepted by the router.',
+          '   * Resource-scoped routes reject unlisted types with `400`; single-comment routes hide',
+          '   * comments belonging to unlisted types with `404`.',
+          '   */',
+          '  allowedResourceTypes?: readonly string[];',
+          '  /** Default page size when `?limit=` is omitted (1 to 100, `RangeError` otherwise). Defaults to `20`. */',
+          '  defaultLimit?: number;',
+          '}',
+          'export declare function createCommentRouter(options?: CreateCommentRouterOptions): unknown;',
+        ].join('\n'),
+      })
+    }
+    expect(fs.existsSync(join(commentPkgDir, 'dist', 'router.d.ts'))).toBe(true)
 
-    // 1. Direct resolvePackageContract + resolvePackageTypesView against real ./express for BOTH symbols.
+    // 1. Direct resolvePackageContract + resolvePackageTypesView against ./express for BOTH symbols.
     for (const targetSymbol of ['createCommentRouter', 'CreateCommentRouterOptions'] as const) {
       const contract = resolvePackageContract(
         {
@@ -883,7 +955,7 @@ describe('W37-01: lossless transitive contract resolution, deduplication, guaran
           subpath: './express',
           symbols: [targetSymbol],
         },
-        { fromDir: WORKSPACE_ROOT, packageDir: realCommentDir },
+        { fromDir: WORKSPACE_ROOT, packageDir: commentPkgDir },
       )
       const rendered = renderPackageContract(contract)
       expect(rendered, `contract(${targetSymbol}) includes 400`).toContain('400')
@@ -894,9 +966,16 @@ describe('W37-01: lossless transitive contract resolution, deduplication, guaran
       expect(rendered, `contract(${targetSymbol}) includes allowedResourceTypes`).toContain(
         'allowedResourceTypes',
       )
-      expect(rendered, `contract(${targetSymbol}) preserves allowedResourceTypes JSDoc`).toMatch(
-        /allowlist|reject unlisted types with 400/i,
+      expect(
+        rendered,
+        `contract(${targetSymbol}) preserves 400 unlisted allowedResourceTypes precedence before access policy`,
+      ).toMatch(
+        /allowlist|reject unlisted types with 400|400[^.\n]*unlisted[^.\n]*allowedResourceTypes[^.\n]*before access policy/i,
       )
+      expect(
+        rendered,
+        `contract(${targetSymbol}) preserves 404 single-comment unlisted allowedResourceTypes rule`,
+      ).toMatch(/404[^.\n]*unlisted[^.\n]*allowedResourceTypes|unlisted types with 404/i)
       expect(rendered, `contract(${targetSymbol}) zero em-dash`).not.toContain('\u2014')
 
       const typesView = resolvePackageTypesView(
@@ -905,7 +984,7 @@ describe('W37-01: lossless transitive contract resolution, deduplication, guaran
           subpath: './express',
           symbols: [targetSymbol],
         },
-        { fromDir: WORKSPACE_ROOT, packageDir: realCommentDir },
+        { fromDir: WORKSPACE_ROOT, packageDir: commentPkgDir },
       )
       expect(typesView.found).toBe(true)
       expect(typesView.doc, `types(${targetSymbol}) includes 400`).toContain('400')
@@ -922,31 +1001,18 @@ describe('W37-01: lossless transitive contract resolution, deduplication, guaran
       expect(typesView.doc, `types(${targetSymbol}) zero em-dash`).not.toContain('\u2014')
     }
 
-    // 2. Real MCP read_package_doc against a workspace pointing to real comment package.
-    const mcpSdkEsm = fs.existsSync(
-      join(
-        WORKSPACE_ROOT,
-        'mlcl',
-        'mcp',
-        'node_modules',
-        '@modelcontextprotocol',
-        'sdk',
-        'dist',
-        'esm',
-        'client',
-        'index.js',
-      ),
+    // 2. Real MCP read_package_doc against a workspace pointing to the comment package.
+    const mlclMcpSdkEsm = join(
+      MLCL_ROOT,
+      'mcp',
+      'node_modules',
+      '@modelcontextprotocol',
+      'sdk',
+      'dist',
+      'esm',
     )
-      ? join(
-          WORKSPACE_ROOT,
-          'mlcl',
-          'mcp',
-          'node_modules',
-          '@modelcontextprotocol',
-          'sdk',
-          'dist',
-          'esm',
-        )
+    const mcpSdkEsm = fs.existsSync(join(mlclMcpSdkEsm, 'client', 'index.js'))
+      ? mlclMcpSdkEsm
       : HAS_MCP_SDK
         ? SDK_ESM
         : null
@@ -954,7 +1020,7 @@ describe('W37-01: lossless transitive contract resolution, deduplication, guaran
     const ws = makeTempWorkspace('mlcl-w37-real-comment-mcp-')
     const scopeDir = join(ws, 'node_modules', '@molecule')
     fs.mkdirSync(scopeDir, { recursive: true })
-    fs.symlinkSync(realCommentDir, join(scopeDir, 'api-resource-comment'), 'dir')
+    fs.symlinkSync(commentPkgDir, join(scopeDir, 'api-resource-comment'), 'dir')
 
     process.env.DO_NOT_TRACK = '1'
     const { createStdioServer } = await import('../../../mcp/src/server.js')

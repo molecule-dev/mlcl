@@ -102,7 +102,7 @@ describe('Wave 29c Stream 1: caller intent vs max_chars ceiling & automatic batc
     expect(isDetailedDocBatchRequest({ fullView: true })).toBe(true)
 
     expect(docMaxCharsSchema.description).toBe(
-      'Optional output ceiling (500-100000). Omit for complete contracts within transport limits.',
+      'Optional outer ceiling (500-100000) shared across all packages[] entries; omit for complete contracts. Mixed example: {packages:[{name:"pkg",symbols:["fn"]},{name:"pkg",subpath:"./sub",section:"Quick Start"}]}.',
     )
     expect(docMaxCharsSchema.description).not.toContain('\u2014')
     expect(docMaxCharsSchema.safeParse(2_000).success).toBe(true)

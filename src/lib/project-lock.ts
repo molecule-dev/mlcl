@@ -25,12 +25,14 @@
 
 import {
   chmodSync,
+  existsSync,
   linkSync,
   lstatSync,
   mkdirSync,
   readFileSync,
   rmdirSync,
   rmSync,
+  statSync,
   unlinkSync,
   utimesSync,
   writeFileSync,
@@ -131,6 +133,20 @@ function abandoned(lock: LockState, staleMs: number): boolean {
   return lock.owner !== undefined && !running(lock.owner)
 }
 
+function isBrokenSymlink(path: string): boolean {
+  try {
+    if (!lstatSync(path).isSymbolicLink()) return false
+  } catch (_error) {
+    return false
+  }
+  try {
+    statSync(path)
+    return false
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'ENOENT'
+  }
+}
+
 /**
  * Make the lock directory. One that is a link, or another account's, is refused; one of this
  * user's that others can write to is made private.
@@ -228,7 +244,9 @@ export async function withProjectLock<T>(
     staleMs = 90_000,
     onWait,
   } = options
-  const file = projectLockPath(project)
+  const projectRoot = resolve(project)
+  const nodeModulesDir = join(projectRoot, 'node_modules')
+  const file = projectLockPath(projectRoot)
   // This process holds it already (an outer call): run inside that hold, and leave the file to it.
   if (ownerOf(file) === process.pid) return fn()
 
@@ -238,7 +256,25 @@ export async function withProjectLock<T>(
   let tookOver = false
   let created: string | undefined
   for (;;) {
-    const made = ensurePrivateDir(dir)
+    let made: string | undefined
+    try {
+      made = ensurePrivateDir(dir)
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        if (isBrokenSymlink(nodeModulesDir)) {
+          throw new Error(
+            `${nodeModulesDir} is a broken symlink, so mlcl cannot create its project lock at ${dir}. Fix or remove ${nodeModulesDir} and run the command again.`,
+            { cause: error },
+          )
+        }
+        if (existsSync(projectRoot) && Date.now() <= deadline) {
+          // A releasing owner may have removed `.cache/mlcl` or `.cache` between mkdir and lstat.
+          await delay(pollMs)
+          continue
+        }
+      }
+      throw error
+    }
     if (made !== undefined && (created === undefined || made.length < created.length))
       created = made
     if (tryTake(file)) {

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useLocation } from 'react-router'
 
 import { AppHeader, type AppHeaderNavigation } from '@molecule/app-header-react'
@@ -32,14 +33,18 @@ export function Header() {
 {{^feature auth}}
   const isAuthenticated = false
 {{/feature}}
-  const navConfig = getAppNavigation(t)
-  const visibleItems = navConfig.items.filter((item) => isVisibleNavItem(item, isAuthenticated))
+  const navConfig: ReturnType<typeof getAppNavigation> & { extraActions?: ReactNode } =
+    getAppNavigation(t)
+  const visibleItems: ReadonlyArray<AppNavItem & { ariaLabel?: string }> = navConfig.items.filter(
+    (item) => isVisibleNavItem(item, isAuthenticated),
+  )
   const links: Record<string, AppHeaderNavigation['links'][string]> = {}
   for (const item of visibleItems) {
     const active = item.isActive ? item.isActive(pathname) : pathname === item.to
     links[item.to] = {
       children: item.label,
       'aria-current': active ? 'page' : undefined,
+      ...(item.ariaLabel ? { 'aria-label': item.ariaLabel } : {}),
       ...(item.dataMolId ? { 'data-mol-id': item.dataMolId } : {}),
     }
   }
@@ -58,6 +63,7 @@ export function Header() {
       logoSize={LOGO_SIZE}
       navigation={navigation}
       themeToggle={navConfig.themeToggle}
+      extraActions={navConfig.extraActions}
 {{#feature auth}}
       userMenu={<UserMenu />}
 {{/feature}}

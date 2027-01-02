@@ -183,7 +183,9 @@ describe('the AGENTS.md an agent reads while create runs', () => {
     await create(PASSED, ['--no-verify'])
     const final = readFileSync(join(dir, 'proj', 'AGENTS.md'), 'utf8')
     expect(final).not.toContain('is still writing this project')
-    expect(final).toContain('api/src/handlers/')
+    expect(final).not.toContain('<!-- mlcl:scaffold:creating -->')
+    expect(final).toContain('## Quick Reference')
+    expect(final).toContain('## Declared capability map')
   }, 120_000)
 })
 
